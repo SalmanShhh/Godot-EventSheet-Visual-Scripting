@@ -91,7 +91,7 @@ Three ways, all of them one click:
 
 - **Show GDScript** on a row's page in the Manual prints exactly the code that row writes.
 - **View ▸ GDScript Panel** shows the whole sheet's generated code beside the sheet, live.
-- **Right-click a row ▸ Explain This Row** answers "what does this actually do" in one card, with
+- **Right-click a row ▸ What does this do?** (or F1) answers "what does this actually do" in one card, with
   the code under it.
 
 ## Finding a row by the call you know

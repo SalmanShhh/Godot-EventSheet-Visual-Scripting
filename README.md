@@ -48,7 +48,7 @@ The hit is wired in the scene, not in code: `player.tscn` has an `Area2D` child 
 
 Delete the plugin and this script still runs. The reverse works too: **open *any* `.gd` as a sheet** - the round-trip is lossless and byte-identical, so you edit visually or in Godot's script editor with the two in sync. Measured with the project's own verify command over 2,085 of this repo's sheet and script files (the deliberately broken test fixtures left out), every one reopens and re-saves byte-for-byte with no answer owed; nearly every code line of the hand-written scripts opens as structure in the sheet's own words; anything the vocabulary cannot match stays an honest, editable row rather than being reformatted behind your back.
 
-**View > Generated GDScript** puts the compiled output beside the sheet, refreshed live as you edit:
+**View > GDScript Panel (toggle)** puts the compiled output beside the sheet, refreshed live as you edit:
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/previews/editor-generated-code-light.png">
@@ -91,6 +91,7 @@ Everything else is in the **[documentation index](docs/README.md)** and inside t
 - **140 behavior packs**, all authored as event sheets: movement, AI, combat, narrative, drawing, lighting, shaders. See [docs/Addons/](docs/Addons/README.md).
 - **Game feel and drawing** - a Juice Player holds a list of juice cards you can play, copy and reorder without running the game (or keep in a Juice list file that many objects share; an old moment file turns into one on its first edit or from the Doctor), and every card is a typed function a script can call too; a Drawing Prefab draws shapes from a list; eighteen behaviours have a Preview button; your own numbers can go in Godot's Monitors tab.
 - **Your own code is vocabulary** - the picker lists your classes and autoloads as actions, conditions and expressions with zero setup, and a call you wrote by hand (`$Enemy.take_damage(25.0)`) offers to become the matching row from the right-click menu.
+- **Learn GDScript by doing** - every row is named for the idea it is in GDScript (`if statement`, `for loop`, `await`) with the words to search for and a link to Godot's own page, on the strip under the sheet, in the hover and on the F1 page. Type a line of GDScript where you add a row, or in the Parameters window's In code line, and the sheet reads it back as the row it means (or keeps it as code when no row writes it).
 - **Mistakes caught as you type** - type checking with Godot's own analyzer, autocomplete that follows the code, checks for the errors Godot only reports when the game runs, and the behaviours a sheet calls declared once with their type (`@onready var hud_kit: HudKitBehavior = $HudKit`), so Godot lists what a node can do the moment you type its name and a dot.
 
   <picture>
