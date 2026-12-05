@@ -11476,3 +11476,9 @@ Added to event %d: %s. The row writes the line you typed.,已添加到事件 %d:
 In GDScript: %s,在 GDScript 中: %s
 Search: %s,搜索: %s
 Godot docs: %s,Godot 文档: %s
+Keep as GDScript,保留为 GDScript
+from your code,来自你的代码
+Keep as a GDScript line,保留为 GDScript 行
+"No row writes this line, so it stays a line of code in the event, exactly as typed.",没有行能写出这一行，所以它会按输入的原样保留为事件中的一行代码。
+Select an event first - a GDScript line runs inside it.,请先选择一个事件 - GDScript 行在其中运行。
+Kept the line as GDScript.,已将该行保留为 GDScript。

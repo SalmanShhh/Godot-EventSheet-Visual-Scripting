@@ -39,6 +39,9 @@ signal section_help_requested(doc_id: String)
 ## A blank event is a real event with no condition of its own, so there is no definition to hand over -
 ## only the context the dialog was opened with, which says where the new event goes.
 signal blank_event_selected(context: Dictionary)
+## Emitted when the reader keeps a typed line of GDScript as a line of code: no row writes it, so it
+## stays the block a pasted line becomes.
+signal gdscript_line_kept(line: String, context: Dictionary)
 
 ## Emitted instead of ace_selected when the picked entry is behind a fixable precondition (a
 ## missing node, Tool switched off - see EventSheetPickerGates): the dock performs the fix and
@@ -301,6 +304,13 @@ var _selected_definition: ACEDefinition = null
 ## True while the highlighted entry is the Add event dialog's "(none - runs every frame)" row,
 ## which carries no definition of its own. Add / Enter commit a blank event while it is set.
 var _blank_event_highlighted: bool = false
+## The row a typed line of GDScript read as, held between the search that read it and the pick that
+## uses it: the tree item that offers it, and what the line said ({definition, params, line}). Empty
+## when what is typed is words.
+var _from_code_item: TreeItem = null
+var _from_code_answer: Dictionary = {}
+## The line a "Keep as a GDScript line" entry holds while that entry is the highlighted one.
+var _selected_keep_line: String = ""
 
 ## What this refresh knows about the open sheet and its scene, computed once per tree rebuild and
 ## read per entry (see EventSheetPickerGates.context_for). Empty until the first refresh.
@@ -2469,6 +2479,10 @@ func _refresh_tree() -> void:
 		blank_item.set_tooltip_text(0, EventSheetL10n.translate(
 			"An event with no condition of its own runs every frame."))
 
+	# A line of GDScript typed instead of words: the row it reads as leads the list, said to come from
+	# the reader's own code, and a line with no row offers to stay a line of code.
+	_add_from_code_rows(root, typed, mode)
+
 	var group_nodes: Dictionary = {}
 	# Pre-declare node-type sections for event creation so they appear in a stable order.
 	# While filtering, empty pre-declared sections are hidden (created on demand below).
@@ -3366,6 +3380,10 @@ func _on_item_selected_for_info() -> void:
 		if meta is Dictionary and (meta as Dictionary).has("library_pack"):
 			_show_library_info((meta as Dictionary)["library_pack"] as Dictionary)
 			return
+		if meta is Dictionary and (meta as Dictionary).has("keep_line"):
+			_show_keep_line_info(str((meta as Dictionary)["keep_line"]))
+			return
+	_selected_keep_line = ""
 	_blank_event_highlighted = false
 	_selected_recipe = {}
 	_selected_library_pack = {}
@@ -3683,11 +3701,60 @@ static func _score_match(query: String, definition: ACEDefinition) -> int:
 	return scored + EventSheetQuickAdd.value_bonus(query, definition.parameters)
 
 
+## The rows a typed line of GDScript offers, above everything else: the row it reads as (an ordinary
+## verb of the vocabulary, tagged "from your code", so picking it opens the Parameters window with the
+## line's own values in place), or - in a lane that takes actions - "Keep as a GDScript line" when no
+## row writes it. Words, numbers and bare names add nothing, so a search is never mistaken for code.
+func _add_from_code_rows(root: TreeItem, typed: String, mode: String) -> void:
+	_from_code_item = null
+	_from_code_answer = {}
+	_selected_keep_line = ""
+	if typed.is_empty() or _registry == null or not EventSheetCodeLine.looks_like_code(typed) and not _typed_is_test(typed, mode):
+		return
+	var as_condition: bool = mode in ["new_event", "new_condition_event", "new_sub_condition_event", "append_condition", "replace_condition"]
+	var answer: Dictionary = EventSheetCodeLine.read(typed, _registry, as_condition)
+	if str(answer.get("kind", "")) == EventSheetCodeLine.KIND_ROW:
+		var definition: ACEDefinition = answer["definition"] as ACEDefinition
+		if not _is_allowed_for_mode(definition, mode, bool(_context.get("signals_only", false))):
+			return
+		var item: TreeItem = _tree.create_item(root)
+		item.set_text(0, "%s  ·  %s" % [EventSheetCodeLine.words_for(definition, answer["params"] as Dictionary), EventSheetL10n.translate("from your code")])
+		var icon: Texture2D = resolve_definition_icon(definition)
+		if icon != null:
+			item.set_icon(0, icon)
+			item.set_icon_max_width(0, 16)
+		item.set_tooltip_text(0, _item_tooltip(definition))
+		item.set_metadata(0, definition)
+		_from_code_item = item
+		_from_code_answer = answer
+		return
+	if str(answer.get("kind", "")) == EventSheetCodeLine.KIND_NONE and mode in ["append_action", "replace_action"]:
+		var keep: TreeItem = _tree.create_item(root)
+		keep.set_text(0, EventSheetL10n.translate("Keep as a GDScript line"))
+		keep.set_tooltip_text(0, EventSheetL10n.translate("No row writes this line, so it stays a line of code in the event, exactly as typed."))
+		keep.set_metadata(0, {"keep_line": str(answer.get("line", typed))})
+
+
+## A condition lane takes a bare test too (`hp <= 0`), which has no `=` to give it away as code.
+static func _typed_is_test(typed: String, mode: String) -> bool:
+	return mode in ["append_condition", "replace_condition", "new_event", "new_condition_event", "new_sub_condition_event"] \
+		and (typed.contains("(") or typed.contains("<") or typed.contains(">") or typed.contains("=="))
+
+
+func _commit_keep_line(line: String) -> void:
+	var context: Dictionary = _context.duplicate(true)
+	close()
+	gdscript_line_kept.emit(line, context)
+
+
 func _on_item_activated() -> void:
 	var item: TreeItem = _tree.get_selected()
 	# Double-clicking a section header must fold/unfold, not crash: headers carry a Dictionary
 	# marker, and casting a non-Object to an object type is a runtime error.
 	var item_meta: Variant = item.get_metadata(0) if item != null else null
+	if item_meta is Dictionary and (item_meta as Dictionary).has("keep_line"):
+		_commit_keep_line(str((item_meta as Dictionary)["keep_line"]))
+		return
 	if item_meta is Dictionary and (item_meta as Dictionary).has("blank_event"):
 		_commit_blank_event()
 		return
@@ -4030,6 +4097,21 @@ func _show_recipe_info(recipe: Dictionary) -> void:
 			% str(recipe.get("page_title", "")))
 
 
+## A kept line is highlighted: nothing writes it as a row, and Add becomes Keep as GDScript.
+func _show_keep_line_info(line: String) -> void:
+	_selected_keep_line = line
+	_selected_definition = null
+	_selected_recipe = {}
+	_blank_event_highlighted = false
+	if _favorite_button != null:
+		_favorite_button.set_pressed_no_signal(false)
+	if _add_button != null:
+		_add_button.disabled = false
+		_add_button.text = EventSheetL10n.translate("Keep as GDScript")
+	_say(EventSheetL10n.translate("Keep as a GDScript line"),
+		EventSheetL10n.translate("No row writes this line, so it stays a line of code in the event, exactly as typed."))
+
+
 func _commit_recipe(recipe: Dictionary) -> void:
 	if recipe.is_empty():
 		return
@@ -4086,6 +4168,9 @@ func _on_favorite_button_pressed() -> void:
 
 
 func _on_add_button_pressed() -> void:
+	if _selected_definition == null and not _selected_keep_line.is_empty():
+		_commit_keep_line(_selected_keep_line)
+		return
 	# The blank first entry carries no definition, so Add / Enter commit it directly.
 	if _blank_event_highlighted and _selected_definition == null:
 		_commit_blank_event()
@@ -4124,6 +4209,7 @@ func _commit_definition(definition: ACEDefinition) -> void:
 	# Read before the window closes: the sentence the reader typed is what carries the values, and
 	# "boss fla 0.4" means the 0.4 as much as it means the verb.
 	var typed: String = _search.text.strip_edges() if _search != null else ""
+	var typed_code: String = typed if is_instance_valid(_from_code_item) and _tree != null and _tree.get_selected() == _from_code_item else ""
 	close()
 	note_recent(definition.provider_id, definition.id)
 	var context: Dictionary = _context.duplicate(true)
@@ -4161,6 +4247,13 @@ func _commit_definition(definition: ACEDefinition) -> void:
 	# And the values the query itself carried: a number or a quoted string in the search box lands
 	# in the first parameter that can take it and is not already answered, so the parameters dialog
 	# opens with it in place. Last, so nothing the picker chose deliberately is overwritten.
+	# A line of GDScript the reader typed: the row it read as opens on the line's own values, and the
+	# receipt after it lands says it came from their code.
+	if is_instance_valid(_from_code_item) and _tree.get_selected() == _from_code_item and not typed_code.is_empty():
+		var code_values: Dictionary = context.get("existing_params", {})
+		code_values.merge(_from_code_answer.get("params", {}), true)
+		context["existing_params"] = code_values
+		context["from_code"] = typed_code
 	var answered: Dictionary = context.get("existing_params", {})
 	var from_query: Dictionary = EventSheetQuickAdd.prefill(typed, definition.parameters, answered)
 	if not from_query.is_empty():

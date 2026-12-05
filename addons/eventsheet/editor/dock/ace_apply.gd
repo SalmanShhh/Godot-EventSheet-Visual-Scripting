@@ -692,6 +692,31 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 		# Every successful apply is the user choosing this verb - the counter feeds the ghost
 		# row's suggestion chips and the quick-add ranking's learned tie-break.
 		EventSheetAceUsageStats.record(definition.provider_id, definition.id)
+		# A line the reader TYPED landed as this row: the help strip says so once, for the event it landed on.
+		if not str(context.get("from_code", "")).is_empty() and selected_resource is EventRow:
+			_dock._idea_strip.note_receipt((selected_resource as EventRow).event_uid, definition, str(context["from_code"]))
+
+
+## "Keep as a GDScript line": a typed line no row writes lands as the block a pasted line becomes -
+## an in-flow GDScript line in the event it was typed for - or replaces the action it was typed over.
+## One undo step. Only an event takes it; anywhere else the picker never offers it.
+func _on_gdscript_line_kept(line: String, context: Dictionary) -> void:
+	var target: Variant = context.get("selected_resource", null)
+	if not (target is EventRow) or line.strip_edges().is_empty():
+		_dock._set_status(EventSheetL10n.translate("Select an event first - a GDScript line runs inside it."), true)
+		return
+	var replace_index: int = int(context.get("ace_index", -1)) if str(context.get("mode", "")) == "replace_action" else -1
+	var changed: bool = _dock._perform_undoable_sheet_edit("Keep as GDScript", func() -> bool:
+		var live: EventRow = target as EventRow
+		var kept: RawCodeRow = RawCodeRow.new()
+		kept.code = line.strip_edges()
+		if replace_index >= 0 and replace_index < live.actions.size():
+			live.actions[replace_index] = kept
+		else:
+			live.actions.append(kept)
+		return true)
+	if changed:
+		_dock._mark_dirty(EventSheetL10n.translate("Kept the line as GDScript."))
 
 
 ## A BLANK event, made where the Add event dialog was opened. A blank event is a real event

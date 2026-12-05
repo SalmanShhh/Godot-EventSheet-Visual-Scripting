@@ -11476,3 +11476,9 @@ Added to event %d: %s. The row writes the line you typed.,이벤트 %d에 추가
 In GDScript: %s,GDScript에서: %s
 Search: %s,검색: %s
 Godot docs: %s,Godot 문서: %s
+Keep as GDScript,GDScript로 유지
+from your code,내 코드에서
+Keep as a GDScript line,GDScript 줄로 유지
+"No row writes this line, so it stays a line of code in the event, exactly as typed.",이 줄을 쓰는 행이 없어서 입력한 그대로 이벤트 안의 코드 줄로 남습니다.
+Select an event first - a GDScript line runs inside it.,먼저 이벤트를 선택하세요 - GDScript 줄은 그 안에서 실행됩니다.
+Kept the line as GDScript.,그 줄을 GDScript로 유지했습니다.

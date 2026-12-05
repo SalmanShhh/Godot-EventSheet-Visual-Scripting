@@ -127,6 +127,11 @@ func _refresh(query: String) -> void:
 	var declared: Dictionary = GhostRecipes.variable_offer_for(query) if typing else {}
 	if not declared.is_empty():
 		_candidates.push_front({"variable": declared})
+	# A line of GDScript typed instead of words: the row it reads as leads the list, tagged as from the
+	# reader's code; a line no row writes offers to stay a line of code (an action only).
+	var from_code: Dictionary = code_offer(query) if typing else {}
+	if not from_code.is_empty():
+		_candidates.push_front(from_code)
 	if _chips != null:
 		_chips.visible = not typing and _chips.get_child_count() > 0
 	if _list == null:
@@ -141,6 +146,13 @@ func _refresh(query: String) -> void:
 			continue
 		if candidate.has("variable"):
 			_list.add_item(GhostRecipes.variable_label_for(candidate["variable"] as Dictionary))
+			continue
+		if candidate.has("code_row"):
+			var read: Dictionary = candidate["code_row"] as Dictionary
+			_list.add_item("%s  ·  %s" % [EventSheetCodeLine.words_for(read["definition"] as ACEDefinition, read["params"] as Dictionary), EventSheetL10n.translate("from your code")])
+			continue
+		if candidate.has("keep_line"):
+			_list.add_item(EventSheetL10n.translate("Keep as a GDScript line"))
 			continue
 		var definition: ACEDefinition = candidate.get("definition")
 		var summary: String = ""
@@ -220,6 +232,13 @@ func _apply_selected() -> void:
 	if candidate.has("variable"):
 		apply_variable(candidate["variable"] as Dictionary)
 		return
+	if candidate.has("code_row"):
+		var read: Dictionary = candidate["code_row"] as Dictionary
+		_apply_definition(read["definition"] as ACEDefinition, read["params"] as Dictionary, str(read.get("line", "")))
+		return
+	if candidate.has("keep_line"):
+		_keep_line(str(candidate["keep_line"]))
+		return
 	_apply_definition(candidate.get("definition"), candidate.get("params", {}))
 
 
@@ -296,7 +315,7 @@ func _apply_recipe(offer: Dictionary) -> void:
 ## "" would fall into the apply's default branch and wrap it in a NEW event - only right with
 ## no selection); a condition summoned by the C key also appends; triggers and the E key start
 ## a new event. Ends in the post-insert continuation, so an unfilled param opens its editor.
-func _apply_definition(definition: ACEDefinition, params: Dictionary) -> void:
+func _apply_definition(definition: ACEDefinition, params: Dictionary, from_code: String = "") -> void:
 	if definition == null:
 		return
 	var selected_resource: Resource = _dock._active_view().get_selected_context().get("source_resource", null)
@@ -309,6 +328,8 @@ func _apply_definition(definition: ACEDefinition, params: Dictionary) -> void:
 		"mode": mode,
 		"selected_resource": selected_resource
 	}
+	if not from_code.is_empty():
+		context["from_code"] = from_code
 	if _popup != null:
 		_popup.hide()
 	_dock._ace_apply._apply_ace_definition(definition, params, context)
@@ -410,3 +431,27 @@ func _anchor_position() -> Vector2i:
 		var local_y: float = (view._row_metrics_helper.row_top(row_index) + view._row_metrics_helper.row_height(row_index)) * zoom
 		return Vector2i(view.get_screen_position() + Vector2(60.0, local_y))
 	return EventSheetWindowPlacement.pointer_over(_dock)
+
+
+## What a typed line of GDScript offers: {"code_row": read} when it reads as a row of the lane this
+## add key means, {"keep_line": line} when no row writes it and an action was asked for, else {}.
+## Public so a test can ask it without a popup.
+func code_offer(query: String) -> Dictionary:
+	if not EventSheetCodeLine.looks_like_code(query) and _origin == "action":
+		return {}
+	var as_condition: bool = _origin != "action"
+	var read: Dictionary = EventSheetCodeLine.read(query, _dock._ace_registry, as_condition)
+	match str(read.get("kind", "")):
+		EventSheetCodeLine.KIND_ROW:
+			return {"code_row": read}
+		EventSheetCodeLine.KIND_NONE:
+			return {"keep_line": str(read.get("line", query))} if _origin == "action" else {}
+	return {}
+
+
+## "Keep as a GDScript line" from the ghost row: the line stays code in the selected event.
+func _keep_line(line: String) -> void:
+	if _popup != null:
+		_popup.hide()
+	var selected: Resource = _dock._active_view().get_selected_context().get("source_resource", null)
+	_dock._ace_apply._on_gdscript_line_kept(line, {"mode": "append_action", "selected_resource": selected})

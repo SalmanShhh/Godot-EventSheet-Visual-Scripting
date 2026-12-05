@@ -11476,3 +11476,9 @@ Added to event %d: %s. The row writes the line you typed.,Добавлено в 
 In GDScript: %s,В GDScript: %s
 Search: %s,Поиск: %s
 Godot docs: %s,Документация Godot: %s
+Keep as GDScript,Оставить как GDScript
+from your code,из вашего кода
+Keep as a GDScript line,Оставить как строку GDScript
+"No row writes this line, so it stays a line of code in the event, exactly as typed.","Ни одна строка не пишет эту строку, поэтому она остаётся строкой кода в событии, ровно как набрана."
+Select an event first - a GDScript line runs inside it.,Сначала выберите событие - строка GDScript выполняется внутри него.
+Kept the line as GDScript.,Строка оставлена как GDScript.

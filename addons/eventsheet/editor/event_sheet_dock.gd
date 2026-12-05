@@ -444,6 +444,7 @@ var _ace_picker: RefCounted = null:
 				return str(load(DOC_EXPLAIN_PATH).guide_label(definition.provider_id)) if definition != null else "")
 			_ace_picker.guide_requested.connect(_on_picker_guide_requested)
 			_ace_picker.help_requested.connect(_on_picker_help_requested)
+			_ace_picker.gdscript_line_kept.connect(_ace_apply._on_gdscript_line_kept)
 			_ace_picker.section_help_requested.connect(func(doc_id: String) -> void:
 				open_documentation(doc_id))
 			_ace_picker.global_settings_requested.connect(_ui_builder.later("_new_addon_panel", "open_settings"))
@@ -7825,6 +7826,8 @@ func _update_row_help_strip(row_data: EventRowData) -> void:
 	if _row_help_label.get_parent().has_node("EventSheetRowHelpMore"):
 		_variable_gestures.fit_strip()
 	if row_data == null or _current_sheet == null:
+		return
+	if _idea_strip.show_receipt(row_data):
 		return
 	# The findings were joined onto the row when the sheet was built - one join, read back here, so
 	# the amber state and this strip can never disagree about what is wrong. Any row can carry one:

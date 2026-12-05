@@ -11476,3 +11476,9 @@ Added to event %d: %s. The row writes the line you typed.,イベント %d に追
 In GDScript: %s,GDScript では: %s
 Search: %s,検索: %s
 Godot docs: %s,Godot ドキュメント: %s
+Keep as GDScript,GDScript として残す
+from your code,あなたのコードから
+Keep as a GDScript line,GDScript の行として残す
+"No row writes this line, so it stays a line of code in the event, exactly as typed.",この行を書く行はないため、入力したとおりにイベント内のコード行として残ります。
+Select an event first - a GDScript line runs inside it.,先にイベントを選んでください - GDScript の行はその中で実行されます。
+Kept the line as GDScript.,その行を GDScript として残しました。

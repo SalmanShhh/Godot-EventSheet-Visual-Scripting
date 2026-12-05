@@ -210,6 +210,20 @@ func suggested_definitions(origin: String, limit: int = 4) -> Array:
 func _quick_add(query: String) -> bool:
 	if not _dock._ensure_sheet_for_editing():
 		return false
+	# A line of GDScript typed instead of words lands as the row it reads as (and says so on the strip);
+	# one no row writes stays a line of code in the selected event.
+	if EventSheetCodeLine.looks_like_code(query):
+		var read: Dictionary = EventSheetCodeLine.read(query, _dock._ace_registry, false)
+		var target: Resource = _dock._active_view().get_selected_context().get("source_resource", null)
+		if str(read.get("kind", "")) == EventSheetCodeLine.KIND_ROW:
+			var from_line: ACEDefinition = read["definition"] as ACEDefinition
+			_dock._ace_apply._apply_ace_definition(from_line, read["params"] as Dictionary, {
+				"mode": "append_action" if target is EventRow else "", "selected_resource": target,
+				"from_code": str(read["line"])})
+			return true
+		if str(read.get("kind", "")) == EventSheetCodeLine.KIND_NONE and target is EventRow:
+			_dock._ace_apply._on_gdscript_line_kept(str(read["line"]), {"mode": "append_action", "selected_resource": target})
+			return true
 	var matched: Dictionary = _quick_match(query)
 	if matched.is_empty():
 		_dock._set_status("Quick add: nothing matches \"%s\"." % query.strip_edges(), true)
