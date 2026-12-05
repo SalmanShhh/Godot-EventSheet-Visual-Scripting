@@ -679,6 +679,8 @@ class HelpStrip extends PanelContainer:
 	## dialog explains itself, so "is every field wired to it" is a question worth being able to ask
 	## of a built dialog rather than of its source (see EventSheetPopupUI.probe_help_dialog).
 	var followed: Array[Control] = []
+	## The IN CODE line as a box you can type in (help_strip_code_line.gd), set by a window that opts in.
+	var code_line: RefCounted = null
 
 	var _panel_style: StyleBoxFlat = null
 
@@ -783,6 +785,8 @@ class HelpStrip extends PanelContainer:
 		in_code_value.text = in_code.replace("\t", "    ")
 		in_code_value.tooltip_text = in_code_value.text
 		in_code_row.visible = not in_code.strip_edges().is_empty()
+		if code_line != null:
+			code_line.sync(in_code)
 
 
 	## The voice the strip speaks in. The panel keeps the plain hairline every inset panel has, the

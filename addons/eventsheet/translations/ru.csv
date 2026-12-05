@@ -11482,3 +11482,9 @@ Keep as a GDScript line,Оставить как строку GDScript
 "No row writes this line, so it stays a line of code in the event, exactly as typed.","Ни одна строка не пишет эту строку, поэтому она остаётся строкой кода в событии, ровно как набрана."
 Select an event first - a GDScript line runs inside it.,Сначала выберите событие - строка GDScript выполняется внутри него.
 Kept the line as GDScript.,Строка оставлена как GDScript.
+"The boxes cannot show %s as typed, so Done writes what the boxes show.","Поля не могут показать %s так, как оно набрано, поэтому «Готово» запишет то, что показывают поля."
+That line is a different row: %s. This window can only write %s.,Эта строка - другая строка: %s. Это окно может записать только %s.
+Switch to %s,Перейти к %s
+"No row writes that line, so it can only stay code.","Ни одна строка не пишет эту строку кода, поэтому она может остаться только кодом."
+"Type a line of GDScript here, or fill the boxes above. Each follows the other.",Наберите здесь строку GDScript или заполните поля выше. Каждое следует за другим.
+type here or in the boxes; each follows the other,наберите здесь или в полях; каждое следует за другим

@@ -11482,3 +11482,9 @@ Keep as a GDScript line,GDScript 줄로 유지
 "No row writes this line, so it stays a line of code in the event, exactly as typed.",이 줄을 쓰는 행이 없어서 입력한 그대로 이벤트 안의 코드 줄로 남습니다.
 Select an event first - a GDScript line runs inside it.,먼저 이벤트를 선택하세요 - GDScript 줄은 그 안에서 실행됩니다.
 Kept the line as GDScript.,그 줄을 GDScript로 유지했습니다.
+"The boxes cannot show %s as typed, so Done writes what the boxes show.",입력한 그대로 %s을(를) 상자가 보여 줄 수 없어서 완료는 상자에 보이는 내용을 씁니다.
+That line is a different row: %s. This window can only write %s.,그 줄은 다른 행입니다: %s. 이 창은 %s만 쓸 수 있습니다.
+Switch to %s,%s(으)로 전환
+"No row writes that line, so it can only stay code.",그 줄을 쓰는 행이 없어서 코드로만 남을 수 있습니다.
+"Type a line of GDScript here, or fill the boxes above. Each follows the other.",여기에 GDScript 줄을 입력하거나 위의 상자를 채우세요. 서로를 따라갑니다.
+type here or in the boxes; each follows the other,여기나 상자에 입력하세요. 서로를 따라갑니다

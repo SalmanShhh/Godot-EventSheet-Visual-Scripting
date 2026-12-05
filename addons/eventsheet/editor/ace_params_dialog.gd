@@ -23,6 +23,9 @@ const PUBLIC_API_PATH: String = "res://addons/eventsheet/api/eventsheets.gd"
 signal params_confirmed(definition: ACEDefinition, values: Dictionary, context: Dictionary)
 ## Emitted when the user presses Back to return to the picker.
 signal back_requested(definition: ACEDefinition, context: Dictionary)
+## Emitted when the reader keeps the line they typed as a line of GDScript: no row writes it, so it
+## stays the block a pasted line becomes, in the event this window was opened on.
+signal gdscript_line_kept(line: String, context: Dictionary)
 
 const VARIABLE_REFERENCE_HINT := EventSheetVariableOwners.VARIABLE_REFERENCE_HINT
 const EXPRESSION_HINT := "expression"
@@ -189,6 +192,10 @@ func init_dialog(parent_node: Node, registry: EventSheetACERegistry = null, vari
 	_form.add_theme_constant_override("separation", 0)
 	scroll.add_child(_form)
 	_help_strip = EventSheetPopupUI.help_strip()
+	# The IN CODE line is a box the reader can type in: a typed line fills the boxes, and a box rewrites the line.
+	_help_strip.code_line = load("res://addons/eventsheet/editor/help_strip_code_line.gd").new()
+	_help_strip.code_line.attach(_help_strip)
+	_help_strip.code_line.typed.connect(_on_code_typed)
 	form_side.add_child(_help_strip)
 
 	# The form, and the Expressions panel beside it.
@@ -352,6 +359,9 @@ func open_with_values(definition: ACEDefinition, context: Dictionary, initial_va
 	_build_form(definition, form_values)
 	_attach_recent_value_combos()
 	_fill_header()
+	# A line typed in the last window and what it said do not carry over into this one.
+	_help_strip.code_line.hold = false
+	_help_strip.code_line.say("")
 	_refresh_live_reading()
 	_dialog.get_ok_button().disabled = _apply_blocked
 	# Back returns to the picker - from the add flow OR a row edit (which opens in a replace_* mode),
@@ -5041,6 +5051,121 @@ func _offer_learn_more() -> void:
 	_help_strip.offer_learn_more(
 		"%s  ·  %s" % [EventSheetL10n.translate("Learn more"), EventSheetDocTeaches.section_line(section)],
 		func() -> void: load(PUBLIC_API_PATH).open_docs(doc_id, anchor))
+
+
+## ── The line you can type ────────────────────────────────────────────────────────────────────────
+##
+## The IN CODE line is a box. The boxes above it write it, and what is typed in it is read back by
+## the same reading that opens a .gd file as rows (EventSheetCodeLine):
+##   - the line is THIS row: the boxes are filled from it, the line stays exactly as typed, and a
+##     sentence under it names the idea with a link to Godot's page;
+##   - the line is ANOTHER row: the sentence says which, with a button to switch to it and one to
+##     keep this row (the line goes back to what the boxes write);
+##   - the line is code NO row writes: an action may keep it as a line of GDScript, the block a pasted
+##     line becomes; a condition just says so.
+## A value the boxes cannot show is said, because Done writes the boxes.
+func _on_code_typed(text: String) -> void:
+	if _definition == null or _help_strip == null:
+		return
+	var as_condition: bool = _definition.ace_type == ACEDefinition.ACEType.CONDITION
+	var answer: Dictionary = EventSheetCodeLine.read(text, _registry, as_condition)
+	match str(answer.get("kind", "")):
+		EventSheetCodeLine.KIND_ROW:
+			if EventSheetCodeLine.is_same_row(answer, _definition):
+				_fill_boxes_from_code(answer["params"] as Dictionary, answer)
+			else:
+				_offer_other_row(answer)
+		EventSheetCodeLine.KIND_NONE:
+			_offer_keep_line(str(answer.get("line", text)), as_condition)
+		_:
+			_help_strip.code_line.say("")
+
+
+## Writes a typed line's values into this window's boxes, leaving the typed line as it is.
+func _fill_boxes_from_code(params: Dictionary, answer: Dictionary) -> void:
+	_help_strip.code_line.hold = true
+	for key: Variant in params.keys():
+		_set_box_quietly(str(key), str(params[key]))
+	_refresh_live_reading()
+	_help_strip.code_line.hold = false
+	var unheld: PackedStringArray = PackedStringArray()
+	var now: Dictionary = _current_values()
+	for key: Variant in params.keys():
+		if now.has(key) and str(now[key]).strip_edges() != str(params[key]).strip_edges():
+			unheld.append(_param_label(str(key)))
+	var idea: String = EventSheetIdeaNames.idea_for_definition(_definition)
+	var said: String = EventSheetIdeaNames.one_line(idea, "", EventSheetIdeaNames.search_for_verb(_definition, idea))
+	var doors: Array = []
+	if not idea.is_empty():
+		doors.append({"text": EventSheetIdeaNames.lines(idea)[2] + "  " + char(0x2197), "flat": true,
+			"pressed": func() -> void: OS.shell_open(EventSheetIdeaNames.url(idea))})
+	if not unheld.is_empty():
+		said = "%s\n%s" % [said, EventSheetL10n.translate("The boxes cannot show %s as typed, so Done writes what the boxes show.") % ", ".join(unheld)]
+	_help_strip.code_line.say(said, doors)
+
+
+## The line is a different row of the vocabulary: say which, and offer the switch.
+func _offer_other_row(answer: Dictionary) -> void:
+	var other: ACEDefinition = answer["definition"] as ACEDefinition
+	var other_name: String = EventSheetL10n.translate(other.display_name)
+	var this_name: String = EventSheetL10n.translate(_definition.display_name)
+	var params: Dictionary = answer["params"] as Dictionary
+	_help_strip.code_line.say(
+		EventSheetL10n.translate("That line is a different row: %s. This window can only write %s.") % [other_name, this_name],
+		[
+			{"text": EventSheetL10n.translate("Switch to %s") % other_name, "pressed": func() -> void: _confirm_as(other, params)},
+			{"text": EventSheetL10n.translate("Keep %s") % this_name, "pressed": _restore_typed_line},
+		])
+
+
+## The line is code no row writes. An action can stay a line of GDScript; a condition only says so.
+func _offer_keep_line(line: String, as_condition: bool) -> void:
+	var doors: Array = []
+	var mode: String = str(_context.get("mode", ""))
+	if not as_condition and mode in ["append_action", "replace_action"]:
+		doors.append({"text": EventSheetL10n.translate("Keep as GDScript"), "pressed": func() -> void: _keep_typed_line(line)})
+	doors.append({"text": EventSheetL10n.translate("Keep %s") % EventSheetL10n.translate(_definition.display_name), "pressed": _restore_typed_line})
+	_help_strip.code_line.say(EventSheetL10n.translate("No row writes that line, so it can only stay code."), doors)
+
+
+## Back to the line the boxes write, and the note cleared.
+func _restore_typed_line() -> void:
+	if _definition == null or _help_strip == null:
+		return
+	_help_strip.code_line.say("")
+	_help_strip.code_line.put(row_code_line(_definition, _current_values(), EventSheetCompiler.declared_starting_values(_lint_sheet())))
+
+
+## Keeps the typed line as a line of GDScript in the event this window was opened on, and closes.
+func _keep_typed_line(line: String) -> void:
+	var context: Dictionary = _context.duplicate(true)
+	_definition = null
+	_context.clear()
+	_close()
+	gdscript_line_kept.emit(line, context)
+
+
+## Puts a value in a built box the way typing would, with nothing else happening: no re-read, no
+## focus. Only the widgets a typed line can land in; anything else is left as it is and the caller
+## notices the box did not take it.
+func _set_box_quietly(key: String, value: String) -> void:
+	var field: Variant = _fields.get(key, null)
+	if not is_instance_valid(field):
+		return
+	if field is OptionButton:
+		var dropdown: OptionButton = field
+		for index: int in range(dropdown.item_count):
+			if str(dropdown.get_item_metadata(index)) == value or dropdown.get_item_text(index) == value:
+				dropdown.select(index)
+				return
+	elif field is CodeEdit or field is TextEdit:
+		(field as TextEdit).text = value
+	elif field is LineEdit:
+		(field as LineEdit).text = value
+	elif field is SpinBox:
+		(field as SpinBox).value = float(value)
+	elif field is CheckBox:
+		(field as CheckBox).button_pressed = value == "true"
 
 
 ## The plainer reading of what is already typed, as a button on the strip: a Set value whose

@@ -11482,3 +11482,9 @@ Keep as a GDScript line,Als GDScript-Zeile behalten
 "No row writes this line, so it stays a line of code in the event, exactly as typed.","Keine Zeile schreibt diese Codezeile, deshalb bleibt sie eine Codezeile im Ereignis, genau wie getippt."
 Select an event first - a GDScript line runs inside it.,Wähle zuerst ein Ereignis - eine GDScript-Zeile läuft darin.
 Kept the line as GDScript.,Die Zeile als GDScript behalten.
+"The boxes cannot show %s as typed, so Done writes what the boxes show.","Die Felder können %s nicht so zeigen, wie es getippt wurde; Fertig schreibt deshalb, was die Felder zeigen."
+That line is a different row: %s. This window can only write %s.,Diese Zeile ist eine andere Zeile: %s. Dieses Fenster kann nur %s schreiben.
+Switch to %s,Zu %s wechseln
+"No row writes that line, so it can only stay code.","Keine Zeile schreibt diese Codezeile, deshalb kann sie nur Code bleiben."
+"Type a line of GDScript here, or fill the boxes above. Each follows the other.",Tippe hier eine Zeile GDScript oder fülle die Felder oben aus. Jedes folgt dem anderen.
+type here or in the boxes; each follows the other,hier oder in den Feldern tippen; jedes folgt dem anderen

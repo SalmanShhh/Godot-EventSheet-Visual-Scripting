@@ -468,6 +468,7 @@ var _ace_params: RefCounted = null:
 			_ace_params.set_variable_creator(_create_variable_quickfix)
 			_ace_params.set_variable_adder(_variables.open_add_variable_named)
 			_ace_params.params_confirmed.connect(_on_ace_params_confirmed)
+			_ace_params.gdscript_line_kept.connect(_ace_apply._on_gdscript_line_kept)
 			_ace_params.back_requested.connect(_ace_apply._on_ace_params_back_requested)
 			_ace_params_built = true
 			_wire_params_to_live_debugger()

@@ -11482,3 +11482,9 @@ Keep as a GDScript line,GDScript の行として残す
 "No row writes this line, so it stays a line of code in the event, exactly as typed.",この行を書く行はないため、入力したとおりにイベント内のコード行として残ります。
 Select an event first - a GDScript line runs inside it.,先にイベントを選んでください - GDScript の行はその中で実行されます。
 Kept the line as GDScript.,その行を GDScript として残しました。
+"The boxes cannot show %s as typed, so Done writes what the boxes show.",入力どおりの %s をボックスは表示できないため、完了はボックスの内容を書き込みます。
+That line is a different row: %s. This window can only write %s.,その行は別の行です: %s。このウィンドウで書けるのは %s だけです。
+Switch to %s,%s に切り替える
+"No row writes that line, so it can only stay code.",その行を書く行はないため、コードのままになります。
+"Type a line of GDScript here, or fill the boxes above. Each follows the other.",ここに GDScript の行を入力するか、上のボックスを埋めます。どちらも互いに追従します。
+type here or in the boxes; each follows the other,ここまたはボックスに入力します。どちらも互いに追従します
