@@ -91,7 +91,7 @@ static func _test_page_shape() -> bool:
 	# this verb's name, and a page that merely mentions it somewhere is not a section to land on.
 	all_passed = _check("a pack verb's page reads in the fixed order",
 		", ".join(EventSheetDocPanel.section_plan(blocks)),
-		"title, description, syntax, parameters, preview, usage, project_usage, patterns, actions, about, link") and all_passed
+		"title, description, idea, syntax, parameters, preview, usage, project_usage, patterns, actions, about, link") and all_passed
 	var shuffled: Array[Dictionary] = []
 	for index: int in range(blocks.size()):
 		shuffled.append(blocks[blocks.size() - 1 - index])

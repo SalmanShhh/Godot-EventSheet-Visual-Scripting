@@ -5867,7 +5867,7 @@ func _get_tooltip(at_position: Vector2) -> String:
 				var action: ACEAction = ace_resource as ACEAction
 				description = _tooltip_helper.function_call_description(action) if _row_builder._is_function_call_action(action) else _tooltip_helper.ace_description(action.provider_id, action.ace_id)
 			if not description.strip_edges().is_empty():
-				return sentence_prefix + description
+				return sentence_prefix + description + _tooltip_helper.code_tail(ace_resource)
 			# No description (rare) → fall back to the GDScript the row compiles to, so hover is never empty.
 			var code: String = ""
 			if ace_resource is ACECondition:

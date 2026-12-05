@@ -137,7 +137,7 @@ static func _test_hand_lock() -> bool:
 	rows.append(["a drag in a hand-locked function moves nothing", SUPPORT.compile_output(sheet, PROBE), SOURCE])
 	rows.append(["and makes no undo step", history.has_undo(), false])
 	rows.append(["and the status says which menu item unlocks it", status.text.contains("Unlock this function"), true])
-	rows.append(["a hand lock never offers the shipped-pack door", editor._row_help_finding.get("family", ""), ""])
+	rows.append(["a hand lock never offers the shipped-pack door", editor._row_help_finding.get("family", "") == editor.PACK_UNLOCK_FAMILY, false])
 	rows.append(["the drag was laid out", bool(drag.get("laid_out", false)), true])
 	viewport.toggle_function_body_lock("hit")
 	rows.append(["the menu item unlocks it again", viewport.is_function_body_unlocked("hit"), true])

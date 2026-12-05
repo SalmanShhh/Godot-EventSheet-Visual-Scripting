@@ -11470,3 +11470,9 @@ Play on,播放于
 Several Juice Players in the open scene hold this file. The buttons below play it on the one chosen here. The choice is kept until the editor closes and is not saved in the file or the scene.,已打开场景中有多个 Juice Player 持有此文件。下面的按钮会在这里选中的那个上播放它。该选择保留到关闭编辑器为止，不会保存到文件或场景中。
 %s also plays this file and does not find this node from where it stands.,%s 也在播放此文件，但从它所在的位置找不到这个节点。
 %s also play this file and do not find this node from where they stand.,%s 也在播放此文件，但从它们所在的位置找不到这个节点。
+Godot docs,Godot 文档
+Added to event %d: %s. The row writes the line you typed.,已添加到事件 %d: %s。该行写出你输入的那一行。
+%s with %d conditions joined by %s,%s，%d 个条件由 %s 连接
+In GDScript: %s,在 GDScript 中: %s
+Search: %s,搜索: %s
+Godot docs: %s,Godot 文档: %s

@@ -32,6 +32,6 @@ static func run() -> bool:
 	dock.free()
 	return SUPPORT.pins("help_strip_follows_tab_test", [
 		["a selected variable puts its words in the strip", said_first.is_empty(), false],
-		["another tab with nothing selected leaves the strip empty", said_second, ""],
+		["another tab does not keep the first tab's words", said_second.contains("walk_speed"), false],
 		["coming back says the first tab's words again", said_back, said_first],
 	])

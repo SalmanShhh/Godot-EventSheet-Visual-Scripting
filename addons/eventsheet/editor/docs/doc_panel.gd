@@ -57,7 +57,7 @@ const EXTERNAL_LINK_GLYPH := "↗"
 ## the content IS); the sections are this panel's (they name what the reader READS), and the two
 ## are mapped in one place so a new block kind lands in a deliberate slot instead of at the end.
 const SECTION_FOR_BLOCK := {
-	"title": "title", "note": "note", "prose": "description", "ships_as": "syntax",
+	"title": "title", "note": "note", "prose": "description", "idea": "idea", "ships_as": "syntax",
 	"params": "parameters", "figure": "preview", "usage": "usage", "patterns": "patterns",
 	"see_also": "see_also", "teaches": "teaches", "strip": "strip",
 	"project_usage": "project_usage",
@@ -72,7 +72,7 @@ const SECTION_FOR_BLOCK := {
 ## they are one answer given at three levels of knowing, and a reader who has to scroll between
 ## them is reading three pages again.
 const SECTION_ORDER: Array[String] = [
-	"title", "note", "description", "teaches", "strip", "syntax", "parameters", "preview",
+	"title", "note", "description", "idea", "teaches", "strip", "syntax", "parameters", "preview",
 	"usage", "project_usage", "patterns", "see_also", "actions", "about", "link",
 ]
 
@@ -261,6 +261,8 @@ func _section_control(section: String, by_section: Dictionary) -> Control:
 			return _note_block(str(block.get("text", "")))
 		"description":
 			return _wrapped_label(str(block.get("text", "")))
+		"idea":
+			return _idea_block(block)
 		"syntax":
 			return _syntax_and_parameters(block, by_section.get("parameters", {}) as Dictionary)
 		"parameters":
@@ -648,6 +650,30 @@ func _small_button(label: String, tooltip: String, action: Callable) -> Button:
 ## same click draws the pack's guide natively instead of opening a tab, and a pack whose guide
 ## lives elsewhere still opens in the browser. The signal reports whichever route ran, so a host's
 ## status line stays honest about where the reader was sent.
+## The three lines under a verb's description that name the idea in programming: what it is called,
+## what to type into a search box, and a link to Godot's own page on it. Muted like a caption, because
+## it teaches rather than explains the verb, and the same three lines the help strip and the hover say.
+func _idea_block(block: Dictionary) -> Control:
+	var said: PackedStringArray = block.get("lines", PackedStringArray())
+	if said.size() < 3:
+		return null
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", int(EventSheetPalette.scaled_f(2.0)))
+	for index: int in 2:
+		var label: Label = _wrapped_label(said[index])
+		label.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
+		box.add_child(label)
+	var link: Button = Button.new()
+	link.text = "%s  %s" % [said[2], EXTERNAL_LINK_GLYPH]
+	link.flat = true
+	link.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	link.tooltip_text = str(block.get("url", ""))
+	link.pressed.connect(func() -> void:
+		OS.shell_open(str(block.get("url", ""))))
+	box.add_child(link)
+	return box
+
+
 func _link_block(label: String, target: String, doc_id: String = "") -> Control:
 	if label.strip_edges().is_empty() or target.strip_edges().is_empty():
 		return null

@@ -15,6 +15,8 @@ const PATTERN_HINT_FAMILY := "pattern_hint"
 const VARIABLE_LINKS_FAMILY := "variable_links"
 ## The help strip's family for a shipped pack file asking once before its first edit.
 const PACK_UNLOCK_FAMILY := "pack_unlock"
+## ...and when it is the name of the idea the row is in GDScript, with a door to Godot's page on it.
+const IDEA_DOCS_FAMILY := "idea_docs"
 ## Where the workspace announces itself and keeps its palette commands and row menu items: the
 ## storage the public API reads, in a file that names nothing, so building this dock never compiles
 ## the API (and everything the API names) on the way.
@@ -771,6 +773,12 @@ var _ghost_row: RefCounted = null:  # zero-dialog add: E/C/A open a type-a-sente
 			_ghost_row = load("res://addons/eventsheet/editor/dock/ghost_row.gd").new()
 			_ghost_row.init(self)
 		return _ghost_row
+var _idea_strip: RefCounted = null:  # the help strip names the selected row's idea in GDScript, and says a typed line once (dock/idea_strip.gd)
+	get:
+		if _idea_strip == null:
+			_idea_strip = load("res://addons/eventsheet/editor/dock/idea_strip.gd").new()
+			_idea_strip.init(self)
+		return _idea_strip
 var _navigate: RefCounted = null:  # Ctrl+Click go-to-definition: addon verbs open their behaviour as a sheet (dock/navigate.gd)
 	get:
 		if _navigate == null:
@@ -7826,8 +7834,8 @@ func _update_row_help_strip(row_data: EventRowData) -> void:
 		# Nothing is wrong with this row - but the verb in it may have a newer spelling, which is a
 		# different kind of thing to say and is said differently: muted, with no door and no colour,
 		# because the row is not a problem and neither is leaving it exactly as it is.
-		if not _show_successor_hint(row_data):
-			_show_pattern_hint(row_data)
+		if not _show_successor_hint(row_data) and not _show_pattern_hint(row_data):
+			_idea_strip.show_idea(row_data)
 		return
 	_row_help_label.text = row_data.attention_note
 	_row_help_label.tooltip_text = _row_help_label.text
@@ -7950,10 +7958,10 @@ func _run_variable_link(index: int) -> bool:
 ## Manual. The pattern is never a chip inside the row, so this line and the event number's hover card
 ## are where it is said. Only when nothing about the row is wrong or older, and only with the
 ## Patterns lens on.
-func _show_pattern_hint(row_data: EventRowData) -> void:
+func _show_pattern_hint(row_data: EventRowData) -> bool:
 	var said: Dictionary = _pattern_hint(row_data)
 	if said.is_empty():
-		return
+		return false
 	_row_help_label.text = str(said.get("text", ""))
 	_row_help_label.tooltip_text = _row_help_label.text
 	_row_help_label.modulate = EventSheetActiveTheme.reading().muted_text_color
@@ -7961,6 +7969,7 @@ func _show_pattern_hint(row_data: EventRowData) -> void:
 	_row_help_finding = {"family": PATTERN_HINT_FAMILY, "pattern": str(said.get("pattern", ""))}
 	_row_help_button.text = EventSheetL10n.translate("Open in the Manual")
 	_row_help_button.visible = true
+	return true
 
 
 ## The pattern line for a selected event, or {} when the Patterns lens is off or the event owns no
@@ -8023,6 +8032,9 @@ func apply_selected_row_fix() -> void:
 		return
 	if str(finding.get("family", "")) == PATTERN_HINT_FAMILY:
 		load(PATTERN_MANUAL_PATH).open_page(str(finding.get("pattern", "")))
+		return
+	if str(finding.get("family", "")) == IDEA_DOCS_FAMILY:
+		OS.shell_open(str(finding.get("url", "")))
 		return
 	if str(finding.get("family", "")) == EventSheetViewportRowBuilder.FINDINGS_COLLISIONS:
 		apply_collision_fix(finding)

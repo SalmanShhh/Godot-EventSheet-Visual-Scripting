@@ -295,6 +295,18 @@ func codegen_preview_for(provider_id: String, ace_id: String, params: Dictionary
 	return fill_codegen_template(template, params)
 
 
+## The code and the idea line a hover adds under a description; "" when the setting is off.
+func code_tail(ace_resource: Resource) -> String:
+	if ace_resource == null or not ReadingDoors.idea_names().hover_code_enabled():
+		return ""
+	var provider_id: String = str(ace_resource.get("provider_id"))
+	var ace_id: String = str(ace_resource.get("ace_id"))
+	var params: Dictionary = ace_resource.get("params") if not (ace_resource.get("params") as Dictionary).is_empty() \
+			else ace_resource.get("parameters")
+	var definition: ACEDefinition = _viewport._find_definition(provider_id, ace_id)
+	return ReadingDoors.idea_names().hover_tail(ReadingDoors.idea_names().hover_code(definition, params), definition)
+
+
 static func fill_codegen_template(template: String, params: Dictionary) -> String:
 	if template.strip_edges().is_empty():
 		return ""

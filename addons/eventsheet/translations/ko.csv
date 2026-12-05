@@ -11470,3 +11470,9 @@ Play on,재생 대상
 Several Juice Players in the open scene hold this file. The buttons below play it on the one chosen here. The choice is kept until the editor closes and is not saved in the file or the scene.,열려 있는 씬의 여러 Juice Player가 이 파일을 가지고 있습니다. 아래 버튼은 여기서 고른 것에서 이 파일을 재생합니다. 선택은 에디터를 닫을 때까지 유지되며 파일이나 씬에는 저장되지 않습니다.
 %s also plays this file and does not find this node from where it stands.,%s도 이 파일을 재생하지만 자신의 위치에서 이 노드를 찾지 못합니다.
 %s also play this file and do not find this node from where they stand.,%s도 이 파일을 재생하지만 자신의 위치에서 이 노드를 찾지 못합니다.
+Godot docs,Godot 문서
+Added to event %d: %s. The row writes the line you typed.,이벤트 %d에 추가했습니다: %s. 이 행은 입력한 줄을 그대로 씁니다.
+%s with %d conditions joined by %s,%s: 조건 %d개를 %s(으)로 연결
+In GDScript: %s,GDScript에서: %s
+Search: %s,검색: %s
+Godot docs: %s,Godot 문서: %s

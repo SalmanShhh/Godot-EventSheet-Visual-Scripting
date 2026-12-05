@@ -24,7 +24,7 @@ const Closure := preload("res://tools/measure_editor_closure.gd")
 
 ## The closure measured when this budget was set (files, lines), from the default root.
 const MEASURED_FILES: int = 284
-const MEASURED_LINES: int = 156597
+const MEASURED_LINES: int = 158126
 ## How far past the measured figure the closure may grow before the test fails. Room for
 ## ordinary growth of the files already in the set; not room for a new subtree. A flat margin, not a
 ## percentage, so the next overrun is caught while it is still small.

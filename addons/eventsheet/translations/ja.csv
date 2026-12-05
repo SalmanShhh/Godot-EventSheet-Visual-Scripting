@@ -11470,3 +11470,9 @@ Play on,再生先
 Several Juice Players in the open scene hold this file. The buttons below play it on the one chosen here. The choice is kept until the editor closes and is not saved in the file or the scene.,開いているシーンの複数の Juice Player がこのファイルを持っています。下のボタンは、ここで選んだものでこのファイルを再生します。選択はエディターを閉じるまで保持され、ファイルにもシーンにも保存されません。
 %s also plays this file and does not find this node from where it stands.,%s もこのファイルを再生していますが、自分の位置からこのノードを見つけられません。
 %s also play this file and do not find this node from where they stand.,%s もこのファイルを再生していますが、自分の位置からこのノードを見つけられません。
+Godot docs,Godot ドキュメント
+Added to event %d: %s. The row writes the line you typed.,イベント %d に追加しました: %s。この行は入力した行をそのまま書きます。
+%s with %d conditions joined by %s,%s: %d 個の条件を %s で結合
+In GDScript: %s,GDScript では: %s
+Search: %s,検索: %s
+Godot docs: %s,Godot ドキュメント: %s

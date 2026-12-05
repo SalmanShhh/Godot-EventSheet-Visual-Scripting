@@ -11470,3 +11470,9 @@ Play on,Abspielen auf
 Several Juice Players in the open scene hold this file. The buttons below play it on the one chosen here. The choice is kept until the editor closes and is not saved in the file or the scene.,"Mehrere Juice Player in der geöffneten Szene halten diese Datei. Die Knöpfe darunter spielen sie auf dem hier gewählten ab. Die Wahl bleibt, bis der Editor geschlossen wird, und wird weder in der Datei noch in der Szene gespeichert."
 %s also plays this file and does not find this node from where it stands.,%s spielt diese Datei ebenfalls und findet diesen Node von seinem Platz aus nicht.
 %s also play this file and do not find this node from where they stand.,%s spielen diese Datei ebenfalls und finden diesen Node von ihrem Platz aus nicht.
+Godot docs,Godot-Doku
+Added to event %d: %s. The row writes the line you typed.,"Zu Ereignis %d hinzugefügt: %s. Die Zeile schreibt die Codezeile, die du getippt hast."
+%s with %d conditions joined by %s,"%s mit %d Bedingungen, verbunden durch %s"
+In GDScript: %s,In GDScript heißt das: %s
+Search: %s,Suche: %s
+Godot docs: %s,Godot-Doku: %s

@@ -36,6 +36,8 @@ const DEFINITIONS: Array[Dictionary] = [
 	{"name": "eventsheets/editor/backup_count", "default": 10, "type": TYPE_INT,
 		"hint": PROPERTY_HINT_RANGE, "hint_string": "0,50,1",
 		"doc": "Pre-save backups kept per sheet under user://eventsheet_backups (0 disables)."},
+	{"name": "eventsheets/editor/code_on_hover", "default": true, "type": TYPE_BOOL,
+		"doc": "Hovering a condition or an action shows the GDScript it writes, and what that idea is called in programming, under its description. Turn it off for the shorter hover."},
 	{"name": "eventsheets/editor/restore_session", "default": true, "type": TYPE_BOOL,
 		"doc": "Reopen last session's sheet tabs when the editor starts."},
 	{"name": "eventsheets/editor/open_code_panel_by_default", "default": false, "type": TYPE_BOOL,

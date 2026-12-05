@@ -34,6 +34,7 @@ const FILES_DOCTOR_PATH: String = "res://addons/eventforge/files_doctor.gd"
 const TRANSLATION_SCAN_PATH: String = "res://addons/eventsheet/editor/translation_scan.gd"
 const GRID_CSV_PATH: String = "res://addons/eventsheet/editor/grid_csv.gd"
 const INSPECTOR_PREVIEW_CARD_PATH: String = "res://addons/eventsheet/editor/inspector_preview_card.gd"
+const IDEA_NAMES_PATH: String = "res://addons/eventsheet/editor/interaction/idea_names.gd"
 
 ## path -> the loaded script, so a row sweep asks the resource cache once per script, not per row.
 static var _loaded: Dictionary = {}
@@ -42,6 +43,12 @@ static var _loaded: Dictionary = {}
 ## The compiler script. Call its statics on the answer as on the class.
 static func compiler() -> Script:
 	return _script(COMPILER_PATH)
+
+
+## The names of the ideas a row is in GDScript (an if statement, a for loop) and where Godot teaches them.
+## Asked by path so a first open that never selects a row never compiles the table.
+static func idea_names() -> Script:
+	return _script(IDEA_NAMES_PATH)
 
 
 ## The lifter script. Its statics and constants answer through it as through the class.

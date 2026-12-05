@@ -25,6 +25,8 @@
 #                                          same two facts as metadata badges
 #   note       text                        a deprecation steer (loud, above the prose)
 #   prose      text                        what it does, in the reader's language
+#   idea       id, url, lines              what the idea is called in GDScript, what to search for, and
+#                                          the Godot docs page that teaches it (the names table)
 #   teaches    doc_id, anchor, line        the written section that teaches it, and where it sits
 #   strip      items:[{heading, body}]     what the Parameters dialog says about each of its fields
 #   project_usage definition               where the reader's own project already uses it
@@ -249,6 +251,14 @@ static func blocks_for_definition(definition: ACEDefinition) -> Array[Dictionary
 	if description.is_empty():
 		description = str(definition.metadata.get("display_template", definition.display_name))
 	blocks.append({"kind": "prose", "text": EventSheetL10n.translate(description)})
+	# What the idea is called in programming, the words to search for and Godot's own page on it: three
+	# lines under the description, read from the one names table the help strip and the hover read.
+	var idea: String = EventSheetIdeaNames.idea_for_definition(definition)
+	if not idea.is_empty():
+		blocks.append({
+			"kind": "idea", "id": idea, "url": EventSheetIdeaNames.url(idea),
+			"lines": EventSheetIdeaNames.lines(idea, "", EventSheetIdeaNames.search_for_verb(definition, idea)),
+		})
 	# The second and third DEPTHS of the same answer, right under the first: the written section
 	# that teaches the verb, and what the Parameters dialog says about each of its fields. Both are
 	# joins - against the Manual's baked search index and against the dialog's own strip table - so
