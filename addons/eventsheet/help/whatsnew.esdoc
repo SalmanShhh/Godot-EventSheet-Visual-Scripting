@@ -6,6 +6,10 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Fixed: the Drawing Prefab stamp and the Inspector preview were blank in the editor
+
+- Drawing Prefab Resource was not a `@tool` script, so in the editor an instance of it was a placeholder: a Drawing Prefab Stamp (and the preview of a node that exports a prefab) asked it for its compiled steps, the call failed, nothing was drawn and an error was printed on every redraw, with the plugin on or off. The script is now `@tool` (one line, through its builder). Opening and saving a prefab changes no byte, and editing a step in the Inspector redraws a placed stamp. A new test, `tool_pack_calls_test`, fails when a `@tool` pack script calls a method on an instance of a pack script that is not `@tool`; it found no other case among the packs.
+
 ### Fixed: a saved list in an exported packed variable could be lost when Godot's editor opened the file
 
 - **What happened.** Godot's editor opens `@export var names: PackedStringArray = []` (any packed list: `PackedStringArray`, `PackedInt32Array`, `PackedFloat32Array`, `PackedColorArray`, `PackedVector2Array` and the rest, with an empty or a filled starting value) as an EMPTY list, and the next save of the scene or resource that holds it writes the file without the rows. In a running game the same file loads fine, so nothing showed. Tested in Godot 4.7 on a resource and on a node in a scene: `= PackedStringArray()` and `= PackedStringArray([\"a\"])` keep their rows, `= []` and `= [\"a\"]` lose them, also under `@export_storage`. Every other starting value tried keeps its rows: a float written as `1`, a `StringName` or `NodePath` written as `\"\"`, a `Vector2` written as `Vector2i(...)`, `Array[String]`, `Array[int]`, `Array[Vector2]`, `Array[Color]`, `Array[Resource]` and `Array[PackedStringArray]` holding `[]` or items, an untyped `Array`, `Dictionary` and `Dictionary[String, int]`, and enums written by name or number.

@@ -12,6 +12,9 @@ static func build() -> bool:
 	var sheet: EventSheetResource = EventSheetResource.new()
 	sheet.host_class = "Resource"
 	sheet.custom_class_name = "DrawingPrefabResource"
+	# The script runs in the editor: the stamp and the Inspector preview ask a prefab for compiled_steps(), and an
+	# instance of a script without @tool is only a placeholder there (the call fails and the drawing is blank).
+	sheet.tool_mode = true
 	sheet.class_description = "A reusable drawing: an ordered grid of shape steps replayed by the Drawing Canvas's Draw Prefab action at any position, scale, and rotation. Fill the steps grid in the Inspector and save as a .tres."
 	sheet.variables = {
 		"prefab_name": {"type": "String", "default": "marker", "exported": true,
