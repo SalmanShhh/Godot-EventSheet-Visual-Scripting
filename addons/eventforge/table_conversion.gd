@@ -1,18 +1,21 @@
 # Godot EventSheets - old tables becoming typed tables.
 #
-# A loot or random table saved before its rows had a class holds them in `entries`, a list of Dictionaries. A table
-# of today holds them in a typed list (`drops`, `outcomes`) of small Resources, and keeps `entries` only as storage so
-# an old file still loads and rolls. This file moves the rows across, following the moment-file conversion beside it.
+# A table saved before its rows had a class (loot, random, prices, stats, abilities, skins, quests, skill trees,
+# encounters) holds them in a list of Dictionaries (`entries`, `bases`, `skills` ...). A table of today holds them in a
+# typed list (`drops`, `outcomes`, `items` ...) of small Resources, and keeps the older list only as storage so an old
+# file still loads and rolls. This file moves the rows across, following the moment-file conversion beside it.
 #
 # THE CONVERSION IS IN PLACE: the loaded resource keeps its object, its path and its uid and only has its rows moved,
 # so every scene and script pointing at the file keeps working. An untouched file is never rewritten; the move happens
 # on the first edit (one undo step with the edit), from the Doctor's door (every file, one undo step) or from the
 # FileSystem menu. A running game never converts anything: its readers take both lists.
 #
-# The tables it knows are in TABLES, one row each, so a pack that gets the same form adds a row and its entry class.
-# A key an old row did not hold has a meaning of its own (what the reader did with it), written down in `meaning`,
-# so a turned-over row rolls exactly as the old one did. A file the move could not keep whole (a row that is not a
-# Dictionary, a key the entry has no field for) is left as it is and named, never rewritten with less in it.
+# The tables it knows are in TABLES, one row each, with one entry for every list the table holds (a stat sheet has
+# two, a skin catalog has two): the typed list, the older one, the entry class and what a missing key meant. A pack
+# that gets the same form adds a row and its entry class. A key an old row did not hold has a meaning of its own
+# (what the reader did with it), written down in `meaning`, so a turned-over row reads exactly as the old one did. A
+# file whose rows the move could not keep whole (a row that is not a Dictionary, a key the entry has no field for) is
+# left as it is and named, never rewritten with less in it. A table with two lists turns both over in one step.
 #
 # Loaded BY PATH from the doors that use it and given no class_name.
 @tool
@@ -22,12 +25,31 @@ const TYPED_ROWS_PATH: String = "res://addons/eventforge/typed_rows.gd"
 const UNDO_STEPS_PATH: String = "res://addons/eventforge/editor/undo_steps.gd"
 const MOMENTS_PATH: String = "res://addons/eventforge/moment_conversion.gd"
 
-## The tables: the script class, the typed list and the older one, the entry class and what a missing key meant.
+## The tables: for each script class its lists, each the typed list, the older one, the entry class and what a
+## missing key meant to the reader.
 const TABLES: Dictionary = {
-	"LootTableResource": {"typed": "drops", "older": "entries", "entry": "LootTableEntry",
-		"meaning": {"item": "", "weight": 1.0, "tags": ""}},
-	"RandomTableResource": {"typed": "outcomes", "older": "entries", "entry": "RandomTableEntry",
-		"meaning": {"value": "", "weight": 0.0}},
+	"LootTableResource": {"lists": [{"typed": "drops", "older": "entries", "entry": "LootTableEntry",
+		"meaning": {"item": "", "weight": 1.0, "tags": ""}}]},
+	"RandomTableResource": {"lists": [{"typed": "outcomes", "older": "entries", "entry": "RandomTableEntry",
+		"meaning": {"value": "", "weight": 0.0}}]},
+	"PriceTableResource": {"lists": [{"typed": "items", "older": "entries", "entry": "PriceTableItem",
+		"meaning": {"id": "", "label": "", "price": 0.0, "currency": "", "stock": -1, "locked": false, "requires": ""}}]},
+	"StatSheetResource": {"lists": [
+		{"typed": "starting_stats", "older": "bases", "entry": "StatSheetBase", "meaning": {"stat": "", "value": 0.0}},
+		{"typed": "stat_buffs", "older": "buffs", "entry": "StatSheetBuff",
+			"meaning": {"buff_id": "", "stat": "", "value": 0.0, "mode": "add", "tags": "", "source": "", "duration": 0.0}}]},
+	"AbilitySetResource": {"lists": [{"typed": "loadout", "older": "abilities", "entry": "AbilitySetAbility",
+		"meaning": {"id": "", "cooldown": 0.0, "max_stacks": 1, "temporary": 0.0, "tags": ""}}]},
+	"SkinCatalogResource": {"lists": [
+		{"typed": "rarity_tiers", "older": "rarities", "entry": "SkinCatalogRarity", "meaning": {"name": "", "weight": 1.0, "tier": 0}},
+		{"typed": "skin_list", "older": "skins", "entry": "SkinCatalogSkin",
+			"meaning": {"id": "", "name": "", "rarity": "", "cost": 0.0, "tags": ""}}]},
+	"QuestResource": {"lists": [{"typed": "goals", "older": "objectives", "entry": "QuestObjective",
+		"meaning": {"name": "", "needed": 1}}]},
+	"SkillTreeResource": {"lists": [{"typed": "nodes", "older": "skills", "entry": "SkillTreeSkill",
+		"meaning": {"id": "", "name": "", "cost": 0, "requires": "", "max_level": 1, "grants": "", "column": -1, "row": -1}}]},
+	"EncounterResource": {"lists": [{"typed": "waves", "older": "entries", "entry": "EncounterWave",
+		"meaning": {"at_seconds": 0.0, "scene_path": "", "count": 1, "group_name": "", "note": ""}}]},
 }
 
 
@@ -46,28 +68,47 @@ static func spec_of(object: Variant) -> Dictionary:
 	return (TABLES[label] as Dictionary) if TABLES.has(label) else {}
 
 
-## Whether a resource is a table still holding its rows the old way: the older list has rows, the typed list has none.
-static func is_old_table(object: Variant) -> bool:
-	var spec: Dictionary = spec_of(object)
-	if spec.is_empty():
-		return false
-	var older: Variant = (object as Resource).get(str(spec["older"]))
-	var typed: Variant = (object as Resource).get(str(spec["typed"]))
+## The lists a table holds, each {typed, older, entry, meaning}; empty for anything that is not a table.
+static func lists_of(object: Variant) -> Array:
+	return spec_of(object).get("lists", []) as Array
+
+
+## The list of a table whose typed field is `typed_name` (the first when none is named), or {}.
+static func list_named(object: Variant, typed_name: String = "") -> Dictionary:
+	for list: Variant in lists_of(object):
+		if typed_name.is_empty() or str((list as Dictionary)["typed"]) == typed_name:
+			return list as Dictionary
+	return {}
+
+
+## Whether one list of a table still holds its rows the old way: the older list has rows, the typed list has none.
+static func list_is_old(object: Resource, list: Dictionary) -> bool:
+	var older: Variant = object.get(str(list["older"]))
+	var typed: Variant = object.get(str(list["typed"]))
 	return older is Array and not (older as Array).is_empty() and (not (typed is Array) or (typed as Array).is_empty())
 
 
-## The older rows as rows of plain values in the typed list's columns, each key the old row lacked filled with what it
-## meant. {"ok", "rows", "reason"}: not ok (with the reason in words) when a row cannot be kept whole.
-static func rows_for(object: Resource) -> Dictionary:
-	var spec: Dictionary = spec_of(object)
-	var columns: Array = _rows().columns_of(str(spec.get("entry", "")))
+## Whether a resource is a table with a list still holding its rows the old way.
+static func is_old_table(object: Variant) -> bool:
+	for list: Variant in lists_of(object):
+		if list_is_old(object as Resource, list as Dictionary):
+			return true
+	return false
+
+
+## The older rows of one list as rows of plain values in the typed list's columns (the first list when none is
+## named), each key the old row lacked filled with what it meant. {"ok", "rows", "reason"}: not ok (with the reason
+## in words) when a row cannot be kept whole.
+static func rows_for(object: Resource, typed_name: String = "") -> Dictionary:
+	var list: Dictionary = list_named(object, typed_name)
+	var columns: Array = _rows().columns_of(str(list.get("entry", "")))
 	var named: PackedStringArray = PackedStringArray()
 	for column: Variant in columns:
 		named.append(str((column as Dictionary).get("name", "")))
-	if spec.is_empty() or columns.is_empty():
+	if list.is_empty() or columns.is_empty():
 		return {"ok": false, "rows": [], "reason": "The entry script is not in this project."}
 	var out: Array = []
-	var older: Variant = object.get(str(spec["older"]))
+	var older: Variant = object.get(str(list["older"]))
 	for index: int in (older as Array).size() if older is Array else 0:
 		var row: Variant = (older as Array)[index]
 		if not (row is Dictionary):
@@ -75,56 +116,75 @@ static func rows_for(object: Resource) -> Dictionary:
 		var made: Dictionary = {}
 		for key: Variant in (row as Dictionary).keys():
 			if not named.has(str(key)):
-				return {"ok": false, "rows": [], "reason": "Row %d has a \"%s\" key the entry has no field for." % [index + 1, str(key)]}
+				return {"ok": false, "rows": [], "reason": "Row %d of %s has a \"%s\" key the entry has no field for." % [index + 1, str(list["older"]), str(key)]}
 		for field: String in named:
-			made[field] = (row as Dictionary)[field] if (row as Dictionary).has(field) else (spec["meaning"] as Dictionary).get(field, "")
+			made[field] = (row as Dictionary)[field] if (row as Dictionary).has(field) else (list["meaning"] as Dictionary).get(field, "")
 		out.append(made)
 	return {"ok": true, "rows": out, "reason": ""}
 
 
-## One move of a table between the two shapes, done and undone. The same object throughout.
+## "" when every list of a table that still holds older rows can be moved whole, else the first reason it cannot.
+static func unkept_reason(object: Resource) -> String:
+	for list: Variant in lists_of(object):
+		if list_is_old(object, list as Dictionary):
+			var found: Dictionary = rows_for(object, str((list as Dictionary)["typed"]))
+			if not bool(found["ok"]):
+				return str(found["reason"])
+	return ""
+
+
+## One move of a table between the two shapes, done and undone, for every list it covers. The same object throughout.
 class Swap extends RefCounted:
 	var file: Resource = null
-	var typed_name: String = ""
-	var older_name: String = ""
-	var old_typed: Array = []
-	var old_older: Array = []
-	var new_typed: Array = []
+	## One entry for each list moved: {typed, older, old_typed, old_older, new_typed}.
+	var parts: Array = []
 
 	func apply() -> void:
-		file.set(typed_name, new_typed)
-		file.set(older_name, [])
+		for part: Dictionary in parts:
+			file.set(str(part["typed"]), part["new_typed"])
+			file.set(str(part["older"]), [])
 		file.emit_changed()
 
 	func revert() -> void:
-		file.set(typed_name, old_typed)
-		file.set(older_name, old_older.duplicate(true))
+		for part: Dictionary in parts:
+			file.set(str(part["typed"]), part["old_typed"])
+			file.set(str(part["older"]), (part["old_older"] as Array).duplicate(true))
 		file.emit_changed()
 
 
-## The move for `file` whose typed list ends holding `rows` (its own older rows when none are given), or null when the
-## file is not an old table or cannot be kept whole.
-static func swap_for(file: Resource, rows: Variant = null) -> Swap:
+## The move for `file`, or null when the file is not an old table or cannot be kept whole. Every list still holding
+## older rows moves; `rows` (when given) are the rows the list named `edited_typed` ends holding (the first old list
+## when none is named), so an edit and the move are one step.
+static func swap_for(file: Resource, rows: Variant = null, edited_typed: String = "") -> Swap:
 	if not is_old_table(file):
 		return null
-	var spec: Dictionary = spec_of(file)
-	var columns: Array = _rows().columns_of(str(spec["entry"]))
-	var wanted: Array = []
-	if rows is Array:
-		wanted = rows as Array
-	else:
-		var found: Dictionary = rows_for(file)
-		if not bool(found["ok"]):
-			return null
-		wanted = found["rows"] as Array
+	if not unkept_reason(file).is_empty():
+		return null
+	var edited_list: String = edited_typed
+	if edited_list.is_empty():
+		for list: Variant in lists_of(file):
+			if list_is_old(file, list as Dictionary):
+				edited_list = str((list as Dictionary)["typed"])
+				break
 	var swap: Swap = Swap.new()
 	swap.file = file
-	swap.typed_name = str(spec["typed"])
-	swap.older_name = str(spec["older"])
-	swap.old_typed = (file.get(swap.typed_name) as Array).duplicate() if file.get(swap.typed_name) is Array else []
-	swap.old_older = (file.get(swap.older_name) as Array).duplicate(true)
-	swap.new_typed = _rows().entries_from(wanted, str(spec["entry"]), columns)
-	return swap
+	for list: Variant in lists_of(file):
+		var spec: Dictionary = list as Dictionary
+		if not list_is_old(file, spec):
+			continue
+		var wanted: Array = []
+		if rows is Array and str(spec["typed"]) == edited_list:
+			wanted = rows as Array
+		else:
+			var found: Dictionary = rows_for(file, str(spec["typed"]))
+			if not bool(found["ok"]):
+				return null
+			wanted = found["rows"] as Array
+		swap.parts.append({"typed": str(spec["typed"]), "older": str(spec["older"]),
+			"old_typed": (file.get(str(spec["typed"])) as Array).duplicate() if file.get(str(spec["typed"])) is Array else [],
+			"old_older": (file.get(str(spec["older"])) as Array).duplicate(true),
+			"new_typed": _rows().entries_from(wanted, str(spec["entry"]), _rows().columns_of(str(spec["entry"])))})
+	return swap if not swap.parts.is_empty() else null
 
 
 ## Moves one loaded table in memory, no undo. True when it moved.
@@ -136,10 +196,11 @@ static func convert_in_place(file: Resource) -> bool:
 	return true
 
 
-## The first edit of an old table: the edited rows land in the typed list in ONE undo step, so Ctrl+Z gives the old
-## table back with its old rows. `undo` is a plain UndoRedo a test hands in; in the editor Godot's own is used.
-static func edit_step(file: Resource, rows: Array, label: String, undo: Object = null) -> bool:
-	var swap: Swap = swap_for(file, rows)
+## The first edit of an old table: the edited rows land in the typed list (and any other list of the table moves with
+## it) in ONE undo step, so Ctrl+Z gives the old table back with its old rows. `undo` is a plain UndoRedo a test
+## hands in; in the editor Godot's own is used.
+static func edit_step(file: Resource, rows: Array, label: String, undo: Object = null, edited_typed: String = "") -> bool:
+	var swap: Swap = swap_for(file, rows, edited_typed)
 	if swap == null:
 		return false
 	_step(swap.apply, swap.revert, swap, label, undo)
@@ -186,9 +247,9 @@ static func kept_back_among(paths: PackedStringArray) -> Dictionary:
 	var out: Dictionary = {}
 	for path: String in old_files_among(paths):
 		var file: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REUSE)
-		var found: Dictionary = rows_for(file)
-		if not bool(found["ok"]):
-			out[path] = str(found["reason"])
+		var reason: String = unkept_reason(file)
+		if not reason.is_empty():
+			out[path] = reason
 	return out
 
 

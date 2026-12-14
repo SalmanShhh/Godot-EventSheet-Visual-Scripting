@@ -438,16 +438,12 @@ func set_cooldown_multiplier(multiplier: float) -> void:
 func load_ability_set(resource: Resource) -> void:
 	if resource == null:
 		return
-	var rows: Variant = resource.get("abilities")
-	if not (rows is Array):
+	if not (resource.get("loadout") is Array or resource.get("abilities") is Array):
 		return
 	# A loadout can carry temporary abilities, so the tick comes back on; it switches itself
 	# off again on the first frame nothing is counting down.
 	set_process(true)
-	for row: Variant in (rows as Array):
-		if not (row is Dictionary):
-			continue
-		var entry: Dictionary = row
+	for entry: Dictionary in _table_rows(resource, "loadout", "abilities"):
 		var id: String = str(entry.get("id", ""))
 		if id.is_empty():
 			continue
@@ -643,6 +639,25 @@ func get_ability_by_tag_index(tag: String, index: int) -> String:
 # @ace_codegen_template("$SimpleAbilitiesBehavior.list_abilities_by_tag({tag})")
 func list_abilities_by_tag(tag: String) -> String:
 	return ",".join(_ids_with_tag(tag))
+
+func _table_rows(source: Variant, typed: String, older: String) -> Array:
+	# The rows of a table as Dictionaries: the typed list first, then the older one. An older row is one already; a
+	# typed entry gives its exported fields by name. A stray element that is neither (a hand-edited .tres) is dropped.
+	var out: Array = []
+	for field: String in [typed, older]:
+		var raw: Variant = source.get(field)
+		if not raw is Array:
+			continue
+		for element: Variant in raw:
+			if element is Dictionary:
+				out.append(element)
+			elif element is Object:
+				var fields: Dictionary = {}
+				for info: Dictionary in (element as Object).get_property_list():
+					if (int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
+						fields[info["name"]] = (element as Object).get(info["name"])
+				out.append(fields)
+	return out
 
 func _ids_with_tag(tag: String) -> Array:
 	var out: Array = []

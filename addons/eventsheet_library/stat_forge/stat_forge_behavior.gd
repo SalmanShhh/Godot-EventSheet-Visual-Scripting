@@ -508,6 +508,25 @@ func rearm_threshold_rule(rule_id: String) -> void:
 	else:
 		_say_missing("Re-Arm Threshold Rule", "threshold rule", rule_id, _rules.keys(), "add it with Add Threshold Rule first, or check the spelling")
 
+func _table_rows(source: Variant, typed: String, older: String) -> Array:
+	# The rows of a table as Dictionaries: the typed list first, then the older one. An older row is one already; a
+	# typed entry gives its exported fields by name. A stray element that is neither (a hand-edited .tres) is dropped.
+	var out: Array = []
+	for field: String in [typed, older]:
+		var raw: Variant = source.get(field)
+		if not raw is Array:
+			continue
+		for element: Variant in raw:
+			if element is Dictionary:
+				out.append(element)
+			elif element is Object:
+				var fields: Dictionary = {}
+				for info: Dictionary in (element as Object).get_property_list():
+					if (int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
+						fields[info["name"]] = (element as Object).get(info["name"])
+				out.append(fields)
+	return out
+
 # @ace_action
 # @ace_name("Load Stat Sheet")
 # @ace_codegen_template("$StatForge.load_stat_sheet({stat_sheet})")
@@ -516,17 +535,10 @@ func rearm_threshold_rule(rule_id: String) -> void:
 func load_stat_sheet(stat_sheet: Resource) -> void:
 	if stat_sheet == null:
 		return
-	var bases: Variant = stat_sheet.get("bases")
-	if bases is Array:
-		for row: Variant in bases:
-			if row is Dictionary:
-				set_stat_base(str((row as Dictionary).get("stat", "")), float((row as Dictionary).get("value", 0.0)))
-	var buffs: Variant = stat_sheet.get("buffs")
-	if buffs is Array:
-		for row: Variant in buffs:
-			if row is Dictionary:
-				var entry: Dictionary = row
-				add_buff(str(entry.get("buff_id", "")), str(entry.get("stat", "")), float(entry.get("value", 0.0)), str(entry.get("mode", "add")), str(entry.get("tags", "")), str(entry.get("source", "")), float(entry.get("duration", 0.0)))
+	for row: Dictionary in _table_rows(stat_sheet, "starting_stats", "bases"):
+		set_stat_base(str(row.get("stat", "")), float(row.get("value", 0.0)))
+	for entry: Dictionary in _table_rows(stat_sheet, "stat_buffs", "buffs"):
+		add_buff(str(entry.get("buff_id", "")), str(entry.get("stat", "")), float(entry.get("value", 0.0)), str(entry.get("mode", "add")), str(entry.get("tags", "")), str(entry.get("source", "")), float(entry.get("duration", 0.0)))
 
 # @ace_hidden
 ## Crossing detection: compares each watched stat's total to its last-seen value and

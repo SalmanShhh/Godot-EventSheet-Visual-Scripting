@@ -147,7 +147,7 @@ func load_encounter(resource: Resource) -> void:
 	clear_encounter()
 	var raw_name: Variant = resource.get("encounter_name")
 	_encounter_name = str(raw_name) if raw_name != null else ""
-	for row: Dictionary in _rows(resource, "entries"):
+	for row: Dictionary in _rows(resource, "waves", "entries"):
 		var beat: Beat = Beat.new()
 		beat.at = maxf(_num(_cell(row, "at_seconds", 0.0)), 0.0)
 		beat.scene = str(_cell(row, "scene_path", ""))
@@ -442,16 +442,24 @@ func _insert_sorted(entry: Beat) -> int:
 	_entries.insert(at, entry)
 	return at
 
-func _rows(source: Variant, field: String) -> Array:
-	# A grid off an EncounterResource (a property). Returns an Array of row dicts; a stray
-	# non-Dictionary element (a hand-edited .tres) is dropped rather than crashing the typed loops.
-	var raw: Variant = source.get(field)
-	if not raw is Array:
-		return []
+func _rows(source: Variant, typed: String, older: String) -> Array:
+	# The rows of a table as Dictionaries: the typed list first, then the older one. An older row is one already; a
+	# typed entry gives its exported fields by name. A stray element that is neither (a hand-edited .tres) is
+	# dropped rather than crashing the typed loops.
 	var out: Array = []
-	for element: Variant in raw:
-		if element is Dictionary:
-			out.append(element)
+	for field: String in [typed, older]:
+		var raw: Variant = source.get(field)
+		if not raw is Array:
+			continue
+		for element: Variant in raw:
+			if element is Dictionary:
+				out.append(element)
+			elif element is Object:
+				var fields: Dictionary = {}
+				for info: Dictionary in (element as Object).get_property_list():
+					if (int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
+						fields[info["name"]] = (element as Object).get(info["name"])
+				out.append(fields)
 	return out
 
 func _cell(row: Dictionary, key: String, fallback: Variant) -> Variant:

@@ -18,7 +18,7 @@ static func build() -> bool:
 		"outcomes": {"type": "Array[RandomTableEntry]", "default": [], "exported": true,
 			"attributes": {"tooltip": "One entry per outcome: its value (any string - an item id, a name, a scene path) and weight (higher = commoner).", "drawer": "table", "look_line": true, "table_weight_column": "weight"}},
 		"entries": {"type": "Array", "default": [], "exported": true,
-			"attributes": {"storage": true, "tooltip": "Rows saved before outcomes existed. Kept so an old table still loads and draws; the first change made in the Inspector moves them to outcomes."}}
+			"attributes": {"storage": true, "tooltip": "Rows saved before this table had typed entries. Kept so an old file still loads and works; the first change made in the Inspector moves them across."}}
 	}
 	return Lib.save_pack(sheet, "res://eventsheet_addons/random_table_resource/random_table_resource") and build_entry()
 

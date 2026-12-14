@@ -68,7 +68,7 @@ static func run() -> bool:
 	]) and ok
 
 	# Turning over: in place, the same rolls, the meaning of a missing key kept, and Ctrl+Z.
-	var loot_spec: Dictionary = CONVERSION.spec_of(old_table)
+	var loot_spec: Dictionary = CONVERSION.list_named(old_table)
 	var before_rolls: Array = _loot_rolls(old_table)
 	var undo: UndoRedo = UndoRedo.new()
 	var moved: bool = CONVERSION.edit_step(old_table, ROWS.rows_of(old_table.get("entries"), ROWS.columns_of("LootTableEntry")), "Turn table over", undo)
@@ -173,6 +173,18 @@ static func run() -> bool:
 		["...only when the line is exactly that loop", EventSheetTableFilesDoctor.new_spelling("\tvar n: int = chest.entries.size()", "drops"), ""],
 		["the readers of a moved table are named by line",
 			EventSheetTableFilesDoctor.readers_of_older_list({"res://a.gd": "var a = 1\nfor r in chest.entries:\n\tpass\n"}, PackedStringArray(["chest"])), {"res://a.gd": [2]}],
+	]) and ok
+	# A table held inside a scene is named, with the scene, and only while it keeps its rows the older way.
+	var scene_old: String = "[gd_scene load_steps=3 format=3]\n\n[ext_resource type=\"Script\" uid=\"uid://abc\" path=\"res://loot/loot_table_resource.gd\" id=\"1_x\"]\n\n[sub_resource type=\"Resource\" id=\"Resource_a\"]\nscript = ExtResource(\"1_x\")\nentries = [{\"item\": \"gold\", \"weight\": 1.0}]\n\n[node name=\"Chest\" type=\"Node\"]\n"
+	var scene_new: String = scene_old.replace("entries = [{\"item\": \"gold\", \"weight\": 1.0}]", "drops = Array[ExtResource(\"2_y\")]([SubResource(\"Resource_b\")])\nentries = []")
+	var scene_empty: String = scene_old.replace("entries = [{\"item\": \"gold\", \"weight\": 1.0}]", "entries = []")
+	var scripts: Dictionary = {"LootTableResource": "res://loot/loot_table_resource.gd"}
+	var held: Dictionary = EventSheetTableFilesDoctor.scene_tables({"res://a.tscn": scene_old, "res://b.tscn": scene_new, "res://c.tscn": scene_empty}, scripts)
+	var scene_notes: Array[Dictionary] = EventSheetTableFilesDoctor.report_scene_tables(held)
+	ok = SUPPORT.pins(P, [
+		["a table inside a scene that keeps its rows the older way is found", held, {"res://a.tscn": ["LootTableResource"]}],
+		["it is named with its scene and told it moves on its first change", scene_notes.size() == 1 and str(scene_notes[0]["message"]).begins_with("a.tscn holds a table inside it (LootTableResource)"), true],
+		["...and offers no door, because the scene is not loaded", scene_notes[0].has("fix"), false],
 	]) and ok
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(dir)

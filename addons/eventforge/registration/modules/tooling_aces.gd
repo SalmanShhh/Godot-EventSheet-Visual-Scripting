@@ -87,7 +87,8 @@ static func get_descriptors() -> Array[ACEDescriptor]:
 
 	# ── Rendering + data previews (the heavy chores that stay one pickable row) ──
 	descriptors.append(F.act("RenderSceneToImage", "Render Scene To Image", _render_scene_template(), CAT, "render {scene_path} to {save_path} at {width}x{height}", "Instantiates a scene into an off-screen viewport, lets it settle for a frame, and saves what it shows as a PNG - thumbnails, store shots, doc figures, baked sprites. Needs a windowed editor: a headless run has no renderer, so it warns and writes nothing.").param("scene_path", "\"res://scene.tscn\"", "Scene", "The scene to render. It needs its own camera (or a Control layout) - the renderer photographs what that scene shows.", "scene_path").param_typed("int", "width", "512", "Width", "Image width in pixels.", "expression").param_typed("int", "height", "512", "Height", "Image height in pixels.", "expression").param("save_path", "\"res://thumbnail.png\"", "Save To", "Where to write the PNG.", "expression"))
-	descriptors.append(F.act("PreviewTableRolls", "Preview Table Rolls", _preview_table_rolls_template(), CAT, "preview {rolls} rolls of {table}", "Rolls a weighted table many times and reports what actually came out: per entry the rolled percent, the percent its weight implies, and the gap between them. Pure maths - it runs anywhere, and the same seed always gives the same numbers.").param("table", "\"res://loot_table.tres\"", "Table", "A weighted table: the path to a table resource, the resource itself, or a plain Dictionary of value to weight.", "expression").param_typed("int", "rolls", "1000", "Rolls", "How many draws to simulate.", "expression").param_typed("int", "seed", "12345", "Seed", "The random seed. The same seed always produces the same report.", "expression").param("save_path", "\"\"", "Save To", "Optional file to write the report to. Leave empty to print it to the Output panel only.", "expression"))
+	descriptors.append(F.act("PreviewTableRolls", "Preview Table Rolls", _preview_table_rolls_template(), CAT, "preview {rolls} rolls of {table}", "Rolls a weighted table many times and reports what actually came out: per entry the rolled percent, the percent its weight implies, and the gap between them. Pure maths - it runs anywhere, and the same seed always gives the same numbers.").param("table", "\"res://loot_table.tres\"", "Table", "A weighted table: the path to a table resource, the resource itself, or a plain Dictionary of value to weight.", "expression").param_typed("int", "rolls", "1000", "Rolls", "How many draws to simulate.", "expression").param_typed("int", "seed", "12345", "Seed", "The random seed. The same seed always produces the same report.", "expression").param("save_path", "\"\"", "Save To", "Optional file to write the report to. Leave empty to print it to the Output panel only.", "expression").deprecated("It reads only a table's older entries list, so a table whose rows have been turned over to typed entries reports nothing to roll. The replacement reads exactly the same words and also reads typed rows.", "Core::PreviewTableRollsRows").succeeded_by("Core::PreviewTableRollsRows"))
+	descriptors.append(F.act("PreviewTableRollsRows", "Preview Table Rolls", _preview_table_rolls_rows_template(), CAT, "preview {rolls} rolls of {table}", "Rolls a weighted table many times and reports what actually came out: per entry the rolled percent, the percent its weight implies, and the gap between them. Pure maths - it runs anywhere, and the same seed always gives the same numbers.").param("table", "\"res://loot_table.tres\"", "Table", "A weighted table: the path to a table resource, the resource itself, or a plain Dictionary of value to weight.", "expression").param_typed("int", "rolls", "1000", "Rolls", "How many draws to simulate.", "expression").param_typed("int", "seed", "12345", "Seed", "The random seed. The same seed always produces the same report.", "expression").param("save_path", "\"\"", "Save To", "Optional file to write the report to. Leave empty to print it to the Output panel only.", "expression"))
 
 	# ── Project export bake step (the trigger + the flags the exporter hands it) ──
 	descriptors.append(F.trig("OnProjectExport", "On Project Export", "_on_project_export", CAT_PIPELINE, "On project export (bake step)", "Runs while a project export is starting, before the files are written - the place to stamp a build number, bake a data file, or strip debug content."))
@@ -279,6 +280,80 @@ static func _preview_table_rolls_template() -> String:
 		"\t\t__tbl_file_{uid}.store_string(\"\\n\".join(__tbl_out_{uid}) + \"\\n\")",
 		"\t\t__tbl_file_{uid}.close()",
 	]))
+
+
+## Preview Table Rolls, the successor: the same report and the same words, reading a table of today as well. A
+## table resource is asked for its typed list first (`drops`, `outcomes`, `rarity_tiers`) and then the older
+## `entries`, rows of both counted when a file holds both; a row is a Dictionary (an older row) or an entry
+## resource, and its name is its value, item, id or name. A plain Dictionary of value to weight, a path and a
+## resource of the project's own with an `entries` list read as they always did.
+static func _preview_table_rolls_rows_template() -> String:
+	return "\n".join(PackedStringArray([
+		"var __tbl_{uid}: Variant = {table}",
+		"var __tbl_from_{uid}: String = str(__tbl_{uid}) if __tbl_{uid} is String else \"\"",
+		"if __tbl_{uid} is String:",
+		"\t__tbl_{uid} = load(__tbl_{uid}) if ResourceLoader.exists(__tbl_{uid}) else null",
+		"var __tbl_srcs_{uid}: Array = []",
+		"if __tbl_{uid} is Object:",
+		"\tfor __tbl_list_{uid}: String in [\"drops\", \"outcomes\", \"rarity_tiers\", \"entries\"]:",
+		"\t\tvar __tbl_got_list_{uid}: Variant = (__tbl_{uid} as Object).get(__tbl_list_{uid})",
+		"\t\tif __tbl_got_list_{uid} is Array:",
+		"\t\t\t__tbl_srcs_{uid}.append(__tbl_got_list_{uid})",
+		"else:",
+		"\t__tbl_srcs_{uid}.append(__tbl_{uid})",
+		"var __tbl_rows_{uid}: Array = []",
+		"for __tbl_src_{uid}: Variant in __tbl_srcs_{uid}:",
+		"\tif __tbl_src_{uid} is Dictionary:",
+		"\t\tfor __tbl_key_{uid}: Variant in (__tbl_src_{uid} as Dictionary):",
+		"\t\t\t__tbl_rows_{uid}.append([str(__tbl_key_{uid}), maxf(float((__tbl_src_{uid} as Dictionary)[__tbl_key_{uid}]), 0.0)])",
+		"\telif __tbl_src_{uid} is Array:",
+		"\t\tfor __tbl_entry_{uid}: Variant in (__tbl_src_{uid} as Array):",
+		"\t\t\tvar __tbl_dict_{uid}: Dictionary = Dictionary()",
+		"\t\t\tif __tbl_entry_{uid} is Dictionary:",
+		"\t\t\t\t__tbl_dict_{uid} = __tbl_entry_{uid}",
+		"\t\t\telif __tbl_entry_{uid} is Object:",
+		"\t\t\t\tfor __tbl_field_{uid}: String in [\"value\", \"item\", \"id\", \"name\", \"weight\"]:",
+		"\t\t\t\t\tvar __tbl_held_{uid}: Variant = (__tbl_entry_{uid} as Object).get(__tbl_field_{uid})",
+		"\t\t\t\t\tif __tbl_held_{uid} != null:",
+		"\t\t\t\t\t\t__tbl_dict_{uid}[__tbl_field_{uid}] = __tbl_held_{uid}",
+		"\t\t\tvar __tbl_name_{uid}: String = str(__tbl_dict_{uid}.get(\"value\", __tbl_dict_{uid}.get(\"item\", __tbl_dict_{uid}.get(\"id\", __tbl_dict_{uid}.get(\"name\", \"entry %d\" % __tbl_rows_{uid}.size())))))",
+		"\t\t\t__tbl_rows_{uid}.append([__tbl_name_{uid}, maxf(float(__tbl_dict_{uid}.get(\"weight\", 0.0)), 0.0)])",
+		"var __tbl_total_{uid}: float = 0.0",
+		"for __tbl_row_{uid}: Array in __tbl_rows_{uid}:",
+		"\t__tbl_total_{uid} += float(__tbl_row_{uid}[1])",
+		"var __tbl_out_{uid}: PackedStringArray = PackedStringArray()",
+		"__tbl_out_{uid}.append(\"Table roll preview - %d rolls, seed %d\" % [maxi(int({rolls}), 0), int({seed})])",
+		"if __tbl_total_{uid} <= 0.0:",
+		"\tif __tbl_{uid} == null and not __tbl_from_{uid}.is_empty():",
+		"\t\t__tbl_out_{uid}.append(\"(no table at %s - nothing to roll)\" % __tbl_from_{uid})",
+		"\telse:",
+		"\t\t__tbl_out_{uid}.append(\"(no entry has a weight above zero - nothing to roll)\")",
+		"else:",
+		"\tvar __tbl_rng_{uid} := RandomNumberGenerator.new()",
+		"\t__tbl_rng_{uid}.seed = int({seed})",
+		"\tvar __tbl_hits_{uid}: PackedInt32Array = PackedInt32Array()",
+		"\t__tbl_hits_{uid}.resize(__tbl_rows_{uid}.size())",
+		"\tfor __tbl_i_{uid}: int in maxi(int({rolls}), 0):",
+		"\t\tvar __tbl_pick_{uid}: float = __tbl_rng_{uid}.randf() * __tbl_total_{uid}",
+		"\t\tvar __tbl_walk_{uid}: float = 0.0",
+		"\t\tfor __tbl_j_{uid}: int in __tbl_rows_{uid}.size():",
+		"\t\t\t__tbl_walk_{uid} += float((__tbl_rows_{uid}[__tbl_j_{uid}] as Array)[1])",
+		"\t\t\tif __tbl_pick_{uid} < __tbl_walk_{uid}:",
+		"\t\t\t\t__tbl_hits_{uid}[__tbl_j_{uid}] += 1",
+		"\t\t\t\tbreak",
+		"\t__tbl_out_{uid}.append(\"entry | rolled | expected | delta\")",
+		"\tfor __tbl_k_{uid}: int in __tbl_rows_{uid}.size():",
+		"\t\tvar __tbl_got_{uid}: float = 100.0 * float(__tbl_hits_{uid}[__tbl_k_{uid}]) / float(maxi(int({rolls}), 1))",
+		"\t\tvar __tbl_want_{uid}: float = 100.0 * float((__tbl_rows_{uid}[__tbl_k_{uid}] as Array)[1]) / __tbl_total_{uid}",
+		"\t\t__tbl_out_{uid}.append(\"%s | %.2f%% | %.2f%% | %+.2f%%\" % [str((__tbl_rows_{uid}[__tbl_k_{uid}] as Array)[0]), __tbl_got_{uid}, __tbl_want_{uid}, __tbl_got_{uid} - __tbl_want_{uid}])",
+		"print(\"\\n\".join(__tbl_out_{uid}))",
+		"if not str({save_path}).is_empty():",
+		"\tvar __tbl_file_{uid} := FileAccess.open({save_path}, FileAccess.WRITE)",
+		"\tif __tbl_file_{uid} != null:",
+		"\t\t__tbl_file_{uid}.store_string(\"\\n\".join(__tbl_out_{uid}) + \"\\n\")",
+		"\t\t__tbl_file_{uid}.close()",
+	]))
+
 
 
 ## Write Version Stamp. The parity covenant forbids nondeterministic EMISSION, so nothing about the

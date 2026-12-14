@@ -3885,7 +3885,7 @@ static func check_shared_sheet_includes(findings: Array[Dictionary]) -> void:
 ## tree is being laid out), so it is a warning that names the node rather than a refusal.
 ##
 ## Assets are found by SHAPE rather than by class, so a tree still reports when the pack that reads
-## it is not installed: a resource with a `skills` list, a `tree_name` and a `starting_points`.
+## it is not installed: a resource with a `nodes` or `skills` list, a `tree_name` and a `starting_points`.
 static func check_skill_trees(findings: Array[Dictionary]) -> void:
 	var sources: String = ""
 	for asset_path: String in _skill_tree_assets():
@@ -3894,7 +3894,27 @@ static func check_skill_trees(findings: Array[Dictionary]) -> void:
 			continue
 		if sources.is_empty():
 			sources = _skill_tree_sources()
-		check_skill_tree_rows(asset_path, asset.get("skills") as Array, sources, findings)
+		check_skill_tree_rows(asset_path, skill_tree_rows_of(asset), sources, findings)
+
+
+## A tree's skills as Dictionaries: the typed `nodes` first, then any older `skills` rows. A typed entry gives its
+## exported fields by name, so the checks below read one shape whichever way the file keeps its rows.
+static func skill_tree_rows_of(asset: Resource) -> Array:
+	var out: Array = []
+	for field: String in ["nodes", "skills"]:
+		var held: Variant = asset.get(field)
+		if not (held is Array):
+			continue
+		for element: Variant in (held as Array):
+			if element is Dictionary:
+				out.append(element)
+			elif element is Object:
+				var fields: Dictionary = {}
+				for info: Dictionary in (element as Object).get_property_list():
+					if (int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
+						fields[info["name"]] = (element as Object).get(str(info["name"]))
+				out.append(fields)
+	return out
 
 
 ## The three checks, run against one tree's ROWS - the shape a test can hand in directly
@@ -3986,7 +4006,7 @@ static func _skill_tree_sources() -> String:
 ## reference in an unrelated asset as though the Doctor had gone looking for trouble.
 static func _is_skill_tree_text(path: String) -> bool:
 	var text: String = source_of(path)
-	return text.contains("\nskills = ") and text.contains("\ntree_name = ") \
+	return (text.contains("\nskills = ") or text.contains("\nnodes = ")) and text.contains("\ntree_name = ") \
 		and text.contains("\nstarting_points = ")
 
 
@@ -3998,7 +4018,7 @@ static func _skill_tree_assets() -> PackedStringArray:
 		if not (path.ends_with(".tres") and _is_skill_tree_text(path)):
 			return false
 		var asset: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REUSE)
-		return asset != null and asset.get("skills") is Array)
+		return asset != null and (asset.get("skills") is Array or asset.get("nodes") is Array))
 
 
 ## THE AUDIT'S corpus: every project GDScript, excluding addons/ (the plugin's own code is not a

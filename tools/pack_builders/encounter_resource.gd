@@ -22,17 +22,34 @@ static func build() -> bool:
 	sheet.addon_category = "Encounter Timeline"
 	sheet.addon_tags = PackedStringArray(["spawning", "waves", "resource"])
 	sheet.variables = {
-		"entries": {"type": "Array", "default": [], "exported": true,
+		"waves": {"type": "Array[EncounterWave]", "default": [], "exported": true,
 			"attributes": {"group": "Beats",
-				"tooltip": "One row per beat: seconds in, scene to spawn and how many.",
-				"drawer": "table", "table_columns": [
-					{"name": "at_seconds", "type": "float"},
-					{"name": "scene_path", "type": "String"},
-					{"name": "count", "type": "int"},
-					{"name": "group_name", "type": "String"},
-					{"name": "note", "type": "String"}]}},
+				"tooltip": "One row per beat: seconds in, scene to spawn and how many.", "drawer": "table", "look_line": true}},
+		"entries": {"type": "Array", "default": [], "exported": true,
+			"attributes": {"storage": true, "tooltip": "Rows saved before this table had typed entries. Kept so an old file still loads and works; the first change made in the Inspector moves them across."}},
 		"encounter_name": {"type": "String", "default": "encounter", "exported": true,
 			"attributes": {"group": "Identity",
 				"tooltip": "Readable name of this encounter, such as Wave 3, shown in the encounter report."}}
 	}
-	return Lib.save_pack(sheet, "res://eventsheet_addons/encounter_resource/encounter_resource")
+	return Lib.save_pack(sheet, "res://eventsheet_addons/encounter_resource/encounter_resource") and build_entry()
+
+
+## EncounterWave: one beat: when it happens, what to spawn, how many, which group and a note. A plain Resource with named fields, no @tool, so it is plain data a project can read anywhere.
+static func build_entry() -> bool:
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.host_class = "Resource"
+	sheet.custom_class_name = "EncounterWave"
+	sheet.class_description = "One beat of an encounter."
+	sheet.variables = {
+		"at_seconds": {"type": "float", "default": 0.0, "exported": true,
+			"attributes": {"tooltip": "How many seconds into the encounter it happens.", "range": {"min": "0.0", "max": "3600.0", "step": "0.1", "or_greater": true}}},
+		"scene_path": {"type": "String", "default": "", "exported": true,
+			"attributes": {"tooltip": "The scene to spawn, as a res:// path."}},
+		"count": {"type": "int", "default": 1, "exported": true,
+			"attributes": {"tooltip": "How many copies to spawn.", "range": {"min": "0", "max": "999", "step": "1", "or_greater": true}}},
+		"group_name": {"type": "String", "default": "", "exported": true,
+			"attributes": {"tooltip": "The group the spawned nodes are put in, so other rows can find them."}},
+		"note": {"type": "String", "default": "", "exported": true,
+			"attributes": {"tooltip": "A reminder for you. The timeline never reads it."}}
+	}
+	return Lib.save_pack(sheet, "res://eventsheet_addons/encounter_resource/encounter_wave")

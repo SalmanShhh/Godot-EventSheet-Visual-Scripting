@@ -117,7 +117,7 @@ On Ability Ready
 
 The examples above build abilities with a burst of Create rows in `On Ready`. That is perfect for one player, but once you have several classes - a mage, a rogue, a knight - or you want a designer to tune numbers without touching the sheet, it is nicer to keep each loadout in a **data file**. That is what `AbilitySetResource` is for: a small Custom Resource that lists a whole set of abilities as a grid, saved as a `.tres` asset you edit in Godot's Inspector.
 
-**What the grid holds.** An `AbilitySetResource` has one row per ability, with these columns:
+**What the grid holds.** An `AbilitySetResource` has one row per ability in its `loadout` list, each a small `AbilitySetAbility` resource with these named boxes:
 
 | Column | Type | Meaning |
 |---|---|---|
@@ -126,6 +126,8 @@ The examples above build abilities with a burst of Create rows in `On Ready`. Th
 | `max_stacks` | int | Charges the ability holds. `1` is a plain single-use ability. |
 | `temporary` | float | Auto-expire lifetime in seconds. `0` means it never expires. |
 | `tags` | String | Comma-separated tags, e.g. `"fire, offense"`. Whitespace around each tag is trimmed. |
+
+**Older files.** A set saved before its abilities were typed entries holds them in `abilities` (a list of Dictionaries). It still loads and grants exactly as it did, shows its rows in the `loadout` grid with a quiet line saying so, and the first change you make there moves them across (Ctrl+Z takes it back). The Project Doctor can move every such file at once, and so can right-clicking one in the FileSystem dock (**Turn table over**). Turn old files over before taking the plugin out of a project: without it an old set's rows are kept and used, but its list shows as empty in the Inspector until it has been turned over.
 
 **Authoring one.** In the FileSystem dock, create a new resource of type `AbilitySetResource` (Godot's Create Resource dialog), then fill in the abilities grid in the Inspector - one row per ability. Save it as, say, `mage_loadout.tres`. Because it is a plain Resource, no plugin is needed at runtime and you can keep a `.tres` per class.
 

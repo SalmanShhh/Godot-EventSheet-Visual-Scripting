@@ -135,6 +135,24 @@ static func run() -> bool:
 	ok = _check("the report file is written", FileAccess.file_exists(report_path), true) and ok
 	ok = _check("the file holds the printed report", FileAccess.get_file_as_string(report_path), saved_source + "\n") and ok
 
+	# 3g. The successor row reads what the older row read, word for word, and a turned-over table as well.
+	if not descriptors.has("PreviewTableRollsRows"):
+		ok = _check("Preview Table Rolls has a successor row", false, true) and ok
+	else:
+		var rows_row: ACEDescriptor = descriptors["PreviewTableRollsRows"]
+		ok = _check("the older row names its successor", rolls.successor_map().get("id", ""), "Core::PreviewTableRollsRows") and ok
+		ok = _check("the successor keeps the words", rows_row.display_name, rolls.display_name) and ok
+		for source: String in ["{\"only\": 1.0, \"never\": 0.0}", "{}", "\"res://no_such_table_at_all.tres\"", value_table, item_table]:
+			ok = _check("the successor reports as the older row does for " + source.left(40),
+				_run_preview(rows_row, source, "300", "9", ""), _run_preview(rolls, source, "300", "9", "")) and ok
+		var typed_report: String = _run_preview(rows_row, _typed_table_expression("drops", "item", [["sword", 3.0], ["shield", 1.0]]), "300", "9", "")
+		var older_report: String = _run_preview(rolls, item_table, "300", "9", "")
+		ok = _check("a turned-over loot table gives the report of the older table", typed_report, older_report) and ok
+		var outcomes_report: String = _run_preview(rows_row, _typed_table_expression("outcomes", "value", [["gold", 2.0], ["gem", 0.0]]), "5", "3", "")
+		ok = _check("a turned-over random table gives the report of the older table", outcomes_report, _run_preview(rolls, value_table, "5", "3", "")) and ok
+		var tiers_report: String = _run_preview(rows_row, _typed_table_expression("rarity_tiers", "name", [["common", 3.0], ["rare", 1.0]]), "40", "4", "")
+		ok = _check("a skin catalog's rarities are named and weighed", tiers_report.split("\n")[2].begins_with("common | "), true) and ok
+
 	_clear_temp_dir()
 	return ok
 
@@ -214,3 +232,25 @@ static func _clear_temp_dir() -> void:
 
 static func _check(label: String, actual: Variant, expected: Variant) -> bool:
 	return SUPPORT.check("editor_tools_render_and_rolls_test", label, actual, expected)
+
+
+## A stand-in turned-over table: a script holding `list` as an Array of entry resources whose fields are `label_key`
+## and weight, built the way the shipped typed tables hold their rows.
+static func _typed_table_expression(list: String, label_key: String, rows: Array) -> String:
+	var entry_path: String = temp_dir + "/entry_%s.gd" % list
+	var entry_file: FileAccess = FileAccess.open(entry_path, FileAccess.WRITE)
+	entry_file.store_string("@tool\nextends Resource\n\n\nvar %s: String = \"\"\nvar weight: float = 1.0\n" % label_key)
+	entry_file.close()
+	var table_path: String = temp_dir + "/typed_table_%s.gd" % list
+	var source: PackedStringArray = PackedStringArray(["@tool", "extends Resource", "", "", "var %s: Array = []" % list, "var entries: Array = []", "", "", "func _init() -> void:"])
+	var entry_script: String = "load(\"%s\")" % entry_path
+	for row: Array in rows:
+		source.append("\tvar made_%s: Resource = Resource.new()" % str(row[0]))
+		source.append("\tmade_%s.set_script(%s)" % [str(row[0]), entry_script])
+		source.append("\tmade_%s.set(\"%s\", \"%s\")" % [str(row[0]), label_key, str(row[0])])
+		source.append("\tmade_%s.set(\"weight\", %s)" % [str(row[0]), str(row[1])])
+		source.append("\t%s.append(made_%s)" % [list, str(row[0])])
+	var file: FileAccess = FileAccess.open(table_path, FileAccess.WRITE)
+	file.store_string("\n".join(source) + "\n")
+	file.close()
+	return "load(\"%s\").new()" % table_path

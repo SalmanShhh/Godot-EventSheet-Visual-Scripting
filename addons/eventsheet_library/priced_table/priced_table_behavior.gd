@@ -133,7 +133,7 @@ func load_price_table(table: Resource) -> void:
 	var raw_currency: Variant = table.get("default_currency")
 	if raw_currency != null and not str(raw_currency).is_empty():
 		_default_currency = str(raw_currency)
-	for row: Dictionary in _rows(table, "entries"):
+	for row: Dictionary in _rows(table, "items", "entries"):
 		var entry_id: String = str(_cell(row, "id", ""))
 		if entry_id.is_empty():
 			continue
@@ -430,16 +430,24 @@ func _refuse(entry_id: String, reason: String) -> void:
 	_refused_reason = reason
 	on_purchase_refused.emit(entry_id, reason)
 
-func _rows(source: Variant, field: String) -> Array:
-	# A grid off a PriceTableResource (a property). Returns an Array of row dicts; a stray
-	# non-Dictionary element (a hand-edited .tres) is dropped rather than crashing the typed loops.
-	var raw: Variant = source.get(field)
-	if not raw is Array:
-		return []
+func _rows(source: Variant, typed: String, older: String) -> Array:
+	# The rows of a table as Dictionaries: the typed list first, then the older one. An older row is one already; a
+	# typed entry gives its exported fields by name. A stray element that is neither (a hand-edited .tres) is
+	# dropped rather than crashing the typed loops.
 	var out: Array = []
-	for element: Variant in raw:
-		if element is Dictionary:
-			out.append(element)
+	for field: String in [typed, older]:
+		var raw: Variant = source.get(field)
+		if not raw is Array:
+			continue
+		for element: Variant in raw:
+			if element is Dictionary:
+				out.append(element)
+			elif element is Object:
+				var fields: Dictionary = {}
+				for info: Dictionary in (element as Object).get_property_list():
+					if (int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
+						fields[info["name"]] = (element as Object).get(info["name"])
+				out.append(fields)
 	return out
 
 func _cell(row: Dictionary, key: String, fallback: Variant) -> Variant:

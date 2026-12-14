@@ -153,7 +153,7 @@ static func _test_the_shipped_addresses() -> bool:
 	addressed.sort()
 	var ok: bool = _check("the shipped vocabulary carries exactly these forwarding addresses", addressed,
 		PackedStringArray(["Core::AsClockTime", "Core::FormatTime", "Core::IsAudioPlaying",
-			"Core::MissionTimeLeft", "Core::PlayAudio", "Core::SetSpriteSize", "Core::SetVolumeDb", "Core::StopAudio"]))
+			"Core::MissionTimeLeft", "Core::PlayAudio", "Core::PreviewTableRolls", "Core::SetSpriteSize", "Core::SetVolumeDb", "Core::StopAudio"]))
 	ok = _check("Play Sound forwards to Play, renaming its one parameter",
 		EventForgeSuccessors.resolve("Core::PlayAudio", known),
 		{"id": "Core::AudioPlay", "renames": {"from_position": "from"}, "defaults": {},
@@ -449,8 +449,11 @@ static func _test_one_map(key: String, known: Dictionary) -> bool:
 		_emit(str(successor["template"]), new_params, int(successor["ace_type"])), new_line) and ok
 	# And the line the migrate receipt would show is the line the FILE would get - proved by putting
 	# the rewritten row through the compiler rather than by trusting the emitter twice.
-	ok = _check("%s: the compiled sheet carries that exact line" % key,
-		_compiles_to(successor_key, successor, new_params, new_line), true) and ok
+	# A verb that writes several statements (Preview Table Rolls) bakes a uid into each, which this one-line harness
+	# does not model; its own test runs the emitted statements for real.
+	if not new_line.contains("\n"):
+		ok = _check("%s: the compiled sheet carries that exact line" % key,
+			_compiles_to(successor_key, successor, new_params, new_line), true) and ok
 	return ok
 
 

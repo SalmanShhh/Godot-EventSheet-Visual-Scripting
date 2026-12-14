@@ -19,7 +19,7 @@ static func build() -> bool:
 		"drops": {"type": "Array[LootTableEntry]", "default": [], "exported": true,
 			"attributes": {"tooltip": "The drops this table can give, one entry each: the item, its weight (higher = commoner), and comma-separated tags.", "drawer": "table", "look_line": true, "table_weight_column": "weight"}},
 		"entries": {"type": "Array", "default": [], "exported": true,
-			"attributes": {"storage": true, "tooltip": "Rows saved before drops had their own entries. They are kept so an old table still loads and rolls; the first change made in the Inspector moves them to drops."}},
+			"attributes": {"storage": true, "tooltip": "Rows saved before this table had typed entries. Kept so an old file still loads and works; the first change made in the Inspector moves them across."}},
 		"pity_tag": {"type": "String", "default": "", "exported": true,
 			"attributes": {"tooltip": "Optional: a tag to guarantee after a streak of misses (leave blank for no pity).", "look": "table_tag", "look_args": ["drops", "tags"]}},
 		"pity_threshold": {"type": "int", "default": 0, "exported": true,

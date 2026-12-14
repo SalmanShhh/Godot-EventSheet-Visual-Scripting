@@ -11507,3 +11507,9 @@ Turn it over,옮기기
 Turn all %d over,%d개 모두 옮기기
 Turn old tables over,예전 표 옮기기
 Turn table over,표 옮기기
+"Creates %s, %s and %s in %s; any sheet can read its rows.","%s, %s, %s을(를) %s에 만듭니다. 어떤 시트에서든 행을 읽을 수 있습니다."
+"Made %s, %s and %s - load the .tres from any sheet to read its rows.","%s, %s, %s을(를) 만들었습니다. 어떤 시트에서든 .tres를 불러오면 행을 읽을 수 있습니다."
+The table and one row cannot share the name %s - pick another Name.,표와 한 행은 같은 이름 %s을(를) 쓸 수 없습니다. 다른 이름을 고르세요.
+%s is already a class name - say what one row is another way.,%s은(는) 이미 클래스 이름입니다. 한 행이 무엇인지 다르게 말해 주세요.
+"%s holds a table inside it (%s) that still keeps its rows the older way. It rolls as it always did, and moves to the new list on its first change in the Inspector.","%s 안에 행을 이전 방식으로 가진 표(%s)가 있습니다. 예전처럼 굴려지며, 인스펙터에서 처음 바꿀 때 새 목록으로 옮겨집니다."
+"%s reads .%s of a table that has been turned over (line %s). Its rows are in .%s now, one entry each, so read a row as an entry's own field (drop.item) rather than row[""item""].","%s이(가) 변환된 표의 .%s을(를) 읽고 있습니다(%s번째 줄). 행은 이제 .%s에 항목 하나씩 있으니 row[""item""] 대신 항목의 필드(drop.item)로 읽으세요."

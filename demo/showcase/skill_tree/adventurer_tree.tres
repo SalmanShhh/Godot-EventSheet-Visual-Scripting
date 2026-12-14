@@ -1,11 +1,10 @@
 [gd_resource type="Resource" script_class="SkillTreeResource" format=3]
 
-[ext_resource type="Script" path="res://eventsheet_addons/skill_tree_resource/skill_tree_resource.gd" id="1_rtn7i"]
+[ext_resource type="Script" path="res://eventsheet_addons/skill_tree_resource/skill_tree_skill.gd" id="1_i1tw5"]
+[ext_resource type="Script" path="res://eventsheet_addons/skill_tree_resource/skill_tree_resource.gd" id="2_8wcc4"]
 
 [resource]
-script = ExtResource("1_rtn7i")
-starting_points = 4
-tree_name = "Adventurer"
+script = ExtResource("2_8wcc4")
 skills = Array[Dictionary]([{
 "column": 0,
 "cost": 1,
@@ -61,3 +60,5 @@ skills = Array[Dictionary]([{
 "requires": "double_jump",
 "row": 1
 }])
+starting_points = 4
+tree_name = "Adventurer"

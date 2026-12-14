@@ -285,7 +285,7 @@ static func _test_showcase_asset() -> bool:
 	for column: Variant in EventSheetDataTable.columns_of(asset):
 		columns.append(str((column as Dictionary).get("name", "")))
 	passed = _check("with the columns the asset declares", ", ".join(columns),
-		"starting_points, tree_name, skills") and passed
+		"starting_points, tree_name, nodes") and passed
 	return passed
 
 

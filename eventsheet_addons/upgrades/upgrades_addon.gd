@@ -422,10 +422,10 @@ func skill_depth_of(id: String) -> int:
 func skill_id_at(index: int) -> String:
 	if _tree == null:
 		return ""
-	var rows: Variant = _tree.get("skills")
-	if not (rows is Array) or index < 0 or index >= (rows as Array).size():
+	var rows: Array = _skill_rows()
+	if index < 0 or index >= rows.size():
 		return ""
-	return str(((rows as Array)[index] as Dictionary).get("id", ""))
+	return str((rows[index] as Dictionary).get("id", ""))
 
 # @ace_expression
 # @ace_name("Skill Count")
@@ -434,8 +434,7 @@ func skill_id_at(index: int) -> String:
 func skill_count() -> int:
 	if _tree == null:
 		return 0
-	var rows: Variant = _tree.get("skills")
-	return (rows as Array).size() if rows is Array else 0
+	return _skill_rows().size()
 
 # @ace_expression
 # @ace_name("Unlocked Count")
@@ -485,16 +484,36 @@ func _effect_of(id: String) -> float:
 		return pow(float(record.per_level), int(record.level))
 	return float(record.level) * float(record.per_level)
 
+func _table_rows(source: Variant, typed: String, older: String) -> Array:
+	# The rows of a table as Dictionaries: the typed list first, then the older one. An older row is one already; a
+	# typed entry gives its exported fields by name. A stray element that is neither (a hand-edited .tres) is dropped.
+	var out: Array = []
+	for field: String in [typed, older]:
+		var raw: Variant = source.get(field)
+		if not raw is Array:
+			continue
+		for element: Variant in raw:
+			if element is Dictionary:
+				out.append(element)
+			elif element is Object:
+				var fields: Dictionary = {}
+				for info: Dictionary in (element as Object).get_property_list():
+					if (int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
+						fields[info["name"]] = (element as Object).get(info["name"])
+				out.append(fields)
+	return out
+
+func _skill_rows() -> Array:
+	# The skills of the loaded tree as Dictionaries, in the asset's own order: the typed nodes, then any older skills.
+	if _tree == null:
+		return []
+	return _table_rows(_tree, "nodes", "skills")
+
 func _skill_row(id: String) -> Dictionary:
 	# One skill row of the loaded tree; {} when no tree is loaded or the id is not one of its ids.
-	if _tree == null:
-		return {}
-	var rows: Variant = _tree.get("skills")
-	if not (rows is Array):
-		return {}
-	for entry: Variant in rows as Array:
-		if entry is Dictionary and str((entry as Dictionary).get("id", "")) == id:
-			return entry as Dictionary
+	for entry: Dictionary in _skill_rows():
+		if str(entry.get("id", "")) == id:
+			return entry
 	return {}
 
 func _requires_of(id: String) -> PackedStringArray:

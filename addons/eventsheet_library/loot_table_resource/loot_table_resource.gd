@@ -7,7 +7,7 @@ extends Resource
 # @inspector_look table:weight=weight
 ## The drops this table can give, one entry each: the item, its weight (higher = commoner), and comma-separated tags.
 @export var drops: Array[LootTableEntry] = []
-## Rows saved before drops had their own entries. They are kept so an old table still loads and rolls; the first change made in the Inspector moves them to drops.
+## Rows saved before this table had typed entries. Kept so an old file still loads and works; the first change made in the Inspector moves them across.
 @export_storage var entries: Array = []
 ## Optional: a tag to guarantee after a streak of misses (leave blank for no pity).
 @export_custom(PROPERTY_HINT_NONE, "eventsheet:table_tag:drops:tags") var pity_tag: String = ""

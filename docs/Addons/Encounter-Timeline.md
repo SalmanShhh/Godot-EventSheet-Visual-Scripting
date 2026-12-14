@@ -66,9 +66,13 @@ Enable the **Encounter Timeline** pack, then create the plan: in the FileSystem 
 | Field | Example |
 |-------|---------|
 | Encounter Name | `Wave 3` |
-| Entries | `0` / `res://enemies/grunt.tscn` / 3 / `enemies` / `opener` |
+| Waves | `0` / `res://enemies/grunt.tscn` / 3 / `enemies` / `opener` |
 | | `12` / `res://enemies/archer.tscn` / 2 / `enemies` / `teaches cover` |
 | | `30` / `res://enemies/brute.tscn` / 1 / `enemies` / `the wall` |
+
+Each row of `waves` is a small `EncounterWave` resource with named boxes (`at_seconds`, `scene_path`, `count`, `group_name`, `note`), shown as the same grid. A sheet or script reads a row as `wave.scene_path`.
+
+**Older files.** An encounter saved before its beats were typed entries holds them in `entries` (a list of Dictionaries). It still loads and plays exactly as it did, shows its rows in the `waves` grid with a quiet line saying so, and the first change you make there moves them across (Ctrl+Z takes it back). The Project Doctor can move every such file at once, and so can right-clicking one in the FileSystem dock (**Turn table over**). Turn old files over before taking the plugin out of a project: without it an old encounter's rows are kept and played, but its list shows as empty in the Inspector until it has been turned over.
 
 Add a child node to your arena, attach **EncounterTimelineBehavior**, and drag the `.tres` onto its
 **Encounter** slot. Then:

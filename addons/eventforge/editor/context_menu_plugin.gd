@@ -128,7 +128,8 @@ static func old_moment_files(menu_slot: int, paths: PackedStringArray) -> Packed
 	return found
 
 
-## The selected files that are loot or random tables still holding their rows the old way, or none. Only .tres
+## The selected files that are data tables (loot, random, price, stat, ability, skin, quest, skill tree, encounter) still
+## holding their rows the old way, or none. Only .tres
 ## files whose first line names a table class are loaded, and never a folder.
 static func old_table_files(menu_slot: int, paths: PackedStringArray) -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()

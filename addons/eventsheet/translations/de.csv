@@ -11507,3 +11507,9 @@ Turn it over,Umstellen
 Turn all %d over,Alle %d umstellen
 Turn old tables over,Alte Tabellen umstellen
 Turn table over,Tabelle umstellen
+"Creates %s, %s and %s in %s; any sheet can read its rows.","Erstellt %s, %s und %s in %s; jedes Sheet kann die Zeilen lesen."
+"Made %s, %s and %s - load the .tres from any sheet to read its rows.","%s, %s und %s erstellt - das .tres aus einem beliebigen Sheet laden, um die Zeilen zu lesen."
+The table and one row cannot share the name %s - pick another Name.,Tabelle und Zeile können nicht denselben Namen %s tragen - wähle einen anderen Namen.
+%s is already a class name - say what one row is another way.,%s ist bereits ein Klassenname - beschreibe die Zeile anders.
+"%s holds a table inside it (%s) that still keeps its rows the older way. It rolls as it always did, and moves to the new list on its first change in the Inspector.","%s enthält eine Tabelle (%s), die ihre Zeilen noch auf die ältere Art hält. Sie würfelt wie immer und wechselt bei der ersten Änderung im Inspektor zur neuen Liste."
+"%s reads .%s of a table that has been turned over (line %s). Its rows are in .%s now, one entry each, so read a row as an entry's own field (drop.item) rather than row[""item""].","%s liest .%s einer Tabelle, die umgestellt wurde (Zeile %s). Ihre Zeilen stehen jetzt in .%s, je ein Eintrag, also lies eine Zeile als eigenes Feld des Eintrags (drop.item) statt row[""item""]."

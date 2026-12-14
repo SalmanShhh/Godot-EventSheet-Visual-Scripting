@@ -1,7 +1,8 @@
 # Godot EventSheets - the Doctor's Old tables section.
 #
-# One note, and one door: how many of this project's own loot and random tables still hold their rows the older way
-# (in `entries`, a list of Dictionaries), the files named, and a fix that moves every one of them to its typed list in
+# One note, and one door: how many of this project's own tables (loot, random, price, stat sheet, ability set, skin
+# catalog, quest, skill tree, encounter) still hold their rows the older way (in `entries`, `bases`, `skills` ... a list
+# of Dictionaries), the files named, and a fix that moves every one of them to its typed list in
 # place - same path, same uid, so every scene and script pointing at the file keeps working - as ONE undo step that
 # writes the old bytes back. It reads the conversion in `table_conversion.gd`, which a table of any other pack joins
 # by one row.
@@ -45,6 +46,10 @@ static func check(_sheet_paths: PackedStringArray, findings: Array[Dictionary]) 
 			movable.append(path)
 	findings.append_array(report(movable, kept_back))
 	findings.append_array(older_list_readers(named, own_paths(EventSheetProjectDoctor._list_files_with_extension("gd"))))
+	var scenes: Dictionary = {}
+	for scene_path: String in own_paths(EventSheetProjectDoctor._list_files_with_extension("tscn")):
+		scenes[scene_path] = EventSheetProjectDoctor.source_of(scene_path)
+	findings.append_array(report_scene_tables(scene_tables(scenes, table_script_paths())))
 
 
 ## A note for each of the reader's own scripts that loads a table which has been moved to its typed list and then
@@ -57,35 +62,109 @@ static func older_list_readers(table_paths: PackedStringArray, script_paths: Pac
 	var moved: Dictionary = {}
 	for path: String in table_paths:
 		var file: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REUSE)
-		var spec: Dictionary = conversion.spec_of(file)
-		if file == null or spec.is_empty() or conversion.is_old_table(file):
+		if file == null or conversion.spec_of(file).is_empty():
 			continue
-		var typed: Variant = file.get(str(spec["typed"]))
-		if typed is Array and not (typed as Array).is_empty():
-			moved[path] = str(spec["typed"])
+		for list: Variant in conversion.lists_of(file):
+			var typed: Variant = file.get(str((list as Dictionary)["typed"]))
+			if typed is Array and not (typed as Array).is_empty() and not conversion.list_is_old(file, list as Dictionary):
+				if not moved.has(path):
+					moved[path] = []
+				(moved[path] as Array).append(list)
 	if moved.is_empty():
 		return findings
 	for script_path: String in script_paths:
 		var text: String = EventSheetProjectDoctor.source_of(script_path)
-		if not text.contains(".entries"):
-			continue
-		var names: PackedStringArray = PackedStringArray()
-		var new_list: String = ""
+		var held: Dictionary = {}
 		for table_path: Variant in moved.keys():
-			var held: RegEx = RegEx.create_from_string("(?:var|const)\\s+([A-Za-z_][A-Za-z0-9_]*)[^=\n]*=\\s*(?:pre)?load\\(\"%s\"\\)" % str(table_path).replace(".", "\\."))
-			for found: RegExMatch in held.search_all(text):
-				names.append(found.get_string(1))
-				new_list = str(moved[table_path])
-		if names.is_empty():
-			continue
-		var hits: Dictionary = readers_of_older_list({script_path: text}, names)
-		if hits.has(script_path):
+			var loaded: RegEx = RegEx.create_from_string("(?:var|const)\\s+([A-Za-z_][A-Za-z0-9_]*)[^=\n]*=\\s*(?:pre)?load\\(\"%s\"\\)" % str(table_path).replace(".", "\\."))
+			for found: RegExMatch in loaded.search_all(text):
+				for list: Variant in (moved[table_path] as Array):
+					var older: String = str((list as Dictionary)["older"])
+					if not text.contains("." + older):
+						continue
+					if not held.has(older):
+						held[older] = {"names": PackedStringArray(), "typed": str((list as Dictionary)["typed"])}
+					(held[older]["names"] as PackedStringArray).append(found.get_string(1))
+		for older: Variant in held.keys():
+			var hits: Dictionary = readers_of_older_list({script_path: text}, held[older]["names"], str(older))
+			if not hits.has(script_path):
+				continue
 			var lines: PackedStringArray = PackedStringArray()
 			for number: Variant in hits[script_path]:
 				lines.append(str(number))
 			findings.append(_finding("info", CHECK_ID, script_path,
-				EventSheetL10n.translate("%s reads .entries of a table that has been turned over (line %s). Its rows are in .%s now, one entry each, so read a row as drop.item rather than row[\"item\"].") % [
-					script_path.get_file(), ", ".join(lines), new_list], ""))
+				EventSheetL10n.translate("%s reads .%s of a table that has been turned over (line %s). Its rows are in .%s now, one entry each, so read a row as an entry's own field (drop.item) rather than row[\"item\"].") % [
+					script_path.get_file(), str(older), ", ".join(lines), str(held[older]["typed"])], ""))
+	return findings
+
+
+## {table class: the path of its script} for every table class the conversion knows that this project has.
+static func table_script_paths() -> Dictionary:
+	var found: Dictionary = {}
+	var conversion: GDScript = load(CONVERSION_PATH)
+	for info: Dictionary in ProjectSettings.get_global_class_list():
+		if (conversion.TABLES as Dictionary).has(str(info.get("class", ""))):
+			found[str(info["class"])] = str(info.get("path", ""))
+	return found
+
+
+## The tables held INSIDE scenes that still keep their rows the older way, as {scene path: [table class, ...]}.
+## `scenes` is {path: text} and `scripts` is {table class: script path}. A table in a scene is a sub-resource whose
+## script is a table class and whose older list has rows (`entries = [` with something in it) while its typed list is
+## absent or empty. It cannot be moved from here (the scene is not loaded), and does not need to be: it moves on its
+## first edit in the Inspector, and until then it rolls as it always did.
+static func scene_tables(scenes: Dictionary, scripts: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	var conversion: GDScript = load(CONVERSION_PATH)
+	for path: Variant in scenes.keys():
+		var text: String = str(scenes[path])
+		var ids: Dictionary = {}
+		for label: Variant in scripts.keys():
+			var held: RegEx = RegEx.create_from_string("\\[ext_resource[^\\]]*path=\"%s\"[^\\]]*\\bid=\"([^\"]+)\"|\\[ext_resource[^\\]]*\\bid=\"([^\"]+)\"[^\\]]*path=\"%s\"" % [str(scripts[label]).replace(".", "\\."), str(scripts[label]).replace(".", "\\.")])
+			for found: RegExMatch in held.search_all(text):
+				ids[found.get_string(1) if not found.get_string(1).is_empty() else found.get_string(2)] = str(label)
+		if ids.is_empty():
+			continue
+		var named: Array = []
+		for block: String in text.split("\n[").slice(1):
+			if not block.begins_with("sub_resource"):
+				continue
+			var lines: PackedStringArray = block.split("\n")
+			var label_here: String = ""
+			for line: String in lines:
+				if line.begins_with("script = ExtResource(\""):
+					label_here = str(ids.get(line.substr(22).get_slice("\"", 0), ""))
+			if label_here.is_empty():
+				continue
+			var has_older: bool = false
+			for list: Variant in ((conversion.TABLES as Dictionary)[label_here]["lists"] as Array):
+				var older_name: String = str((list as Dictionary)["older"])
+				var typed_name: String = str((list as Dictionary)["typed"])
+				var older_held: bool = false
+				var typed_held: bool = false
+				for line: String in lines:
+					if line.begins_with(older_name + " = ") and not line.begins_with(older_name + " = []"):
+						older_held = true
+					if line.begins_with(typed_name + " = ") and not line.contains("([])"):
+						typed_held = true
+				if older_held and not typed_held:
+					has_older = true
+			if has_older and not named.has(label_here):
+				named.append(label_here)
+		if not named.is_empty():
+			out[str(path)] = named
+	return out
+
+
+## One note for each scene holding an older table: it is named, and told it moves on its first edit.
+static func report_scene_tables(held: Dictionary) -> Array[Dictionary]:
+	var findings: Array[Dictionary] = []
+	var paths: Array = held.keys()
+	paths.sort()
+	for path: Variant in paths:
+		findings.append(_finding("info", CHECK_ID, str(path),
+			EventSheetL10n.translate("%s holds a table inside it (%s) that still keeps its rows the older way. It rolls as it always did, and moves to the new list on its first change in the Inspector.") % [
+				str(path).get_file(), ", ".join(PackedStringArray(held[path]))], ""))
 	return findings
 
 
@@ -128,9 +207,9 @@ static func convert_all(_finding_arg: Dictionary, files: PackedStringArray) -> i
 
 ## The scripts that read `.entries` of a table that has been moved, as {path: [line numbers]}: a line naming
 ## `<word>.entries` where the project holds a table of a known class with no older rows. `sources` is {path: text}.
-static func readers_of_older_list(sources: Dictionary, moved_names: PackedStringArray) -> Dictionary:
+static func readers_of_older_list(sources: Dictionary, moved_names: PackedStringArray, older: String = "entries") -> Dictionary:
 	var out: Dictionary = {}
-	var pattern: RegEx = RegEx.create_from_string("\\b([A-Za-z_][A-Za-z0-9_]*)\\.entries\\b")
+	var pattern: RegEx = RegEx.create_from_string("\\b([A-Za-z_][A-Za-z0-9_]*)\\.%s\\b" % older)
 	for path: Variant in sources.keys():
 		var hits: Array = []
 		var lines: PackedStringArray = str(sources[path]).split("\n")

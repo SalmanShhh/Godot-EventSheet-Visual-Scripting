@@ -36,17 +36,37 @@ static func build() -> bool:
 		"tree_name": {"type": "String", "default": "skills", "exported": true,
 			"attributes": {"group": "Identity",
 				"tooltip": "A readable name for this tree (\"Warrior\", \"Ship upgrades\"), read back with the Tree Name expression for a screen's title."}},
-		"skills": {"type": "Array", "default": [], "exported": true,
+		"nodes": {"type": "Array[SkillTreeSkill]", "default": [], "exported": true,
 			"attributes": {"group": "Skills",
-				"tooltip": "One row per skill: id, name, cost, requirements, max level and what it grants.",
-				"drawer": "table", "table_columns": [
-					{"name": "id", "type": "String"},
-					{"name": "name", "type": "String"},
-					{"name": "cost", "type": "int"},
-					{"name": "requires", "type": "String"},
-					{"name": "max_level", "type": "int"},
-					{"name": "grants", "type": "String"},
-					{"name": "column", "type": "int"},
-					{"name": "row", "type": "int"}]}}
+				"tooltip": "One row per skill: id, name, cost, requirements, max level and what it grants.", "drawer": "table", "look_line": true}},
+		"skills": {"type": "Array", "default": [], "exported": true,
+			"attributes": {"storage": true, "tooltip": "Rows saved before this table had typed entries. Kept so an old file still loads and works; the first change made in the Inspector moves them across."}}
 	}
-	return Lib.save_pack(sheet, "res://eventsheet_addons/skill_tree_resource/skill_tree_resource")
+	return Lib.save_pack(sheet, "res://eventsheet_addons/skill_tree_resource/skill_tree_resource") and build_entry()
+
+
+## SkillTreeSkill: one skill: an id, a name, a cost, what it requires, how many levels, what it grants and where it sits. A plain Resource with named fields, no @tool, so it is plain data a project can read anywhere.
+static func build_entry() -> bool:
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.host_class = "Resource"
+	sheet.custom_class_name = "SkillTreeSkill"
+	sheet.class_description = "One skill of a skill tree."
+	sheet.variables = {
+		"id": {"type": "String", "default": "", "exported": true,
+			"attributes": {"tooltip": "The id every action, condition and expression names the skill by."}},
+		"name": {"type": "String", "default": "", "exported": true,
+			"attributes": {"tooltip": "The name the player reads."}},
+		"cost": {"type": "int", "default": 0, "exported": true,
+			"attributes": {"tooltip": "Skill points one level costs.", "range": {"min": "0", "max": "999", "step": "1", "or_greater": true}}},
+		"requires": {"type": "String", "default": "", "exported": true,
+			"attributes": {"tooltip": "Ids that must be unlocked first, with commas between them."}},
+		"max_level": {"type": "int", "default": 1, "exported": true,
+			"attributes": {"tooltip": "How many levels it can take. 1 is a one-off perk.", "range": {"min": "1", "max": "99", "step": "1", "or_greater": true}}},
+		"grants": {"type": "String", "default": "", "exported": true,
+			"attributes": {"tooltip": "What unlocking it does, as stat changes: speed x1.1 per level; jump +5. x multiplies, + and - add, = sets."}},
+		"column": {"type": "int", "default": -1, "exported": true,
+			"attributes": {"tooltip": "Its column on a tree screen. -1 leaves the layout to the screen.", "range": {"min": "-1", "max": "99", "step": "1", "or_greater": true}}},
+		"row": {"type": "int", "default": -1, "exported": true,
+			"attributes": {"tooltip": "Its row on a tree screen. -1 leaves the layout to the screen.", "range": {"min": "-1", "max": "99", "step": "1", "or_greater": true}}}
+	}
+	return Lib.save_pack(sheet, "res://eventsheet_addons/skill_tree_resource/skill_tree_skill")

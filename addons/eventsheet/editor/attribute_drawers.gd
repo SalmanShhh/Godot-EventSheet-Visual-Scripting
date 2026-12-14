@@ -256,7 +256,7 @@ func _parse_look(object: Object, type: int, name: String, word: String, args: Ar
 		add_property_editor(name, widgets().NoteRow.new(row as Control, row_label), false, row_label)
 	add_property_editor(name, control)
 	for row: Variant in control.call("_rows_under_field"):
-		add_property_editor(name, widgets().NoteRow.new(row as Control), true)
+		add_property_editor(name, widgets().NoteRow.new(row as Control, "", bool((row as Control).get_meta("spans_row", false))), true)
 	return true
 
 

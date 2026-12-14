@@ -61,9 +61,13 @@ fill it in, and save it as (for example) `res://quests/gem_hunt.tres`.
 |-------|---------|
 | Quest Id | `gems` |
 | Title | `Gem Hunt` |
-| Objectives | one row: name `collect_gem`, needed `5` |
+| Goals | one row: name `collect_gem`, needed `5` |
 | Next Quest | `hand_in` (or blank to end here) |
 | Reward Note | `200 gold and the river key` |
+
+Each row of `goals` is a small `QuestObjective` resource with two named boxes (`name`, `needed`), shown as the same grid. A sheet or script reads a row as `goal.name`.
+
+**Older files.** A quest saved before its objectives were typed entries holds them in `objectives` (a list of Dictionaries). It still loads and plays exactly as it did, shows its rows in the `goals` grid with a quiet line saying so, and the first change you make there moves them across (Ctrl+Z takes it back). The Project Doctor can move every such file at once, and so can right-clicking one in the FileSystem dock (**Turn table over**). Turn old files over before taking the plugin out of a project: without it an old quest's rows are kept and used, but its list shows as empty in the Inspector until it has been turned over.
 
 Now start it and count progress:
 

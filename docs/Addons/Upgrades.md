@@ -197,9 +197,11 @@ TABLE instead - one row per skill, one column per field.
 |---|---|
 | **tree_name** | A readable name for this tree ("Warrior", "Ship upgrades"), read back with the Tree Name expression for a screen's title. |
 | **starting_points** | How many skill points a fresh save begins with. Load Skill Tree hands this to the points counter. |
-| **skills** | One row per node of the tree. |
+| **nodes** | One row per node of the tree, each a small `SkillTreeSkill` resource. |
 
-And one row of `skills` is one node:
+A tree saved before its nodes were typed entries holds them in `skills` (a list of Dictionaries). It still loads and plays exactly as it did, shows its rows in the `nodes` grid with a quiet line saying so, and the first change you make there moves them across (Ctrl+Z takes it back). The Project Doctor can move every such file at once, and so can right-clicking one in the FileSystem dock (**Turn table over**). Turn old files over before taking the plugin out of a project: without it an old tree's rows are kept and used, but its list shows as empty in the Inspector until it has been turned over.
+
+And one row of `nodes` is one node:
 
 | Column | What it holds |
 |---|---|

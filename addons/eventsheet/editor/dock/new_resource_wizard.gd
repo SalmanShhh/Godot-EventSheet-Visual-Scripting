@@ -11,6 +11,13 @@ extends RefCounted
 # EventSheets.resource_grid, the one owner of that syntax) and a .tres holding the rows typed here.
 # Any sheet can then load the .tres and read its rows.
 #
+# THE FORM IT WRITES. When every column is a kind Godot's own Inspector and the table grid draw (Text, Number,
+# Number (whole), True/false), Insert writes three files: a small Resource script for ONE row (its fields typed,
+# each column's Description above its field), the table script holding `@export var <rows>: Array[<Row>]` with the
+# table look asked for on a comment line above it, and a .tres holding one entry per row. A table with a Choice,
+# Colour, Translation key or Texture column keeps the older form (two files, rows as Dictionaries), which the grid
+# draws as it always did.
+#
 # THE MODEL IS PLAIN DATA. `columns` is [{name, type, options, default, about}] - the table drawer's
 # own shape, each column with its own Default (what a new row starts with) and Description - and
 # `rows` is the Array of Dictionary rows the drawer stores, so the CSV round trip
@@ -498,8 +505,12 @@ func _refresh_names() -> void:
 	_caption_label.text = grid.substr(0, 1).to_upper() + grid.substr(1).replace("_", " ")
 	var file_stem: String = class_name_for(_name_edit.text, entry).to_snake_case() if not entry.is_empty() \
 		else _name_edit.placeholder_text.to_snake_case()
-	_files_label.text = EventSheetL10n.translate("Creates %s and %s in %s; any sheet can read its rows.") % [
-		file_stem + ".gd", file_stem + ".tres", target_folder()]
+	if typed_form(columns):
+		_files_label.text = EventSheetL10n.translate("Creates %s, %s and %s in %s; any sheet can read its rows.") % [
+			entry_class_for(entry if not entry.is_empty() else _row_edit.placeholder_text).to_snake_case() + ".gd", file_stem + ".gd", file_stem + ".tres", target_folder()]
+	else:
+		_files_label.text = EventSheetL10n.translate("Creates %s and %s in %s; any sheet can read its rows.") % [
+			file_stem + ".gd", file_stem + ".tres", target_folder()]
 	_refresh_reading()
 
 
@@ -511,7 +522,7 @@ func _refresh_reading() -> void:
 	for variable_name: String in sheet.variables:
 		var declared: LocalVariable = LocalVariable.new()
 		declared.name = variable_name
-		declared.type_name = "Array"
+		declared.type_name = str((sheet.variables[variable_name] as Dictionary).get("type", "Array"))
 		declared.default_value = []
 		declared.exported = true
 		declared.attributes = (sheet.variables[variable_name] as Dictionary).get("attributes", {})
@@ -618,15 +629,21 @@ func _on_create() -> void:
 	_dock._set_status(str(written["message"]))
 
 
-## Writes the Resource script and the .tres holding the rows into `folder`. Returns
-## {ok, message, gd, tres}; nothing is written when something stops it.
+## Writes the files holding the table into `folder`: an entry script, the table script and the .tres when every
+## column is a kind the typed form holds, else the Resource script and the .tres. Returns {ok, message, gd, tres}
+## (and `entry_gd` for the typed form); nothing is written when something stops it.
 func write_files(folder: String) -> Dictionary:
 	var entry: String = _row_edit.text.strip_edges()
 	var problem: String = create_problem(entry, _name_edit.text, columns)
 	var resource_class: String = class_name_for(_name_edit.text, entry)
 	var gd_path: String = folder.path_join(resource_class.to_snake_case() + ".gd")
 	var tres_path: String = gd_path.get_basename() + ".tres"
-	for path: String in [gd_path, tres_path]:
+	var typed: bool = typed_form(columns)
+	var entry_path: String = folder.path_join(entry_class_for(entry).to_snake_case() + ".gd")
+	var paths: Array = [gd_path, tres_path]
+	if typed:
+		paths.append(entry_path)
+	for path: String in paths:
 		if problem.is_empty() and FileAccess.file_exists(path):
 			problem = EventSheetL10n.translate("%s already exists - pick another Name.") % path.get_file()
 	if not problem.is_empty():
@@ -636,10 +653,24 @@ func write_files(folder: String) -> Dictionary:
 	if _warn_check.button_pressed:
 		# The Inspector runs a validator only in a script that runs in the editor.
 		sheet.tool_mode = true
-		_check_rows(sheet, EventSheets.attach_validator(sheet, grid))
+		var validator: String = EventSheets.attach_validator(sheet, grid)
+		if typed:
+			_check_typed_rows(sheet, validator, entry_class_for(entry), table_columns_of(columns))
+		else:
+			_check_rows(sheet, validator)
 	# Written the way Save As writes a .gd: the file IS the sheet, so it carries no generated banner.
+	if typed and (not bool(EventSheetCompiler.compile(build_entry_sheet(entry, columns), entry_path, true).get("success", false)) or not FileAccess.file_exists(entry_path)):
+		return {"ok": false, "message": EventSheetL10n.translate("Could not write %s.") % entry_path.get_file()}
 	if not bool(EventSheetCompiler.compile(sheet, gd_path, true).get("success", false)) or not FileAccess.file_exists(gd_path):
 		return {"ok": false, "message": EventSheetL10n.translate("Could not write %s.") % gd_path.get_file()}
+	if typed:
+		var text: FileAccess = FileAccess.open(tres_path, FileAccess.WRITE)
+		if text == null:
+			return {"ok": false, "message": EventSheetL10n.translate("Could not write %s.") % tres_path.get_file()}
+		text.store_string(typed_tres_text(resource_class, gd_path, entry_class_for(entry), entry_path, grid, table_columns_of(columns), rows))
+		text.close()
+		return {"ok": true, "gd": gd_path, "tres": tres_path, "entry_gd": entry_path,
+			"message": EventSheetL10n.translate("Made %s, %s and %s - load the .tres from any sheet to read its rows.") % [entry_path.get_file(), gd_path.get_file(), tres_path.get_file()]}
 	var script: Script = load(gd_path) as Script
 	var data: Resource = script.new() as Resource if script != null and script.can_instantiate() else null
 	if data == null:
@@ -649,6 +680,115 @@ func write_files(folder: String) -> Dictionary:
 		return {"ok": false, "message": EventSheetL10n.translate("Could not write %s.") % tres_path.get_file()}
 	return {"ok": true, "gd": gd_path, "tres": tres_path,
 		"message": EventSheetL10n.translate("Made %s and %s - load the .tres from any sheet to read its rows.") % [gd_path.get_file(), tres_path.get_file()]}
+
+
+## The .tres of a typed table, written as text: the table's script, the entry script and one sub-resource per row.
+## Written by hand because the table script names the entry class, which Godot does not know until it has scanned
+## the files just made, so the table cannot be loaded and saved here. Only the values that differ from the entry's
+## own defaults are written, as Godot writes them.
+static func typed_tres_text(table_class: String, table_path: String, entry_class: String, entry_path: String, grid: String, table_columns: Array, table_rows: Array) -> String:
+	var lines: PackedStringArray = PackedStringArray([
+		"[gd_resource type=\"Resource\" script_class=\"%s\" format=3]" % table_class, "",
+		"[ext_resource type=\"Script\" path=\"%s\" id=\"1_table\"]" % table_path,
+		"[ext_resource type=\"Script\" path=\"%s\" id=\"2_entry\"]" % entry_path, ""])
+	var refs: PackedStringArray = PackedStringArray()
+	for index: int in table_rows.size():
+		var made: String = "Resource_row%d" % (index + 1)
+		refs.append("SubResource(\"%s\")" % made)
+		lines.append("[sub_resource type=\"Resource\" id=\"%s\"]" % made)
+		lines.append("script = ExtResource(\"2_entry\")")
+		var row: Dictionary = table_rows[index] as Dictionary if table_rows[index] is Dictionary else {}
+		for column: Variant in table_columns:
+			var field: String = str((column as Dictionary)["name"])
+			var wanted: Variant = _cell_as(row[field], str((column as Dictionary)["type"])) if row.has(field) else null
+			if wanted != null and wanted != _entry_default(column as Dictionary):
+				lines.append("%s = %s" % [field, var_to_str(wanted)])
+		lines.append("")
+	lines.append("[resource]")
+	lines.append("script = ExtResource(\"1_table\")")
+	lines.append("%s = Array[ExtResource(\"2_entry\")]([%s])" % [grid, ", ".join(refs)])
+	return "\n".join(lines) + "\n"
+
+
+## One cell in the kind its column holds.
+static func _cell_as(value: Variant, type_name: String) -> Variant:
+	match type_name:
+		"int":
+			return int(value)
+		"float":
+			return float(value)
+		"bool":
+			return bool(value)
+	return str(value)
+
+
+## The columns as dictionaries, whether they were given as dictionaries or as the API's phrases.
+static func table_columns_of(table_columns: Array) -> Array:
+	return (EventSheets.resource_grid(table_columns).get("attributes", {}) as Dictionary).get("table_columns", [])
+
+
+## Whether the typed form can hold every column: each is a kind the Inspector and the grid draw as they are.
+static func typed_form(table_columns: Array) -> bool:
+	var found: Array = table_columns_of(table_columns)
+	for column: Variant in found:
+		if not str((column as Dictionary).get("type", "String")) in ["String", "int", "float", "bool"]:
+			return false
+	return not found.is_empty()
+
+
+## The class one row is, from the "One row is a" words: "Loot Drop" or "LootDrop" -> LootDrop.
+static func entry_class_for(entry_name: String) -> String:
+	var pascal: String = ""
+	for word: String in entry_name.strip_edges().replace("_", " ").split(" ", false):
+		pascal += word.substr(0, 1).to_upper() + word.substr(1)
+	var identifier: RegEx = RegEx.new()
+	identifier.compile("[^A-Za-z0-9_]")
+	pascal = identifier.sub(pascal, "", true)
+	if pascal.is_empty() or pascal.substr(0, 1).is_valid_int():
+		pascal = "My" + pascal
+	return pascal
+
+
+## What a field of the entry holds before anyone types in it: the column's Default, else the kind's blank.
+static func _entry_default(column: Dictionary) -> Variant:
+	var blank: Variant = EventSheetDrawerWidgets.DrawerTable._default_for(column)
+	return _cell_as(blank, str(column.get("type", "String")))
+
+
+## The small Resource script for ONE row of a typed table: a field for each column, typed, with the column's
+## Description above it. A column called weight gets Godot's own number range, never below zero.
+static func build_entry_sheet(entry_name: String, table_columns: Array) -> EventSheetResource:
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.host_class = "Resource"
+	sheet.custom_class_name = entry_class_for(entry_name)
+	sheet.class_description = "One %s of a data table." % entry_name.strip_edges().to_snake_case().replace("_", " ")
+	for column: Variant in table_columns_of(table_columns):
+		var field: Dictionary = column as Dictionary
+		var attributes: Dictionary = {}
+		if not str(field.get("about", "")).is_empty():
+			attributes["tooltip"] = str(field["about"])
+		if str(field["name"]) == "weight" and str(field["type"]) == "float":
+			attributes["range"] = {"min": "0.0", "max": "100.0", "step": "0.1", "or_greater": true}
+		sheet.variables[str(field["name"])] = {"type": str(field["type"]), "default": _entry_default(field), "exported": true, "attributes": attributes}
+	return sheet
+
+
+## The validator of a typed table: no rows yet, or a row with an empty text field, named by its place in the list.
+static func _check_typed_rows(sheet: EventSheetResource, function_name: String, entry_class: String, table_columns: Array) -> void:
+	var grid: String = function_name.trim_prefix("validate_")
+	for candidate: Resource in sheet.functions:
+		if candidate is EventFunction and (candidate as EventFunction).function_name == function_name:
+			var code: PackedStringArray = PackedStringArray(["if %s.is_empty():" % grid, "\treturn \"Add at least one row.\"", "for row: %s in %s:" % [entry_class, grid]])
+			var any: bool = false
+			for column: Variant in table_columns:
+				if str((column as Dictionary).get("type", "")) == "String":
+					any = true
+					code.append("\tif row.%s.is_empty():" % str((column as Dictionary)["name"]))
+					code.append("\t\treturn \"Row %%d has no %s.\" %% [%s.find(row)]" % [str((column as Dictionary)["name"]), grid])
+			if not any:
+				code.append("\tpass")
+			code.append("return \"\"")
+			((candidate as EventFunction).events[0] as RawCodeRow).code = "\n".join(code)
 
 
 ## Turns the validator into the check the box promises: no rows yet, or a row with an empty text cell.
@@ -691,6 +831,12 @@ static func create_problem(entry_name: String, resource_name: String, table_colu
 	var chosen: String = class_name_for(resource_name, entry_name)
 	if EventSheetHeadActions.class_name_taken(chosen):
 		return EventSheetL10n.translate("%s is already a class name - pick another Name.") % chosen
+	if typed_form(table_columns):
+		var entry_class: String = entry_class_for(entry_name)
+		if entry_class == chosen:
+			return EventSheetL10n.translate("The table and one row cannot share the name %s - pick another Name.") % chosen
+		if EventSheetHeadActions.class_name_taken(entry_class):
+			return EventSheetL10n.translate("%s is already a class name - say what one row is another way.") % entry_class
 	return ""
 
 
@@ -704,12 +850,22 @@ static func build_wizard_sheet(resource_name: String, entry_name: String, table_
 	var grid_name: String = grid_name_for(entry_name)
 	var entry_words: String = grid_name.replace("_", " ")
 	sheet.class_description = "A data table of %s. Fill the grid in the Inspector and save as a .tres - one asset per variant, shared by every scene that loads it." % entry_words
-	sheet.variables = {
-		grid_name: EventSheets.resource_grid(table_columns, {
-			"tooltip": "One row per %s." % entry_words.trim_suffix("s"),
-			"required": required,
-		})
-	}
+	if typed_form(table_columns):
+		var found: Array = table_columns_of(table_columns)
+		var listed: Dictionary = {"tooltip": "One row per %s." % entry_words.trim_suffix("s"), "drawer": "table", "look_line": true}
+		for column: Variant in found:
+			if str((column as Dictionary)["name"]) == "weight" and str((column as Dictionary)["type"]) == "float":
+				listed["table_weight_column"] = "weight"
+		if required:
+			listed["required"] = true
+		sheet.variables = {grid_name: {"type": "Array[%s]" % entry_class_for(entry_name), "default": [], "exported": true, "attributes": listed}}
+	else:
+		sheet.variables = {
+			grid_name: EventSheets.resource_grid(table_columns, {
+				"tooltip": "One row per %s." % entry_words.trim_suffix("s"),
+				"required": required,
+			})
+		}
 	var about: CommentRow = CommentRow.new()
 	about.text = "[b]%s[/b] - a data table. The [b]%s[/b] grid is the whole Inspector: designers fill rows and save .tres variants (FileSystem dock > right-click > New Resource > %s once this compiles). Resources have no _ready or _process - add [b]functions[/b] for logic (roll a row, find by name) and call them from the sheets that load the asset." % [sheet.custom_class_name, grid_name, sheet.custom_class_name]
 	sheet.events.append(about)

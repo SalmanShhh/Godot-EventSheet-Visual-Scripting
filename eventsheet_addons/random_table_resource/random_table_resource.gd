@@ -7,5 +7,5 @@ extends Resource
 # @inspector_look table:weight=weight
 ## One entry per outcome: its value (any string - an item id, a name, a scene path) and weight (higher = commoner).
 @export var outcomes: Array[RandomTableEntry] = []
-## Rows saved before outcomes existed. Kept so an old table still loads and draws; the first change made in the Inspector moves them to outcomes.
+## Rows saved before this table had typed entries. Kept so an old file still loads and works; the first change made in the Inspector moves them across.
 @export_storage var entries: Array = []

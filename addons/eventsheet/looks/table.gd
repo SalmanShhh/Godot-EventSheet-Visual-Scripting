@@ -73,8 +73,10 @@ func _rows_to_show(value: Variant) -> Array:
 	var shown: Array = typed_rows.rows_of(value, _columns())
 	_showing_older = false
 	var edited: Object = field_object()
-	if shown.is_empty() and edited is Resource and load(CONVERSION_PATH).is_old_table(edited):
-		var found: Dictionary = load(CONVERSION_PATH).rows_for(edited as Resource)
+	var conversion: GDScript = load(CONVERSION_PATH)
+	var own_list: Dictionary = conversion.list_named(edited, field_name())
+	if shown.is_empty() and edited is Resource and not own_list.is_empty() and conversion.list_is_old(edited as Resource, own_list):
+		var found: Dictionary = conversion.rows_for(edited as Resource, field_name())
 		if bool(found["ok"]):
 			_showing_older = true
 			return found["rows"] as Array
@@ -134,6 +136,8 @@ func _rows_under_field() -> Array[Control]:
 	if not entry_class.is_empty():
 		_old_note = EventSheetLookStyle.message_line(EventSheetL10n.translate("Works as it is. The first change you make here saves it the new way. Ctrl+Z takes it back."))
 		_old_note.visible = false
+		# A line of words under the grid takes the whole width of the panel, label column included.
+		_old_note.set_meta("spans_row", true)
 		rows.append(_old_note)
 	if _weight_column().is_empty():
 		return rows
@@ -154,7 +158,7 @@ func _on_table_changed(rows: Array) -> void:
 	_show_odds(rows)
 	if entry_class.is_empty():
 		set_field_value(rows)
-	elif _showing_older and field_object() is Resource and load(CONVERSION_PATH).edit_step(field_object() as Resource, rows, EventSheetL10n.translate("Edit table")):
+	elif _showing_older and field_object() is Resource and load(CONVERSION_PATH).edit_step(field_object() as Resource, rows, EventSheetL10n.translate("Edit table"), null, field_name()):
 		# The older rows moved to the typed list together with this edit, as one undo step.
 		_showing_older = false
 		if _old_note != null:

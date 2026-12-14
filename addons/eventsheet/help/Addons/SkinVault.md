@@ -581,12 +581,14 @@ designs, for example clearing the streak after a paid ten-pull.
 
 The Register actions above are perfect while a catalog is small or built from live data. A shipped cosmetics catalog is usually neither - it is a long, mostly-fixed list that a designer wants to edit without opening a sheet. For that, author it as **data**.
 
-**SkinCatalogResource** is a plain Godot `Resource` you create as a `.tres`, holding two grids you fill in the Inspector:
+**SkinCatalogResource** is a plain Godot `Resource` you create as a `.tres`, holding two lists you fill in the Inspector, each row a small resource of its own (`SkinCatalogRarity`, `SkinCatalogSkin`):
 
 | Grid | Columns |
 | --- | --- |
-| `rarities` | `name`, `weight` (higher = commoner), `tier` (higher = rarer; pity guarantees a tier at or above the pity rarity) |
-| `skins` | `id`, `name`, `rarity` (must match a rarity above), `cost` (`0` = not purchasable), `tags` (comma-separated) |
+| `rarity_tiers` | `name`, `weight` (higher = commoner), `tier` (higher = rarer; pity guarantees a tier at or above the pity rarity) |
+| `skin_list` | `id`, `name`, `rarity` (must match a rarity above), `cost` (`0` = not purchasable), `tags` (comma-separated) |
+
+**Older files.** A catalog saved before its rows were typed entries holds them in `rarities` and `skins` (lists of Dictionaries). It still loads and rolls exactly as it did, shows its rows in the two grids with a quiet line saying so, and the first change you make in either moves both across in one step (Ctrl+Z takes it back). The Project Doctor can move every such file at once, and so can right-clicking one in the FileSystem dock (**Turn table over**). Turn old files over before taking the plugin out of a project: without it an old catalog's rows are kept and used, but its lists show as empty in the Inspector until it has been turned over.
 
 Load it either way:
 

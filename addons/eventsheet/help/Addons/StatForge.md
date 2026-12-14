@@ -161,8 +161,10 @@ A **StatSheetResource** turns a whole loadout into a data asset a designer can a
 | Field | What it holds |
 |---|---|
 | `sheet_name` | A label for your own reference (StatForge does not read it). |
-| `bases` | A grid of rows, one per stat: `stat` and `value`. The starting numbers before any buffs (speed 100, hp 50...). |
-| `buffs` | A grid of rows, one per buff, applied top to bottom: `buff_id`, `stat`, `value`, `mode` (add / multiply / override), `tags` (comma-separated), `source`, `duration` (seconds, 0 = permanent). |
+| `starting_stats` | One row per stat, each a small `StatSheetBase` resource: `stat` and `value`. The starting numbers before any buffs (speed 100, hp 50...). |
+| `stat_buffs` | One row per buff, each a small `StatSheetBuff` resource, applied top to bottom: `buff_id`, `stat`, `value`, `mode` (add / multiply / override), `tags` (comma-separated), `source`, `duration` (seconds, 0 = permanent). |
+
+**Older files.** A sheet saved before its rows were typed entries holds them in `bases` and `buffs` (lists of Dictionaries). It still loads and applies exactly as it did, shows its rows in the two grids with a quiet line saying so, and the first change you make in either moves both across in one step (Ctrl+Z takes it back). The Project Doctor can move every such file at once, and so can right-clicking one in the FileSystem dock (**Turn table over**). Turn old files over before taking the plugin out of a project: without it an old sheet's rows are kept and applied, but its lists show as empty in the Inspector until it has been turned over.
 
 Both tables edit as plain **Inspector grids** - add a row, type the stat name, type the number. No code, no dialog diving. That makes .tres sheets the natural home for anything a designer iterates on: character classes, enemy tiers, weapon archetypes, difficulty presets. Balancing the Knight means editing `Knight.tres`, not hunting through event rows.
 

@@ -6,9 +6,12 @@ class_name PriceTableResource
 extends Resource
 ## A priced-interaction table as a data asset: what is for sale, what it costs, in which currency, how many are left, and whether it is unlocked yet. Load it into a Priced Table behavior with Load Price Table - the data-driven alternative to building a shop out of actions.
 
-## One row per thing for sale: id, label, price and currency.
+## Rows saved before this table had typed entries. Kept so an old file still loads and works; the first change made in the Inspector moves them across.
+@export_storage var entries: Array = []
+# @inspector_look table
+## One row per thing for sale: its id, label, price and currency, how many are left, whether it starts locked, and what it requires.
 @export_group("Entries")
-@export_custom(PROPERTY_HINT_NONE, "eventsheet:table:id=String,label=String,price=float,currency=String,stock=int,locked=bool,requires=String") var entries: Array = []
+@export var items: Array[PriceTableItem] = []
 ## The currency id used by any entry that leaves its own currency cell blank - so a single-currency shop only fills it in once.
 @export_group("Identity")
 @export var default_currency: String = "gold"

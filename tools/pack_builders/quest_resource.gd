@@ -32,14 +32,28 @@ static func build() -> bool:
 		"title": {"type": "String", "default": "", "exported": true,
 			"attributes": {"group": "Identity",
 				"tooltip": "The name the player reads in the quest log. Read it back with the Quest Title expression."}},
-		"objectives": {"type": "Array", "default": [], "exported": true,
+		"goals": {"type": "Array[QuestObjective]", "default": [], "exported": true,
 			"attributes": {"group": "Objectives",
-				"tooltip": "One row per objective: its name and how many are needed.",
-				"drawer": "table", "table_columns": [
-					{"name": "name", "type": "String"},
-					{"name": "needed", "type": "int"}]}},
+				"tooltip": "One row per objective: its name and how many are needed.", "drawer": "table", "look_line": true}},
+		"objectives": {"type": "Array", "default": [], "exported": true,
+			"attributes": {"storage": true, "tooltip": "Rows saved before this table had typed entries. Kept so an old file still loads and works; the first change made in the Inspector moves them across."}},
 		"reward_note": {"type": "String", "default": "", "exported": true,
 			"attributes": {"group": "Reward",
 				"tooltip": "Plain note about the payout, shown by your own UI; the pack never grants it."}}
 	}
-	return Lib.save_pack(sheet, "res://eventsheet_addons/quest_resource/quest_resource")
+	return Lib.save_pack(sheet, "res://eventsheet_addons/quest_resource/quest_resource") and build_entry()
+
+
+## QuestObjective: one objective: a name and how many are needed. A plain Resource with named fields, no @tool, so it is plain data a project can read anywhere.
+static func build_entry() -> bool:
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.host_class = "Resource"
+	sheet.custom_class_name = "QuestObjective"
+	sheet.class_description = "One objective of a quest."
+	sheet.variables = {
+		"name": {"type": "String", "default": "", "exported": true,
+			"attributes": {"tooltip": "The name the objective is counted up by, such as collect_gem."}},
+		"needed": {"type": "int", "default": 1, "exported": true,
+			"attributes": {"tooltip": "How many times it has to be advanced before it is done.", "range": {"min": "1", "max": "999", "step": "1", "or_greater": true}}}
+	}
+	return Lib.save_pack(sheet, "res://eventsheet_addons/quest_resource/quest_objective")

@@ -63,9 +63,13 @@ Enable the **Priced Tables** pack, then create the table: in the FileSystem dock
 |-------|---------|
 | Table Name | `Blacksmith` |
 | Default Currency | `gold` |
-| Entries | `potion` / Small Potion / 10 / (blank) / 2 / unticked / (blank) |
+| Items | `potion` / Small Potion / 10 / (blank) / 2 / unticked / (blank) |
 | | `sword` / Iron Sword / 50 / (blank) / -1 / unticked / (blank) |
 | | `relic` / Old Relic / 200 / (blank) / 1 / **ticked** / `needs the guild badge` |
+
+Each row of `items` is a small `PriceTableItem` resource with named boxes (`id`, `label`, `price`, `currency`, `stock`, `locked`, `requires`), shown as the same grid; a new row starts with a stock of -1, unlimited. A sheet or script reads a row as `item.price`.
+
+**Older files.** A table saved before its rows were typed entries holds them in `entries` (a list of Dictionaries). It still loads and stocks exactly as it did, shows its rows in the `items` grid with a quiet line saying so, and the first change you make there moves them across (Ctrl+Z takes it back). The Project Doctor can move every such file at once, and so can right-clicking one in the FileSystem dock (**Turn table over**). Turn old files over before taking the plugin out of a project: without it an old table's rows are kept and used, but its list shows as empty in the Inspector until it has been turned over.
 
 Now add a child node to your vendor, attach **PricedTableBehavior**, and drag the `.tres` onto its
 **Price Table** slot. It loads on ready. From any sheet:

@@ -134,7 +134,7 @@ static func _window_says_its_own_problems() -> bool:
 	wizard.open()
 	passed = SUPPORT.check("resource_wizard_test", "the Name placeholder is the name a LootDrop row derives",
 		[wizard._name_edit.placeholder_text, wizard._caption_label.text, wizard._files_label.text],
-		["LootDropTable", "Loot drops", "Creates loot_drop_table.gd and loot_drop_table.tres in res://; any sheet can read its rows."]) and passed
+		["LootDropTable", "Loot drops", "Creates loot_drop.gd, loot_drop_table.gd and loot_drop_table.tres in res://; any sheet can read its rows."]) and passed
 	passed = SUPPORT.check("resource_wizard_test", "a class name already in use is refused",
 		EventSheetNewResourceWizard.create_problem("Loot Drop", "Node", ["name"]),
 		"Node is already a class name - pick another Name.") and passed
@@ -298,15 +298,33 @@ static func _csv_and_files() -> bool:
 	var folder: String = SUPPORT.own_path("data_table_probe")
 	DirAccess.make_dir_recursive_absolute(folder)
 	var written: Dictionary = wizard.write_files(folder)
-	var data: Resource = load(str(written.get("tres", ""))) if bool(written.get("ok", false)) else null
-	passed = SUPPORT.check("resource_wizard_test", "Insert writes the script and a .tres holding the rows",
-		[written.get("message"), data.get("probe_drops") if data != null else null,
-			FileAccess.get_file_as_string(str(written.get("gd", ""))).get_slice("\n", 0),
-			FileAccess.get_file_as_string(str(written.get("gd", ""))).contains("class_name ProbeDropTable")],
-		["Made probe_drop_table.gd and probe_drop_table.tres - load the .tres from any sheet to read its rows.",
-			wizard.rows, "@tool", true]) and passed
-	passed = SUPPORT.check("resource_wizard_test", "and will not write over either file",
+	var table_text: String = FileAccess.get_file_as_string(str(written.get("gd", "")))
+	var entry_text: String = FileAccess.get_file_as_string(str(written.get("entry_gd", "")))
+	var tres_text: String = FileAccess.get_file_as_string(str(written.get("tres", "")))
+	passed = SUPPORT.pins("resource_wizard_test", [
+		["Insert writes the entry script, the table script and a .tres holding the rows", [written.get("message"), table_text.get_slice("\n", 0)],
+			["Made probe_drop.gd, probe_drop_table.gd and probe_drop_table.tres - load the .tres from any sheet to read its rows.", "@tool"]],
+		["the entry script is one row, a typed field for each column", [entry_text.contains("class_name ProbeDrop\n"), entry_text.contains("@export var name: String = \"\""),
+			entry_text.contains("@export var amount: int = 0"), entry_text.contains("@export_range(0.0, 100.0, 0.1, \"or_greater\") var weight: float = 0.0")], [true, true, true, true]],
+		["the table script is Godot's own typed list with the look on a comment line above it", [table_text.contains("class_name ProbeDropTable"),
+			table_text.contains("# @inspector_look table:weight=weight\n"), table_text.contains("@export var probe_drops: Array[ProbeDrop] = []")], [true, true, true]],
+		["the .tres holds one entry for each row, the values that are not the defaults", [tres_text.contains("script_class=\"ProbeDropTable\""),
+			tres_text.contains("name = \"Coin\"\namount = 5\nweight = 0.6"), tres_text.contains("probe_drops = Array[ExtResource(\"2_entry\")]([SubResource(\"Resource_row1\"), SubResource(\"Resource_row2\")])")],
+			[true, true, true]],
+		["the validator names the row with an empty text field", table_text.contains("for row: ProbeDrop in probe_drops:\n\t\tif row.name.is_empty():\n\t\t\treturn \"Row %d has no name.\" % [probe_drops.find(row)]"), true],
+		["the entry script loads on its own, the table once the project knows the entry class", load(str(written.get("entry_gd", ""))) is GDScript, true],
+	])
+	passed = SUPPORT.check("resource_wizard_test", "and the files reopen as sheets, byte for byte",
+		[EventSheets.round_trips(table_text), EventSheets.round_trips(entry_text)], [true, true]) and passed
+	passed = SUPPORT.check("resource_wizard_test", "and will not write over any of the files",
 		wizard.write_files(folder), {"ok": false, "message": "probe_drop_table.gd already exists - pick another Name."}) and passed
+	wizard.columns.append({"name": "kind", "type": "enum", "options": ["a", "b"]})
+	passed = SUPPORT.check("resource_wizard_test", "a table with a Choice column keeps the older form",
+		[EventSheetNewResourceWizard.typed_form(wizard.columns), EventSheetNewResourceWizard.build_wizard_sheet("", "ProbeDrop", wizard.columns, false).variables["probe_drops"]["type"]],
+		[false, "Array"]) and passed
+	passed = SUPPORT.check("resource_wizard_test", "a table and its row cannot share one name",
+		EventSheetNewResourceWizard.create_problem("Probe Drop", "ProbeDrop", [{"name": "item", "type": "String"}]),
+		"The table and one row cannot share the name ProbeDrop - pick another Name.") and passed
 	for leftover: String in DirAccess.get_files_at(folder):
 		DirAccess.remove_absolute(folder.path_join(leftover))
 	DirAccess.remove_absolute(folder)

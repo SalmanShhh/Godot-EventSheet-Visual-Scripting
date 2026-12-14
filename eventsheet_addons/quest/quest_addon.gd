@@ -212,15 +212,11 @@ func _remember(quest: Resource) -> String:
 		push_warning("Quests: a quest resource has a blank quest_id and cannot be tracked.")
 		return ""
 	var goals: Array = []
-	var rows: Variant = quest.get("objectives")
-	if rows is Array:
-		for row: Variant in (rows as Array):
-			if not (row is Dictionary):
-				continue
-			var goal_name: String = str((row as Dictionary).get("name", ""))
-			if goal_name.is_empty():
-				continue
-			goals.append({"name": goal_name, "needed": maxi(int((row as Dictionary).get("needed", 1)), 1)})
+	for row: Dictionary in _table_rows(quest, "goals", "objectives"):
+		var goal_name: String = str(row.get("name", ""))
+		if goal_name.is_empty():
+			continue
+		goals.append({"name": goal_name, "needed": maxi(int(row.get("needed", 1)), 1)})
 	_library[quest_id] = {
 		"title": _field(quest, "title"),
 		"next": _field(quest, "next_quest"),
@@ -228,6 +224,25 @@ func _remember(quest: Resource) -> String:
 		"objectives": goals
 	}
 	return quest_id
+
+func _table_rows(source: Variant, typed: String, older: String) -> Array:
+	# The rows of a table as Dictionaries: the typed list first, then the older one. An older row is one already; a
+	# typed entry gives its exported fields by name. A stray element that is neither (a hand-edited .tres) is dropped.
+	var out: Array = []
+	for field: String in [typed, older]:
+		var raw: Variant = source.get(field)
+		if not raw is Array:
+			continue
+		for element: Variant in raw:
+			if element is Dictionary:
+				out.append(element)
+			elif element is Object:
+				var fields: Dictionary = {}
+				for info: Dictionary in (element as Object).get_property_list():
+					if (int(info["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) != 0:
+						fields[info["name"]] = (element as Object).get(info["name"])
+				out.append(fields)
+	return out
 
 func _begin(quest_id: String) -> void:
 	# Puts a remembered quest into the active list with every objective at 0 and fires its trigger.
