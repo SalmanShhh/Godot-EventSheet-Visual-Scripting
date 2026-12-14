@@ -69,13 +69,13 @@ var running: bool = false:
 			if _clock != null:
 				_clock.stop()
 
-# The Timer node that counts, made the first time it is needed and kept as a hidden child.
+## The Timer node that counts, made the first time it is needed and kept as a hidden child.
 var _clock: Timer = null
-# The seconds left while the clock is not counting (stopped, or not in the tree yet).
+## The seconds left while the clock is not counting (stopped, or not in the tree yet).
 var _left: float = 0.0
-# Backs `running`.
+## Backs `running`: true while the countdown is counting.
 var _running: bool = false
-# Goes up on every (re)start, so On Timer's own handlers can be told apart from the end of a lap.
+## Goes up on every (re)start, so On Timer's own handlers can be told apart from the end of a lap.
 var _starts: int = 0
 
 func _ready() -> void:
