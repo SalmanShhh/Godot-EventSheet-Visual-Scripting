@@ -64,7 +64,11 @@ The whole pack is one small idea with a few knobs. Learn these and you know Time
 
 **One behavior is one countdown.** You attach a `TimerBehavior` under a node and it holds a single clock: a `duration` (how long a run lasts, in seconds), a `remaining` value that ticks down, and a `running` flag. Everything you do is starting, stopping, and reacting to that one clock. Need more than one clock on the same node? Attach another Timer behavior - each is fully independent.
 
-**The clock only moves while it is running.** Nothing counts down until you call **Start Timer**. Start Timer sets the length, fills the remaining time, and flips the clock on. Each frame after that, the remaining time drops by the frame's elapsed seconds. When it reaches zero, **On Timer** fires.
+**The clock only moves while it is running.** Nothing counts down until you call **Start Timer**. Start Timer sets the length, fills the remaining time, and flips the clock on. The counting is done by Godot's own Timer node, which the behavior keeps as a hidden child (it does not show in the Scene dock or in your saved scene), so it follows a paused game, the time scale and the scene tree the way every Godot Timer does and costs no script per frame. When it reaches zero, **On Timer** fires.
+
+**`remaining` and `running` are still plain variables.** Read them in an expression, or write them from a script or a Set Variable row: writing `remaining` while the clock runs changes the time left (zero or less ends it on the next frame), writing `running` to true starts the clock from `remaining`, and writing it to false stops it and keeps what was left. The new properties `ignore_time_scale` and `run_on_physics` are Godot's own Timer options; they are off, so nothing changes until you turn one on.
+
+**What is different from the version that counted by hand.** Two things, both in corners. Starting the timer again from inside On Timer on a one-shot now keeps the new run (before, the handler returning stopped it). Writing `running` to true on a parked clock now starts it (before it did nothing until Start Timer). Everything else a game can see is the same: the frame a run ends on, a slow frame (one On Timer, the overshoot dropped), the beat of a repeating clock, restart, stop, a zero or negative start, a changed duration, pause, time scale, leaving and re-entering the tree, being freed, and a saved game resuming mid-countdown.
 
 **Repeating decides what happens at zero.** This is the one setting that changes the personality of the clock:
 
@@ -95,6 +99,8 @@ You set `repeating` in the Inspector before the game runs, or flip it live with 
 |---|---|---|
 | `duration` | `1.0` | The length of one run, in seconds. Start Timer overwrites this with the value you pass; a repeating clock reloads to it each beat. |
 | `repeating` | `false` | Off = fire On Timer once then stop (a one-shot delay). On = reload and fire again forever (a metronome). |
+| `ignore_time_scale` | `false` | On: the countdown keeps real speed when you slow the game with `Engine.time_scale`. |
+| `run_on_physics` | `false` | On: the countdown is counted on physics frames instead of drawn frames. |
 
 **3. Start it and react to On Timer.** Two moves: kick the clock off somewhere, and handle On Timer. Here is a complete first Timer - a spawner that drops an enemy every three seconds:
 
@@ -153,6 +159,8 @@ The Timer behavior ships no conditions of its own. To branch on the clock, compa
 |---|---|---|---|
 | `duration` | float | `1.0` | Length of one run, in seconds. Overwritten by Start Timer; the reload value when repeating. |
 | `repeating` | bool | `false` | Loop (metronome) when on; one-shot fuse when off. |
+| `ignore_time_scale` | bool | `false` | Counts in real time, ignoring `Engine.time_scale`. |
+| `run_on_physics` | bool | `false` | Counts on physics frames instead of drawn frames. |
 
 ---
 

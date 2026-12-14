@@ -236,6 +236,55 @@ func _scenarios() -> void:
 	await _skip(30)
 	_obs("freed.fired", f.fired.size())
 
+
+	# Started before the node is in the tree: it counts from the moment it enters.
+	var loose: Node = (load(PACK) as GDScript).new()
+	var loose_fired: Array[int] = [0]
+	loose.connect("timer_finished", func() -> void: loose_fired[0] += 1)
+	loose.call("start_timer", 0.2)
+	_obs("early.running_before_tree", loose.running)
+	_obs("early.remaining_before_tree", _r(loose.remaining))
+	var loose_host: Node = Node.new()
+	loose_host.add_child(loose)
+	root.add_child(loose_host)
+	await _skip(30)
+	_obs("early.fired_after_entering", loose_fired[0])
+
+	# The two options the Timer node gives for free.
+	var ig: Dictionary = _make()
+	ig.clock.ignore_time_scale = true
+	Engine.time_scale = 2.0
+	start = _frame
+	ig.clock.start_timer(0.52)
+	await _skip(40)
+	_obs("scale.frames_to_fire_ignoring_scale", ig.fired[0] - start if ig.fired.size() > 0 else -1)
+	Engine.time_scale = 1.0
+	var ph: Dictionary = _make()
+	ph.clock.run_on_physics = true
+	start = _frame
+	ph.clock.start_timer(0.52)
+	await _skip(45)
+	_obs("physics.fired", ph.fired.size())
+	_obs("physics.frames_to_fire", ph.fired[0] - start if ph.fired.size() > 0 else -1)
+
+	# The clock is a hidden child: it is not in the host's child list, and a copy keeps one.
+	var hd: Dictionary = _make()
+	hd.clock.start_timer(1.0)
+	var inner: int = 0
+	for child: Node in hd.clock.get_children(true):
+		if child is Timer:
+			inner += 1
+	_obs("hidden.children_listed", hd.clock.get_child_count())
+	_obs("hidden.timer_children", inner)
+	var copy: Node = hd.clock.duplicate()
+	hd.host.add_child(copy)
+	copy.call("start_timer", 1.0)
+	inner = 0
+	for child: Node in copy.get_children(true):
+		if child is Timer:
+			inner += 1
+	_obs("hidden.copy_timer_children", inner)
+
 	# Saved state mid-countdown resumes in a new clock.
 	var o: Dictionary = _make(true, 1.02)
 	o.clock.start_timer(1.02)

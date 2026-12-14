@@ -27,24 +27,60 @@ signal timer_finished
 @export var duration: float = 1.0
 ## When on, the timer restarts after firing On Timer instead of stopping.
 @export var repeating: bool = false
-## Seconds left on the timer.
-var remaining: float = 0.0
-## True while the timer is counting down.
-var running: bool = false
+
+# --- Designer knobs (tune in the Inspector) ---
+## On: the countdown runs at real speed, ignoring Engine.time_scale (slow motion does not slow it).
+@export var ignore_time_scale: bool = false:
+	set(value):
+		ignore_time_scale = value
+		if _clock != null:
+			_clock.ignore_time_scale = value
+## On: the countdown is counted on physics frames instead of drawn frames.
+@export var run_on_physics: bool = false:
+	set(value):
+		run_on_physics = value
+		if _clock != null:
+			_clock.process_callback = Timer.TIMER_PROCESS_PHYSICS if value else Timer.TIMER_PROCESS_IDLE
+
+# --- The countdown ---
+## Seconds left on the timer. Reads the clock while it runs; writing it while it runs changes the time left.
+var remaining: float = 0.0:
+	get:
+		if _running and _clock != null and not _clock.is_stopped():
+			return _clock.time_left
+		return _left
+	set(value):
+		_left = value
+		if _running:
+			_arm(value)
+## True while the timer is counting down. Writing true starts it from `remaining`; writing false stops it and keeps what was left.
+var running: bool = false:
+	get:
+		return _running
+	set(value):
+		if value == _running:
+			return
+		if value:
+			_running = true
+			_arm(_left)
+		else:
+			_left = remaining
+			_running = false
+			if _clock != null:
+				_clock.stop()
+
+# The Timer node that counts, made the first time it is needed and kept as a hidden child.
+var _clock: Timer = null
+# The seconds left while the clock is not counting (stopped, or not in the tree yet).
+var _left: float = 0.0
+# Backs `running`.
+var _running: bool = false
+# Goes up on every (re)start, so On Timer's own handlers can be told apart from the end of a lap.
+var _starts: int = 0
 
 func _ready() -> void:
-	set_process(running)
-
-func _process(delta: float) -> void:
-	if running:
-		remaining += -delta
-		if remaining <= 0.0:
-			timer_finished.emit()
-			if repeating:
-				remaining = duration
-			else:
-				running = false
-				set_process(false)
+	if _running:
+		_arm(_left)
 
 # @ace_action
 # @ace_name("Start Timer")
@@ -54,7 +90,6 @@ func start_timer(seconds: float) -> void:
 	duration = seconds
 	remaining = seconds
 	running = true
-	set_process(true)
 
 # @ace_action
 # @ace_name("Stop Timer")
@@ -62,7 +97,37 @@ func start_timer(seconds: float) -> void:
 # @ace_codegen_template("$TimerBehavior.stop_timer()")
 func stop_timer() -> void:
 	running = false
-	set_process(false)
+
+# @ace_hidden
+func _arm(seconds: float) -> void:
+	_starts += 1
+	_left = seconds
+	if _clock == null:
+		_clock = Timer.new()
+		_clock.one_shot = true
+		_clock.ignore_time_scale = ignore_time_scale
+		_clock.process_callback = Timer.TIMER_PROCESS_PHYSICS if run_on_physics else Timer.TIMER_PROCESS_IDLE
+		_clock.timeout.connect(_on_clock_timeout)
+		add_child(_clock, false, Node.INTERNAL_MODE_FRONT)
+	# Out of the tree a Timer cannot start; _ready or the next enter picks the countdown up from _left.
+	# A Timer waits at least a millisecond, so zero or less ends on the next frame, as it always did.
+	if _clock.is_inside_tree():
+		_clock.start(maxf(seconds, 0.001))
+
+# @ace_hidden
+func _on_clock_timeout() -> void:
+	if not _running:
+		return
+	_left = 0.0
+	var starts_before: int = _starts
+	timer_finished.emit()
+	# A handler that started or stopped the timer has already said what happens next.
+	if starts_before != _starts or not _running:
+		return
+	if repeating:
+		_arm(duration)
+	else:
+		_running = false
 
 # @ace_hidden
 func save_state() -> Dictionary:
@@ -83,8 +148,7 @@ func load_state(state: Dictionary) -> void:
 	running = bool(state.get("running", false))
 	duration = float(state.get("duration", 1.0))
 	repeating = bool(state.get("repeating", false))
-	# A loaded save can restore a timer that was mid-countdown, so processing follows the
-	# state that came back rather than the state the scene was authored with.
-	set_process(running)
+	# A loaded save can restore a timer that was mid-countdown: the running write starts the clock
+	# again from the time that came back, and a timer outside the tree begins when it enters.
 
-# Timer behavior (event-sheet-style): Start Timer / Stop Timer from any sheet; the On Timer trigger fires when it elapses (repeats when 'repeating').
+# Timer behavior (event-sheet-style): Start Timer / Stop Timer from any sheet; the On Timer trigger fires when it elapses (repeats when 'repeating'). The counting is done by a Timer node the behavior keeps as its own hidden child.

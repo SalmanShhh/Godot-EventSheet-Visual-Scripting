@@ -16,12 +16,10 @@ static func build() -> bool:
 	sheet.ace_expose_all_mode = "node"
 	sheet.variables = {
 		"duration": {"type": "float", "default": 1.0, "exported": true, "description": "Length of the countdown in seconds; the timer resets to this each time it repeats."},
-		"repeating": {"type": "bool", "default": false, "exported": true, "description": "When on, the timer restarts after firing On Timer instead of stopping."},
-		"remaining": {"type": "float", "default": 0.0, "exported": false, "description": "Seconds left on the timer."},
-		"running": {"type": "bool", "default": false, "exported": false, "description": "True while the timer is counting down."}
+		"repeating": {"type": "bool", "default": false, "exported": true, "description": "When on, the timer restarts after firing On Timer instead of stopping."}
 	}
 	var about: CommentRow = CommentRow.new()
-	about.text = "Timer behavior (event-sheet-style): Start Timer / Stop Timer from any sheet; the On Timer trigger fires when it elapses (repeats when 'repeating')."
+	about.text = "Timer behavior (event-sheet-style): Start Timer / Stop Timer from any sheet; the On Timer trigger fires when it elapses (repeats when 'repeating'). The counting is done by a Timer node the behavior keeps as its own hidden child."
 	sheet.events.append(about)
 
 	var finished_signal: SignalRow = SignalRow.new()
@@ -31,41 +29,103 @@ static func build() -> bool:
 	finished_signal.ace_category = "Timer"
 	sheet.events.append(finished_signal)
 
-	# A timer is authored stopped, and a stopped clock has nothing to count: processing follows
-	# `running`, so a timer that is never started costs nothing per frame.
+	# The countdown is kept by a real Timer node (a hidden child), so it follows pause, time scale
+	# and the tree the way every other Timer does and costs no per-frame script. `remaining` and
+	# `running` stay readable AND writable variables: their accessors speak to that node, which is
+	# code a property needs (a row cannot hold an accessor), so it is one block of real GDScript.
+	var clock: RawCodeRow = RawCodeRow.new()
+	clock.code = "\n".join(PackedStringArray([
+		"# --- Designer knobs (tune in the Inspector) ---",
+		"## On: the countdown runs at real speed, ignoring Engine.time_scale (slow motion does not slow it).",
+		"@export var ignore_time_scale: bool = false:",
+		"\tset(value):",
+		"\t\tignore_time_scale = value",
+		"\t\tif _clock != null:",
+		"\t\t\t_clock.ignore_time_scale = value",
+		"## On: the countdown is counted on physics frames instead of drawn frames.",
+		"@export var run_on_physics: bool = false:",
+		"\tset(value):",
+		"\t\trun_on_physics = value",
+		"\t\tif _clock != null:",
+		"\t\t\t_clock.process_callback = Timer.TIMER_PROCESS_PHYSICS if value else Timer.TIMER_PROCESS_IDLE",
+		"",
+		"# --- The countdown ---",
+		"## Seconds left on the timer. Reads the clock while it runs; writing it while it runs changes the time left.",
+		"var remaining: float = 0.0:",
+		"\tget:",
+		"\t\tif _running and _clock != null and not _clock.is_stopped():",
+		"\t\t\treturn _clock.time_left",
+		"\t\treturn _left",
+		"\tset(value):",
+		"\t\t_left = value",
+		"\t\tif _running:",
+		"\t\t\t_arm(value)",
+		"## True while the timer is counting down. Writing true starts it from `remaining`; writing false stops it and keeps what was left.",
+		"var running: bool = false:",
+		"\tget:",
+		"\t\treturn _running",
+		"\tset(value):",
+		"\t\tif value == _running:",
+		"\t\t\treturn",
+		"\t\tif value:",
+		"\t\t\t_running = true",
+		"\t\t\t_arm(_left)",
+		"\t\telse:",
+		"\t\t\t_left = remaining",
+		"\t\t\t_running = false",
+		"\t\t\tif _clock != null:",
+		"\t\t\t\t_clock.stop()",
+		"",
+		"# The Timer node that counts, made the first time it is needed and kept as a hidden child.",
+		"var _clock: Timer = null",
+		"# The seconds left while the clock is not counting (stopped, or not in the tree yet).",
+		"var _left: float = 0.0",
+		"# Backs `running`.",
+		"var _running: bool = false",
+		"# Goes up on every (re)start, so On Timer's own handlers can be told apart from the end of a lap.",
+		"var _starts: int = 0",
+		"",
+		"## @ace_hidden",
+		"func _arm(seconds: float) -> void:",
+		"\t_starts += 1",
+		"\t_left = seconds",
+		"\tif _clock == null:",
+		"\t\t_clock = Timer.new()",
+		"\t\t_clock.one_shot = true",
+		"\t\t_clock.ignore_time_scale = ignore_time_scale",
+		"\t\t_clock.process_callback = Timer.TIMER_PROCESS_PHYSICS if run_on_physics else Timer.TIMER_PROCESS_IDLE",
+		"\t\t_clock.timeout.connect(_on_clock_timeout)",
+		"\t\tadd_child(_clock, false, Node.INTERNAL_MODE_FRONT)",
+		"\t# Out of the tree a Timer cannot start; _ready or the next enter picks the countdown up from _left.",
+		"\t# A Timer waits at least a millisecond, so zero or less ends on the next frame, as it always did.",
+		"\tif _clock.is_inside_tree():",
+		"\t\t_clock.start(maxf(seconds, 0.001))",
+		"",
+		"## @ace_hidden",
+		"func _on_clock_timeout() -> void:",
+		"\tif not _running:",
+		"\t\treturn",
+		"\t_left = 0.0",
+		"\tvar starts_before: int = _starts",
+		"\ttimer_finished.emit()",
+		"\t# A handler that started or stopped the timer has already said what happens next.",
+		"\tif starts_before != _starts or not _running:",
+		"\t\treturn",
+		"\tif repeating:",
+		"\t\t_arm(duration)",
+		"\telse:",
+		"\t\t_running = false"
+	]))
+	sheet.events.append(clock)
+
+	# Back in the tree after a countdown was loaded or started out of it: begin counting.
 	var ready_row: EventRow = EventRow.new()
 	ready_row.trigger_provider_id = "Core"
 	ready_row.trigger_id = "OnReady"
 	var ready_body: RawCodeRow = RawCodeRow.new()
-	ready_body.code = "set_process(running)"
+	ready_body.code = "if _running:\n\t_arm(_left)"
 	ready_row.actions.append(ready_body)
 	sheet.events.append(ready_row)
-
-	# On Process: while running, count down; when it elapses, fire On Timer and repeat or stop.
-	var tick: EventRow = EventRow.new()
-	tick.trigger_provider_id = "Core"
-	tick.trigger_id = "OnProcess"
-	tick.conditions.append(_cond("ExpressionIsTrue", {"expr": "running"}))
-	tick.actions.append(_action("AddVar", {"var_name": "remaining", "amount": "-delta"}))
-
-	var elapsed: EventRow = EventRow.new()
-	elapsed.conditions.append(_cond("CompareVar", {"var_name": "remaining", "op": "<=", "value": "0.0"}))
-	elapsed.actions.append(_action("EmitSignal", {"signal_name": "timer_finished", "args": ""}))
-	var repeat: EventRow = EventRow.new()
-	repeat.conditions.append(_cond("ExpressionIsTrue", {"expr": "repeating"}))
-	repeat.actions.append(_action("SetVar", {"var_name": "remaining", "value": "duration"}))
-	elapsed.sub_events.append(repeat)
-	var no_repeat: EventRow = EventRow.new()
-	no_repeat.else_mode = EventRow.ElseMode.ELSE
-	no_repeat.actions.append(_action("SetVar", {"var_name": "running", "value": "false"}))
-	var no_repeat_idle: RawCodeRow = RawCodeRow.new()
-	# A one-shot that has fired is finished, not merely quiet - stop paying for the tick until
-	# Start Timer asks for another countdown.
-	no_repeat_idle.code = "set_process(false)"
-	no_repeat.actions.append(no_repeat_idle)
-	elapsed.sub_events.append(no_repeat)
-	tick.sub_events.append(elapsed)
-	sheet.events.append(tick)
 
 	# start_timer(seconds): start / restart the countdown.
 	var start_timer: EventFunction = EventFunction.new()
@@ -79,11 +139,6 @@ static func build() -> bool:
 	start_body.actions.append(_action("SetVar", {"var_name": "duration", "value": "seconds"}))
 	start_body.actions.append(_action("SetVar", {"var_name": "remaining", "value": "seconds"}))
 	start_body.actions.append(_action("SetVar", {"var_name": "running", "value": "true"}))
-	var start_tick: RawCodeRow = RawCodeRow.new()
-	# A running countdown needs the frame it counts down in; Stop Timer and the final tick of a
-	# one-shot turn processing back off.
-	start_tick.code = "set_process(true)"
-	start_body.actions.append(start_tick)
 	start_timer.events.append(start_body)
 	sheet.functions.append(start_timer)
 
@@ -96,10 +151,6 @@ static func build() -> bool:
 	stop_timer.description = "Stops the countdown without firing On Timer."
 	var stop_body: EventRow = EventRow.new()
 	stop_body.actions.append(_action("SetVar", {"var_name": "running", "value": "false"}))
-	var stop_tick: RawCodeRow = RawCodeRow.new()
-	# A stopped clock costs nothing per frame; Start Timer turns processing back on.
-	stop_tick.code = "set_process(false)"
-	stop_body.actions.append(stop_tick)
 	stop_timer.events.append(stop_body)
 	sheet.functions.append(stop_timer)
 
@@ -124,9 +175,7 @@ static func build() -> bool:
 		"\trunning = bool(state.get(\"running\", false))",
 		"\tduration = float(state.get(\"duration\", 1.0))",
 		"\trepeating = bool(state.get(\"repeating\", false))",
-		"\t# A loaded save can restore a timer that was mid-countdown, so processing follows the",
-		"\t# state that came back rather than the state the scene was authored with.",
-		"\tset_process(running)"
+		"\t# A loaded save can restore a timer that was mid-countdown: the running write starts the clock\n\t# again from the time that came back, and a timer outside the tree begins when it enters."
 	]))
 	sheet.events.append(persistence)
 

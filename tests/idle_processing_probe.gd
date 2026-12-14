@@ -25,12 +25,11 @@ const RESULT_PREFIX: String = "idle_probe"
 const CROWD_PER_PACK: int = 30
 
 ## The behaviors this probe samples, chosen to cover both callbacks and every wiring style the
-## sweep used: verb-gated (`timer`, `move_to`), effect-lifetime (`flash`), attach-lifetime on the
+## sweep used: verb-gated (`move_to`; the Timer keeps its count on a Timer node and has no callback to park), effect-lifetime (`flash`), attach-lifetime on the
 ## physics callback (`pin`), and exported gates that start active (`sine`, `rotate`,
 ## `light_flicker`). Loaded by path so this file compiles even if a pack is renamed - the load
 ## failure then fails the probe with the path in the message.
 const IDLE_AT_START: Dictionary = {
-	"res://eventsheet_addons/timer/timer_behavior.gd": "Node",
 	"res://eventsheet_addons/flash/flash_behavior.gd": "Sprite2D",
 	"res://eventsheet_addons/move_to/move_to_behavior.gd": "Node2D",
 	"res://eventsheet_addons/pin/pin_behavior.gd": "Node2D",
@@ -91,11 +90,6 @@ func _run() -> void:
 
 	# Start verbs wake the callback - including a delayed start, because a behavior counting a
 	# delay down is waiting, and waiting is not idle.
-	var timer: Node = crowd[0]
-	timer.call("start_timer", 60.0)
-	_check("start_timer wakes the timer", timer.is_processing())
-	timer.call("stop_timer")
-	_check("stop_timer parks it again", not timer.is_processing())
 	flicker.call("stop_flickering", 1.0)
 	flicker.call("start_flickering", 5.0)
 	_check("a delayed start_flickering keeps processing on while it waits", flicker.is_processing())
