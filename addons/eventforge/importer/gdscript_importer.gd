@@ -723,6 +723,11 @@ func _try_lift_variable(line: String, collection_as_text: bool = false) -> Local
 	# leaves the flag off and the line to whichever reading it had before.
 	lifted.no_default = lifted.default_value == null and not declaration.contains("=") \
 		and not lifted.is_constant
+	# An exported packed list written with a bare list (`= []`) keeps that spelling until its owner changes it
+	# (the editor opens such a list empty, which the row says); a new variable is never written that way.
+	lifted.kept_list_spelling = lifted.exported and lifted.default_value is Array \
+		and not lifted.is_constant and not lifted.onready \
+		and load(EventSheetCompiler.PACKED_LISTS).is_packed(lifted.type_name)
 	# A declaration with no type at all (`@export var damage = 3`, `var _cooldown = 0.0`): the row
 	# still needs a type to read and edit by, so it takes the one the value implies, and the flag
 	# keeps the `: int` out of the file. An @onready's value is a node lookup that implies nothing, so
@@ -775,6 +780,8 @@ func _try_lift_variable(line: String, collection_as_text: bool = false) -> Local
 			return null
 		lifted.default_value = line.substr(equals + 3)
 		lifted.expression_default = true
+		lifted.kept_list_spelling = lifted.exported and not lifted.is_constant and not lifted.onready \
+			and load(EventSheetCompiler.PACKED_LISTS).expression_for(lifted.type_name, str(lifted.default_value)) != str(lifted.default_value)
 		# A constant that wrote no type reads as the type Godot infers for its value (`float`, `PackedScene`);
 		# the file keeps writing none.
 		if lifted.is_constant and lifted.untyped:
@@ -990,6 +997,8 @@ func _typed_expression_variable(text: String) -> LocalVariable:
 	variable.is_constant = found.get_string(1) == "const"
 	variable.is_static = found.get_string(1) == "static var"
 	variable.exported = found.get_string(1) == "@export var"
+	variable.kept_list_spelling = variable.exported and not variable.is_constant \
+		and load(EventSheetCompiler.PACKED_LISTS).expression_for(variable.type_name, str(variable.default_value)) != str(variable.default_value)
 	return variable
 
 

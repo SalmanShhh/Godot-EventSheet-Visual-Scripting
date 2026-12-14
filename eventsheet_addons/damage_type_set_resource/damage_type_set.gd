@@ -11,9 +11,9 @@ extends Resource
 ## A label for your own reference (nothing reads it). Leave it blank and the file's own name is the set's name.
 @export var set_name: String = ""
 ## The kinds of damage this game deals ("fire", "ice", "bleed"). These are the words the typed-damage rows offer while you author.
-@export var type_names: PackedStringArray = []
+@export var type_names: PackedStringArray = PackedStringArray()
 ## One colour per name, in the same order as Type Names. A floating damage number takes its colour from here.
-@export var type_colors: PackedColorArray = []
+@export var type_colors: PackedColorArray = PackedColorArray()
 
 func colour_of(type_name: String) -> Color:
 	# The two lists are read IN STEP - the third name's colour is the third colour - so a set

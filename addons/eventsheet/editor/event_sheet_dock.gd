@@ -4808,6 +4808,22 @@ func _toggle_all_region_folds() -> void:
 	_set_status("Regions opened." if opening else "Regions closed.")
 
 
+## The strip's door on an exported packed list that starts as a bare `[]`: the declaration is written with the
+## constructor instead (`PackedStringArray()`), in one undo step. Nothing else about the variable changes.
+func fix_packed_list_variable(finding: Dictionary) -> bool:
+	var variable: LocalVariable = finding.get("variable") as LocalVariable
+	if variable == null or _ace_apply._find_resource_location(variable).is_empty():
+		_set_status(EventSheetL10n.translate("Couldn't locate that variable."), true)
+		return false
+	var changed: bool = _perform_undoable_sheet_edit("Write Packed List Safely", func() -> bool:
+		variable.kept_list_spelling = false
+		return true
+	)
+	if changed:
+		_mark_dirty(EventSheetL10n.translate("%s is written the safe way now.") % variable.name)
+	return changed
+
+
 ## The help strip's door on a fence without its other half: an opener gets its `#endregion` after
 ## the last row before the next head, a closer that closes nothing is removed. One undo step either
 ## way. The fence is found by the row the finding was stamped on, never held across the edit.
@@ -8030,6 +8046,9 @@ func _unlock_pack_file_from_strip() -> void:
 func apply_selected_row_fix() -> void:
 	var finding: Dictionary = _row_help_finding
 	if finding.is_empty() or _run_variable_link(0):
+		return
+	if str(finding.get("family", "")) == EventSheetViewportRowBuilder.FINDINGS_PACKED_LIST:
+		fix_packed_list_variable(finding)
 		return
 	if str(finding.get("family", "")) == PACK_UNLOCK_FAMILY:
 		_unlock_pack_file_from_strip()

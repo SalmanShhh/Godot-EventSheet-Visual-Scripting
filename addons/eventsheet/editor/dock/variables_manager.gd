@@ -543,6 +543,8 @@ func _on_variable_dialog_confirmed(
 						existing.expression_default = true
 				else:
 					existing.default_value = default_value
+					# Editing a variable writes it the safe way: an exported packed list no longer keeps its bare `[]`.
+					existing.kept_list_spelling = false
 					existing.expression_default = bool(context.get("value_is_code", existing.expression_default))
 					# "Write the type in code" puts the `: int` in, or (unticked) leaves it out.
 					existing.untyped = untyped_onready_kept or bool(context.get("untyped", existing.untyped)) \

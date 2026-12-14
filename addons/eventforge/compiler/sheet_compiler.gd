@@ -33,6 +33,8 @@ const SceneTrust := preload("res://addons/eventforge/scene_trust.gd")
 ## back the way it was meant publishes one vocabulary and opens as another. Loaded by path for the
 ## same reason the two above are.
 const SpecText := preload("res://addons/eventforge/registration/annotation_spec_text.gd")
+## The one place the starting value of an exported packed list is spelled (loaded by path).
+const PACKED_LISTS := "res://addons/eventforge/packed_lists.gd"
 
 ## A guarded plain number written as the number, for the rows that ask for it.
 const LiteralFold := preload("res://addons/eventforge/compiler/literal_fold.gd")
@@ -4366,6 +4368,11 @@ static func _emit_variables(variables: Dictionary, warnings: Array = [], functio
 			var combo_options: PackedStringArray = PackedStringArray(descriptor.get("options", []))
 			# A value the dialog took as code (`Kind.ROUND`, `&"jump"`, `_bake`) is written as it stands.
 			var default_code: String = str(default_value) if bool(descriptor.get("expression", false)) else _to_code_literal(default_value)
+			# An exported packed list starts as its constructor: the editor opens a bare `[]` one empty.
+			if exported and not bool(descriptor.get("expression", false)):
+				var packed_default: String = load(PACKED_LISTS).default_for(type_name, default_value)
+				if not packed_default.is_empty():
+					default_code = packed_default
 			# Inspector attributes (Tier 1):
 			# canonical order is tooltip doc-comment, group, then the export line. The
 			# doc comment is Godot's native Inspector tooltip.
@@ -5417,6 +5424,24 @@ static func _emit_tree_variable_declaration(local_var: LocalVariable, refresh_in
 	# declaration is spelled; this one is about WHERE the declaration ended up, so it answers first.
 	if local_var.static_local:
 		return "%s\n%s" % [STATIC_LOCAL_MARKER % local_var.name, static_local_declaration(local_var)]
+	# An exported packed list starts as its constructor, because the editor opens a bare `[]` one empty and the
+	# next save drops what was saved in it. A line a script already had with the bare list keeps it (the flag the
+	# importer sets) until the variable is edited or the row's own fix clears it.
+	if local_var.exported and not local_var.kept_list_spelling and not local_var.is_constant and not local_var.onready \
+			and not local_var.inferred_type:
+		var packed_default: String = ""
+		if local_var.expression_default:
+			if local_var.default_value is String:
+				var written: String = str(local_var.default_value)
+				packed_default = load(PACKED_LISTS).expression_for(local_var.type_name, written)
+				if packed_default == written:
+					packed_default = ""
+		else:
+			packed_default = load(PACKED_LISTS).default_for(local_var.type_name, local_var.default_value)
+		if not packed_default.is_empty():
+			local_var = local_var.duplicate()
+			local_var.default_value = packed_default
+			local_var.expression_default = true
 	# Tier 3 custom-drawer prefix (if any): a structured @export_custom marker, computed once so it can both
 	# gate its branch and fill it. Empty for non-drawer vars, so their emission stays byte-unchanged.
 	var drawer_prefix: String = ""
@@ -6278,6 +6303,12 @@ static func _to_code_literal(value: Variant) -> String:
 		TYPE_COLOR:
 			var col: Color = value
 			return "Color(%s, %s, %s, %s)" % [_to_code_literal(col.r), _to_code_literal(col.g), _to_code_literal(col.b), _to_code_literal(col.a)]
+		# A packed list is written as its constructor: a bare `[...]` is an Array to GDScript, and an exported
+		# packed variable that starts as one is opened EMPTY by the editor (see packed_lists.gd).
+		TYPE_PACKED_BYTE_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT64_ARRAY, TYPE_PACKED_FLOAT32_ARRAY, \
+		TYPE_PACKED_FLOAT64_ARRAY, TYPE_PACKED_STRING_ARRAY, TYPE_PACKED_VECTOR2_ARRAY, TYPE_PACKED_VECTOR3_ARRAY, \
+		TYPE_PACKED_VECTOR4_ARRAY, TYPE_PACKED_COLOR_ARRAY:
+			return load(PACKED_LISTS).value_literal(value)
 		_:
 			return str(value)
 

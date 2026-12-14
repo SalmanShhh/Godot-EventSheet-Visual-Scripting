@@ -794,6 +794,9 @@ static func begin(options: Dictionary = {}) -> Dictionary:
 	steps.append(["older_spellings_doctor", func() -> void: load("res://addons/eventforge/older_spellings_doctor.gd").ensure_registered()])
 	# The Scene Slot note: an exported scene slot that is empty in a scene whose script spawns from it. Same
 	# seam, registered by path.
+	# The Packed Lists note: an exported packed list that starts as a bare [] (the editor opens it empty), and the
+	# door that writes the constructor. Same seam, registered by path.
+	steps.append(["packed_list_doctor", func() -> void: load("res://addons/eventforge/packed_list_doctor.gd").ensure_registered()])
 	steps.append(["scene_slot_doctor", func() -> void: load("res://addons/eventforge/scene_slot_doctor.gd").ensure_registered()])
 	# The Damage section: a row dealing a kind of damage no DamageTypeSet in this project names, and
 	# a node guarding against a kind nothing deals. Both are a mistyped word rather than a broken line,

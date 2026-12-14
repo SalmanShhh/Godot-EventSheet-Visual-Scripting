@@ -42,6 +42,13 @@ extends Resource
 ## verbatim source text. Byte-verify gated like every lift; editing the type in the dialog
 ## clears the flag and the byte change rides the user's own edit.
 @export var inferred_type: bool = false
+## When true, an exported packed list (`PackedStringArray` and its kin) was written with a bare list
+## as its starting value (`= []`, `= ["a"]`). Godot's editor opens such a variable empty and the next
+## save of a scene or resource drops what was saved in it, so a new variable never writes that
+## spelling (it writes `PackedStringArray()` or `PackedStringArray(["a"])`); a script that already
+## has the line keeps it byte for byte until this flag is cleared, which editing the variable or the
+## row's own fix does. Set by the importer; byte-verify gated like every lift.
+@export var kept_list_spelling: bool = false
 ## When true, the declaration was written with NO initial value (`@export var spark: PackedScene`,
 ## `var target: Node2D`), the usual spelling for a slot filled in the Inspector or in `_ready`. The
 ## declaration then emits without ` = ...` - but only while the default is still empty (null): the

@@ -11,19 +11,19 @@ extends Resource
 ## A label for your own reference (nothing reads it). Leave it blank and the file's own name is the set's name.
 @export var set_name: String = ""
 ## What the manners are called ("normal", "crit", "heal"). These are the words a pop row names.
-@export var style_names: PackedStringArray = []
+@export var style_names: PackedStringArray = PackedStringArray()
 ## How much bigger than the ordinary label each manner is drawn. 1 is the size you designed, 1.6 is a critical.
-@export var sizes: PackedFloat32Array = []
+@export var sizes: PackedFloat32Array = PackedFloat32Array()
 ## The colour each manner is drawn in. Ignored for a style listed in Colour From Damage Type, which takes the hit's colour instead.
-@export var colors: PackedColorArray = []
+@export var colors: PackedColorArray = PackedColorArray()
 ## How far the number floats upward before it goes, in pixels.
-@export var rises: PackedFloat32Array = []
+@export var rises: PackedFloat32Array = PackedFloat32Array()
 ## How hard the number shakes on its way up, in pixels. 0 is a clean rise.
-@export var shakes: PackedFloat32Array = []
+@export var shakes: PackedFloat32Array = PackedFloat32Array()
 ## How long each manner stays on screen, in seconds.
-@export var lifetimes: PackedFloat32Array = []
+@export var lifetimes: PackedFloat32Array = PackedFloat32Array()
 ## Style names whose colour comes from the damage type, not this file.
-@export var colour_from_damage_type: PackedStringArray = []
+@export var colour_from_damage_type: PackedStringArray = PackedStringArray()
 
 func has_style(style_name: String) -> bool:
 	# The lists are read IN STEP - the third name's size is the third size - so a set stays one

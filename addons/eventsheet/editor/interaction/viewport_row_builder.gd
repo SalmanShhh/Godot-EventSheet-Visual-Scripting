@@ -159,6 +159,8 @@ const FINDINGS_INCLUDES := "includes"
 const FINDINGS_COMPILER := "compiler"
 const FINDINGS_MISTAKES := "mistakes"
 const FINDINGS_BLOCK := "block"
+## An exported packed list that starts as a bare list: Godot opens it empty and the next save drops its rows.
+const FINDINGS_PACKED_LIST := "packed_list"
 ## The head's migration facts are counted by path: this file is on the boot path.
 const HEAD_MIGRATION_FACTS_PATH := "res://addons/eventsheet/editor/interaction/head_migration_facts.gd"
 ## The mistake checks are named by path: this file is on the boot path, and a class name would compile the checks into the first open.
@@ -13473,6 +13475,14 @@ func _build_variable_row(
 	# reads in the same note column.
 	if source_variable != null and not code_only:
 		_append_variable_note(row_data, variable_meta, source_variable.trailing_comment.strip_edges(), "", true)
+	# An exported packed list written with a bare `[]`: the editor opens it empty and the next save drops
+	# what was saved in it. Only the quiet amber state is drawn; the words and the one-click fix are the strip's.
+	if source_variable != null and source_variable.kept_list_spelling and source_variable.exported:
+		_stamp_attention(row_data, [{
+			"family": FINDINGS_PACKED_LIST, "subject": var_name, "variable": source_variable,
+			"message": EventSheetL10n.translate("Lists saved in this variable can be lost when the file is opened in the editor."),
+			"fix_label": EventSheetL10n.translate("Write it the safe way")
+		}])
 	_append_code_echo_span(row_data, variable_meta, code_line, view_mode)
 	return row_data
 
