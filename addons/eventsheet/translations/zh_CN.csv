@@ -11495,3 +11495,6 @@ Write it the safe way,改用安全写法
 Write them the safe way,改用安全写法
 Write all %d scripts the safe way,将全部 %d 个脚本改用安全写法
 Write packed lists the safe way,将 Packed 列表改用安全写法
+"%s is meant to be registered as the global %s, but this project already registers that name for %s. The rows call into whichever script holds the name. Rename one of the two globals in Project Settings > Globals.","%s 本应注册为全局 %s,但此项目已把该名称用于 %s。各行会调用占用该名称的脚本。请在项目设置 > 全局中重命名其中一个。"
+"This project already has a class named %s in %s, and Godot allows one class per name, so the helper script was not copied and your script is untouched. Rename your class, or point the row at a script of your own.","此项目已在 %s 中有名为 %s 的类,而 Godot 每个名称只允许一个类,所以辅助脚本没有被复制,你的脚本保持不变。请重命名你的类,或让该行指向你自己的脚本。"
+%d more names are taken the same way.,另有 %d 个名称以同样方式被占用。

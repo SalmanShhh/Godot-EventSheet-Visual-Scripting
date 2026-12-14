@@ -462,6 +462,14 @@ static func _duplicated_if_container(value: Variant) -> Variant:
 func _bring_runtime_helpers(definition: ACEDefinition, params: Dictionary) -> void:
 	var helpers: GDScript = load("res://addons/eventforge/runtime_helpers.gd")
 	var text: String = var_to_str(definition.metadata) + var_to_str(params)
+	# A class name the project already uses for a script of its own: copy nothing and leave that script
+	# alone. The row is still applied - the sheet is the person's, the emitted call goes to whichever class
+	# holds the name and Godot names the line if a function is missing there - and the one sentence says
+	# which name is taken, by which file, and what to do.
+	var taken: Array[Dictionary] = helpers.clashes(helpers.files_named_in(text))
+	if not taken.is_empty():
+		_dock._set_status(helpers.clash_message(taken), true)
+		return
 	var copied: PackedStringArray = helpers.ensure_for_text(text)
 	if copied.is_empty():
 		return

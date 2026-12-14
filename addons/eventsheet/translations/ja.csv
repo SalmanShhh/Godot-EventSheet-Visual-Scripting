@@ -11495,3 +11495,6 @@ Write it the safe way,安全な書き方にする
 Write them the safe way,安全な書き方にする
 Write all %d scripts the safe way,%d 個のスクリプトすべてを安全な書き方にする
 Write packed lists the safe way,Packed リストを安全な書き方にする
+"%s is meant to be registered as the global %s, but this project already registers that name for %s. The rows call into whichever script holds the name. Rename one of the two globals in Project Settings > Globals.",%s はグローバル %s として登録される想定ですが、このプロジェクトはすでにその名前を %s に使っています。行はその名前を持つスクリプトを呼び出します。プロジェクト設定 > グローバルで、どちらかの名前を変更してください。
+"This project already has a class named %s in %s, and Godot allows one class per name, so the helper script was not copied and your script is untouched. Rename your class, or point the row at a script of your own.",このプロジェクトにはすでに %s というクラスが %s にあり、Godot は同じ名前のクラスを 1 つしか許しません。そのため補助スクリプトはコピーされず、あなたのスクリプトはそのままです。クラス名を変えるか、行を自分のスクリプトに向けてください。
+%d more names are taken the same way.,ほかに %d 個の名前が同じように使われています。

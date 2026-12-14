@@ -10,6 +10,7 @@ extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
 const HELPERS := preload("res://addons/eventforge/runtime_helpers.gd")
+const DOCTOR := preload("res://addons/eventforge/runtime_helper_doctor.gd")
 const SHIPPED := preload("res://addons/eventforge/shipped_pack_folders.gd")
 const P := "runtime_helpers_test"
 static var root: String = SUPPORT.own_path("runtime_helpers_test")
@@ -41,6 +42,30 @@ static func run() -> bool:
 			HELPERS.copy_into_project(PackedStringArray(["alone.gd"]), lib, own_project), PackedStringArray()],
 		["...and keeps its own text", FileAccess.get_file_as_string(own_project.path_join("alone.gd")), "# the project's own\n"],
 	])
+	# A name the project already uses: nothing is copied and the user's script is left alone.
+	_clear(own_project)
+	var theirs: Array = [{"class": "FreeSpotX", "path": "res://mine/my_spot.gd"}]
+	var taken: Array[Dictionary] = HELPERS.clashes(PackedStringArray(["spot.gd", "other.gd"]), lib, own_project, theirs)
+	ok = SUPPORT.pins(P, [
+		["a class the project already has is a clash, naming the file", taken,
+			[{"name": "FreeSpotX", "file": "res://mine/my_spot.gd", "helper": "spot.gd"}]],
+		["the helper's own earlier copy is not a clash",
+			HELPERS.clashes(PackedStringArray(["spot.gd"]), lib, own_project, [{"class": "FreeSpotX", "path": own_project.path_join("spot.gd")}]), []],
+		["the sentence names the class and the file", HELPERS.clash_message(taken).contains("FreeSpotX in res://mine/my_spot.gd"), true],
+		["no clash, no sentence", HELPERS.clash_message([] as Array[Dictionary]), ""],
+	]) and ok
+	# The Doctor's other-pack comparison.
+	var pack_text: String = "## Counts quests. Ships as the Quests autoload, one per game."
+	var pack_path: String = "res://eventsheet_addons/quests/quests_addon.gd"
+	var found_names: Array[Dictionary] = DOCTOR.autoload_name_findings({pack_path: pack_text}, {"Quests": "res://mine/quests.gd"})
+	ok = SUPPORT.pins(P, [
+		["a global the pack wants, held by another script, is named", found_names.size(), 1],
+		["...with the global and the script in the sentence",
+			str(found_names[0]["message"]).contains("Quests") and str(found_names[0]["message"]).contains("res://mine/quests.gd") if found_names.size() > 0 else false, true],
+		["the pack's own script holding the name is quiet", DOCTOR.autoload_name_findings({pack_path: pack_text}, {"Quests": pack_path}).size(), 0],
+		["a name nobody registered is quiet", DOCTOR.autoload_name_findings({pack_path: pack_text}, {}).size(), 0],
+		["Settings has a check of its own", DOCTOR.autoload_name_findings({pack_path: "Ships as the Settings autoload"}, {"Settings": "res://x.gd"}).size(), 0],
+	]) and ok
 	# The real tree.
 	var library_classes: Dictionary = HELPERS.class_files()
 	var shipped_files: Array = library_classes.values()

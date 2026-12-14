@@ -11495,3 +11495,6 @@ Write it the safe way,Записать безопасным способом
 Write them the safe way,Записать безопасным способом
 Write all %d scripts the safe way,Записать все %d скриптов безопасным способом
 Write packed lists the safe way,Записать packed-списки безопасным способом
+"%s is meant to be registered as the global %s, but this project already registers that name for %s. The rows call into whichever script holds the name. Rename one of the two globals in Project Settings > Globals.","%s рассчитан на регистрацию как глобал %s, но проект уже использует это имя для %s. Строки вызывают тот скрипт, который держит имя. Переименуйте один из двух глобалов в Настройки проекта > Глобалы."
+"This project already has a class named %s in %s, and Godot allows one class per name, so the helper script was not copied and your script is untouched. Rename your class, or point the row at a script of your own.","В проекте уже есть класс %s в %s, а Godot допускает один класс на имя, поэтому вспомогательный скрипт не скопирован, а ваш скрипт не тронут. Переименуйте свой класс или направьте строку на собственный скрипт."
+%d more names are taken the same way.,Ещё %d имён заняты таким же образом.

@@ -62,6 +62,48 @@ static func files_named_in(text: String, library_dir: String = LIBRARY_DIR, held
 	return out
 
 
+## The helper files among `files` whose class name the project already gives to a script of its own
+## (Godot keeps one list of class names, so a second script with the name would not parse), as
+## {"name", "file", "helper"}: the class, the project script that holds it, and the helper file that
+## would have brought a second one. A helper the project holds in `project_dir` is its own earlier
+## copy, not a clash. `class_list` is Godot's list (`ProjectSettings.get_global_class_list()` by default).
+static func clashes(files: PackedStringArray, library_dir: String = LIBRARY_DIR, project_dir: String = PROJECT_DIR,
+		class_list: Array = [], held_index: Dictionary = {}) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var index: Dictionary = held_index if not held_index.is_empty() else class_files(library_dir)
+	var held: Array = class_list if not class_list.is_empty() else ProjectSettings.get_global_class_list()
+	var owners: Dictionary = {}
+	for entry: Variant in held:
+		if entry is Dictionary:
+			var held_name: String = str((entry as Dictionary).get("class", ""))
+			if not held_name.is_empty() and not owners.has(held_name):
+				owners[held_name] = str((entry as Dictionary).get("path", ""))
+	var names: Array = index.keys()
+	names.sort()
+	for class_label: String in names:
+		var helper: String = str(index[class_label])
+		if not files.has(helper):
+			continue
+		var owner_path: String = str(owners.get(class_label, ""))
+		if owner_path.is_empty() or owner_path == project_dir.path_join(helper):
+			continue
+		out.append({"name": class_label, "file": owner_path, "helper": helper})
+	return out
+
+
+## The one plain sentence a clash is told in: which name is taken, by which file, and what to do.
+## Empty when nothing clashes.
+static func clash_message(found: Array[Dictionary]) -> String:
+	if found.is_empty():
+		return ""
+	var first: Dictionary = found[0]
+	var text: String = EventSheetL10n.translate("This project already has a class named %s in %s, and Godot allows one class per name, so the helper script was not copied and your script is untouched. Rename your class, or point the row at a script of your own.") % [
+		first["name"], first["file"]]
+	if found.size() > 1:
+		text += " " + EventSheetL10n.translate("%d more names are taken the same way.") % (found.size() - 1)
+	return text
+
+
 ## The subset of `files` the project does not hold yet.
 static func missing_in_project(files: PackedStringArray, project_dir: String = PROJECT_DIR) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
@@ -77,6 +119,10 @@ static func missing_in_project(files: PackedStringArray, project_dir: String = P
 static func copy_into_project(files: PackedStringArray, library_dir: String = LIBRARY_DIR,
 		project_dir: String = PROJECT_DIR) -> PackedStringArray:
 	var copied: PackedStringArray = PackedStringArray()
+	# A name the project already gives to a script of its own: nothing is copied (the whole call, so a
+	# helper is never left without the one it names in turn) and the user's script is left alone.
+	if not clashes(files, library_dir, project_dir).is_empty():
+		return copied
 	for file_name: String in missing_in_project(files, project_dir):
 		DirAccess.make_dir_recursive_absolute(project_dir)
 		if DirAccess.copy_absolute(library_dir.path_join(file_name), project_dir.path_join(file_name)) != OK:

@@ -4,6 +4,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a row that needs a helper script no longer copies a second class with a name the project already uses
+
+- A few built-in rows call a small helper script that the plugin copies into `eventsheet_addons/` when the row is applied. If the project already had a class of its own with that name, Godot would have two and neither would parse. The copy now checks the project's class names first (the same check the Behaviour library uses): on a clash nothing is copied, the project's script is left alone, and one sentence says which name is taken, by which file, and what to do. The row is still applied, because the sheet is yours and Godot names the line if a function is missing in your class.
+- The Project Doctor says the same sentence for a project already in that state, and offers no door that would copy a second one. It also compares the other behaviours' global names (for example Quests, Codex, Mods) with the globals the project already registers, as it already did for Settings.
+
 ### Fixed: the Drawing Prefab stamp and the Inspector preview were blank in the editor
 
 - Drawing Prefab Resource was not a `@tool` script, so in the editor an instance of it was a placeholder: a Drawing Prefab Stamp (and the preview of a node that exports a prefab) asked it for its compiled steps, the call failed, nothing was drawn and an error was printed on every redraw, with the plugin on or off. The script is now `@tool` (one line, through its builder). Opening and saving a prefab changes no byte, and editing a step in the Inspector redraws a placed stamp. A new test, `tool_pack_calls_test`, fails when a `@tool` pack script calls a method on an instance of a pack script that is not `@tool`; it found no other case among the packs.
