@@ -17,6 +17,7 @@ const SHIPPED_SCRIPTS_PATH: String = "res://addons/eventsheet/ace/shipped_script
 const L10N_PATH: String = "res://addons/eventsheet/editor/l10n.gd"
 const THEME_FILES_PATH: String = "res://addons/eventsheet/theme/theme_files.gd"
 const PREVIEW_BEHAVIOURS_PATH: String = "res://addons/eventforge/editor/preview_behaviours.gd"
+const TABLE_CONVERSION_PATH: String = "res://addons/eventforge/table_conversion.gd"
 const MOMENT_CONVERSION_PATH: String = "res://addons/eventforge/moment_conversion.gd"
 
 var slot: int = -1
@@ -70,6 +71,9 @@ func _popup_menu(paths: PackedStringArray) -> void:
 			var old_moments: PackedStringArray = old_moment_files(slot, paths)
 			if not old_moments.is_empty():
 				add_context_menu_item(load(L10N_PATH).translate("Make a Juice list"), _on_make_juice_list_requested, _open_as_sheet_icon())
+			# An old loot or random table moves its rows to the typed list from here, in place, as one undo step.
+			if not old_table_files(slot, paths).is_empty():
+				add_context_menu_item(load(L10N_PATH).translate("Turn table over"), _on_turn_table_over_requested, _open_as_sheet_icon())
 			# A script that names a class can be made a kind of: the new sheet extends it.
 			var kind_parent: String = class_declared_in(paths)
 			if not kind_parent.is_empty():
@@ -122,6 +126,26 @@ static func old_moment_files(menu_slot: int, paths: PackedStringArray) -> Packed
 		if path.get_extension().to_lower() == "tres" and conversion.is_old_moment_file(path):
 			found.append(path)
 	return found
+
+
+## The selected files that are loot or random tables still holding their rows the old way, or none. Only .tres
+## files whose first line names a table class are loaded, and never a folder.
+static func old_table_files(menu_slot: int, paths: PackedStringArray) -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	if menu_slot != EditorContextMenuPlugin.CONTEXT_SLOT_FILESYSTEM or paths.size() > 50:
+		return found
+	var conversion: GDScript = load(TABLE_CONVERSION_PATH)
+	var named: PackedStringArray = PackedStringArray()
+	for path: String in paths:
+		if (conversion.TABLES as Dictionary).has(conversion.class_of_file(path)):
+			named.append(path)
+	return conversion.old_files_among(named)
+
+
+func _on_turn_table_over_requested(targets: Variant) -> void:
+	if targets is PackedStringArray:
+		var conversion: GDScript = load(TABLE_CONVERSION_PATH)
+		conversion.convert_files(conversion.old_files_among(targets as PackedStringArray), load(L10N_PATH).translate("Turn old tables over"))
 
 
 func _on_make_juice_list_requested(targets: Variant) -> void:

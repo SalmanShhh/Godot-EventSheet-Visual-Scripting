@@ -11498,3 +11498,12 @@ Write packed lists the safe way,Packed 목록을 안전한 방식으로 작성
 "%s is meant to be registered as the global %s, but this project already registers that name for %s. The rows call into whichever script holds the name. Rename one of the two globals in Project Settings > Globals.","%s은(는) 전역 %s(으)로 등록되도록 만들어졌지만, 이 프로젝트는 이미 그 이름을 %s에 쓰고 있습니다. 행은 그 이름을 가진 스크립트를 호출합니다. 프로젝트 설정 > 전역에서 둘 중 하나의 이름을 바꾸세요."
 "This project already has a class named %s in %s, and Godot allows one class per name, so the helper script was not copied and your script is untouched. Rename your class, or point the row at a script of your own.",이 프로젝트에는 이미 %s 클래스가 %s에 있으며 Godot은 이름당 클래스 하나만 허용합니다. 그래서 도우미 스크립트는 복사되지 않았고 당신의 스크립트는 그대로입니다. 클래스 이름을 바꾸거나 행이 직접 만든 스크립트를 가리키게 하세요.
 %d more names are taken the same way.,같은 방식으로 사용 중인 이름이 %d개 더 있습니다.
+Works as it is. The first change you make here saves it the new way. Ctrl+Z takes it back.,그대로 작동합니다. 여기서 처음 변경하면 새 방식으로 저장됩니다. Ctrl+Z로 되돌릴 수 있습니다.
+Edit table,표 편집
+"%s reads .entries of a table that has been turned over (line %s). Its rows are in .%s now, one entry each, so read a row as drop.item rather than row[""item""].","%s이(가) 이미 옮겨진 표의 .entries를 읽고 있습니다(%s번째 줄). 행은 이제 .%s에 항목 하나씩 들어 있으니 row[""item""] 대신 drop.item으로 읽으세요."
+"These tables hold rows that cannot be moved to the new list without losing something, so they are left exactly as they are: %s",이 표들에는 잃는 것 없이 새 목록으로 옮길 수 없는 행이 있어 그대로 둡니다: %s
+%d tables still hold their rows the older way and roll as they always did: %s. Moving them keeps each path and every row. Do it before taking the plugin out of a project: without it an old table's rows are kept and rolled but not shown in the Inspector.,%d개의 표가 아직 예전 방식으로 행을 갖고 있으며 전과 똑같이 추첨됩니다: %s. 옮겨도 모든 경로와 행이 그대로 유지됩니다. 프로젝트에서 플러그인을 빼기 전에 하세요. 플러그인이 없으면 예전 표의 행은 보존되고 추첨되지만 인스펙터에는 보이지 않습니다.
+Turn it over,옮기기
+Turn all %d over,%d개 모두 옮기기
+Turn old tables over,예전 표 옮기기
+Turn table over,표 옮기기

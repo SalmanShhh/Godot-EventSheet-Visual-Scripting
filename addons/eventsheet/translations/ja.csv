@@ -11498,3 +11498,12 @@ Write packed lists the safe way,Packed リストを安全な書き方にする
 "%s is meant to be registered as the global %s, but this project already registers that name for %s. The rows call into whichever script holds the name. Rename one of the two globals in Project Settings > Globals.",%s はグローバル %s として登録される想定ですが、このプロジェクトはすでにその名前を %s に使っています。行はその名前を持つスクリプトを呼び出します。プロジェクト設定 > グローバルで、どちらかの名前を変更してください。
 "This project already has a class named %s in %s, and Godot allows one class per name, so the helper script was not copied and your script is untouched. Rename your class, or point the row at a script of your own.",このプロジェクトにはすでに %s というクラスが %s にあり、Godot は同じ名前のクラスを 1 つしか許しません。そのため補助スクリプトはコピーされず、あなたのスクリプトはそのままです。クラス名を変えるか、行を自分のスクリプトに向けてください。
 %d more names are taken the same way.,ほかに %d 個の名前が同じように使われています。
+Works as it is. The first change you make here saves it the new way. Ctrl+Z takes it back.,このままで動作します。ここで最初に変更すると、新しい形式で保存されます。Ctrl+Z で元に戻せます。
+Edit table,テーブルを編集
+"%s reads .entries of a table that has been turned over (line %s). Its rows are in .%s now, one entry each, so read a row as drop.item rather than row[""item""].","%s は移行済みのテーブルの .entries を読んでいます(%s 行目)。行は今は .%s にあり、1 行が 1 つのエントリです。row[""item""] ではなく drop.item として読んでください。"
+"These tables hold rows that cannot be moved to the new list without losing something, so they are left exactly as they are: %s",次のテーブルには、何かを失わずに新しいリストへ移せない行があるため、そのままにしてあります: %s
+%d tables still hold their rows the older way and roll as they always did: %s. Moving them keeps each path and every row. Do it before taking the plugin out of a project: without it an old table's rows are kept and rolled but not shown in the Inspector.,%d 個のテーブルがまだ古い形で行を持っており、これまでどおり抽選されます: %s。移行しても各パスと全ての行は保たれます。プラグインをプロジェクトから外す前に行ってください。外すと、古いテーブルの行は保持され抽選もされますが、インスペクターには表示されません。
+Turn it over,移行する
+Turn all %d over,%d 個すべて移行
+Turn old tables over,古いテーブルを移行
+Turn table over,テーブルを移行

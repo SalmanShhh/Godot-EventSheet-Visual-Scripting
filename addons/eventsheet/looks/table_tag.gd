@@ -67,9 +67,19 @@ func _value_shown(value: Variant) -> void:
 	_show_note(text)
 
 
+## The rows as plain values: the list named, entries and all (a typed list of Resources reads as the
+## dictionaries a grid has), or the typed list beside it when this table's rows have been moved there.
 func _rows() -> Array:
-	var rows: Variant = field_object().get(table) if field_object() != null else null
-	return rows if rows is Array else []
+	var edited: Object = field_object()
+	if edited == null:
+		return []
+	var typed_rows: GDScript = load("res://addons/eventforge/typed_rows.gd")
+	for name_to_try: String in [table, "drops", "outcomes", "entries"]:
+		var rows: Variant = edited.get(name_to_try)
+		if rows is Array and not (rows as Array).is_empty():
+			var entry_class: String = typed_rows.entry_class_of(edited, name_to_try)
+			return typed_rows.rows_of(rows, typed_rows.columns_of(entry_class)) if not entry_class.is_empty() else rows as Array
+	return []
 
 
 func _show_note(tag: String) -> void:

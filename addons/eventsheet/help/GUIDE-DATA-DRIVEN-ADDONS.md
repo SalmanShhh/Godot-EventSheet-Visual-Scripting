@@ -42,7 +42,7 @@ the template for your own. (Several packs ship just the resource half, among the
 stat sheet, storylet, drawing prefab, random table and UHTN plan assets.)
 
 **Loot Table.** Instead of Create Table plus a string of Add Entry actions, make a
-**LootTableResource** `.tres`, fill its entries grid (item / weight / tags) and its pity fields, then:
+**LootTableResource** `.tres`, fill its drops grid (item / weight / tags) and its pity fields, then:
 
 - drop it on a **Loot Table Loader** node, which loads it into the LootBox autoload on ready, or
 - call **LootBox: Load From Resource** yourself with the resource.

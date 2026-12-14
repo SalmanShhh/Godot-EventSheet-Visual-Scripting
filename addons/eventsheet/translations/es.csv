@@ -11498,3 +11498,12 @@ Write packed lists the safe way,Escribir las listas empaquetadas de forma segura
 "%s is meant to be registered as the global %s, but this project already registers that name for %s. The rows call into whichever script holds the name. Rename one of the two globals in Project Settings > Globals.","%s está pensado para registrarse como el global %s, pero este proyecto ya registra ese nombre para %s. Las filas llaman al script que tiene el nombre. Cambia el nombre de uno de los dos globales en Ajustes del proyecto > Globales."
 "This project already has a class named %s in %s, and Godot allows one class per name, so the helper script was not copied and your script is untouched. Rename your class, or point the row at a script of your own.","Este proyecto ya tiene una clase llamada %s en %s, y Godot permite una sola clase por nombre, así que el script auxiliar no se copió y tu script queda intacto. Cambia el nombre de tu clase o apunta la fila a un script propio."
 %d more names are taken the same way.,Otros %d nombres están ocupados de la misma manera.
+Works as it is. The first change you make here saves it the new way. Ctrl+Z takes it back.,Funciona tal como está. El primer cambio que hagas aquí la guarda de la nueva manera. Ctrl+Z lo deshace.
+Edit table,Editar tabla
+"%s reads .entries of a table that has been turned over (line %s). Its rows are in .%s now, one entry each, so read a row as drop.item rather than row[""item""].","%s lee .entries de una tabla que ya se convirtió (línea %s). Sus filas están ahora en .%s, una entrada cada una, así que lee una fila como drop.item en lugar de row[""item""]."
+"These tables hold rows that cannot be moved to the new list without losing something, so they are left exactly as they are: %s","Estas tablas tienen filas que no se pueden pasar a la lista nueva sin perder algo, así que se dejan exactamente como están: %s"
+%d tables still hold their rows the older way and roll as they always did: %s. Moving them keeps each path and every row. Do it before taking the plugin out of a project: without it an old table's rows are kept and rolled but not shown in the Inspector.,"%d tablas aún guardan sus filas de la manera anterior y tiran como siempre: %s. Convertirlas conserva cada ruta y cada fila. Hazlo antes de quitar el plugin de un proyecto: sin él, las filas de una tabla antigua se conservan y se usan, pero no se muestran en el Inspector."
+Turn it over,Convertirla
+Turn all %d over,Convertir las %d
+Turn old tables over,Convertir tablas antiguas
+Turn table over,Convertir tabla

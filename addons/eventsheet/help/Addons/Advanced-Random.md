@@ -376,14 +376,16 @@ On enemy dodge
 
 `Weighted Index` works from a weights array you keep in step with a parallel array of items. That is fine for three outcomes and tiresome for thirty. **RandomTableResource** puts both columns in one file instead.
 
-It is a plain Godot `Resource` you create as a `.tres`, with a single `entries` grid you fill in the Inspector:
+It is a plain Godot `Resource` you create as a `.tres`, with a single `outcomes` grid you fill in the Inspector. Each row is a small `RandomTableEntry` resource with two named boxes:
 
-| Column | What it is |
+| Box | What it is |
 | --- | --- |
 | `value` | The outcome - any string: an item id, a name, a scene path. |
 | `weight` | How common it is (higher = commoner). |
 
-Draw from it with the **Pick From Table** expression:
+Tables saved before `outcomes` existed keep their rows in a hidden `entries` list. They still draw the same picks for the same seed, show their rows in the grid, and move to `outcomes` on the first change you make there (Ctrl+Z takes it back), from the Project Doctor, or from the FileSystem right-click **Turn table over**. Turn old tables over before taking the plugin out of a project: without it an old table's rows are kept and drawn from, but not shown in the Inspector.
+
+Draw from it with the **Pick From Table** expression, which reads `outcomes` first and then `entries`:
 
 ```
 On chest opened

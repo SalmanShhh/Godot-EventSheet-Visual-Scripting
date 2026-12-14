@@ -520,9 +520,14 @@ Everything above builds a table with actions - `Create Table` then a run of `Add
 | Field | What it is |
 | --- | --- |
 | `table_name` | The id this table registers under when loaded. |
-| `entries` | One row per possible drop: `item` (the id), `weight` (higher = commoner), `tags` (comma-separated). |
+| `drops` | One entry per possible drop, each a small `LootTableEntry` resource with three named boxes: `item` (the id), `weight` (higher = commoner), `tags` (comma-separated). It is drawn as the same grid as before, with each row's chance and an odds bar. |
+| `entries` | Where tables saved before `drops` existed keep their rows (a list of Dictionaries). It is hidden in the Inspector. Such a table still loads and rolls, and shows its rows in the `drops` grid with a quiet line saying so; the first change you make there moves the rows to `drops` (Ctrl+Z takes it back). The Project Doctor can move all of them at once, and so can right-clicking a table in the FileSystem dock (**Turn table over**). |
 | `pity_tag` | Optional - a tag to guarantee after a streak of misses (blank = no pity). |
 | `pity_threshold` | How many misses before that tag is guaranteed (`0` = off). |
+
+A table of either shape rolls the same for the same seed: the loader reads `drops` first, then `entries`, so a file holding both rolls the typed rows then the old ones. Turn old tables over before taking the plugin out of a project: without the plugin an old table's rows are kept and rolled, but its list shows as empty in the Inspector until it has been turned over.
+
+A sheet or script that reads the rows itself reads each one as an entry: `for drop: LootTableEntry in chest.drops: list.add_item(drop.item)`. A misspelt word (`drop.wieght`) is a run-time error that names the word, not something the editor catches while you type. Scripts that read `chest.entries` keep reading old tables; once a table has been turned over its rows are in `drops`, and the Doctor names the line.
 
 There are two ways to get it into the LootBox:
 

@@ -603,7 +603,7 @@ static func accepts(look: Dictionary, type: int, object: Object = null, property
 
 ## A look's drawing control, built and told what the marker said. The caller adds it to the Inspector.
 ## Null when the file cannot be loaded as a look, or when the look says the marker's values cannot be drawn.
-static func build(look: Dictionary, args: Array) -> Object:
+static func build(look: Dictionary, args: Array, object: Object = null, property: String = "") -> Object:
 	var script: Variant = load(str(look["script_path"]))
 	if not (script is GDScript) or not (script as GDScript).can_instantiate():
 		return null
@@ -615,6 +615,9 @@ static func build(look: Dictionary, args: Array) -> Object:
 		var value: Variant = values[key]
 		control.set(key, _typed(question, str(value)) if value is String and str(question["type_name"]) != "String" else value)
 	control.set("marker_args", args)
+	# A look on a typed list of Resources is told which class the list holds (a look that has no use for it ignores this).
+	if object != null and "entry_class" in control:
+		control.set("entry_class", load("res://addons/eventforge/typed_rows.gd").entry_class_of(object, property))
 	if control.has_method("_can_draw") and not bool(control.call("_can_draw")):
 		control.free()
 		return null

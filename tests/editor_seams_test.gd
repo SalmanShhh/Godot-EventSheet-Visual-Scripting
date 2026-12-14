@@ -322,9 +322,9 @@ static func _run_grid_csv() -> bool:
 
 	# ---- the .tres round trip: it lands on disk, and reads back TYPED ----
 	var table: LootTableResource = LootTableResource.new()
-	table.entries = [{"item": "sword", "weight": 2.5, "tags": "melee"}, {"item": "gem", "weight": 0.5, "tags": "shiny"}]
+	table.drops = _loot_drops([["sword", 2.5, "melee"], ["gem", 0.5, "shiny"]])
 	all_passed = _check("the fixture data asset saves", ResourceSaver.save(table, GRID_RESOURCE_PATH), OK) and all_passed
-	var exported: Dictionary = EventSheetGridCSV.export_to_csv(GRID_RESOURCE_PATH, "entries", GRID_CSV_PATH)
+	var exported: Dictionary = EventSheetGridCSV.export_to_csv(GRID_RESOURCE_PATH, "drops", GRID_CSV_PATH)
 	all_passed = _check("export reports what it wrote", str(exported.get("message", "")),
 		"Wrote 2 row(s) to %s." % GRID_CSV_PATH) and all_passed
 	all_passed = _check("the columns came from the resource's own table hint",
@@ -333,31 +333,31 @@ static func _run_grid_csv() -> bool:
 	var edited: FileAccess = FileAccess.open(GRID_CSV_PATH, FileAccess.WRITE)
 	edited.store_string("item,weight,tags,colour\nsword,9.5,melee,red\ngem,0.5,shiny,blue\nshield,3,armour,grey\n")
 	edited.close()
-	var imported: Dictionary = EventSheetGridCSV.import_from_csv(GRID_CSV_PATH, GRID_RESOURCE_PATH, "entries")
+	var imported: Dictionary = EventSheetGridCSV.import_from_csv(GRID_CSV_PATH, GRID_RESOURCE_PATH, "drops")
 	all_passed = _check("import reports the read AND the save", str(imported.get("message", "")),
 		"Read %s - 3 row(s), ignored colour (no such column in the grid). Saved %s." % [GRID_CSV_PATH, GRID_RESOURCE_PATH]) and all_passed
 	var reloaded: LootTableResource = ResourceLoader.load(GRID_RESOURCE_PATH, "", ResourceLoader.CACHE_MODE_IGNORE) as LootTableResource
 	all_passed = _check("the edited weight really reached the file on disk",
-		(reloaded.entries[0] as Dictionary).get("weight", null), 9.5) and all_passed
+		reloaded.drops[0].weight, 9.5) and all_passed
 	all_passed = _check("a whole number in a float column arrives as a float",
-		(reloaded.entries[2] as Dictionary).get("weight", null), 3.0) and all_passed
-	all_passed = _check("the new row landed", (reloaded.entries[2] as Dictionary).get("item", ""), "shield") and all_passed
+		reloaded.drops[2].weight, 3.0) and all_passed
+	all_passed = _check("the new row landed", reloaded.drops[2].item, "shield") and all_passed
 	all_passed = _check("a column the grid has no room for is dropped, not stored",
-		(reloaded.entries[0] as Dictionary).has("colour"), false) and all_passed
+		reloaded.drops[0].get("colour") != null, false) and all_passed
 
 	# ---- every failure answers in words ----
-	var missing: Dictionary = EventSheetGridCSV.import_from_csv(MISSING_CSV_PATH, GRID_RESOURCE_PATH, "entries")
+	var missing: Dictionary = EventSheetGridCSV.import_from_csv(MISSING_CSV_PATH, GRID_RESOURCE_PATH, "drops")
 	all_passed = _check("a missing CSV says so", str(missing.get("message", "")),
 		"Could not read %s - there is no file at that path." % MISSING_CSV_PATH) and all_passed
 	var not_a_grid: Dictionary = EventSheetGridCSV.export_to_csv(GRID_RESOURCE_PATH, "pity_tag", GRID_CSV_PATH)
 	all_passed = _check("a property that is not a grid says so, and lists the ones that are",
-		str(not_a_grid.get("message", "")), "\"pity_tag\" is not a grid on this resource. It has: entries.") and all_passed
-	var unwritable: Dictionary = EventSheetGridCSV.export_to_csv(GRID_RESOURCE_PATH, "entries", UNWRITABLE_CSV_PATH)
+		str(not_a_grid.get("message", "")), "\"pity_tag\" is not a grid on this resource. It has: drops.") and all_passed
+	var unwritable: Dictionary = EventSheetGridCSV.export_to_csv(GRID_RESOURCE_PATH, "drops", UNWRITABLE_CSV_PATH)
 	all_passed = _check("a write that fails names the error instead of looking like a success",
 		str(unwritable.get("ok", true)), "false") and all_passed
 	all_passed = _check("and the failure names the file",
 		str(unwritable.get("message", "")).begins_with("Could not write %s - " % UNWRITABLE_CSV_PATH), true) and all_passed
-	var no_asset: Dictionary = EventSheetGridCSV.export_to_csv("user://eventforge_seams_absent.tres", "entries", GRID_CSV_PATH)
+	var no_asset: Dictionary = EventSheetGridCSV.export_to_csv("user://eventforge_seams_absent.tres", "drops", GRID_CSV_PATH)
 	all_passed = _check("a data asset that is not there says so", str(no_asset.get("message", "")),
 		"Could not load user://eventforge_seams_absent.tres - there is no data asset at that path.") and all_passed
 
@@ -437,16 +437,17 @@ static func _run_grid_csv() -> bool:
 	# The data-asset branch through the REAL button, with the resource's own property named in the
 	# form: a .tres spells its grid `entries`, not after whatever sheet variable points at it.
 	var asset: LootTableResource = LootTableResource.new()
-	asset.entries = [{"item": "gem", "weight": 0.5, "tags": "shiny"}]
+	asset.drops = _loot_drops([["gem", 0.5, "shiny"]])
 	all_passed = _check("the fixture asset saves again", ResourceSaver.save(asset, GRID_RESOURCE_PATH), OK) and all_passed
 	grid_dialog.open("export", entry)
 	grid_dialog._csv_edit.text = SHEET_CSV_PATH
 	grid_dialog._asset_edit.text = GRID_RESOURCE_PATH
 	all_passed = _check("the property field starts at the variable's name", grid_dialog._property_edit.text, "drops") and all_passed
+	grid_dialog._property_edit.text = "loot_rows"
 	var mismatched: Dictionary = grid_dialog.run()
 	all_passed = _check("and says so when the resource has no such grid", str(mismatched.get("message", "")),
-		"\"drops\" is not a grid on this resource. It has: entries.") and all_passed
-	grid_dialog._property_edit.text = "entries"
+		"\"loot_rows\" is not a grid on this resource. It has: drops.") and all_passed
+	grid_dialog._property_edit.text = "drops"
 	var named: Dictionary = grid_dialog.run()
 	all_passed = _check("naming the resource's own grid exports it", str(named.get("message", "")),
 		"Wrote 1 row(s) to %s." % SHEET_CSV_PATH) and all_passed
@@ -460,6 +461,18 @@ static func _run_grid_csv() -> bool:
 
 ## The SHIPPED runtime table expression, compiled and run over the same text - so the editor's
 ## reader is checked against the thing it promises to agree with, not against a copy of itself.
+## A typed list of loot entries, one per [item, weight, tags].
+static func _loot_drops(rows: Array) -> Array[LootTableEntry]:
+	var out: Array[LootTableEntry] = []
+	for row: Array in rows:
+		var drop: LootTableEntry = LootTableEntry.new()
+		drop.item = str(row[0])
+		drop.weight = float(row[1])
+		drop.tags = str(row[2])
+		out.append(drop)
+	return out
+
+
 static func _runtime_table_rows(text: String) -> Array:
 	var script: GDScript = GDScript.new()
 	script.source_code = "extends RefCounted\n\n\nfunc parse(__source: String) -> Array:\n\treturn %s\n" % EventForgeTableACEs.table_expression("__source", "\",\"")

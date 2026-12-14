@@ -820,6 +820,7 @@ static func begin(options: Dictionary = {}) -> Dictionary:
 	# The Moment files section: old moment files that can become Juice lists, with the fix that does them all
 	# at once as one undo step. A note, never a warning - an old file plays as it always did.
 	steps.append(["EventSheetMomentFilesDoctor", func() -> void: EventSheetMomentFilesDoctor.ensure_registered()])
+	steps.append(["EventSheetTableFilesDoctor", func() -> void: EventSheetTableFilesDoctor.ensure_registered()])
 	# The Behaviour hosts section: a behaviour sitting under a node of the wrong type, read from the
 	# scene files as text. The behaviour only logs one line at run time and does nothing, so the
 	# report says it before the game runs. Same seam, same reason.

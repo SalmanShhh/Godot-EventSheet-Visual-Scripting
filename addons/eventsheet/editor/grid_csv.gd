@@ -48,11 +48,22 @@ const CELL_TYPES: Array[String] = ["String", "key", "int", "float", "bool", "enu
 # ── Column schemas ───────────────────────────────────────────────────────────
 
 
+const TYPED_ROWS_PATH: String = "res://addons/eventforge/typed_rows.gd"
+
+
+static func _typed_rows() -> GDScript:
+	return load(TYPED_ROWS_PATH) as GDScript
+
+
 ## The schema declared on a RESOURCE property (`@export_custom(..., "eventsheet:table:a=int,b=String")`),
 ## parsed by the drawer's own reader so the CSV columns are exactly the Inspector's columns.
 static func columns_from_resource(resource: Resource, property_name: String) -> Array:
 	if resource == null or property_name.is_empty():
 		return []
+	# A typed list of Resources: the columns are the entry's own exported fields.
+	var typed_class: String = _typed_rows().entry_class_of(resource, property_name)
+	if not typed_class.is_empty():
+		return _typed_rows().columns_of(typed_class)
 	for property: Dictionary in resource.get_property_list():
 		if str(property.get("name", "")) != property_name:
 			continue
@@ -251,6 +262,10 @@ static func read_grid(resource: Resource, property_name: String) -> Dictionary:
 		var grids: PackedStringArray = grid_property_names(resource)
 		var suggestion: String = " It has: %s." % ", ".join(grids) if not grids.is_empty() else " It has no grid at all."
 		return {"ok": false, "message": "\"%s\" is not a grid on this resource.%s" % [property_name, suggestion]}
+	# A typed list of Resources reads as rows of plain values, so the codecs below need not know the difference.
+	var typed_class: String = _typed_rows().entry_class_of(resource, property_name)
+	if not typed_class.is_empty():
+		return {"ok": true, "rows": _typed_rows().rows_of(value, _typed_rows().columns_of(typed_class))}
 	return {"ok": true, "rows": value as Array}
 
 
@@ -340,7 +355,11 @@ static func import_from_csv(csv_path: String, resource_path: String, property_na
 	var read: Dictionary = read_csv(csv_path, columns, separator)
 	if not bool(read.get("ok", false)):
 		return read
-	resource.set(property_name, read.get("rows", []))
+	var typed_class: String = _typed_rows().entry_class_of(resource, property_name)
+	if typed_class.is_empty():
+		resource.set(property_name, read.get("rows", []))
+	else:
+		resource.set(property_name, _typed_rows().entries_from(read.get("rows", []), typed_class, columns, resource.get(property_name)))
 	var saved: Dictionary = save_resource(resource, resource_path)
 	if not bool(saved.get("ok", false)):
 		return saved

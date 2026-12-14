@@ -21,7 +21,7 @@ extends RefCounted
 ## Everything here is static and UI-free so the headless suite pins it.
 
 ## The looks written this way. Any other word keeps the marker spelling.
-const WORDS: PackedStringArray = ["progress_bar", "toggle_row", "unit"]
+const WORDS: PackedStringArray = ["progress_bar", "toggle_row", "unit", "table"]
 ## The attribute that says a variable's look rides the comment spelling.
 const FLAG: String = "look_line"
 ## The comment line's head, and the length of it.
@@ -51,6 +51,8 @@ static func parts(attributes: Dictionary, type_name: String) -> Dictionary:
 			return _toggle_row_parts(attributes, type_name)
 		"unit":
 			return _unit_parts(attributes, type_name)
+		"table":
+			return _table_parts(attributes, type_name)
 	return {}
 
 
@@ -89,6 +91,17 @@ static func _toggle_row_parts(attributes: Dictionary, type_name: String) -> Dict
 	if not icon_source.is_empty() and not icon_source.contains("\"") and not icon_source.contains(","):
 		body += ":icons=%s" % icon_source
 	return {"prefix": EventSheetCompiler._export_enum_prefix(values) + " ", "body": body}
+
+
+## A grid for a typed list of Resources (`Array[LootTableEntry]`): Godot's own plain export line, and the
+## weight column (if any) on the comment. The columns are the entry's own exported fields, so none is written.
+static func _table_parts(attributes: Dictionary, type_name: String) -> Dictionary:
+	if not type_name.begins_with("Array[") or not type_name.ends_with("]"):
+		return {}
+	var weight: String = str(attributes.get("table_weight_column", "")).strip_edges()
+	if not weight.is_empty() and not weight.is_valid_identifier():
+		return {}
+	return {"prefix": "@export ", "body": "table" if weight.is_empty() else "table:weight=%s" % weight}
 
 
 static func _unit_parts(attributes: Dictionary, type_name: String) -> Dictionary:
@@ -151,6 +164,13 @@ static func lift(body: String, lifted: LocalVariable) -> Dictionary:
 					break
 				else:
 					return {}
+		"table":
+			if not lifted.type_name.begins_with("Array[") or not lifted.type_name.ends_with("]") or tokens.size() > 2:
+				return {}
+			if tokens.size() == 2:
+				if not tokens[1].begins_with("weight=") or not tokens[1].substr(7).is_valid_identifier():
+					return {}
+				found["table_weight_column"] = tokens[1].substr(7)
 		"unit":
 			if lifted.type_name != "float" or tokens.size() != 2 or not (existing.get("range") is Dictionary):
 				return {}
@@ -201,6 +221,11 @@ static func marker_for(body: String, hint_type: int, hint_string: String) -> Str
 			if tokens.size() < 2:
 				return ""
 			return "eventsheet:" + body
+		"table":
+			# The columns come from the entry's own fields, so the marker's column part is empty.
+			if hint_type != PROPERTY_HINT_TYPE_STRING:
+				return ""
+			return "eventsheet:table::" + ":".join(tokens.slice(1))
 	return ""
 
 
@@ -213,4 +238,6 @@ static func writes_text(word: String) -> String:
 			return "@export_enum(\"easy\", \"normal\", \"hard\") + # @inspector_look toggle_row"
 		"unit":
 			return (UNIT_RANGE % "px") + " + # @inspector_look unit:kinds=px|world|screen,store=px"
+		"table":
+			return "@export var drops: Array[LootTableEntry] + # @inspector_look table:weight=weight"
 	return ""

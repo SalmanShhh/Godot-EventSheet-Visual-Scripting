@@ -134,7 +134,7 @@ func use_advanced_random(enabled: bool) -> void:
 
 # @ace_action
 # @ace_name("Load From Resource")
-# @ace_description("Loads a whole table from a Loot Table resource (a .tres you filled in the Inspector) - its name, entries, and pity - in one step. The data-driven alternative to Create Table plus a string of Add Entry actions.")
+# @ace_description("Loads a whole table from a Loot Table resource (a .tres you filled in the Inspector) - its name, drops (and any rows an older file kept in entries), and pity - in one step. The data-driven alternative to Create Table plus a string of Add Entry actions.")
 # @ace_codegen_template("LootBox.load_from_resource({loot_table})")
 func load_from_resource(loot_table: Resource) -> void:
 	if loot_table == null:
@@ -144,15 +144,27 @@ func load_from_resource(loot_table: Resource) -> void:
 	if table_id.is_empty():
 		table_id = "loot"
 	create_table(table_id)
-	var rows: Variant = loot_table.get("entries")
-	if rows is Array:
+	for list_name: String in ["drops", "entries"]:
+		var rows: Variant = loot_table.get(list_name)
+		if not (rows is Array):
+			continue
 		for row: Variant in (rows as Array):
-			if not (row is Dictionary):
+			var item: String = ""
+			var weight: float = 1.0
+			var tags: String = ""
+			if row is Dictionary:
+				item = str((row as Dictionary).get("item", ""))
+				weight = float((row as Dictionary).get("weight", 1.0))
+				tags = str((row as Dictionary).get("tags", ""))
+			elif row is Resource:
+				item = str((row as Resource).get("item"))
+				weight = float((row as Resource).get("weight"))
+				tags = str((row as Resource).get("tags"))
+			else:
 				continue
-			var item: String = str((row as Dictionary).get("item", ""))
 			if item.is_empty():
 				continue
-			add_entry_full(table_id, item, float((row as Dictionary).get("weight", 1.0)), 1.0, str((row as Dictionary).get("tags", "")))
+			add_entry_full(table_id, item, weight, 1.0, tags)
 	var pity_tag_value: String = str(loot_table.get("pity_tag"))
 	var pity_threshold_value: int = int(loot_table.get("pity_threshold"))
 	if not pity_tag_value.is_empty() and pity_threshold_value > 0:

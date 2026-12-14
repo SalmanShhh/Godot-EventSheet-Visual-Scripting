@@ -11498,3 +11498,12 @@ Write packed lists the safe way,Записать packed-списки безоп�
 "%s is meant to be registered as the global %s, but this project already registers that name for %s. The rows call into whichever script holds the name. Rename one of the two globals in Project Settings > Globals.","%s рассчитан на регистрацию как глобал %s, но проект уже использует это имя для %s. Строки вызывают тот скрипт, который держит имя. Переименуйте один из двух глобалов в Настройки проекта > Глобалы."
 "This project already has a class named %s in %s, and Godot allows one class per name, so the helper script was not copied and your script is untouched. Rename your class, or point the row at a script of your own.","В проекте уже есть класс %s в %s, а Godot допускает один класс на имя, поэтому вспомогательный скрипт не скопирован, а ваш скрипт не тронут. Переименуйте свой класс или направьте строку на собственный скрипт."
 %d more names are taken the same way.,Ещё %d имён заняты таким же образом.
+Works as it is. The first change you make here saves it the new way. Ctrl+Z takes it back.,Работает как есть. Первое изменение здесь сохранит её по-новому. Ctrl+Z вернёт всё назад.
+Edit table,Изменить таблицу
+"%s reads .entries of a table that has been turned over (line %s). Its rows are in .%s now, one entry each, so read a row as drop.item rather than row[""item""].","%s читает .entries таблицы, которая уже переведена (строка %s). Её строки теперь в .%s, по одной записи, поэтому читайте строку как drop.item, а не row[""item""]."
+"These tables hold rows that cannot be moved to the new list without losing something, so they are left exactly as they are: %s","В этих таблицах есть строки, которые нельзя перенести в новый список без потерь, поэтому они остаются как есть: %s"
+%d tables still hold their rows the older way and roll as they always did: %s. Moving them keeps each path and every row. Do it before taking the plugin out of a project: without it an old table's rows are kept and rolled but not shown in the Inspector.,"%d таблиц всё ещё хранят строки по-старому и выпадают как раньше: %s. Перенос сохраняет каждый путь и каждую строку. Сделайте это до удаления плагина из проекта: без него строки старой таблицы сохраняются и используются, но не показываются в инспекторе."
+Turn it over,Перевести
+Turn all %d over,Перевести все %d
+Turn old tables over,Перевести старые таблицы
+Turn table over,Перевести таблицу

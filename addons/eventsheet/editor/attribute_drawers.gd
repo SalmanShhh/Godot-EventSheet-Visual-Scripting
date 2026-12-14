@@ -244,7 +244,7 @@ func _parse_look(object: Object, type: int, name: String, word: String, args: Ar
 	var look: Dictionary = catalogue.entry(word)
 	if look.is_empty() or not catalogue.accepts(look, type, object, name):
 		return false
-	var control: Variant = catalogue.build(look, args)
+	var control: Variant = catalogue.build(look, args, object, name)
 	if control == null:
 		return false
 	# The door the plugin handed in, for a look that offers to open a table's file (the table look).

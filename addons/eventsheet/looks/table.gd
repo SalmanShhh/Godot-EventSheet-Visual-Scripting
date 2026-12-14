@@ -29,6 +29,16 @@ var _panel: PanelContainer
 var _open_path: String = ""
 var _odds: Control = null
 var _roll: Control = null
+## The class a typed list holds (`LootTableEntry`), told by the Inspector before the look is built. When it is
+## set the columns are that class's exported fields and a row is one entry; the marker then names no columns.
+var entry_class: String = ""
+## The line under the grid of a table still holding its rows the older way.
+var _old_note: Label = null
+## Whether the grid is showing rows the table has not moved to its typed list yet.
+var _showing_older: bool = false
+
+const TYPED_ROWS_PATH: String = "res://addons/eventforge/typed_rows.gd"
+const CONVERSION_PATH: String = "res://addons/eventforge/table_conversion.gd"
 
 
 ## A table with no columns leaves the plain list, as without this plugin.
@@ -55,12 +65,30 @@ func _look_built() -> void:
 	draw_background = false
 
 
+## The rows of the field as plain values, and whether they are the older rows of a table not yet moved over.
+func _rows_to_show(value: Variant) -> Array:
+	if entry_class.is_empty():
+		return value if value is Array else []
+	var typed_rows: GDScript = load(TYPED_ROWS_PATH)
+	var shown: Array = typed_rows.rows_of(value, _columns())
+	_showing_older = false
+	var edited: Object = field_object()
+	if shown.is_empty() and edited is Resource and load(CONVERSION_PATH).is_old_table(edited):
+		var found: Dictionary = load(CONVERSION_PATH).rows_for(edited as Resource)
+		if bool(found["ok"]):
+			_showing_older = true
+			return found["rows"] as Array
+	return shown
+
+
 func _value_shown(value: Variant) -> void:
 	# Guard by VALUE, not a one-shot flag: the echo from our own commit (and from the `changed` signal we
 	# fire for the live preview) carries a value equal to what the grid already shows, so we skip the
 	# rebuild and the cell being typed in keeps focus. Only an external change (undo, reselecting the
 	# asset) brings a different value that actually rebuilds the grid.
-	var incoming: Array = value if value is Array else []
+	var incoming: Array = _rows_to_show(value)
+	if _old_note != null:
+		_old_note.visible = _showing_older
 	_show_odds(incoming)
 	_offer_open_link(field_object())
 	_show_fold(incoming.size())
@@ -102,10 +130,16 @@ func _rows_above_field() -> Array[Control]:
 
 ## The roll button and its counts, under the table, for a weighted table.
 func _rows_under_field() -> Array[Control]:
+	var rows: Array[Control] = []
+	if not entry_class.is_empty():
+		_old_note = EventSheetLookStyle.message_line(EventSheetL10n.translate("Works as it is. The first change you make here saves it the new way. Ctrl+Z takes it back."))
+		_old_note.visible = false
+		rows.append(_old_note)
 	if _weight_column().is_empty():
-		return []
+		return rows
 	_roll = load("res://addons/eventsheet/editor/inspector/roll_panel.gd").new()
-	return [_roll]
+	rows.append(_roll)
+	return rows
 
 
 func _show_odds(rows: Array) -> void:
@@ -118,7 +152,16 @@ func _show_odds(rows: Array) -> void:
 
 func _on_table_changed(rows: Array) -> void:
 	_show_odds(rows)
-	set_field_value(rows)
+	if entry_class.is_empty():
+		set_field_value(rows)
+	elif _showing_older and field_object() is Resource and load(CONVERSION_PATH).edit_step(field_object() as Resource, rows, EventSheetL10n.translate("Edit table")):
+		# The older rows moved to the typed list together with this edit, as one undo step.
+		_showing_older = false
+		if _old_note != null:
+			_old_note.visible = false
+	else:
+		var typed_rows: GDScript = load(TYPED_ROWS_PATH)
+		set_field_value(typed_rows.entries_from(rows, entry_class, _columns(), field_value()))
 	_show_fold(rows.size())
 	# Writing the value onto the resource through the inspector does NOT fire the resource's `changed`
 	# signal, so live-preview listeners (the DrawingPrefab preview panel, a DrawingPrefabStamp) would
@@ -137,6 +180,8 @@ func _weight_column() -> String:
 
 
 func _columns() -> Array:
+	if not entry_class.is_empty() and (marker_args.is_empty() or str(marker_args[0]).is_empty()):
+		return load(TYPED_ROWS_PATH).columns_of(entry_class)
 	return EventSheetAttributeDrawers.parse_table_columns(str(marker_args[0]) if marker_args.size() > 0 else "", marker_args.slice(1))
 
 

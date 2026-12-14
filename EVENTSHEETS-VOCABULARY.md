@@ -115,7 +115,7 @@ Node script extending `CharacterBody2D`.
 - **Permutation Value** (`index: int`) - Reads index (wrapped) from the permutation table - generate it first.
 - **Pick From** (`options: Array`) - A uniformly-random element of the array (null if empty).
 - **Weighted Index** (`weights: Array`) - An index chosen in proportion to the weights array (heavier = likelier).
-- **Pick From Table** (`table: Resource`) - A weighted-random value from a RandomTableResource (.tres) - author your odds as a data asset and draw from it. "" if the table is empty.
+- **Pick From Table** (`table: Resource`) - A weighted-random value from a RandomTableResource (.tres, its outcomes, or the rows an older file kept in entries) - author your odds as a data asset and draw from it. "" if the table is empty.
 - **Shuffle Bag Pick** (`bag_name: String`) - Draws the next item from a named bag - every item appears once before any repeat.
 - **Pity Count** (`counter_name: String`) - How many misses a named pity counter has piled up since its last win.
 
@@ -1599,7 +1599,7 @@ Demo EventSheet ACE addon. Drop scripts like this into res://eventsheet_addons/ 
 - **Reset Pity** (`table_id: String, tag: String`) - Zeroes a tag's pity counter for a table.
 - **Set Seed** (`seed_value: int`) - Makes rolls repeatable from a fixed seed (same seed = same sequence). Pass 0 to go back to random.
 - **Use Advanced Random** (`enabled: bool`) - When on, rolls draw from the shared AdvancedRandom autoload instead of this pack's own generator, so one seed drives your whole game's randomness. When off (the default) it uses its own seed. Needs the Advanced Random pack installed (it safely falls back to the local generator if not).
-- **Load From Resource** (`loot_table: Resource`) - Loads a whole table from a Loot Table resource (a .tres you filled in the Inspector) - its name, entries, and pity - in one step. The data-driven alternative to Create Table plus a string of Add Entry actions.
+- **Load From Resource** (`loot_table: Resource`) - Loads a whole table from a Loot Table resource (a .tres you filled in the Inspector) - its name, drops (and any rows an older file kept in entries), and pity - in one step. The data-driven alternative to Create Table plus a string of Add Entry actions.
 - **Roll** (`table_id: String`) - Rolls the table once, firing On Roll Result then On Roll Complete.
 - **Roll Times** (`table_id: String, count: int`) - Rolls the table `count` times in one batch (guarantees + pity apply across the batch), then shuffles.
 
