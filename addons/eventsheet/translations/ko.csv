@@ -11488,10 +11488,10 @@ Switch to %s,%s(으)로 전환
 "No row writes that line, so it can only stay code.",그 줄을 쓰는 행이 없어서 코드로만 남을 수 있습니다.
 "Type a line of GDScript here, or fill the boxes above. Each follows the other.",여기에 GDScript 줄을 입력하거나 위의 상자를 채우세요. 서로를 따라갑니다.
 type here or in the boxes; each follows the other,여기나 상자에 입력하세요. 서로를 따라갑니다
-Couldn't locate that variable.,
-%s is written the safe way now.,
-Lists saved in this variable can be lost when the file is opened in the editor.,
-Write it the safe way,
-Write them the safe way,
-Write all %d scripts the safe way,
-Write packed lists the safe way,
+Couldn't locate that variable.,해당 변수를 찾을 수 없습니다.
+%s is written the safe way now.,%s이(가) 이제 안전한 방식으로 작성됩니다.
+Lists saved in this variable can be lost when the file is opened in the editor.,이 파일을 에디터에서 열면 이 변수에 저장된 목록이 사라질 수 있습니다.
+Write it the safe way,안전한 방식으로 작성
+Write them the safe way,안전한 방식으로 작성
+Write all %d scripts the safe way,스크립트 %d개 모두 안전한 방식으로 작성
+Write packed lists the safe way,Packed 목록을 안전한 방식으로 작성
