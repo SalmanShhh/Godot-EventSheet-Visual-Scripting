@@ -369,6 +369,14 @@ static func statement(code: String, context: Dictionary = {}) -> Dictionary:
 	var text: String = node_lookup_text(code.strip_edges())
 	if text.is_empty() or text.begins_with("#"):
 		return {}
+	# A cast in front of the object (`(row as Button).visible = true`) only tells Godot's analyzer the type: the
+	# object is the one named inside it, and the line reads as it does without the cast.
+	if text.begins_with("("):
+		if _leading_cast_regex == null:
+			_leading_cast_regex = RegEx.create_from_string("^\\((\\w+(?:\\.\\w+)*) as [\\w\\.]+\\)\\.")
+		var cast: RegExMatch = _leading_cast_regex.search(text)
+		if cast != null:
+			text = cast.get_string(1) + "." + text.substr(cast.get_end())
 	var keyword: String = leading_word(text)
 	if keyword == "await":
 		return _with_indent(_await_statement(text, context), indent)
@@ -739,6 +747,9 @@ static func _names_frame_step(text: String) -> bool:
 		_frame_step_regex = RegEx.create_from_string("(?<![\\w.])delta(?![\\w])")
 	return _frame_step_regex != null and _frame_step_regex.search(text) != null
 
+
+## The cast an object may wear at the head of a line: `(row as Button).`.
+static var _leading_cast_regex: RegEx = null
 
 static var _frame_step_regex: RegEx = null
 
@@ -1230,7 +1241,58 @@ static func words_for_bit_and_toast_rows(ace_id: String, params: Dictionary, con
 		return {}
 	if ace_id == "CallMethod" and target == "EditorInterface.get_editor_toaster()" and str(params.get("method", "")) == "push_toast":
 		return _sentence("Editor", "Show message {text}", {"text": [expression_text(str(params.get("args", "")), context), "value"]})
+	if ace_id == "CallMethod":
+		return call_on_answer_words(params, context)
 	return {}
+
+
+## A call on what another call answered (`EditorInterface.get_editor_settings().set_project_metadata(a, b)`):
+## the first call is the object and the last is the thing done to it, so the row reads "EditorInterface editor
+## settings: set project metadata a, b" and not the line again. {} when the target is no call, or the method
+## is empty.
+static func call_on_answer_words(params: Dictionary, context: Dictionary = {}) -> Dictionary:
+	var target: String = str(params.get("target", "")).strip_edges()
+	var method: String = str(params.get("method", "")).strip_edges()
+	if method.is_empty() or not target.contains("(") or not target.ends_with(")"):
+		return {}
+	var depth: int = 0
+	var quote: String = ""
+	var piece: String = ""
+	var pieces: PackedStringArray = PackedStringArray()
+	for character: String in target:
+		if not quote.is_empty():
+			piece += character
+			if character == quote:
+				quote = ""
+			continue
+		if character == "\"" or character == "'":
+			quote = character
+		elif character in "([{":
+			depth += 1
+		elif character in ")]}":
+			depth -= 1
+		if character == "." and depth == 0:
+			pieces.append(piece)
+			piece = ""
+			continue
+		piece += character
+	pieces.append(piece)
+	var object_words: PackedStringArray = PackedStringArray()
+	for segment: String in pieces:
+		var bare: String = segment.strip_edges()
+		if bare.ends_with("()"):
+			bare = bare.trim_suffix("()")
+			if bare.begins_with("get_") and bare.length() > 4:
+				bare = bare.trim_prefix("get_")
+			bare = bare.replace("_", " ")
+		object_words.append(bare)
+	if object_words.size() < 2 or object_words[0].is_empty():
+		return {}
+	var method_words: String = method.replace("_", " ")
+	var args: String = str(params.get("args", "")).strip_edges()
+	if args.is_empty():
+		return _sentence(" ".join(object_words), method_words, {})
+	return _sentence(" ".join(object_words), method_words + " {args}", {"args": [expression_text(args, context), "value"]})
 
 
 ## A value expression with the Godot idioms replaced by their event-sheet reading and every type
