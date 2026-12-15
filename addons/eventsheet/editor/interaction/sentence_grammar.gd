@@ -1241,8 +1241,6 @@ static func words_for_bit_and_toast_rows(ace_id: String, params: Dictionary, con
 		return {}
 	if ace_id == "CallMethod" and target == "EditorInterface.get_editor_toaster()" and str(params.get("method", "")) == "push_toast":
 		return _sentence("Editor", "Show message {text}", {"text": [expression_text(str(params.get("args", "")), context), "value"]})
-	if ace_id == "CallMethod":
-		return call_on_answer_words(params, context)
 	return {}
 
 

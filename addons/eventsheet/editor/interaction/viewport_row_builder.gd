@@ -20617,7 +20617,8 @@ func grammar_action_sentence(action: ACEAction) -> Dictionary:
 			var generic_call: Dictionary = EventSheetViewportReadingRows.generic_call_pieces(
 				call_code, context, _reading_class_map())
 			if generic_call.is_empty():
-				return {}
+				# Last of all: a call on the answer of another call that nothing above has words for.
+				return EventSheetSentence.call_on_answer_words(params_dict, context)
 			return {"object": str(generic_call.get("object", "")),
 				"segments": _grammar_tone_segments(generic_call.get("pieces", []) as Array)}
 		# ── lens hook (groups as families) ────────────────────────────────────────────────────

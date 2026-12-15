@@ -428,7 +428,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "4d93793f237937d533ec3041f97dcfc3b05adbc3055199608d3954b7bf3ad849",
-				"reading": "9951f785c111d7c5088a0641a4fb22153603639b62098a68323ad3c81c718ed7"
+				"reading": "796b3f17a40b68158f2f9be528630ff5103a70b44174c06d948ce48c0fbd8d91"
 			},
 			"layout": "vertical",
 			"name": "editor-plugin-reading",
@@ -874,8 +874,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "f54d26935959c6d8bcdc915b38089ee9ff18af54f2f91d6831de2db6d15b2aa2",
-				"reading": "229a31a3e36eeb127b38eafe1ccb5b19b78a43e98d20912b98f5ac2be1cb3d04"
+				"png": "85121dcce56cfd5996a29f835053b666dd6358fe960c89c5af5040c1d8b44e5b",
+				"reading": "59824947f1ed99e32a791594dc637caa332b67aff2b1c8c97dd743d89edd7a30"
 			},
 			"name": "opened-script-batch7",
 			"rows": [
@@ -1346,7 +1346,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "b6a25bf3601b79e8b2a516cc4c935418906b6720f2c8678c9f92ca9b01a069bf",
-				"reading": "9951f785c111d7c5088a0641a4fb22153603639b62098a68323ad3c81c718ed7"
+				"reading": "796b3f17a40b68158f2f9be528630ff5103a70b44174c06d948ce48c0fbd8d91"
 			},
 			"name": "this-editor-plugin-bar",
 			"rows": [
@@ -2214,8 +2214,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "1bbe0deb03b7f68e5fde77cdc43c788d0950f991fd406f9deafb2e42f848f1c5",
-				"reading": "3c3835cc9b1c4ab828141c2db90c2570ad2e05cb5ca31b3f36ce678de4d0ef2e"
+				"png": "d42c5b116837ec5795294bea19da9e9a940cd098e22fc11b7e5944de8bc843b0",
+				"reading": "ef90d491592d3ac9f4ec32dde83de165f186fa30eeceddbe256138600eb6fd4a"
 			},
 			"name": "opened-script-tween-and-head-accessors",
 			"rows": [
@@ -2741,8 +2741,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "aec5028a44215825d666dd6b2b1b9b47c0b66d14bcd17ccffd0f7bc23a6c15dd",
-				"reading": "c30f42c5a63a767d6de9affaf569cc2560acb7e3feec35967e3c4c285c00174b"
+				"png": "164b1ada792981e7b5637eb41b4dea1ac56563e8c8871b6a9e9304924418d82b",
+				"reading": "6462cbd6c3343d46031dbd2bcb68554adfad9c3781dfb23a755dea131f3ae5da"
 			},
 			"layout": "vertical",
 			"name": "tween-chain-rows",
@@ -3057,8 +3057,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "99d9074bc6bcd0284eddec862204a5cfb273d3907a6ea4c27d0272a4c79390c2",
-				"reading": "dbd1707a59678e36e7038e64ffb9c5acd6ad91cf9cabfca72c20309d634e6c97"
+				"png": "15c83b9cdfaa281cebdfef1402668a83667786fef170d5c27381463244c71a23",
+				"reading": "932a0314938382deac9d61397dfd51656fa9fdba2a24555c4a40f58778e4a640"
 			},
 			"name": "code-patterns-rows",
 			"rows": [
