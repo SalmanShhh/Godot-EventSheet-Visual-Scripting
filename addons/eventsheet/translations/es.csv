@@ -11513,3 +11513,37 @@ The table and one row cannot share the name %s - pick another Name.,La tabla y u
 %s is already a class name - say what one row is another way.,%s ya es un nombre de clase - di de otra forma qué es una fila.
 "%s holds a table inside it (%s) that still keeps its rows the older way. It rolls as it always did, and moves to the new list on its first change in the Inspector.",%s contiene una tabla (%s) que aún guarda sus filas de la forma anterior. Tira como siempre y pasa a la lista nueva con el primer cambio en el Inspector.
 "%s reads .%s of a table that has been turned over (line %s). Its rows are in .%s now, one entry each, so read a row as an entry's own field (drop.item) rather than row[""item""].","%s lee .%s de una tabla que se ha convertido (línea %s). Sus filas están ahora en .%s, una entrada cada una, así que lee una fila como campo propio de la entrada (drop.item) en lugar de row[""item""]."
+Open this row to see what it holds.,Abre esta fila para ver lo que contiene.
+%s (matches no task),%s (no coincide con ninguna tarea)
+Remove this one,Quitar este
+Add one,Añadir uno
+(unnamed),(sin nombre)
+Copy this row,Copiar esta fila
+"%s row %d is not a table row, so it stays where it is.","En %s, la fila %d no es una fila de tabla, así que se queda donde está."
+"%s row %d has a ""%s"" key the new form has no field for, so it stays where it is.","En %s, la fila %d tiene una clave ""%s"" para la que la forma nueva no tiene campo, así que se queda donde está."
+"storylets row %d has no id, so it stays where it is.","La fila %d de storylets no tiene id, así que se queda donde está."
+"storylets row %d (%s) has max_plays that is not a whole number, so it stays where it is.","La fila %d de storylets (%s) tiene un max_plays que no es un número entero, así que se queda donde está."
+"rule %d names the storylet %s, which this book does not define. It stays where it is, and works if another book defines it.","La regla %d nombra la storylet %s, que este libro no define. Se queda donde está y funciona si otro libro la define."
+"rule %d uses the comparison ""%s"", which the new form has no kind for, so it stays where it is.","La regla %d usa la comparación ""%s"", para la que la forma nueva no tiene tipo, así que se queda donde está."
+"choice %d names the storylet %s, which this book does not define. It stays where it is, and works if another book defines it.","La opción %d nombra la storylet %s, que este libro no define. Se queda donde está y funciona si otro libro la define."
+"choice %d repeats the choice %s of %s, so it stays where it is.","La opción %d repite la opción %s de %s, así que se queda donde está."
+"choice rule %d names the choice %s, which %s does not have. It stays where it is.","La regla de opción %d nombra la opción %s, que %s no tiene. Se queda donde está."
+"choice rule %d uses the comparison ""%s"", which the new form has no kind for, so it stays where it is.","La regla de opción %d usa la comparación ""%s"", para la que la forma nueva no tiene tipo, así que se queda donde está."
+"change %d names the storylet %s, which this book does not define. It stays where it is, and works if another book defines it.","El cambio %d nombra la storylet %s, que este libro no define. Se queda donde está y funciona si otro libro la define."
+"change %d uses ""%s"", which the new form has no kind for, so it stays where it is.","El cambio %d usa ""%s"", para lo que la forma nueva no tiene tipo, así que se queda donde está."
+"choice change %d names the choice %s, which %s does not have. It stays where it is.","El cambio de opción %d nombra la opción %s, que %s no tiene. Se queda donde está."
+"choice change %d uses ""%s"", which the new form has no kind for, so it stays where it is.","El cambio de opción %d usa ""%s"", para lo que la forma nueva no tiene tipo, así que se queda donde está."
+"meta %d names the storylet %s, which this book does not define. It stays where it is, and works if another book defines it.","Los meta %d nombran la storylet %s, que este libro no define. Se queda donde está y funciona si otro libro la define."
+"tasks row %d has no name, so it stays where it is.","La fila %d de tasks no tiene nombre, así que se queda donde está."
+"tasks row %d repeats the task %s, so it stays where it is.","La fila %d de tasks repite la tarea %s, así que se queda donde está."
+"tasks row %d has the kind ""%s"", so it stays where it is.","La fila %d de tasks tiene el tipo ""%s"", así que se queda donde está."
+"methods row %d has no task or no way name, so it stays where it is.","La fila %d de methods no tiene tarea o nombre de camino, así que se queda donde está."
+"methods row %d gives ways to %s, which is marked as a step, so they would never run. It stays where it is.","La fila %d de methods da caminos a %s, que está marcada como paso, así que nunca se ejecutarían. Se queda donde está."
+"methods row %d repeats the way %s of %s, so it stays where it is.","La fila %d de methods repite el camino %s de %s, así que se queda donde está."
+"condition %d names the way %s, which this plan does not have. It stays where it is, and the guard does not use it.","La condición %d nombra el camino %s, que este plan no tiene. Se queda donde está y el guardia no la usa."
+"condition %d uses ""%s"", which the new form has no comparison for, so it stays where it is.","La condición %d usa ""%s"", para lo que la forma nueva no tiene comparación, así que se queda donde está."
+"condition %d has no value, so it stays where it is.","La condición %d no tiene valor, así que se queda donde está."
+"scorer input %d feeds the scorer %s, which no way uses, so it stays where it is.","La entrada de puntuación %d alimenta la puntuación %s, que ningún camino usa, así que se queda donde está."
+"scorer input %d uses the curve ""%s"", which the new form has no shape for, so it stays where it is.","La entrada de puntuación %d usa la curva ""%s"", para la que la forma nueva no tiene forma, así que se queda donde está."
+"The task %s is marked compound but has no ways, so it stays where it is. As a task of the new form it would read as a step.","La tarea %s está marcada como compuesta pero no tiene caminos, así que se queda donde está. En la forma nueva se leería como un paso."
+%s keeps %d rows that cannot sit inside a part. They work as they always did: %s,%s conserva %d filas que no caben dentro de ninguna parte. Funcionan como siempre: %s

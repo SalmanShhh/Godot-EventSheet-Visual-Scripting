@@ -1245,6 +1245,9 @@ func _build_uhtn_planning() -> bool:
 		{"scorer": "aggro", "input": "closeness", "curve": "linear", "weight": 1.0, "center": 0.5, "slope": 0.2},
 		{"scorer": "fear", "input": "health", "curve": "inverse", "weight": 1.0, "center": 0.5, "slope": 0.2}
 	])
+	# The plan is filled in the older lists above; the move a person's own old plan makes on its first edit puts each
+	# way inside its task, each condition inside its way and the scorers beside the ways that share them.
+	load("res://addons/eventforge/nested_conversion.gd").swap_for(plan).call("apply")
 	if not _save_resource(plan, "res://demo/showcase/uhtn_planning/guard_plan.tres"):
 		return false
 

@@ -77,6 +77,10 @@ func _find_method_anywhere(method_id: String) -> HTNMethod:
 		if found != null:
 			return found
 	return null
+## The comparison words of a condition, in the order of UHTNCondition.Comparison; they are the words the older grids used.
+const _COMPARISONS: PackedStringArray = ["==", "!=", "<", "<=", ">", ">="]
+## The curve words of a scorer input, in the order of UHTNScorerInput.Shape; they are the words the older grids used.
+const _CURVES: PackedStringArray = ["linear", "inverse", "quadratic", "inverse_quadratic", "logistic", "threshold", "bell"]
 
 # @ace_action
 # @ace_featured
@@ -181,13 +185,14 @@ func clear_network() -> void:
 func load_plan(resource: Resource) -> void:
 	if resource == null:
 		return
+	_say_plan_problems(resource)
 	clear_network()
-	for row: Dictionary in resource.get("tasks") if resource.get("tasks") is Array else []:
+	for row: Dictionary in _plan_rows(resource, "tasks"):
 		if str(row.get("kind", "primitive")) == "compound":
 			add_compound(str(row.get("name", "")))
 		else:
 			add_primitive(str(row.get("name", "")))
-	for row: Dictionary in resource.get("methods") if resource.get("methods") is Array else []:
+	for row: Dictionary in _plan_rows(resource, "methods"):
 		var task: String = str(row.get("task", ""))
 		var method_id: String = str(row.get("method", ""))
 		add_compound(task)
@@ -195,22 +200,40 @@ func load_plan(resource: Resource) -> void:
 		var scorer: String = str(row.get("scorer", "")).strip_edges()
 		if not scorer.is_empty():
 			set_method_scorer(task, method_id, scorer)
-		for subtask: String in str(row.get("subtasks", "")).split(",", false):
-			add_method_subtask(task, method_id, subtask.strip_edges())
-	for row: Dictionary in resource.get("conditions") if resource.get("conditions") is Array else []:
-		var bound: HTNMethod = _find_method_anywhere(str(row.get("method", "")))
+		if row.has("steps"):
+			for step: Variant in row["steps"]:
+				add_method_subtask(task, method_id, str(step))
+		else:
+			for subtask: String in str(row.get("subtasks", "")).split(",", false):
+				add_method_subtask(task, method_id, subtask.strip_edges())
+	for row: Dictionary in _plan_rows(resource, "conditions"):
+		var bound: HTNMethod = _find_method(str(row["task"]), str(row.get("method", ""))) if row.has("task") else _find_method_anywhere(str(row.get("method", "")))
 		if bound != null:
 			var c: HTNCondition = HTNCondition.new()
 			c.key = str(row.get("key", ""))
 			c.op = str(row.get("op", "=="))
 			c.value = row.get("value", null)
 			bound.conditions.append(c)
-	for row: Dictionary in resource.get("scorer_inputs") if resource.get("scorer_inputs") is Array else []:
+	for row: Dictionary in _plan_rows(resource, "scorer_inputs"):
 		add_scorer_input(str(row.get("scorer", "")), str(row.get("input", "")), str(row.get("curve", "linear")), _to_number(row.get("weight", 1.0)), _to_number(row.get("center", 0.5)), _to_number(row.get("slope", 0.2)))
 	var loaded_root: String = str(resource.get("root_task")) if resource.get("root_task") != null else ""
 	if not loaded_root.strip_edges().is_empty():
 		root_task = loaded_root
 	plan_loaded.emit(str(resource.get("plan_name")) if resource.get("plan_name") != null else "")
+
+# @ace_expression
+# @ace_name("Validate Plan Resource")
+# @ace_description("Checks a UHTNPlanResource and returns each problem, one per line, or nothing when it is clean: a condition naming a way that does not exist, a step that is no task, a scorer with no inputs, a root task that is not in the plan. Load Plan Resource warns with the same words.")
+# @ace_codegen_template("$UHTNPlanner.validate_plan_resource({resource})")
+func validate_plan_resource(resource: Resource) -> String:
+	return "\n".join(_validate_plan(resource))
+
+# @ace_condition
+# @ace_name("Plan Resource Is Valid")
+# @ace_description("Whether a UHTNPlanResource has nothing Validate Plan Resource would report.")
+# @ace_codegen_template("$UHTNPlanner.plan_resource_is_valid({resource})")
+func plan_resource_is_valid(resource: Resource) -> bool:
+	return _validate_plan(resource).is_empty()
 
 # @ace_action
 # @ace_featured
@@ -414,5 +437,113 @@ func _decompose(task_name: String, depth: int) -> Array:
 		if ok:
 			return result
 	return []
+
+func _plan_rows(source: Variant, field: String) -> Array:
+	# The rows one older grid would hold for a plan: the typed network first (each task holding its ways, each
+	# way its conditions and its scorer), then whatever rows the older list still holds. A row built from the
+	# network names the task it sits in, so a condition goes to ITS way, not to the first way of that name.
+	var out: Array = []
+	var network: Variant = source.get("network") if source is Resource else null
+	var seen: Dictionary = {}
+	for task: Variant in network if network is Array else []:
+		if not task is Resource:
+			continue
+		var task_id: String = str(task.get("id"))
+		var ways: Variant = task.get("methods")
+		if field == "tasks":
+			out.append({"name": task_id, "kind": "compound" if ways is Array and not (ways as Array).is_empty() else "primitive"})
+		for way: Variant in ways if ways is Array else []:
+			if not way is Resource:
+				continue
+			var scorer: Variant = way.get("scorer")
+			match field:
+				"methods":
+					out.append({"task": task_id, "method": str(way.get("id")), "steps": way.get("steps"), "scorer": str(scorer.get("id")) if scorer is Resource else "", "utility": way.get("utility")})
+				"conditions":
+					for condition: Variant in way.get("conditions") if way.get("conditions") is Array else []:
+						if condition is Resource:
+							out.append({"task": task_id, "method": str(way.get("id")), "key": str(condition.get("key")), "op": _COMPARISONS[clampi(int(condition.get("comparison")), 0, _COMPARISONS.size() - 1)], "value": str(condition.get("value"))})
+				"scorer_inputs":
+					# A scorer shared by several ways is read once.
+					if scorer is Resource and not seen.has(scorer):
+						seen[scorer] = true
+						for held: Variant in scorer.get("inputs") if scorer.get("inputs") is Array else []:
+							if held is Resource:
+								out.append({"scorer": str(scorer.get("id")), "input": str(held.get("input")), "curve": _CURVES[clampi(int(held.get("shape")), 0, _CURVES.size() - 1)], "weight": held.get("weight"), "center": held.get("center"), "slope": held.get("slope")})
+	var older: Variant = source.get(field)
+	for row: Variant in older if older is Array else []:
+		if row is Dictionary:
+			out.append(row)
+	return out
+
+func _validate_plan(source: Variant) -> PackedStringArray:
+	# Everything a plan names that matches nothing, one sentence each with the row and the name, or nothing when it
+	# is clean. A load would otherwise skip or quietly misread these.
+	var problems: PackedStringArray = []
+	if source == null:
+		problems.append("no plan (null)")
+		return problems
+	var known: Dictionary = {}
+	var rows: Array = _plan_rows(source, "tasks")
+	for row: Variant in rows:
+		known[str((row as Dictionary).get("name", ""))] = true
+	var ways: Array = _plan_rows(source, "methods")
+	var made: Dictionary = {}
+	var way_names: Dictionary = {}
+	var at: int = 0
+	for row: Dictionary in ways:
+		var task: String = str(row.get("task", ""))
+		var way: String = str(row.get("method", ""))
+		known[task] = true
+		way_names[way] = true
+		if made.has(task + "\n" + way):
+			problems.append("methods[%d]: the way '%s' of '%s' is listed twice (the second adds its steps to the first)" % [at, way, task])
+		made[task + "\n" + way] = true
+		at += 1
+	at = 0
+	for row: Dictionary in ways:
+		var steps: Array = row["steps"] if row.has("steps") and row["steps"] is Array else str(row.get("subtasks", "")).split(",", false)
+		for step: Variant in steps:
+			var step_name: String = str(step).strip_edges()
+			if not known.has(step_name):
+				problems.append("methods[%d]: the way '%s' of '%s' has the step '%s', which is no task of this plan" % [at, str(row.get("method", "")), str(row.get("task", "")), step_name])
+		at += 1
+	var scorers: Dictionary = {}
+	at = 0
+	for row: Dictionary in _plan_rows(source, "scorer_inputs"):
+		scorers[str(row.get("scorer", ""))] = true
+		if not _CURVES.has(str(row.get("curve", "linear"))):
+			problems.append("scorer_inputs[%d]: the curve '%s' is not one of the shapes (it is read as linear)" % [at, str(row.get("curve", ""))])
+		at += 1
+	at = 0
+	for row: Dictionary in ways:
+		var wanted: String = str(row.get("scorer", "")).strip_edges()
+		if not wanted.is_empty() and not scorers.has(wanted):
+			problems.append("methods[%d]: the way '%s' names the scorer '%s', which has no inputs, so its fixed utility is used" % [at, str(row.get("method", "")), wanted])
+		at += 1
+	at = 0
+	for row: Dictionary in _plan_rows(source, "conditions"):
+		if not way_names.has(str(row.get("method", ""))):
+			problems.append("conditions[%d]: no way is named '%s', so the condition is never checked" % [at, str(row.get("method", ""))])
+		if not ["==", "!=", "<", "<=", ">", ">="].has(str(row.get("op", "=="))):
+			problems.append("conditions[%d]: the operator '%s' is not one the planner knows, so the condition never holds" % [at, str(row.get("op", ""))])
+		at += 1
+	at = 0
+	for row: Dictionary in _plan_rows(source, "tasks"):
+		if str(row.get("kind", "primitive")) == "compound" and not made.keys().any(func(key: String) -> bool: return key.begins_with(str(row.get("name", "")) + "\n")):
+			problems.append("tasks[%d]: '%s' is marked compound but has no ways, so it can never be planned" % [at, str(row.get("name", ""))])
+		at += 1
+	var root: String = str(source.get("root_task")).strip_edges() if source.get("root_task") != null else ""
+	if not root.is_empty() and not known.has(root):
+		problems.append("root_task: '%s' is no task of this plan" % root)
+	return problems
+
+func _say_plan_problems(source: Variant) -> void:
+	# Says each problem a plan has, with the row and the name, when it is loaded.
+	var where: String = "the plan"
+	if source is Resource and not (source as Resource).resource_path.is_empty():
+		where = (source as Resource).resource_path
+	for problem: String in _validate_plan(source):
+		push_warning("UHTN Planning: Load Plan Resource found a problem in %s - %s" % [where, problem])
 
 # UHTN Planning: utility-driven HTN in one behavior. EITHER drop a UHTNPlanResource (.tres of Inspector grids) onto Plan Resource, OR build in events (Add Primitive / Add Compound / Add Method / Add Method Condition / Add Method Subtask). Rank methods LIVE with Utility AI: Add Scorer Input feeds a world-state key through a response curve into a named scorer, Set Method Scorer binds it - the best-scoring applicable method wins at each compound (with backtracking); a method without a scorer uses its fixed utility. Feed facts with Set World State, call Request Plan, run the Current Task, then Mark Complete / Mark Failed. Triggers: On Task Started, On Plan Complete, On Plan Failed, On Plan Loaded.

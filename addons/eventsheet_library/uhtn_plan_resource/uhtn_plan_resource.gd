@@ -2,21 +2,23 @@
 @icon("res://eventsheet_addons/uhtn_plan_resource/icon.svg")
 class_name UHTNPlanResource
 extends Resource
-## A complete UHTN plan (utility-driven Hierarchical Task Network) as a data asset: the tasks, the methods that decompose them (ranked by utility scorers), their preconditions, and the scoring curves - all authored in Inspector grids. Drop the saved .tres onto a UHTNPlanner's Plan Resource slot.
+## A complete UHTN plan (utility-driven Hierarchical Task Network) as a data asset: the tasks, the ways to do each, their conditions, and the scoring curves. Drop the saved .tres onto a UHTNPlanner's Plan Resource slot.
 
+## Conditions saved the older way. Kept so an old plan still loads and plans; the Doctor names any row that could not move.
+@export_storage var conditions: Array = []
+## Ways to do a task saved the older way. Kept so an old plan still loads and plans; the Doctor names any row that could not move.
+@export_storage var methods: Array = []
+## Tasks saved the older way. Kept so an old plan still loads and plans; the Doctor names any row that could not move.
+@export_storage var tasks: Array = []
+## Scorer inputs saved the older way. Kept so an old plan still loads and plans; the Doctor names any row that could not move.
+@export_storage var scorer_inputs: Array = []
 ## A readable name for this plan; it is handed to On Plan Loaded when the plan is loaded.
 @export_group("Identity")
 @export var plan_name: String = "plan"
 # @inspector_required
-## The goal the planner decomposes - name a compound (usually) or primitive task from the Tasks grid.
+## The goal the planner works out how to reach. Name one of the tasks in the network.
 @export var root_task: String = ""
-## Preconditions per method: a world-state key, a comparison and a value.
+# @inspector_look table
+## Every task. A task with ways to do it is broken into steps; a task with none is a step your sheet runs.
 @export_group("Task Network")
-@export_custom(PROPERTY_HINT_NONE, "eventsheet:table:method=String,key=String,op=enum(==|!=|<|<=|>|>=),value=String") var conditions: Array = []
-## Ways to accomplish each compound task, ranked by an optional scorer.
-@export_custom(PROPERTY_HINT_NONE, "eventsheet:table:task=String,method=String,subtasks=String,scorer=String,utility=float") var methods: Array = []
-## Every task: primitives your sheet runs, and compounds broken into subtasks by methods.
-@export_custom(PROPERTY_HINT_NONE, "eventsheet:table:name=String,kind=enum(primitive|compound)") var tasks: Array = []
-## Which world-state input feeds which scorer, through a response curve.
-@export_group("Utility Scorers")
-@export_custom(PROPERTY_HINT_NONE, "eventsheet:table:scorer=String,input=String,curve=enum(linear|inverse|quadratic|inverse_quadratic|logistic|threshold|bell),weight=float,center=float,slope=float") var scorer_inputs: Array = []
+@export var network: Array[UHTNTask] = []

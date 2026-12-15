@@ -11513,3 +11513,37 @@ The table and one row cannot share the name %s - pick another Name.,Таблиц
 %s is already a class name - say what one row is another way.,%s уже является именем класса - назовите строку иначе.
 "%s holds a table inside it (%s) that still keeps its rows the older way. It rolls as it always did, and moves to the new list on its first change in the Inspector.","В %s есть таблица (%s), которая всё ещё хранит строки по-старому. Она работает как раньше и переходит на новый список при первом изменении в инспекторе."
 "%s reads .%s of a table that has been turned over (line %s). Its rows are in .%s now, one entry each, so read a row as an entry's own field (drop.item) rather than row[""item""].","%s читает .%s таблицы, которая была преобразована (строка %s). Её строки теперь в .%s, по одной записи; читайте строку как поле записи (drop.item), а не row[""item""]."
+Open this row to see what it holds.,"Откройте строку, чтобы увидеть её содержимое."
+%s (matches no task),%s (нет такой задачи)
+Remove this one,Убрать этот
+Add one,Добавить
+(unnamed),(без имени)
+Copy this row,Копировать строку
+"%s row %d is not a table row, so it stays where it is.","В %s строка %d не является строкой таблицы, поэтому остаётся на месте."
+"%s row %d has a ""%s"" key the new form has no field for, so it stays where it is.","В %s в строке %d есть ключ «%s», для которого в новой форме нет поля, поэтому она остаётся на месте."
+"storylets row %d has no id, so it stays where it is.","В строке %d в storylets нет id, поэтому она остаётся на месте."
+"storylets row %d (%s) has max_plays that is not a whole number, so it stays where it is.","В строке %d в storylets (%s) max_plays не целое число, поэтому она остаётся на месте."
+"rule %d names the storylet %s, which this book does not define. It stays where it is, and works if another book defines it.","Правило %d называет сторилет %s, которого эта книга не определяет. Оно остаётся на месте и работает, если его определяет другая книга."
+"rule %d uses the comparison ""%s"", which the new form has no kind for, so it stays where it is.","Правило %d использует сравнение «%s», для которого в новой форме нет вида, поэтому остаётся на месте."
+"choice %d names the storylet %s, which this book does not define. It stays where it is, and works if another book defines it.","Выбор %d называет сторилет %s, которого эта книга не определяет. Он остаётся на месте и работает, если его определяет другая книга."
+"choice %d repeats the choice %s of %s, so it stays where it is.","Выбор %d повторяет выбор %s из %s, поэтому остаётся на месте."
+"choice rule %d names the choice %s, which %s does not have. It stays where it is.","Правило выбора %d называет выбор %s, которого нет в %s. Оно остаётся на месте."
+"choice rule %d uses the comparison ""%s"", which the new form has no kind for, so it stays where it is.","Правило выбора %d использует сравнение «%s», для которого в новой форме нет вида, поэтому остаётся на месте."
+"change %d names the storylet %s, which this book does not define. It stays where it is, and works if another book defines it.","Изменение %d называет сторилет %s, которого эта книга не определяет. Оно остаётся на месте и работает, если его определяет другая книга."
+"change %d uses ""%s"", which the new form has no kind for, so it stays where it is.","Изменение %d использует «%s», для чего в новой форме нет вида, поэтому остаётся на месте."
+"choice change %d names the choice %s, which %s does not have. It stays where it is.","Изменение выбора %d называет выбор %s, которого нет в %s. Оно остаётся на месте."
+"choice change %d uses ""%s"", which the new form has no kind for, so it stays where it is.","Изменение выбора %d использует «%s», для чего в новой форме нет вида, поэтому остаётся на месте."
+"meta %d names the storylet %s, which this book does not define. It stays where it is, and works if another book defines it.","Метаданные %d называют сторилет %s, которого эта книга не определяет. Они остаются на месте и работают, если его определяет другая книга."
+"tasks row %d has no name, so it stays where it is.","В строке %d в tasks нет имени, поэтому она остаётся на месте."
+"tasks row %d repeats the task %s, so it stays where it is.","Строка %d в tasks повторяет задачу %s, поэтому остаётся на месте."
+"tasks row %d has the kind ""%s"", so it stays where it is.","Строка %d в tasks имеет вид «%s», поэтому остаётся на месте."
+"methods row %d has no task or no way name, so it stays where it is.","В строке %d в methods нет задачи или имени пути, поэтому она остаётся на месте."
+"methods row %d gives ways to %s, which is marked as a step, so they would never run. It stays where it is.","Строка %d в methods даёт пути для %s, помеченной как шаг, они никогда не выполнятся. Она остаётся на месте."
+"methods row %d repeats the way %s of %s, so it stays where it is.","Строка %d в methods повторяет путь %s из %s, поэтому остаётся на месте."
+"condition %d names the way %s, which this plan does not have. It stays where it is, and the guard does not use it.","Условие %d называет путь %s, которого нет в этом плане. Оно остаётся на месте, и стражник его не использует."
+"condition %d uses ""%s"", which the new form has no comparison for, so it stays where it is.","Условие %d использует «%s», для чего в новой форме нет сравнения, поэтому остаётся на месте."
+"condition %d has no value, so it stays where it is.","У условия %d нет значения, поэтому оно остаётся на месте."
+"scorer input %d feeds the scorer %s, which no way uses, so it stays where it is.","Вход оценки %d питает оценщик %s, который не использует ни один путь, поэтому остаётся на месте."
+"scorer input %d uses the curve ""%s"", which the new form has no shape for, so it stays where it is.","Вход оценки %d использует кривую «%s», для которой в новой форме нет формы, поэтому остаётся на месте."
+"The task %s is marked compound but has no ways, so it stays where it is. As a task of the new form it would read as a step.","Задача %s помечена как составная, но у неё нет путей, поэтому она остаётся на месте. В новой форме она читалась бы как шаг."
+%s keeps %d rows that cannot sit inside a part. They work as they always did: %s,"%s сохраняет строк: %d, которые не помещаются ни в одну часть. Они работают как раньше: %s"

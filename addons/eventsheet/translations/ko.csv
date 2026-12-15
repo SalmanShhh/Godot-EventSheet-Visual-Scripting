@@ -11513,3 +11513,37 @@ The table and one row cannot share the name %s - pick another Name.,표와 한 �
 %s is already a class name - say what one row is another way.,%s은(는) 이미 클래스 이름입니다. 한 행이 무엇인지 다르게 말해 주세요.
 "%s holds a table inside it (%s) that still keeps its rows the older way. It rolls as it always did, and moves to the new list on its first change in the Inspector.","%s 안에 행을 이전 방식으로 가진 표(%s)가 있습니다. 예전처럼 굴려지며, 인스펙터에서 처음 바꿀 때 새 목록으로 옮겨집니다."
 "%s reads .%s of a table that has been turned over (line %s). Its rows are in .%s now, one entry each, so read a row as an entry's own field (drop.item) rather than row[""item""].","%s이(가) 변환된 표의 .%s을(를) 읽고 있습니다(%s번째 줄). 행은 이제 .%s에 항목 하나씩 있으니 row[""item""] 대신 항목의 필드(drop.item)로 읽으세요."
+Open this row to see what it holds.,이 행을 열면 담긴 내용을 볼 수 있습니다.
+%s (matches no task),%s (일치하는 작업 없음)
+Remove this one,이 항목 제거
+Add one,하나 추가
+(unnamed),(이름 없음)
+Copy this row,이 행 복사
+"%s row %d is not a table row, so it stays where it is.",%s의 %d번째 행은 표의 행이 아니므로 그대로 남습니다.
+"%s row %d has a ""%s"" key the new form has no field for, so it stays where it is.","%s의 %d번째 행에는 새 형식에 필드가 없는 키 ""%s""가 있으므로 그대로 남습니다."
+"storylets row %d has no id, so it stays where it is.",storylets의 %d번째 행에는 id가 없으므로 그대로 남습니다.
+"storylets row %d (%s) has max_plays that is not a whole number, so it stays where it is.",storylets의 %d번째 행(%s)의 max_plays가 정수가 아니므로 그대로 남습니다.
+"rule %d names the storylet %s, which this book does not define. It stays where it is, and works if another book defines it.",규칙 %d은(는) 이 책에 정의되지 않은 스토리렛 %s을(를) 가리킵니다. 그대로 남으며 다른 책이 정의하면 작동합니다.
+"rule %d uses the comparison ""%s"", which the new form has no kind for, so it stays where it is.","규칙 %d은(는) 새 형식에 종류가 없는 비교 ""%s""를 사용하므로 그대로 남습니다."
+"choice %d names the storylet %s, which this book does not define. It stays where it is, and works if another book defines it.",선택지 %d은(는) 이 책에 정의되지 않은 스토리렛 %s을(를) 가리킵니다. 그대로 남으며 다른 책이 정의하면 작동합니다.
+"choice %d repeats the choice %s of %s, so it stays where it is.",선택지 %d은(는) 선택지 %s(%s)을(를) 반복하므로 그대로 남습니다.
+"choice rule %d names the choice %s, which %s does not have. It stays where it is.",선택지 규칙 %d은(는) 선택지 %s을(를) 가리키지만 %s에는 없습니다. 그대로 남습니다.
+"choice rule %d uses the comparison ""%s"", which the new form has no kind for, so it stays where it is.","선택지 규칙 %d은(는) 새 형식에 종류가 없는 비교 ""%s""를 사용하므로 그대로 남습니다."
+"change %d names the storylet %s, which this book does not define. It stays where it is, and works if another book defines it.",변경 %d은(는) 이 책에 정의되지 않은 스토리렛 %s을(를) 가리킵니다. 그대로 남으며 다른 책이 정의하면 작동합니다.
+"change %d uses ""%s"", which the new form has no kind for, so it stays where it is.","변경 %d은(는) 새 형식에 종류가 없는 ""%s""를 사용하므로 그대로 남습니다."
+"choice change %d names the choice %s, which %s does not have. It stays where it is.",선택지 변경 %d은(는) 선택지 %s을(를) 가리키지만 %s에는 없습니다. 그대로 남습니다.
+"choice change %d uses ""%s"", which the new form has no kind for, so it stays where it is.","선택지 변경 %d은(는) 새 형식에 종류가 없는 ""%s""를 사용하므로 그대로 남습니다."
+"meta %d names the storylet %s, which this book does not define. It stays where it is, and works if another book defines it.",메타 %d은(는) 이 책에 정의되지 않은 스토리렛 %s을(를) 가리킵니다. 그대로 남으며 다른 책이 정의하면 작동합니다.
+"tasks row %d has no name, so it stays where it is.",tasks의 %d번째 행에는 이름이 없으므로 그대로 남습니다.
+"tasks row %d repeats the task %s, so it stays where it is.",tasks의 %d번째 행은 작업 %s을(를) 반복하므로 그대로 남습니다.
+"tasks row %d has the kind ""%s"", so it stays where it is.","tasks의 %d번째 행의 종류 ""%s"" 때문에 그대로 남습니다."
+"methods row %d has no task or no way name, so it stays where it is.",methods의 %d번째 행에는 작업 또는 방법 이름이 없으므로 그대로 남습니다.
+"methods row %d gives ways to %s, which is marked as a step, so they would never run. It stays where it is.",methods의 %d번째 행은 단계로 표시된 %s에 방법을 주므로 실행되지 않습니다. 그대로 남습니다.
+"methods row %d repeats the way %s of %s, so it stays where it is.",methods의 %d번째 행은 방법 %s(작업 %s)을(를) 반복하므로 그대로 남습니다.
+"condition %d names the way %s, which this plan does not have. It stays where it is, and the guard does not use it.",조건 %d은(는) 이 계획에 없는 방법 %s을(를) 가리킵니다. 그대로 남으며 경비병은 사용하지 않습니다.
+"condition %d uses ""%s"", which the new form has no comparison for, so it stays where it is.","조건 %d은(는) 새 형식에 비교가 없는 ""%s""를 사용하므로 그대로 남습니다."
+"condition %d has no value, so it stays where it is.",조건 %d에는 값이 없으므로 그대로 남습니다.
+"scorer input %d feeds the scorer %s, which no way uses, so it stays where it is.",점수 입력 %d은(는) 어떤 방법도 쓰지 않는 점수기 %s에 입력하므로 그대로 남습니다.
+"scorer input %d uses the curve ""%s"", which the new form has no shape for, so it stays where it is.","점수 입력 %d은(는) 새 형식에 모양이 없는 곡선 ""%s""를 사용하므로 그대로 남습니다."
+"The task %s is marked compound but has no ways, so it stays where it is. As a task of the new form it would read as a step.",작업 %s은(는) 복합으로 표시되었지만 방법이 없으므로 그대로 남습니다. 새 형식에서는 단계로 읽히게 됩니다.
+%s keeps %d rows that cannot sit inside a part. They work as they always did: %s,%s에는 어느 부분에도 들어가지 않는 행이 %d개 남아 있습니다. 예전처럼 작동합니다: %s

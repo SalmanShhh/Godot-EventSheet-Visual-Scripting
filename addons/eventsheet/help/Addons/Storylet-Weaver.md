@@ -696,6 +696,16 @@ Everything above builds the library with discrete actions on a sheet - **Define 
 
 A StoryletResource is a plain Godot `Resource` (it `extends Resource`, with zero plugin dependency at runtime) that you create and edit as a `.tres` in Godot's own Inspector - no sheet, no code. It holds a whole book: a **Storylets** grid plus parallel grids for **Requirements**, **Choices**, **Choice Requirements**, **Effects**, **Choice Effects**, and **Meta**. At runtime you hand it to **Load From Resource** and the autoload replays the whole thing into the live library in one step.
 
+### A storylet holds its own parts
+
+A book is a **Book** list of storylets. Open a storylet with the arrow at the start of its row and everything about it is there: its text, its **Cooldown** and **Max Plays**, its **Meta** (a dictionary of words, such as a speaker), its **Rules** (what must be true for it to appear; none means it can always appear), its **Changes** (what happens to your numbers and flags when it appears) and its **Choices**. A choice opens the same way and holds its own **Rules** (what must be true for the player to be offered it) and **Changes** (what happens when it is picked). Because a choice sits inside its storylet there is no id to type twice, so a choice rule cannot name a choice that is not there.
+
+The parts are small plain Resources the plugin ships: `StoryletEntry`, `StoryletChoice`, `StoryletRule` and `StoryletChange`. A rule or a change has a **Kind** dropdown (At Least, More Than, At Most, Less Than, Equal To, Not Equal To, Chance, Drawn Recently, Not Drawn Recently for a rule; Set To, Increase By, Decrease By, Toggle, Delete for a change). Each storylet carries its id as the Resource's own name, so without the plugin Godot's Inspector still shows `gate`, not `StoryletEntry`. Fifty storylets stay smooth: the list is read a page at a time and only an open row builds its parts. Ctrl+Z undoes one edit at a time, and right-clicking a row's arrow moves or copies it.
+
+**A book saved the older way keeps working and plays the same draws.** The first change you make to it in the Inspector moves it across in one undo step, or the Project Doctor's old-tables page, or **Turn table over** in the FileSystem dock's right-click menu, does it for every book at once. The seven older lists stay in the file as hidden fields. Nothing is lost: a row whose name matches nothing (a choice rule naming the choice `pya` when the choice is `pay`), a row adding to a storylet another book defines, and a choice repeated on one storylet stay in the older lists, still load, and the Doctor names each one in words. A book read from JSON keeps its form.
+
+**Mistakes are said aloud.** Load From Resource now warns, with the row and the name, when a row names a storylet or choice that does not exist, and **Validate Book Resource** gives the same list. A row pointing at a storylet an earlier load defined is correct and is not reported.
+
 ### Why a resource instead of actions
 
 - **Author in a table, not a wall of rows.** A writer fills the Inspector grids and never opens a sheet; a fifty-storylet book is a spreadsheet, not fifty stacks of Define/Add actions.
@@ -704,7 +714,7 @@ A StoryletResource is a plain Godot `Resource` (it `extends Resource`, with zero
 
 The book also carries a `book_name`: a readable name for it, for your own reference - the engine does not use it.
 
-### How the grids fit together
+### How the older grids fit together (a book saved before storylets held their own parts)
 
 Inspector table cells hold one scalar each - a cell cannot nest an array - so a storylet's requirements, choices, effects and meta do **not** live inside its row. They live in **sibling grids joined by the `storylet` id column** (the same shape the UHTN planning resource uses). You fill the **Storylets** grid with one row per beat (`id`, `title`, `body`, `weight`, `cooldown`, `max_plays`), then in the **Requirements** grid you add rows whose `storylet` cell names the id they belong to. A choice's requirements and effects reference it by `storylet` + `choice_id`.
 

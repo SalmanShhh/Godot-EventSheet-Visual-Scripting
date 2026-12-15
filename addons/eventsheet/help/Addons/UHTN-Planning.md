@@ -47,13 +47,14 @@ It is also **fully data-driven**: a `UHTNPlanResource` (.tres) holds an entire p
 ## Setup - the data-driven way
 
 1. In the FileSystem dock: right-click, **Create New > Resource**, pick `UHTNPlanResource`, and save it (for example `guard_plan.tres`).
-2. Fill the Inspector grids:
-   - **Tasks**: every task name, with a `kind` cell holding the word `primitive` or `compound`.
-   - **Methods**: one row per way to do a compound task - the task, a unique method id, its ordered comma-separated subtasks, an optional scorer id, and the fixed utility used when no scorer is set.
-   - **Conditions**: preconditions per method id (`key`, an operator from the dropdown, `value`).
-   - **Scorer Inputs**: the utility half - each row feeds a world-state key through a curve (dropdown) into a named scorer, with weight, center, and slope.
-   - Set **Root Task** (the grid warns while it is empty).
-   - Give it a `plan_name` if you like: a readable name for the plan, handed to **On Plan Loaded** when the plan is loaded.
+2. Fill the **Network**, a list of tasks. Open a task with the arrow at the start of its row:
+   - A task with **methods** (ways to do it) is broken into steps; a task with none is a step your sheet runs.
+   - Open a way to see its **steps** (the tasks it is made of, in order, each picked from a list of the plan's tasks), its fixed **utility**, its **conditions** (a key, a comparison from the dropdown, a value; all must hold) and its **scorer**.
+   - A **scorer** holds its inputs: each feeds a world-state key through a shape (Linear, Inverse, Quadratic, Inverse Quadratic, Logistic, Threshold, Bell) with weight, center and slope. Several ways can point at one scorer; it is one shared Resource.
+   - Set **Root Task**. A step and the root stay names, because tasks may lead back to each other and Godot prints an error when Resources that point at each other are saved.
+   - Give it a `plan_name` if you like: a readable name for the plan, handed to **On Plan Loaded**.
+   The parts are small plain Resources the plugin ships: `UHTNTask`, `UHTNMethod`, `UHTNCondition`, `UHTNScorer` and `UHTNScorerInput`, each named by its id in Godot's own Inspector. A plan saved the older way (four lists joined by names) keeps loading and plans the same; the first change in the Inspector, the Project Doctor's old-tables page or **Turn table over** in the FileSystem menu moves it across in one undo step. A condition naming a way that does not exist, a compound task with no ways and a scorer no way uses stay in the older lists, still load, and the Doctor names them.
+   **Load Plan Resource** warns, with the row and the name, about anything that matches nothing, and **Validate Plan Resource** / **Plan Resource Is Valid** give the same list.
 3. Attach a `UHTNPlanner` behavior to the agent node and drop the .tres onto its **Plan Resource** slot - it loads on ready and fires **On Plan Loaded**.
 4. In the sheet: write facts with **Set World State**, call **Request Plan**, execute the **Current Task** on **On Task Started**, and call **Mark Task Complete** / **Mark Task Failed** as steps finish.
 
@@ -116,6 +117,7 @@ On the canvas these rows read as styled sentences - parameter values in **bold**
 | --- | --- |
 | Has Plan | A plan is in progress. |
 | Current Task Is | The current task equals the given name. |
+| Plan Resource Is Valid | A UHTNPlanResource has nothing Validate Plan Resource would report. |
 
 ### Expressions
 
@@ -126,6 +128,7 @@ On the canvas these rows read as styled sentences - parameter values in **bold**
 | Plan Task At | The task at an index in the plan. |
 | World Value | A world-state fact (0 when unset). |
 | Scorer Value | A scorer's live 0-1 value - great for debugging curves on a label. |
+| Validate Plan Resource | Every problem in a UHTNPlanResource, one per line, or nothing when it is clean. |
 
 ### Triggers
 
@@ -204,7 +207,7 @@ dock, the section grounds to that node's actual children before you even press R
 
 - **Normalise scorer inputs to 0-1.** Curves clamp their input; write `closeness = 1 - clamp(dist / max_dist, 0, 1)`, not a raw pixel distance.
 - **Scorer beats utility only when bound.** A method with no scorer competes with its fixed utility number - mixing both in one compound is fine and often ideal.
-- **Keep method ids unique across the plan.** The resource's Conditions grid binds preconditions by method id alone.
+- **Keep method ids unique across the plan.** A plan saved the older way binds its conditions by method id alone; a condition inside a way is bound to that way.
 - **Preconditions gate, scorers rank.** A method that fails its preconditions never competes, no matter how high its scorer sits.
 - **Replan on events, not every tick.** Facts can change every frame cheaply; call Request Plan when something meaningful happens (seen, hurt, alarm, arrived).
 - **Register an always-true fallback method** (low utility, no preconditions) so On Plan Failed stays a real emergency signal, not a Tuesday.

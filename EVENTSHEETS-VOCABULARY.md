@@ -3288,6 +3288,7 @@ Demo EventSheet ACE addon. Drop scripts like this into res://eventsheet_addons/ 
 - **On Plan Loaded** (`plan_name: String`)
 
 #### Conditions
+- **Plan Resource Is Valid** (`resource: Resource`) - Whether a UHTNPlanResource has nothing Validate Plan Resource would report.
 - **Has Plan**
 - **Current Task Is** (`task_name: String`)
 
@@ -3310,6 +3311,7 @@ Demo EventSheet ACE addon. Drop scripts like this into res://eventsheet_addons/ 
 - **Invalidate Plan** - Drops the current plan so the next Request Plan rebuilds it.
 
 #### Expressions
+- **Validate Plan Resource** (`resource: Resource`) - Checks a UHTNPlanResource and returns each problem, one per line, or nothing when it is clean: a condition naming a way that does not exist, a step that is no task, a scorer with no inputs, a root task that is not in the plan. Load Plan Resource warns with the same words.
 - **Current Task**
 - **Plan Length**
 - **Plan Task At** (`index: int`)

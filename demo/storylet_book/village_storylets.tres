@@ -1,87 +1,88 @@
-[gd_resource type="Resource" script_class="StoryletResource" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="StoryletResource" format=3]
 
-[ext_resource type="Script" path="res://eventsheet_addons/storylet_resource/storylet_resource.gd" id="1_storylet"]
+[ext_resource type="Script" path="res://eventsheet_addons/storylet_resource/storylet_entry.gd" id="1_2uwfc"]
+[ext_resource type="Script" path="res://eventsheet_addons/storylet_resource/storylet_change.gd" id="2_i4uqo"]
+[ext_resource type="Script" path="res://eventsheet_addons/storylet_resource/storylet_choice.gd" id="3_a6f42"]
+[ext_resource type="Script" path="res://eventsheet_addons/storylet_resource/storylet_rule.gd" id="4_lt18p"]
+[ext_resource type="Script" path="res://eventsheet_addons/storylet_resource/storylet_resource.gd" id="5_ujqr4"]
+
+[sub_resource type="Resource" id="Resource_smkrr"]
+script = ExtResource("2_i4uqo")
+key = "gate_seen"
+value = "1"
+
+[sub_resource type="Resource" id="Resource_er8vv"]
+script = ExtResource("2_i4uqo")
+kind = 2
+key = "gold"
+value = "10"
+
+[sub_resource type="Resource" id="Resource_qug8c"]
+script = ExtResource("2_i4uqo")
+key = "gate_open"
+value = "1"
+
+[sub_resource type="Resource" id="Resource_6ksmc"]
+script = ExtResource("4_lt18p")
+key = "gold"
+value = "10"
+
+[sub_resource type="Resource" id="Resource_4hqaj"]
+resource_name = "pay"
+script = ExtResource("3_a6f42")
+id = "pay"
+text = "Pay 10 gold."
+rules = Array[ExtResource("4_lt18p")]([SubResource("Resource_6ksmc")])
+changes = Array[ExtResource("2_i4uqo")]([SubResource("Resource_er8vv"), SubResource("Resource_qug8c")])
+
+[sub_resource type="Resource" id="Resource_4d5iy"]
+resource_name = "refuse"
+script = ExtResource("3_a6f42")
+id = "refuse"
+text = "I refuse."
+
+[sub_resource type="Resource" id="Resource_6rylt"]
+resource_name = "gate"
+script = ExtResource("1_2uwfc")
+id = "gate"
+title = "The Gatekeeper"
+body = "The gatekeeper blocks the road. \"Ten gold to pass.\""
+weight = 3.0
+changes = Array[ExtResource("2_i4uqo")]([SubResource("Resource_smkrr")])
+choices = Array[ExtResource("3_a6f42")]([SubResource("Resource_4hqaj"), SubResource("Resource_4d5iy")])
+meta = Dictionary[String, String]({
+"speaker": "Gatekeeper"
+})
+
+[sub_resource type="Resource" id="Resource_0rjte"]
+script = ExtResource("4_lt18p")
+key = "gold"
+value = "1"
+
+[sub_resource type="Resource" id="Resource_wml1b"]
+resource_name = "rumour"
+script = ExtResource("1_2uwfc")
+id = "rumour"
+body = "The merchant leans in. \"Heard about the old mine?\""
+cooldown = 30.0
+rules = Array[ExtResource("4_lt18p")]([SubResource("Resource_0rjte")])
+meta = Dictionary[String, String]({
+"speaker": "Merchant"
+})
+
+[sub_resource type="Resource" id="Resource_rxfmi"]
+script = ExtResource("4_lt18p")
+kind = 8
+value = "2"
+
+[sub_resource type="Resource" id="Resource_7esbt"]
+resource_name = "ambient"
+script = ExtResource("1_2uwfc")
+id = "ambient"
+body = "Watch your step - the cobbles are slick today."
+rules = Array[ExtResource("4_lt18p")]([SubResource("Resource_rxfmi")])
 
 [resource]
-script = ExtResource("1_storylet")
+script = ExtResource("5_ujqr4")
 book_name = "village"
-storylets = [{
-"body": "The gatekeeper blocks the road. \"Ten gold to pass.\"",
-"cooldown": 0.0,
-"id": "gate",
-"max_plays": -1,
-"title": "The Gatekeeper",
-"weight": 3.0
-}, {
-"body": "The merchant leans in. \"Heard about the old mine?\"",
-"cooldown": 30.0,
-"id": "rumour",
-"max_plays": -1,
-"title": "",
-"weight": 1.0
-}, {
-"body": "Watch your step - the cobbles are slick today.",
-"cooldown": 0.0,
-"id": "ambient",
-"max_plays": -1,
-"title": "",
-"weight": 1.0
-}]
-requirements = [{
-"key": "gold",
-"op": "gte",
-"storylet": "rumour",
-"value": "1",
-"value_is_key": false
-}, {
-"key": "",
-"op": "not_recent",
-"storylet": "ambient",
-"value": "2",
-"value_is_key": false
-}]
-choices = [{
-"choice_id": "pay",
-"storylet": "gate",
-"text": "Pay 10 gold."
-}, {
-"choice_id": "refuse",
-"storylet": "gate",
-"text": "I refuse."
-}]
-choice_requirements = [{
-"choice_id": "pay",
-"key": "gold",
-"op": "gte",
-"storylet": "gate",
-"value": "10",
-"value_is_key": false
-}]
-effects = [{
-"key": "gate_seen",
-"op": "set",
-"storylet": "gate",
-"value": "1"
-}]
-choice_effects = [{
-"choice_id": "pay",
-"key": "gold",
-"op": "dec",
-"storylet": "gate",
-"value": "10"
-}, {
-"choice_id": "pay",
-"key": "gate_open",
-"op": "set",
-"storylet": "gate",
-"value": "1"
-}]
-meta = [{
-"key": "speaker",
-"storylet": "gate",
-"value": "Gatekeeper"
-}, {
-"key": "speaker",
-"storylet": "rumour",
-"value": "Merchant"
-}]
+book = Array[ExtResource("1_2uwfc")]([SubResource("Resource_6rylt"), SubResource("Resource_wml1b"), SubResource("Resource_7esbt")])

@@ -34,11 +34,15 @@ var _roll: Control = null
 var entry_class: String = ""
 ## The line under the grid of a table still holding its rows the older way.
 var _old_note: Label = null
+## The grid of a list whose rows hold parts of their own (a storylet and its choices): rows that open. Null for a flat list.
+var _nested: Control = null
 ## Whether the grid is showing rows the table has not moved to its typed list yet.
 var _showing_older: bool = false
 
 const TYPED_ROWS_PATH: String = "res://addons/eventforge/typed_rows.gd"
 const CONVERSION_PATH: String = "res://addons/eventforge/table_conversion.gd"
+const NESTED_TABLE_PATH: String = "res://addons/eventsheet/editor/inspector/nested_table.gd"
+const NESTED_CONVERSION_PATH: String = "res://addons/eventforge/nested_conversion.gd"
 
 
 ## A table with no columns leaves the plain list, as without this plugin.
@@ -54,12 +58,17 @@ func _look_built() -> void:
 	_fold.toggled.connect(_on_fold_toggled)
 	add_child(_fold)
 	add_focusable(_fold)
-	_table = EventSheetAttributeDrawers.widgets().DrawerTable.new(_columns())
-	_table.call("set_weight_column", _weight_column())
-	_table.connect("value_changed", _on_table_changed)
 	_panel = PanelContainer.new()
 	_panel.add_theme_stylebox_override("panel", EventSheetLookStyle.panel_box())
-	_panel.add_child(_table)
+	if not entry_class.is_empty() and load(TYPED_ROWS_PATH).is_nested_class(entry_class):
+		_nested = load(NESTED_TABLE_PATH).new()
+		_nested.connect("changed", _on_nested_changed)
+		_panel.add_child(_nested)
+	else:
+		_table = EventSheetAttributeDrawers.widgets().DrawerTable.new(_columns())
+		_table.call("set_weight_column", _weight_column())
+		_table.connect("value_changed", _on_table_changed)
+		_panel.add_child(_table)
 	add_child(_panel)
 	set_bottom_editor(_panel)
 	draw_background = false
@@ -69,6 +78,8 @@ func _look_built() -> void:
 func _rows_to_show(value: Variant) -> Array:
 	if entry_class.is_empty():
 		return value if value is Array else []
+	if _nested != null:
+		return _nested_rows_to_show(value)
 	var typed_rows: GDScript = load(TYPED_ROWS_PATH)
 	var shown: Array = typed_rows.rows_of(value, _columns())
 	_showing_older = false
@@ -83,6 +94,20 @@ func _rows_to_show(value: Variant) -> Array:
 	return shown
 
 
+## The entries a grid of opening rows shows: the list as it stands, or - for a book or a plan still holding its parts the
+## older way - the entries the older rows would make, until the first change moves them across.
+func _nested_rows_to_show(value: Variant) -> Array:
+	_showing_older = false
+	if value is Array and not (value as Array).is_empty():
+		return value as Array
+	var edited: Object = field_object()
+	var nested: GDScript = load(NESTED_CONVERSION_PATH)
+	if edited is Resource and nested.is_old(edited):
+		_showing_older = true
+		return nested.entries_from_analysis(edited as Resource, nested.analyse(edited as Resource))
+	return value as Array if value is Array else []
+
+
 func _value_shown(value: Variant) -> void:
 	# Guard by VALUE, not a one-shot flag: the echo from our own commit (and from the `changed` signal we
 	# fire for the live preview) carries a value equal to what the grid already shows, so we skip the
@@ -91,6 +116,12 @@ func _value_shown(value: Variant) -> void:
 	var incoming: Array = _rows_to_show(value)
 	if _old_note != null:
 		_old_note.visible = _showing_older
+	if _nested != null:
+		_nested.call("setup", entry_class, _fold_key(), str((field_object().get_script() as Script).get_global_name()) if field_object() != null and field_object().get_script() != null else "", _weight_column())
+		_nested.call("set_entries", incoming)
+		_show_odds(load(TYPED_ROWS_PATH).rows_of(incoming, _columns()))
+		_show_fold(incoming.size())
+		return
 	_show_odds(incoming)
 	_offer_open_link(field_object())
 	_show_fold(incoming.size())
@@ -113,7 +144,14 @@ func _show_fold(rows: int) -> void:
 func _on_fold_toggled(open: bool) -> void:
 	_folded[_fold_key()] = not open
 	_panel.visible = open
-	_show_fold(_table.call("get_value").size())
+	_show_fold(_row_count())
+
+
+## How many rows the grid holds now.
+func _row_count() -> int:
+	if _nested != null:
+		return int(_nested.call("row_count"))
+	return (_table.call("get_value") as Array).size()
 
 
 func _fold_key() -> String:
@@ -152,6 +190,22 @@ func _show_odds(rows: Array) -> void:
 		_odds.call("set_rows", rows, _weight_column(), label_column)
 	if _roll != null:
 		_roll.call("set_rows", rows, _weight_column(), label_column)
+
+
+## A change anywhere in a grid of opening rows: the new list, a part changed and every part above it copied. The first
+## change of a book or plan still holding its parts the older way moves them across in the same undo step.
+func _on_nested_changed(entries: Array) -> void:
+	_show_odds(load(TYPED_ROWS_PATH).rows_of(entries, _columns()))
+	var edited: Object = field_object()
+	if _showing_older and edited is Resource and load(CONVERSION_PATH).edit_step(edited as Resource, entries, EventSheetL10n.translate("Edit table"), null, field_name()):
+		_showing_older = false
+		if _old_note != null:
+			_old_note.visible = false
+	else:
+		set_field_value(entries)
+	_show_fold(entries.size())
+	if edited is Resource:
+		(edited as Resource).emit_changed()
 
 
 func _on_table_changed(rows: Array) -> void:

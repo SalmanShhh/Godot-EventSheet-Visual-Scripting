@@ -1,7 +1,7 @@
 # Godot EventSheets - the Doctor's Old tables section.
 #
 # One note, and one door: how many of this project's own tables (loot, random, price, stat sheet, ability set, skin
-# catalog, quest, skill tree, encounter) still hold their rows the older way (in `entries`, `bases`, `skills` ... a list
+# catalog, quest, skill tree, encounter, storybook, guard plan) still hold their rows the older way (in `entries`, `bases`, `skills` ... a list
 # of Dictionaries), the files named, and a fix that moves every one of them to its typed list in
 # place - same path, same uid, so every scene and script pointing at the file keeps working - as ONE undo step that
 # writes the old bytes back. It reads the conversion in `table_conversion.gd`, which a table of any other pack joins
@@ -45,6 +45,7 @@ static func check(_sheet_paths: PackedStringArray, findings: Array[Dictionary]) 
 		if not kept_back.has(path):
 			movable.append(path)
 	findings.append_array(report(movable, kept_back))
+	findings.append_array(report_leftovers(named))
 	findings.append_array(older_list_readers(named, own_paths(EventSheetProjectDoctor._list_files_with_extension("gd"))))
 	var scenes: Dictionary = {}
 	for scene_path: String in own_paths(EventSheetProjectDoctor._list_files_with_extension("tscn")):
@@ -185,6 +186,24 @@ static func report(movable: PackedStringArray, kept_back: Dictionary) -> Array[D
 			lines.append("%s: %s" % [path.get_file(), str(kept_back[path])])
 		findings.append(_finding("info", CHECK_ID, str(paths[0]),
 			EventSheetL10n.translate("These tables hold rows that cannot be moved to the new list without losing something, so they are left exactly as they are: %s") % "; ".join(lines), ""))
+	return findings
+
+
+## One note for each storybook or plan that still holds rows which cannot sit inside a storylet or a task: a row whose
+## name matches nothing, a row adding to a storylet another book defines, a compound task with no ways. The rows stay
+## where they are and keep working; the note names each, in words.
+static func report_leftovers(paths: PackedStringArray) -> Array[Dictionary]:
+	var findings: Array[Dictionary] = []
+	var conversion: GDScript = load(CONVERSION_PATH)
+	for path: String in paths:
+		var file: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REUSE)
+		if file == null or not conversion.is_nested(file):
+			continue
+		var notes: PackedStringArray = load(conversion.NESTED_PATH).leftovers(file)
+		if notes.is_empty():
+			continue
+		findings.append(_finding("info", CHECK_ID, path,
+			EventSheetL10n.translate("%s keeps %d rows that cannot sit inside a part. They work as they always did: %s") % [path.get_file(), notes.size(), " ".join(notes)], ""))
 	return findings
 
 

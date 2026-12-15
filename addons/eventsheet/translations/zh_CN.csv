@@ -11513,3 +11513,37 @@ The table and one row cannot share the name %s - pick another Name.,表和一行
 %s is already a class name - say what one row is another way.,%s 已是类名 - 请换一种方式描述一行。
 "%s holds a table inside it (%s) that still keeps its rows the older way. It rolls as it always did, and moves to the new list on its first change in the Inspector.",%s 内含一个表 (%s)，仍以旧方式保存其行。它照常抽取，并在检查器中第一次更改时转到新列表。
 "%s reads .%s of a table that has been turned over (line %s). Its rows are in .%s now, one entry each, so read a row as an entry's own field (drop.item) rather than row[""item""].","%s 读取了已转换表的 .%s（第 %s 行）。其行现在在 .%s 中，每行一个条目，请把一行读作条目自己的字段 (drop.item)，而不是 row[""item""]。"
+Open this row to see what it holds.,展开此行即可查看其内容。
+%s (matches no task),%s（没有匹配的任务）
+Remove this one,移除此项
+Add one,添加一个
+(unnamed),（未命名）
+Copy this row,复制此行
+"%s row %d is not a table row, so it stays where it is.",%s 的第 %d 行不是表格行，因此保留原处。
+"%s row %d has a ""%s"" key the new form has no field for, so it stays where it is.",%s 的第 %d 行有新形式没有对应字段的键“%s”，因此保留原处。
+"storylets row %d has no id, so it stays where it is.",storylets 的第 %d 行没有 id，因此保留原处。
+"storylets row %d (%s) has max_plays that is not a whole number, so it stays where it is.",storylets 的第 %d 行（%s）的 max_plays 不是整数，因此保留原处。
+"rule %d names the storylet %s, which this book does not define. It stays where it is, and works if another book defines it.",规则 %d 指向本书未定义的故事片段 %s。它保留原处，若另一本书定义了它则仍然有效。
+"rule %d uses the comparison ""%s"", which the new form has no kind for, so it stays where it is.",规则 %d 使用了新形式没有对应类型的比较“%s”，因此保留原处。
+"choice %d names the storylet %s, which this book does not define. It stays where it is, and works if another book defines it.",选项 %d 指向本书未定义的故事片段 %s。它保留原处，若另一本书定义了它则仍然有效。
+"choice %d repeats the choice %s of %s, so it stays where it is.",选项 %d 重复了选项 %s（位于 %s），因此保留原处。
+"choice rule %d names the choice %s, which %s does not have. It stays where it is.",选项规则 %d 指向选项 %s，但 %s 没有它。它保留原处。
+"choice rule %d uses the comparison ""%s"", which the new form has no kind for, so it stays where it is.",选项规则 %d 使用了新形式没有对应类型的比较“%s”，因此保留原处。
+"change %d names the storylet %s, which this book does not define. It stays where it is, and works if another book defines it.",更改 %d 指向本书未定义的故事片段 %s。它保留原处，若另一本书定义了它则仍然有效。
+"change %d uses ""%s"", which the new form has no kind for, so it stays where it is.",更改 %d 使用了新形式没有对应类型的“%s”，因此保留原处。
+"choice change %d names the choice %s, which %s does not have. It stays where it is.",选项更改 %d 指向选项 %s，但 %s 没有它。它保留原处。
+"choice change %d uses ""%s"", which the new form has no kind for, so it stays where it is.",选项更改 %d 使用了新形式没有对应类型的“%s”，因此保留原处。
+"meta %d names the storylet %s, which this book does not define. It stays where it is, and works if another book defines it.",元数据 %d 指向本书未定义的故事片段 %s。它保留原处，若另一本书定义了它则仍然有效。
+"tasks row %d has no name, so it stays where it is.",tasks 的第 %d 行没有名称，因此保留原处。
+"tasks row %d repeats the task %s, so it stays where it is.",tasks 的第 %d 行重复了任务 %s，因此保留原处。
+"tasks row %d has the kind ""%s"", so it stays where it is.",tasks 的第 %d 行的类型“%s”，因此保留原处。
+"methods row %d has no task or no way name, so it stays where it is.",methods 的第 %d 行没有任务或方式名称，因此保留原处。
+"methods row %d gives ways to %s, which is marked as a step, so they would never run. It stays where it is.",methods 的第 %d 行给被标为步骤的 %s 添加了方式，它们永远不会运行。它保留原处。
+"methods row %d repeats the way %s of %s, so it stays where it is.",methods 的第 %d 行重复了方式 %s（任务 %s），因此保留原处。
+"condition %d names the way %s, which this plan does not have. It stays where it is, and the guard does not use it.",条件 %d 指向此计划没有的方式 %s。它保留原处，守卫不会使用它。
+"condition %d uses ""%s"", which the new form has no comparison for, so it stays where it is.",条件 %d 使用了新形式没有对应比较的“%s”，因此保留原处。
+"condition %d has no value, so it stays where it is.",条件 %d 没有值，因此保留原处。
+"scorer input %d feeds the scorer %s, which no way uses, so it stays where it is.",评分输入 %d 输入到没有任何方式使用的评分器 %s，因此保留原处。
+"scorer input %d uses the curve ""%s"", which the new form has no shape for, so it stays where it is.",评分输入 %d 使用了新形式没有对应形状的曲线“%s”，因此保留原处。
+"The task %s is marked compound but has no ways, so it stays where it is. As a task of the new form it would read as a step.",任务 %s 被标为复合但没有方式，因此保留原处。在新形式中它会被读作步骤。
+%s keeps %d rows that cannot sit inside a part. They work as they always did: %s,%s 保留了 %d 行无法放入任何部分的内容。它们照常工作：%s

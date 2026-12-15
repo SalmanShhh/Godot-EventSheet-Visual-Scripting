@@ -136,6 +136,10 @@ func _active_choices() -> Array[StoryChoice]:
 		if _choice_ok(c, _active):
 			out.append(c)
 	return out
+## The op words of a rule, in the order of StoryletRule.Kind; they are the words the older grids used, so one loader reads both forms.
+const _RULE_WORDS: PackedStringArray = ["gte", "gt", "lte", "lt", "eq", "neq", "chance", "recent", "not_recent"]
+## The op words of a change, in the order of StoryletChange.Kind.
+const _CHANGE_WORDS: PackedStringArray = ["set", "inc", "dec", "toggle", "delete"]
 # Turns one Requirements-grid row into a requirement the eligibility check understands -
 # a comparison (optionally key-vs-key), a chance gate, or a recency gate.
 func _req_from_row(row: Dictionary) -> StoryRequirement:
@@ -398,6 +402,7 @@ func use_advanced_random(enabled: bool) -> void:
 func load_from_resource(resource: Resource) -> void:
 	if resource == null:
 		return
+	_say_problems(resource)
 	_load_grids(resource)
 
 # @ace_action
@@ -756,13 +761,77 @@ func _rows(source: Variant, field: String) -> Array:
 	# A grid field off a book source - a StoryletResource (a property) OR a parsed JSON object (a key);
 	# both respond to .get(field). Returns an Array of row dicts; a stray non-Dictionary element (a
 	# hand-corrupted .tres or JSON) is dropped rather than crashing the typed `for row: Dictionary` loops.
+	var out: Array = _book_rows(source, field)
 	var v: Variant = source.get(field)
 	if not v is Array:
-		return []
-	var out: Array = []
+		return out
 	for e: Variant in v:
 		if e is Dictionary:
 			out.append(e)
+	return out
+
+func _book_rows(source: Variant, field: String) -> Array:
+	# The rows one older grid would hold for a typed book (a StoryletResource's `book`, each storylet holding
+	# its own rules, changes and choices), in the order the older grid kept them, so a typed book and the same
+	# book saved the older way load identically, draw for draw. Empty for a JSON book or an old resource.
+	var out: Array = []
+	if not source is Resource:
+		return out
+	var book: Variant = source.get("book")
+	if not book is Array:
+		return out
+	for entry: Variant in book:
+		if not entry is Resource:
+			continue
+		var sid: String = _text(entry.get("id"))
+		match field:
+			"storylets":
+				out.append({"id": sid, "title": _text(entry.get("title")), "body": _text(entry.get("body")), "weight": entry.get("weight"), "cooldown": entry.get("cooldown"), "max_plays": entry.get("max_plays")})
+			"requirements":
+				out.append_array(_rule_rows(entry.get("rules"), sid, ""))
+			"effects":
+				out.append_array(_change_rows(entry.get("changes"), sid, ""))
+			"meta":
+				var meta: Variant = entry.get("meta")
+				if meta is Dictionary:
+					for key: Variant in meta:
+						out.append({"storylet": sid, "key": str(key), "value": meta[key]})
+			_:
+				var choices: Variant = entry.get("choices")
+				for choice: Variant in choices if choices is Array else []:
+					if not choice is Resource:
+						continue
+					var cid: String = _text(choice.get("id"))
+					if field == "choices":
+						out.append({"storylet": sid, "choice_id": cid, "text": _text(choice.get("text"))})
+					elif field == "choice_requirements":
+						out.append_array(_rule_rows(choice.get("rules"), sid, cid))
+					elif field == "choice_effects":
+						out.append_array(_change_rows(choice.get("changes"), sid, cid))
+	return out
+
+func _rule_rows(rules: Variant, sid: String, cid: String) -> Array:
+	# The older grid rows of a list of StoryletRule, for a storylet (or for one of its choices when `cid` is set).
+	var out: Array = []
+	for rule: Variant in rules if rules is Array else []:
+		if not rule is Resource:
+			continue
+		var row: Dictionary = {"storylet": sid, "op": _RULE_WORDS[clampi(int(rule.get("kind")), 0, _RULE_WORDS.size() - 1)], "key": _text(rule.get("key")), "value": _text(rule.get("value")), "value_is_key": bool(rule.get("value_is_key"))}
+		if not cid.is_empty():
+			row["choice_id"] = cid
+		out.append(row)
+	return out
+
+func _change_rows(changes: Variant, sid: String, cid: String) -> Array:
+	# The same for a list of StoryletChange.
+	var out: Array = []
+	for change: Variant in changes if changes is Array else []:
+		if not change is Resource:
+			continue
+		var row: Dictionary = {"storylet": sid, "op": _CHANGE_WORDS[clampi(int(change.get("kind")), 0, _CHANGE_WORDS.size() - 1)], "key": _text(change.get("key")), "value": _text(change.get("value"))}
+		if not cid.is_empty():
+			row["choice_id"] = cid
+		out.append(row)
 	return out
 
 func _cell(row: Dictionary, key: String, default: Variant) -> Variant:
@@ -864,7 +933,30 @@ func _validate_book(source: Variant) -> PackedStringArray:
 			if not (choices.get(rid2, {}) as Dictionary).has(cid):
 				problems.append("%s[%d]: no choice '%s' on storylet '%s'" % [field, i, cid, rid2])
 			i += 1
+	# A typed book finds a choice by its id, so two choices of one storylet with the same id would leave the
+	# second one without its rules and changes.
+	var typed_book: Variant = source.get("book") if source is Resource else null
+	for entry: Variant in typed_book if typed_book is Array else []:
+		if not entry is Resource:
+			continue
+		var seen: Dictionary = {}
+		var own_choices: Variant = entry.get("choices")
+		for choice: Variant in own_choices if own_choices is Array else []:
+			if choice is Resource:
+				var twice: String = str(choice.get("id"))
+				if seen.has(twice):
+					problems.append("book: the choice '%s' appears twice on storylet '%s' (only the first takes its rules and changes)" % [twice, str(entry.get("id"))])
+				seen[twice] = true
 	return problems
+
+func _say_problems(source: Variant) -> void:
+	# Says each problem a book has, once per load, with the row and the name, so a slip typed into a .tres is not
+	# silent. A row naming a storylet an earlier load defined is not a problem (see _validate_book).
+	var where: String = "the book"
+	if source is Resource and not (source as Resource).resource_path.is_empty():
+		where = (source as Resource).resource_path
+	for problem: String in _validate_book(source):
+		push_warning("Storylets: Load From Resource found a problem in %s - %s" % [where, problem])
 
 func _load_grids(source: Variant) -> void:
 	# The shared loader core: reads the grids off a book source (a StoryletResource or a parsed JSON

@@ -1,70 +1,96 @@
 [gd_resource type="Resource" script_class="UHTNPlanResource" format=3]
 
-[ext_resource type="Script" path="res://eventsheet_addons/uhtn_plan_resource/uhtn_plan_resource.gd" id="1_snqqf"]
+[ext_resource type="Script" path="res://eventsheet_addons/uhtn_plan_resource/uhtn_task.gd" id="1_ccf6e"]
+[ext_resource type="Script" path="res://eventsheet_addons/uhtn_plan_resource/uhtn_method.gd" id="2_egy6a"]
+[ext_resource type="Script" path="res://eventsheet_addons/uhtn_plan_resource/uhtn_condition.gd" id="3_ckq7u"]
+[ext_resource type="Script" path="res://eventsheet_addons/uhtn_plan_resource/uhtn_scorer_input.gd" id="4_aa6i8"]
+[ext_resource type="Script" path="res://eventsheet_addons/uhtn_plan_resource/uhtn_scorer.gd" id="5_qmvsg"]
+[ext_resource type="Script" path="res://eventsheet_addons/uhtn_plan_resource/uhtn_plan_resource.gd" id="6_pdf5c"]
+
+[sub_resource type="Resource" id="Resource_unshb"]
+resource_name = "watch_step"
+script = ExtResource("1_ccf6e")
+id = "watch_step"
+
+[sub_resource type="Resource" id="Resource_7hgag"]
+resource_name = "chase_step"
+script = ExtResource("1_ccf6e")
+id = "chase_step"
+
+[sub_resource type="Resource" id="Resource_bicl7"]
+resource_name = "flee_step"
+script = ExtResource("1_ccf6e")
+id = "flee_step"
+
+[sub_resource type="Resource" id="Resource_yct5y"]
+resource_name = "m_watch"
+script = ExtResource("2_egy6a")
+id = "m_watch"
+steps = Array[String](["watch_step"])
+utility = 0.25
+
+[sub_resource type="Resource" id="Resource_s0k35"]
+script = ExtResource("4_aa6i8")
+input = "closeness"
+
+[sub_resource type="Resource" id="Resource_1lh0r"]
+resource_name = "aggro"
+script = ExtResource("5_qmvsg")
+id = "aggro"
+inputs = Array[ExtResource("4_aa6i8")]([SubResource("Resource_s0k35")])
+
+[sub_resource type="Resource" id="Resource_28frs"]
+resource_name = "m_engage"
+script = ExtResource("2_egy6a")
+id = "m_engage"
+steps = Array[String](["engage"])
+scorer = SubResource("Resource_1lh0r")
+
+[sub_resource type="Resource" id="Resource_u8fc1"]
+script = ExtResource("3_ckq7u")
+key = "hurt"
+value = "1"
+
+[sub_resource type="Resource" id="Resource_pp1cb"]
+script = ExtResource("4_aa6i8")
+input = "health"
+shape = 1
+
+[sub_resource type="Resource" id="Resource_tvjl6"]
+resource_name = "fear"
+script = ExtResource("5_qmvsg")
+id = "fear"
+inputs = Array[ExtResource("4_aa6i8")]([SubResource("Resource_pp1cb")])
+
+[sub_resource type="Resource" id="Resource_rj01e"]
+resource_name = "m_flee"
+script = ExtResource("2_egy6a")
+id = "m_flee"
+steps = Array[String](["flee_step"])
+scorer = SubResource("Resource_tvjl6")
+conditions = Array[ExtResource("3_ckq7u")]([SubResource("Resource_u8fc1")])
+
+[sub_resource type="Resource" id="Resource_0qy5n"]
+resource_name = "root"
+script = ExtResource("1_ccf6e")
+id = "root"
+methods = Array[ExtResource("2_egy6a")]([SubResource("Resource_yct5y"), SubResource("Resource_28frs"), SubResource("Resource_rj01e")])
+
+[sub_resource type="Resource" id="Resource_4sjig"]
+resource_name = "m_rush"
+script = ExtResource("2_egy6a")
+id = "m_rush"
+steps = Array[String](["chase_step"])
+utility = 1.0
+
+[sub_resource type="Resource" id="Resource_7vbyp"]
+resource_name = "engage"
+script = ExtResource("1_ccf6e")
+id = "engage"
+methods = Array[ExtResource("2_egy6a")]([SubResource("Resource_4sjig")])
 
 [resource]
-script = ExtResource("1_snqqf")
+script = ExtResource("6_pdf5c")
 plan_name = "guard_post"
 root_task = "root"
-conditions = [{
-"key": "hurt",
-"method": "m_flee",
-"op": "==",
-"value": "1"
-}]
-methods = [{
-"method": "m_watch",
-"scorer": "",
-"subtasks": "watch_step",
-"task": "root",
-"utility": 0.25
-}, {
-"method": "m_engage",
-"scorer": "aggro",
-"subtasks": "engage",
-"task": "root",
-"utility": 0.0
-}, {
-"method": "m_flee",
-"scorer": "fear",
-"subtasks": "flee_step",
-"task": "root",
-"utility": 0.0
-}, {
-"method": "m_rush",
-"scorer": "",
-"subtasks": "chase_step",
-"task": "engage",
-"utility": 1.0
-}]
-tasks = [{
-"kind": "primitive",
-"name": "watch_step"
-}, {
-"kind": "primitive",
-"name": "chase_step"
-}, {
-"kind": "primitive",
-"name": "flee_step"
-}, {
-"kind": "compound",
-"name": "root"
-}, {
-"kind": "compound",
-"name": "engage"
-}]
-scorer_inputs = [{
-"center": 0.5,
-"curve": "linear",
-"input": "closeness",
-"scorer": "aggro",
-"slope": 0.2,
-"weight": 1.0
-}, {
-"center": 0.5,
-"curve": "inverse",
-"input": "health",
-"scorer": "fear",
-"slope": 0.2,
-"weight": 1.0
-}]
+network = Array[ExtResource("1_ccf6e")]([SubResource("Resource_unshb"), SubResource("Resource_7hgag"), SubResource("Resource_bicl7"), SubResource("Resource_0qy5n"), SubResource("Resource_7vbyp")])

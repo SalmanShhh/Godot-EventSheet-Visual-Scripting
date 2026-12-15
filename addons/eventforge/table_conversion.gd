@@ -24,6 +24,7 @@ extends RefCounted
 const TYPED_ROWS_PATH: String = "res://addons/eventforge/typed_rows.gd"
 const UNDO_STEPS_PATH: String = "res://addons/eventforge/editor/undo_steps.gd"
 const MOMENTS_PATH: String = "res://addons/eventforge/moment_conversion.gd"
+const NESTED_PATH: String = "res://addons/eventforge/nested_conversion.gd"
 
 ## The tables: for each script class its lists, each the typed list, the older one, the entry class and what a
 ## missing key meant to the reader.
@@ -50,6 +51,9 @@ const TABLES: Dictionary = {
 		"meaning": {"id": "", "name": "", "cost": 0, "requires": "", "max_level": 1, "grants": "", "column": -1, "row": -1}}]},
 	"EncounterResource": {"lists": [{"typed": "waves", "older": "entries", "entry": "EncounterWave",
 		"meaning": {"at_seconds": 0.0, "scene_path": "", "count": 1, "group_name": "", "note": ""}}]},
+	# A storybook and a plan hold their parts inside each other, so they have no flat lists: nested_conversion.gd moves them.
+	"StoryletResource": {"lists": [], "nested": true},
+	"UHTNPlanResource": {"lists": [], "nested": true},
 }
 
 
@@ -66,6 +70,11 @@ static func spec_of(object: Variant) -> Dictionary:
 		return {}
 	var label: String = str(script.get_global_name())
 	return (TABLES[label] as Dictionary) if TABLES.has(label) else {}
+
+
+## Whether a table holds its parts inside each other (a storybook, a plan) rather than in flat lists.
+static func is_nested(object: Variant) -> bool:
+	return bool(spec_of(object).get("nested", false))
 
 
 ## The lists a table holds, each {typed, older, entry, meaning}; empty for anything that is not a table.
@@ -90,6 +99,8 @@ static func list_is_old(object: Resource, list: Dictionary) -> bool:
 
 ## Whether a resource is a table with a list still holding its rows the old way.
 static func is_old_table(object: Variant) -> bool:
+	if is_nested(object):
+		return load(NESTED_PATH).is_old(object)
 	for list: Variant in lists_of(object):
 		if list_is_old(object as Resource, list as Dictionary):
 			return true
@@ -125,6 +136,8 @@ static func rows_for(object: Resource, typed_name: String = "") -> Dictionary:
 
 ## "" when every list of a table that still holds older rows can be moved whole, else the first reason it cannot.
 static func unkept_reason(object: Resource) -> String:
+	if is_nested(object):
+		return ""
 	for list: Variant in lists_of(object):
 		if list_is_old(object, list as Dictionary):
 			var found: Dictionary = rows_for(object, str((list as Dictionary)["typed"]))
@@ -155,9 +168,11 @@ class Swap extends RefCounted:
 ## The move for `file`, or null when the file is not an old table or cannot be kept whole. Every list still holding
 ## older rows moves; `rows` (when given) are the rows the list named `edited_typed` ends holding (the first old list
 ## when none is named), so an edit and the move are one step.
-static func swap_for(file: Resource, rows: Variant = null, edited_typed: String = "") -> Swap:
+static func swap_for(file: Resource, rows: Variant = null, edited_typed: String = "") -> RefCounted:
 	if not is_old_table(file):
 		return null
+	if is_nested(file):
+		return load(NESTED_PATH).swap_for(file, rows)
 	if not unkept_reason(file).is_empty():
 		return null
 	var edited_list: String = edited_typed
@@ -189,10 +204,10 @@ static func swap_for(file: Resource, rows: Variant = null, edited_typed: String 
 
 ## Moves one loaded table in memory, no undo. True when it moved.
 static func convert_in_place(file: Resource) -> bool:
-	var swap: Swap = swap_for(file)
+	var swap: RefCounted = swap_for(file)
 	if swap == null:
 		return false
-	swap.apply()
+	swap.call("apply")
 	return true
 
 
@@ -200,7 +215,7 @@ static func convert_in_place(file: Resource) -> bool:
 ## it) in ONE undo step, so Ctrl+Z gives the old table back with its old rows. `undo` is a plain UndoRedo a test
 ## hands in; in the editor Godot's own is used.
 static func edit_step(file: Resource, rows: Array, label: String, undo: Object = null, edited_typed: String = "") -> bool:
-	var swap: Swap = swap_for(file, rows, edited_typed)
+	var swap: RefCounted = swap_for(file, rows, edited_typed)
 	if swap == null:
 		return false
 	_step(swap.apply, swap.revert, swap, label, undo)
