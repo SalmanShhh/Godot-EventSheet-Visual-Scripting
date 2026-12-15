@@ -412,7 +412,7 @@ func _ask_delete() -> void:
 		(made["box"] as VBoxContainer).add_child(_delete_window.get_meta("said"))
 	(_delete_window.get_meta("said") as Label).text = EventSheetL10n.translate("This takes away the files the tour wrote:") + "\n" + "\n".join(paths) \
 		+ "\n" + EventSheetL10n.translate("It cannot be undone. Nothing else in your project is touched.")
-	_delete_window.popup_centered()
+	EventSheetWindowPlacement.popup_centered(_delete_window)
 
 
 func _delete_game() -> void:
