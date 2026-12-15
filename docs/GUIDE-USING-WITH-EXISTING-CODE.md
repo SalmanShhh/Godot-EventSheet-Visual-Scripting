@@ -860,13 +860,10 @@ pivot turns.
   ![Hovering a local variable's name highlights every use of it in its scope](images/local-variable-uses-highlight.png)
 
 - **A local declared inside a body reads at the top of the event that owns it.** An event sheet
-  declares a local at the top of its event and fills it in with an action, so a `var` line reads as
-  those rows: `var dealt: float = damage * 2` becomes `Local number dealt = 0` up with the event's
-  other locals, and `System ▸ Set dealt to damage * 2` where the line itself sits. A line whose value
-  is already a value - `var hits := 3` - needs no action and gets none; the declaration carries the
-  value and the action lane shows nothing for that line. A type with no starting value of its own (an
-  object, a list, a table, or a value whose type nothing states) keeps its whole declaration on the
-  one row, because inventing a starting value nobody wrote would be a guess. Display only: the file
+  declares a local at the top of its event, so a `var` line reads as that row, with the value its line
+  holds: `var dealt: float = damage * 2` becomes `Local number dealt = damage * 2` up with the event's
+  other locals, and `var hits := 3` becomes `Local number hits = 3`. The action lane shows nothing for
+  that line, and the row never states a starting value the code did not write. Display only: the file
   keeps its line, and the row still addresses that statement - clicking, dragging and the row menu
   reach the same line they always did. **Drag the Local row into another event** and the declaration
   moves with it, rewritten where it lands through the same undo funnel every other row uses. Two
@@ -874,7 +871,7 @@ pivot turns.
   scope that can see it (`dealt is not visible here`), and a local may not be dragged out from under
   rows that still use it (`dealt is still used here`).
 
-  ![A function's rows with its locals underneath it - Local number dealt = 0, Local text label = "hurt", Local number shield = 5 - and System Set dealt to damage * 2 in the action lane](images/local-rows-at-the-top-of-their-event.png)
+  ![A function's rows with its locals underneath it - Local number dealt = damage * 2, Local text label = "hurt", Local number shield = 5 - and the work done with them in the action lane](images/local-rows-at-the-top-of-their-event.png)
 - **A property's setter reads as a trigger, its getter as an expression.** A `set(v):` block fires
   when the value is set, with the new value as its payload - which is exactly what a trigger is - so
   it reads `➜ On hp set` with a `v` chip and its body as ordinary actions and sub-events, the first
