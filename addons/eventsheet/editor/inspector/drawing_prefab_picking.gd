@@ -59,8 +59,7 @@ func chosen_steps() -> Array:
 
 
 func _steps_of(object: Object) -> Array:
-	var steps: Variant = object.get("steps") if is_instance_valid(object) else []
-	return steps if steps is Array else []
+	return load(PREVIEW_PATH).call("steps_of", object) if is_instance_valid(object) else []
 
 
 ## The positions in the prefab's list of the entries that are cards (a list may hold entries that are not shapes, which

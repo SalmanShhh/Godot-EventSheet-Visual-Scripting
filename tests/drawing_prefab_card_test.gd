@@ -53,10 +53,20 @@ static func _pin_the_round_trip() -> bool:
 		["the fixture opens", prefab != null, true],
 		["a step holds the eight shipped keys and nothing else",
 			",".join(PackedStringArray(first.keys())), "color,kind,p1,p2,p3,texture,x,y"],
-		["it saves again byte for byte", _without_generated_ids(after), _without_generated_ids(before)],
+		["it saves again byte for byte", _without_generated_ids(_without_shape_script(after)), _without_generated_ids(before)],
 	]
 	DirAccess.remove_absolute(ROUND_TRIP_PATH)
 	return SUPPORT.pins(PREFIX, rows)
+
+
+## Godot lists the script of a typed list among the files a resource needs whenever it saves the resource, even when the
+## list is empty, so a drawing saved by the editor gains the one line naming the shape script. It carries no data.
+static func _without_shape_script(text: String) -> String:
+	var kept: PackedStringArray = PackedStringArray()
+	for line: String in text.split("\n"):
+		if not line.contains("drawing_shape.gd"):
+			kept.append(line)
+	return "\n".join(kept)
 
 
 ## The one thing in a saved resource that is NOT the resource: the random suffix Godot mints for an

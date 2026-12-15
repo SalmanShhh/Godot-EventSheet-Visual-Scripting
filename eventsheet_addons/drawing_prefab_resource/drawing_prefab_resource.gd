@@ -3,16 +3,21 @@
 @icon("res://eventsheet_addons/drawing_prefab_resource/icon.svg")
 class_name DrawingPrefabResource
 extends Resource
-## A reusable drawing: an ordered grid of shape steps replayed by the Drawing Canvas's Draw Prefab action at any position, scale, and rotation. Fill the steps grid in the Inspector and save as a .tres.
+## A reusable drawing: an ordered list of shapes replayed by the Drawing Canvas's Draw Prefab action at any position, scale, and rotation. Add shapes in the Inspector and save as a .tres.
 
 ## A label for your own reference (the canvas does not read it).
 @export var prefab_name: String = "marker"
-## The shapes drawn top to bottom: kind, offset and size values for each.
-@export_custom(PROPERTY_HINT_NONE, "eventsheet:table:kind=enum(circle|ring|rect|line|cone|stamp|arc|pie|rounded_rect|regular_polygon),x=float,y=float,p1=float,p2=float,p3=float,color=color,texture=String") var steps: Array = []
+## Shapes saved the older way, one Dictionary each. Kept so an old drawing still loads and draws, and a Dictionary added while a game runs still draws.
+@export_storage var steps: Array = []
+## The shapes drawn top to bottom: each one holds its own position, colour and size.
+@export var shapes: Array[DrawingShape] = []:
+	set(value):
+		shapes = value
+		_shapes_changed()
 
 # Runtime only (not
 # exported, so never serialized). Read ONLY on the main thread (the draw paths); the off-thread
-# thumbnail rasterizer reads the raw steps instead and never calls this.
+# thumbnail rasterizer reads plain_steps() instead and never calls this.
 ## Steps pre-parsed for drawing, cached until the resource changes.
 var _compiled: Array = []
 ## True when the compiled strokes match the current settings.
@@ -23,24 +28,85 @@ var _compiled_size: int = -1
 ## (degrees, about its centre). The stamp node draws every stamp under this, as Draw Prefab turns one.
 static func stamp_frame(entry: Dictionary) -> Transform2D:
 	return Transform2D(deg_to_rad(float(entry.get("p2", 0.0))), Vector2(float(entry.get("x", 0.0)), float(entry.get("y", 0.0))))
+# @ace_hidden
+## The shape a step stands for, or null when its kind is none of the ten. The step is read for the keys a shape of
+## that kind holds and for nothing else, so a step with a key the shape has no field for is not the same drawing
+## as the shape it makes (the move to shapes checks that before it changes a file).
+static func shape_from_step(step: Dictionary) -> DrawingShape:
+	var shape: DrawingShape = null
+	match str(step.get("kind", "")):
+		"circle":
+			shape = DrawingCircle.new()
+		"ring":
+			shape = DrawingRing.new()
+		"rect":
+			shape = DrawingRect.new()
+		"line":
+			shape = DrawingLine.new()
+		"cone":
+			shape = DrawingCone.new()
+		"stamp":
+			shape = DrawingStamp.new()
+		"arc":
+			shape = DrawingArc.new()
+		"pie":
+			shape = DrawingPie.new()
+		"rounded_rect":
+			shape = DrawingRoundedRect.new()
+		"regular_polygon":
+			shape = DrawingRegularPolygon.new()
+	if shape != null:
+		shape.read_step(step)
+	return shape
 
-## Returns steps pre-parsed to typed entries {kind, x, y, p1, p2, p3, color: Color, tex: Texture2D},
-## building and caching on first call and after any change. The size guard also rebuilds when steps
-## are appended or removed at runtime; an in-place value edit needs emit_changed() (the Inspector
-## does this automatically on every cell edit).
+## Returns the drawing pre-parsed to typed entries {kind, x, y, p1, p2, p3, color: Color, tex: Texture2D}: the shapes
+## first, in order, then any steps added the older way or by code while the game runs. Built and cached on first call
+## and after any change: a shape that is edited, added or removed tells the prefab, which drops the cache. The size
+## guard also rebuilds when a shape or a step is appended or removed at runtime; an in-place edit of a step Dictionary
+## needs emit_changed() (the Inspector does this automatically on every edit).
 func compiled_steps() -> Array:
 	if not changed.is_connected(_invalidate_compiled):
 		changed.connect(_invalidate_compiled)
-	if _compiled_valid and _compiled_size == steps.size():
+	var held: int = shapes.size() + steps.size()
+	if _compiled_valid and _compiled_size == held:
 		return _compiled
-	_compiled = compile_steps(steps)
-	_compiled_size = steps.size()
+	_watch_shapes()
+	var entries: Array = []
+	for shape: DrawingShape in shapes:
+		if shape != null:
+			entries.append(shape.to_entry())
+	entries.append_array(compile_steps(steps))
+	_compiled = entries
+	_compiled_size = held
 	_compiled_valid = true
 	return _compiled
 
 func _invalidate_compiled() -> void:
 	_compiled_valid = false
 	_compiled = []
+
+## Everything the drawing holds as plain steps, each {kind, x, y, p1, p2, p3, color, texture} with the optional look
+## keys a line or an arc carries: the shapes in order, then the steps added the older way. The picture in the
+## Inspector, the 3D marker and the file thumbnail read this, so a worker thread is handed plain values and never a
+## Resource to walk. It changes nothing, which is what makes it safe to call from there.
+func plain_steps() -> Array:
+	var out: Array = []
+	for shape: DrawingShape in shapes:
+		if shape != null:
+			out.append(shape.to_step())
+	out.append_array(steps)
+	return out
+
+## Joins each shape's changed to this resource's own, because Godot does not pass a sub-resource's changed on: a shape
+## edited in the Inspector or by code redraws every stamp that shows this drawing.
+func _watch_shapes() -> void:
+	for shape: DrawingShape in shapes:
+		if shape != null and not shape.changed.is_connected(emit_changed):
+			shape.changed.connect(emit_changed)
+
+func _shapes_changed() -> void:
+	_watch_shapes()
+	emit_changed()
 
 ## A line step's two points, both in the prefab's own space: where it starts (its offset) and where
 ## it ends (its End, measured from the prefab's origin, not from the offset). Every renderer takes
@@ -159,6 +225,64 @@ static func draw_leaning_dash(canvas: CanvasItem, from: Vector2, direction: Vect
 		from + direction * (ends + half) - side,
 		from + direction * (starts + half) - side,
 	]), tint)
+
+# @ace_hidden
+## Draws one compiled entry onto a CanvasItem whose transform is already the drawing's own (its origin, turn and
+## scale). The stamp node, Draw Prefab's preview and every shape's own draw() come through here, so a shape is one
+## picture wherever it is seen. `scale_by` is the drawing's scale, which a line or an arc of fixed thickness holds
+## its width against; `base` is the transform the canvas is drawing under, which a stamp turned about its own centre
+## puts back when it is done.
+static func draw_entry(canvas: CanvasItem, entry: Dictionary, scale_by: float, base: Transform2D) -> void:
+	var at: Vector2 = Vector2(entry["x"], entry["y"])
+	var p1: float = entry["p1"]
+	var p2: float = entry["p2"]
+	var p3: float = entry["p3"]
+	var tint: Color = entry["color"]
+	match str(entry["kind"]):
+		"circle":
+			canvas.draw_circle(at, maxf(p1, 0.5), tint)
+		"ring":
+			canvas.draw_arc(at, maxf(p1, 0.5), 0.0, TAU, 48, tint, maxf(p2, 1.0))
+		"rect":
+			canvas.draw_rect(Rect2(at, Vector2(p1, p2)), tint)
+		"line":
+			var width: float = maxf(p3, 1.0)
+			if str(entry.get("scale_mode", "uniform")) == "fixed":
+				width /= maxf(scale_by, 0.001)
+			var span: PackedVector2Array = DrawingPrefabResource.line_span(entry)
+			draw_stroke(canvas, span[0], span[1], width, tint, entry)
+		"cone":
+			var points: PackedVector2Array = PackedVector2Array([at])
+			for i: int in 25:
+				var angle: float = deg_to_rad(p1 - p2 * 0.5 + p2 * float(i) / 24.0)
+				points.append(at + Vector2.from_angle(angle) * maxf(p3, 0.5))
+			canvas.draw_colored_polygon(points, tint)
+		"arc":
+			# An arc, a pie, a rounded rectangle and a regular polygon are drawn from one outline, the same one
+			# Draw Prefab draws, so the stamp and the canvas show the very same shape. A step that draws nothing
+			# answers an empty outline.
+			var arc_points: PackedVector2Array = DrawingPrefabResource.shape_outline(entry)
+			if arc_points.size() > 1:
+				var arc_width: float = maxf(float(entry.get("thickness", 2.0)), 1.0)
+				if str(entry.get("scale_mode", "uniform")) == "fixed":
+					arc_width /= maxf(scale_by, 0.001)
+				canvas.draw_polyline(arc_points, tint, arc_width)
+		"pie", "rounded_rect", "regular_polygon":
+			var shape_points: PackedVector2Array = DrawingPrefabResource.shape_outline(entry)
+			if shape_points.size() > 2:
+				canvas.draw_colored_polygon(shape_points, tint)
+		"stamp":
+			var texture: Texture2D = entry["tex"]
+			if texture != null:
+				var size: Vector2 = texture.get_size() * maxf(p1, 0.01)
+				if p2 == 0.0:
+					canvas.draw_texture_rect(texture, Rect2(at - size * 0.5, size), false, tint)
+				else:
+					# A spun stamp turns about its own centre, the way Draw Prefab turns one: draw it under its
+					# own frame (offset and Spin) on top of the prefab's, then put the prefab's back.
+					canvas.draw_set_transform_matrix(base * DrawingPrefabResource.stamp_frame(entry))
+					canvas.draw_texture_rect(texture, Rect2(-size * 0.5, size), false, tint)
+					canvas.draw_set_transform_matrix(base)
 
 ## Parses raw steps (Dictionaries of strings) into typed entries - colors parsed once, stamp
 ## textures loaded once (main thread). The renderers use the SAME shape for their generic-Resource

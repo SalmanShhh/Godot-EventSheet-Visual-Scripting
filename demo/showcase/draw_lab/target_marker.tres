@@ -1,80 +1,62 @@
 [gd_resource type="Resource" script_class="DrawingPrefabResource" format=3]
 
-[ext_resource type="Script" path="res://eventsheet_addons/drawing_prefab_resource/drawing_prefab_resource.gd" id="1_b7dc0"]
+[ext_resource type="Script" path="res://eventsheet_addons/drawing_prefab_resource/drawing_prefab_resource.gd" id="1_wij64"]
+[ext_resource type="Script" path="res://eventsheet_addons/drawing_prefab_resource/drawing_shape.gd" id="2_f4y6o"]
+[ext_resource type="Script" path="res://eventsheet_addons/drawing_prefab_resource/drawing_ring.gd" id="3_sb7jd"]
+[ext_resource type="Script" path="res://eventsheet_addons/drawing_prefab_resource/drawing_line.gd" id="4_0feid"]
+[ext_resource type="Script" path="res://eventsheet_addons/drawing_prefab_resource/drawing_circle.gd" id="5_mdjfj"]
+
+[sub_resource type="Resource" id="Resource_11wjp"]
+script = ExtResource("3_sb7jd")
+radius = 46.0
+thickness = 5.0
+color = Color(1, 0.8235294, 0.3019608, 1)
+
+[sub_resource type="Resource" id="Resource_el4mk"]
+script = ExtResource("3_sb7jd")
+radius = 18.0
+thickness = 3.0
+color = Color(1, 0.8235294, 0.3019608, 1)
+
+[sub_resource type="Resource" id="Resource_c6khj"]
+script = ExtResource("4_0feid")
+end = Vector2(60, 0)
+thickness = 3.0
+position = Vector2(-60, 0)
+color = Color(1, 0.8235294, 0.3019608, 0.8)
+
+[sub_resource type="Resource" id="Resource_nwn0i"]
+script = ExtResource("4_0feid")
+end = Vector2(0, 60)
+thickness = 3.0
+position = Vector2(0, -60)
+color = Color(1, 0.8235294, 0.3019608, 0.8)
+
+[sub_resource type="Resource" id="Resource_g3q2m"]
+script = ExtResource("5_mdjfj")
+radius = 5.0
+position = Vector2(40, -40)
+color = Color(1, 0.53333336, 0.26666668, 1)
+
+[sub_resource type="Resource" id="Resource_y26lp"]
+script = ExtResource("5_mdjfj")
+radius = 5.0
+position = Vector2(-40, -40)
+color = Color(1, 0.53333336, 0.26666668, 1)
+
+[sub_resource type="Resource" id="Resource_schcg"]
+script = ExtResource("5_mdjfj")
+radius = 5.0
+position = Vector2(40, 40)
+color = Color(1, 0.53333336, 0.26666668, 1)
+
+[sub_resource type="Resource" id="Resource_rw82u"]
+script = ExtResource("5_mdjfj")
+radius = 5.0
+position = Vector2(-40, 40)
+color = Color(1, 0.53333336, 0.26666668, 1)
 
 [resource]
-script = ExtResource("1_b7dc0")
+script = ExtResource("1_wij64")
 prefab_name = "target_marker"
-steps = [{
-"color": "#ffd24d",
-"kind": "ring",
-"p1": 46.0,
-"p2": 5.0,
-"p3": 0.0,
-"texture": "",
-"x": 0.0,
-"y": 0.0
-}, {
-"color": "#ffd24d",
-"kind": "ring",
-"p1": 18.0,
-"p2": 3.0,
-"p3": 0.0,
-"texture": "",
-"x": 0.0,
-"y": 0.0
-}, {
-"color": "#ffd24dcc",
-"kind": "line",
-"p1": 60.0,
-"p2": 0.0,
-"p3": 3.0,
-"texture": "",
-"x": -60.0,
-"y": 0.0
-}, {
-"color": "#ffd24dcc",
-"kind": "line",
-"p1": 0.0,
-"p2": 60.0,
-"p3": 3.0,
-"texture": "",
-"x": 0.0,
-"y": -60.0
-}, {
-"color": "#ff8844",
-"kind": "circle",
-"p1": 5.0,
-"p2": 0.0,
-"p3": 0.0,
-"texture": "",
-"x": 40.0,
-"y": -40.0
-}, {
-"color": "#ff8844",
-"kind": "circle",
-"p1": 5.0,
-"p2": 0.0,
-"p3": 0.0,
-"texture": "",
-"x": -40.0,
-"y": -40.0
-}, {
-"color": "#ff8844",
-"kind": "circle",
-"p1": 5.0,
-"p2": 0.0,
-"p3": 0.0,
-"texture": "",
-"x": 40.0,
-"y": 40.0
-}, {
-"color": "#ff8844",
-"kind": "circle",
-"p1": 5.0,
-"p2": 0.0,
-"p3": 0.0,
-"texture": "",
-"x": -40.0,
-"y": 40.0
-}]
+shapes = Array[ExtResource("2_f4y6o")]([SubResource("Resource_11wjp"), SubResource("Resource_el4mk"), SubResource("Resource_c6khj"), SubResource("Resource_nwn0i"), SubResource("Resource_g3q2m"), SubResource("Resource_y26lp"), SubResource("Resource_schcg"), SubResource("Resource_rw82u")])

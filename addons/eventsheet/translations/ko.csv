@@ -11547,3 +11547,6 @@ Copy this row,이 행 복사
 "scorer input %d uses the curve ""%s"", which the new form has no shape for, so it stays where it is.","점수 입력 %d은(는) 새 형식에 모양이 없는 곡선 ""%s""를 사용하므로 그대로 남습니다."
 "The task %s is marked compound but has no ways, so it stays where it is. As a task of the new form it would read as a step.",작업 %s은(는) 복합으로 표시되었지만 방법이 없으므로 그대로 남습니다. 새 형식에서는 단계로 읽히게 됩니다.
 %s keeps %d rows that cannot sit inside a part. They work as they always did: %s,%s에는 어느 부분에도 들어가지 않는 행이 %d개 남아 있습니다. 예전처럼 작동합니다: %s
+Turn this drawing into shapes,이 그림을 도형으로 바꾸기
+"These files hold rows that cannot be moved to the new list without losing something, so they are left exactly as they are: %s","이 파일들에는 무언가를 잃지 않고서는 새 목록으로 옮길 수 없는 행이 있어, 있는 그대로 남겨 둡니다: %s"
+%d tables and drawings still hold their rows the older way and work as they always did: %s. Moving them keeps each path and every row. Do it before taking the plugin out of a project: without it an old file's rows are kept and used but not shown in the Inspector.,표와 그림 %d개가 아직 행을 이전 방식으로 보관하고 있으며 예전처럼 작동합니다: %s. 옮겨도 모든 경로와 행이 유지됩니다. 프로젝트에서 플러그인을 제거하기 전에 해 두세요. 플러그인이 없으면 오래된 파일의 행은 보관되고 쓰이지만 인스펙터에는 보이지 않습니다.

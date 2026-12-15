@@ -9560,7 +9560,7 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "03d4307f2d05c91f2c7e7e5570451bbde72f26e2dabd371d786866d6c522ecfb"
+				"png": "ee96582e48a5de2a5c1d4a11538fa968071109ee2815f0c94d9af28074244197"
 			},
 			"name": "drawing-prefab-cards",
 			"steps": [

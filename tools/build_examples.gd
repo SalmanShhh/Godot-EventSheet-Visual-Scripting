@@ -3279,7 +3279,7 @@ func _build_draw_lab() -> bool:
 	# The prefab asset: an ordered target-marker formation the sheet stamps around.
 	var prefab: Resource = (load(DRAWING_PREFAB) as GDScript).new()
 	prefab.set("prefab_name", "target_marker")
-	prefab.set("steps", [
+	var marker_steps: Array = [
 		{"kind": "ring", "x": 0.0, "y": 0.0, "p1": 46.0, "p2": 5.0, "p3": 0.0, "color": "#ffd24d", "texture": ""},
 		{"kind": "ring", "x": 0.0, "y": 0.0, "p1": 18.0, "p2": 3.0, "p3": 0.0, "color": "#ffd24d", "texture": ""},
 		{"kind": "line", "x": -60.0, "y": 0.0, "p1": 60.0, "p2": 0.0, "p3": 3.0, "color": "#ffd24dcc", "texture": ""},
@@ -3288,7 +3288,13 @@ func _build_draw_lab() -> bool:
 		{"kind": "circle", "x": -40.0, "y": -40.0, "p1": 5.0, "p2": 0.0, "p3": 0.0, "color": "#ff8844", "texture": ""},
 		{"kind": "circle", "x": 40.0, "y": 40.0, "p1": 5.0, "p2": 0.0, "p3": 0.0, "color": "#ff8844", "texture": ""},
 		{"kind": "circle", "x": -40.0, "y": 40.0, "p1": 5.0, "p2": 0.0, "p3": 0.0, "color": "#ff8844", "texture": ""}
-	])
+	]
+	# One small shape of its own kind for each step, in a list typed like the prefab's own.
+	var marker_shapes: Array = (prefab.get("shapes") as Array).duplicate()
+	marker_shapes.clear()
+	for marker_step: Dictionary in marker_steps:
+		marker_shapes.append((load(DRAWING_PREFAB) as GDScript).call("shape_from_step", marker_step))
+	prefab.set("shapes", marker_shapes)
 	if not _save_resource(prefab, "res://demo/showcase/draw_lab/target_marker.tres"):
 		push_error("[build_examples] draw_lab: could not save target_marker.tres")
 		return false

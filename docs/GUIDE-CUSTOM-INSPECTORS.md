@@ -275,7 +275,7 @@ Three details of that schema are worth copying when you derive one of your own. 
 
 **A field can appear for one mode only.** `show_if` takes either a key (the field appears while that key is on - a checkbox above a section) or `key==word` (the field appears only while that key IS that word - a second colour that belongs to a two-colour step and to no other).
 
-**Use case.** The Drawing Prefab's steps are this drawer: each step is a card titled by its shape, whose fields are that shape's own (a circle shows "Radius", a line shows "End X / End Y"), grouped into Placement, Geometry, Colour and Dashed, with the eight stored keys untouched.
+**Use case.** The Drawing Prefab's shapes are this drawer: each shape is a card titled by its shape, whose fields are that shape's own (a circle shows "Radius", a line shows "End X / End Y"), grouped into Placement, Geometry, Colour and Dashed, with the eight stored keys untouched.
 
 ### Toggle buttons (String with Options)
 

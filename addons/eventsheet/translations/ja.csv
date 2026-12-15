@@ -11547,3 +11547,6 @@ Copy this row,この行をコピー
 "scorer input %d uses the curve ""%s"", which the new form has no shape for, so it stays where it is.",スコア入力 %d は新しい形式に形のないカーブ「%s」を使っているため、そのまま残ります。
 "The task %s is marked compound but has no ways, so it stays where it is. As a task of the new form it would read as a step.",タスク %s は複合と印が付いていますが手段がないため、そのまま残ります。新しい形式ではステップと読まれてしまいます。
 %s keeps %d rows that cannot sit inside a part. They work as they always did: %s,%s には、どの部品にも収まらない行が %d 行残っています。従来どおり動作します: %s
+Turn this drawing into shapes,この描画を図形に変換する
+"These files hold rows that cannot be moved to the new list without losing something, so they are left exactly as they are: %s",これらのファイルには、何かを失わずに新しいリストへ移せない行があるため、そのままの形で残されます: %s
+%d tables and drawings still hold their rows the older way and work as they always did: %s. Moving them keeps each path and every row. Do it before taking the plugin out of a project: without it an old file's rows are kept and used but not shown in the Inspector.,%d 個のテーブルと図形データが、行を従来の形式のまま保持しており、これまでどおり動作します: %s。移行しても、すべてのパスと行が保たれます。プロジェクトからプラグインを外す前に行ってください。プラグインがないと、古いファイルの行は保持され使われますが、インスペクターには表示されません。

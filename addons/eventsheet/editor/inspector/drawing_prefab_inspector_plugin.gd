@@ -5,11 +5,10 @@
 #      steps below, re-rendered on the resource's `changed` signal. The card itself is the SHARED one any
 #      object can ask for; the prefab hands it the tree-free rasterizer it has always drawn with, so the
 #      picture, its size and its refresh are exactly what they were before the card was made general.
-#   2. A shape-aware editor for the `steps` array: instead of the generic grid's opaque p1/p2/p3 columns,
-#      each step is a CARD whose fields match its shape. That editor lives in its own file beside this
-#      one, and the stored keys (kind, x, y, p1, p2, p3, color, texture) are unchanged, so the pack, the
-#      rasterizer and the .tres bytes are all untouched.
-# Both are cosmetic: without this plugin a prefab still edits as a plain steps table and draws identically.
+#   2. A shape-aware editor for the `shapes` list: instead of Godot's plain list of Resources, each shape is
+#      a CARD whose fields match its kind. That editor lives in its own file beside this one. A drawing saved
+#      before shapes (its older `steps`) shows the same cards and moves to shapes on its first edit.
+# Both are cosmetic: without this plugin a prefab still edits as a plain list of shapes and draws identically.
 #
 # NOTHING HEAVY IS NAMED HERE. The plugin is constructed at editor boot (add_inspector_plugin takes an
 # instance), so a class named in this file is a file compiled at every editor start, in every project -
@@ -61,19 +60,18 @@ func _parse_begin(object: Object) -> void:
 		add_custom_control(panel)
 
 
-## The prefab's own picture: the steps rasterized at the card's size, on the card's background. Handed to
+## The prefab's own picture: its shapes (as plain steps) rasterized at the card's size, on the card's background. Handed to
 ## the shared card as its renderer, which is what keeps the prefab's preview byte for byte what it was.
 static func rasterize_prefab(object: Object, size: Vector2i) -> Texture2D:
-	var steps: Variant = object.get("steps") if object != null else []
 	return load(PREFAB_PREVIEW_PATH).call("rasterize_texture",
-		steps if steps is Array else [], size, load(PREVIEW_PANEL_PATH).BACKGROUND)
+		load(PREFAB_PREVIEW_PATH).call("steps_of", object), size, load(PREVIEW_PANEL_PATH).BACKGROUND)
 
 
-## Claim the `steps` array with the shape-aware editor. This plugin is registered AFTER the generic
+## Claim the `shapes` list with the shape-aware editor. This plugin is registered AFTER the generic
 ## attribute-drawers plugin - Godot asks the plugin added last first - so returning true here wins the
-## property before the generic table marker on the export claims it.
+## property before the generic list of Resources claims it.
 func _parse_property(object: Object, type: Variant.Type, name: String, _hint_type: PropertyHint, _hint_string: String, _usage_flags: int, _wide: bool) -> bool:
-	if name == "steps" and type == TYPE_ARRAY and is_drawing_prefab(object):
+	if name == "shapes" and type == TYPE_ARRAY and is_drawing_prefab(object):
 		var editor: EditorProperty = load(STEPS_PROPERTY_PATH).new()
 		editor.set("picking", _picking)
 		add_property_editor(name, editor)

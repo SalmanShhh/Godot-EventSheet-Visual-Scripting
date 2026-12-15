@@ -79,7 +79,7 @@ static func _picture_pins() -> bool:
 static func _marker_pins() -> bool:
 	var marker: Resource = ResourceLoader.load(MARKER_PATH, "", ResourceLoader.CACHE_MODE_IGNORE)
 	var spans: Array = []
-	for step: Variant in marker.get("steps"):
+	for step: Variant in marker.call("plain_steps"):
 		if str((step as Dictionary).get("kind", "")) == "line":
 			spans.append(_span(step as Dictionary))
 	return SUPPORT.pins(TEST_NAME, [

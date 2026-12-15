@@ -96,6 +96,7 @@ static func run() -> bool:
 	# ── Drawing prefabs: the ordered-steps resource + the canvas verb that replays it
 	var prefab: Resource = (load("res://eventsheet_addons/drawing_prefab_resource/drawing_prefab_resource.gd") as GDScript).new()
 	all_passed = _check("DrawingPrefabResource carries an ordered steps array", prefab.get("steps") is Array, true) and all_passed
+	all_passed = _check("and an ordered list of shapes", prefab.get("shapes") is Array, true) and all_passed
 	var canvas_prefab: Node = (load("res://eventsheet_addons/drawing_canvas/drawing_canvas_behavior.gd") as GDScript).new()
 	all_passed = _check("Drawing Canvas has draw_prefab", canvas_prefab.has_method("draw_prefab"), true) and all_passed
 	canvas_prefab.free()
@@ -103,7 +104,7 @@ static func run() -> bool:
 	var marker: Resource = load("res://demo/showcase/draw_lab/target_marker.tres")
 	all_passed = _check("draw_lab target_marker.tres loads", marker != null, true) and all_passed
 	if marker != null:
-		var steps: Array = marker.get("steps")
+		var steps: Array = marker.call("plain_steps")
 		all_passed = _check("target marker has 8 ordered steps", steps.size(), 8) and all_passed
 		all_passed = _check("target marker draws the outer ring FIRST", str((steps[0] as Dictionary).get("kind", "")), "ring") and all_passed
 

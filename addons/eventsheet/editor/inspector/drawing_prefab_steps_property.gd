@@ -1,24 +1,38 @@
-# Godot EventSheets - the Drawing Prefab's shape-aware `steps` editor (editor-only).
+# Godot EventSheets - the Drawing Prefab's shape-aware editor (editor-only).
 #
-# Instead of the generic grid's opaque p1/p2/p3 columns, each step is a CARD whose fields match its
-# shape - a circle shows "Radius", a rect shows "Width"/"Height", a line shows "End X"/"End Y"/
-# "Thickness", and so on. The cards themselves are the shared card-list drawer (drag to reorder,
-# fold one open, a searchable Add dropdown); all this file supplies is the shape vocabulary. The
-# stored keys (kind, x, y, p1, p2, p3, color, texture) are unchanged, so the pack, the rasterizer
-# and the .tres bytes are all untouched - this only relabels and lays out the SAME data.
+# Instead of Godot's plain list of Resources, each shape is a CARD whose fields match its kind - a circle shows
+# "Radius", a rect shows "Width"/"Height", a line shows "End X"/"End Y"/"Thickness", and so on. The cards themselves
+# are the shared card-list drawer (drag to reorder, fold one open, a searchable Add dropdown); all this file supplies
+# is the shape vocabulary. The cards read and write the older step form (kind, x, y, p1, p2, p3, color, texture), the
+# words they have always had; a shape is turned into one such card to be shown and a card is turned back into a shape
+# when it changes, so the look, the keys and the undo are what they were. A shape the edit did not touch is handed
+# back as the very same object (a Resource shared with another drawing stays shared), and an edit builds new objects
+# for what changed instead of changing one in place, so Ctrl+Z puts the old ones back.
 #
 # It lives BESIDE the Inspector plugin rather than inside it, and carries no `class_name`, because
 # the plugin is constructed at editor boot: naming the card-list drawer (and, through it, the card
 # schemas) from the registered file would compile all of it at every editor start, for every project
 # that has no drawing prefab in it. The plugin loads this file BY PATH, the first time a prefab's
-# `steps` property is actually parsed.
+# `shapes` property is actually parsed.
 @tool
 extends EditorProperty
+
+const CONVERSION_PATH: String = "res://addons/eventforge/shapes_conversion.gd"
 
 var _view: ShapeStepsView = null
 ## What joins this list to the prefab's picture (set by the Inspector plugin): a click in the picture selects a card here, and a
 ## selection here quietens the other shapes in the picture.
 var picking: RefCounted = null
+## The shapes the cards stand for, in the order the cards are; empty while a drawing's older steps are shown.
+var _shapes: Array = []
+## The card of each shape as the cards last held it, so a card that has not changed hands its shape back as it was.
+var _held: Array = []
+## The card of each shape as the shape itself writes it: what the list has to equal for a refresh to have nothing to do.
+var _plain: Array = []
+## Whether the cards show the older steps of a drawing that has not been moved to shapes yet.
+var _older: bool = false
+## True while an edit made here is being written, so the refresh it provokes is not mistaken for a change from outside.
+var _writing: bool = false
 
 
 func _init() -> void:
@@ -37,6 +51,9 @@ func _ready() -> void:
 	var edited: Object = get_edited_object()
 	if edited != null and ShapeStepsView.remembered(edited.get_instance_id()):
 		_view.show_table(true)
+	# A shape changed from outside (a script, another Inspector) tells the drawing, and the cards follow it.
+	if edited is Resource and not (edited as Resource).changed.is_connected(_update_property):
+		(edited as Resource).changed.connect(_update_property)
 
 
 func _on_switched(table: bool) -> void:
@@ -45,13 +62,106 @@ func _on_switched(table: bool) -> void:
 		ShapeStepsView.remember(edited.get_instance_id(), table)
 
 
+## What a drawing holds in a list, whichever it is: [] when it holds nothing there.
+static func _list(edited: Object, field: String) -> Array:
+	var held: Variant = edited.get(field) if edited != null else null
+	return held as Array if held is Array else []
+
+
+## The cards one edit leaves: a card the edit did not touch gives back the shape it stood for, every other card makes a
+## new shape of its kind (its position, colour and the numbers the kind keeps), never changing a shape in place.
+func _shapes_for(edited: Object, cards: Array) -> Array:
+	var made: Array = []
+	var taken: Dictionary = {}
+	var conversion: GDScript = load(CONVERSION_PATH)
+	for index: int in cards.size():
+		var reused: int = -1
+		if index < _held.size() and not taken.has(index) and cards[index] == _held[index]:
+			reused = index
+		else:
+			for other: int in _held.size():
+				if not taken.has(other) and cards[index] == _held[other]:
+					reused = other
+					break
+		if reused >= 0 and reused < _shapes.size():
+			taken[reused] = true
+			made.append(_shapes[reused])
+		elif cards[index] is Dictionary:
+			var shape: Resource = conversion.shape_for(edited as Resource, cards[index] as Dictionary)
+			if shape == null:
+				continue
+			# A card that reads the same as a shape the list already had (the cards write a step a little differently from the
+			# way a shape does) keeps that shape, so a colour picked to more than eight bits is not rounded by an edit elsewhere.
+			var written: Dictionary = shape.call("to_step") as Dictionary
+			var same: int = -1
+			for other: int in _plain.size():
+				if not taken.has(other) and _plain[other] == written:
+					same = other
+					break
+			if same >= 0 and same < _shapes.size():
+				taken[same] = true
+				made.append(_shapes[same])
+			else:
+				made.append(shape)
+	return made
+
+
 func _on_changed(steps: Array) -> void:
-	emit_changed(get_edited_property(), EventSheetCardListDrawer.typed_like(get_edited_object().get(get_edited_property()), steps))
-	# A plain property write does not fire the resource's `changed` signal, so preview panels
-	# (and the FileSystem thumbnail) would not repaint. Emit it explicitly on each edit.
 	var edited: Object = get_edited_object()
-	if edited is Resource:
-		(edited as Resource).emit_changed()
+	if edited == null:
+		return
+	_writing = true
+	var conversion: GDScript = load(CONVERSION_PATH)
+	if _older and conversion.edit_step(edited as Resource, steps, EventSheetL10n.translate("Turn this drawing into shapes")):
+		# The first edit of a drawing saved the older way: the edit and the move to shapes are one undo step, and the move
+		# tells the drawing it changed.
+		_older = false
+	elif _older:
+		# A drawing with a step that cannot move whole stays as it is and keeps being edited the older way. A plain property
+		# write does not fire the resource's `changed` signal, so the preview panels (and the FileSystem thumbnail) would not
+		# repaint: it is fired here.
+		emit_changed(&"steps", steps)
+		if edited is Resource:
+			(edited as Resource).emit_changed()
+	else:
+		# Setting the shapes tells the drawing (its setter fires `changed` once), so nothing more is fired here.
+		var shapes: Array = _shapes_for(edited, steps)
+		var typed: Array = _list(edited, "shapes").duplicate()
+		typed.clear()
+		typed.append_array(shapes)
+		emit_changed(get_edited_property(), typed)
+	_writing = false
+	_remember(edited, steps)
+
+
+## Notes what the cards and the drawing hold after an edit, so the refresh that follows has nothing left to do.
+func _remember(edited: Object, cards: Array) -> void:
+	var shapes: Array = _list(edited, "shapes")
+	if _older or shapes.is_empty():
+		_shapes = []
+		_held = []
+		_plain = []
+		return
+	_shapes = _present(shapes)
+	_held = cards.duplicate(true)
+	_plain = _plain_of(shapes)
+
+
+## The shapes of a list that are there: a list may hold an empty slot, which has no card.
+static func _present(shapes: Array) -> Array:
+	var present: Array = []
+	for shape: Variant in shapes:
+		if shape is Object:
+			present.append(shape)
+	return present
+
+
+static func _plain_of(shapes: Array) -> Array:
+	var plain: Array = []
+	for shape: Variant in shapes:
+		if shape is Object:
+			plain.append((shape as Object).call("to_step"))
+	return plain
 
 
 ## A locked prefab (one inside an imported scene, or a read-only sub-resource) shows its cards but
@@ -61,14 +171,30 @@ func _set_read_only(read_only: bool) -> void:
 
 
 func _update_property() -> void:
-	var incoming: Variant = get_edited_object().get(get_edited_property())
-	if not (incoming is Array):
-		incoming = []
-	# Skip the write-back the emit_changed round-trip causes (values already match) so an open
-	# SpinBox / picker keeps focus while you type.
-	if (incoming as Array) == _view.get_steps():
+	var edited: Object = get_edited_object()
+	if edited == null or _writing:
 		return
-	_view.set_steps(incoming as Array)
+	var shapes: Array = _list(edited, "shapes")
+	var steps: Array = _list(edited, "steps")
+	if shapes.is_empty() and not steps.is_empty():
+		# A drawing saved the older way shows its steps as they are, until the first edit moves them.
+		_older = true
+		_shapes = []
+		_held = []
+		_plain = []
+		# Skip the write-back the emit_changed round-trip causes (values already match) so an open
+		# SpinBox / picker keeps focus while you type.
+		if steps != _view.get_steps():
+			_view.set_steps(steps)
+		return
+	var plain: Array = _plain_of(shapes)
+	if not _older and plain == _plain:
+		return
+	_older = false
+	_shapes = _present(shapes)
+	_plain = plain
+	_held = plain.duplicate(true)
+	_view.set_steps(plain.duplicate(true))
 
 
 ## The shape-aware steps list: the SHARED card-list drawer, handed the prefab's own vocabulary. Each

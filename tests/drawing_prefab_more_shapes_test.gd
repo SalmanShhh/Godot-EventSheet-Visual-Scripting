@@ -92,7 +92,7 @@ static func _stored_pins() -> bool:
 	var resource: GDScript = load(RESOURCE) as GDScript
 	var dressed: Array = resource.call("compile_steps", [_step("arc", 16.0, -90.0, 180.0, {"thickness": 5.0}), _step("arc", 16.0, -90.0, 180.0)])
 	return SUPPORT.pins(TEST_NAME, [
-		["the table offers the four words after the six", source.contains("kind=enum(circle|ring|rect|line|cone|stamp|arc|pie|rounded_rect|regular_polygon)"), true],
+		["the table offers the four words after the six", FileAccess.get_file_as_string(STEPS).contains("kind=enum(circle|ring|rect|line|cone|stamp|arc|pie|rounded_rect|regular_polygon)"), true],
 		["an arc's thickness is carried", float((dressed[0] as Dictionary).get("thickness", -1.0)), 5.0],
 		["an arc saved without one draws 2 px", float((dressed[1] as Dictionary).get("thickness", -1.0)), 2.0],
 		["a hexagon has six corners at its radius", _corner_reach(_outline(_step("regular_polygon", 16.0, 6.0, -90.0))), [6, 16.0]],

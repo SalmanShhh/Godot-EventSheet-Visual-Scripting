@@ -1,7 +1,7 @@
 # Godot EventSheets - the Doctor's Old tables section.
 #
 # One note, and one door: how many of this project's own tables (loot, random, price, stat sheet, ability set, skin
-# catalog, quest, skill tree, encounter, storybook, guard plan) still hold their rows the older way (in `entries`, `bases`, `skills` ... a list
+# catalog, quest, skill tree, encounter, storybook, guard plan, drawing prefab) still hold their rows the older way (in `entries`, `bases`, `skills` ... a list
 # of Dictionaries), the files named, and a fix that moves every one of them to its typed list in
 # place - same path, same uid, so every scene and script pointing at the file keeps working - as ONE undo step that
 # writes the old bytes back. It reads the conversion in `table_conversion.gd`, which a table of any other pack joins
@@ -185,7 +185,7 @@ static func report(movable: PackedStringArray, kept_back: Dictionary) -> Array[D
 		for path: String in paths:
 			lines.append("%s: %s" % [path.get_file(), str(kept_back[path])])
 		findings.append(_finding("info", CHECK_ID, str(paths[0]),
-			EventSheetL10n.translate("These tables hold rows that cannot be moved to the new list without losing something, so they are left exactly as they are: %s") % "; ".join(lines), ""))
+			EventSheetL10n.translate("These files hold rows that cannot be moved to the new list without losing something, so they are left exactly as they are: %s") % "; ".join(lines), ""))
 	return findings
 
 
@@ -212,7 +212,7 @@ static func message_for(files: PackedStringArray) -> String:
 	for path: String in files:
 		names.append(path.get_file())
 	var shown: String = ", ".join(names.slice(0, 5)) + (" ..." if names.size() > 5 else "")
-	return EventSheetL10n.translate("%d tables still hold their rows the older way and roll as they always did: %s. Moving them keeps each path and every row. Do it before taking the plugin out of a project: without it an old table's rows are kept and rolled but not shown in the Inspector.") % [files.size(), shown]
+	return EventSheetL10n.translate("%d tables and drawings still hold their rows the older way and work as they always did: %s. Moving them keeps each path and every row. Do it before taking the plugin out of a project: without it an old file's rows are kept and used but not shown in the Inspector.") % [files.size(), shown]
 
 
 static func fix_label_for(count: int) -> String:

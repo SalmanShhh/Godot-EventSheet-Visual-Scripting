@@ -55,10 +55,8 @@ static func _is_prefab(res: Resource) -> bool:
 static func build_billboard(prefab: Resource) -> Node3D:
 	if prefab == null:
 		return null
-	var steps: Variant = prefab.get("steps")
-	if not (steps is Array):
-		return null
-	var texture: ImageTexture = EventSheetDrawingPrefabPreview.rasterize_texture(steps as Array, TEXTURE_SIZE, Color(0, 0, 0, 0))
+	var steps: Array = EventSheetDrawingPrefabPreview.steps_of(prefab)
+	var texture: ImageTexture = EventSheetDrawingPrefabPreview.rasterize_texture(steps, TEXTURE_SIZE, Color(0, 0, 0, 0))
 	if texture == null:
 		return null
 	var sprite: Sprite3D = Sprite3D.new()

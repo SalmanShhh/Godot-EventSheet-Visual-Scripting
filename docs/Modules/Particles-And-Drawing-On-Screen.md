@@ -318,7 +318,7 @@ On swing starts
   -> Set Ribbon Texture  On: self, Follow: BladeTip, texture swoosh.png
 ```
 
-**13. Reuse a drawn marker.** A DrawingPrefabResource is a list of drawing steps saved as a `.tres`;
+**13. Reuse a drawn marker.** A DrawingPrefabResource is a list of drawing shapes saved as a `.tres`;
 Draw Prefab replays it anywhere, at any scale and rotation.
 
 ```

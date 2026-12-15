@@ -1,10 +1,9 @@
 # Godot EventSheets - who draws a Drawing Prefab's steps, and what the card says about each shape.
 #
-# THE STEPS ARE DRAWN AS CARDS. Godot asks the Inspector plugin added LAST first, and the first one
-# that claims a property draws it. The prefab's own plugin claims `steps` with the card editor; the
-# generic attribute drawers claim it too, as a table, because the export carries a table marker. So
-# the prefab's plugin has to be added AFTER the attribute drawers, or the table wins and the cards
-# are never seen. The suite cannot open an Inspector, so the order is pinned where it is written.
+# THE SHAPES ARE DRAWN AS CARDS. Godot asks the Inspector plugin added LAST first, and the first one
+# that claims a property draws it. The prefab's own plugin claims `shapes` with the card editor, ahead of the
+# plain list of Resources Godot would draw. The older `steps` list is hidden storage, so no row of it is drawn
+# at all. The suite cannot open an Inspector, so the order is pinned where it is written.
 #
 # The rest pins two sentences the card says about shapes: a rectangle is drawn right and down from
 # its offset (all three renderers draw it from that corner), and only a line is offered the rule
@@ -28,22 +27,26 @@ static func run() -> bool:
 	return ok
 
 
-## The prefab's plugin is added after the generic drawers, and the steps export still carries the
-## table marker the generic drawers would otherwise draw it with.
+## The prefab's plugin is added after the generic drawers, claims the shapes, and the older steps are
+## stored without being shown.
 static func _order_pins() -> bool:
 	var source: String = FileAccess.get_file_as_string(PLUGIN_PATH)
 	var prefab_at: int = source.find("add_inspector_plugin(_drawing_prefab_inspector)")
 	var drawers_at: int = source.find("add_inspector_plugin(_attribute_drawers_plugin)")
-	var steps_hint: String = ""
+	var steps_shown: bool = true
+	var shapes_shown: bool = false
 	for property: Dictionary in (load(PREFAB_SCRIPT_PATH) as Script).get_script_property_list():
 		if str(property.get("name", "")) == "steps":
-			steps_hint = str(property.get("hint_string", ""))
+			steps_shown = (int(property.get("usage", 0)) & PROPERTY_USAGE_EDITOR) != 0
+		if str(property.get("name", "")) == "shapes":
+			shapes_shown = (int(property.get("usage", 0)) & PROPERTY_USAGE_EDITOR) != 0
 	return SUPPORT.pins(TEST_NAME, [
 		["the prefab's plugin is registered", prefab_at >= 0, true],
 		["the generic drawers are registered", drawers_at >= 0, true],
 		["the prefab's plugin is added after the generic drawers, so Godot asks it first", prefab_at > drawers_at, true],
-		["the steps export still carries the table marker, which is why the order matters",
-			steps_hint.begins_with("eventsheet:table:"), true],
+		["the shapes are shown in the Inspector", shapes_shown, true],
+		["the older steps are stored and not shown", steps_shown, false],
+		["the prefab's plugin claims the shapes", FileAccess.get_file_as_string("res://addons/eventsheet/editor/inspector/drawing_prefab_inspector_plugin.gd").contains("name == \"shapes\""), true],
 	])
 
 

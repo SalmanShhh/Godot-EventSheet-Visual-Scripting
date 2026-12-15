@@ -1,7 +1,7 @@
 # Godot EventSheets - old tables becoming typed tables.
 #
 # A table saved before its rows had a class (loot, random, prices, stats, abilities, skins, quests, skill trees,
-# encounters) holds them in a list of Dictionaries (`entries`, `bases`, `skills` ...). A table of today holds them in a
+# encounters, and the shapes of a drawing prefab) holds them in a list of Dictionaries (`entries`, `bases`, `skills` ...). A table of today holds them in a
 # typed list (`drops`, `outcomes`, `items` ...) of small Resources, and keeps the older list only as storage so an old
 # file still loads and rolls. This file moves the rows across, following the moment-file conversion beside it.
 #
@@ -25,6 +25,7 @@ const TYPED_ROWS_PATH: String = "res://addons/eventforge/typed_rows.gd"
 const UNDO_STEPS_PATH: String = "res://addons/eventforge/editor/undo_steps.gd"
 const MOMENTS_PATH: String = "res://addons/eventforge/moment_conversion.gd"
 const NESTED_PATH: String = "res://addons/eventforge/nested_conversion.gd"
+const SHAPES_PATH: String = "res://addons/eventforge/shapes_conversion.gd"
 
 ## The tables: for each script class its lists, each the typed list, the older one, the entry class and what a
 ## missing key meant to the reader.
@@ -54,6 +55,8 @@ const TABLES: Dictionary = {
 	# A storybook and a plan hold their parts inside each other, so they have no flat lists: nested_conversion.gd moves them.
 	"StoryletResource": {"lists": [], "nested": true},
 	"UHTNPlanResource": {"lists": [], "nested": true},
+	# A Drawing Prefab holds one small Resource for each shape; shapes_conversion.gd moves its steps.
+	"DrawingPrefabResource": {"lists": [], "shapes": true},
 }
 
 
@@ -75,6 +78,11 @@ static func spec_of(object: Variant) -> Dictionary:
 ## Whether a table holds its parts inside each other (a storybook, a plan) rather than in flat lists.
 static func is_nested(object: Variant) -> bool:
 	return bool(spec_of(object).get("nested", false))
+
+
+## Whether a table is a drawing of shapes (a Drawing Prefab) rather than a flat list or a book.
+static func is_shapes(object: Variant) -> bool:
+	return bool(spec_of(object).get("shapes", false))
 
 
 ## The lists a table holds, each {typed, older, entry, meaning}; empty for anything that is not a table.
@@ -101,6 +109,8 @@ static func list_is_old(object: Resource, list: Dictionary) -> bool:
 static func is_old_table(object: Variant) -> bool:
 	if is_nested(object):
 		return load(NESTED_PATH).is_old(object)
+	if is_shapes(object):
+		return load(SHAPES_PATH).is_old(object)
 	for list: Variant in lists_of(object):
 		if list_is_old(object as Resource, list as Dictionary):
 			return true
@@ -138,6 +148,8 @@ static func rows_for(object: Resource, typed_name: String = "") -> Dictionary:
 static func unkept_reason(object: Resource) -> String:
 	if is_nested(object):
 		return ""
+	if is_shapes(object):
+		return load(SHAPES_PATH).unkept_reason(object)
 	for list: Variant in lists_of(object):
 		if list_is_old(object, list as Dictionary):
 			var found: Dictionary = rows_for(object, str((list as Dictionary)["typed"]))
@@ -173,6 +185,8 @@ static func swap_for(file: Resource, rows: Variant = null, edited_typed: String 
 		return null
 	if is_nested(file):
 		return load(NESTED_PATH).swap_for(file, rows)
+	if is_shapes(file):
+		return load(SHAPES_PATH).swap_for(file, rows)
 	if not unkept_reason(file).is_empty():
 		return null
 	var edited_list: String = edited_typed

@@ -204,9 +204,9 @@ mode the ribbon smears onto the texture as it moves: instant tire marks.
 
 ### 5. Drawing prefabs - author once, stamp everywhere
 
-Create a **DrawingPrefabResource** (.tres), fill its ordered list of steps in the Inspector (one
-card per shape) - kind (circle / ring / rect / line / cone / stamp / arc / pie / rounded rectangle / regular polygon), an x/y offset, per-kind
-p1/p2/p3 numbers, and a color - and replay it anywhere:
+Create a **DrawingPrefabResource** (.tres), fill its ordered list of shapes in the Inspector (one
+card per shape) - circle, ring, rect, line, cone, stamp, arc, pie, rounded rectangle or regular polygon, each with a position, a
+color and the settings its own kind has - and replay it anywhere:
 
 ```
 On Ready       -> Level | Drawing Canvas: Draw Prefab  preload("res://fx/target_marker.tres"), 400, 300, 1.0, 0
@@ -214,29 +214,54 @@ On Spell Cast  -> Level | Drawing Canvas: Draw Prefab  preload("res://fx/target_
 ```
 
 The Inspector shows a **live preview** of the composed drawing at the top of the resource (it redraws
-as you edit the steps), and the saved `.tres` gets a matching **thumbnail** in the FileSystem dock and
+as you edit the shapes), and the saved `.tres` gets a matching **thumbnail** in the FileSystem dock and
 the Draw Prefab prefab picker - so you choose a formation by its picture, not its filename.
 
-Beside the steps the resource has one more field, `prefab_name` (a label for your own reference - the canvas does not read it). The whole-formation scale and rotation are not on the resource: Draw Prefab takes them as the scale and rotation parameters of its row, and a **DrawingPrefabStamp** node (the placeable viewport stamp) has them as its own `prefab_scale` (a uniform scale for the whole formation, 1 by default) and `prefab_rotation` (the rotation of the whole formation, in degrees, 0 by default).
+Beside the shapes the resource has one more field, `prefab_name` (a label for your own reference - the canvas does not read it). The whole-formation scale and rotation are not on the resource: Draw Prefab takes them as the scale and rotation parameters of its row, and a **DrawingPrefabStamp** node (the placeable viewport stamp) has them as its own `prefab_scale` (a uniform scale for the whole formation, 1 by default) and `prefab_rotation` (the rotation of the whole formation, in degrees, 0 by default).
 
-Steps draw top to bottom (the formation is ordered), and the whole prefab translates,
+Shapes draw top to bottom (the formation is ordered), and the whole prefab translates,
 scales, and rotates as one - rings-and-crosshair markers, explosion scorches, magic circles,
 minimap icons. The Draw Lab showcase stamps one .tres at three scales plus wherever you
 press Space.
 
-**What each shape means.** Every shape sits at its offset (`x`, `y`) in the prefab's own space, and all
-of them are measured from the prefab's origin:
+**What each shape means.** Each shape is a small resource of its own kind, and every one of them has a
+`position` and a `color`. All of them are measured from the prefab's origin, and each holds the settings its kind
+has under the names it has them:
 
-- **Circle** and **Ring** are centred on the offset; `p1` is the radius, and a ring's `p2` is how thick its outline is.
-- **Rect** is drawn from the offset as its top-left corner, right and down by `p1` (width) and `p2` (height).
-- **Line** runs from its offset to its **End** (`p1`, `p2`). The End is a point in the prefab's own space,
-  measured from the prefab's origin - not a length added to the offset - so a line from -60,0 with an End of
-  60,0 crosses the origin and is 120 long. `p3` is its thickness.
-- **Cone** is a wedge at the offset: `p1` which way it faces, `p2` how wide it opens (degrees), `p3` how far it reaches.
-- **Stamp** is a texture centred on the offset: `p1` scales it, and `p2` is its **Spin** in degrees, turning it about its centre.
-- **Arc** and **Pie** are centred on the offset: `p1` is the radius, `p2` the angle it starts at and `p3` the angle it ends at, in degrees, 0 pointing right and growing clockwise on the screen. The sweep runs from the start to the end, an end below the start sweeps back, and a sweep is held to one full turn. A pie is the filled slice; an arc is only the outline, and takes its thickness from the optional `thickness` key (a step without it is 2 px), with the same **Follows scale** choice a line has. Switching a step between Arc and Pie keeps the angles.
-- **Rounded rectangle** is drawn from the offset as its top-left corner, like a Rectangle, right and down by `p1` (width) and `p2` (height), with its corners rounded by `p3`. A corner larger than half the shorter side is drawn at half of it.
-- **Regular polygon** is centred on the offset: `p1` is the radius from the centre to a corner, `p2` the number of sides (3 to 32; it is stored as a number and rounded) and `p3` the angle of the first corner in degrees. At -90 the first corner points up.
+| Shape | Class | Its settings | The older step's `p1`, `p2`, `p3` |
+|---|---|---|---|
+| Circle | `DrawingCircle` | `radius` | radius |
+| Ring | `DrawingRing` | `radius`, `thickness` | radius, thickness |
+| Rect | `DrawingRect` | `size` | width, height |
+| Line | `DrawingLine` | `end`, `thickness`, `fixed_thickness`, `caps`, `dashed`, `dash_size`, `dash_spacing`, `dash_offset`, `dash_style` | end x, end y, thickness |
+| Cone | `DrawingCone` | `facing`, `fov`, `radius` | facing, FOV, radius |
+| Stamp | `DrawingStamp` | `texture`, `scale`, `spin` | scale, spin |
+| Arc | `DrawingArc` | `radius`, `start_angle`, `end_angle`, `thickness`, `fixed_thickness` | radius, start angle, end angle |
+| Pie | `DrawingPie` | `radius`, `start_angle`, `end_angle` | radius, start angle, end angle |
+| Rounded rectangle | `DrawingRoundedRect` | `size`, `corner_radius` | width, height, corners |
+| Regular polygon | `DrawingRegularPolygon` | `radius`, `sides`, `angle` | radius, sides, angle |
+
+All ten extend `DrawingShape` (the position and the color) and draw themselves with `draw(canvas)`. In a script a shape
+is read and changed by its own name, and the drawing is told by itself:
+
+```gdscript
+var ring: DrawingRing = marker.shapes[0]
+ring.radius = 60.0
+```
+
+- **Circle** and **Ring** are centred on the position; a ring's `thickness` is how thick its outline is.
+- **Rect** is drawn from the position as its top-left corner, right and down by its `size`.
+- **Line** runs from its position to its `end`. The end is a point in the prefab's own space,
+  measured from the prefab's origin - not a length added to the position - so a line from -60,0 with an end of
+  60,0 crosses the origin and is 120 long.
+- **Cone** is a wedge at the position: `facing` is which way it points, `fov` how wide it opens (degrees), `radius` how far it reaches.
+- **Stamp** is a texture centred on the position: `scale` scales it, and `spin` turns it about its centre, in degrees. The texture is a real picture slot, so Godot lists the picture as a file the drawing needs when a game is exported.
+- **Arc** and **Pie** are centred on the position: `start_angle` and `end_angle` are in degrees, 0 pointing right and growing clockwise on the screen. The sweep runs from the start to the end, an end below the start sweeps back, and a sweep is held to one full turn. A pie is the filled slice; an arc is only the outline, and has a `thickness` (3 px for a new one, 2 px for an arc moved over from a step that said nothing), with the same **Follows scale** choice a line has.
+- **Rounded rectangle** is drawn from the position as its top-left corner, like a Rectangle, right and down by its `size`, with its corners rounded by `corner_radius`. A corner larger than half the shorter side is drawn at half of it.
+- **Regular polygon** is centred on the position: `radius` is the distance from the centre to a corner, `sides` the number of sides (a whole number, drawn as 3 at least and 32 at most) and `angle` the angle of the first corner in degrees. At -90 the first corner points up.
+
+A shape cannot be misspelt in the list (it is a class, picked from a menu), a colour is Godot's own colour box, and a stamp's
+texture is a picture slot.
 
 Every picture of a prefab - Draw Prefab in a game, the DrawingPrefabStamp node in the viewport and in a
 game, the Inspector picture, the FileSystem thumbnail and the 3D billboard - draws these the same way.
@@ -247,10 +272,10 @@ game, the Inspector picture, the FileSystem thumbnail and the 3D billboard - dra
 shape in the step's own colour, the shape's plain name (a `rect` step reads Rectangle) and a quiet
 summary in that shape's words: `radius 46, 5 px thick`, `24 x 16`, a line's true length (`120 px
 long`), `60° wide`, a stamp's file name. Open, the card is one surface: **Shape** first (changing it
-keeps p1, p2 and p3 under the new shape's names), **Offset** as one row of x and y, the shape's own
+keeps its position and colour, and the numbers it can use under the new shape's names), **Offset** as one row of x and y, the shape's own
 named fields with their units as small text, and the colour as a button that opens Godot's colour
-picker. A Stamp's texture is picked with Godot's resource picker and kept as the file's uid text, so
-it survives a move; a path typed by an older version still loads and saves as it was. A line has a
+picker. A Stamp's texture is picked with Godot's resource picker and is a real picture slot, so
+it survives a move. A line has a
 **Line look** fold (end caps, **Follows scale**, **Dashed** and the dash settings, the dash tied to
 its gap with the "=" beside them), open by itself when the line is not plain. The first and last
 cards carry two quiet captions, "Drawn first, underneath" and "Drawn last, on top". **Add shape**
@@ -258,7 +283,7 @@ opens one flat list of the ten shapes, each with its picture; typing narrows it,
 highlighted one, and the new card goes last and opens. Reordering is described just below.
 A shape that would draw nothing (a stamp with no texture or one that does not load, a size of
 0, a line with no length, an arc or pie whose start and end are the same angle) says so in one quiet amber line, and a step whose shape is none of the ten
-shows as an Unknown shape card and is kept as it is. An older copy of the Drawing Canvas, Drawing Prefab Stamp and Drawing Prefab Resource packs in a project does not know the four newest shapes and draws nothing for them; add the three packs again from the behaviour library to draw them in a game. **Open as a table** under the list shows the same
+shows as an Unknown shape card and is kept as it is (it can only be there in a drawing saved the older way, see below). An older copy of the Drawing Canvas, Drawing Prefab Stamp and Drawing Prefab Resource packs in a project does not know the four newest shapes and draws nothing for them; add the three packs again from the behaviour library to draw them in a game. **Open as a table** under the list shows the same
 list as a table for bulk edits, and the table's **Show as cards** link comes back; nothing about the
 choice is saved in the file.
 
@@ -285,13 +310,21 @@ the one you see; a click on empty space clears the selection. While cards are se
 draws their shapes at full strength and every other shape quietened, with no ring or outline.
 Dragging in the picture does nothing. A selection is a view: nothing is written to the file.
 
-The eight stored keys - `kind`, `x`, `y`, `p1`, `p2`, `p3`, `color`, `texture` - mean exactly what
-they always did, so a prefab saved before the card existed opens, edits and saves as the same file.
-Beside them a step may carry optional keys the card writes: `scale_mode`, `caps`, and the dash set
-(`dashed`, `dash_size`, `dash_spacing`, `dash_offset`, `dash_style`), and an arc's `thickness`. A step carrying none of them
-draws exactly what it always drew. A thickness is read
+**Drawings saved the older way.** A drawing saved before shapes had classes keeps its shapes in `steps`, a list of
+Dictionaries (`kind`, `x`, `y`, `p1`, `p2`, `p3`, `color`, `texture`, and the optional `scale_mode`, `caps`,
+`dashed`, `dash_size`, `dash_spacing`, `dash_offset`, `dash_style` and an arc's `thickness`). It still loads, draws
+and shows the same cards, byte for byte untouched until you change it. The first change you make in the Inspector
+moves every step into a shape in the same undo step (Ctrl+Z gives the older drawing back with its steps); the Project
+Doctor's old-tables page turns every old drawing over in one undo step, and **Turn table over** in the FileSystem
+dock's menu does one file. A drawing holding a step that cannot move whole is left exactly as it is and named, with the
+row and the reason: a shape that is none of the ten, a setting the shape has no field for, a colour Godot cannot read, a texture that does not load, or a number
+in a place that kind does not use. It still draws, and keeps being edited the older way. Code that adds a Dictionary to
+`steps` while a game runs still draws, after the shapes. A thickness is read
 in whichever unit its own dropdown is showing (px, world, screen) and is always STORED in pixels, so
 switching the view never moves a stored value.
+
+Godot lists the shape script among the files a drawing needs whenever it saves one, so a drawing saved by the editor
+gains one line naming `drawing_shape.gd`. It carries no data.
 
 **Every field on the card changes the picture.** Draw Prefab, the stamp node and the off-thread
 thumbnail all draw what a step says, and one normaliser feeds them - so the card offers a field only
@@ -304,11 +337,12 @@ which a step of numbers has nowhere to keep. Those looks are what the **Vector S
 for - each is its own node, so each carries its own material and its own ramp - and a shape you
 place is the right tool when the picture matters more than the stamping.
 
-**Scales to thousands.** A prefab parses its steps (colors, kinds, stamp textures) once and caches the
+**Scales to thousands.** A prefab reads its shapes (colors, kinds, stamp textures) once and caches the
 result, so Draw Prefab and the DrawingPrefabStamp node stay cheap when a thousand-plus stamps share one
 prefab - each draw reuses the compiled steps instead of re-parsing. The cache refreshes when the resource
-changes; if game code edits a prefab's `steps` at runtime, call `emit_changed()` on it afterwards (the
-Inspector does this for you when you edit in the cards).
+changes. A shape tells its drawing when one of its settings changes, so a script that sets `ring.radius` needs
+nothing more; if game code edits a Dictionary in `steps` at runtime, call `emit_changed()` on the prefab afterwards
+(the Inspector does this for you when you edit in the cards).
 
 **Place it in the editor.** Set a Drawing Canvas's **Editor Preview** knobs (`preview_prefab`,
 `preview_scale`, `preview_rotation`) and select the node: the formation draws right in the 2D viewport
