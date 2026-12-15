@@ -508,17 +508,17 @@ func _validate_plan(source: Variant) -> PackedStringArray:
 			if not known.has(step_name):
 				problems.append("methods[%d]: the way '%s' of '%s' has the step '%s', which is no task of this plan" % [at, str(row.get("method", "")), str(row.get("task", "")), step_name])
 		at += 1
-	var scorers: Dictionary = {}
+	var fed: Dictionary = {}
 	at = 0
 	for row: Dictionary in _plan_rows(source, "scorer_inputs"):
-		scorers[str(row.get("scorer", ""))] = true
+		fed[str(row.get("scorer", ""))] = true
 		if not _CURVES.has(str(row.get("curve", "linear"))):
 			problems.append("scorer_inputs[%d]: the curve '%s' is not one of the shapes (it is read as linear)" % [at, str(row.get("curve", ""))])
 		at += 1
 	at = 0
 	for row: Dictionary in ways:
 		var wanted: String = str(row.get("scorer", "")).strip_edges()
-		if not wanted.is_empty() and not scorers.has(wanted):
+		if not wanted.is_empty() and not fed.has(wanted):
 			problems.append("methods[%d]: the way '%s' names the scorer '%s', which has no inputs, so its fixed utility is used" % [at, str(row.get("method", "")), wanted])
 		at += 1
 	at = 0
