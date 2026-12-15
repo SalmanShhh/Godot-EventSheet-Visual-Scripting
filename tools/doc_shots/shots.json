@@ -428,7 +428,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "4d93793f237937d533ec3041f97dcfc3b05adbc3055199608d3954b7bf3ad849",
-				"reading": "a45a4e048c3d30e3bee06d6ebca7a520e9216945f22772804adf64450c65a384"
+				"reading": "499639d75f9d34d56a022c1370101292b9f82dfaad8003c6fa76828983f10a5f"
 			},
 			"layout": "vertical",
 			"name": "editor-plugin-reading",
@@ -1346,7 +1346,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "b6a25bf3601b79e8b2a516cc4c935418906b6720f2c8678c9f92ca9b01a069bf",
-				"reading": "a45a4e048c3d30e3bee06d6ebca7a520e9216945f22772804adf64450c65a384"
+				"reading": "499639d75f9d34d56a022c1370101292b9f82dfaad8003c6fa76828983f10a5f"
 			},
 			"name": "this-editor-plugin-bar",
 			"rows": [
@@ -3936,8 +3936,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "53e7c38cfdae4ae62cdef77ebd849a79745cbecd7d7f18ff630c0048625aa205",
-				"reading": "739e0f7116ab2e9e18a3d6ec20ae33535483d049a31ad31906cf182e3cb821c9"
+				"png": "b0a7df8d2ae4cfd8f50894612da6b04a92b4cb0f59001ece8195dc65e84b374d",
+				"reading": "162c2ec1014147174190577cea24fd288f2378d68997dde374c5e121c8138896"
 			},
 			"name": "variable-sentence-head",
 			"rows": [
@@ -10126,7 +10126,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "c4ab5c03845b21f674ec655e74e0d4b2125923a9c58baea54b13997f65f28f4b",
-				"reading": "b4576d6c19006cfe18d8749f5131534ded1ffb0095530fa3b0a3b5eb7878a087"
+				"reading": "963ba13106c877ec4bbfceab36cb17831cd3421bada231096c28e2adb9a34faa"
 			},
 			"keep_mouse": true,
 			"name": "hover-inspector-preview",
@@ -10146,8 +10146,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "ea54902f84be859b0f07c9dd73bdc15236976b6704629e756211e2c8d68e2539",
-				"reading": "739e0f7116ab2e9e18a3d6ec20ae33535483d049a31ad31906cf182e3cb821c9"
+				"png": "22cbf266b51a208ed18531f88ae0d4aa974a9cbdc5f27afbeafb9a00abe22b4a",
+				"reading": "162c2ec1014147174190577cea24fd288f2378d68997dde374c5e121c8138896"
 			},
 			"keep_mouse": true,
 			"name": "local-variable-uses-highlight",
