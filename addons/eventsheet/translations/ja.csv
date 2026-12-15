@@ -11769,4 +11769,4 @@ a variable,変数
 Godot docs: Input,Godot ドキュメント: Input
 Godot docs: Input examples,Godot ドキュメント: 入力の例
 Edit juice cards,Juice カードを編集
-"%s is already a function of this sheet, so an event for it would write it twice. Put the rows inside that function, or rename one.",
+"%s is already a function of this sheet, so an event for it would write it twice. Put the rows inside that function, or rename one.","%s はこのシートですでに関数になっているため、そのイベントを追加すると同じ関数が2回書かれます。行をその関数の中に入れるか、どちらかの名前を変えてください。"

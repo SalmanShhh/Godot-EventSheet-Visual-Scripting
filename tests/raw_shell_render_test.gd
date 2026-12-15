@@ -104,9 +104,11 @@ static func run() -> bool:
 	ok = _check("a wholly blank block is a blank block", EventSheetViewportRowBuilder.is_blank_block(PackedStringArray(["", "  "])), true) and ok
 	ok = _check("a block with any content is not a blank block", EventSheetViewportRowBuilder.is_blank_block(PackedStringArray(["", "x"])), false) and ok
 
-	# ── Rendering over an opened sheet whose annotated verb CAN'T lift (a custom return type keeps
-	# it raw) - the shell is the honest fallback for whatever the per-function lift leaves behind,
-	# so the annotation wall still reads as one Define-style line. ──
+	# ── Rendering over a sheet that holds an annotation wall as a block of its own - the shell is the
+	# honest view of whatever block is only a published verb's annotations, so the wall still reads as
+	# one Define-style line. An opened script's annotated verb no longer leaves such a block behind
+	# (it opens as the function it is), so the block is put on a sheet by hand here, and the opened
+	# script is held to writing its bytes back. ──
 	var source: String = "
 ".join(PackedStringArray([
 		"@tool",
@@ -123,15 +125,16 @@ static func run() -> bool:
 		"	return PetHandle.new()",
 	])) + "
 "
-	var dock: EventSheetDock = EventSheetEditor.new() as EventSheetDock
-	dock.set_undo_redo_manager(EventSheetEditorTest.FakeEditorUndoRedoManager.new())
 	var opened: EventSheetResource = EventSheetGDScriptImporter.new().import_external_source(source)
 	opened.external_source_path = "user://_raw_shell_source.gd"
-	dock.setup(opened)
-	# The plain `_warmup` helper anchors in place now (custom returns lift via FunctionAnchorRow);
-	# only the ANNOTATED verb must stay raw - its `## @ace_*` wall belongs to the trailing-scan
-	# flow, so the anchor pass refuses it and the shell stays the honest fallback.
-	ok = _check("the annotated custom-return verb stays raw (only _warmup lifts)", opened.functions.size(), 1) and ok
+	ok = _check("the annotated custom-return verb opens as a function too", opened.functions.size(), 2) and ok
+	var dock: EventSheetDock = EventSheetEditor.new() as EventSheetDock
+	dock.set_undo_redo_manager(EventSheetEditorTest.FakeEditorUndoRedoManager.new())
+	# The wall alone at the end of a script, with no function under it, is the block the shell view is for.
+	var wall_source: String = "@tool\nextends Node\n\nfunc _warmup() -> PetHandle:\n\treturn null\n\n## @ace_action\n## @ace_name(\"Summon Pet\")\n## @ace_category(\"Pets\")\n## @ace_codegen_template(\"$X.summon()\")\n"
+	var wall_sheet: EventSheetResource = EventSheetGDScriptImporter.new().import_external_source(wall_source)
+	wall_sheet.external_source_path = "user://_raw_shell_wall.gd"
+	dock.setup(wall_sheet)
 	var view: EventSheetViewport = dock._active_view()
 	var shell_row: EventRowData = null
 	for entry: Dictionary in view.get_flat_rows():
@@ -155,7 +158,7 @@ static func run() -> bool:
 	ok = _check("the category rides as a chip", has_chip, true) and ok
 
 	# ── Covenant: view-only - the sheet still round-trips byte-identically ──
-	var reemitted: String = str(EventSheetCompiler.compile(dock.get_current_sheet(), "user://_raw_shell_source.gd").get("output", ""))
+	var reemitted: String = str(EventSheetCompiler.compile(opened, "user://_raw_shell_source.gd").get("output", ""))
 	ok = _check("drift stays 0 with shells rendered", reemitted == source, true) and ok
 	dock.free()
 

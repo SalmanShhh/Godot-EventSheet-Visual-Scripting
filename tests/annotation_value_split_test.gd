@@ -317,19 +317,15 @@ static func run() -> bool:
 			"method:add_post_effect", "called"), "") and ok
 
 
-	# ---- 8. A verb that stays code says WHICH of its own lines cost it that ----
+	# ---- 8. A line written in a spelling the sheet saves differently does not cost a verb its rows ----
 	# Bare is the canonical spelling of a word; the quotes are an escape for a word that is empty,
-	# holds a comma, or wears quotes of its own. A hand-written `default_word: "calm"` is therefore
-	# read correctly, written back BARE, and the block no longer reproduces its source - so the byte
-	# gate refuses the lift and the whole verb opens as verbatim GDScript. That is the right call and
-	# it used to be a silent one: the file still round-trips, so no gate anywhere says a word about
-	# it, and the author sees a block of code where their verb was. The row now carries the reason.
-	ok = _check("a quoted simple word names itself on the row it costs",
-		_lift_note(QUOTED_WORD_SOURCE),
-		"this annotation line is not saved the way it is written, so the whole verb stays code: " +
-		"\"## @ace_param(mood, default_word: \"calm\", desc: \"The mood it moves to.\")\" would be " +
-		"saved as \"## @ace_param(mood, default_word: calm, desc: \"The mood it moves to.\")\"") and ok
-	ok = _check("and the file still comes back byte for byte, which is why nothing else could see it",
+	# holds a comma, or wears quotes of its own. A hand-written `default_word: "calm"` is read correctly
+	# but would be saved BARE, so the block cannot be saved from what was read. The line is kept as it was
+	# written, riding on the function unread, and the function opens as rows: a verb is never left as a
+	# card of code for one line's spelling.
+	ok = _check("a quoted simple word no longer costs the verb its rows",
+		_lift_note(QUOTED_WORD_SOURCE), "<nothing stayed code>") and ok
+	ok = _check("and the file still comes back byte for byte",
 		SUPPORT.reemit(QUOTED_WORD_SOURCE, "user://annotation_value_split_quoted_word.gd"),
 		QUOTED_WORD_SOURCE) and ok
 	# The same verb spelled canonically lifts, and carries no note at all - the pin that keeps the

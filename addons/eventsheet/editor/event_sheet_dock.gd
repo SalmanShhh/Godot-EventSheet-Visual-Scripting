@@ -8710,10 +8710,12 @@ func _perform_undoable_sheet_edit(action_name: String, operation: Callable, file
 ## The first function name the open sheet now writes twice that `before` did not, or "" when the edit
 ## made none. A name that was already written twice does not stop an edit that leaves it alone.
 func _new_function_name_clash(before: EventSheetResource) -> String:
-	var now: PackedStringArray = EventSheetCompiler.handler_name_clashes(_current_sheet)
+	# By path, like every other reach of the dock into the compiler: the boot closure never names it.
+	var compiler: GDScript = load("res://addons/eventforge/compiler/sheet_compiler.gd")
+	var now: PackedStringArray = compiler.handler_name_clashes(_current_sheet)
 	if now.is_empty():
 		return ""
-	var earlier: PackedStringArray = EventSheetCompiler.handler_name_clashes(before)
+	var earlier: PackedStringArray = compiler.handler_name_clashes(before)
 	for clash_name: String in now:
 		if not earlier.has(clash_name):
 			return clash_name
