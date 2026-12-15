@@ -5,7 +5,8 @@
 # parallel-safe tests are split six ways (tests/run_tests.gd, EVENTFORGE_TEST_SHARD), the contracts
 # walk the same six ways (tools/verify_sheets.gd --shard), and each matrix job runs one slice of each
 # side by side. The timing tests - the ones a loaded machine fails for the wrong reason - get a job to
-# themselves, and the whole-tree gates get one more. The run takes as long as its slowest job.
+# themselves, the whole-tree gates get one more, and reading every script of the plugin as a sheet for rows
+# drawn as code (tests/code_rows_test.gd) is dealt out to twelve more. The run takes as long as its slowest job.
 #
 # What the split gives up is one serial process running all 800 tests, which is what once exposed a
 # test leaking state into a later one; serial-suite.yml keeps that run, nightly and on demand.
@@ -95,6 +96,28 @@ jobs:
         with:
           name: suite-tail-log
           path: tail.log
+
+  # Every script of the plugin opened as a sheet, read for any row drawn as code and any variable row that says a
+  # value its code does not hold (tests/code_rows_test.gd). The whole population is minutes of reading, so it is
+  # dealt out to twelve machines largest script first, each taking the same share of the work, and the six suite
+  # shards above run no more than they did.
+  code-rows:
+    name: code rows ${{ matrix.index }}/12
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        index: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-godot
+      - name: Open this slice of the scripts
+        shell: bash
+        run: |
+          EVENTFORGE_CODE_ROWS_SLICE="${{ matrix.index }}/12" EVENTFORGE_TEST_ONLY=code_rows_test \
+            ~/godot/godot --headless --path . --script tests/run_tests.gd > code_rows.log 2>&1 || true
+          grep -F '[code rows]' code_rows.log || true
+          bash .github/scripts/suite_verdict.sh code_rows.log "code rows ${{ matrix.index }}/12"
 
   # The gates that read the whole tree at once.
   gates:
