@@ -11753,8 +11753,18 @@ It cannot be undone. Nothing else in your project is touched.,되돌릴 수 없�
 1 line,1줄
 1 file was deleted.,파일 1개를 삭제했습니다.
 %d files were deleted.,파일 %d개를 삭제했습니다.
-Click the class name at the top of the sheet and set it to Coin.,
-Applied to event %d: %s.,
-Applied: %s.,
-You added %s.,
-Search:,
+Click the class name at the top of the sheet and set it to Coin.,시트 맨 위의 클래스 이름을 클릭해 Coin으로 설정하세요.
+Applied to event %d: %s.,이벤트 %d에 적용했습니다: %s.
+Applied: %s.,적용했습니다: %s.
+You added %s.,%s을(를) 추가했습니다.
+Search:,검색:
+a function call,함수 호출
+an assignment,대입
+an if statement,if 문
+a for loop,for 반복문
+a while loop,while 반복문
+a match statement,match 문
+an await,await
+a variable,변수
+Godot docs: Input,Godot 문서: Input
+Godot docs: Input examples,Godot 문서: 입력 예제

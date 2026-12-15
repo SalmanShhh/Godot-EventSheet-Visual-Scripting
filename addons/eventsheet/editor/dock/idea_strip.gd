@@ -17,14 +17,6 @@ extends RefCounted
 
 const IdeaNames := preload("res://addons/eventsheet/editor/interaction/idea_names.gd")
 
-## How an edit's receipt names the idea it added, where the table's own name is a list ("function, function
-## call, return"). An id not here is said by its table name.
-const ADDED_WORDS: Dictionary = {
-	"function": "a function call", "assignment": "an assignment", "if_statement": "an if statement",
-	"for_loop": "a for loop", "while_loop": "a while loop", "match_statement": "a match statement",
-	"await": "an await", "variable": "a variable",
-}
-
 var _dock: Control = null
 ## The line a typed line of GDScript became: {uid, name, idea, search, line}. Taken by the next strip
 ## update for the event it landed on, so it is said once and never again.
@@ -70,6 +62,29 @@ func note_receipt(event_uid: String, definition: ACEDefinition, line: String) ->
 		"search": IdeaNames.search_for_verb(definition, idea), "line": line}
 
 
+## How an edit's receipt names the idea it added, where the table's own name is a list ("function, function
+## call, return"). An id with no words of its own is said by its table name.
+func _added_words(idea: String) -> String:
+	match idea:
+		"function":
+			return EventSheetL10n.translate("a function call")
+		"assignment":
+			return EventSheetL10n.translate("an assignment")
+		"if_statement":
+			return EventSheetL10n.translate("an if statement")
+		"for_loop":
+			return EventSheetL10n.translate("a for loop")
+		"while_loop":
+			return EventSheetL10n.translate("a while loop")
+		"match_statement":
+			return EventSheetL10n.translate("a match statement")
+		"await":
+			return EventSheetL10n.translate("an await")
+		"variable":
+			return EventSheetL10n.translate("a variable")
+	return str(IdeaNames.entry(idea).get("name", ""))
+
+
 ## True while a receipt waits to be said.
 func has_receipt() -> bool:
 	return not _receipt.is_empty()
@@ -112,7 +127,7 @@ func _show_edit_receipt(row_data: EventRowData, receipt: Dictionary) -> bool:
 			else EventSheetL10n.translate("Applied: %s.") % str(receipt["summary"])
 	var idea: String = str(receipt.get("idea", ""))
 	if not idea.is_empty():
-		said += " " + EventSheetL10n.translate("You added %s.") % EventSheetL10n.translate(str(ADDED_WORDS.get(idea, IdeaNames.entry(idea).get("name", ""))))
+		said += " " + EventSheetL10n.translate("You added %s.") % _added_words(idea)
 	# The doors go on first so the sentence is fitted against the room they leave.
 	_dock._row_help_finding = {"family": _dock.EDIT_RECEIPT_FAMILY, "url": IdeaNames.url(idea) if not idea.is_empty() else ""}
 	_dock._row_help_button.text = EventSheetL10n.translate("Undo")

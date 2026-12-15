@@ -11753,8 +11753,18 @@ It cannot be undone. Nothing else in your project is touched.,Cette action est i
 1 line,1 ligne
 1 file was deleted.,1 fichier a été supprimé.
 %d files were deleted.,%d fichiers ont été supprimés.
-Click the class name at the top of the sheet and set it to Coin.,
-Applied to event %d: %s.,
-Applied: %s.,
-You added %s.,
-Search:,
+Click the class name at the top of the sheet and set it to Coin.,Clique sur le nom de la classe en haut de la feuille et mets Coin.
+Applied to event %d: %s.,Appliqué à l'événement %d : %s.
+Applied: %s.,Appliqué : %s.
+You added %s.,Tu as ajouté %s.
+Search:,Chercher :
+a function call,un appel de fonction
+an assignment,une affectation
+an if statement,une instruction if
+a for loop,une boucle for
+a while loop,une boucle while
+a match statement,une instruction match
+an await,un await
+a variable,une variable
+Godot docs: Input,Docs Godot : Input
+Godot docs: Input examples,Docs Godot : exemples d'entrée

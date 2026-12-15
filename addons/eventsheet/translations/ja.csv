@@ -11753,8 +11753,18 @@ It cannot be undone. Nothing else in your project is touched.,元に戻せませ
 1 line,1 行
 1 file was deleted.,1 個のファイルを削除しました。
 %d files were deleted.,%d 個のファイルを削除しました。
-Click the class name at the top of the sheet and set it to Coin.,
-Applied to event %d: %s.,
-Applied: %s.,
-You added %s.,
-Search:,
+Click the class name at the top of the sheet and set it to Coin.,シートの上部にあるクラス名をクリックして、Coin にします。
+Applied to event %d: %s.,イベント %d に適用しました: %s。
+Applied: %s.,適用しました: %s。
+You added %s.,%s を追加しました。
+Search:,検索:
+a function call,関数呼び出し
+an assignment,代入
+an if statement,if 文
+a for loop,for ループ
+a while loop,while ループ
+a match statement,match 文
+an await,await
+a variable,変数
+Godot docs: Input,Godot ドキュメント: Input
+Godot docs: Input examples,Godot ドキュメント: 入力の例

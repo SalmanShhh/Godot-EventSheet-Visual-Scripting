@@ -27,21 +27,25 @@ const VERDICT_EMPTY := "empty"
 
 ## Near misses that deserve their own sentence: the line the reader wrote has `wrote`, the event has
 ## `wanted`. The sentence says why they are not the same thing. English code words, translated frame.
-## `pages` are the docs pages of the idea that was missed (title, path under the docs root), not the event's own idea.
-const INPUT_PAGES: Array = [
-	["Godot docs: Input", "classes/class_input.html"],
-	["Godot docs: Input examples", "tutorials/inputs/input_examples.html"],
-]
+## A miss that links pages (`pages`) links Godot's pages on the idea that was missed, not the event's own idea.
 const NEAR_MISSES: Array[Dictionary] = [
 	{"wrote": "is_action_pressed", "wanted": "is_action_just_pressed",
-		"say": "%s is true on every frame the key is held, so it would fire again and again. The event uses %s, true only on the frame the key goes down.", "pages": INPUT_PAGES},
+		"say": "%s is true on every frame the key is held, so it would fire again and again. The event uses %s, true only on the frame the key goes down.", "pages": "input"},
 	{"wrote": "is_action_just_pressed", "wanted": "is_action_pressed",
-		"say": "%s is true only on the frame the key goes down. The event uses %s, true on every frame the key is held.", "pages": INPUT_PAGES},
+		"say": "%s is true only on the frame the key goes down. The event uses %s, true on every frame the key is held.", "pages": "input"},
 	{"wrote": "is_action_released", "wanted": "is_action_just_released",
-		"say": "%s stays true while the key is up. The event uses %s, true only on the frame it is let go.", "pages": INPUT_PAGES},
+		"say": "%s stays true while the key is up. The event uses %s, true only on the frame it is let go.", "pages": "input"},
 	{"wrote": "is_action_just_released", "wanted": "is_action_released",
-		"say": "%s is true only on the frame the key is let go. The event uses %s, true while it stays up.", "pages": INPUT_PAGES},
+		"say": "%s is true only on the frame the key is let go. The event uses %s, true while it stays up.", "pages": "input"},
 ]
+
+
+## The docs pages of the Input idea: title and path under the docs root.
+static func input_pages() -> Array:
+	return [
+		[EventSheetL10n.translate("Godot docs: Input"), "classes/class_input.html"],
+		[EventSheetL10n.translate("Godot docs: Input examples"), "tutorials/inputs/input_examples.html"],
+	]
 
 
 ## What `event` writes: the lines of its own block, taken out to the margin, and the function header
@@ -294,8 +298,8 @@ static func near_miss(wanted: PackedStringArray, typed: PackedStringArray) -> Di
 			wanted_has = wanted_has or line.contains(str(miss["wanted"]) + "(")
 		if wrote_has and wanted_has:
 			var pages: Array = []
-			for page: Array in miss["pages"]:
-				pages.append({"title": EventSheetL10n.translate(str(page[0])), "url": str(ReadingDoors.idea_names().DOCS_ROOT) + str(page[1])})
+			for page: Array in input_pages():
+				pages.append({"title": str(page[0]), "url": str(ReadingDoors.idea_names().DOCS_ROOT) + str(page[1])})
 			return {"search": "Godot " + str(miss["wanted"]), "pages": pages}
 	return {}
 

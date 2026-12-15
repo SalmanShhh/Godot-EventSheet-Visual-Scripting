@@ -11753,8 +11753,18 @@ It cannot be undone. Nothing else in your project is touched.,此操作无法撤
 1 line,1 行
 1 file was deleted.,已删除 1 个文件。
 %d files were deleted.,已删除 %d 个文件。
-Click the class name at the top of the sheet and set it to Coin.,
-Applied to event %d: %s.,
-Applied: %s.,
-You added %s.,
-Search:,
+Click the class name at the top of the sheet and set it to Coin.,点击工作表顶部的类名，把它设为 Coin。
+Applied to event %d: %s.,已应用到事件 %d：%s。
+Applied: %s.,已应用：%s。
+You added %s.,你添加了%s。
+Search:,搜索：
+a function call,一次函数调用
+an assignment,一次赋值
+an if statement,一条 if 语句
+a for loop,一个 for 循环
+a while loop,一个 while 循环
+a match statement,一条 match 语句
+an await,一个 await
+a variable,一个变量
+Godot docs: Input,Godot 文档：Input
+Godot docs: Input examples,Godot 文档：输入示例
