@@ -708,7 +708,7 @@ static func run() -> bool:
 	menu_editor._context_menus._build_row_context_menu(event_row)
 	var event_labels: PackedStringArray = _menu_labels(menu_editor._row_context_menu)
 	all_passed = _check("event menu is short and type-specific",
-		event_labels.size() <= 13  # +1: Cut joined Copy/Paste (event-sheet parity)
+		event_labels.size() <= 14  # +1: Cut joined Copy/Paste (event-sheet parity); +1: Write this event in GDScript
 		and event_labels.has("Add blank sub-event (B)") and event_labels.has("Make 'Or' block")
 		and event_labels.has("Cut")
 		and event_labels.has("Insert") and event_labels.has("More") and event_labels.has("Delete")
