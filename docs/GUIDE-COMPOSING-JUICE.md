@@ -331,8 +331,40 @@ An old moment file keeps working in the same slot, and it turns into a Juice lis
 The converted file plays the same cards, because a card of four keys is already a valid card. A
 running game never converts anything; it only reads. One thing does change: a script that loads the
 file and casts it to the old class, `load("res://hit.tres") as MomentResource`, gets nothing back from
-a Juice list. Handing the file to a Juice Player's Moment File slot, or reading its `steps`, works
+a Juice list. Handing the file to a Juice Player's Moment File slot, or reading its `cards` (or its `steps`, for a list kept the older way), works
 the same as before.
+
+### Cards are small resources
+
+A Juice Player, a Juice list and a moment file hold their cards in `cards`, an `Array[JuiceCard]`: one
+small resource for each card, of its own kind. A shake is a `JuiceShakeCard` with an `amount`, `seconds`,
+`fade_in`, `fade_out` and `curve`; a sound is a `JuiceSoundCard`; there is one for each of the sixty
+kinds, and every name begins with `Juice` and ends with `Card`. In a script:
+
+```gdscript
+var shake := JuiceShakeCard.new()
+shake.amount = 0.2
+shake.seconds = 0.6
+juice.cards.append(shake)
+```
+
+After `shake.` the editor offers the words that card takes, and a word that does not exist stops the
+game on that line with its name, where a misspelt word in a Dictionary was quietly ignored. Every
+card has `turned_off`, a Name (the resource's own) and `timing`, a small `JuiceTiming` holding its
+delay, repeat, gap, clock, chance and strength window. A card with no timing plays straight away,
+once, every time.
+
+The editor looks the same as it did when the cards were Dictionaries: the card editor shows the
+steps the cards stand for and writes cards back, in one undo step. A list saved the older way keeps
+playing and turns into cards on its first edit, from the Doctor, or from the FileSystem menu, only
+when every card in it can move whole. A word an older card leaves out has its own meaning (a shake
+with no `amount` is full strength, a new one is 0.4), so turning a list over writes down what each
+missing word played as. A sound or a curve made inside a card, with no file of its own, is kept.
+
+A list is read once, when its player enters the scene or its cards are assigned, and again after a
+card changes (every setting of a card tells the list). A card of your own that changes an export
+while the game runs calls `emit_changed()` after it. Appending a card to `cards` from a script is
+seen at the next play.
 
 When ONE object needs its own tweaks, use Godot's own **Make Unique** in the slot's menu: that
 object gets a private copy of the file and the others stay on the shared one. There is no

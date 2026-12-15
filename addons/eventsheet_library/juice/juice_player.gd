@@ -52,6 +52,11 @@ signal on_hold_reached
 # @ace_category("Juice Player")
 signal on_loop(loops_left: int)
 
+## The juice cards this object plays, in order, each one a small resource of its own kind. A list kept the older way, in Steps, is played after these.
+@export var cards: Array[JuiceCard] = []:
+	set(value):
+		cards = value
+		_cards_replaced()
 # @inspector_header Juice Player #8a6fd4
 # @inspector_info One juice card per effect. Pause and Hold space them out, Loop Start and Loop Back repeat a stretch, and everything else is felt. Play plays the list; the strength on the row scales every amount in it. A Juice node does one effect when a row asks; a Juice Player plays a list of them.
 ## The juice cards this object plays, in order. Each one is a card: what it does, how much, how long, and the timing words between them.
@@ -303,7 +308,10 @@ static func own_card_of(card: Dictionary) -> Resource:
 		(made as Resource).set(export_name, stored)
 	return made as Resource
 ## The sound a card names, or null when it names none or the file is not there.
-static func _stream_at(path: String) -> AudioStream:
+static func _stream_at(held: Variant) -> AudioStream:
+	if held is AudioStream:
+		return held as AudioStream
+	var path: String = str(held)
 	if path.is_empty() or not ResourceLoader.exists(path):
 		return null
 	return load(path) as AudioStream
@@ -1561,6 +1569,7 @@ func duplicate_feedback(label: String, new_label: String) -> void:
 # @ace_codegen_template("$JuicePlayer.clear_feedbacks()")
 func clear_feedbacks() -> void:
 	steps.clear()
+	cards = [] as Array[JuiceCard]
 	moment_file = null
 
 # @ace_action
@@ -1574,7 +1583,7 @@ func clear_feedbacks() -> void:
 func copy_feedbacks_from(other: Node) -> void:
 	if other == null:
 		return
-	var carried: Variant = other.get("steps")
+	var carried: Variant = MomentRunner.steps_of(other) if other.get("steps") is Array else null
 	if not (carried is Array):
 		push_warning("Juice Player: %s cannot copy cards from %s, which is not a Juice Player, so Copy Juice Cards From did nothing." % [name, other.name])
 		return
@@ -1957,16 +1966,25 @@ func _ready() -> void:
 	if not is_in_group(PLAYERS_GROUP):
 		add_to_group(PLAYERS_GROUP)
 	_listen_for_controllers()
+	# The cards are read when the player enters the scene, so the first play does not pay for it.
+	MomentRunner.watch(self)
 	if autoplay:
 		play(1.0)
+
+## The cards were assigned: read them now and listen to them.
+func _cards_replaced() -> void:
+	MomentRunner.watch(self)
+
+## A card of this list changed: what was read of the cards is read again at the next look.
+func _cards_changed() -> void:
+	MomentRunner.stale(self)
 
 ## The steps this play walks: the moment file's when one is dropped on the slot, else the list.
 func _steps_now() -> Array:
 	if moment_file != null:
-		var carried: Variant = moment_file.get("steps")
-		if carried is Array:
-			return carried as Array
-	return steps
+		if moment_file.get("steps") is Array:
+			return MomentRunner.steps_of(moment_file)
+	return MomentRunner.steps_of(self)
 
 ## Whether a walk is still the one it started as. A step that comes back after its token has left the
 ## live list stops there, which is the whole of stopping.
@@ -2263,6 +2281,13 @@ func _do_step(card: Dictionary, at_strength: float, skipping: bool = false) -> v
 	_play_card(card, at_strength, skipping)
 	_card_in_play = {}
 
+# @ace_hidden
+## One typed card, felt now: the call a card's own `play` makes. The card is played as the step it stands for, so
+## a card played by hand and the same card reached by the list do exactly the same.
+func play_card(card: Resource, at_strength: float = 1.0) -> void:
+	if card != null:
+		_do_step(MomentRunner.step_of_card(card), at_strength)
+
 ## One juice card, felt, with the card named while it plays so a typed function says what is wrong in its words.
 func _play_card(card: Dictionary, at_strength: float, skipping: bool = false) -> void:
 	var word: String = word_of(card)
@@ -2367,7 +2392,7 @@ static func sound_settings(card: Dictionary, at_strength: float, pitch_roll: flo
 		volume += linear_to_db(maxf(at_strength, 0.0001))
 	var pitch: float = float(card.get("pitch", 1.0)) + (clampf(pitch_roll, 0.0, 1.0) * 2.0 - 1.0) * maxf(float(card.get("pitch_spread", 0.0)), 0.0)
 	return {
-		"stream": str(card.get("stream", "")),
+		"stream": card.get("stream", ""),
 		"volume_db": volume,
 		"pitch_scale": maxf(pitch, LOWEST_PITCH),
 		"bus": str(card.get("bus", "Master")),
@@ -2387,7 +2412,7 @@ static func card_length(card: Dictionary) -> float:
 		return maxf(float(card.get("seconds", 0.0)), 0.0) + maxf(float(card.get("back_seconds", 0.3)), 0.0)
 	if word_of(card) != SOUND:
 		return maxf(float(card.get("seconds", 0.0)), 0.0)
-	var stream: AudioStream = _stream_at(str(card.get("stream", "")))
+	var stream: AudioStream = _stream_at(card.get("stream", ""))
 	if stream == null:
 		return 0.0
 	return stream.get_length() / maxf(float(card.get("pitch", 1.0)), LOWEST_PITCH)
@@ -2563,8 +2588,7 @@ static func editor_preview_sample(params: Dictionary, base: Dictionary, time: fl
 			# it always drew.
 			var level: float = 1.0 - through
 			if MomentRunner.is_timed_shake(card):
-				var kept: String = str(card.get("curve", "")).strip_edges()
-				var curve: Curve = load(kept) as Curve if not kept.is_empty() and ResourceLoader.exists(kept) else null
+				var curve: Curve = MomentRunner.curve_of(card)
 				level = MomentRunner.shake_shape(through, bool(card.get("fade_in", false)), bool(card.get("fade_out", false)), curve)
 			offset += Vector2(sin(time * 47.0), cos(time * 53.0)) * amount * 8.0 * level
 		elif word == "punch":
@@ -2717,13 +2741,23 @@ func _no_such(label: String, row: String) -> void:
 ## very same resource; only the dictionaries and arrays around it are copied.
 func _own_list() -> Array:
 	if moment_file != null:
-		var carried: Variant = moment_file.get("steps")
+		var carried: Array = MomentRunner.steps_of(moment_file)
 		steps.clear()
-		if carried is Array:
-			for entry: Variant in carried as Array:
-				if entry is Dictionary:
-					steps.append((entry as Dictionary).duplicate(true))
+		cards = [] as Array[JuiceCard]
+		for entry: Variant in carried:
+			if entry is Dictionary:
+				steps.append((entry as Dictionary).duplicate(true))
 		moment_file = null
+		_owned_steps = steps
+		return steps
+	# An edit by name or number works on plain steps, so the first one turns this player's own cards into the steps they
+	# stand for, in this player only: the cards, which a copy of the scene shares, are never written to.
+	if not cards.is_empty():
+		var made: Array = MomentRunner.steps_of(self)
+		cards = [] as Array[JuiceCard]
+		steps.clear()
+		for entry: Variant in made:
+			steps.append(entry)
 		_owned_steps = steps
 		return steps
 	if not is_same(_owned_steps, steps):
@@ -3515,7 +3549,7 @@ func play_player(other: Node, at_strength: float = 1.0) -> void:
 ## One Sound card, heard. Muting the Sound family never reaches here: the walk has already stepped over the card.
 func _play_sound(card: Dictionary, at: float) -> void:
 	var settings: Dictionary = sound_settings(card, at, randf(), randf())
-	var stream: AudioStream = _stream_at(str(settings.get("stream", "")))
+	var stream: AudioStream = _stream_at(settings.get("stream", ""))
 	if stream == null:
 		if str(settings.get("stream", "")).is_empty():
 			_tell_sound(card, "has no sound picked, so it stayed silent.")
@@ -3822,8 +3856,9 @@ func spawn_scene(scene: PackedScene, at: Node = null) -> void:
 
 ## A Spawn Scene card.
 func _spawn_scene(card: Dictionary) -> void:
-	var path: String = str(card.get("scene", ""))
-	var scene: PackedScene = load(path) as PackedScene if not path.is_empty() and ResourceLoader.exists(path) else null
+	var held: Variant = card.get("scene", "")
+	var path: String = "" if held is PackedScene else str(held)
+	var scene: PackedScene = held as PackedScene if held is PackedScene else (load(path) as PackedScene if not path.is_empty() and ResourceLoader.exists(path) else null)
 	var anchor: Node = _target(card, "node", true) if str(card.get("at", "here")) == "node" else host
 	spawn_scene(scene, anchor)
 
@@ -4316,10 +4351,7 @@ func _look_at(card: Dictionary, seconds: float) -> void:
 
 ## A Rotation Shake card: the strength of the play scales the angle.
 func _rotation_shake(card: Dictionary, at: float, seconds: float) -> void:
-	var curve: Curve = null
-	var kept: String = str(card.get("curve", "")).strip_edges()
-	if not kept.is_empty() and ResourceLoader.exists(kept):
-		curve = load(kept) as Curve
+	var curve: Curve = MomentRunner.curve_of(card)
 	rotation_shake(_target(card, "node", true), float(card.get("degrees", 10.0)) * at, seconds, bool(card.get("fade_in", false)), bool(card.get("fade_out", true)), curve)
 
 ## The transition and ease a Light card's ease word stands for.
@@ -4462,10 +4494,7 @@ func _end_grayscale() -> void:
 
 ## A Position Shake card.
 func _position_shake(card: Dictionary, at: float, seconds: float) -> void:
-	var curve: Curve = null
-	var kept: String = str(card.get("curve", "")).strip_edges()
-	if not kept.is_empty() and ResourceLoader.exists(kept):
-		curve = load(kept) as Curve
+	var curve: Curve = MomentRunner.curve_of(card)
 	shake_position(_target(card, "node", true), float(card.get("amount", 8.0)), seconds, bool(card.get("fade_in", false)),
 			bool(card.get("fade_out", true)), curve, float(card.get("weight_x", 1.0)), float(card.get("weight_y", 1.0)),
 			float(card.get("weight_z", 1.0)), float(card.get("jumps", 30.0)), at)

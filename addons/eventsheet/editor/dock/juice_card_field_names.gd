@@ -15,6 +15,8 @@
 extends RefCounted
 
 const NAMES_PATH: String = "res://addons/eventsheet/editor/inspector/juice_player_names.gd"
+## The pack file that turns a typed card into the plain step it stands for.
+const RUNNER_PATH: String = "res://eventsheet_addons/juice/moment_runner.gd"
 const SCHEMA_PATH: String = "res://addons/eventsheet/editor/inspector/feedback_card_schema.gd"
 const OWN_PATH: String = "res://addons/eventsheet/editor/inspector/juice_own_cards.gd"
 
@@ -102,6 +104,7 @@ static func player_steps(scene_path: String, target: String) -> Variant:
 	var players: Array = []
 	for node_index: int in range(state.get_node_count()):
 		var steps: Variant = null
+		var typed: Variant = null
 		var is_player: bool = false
 		for property_index: int in range(state.get_node_property_count(node_index)):
 			var property: String = str(state.get_node_property_name(node_index, property_index))
@@ -110,6 +113,17 @@ static func player_steps(scene_path: String, target: String) -> Variant:
 				is_player = bool(load(NAMES_PATH).is_player_script(value as Script))
 			elif property == "steps" and value is Array:
 				steps = value
+			elif property == "cards" and value is Array:
+				typed = value
+		if is_player and typed is Array and not (typed as Array).is_empty():
+			# A player that keeps typed cards: the steps its cards stand for, then its plain steps.
+			var held: Array = []
+			for card: Variant in typed as Array:
+				if card is Resource:
+					held.append(load(RUNNER_PATH).call("step_of_card", card))
+			if steps is Array:
+				held.append_array(steps as Array)
+			steps = held
 		if is_player and steps is Array:
 			players.append({"name": str(state.get_node_name(node_index)), "steps": steps})
 	var chosen: Dictionary = {}

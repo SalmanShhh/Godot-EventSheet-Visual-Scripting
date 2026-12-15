@@ -230,6 +230,17 @@ static func _tree(host: Node) -> SceneTree:
 const NATURAL_SECONDS: float = 0.05
 ## Steps that already have a length of their own, so a moment does not stretch them.
 const NATURALLY_TIMED_VERBS: PackedStringArray = ["flash", "punch", "zoom", "chromatic", "pulse"]
+## Where a holder keeps the steps its cards stand for. An underscore keeps the Inspector from listing it as Metadata.
+const CARD_STEPS: StringName = &"_juice_card_steps"
+## The cards a holder is listening to, kept so they can be let go when its cards are replaced.
+const CARDS_WATCHED: StringName = &"_juice_cards_watched"
+## The Curve a card holds under its curve word: one made inside the card, or the file its path names, or null.
+static func curve_of(card: Dictionary) -> Curve:
+	var held: Variant = card.get("curve", "")
+	if held is Curve:
+		return held as Curve
+	var kept: String = str(held).strip_edges()
+	return load(kept) as Curve if not kept.is_empty() and ResourceLoader.exists(kept) else null
 
 ## What one amount really becomes: scaled by the strength this play has, then held under the
 ## ceiling while no flashing is on. ONE function, so no step can be the one that forgot.
@@ -386,11 +397,98 @@ static func touched_by_steps(steps: Array) -> PackedStringArray:
 			keys.append(key)
 	return keys
 
+## The steps a holder of juice cards plays (a Juice Player, a Juice list, a moment file): its typed cards as the
+## plain steps they stand for, then its plain steps. A holder with no typed cards answers with its own list, the very
+## same array, so a list kept the older way costs nothing more to read. A holder with typed cards is read ONCE (when its
+## cards are assigned, or when it enters the scene) and again only after a card says it changed, so playing a typed list
+## costs what playing a list of plain steps does.
+static func steps_of(holder: Object) -> Array:
+	var typed: Variant = holder.get("cards")
+	var plain: Variant = holder.get("steps")
+	if not (typed is Array) or (typed as Array).is_empty():
+		return plain as Array if plain is Array else []
+	var held: Variant = holder.get_meta(CARD_STEPS, null) if holder.has_meta(CARD_STEPS) else null
+	# The list itself can change without telling anybody (a script appends a card), which its hash shows.
+	if not (held is Dictionary) or int((held as Dictionary)["hash"]) != (typed as Array).hash():
+		watch(holder)
+		held = holder.get_meta(CARD_STEPS, null) if holder.has_meta(CARD_STEPS) else null
+	var made: Array = (held as Dictionary)["steps"] as Array if held is Dictionary else []
+	if plain is Array and not (plain as Array).is_empty():
+		var joined: Array = made.duplicate()
+		joined.append_array(plain as Array)
+		return joined
+	return made
+
+## Starts listening to the cards of a holder and reads them now: called when its cards are assigned and when it enters
+## the scene, so the first play finds them read. The holder needs a method called _cards_changed that calls `stale`.
+static func watch(holder: Object) -> void:
+	if not is_instance_valid(holder):
+		return
+	var listener: Callable = Callable(holder, "_cards_changed")
+	if holder.has_meta(CARDS_WATCHED):
+		for old: Variant in holder.get_meta(CARDS_WATCHED) as Array:
+			if is_instance_valid(old) and (old as Resource).changed.is_connected(listener):
+				(old as Resource).changed.disconnect(listener)
+		holder.remove_meta(CARDS_WATCHED)
+	if holder.has_meta(CARD_STEPS):
+		holder.remove_meta(CARD_STEPS)
+	var typed: Variant = holder.get("cards")
+	if not (typed is Array) or (typed as Array).is_empty():
+		return
+	var heard: Array = []
+	var made: Array = []
+	for card: Variant in typed as Array:
+		if card is Resource:
+			heard.append(card)
+			if not (card as Resource).changed.is_connected(listener):
+				(card as Resource).changed.connect(listener)
+			made.append(step_of_card(card as Resource))
+	holder.set_meta(CARDS_WATCHED, heard)
+	holder.set_meta(CARD_STEPS, {"hash": (typed as Array).hash(), "steps": made})
+
+## A card of the holder changed: what was read of the cards is let go, and read again at the next look.
+static func stale(holder: Object) -> void:
+	if is_instance_valid(holder) and holder.has_meta(CARD_STEPS):
+		holder.remove_meta(CARD_STEPS)
+
+## The plain step one typed card stands for: what its kind writes, then its name, whether it is switched off and
+## its timing. A card of your own (a script that extends JuiceCard) is written as the script and its exports.
+static func step_of_card(card: Resource) -> Dictionary:
+	var step: Dictionary = card.call("to_step") as Dictionary if card.has_method("to_step") else own_step(card)
+	if not card.resource_name.is_empty():
+		step["label"] = card.resource_name
+	if bool(card.get("turned_off")):
+		step["active"] = false
+	var timing: Variant = card.get("timing")
+	if timing is Resource and (timing as Resource).has_method("write_into"):
+		(timing as Resource).call("write_into", step)
+	return step
+
+## A card of your own as a step: the address of its script and each of its exports, the form the player makes a fresh copy from.
+static func own_step(card: Resource) -> Dictionary:
+	var script: Script = card.get_script() as Script
+	var address: String = script.resource_path if script != null else ""
+	var uid: int = ResourceLoader.get_resource_uid(address) if not address.is_empty() else ResourceUID.INVALID_ID
+	var step: Dictionary = {"card_script": ResourceUID.id_to_text(uid) if uid != ResourceUID.INVALID_ID else address}
+	if script == null:
+		return step
+	for property: Dictionary in script.get_script_property_list():
+		var export_name: String = str(property.get("name", ""))
+		if int(property.get("usage", 0)) & PROPERTY_USAGE_STORAGE and not export_name.is_empty() and export_name != "turned_off" and export_name != "timing":
+			var held: Variant = card.get(export_name)
+			step[export_name] = (held as Resource).resource_path if held is Resource and not (held as Resource).resource_path.is_empty() and not (held as Resource).resource_path.contains("::") else held
+	return step
+
 ## Whether a shake card is a TIMED shake: it holds a Fade in tick, a Fade out tick (ticked or not) or a
 ## curve, so its Seconds is the real length of the shake. A card with none of those keys shakes as it always
 ## has - trauma that fades at the Juice node's Shake Decay - and Seconds does not set how long that lasts.
 static func is_timed_shake(card: Dictionary) -> bool:
-	return card.has("fade_in") or card.has("fade_out") or not str(card.get("curve", "")).strip_edges().is_empty()
+	return card.has("fade_in") or card.has("fade_out") or holds_curve(card)
+
+## Whether a card holds a curve at all, as a Curve or as a path.
+static func holds_curve(card: Dictionary) -> bool:
+	var held: Variant = card.get("curve", "")
+	return held is Curve or not str(held).strip_edges().is_empty()
 
 ## The share of its amount a timed shake has `through` its length (0 at the first frame, 1 at the last).
 ## Fade out falls from the full amount to nothing, Fade in rises from nothing, both swell and die away in

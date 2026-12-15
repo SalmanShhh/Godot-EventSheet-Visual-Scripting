@@ -230,6 +230,8 @@ static func open_run(path: String) -> Dictionary:
 	if file == null:
 		return {"ok": false, "said": "%s could not be read." % target.get_file(), "block": null}
 	var steps: Variant = file.get("steps")
+	if steps is Array:
+		steps = load("res://addons/eventsheet/editor/inspector/juice_list_steps.gd").call("steps_of", file)
 	if not (steps is Array):
 		return {"ok": false, "said": "%s holds no steps, so it is not a moment." % target.get_file(), "block": null}
 	# A file that became a Juice list keeps the name it had on the file itself, out of sight of its steps.

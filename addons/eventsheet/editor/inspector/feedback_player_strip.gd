@@ -350,11 +350,11 @@ static func head_text(count: int, total: String) -> String:
 static func steps_of(player: Object) -> Array:
 	if player == null:
 		return []
+	var reader: GDScript = load("res://addons/eventsheet/editor/inspector/juice_list_steps.gd")
 	var file: Variant = player.get("moment_file")
 	if file is Resource and (file as Resource).get("steps") is Array:
-		return (file as Resource).get("steps")
-	var list: Variant = player.get("steps")
-	return list if list is Array else []
+		return reader.call("steps_of", file) as Array
+	return reader.call("steps_of", player) as Array
 
 
 ## The longest path through a list, asked of the pack itself so the strip and the running game can
@@ -765,8 +765,9 @@ func _play_sounds_due(pack: Script) -> void:
 			continue
 		_sounded[plan_index * 1000 + due] = true
 		var settings: Dictionary = pack.call("sound_settings", card, _strength(), randf(), randf())
-		var path: String = str(settings.get("stream", ""))
-		var stream: AudioStream = load(path) as AudioStream if not path.is_empty() and ResourceLoader.exists(path) else null
+		var held: Variant = settings.get("stream", "")
+		var path: String = "" if held is AudioStream else str(held)
+		var stream: AudioStream = held as AudioStream if held is AudioStream else (load(path) as AudioStream if not path.is_empty() and ResourceLoader.exists(path) else null)
 		if stream == null:
 			continue
 		var voice: AudioStreamPlayer = _free_voice()

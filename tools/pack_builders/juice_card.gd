@@ -11,17 +11,27 @@ const Lib := preload("res://tools/pack_builders/_lib.gd")
 ## its `play` is what happens when the list reaches it, and the Add card box lists it by itself, under
 ## "Yours", as soon as the project knows the class.
 ##
+## The card's name is the Resource's own Name, and the card has two settings of its own: `turned_off` and
+## `timing`. Everything else about when a card plays sits inside `timing`, so a card of yours that exports a
+## word like `delay` or `chance` keeps working.
+##
 ## Only `play` has to be written. `length` says how long the card takes so a Hold and the length of the
 ## list can wait for it, `stop` cuts it short when the list is stopped, and `restore` puts back what it
 ## changed. A card that holds a `seconds` export is that long without writing `length` at all.
 ##
-## It is a plain script and never a tool script: a card runs in the game. The editor's Play button runs
-## a card of yours only when its own script is marked as a tool script, which is Godot's rule for any
-## script that runs in the editor.
+## The base and the cards that ship are tool scripts, because the editor reads a card to draw its fields and to
+## turn a list over. A card of yours stays a plain script: it runs in the game, and the editor's Play button
+## runs it only when its own script is marked as a tool script, which is Godot's rule for any script that runs
+## in the editor.
+##
+## Every setting of a card tells the list it is in when it changes (the Resource's own `changed`), so a list
+## reads its cards once and again only after one of them changes. A card of yours that changes an export while
+## the game runs calls emit_changed() after it.
 static func build() -> bool:
 	var sheet: EventSheetResource = EventSheetResource.new()
 	sheet.host_class = "Resource"
 	sheet.custom_class_name = "JuiceCard"
+	sheet.tool_mode = true
 	sheet.class_description = "The base of a juice card of your own. Write a script that extends JuiceCard, export the values you want on the card, and write play(target, strength): the Juice Player lists the script in its Add card box under Yours and plays it when the list reaches it. length, stop and restore are optional."
 	var body: RawCodeRow = RawCodeRow.new()
 	body.code = "\n".join(_lines())
@@ -31,6 +41,21 @@ static func build() -> bool:
 
 static func _lines() -> PackedStringArray:
 	return PackedStringArray([
+		"## Switched off: the list steps over this card and plays the ones around it.",
+		"@export var turned_off: bool = false:",
+		"\tset(value):",
+		"\t\tturned_off = value",
+		"\t\temit_changed()",
+		"## When this card plays and how often. Empty means straight away, once, every time the list reaches it.",
+		"@export var timing: JuiceTiming:",
+		"\tset(value):",
+		"\t\tif timing != null and timing.changed.is_connected(emit_changed):",
+		"\t\t\ttiming.changed.disconnect(emit_changed)",
+		"\t\ttiming = value",
+		"\t\tif timing != null and not timing.changed.is_connected(emit_changed):",
+		"\t\t\ttiming.changed.connect(emit_changed)",
+		"\t\temit_changed()",
+		"",
 		"## The Juice Player playing this card, set just before `play` runs. Find a NodePath export with it.",
 		"var player: Node = null",
 		"",

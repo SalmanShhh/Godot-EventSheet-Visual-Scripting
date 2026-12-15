@@ -34,6 +34,8 @@ static func build() -> bool:
 	sheet.addon_category = "Juice Player"
 	sheet.addon_tags = PackedStringArray(["juice", "juice player", "feedback", "game feel"])
 	sheet.variables = {
+		"cards": {"type": "Array[JuiceCard]", "default": [], "exported": true,
+			"attributes": {"tooltip": "The juice cards this object plays, in order, each one a small resource of its own kind. A list kept the older way, in Steps, is played after these.", "on_changed": "_cards_replaced"}},
 		"steps": {"type": "Array[Dictionary]", "default": [], "exported": true,
 			"attributes": {"tooltip": "The juice cards this object plays, in order. Each one is a card: what it does, how much, how long, and the timing words between them.",
 				"drawer": "cards", "cards_schema": "feedback_steps", "cards_kind_key": "verb",
@@ -548,11 +550,11 @@ static func _list_verbs(sheet: EventSheetResource) -> void:
 	_quoted_call(sheet, "duplicate_feedback(\"{label}\", \"{new_label}\")")
 	Lib.append_function(sheet, "clear_feedbacks", "Clear Juice Cards", "Juice Player",
 		"Empties the list. What a player that is about to be handed a whole beat by Copy Juice Cards From or Load Moment File wants first.",
-		[], "steps.clear()\nmoment_file = null")
+		[], "steps.clear()\ncards = [] as Array[JuiceCard]\nmoment_file = null")
 	Lib.append_function(sheet, "copy_feedbacks_from", "Copy Juice Cards From", "Juice Player",
 		"Takes another player's whole list and makes it this one's - a copy, so retuning either afterwards leaves the other alone. One tuned enemy hit, given to every enemy that spawns.",
 		[["other", "Node", "The Juice Player to copy the list off."]],
-		"if other == null:\n\treturn\nvar carried: Variant = other.get(\"steps\")\nif not (carried is Array):\n\tpush_warning(\"Juice Player: %s cannot copy cards from %s, which is not a Juice Player, so Copy Juice Cards From did nothing.\" % [name, other.name])\n\treturn\nvar list: Array = _own_list()\nlist.clear()\nfor entry: Variant in carried as Array:\n\tif entry is Dictionary:\n\t\tlist.append((entry as Dictionary).duplicate(true))")
+		"if other == null:\n\treturn\nvar carried: Variant = MomentRunner.steps_of(other) if other.get(\"steps\") is Array else null\nif not (carried is Array):\n\tpush_warning(\"Juice Player: %s cannot copy cards from %s, which is not a Juice Player, so Copy Juice Cards From did nothing.\" % [name, other.name])\n\treturn\nvar list: Array = _own_list()\nlist.clear()\nfor entry: Variant in carried as Array:\n\tif entry is Dictionary:\n\t\tlist.append((entry as Dictionary).duplicate(true))")
 	Lib.append_function(sheet, "load_moment_file", "Load Moment File", "Juice Player",
 		"Brings a moment file's beat INTO this player's list, as a copy - so it can be retuned by rows afterwards without ever writing to the file two other objects may be playing.",
 		[["path", "String", "The moment file to read, as its res:// path."]],
@@ -864,8 +866,18 @@ static func _player_lines() -> PackedStringArray:
 		"\tif not is_in_group(PLAYERS_GROUP):",
 		"\t\tadd_to_group(PLAYERS_GROUP)",
 		"\t_listen_for_controllers()",
+		"\t# The cards are read when the player enters the scene, so the first play does not pay for it.",
+		"\tMomentRunner.watch(self)",
 		"\tif autoplay:",
 		"\t\tplay(1.0)",
+		"",
+		"## The cards were assigned: read them now and listen to them.",
+		"func _cards_replaced() -> void:",
+		"\tMomentRunner.watch(self)",
+		"",
+		"## A card of this list changed: what was read of the cards is read again at the next look.",
+		"func _cards_changed() -> void:",
+		"\tMomentRunner.stale(self)",
 		"",
 		"# --- The play: one list, one head, one strength ---",
 		"# A play is a walk down the list, and its identity is a TOKEN. Every walk in flight holds one, and a",
@@ -1017,10 +1029,9 @@ static func _player_lines() -> PackedStringArray:
 		"## The steps this play walks: the moment file's when one is dropped on the slot, else the list.",
 		"func _steps_now() -> Array:",
 		"\tif moment_file != null:",
-		"\t\tvar carried: Variant = moment_file.get(\"steps\")",
-		"\t\tif carried is Array:",
-		"\t\t\treturn carried as Array",
-		"\treturn steps",
+		"\t\tif moment_file.get(\"steps\") is Array:",
+		"\t\t\treturn MomentRunner.steps_of(moment_file)",
+		"\treturn MomentRunner.steps_of(self)",
 		"",
 		"## Whether a walk is still the one it started as. A step that comes back after its token has left the",
 		"## live list stops there, which is the whole of stopping.",
@@ -1317,6 +1328,13 @@ static func _player_lines() -> PackedStringArray:
 		"\t_play_card(card, at_strength, skipping)",
 		"\t_card_in_play = {}",
 		"",
+		"## One typed card, felt now: the call a card's own `play` makes. The card is played as the step it stands for, so",
+		"## a card played by hand and the same card reached by the list do exactly the same.",
+		"## @ace_hidden",
+		"func play_card(card: Resource, at_strength: float = 1.0) -> void:",
+		"\tif card != null:",
+		"\t\t_do_step(MomentRunner.step_of_card(card), at_strength)",
+		"",
 		"## One juice card, felt, with the card named while it plays so a typed function says what is wrong in its words.",
 		"func _play_card(card: Dictionary, at_strength: float, skipping: bool = false) -> void:",
 		"\tvar word: String = word_of(card)",
@@ -1433,7 +1451,7 @@ static func _player_lines() -> PackedStringArray:
 		"\t\tvolume += linear_to_db(maxf(at_strength, 0.0001))",
 		"\tvar pitch: float = float(card.get(\"pitch\", 1.0)) + (clampf(pitch_roll, 0.0, 1.0) * 2.0 - 1.0) * maxf(float(card.get(\"pitch_spread\", 0.0)), 0.0)",
 		"\treturn {",
-		"\t\t\"stream\": str(card.get(\"stream\", \"\")),",
+		"\t\t\"stream\": card.get(\"stream\", \"\"),",
 		"\t\t\"volume_db\": volume,",
 		"\t\t\"pitch_scale\": maxf(pitch, LOWEST_PITCH),",
 		"\t\t\"bus\": str(card.get(\"bus\", \"Master\")),",
@@ -1453,7 +1471,7 @@ static func _player_lines() -> PackedStringArray:
 		"\t\treturn maxf(float(card.get(\"seconds\", 0.0)), 0.0) + maxf(float(card.get(\"back_seconds\", 0.3)), 0.0)",
 		"\tif word_of(card) != SOUND:",
 		"\t\treturn maxf(float(card.get(\"seconds\", 0.0)), 0.0)",
-		"\tvar stream: AudioStream = _stream_at(str(card.get(\"stream\", \"\")))",
+		"\tvar stream: AudioStream = _stream_at(card.get(\"stream\", \"\"))",
 		"\tif stream == null:",
 		"\t\treturn 0.0",
 		"\treturn stream.get_length() / maxf(float(card.get(\"pitch\", 1.0)), LOWEST_PITCH)",
@@ -1520,7 +1538,10 @@ static func _player_lines() -> PackedStringArray:
 		"\t\t_own_running.clear()",
 		"",
 		"## The sound a card names, or null when it names none or the file is not there.",
-		"static func _stream_at(path: String) -> AudioStream:",
+		"static func _stream_at(held: Variant) -> AudioStream:",
+		"\tif held is AudioStream:",
+		"\t\treturn held as AudioStream",
+		"\tvar path: String = str(held)",
 		"\tif path.is_empty() or not ResourceLoader.exists(path):",
 		"\t\treturn null",
 		"\treturn load(path) as AudioStream",
@@ -1690,8 +1711,7 @@ static func _player_lines() -> PackedStringArray:
 		"\t\t\t# it always drew.",
 		"\t\t\tvar level: float = 1.0 - through",
 		"\t\t\tif MomentRunner.is_timed_shake(card):",
-		"\t\t\t\tvar kept: String = str(card.get(\"curve\", \"\")).strip_edges()",
-		"\t\t\t\tvar curve: Curve = load(kept) as Curve if not kept.is_empty() and ResourceLoader.exists(kept) else null",
+		"\t\t\t\tvar curve: Curve = MomentRunner.curve_of(card)",
 		"\t\t\t\tlevel = MomentRunner.shake_shape(through, bool(card.get(\"fade_in\", false)), bool(card.get(\"fade_out\", false)), curve)",
 		"\t\t\toffset += Vector2(sin(time * 47.0), cos(time * 53.0)) * amount * 8.0 * level",
 		"\t\telif word == \"punch\":",
@@ -1951,13 +1971,23 @@ static func _addressing_lines() -> PackedStringArray:
 		"## very same resource; only the dictionaries and arrays around it are copied.",
 		"func _own_list() -> Array:",
 		"\tif moment_file != null:",
-		"\t\tvar carried: Variant = moment_file.get(\"steps\")",
+		"\t\tvar carried: Array = MomentRunner.steps_of(moment_file)",
 		"\t\tsteps.clear()",
-		"\t\tif carried is Array:",
-		"\t\t\tfor entry: Variant in carried as Array:",
-		"\t\t\t\tif entry is Dictionary:",
-		"\t\t\t\t\tsteps.append((entry as Dictionary).duplicate(true))",
+		"\t\tcards = [] as Array[JuiceCard]",
+		"\t\tfor entry: Variant in carried:",
+		"\t\t\tif entry is Dictionary:",
+		"\t\t\t\tsteps.append((entry as Dictionary).duplicate(true))",
 		"\t\tmoment_file = null",
+		"\t\t_owned_steps = steps",
+		"\t\treturn steps",
+		"\t# An edit by name or number works on plain steps, so the first one turns this player's own cards into the steps they",
+		"\t# stand for, in this player only: the cards, which a copy of the scene shares, are never written to.",
+		"\tif not cards.is_empty():",
+		"\t\tvar made: Array = MomentRunner.steps_of(self)",
+		"\t\tcards = [] as Array[JuiceCard]",
+		"\t\tsteps.clear()",
+		"\t\tfor entry: Variant in made:",
+		"\t\t\tsteps.append(entry)",
 		"\t\t_owned_steps = steps",
 		"\t\treturn steps",
 		"\tif not is_same(_owned_steps, steps):",
@@ -3051,7 +3081,7 @@ func play_sound(stream: AudioStream, volume_db: float = 0.0, pitch: float = 1.0,
 ## One Sound card, heard. Muting the Sound family never reaches here: the walk has already stepped over the card.
 func _play_sound(card: Dictionary, at: float) -> void:
 	var settings: Dictionary = sound_settings(card, at, randf(), randf())
-	var stream: AudioStream = _stream_at(str(settings.get("stream", "")))
+	var stream: AudioStream = _stream_at(settings.get("stream", ""))
 	if stream == null:
 		if str(settings.get("stream", "")).is_empty():
 			_tell_sound(card, "has no sound picked, so it stayed silent.")
@@ -3389,8 +3419,9 @@ func spawn_scene(scene: PackedScene, at: Node = null) -> void:
 
 ## A Spawn Scene card.
 func _spawn_scene(card: Dictionary) -> void:
-	var path: String = str(card.get("scene", ""))
-	var scene: PackedScene = load(path) as PackedScene if not path.is_empty() and ResourceLoader.exists(path) else null
+	var held: Variant = card.get("scene", "")
+	var path: String = "" if held is PackedScene else str(held)
+	var scene: PackedScene = held as PackedScene if held is PackedScene else (load(path) as PackedScene if not path.is_empty() and ResourceLoader.exists(path) else null)
 	var anchor: Node = _target(card, "node", true) if str(card.get("at", "here")) == "node" else host
 	spawn_scene(scene, anchor)
 
@@ -3933,10 +3964,7 @@ func rotation_shake(node: Node, degrees: float = 10.0, seconds: float = 0.3, fad
 
 ## A Rotation Shake card: the strength of the play scales the angle.
 func _rotation_shake(card: Dictionary, at: float, seconds: float) -> void:
-	var curve: Curve = null
-	var kept: String = str(card.get("curve", "")).strip_edges()
-	if not kept.is_empty() and ResourceLoader.exists(kept):
-		curve = load(kept) as Curve
+	var curve: Curve = MomentRunner.curve_of(card)
 	rotation_shake(_target(card, "node", true), float(card.get("degrees", 10.0)) * at, seconds, bool(card.get("fade_in", false)), bool(card.get("fade_out", true)), curve)
 
 ## The transition and ease a Light card's ease word stands for.
@@ -4262,10 +4290,7 @@ func shake_position(node: Node, amount: float = 8.0, seconds: float = 0.4, fade_
 
 ## A Position Shake card.
 func _position_shake(card: Dictionary, at: float, seconds: float) -> void:
-	var curve: Curve = null
-	var kept: String = str(card.get("curve", "")).strip_edges()
-	if not kept.is_empty() and ResourceLoader.exists(kept):
-		curve = load(kept) as Curve
+	var curve: Curve = MomentRunner.curve_of(card)
 	shake_position(_target(card, "node", true), float(card.get("amount", 8.0)), seconds, bool(card.get("fade_in", false)),
 			bool(card.get("fade_out", true)), curve, float(card.get("weight_x", 1.0)), float(card.get("weight_y", 1.0)),
 			float(card.get("weight_z", 1.0)), float(card.get("jumps", 30.0)), at)"""

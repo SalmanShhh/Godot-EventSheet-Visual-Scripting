@@ -202,8 +202,9 @@ class ListenRow:
 			return
 		var card: Dictionary = _current.call()
 		var settings: Dictionary = pack.call("sound_settings", card, 1.0, randf(), randf())
-		var path: String = str(settings.get("stream", ""))
-		var stream: AudioStream = load(path) as AudioStream if not path.is_empty() and ResourceLoader.exists(path) else null
+		var held: Variant = settings.get("stream", "")
+		var path: String = "" if held is AudioStream else str(held)
+		var stream: AudioStream = held as AudioStream if held is AudioStream else (load(path) as AudioStream if not path.is_empty() and ResourceLoader.exists(path) else null)
 		if stream == null:
 			_length_label.text = EventSheetL10n.translate("No sound picked.")
 			return

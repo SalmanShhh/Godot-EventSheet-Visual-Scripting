@@ -1204,12 +1204,13 @@ func shake_timed(amount: float, seconds: float, fade_in: bool = false, fade_out:
 ## name when it finds it here.
 ## @ace_hidden
 func shake_from_card(card: Dictionary, strength: float) -> void:
-	var curve: Curve = null
-	var kept: String = str(card.get("curve", "")).strip_edges()
-	if not kept.is_empty():
+	var held: Variant = card.get("curve", "")
+	var curve: Curve = held as Curve if held is Curve else null
+	var kept: String = "" if held is Curve else str(held).strip_edges()
+	if curve == null and not kept.is_empty():
 		curve = load(kept) as Curve if ResourceLoader.exists(kept) else null
-		if curve == null:
-			push_warning("Juice 3D: a Shake card keeps the curve \"%s\", which is no Curve file now, so it shakes with its ticks instead." % kept)
+	if curve == null and not kept.is_empty():
+		push_warning("Juice 3D: a Shake card keeps the curve \"%s\", which is no Curve file now, so it shakes with its ticks instead." % kept)
 	shake_timed(float(card.get("amount", 1.0)), float(card.get("seconds", 0.0)), bool(card.get("fade_in", false)), bool(card.get("fade_out", false)), curve, strength)
 
 ## Moves every timed shake on by one frame and gives back the level they add to the trauma. A shake that has run its whole

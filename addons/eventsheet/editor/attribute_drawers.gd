@@ -56,6 +56,8 @@ const CARD_LIST_DRAWER_PATH: String = "res://addons/eventsheet/editor/inspector/
 ## `steps` on a resource, so every other object an Inspector shows never loads it.
 const MOMENT_CONVERSION_PATH: String = "res://addons/eventforge/moment_conversion.gd"
 ## The marker a Juice list's own steps carry, which an old moment file's steps are drawn with until the first edit.
+## The conversion between a list of juice cards kept as plain steps and one kept as typed cards.
+const JUICE_CARDS_PATH: String = "res://addons/eventforge/juice_cards_conversion.gd"
 const JUICE_LIST_MARKER: String = "eventsheet:cards:kind=verb,schema=feedback_steps,stripes=category"
 const CARD_SCHEMAS_PATH: String = "res://addons/eventsheet/editor/inspector/card_schemas.gd"
 ## The catalogue of looks that are files (the progress bar, and any look the project adds), loaded BY
@@ -159,6 +161,10 @@ static func notes_span_row(hint_string: String) -> bool:
 
 
 func _parse_field(_object: Object, type: Variant.Type, name: String, hint_string: String, under_field: Array[Control], hint_type: int = PROPERTY_HINT_NONE) -> bool:
+	# A holder of typed juice cards draws ONE card editor, at its older `steps` list (where the header and the notes sit); the
+	# typed `cards` list is what that editor reads and writes, so it draws nothing of its own.
+	if name == "cards" and type == TYPE_ARRAY and _is_juice_holder(_object):
+		return true
 	var decor: Array = decor_for(_object, name)
 	# A pair that shares one line also holds its link button and its sizes inside that one row.
 	var pair: Dictionary = _pair_shape(_object, name, decor)
@@ -228,13 +234,23 @@ func _parse_field(_object: Object, type: Variant.Type, name: String, hint_string
 				return false
 			var cards_args: Array = drawer.get("args", [])
 			var cards_spec: Dictionary = load(CARD_SCHEMAS_PATH).call("parse_cards_spec", str(cards_args[0]) if cards_args.size() > 0 else "")
-			add_property_editor(name, CardListProperty.new(cards_spec))
+			if name == "steps" and _is_juice_holder(_object):
+				add_property_editor(name, TypedCardListProperty.new(cards_spec))
+			else:
+				add_property_editor(name, CardListProperty.new(cards_spec))
 			return true
 	# Every other word is a look that is a file: the progress bar and any look the project added. The
 	# catalogue is loaded here, and only here, so an object with no marker pays nothing for it.
 	if not kind.is_empty():
 		return _parse_look(_object, type, name, kind, drawer.get("args", []))
 	return false
+
+
+## Whether an object keeps juice cards in both forms (typed cards and plain steps): a Juice Player, a Juice list, a moment file.
+static func _is_juice_holder(object: Object) -> bool:
+	if object == null or object.get_script() == null:
+		return false
+	return load(JUICE_CARDS_PATH).call("is_holder", object)
 
 
 ## A look from a file draws the property when the file is installed and works on this type; any other
@@ -591,6 +607,55 @@ static func side_by_side_fits(object: Object, first: String, second: String) -> 
 ## A list of Dictionaries as a list of cards: drag to reorder, fold one open for its own fields.
 ## The widget is loaded BY PATH (see CARD_LIST_DRAWER_PATH) and spoken to through `connect` and
 ## `call`, so this boot-path file never names it and the two never form a cycle.
+## The card editor of a holder that keeps typed juice cards. It shows the steps the cards stand for (then any plain steps
+## after them), so the cards look exactly as they did when they were plain steps, and an edit is written back as cards:
+## a card the edit did not touch is handed back as itself, any other row becomes a new card of its kind, and the cards and
+## the older list change in ONE undo step. A row that cannot be a card keeps the whole list as plain steps, which still play.
+class TypedCardListProperty:
+	extends CardListProperty
+
+	func _shown() -> Array:
+		var edited: Object = get_edited_object()
+		return load("res://addons/eventsheet/editor/inspector/juice_list_steps.gd").call("steps_of", edited) as Array
+
+	func _on_changed(rows: Array) -> void:
+		var edited: Object = get_edited_object()
+		if edited == null:
+			return
+		var conversion: GDScript = load(EventSheetAttributeDrawers.JUICE_CARDS_PATH)
+		var found: Dictionary = conversion.call("cards_for_edit", edited, rows) as Dictionary
+		var old_cards: Array = (edited.get("cards") as Array).duplicate()
+		var old_steps: Array = (edited.get("steps") as Array).duplicate()
+		var new_cards: Array = _typed(edited.get("cards"), found["cards"] as Array) if str(found["reason"]).is_empty() else _typed(edited.get("cards"), [])
+		var new_steps: Array = _typed(edited.get("steps"), [] if str(found["reason"]).is_empty() else rows)
+		var undo: EditorUndoRedoManager = EditorInterface.get_editor_undo_redo()
+		undo.create_action(load("res://addons/eventsheet/editor/l10n.gd").translate("Edit juice cards"), UndoRedo.MERGE_DISABLE, edited)
+		undo.add_do_property(edited, "cards", new_cards)
+		undo.add_do_property(edited, "steps", new_steps)
+		undo.add_undo_property(edited, "cards", old_cards)
+		undo.add_undo_property(edited, "steps", old_steps)
+		if edited is Resource:
+			undo.add_do_method(edited, "emit_changed")
+			undo.add_undo_method(edited, "emit_changed")
+		undo.commit_action()
+
+	## A new list of the same type as the one the holder has now, holding `items`.
+	func _typed(current: Variant, items: Array) -> Array:
+		return _list.call("typed_like", current, items) as Array
+
+	func _update_property() -> void:
+		var incoming: Array = _shown()
+		_list.call("set_edited_object", _acting_object())
+		var footer: Variant = _list.call("footer")
+		if footer is Control and (footer as Control).has_method("refresh"):
+			(footer as Control).call("refresh")
+		# The echo of our own edit reads the same as what the list already shows (a card edited in the list holds fewer words than the
+		# card it became), so it is left alone and the open card keeps its place; undo and redo read differently and redraw.
+		if bool(load(EventSheetAttributeDrawers.JUICE_CARDS_PATH).call("same_rows", incoming, _list.call("get_value"))):
+			return
+		_list.call("set_value", incoming)
+
+
 class CardListProperty:
 	extends EditorProperty
 	var _list: Control = null

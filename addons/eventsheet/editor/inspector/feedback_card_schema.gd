@@ -91,6 +91,8 @@ const WORDS_WITH_A_WAY_BACK: PackedStringArray = ["sound", "light", "scene_look"
 
 ## The file that teaches Godot from a card: the Godot name under a field, a card as a row and as plain GDScript.
 const LEARNING_PATH: String = "res://addons/eventsheet/editor/inspector/juice_card_learning.gd"
+## The words about each field that the kinds do not carry: a brief sentence and what a missing word plays as.
+const NOTES_PATH: String = "res://addons/eventsheet/editor/inspector/juice_card_notes.gd"
 
 ## The file that says where the Juice Player's code is, which is where a word's FAMILY is written down.
 const NAMES_PATH: String = "res://addons/eventsheet/editor/inspector/juice_player_names.gd"
@@ -223,6 +225,7 @@ static func schema() -> Dictionary:
 	kinds.append_array(other_kinds())
 	kinds.append_array(world().call("kinds", family_of()))
 	load(LEARNING_PATH).call("name_fields", kinds)
+	load(NOTES_PATH).call("describe", kinds)
 	return {
 		"kinds": kinds,
 		"learning": LEARNING_PATH,
@@ -450,16 +453,16 @@ static func sound_kinds() -> Array:
 			"label": "Sound",
 			"help": "Plays a sound when the list reaches this card. Muted with the Sound family, retimed with the rest, and scaled by the play strength when you tick Follows strength.",
 			"fields": [
-				{"key": "stream", "label": "Stream", "drawer": "resource:AudioStream", "default": ""},
+				{"key": "stream", "label": "Stream", "drawer": "resource:AudioStream", "default": "", "help": "The sound file to play."},
 				{"key": "sound_missing", "label": "", "drawer": "note", "text": sound_note, "visible_when": sound_needs_care, "warn_when": sound_needs_care},
-				{"key": "volume_db", "label": "Volume", "drawer": "num", "default": 0.0, "suffix": "dB"},
-				{"key": "volume_spread_db", "label": "Random volume", "drawer": "spread", "default": 2.0, "suffix": "dB"},
-				{"key": "pitch", "label": "Pitch", "drawer": "num", "default": 1.0, "unset": 1.0},
-				{"key": "pitch_spread", "label": "Random pitch", "drawer": "spread", "default": 0.1},
+				{"key": "volume_db", "label": "Volume", "drawer": "num", "default": 0.0, "suffix": "dB", "help": "How loud the sound is, in decibels. 0 is the file as it is; negative is quieter."},
+				{"key": "volume_spread_db", "label": "Random volume", "drawer": "spread", "default": 2.0, "suffix": "dB", "help": "How far the volume may wander either side each time, so one file does not sound like a machine gun."},
+				{"key": "pitch", "label": "Pitch", "drawer": "num", "default": 1.0, "unset": 1.0, "help": "How high the sound plays. 1 is the file as it is, 2 is an octave up and also half as long."},
+				{"key": "pitch_spread", "label": "Random pitch", "drawer": "spread", "default": 0.1, "help": "How far the pitch may wander either side each time."},
 				{"key": "pitch_range", "label": "", "drawer": "note", "text": pitch_note},
-				{"key": "bus", "label": "Bus", "drawer": "bus", "default": "Master"},
-				{"key": "heard_from", "label": "Heard from", "drawer": "options:here=This object,everywhere=Everywhere", "default": "here", "unset": "here"},
-				{"key": "follows_strength", "label": "Follows strength", "drawer": "bool", "default": false},
+				{"key": "bus", "label": "Bus", "drawer": "bus", "default": "Master", "help": "The audio bus the sound plays on."},
+				{"key": "heard_from", "label": "Heard from", "drawer": "options:here=This object,everywhere=Everywhere", "default": "here", "unset": "here", "help": "Where the sound is placed: at this object, so it is louder up close, or the same everywhere."},
+				{"key": "follows_strength", "label": "Follows strength", "drawer": "bool", "default": false, "help": "On: a softer play of the list makes the sound quieter too."},
 				{"key": "listen", "label": "Listen", "drawer": "custom", "build": listen_row}
 			],
 			"live": [],
@@ -683,9 +686,9 @@ static func timing_kinds() -> Array:
 			"label": "Hold",
 			"help": "Waits for the slowest card above to finish, or for the one card you pick, then this long. What is under a hold is what happens AFTER the hit rather than during it.",
 			"fields": [
-				{"key": WAITS_FOR, "label": "Waits for", "drawer": "above", "above": cards_a_hold_can_wait_for,
+				{"key": WAITS_FOR, "label": "Waits for", "drawer": "above", "help": "The card above to wait for. Left empty, it waits for the slowest card above.", "above": cards_a_hold_can_wait_for,
 					"all_label": EventSheetL10n.translate("All cards above")},
-				{"key": SECONDS_KEY, "label": "Then wait", "drawer": "unit:time", "default": 0.0},
+				{"key": SECONDS_KEY, "label": "Then wait", "drawer": "unit:time", "default": 0.0, "help": "How long to wait after the cards above have finished."},
 				{"key": "hold_note", "label": "", "drawer": "note", "text": hold_note, "warn_when": hold_names_nothing}
 			],
 			"live": [],
@@ -709,10 +712,10 @@ static func timing_kinds() -> Array:
 			"label": "Loop Back",
 			"help": "Moves the head back to the last Hold or Loop Start above, a number of times, pausing each time it lands.",
 			"fields": [
-				{"key": SECONDS_KEY, "label": "Pause", "drawer": "unit:time", "default": 0.25},
-				{"key": "to_hold", "label": "Loop to last Hold", "drawer": "bool", "default": true},
-				{"key": "to_loop_start", "label": "Loop to last Loop Start", "drawer": "bool", "default": true},
-				{"key": "loops", "label": "Loops", "drawer": "int", "default": 2},
+				{"key": SECONDS_KEY, "label": "Pause", "drawer": "unit:time", "default": 0.25, "help": "How long the head waits each time it lands back."},
+				{"key": "to_hold", "label": "Loop to last Hold", "drawer": "bool", "default": true, "help": "On: the head may land on the last Hold above."},
+				{"key": "to_loop_start", "label": "Loop to last Loop Start", "drawer": "bool", "default": true, "help": "On: the head may land on the last Loop Start above."},
+				{"key": "loops", "label": "Loops", "drawer": "int", "default": 2, "help": "How many times the head goes back before the list moves on."},
 				{"key": "loop_note", "label": "", "drawer": "note", "text": Callable(world(), &"loop_note"), "hide_empty": true, "warn_when": Callable(world(), &"loop_has_no_time")}
 			],
 			"live": [{"key": "loops_left", "label": "Loops left"}],

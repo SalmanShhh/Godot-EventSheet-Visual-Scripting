@@ -2188,7 +2188,7 @@ func _moment_steps(played: Resource) -> Array:
 		return []
 	var steps: Variant = played.get("steps")
 	if steps is Array:
-		return steps as Array
+		return MomentRunner.steps_of(played)
 	return []
 
 # @ace_hidden
@@ -2713,11 +2713,9 @@ func shake_timed(amount: float, seconds: float, fade_in: bool = false, fade_out:
 ## Plays a Shake card that holds a tick or a curve: reads the card and calls shake_timed. The Juice Player calls this by
 ## name when it finds it here, so an older copy of this pack without it keeps shaking the old way.
 func shake_from_card(card: Dictionary, strength: float) -> void:
-	var curve: Curve = null
+	var curve: Curve = MomentRunner.curve_of(card)
 	var kept: String = str(card.get("curve", "")).strip_edges()
-	if not kept.is_empty():
-		curve = load(kept) as Curve if ResourceLoader.exists(kept) else null
-		if curve == null:
+	if curve == null and not kept.is_empty():
 			push_warning("Juice: a Shake card keeps the curve \"%s\", which is no Curve file now, so it shakes with its ticks instead." % kept)
 	shake_timed(float(card.get("amount", 1.0)), float(card.get("seconds", 0.0)), bool(card.get("fade_in", false)), bool(card.get("fade_out", false)), curve, strength)
 

@@ -60,7 +60,8 @@ static func _base_pins() -> bool:
 		["the pack ships a JuiceCard base", exists, true],
 		["it is a Resource with the four doors a card answers", [str(base.get_global_name()) if base != null else "", methods],
 			["JuiceCard", PackedStringArray(["length", "play", "restore", "stop"])]],
-		["it is a plain script, never a tool one", base.is_tool() if base != null else true, false]
+		["the base is a tool script, because the editor reads a card to draw its fields", base.is_tool() if base != null else false, true],
+		["the example card of yours stays a plain script", (load("res://eventsheet_addons/juice/screen_flash_card.gd") as GDScript).is_tool(), false]
 	])
 
 

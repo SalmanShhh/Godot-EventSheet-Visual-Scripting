@@ -31,9 +31,9 @@ static func offered(reading: Dictionary) -> bool:
 ## The fields a Shake card draws after its Amount and Seconds.
 static func fields() -> Array:
 	return [
-		{"key": "fade_in", "label": "Fade in", "drawer": "bool", "unset": false, "suffix": "rises from nothing", "redraw": true, "grey_when": curve_is_set},
-		{"key": "fade_out", "label": "Fade out", "drawer": "bool", "unset": false, "suffix": "goes down to nothing", "redraw": true, "grey_when": curve_is_set},
-		{"key": "curve", "label": "Custom curve", "drawer": "resource:Curve", "unset": ""},
+		{"key": "fade_in", "label": "Fade in", "drawer": "bool", "unset": false, "suffix": "rises from nothing", "help": "On: the shake rises from nothing to its amount over the seconds it lasts.", "redraw": true, "grey_when": curve_is_set},
+		{"key": "fade_out", "label": "Fade out", "drawer": "bool", "unset": false, "suffix": "goes down to nothing", "help": "On: the shake dies away to nothing by the end of its seconds.", "redraw": true, "grey_when": curve_is_set},
+		{"key": "curve", "label": "Custom curve", "drawer": "resource:Curve", "unset": "", "help": "A Curve file that is the shape of the shake over its seconds, in place of the two fade ticks. Its height is the share of the amount."},
 		{"key": "shake_shape", "label": "", "drawer": "custom", "build": shape_strip},
 		{"key": "shake_says", "label": "", "drawer": "note", "text": says, "hide_empty": true},
 		{"key": "shake_old", "label": "", "drawer": "note", "text": old_card_line, "warn_when": is_old_card, "hide_empty": true}

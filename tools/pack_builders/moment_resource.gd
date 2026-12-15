@@ -34,9 +34,14 @@ static func build() -> bool:
 			"attributes": {"tooltip": "Name this moment is played by.",
 				"header": "Moment", "header_color": "#e8a33d",
 				"info": "One card per thing that happens, in order, shown under Steps. Add a card with the Add card button and open it to tune it. Change anything and this file turns into a Juice list that keeps the same path, so every scene using it plays on."}},
+		"cards": {"type": "Array[JuiceCard]", "default": [], "exported": true,
+			"attributes": {"tooltip": "The cards in order, each one a small resource of its own kind. Steps, kept the older way, are played after these.", "on_changed": "_cards_replaced"}},
 		"steps": {"type": "Array[Dictionary]", "default": [], "exported": true,
 			"attributes": {"tooltip": "The cards in order: what each one does, how much and how long."}}
 	}
+	var body: RawCodeRow = RawCodeRow.new()
+	body.code = _cards_code()
+	sheet.events.append(body)
 	var saved: bool = Lib.save_pack(sheet, "res://eventsheet_addons/moment_resource/moment_resource")
 	return build_juice_list() and saved
 
@@ -57,6 +62,8 @@ static func build_juice_list() -> bool:
 	sheet.custom_class_name = "JuiceList"
 	sheet.class_description = "A list of juice cards as a file: the same cards a Juice Player holds, with every kind and every key, edited with the same card editor. Drop it on a Juice Player's Moment File slot to play it; edit it once and every player using it changes."
 	sheet.variables = {
+		"cards": {"type": "Array[JuiceCard]", "default": [], "exported": true,
+			"attributes": {"tooltip": "The juice cards this file holds, in order, each one a small resource of its own kind. A list kept the older way, in Steps, is played after these.", "on_changed": "_cards_replaced"}},
 		"steps": {"type": "Array[Dictionary]", "default": [], "exported": true,
 			"attributes": {"tooltip": "The juice cards this file holds, in order. Each one is a card: what it does, how much, how long, and the timing words between them.",
 				"drawer": "cards", "cards_schema": "feedback_steps", "cards_kind_key": "verb",
@@ -64,4 +71,21 @@ static func build_juice_list() -> bool:
 				"header": "Juice list", "header_color": "#8a6fd4",
 				"info": "One juice card per effect, the same cards a Juice Player holds. Drop this file on a Juice Player's Moment File slot to play it there. Every player using the file changes when you edit it; to give one object its own tweaks, use Make Unique in the slot's menu."}}
 	}
+	var body: RawCodeRow = RawCodeRow.new()
+	body.code = _cards_code()
+	sheet.events.append(body)
 	return Lib.save_pack(sheet, "res://eventsheet_addons/moment_resource/juice_list")
+
+
+## The two functions a holder of typed cards has: the cards were replaced, and one of them changed. The runner reads the
+## cards into steps once and again only after one of them says it changed.
+static func _cards_code() -> String:
+	return "\n".join(PackedStringArray([
+		"## The cards were assigned: read them now and listen to them, so playing finds them read. The runner is loaded here and",
+		"## not named above, so a file that holds only older steps never has to load it.",
+		"func _cards_replaced() -> void:",
+		"\t(load(\"res://eventsheet_addons/juice/moment_runner.gd\") as GDScript).call(\"watch\", self)",
+		"",
+		"## A card of this list changed: what was read of the cards is read again at the next look.",
+		"func _cards_changed() -> void:",
+		"\t(load(\"res://eventsheet_addons/juice/moment_runner.gd\") as GDScript).call(\"stale\", self)"]))

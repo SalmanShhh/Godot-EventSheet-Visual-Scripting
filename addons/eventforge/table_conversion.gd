@@ -26,6 +26,7 @@ const UNDO_STEPS_PATH: String = "res://addons/eventforge/editor/undo_steps.gd"
 const MOMENTS_PATH: String = "res://addons/eventforge/moment_conversion.gd"
 const NESTED_PATH: String = "res://addons/eventforge/nested_conversion.gd"
 const SHAPES_PATH: String = "res://addons/eventforge/shapes_conversion.gd"
+const JUICE_CARDS_PATH: String = "res://addons/eventforge/juice_cards_conversion.gd"
 
 ## The tables: for each script class its lists, each the typed list, the older one, the entry class and what a
 ## missing key meant to the reader.
@@ -57,6 +58,8 @@ const TABLES: Dictionary = {
 	"UHTNPlanResource": {"lists": [], "nested": true},
 	# A Drawing Prefab holds one small Resource for each shape; shapes_conversion.gd moves its steps.
 	"DrawingPrefabResource": {"lists": [], "shapes": true},
+	# A Juice list holds one small Resource for each card; juice_cards_conversion.gd moves its steps.
+	"JuiceList": {"lists": [], "juice_cards": true},
 }
 
 
@@ -85,6 +88,11 @@ static func is_shapes(object: Variant) -> bool:
 	return bool(spec_of(object).get("shapes", false))
 
 
+## Whether a file is a list of juice cards (a Juice list) rather than a flat table or a drawing.
+static func is_juice_cards(object: Variant) -> bool:
+	return bool(spec_of(object).get("juice_cards", false))
+
+
 ## The lists a table holds, each {typed, older, entry, meaning}; empty for anything that is not a table.
 static func lists_of(object: Variant) -> Array:
 	return spec_of(object).get("lists", []) as Array
@@ -111,6 +119,8 @@ static func is_old_table(object: Variant) -> bool:
 		return load(NESTED_PATH).is_old(object)
 	if is_shapes(object):
 		return load(SHAPES_PATH).is_old(object)
+	if is_juice_cards(object):
+		return load(JUICE_CARDS_PATH).is_old(object)
 	for list: Variant in lists_of(object):
 		if list_is_old(object as Resource, list as Dictionary):
 			return true
@@ -150,6 +160,8 @@ static func unkept_reason(object: Resource) -> String:
 		return ""
 	if is_shapes(object):
 		return load(SHAPES_PATH).unkept_reason(object)
+	if is_juice_cards(object):
+		return load(JUICE_CARDS_PATH).unkept_reason(object)
 	for list: Variant in lists_of(object):
 		if list_is_old(object, list as Dictionary):
 			var found: Dictionary = rows_for(object, str((list as Dictionary)["typed"]))
@@ -187,6 +199,8 @@ static func swap_for(file: Resource, rows: Variant = null, edited_typed: String 
 		return load(NESTED_PATH).swap_for(file, rows)
 	if is_shapes(file):
 		return load(SHAPES_PATH).swap_for(file, rows)
+	if is_juice_cards(file):
+		return load(JUICE_CARDS_PATH).swap_for(file, rows)
 	if not unkept_reason(file).is_empty():
 		return null
 	var edited_list: String = edited_typed

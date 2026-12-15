@@ -20,6 +20,9 @@ extends RefCounted
 ## The class every card of your own extends.
 const BASE_CLASS: String = "JuiceCard"
 
+## The folder the cards that ship are written in, inside whichever copy of the Juice pack the project has.
+const SHIPPED_FOLDER: String = "/juice/card_kinds/"
+
 ## The family a card of your own belongs to. It is a word like the other families, so a row can mute it.
 const FAMILY: String = "yours"
 
@@ -72,7 +75,8 @@ static func kinds() -> Array:
 		bases[str(entry.get("class", ""))] = str(entry.get("base", ""))
 	for entry: Dictionary in ProjectSettings.get_global_class_list():
 		var named: String = str(entry.get("class", ""))
-		if named != BASE_CLASS and _reaches_base(named, bases):
+		# The cards that ship (one class for each kind, in a folder of their own) are the Add box's own kinds, not yours.
+		if named != BASE_CLASS and _reaches_base(named, bases) and not str(entry.get("path", "")).contains(SHIPPED_FOLDER):
 			found.append(entry)
 	found.sort_custom(func(first: Dictionary, second: Dictionary) -> bool: return str(first.get("path", "")) < str(second.get("path", "")))
 	for entry: Dictionary in found:
@@ -135,7 +139,7 @@ static func _entry_of(class_name_text: String, path: String) -> Dictionary:
 	if script != null:
 		for property: Dictionary in script.get_script_property_list():
 			var export_name: String = str(property.get("name", ""))
-			if not (int(property.get("usage", 0)) & PROPERTY_USAGE_STORAGE) or not (int(property.get("usage", 0)) & PROPERTY_USAGE_EDITOR) or export_name == "script":
+			if not (int(property.get("usage", 0)) & PROPERTY_USAGE_STORAGE) or not (int(property.get("usage", 0)) & PROPERTY_USAGE_EDITOR) or export_name == "script" or export_name == "turned_off" or export_name == "timing":
 				continue
 			var kind_of_value: int = int(property.get("type", TYPE_NIL))
 			var default_value: Variant = script.get_property_default_value(export_name)
