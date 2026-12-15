@@ -82,7 +82,10 @@ static func from_step(step: Dictionary) -> JuiceSoundCard:
 func to_step() -> Dictionary:
 	var step: Dictionary = {"verb": "sound"}
 	if stream != null:
-		step["stream"] = stream.resource_path if not stream.resource_path.is_empty() and not stream.resource_path.contains("::") else stream
+		if not stream.resource_path.is_empty() and not stream.resource_path.contains("::"):
+			step["stream"] = stream.resource_path
+		else:
+			step["stream"] = stream
 	else:
 		step["stream"] = ""
 	step["volume_db"] = volume_db

@@ -30,9 +30,9 @@ const ABSENT: Dictionary = {"node": "", "do": "for_a_time", "visible": true, "pr
 		visible = value
 		emit_changed()
 ## On: its scripts stop running while off.
-@export var process: bool = true:
+@export var stops_scripts: bool = true:
 	set(value):
-		process = value
+		stops_scripts = value
 		emit_changed()
 ## On: its collision is disabled while off.
 @export var collision: bool = false:
@@ -55,7 +55,7 @@ static func from_step(step: Dictionary) -> JuiceSwitchNodeCard:
 	card.node = NodePath(str(step.get("node", "")))
 	card.do = maxi(_DO_WORDS.find(str(step.get("do", "for_a_time"))), 0) as Do
 	card.visible = bool(step.get("visible", true))
-	card.process = bool(step.get("process", true))
+	card.stops_scripts = bool(step.get("process", true))
 	card.collision = bool(step.get("collision", false))
 	card.seconds = float(step.get("seconds", 0.0))
 	if step.has("amount"):
@@ -70,7 +70,7 @@ func to_step() -> Dictionary:
 	step["node"] = node
 	step["do"] = _DO_WORDS[do]
 	step["visible"] = visible
-	step["process"] = process
+	step["process"] = stops_scripts
 	step["collision"] = collision
 	step["seconds"] = seconds
 	step.merge(unread)

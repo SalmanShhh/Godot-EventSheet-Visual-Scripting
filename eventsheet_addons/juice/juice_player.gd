@@ -1583,13 +1583,13 @@ func clear_feedbacks() -> void:
 func copy_feedbacks_from(other: Node) -> void:
 	if other == null:
 		return
-	var carried: Variant = MomentRunner.steps_of(other) if other.get("steps") is Array else null
-	if not (carried is Array):
+	if not (other.get("steps") is Array):
 		push_warning("Juice Player: %s cannot copy cards from %s, which is not a Juice Player, so Copy Juice Cards From did nothing." % [name, other.name])
 		return
+	var carried: Array = MomentRunner.steps_of(other)
 	var list: Array = _own_list()
 	list.clear()
-	for entry: Variant in carried as Array:
+	for entry: Variant in carried:
 		if entry is Dictionary:
 			list.append((entry as Dictionary).duplicate(true))
 
@@ -3857,8 +3857,13 @@ func spawn_scene(scene: PackedScene, at: Node = null) -> void:
 ## A Spawn Scene card.
 func _spawn_scene(card: Dictionary) -> void:
 	var held: Variant = card.get("scene", "")
-	var path: String = "" if held is PackedScene else str(held)
-	var scene: PackedScene = held as PackedScene if held is PackedScene else (load(path) as PackedScene if not path.is_empty() and ResourceLoader.exists(path) else null)
+	var scene: PackedScene = null
+	if held is PackedScene:
+		scene = held as PackedScene
+	else:
+		var path: String = str(held)
+		if not path.is_empty() and ResourceLoader.exists(path):
+			scene = load(path) as PackedScene
 	var anchor: Node = _target(card, "node", true) if str(card.get("at", "here")) == "node" else host
 	spawn_scene(scene, anchor)
 

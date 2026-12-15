@@ -91,7 +91,10 @@ func to_step() -> Dictionary:
 	step["fade_in"] = fade_in
 	step["fade_out"] = fade_out
 	if curve != null:
-		step["curve"] = curve.resource_path if not curve.resource_path.is_empty() and not curve.resource_path.contains("::") else curve
+		if not curve.resource_path.is_empty() and not curve.resource_path.contains("::"):
+			step["curve"] = curve.resource_path
+		else:
+			step["curve"] = curve
 	else:
 		step["curve"] = ""
 	step["weight_x"] = weight_x

@@ -55,9 +55,9 @@ const ABSENT: Dictionary = {"node": "", "energy_to": 3.0, "colour_to": Color(1.0
 		back_seconds = value
 		emit_changed()
 ## The shape of the flare.
-@export var ease: Ease = Ease.EASE_OUT:
+@export var easing: Ease = Ease.EASE_OUT:
 	set(value):
-		ease = value
+		easing = value
 		emit_changed()
 ## Words an older list may hold on this card that it does not read (amount, effect), kept as they were so nothing is lost.
 @export_storage var unread: Dictionary = {}:
@@ -75,7 +75,7 @@ static func from_step(step: Dictionary) -> JuiceLightCard:
 	card.seconds = float(step.get("seconds", 0.0))
 	card.back = bool(step.get("back", true))
 	card.back_seconds = float(step.get("back_seconds", 0.2))
-	card.ease = maxi(_EASE_WORDS.find(str(step.get("ease", "out"))), 0) as Ease
+	card.easing = maxi(_EASE_WORDS.find(str(step.get("ease", "out"))), 0) as Ease
 	if step.has("amount"):
 		card.unread["amount"] = step["amount"]
 	if step.has("effect"):
@@ -95,7 +95,7 @@ func to_step() -> Dictionary:
 	step["seconds"] = seconds
 	step["back"] = back
 	step["back_seconds"] = back_seconds
-	step["ease"] = _EASE_WORDS[ease]
+	step["ease"] = _EASE_WORDS[easing]
 	step.merge(unread)
 	return step
 

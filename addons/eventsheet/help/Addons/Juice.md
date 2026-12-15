@@ -11,11 +11,12 @@ Juice is a Godot EventSheets behavior pack that adds game feel to a scene withou
 3. [Setup](#setup)
 4. [Moments - a whole beat in one row](#moments---a-whole-beat-in-one-row)
 5. [The Juice Player - the list an object carries](#the-juice-player---the-list-an-object-carries)
-6. [Channels - a shake heard by everything listening](#channels---a-shake-heard-by-everything-listening)
-7. [ACE reference](#ace-reference)
-8. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
-9. [Use cases](#use-cases)
-10. [Tips and common mistakes](#tips-and-common-mistakes)
+6. [The sixty cards, one small resource each](#the-sixty-cards-one-small-resource-each)
+7. [Channels - a shake heard by everything listening](#channels---a-shake-heard-by-everything-listening)
+8. [ACE reference](#ace-reference)
+9. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+10. [Use cases](#use-cases)
+11. [Tips and common mistakes](#tips-and-common-mistakes)
 
 ---
 
@@ -576,6 +577,71 @@ without evidence - a sheet no scene runs, a scene with no Juice Player in it, an
 comes from an expression all earn nothing rather than a guess.
 
 ---
+
+## The sixty cards, one small resource each
+
+A Juice Player, a Juice list and a moment file keep their cards in `cards`, an `Array[JuiceCard]`: one small resource for each card, of its own kind. Every card has a Name (the resource's own), `turned_off` (the list steps over it) and `timing` (a small `JuiceTiming` holding its `delay`, `repeat`, `interval`, `clock`, `chance`, `min_strength` and `max_strength`; empty means straight away, once, every time). Each kind adds the settings below, which are the words the card editor shows for it. A card also holds `unread`, hidden stored words an older list wrote that the kind does not read (a Pause written with an amount), kept as they were so nothing is lost. A shake, a sound and a spawn card can hold a Curve, a sound or a scene made inside the card, with no file of its own.
+
+- `JuiceAnimationCard`: Plays a clip of an animation player you pick, stretched to this card's length. Settings: `node`, `animation`, `seconds`.
+- `JuiceAnimationParameterCard`: Moves one parameter of an AnimationTree to a value and brings it back: a blend amount, a speed, a condition. It lists only the parameters the tree really has and lets you set. Settings: `node`, `parameter`, `to`, `seconds`, `back`, `back_seconds`.
+- `JuiceBusEffectCard`: Holds an effect of an audio bus for a time and puts it back: a low-pass that muffles the world when you are hurt. An effect the bus lacks is added at its end for the card and taken off again when the card is done, so the bus is left as it was. Never shown in the editor. Settings: `bus`, `how`, `to`, `slot`, `seconds`, `back_seconds`.
+- `JuiceCallMethodCard`: Tells a node to act: calls a function of its script with the values below. For whatever no card covers: pop a score label, open a door, start your own effect. Settings: `node`, `method`, `args`.
+- `JuiceChromaticCard`: Splits the screen's color channels for an instant and settles back - the AAA impact frame. Fire with Shake + Hitstop on explosions and heavy hits. Settings: `amount`, `seconds`.
+- `JuiceChromaticShakeCard`: Splits the red, green and blue of the screen apart along a direction for a moment, then lets them close again: the colour fringe of a hit, a dash or a landing. It plays through the Juice node beside the player, with the same no-flashing and reduced-effects choices as its Chromatic Shake row. Settings: `amount`, `seconds`, `mode`, `direction`, `angle`.
+- `JuiceCollisionForCard`: Switches a collision shape off for a time, then on again: the moment after a hit when nothing can hurt you. Godot refuses a shape's disabled tick in the middle of a physics step, so the card waits for the safe moment. Settings: `node`, `seconds`.
+- `JuiceCollisionLayerForCard`: Takes a body or an area off a collision layer, or stops it seeing one, for a time: a ghost that walks through walls, a platform you drop through. It is changed at the safe moment, so it is fine to play from a collision. Settings: `node`, `part`, `layer`, `on`, `seconds`.
+- `JuiceCountToCard`: A label counts from the number it shows to a number. The number is a plain number or a name from your game, such as GameState.score. Settings: `node`, `to`, `seconds`.
+- `JuiceDrawOrderCard`: Brings a 2D node in front of the rest for a time, or sends it behind. 2D only: a 3D node is drawn by its distance from the camera. Settings: `node`, `z_index`, `seconds`.
+- `JuiceEmitSignalCard`: Fires a signal when the list reaches this card. Left on this player it says one word out of the player's On Juice Signal trigger; pick a node and a signal its script declares to fire that instead. Settings: `node`, `effect`, `signal_name`, `args`.
+- `JuiceFadeBusCard`: Moves a bus volume to a value over a time: duck the music under a big hit. Restore puts the volume back. Settings: `effect`, `amount`, `seconds`.
+- `JuiceFadeCard`: Fades a node in or out through its modulate. Settings: `node`, `amount`, `seconds`.
+- `JuiceFillBarCard`: A progress bar or slider glides to a value. The value is a plain number or a name from your game, such as Player.health. Settings: `node`, `to`, `seconds`.
+- `JuiceFlashCard`: Pops the host to a solid color, then fades back to how it looked (tints included) - THE damage-hit read. Fire with Hitstop + Shake for a complete hit-confirm. Emits On Flash Finished. Settings: `amount`, `effect`, `seconds`.
+- `JuiceForceForATimeCard`: A steady force on a RigidBody for a time: wind, a tractor beam, a rocket kick. It is taken away again when the time is up or on Restore. Settings: `body`, `x`, `y`, `z`, `seconds`.
+- `JuiceFreezeBodyCard`: Holds one RigidBody still for a time: hitstop for a single object while the rest of the game runs. Settings: `body`, `seconds`.
+- `JuiceGrabFocusCard`: Moves keyboard and gamepad focus to a control: the first button of a menu that just popped in. Settings: `node`.
+- `JuiceGravityForATimeCard`: Changes the gravity scale of a RigidBody for a time, then puts it back: a floaty moment at the top of a hit. Settings: `body`, `amount`, `seconds`.
+- `JuiceGrayscaleCard`: Puts the colour out of the screen: all of it, or a circle of grey that grows from this object or from a place on the screen (or the other way round, a circle of colour in a grey world). It can stay grey until told, for a death or a flashback, and Stop brings the colour back. It plays through the scene's Screen FX layer, so the no-flashing and reduced-effects choices hold it. To grey one object, use the Grayscale behaviour instead. Settings: `amount`, `shape`, `seconds`, `fade_in`, `fade_out`, `stay`, `screen_x`, `screen_y`, `reach`, `softness`, `colour_inside`.
+- `JuiceHitstopCard`: The punchy hit-pause you feel on a connecting blow: freezes Engine.time_scale (0 = full stop) for a few frames, then snaps back to what it was. Uses a realtime timer so it un-freezes even at a full stop, ignores repeat hits already mid-freeze, pauses any active Slowmo for the duration, and emits On Hitstop Finished. Fire it the instant a hit lands. Settings: `amount`, `seconds`.
+- `JuiceHoldCard`: What this step does - the same ten words a moment file's steps are made of. Settings: `amount`, `effect`, `seconds`.
+- `JuiceHoldUntilCard`: Waits for the slowest card above to finish, or for the one card you pick, then this long. What is under a hold is what happens AFTER the hit rather than during it. Settings: `waits_for`, `seconds`.
+- `JuiceLightCard`: Flares a light to a brightness and a colour and lets it go back by itself: a muzzle flash. It works on the 2D and 3D lights, and a light that was off is switched on for the flare. Settings: `node`, `energy_from`, `energy_to`, `colour_from`, `colour_to`, `seconds`, `back`, `back_seconds`, `easing`.
+- `JuiceLookAtCard`: Turns a node to face another node over a time: in 2D its right points at it, in 3D it turns the way Godot's own look at does. Settings: `node`, `target`, `seconds`.
+- `JuiceLoopBackCard`: Moves the head back to the last Hold or Loop Start above, a number of times, pausing each time it lands. Settings: `seconds`, `to_hold`, `to_loop_start`, `loops`.
+- `JuiceLoopStartCard`: Marks where a Loop Back below sends the head. A list with no Loop Start loops back to its last Hold instead. Settings: none.
+- `JuiceParticlesCard`: Restarts, starts or stops a particles node you pick. Its length is the node's lifetime when it is one shot. Settings: `node`, `do`, `seconds`.
+- `JuicePauseCard`: Waits this long before the next card, whatever the cards above are still doing. Settings: `seconds`.
+- `JuicePausePlayerCard`: Pauses, resumes or flips another Juice Player, or this one: a looping alarm that holds while a door is open. A paused list holds at the card it is on until it is resumed. Settings: `other_player`, `mode`.
+- `JuicePlayPlayerCard`: Plays another Juice Player from inside this one, at a share of this play's strength - which is how a whole object's beat is built out of the beats of its parts. Settings: `other_player`, `effect`, `amount`.
+- `JuicePopCard`: Scales a node up from its middle and lets it settle back. The pivot is set for you. Settings: `node`, `amount`, `seconds`.
+- `JuicePositionShakeCard`: Shakes ONLY the position of a node - never the camera, its angle or its size - for a time, and puts it back exactly where it was, so a node that is moving meanwhile keeps its own motion. Jitter a crate, tremble a door, rattle a button. The amount is in pixels for a 2D node or a Control and in metres for a 3D node. For the camera, use Shake; in a 3D game put a Juice 3D node beside the Juice Player and Shake shakes the 3D camera. Settings: `node`, `amount`, `seconds`, `fade_in`, `fade_out`, `curve`, `weight_x`, `weight_y`, `weight_z`, `jumps`.
+- `JuicePulseCard`: Darkens the screen edges to a color at a strength (0..1), then fades back out - taking damage, a near miss, holding your breath. Composes with Slowmo + Fade Screen Tint for last-stand moments. Settings: `amount`, `effect`, `seconds`.
+- `JuicePunchCard`: Kicks the host's scale up (or down, negative) and springs it back elastically - button pops, pickups, flinches, beat pulses. Composes with Flash + Hitstop for melee hits. Emits On Punch Finished. Settings: `amount`, `seconds`.
+- `JuicePunchPositionCard`: Kicks the position of the object this player is under and springs it back, through the Juice node beside it. Settings: `x`, `y`, `seconds`.
+- `JuicePunchRotationCard`: Kicks the rotation of the object this player is under and springs it back, through the Juice node beside it. Settings: `amount`, `seconds`.
+- `JuicePushCard`: Gives a body a shove when the list reaches this card. A RigidBody takes it as an impulse; a CharacterBody has it added to its velocity once and carries on moving itself, so a script that sets its velocity every frame will overwrite it. Settings: `body`, `direction`, `from`, `x`, `y`, `z`, `speed`, `scaled`.
+- `JuiceRemoveNodeCard`: Removes a node: handed back to its pool when it came from one, freed when it did not. After this list ends is ticked to begin with, so the sound and the particles of a death are not cut off. Settings: `node`, `after_list`.
+- `JuiceRevealTextCard`: The letters of a label appear one after another at a speed. The card's length is the label's text divided by the speed. Settings: `node`, `speed`.
+- `JuiceRotateByCard`: Turns a node by an angle over a time. On the sprite or mesh of a physics body, never on the body. Settings: `node`, `degrees`, `seconds`.
+- `JuiceRotateToCard`: Turns a node to an angle over a time, the short way round. On the sprite or mesh of a physics body, never on the body. Settings: `node`, `degrees`, `seconds`.
+- `JuiceRotationShakeCard`: Wobbles the angle of a node, not its place, and settles it: a sign that rattles. It has the same fade ticks and curve as Shake. Settings: `node`, `degrees`, `seconds`, `fade_in`, `fade_out`, `curve`.
+- `JuiceSceneLookCard`: Moves one value of the look of the scene to a number and back: glow, brightness, contrast, saturation, exposure, fog. It changes the scene's own copy, so no other scene changes. In a 2D game the glow needs a WorldEnvironment whose background is set to Canvas. Settings: `node`, `property`, `to`, `seconds`, `back_seconds`.
+- `JuiceShaderValueCard`: Moves one value of the shader on a node to a number, a colour or a vector, over a time, and back again. Restore puts it back. Settings: `node`, `parameter`, `to`, `seconds`, `trans`, `back`, `only_this`.
+- `JuiceShakeCard`: Adds screenshake to the active camera (0 = none, 1 = max). Stacks and decays automatically - fire it on every hit. Settings: `amount`, `seconds`, `fade_in`, `fade_out`, `curve`.
+- `JuiceShockwaveCard`: What this step does - the same ten words a moment file's steps are made of. Settings: `amount`, `seconds`.
+- `JuiceShowHideCard`: Shows a node, hides it, or shows it for a time and hides it again: a hit spark, a muzzle flash, a warning icon. A card that picks no node acts on the object this player is under. Settings: `node`, `do`, `seconds`.
+- `JuiceSlowObjectCard`: Slows the animations and particles under a node for a time, then puts their speed back. Scripts of your own keep their speed, because Godot has nothing to slow them with. It multiplies with Slowmo: half speed here under a Slowmo of 0.5 is a quarter. Settings: `node`, `speed`, `seconds`.
+- `JuiceSlowmoCard`: Briefly slows Engine.time_scale to the target, HOLDS for a duration, then eases back to normal. Fade curves are Inspector knobs; pick whether the hold counts in realtime or scaled game time. Emits On Slowmo Finished. The words for duration_clock are the constants DURATION_CLOCK_REALTIME, DURATION_CLOCK_GAMETIME. Settings: `amount`, `seconds`.
+- `JuiceSoundCard`: Plays a sound when the list reaches this card. Muted with the Sound family, retimed with the rest, and scaled by the play strength when you tick Follows strength. Settings: `stream`, `volume_db`, `volume_spread_db`, `pitch`, `pitch_spread`, `bus`, `heard_from`, `follows_strength`.
+- `JuiceSpawnSceneCard`: Adds a copy of a scene to the running game, at this object or at a node: a damage number, a decal, a dust puff. It takes the copy from the object pool when that scene has one. Settings: `scene`, `at`, `node`.
+- `JuiceSpringCard`: Kicks a value of a 2D node and lets its Spring node bounce it back to rest: a button that squashes when pressed, a sign that swings. It needs a Spring node under the node. The kick is in the value's own units, a second each: for a scale 3 stretches it a fifth of the way. Settings: `node`, `property`, `kick`, `damping`, `frequency`.
+- `JuiceSpriteAnimationCard`: Plays an animation of an animated sprite you pick, stretched to this card's length. Settings: `node`, `animation`, `seconds`.
+- `JuiceSquashStretchCard`: Squashes and stretches the object this player is under, through the Juice node beside it. Put it on the sprite or mesh under a body, never on the body. Settings: `amount`, `seconds`.
+- `JuiceStopSoundCard`: Stops the sound an earlier Sound card started, by that card's name, with a fade if you want one: a charge-up hum that ends on release. Pick no card to stop every sound this player has going. Settings: `effect`, `seconds`.
+- `JuiceSwitchNodeCard`: Godot has no active tick, so this does the three things it means, each with its own tick: hide it, stop its scripts, disable its collision. Off for a time, off for good, or back on. Settings: `node`, `do`, `visible`, `stops_scripts`, `collision`, `seconds`.
+- `JuiceTweenPropertyCard`: Moves a property of a node to a value over a time. Restore Initial Values puts it back. Settings: `node`, `effect`, `from`, `to`, `seconds`, `trans`, `easing`, `back`, `relative`.
+- `JuiceVibrateCard`: Rumbles a controller, the weak motor and the strong one, and buzzes a phone, for a time. Does nothing on the web. Scaled by the strength of the play. For a pulse pattern, open the card's Timing foldout and set Repeat and Every: it buzzes that many times, one start every so many seconds. Stop ends the pattern and quiets the motors. Settings: `controller`, `weak`, `strong`, `seconds`.
+- `JuiceZoomCard`: Smoothly zooms the camera (100 = no change, 150 = zoom in 1.5x, 50 = zoom out). Clamped to the min/max zoom knobs. Settings: `amount`, `seconds`.
 
 ## Channels - a shake heard by everything listening
 

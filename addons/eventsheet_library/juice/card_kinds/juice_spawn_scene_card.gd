@@ -52,7 +52,10 @@ static func from_step(step: Dictionary) -> JuiceSpawnSceneCard:
 func to_step() -> Dictionary:
 	var step: Dictionary = {"verb": "spawn_scene"}
 	if scene != null:
-		step["scene"] = scene.resource_path if not scene.resource_path.is_empty() and not scene.resource_path.contains("::") else scene
+		if not scene.resource_path.is_empty() and not scene.resource_path.contains("::"):
+			step["scene"] = scene.resource_path
+		else:
+			step["scene"] = scene
 	else:
 		step["scene"] = ""
 	step["at"] = _AT_WORDS[at]

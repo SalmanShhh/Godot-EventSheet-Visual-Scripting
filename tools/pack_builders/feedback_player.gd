@@ -554,7 +554,7 @@ static func _list_verbs(sheet: EventSheetResource) -> void:
 	Lib.append_function(sheet, "copy_feedbacks_from", "Copy Juice Cards From", "Juice Player",
 		"Takes another player's whole list and makes it this one's - a copy, so retuning either afterwards leaves the other alone. One tuned enemy hit, given to every enemy that spawns.",
 		[["other", "Node", "The Juice Player to copy the list off."]],
-		"if other == null:\n\treturn\nvar carried: Variant = MomentRunner.steps_of(other) if other.get(\"steps\") is Array else null\nif not (carried is Array):\n\tpush_warning(\"Juice Player: %s cannot copy cards from %s, which is not a Juice Player, so Copy Juice Cards From did nothing.\" % [name, other.name])\n\treturn\nvar list: Array = _own_list()\nlist.clear()\nfor entry: Variant in carried as Array:\n\tif entry is Dictionary:\n\t\tlist.append((entry as Dictionary).duplicate(true))")
+		"if other == null:\n\treturn\nif not (other.get(\"steps\") is Array):\n\tpush_warning(\"Juice Player: %s cannot copy cards from %s, which is not a Juice Player, so Copy Juice Cards From did nothing.\" % [name, other.name])\n\treturn\nvar carried: Array = MomentRunner.steps_of(other)\nvar list: Array = _own_list()\nlist.clear()\nfor entry: Variant in carried:\n\tif entry is Dictionary:\n\t\tlist.append((entry as Dictionary).duplicate(true))")
 	Lib.append_function(sheet, "load_moment_file", "Load Moment File", "Juice Player",
 		"Brings a moment file's beat INTO this player's list, as a copy - so it can be retuned by rows afterwards without ever writing to the file two other objects may be playing.",
 		[["path", "String", "The moment file to read, as its res:// path."]],
@@ -3420,8 +3420,13 @@ func spawn_scene(scene: PackedScene, at: Node = null) -> void:
 ## A Spawn Scene card.
 func _spawn_scene(card: Dictionary) -> void:
 	var held: Variant = card.get("scene", "")
-	var path: String = "" if held is PackedScene else str(held)
-	var scene: PackedScene = held as PackedScene if held is PackedScene else (load(path) as PackedScene if not path.is_empty() and ResourceLoader.exists(path) else null)
+	var scene: PackedScene = null
+	if held is PackedScene:
+		scene = held as PackedScene
+	else:
+		var path: String = str(held)
+		if not path.is_empty() and ResourceLoader.exists(path):
+			scene = load(path) as PackedScene
 	var anchor: Node = _target(card, "node", true) if str(card.get("at", "here")) == "node" else host
 	spawn_scene(scene, anchor)
 

@@ -6,9 +6,10 @@ const Lib := preload("res://tools/pack_builders/_lib.gd")
 ## Where the classes land: a folder of their own inside the Juice pack.
 const FOLDER: String = "res://eventsheet_addons/juice/card_kinds/"
 
-## What a word a card class cannot be named by is called in the class instead (a GDScript keyword, or a word the base card
-## already holds). The step keeps its own word.
-const VAR_NAMES: Dictionary = {"signal": "signal_name", "player": "other_player"}
+## What a word a card class cannot be named by is called in the class instead (a GDScript keyword, a word the base card
+## already holds, a name of one of GDScript's own functions, or a name the sheet's picker already uses for another thing). The
+## step keeps its own word.
+const VAR_NAMES: Dictionary = {"signal": "signal_name", "player": "other_player", "ease": "easing", "process": "stops_scripts"}
 
 ## The words of the older step shape that every card may carry, whether or not its kind reads them.
 const LEGACY_WORDS: PackedStringArray = ["amount", "effect", "seconds"]
@@ -255,7 +256,7 @@ static func _spec(kind: String, field: Dictionary, defaults: Dictionary) -> Dict
 			line = "@export var %s: %s = null" % [name, type_name]
 			# A file the card points at is written as its path; one made inside the card (or inside the file the card sits in) has no
 			# file of its own, so it is written as itself.
-			out["to"] = "if %s != null:\n\tstep[\"%s\"] = %s.resource_path if not %s.resource_path.is_empty() and not %s.resource_path.contains(\"::\") else %s\nelse:\n\tstep[\"%s\"] = \"\"" % [name, key, name, name, name, name, key]
+			out["to"] = "if %s != null:\n\tif not %s.resource_path.is_empty() and not %s.resource_path.contains(\"::\"):\n\t\tstep[\"%s\"] = %s.resource_path\n\telse:\n\t\tstep[\"%s\"] = %s\nelse:\n\tstep[\"%s\"] = \"\"" % [name, name, name, key, name, key, name, key]
 			out["from"] = "card.%s = (step.get(\"%s\") as %s) if step.get(\"%s\") is %s else (load(str(step.get(\"%s\", \"\"))) as %s if ResourceLoader.exists(str(step.get(\"%s\", \"\"))) else null)" % [name, key, type_name, key, type_name, key, type_name, key]
 			out["absent"] = "\"\""
 			out["differs"] = "%s != null" % name

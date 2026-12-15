@@ -49,9 +49,9 @@ const ABSENT: Dictionary = {"node": "", "effect": "", "seconds": 0.0, "trans": "
 		trans = value
 		emit_changed()
 ## Which end of the movement is slow.
-@export var ease: Ease = Ease.IN_AND_OUT:
+@export var easing: Ease = Ease.IN_AND_OUT:
 	set(value):
-		ease = value
+		easing = value
 		emit_changed()
 ## On: the property goes back to where it started once it arrives.
 @export var back: bool = false:
@@ -77,7 +77,7 @@ static func from_step(step: Dictionary) -> JuiceTweenPropertyCard:
 	card.to = step.get("to")
 	card.seconds = float(step.get("seconds", 0.0))
 	card.trans = maxi(_TRANS_WORDS.find(str(step.get("trans", "linear"))), 0) as Trans
-	card.ease = maxi(_EASE_WORDS.find(str(step.get("ease", "in_out"))), 0) as Ease
+	card.easing = maxi(_EASE_WORDS.find(str(step.get("ease", "in_out"))), 0) as Ease
 	card.back = bool(step.get("back", false))
 	card.relative = bool(step.get("relative", false))
 	if step.has("amount"):
@@ -89,14 +89,14 @@ func to_step() -> Dictionary:
 	var step: Dictionary = {"verb": "tween_property"}
 	step["effect"] = effect
 	step["seconds"] = seconds
-	if not node.is_empty() or from != null or to != null or _TRANS_WORDS[trans] != "linear" or _EASE_WORDS[ease] != "in_out" or back != false or relative != false:
+	if not node.is_empty() or from != null or to != null or _TRANS_WORDS[trans] != "linear" or _EASE_WORDS[easing] != "in_out" or back != false or relative != false:
 		step["node"] = node
 		if from != null:
 			step["from"] = from
 		if to != null:
 			step["to"] = to
 		step["trans"] = _TRANS_WORDS[trans]
-		step["ease"] = _EASE_WORDS[ease]
+		step["ease"] = _EASE_WORDS[easing]
 		step["back"] = back
 		step["relative"] = relative
 	step.merge(unread)
