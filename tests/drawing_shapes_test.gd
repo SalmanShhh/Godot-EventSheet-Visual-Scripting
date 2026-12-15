@@ -328,18 +328,21 @@ static func _worker(prefab: DrawingPrefabResource, rounds: int, seen: Array) -> 
 
 
 ## The file thumbnail is made on a worker thread: it reads plain values from the drawing while the editor thread goes on
-## editing the same shapes. Nothing of the drawing is changed by the read.
+## editing the same shapes. The editor changes a shape's numbers and hands the drawing a whole new list, never changing a list
+## in place, and that is the editing this races the read against. Nothing of the drawing is changed by the read.
 static func _thread_pins() -> bool:
 	var pair: Array = _pair(_ten())
 	var prefab: DrawingPrefabResource = pair[1]
+	var kept: Array[DrawingShape] = prefab.shapes.duplicate()
 	var seen: Array = [0, 0]
 	var worker: Thread = Thread.new()
 	worker.start(Callable(load("res://tests/drawing_shapes_test.gd"), "_worker").bind(prefab, 400, seen))
 	for turn: int in 400:
-		(prefab.shapes[1] as DrawingRing).radius = 10.0 + float(turn % 7)
-		var extra: DrawingCircle = DrawingCircle.new()
-		prefab.shapes.append(extra)
-		prefab.shapes.pop_back()
+		(kept[1] as DrawingRing).radius = 10.0 + float(turn % 7)
+		var swapped: Array[DrawingShape] = kept.duplicate()
+		swapped.append(DrawingCircle.new())
+		prefab.shapes = swapped
+		prefab.shapes = kept
 	worker.wait_to_finish()
 	return SUPPORT.pins(TEST_NAME, [
 		["a worker thread reads the shapes while they are edited", seen[0] >= 400 * _ten().size(), true],

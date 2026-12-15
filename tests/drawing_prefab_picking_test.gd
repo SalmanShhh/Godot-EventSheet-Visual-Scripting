@@ -20,7 +20,7 @@ static func run() -> bool:
 
 
 static func _marker_steps() -> Array:
-	return ((load(MARKER_PATH) as Resource).get("steps") as Array).duplicate(true)
+	return ((load(MARKER_PATH) as Resource).call("plain_steps") as Array).duplicate(true)
 
 
 ## The picture pixel where a prefab-local point is drawn, asked of the rasterizer's own layout.
