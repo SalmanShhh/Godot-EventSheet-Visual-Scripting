@@ -62,8 +62,14 @@ const OPINION_PATTERN := "(?<![A-Za-z0-9_])(?:resist|immune_to|weak_to)\\( ?\"([
 
 ## Every damage type name any set in this project declares, sorted and without repeats.
 static func project_type_names() -> PackedStringArray:
+	return type_names_among(project_set_files())
+
+
+## The type names the given set files declare, sorted and without repeats. The Doctor walks the project once for
+## the files and asks this of them, instead of walking again for each question.
+static func type_names_among(set_files: PackedStringArray) -> PackedStringArray:
 	var seen: Dictionary = {}
-	for path: String in project_set_files():
+	for path: String in set_files:
 		for name_of_type: String in type_names(source_of(path)):
 			seen[name_of_type] = true
 	var names: Array = seen.keys()

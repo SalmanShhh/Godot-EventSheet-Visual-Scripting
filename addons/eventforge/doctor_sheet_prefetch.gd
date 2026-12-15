@@ -68,6 +68,8 @@ static func open_all(paths: PackedStringArray, tree: SceneTree, cancelled: Calla
 ## The registries a lift reads, built a piece at a time with a frame between: the first lift of a session builds
 ## them, which is a good part of a second in one go. They are the pieces `EventSheetOpenJob.warm_registries` builds,
 ## and that is asked last, so anything it builds that this does not is still built before the worker starts.
+## How long one frame spends building the reverse index.
+const REVERSE_STEP_USEC: int = 8000
 static var _warmed: bool = false
 
 
@@ -77,7 +79,6 @@ static func _warm_in_turns(tree: SceneTree) -> void:
 	_warmed = true
 	var pieces: Array[Callable] = [
 		func() -> void: ACERegistry.descriptor_count(),
-		func() -> void: EventSheetACELifter._build_reverse_entries(),
 		func() -> void: EventSheetACELifter.warm_matchers(),
 		func() -> void: EventSheetBlockRegistry.all_kinds(),
 		func() -> void: EventSheetActionCodegen._apply_template("{warm}", {"warm": ""}),
@@ -86,6 +87,14 @@ static func _warm_in_turns(tree: SceneTree) -> void:
 		var started: int = Time.get_ticks_usec()
 		piece.call()
 		EventSheetProjectDoctor.note_main_work("warming a registry a lift reads", Time.get_ticks_usec() - started)
+		await tree.process_frame
+	# The reverse index is the long piece (a regular expression per template), so it is built a few milliseconds a frame.
+	while true:
+		var built_at: int = Time.get_ticks_usec()
+		var done: bool = EventSheetACELifter.build_reverse_entries_step(REVERSE_STEP_USEC)
+		EventSheetProjectDoctor.note_main_work("warming a registry a lift reads", Time.get_ticks_usec() - built_at)
+		if done:
+			break
 		await tree.process_frame
 
 

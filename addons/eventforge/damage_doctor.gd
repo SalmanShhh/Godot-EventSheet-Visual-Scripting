@@ -58,8 +58,13 @@ static func check(_sheet_paths: PackedStringArray, findings: Array[Dictionary]) 
 	# Plain text in and findings out, so in the editor both halves run on a worker thread.
 	for script_path: Variant in await EventSheetProjectDoctor.in_batches(EventSheetProjectDoctor._project_scripts(), _saying_damage_among):
 		sources.append({"path": str(script_path), "source": EventSheetProjectDoctor.source_of(str(script_path))})
-	var declared: PackedStringArray = EventForgeDamageTypeFacts.project_type_names()
-	var any_set: bool = EventForgeDamageTypeFacts.has_any_set()
+	# One walk of the project for both answers, on a worker: it lists every text resource and reads each set, which
+	# on a large project is a stretch no frame should wait for (it was two walks on the main thread).
+	var facts: Array = await EventSheetProjectDoctor.in_background(func() -> Array:
+		var set_files: PackedStringArray = EventForgeDamageTypeFacts.project_set_files()
+		return [EventForgeDamageTypeFacts.type_names_among(set_files), not set_files.is_empty()])
+	var declared: PackedStringArray = facts[0]
+	var any_set: bool = bool(facts[1])
 	findings.append_array(await EventSheetProjectDoctor.in_background(func() -> Array[Dictionary]:
 		return report(sources, declared, any_set)))
 

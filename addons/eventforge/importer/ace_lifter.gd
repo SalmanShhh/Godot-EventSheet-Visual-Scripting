@@ -6123,7 +6123,46 @@ static func _compose_reverse_entries(all_descriptors: Array) -> Array:
 	var entries: Array = []
 	var brace_regex: RegEx = RegEx.new()
 	brace_regex.compile("\\{[^}]*\\}")
-	for descriptor: ACEDescriptor in all_descriptors:
+	_append_reverse_entries(entries, brace_regex, all_descriptors, 0, all_descriptors.size())
+	return _finish_reverse_entries(entries)
+
+
+## The reverse index built a few descriptors at a time, for a caller that must not hold a frame (the Doctor warming
+## the lifter's registries while the editor draws). Call it once a frame with a budget in microseconds until it
+## answers true; the index it leaves is the one `_build_reverse_entries` builds in one go, entry for entry, because
+## it runs the same two helpers over the same descriptors in the same order.
+static var _stepped_build: Dictionary = {}
+
+
+static func build_reverse_entries_step(budget_usec: int) -> bool:
+	var count: int = ACERegistry.descriptor_count()
+	if _cached_reverse_count == count and not _cached_reverse_entries.is_empty():
+		_stepped_build = {}
+		return true
+	if _stepped_build.is_empty() or int(_stepped_build["count"]) != count:
+		var brace_regex: RegEx = RegEx.new()
+		brace_regex.compile("\\{[^}]*\\}")
+		_stepped_build = {"count": count, "descriptors": ACERegistry.get_all_descriptors(), "entries": [], "brace": brace_regex, "at": 0}
+	var descriptors: Array = _stepped_build["descriptors"]
+	var started: int = Time.get_ticks_usec()
+	var at: int = int(_stepped_build["at"])
+	while at < descriptors.size():
+		# A descriptor at a time, so the budget is looked at often: one is a fraction of a millisecond.
+		_append_reverse_entries(_stepped_build["entries"], _stepped_build["brace"], descriptors, at, at + 1)
+		at += 1
+		if Time.get_ticks_usec() - started >= budget_usec:
+			_stepped_build["at"] = at
+			return false
+	var built: Array = _finish_reverse_entries(_stepped_build["entries"])
+	_cached_reverse_entries = built
+	_cached_reverse_count = descriptors.size()
+	_stepped_build = {}
+	return true
+
+
+static func _append_reverse_entries(entries: Array, brace_regex: RegEx, all_descriptors: Array, from: int, to: int) -> void:
+	for descriptor_index: int in range(from, to):
+		var descriptor: ACEDescriptor = all_descriptors[descriptor_index]
 		var template: String = descriptor.codegen_template.strip_edges()
 		var ordered_chain: bool = ORDERED_OPTIONAL_COMMA_ACE_IDS.has(descriptor.ace_id)
 		if template.is_empty() or (template.contains("{,") and not OPTIONAL_COMMA_REVERSIBLE_ACE_IDS.has(descriptor.ace_id) and not ordered_chain):
@@ -6207,6 +6246,11 @@ static func _compose_reverse_entries(all_descriptors: Array) -> Array:
 			# whenever the two spell the same template - see the tie-break note there.
 			var superseded: bool = not descriptor.successor_map().is_empty()
 			entries.append({"provider": descriptor.provider_id, "ace_id": descriptor.ace_id, "kind": kind, "regex": regex, "literal_len": literal_len, "order": entries.size(), "assign_op": assign_op, "loop_control": loop_control, "decl_name": decl_name, "superseded": superseded, "variant": variant, "required_literal": _longest_literal_run(variant), "scope_trigger": str(TRIGGER_SCOPED_ACES.get(descriptor.ace_id, "")), "fold_floors": fold_floors_of.get(variant, {}), "dimension": _dimension_of(descriptor), "retry_regex": _call_on_answer_regex() if descriptor.ace_id == "CallMethod" else null})
+
+
+## The second half of composing the reverse index: drops the short spellings that collide, orders the entries
+## specific-first and marks the 2D / 3D twins.
+static func _finish_reverse_entries(entries: Array) -> Array:
 	entries = _without_colliding_folds(entries)
 	# Try SPECIFIC templates before generic catch-alls. The Core generics (SetVar `{var_name} = {value}`,
 	# CallFunction `{function_name}({args})`, …) use lazy `.+?` captures that match almost any
