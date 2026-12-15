@@ -11589,3 +11589,120 @@ a check,一个检查
 a line,一行
 Your %s %d is %s; the event has %s.,你的%s %d 是 %s；事件中是 %s。
 "The idea here is: %s, with %d lines under it.",这里的概念：%s，其下有 %d 行。
+"Make speed and score; read and change them. var, types, =, +=.",创建 speed 和 score，读取并修改它们。var、类型、=、+=。
+If and else,If 与 else
+"Jump only on the floor. if, else, and, not.",只在地面上跳跃。if、else、and、not。
+"Count, flash every enemy, keep going while. for, range, while.",计数、让每个敌人闪烁、在条件成立时持续。for、range、while。
+"Put the hurt code in take_damage(amount). func, parameters, calls.",把受伤代码放进 take_damage(amount)。func、参数、调用。
+"A coin says it was picked; something listens. signal, emit, connect.",金币发出被拾取的消息，有东西在监听。signal、emit、connect。
+Waiting,等待
+"Flash for 0.2 s, then back. await, timers.",闪烁 0.2 秒后恢复。await、计时器。
+Choosing by value,按值选择
+"An enemy that idles, chases or flees. enum, match.",会待机、追击或逃跑的敌人。enum、match。
+Your own class,你自己的类
+"A typed Coin with its own value. class_name, @export, typed variables.",带有自己数值的带类型 Coin。class_name、@export、带类型的变量。
+Learn GDScript by building,边做边学 GDScript
+Make a variable,创建一个变量
+"A variable is a name for a value your game remembers. The type says what kind of value: a whole number, a decimal number, text.",变量是游戏记住的某个值的名字。类型说明这是什么样的值：整数、小数或文本。
+"Add > Variable: name it speed, make it a decimal number (float) that starts at 200.",添加 > 变量：命名为 speed，类型为小数（float），初始值为 200。
+"a variable with a type, speed.",带类型的变量 speed。
+Change it,修改它
+"+= adds to what the variable holds now. The line reads: take speed, add 50, keep the result.",+= 会在变量当前的值上相加。这行的意思是：取 speed，加上 50，保存结果。
+"Select an event (or add one with On physics process) and add the action line below. Type it in the add box, or in the GDScript panel.",选中一个事件（或用 On physics process 添加一个），再添加下面这行动作。可以输入到添加框或 GDScript 面板中。
+"speed += 50, an assignment.",speed += 50，一个赋值。
+Use it in another,在另一个中使用它
+"A value can be worked out from other values. Here the score becomes twice the speed, kept as a whole number.",一个值可以由其他值算出。这里 score 变成 speed 的两倍，并保持为整数。
+Add this action under the same event.,在同一个事件下添加这个动作。
+score set from speed.,score 由 speed 算出。
+One condition,一个条件
+An event whose conditions hold runs its actions; in GDScript that is an if statement.,条件成立的事件会执行它的动作；在 GDScript 中这就是 if 语句。
+Add an event with the condition below (press C on a selected event and type it).,添加一个带有下面条件的事件（选中事件后按 C 并输入）。
+an if statement on is_on_floor().,基于 is_on_floor() 的 if 语句。
+Two conditions,两个条件
+Conditions on one event are joined by and: all of them must be true.,同一个事件的条件用 and 连接：必须全部为真。
+Add the second condition to the same event.,给同一个事件添加第二个条件。
+two conditions joined by and.,用 and 连接的两个条件。
+The lines under the if run only when both conditions held.,if 下面的代码行只有在两个条件都成立时才会运行。
+Add this action to the event.,把这个动作添加到事件中。
+the jump line inside the if.,if 里面的跳跃代码行。
+"Else runs when the conditions did not hold. Right-click the event and pick Add 'Else', then give it an action.",当条件不成立时会运行 else。右键事件，选择添加 'Else'，再给它一个动作。
+Add an Else under the event with this action.,在事件下添加一个带有这个动作的 Else。
+an else branch.,一个 else 分支。
+Count with for,用 for 计数
+"A for loop runs its lines once for each value in a range: range(3) is 0, 1, 2.",for 循环对范围内的每个值各运行一次其中的代码行：range(3) 是 0、1、2。
+"Add this loop to an event (an action of Repeat, or lines in the GDScript panel).",把这个循环添加到事件中（重复动作，或 GDScript 面板中的代码行）。
+a for loop over a range.,对范围的 for 循环。
+Every item,每一项
+The same loop can walk a group of nodes: do something to every enemy.,同样的循环也可以遍历一组节点：对每个敌人做点什么。
+Add this loop to an event.,把这个循环添加到事件中。
+a for loop over a group.,对分组的 for 循环。
+Keep going while,在条件成立时持续
+"A while loop repeats as long as its condition holds. Make sure something inside changes it, or it never ends.",while 循环在条件成立期间不断重复。确保循环内部会改变条件，否则永远不会结束。
+a while loop.,一个 while 循环。
+A function,函数
+A function is a named piece of code you can run from many places. Its parameters are the values you hand it.,函数是有名字的一段代码，可以在许多地方运行。参数就是你传给它的值。
+"Add > Function: name it take_damage with one whole-number parameter, amount.",添加 > 函数：命名为 take_damage，带一个整数参数 amount。
+a function with a parameter.,带参数的函数。
+"The lines inside run each time the function is called, with amount holding the value that was passed.",函数每次被调用时，里面的代码行都会运行，amount 保存传入的值。
+Put this action inside take_damage.,把这个动作放进 take_damage 里。
+the body of take_damage.,take_damage 的函数体。
+Call it,调用它
+Calling a function runs it with the values you give.,调用函数就会用你给的值运行它。
+Add this action to an event.,把这个动作添加到事件中。
+a call to take_damage.,对 take_damage 的调用。
+A signal,信号
+A signal is a message an object can send. It says something happened and does not care who listens.,信号是对象可以发送的消息。它说明某件事发生了，并不关心谁在监听。
+Add > Signal: name it picked_up.,添加 > 信号：命名为 picked_up。
+a signal declaration.,一个信号声明。
+Send it,发送它
+emit sends the message. Everything connected to it runs.,emit 会发送消息，所有连接到它的内容都会运行。
+the signal emitted.,已发出的信号。
+connect says which function runs when the signal is sent.,connect 指明信号发出时运行哪个函数。
+"Add this action to an On ready event, and give the sheet a function called _on_picked_up.",把这个动作添加到 On ready 事件中，并给工作表添加名为 _on_picked_up 的函数。
+a connection to a function.,到某个函数的连接。
+Change something,改变点什么
+Start with a change you want to be brief: turn the body red.,从一个想让它短暂的变化开始：把身体变红。
+modulate set to red.,modulate 设为红色。
+Wait,等待
+await pauses this event until the thing after it finishes. A timer that runs for 0.2 seconds finishes after 0.2 seconds; the game keeps running.,await 会让这个事件暂停，直到后面的内容完成。0.2 秒的计时器会在 0.2 秒后结束，游戏照常运行。
+Add this action right after it.,紧接着添加这个动作。
+an await on a timer.,对计时器的 await。
+Change it back,改回来
+The lines after an await run when the wait is over.,await 之后的代码行会在等待结束后运行。
+Add this action after the wait.,在等待之后添加这个动作。
+modulate set back after the wait.,等待后 modulate 恢复。
+A group of words,一组词
+"An enum is a short list of names that stand for numbers, so code can say State.CHASE instead of 1.",枚举（enum）是代表数字的一小组名字，代码里可以写 State.CHASE 而不是 1。
+"Add > Enum: name it State with the values IDLE, CHASE and FLEE.",添加 > 枚举：命名为 State，值为 IDLE、CHASE 和 FLEE。
+an enum.,一个枚举。
+Remember one,记住一个
+A variable typed with the enum can only hold one of its names.,以枚举为类型的变量只能保存其中一个名字。
+Add a variable named state of type State that starts as State.IDLE.,添加一个类型为 State 的变量 state，初始值为 State.IDLE。
+a variable typed with the enum.,以枚举为类型的变量。
+Pick by value,按值选择
+match looks at one value and runs the branch that fits it.,match 查看一个值，并运行与之匹配的分支。
+"Add a match on state to an event, with a branch for State.CHASE.",给事件添加一个针对 state 的 match，并为 State.CHASE 添加一个分支。
+a match on state.,针对 state 的 match。
+Name the class,给类命名
+class_name gives your script a name the rest of your project can use as a type.,class_name 为你的脚本起一个名字，项目的其他部分可以把它当作类型使用。
+Set the sheet's class name to Coin (Sheet > Class name).,把工作表的类名设为 Coin（工作表 > 类名）。
+a class name.,一个类名。
+A value you can set,可以设置的值
+"@export puts a variable in the Inspector, so each coin can have its own value.",@export 会把变量放进检查器，这样每个金币都可以有自己的值。
+"Add a variable named value, a whole number that starts at 1, and tick Export.",添加一个整数变量 value，初始值为 1，并勾选导出。
+"an exported, typed variable.",一个导出的带类型变量。
+A function that returns,会返回值的函数
+A function can hand a value back. -> int says what type it hands back.,函数可以返回一个值。-> int 说明返回的类型。
+Add a function collect that returns value.,添加一个返回 value 的函数 collect。
+a function that returns a value.,返回一个值的函数。
+A list of the eight tours; the one you pick opens a practice sheet and the tour window beside it.,八个导览的列表；选中的那个会打开一个练习工作表，并在旁边打开导览窗口。
+✓ Found in the compiled sheet: %s,✓ 在编译后的工作表中找到：%s
+8 short tours,8 个简短的导览
+"One idea per tour - variables, if, loops, functions, signals, waiting, match, your own class - each done by typing a line and checked on a small practice game.",每个导览一个概念——变量、if、循环、函数、信号、等待、match、自己的类——都通过输入一行代码完成，并在一个小练习游戏上检查。
+The selected event's lines are editable; the rest stay read only. Ctrl+Enter or clicking away applies.,所选事件的代码行可以编辑，其余部分为只读。按 Ctrl+Enter 或点击别处即可应用。
+Applied to event %d: %s. Ctrl+Z undoes it.,已应用到事件 %d：%s。按 Ctrl+Z 可撤销。
+Applied to the event: %s. Ctrl+Z undoes it.,已应用到事件：%s。按 Ctrl+Z 可撤销。
+changed %d line(s),修改了 %d 行
+added %d line(s),添加了 %d 行
+took out %d line(s),删除了 %d 行
+nothing changed,没有变化

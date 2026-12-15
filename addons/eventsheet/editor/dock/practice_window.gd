@@ -58,24 +58,7 @@ func open_for(event: EventRow, event_number: int) -> void:
 
 
 func _live_event() -> EventRow:
-	return _find_event(_dock._current_sheet.events, _event_uid) if _dock._current_sheet != null and not _event_uid.is_empty() else null
-
-
-static func _find_event(rows: Array, uid: String) -> EventRow:
-	for entry: Variant in rows:
-		if entry is EventRow:
-			var event: EventRow = entry
-			if event.event_uid == uid:
-				return event
-			var inner: EventRow = _find_event(event.sub_events, uid)
-			if inner != null:
-				return inner
-		elif entry is EventGroup:
-			var group: EventGroup = entry
-			var found: EventRow = _find_event(group.events if not group.events.is_empty() else group.rows, uid)
-			if found != null:
-				return found
-	return null
+	return EventSheetPracticeCheck.find_event(_dock._current_sheet.events, _event_uid) if _dock._current_sheet != null and not _event_uid.is_empty() else null
 
 
 func _build() -> void:
@@ -339,47 +322,14 @@ func use_my_code() -> bool:
 	return true
 
 
-## The rows typed lines become, for the event they replace: the importer's rows when every one is an
-## event of the same function, otherwise ONE event of the original's trigger holding the lines as a
-## GDScript block. Static and pure over the sheet so a test pins it.
+## The rows typed lines become for the event they replace (see EventSheetPracticeCheck.rows_for_text).
 static func rows_for_text(sheet: EventSheetResource, event: EventRow, text: String) -> Array:
-	var answer: Dictionary = EventSheetPracticeCheck.event_code(sheet, event)
-	if not bool(answer.get("ok", false)) or text.strip_edges().is_empty():
-		return []
-	var reading: Dictionary = EventSheetPracticeCheck.read_back(sheet, str(answer["header"]), text)
-	var rows: Array = reading.get("rows", [])
-	var clean: bool = bool(reading.get("ok", false))
-	for row: Variant in rows:
-		if not (row is EventRow) or str((row as EventRow).trigger_id) != event.trigger_id \
-				or str((row as EventRow).trigger_provider_id) != event.trigger_provider_id:
-			clean = false
-	if clean:
-		return rows
-	var kept: EventRow = EventRow.new()
-	kept.trigger_provider_id = event.trigger_provider_id
-	kept.trigger_id = event.trigger_id
-	kept.trigger_params = event.trigger_params.duplicate(true)
-	kept.trigger_args = event.trigger_args
-	var raw: RawCodeRow = RawCodeRow.new()
-	raw.code = text.strip_edges(false, true)
-	kept.actions.append(raw)
-	return [kept]
+	return EventSheetPracticeCheck.rows_for_text(sheet, event, text)
 
 
 ## Puts `made` where the event with `uid` stands. True when it was found.
 static func replace_event(rows: Array, uid: String, made: Array) -> bool:
-	for index: int in range(rows.size()):
-		var entry: Variant = rows[index]
-		if entry is EventRow and (entry as EventRow).event_uid == uid:
-			rows.remove_at(index)
-			for offset: int in range(made.size()):
-				rows.insert(index + offset, made[offset])
-			return true
-		if entry is EventGroup:
-			var group: EventGroup = entry
-			if replace_event(group.events if not group.events.is_empty() else group.rows, uid, made):
-				return true
-	return false
+	return EventSheetPracticeCheck.replace_event(rows, uid, made)
 
 
 ## The next event after this one that can be practised, in the order the sheet reads.

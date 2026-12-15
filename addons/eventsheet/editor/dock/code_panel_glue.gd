@@ -90,7 +90,7 @@ func refresh_code_panel() -> void:
 		return
 	refresh_functions_list()
 	if _dock._current_sheet == null:
-		_dock._code_edit.text = ""
+		_set_panel_text("")
 		_dock._code_source_map = []
 		_dock._code_panel_highlight = Vector2i(-1, -1)
 		return
@@ -99,17 +99,25 @@ func refresh_code_panel() -> void:
 	# against the same revision its rows are, so it can never show the previous sheet's code.
 	var cached: Dictionary = _dock._tab_state.cached_code()
 	if not cached.is_empty():
-		_dock._code_edit.text = str(cached.get("text", ""))
+		_set_panel_text(str(cached.get("text", "")))
 		_dock._code_source_map = cached.get("map", [])
 		_dock._code_panel_highlight = Vector2i(-1, -1)
 		_dock._code_panel_glue.update_code_panel_highlight()
 		return
 	var compile_result: Dictionary = load(SHEET_COMPILER_PATH).compile(_dock._current_sheet, "user://eventforge_code_panel_preview.gd")
-	_dock._code_edit.text = str(compile_result.get("output", ""))
+	_set_panel_text(str(compile_result.get("output", "")))
 	_dock._code_source_map = compile_result.get("source_map", [])
 	_dock._tab_state.store_code(_dock._code_edit.text, _dock._code_source_map)
 	_dock._code_panel_highlight = Vector2i(-1, -1)
 	_dock._code_panel_glue.update_code_panel_highlight()
+
+
+## The panel's text, written by the editor and not by the reader: the editing guard is told so it
+## does not take the new text for an edit of its own.
+func _set_panel_text(text: String) -> void:
+	_dock._panel_edit.begin_replace()
+	_dock._code_edit.text = text
+	_dock._panel_edit.end_replace()
 
 
 ## Repopulates the Functions tab from the active sheet. Cheap; runs whenever the side panel
@@ -160,23 +168,34 @@ func delete_selected_function() -> void:
 func update_code_panel_highlight() -> void:
 	if _dock._code_edit == null or _dock._side_panel == null or not _dock._side_panel.visible:
 		return
+	var selected: Resource = _dock._active_view().get_selected_context().get("source_resource", null) if _dock._viewport != null else null
+	# Lines being edited in the panel stay as they are while the same event is selected; an edit
+	# still waiting when another row is selected is applied, to the event it was made on, first.
+	if _dock._panel_edit.keeps_editing(selected):
+		return
+	if _dock._panel_edit.before_highlight():
+		# The edit replaced the event, and that edit's own refresh has already moved the highlight.
+		return
 	if _dock._code_panel_highlight.x >= 0:
 		for line in range(_dock._code_panel_highlight.x, _dock._code_panel_highlight.y + 1):
 			if line < _dock._code_edit.get_line_count():
 				_dock._code_edit.set_line_background_color(line, Color(0, 0, 0, 0))
 	_dock._code_panel_highlight = Vector2i(-1, -1)
-	var selected: Resource = _dock._active_view().get_selected_context().get("source_resource", null) if _dock._viewport != null else null
 	if selected == null:
+		_dock._panel_edit.clear()
 		return
 	var emitted: Vector2i = EventSheetLineRowMapper.range_for_resource(_dock._code_source_map, selected)
 	var start_line: int = emitted.x - 1
 	var end_line: int = mini(emitted.y - 1, _dock._code_edit.get_line_count() - 1)
 	if start_line < 0 or end_line < start_line:
+		_dock._panel_edit.clear()
 		return
 	for line in range(start_line, end_line + 1):
 		_dock._code_edit.set_line_background_color(line, _dock.CODE_PANEL_HIGHLIGHT_COLOR)
 	_dock._code_edit.set_caret_line(start_line)
 	_dock._code_panel_highlight = Vector2i(start_line, end_line)
+	# The selected event's own lines are the ones the reader may edit.
+	_dock._panel_edit.after_highlight(selected, _dock._code_panel_highlight)
 
 
 ## Reverse provenance: clicking a line of generated code selects the sheet row that
@@ -184,6 +203,9 @@ func update_code_panel_highlight() -> void:
 ## direction - selection setting the caret in _dock._code_panel_glue.update_code_panel_highlight - cannot loop.
 func on_code_panel_gui_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton):
+		return
+	# While lines are being edited their numbers are no longer the compiled ones: a click only places the caret.
+	if _dock._panel_edit.is_dirty():
 		return
 	var mouse: InputEventMouseButton = event as InputEventMouseButton
 	if mouse.button_index != MOUSE_BUTTON_LEFT or mouse.pressed:

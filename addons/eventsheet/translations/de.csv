@@ -11589,3 +11589,120 @@ a check,eine Prüfung
 a line,eine Zeile
 Your %s %d is %s; the event has %s.,Deine %s %d ist %s; das Ereignis hat %s.
 "The idea here is: %s, with %d lines under it.","Die Idee hier: %s, mit %d Zeilen darunter."
+"Make speed and score; read and change them. var, types, =, +=.","speed und score anlegen, lesen und ändern. var, Typen, =, +=."
+If and else,Wenn und sonst
+"Jump only on the floor. if, else, and, not.","Nur auf dem Boden springen. if, else, and, not."
+"Count, flash every enemy, keep going while. for, range, while.","Zählen, jeden Gegner aufblitzen lassen, weitermachen solange. for, range, while."
+"Put the hurt code in take_damage(amount). func, parameters, calls.","Den Schadenscode in take_damage(amount) packen. func, Parameter, Aufrufe."
+"A coin says it was picked; something listens. signal, emit, connect.","Eine Münze meldet, dass sie aufgesammelt wurde; etwas hört zu. signal, emit, connect."
+Waiting,Warten
+"Flash for 0.2 s, then back. await, timers.","0,2 s aufblitzen, dann zurück. await, Timer."
+Choosing by value,Nach Wert wählen
+"An enemy that idles, chases or flees. enum, match.","Ein Gegner, der wartet, jagt oder flieht. enum, match."
+Your own class,Deine eigene Klasse
+"A typed Coin with its own value. class_name, @export, typed variables.","Eine typisierte Coin mit eigenem Wert. class_name, @export, typisierte Variablen."
+Learn GDScript by building,GDScript durch Bauen lernen
+Make a variable,Eine Variable anlegen
+"A variable is a name for a value your game remembers. The type says what kind of value: a whole number, a decimal number, text.","Eine Variable ist ein Name für einen Wert, den sich dein Spiel merkt. Der Typ sagt, welche Art Wert: eine ganze Zahl, eine Dezimalzahl, Text."
+"Add > Variable: name it speed, make it a decimal number (float) that starts at 200.","Hinzufügen > Variable: Nenne sie speed, mach sie zu einer Dezimalzahl (float), die bei 200 beginnt."
+"a variable with a type, speed.","eine Variable mit Typ, speed."
+Change it,Ändere sie
+"+= adds to what the variable holds now. The line reads: take speed, add 50, keep the result.","+= addiert zu dem, was die Variable jetzt enthält. Die Zeile liest sich: nimm speed, addiere 50, behalte das Ergebnis."
+"Select an event (or add one with On physics process) and add the action line below. Type it in the add box, or in the GDScript panel.",Wähle ein Ereignis (oder füge eines mit Bei Physik-Verarbeitung hinzu) und füge die Aktionszeile unten hinzu. Tippe sie ins Hinzufügen-Feld oder ins GDScript-Panel.
+"speed += 50, an assignment.","speed += 50, eine Zuweisung."
+Use it in another,Nutze sie in einer anderen
+"A value can be worked out from other values. Here the score becomes twice the speed, kept as a whole number.","Ein Wert kann aus anderen Werten berechnet werden. Hier wird score das Doppelte von speed, als ganze Zahl."
+Add this action under the same event.,Füge diese Aktion unter demselben Ereignis hinzu.
+score set from speed.,score aus speed berechnet.
+One condition,Eine Bedingung
+An event whose conditions hold runs its actions; in GDScript that is an if statement.,"Ein Ereignis, dessen Bedingungen zutreffen, führt seine Aktionen aus; in GDScript ist das eine if-Anweisung."
+Add an event with the condition below (press C on a selected event and type it).,Füge ein Ereignis mit der Bedingung unten hinzu (drücke C bei einem gewählten Ereignis und tippe sie).
+an if statement on is_on_floor().,eine if-Anweisung auf is_on_floor().
+Two conditions,Zwei Bedingungen
+Conditions on one event are joined by and: all of them must be true.,Bedingungen eines Ereignisses sind mit and verbunden: alle müssen wahr sein.
+Add the second condition to the same event.,Füge die zweite Bedingung zum selben Ereignis hinzu.
+two conditions joined by and.,zwei mit and verbundene Bedingungen.
+The lines under the if run only when both conditions held.,"Die Zeilen unter dem if laufen nur, wenn beide Bedingungen zutrafen."
+Add this action to the event.,Füge diese Aktion zum Ereignis hinzu.
+the jump line inside the if.,die Sprungzeile im if.
+"Else runs when the conditions did not hold. Right-click the event and pick Add 'Else', then give it an action.","Else läuft, wenn die Bedingungen nicht zutrafen. Rechtsklicke das Ereignis, wähle 'Else' hinzufügen und gib ihm eine Aktion."
+Add an Else under the event with this action.,Füge unter dem Ereignis ein Else mit dieser Aktion hinzu.
+an else branch.,ein else-Zweig.
+Count with for,Mit for zählen
+"A for loop runs its lines once for each value in a range: range(3) is 0, 1, 2.","Eine for-Schleife führt ihre Zeilen einmal für jeden Wert eines Bereichs aus: range(3) ist 0, 1, 2."
+"Add this loop to an event (an action of Repeat, or lines in the GDScript panel).",Füge diese Schleife zu einem Ereignis hinzu (eine Wiederholen-Aktion oder Zeilen im GDScript-Panel).
+a for loop over a range.,eine for-Schleife über einen Bereich.
+Every item,Jedes Element
+The same loop can walk a group of nodes: do something to every enemy.,Dieselbe Schleife kann eine Gruppe von Knoten durchlaufen: mit jedem Gegner etwas tun.
+Add this loop to an event.,Füge diese Schleife zu einem Ereignis hinzu.
+a for loop over a group.,eine for-Schleife über eine Gruppe.
+Keep going while,"Weitermachen, solange"
+"A while loop repeats as long as its condition holds. Make sure something inside changes it, or it never ends.","Eine while-Schleife wiederholt sich, solange ihre Bedingung zutrifft. Sorge dafür, dass etwas darin sie ändert, sonst endet sie nie."
+a while loop.,eine while-Schleife.
+A function,Eine Funktion
+A function is a named piece of code you can run from many places. Its parameters are the values you hand it.,"Eine Funktion ist ein benannter Codeabschnitt, den du von vielen Stellen aus ausführen kannst. Ihre Parameter sind die Werte, die du ihr übergibst."
+"Add > Function: name it take_damage with one whole-number parameter, amount.",Hinzufügen > Funktion: Nenne sie take_damage mit einem Ganzzahl-Parameter amount.
+a function with a parameter.,eine Funktion mit Parameter.
+"The lines inside run each time the function is called, with amount holding the value that was passed.","Die Zeilen darin laufen bei jedem Aufruf der Funktion, wobei amount den übergebenen Wert enthält."
+Put this action inside take_damage.,Setze diese Aktion in take_damage.
+the body of take_damage.,der Rumpf von take_damage.
+Call it,Ruf sie auf
+Calling a function runs it with the values you give.,"Ein Aufruf führt die Funktion mit den Werten aus, die du gibst."
+Add this action to an event.,Füge diese Aktion zu einem Ereignis hinzu.
+a call to take_damage.,ein Aufruf von take_damage.
+A signal,Ein Signal
+A signal is a message an object can send. It says something happened and does not care who listens.,"Ein Signal ist eine Nachricht, die ein Objekt senden kann. Es sagt, dass etwas passiert ist, und kümmert sich nicht darum, wer zuhört."
+Add > Signal: name it picked_up.,Hinzufügen > Signal: Nenne es picked_up.
+a signal declaration.,eine Signal-Deklaration.
+Send it,Sende es
+emit sends the message. Everything connected to it runs.,"emit sendet die Nachricht. Alles, was damit verbunden ist, läuft."
+the signal emitted.,das gesendete Signal.
+connect says which function runs when the signal is sent.,"connect sagt, welche Funktion läuft, wenn das Signal gesendet wird."
+"Add this action to an On ready event, and give the sheet a function called _on_picked_up.",Füge diese Aktion zu einem Bei-Bereit-Ereignis hinzu und gib dem Blatt eine Funktion namens _on_picked_up.
+a connection to a function.,eine Verbindung zu einer Funktion.
+Change something,Ändere etwas
+Start with a change you want to be brief: turn the body red.,"Beginne mit einer Änderung, die kurz sein soll: Färbe den Körper rot."
+modulate set to red.,modulate auf Rot gesetzt.
+Wait,Warte
+await pauses this event until the thing after it finishes. A timer that runs for 0.2 seconds finishes after 0.2 seconds; the game keeps running.,"await hält dieses Ereignis an, bis das Folgende fertig ist. Ein Timer über 0,2 Sekunden ist nach 0,2 Sekunden fertig; das Spiel läuft weiter."
+Add this action right after it.,Füge diese Aktion direkt danach hinzu.
+an await on a timer.,ein await auf einen Timer.
+Change it back,Ändere es zurück
+The lines after an await run when the wait is over.,"Die Zeilen nach einem await laufen, wenn das Warten vorbei ist."
+Add this action after the wait.,Füge diese Aktion nach dem Warten hinzu.
+modulate set back after the wait.,modulate nach dem Warten zurückgesetzt.
+A group of words,Eine Gruppe von Wörtern
+"An enum is a short list of names that stand for numbers, so code can say State.CHASE instead of 1.","Ein enum ist eine kurze Liste von Namen, die für Zahlen stehen, sodass Code State.CHASE statt 1 sagen kann."
+"Add > Enum: name it State with the values IDLE, CHASE and FLEE.","Hinzufügen > Enum: Nenne es State mit den Werten IDLE, CHASE und FLEE."
+an enum.,ein enum.
+Remember one,Merke dir einen
+A variable typed with the enum can only hold one of its names.,Eine mit dem enum typisierte Variable kann nur einen seiner Namen enthalten.
+Add a variable named state of type State that starts as State.IDLE.,"Füge eine Variable namens state vom Typ State hinzu, die mit State.IDLE beginnt."
+a variable typed with the enum.,eine mit dem enum typisierte Variable.
+Pick by value,Nach Wert auswählen
+match looks at one value and runs the branch that fits it.,match betrachtet einen Wert und führt den passenden Zweig aus.
+"Add a match on state to an event, with a branch for State.CHASE.","Füge einem Ereignis ein match auf state hinzu, mit einem Zweig für State.CHASE."
+a match on state.,ein match auf state.
+Name the class,Benenne die Klasse
+class_name gives your script a name the rest of your project can use as a type.,"class_name gibt deinem Skript einen Namen, den der Rest deines Projekts als Typ verwenden kann."
+Set the sheet's class name to Coin (Sheet > Class name).,Setze den Klassennamen des Blatts auf Coin (Blatt > Klassenname).
+a class name.,ein Klassenname.
+A value you can set,"Ein Wert, den du setzen kannst"
+"@export puts a variable in the Inspector, so each coin can have its own value.","@export zeigt eine Variable im Inspektor, sodass jede Münze ihren eigenen Wert haben kann."
+"Add a variable named value, a whole number that starts at 1, and tick Export.","Füge eine Variable namens value hinzu, eine ganze Zahl, die bei 1 beginnt, und hake Exportieren an."
+"an exported, typed variable.","eine exportierte, typisierte Variable."
+A function that returns,"Eine Funktion, die etwas zurückgibt"
+A function can hand a value back. -> int says what type it hands back.,"Eine Funktion kann einen Wert zurückgeben. -> int sagt, welchen Typ sie zurückgibt."
+Add a function collect that returns value.,"Füge eine Funktion collect hinzu, die value zurückgibt."
+a function that returns a value.,"eine Funktion, die einen Wert zurückgibt."
+A list of the eight tours; the one you pick opens a practice sheet and the tour window beside it.,Eine Liste der acht Touren; die gewählte öffnet ein Übungsblatt und daneben das Tour-Fenster.
+✓ Found in the compiled sheet: %s,✓ Im kompilierten Blatt gefunden: %s
+8 short tours,8 kurze Touren
+"One idea per tour - variables, if, loops, functions, signals, waiting, match, your own class - each done by typing a line and checked on a small practice game.","Eine Idee pro Tour - Variablen, if, Schleifen, Funktionen, Signale, Warten, match, die eigene Klasse - jeweils durch Tippen einer Zeile erledigt und an einem kleinen Übungsspiel geprüft."
+The selected event's lines are editable; the rest stay read only. Ctrl+Enter or clicking away applies.,Die Zeilen des gewählten Ereignisses sind bearbeitbar; der Rest bleibt schreibgeschützt. Strg+Eingabe oder Wegklicken übernimmt die Änderung.
+Applied to event %d: %s. Ctrl+Z undoes it.,Auf Ereignis %d angewendet: %s. Strg+Z macht es rückgängig.
+Applied to the event: %s. Ctrl+Z undoes it.,Auf das Ereignis angewendet: %s. Strg+Z macht es rückgängig.
+changed %d line(s),%d Zeile(n) geändert
+added %d line(s),%d Zeile(n) hinzugefügt
+took out %d line(s),%d Zeile(n) entfernt
+nothing changed,nichts geändert

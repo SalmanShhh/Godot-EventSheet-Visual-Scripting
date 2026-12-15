@@ -365,3 +365,100 @@ static func hints(sheet: EventSheetResource, event: EventRow) -> PackedStringArr
 	var name_hint: String = EventSheetL10n.translate("The idea here is: %s, with %d lines under it.") % [
 		str(idea.get("phrase", "if statement")), (parts["body"] as PackedStringArray).size()]
 	return PackedStringArray([name_hint, lines[0], "\n".join(lines)])
+
+
+## The event with this uid, wherever it sits (the sheet's list, a group, inside another event).
+static func find_event(rows: Array, uid: String) -> EventRow:
+	for entry: Variant in rows:
+		if entry is EventRow:
+			var event: EventRow = entry
+			if event.event_uid == uid:
+				return event
+			var inner: EventRow = find_event(event.sub_events, uid)
+			if inner != null:
+				return inner
+		elif entry is EventGroup:
+			var group: EventGroup = entry
+			var found: EventRow = find_event(group.events if not group.events.is_empty() else group.rows, uid)
+			if found != null:
+				return found
+	return null
+
+
+## Puts `made` where the event with `uid` stands in its list (the sheet's, or a group's). True when found.
+static func replace_event(rows: Array, uid: String, made: Array) -> bool:
+	for index: int in range(rows.size()):
+		var entry: Variant = rows[index]
+		if entry is EventRow and (entry as EventRow).event_uid == uid:
+			rows.remove_at(index)
+			for offset: int in range(made.size()):
+				rows.insert(index + offset, made[offset])
+			return true
+		if entry is EventGroup:
+			var group: EventGroup = entry
+			if replace_event(group.events if not group.events.is_empty() else group.rows, uid, made):
+				return true
+	return false
+
+
+## The rows typed lines become, for the event they replace: the importer's rows when every one is an
+## event of the same function, otherwise ONE event of the original's trigger holding the lines as a
+## GDScript block, so nothing typed is lost.
+static func rows_for_text(sheet: EventSheetResource, event: EventRow, text: String) -> Array:
+	var answer: Dictionary = event_code(sheet, event)
+	if not bool(answer.get("ok", false)) or text.strip_edges().is_empty():
+		return []
+	var reading: Dictionary = read_back(sheet, str(answer["header"]), text)
+	if _reads_cleanly(reading, event):
+		return reading.get("rows", [])
+	return [_kept_as_block(event, text)]
+
+
+## The same, with one more gate for an edit made in the panel: the rows must write the lines that
+## were typed (spacing apart). A reading that would change what the lines mean is refused for a block
+## holding them exactly as typed, so an edit can never change what the file does behind its writer's back.
+static func rows_for_edit(sheet: EventSheetResource, event: EventRow, text: String) -> Array:
+	var answer: Dictionary = event_code(sheet, event)
+	if not bool(answer.get("ok", false)) or text.strip_edges().is_empty():
+		return []
+	var reading: Dictionary = read_back(sheet, str(answer["header"]), text)
+	if _reads_cleanly(reading, event) and reading.get("sheet") != null \
+			and same_code(text.split("\n"), compiled_lines(reading["sheet"])):
+		return reading.get("rows", [])
+	return [_kept_as_block(event, text)]
+
+
+## Whether two blocks of lines are the same code: the same lines, each with its spaces (outside
+## quotes) set aside, empty lines ignored.
+static func same_code(typed: PackedStringArray, written: PackedStringArray) -> bool:
+	var left: PackedStringArray = PackedStringArray()
+	var right: PackedStringArray = PackedStringArray()
+	for line: String in typed:
+		if not line.strip_edges().is_empty():
+			left.append(squash(line))
+	for line: String in written:
+		if not line.strip_edges().is_empty():
+			right.append(squash(line))
+	return left == right
+
+
+static func _reads_cleanly(reading: Dictionary, event: EventRow) -> bool:
+	if not bool(reading.get("ok", false)):
+		return false
+	for row: Variant in reading.get("rows", []):
+		if not (row is EventRow) or (row as EventRow).trigger_id != event.trigger_id \
+				or (row as EventRow).trigger_provider_id != event.trigger_provider_id:
+			return false
+	return true
+
+
+static func _kept_as_block(event: EventRow, text: String) -> EventRow:
+	var kept: EventRow = EventRow.new()
+	kept.trigger_provider_id = event.trigger_provider_id
+	kept.trigger_id = event.trigger_id
+	kept.trigger_params = event.trigger_params.duplicate(true)
+	kept.trigger_args = event.trigger_args
+	var raw: RawCodeRow = RawCodeRow.new()
+	raw.code = text.strip_edges(false, true)
+	kept.actions.append(raw)
+	return kept

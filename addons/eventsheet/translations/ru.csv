@@ -11589,3 +11589,120 @@ a check,проверку
 a line,строку
 Your %s %d is %s; the event has %s.,Твоя %s %d: %s; у события: %s.
 "The idea here is: %s, with %d lines under it.","Идея здесь: %s, под ней %d строк."
+"Make speed and score; read and change them. var, types, =, +=.","Создай speed и score, читай и меняй их. var, типы, =, +=."
+If and else,If и else
+"Jump only on the floor. if, else, and, not.","Прыгать только на земле. if, else, and, not."
+"Count, flash every enemy, keep going while. for, range, while.","Считать, мигать каждым врагом, продолжать пока. for, range, while."
+"Put the hurt code in take_damage(amount). func, parameters, calls.","Вынеси код урона в take_damage(amount). func, параметры, вызовы."
+"A coin says it was picked; something listens. signal, emit, connect.","Монета сообщает, что её подобрали; кто-то слушает. signal, emit, connect."
+Waiting,Ожидание
+"Flash for 0.2 s, then back. await, timers.","Мигнуть 0,2 с и вернуть как было. await, таймеры."
+Choosing by value,Выбор по значению
+"An enemy that idles, chases or flees. enum, match.","Враг, который стоит, преследует или убегает. enum, match."
+Your own class,Твой собственный класс
+"A typed Coin with its own value. class_name, @export, typed variables.","Типизированная Coin со своим значением. class_name, @export, типизированные переменные."
+Learn GDScript by building,Учим GDScript на практике
+Make a variable,Создай переменную
+"A variable is a name for a value your game remembers. The type says what kind of value: a whole number, a decimal number, text.","Переменная - это имя для значения, которое помнит игра. Тип говорит, какое это значение: целое число, дробное, текст."
+"Add > Variable: name it speed, make it a decimal number (float) that starts at 200.","Добавить > Переменная: назови её speed, сделай дробным числом (float), начинающимся с 200."
+"a variable with a type, speed.","переменная с типом, speed."
+Change it,Измени её
+"+= adds to what the variable holds now. The line reads: take speed, add 50, keep the result.","+= прибавляет к тому, что сейчас в переменной. Строка читается так: возьми speed, прибавь 50, сохрани результат."
+"Select an event (or add one with On physics process) and add the action line below. Type it in the add box, or in the GDScript panel.",Выбери событие (или добавь его с On physics process) и добавь строку действия ниже. Набери её в поле добавления или в панели GDScript.
+"speed += 50, an assignment.","speed += 50, присваивание."
+Use it in another,Используй её в другой
+"A value can be worked out from other values. Here the score becomes twice the speed, kept as a whole number.","Значение можно вычислить из других. Здесь score становится вдвое больше speed, целым числом."
+Add this action under the same event.,Добавь это действие в то же событие.
+score set from speed.,score задан через speed.
+One condition,Одно условие
+An event whose conditions hold runs its actions; in GDScript that is an if statement.,"Событие, условия которого выполнены, запускает свои действия; в GDScript это оператор if."
+Add an event with the condition below (press C on a selected event and type it).,"Добавь событие с условием ниже (выбери событие, нажми C и набери его)."
+an if statement on is_on_floor().,оператор if по is_on_floor().
+Two conditions,Два условия
+Conditions on one event are joined by and: all of them must be true.,Условия одного события соединяются через and: все должны быть истинными.
+Add the second condition to the same event.,Добавь второе условие к тому же событию.
+two conditions joined by and.,"два условия, соединённые через and."
+The lines under the if run only when both conditions held.,Строки под if выполняются только когда оба условия были истинны.
+Add this action to the event.,Добавь это действие к событию.
+the jump line inside the if.,строка прыжка внутри if.
+"Else runs when the conditions did not hold. Right-click the event and pick Add 'Else', then give it an action.","Else выполняется, когда условия не выполнились. Щёлкни событие правой кнопкой, выбери Добавить 'Else' и дай ему действие."
+Add an Else under the event with this action.,Добавь под событием Else с этим действием.
+an else branch.,ветка else.
+Count with for,Считаем с for
+"A for loop runs its lines once for each value in a range: range(3) is 0, 1, 2.","Цикл for выполняет свои строки по разу для каждого значения диапазона: range(3) это 0, 1, 2."
+"Add this loop to an event (an action of Repeat, or lines in the GDScript panel).",Добавь этот цикл к событию (действие «Повторить» или строки в панели GDScript).
+a for loop over a range.,цикл for по диапазону.
+Every item,Каждый элемент
+The same loop can walk a group of nodes: do something to every enemy.,Тот же цикл может обойти группу узлов: сделать что-то с каждым врагом.
+Add this loop to an event.,Добавь этот цикл к событию.
+a for loop over a group.,цикл for по группе.
+Keep going while,"Продолжать, пока"
+"A while loop repeats as long as its condition holds. Make sure something inside changes it, or it never ends.","Цикл while повторяется, пока условие истинно. Убедись, что внутри что-то его меняет, иначе он никогда не закончится."
+a while loop.,цикл while.
+A function,Функция
+A function is a named piece of code you can run from many places. Its parameters are the values you hand it.,"Функция - это именованный кусок кода, который можно запускать из многих мест. Параметры - значения, которые ты ей передаёшь."
+"Add > Function: name it take_damage with one whole-number parameter, amount.",Добавить > Функция: назови её take_damage с одним целочисленным параметром amount.
+a function with a parameter.,функция с параметром.
+"The lines inside run each time the function is called, with amount holding the value that was passed.","Строки внутри выполняются при каждом вызове функции, а amount хранит переданное значение."
+Put this action inside take_damage.,Помести это действие внутрь take_damage.
+the body of take_damage.,тело take_damage.
+Call it,Вызови её
+Calling a function runs it with the values you give.,"Вызов функции запускает её с теми значениями, которые ты передал."
+Add this action to an event.,Добавь это действие к событию.
+a call to take_damage.,вызов take_damage.
+A signal,Сигнал
+A signal is a message an object can send. It says something happened and does not care who listens.,"Сигнал - это сообщение, которое может отправить объект. Он сообщает, что что-то произошло, и ему всё равно, кто слушает."
+Add > Signal: name it picked_up.,Добавить > Сигнал: назови его picked_up.
+a signal declaration.,объявление сигнала.
+Send it,Отправь его
+emit sends the message. Everything connected to it runs.,"emit отправляет сообщение. Всё, что к нему подключено, запускается."
+the signal emitted.,отправленный сигнал.
+connect says which function runs when the signal is sent.,"connect указывает, какая функция запускается при отправке сигнала."
+"Add this action to an On ready event, and give the sheet a function called _on_picked_up.",Добавь это действие к событию On ready и создай в листе функцию _on_picked_up.
+a connection to a function.,подключение к функции.
+Change something,Измени что-нибудь
+Start with a change you want to be brief: turn the body red.,"Начни с изменения, которое должно быть кратким: сделай тело красным."
+modulate set to red.,modulate установлен в красный.
+Wait,Подожди
+await pauses this event until the thing after it finishes. A timer that runs for 0.2 seconds finishes after 0.2 seconds; the game keeps running.,"await приостанавливает это событие, пока не завершится то, что после него. Таймер на 0,2 секунды завершается через 0,2 секунды; игра продолжает работать."
+Add this action right after it.,Добавь это действие сразу после.
+an await on a timer.,await на таймере.
+Change it back,Верни как было
+The lines after an await run when the wait is over.,"Строки после await выполняются, когда ожидание закончилось."
+Add this action after the wait.,Добавь это действие после ожидания.
+modulate set back after the wait.,modulate возвращён после ожидания.
+A group of words,Группа слов
+"An enum is a short list of names that stand for numbers, so code can say State.CHASE instead of 1.","enum - это короткий список имён, обозначающих числа, поэтому в коде можно писать State.CHASE вместо 1."
+"Add > Enum: name it State with the values IDLE, CHASE and FLEE.","Добавить > Enum: назови его State со значениями IDLE, CHASE и FLEE."
+an enum.,enum.
+Remember one,Запомни одно
+A variable typed with the enum can only hold one of its names.,Переменная с типом enum может хранить только одно из его имён.
+Add a variable named state of type State that starts as State.IDLE.,"Добавь переменную state типа State, начинающуюся со State.IDLE."
+a variable typed with the enum.,переменная с типом enum.
+Pick by value,Выбрать по значению
+match looks at one value and runs the branch that fits it.,match смотрит на одно значение и запускает подходящую ветку.
+"Add a match on state to an event, with a branch for State.CHASE.",Добавь к событию match по state с веткой для State.CHASE.
+a match on state.,match по state.
+Name the class,Назови класс
+class_name gives your script a name the rest of your project can use as a type.,"class_name даёт скрипту имя, которое остальной проект может использовать как тип."
+Set the sheet's class name to Coin (Sheet > Class name).,Задай листу имя класса Coin (Лист > Имя класса).
+a class name.,имя класса.
+A value you can set,"Значение, которое можно задать"
+"@export puts a variable in the Inspector, so each coin can have its own value.","@export выводит переменную в Инспектор, чтобы у каждой монеты было своё значение."
+"Add a variable named value, a whole number that starts at 1, and tick Export.","Добавь переменную value - целое число, начинающееся с 1, и отметь Экспорт."
+"an exported, typed variable.",экспортируемая типизированная переменная.
+A function that returns,"Функция, которая возвращает"
+A function can hand a value back. -> int says what type it hands back.,"Функция может вернуть значение. -> int говорит, какого типа оно."
+Add a function collect that returns value.,"Добавь функцию collect, которая возвращает value."
+a function that returns a value.,"функция, возвращающая значение."
+A list of the eight tours; the one you pick opens a practice sheet and the tour window beside it.,Список из восьми туров; выбранный открывает учебный лист и рядом окно тура.
+✓ Found in the compiled sheet: %s,✓ Найдено в скомпилированном листе: %s
+8 short tours,8 коротких туров
+"One idea per tour - variables, if, loops, functions, signals, waiting, match, your own class - each done by typing a line and checked on a small practice game.","Одна идея на тур - переменные, if, циклы, функции, сигналы, ожидание, match, свой класс - каждая выполняется набором строки и проверяется на небольшой учебной игре."
+The selected event's lines are editable; the rest stay read only. Ctrl+Enter or clicking away applies.,Строки выбранного события можно редактировать; остальное только для чтения. Ctrl+Enter или щелчок в другом месте применяет изменения.
+Applied to event %d: %s. Ctrl+Z undoes it.,Применено к событию %d: %s. Ctrl+Z отменяет это.
+Applied to the event: %s. Ctrl+Z undoes it.,Применено к событию: %s. Ctrl+Z отменяет это.
+changed %d line(s),изменено строк: %d
+added %d line(s),добавлено строк: %d
+took out %d line(s),удалено строк: %d
+nothing changed,ничего не изменилось

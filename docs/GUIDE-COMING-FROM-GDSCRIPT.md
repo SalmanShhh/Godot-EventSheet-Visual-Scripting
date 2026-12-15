@@ -106,6 +106,23 @@ the name of the idea, the first line, the whole answer. Nothing on the sheet cha
 code anyway**, which turns your lines into the event's rows (or one GDScript block where no row fits) as one
 undo step.
 
+## Editing an event in the GDScript panel
+
+Open **View > GDScript Panel** (or the **Both** switch above the sheet) and select an event at the top of a
+script. The lines it writes are highlighted and become editable; the rest of the file stays read only, and a
+change outside the highlighted lines is put back. **Ctrl+Enter**, or clicking away, reads your lines back the
+way a `.gd` file is read and replaces the event's rows with what they now say, as one undo step. A line that
+no row writes stays as a GDScript block inside the event, and nothing you typed is dropped.
+
+## Eight short tours
+
+The Start page's **Learn** column lists **Learn GDScript by building**. Pick a tour - Variables, If and else,
+Loops, Functions, Signals, Waiting, Choosing by value or Your own class - and a small practice game opens in a
+tab of its own with the tour window beside it. Each step shows one line to type (it is never filled in for
+you) and ticks when the compiled practice sheet holds that line, however you made it: the picker, the add box
+or the GDScript panel. Every step names the idea, the words to search for and Godot's own page for it. Next
+is never locked and Skip always closes.
+
 ## Finding a row by the call you know
 
 The picker searches the code as well as the words. Type `queue_free` into **Add action** and Queue

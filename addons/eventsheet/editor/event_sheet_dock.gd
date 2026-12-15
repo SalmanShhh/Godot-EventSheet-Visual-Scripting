@@ -555,6 +555,12 @@ var _practice: RefCounted = null:  # Row menu > Write this event in GDScript... 
 			_practice = load("res://addons/eventsheet/editor/dock/practice_window.gd").new()
 			_practice.init(self)
 		return _practice
+var _panel_edit: RefCounted = null:  # The selected event's lines, editable in the GDScript panel (dock/panel_edit.gd)
+	get:
+		if _panel_edit == null:
+			_panel_edit = load("res://addons/eventsheet/editor/dock/panel_edit.gd").new()
+			_panel_edit.init(self)
+		return _panel_edit
 var _starter: RefCounted = null:  # New-from-template starters (dock/starter_templates.gd)
 	get:
 		if _starter == null:
@@ -7292,6 +7298,10 @@ func show_welcome() -> void:  # Tools menu (id 13) + command palette ("Open Welc
 
 func start_tour() -> void:  # Tools menu (id 17) + the Welcome window's tour button
 	_tour.start()
+
+
+func start_practice_tour(tour_id: String) -> void:  # the Start page's Learn column
+	_tour.start_practice(tour_id)
 
 
 # ── Loop closers: attach the behavior where you're looking, run the scene that

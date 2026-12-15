@@ -11589,3 +11589,120 @@ a check,une vérification
 a line,une ligne
 Your %s %d is %s; the event has %s.,Ton/ta %s %d est %s ; l'événement a %s.
 "The idea here is: %s, with %d lines under it.","L'idée ici : %s, avec %d lignes dessous."
+"Make speed and score; read and change them. var, types, =, +=.","Crée speed et score ; lis-les et modifie-les. var, types, =, +=."
+If and else,If et else
+"Jump only on the floor. if, else, and, not.","Sauter seulement au sol. if, else, and, not."
+"Count, flash every enemy, keep going while. for, range, while.","Compter, faire clignoter chaque ennemi, continuer tant que. for, range, while."
+"Put the hurt code in take_damage(amount). func, parameters, calls.","Mets le code de dégâts dans take_damage(amount). func, paramètres, appels."
+"A coin says it was picked; something listens. signal, emit, connect.","Une pièce dit qu'elle a été ramassée ; quelque chose écoute. signal, emit, connect."
+Waiting,Attendre
+"Flash for 0.2 s, then back. await, timers.","Clignoter 0,2 s puis revenir. await, minuteurs."
+Choosing by value,Choisir selon la valeur
+"An enemy that idles, chases or flees. enum, match.","Un ennemi qui attend, poursuit ou fuit. enum, match."
+Your own class,Ta propre classe
+"A typed Coin with its own value. class_name, @export, typed variables.","Une Coin typée avec sa propre valeur. class_name, @export, variables typées."
+Learn GDScript by building,Apprendre GDScript en construisant
+Make a variable,Crée une variable
+"A variable is a name for a value your game remembers. The type says what kind of value: a whole number, a decimal number, text.","Une variable est un nom pour une valeur dont ton jeu se souvient. Le type dit de quel genre de valeur il s'agit : un entier, un décimal, du texte."
+"Add > Variable: name it speed, make it a decimal number (float) that starts at 200.","Ajouter > Variable : nomme-la speed, fais-en un décimal (float) qui commence à 200."
+"a variable with a type, speed.","une variable typée, speed."
+Change it,Modifie-la
+"+= adds to what the variable holds now. The line reads: take speed, add 50, keep the result.","+= ajoute à ce que la variable contient maintenant. La ligne se lit : prends speed, ajoute 50, garde le résultat."
+"Select an event (or add one with On physics process) and add the action line below. Type it in the add box, or in the GDScript panel.",Sélectionne un événement (ou ajoutes-en un avec On physics process) et ajoute la ligne d'action ci-dessous. Tape-la dans la zone d'ajout ou dans le panneau GDScript.
+"speed += 50, an assignment.","speed += 50, une affectation."
+Use it in another,Utilise-la dans une autre
+"A value can be worked out from other values. Here the score becomes twice the speed, kept as a whole number.","Une valeur peut se calculer à partir d'autres. Ici score devient le double de speed, gardé comme entier."
+Add this action under the same event.,Ajoute cette action sous le même événement.
+score set from speed.,score calculé à partir de speed.
+One condition,Une condition
+An event whose conditions hold runs its actions; in GDScript that is an if statement.,"Un événement dont les conditions sont vraies exécute ses actions ; en GDScript, c'est une instruction if."
+Add an event with the condition below (press C on a selected event and type it).,Ajoute un événement avec la condition ci-dessous (appuie sur C sur un événement sélectionné et tape-la).
+an if statement on is_on_floor().,une instruction if sur is_on_floor().
+Two conditions,Deux conditions
+Conditions on one event are joined by and: all of them must be true.,Les conditions d'un événement sont reliées par and : toutes doivent être vraies.
+Add the second condition to the same event.,Ajoute la deuxième condition au même événement.
+two conditions joined by and.,deux conditions reliées par and.
+The lines under the if run only when both conditions held.,Les lignes sous le if ne s'exécutent que si les deux conditions étaient vraies.
+Add this action to the event.,Ajoute cette action à l'événement.
+the jump line inside the if.,la ligne de saut dans le if.
+"Else runs when the conditions did not hold. Right-click the event and pick Add 'Else', then give it an action.","Else s'exécute quand les conditions n'étaient pas vraies. Clique droit sur l'événement, choisis Ajouter 'Else', puis donne-lui une action."
+Add an Else under the event with this action.,Ajoute un Else sous l'événement avec cette action.
+an else branch.,une branche else.
+Count with for,Compter avec for
+"A for loop runs its lines once for each value in a range: range(3) is 0, 1, 2.","Une boucle for exécute ses lignes une fois pour chaque valeur d'une plage : range(3) vaut 0, 1, 2."
+"Add this loop to an event (an action of Repeat, or lines in the GDScript panel).","Ajoute cette boucle à un événement (une action Répéter, ou des lignes dans le panneau GDScript)."
+a for loop over a range.,une boucle for sur une plage.
+Every item,Chaque élément
+The same loop can walk a group of nodes: do something to every enemy.,La même boucle peut parcourir un groupe de nœuds : faire quelque chose à chaque ennemi.
+Add this loop to an event.,Ajoute cette boucle à un événement.
+a for loop over a group.,une boucle for sur un groupe.
+Keep going while,Continuer tant que
+"A while loop repeats as long as its condition holds. Make sure something inside changes it, or it never ends.","Une boucle while se répète tant que sa condition est vraie. Fais en sorte que quelque chose à l'intérieur la change, sinon elle ne finit jamais."
+a while loop.,une boucle while.
+A function,Une fonction
+A function is a named piece of code you can run from many places. Its parameters are the values you hand it.,Une fonction est un morceau de code nommé que tu peux exécuter depuis plusieurs endroits. Ses paramètres sont les valeurs que tu lui donnes.
+"Add > Function: name it take_damage with one whole-number parameter, amount.","Ajouter > Fonction : nomme-la take_damage avec un paramètre entier, amount."
+a function with a parameter.,une fonction avec un paramètre.
+"The lines inside run each time the function is called, with amount holding the value that was passed.","Les lignes à l'intérieur s'exécutent à chaque appel de la fonction, amount contenant la valeur passée."
+Put this action inside take_damage.,Mets cette action dans take_damage.
+the body of take_damage.,le corps de take_damage.
+Call it,Appelle-la
+Calling a function runs it with the values you give.,Appeler une fonction l'exécute avec les valeurs que tu donnes.
+Add this action to an event.,Ajoute cette action à un événement.
+a call to take_damage.,un appel de take_damage.
+A signal,Un signal
+A signal is a message an object can send. It says something happened and does not care who listens.,Un signal est un message qu'un objet peut envoyer. Il dit que quelque chose s'est passé et ne se soucie pas de qui écoute.
+Add > Signal: name it picked_up.,Ajouter > Signal : nomme-le picked_up.
+a signal declaration.,une déclaration de signal.
+Send it,Envoie-le
+emit sends the message. Everything connected to it runs.,emit envoie le message. Tout ce qui y est connecté s'exécute.
+the signal emitted.,le signal émis.
+connect says which function runs when the signal is sent.,connect dit quelle fonction s'exécute quand le signal est envoyé.
+"Add this action to an On ready event, and give the sheet a function called _on_picked_up.",Ajoute cette action à un événement On ready et donne à la feuille une fonction appelée _on_picked_up.
+a connection to a function.,une connexion à une fonction.
+Change something,Change quelque chose
+Start with a change you want to be brief: turn the body red.,Commence par un changement qui doit être bref : colorer le corps en rouge.
+modulate set to red.,modulate mis en rouge.
+Wait,Attends
+await pauses this event until the thing after it finishes. A timer that runs for 0.2 seconds finishes after 0.2 seconds; the game keeps running.,"await met cet événement en pause jusqu'à ce que ce qui suit se termine. Un minuteur de 0,2 seconde se termine après 0,2 seconde ; le jeu continue de tourner."
+Add this action right after it.,Ajoute cette action juste après.
+an await on a timer.,un await sur un minuteur.
+Change it back,Remets-le comme avant
+The lines after an await run when the wait is over.,Les lignes après un await s'exécutent quand l'attente est terminée.
+Add this action after the wait.,Ajoute cette action après l'attente.
+modulate set back after the wait.,modulate remis après l'attente.
+A group of words,Un groupe de mots
+"An enum is a short list of names that stand for numbers, so code can say State.CHASE instead of 1.","Un enum est une courte liste de noms qui représentent des nombres, pour que le code puisse dire State.CHASE au lieu de 1."
+"Add > Enum: name it State with the values IDLE, CHASE and FLEE.","Ajouter > Enum : nomme-le State avec les valeurs IDLE, CHASE et FLEE."
+an enum.,un enum.
+Remember one,Retiens-en un
+A variable typed with the enum can only hold one of its names.,Une variable typée avec l'enum ne peut contenir qu'un de ses noms.
+Add a variable named state of type State that starts as State.IDLE.,Ajoute une variable nommée state de type State qui commence à State.IDLE.
+a variable typed with the enum.,une variable typée avec l'enum.
+Pick by value,Choisir selon la valeur
+match looks at one value and runs the branch that fits it.,match examine une valeur et exécute la branche qui lui correspond.
+"Add a match on state to an event, with a branch for State.CHASE.","Ajoute à un événement un match sur state, avec une branche pour State.CHASE."
+a match on state.,un match sur state.
+Name the class,Nomme la classe
+class_name gives your script a name the rest of your project can use as a type.,class_name donne à ton script un nom que le reste de ton projet peut utiliser comme type.
+Set the sheet's class name to Coin (Sheet > Class name).,Mets le nom de classe de la feuille sur Coin (Feuille > Nom de classe).
+a class name.,un nom de classe.
+A value you can set,Une valeur que tu peux régler
+"@export puts a variable in the Inspector, so each coin can have its own value.","@export met une variable dans l'Inspecteur, pour que chaque pièce ait sa propre valeur."
+"Add a variable named value, a whole number that starts at 1, and tick Export.","Ajoute une variable nommée value, un entier qui commence à 1, et coche Exporter."
+"an exported, typed variable.",une variable exportée et typée.
+A function that returns,Une fonction qui renvoie
+A function can hand a value back. -> int says what type it hands back.,Une fonction peut rendre une valeur. -> int dit de quel type elle est.
+Add a function collect that returns value.,Ajoute une fonction collect qui renvoie value.
+a function that returns a value.,une fonction qui renvoie une valeur.
+A list of the eight tours; the one you pick opens a practice sheet and the tour window beside it.,Une liste des huit visites ; celle que tu choisis ouvre une feuille d'entraînement et la fenêtre de visite à côté.
+✓ Found in the compiled sheet: %s,✓ Trouvé dans la feuille compilée : %s
+8 short tours,8 courtes visites
+"One idea per tour - variables, if, loops, functions, signals, waiting, match, your own class - each done by typing a line and checked on a small practice game.","Une idée par visite - variables, if, boucles, fonctions, signaux, attente, match, ta propre classe - chacune faite en tapant une ligne et vérifiée sur un petit jeu d'entraînement."
+The selected event's lines are editable; the rest stay read only. Ctrl+Enter or clicking away applies.,Les lignes de l'événement sélectionné sont modifiables ; le reste reste en lecture seule. Ctrl+Entrée ou un clic ailleurs applique la modification.
+Applied to event %d: %s. Ctrl+Z undoes it.,Appliqué à l'événement %d : %s. Ctrl+Z l'annule.
+Applied to the event: %s. Ctrl+Z undoes it.,Appliqué à l'événement : %s. Ctrl+Z l'annule.
+changed %d line(s),%d ligne(s) modifiée(s)
+added %d line(s),%d ligne(s) ajoutée(s)
+took out %d line(s),%d ligne(s) retirée(s)
+nothing changed,rien n'a changé
