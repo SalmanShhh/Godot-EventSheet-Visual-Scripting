@@ -422,6 +422,10 @@ func build_ui() -> void:
 	_dock._status_label.text = "Ready"
 	_dock._status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_dock._status_label.clip_text = true
+	_dock._status_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	# Room for a whole short answer ("Event 4: 1 line changed, 1 added"); a longer one is trimmed with
+	# an ellipsis and read in full on the tooltip.
+	_dock._status_label.custom_minimum_size.x = EventSheetPalette.scaled_f(300.0)
 	status_strip.add_child(_dock._status_label)
 	status_strip.add_child(_dock._open_progress.build_link())
 	_dock._row_address_label = Label.new()

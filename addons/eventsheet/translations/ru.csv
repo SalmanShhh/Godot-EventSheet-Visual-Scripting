@@ -11706,3 +11706,50 @@ changed %d line(s),изменено строк: %d
 added %d line(s),добавлено строк: %d
 took out %d line(s),удалено строк: %d
 nothing changed,ничего не изменилось
+Your practice game,Ваша учебная игра
+"Every tour builds on one small game: a script and a scene in a folder of your project. Nothing is written until you press Start, nothing that is already there is replaced, and at the end you can delete it again.","Каждый тур строится на одной маленькой игре: скрипте и сцене в папке вашего проекта. Ничего не записывается, пока вы не нажмёте «Начать», уже существующие файлы не заменяются, а в конце всё можно удалить."
+"Pick the folder for the practice game, then press Start.",Выберите папку для учебной игры и нажмите «Начать».
+Read it as a script,Прочитайте как скрипт
+"What you built is a plain script. Godot's script editor shows the same game as one file. It opens read only here, so you can look and nothing changes.","То, что вы построили: обычный скрипт. Редактор скриптов Godot показывает ту же игру одним файлом. Здесь он открывается только для чтения: можно смотреть, и ничего не изменится."
+Press Open the script and read what your events wrote.,"Нажмите «Открыть скрипт» и прочитайте, что написали ваши события."
+"your practice game, as a script.",ваша учебная игра в виде скрипта.
+The folder has to start with res:// (a folder of this project).,Папка должна начинаться с res:// (папка этого проекта).
+"Name a folder, such as res://practice_game.","Укажите папку, например res://practice_game."
+That folder is not somewhere the practice game can go.,Учебную игру нельзя поместить в эту папку.
+That folder could not be made.,Не удалось создать эту папку.
+The practice game could not be written there.,Не удалось записать туда учебную игру.
+An event whose conditions hold runs its actions; in GDScript that is an if statement. Conditions on one event are joined by and: all of them must be true.,"Событие, условия которого выполнены, запускает свои действия; в GDScript это оператор if. Условия одного события объединяются через and: все они должны быть истинны."
+"Add an event with the first condition (press C on a selected event and type it), then add the second condition to the same event.","Добавьте событие с первым условием (нажмите C на выбранном событии и введите его), затем добавьте второе условие к тому же событию."
+Add > Declare > Signal: name it picked_up.,Добавить > Объявить > Сигнал: назовите его picked_up.
+"Add > Declare > Enum: name it State with the values IDLE, CHASE and FLEE.","Добавить > Объявить > Enum: назовите его State со значениями IDLE, CHASE и FLEE."
+Only the selected event's lines can be edited here; the rest of the file stays as it is.,Здесь можно править только строки выбранного события; остальная часть файла остаётся как есть.
+Not applied - %s,Не применено - %s
+"Those lines could not be read, so the event is unchanged.","Эти строки не удалось прочитать, поэтому событие не изменилось."
+Event %d: %s,Событие %d: %s
+Event edited: %s,Событие изменено: %s
+%d added,добавлено: %d
+%d taken out,удалено: %d
+This event has no lines of its own to practise on.,У этого события нет собственных строк для тренировки.
+the same %s and %s,те же %s и %s
+the same %s,те же %s
+Replaced the event with the lines you wrote.,"Событие заменено строками, которые вы написали."
+That was the last event that can be practised.,"Это было последнее событие, на котором можно тренироваться."
+The folder of this project the practice game is written to when you press Start.,"Папка этого проекта, в которую записывается учебная игра после нажатия «Начать»."
+Open the script,Открыть скрипт
+"Shows the practice script in Godot's script editor, read only.",Показывает учебный скрипт в редакторе скриптов Godot только для чтения.
+Delete the practice game,Удалить учебную игру
+"Asks first, then takes away the files this tour wrote.","Сначала спросит, затем удалит файлы, записанные этим туром."
+The practice game is in %s.,Учебная игра находится в %s.
+This takes away the files the tour wrote:,"Будут удалены файлы, записанные туром:"
+It cannot be undone. Nothing else in your project is touched.,Это нельзя отменить. Больше ничего в вашем проекте не затрагивается.
+✓ The practice game is in %s,✓ Учебная игра находится в %s
+"✓ Opened, read only: %s","✓ Открыто, только чтение: %s"
+1 line changed,изменена 1 строка
+%d lines changed,изменено строк: %d
+1 line added,добавлена 1 строка
+%d lines added,добавлено строк: %d
+1 line taken out,удалена 1 строка
+%d lines taken out,удалено строк: %d
+1 line,1 строка
+1 file was deleted.,Удалён 1 файл.
+%d files were deleted.,Удалено файлов: %d.

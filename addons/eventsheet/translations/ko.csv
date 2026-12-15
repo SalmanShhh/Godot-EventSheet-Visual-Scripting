@@ -11706,3 +11706,50 @@ changed %d line(s),%d줄 변경
 added %d line(s),%d줄 추가
 took out %d line(s),%d줄 제거
 nothing changed,변경 없음
+Your practice game,연습 게임
+"Every tour builds on one small game: a script and a scene in a folder of your project. Nothing is written until you press Start, nothing that is already there is replaced, and at the end you can delete it again.","모든 투어는 프로젝트 폴더에 있는 스크립트와 씬으로 이루어진 작은 게임 하나를 바탕으로 합니다. 시작을 누르기 전에는 아무것도 쓰지 않고, 이미 있는 파일은 바꾸지 않으며, 끝나면 다시 삭제할 수 있습니다."
+"Pick the folder for the practice game, then press Start.",연습 게임을 둘 폴더를 고른 뒤 시작을 누르세요.
+Read it as a script,스크립트로 읽기
+"What you built is a plain script. Godot's script editor shows the same game as one file. It opens read only here, so you can look and nothing changes.",만든 것은 평범한 스크립트입니다. Godot 스크립트 편집기는 같은 게임을 파일 하나로 보여 줍니다. 여기서는 읽기 전용으로 열리므로 보기만 할 수 있고 아무것도 바뀌지 않습니다.
+Press Open the script and read what your events wrote.,스크립트 열기를 눌러 이벤트가 쓴 내용을 읽어 보세요.
+"your practice game, as a script.",스크립트로 본 연습 게임.
+The folder has to start with res:// (a folder of this project).,폴더는 res://로 시작해야 합니다(이 프로젝트의 폴더).
+"Name a folder, such as res://practice_game.",폴더를 지정하세요(예: res://practice_game).
+That folder is not somewhere the practice game can go.,그 폴더에는 연습 게임을 둘 수 없습니다.
+That folder could not be made.,그 폴더를 만들 수 없었습니다.
+The practice game could not be written there.,연습 게임을 그곳에 쓸 수 없었습니다.
+An event whose conditions hold runs its actions; in GDScript that is an if statement. Conditions on one event are joined by and: all of them must be true.,"조건이 모두 맞는 이벤트는 자신의 액션을 실행하며, GDScript에서는 이것이 if 문입니다. 한 이벤트의 조건은 and로 이어지므로 전부 참이어야 합니다."
+"Add an event with the first condition (press C on a selected event and type it), then add the second condition to the same event.","첫 번째 조건이 있는 이벤트를 추가하고(이벤트를 선택해 C를 누르고 입력), 같은 이벤트에 두 번째 조건을 추가하세요."
+Add > Declare > Signal: name it picked_up.,추가 > 선언 > 시그널: 이름을 picked_up으로 하세요.
+"Add > Declare > Enum: name it State with the values IDLE, CHASE and FLEE.","추가 > 선언 > 열거형: 이름은 State, 값은 IDLE, CHASE, FLEE로 하세요."
+Only the selected event's lines can be edited here; the rest of the file stays as it is.,여기서는 선택한 이벤트의 줄만 편집할 수 있으며 파일의 나머지는 그대로 유지됩니다.
+Not applied - %s,적용되지 않음 - %s
+"Those lines could not be read, so the event is unchanged.",그 줄을 읽을 수 없어서 이벤트는 바뀌지 않았습니다.
+Event %d: %s,이벤트 %d: %s
+Event edited: %s,이벤트 편집됨: %s
+%d added,%d줄 추가
+%d taken out,%d줄 삭제
+This event has no lines of its own to practise on.,이 이벤트에는 연습할 수 있는 고유한 줄이 없습니다.
+the same %s and %s,같은 %s와 %s
+the same %s,같은 %s
+Replaced the event with the lines you wrote.,이벤트를 직접 쓴 줄로 바꿨습니다.
+That was the last event that can be practised.,연습할 수 있는 마지막 이벤트였습니다.
+The folder of this project the practice game is written to when you press Start.,"시작을 누르면 연습 게임이 쓰이는, 이 프로젝트의 폴더입니다."
+Open the script,스크립트 열기
+"Shows the practice script in Godot's script editor, read only.",연습 스크립트를 Godot 스크립트 편집기에서 읽기 전용으로 보여 줍니다.
+Delete the practice game,연습 게임 삭제
+"Asks first, then takes away the files this tour wrote.",먼저 확인한 뒤 이 투어가 쓴 파일을 삭제합니다.
+The practice game is in %s.,연습 게임은 %s에 있습니다.
+This takes away the files the tour wrote:,이 투어가 쓴 다음 파일을 삭제합니다:
+It cannot be undone. Nothing else in your project is touched.,되돌릴 수 없습니다. 프로젝트의 다른 부분은 건드리지 않습니다.
+✓ The practice game is in %s,✓ 연습 게임은 %s에 있습니다
+"✓ Opened, read only: %s",✓ 읽기 전용으로 열림: %s
+1 line changed,1줄 변경
+%d lines changed,%d줄 변경
+1 line added,1줄 추가
+%d lines added,%d줄 추가
+1 line taken out,1줄 삭제
+%d lines taken out,%d줄 삭제
+1 line,1줄
+1 file was deleted.,파일 1개를 삭제했습니다.
+%d files were deleted.,파일 %d개를 삭제했습니다.

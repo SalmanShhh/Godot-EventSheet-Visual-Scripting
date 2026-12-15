@@ -11,12 +11,23 @@ extends RefCounted
 # however it was made (the picker, Quick add, the Ghost Row, the panel). A test pins every check
 # against real rows with no window.
 #
-# A tour opens its own unsaved practice sheet in a tab of its own, so the reader's sheets are never
-# typed into. Every step names the idea it teaches, the words to search for and Godot's page for it;
-# the last step of each tour says which of them to read next.
+# A tour has five steps. The first names a folder for the practice game (a script and a scene, in
+# res://practice_game/ unless the reader says otherwise) and writes it only when the reader presses
+# Start, never over a file that is already there; the last opens that script, read only, in Godot's
+# script editor, and offers to delete the game again. The steps between teach one idea each by
+# asking the reader to type, in a sheet of their own that is that script, so their own sheets are
+# never typed into. Every step names the idea it teaches, the words to search for and Godot's page.
 
 ## The game every tour works on: a small body that falls, a jump speed and a score.
 const PRACTICE_SOURCE := "extends CharacterBody2D\n\nvar score: int = 0\nvar jump_speed: float = 300.0\nvar gravity: float = 900.0\n\n\nfunc _physics_process(delta: float) -> void:\n\tif not is_on_floor():\n\t\tvelocity.y += gravity * delta\n\tmove_and_slide()\n"
+
+
+## Where the practice game goes unless the reader names another folder.
+const DEFAULT_FOLDER := "res://practice_game"
+
+## The two kinds of step that are not about an idea: the first (where the game goes) and the last (read it).
+const KIND_FOLDER := "folder"
+const KIND_SCRIPT := "script"
 
 
 ## The eight tours: {id, title, idea, blurb}, in the order the list shows them.
@@ -69,16 +80,105 @@ static func _step(title: String, body: String, task: String, code: String, found
 	}
 
 
-## The steps of one tour, each with the tour's own title so the window says which tour it is on.
+## The five steps of one tour: where the practice game goes, the three that teach the idea, and the
+## one that reads the result as a script. Each carries the tour's own title so the window says which
+## tour it is on.
 static func steps(id: String) -> Array[Dictionary]:
 	var chosen: Dictionary = tour(id)
 	var built: Array[Dictionary] = []
 	if chosen.is_empty():
 		return built
+	built.append({
+		"kind": KIND_FOLDER,
+		"title": EventSheetL10n.translate("Your practice game"),
+		"body": EventSheetL10n.translate("Every tour builds on one small game: a script and a scene in a folder of your project. Nothing is written until you press Start, nothing that is already there is replaced, and at the end you can delete it again."),
+		"task": EventSheetL10n.translate("Pick the folder for the practice game, then press Start."),
+		"code": "", "found": "", "idea": "", "snippets": [], "check": Callable(),
+	})
 	for step: Dictionary in _steps_for(id):
-		step["tour"] = "%s: %s" % [EventSheetL10n.translate("Learn GDScript by building"), str(chosen["title"])]
+		step["kind"] = ""
 		built.append(step)
+	built.append({
+		"kind": KIND_SCRIPT,
+		"title": EventSheetL10n.translate("Read it as a script"),
+		"body": EventSheetL10n.translate("What you built is a plain script. Godot's script editor shows the same game as one file. It opens read only here, so you can look and nothing changes."),
+		"task": EventSheetL10n.translate("Press Open the script and read what your events wrote."),
+		"code": "", "found": EventSheetL10n.translate("your practice game, as a script."), "idea": str(chosen["idea"]), "snippets": [], "check": Callable(),
+	})
+	for step: Dictionary in built:
+		step["tour"] = "%s: %s" % [EventSheetL10n.translate("Learn GDScript by building"), str(chosen["title"])]
 	return built
+
+
+## Whether a folder is somewhere the practice game may go: a folder of the project (or of user://),
+## named, not outside it and not inside the plugin's own folders. "" when it is, else the reason.
+static func folder_problem(folder: String) -> String:
+	var clean: String = folder.strip_edges().rstrip("/")
+	if not (clean.begins_with("res://") or clean.begins_with("user://")):
+		return EventSheetL10n.translate("The folder has to start with res:// (a folder of this project).")
+	var inside: String = clean.trim_prefix("res://").trim_prefix("user://")
+	if inside.is_empty():
+		return EventSheetL10n.translate("Name a folder, such as res://practice_game.")
+	if ".." in inside or inside.begins_with("addons") or inside.begins_with(".godot"):
+		return EventSheetL10n.translate("That folder is not somewhere the practice game can go.")
+	return ""
+
+
+## The scene that goes with the practice script: the body that falls, with the script on it.
+static func scene_source(script_path: String) -> String:
+	return "[gd_scene load_steps=2 format=3]\n\n[ext_resource type=\"Script\" path=\"%s\" id=\"1_practice\"]\n\n[node name=\"Player\" type=\"CharacterBody2D\"]\nscript = ExtResource(\"1_practice\")\n" % script_path
+
+
+## A path in `folder` for `name` that nothing is at yet: the name itself, else name_2, name_3...
+static func _free_path(folder: String, name: String) -> String:
+	var stem: String = name.get_basename()
+	var extension: String = name.get_extension()
+	var path: String = "%s/%s" % [folder, name]
+	var number: int = 2
+	while FileAccess.file_exists(path):
+		path = "%s/%s_%d.%s" % [folder, stem, number, extension]
+		number += 1
+	return path
+
+
+## Writes the practice game into `folder` and says where: {ok, script_path, scene_path, paths, said}.
+## Only ever makes new files: a name that is taken is skipped for the next free one, so nothing the
+## reader already has is touched.
+static func write_game(folder: String) -> Dictionary:
+	var problem: String = folder_problem(folder)
+	if not problem.is_empty():
+		return {"ok": false, "said": problem, "paths": PackedStringArray()}
+	var clean: String = folder.strip_edges().rstrip("/")
+	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(clean)) != OK:
+		return {"ok": false, "said": EventSheetL10n.translate("That folder could not be made."), "paths": PackedStringArray()}
+	var script_path: String = _free_path(clean, "player.gd")
+	var scene_path: String = _free_path(clean, "practice_game.tscn")
+	var written: PackedStringArray = PackedStringArray()
+	for pair: Array in [[script_path, PRACTICE_SOURCE], [scene_path, scene_source(script_path)]]:
+		var file: FileAccess = FileAccess.open(str(pair[0]), FileAccess.WRITE)
+		if file == null:
+			return {"ok": false, "said": EventSheetL10n.translate("The practice game could not be written there."), "paths": written}
+		file.store_string(str(pair[1]))
+		file.close()
+		written.append(str(pair[0]))
+	return {"ok": true, "script_path": script_path, "scene_path": scene_path, "paths": written, "said": ""}
+
+
+## Takes the files a tour wrote away again, with the sidecars Godot made for them, and the folder if
+## that leaves it empty. Only the paths it is handed; returns how many files went.
+static func remove_game(paths: PackedStringArray) -> int:
+	var gone: int = 0
+	var folders: Dictionary = {}
+	for path: String in paths:
+		folders[path.get_base_dir()] = true
+		for suffix: String in ["", ".uid", ".import"]:
+			if FileAccess.file_exists(path + suffix) and DirAccess.remove_absolute(ProjectSettings.globalize_path(path + suffix)) == OK and suffix.is_empty():
+				gone += 1
+	for folder: String in folders:
+		var directory: DirAccess = DirAccess.open(folder)
+		if directory != null and directory.get_files().is_empty() and directory.get_directories().is_empty():
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(folder))
+	return gone
 
 
 static func _steps_for(id: String) -> Array[Dictionary]:
@@ -97,12 +197,9 @@ static func _steps_for(id: String) -> Array[Dictionary]:
 			]
 		"if_else":
 			return [
-				_step(EventSheetL10n.translate("One condition"), EventSheetL10n.translate("An event whose conditions hold runs its actions; in GDScript that is an if statement."),
-					EventSheetL10n.translate("Add an event with the condition below (press C on a selected event and type it)."),
-					"is_on_floor()", EventSheetL10n.translate("an if statement on is_on_floor()."), "if_statement", ["if is_on_floor():"]),
-				_step(EventSheetL10n.translate("Two conditions"), EventSheetL10n.translate("Conditions on one event are joined by and: all of them must be true."),
-					EventSheetL10n.translate("Add the second condition to the same event."),
-					"Input.is_action_just_pressed(\"jump\")", EventSheetL10n.translate("two conditions joined by and."), "logical_operators",
+				_step(EventSheetL10n.translate("Two conditions"), EventSheetL10n.translate("An event whose conditions hold runs its actions; in GDScript that is an if statement. Conditions on one event are joined by and: all of them must be true."),
+					EventSheetL10n.translate("Add an event with the first condition (press C on a selected event and type it), then add the second condition to the same event."),
+					"is_on_floor()\nInput.is_action_just_pressed(\"jump\")", EventSheetL10n.translate("two conditions joined by and."), "if_statement",
 					["if is_on_floor() and Input.is_action_just_pressed(\"jump\"):"]),
 				_step(EventSheetL10n.translate("What it does"), EventSheetL10n.translate("The lines under the if run only when both conditions held."),
 					EventSheetL10n.translate("Add this action to the event."),
@@ -139,7 +236,7 @@ static func _steps_for(id: String) -> Array[Dictionary]:
 		"signals":
 			return [
 				_step(EventSheetL10n.translate("A signal"), EventSheetL10n.translate("A signal is a message an object can send. It says something happened and does not care who listens."),
-					EventSheetL10n.translate("Add > Signal: name it picked_up."),
+					EventSheetL10n.translate("Add > Declare > Signal: name it picked_up."),
 					"signal picked_up", EventSheetL10n.translate("a signal declaration."), "signal_declaration", ["signal picked_up"]),
 				_step(EventSheetL10n.translate("Send it"), EventSheetL10n.translate("emit sends the message. Everything connected to it runs."),
 					EventSheetL10n.translate("Add this action to an event."),
@@ -163,7 +260,7 @@ static func _steps_for(id: String) -> Array[Dictionary]:
 		"choosing":
 			return [
 				_step(EventSheetL10n.translate("A group of words"), EventSheetL10n.translate("An enum is a short list of names that stand for numbers, so code can say State.CHASE instead of 1."),
-					EventSheetL10n.translate("Add > Enum: name it State with the values IDLE, CHASE and FLEE."),
+					EventSheetL10n.translate("Add > Declare > Enum: name it State with the values IDLE, CHASE and FLEE."),
 					"enum State { IDLE, CHASE, FLEE }", EventSheetL10n.translate("an enum."), "enum", ["enum State"]),
 				_step(EventSheetL10n.translate("Remember one"), EventSheetL10n.translate("A variable typed with the enum can only hold one of its names."),
 					EventSheetL10n.translate("Add a variable named state of type State that starts as State.IDLE."),

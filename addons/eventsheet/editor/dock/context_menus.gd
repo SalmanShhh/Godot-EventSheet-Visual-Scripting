@@ -608,9 +608,9 @@ func _build_row_context_menu(row_data: EventRowData) -> void:
 		# With no run to read, the item says what to do about that instead of opening a panel that
 		# can only apologise. Honest, and one word shorter than the apology.
 		menu.add_item(why_label(), ROW_MENU_WHY_DIDNT_FIRE)
-	# The practice window: write what this event writes and have it checked. Only an event at the top
-	# of a script has lines of its own to write, so a sub-event does not offer it.
-	if is_event and why_row != null and _dock._current_sheet != null and not row_data.inside_event:
+	# The practice window: write what this event writes and have it checked. Any event has lines of its
+	# own to write, a sub-event's sitting deeper in its function.
+	if is_event and why_row != null and _dock._current_sheet != null:
 		if why_row.conditions.is_empty():
 			menu.add_separator()
 		menu.add_item(EventSheetL10n.translate("Write this event in GDScript…"), ROW_MENU_WRITE_IN_GDSCRIPT)

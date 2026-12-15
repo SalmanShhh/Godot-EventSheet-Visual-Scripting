@@ -17,7 +17,8 @@ const CHECK_PATH := "res://addons/eventsheet/editor/interaction/practice_check.g
 
 var _dock: Control = null
 var _window: Window = null
-var _event_label: Label = null
+## The event drawn as the sheet draws it: a read-only canvas holding a copy of it, never the sheet's own.
+var _rows_view: EventSheetViewport = null
 var _title_hint: Label = null
 var _code: CodeEdit = null
 var _result_box: VBoxContainer = null
@@ -41,7 +42,7 @@ func open_for(event: EventRow, event_number: int) -> void:
 	if event == null or _dock._current_sheet == null:
 		return
 	if not bool(load(CHECK_PATH).can_practise(_dock._current_sheet, event)):
-		_dock._set_status("This event has no lines of its own to practise on - pick an event at the top of a script.", true)
+		_dock._set_status(EventSheetL10n.translate("This event has no lines of its own to practise on."), true)
 		return
 	_event_uid = event.event_uid
 	_event_number = event_number
@@ -51,7 +52,7 @@ func open_for(event: EventRow, event_number: int) -> void:
 	if _window.visible:
 		return
 	if _dock.is_inside_tree():
-		EventSheetWindowPlacement.show_at(_window, Vector2i(_dock.get_screen_position()) + Vector2i(maxi(16, int(_dock.size.x) - 880), 72))
+		EventSheetWindowPlacement.show_at(_window, Vector2i(_dock.get_screen_position()) + Vector2i(maxi(16, int(_dock.size.x) - 1160), 72))
 	else:
 		_window.show()
 	_code.grab_focus()
@@ -65,31 +66,43 @@ func _build() -> void:
 	_window = Window.new()
 	_window.title = EventSheetL10n.translate("Write this event in GDScript")
 	_window.wrap_controls = true
-	_window.min_size = Vector2i(EventSheetPalette.scaled(900), EventSheetPalette.scaled(380))
+	_window.min_size = Vector2i(EventSheetPalette.scaled(1160), EventSheetPalette.scaled(380))
 	_window.always_on_top = false
 	_window.transient = false
 	_window.exclusive = false
 	_window.close_requested.connect(close)
 	var box: VBoxContainer = EventSheetPopupUI.form_box()
-	box.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(880.0), 0.0)
+	box.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(1140.0), 0.0)
 	# Two columns: the event as the sheet says it, and the place to write it.
 	var columns: HBoxContainer = HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 12)
 	var left: VBoxContainer = EventSheetPopupUI.form_box()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.size_flags_stretch_ratio = 0.9
-	_event_label = Label.new()
-	_event_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_event_label.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(300.0), 0.0)
-	left.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("Your event"), _event_label))
+	left.size_flags_stretch_ratio = 1.6
+	# The event is drawn by the sheet's own canvas in figure mode (sized to its rows, nothing to edit).
+	_rows_view = EventSheetViewport.new()
+	_rows_view.set_figure_mode(true)
+	_rows_view.set_ace_registry(_dock._ace_registry)
+	var frame: ScrollContainer = ScrollContainer.new()
+	frame.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	frame.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	frame.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(560.0), EventSheetPalette.scaled_f(60.0))
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	frame.add_child(_rows_view)
+	# The rows wrap into the room the card has, as the same rows do in a sheet that narrow.
+	frame.resized.connect(func() -> void: _rows_view.set_figure_max_width(maxf(frame.size.x - 6.0, 200.0)))
+	# ...and the card is as tall as the rows are, up to a ceiling past which they scroll.
+	_rows_view.minimum_size_changed.connect(func() -> void:
+		frame.custom_minimum_size.y = clampf(_rows_view.custom_minimum_size.y + 10.0, EventSheetPalette.scaled_f(60.0), EventSheetPalette.scaled_f(230.0)))
+	left.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("Your event"), frame))
 	_title_hint = EventSheetPopupUI.hint_label(EventSheetL10n.translate("Hidden until you ask: the GDScript this event writes."), 300.0)
 	left.add_child(_title_hint)
 	columns.add_child(left)
 	var right: VBoxContainer = EventSheetPopupUI.form_box()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.size_flags_stretch_ratio = 1.1
+	right.size_flags_stretch_ratio = 1.0
 	_code = CodeEdit.new()
-	_code.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(360.0), EventSheetPalette.scaled_f(130.0))
+	_code.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(340.0), EventSheetPalette.scaled_f(130.0))
 	_code.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_code.gutters_draw_line_numbers = true
 	_code.indent_use_spaces = false
@@ -138,14 +151,14 @@ func _build() -> void:
 	_use_button.tooltip_text = EventSheetL10n.translate("Turn your lines into the event's rows (or a GDScript block where no row fits). One undo step.")
 	_use_button.pressed.connect(use_my_code)
 	foot.add_child(_use_button)
-	_next_button = Button.new()
-	_next_button.text = EventSheetL10n.translate("Next event")
-	_next_button.pressed.connect(next_event)
-	foot.add_child(_next_button)
 	_close_button = Button.new()
 	_close_button.text = EventSheetL10n.translate("Close")
 	_close_button.pressed.connect(close)
 	foot.add_child(_close_button)
+	_next_button = Button.new()
+	_next_button.text = EventSheetL10n.translate("Next event")
+	_next_button.pressed.connect(next_event)
+	foot.add_child(_next_button)
 	box.add_child(foot)
 	_window.add_child(EventSheetPopupUI.window_body(box))
 	_dock.add_child(_window)
@@ -155,13 +168,26 @@ func _fill_for_event() -> void:
 	var event: EventRow = _live_event()
 	_window.title = EventSheetL10n.translate("Write event %d in GDScript") % _event_number if _event_number > 0 \
 		else EventSheetL10n.translate("Write this event in GDScript")
-	_event_label.text = event_words(event)
+	_draw_event(event)
 	_code.text = ""
 	_last_verdict = ""
 	for button: Button in _hint_buttons:
 		button.disabled = false
 	_set_result(PackedStringArray([EventSheetL10n.translate("Type the lines you think this event writes, then press Check.")]), "")
 	_refresh_buttons()
+
+
+## Draws a copy of the event, on a sheet of its own that is read only, with the sheet's look and host.
+func _draw_event(event: EventRow) -> void:
+	if event == null or _rows_view == null:
+		return
+	var live: EventSheetResource = _dock._current_sheet
+	var shown: EventSheetResource = EventSheetResource.new()
+	shown.host_class = live.host_class
+	shown.variables = live.variables.duplicate()
+	shown.editor_style = live.editor_style
+	shown.events = [event.duplicate(true)]
+	_rows_view.set_sheet(shown)
 
 
 ## The event as the sheet says it, one condition or action to a line - the sheet's own words, so this
@@ -189,7 +215,7 @@ func _set_result(lines: PackedStringArray, link_id: String, tone: String = "") -
 	for index: int in range(lines.size()):
 		var label: Label = Label.new()
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(840.0), 0.0)
+		label.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(1100.0), 0.0)
 		label.text = lines[index]
 		if index == 0 and not tone.is_empty():
 			label.add_theme_color_override("font_color", EventSheetPopupUI.tone_color(tone))
@@ -201,7 +227,7 @@ func _set_result(lines: PackedStringArray, link_id: String, tone: String = "") -
 			var words: Label = Label.new()
 			words.text = "%s  ·  %s" % [idea_lines[0], idea_lines[1]]
 			words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			words.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(840.0), 0.0)
+			words.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(1100.0), 0.0)
 			words.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
 			_result_box.add_child(words)
 			var link: LinkButton = LinkButton.new()
@@ -264,8 +290,9 @@ func _say(answer: Dictionary) -> void:
 	match _last_verdict:
 		"same":
 			tone = EventSheetPopupUI.TONE_OK
-			var shape: String = EventSheetL10n.translate("the same %d conditions and %d lines") % [int(answer.get("conditions", 0)), int(answer.get("lines", 0))] \
-				if int(answer.get("conditions", 0)) > 0 else EventSheetL10n.translate("the same %d lines") % int(answer.get("lines", 0))
+			var line_words: String = EventSheetL10n.counted("1 line", "%d lines", int(answer.get("lines", 0)))
+			var shape: String = EventSheetL10n.translate("the same %s and %s") % [EventSheetL10n.counted("1 condition", "%d conditions", int(answer.get("conditions", 0))), line_words] \
+				if int(answer.get("conditions", 0)) > 0 else EventSheetL10n.translate("the same %s") % line_words
 			lines.append((EventSheetL10n.translate("Same as event %d.") % _event_number if _event_number > 0 else EventSheetL10n.translate("Same as this event."))
 				+ " " + EventSheetL10n.translate("Your code reads back as %s.") % shape)
 			lines.append(EventSheetL10n.translate("The idea you wrote: %s.") % str(idea.get("phrase", "if statement")))
@@ -305,7 +332,7 @@ func use_my_code() -> bool:
 		return false
 	var made: Array = rows_for_text(_dock._current_sheet, event, _code.text)
 	if made.is_empty():
-		_dock._set_status("Those lines could not be read, so the event is unchanged.", true)
+		_dock._set_status(EventSheetL10n.translate("Those lines could not be read, so the event is unchanged."), true)
 		return false
 	var uid: String = _event_uid
 	var changed: bool = _dock._perform_undoable_sheet_edit("Use My Code", func() -> bool:
@@ -313,7 +340,7 @@ func use_my_code() -> bool:
 	if not changed:
 		return false
 	_dock._refresh_after_edit()
-	_dock._mark_dirty("Replaced the event with the lines you wrote.")
+	_dock._mark_dirty(EventSheetL10n.translate("Replaced the event with the lines you wrote."))
 	# The new first row is the practice event from here on.
 	var first: EventRow = made[0] as EventRow
 	_event_uid = first.event_uid if first != null else ""
@@ -347,7 +374,7 @@ func next_event() -> void:
 			_event_number = _number_of(flat[position])
 			_fill_for_event()
 			return
-	_dock._set_status("That was the last event that can be practised.", false)
+	_dock._set_status(EventSheetL10n.translate("That was the last event that can be practised."), false)
 	close()
 
 
@@ -364,6 +391,7 @@ static func _flatten(rows: Array, into: Array[EventRow]) -> void:
 	for entry: Variant in rows:
 		if entry is EventRow:
 			into.append(entry)
+			_flatten((entry as EventRow).sub_events, into)
 		elif entry is EventGroup:
 			var group: EventGroup = entry
 			_flatten(group.events if not group.events.is_empty() else group.rows, into)

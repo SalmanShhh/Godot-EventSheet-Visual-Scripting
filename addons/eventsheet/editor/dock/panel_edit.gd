@@ -2,7 +2,7 @@
 class_name EventSheetPanelEdit
 extends RefCounted
 
-# Editing the selected event in the GDScript panel.
+# Editing the selected event in the GDScript panel (an event inside another event as well as one at the top).
 #
 # The panel beside the sheet shows the whole file as the GDScript it is. While an event at the top of a
 # script is selected, the lines THAT EVENT writes become editable and everything else stays read only
@@ -30,6 +30,8 @@ var _snapshot: String = ""
 ## The editable lines as they were when the event was selected, to know whether anything changed.
 var _original: String = ""
 var _lines_after: int = 0
+## How many tabs the event's lines sit in: 1 at the top of a function, more for an event inside another.
+var _indent: int = 1
 var _busy: bool = false
 var _warned: bool = false
 var _wired: bool = false
@@ -86,7 +88,7 @@ func keeps_editing(selected: Resource) -> bool:
 
 
 ## Called with the line range the selected row writes ({-1,-1} for none). Makes those lines editable
-## when the row is an event at the top of a script, and nothing otherwise.
+## when the row is an event of a script or inside another event, and nothing otherwise.
 func after_highlight(selected: Resource, lines: Vector2i) -> void:
 	var edit: CodeEdit = _dock._code_edit
 	if edit == null:
@@ -102,6 +104,11 @@ func after_highlight(selected: Resource, lines: Vector2i) -> void:
 	_range = lines
 	_snapshot = edit.text
 	_original = _range_text()
+	_indent = 1
+	for first: String in _original.split("\n"):
+		if not first.strip_edges().is_empty():
+			_indent = maxi(1, first.length() - first.lstrip("\t").length())
+			break
 	_lines_after = edit.get_line_count() - 1 - _range.y
 	_warned = false
 	edit.editable = true
@@ -165,7 +172,7 @@ func _on_text_changed() -> void:
 		edit.set_caret_column(caret_column)
 		if not _warned:
 			_warned = true
-			_dock._set_status("Only the selected event's lines can be edited here; the rest of the file stays as it is.")
+			_dock._set_status(EventSheetL10n.translate("Only the selected event's lines can be edited here; the rest of the file stays as it is."))
 		return
 	_snapshot = edit.text
 	_range.y = now.size() - _lines_after - 1
@@ -188,11 +195,11 @@ func _on_gui_input(event: InputEvent) -> void:
 # ── Applying ───────────────────────────────────────────────────────────────────────────────────────
 
 
-## The edited lines as typed, one level out as an event's block is written in its function.
+## The edited lines as typed, taken out to the margin the way the reader takes them.
 func edited_text() -> String:
 	var lines: PackedStringArray = PackedStringArray()
 	for line: String in _range_text().split("\n"):
-		lines.append(line.substr(1) if line.begins_with("\t") else line)
+		lines.append(EventSheetPracticeCheck.dedent(line, _indent))
 	return "\n".join(lines).strip_edges(false, true)
 
 
@@ -208,12 +215,12 @@ func apply() -> bool:
 	var text: String = edited_text()
 	var failure: String = str(load(LINT_PATH).structural_syntax_error(text))
 	if not failure.is_empty():
-		_dock._set_status("Not applied - %s" % failure, true)
+		_dock._set_status(EventSheetL10n.translate("Not applied - %s") % failure, true)
 		return false
 	var before_lines: PackedStringArray = _original.split("\n")
 	var made: Array = EventSheetPracticeCheck.rows_for_edit(_dock._current_sheet, event, text)
 	if made.is_empty():
-		_dock._set_status("Those lines could not be read, so the event is unchanged.", true)
+		_dock._set_status(EventSheetL10n.translate("Those lines could not be read, so the event is unchanged."), true)
 		return false
 	var uid: String = _uid
 	var summary: String = receipt(before_lines, text.split("\n"))
@@ -224,8 +231,8 @@ func apply() -> bool:
 	if not changed:
 		return false
 	_dock._refresh_after_edit()
-	_dock._mark_dirty(EventSheetL10n.translate("Applied to event %d: %s. Ctrl+Z undoes it.") % [number, summary] if number > 0
-		else EventSheetL10n.translate("Applied to the event: %s. Ctrl+Z undoes it.") % summary)
+	_dock._mark_dirty(EventSheetL10n.translate("Event %d: %s") % [number, summary] if number > 0
+		else EventSheetL10n.translate("Event edited: %s") % summary)
 	var first: EventRow = made[0] as EventRow
 	if first != null and _dock._viewport != null:
 		var live: EventRow = EventSheetPracticeCheck.find_event(_dock._current_sheet.events, first.event_uid)
@@ -262,12 +269,14 @@ static func receipt(before: PackedStringArray, after: PackedStringArray) -> Stri
 	added -= changed
 	gone -= changed
 	var parts: PackedStringArray = PackedStringArray()
+	# The first part carries the noun ("1 line changed"); the ones after it are short ("1 added"), so
+	# the whole answer stays short enough for the status line.
 	if changed > 0:
-		parts.append(EventSheetL10n.translate("changed %d line(s)") % changed)
+		parts.append(EventSheetL10n.counted("1 line changed", "%d lines changed", changed))
 	if added > 0:
-		parts.append(EventSheetL10n.translate("added %d line(s)") % added)
+		parts.append(EventSheetL10n.counted("1 line added", "%d lines added", added) if parts.is_empty() else EventSheetL10n.translate("%d added") % added)
 	if gone > 0:
-		parts.append(EventSheetL10n.translate("took out %d line(s)") % gone)
+		parts.append(EventSheetL10n.counted("1 line taken out", "%d lines taken out", gone) if parts.is_empty() else EventSheetL10n.translate("%d taken out") % gone)
 	if parts.is_empty():
 		return EventSheetL10n.translate("nothing changed")
 	return ", ".join(parts)

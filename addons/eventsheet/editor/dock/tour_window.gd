@@ -28,9 +28,21 @@ var _code_panel: Control = null
 ## What the step teaches: its name in GDScript, the words to search for, and Godot's page for it.
 var _idea_label: Label = null
 var _idea_link: LinkButton = null
+## The practice tour that is open, if one is: {id, folder, written, paths, script_path}. Empty for the
+## 2-minute tour and for tours an extension starts.
+var _practice: Dictionary = {}
+## The folder box of a practice tour's first step, and the buttons of its last.
+var _folder_edit: LineEdit = null
+var _action_row: HBoxContainer = null
+var _open_button: Button = null
+var _delete_button: Button = null
+var _delete_window: ConfirmationDialog = null
+var _script_opened: bool = false
 const TOURS_PATH := "res://addons/eventsheet/editor/dock/gdscript_tours.gd"
 const READING_DOORS_PATH := "res://addons/eventsheet/editor/interaction/reading_doors.gd"
 const DEFAULT_TITLE := "The 2-minute tour"
+const KIND_FOLDER := "folder"
+const KIND_SCRIPT := "script"
 
 
 ## The tour script: title + body (why it matters) + task (what to do in the REAL UI, named exactly as
@@ -134,10 +146,15 @@ func _active_steps() -> Array[Dictionary]:
 
 
 func start(custom_steps: Array[Dictionary] = []) -> void:
+	_practice = {}
+	_begin(custom_steps, true)
+
+
+func _begin(custom_steps: Array[Dictionary], hand_over_a_sheet: bool) -> void:
 	_custom_steps = custom_steps
 	# A first-timer may start the tour before any sheet exists - hand them a blank practice sheet so
 	# every step's gesture actually works (the no-sheet guard would otherwise reject each one).
-	if _dock._current_sheet == null:
+	if _dock._current_sheet == null and hand_over_a_sheet:
 		_dock.setup(EventSheetStarterTemplates.build_starter(0))
 		_dock._current_sheet_path = ""
 		_dock._dirty = true
@@ -181,9 +198,6 @@ func _build() -> void:
 	_task_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_task_label.custom_minimum_size = Vector2(400.0, 0.0)
 	task_box.add_child(_task_label)
-	_done_label = Label.new()
-	_done_label.visible = false
-	task_box.add_child(_done_label)
 	# A step that asks for a line shows it here, in the code font, to be typed and never filled in.
 	_code_label = Label.new()
 	_code_label.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -192,6 +206,30 @@ func _build() -> void:
 	_code_panel = EventSheetPopupUI.panel_section(_code_label)
 	_code_panel.visible = false
 	task_box.add_child(_code_panel)
+	_done_label = Label.new()
+	_done_label.visible = false
+	task_box.add_child(_done_label)
+	# The first step of a practice tour names the folder the practice game goes in.
+	_folder_edit = LineEdit.new()
+	_folder_edit.visible = false
+	_folder_edit.tooltip_text = EventSheetL10n.translate("The folder of this project the practice game is written to when you press Start.")
+	_folder_edit.text_changed.connect(func(_text: String) -> void: _show_folder_problem())
+	task_box.add_child(_folder_edit)
+	# The last step opens the script it made, and can take the game away again.
+	_action_row = HBoxContainer.new()
+	_action_row.visible = false
+	_open_button = Button.new()
+	_open_button.text = EventSheetL10n.translate("Open the script")
+	_open_button.tooltip_text = EventSheetL10n.translate("Shows the practice script in Godot's script editor, read only.")
+	_open_button.pressed.connect(_open_script)
+	_action_row.add_child(_open_button)
+	_delete_button = Button.new()
+	_delete_button.text = EventSheetL10n.translate("Delete the practice game")
+	_delete_button.tooltip_text = EventSheetL10n.translate("Asks first, then takes away the files this tour wrote.")
+	_delete_button.pressed.connect(_ask_delete)
+	_action_row.add_child(_delete_button)
+	task_box.add_child(_action_row)
+	task_box.move_child(_done_label, task_box.get_child_count() - 1)
 	box.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("Try it"), task_box))
 	_idea_label = EventSheetPopupUI.hint_label("", 420.0)
 	_idea_label.visible = false
@@ -222,6 +260,11 @@ func _build() -> void:
 	_next_button.pressed.connect(func() -> void:
 		if _step_index >= _active_steps().size() - 1:
 			_finish()
+		elif str(_active_steps()[_step_index].get("kind", "")) == KIND_FOLDER and not _started():
+			# Start: the practice game is written now, and only now.
+			if _start_practice_game():
+				_step_index += 1
+				_show_step()
 		else:
 			_step_index += 1
 			_show_step())
@@ -245,12 +288,21 @@ func _show_step() -> void:
 	_window.title = str(step.get("tour", DEFAULT_TITLE))
 	_done_label.visible = false
 	var code: String = str(step.get("code", ""))
-	_code_label.text = code
+	_code_label.text = code.replace("\t", "    ")
 	_code_panel.visible = not code.is_empty()
 	_show_idea(str(step.get("idea", "")))
+	var kind: String = str(step.get("kind", ""))
+	_folder_edit.visible = kind == KIND_FOLDER
+	_action_row.visible = kind == KIND_SCRIPT and not _practice.is_empty()
+	if kind == KIND_FOLDER:
+		_folder_edit.text = str(_practice.get("folder", ""))
+		_folder_edit.editable = not _started()
+		_show_folder_problem()
 	_progress_label.text = "%s   %d / %d" % [progress_dots(_step_index, tour_steps.size()), _step_index + 1, tour_steps.size()]
 	_back_button.disabled = _step_index == 0
 	_next_button.text = "Finish" if _step_index == tour_steps.size() - 1 else "Next"
+	if kind == KIND_FOLDER and not _started():
+		_next_button.text = EventSheetL10n.translate("Start")
 	_poll_current_step()
 	if _window.visible:
 		_window.child_controls_changed()
@@ -271,24 +323,138 @@ func _show_idea(idea_id: String) -> void:
 	_idea_link.tooltip_text = _idea_link.uri
 
 
-## Opens a practice tour: its own unsaved practice sheet in a tab of its own, then the tour's steps.
+## Opens a practice tour at its first step, which names the folder for the practice game. Nothing is
+## written and no sheet is opened until the reader presses Start there.
 func start_practice(tour_id: String) -> void:
 	var tours: Script = load(TOURS_PATH)
 	var tour_steps: Array[Dictionary] = tours.steps(tour_id)
 	if tour_steps.is_empty():
 		return
-	_dock.setup(tours.practice_sheet())
-	_dock._current_sheet_path = ""
-	_dock._dirty = true
-	_dock._refresh_title_strip()
-	_dock._set_status("The tour opened a practice sheet - Save As… if you want to keep it.")
-	start(tour_steps)
+	_practice = {"id": tour_id, "folder": str(tours.DEFAULT_FOLDER) + "/", "written": false, "paths": PackedStringArray(), "script_path": ""}
+	_script_opened = false
+	_begin(tour_steps, false)
+
+
+func _started() -> bool:
+	return bool(_practice.get("written", false))
+
+
+func _show_folder_problem() -> void:
+	if _folder_edit == null or not _folder_edit.visible or _started():
+		return
+	var problem: String = str(load(TOURS_PATH).folder_problem(_folder_edit.text))
+	_done_label.visible = not problem.is_empty()
+	_done_label.text = problem
+	if not problem.is_empty():
+		_done_label.add_theme_color_override("font_color", EventSheetPopupUI.tone_color(EventSheetPopupUI.TONE_WARNING))
+
+
+## Start: writes the practice game into the folder named (never over a file that is there), opens its
+## script as a sheet of its own and says where it went. False, with the reason on the step, when it
+## could not.
+func _start_practice_game() -> bool:
+	var made: Dictionary = load(TOURS_PATH).write_game(_folder_edit.text)
+	if not bool(made.get("ok", false)):
+		_done_label.text = str(made.get("said", ""))
+		_done_label.add_theme_color_override("font_color", EventSheetPopupUI.tone_color(EventSheetPopupUI.TONE_ERROR))
+		_done_label.visible = true
+		return false
+	_practice["folder"] = _folder_edit.text
+	_practice["written"] = true
+	_practice["paths"] = made["paths"]
+	_practice["script_path"] = str(made["script_path"])
+	if Engine.is_editor_hint() and Engine.has_singleton("EditorInterface"):
+		var filesystem: Object = Engine.get_singleton("EditorInterface").call("get_resource_filesystem")
+		if filesystem != null:
+			filesystem.call("scan")
+	_dock.open_new_sheet(str(made["script_path"]))
+	_dock._set_status(EventSheetL10n.translate("The practice game is in %s.") % _folder_edit.text.strip_edges().rstrip("/"))
+	return true
+
+
+## The last step's Open the script: saves the sheet the reader built (it IS the practice script), then
+## shows that script in Godot's script editor with its text locked.
+func _open_script() -> void:
+	var path: String = str(_practice.get("script_path", ""))
+	if path.is_empty():
+		return
+	if _dock._current_sheet != null and _dock._current_sheet.external_source_path == path and _dock._dirty:
+		_dock._sheet_io._save_backed_sheet()
+	var script: Resource = load(path)
+	if not (script is Script) or not bool(_dock._preview_glue._edit_script_in_godot(script as Script)):
+		return
+	_script_opened = true
+	_lock_script_editor()
+	_poll_current_step()
+
+
+## Makes the script editor's current text read only: it is there to be looked at.
+func _lock_script_editor() -> void:
+	if not Engine.has_singleton("EditorInterface"):
+		return
+	var script_editor: Object = Engine.get_singleton("EditorInterface").call("get_script_editor")
+	var current: Object = script_editor.call("get_current_editor") if script_editor != null else null
+	var base: Object = current.call("get_base_editor") if current != null else null
+	if base is TextEdit:
+		(base as TextEdit).editable = false
+
+
+## Delete the practice game: asks first, says exactly what goes.
+func _ask_delete() -> void:
+	var paths: PackedStringArray = _practice.get("paths", PackedStringArray())
+	if paths.is_empty():
+		return
+	if _delete_window == null:
+		var made: Dictionary = EventSheetPopupUI.panel_window(EventSheetL10n.translate("Delete the practice game"), Vector2i(EventSheetPalette.scaled(420), 0), _dock,
+			EventSheetL10n.translate("Delete"), _delete_game, true)
+		_delete_window = made["window"]
+		_delete_window.set_meta("said", EventSheetPopupUI.hint_label("", 400.0))
+		(made["box"] as VBoxContainer).add_child(_delete_window.get_meta("said"))
+	(_delete_window.get_meta("said") as Label).text = EventSheetL10n.translate("This takes away the files the tour wrote:") + "\n" + "\n".join(paths) \
+		+ "\n" + EventSheetL10n.translate("It cannot be undone. Nothing else in your project is touched.")
+	_delete_window.popup_centered()
+
+
+func _delete_game() -> void:
+	var paths: PackedStringArray = _practice.get("paths", PackedStringArray())
+	var script_path: String = str(_practice.get("script_path", ""))
+	for index: int in range(_dock._open_tabs.size() - 1, -1, -1):
+		var tab_sheet: EventSheetResource = _dock._open_tabs[index].get("sheet")
+		if tab_sheet != null and tab_sheet.external_source_path == script_path:
+			_dock._close_tab(index)
+	var gone: int = int(load(TOURS_PATH).remove_game(paths))
+	if Engine.is_editor_hint() and Engine.has_singleton("EditorInterface"):
+		var filesystem: Object = Engine.get_singleton("EditorInterface").call("get_resource_filesystem")
+		if filesystem != null:
+			filesystem.call("scan")
+	_practice["paths"] = PackedStringArray()
+	_action_row.visible = false
+	_practice["deleted"] = EventSheetL10n.counted("1 file was deleted.", "%d files were deleted.", gone)
+	_done_label.text = str(_practice["deleted"])
+	_done_label.add_theme_color_override("font_color", EventSheetPopupUI.tone_color(EventSheetPopupUI.TONE_OK))
+	_done_label.visible = true
+	_dock._set_status(_done_label.text)
 
 
 ## Flips the step to a green "Done!" the moment the asked-for edit exists on the live sheet. Purely
 ## encouraging feedback - Next never waits for it.
 func _poll_current_step() -> void:
 	var step: Dictionary = _active_steps()[_step_index]
+	var kind: String = str(step.get("kind", ""))
+	if kind == KIND_FOLDER:
+		if _started():
+			_done_label.text = EventSheetL10n.translate("✓ The practice game is in %s") % str(_practice.get("folder", "")).strip_edges().rstrip("/")
+			_done_label.add_theme_color_override("font_color", EventSheetPopupUI.tone_color(EventSheetPopupUI.TONE_OK))
+			_done_label.visible = true
+		return
+	if kind == KIND_SCRIPT:
+		if _practice.has("deleted"):
+			return
+		if _script_opened:
+			_done_label.text = EventSheetL10n.translate("✓ Opened, read only: %s") % str(step.get("found", ""))
+			_done_label.add_theme_color_override("font_color", EventSheetPopupUI.tone_color(EventSheetPopupUI.TONE_OK))
+			_done_label.visible = true
+		return
 	var check: Callable = step["check"]
 	if not check.is_valid():
 		return
@@ -302,4 +468,5 @@ func _poll_current_step() -> void:
 
 func _finish() -> void:
 	_poll_timer.stop()
+	_practice = {}
 	_window.hide()

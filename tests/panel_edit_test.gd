@@ -31,6 +31,7 @@ static func run() -> bool:
 	PATH = SUPPORT.own_path("panel_edit_fixture.gd")
 	var passed: bool = true
 	passed = _test_an_edit_is_the_hand_edit() and passed
+	passed = _test_an_event_inside_another() and passed
 	passed = _test_the_guard() and passed
 	passed = _test_the_receipt() and passed
 	return passed
@@ -127,11 +128,54 @@ static func _test_the_guard() -> bool:
 	return SUPPORT.pins(NAME, rows)
 
 
+const NESTED := "extends CharacterBody2D\n\nvar jump_speed: float = 300.0\n\n\nfunc _physics_process(delta: float) -> void:\n\tif is_on_floor():\n\t\tvelocity.y = 0.0\n\t\tif Input.is_action_just_pressed(\"jump\"):\n\t\t\tvelocity.y = -jump_speed\n\t\t\tprint(1)\n\tmove_and_slide()\n"
+
+
+## An event inside another event is edited like one at the top: its lines come out at the margin, are
+## read back inside its function, and put where it stood, with the rest of the file as it was.
+static func _test_an_event_inside_another() -> bool:
+	var sheet: EventSheetResource = SUPPORT.reopen(NESTED, true, PATH)
+	sheet.external_source_path = PATH
+	var parent: EventRow = null
+	for row: Variant in sheet.events:
+		if row is EventRow and not (row as EventRow).sub_events.is_empty():
+			parent = row
+	if parent == null:
+		print("[FAIL] %s: the nested fixture has no event with a sub-event" % NAME)
+		return false
+	var inner: EventRow = parent.sub_events[0]
+	var code: Dictionary = EventSheetPracticeCheck.event_code(sheet, inner)
+	var practised: bool = EventSheetPracticeCheck.can_practise(sheet, inner)
+	var typed: String = "if Input.is_action_just_pressed(\"jump\"):\n\tvelocity.y = -jump_speed * 2.0\n\tprint(1)"
+	var made: Array = EventSheetPracticeCheck.rows_for_edit(sheet, inner, typed)
+	var replaced: bool = EventSheetPracticeCheck.replace_event(sheet.events, inner.event_uid, made)
+	var after: String = SUPPORT.compile_output(sheet, PATH)
+	var other: EventSheetResource = SUPPORT.reopen(NESTED, true, PATH)
+	var other_inner: EventRow = null
+	for row: Variant in other.events:
+		if row is EventRow and not (row as EventRow).sub_events.is_empty():
+			other_inner = (row as EventRow).sub_events[0]
+	var kept: Array = EventSheetPracticeCheck.rows_for_edit(other, other_inner, "while true:\n\tpass")
+	return SUPPORT.pins(NAME, [
+		["a sub-event can be practised", practised, true],
+		["it sits two tabs in", code.get("indent", 0), 2],
+		["its lines come out at the margin", "\n".join(code.get("lines", PackedStringArray())), "if Input.is_action_just_pressed(\"jump\"):\n\tvelocity.y = -jump_speed\n\tprint(1)"],
+		["its header is its function", code.get("header", ""), "func _physics_process(delta: float) -> void:"],
+		["the edit made rows", made.size() > 0, true],
+		["the sub-event has no trigger of its own, and its rows have none", [made[0].trigger_id, inner.trigger_id], ["", ""]],
+		["it was put where the sub-event stood", replaced, true],
+		["the file is the hand edit, byte for byte", after, NESTED.replace("velocity.y = -jump_speed\n", "velocity.y = -jump_speed * 2.0\n")],
+		["a change the rows cannot say is kept as one block", kept.size(), 1],
+	])
+
+
 static func _test_the_receipt() -> bool:
 	return SUPPORT.pins(NAME, [
-		["one value changed", EventSheetPanelEdit.receipt(PackedStringArray(["a = 1"]), PackedStringArray(["a = 2"])), "changed 1 line(s)"],
-		["a line added", EventSheetPanelEdit.receipt(PackedStringArray(["a = 1"]), PackedStringArray(["a = 1", "b()"])), "added 1 line(s)"],
-		["a line taken out", EventSheetPanelEdit.receipt(PackedStringArray(["a = 1", "b()"]), PackedStringArray(["a = 1"])), "took out 1 line(s)"],
-		["both", EventSheetPanelEdit.receipt(PackedStringArray(["a = 1"]), PackedStringArray(["a = 2", "b()"])), "changed 1 line(s), added 1 line(s)"],
+		["one value changed", EventSheetPanelEdit.receipt(PackedStringArray(["a = 1"]), PackedStringArray(["a = 2"])), "1 line changed"],
+		["a line added", EventSheetPanelEdit.receipt(PackedStringArray(["a = 1"]), PackedStringArray(["a = 1", "b()"])), "1 line added"],
+		["a line taken out", EventSheetPanelEdit.receipt(PackedStringArray(["a = 1", "b()"]), PackedStringArray(["a = 1"])), "1 line taken out"],
+		["both", EventSheetPanelEdit.receipt(PackedStringArray(["a = 1"]), PackedStringArray(["a = 2", "b()"])), "1 line changed, 1 added"],
+		["two lines changed", EventSheetPanelEdit.receipt(PackedStringArray(["a = 1", "b = 1"]), PackedStringArray(["a = 2", "b = 2"])), "2 lines changed"],
+		["three lines added", EventSheetPanelEdit.receipt(PackedStringArray(["a = 1"]), PackedStringArray(["a = 1", "b()", "c()", "d()"])), "3 lines added"],
 		["nothing", EventSheetPanelEdit.receipt(PackedStringArray(["a = 1"]), PackedStringArray(["a = 1"])), "nothing changed"],
 	])

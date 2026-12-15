@@ -96,8 +96,8 @@ Three ways, all of them one click:
 
 ## Practising: write an event yourself
 
-Right-click an event at the top of a script and pick **Write this event in GDScript...**. A window shows the
-event as the sheet says it and keeps the code it writes hidden. Type the lines you think it is and press
+Right-click an event (one inside another event too) and pick **Write this event in GDScript...**. A window
+shows the event drawn as the sheet draws it, read only, and keeps the code it writes hidden. Type the lines you think it is and press
 **Check**: they are read the way a `.gd` file is read and compared with the event, part by part (each
 condition, then each line under it). You get *Same*, or *Almost* with the parts that differ in plain words -
 for example that `Input.is_action_pressed` is true on every frame a key is held while the event uses
@@ -108,8 +108,8 @@ undo step.
 
 ## Editing an event in the GDScript panel
 
-Open **View ▸ GDScript Panel** (or the **Both** switch above the sheet) and select an event at the top of a
-script. The lines it writes are highlighted and become editable; the rest of the file stays read only, and a
+Open **View ▸ GDScript Panel** (or the **Both** switch above the sheet) and select an event (a sub-event too). The lines it
+writes are highlighted and become editable; the rest of the file stays read only, and a
 change outside the highlighted lines is put back. **Ctrl+Enter**, or clicking away, reads your lines back the
 way a `.gd` file is read and replaces the event's rows with what they now say, as one undo step. A line that
 no row writes stays as a GDScript block inside the event, and nothing you typed is dropped.
@@ -117,11 +117,14 @@ no row writes stays as a GDScript block inside the event, and nothing you typed 
 ## Eight short tours
 
 The Start page's **Learn** column lists **Learn GDScript by building**. Pick a tour - Variables, If and else,
-Loops, Functions, Signals, Waiting, Choosing by value or Your own class - and a small practice game opens in a
-tab of its own with the tour window beside it. Each step shows one line to type (it is never filled in for
-you) and ticks when the compiled practice sheet holds that line, however you made it: the picker, the add box
-or the GDScript panel. Every step names the idea, the words to search for and Godot's own page for it. Next
-is never locked and Skip always closes.
+Loops, Functions, Signals, Waiting, Choosing by value or Your own class - and a tour window opens beside the
+sheet. Each tour has five steps. The first names a folder for the practice game (`res://practice_game/` unless
+you change it) and writes a script and a scene there only when you press **Start**; a file that is already
+there is never replaced. The three after it each show one line to type (it is never filled in for you) and
+tick when the compiled practice sheet holds that line, however you made it: the picker, the add box or the
+GDScript panel. The last opens the practice script, read only, in Godot's script editor, and can delete the
+practice game again if you ask. Every step names the idea, the words to search for and Godot's own page for
+it. Next is never locked and Skip always closes.
 
 ## Finding a row by the call you know
 

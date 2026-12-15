@@ -39,9 +39,10 @@ const NEAR_MISSES: Array[Dictionary] = [
 ]
 
 
-## What `event` writes: the lines of its own block, one level in from its function, and the function
-## header they sit under. {ok: false} for an event that has no lines of its own to practise on (one
-## nested inside another event, which has no function header of its own).
+## What `event` writes: the lines of its own block, taken out to the margin, and the function header
+## they sit under. An event inside another event writes its lines deeper in the same function, so the
+## answer also says how far in they were (`indent`, 1 for an event at the top of its function).
+## {ok: false} for an event the source map has no lines for.
 static func event_code(sheet: EventSheetResource, event: EventRow) -> Dictionary:
 	if sheet == null or event == null:
 		return {"ok": false}
@@ -69,28 +70,29 @@ static func event_code(sheet: EventSheetResource, event: EventRow) -> Dictionary
 		body.remove_at(0)
 	while not body.is_empty() and body[body.size() - 1].strip_edges().is_empty():
 		body.remove_at(body.size() - 1)
+	var indent: int = 1
+	for line: String in body:
+		if not line.strip_edges().is_empty():
+			indent = maxi(1, line.length() - line.lstrip("\t").length())
+			break
 	var dedented: PackedStringArray = PackedStringArray()
 	for line: String in body:
-		dedented.append(line.substr(1) if line.begins_with("\t") else line)
-	return {"ok": not dedented.is_empty(), "header": header, "lines": dedented}
+		dedented.append(dedent(line, indent))
+	return {"ok": not dedented.is_empty(), "header": header, "lines": dedented, "indent": indent}
 
 
-## Whether an event can be practised: it sits at the top of a function (the sheet's list or a group),
-## not inside another event.
+## `line` with up to `tabs` leading tabs taken off.
+static func dedent(line: String, tabs: int) -> String:
+	var cut: int = 0
+	while cut < tabs and cut < line.length() and line[cut] == "\t":
+		cut += 1
+	return line.substr(cut)
+
+
+## Whether an event can be practised: the compiled script holds lines of its own for it, wherever it
+## sits - at the top of a function, in a group, or inside another event.
 static func can_practise(sheet: EventSheetResource, event: EventRow) -> bool:
-	return bool(event_code(sheet, event).get("ok", false)) and not _is_sub_event(sheet.events, event)
-
-
-static func _is_sub_event(rows: Array, event: EventRow) -> bool:
-	for entry: Variant in rows:
-		if entry is EventRow:
-			if (entry as EventRow).sub_events.has(event) or _is_sub_event((entry as EventRow).sub_events, event):
-				return true
-		elif entry is EventGroup:
-			var group: EventGroup = entry
-			if _is_sub_event(group.events if not group.events.is_empty() else group.rows, event):
-				return true
-	return false
+	return bool(event_code(sheet, event).get("ok", false))
 
 
 ## The typed lines as the file would hold them: under the event's function header, in a script that
@@ -385,7 +387,8 @@ static func find_event(rows: Array, uid: String) -> EventRow:
 	return null
 
 
-## Puts `made` where the event with `uid` stands in its list (the sheet's, or a group's). True when found.
+## Puts `made` where the event with `uid` stands in its list (the sheet's, a group's, or the
+## sub-events of the event that holds it). True when found.
 static func replace_event(rows: Array, uid: String, made: Array) -> bool:
 	for index: int in range(rows.size()):
 		var entry: Variant = rows[index]
@@ -393,6 +396,8 @@ static func replace_event(rows: Array, uid: String, made: Array) -> bool:
 			rows.remove_at(index)
 			for offset: int in range(made.size()):
 				rows.insert(index + offset, made[offset])
+			return true
+		if entry is EventRow and replace_event((entry as EventRow).sub_events, uid, made):
 			return true
 		if entry is EventGroup:
 			var group: EventGroup = entry
@@ -409,8 +414,8 @@ static func rows_for_text(sheet: EventSheetResource, event: EventRow, text: Stri
 	if not bool(answer.get("ok", false)) or text.strip_edges().is_empty():
 		return []
 	var reading: Dictionary = read_back(sheet, str(answer["header"]), text)
-	if _reads_cleanly(reading, event):
-		return reading.get("rows", [])
+	if _reads_cleanly(reading, event, sheet):
+		return _as_event_of(reading.get("rows", []), event, sheet)
 	return [_kept_as_block(event, text)]
 
 
@@ -422,9 +427,9 @@ static func rows_for_edit(sheet: EventSheetResource, event: EventRow, text: Stri
 	if not bool(answer.get("ok", false)) or text.strip_edges().is_empty():
 		return []
 	var reading: Dictionary = read_back(sheet, str(answer["header"]), text)
-	if _reads_cleanly(reading, event) and reading.get("sheet") != null \
+	if _reads_cleanly(reading, event, sheet) and reading.get("sheet") != null \
 			and same_code(text.split("\n"), compiled_lines(reading["sheet"])):
-		return reading.get("rows", [])
+		return _as_event_of(reading.get("rows", []), event, sheet)
 	return [_kept_as_block(event, text)]
 
 
@@ -442,14 +447,48 @@ static func same_code(typed: PackedStringArray, written: PackedStringArray) -> b
 	return left == right
 
 
-static func _reads_cleanly(reading: Dictionary, event: EventRow) -> bool:
+## Whether the reading made only events of the function the practised event sits in. An event inside
+## another one is read the same way: as events of its top-level event's function.
+static func _reads_cleanly(reading: Dictionary, event: EventRow, sheet: EventSheetResource) -> bool:
 	if not bool(reading.get("ok", false)):
 		return false
+	var top: EventRow = _top_event_of(sheet.events, event) if sheet != null else event
+	if top == null:
+		top = event
 	for row: Variant in reading.get("rows", []):
-		if not (row is EventRow) or (row as EventRow).trigger_id != event.trigger_id \
-				or (row as EventRow).trigger_provider_id != event.trigger_provider_id:
+		if not (row is EventRow) or (row as EventRow).trigger_id != top.trigger_id \
+				or (row as EventRow).trigger_provider_id != top.trigger_provider_id:
 			return false
 	return true
+
+
+## The top-level event (the one that owns the function) that `event` is, or sits inside.
+static func _top_event_of(rows: Array, event: EventRow) -> EventRow:
+	for entry: Variant in rows:
+		if entry is EventRow:
+			if entry == event or find_event((entry as EventRow).sub_events, event.event_uid) != null:
+				return entry
+		elif entry is EventGroup:
+			var group: EventGroup = entry
+			var found: EventRow = _top_event_of(group.events if not group.events.is_empty() else group.rows, event)
+			if found != null:
+				return found
+	return null
+
+
+## The rows a reading made, given the practised event's own trigger (a sub-event has none, so the rows
+## that replace it have none either).
+static func _as_event_of(rows: Array, event: EventRow, sheet: EventSheetResource) -> Array:
+	if _top_event_of(sheet.events, event) == event:
+		return rows
+	for row: Variant in rows:
+		var made: EventRow = row as EventRow
+		if made != null:
+			made.trigger_provider_id = event.trigger_provider_id
+			made.trigger_id = event.trigger_id
+			made.trigger_params = event.trigger_params.duplicate(true)
+			made.trigger_args = event.trigger_args
+	return rows
 
 
 static func _kept_as_block(event: EventRow, text: String) -> EventRow:

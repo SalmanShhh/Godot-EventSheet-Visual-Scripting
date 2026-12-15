@@ -11706,3 +11706,50 @@ changed %d line(s),%d riga/righe modificata/e
 added %d line(s),%d riga/righe aggiunta/e
 took out %d line(s),%d riga/righe rimossa/e
 nothing changed,nulla è cambiato
+Your practice game,Il tuo gioco di pratica
+"Every tour builds on one small game: a script and a scene in a folder of your project. Nothing is written until you press Start, nothing that is already there is replaced, and at the end you can delete it again.","Ogni percorso si basa su un piccolo gioco: uno script e una scena in una cartella del tuo progetto. Non viene scritto nulla finché non premi Avvia, nulla di ciò che c'è già viene sostituito e alla fine puoi eliminarlo di nuovo."
+"Pick the folder for the practice game, then press Start.","Scegli la cartella del gioco di pratica, poi premi Avvia."
+Read it as a script,Leggilo come script
+"What you built is a plain script. Godot's script editor shows the same game as one file. It opens read only here, so you can look and nothing changes.",Quello che hai costruito è uno script normale. L'editor di script di Godot mostra lo stesso gioco come un unico file. Qui si apre in sola lettura: puoi guardare e non cambia nulla.
+Press Open the script and read what your events wrote.,Premi Apri lo script e leggi ciò che hanno scritto i tuoi eventi.
+"your practice game, as a script.","il tuo gioco di pratica, come script."
+The folder has to start with res:// (a folder of this project).,La cartella deve iniziare con res:// (una cartella di questo progetto).
+"Name a folder, such as res://practice_game.","Indica una cartella, per esempio res://practice_game."
+That folder is not somewhere the practice game can go.,Il gioco di pratica non può andare in quella cartella.
+That folder could not be made.,Non è stato possibile creare quella cartella.
+The practice game could not be written there.,Non è stato possibile scrivere lì il gioco di pratica.
+An event whose conditions hold runs its actions; in GDScript that is an if statement. Conditions on one event are joined by and: all of them must be true.,Un evento le cui condizioni sono soddisfatte esegue le sue azioni; in GDScript è un'istruzione if. Le condizioni di un evento sono unite da and: devono essere tutte vere.
+"Add an event with the first condition (press C on a selected event and type it), then add the second condition to the same event.","Aggiungi un evento con la prima condizione (premi C su un evento selezionato e scrivila), poi aggiungi la seconda condizione allo stesso evento."
+Add > Declare > Signal: name it picked_up.,Aggiungi > Dichiara > Segnale: chiamalo picked_up.
+"Add > Declare > Enum: name it State with the values IDLE, CHASE and FLEE.","Aggiungi > Dichiara > Enum: chiamalo State con i valori IDLE, CHASE e FLEE."
+Only the selected event's lines can be edited here; the rest of the file stays as it is.,Qui si possono modificare solo le righe dell'evento selezionato; il resto del file resta com'è.
+Not applied - %s,Non applicato - %s
+"Those lines could not be read, so the event is unchanged.","Non è stato possibile leggere quelle righe, quindi l'evento resta invariato."
+Event %d: %s,Evento %d: %s
+Event edited: %s,Evento modificato: %s
+%d added,%d aggiunte
+%d taken out,%d tolte
+This event has no lines of its own to practise on.,Questo evento non ha righe proprie su cui esercitarsi.
+the same %s and %s,le stesse %s e %s
+the same %s,le stesse %s
+Replaced the event with the lines you wrote.,L'evento è stato sostituito con le righe che hai scritto.
+That was the last event that can be practised.,Era l'ultimo evento su cui esercitarsi.
+The folder of this project the practice game is written to when you press Start.,La cartella di questo progetto in cui viene scritto il gioco di pratica quando premi Avvia.
+Open the script,Apri lo script
+"Shows the practice script in Godot's script editor, read only.","Mostra lo script di pratica nell'editor di script di Godot, in sola lettura."
+Delete the practice game,Elimina il gioco di pratica
+"Asks first, then takes away the files this tour wrote.","Chiede prima, poi elimina i file scritti da questo percorso."
+The practice game is in %s.,Il gioco di pratica si trova in %s.
+This takes away the files the tour wrote:,Questo elimina i file scritti dal percorso:
+It cannot be undone. Nothing else in your project is touched.,Non si può annullare. Nient'altro nel tuo progetto viene toccato.
+✓ The practice game is in %s,✓ Il gioco di pratica si trova in %s
+"✓ Opened, read only: %s","✓ Aperto, sola lettura: %s"
+1 line changed,1 riga modificata
+%d lines changed,%d righe modificate
+1 line added,1 riga aggiunta
+%d lines added,%d righe aggiunte
+1 line taken out,1 riga tolta
+%d lines taken out,%d righe tolte
+1 line,1 riga
+1 file was deleted.,È stato eliminato 1 file.
+%d files were deleted.,Sono stati eliminati %d file.
