@@ -6,7 +6,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Fixed: an event for a callback a function row already writes
 
-- A script whose own `_notification`, `_process` or `_ready` opens as a function row, given a new event for the same callback (On notification, On paused, On process, or a blank event, which runs every frame), compiled to two functions of one name, a script Godot does not load, with no word of it. The editor now takes that add back whole and says which function it is on the status line ("_notification is already a function of this sheet ..."), and the compiler warns about a sheet that already holds such a pair. Checked in the real editor, dark and light, with pushed keys.
+- A script whose own `_notification`, `_process` or `_ready` opens as a function row, given a new event for the same callback (On notification, On paused, On process, or a blank event, which runs every frame), compiled to two functions of one name, a script Godot does not load, with no word of it. The editor now takes that add back whole and says which function it is on the status line ("_notification is already a function of this sheet ..."). Checked in the real editor, dark and light, with pushed keys.
 
 ### Changed: no function is drawn as a card of code
 

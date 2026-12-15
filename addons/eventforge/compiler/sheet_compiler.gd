@@ -869,8 +869,6 @@ static func _compile_body(sheet: EventSheetResource, output_path: String = "", o
 		"self_class": "Node" if sheet.behavior_mode else (sheet.host_class if ClassDB.class_exists(sheet.host_class) else "Node"),
 		"declared_signals": declared_signals
 	}
-	for clashing_name: String in handler_name_clashes(sheet):
-		(result["warnings"] as Array).append("%s() is written twice: a function and an event both write it, and a script that declares one name twice does not load. Put the event's rows inside the function, or rename one." % clashing_name)
 	var group_comment_lines: PackedStringArray = PackedStringArray()
 	_emit_grouped_trigger_functions(top_level_events, lines, source_map, result, connect_context, group_comment_lines)
 	deferred_rows.append_array(group_comment_lines)
@@ -2393,8 +2391,8 @@ static func _emit_lambda_in_place(event_row: EventRow, depth: int, lines: Packed
 ## The names of the functions the sheet writes twice: a function row and the handler of a trigger row
 ## (or of a row with no trigger, which is the every-frame one) that both come out as `func <name>(`.
 ## Godot does not load a script that declares one name twice, so the editor refuses an edit that makes
-## one and the compiler warns about a sheet that already has one. Reads the rows only: nothing is
-## emitted, nothing on a row changes.
+## one. Asked by the editor between edits, never from inside a compile: asked there it held the editor
+## on a large project. Reads the rows only: nothing is emitted, nothing on a row changes.
 static func handler_name_clashes(sheet: EventSheetResource) -> PackedStringArray:
 	var clashes: PackedStringArray = PackedStringArray()
 	if sheet == null:

@@ -1,7 +1,6 @@
 # A script Godot loads declares each function once. A sheet that holds a function row named like an engine
 # callback (`_process`, `_notification`, `_ready`) and then gets an event for that callback would write the
-# name twice, so the editor takes such an edit back with a plain message and the compiler warns about a
-# sheet that already has the pair.
+# name twice, so the editor takes such an edit back with a plain message.
 @tool
 class_name DuplicateCallbackFunctionTest
 extends RefCounted
@@ -57,13 +56,6 @@ static func run() -> bool:
 	group_sheet.events.append(group)
 	rows.append(["an event inside a group counts",
 		Array(EventSheetCompiler.handler_name_clashes(group_sheet)), ["_process"]])
-
-	var warnings: Array = EventSheetCompiler.compile(process_sheet).get("warnings", [])
-	var said: bool = false
-	for warning: Variant in warnings:
-		if str(warning).begins_with("_process() is written twice"):
-			said = true
-	rows.append(["compiling the pair warns, naming the function", said, true])
 
 	# The editor: the add is taken back, the sheet is as it was, and the status says why.
 	var dock: EventSheetDock = EventSheetEditor.new() as EventSheetDock
