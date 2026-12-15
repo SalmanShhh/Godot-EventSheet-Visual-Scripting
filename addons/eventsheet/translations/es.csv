@@ -11769,3 +11769,4 @@ a variable,una variable
 Godot docs: Input,Documentación de Godot: Input
 Godot docs: Input examples,Documentación de Godot: ejemplos de entrada
 Edit juice cards,Editar tarjetas de Juice
+"%s is already a function of this sheet, so an event for it would write it twice. Put the rows inside that function, or rename one.",
