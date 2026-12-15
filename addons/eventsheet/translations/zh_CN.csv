@@ -11698,7 +11698,7 @@ a function that returns a value.,返回一个值的函数。
 A list of the eight tours; the one you pick opens a practice sheet and the tour window beside it.,八个导览的列表；选中的那个会打开一个练习工作表，并在旁边打开导览窗口。
 ✓ Found in the compiled sheet: %s,✓ 在编译后的工作表中找到：%s
 8 short tours,8 个简短的导览
-"One idea per tour - variables, if, loops, functions, signals, waiting, match, your own class - each done by typing a line and checked on a small practice game.",每个导览一个概念——变量、if、循环、函数、信号、等待、match、自己的类——都通过输入一行代码完成，并在一个小练习游戏上检查。
+"One idea per tour - variables, if, loops, functions, signals, waiting, match, your own class - each done by typing a line and checked on a small practice game.",每个导览一个概念 - 变量、if、循环、函数、信号、等待、match、自己的类 - 都通过输入一行代码完成，并在一个小练习游戏上检查。
 The selected event's lines are editable; the rest stay read only. Ctrl+Enter or clicking away applies.,所选事件的代码行可以编辑，其余部分为只读。按 Ctrl+Enter 或点击别处即可应用。
 Applied to event %d: %s. Ctrl+Z undoes it.,已应用到事件 %d：%s。按 Ctrl+Z 可撤销。
 Applied to the event: %s. Ctrl+Z undoes it.,已应用到事件：%s。按 Ctrl+Z 可撤销。
