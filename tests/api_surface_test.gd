@@ -403,7 +403,7 @@ static func _built_in_kind_ids_are_frozen() -> bool:
 		if EventSheetBlockRegistry._built_in_ids.has(kind.kind_id):
 			ids.append(kind.kind_id)
 	ids.sort()
-	return SUPPORT.check(P, "the built-in block kind ids", ids, ["enum", "moment", "preload", "region", "signal"])
+	return SUPPORT.check(P, "the built-in block kind ids", ids, ["enum", "godot_warning", "inspector_heading", "moment", "preload", "region", "signal"])
 
 
 ## The keys of the result Dictionaries a caller reads. Extra keys may be added; none may go.

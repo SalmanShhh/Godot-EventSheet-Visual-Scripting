@@ -68,7 +68,7 @@ static func run() -> bool:
 
 	var noted: EventSheetResource = _open(NOTED)
 	ok = SUPPORT.pins(NAME, [
-		["a value with a comment inside stays code", _variable(noted, "top_speed"), null],
+		["a value with a comment inside is one variable row, its lines kept as written", _variable(noted, "top_speed") != null, true],
 		["and still saves back exactly", SUPPORT.compile_output(noted, PATH), NOTED],
 	]) and ok
 

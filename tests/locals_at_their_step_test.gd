@@ -4,7 +4,9 @@ extends RefCounted
 #
 # In the Editor Native look an event is one panel and a `var` line is one tight row at the step of
 # the code that declares it: before the event whose actions carry its value, at that event's own
-# level, never hoisted to the top of the whole body and never a row inside the event. The pins hold:
+# level, never hoisted to the top of the whole body and never a row inside the event. (A local with no other
+# step in its event, `var x := ""` or `var tier: int = n / 3` followed by nothing, is that event's whole content, and
+# stays in the event as the one row it is.) The pins hold:
 #   1. the order of the flat rows - each local between the events it sits between, on the level of
 #      the events round it;
 #   2. the look is the only thing that decides it: Classic Sheet keeps every local under its event;
@@ -25,6 +27,7 @@ func calc(value: float) -> String:
 		sign_text = "-"
 	var magnitude: float = absf(value)
 	var exponent: int = int(magnitude)
+	print(exponent)
 	if exponent < 3:
 		return sign_text
 	var tier: int = exponent / 3

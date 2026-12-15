@@ -77,11 +77,15 @@ static func match_statement(lines: PackedStringArray, index: int) -> Dictionary:
 		var close: String = "%s)" % "\t".repeat(depth)
 		var open_brackets: int = 1
 		var cursor: int = index + 1
-		while cursor < lines.size() and lines[cursor] != close:
-			if not lines[cursor].begins_with("\t".repeat(depth + 1)):
+		# The quote a text written over several lines is still inside at the end of a line: its next lines are
+		# part of that text, whatever column they start at.
+		var open_text: String = ""
+		while cursor < lines.size() and (not open_text.is_empty() or lines[cursor] != close):
+			if open_text.is_empty() and not lines[cursor].begins_with("\t".repeat(depth + 1)):
 				return {}
-			open_brackets += _bracket_delta(lines[cursor])
-			if open_brackets <= 0:
+			open_brackets += _bracket_delta(lines[cursor], open_text)
+			open_text = EventForgeValueLines.open_quote_after(lines[cursor], open_text)
+			if open_brackets <= 0 and open_text.is_empty():
 				break
 			cursor += 1
 		if cursor >= lines.size():
@@ -152,10 +156,11 @@ static func emitted_lines(spelling: Dictionary, body_lines: PackedStringArray) -
 	return written
 
 
-## How many brackets `line` opens, less how many it closes, outside string literals and notes.
-static func _bracket_delta(line: String) -> int:
+## How many brackets `line` opens, less how many it closes, outside string literals and notes. `quote_in` is the
+## quote the line begins inside when a text runs over from the line above.
+static func _bracket_delta(line: String, quote_in: String = "") -> int:
 	var delta: int = 0
-	var quote: String = ""
+	var quote: String = quote_in
 	var index: int = 0
 	while index < line.length():
 		var character: String = line[index]
@@ -163,10 +168,14 @@ static func _bracket_delta(line: String) -> int:
 			if character == "\\":
 				index += 2
 				continue
-			if character == quote:
+			if line.substr(index, quote.length()) == quote:
+				index += quote.length()
 				quote = ""
+				continue
 		elif character == "\"" or character == "'":
-			quote = character
+			quote = character.repeat(3) if line.substr(index, 3) == character.repeat(3) else character
+			index += quote.length()
+			continue
 		elif character == "#":
 			break
 		elif character in ["(", "[", "{"]:

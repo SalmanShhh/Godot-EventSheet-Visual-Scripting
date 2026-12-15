@@ -41,20 +41,24 @@ static func run() -> bool:
 	var imported: EventSheetResource = EventSheetGDScriptImporter.new().import_external_source(external_source)
 	var lifted_ids: LocalVariable = null
 	var lifted_inv: LocalVariable = null
-	var messy_stays_block: bool = false
+	var messy_as_written: LocalVariable = null
 	for row in imported.events:
 		if row is LocalVariable:
 			if (row as LocalVariable).name == "ids":
 				lifted_ids = row
 			elif (row as LocalVariable).name == "inv":
 				lifted_inv = row
-		elif row is RawCodeRow and (row as RawCodeRow).code.contains("messy"):
-			messy_stays_block = true
+			elif (row as LocalVariable).name == "messy":
+				messy_as_written = row
 	all_passed = _check("typed array lifts with its value",
 		lifted_ids != null and lifted_ids.type_name == "Array[int]" and lifted_ids.default_value == [1, 2, 3] and lifted_ids.exported, true) and all_passed
 	all_passed = _check("dictionary lifts with its value",
 		lifted_inv != null and lifted_inv.default_value == {"sword": 1}, true) and all_passed
-	all_passed = _check("non-canonical literals stay blocks", messy_stays_block, true) and all_passed
+	# A literal the structured rows cannot claim (its spacing is not the canonical one) is no longer a block of code:
+	# it is one variable row whose value is kept as the text it was written as.
+	all_passed = _check("a non-canonical literal is one variable row that keeps its text",
+		[messy_as_written != null, messy_as_written.default_value if messy_as_written != null else "", messy_as_written.expression_default if messy_as_written != null else false],
+		[true, "{ \"a\":1 }", true]) and all_passed
 	imported.external_source_path = "user://eventsheets_coll_rt.gd"
 	var roundtrip: String = str(EventSheetCompiler.compile(imported, "user://eventsheets_coll_rt.gd").get("output", ""))
 	all_passed = _check("collection round-trip is byte-identical", roundtrip == external_source, true) and all_passed

@@ -27,5 +27,5 @@ func _process(delta: float) -> void:
 		planner.force_task("salute")
 	$Prowler.position = Vector2(576.0 + 500.0 * sin(Time.get_ticks_msec() / 3000.0), 360.0)
 	$Screen.text = "GUARD POST (UHTN PLANNING)
-	task: %s
-	aggro: %.2f   fear: %.2f" % [$Guard/Planner.current_task(), $Guard/Planner.scorer_value("aggro"), $Guard/Planner.scorer_value("fear")]
+task: %s
+aggro: %.2f   fear: %.2f" % [$Guard/Planner.current_task(), $Guard/Planner.scorer_value("aggro"), $Guard/Planner.scorer_value("fear")]

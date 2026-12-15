@@ -3,14 +3,14 @@ class_name EventSheetSemanticSpan
 extends RefCounted
 
 enum SpanType {
-OBJECT,
-CONDITION,
-ACTION,
-VALUE,
-OPERATOR,
-KEYWORD,
-EXPRESSION,
-COMMENT
+	OBJECT,
+	CONDITION,
+	ACTION,
+	VALUE,
+	OPERATOR,
+	KEYWORD,
+	EXPRESSION,
+	COMMENT
 }
 
 var text: String = ""

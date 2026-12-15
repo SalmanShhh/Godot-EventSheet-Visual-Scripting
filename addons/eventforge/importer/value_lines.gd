@@ -30,29 +30,32 @@ static func join(lines: PackedStringArray) -> Dictionary:
 	if lines.size() < 2:
 		return {}
 	var written: String = "\n".join(lines)
-	if written.contains("\"\"\"") or written.contains("'''"):
-		return {}
 	var text: String = ""
 	var map: PackedInt32Array = PackedInt32Array()
 	var line_start: int = 0
+	# The quote a line ends inside, when a plain text is written over several lines: the line break in it is
+	# part of the text, so it is read as the `\n` it stands for and the next line is taken as it is written.
+	var open_quote: String = ""
 	for line_index: int in lines.size():
 		var line: String = lines[line_index]
-		if _has_comment(line):
+		var inside_text: bool = not open_quote.is_empty()
+		if not inside_text and _has_comment(line):
 			return {}
 		# A line ending in `:` opens a block - a function written inside the value - whose lines are
 		# read by their indentation, so joining them would change what they say.
-		if line_index < lines.size() - 1 and line.strip_edges(false, true).ends_with(":"):
+		if not inside_text and line_index < lines.size() - 1 and line.strip_edges(false, true).ends_with(":") and open_quote_after(line, "").is_empty():
 			return {}
 		var first: int = 0
-		if line_index > 0:
+		if line_index > 0 and not inside_text:
 			while first < line.length() and (line[first] == "\t" or line[first] == " "):
 				first += 1
 		var last: int = line.length()
-		if line_index < lines.size() - 1 and line.ends_with("\\"):
+		var ends_open: String = open_quote_after(line, open_quote)
+		if line_index < lines.size() - 1 and line.ends_with("\\") and ends_open.is_empty():
 			last -= 1
-		while last > first and (line[last - 1] == " " or line[last - 1] == "\t"):
+		while ends_open.is_empty() and last > first and (line[last - 1] == " " or line[last - 1] == "\t"):
 			last -= 1
-		if line_index > 0 and last > first:
+		if line_index > 0 and last > first and not inside_text:
 			var opens: bool = not text.is_empty() and (text[text.length() - 1] in "([{")
 			if not opens and not (line[first] in ")]}"):
 				text += " "
@@ -60,8 +63,49 @@ static func join(lines: PackedStringArray) -> Dictionary:
 		for column: int in range(first, last):
 			text += line[column]
 			map.append(line_start + column)
+		if not ends_open.is_empty() and line_index < lines.size() - 1:
+			if line.ends_with("\\"):
+				return {}  # a backslash before the break joins the lines in the text itself
+			text += "\\n"
+			map.append(line_start + line.length())
+			map.append(line_start + line.length())
+		open_quote = ends_open
 		line_start += line.length() + 1
+	if not open_quote.is_empty():
+		return {}
 	return {"text": text, "written": written, "map": map}
+
+
+## The quote a line leaves open, given the one it began inside ("" when it began outside every text): `"` or
+## `'` when the line ends inside a plain text, the same tripled when it ends inside a triple-quoted one, so
+## the statement goes on below it, and "" when it ends outside one. A `#` outside a text ends the scan, and
+## `\\` skips the character after it.
+static func open_quote_after(line: String, quote_in: String) -> String:
+	var quote: String = quote_in
+	var index: int = 0
+	while index < line.length():
+		var character: String = line[index]
+		if not quote.is_empty():
+			if character == "\\":
+				index += 2
+				continue
+			if quote.length() == 3:
+				if line.substr(index, 3) == quote:
+					quote = ""
+					index += 3
+					continue
+			elif character == quote:
+				quote = ""
+		elif character == "\"" or character == "'":
+			if line.substr(index, 3) == character.repeat(3):
+				quote = character.repeat(3)
+				index += 3
+				continue
+			quote = character
+		elif character == "#":
+			return ""
+		index += 1
+	return quote
 
 
 ## The key an action's whole statement is kept under in its written_params, beside the parameter ids: the

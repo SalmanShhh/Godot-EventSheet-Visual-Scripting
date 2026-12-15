@@ -26,7 +26,8 @@ var total: float = 0.0
 
 
 func calc(value: float, decimals: int) -> float:
-	var magnitude: float = absf(value)
+	var magnitude: float = 0.0
+	magnitude = absf(value)
 	var tier: int = 0
 	tier += 1
 	if value > 0.0:

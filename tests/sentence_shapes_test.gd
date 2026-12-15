@@ -78,10 +78,8 @@ static var EXPECTED_READINGS: PackedStringArray = PackedStringArray([
 	"System ▸ Add amount to _coyote_timer",
 	"System ▸ Set _coyote_timer to max(_coyote_timer - amount, 0)",
 	"host ▸ Set X to amount * 2",
-	# A local whose value has to be worked out declares at the top of its event with the number's
-	# own starting value, and the work stays where the line is, as the Set action it is.
+	# A local whose value has to be worked out is drawn with that value, never with a starting zero.
 	"remaining ▸ float",
-	"System ▸ Set remaining to amount",
 	"System ▸ Set push_x to push_x moved toward 0 by remaining",
 	"System ▸ crouching is true",
 	"System ▸ Set push_x to push_x kept between -1 and 1",

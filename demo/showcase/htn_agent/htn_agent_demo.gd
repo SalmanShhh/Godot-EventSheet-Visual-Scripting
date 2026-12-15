@@ -26,5 +26,5 @@ func _process(delta: float) -> void:
 		__every_chef = fmod(__every_chef, 1.0)
 		planner.mark_complete()
 	$Screen.text = "CHEF PLANNER (HTN)
-	task: %s
-	steps left: %d" % [$Chef/Planner.current_task(), $Chef/Planner.plan_length()]
+task: %s
+steps left: %d" % [$Chef/Planner.current_task(), $Chef/Planner.plan_length()]

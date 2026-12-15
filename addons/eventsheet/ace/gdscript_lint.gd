@@ -670,7 +670,7 @@ static func typed_function_lines(sheet: EventSheetResource) -> PackedStringArray
 			continue
 		seen[event_function.function_name] = true
 		if _function_is_spellable(event_function, enum_names, classes):
-			lines.append(EventSheetCompiler._function_header_line(event_function))
+			lines.append_array(EventSheetCompiler._function_header_line(event_function).split("\n"))
 			lines.append(_stub_body(event_function, enum_names))
 		else:
 			lines.append("func %s(_a = null, _b = null, _c = null, _d = null, _e = null, _f = null, _g = null, _h = null) -> Variant: return null" % event_function.function_name)

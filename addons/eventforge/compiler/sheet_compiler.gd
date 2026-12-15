@@ -579,7 +579,7 @@ static func _compile_body(sheet: EventSheetResource, output_path: String = "", o
 			var signal_start: int = lines.size() + 1
 			for annotation_line: String in _emit_signal_annotations(signal_row, EventSheetAnnotationLine.intends_hash(sheet)):
 				lines.append(annotation_line)
-			lines.append(signal_line)
+			lines.append_array(signal_line.split("\n"))
 			source_map.append({"uid": str(signal_row.get_instance_id()), "start": signal_start, "end": lines.size(), "kind": "signal"})
 	# A Test sheet's own start signal - the thing behind the On Test Start trigger. Declared HERE
 	# rather than asked of the author, because a test sheet that cannot be started is not a test
@@ -1018,7 +1018,7 @@ static func _compile_body(sheet: EventSheetResource, output_path: String = "", o
 		lines.append("")
 		var function_start: int = lines.size() + 1
 		_emit_function_head(event_function, sheet, lines, true)
-		lines.append(_function_header_line(event_function))
+		lines.append_array(_function_header_line(event_function).split("\n"))
 		var function_events: Array = _function_body_rows(event_function)
 		var function_body_start: int = lines.size()
 		_emit_event_body(function_events, lines, source_map, 1, result["warnings"])
@@ -1299,7 +1299,7 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 				var external_signal_start: int = lines.size() + 1
 				for external_annotation_line: String in _emit_signal_annotations(entry as SignalRow, EventSheetAnnotationLine.intends_hash(sheet)):
 					lines.append(external_annotation_line)
-				lines.append(external_signal_line)
+				lines.append_array(external_signal_line.split("\n"))
 				source_map.append({"uid": str((entry as SignalRow).get_instance_id()), "start": external_signal_start, "end": lines.size(), "kind": "signal"})
 		elif entry is CustomBlockRow:
 			# Custom Block API: the registered kind owns the GDScript. Emission is in array
@@ -1454,7 +1454,7 @@ static func _find_function_by_name(sheet: EventSheetResource, function_name: Str
 static func _emit_function_block(event_function: EventFunction, sheet: EventSheetResource, lines: PackedStringArray, source_map: Array, result: Dictionary) -> void:
 	var function_start: int = lines.size() + 1
 	_emit_function_head(event_function, sheet, lines, event_function.lean_annotations)
-	lines.append(_function_header_line(event_function))
+	lines.append_array(_function_header_line(event_function).split("\n"))
 	var function_events: Array = _function_body_rows(event_function)
 	var function_body_start: int = lines.size()
 	_emit_event_body(function_events, lines, source_map, 1, result["warnings"])
@@ -2944,14 +2944,14 @@ static func _emit_event_body(
 		if wants_chain:
 			block_header_line = lines.size()
 			if condition_texts.size() > 0:
-				lines.append("%selif %s:%s" % [indent, joined_conditions, condition_note_suffix(event_row)])
+				lines.append_array(_header_as_written(event_row, "%selif %s:%s" % [indent, joined_conditions, condition_note_suffix(event_row)], indent))
 			else:
 				lines.append("%selse:" % indent)
 			emitted_block = true
 			had_body = true
 		elif condition_texts.size() > 0:
 			block_header_line = lines.size()
-			lines.append("%sif %s:%s" % [indent, joined_conditions, condition_note_suffix(event_row)])
+			lines.append_array(_header_as_written(event_row, "%sif %s:%s" % [indent, joined_conditions, condition_note_suffix(event_row)], indent))
 			emitted_block = true
 			had_body = true
 
@@ -3047,14 +3047,18 @@ static func _emit_event_body(
 				# awaits only its LAST statement (the actual call) - prefixing `await` onto the joined
 				# multi-line string would land it on a `var … =` declaration line (a parse error).
 				var action_lines: PackedStringArray = action_line.split("\n")
+				# A line that begins inside a text written over several lines is part of that text: no indent.
+				var open_text: String = ""
 				for line_index: int in action_lines.size():
 					var emitted_line: String = action_lines[line_index]
+					var line_indent: String = statement_indent if open_text.is_empty() else ""
+					open_text = EventForgeValueLines.open_quote_after(emitted_line, open_text)
 					if (action_item.is_awaited or action_item.await_call) and line_index == action_lines.size() - 1:
 						emitted_line = "await %s" % emitted_line
 					# The action's note is the comment at the end of its own line (its last one).
 					if line_index == action_lines.size() - 1:
 						emitted_line += action_note_suffix(action_item as ACEAction)
-					lines.append(statement_indent + emitted_line)
+					lines.append(line_indent + emitted_line)
 				if not gesture_refused and action_slot == gesture_span.y:
 					lines.append(body_indent + EventForgeUndoableEdits.COMMIT_LINE)
 				had_body = true
@@ -3115,8 +3119,15 @@ static func _emit_event_body(
 						else:
 							lines.append_array(case_lines)
 				else:
+					var open_text: String = ""
 					for branch_line: String in match_row.branches_text.split("\n"):
-						lines.append(body_indent + "\t" + branch_line)
+						# A line that begins inside a text written over several lines is part of that text as it is.
+						if not open_text.is_empty():
+							lines.append(branch_line)
+						else:
+							# A blank line between two arms is written as nothing, not as the indent of the arm.
+							lines.append(body_indent + "\t" + branch_line if not branch_line.is_empty() else "")
+						open_text = EventForgeValueLines.open_quote_after(branch_line, open_text)
 				had_body = true
 				source_map.append({"uid": str(match_row.get_instance_id()), "start": match_start, "end": lines.size(), "kind": "match"})
 			elif action_item is TimelineRow:
@@ -3255,13 +3266,16 @@ static func _emit_match_case_body(events: Array, indent: String, node_target: St
 				out.append(EventForgeRemovalGuard.guard_line(removal_guard, indent))
 				statement_indent = indent + "\t"
 			var action_lines: PackedStringArray = action_line.split("\n")
+			var open_text: String = ""
 			for line_index: int in action_lines.size():
 				var emitted: String = action_lines[line_index]
+				var line_indent: String = statement_indent if open_text.is_empty() else ""
+				open_text = EventForgeValueLines.open_quote_after(emitted, open_text)
 				if (action.is_awaited or action.await_call) and line_index == action_lines.size() - 1:
 					emitted = "await %s" % emitted
 				if line_index == action_lines.size() - 1:
 					emitted += action_note_suffix(action)
-				out.append(statement_indent + emitted)
+				out.append(line_indent + emitted)
 		elif item is RawCodeRow:
 			var raw: RawCodeRow = item as RawCodeRow
 			if not raw.enabled or raw.code.strip_edges().is_empty():
@@ -3501,7 +3515,7 @@ static func _emit_pick_filters(event_row: EventRow, lines: PackedStringArray, bo
 				lines.append("%svar %s: int = 0" % [indent, counter_name])
 			if pick.collection_kind == PickFilter.CollectionKind.WHILE:
 				# While loops reuse the picking pipeline (predicate/first-N still apply).
-				lines.append("%swhile %s:" % [indent, collection])
+				lines.append_array(_header_as_written(event_row, "%swhile %s:" % [indent, collection], indent))
 			elif is_drain:
 				# A drain loop takes each item off the list as it uses it: the loop runs while the list has
 				# something in it, and its first statement is the take. Items pushed while it runs are handled
@@ -3519,7 +3533,7 @@ static func _emit_pick_filters(event_row: EventRow, lines: PackedStringArray, bo
 					lines.append("%svar %s: Array = Array(%s)" % [indent, sorted_name, collection])
 					lines.append("%s%s.sort_custom(func(__pick_a, __pick_b): return (%s) %s (%s))" % [indent, sorted_name, key_a, ">" if pick.order_descending else "<", key_b])
 					collection = sorted_name
-				lines.append("%sfor %s in %s:" % [indent, iterator, collection])
+				lines.append_array(_header_as_written(event_row, "%sfor %s in %s:" % [indent, iterator, collection], indent))
 			body_depth += 1
 			indent = "\t".repeat(body_depth)
 			if not loop_index_name.is_empty():
@@ -4240,6 +4254,25 @@ static func _empty_function_stub(event_function: EventFunction) -> String:
 			return "\treturn null"
 
 
+## The meta a block header written over several lines is remembered under on its row:
+## {"one_line": the header as the row writes it, "written": the lines as the file has them}.
+const SOURCE_HEADER_META: String = "__source_header"
+
+
+## The lines of a block header: the lines the file had it written over while the row still writes the very
+## header they were joined into, and the one line otherwise (an edit of the condition or the loop).
+static func _header_as_written(event_row: EventRow, header: String, indent: String) -> PackedStringArray:
+	var layout: Variant = event_row.get_meta(SOURCE_HEADER_META) if event_row != null and event_row.has_meta(SOURCE_HEADER_META) else null
+	if not (layout is Dictionary) or header.substr(indent.length()) != str((layout as Dictionary).get("one_line", "")):
+		return PackedStringArray([header])
+	var out: PackedStringArray = PackedStringArray()
+	var open_text: String = ""
+	for written_line: String in str((layout as Dictionary).get("written", "")).split("\n"):
+		out.append((indent if open_text.is_empty() else "") + written_line)
+		open_text = EventForgeValueLines.open_quote_after(written_line, open_text)
+	return out
+
+
 ## The whole `func` line: the one place a function head is spelled, so the trailing functions
 ## section, the in-place anchor slots and the lifter's per-function byte gate can never spell it
 ## three slightly different ways.
@@ -4250,9 +4283,11 @@ static func _empty_function_stub(event_function: EventFunction) -> String:
 static func _function_header_line(event_function: EventFunction) -> String:
 	var head: String = "%sfunc %s(%s)" % ["static " if event_function.is_static else "",
 		event_function.function_name, _emit_function_params(event_function)]
-	if event_function.no_return_annotation:
-		return "%s:" % head
-	return "%s -> %s:" % [head, _function_return_type_name(event_function)]
+	var line: String = "%s:" % head if event_function.no_return_annotation else "%s -> %s:" % [head, _function_return_type_name(event_function)]
+	line = EventForgeValueLines.written(line, event_function.head_layout)
+	if not event_function.head_note.is_empty():
+		line += (ACTION_NOTE_MARKER if event_function.head_note_marker.is_empty() else event_function.head_note_marker) + event_function.head_note
+	return line
 
 
 ## Builds the typed parameter list for a sheet function (e.g. "amount: int, label: String").
@@ -4447,7 +4482,8 @@ static func _emit_variables(variables: Dictionary, warnings: Array = [], functio
 				continue
 			# An Inspector button: Godot's own spelling annotates no type, the value is the function it runs.
 			if exported and attributes.get("tool_button") is Dictionary:
-				lines.append("@export_tool_button(%s) var %s = %s" % [str((attributes["tool_button"] as Dictionary).get("args", "")), var_name, default_code])
+				var button_type: String = ": Callable" if bool((attributes["tool_button"] as Dictionary).get("typed", false)) else ""
+				lines.append("@export_tool_button(%s) var %s%s = %s" % [str((attributes["tool_button"] as Dictionary).get("args", "")), var_name, button_type, default_code])
 				continue
 			var export_prefix: String = "@export " if exported else ""
 			# Structured hint families (range + its modifier tail / flags / layers / file /
@@ -4951,7 +4987,7 @@ static func _emit_signal_line(signal_row: SignalRow) -> String:
 	if kind == null:
 		return ""
 	var emitted: PackedStringArray = kind.emit_lines(signal_row)
-	return "" if emitted.is_empty() else emitted[0]
+	return "" if emitted.is_empty() else "\n".join(emitted)
 
 
 ## Trigger-ACE annotation lines emitted ABOVE a trigger SignalRow's `signal` declaration, so the
@@ -5403,15 +5439,28 @@ static func _emit_tree_variable_line(local_var: LocalVariable, refresh_inspector
 			and not local_var.has_property_accessors() and local_var.written_value.is_empty():
 		declaration += (ACTION_NOTE_MARKER if local_var.trailing_marker.is_empty() else local_var.trailing_marker) \
 			+ local_var.trailing_comment.replace("\n", " ").strip_edges()
+	elif local_var != null and not local_var.trailing_comment.strip_edges().is_empty() and local_var.has_property_accessors() \
+			and local_var.written_value.is_empty() and declaration.contains(":\n"):
+		# A property's note stands at the end of its first line, behind the `:` that opens the accessors.
+		var first_break: int = declaration.find(":\n") + 1
+		declaration = declaration.left(first_break) + (ACTION_NOTE_MARKER if local_var.trailing_marker.is_empty() else local_var.trailing_marker) \
+			+ local_var.trailing_comment.replace("\n", " ").strip_edges() + declaration.substr(first_break)
 	# A value the file wrote over several lines goes back on those lines while it reads as it did. It
 	# ends the declaration, so the one line it was joined into is the declaration's own ending.
 	if local_var == null or local_var.written_value.is_empty():
 		return declaration
 	var one_line: String = str(local_var.written_value.get("one_line", ""))
-	if one_line.is_empty() or not declaration.ends_with(one_line):
-		return declaration
-	return declaration.left(declaration.length() - one_line.length()) \
-		+ EventForgeValueLines.written(str(local_var.default_value), local_var.written_value)
+	# A property's accessors follow the declaration on lines of their own; the value ends the first line,
+	# behind the `:` that opens them.
+	var accessors: String = ""
+	if local_var.has_property_accessors() and declaration.contains(":\n"):
+		accessors = declaration.substr(declaration.find(":\n") + 1)
+		declaration = declaration.left(declaration.find(":\n") + 1)
+	var closer: String = ":" if not accessors.is_empty() else ""
+	if one_line.is_empty() or not declaration.ends_with(one_line + closer):
+		return declaration + accessors
+	return declaration.left(declaration.length() - one_line.length() - closer.length()) \
+		+ EventForgeValueLines.written(str(local_var.default_value), local_var.written_value) + closer + accessors
 
 
 ## The declaration itself, every value on one line; _emit_tree_variable_line puts back the lines a
@@ -5513,8 +5562,8 @@ static func _emit_tree_variable_declaration(local_var: LocalVariable, refresh_in
 	elif local_var.exported and local_var.attributes is Dictionary \
 			and (local_var.attributes as Dictionary).get("tool_button") is Dictionary:
 		var button: Dictionary = (local_var.attributes as Dictionary)["tool_button"] as Dictionary
-		var_line = "@export_tool_button(%s) var %s = %s" % [
-			str(button.get("args", "")), local_var.name, str(local_var.default_value)]
+		var_line = "@export_tool_button(%s) var %s%s = %s" % [
+			str(button.get("args", "")), local_var.name, ": Callable" if bool(button.get("typed", false)) else "", str(local_var.default_value)]
 	# Hinted export (@export_range / @export_file / @export_flags / …): the annotation is kept verbatim.
 	elif not local_var.export_hint.strip_edges().is_empty():
 		var hinted_default: String = str(local_var.default_value) if local_var.expression_default else _to_code_literal(local_var.default_value)

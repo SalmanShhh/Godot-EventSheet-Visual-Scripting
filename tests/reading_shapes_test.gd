@@ -10,9 +10,9 @@
 #      against each other, so the day one widens the other cannot quietly stay behind.
 #   3. THE CENSUS, over a hand-built list: what is ranked, how ties break, what falls into the
 #      one-off tail, and what is counted as a note rather than shaped.
-#   4. THE CORPUS'S TWO PINNED CODE LINES, by shape. tests/corpus_test.gd already pins that
-#      door_state_machine.gd and pickup_juice.gd have exactly one stays-code line each; this says
-#      what those lines LOOK like, which is the fact the ledger is built on.
+#   4. THE CORPUS'S PINNED CODE LINE, by shape. tests/corpus_test.gd already pins that
+#      door_state_machine.gd has exactly one stays-code line; this says what that line LOOKS like,
+#      which is the fact the ledger is built on.
 #   5. THE INSIDE OF A TEXT BLOCK IS NOT A STATEMENT. A multi-line literal's continuation lines are
 #      prose, and `shape_of` reads one line at a time and cannot know that - so the state is carried
 #      across the walk, and a table of lines says which ones the walk considers open.
@@ -60,12 +60,12 @@ var taken: bool = false
 func collect() -> void:
 	var pop: Tween = create_tween()
 	pop.tween_property(self, "modulate:a", 0.0, 0.25)
-	pop.chain().tween_callback(queue_free)
+	for step in range(3): print(step)
 
 
 func fizzle() -> void:
 	var out: Tween = create_tween()
-	out.chain().tween_callback(queue_free)
+	for step in range(3): print(step)
 """
 
 const SOURCE_B: String = """extends Node2D
@@ -77,14 +77,13 @@ var phase: int = Phase.IDLE
 
 func finish() -> void:
 	var done: Tween = create_tween()
-	done.chain().tween_callback(queue_free)
+	for step in range(3): print(step)
 """
 
-## The corpus files whose single stays-code line this gate says the shape of. The corpus gate pins
+## The corpus file whose single stays-code line this gate says the shape of. The corpus gate pins
 ## that there is exactly one; this pins what it is.
 const CORPUS_SHAPES: Dictionary = {
-	"res://tests/corpus/door_state_machine.gd": "enum name{name,name,name,name}",
-	"res://tests/corpus/pickup_juice.gd": "name.chain().tween_callback(name)"
+	"res://tests/corpus/door_state_machine.gd": "enum name{name,name,name,name}"
 }
 
 
@@ -222,7 +221,7 @@ static func _test_the_census() -> bool:
 	return ok
 
 
-## The corpus's two pinned code lines, by shape. Read through the one shared reader, so this and the
+## The corpus's pinned code line, by shape. Read through the one shared reader, so this and the
 ## corpus gate can never disagree about which lines they are.
 static func _test_the_corpus_code_lines() -> bool:
 	var ok: bool = true
@@ -260,11 +259,11 @@ static func _test_the_doctor_page() -> bool:
 		str(findings[0].get("message", "")),
 		"100% of what was read shows as rows. 4 lines stay as code, because no word of the vocabulary claims them yet.") and ok
 	ok = _check("the shape is named with its count", str(findings[1].get("message", "")),
-		"3 lines show as code instead of as rows, all of one kind, for example: pop.chain().tween_callback(queue_free)") and ok
+		"3 lines show as code instead of as rows, all of one kind, for example: for step in range(3): print(step)") and ok
 	ok = _check("a door opens the file the line is in", str(findings[3].get("path", "")),
 		staged_a) and ok
 	ok = _check("the door quotes the line the way the file spells it",
-		str(findings[3].get("message", "")), "line 14: out.chain().tween_callback(queue_free)") and ok
+		str(findings[3].get("message", "")), "line 14: for step in range(3): print(step)") and ok
 	# The front page sorts by check, file and message, which would drop the head sentence to the
 	# bottom and scatter the shape's doors. The ledger hands the page its own order instead, and this
 	# is the pin that says it survived: triaged, the page still reads head, shape, doors, tail.
@@ -311,14 +310,14 @@ static func _test_a_text_block_is_not_a_statement() -> bool:
 		ok = _check("after \"%s\" the walk has %s open" % [str(row[0]).strip_edges(),
 			"nothing" if str(row[2]).is_empty() else str(row[2])],
 			EventSheetReadingShapes.open_string_after(str(row[0]), str(row[1])), str(row[2])) and ok
-	# And the shape that follows from it: the opening line is a statement and is shaped; the prose
-	# under it has no shape at all, so the census counts it as a note rather than ranking it.
+	# And what follows from it: the whole text is one declaration written over lines, a row, so nothing of it
+	# is left to shape or to count as a note.
 	var reading: Dictionary = EventSheetLiftReading.read(TEXT_BLOCK, "user://reading_shapes_block.gd")
 	var shapes: PackedStringArray = PackedStringArray()
 	for line: Dictionary in EventSheetReadingShapes.stays_code_lines(reading, "block.gd"):
 		shapes.append(str(line.get("shape", "")))
-	return _check("the block's opening line is shaped and its prose is not",
-		shapes, PackedStringArray(["node.text=text", "", "", ""])) and ok
+	return _check("the block reads whole as one row, so no line of it is shaped",
+		shapes, PackedStringArray()) and ok
 
 
 ## The capped walk, on a folder bigger than the cap. The branch exists because reading a script is

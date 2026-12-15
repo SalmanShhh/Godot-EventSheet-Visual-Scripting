@@ -31,7 +31,7 @@ static func run() -> bool:
 	# and a head with no return annotation at all now lifts like its typed twin - which is the point:
 	# this case has to be one the grammar genuinely cannot reproduce, not one it has not learned yet.
 	var hairy: RawCodeRow = RawCodeRow.new()
-	hairy.code = "func gnarly(\n		a: Array) -> void:\n	a.reduce(func(x, y): return x + y)"
+	hairy.code = "func gnarly(a: Array) -> void:\n\tif a:\n\t  a.clear()\n\t\ta.append(1)"
 	authored.events.append(hairy)
 	for spec: Array in [["ping", TYPE_NIL, "Ping"], ["answer", TYPE_FLOAT, "Answer"]]:
 		var verb: EventFunction = EventFunction.new()

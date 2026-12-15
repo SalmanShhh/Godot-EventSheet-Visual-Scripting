@@ -217,13 +217,27 @@ func _import_canonical(source: String, lift: bool = true, script_path: String = 
 			_flush_pending(pending, sheet)
 			var function_lines: PackedStringArray = PackedStringArray([line])
 			index += 1
+			# A text written over several lines (a plain one, or a triple-quoted one) holds the lines it runs
+			# over whatever their indent, so a line of it at column 0 does not end the function.
+			var open_text: String = EventForgeValueLines.open_quote_after(line, "")
+			var open_triple: bool = line.count("\"\"\"") % 2 == 1
+			# A head whose parameters run over several lines goes on until its brackets close, and the line
+			# that closes them (`) -> void:`) is written at column 0 as often as not.
+			var head_open: int = EventSheetACELifter._bracket_delta(line)
 			while index < lines.size():
 				var body_line: String = lines[index]
-				var is_body: bool = body_line.strip_edges().is_empty() or body_line.begins_with("\t") or body_line.begins_with(" ")
+				var is_body: bool = body_line.strip_edges().is_empty() or body_line.begins_with("\t") or body_line.begins_with(" ") \
+					or not open_text.is_empty() or open_triple or head_open > 0
 				if not is_body:
 					break
 				function_lines.append(body_line)
 				index += 1
+				if head_open > 0:
+					head_open += EventSheetACELifter._bracket_delta(body_line)
+				if body_line.count("\"\"\"") % 2 == 1:
+					open_triple = not open_triple
+				elif not open_triple and not body_line.contains("\"\"\""):
+					open_text = EventForgeValueLines.open_quote_after(body_line, open_text)
 			# Trailing blank lines belong to whatever follows, not to the function block. Moved as a
 			# slice IN SOURCE ORDER: popping them off the end one at a time reversed the run, which
 			# swapped a whitespace-only separator line (a stray lone tab) with the empty line beside
@@ -248,8 +262,11 @@ func _import_canonical(source: String, lift: bool = true, script_path: String = 
 			sheet.events.append(lifted_property["var"])
 			index += int(lifted_property["consumed"])
 			continue
-		var lifted: LocalVariable = _try_lift_decorated_variable(line)
-		if lifted == null:
+		# A line that opens a triple-quoted text and leaves it open is the first line of a declaration written
+		# over several lines, not a declaration of its own: the written-over lift below reads it whole.
+		var opens_long_text: bool = line.count("\"\"\"") % 2 == 1 or EventSheetACELifter.ends_in_continuation(line)
+		var lifted: LocalVariable = null if opens_long_text else _try_lift_decorated_variable(line)
+		if lifted == null and not opens_long_text:
 			lifted = _try_lift_variable(line)
 		if lifted != null:
 			# A `@warning_ignore(...)` line right above the declaration belongs to it and travels with it.
@@ -297,6 +314,13 @@ func _import_canonical(source: String, lift: bool = true, script_path: String = 
 			sheet.events.append(lifted_signal)
 			index += 1
 			continue
+		# An Inspector heading with notes between it and the variable under it is that variable's group when the
+		# variable takes it; the heading is a row of its own only when it does not.
+		if (line.begins_with("@export_group(") or line.begins_with("@export_subgroup(") or line.begins_with("@export_category(")) \
+				and _heading_joins_variable(lines, index, pending):
+			pending.append(line)
+			index += 1
+			continue
 		var lifted_block: Dictionary = _try_lift_custom_block(lines, index)
 		if not lifted_block.is_empty():
 			if lifted_block["row"] is EnumRow:
@@ -304,6 +328,21 @@ func _import_canonical(source: String, lift: bool = true, script_path: String = 
 			_flush_pending(pending, sheet)
 			sheet.events.append(lifted_block["row"])
 			index += int(lifted_block["consumed"])
+			continue
+		var lifted_as_written: Dictionary = {}
+		if not _line_opens_collection_value(line):
+			lifted_as_written = _try_lift_declaration_as_written(lines, index)
+		elif line.begins_with("const ") or line.begins_with("var ") or line.begins_with("static var ") or line.begins_with("@export"):
+			# A literal over several lines goes the structured way when it can; one it cannot hold (notes between
+			# its entries, a text over lines) is one declaration whose value stays as written.
+			var literal_end: int = EventSheetACELifter._statement_end_through_texts(lines, index, 400)
+			if literal_end > index and CollectionDeclRow.parse(lines.slice(index, literal_end + 1), false, true) == null:
+				lifted_as_written = _try_lift_declaration_as_written(lines, index)
+		if not lifted_as_written.is_empty():
+			_absorb_tree_variable_group(lifted_as_written["var"], pending, str(lifted_as_written["written"]))
+			_flush_pending(pending, sheet)
+			sheet.events.append(lifted_as_written["var"])
+			index += int(lifted_as_written["consumed"])
 			continue
 		pending.append(line)
 		index += 1
@@ -468,19 +507,48 @@ func _import_canonical(source: String, lift: bool = true, script_path: String = 
 ## a non-canonical shape (unusual spacing, extra members, a getter-before-setter order) degrades to raw.
 func _try_lift_property(lines: PackedStringArray, index: int) -> Dictionary:
 	var header: String = lines[index]
+	# A declaration whose value runs over several lines and closes on a line ending in `:` is read on one
+	# line; the lines are kept on the variable's own written value and the byte gate below compares them.
+	var header_extra: int = 0
+	var header_written: String = ""
+	var header_joined: Dictionary = {}
+	# A note at the end of the head (`var x = null:  # why`) is read apart from the code before it.
+	var head_note: Dictionary = {}
+	if header.contains("#") and not header.strip_edges().ends_with(":"):
+		head_note = EventSheetACELifter.trailing_note_of(header)
+		if not head_note.is_empty() and str(head_note["code"]).ends_with(":"):
+			header = str(head_note["code"])
+		else:
+			head_note = {}
+	if not header.strip_edges().ends_with(":"):
+		var open: int = EventSheetACELifter._bracket_delta(header)
+		if open <= 0:
+			return {}
+		var closing: int = index
+		while open > 0 and closing + 1 < lines.size() and closing - index < 40:
+			closing += 1
+			open += EventSheetACELifter._bracket_delta(lines[closing])
+		if open != 0 or not lines[closing].strip_edges().ends_with(":"):
+			return {}
+		header_joined = EventForgeValueLines.join(lines.slice(index, closing + 1))
+		if header_joined.is_empty():
+			return {}
+		header = str(header_joined["text"])
+		header_written = str(header_joined["written"])
+		header_extra = closing - index
 	if not header.strip_edges().ends_with(":"):
 		return {}
 	# Only a plain/exported/onready var opens a property here (const/static properties are out of scope).
 	var declaration: String = header.substr(0, header.length() - 1)  # drop the trailing ':'
-	if not (declaration.begins_with("var ") or declaration.begins_with("@onready var ") or declaration.begins_with("@export")):
+	if not (declaration.begins_with("var ") or declaration.begins_with("static var ") or declaration.begins_with("@onready var ") or declaration.begins_with("@export")):
 		return {}
 	var lifted: LocalVariable = _try_lift_variable(declaration)
 	if lifted == null:
 		return {}
 	# Collect the indented accessor block: consecutive lines that begin with a tab (or a blank line
 	# INSIDE the block). Stops at the first column-0 line.
-	var block: PackedStringArray = PackedStringArray([header])
-	var scan: int = index + 1
+	var block: PackedStringArray = PackedStringArray([lines[index] if not head_note.is_empty() else (header if header_extra == 0 else header_written)])
+	var scan: int = index + 1 + header_extra
 	while scan < lines.size():
 		var body_line: String = lines[scan]
 		if body_line.strip_edges().is_empty() or body_line.begins_with("\t"):
@@ -492,7 +560,11 @@ func _try_lift_property(lines: PackedStringArray, index: int) -> Dictionary:
 	while block.size() > 1 and block[block.size() - 1].strip_edges().is_empty():
 		block.remove_at(block.size() - 1)
 		scan -= 1
-	var accessors: Dictionary = _parse_property_accessors(block)
+	var accessor_block: PackedStringArray = block
+	if header_extra > 0 or not head_note.is_empty():
+		accessor_block = PackedStringArray([header])
+		accessor_block.append_array(block.slice(1))
+	var accessors: Dictionary = _parse_property_accessors(accessor_block)
 	if accessors.is_empty():
 		return {}
 	lifted.setter_body = str(accessors.get("setter_body", ""))
@@ -502,6 +574,13 @@ func _try_lift_property(lines: PackedStringArray, index: int) -> Dictionary:
 	lifted.getter_name = str(accessors.get("getter_name", ""))
 	if accessors.has("layout"):
 		lifted.set_meta(EventSheetCompiler.ACCESSOR_LAYOUT_META, accessors["layout"])
+	if not head_note.is_empty():
+		lifted.trailing_comment = str(head_note["note"])
+		lifted.trailing_marker = "" if str(head_note["marker"]) == EventSheetCompiler.ACTION_NOTE_MARKER else str(head_note["marker"])
+	if header_extra > 0:
+		lifted.written_value = EventForgeValueLines.layout_of(header_joined, str(lifted.default_value))
+		if lifted.written_value.is_empty():
+			return {}
 	# Byte-gate: the re-emitted property (declaration + accessors) must reproduce the collected block exactly.
 	if EventSheetCompiler._emit_tree_variable_line(lifted) != "\n".join(block):
 		return {}
@@ -741,9 +820,7 @@ func _try_lift_variable(line: String, collection_as_text: bool = false) -> Local
 	# With no `=` to stop at, the parser reads a trailing comment as part of the TYPE
 	# (`PackedScene # set in the Inspector`). The line would still round-trip, but the row would
 	# carry a type no picker or value check knows, so that spelling keeps its code block.
-	# An @onready with nothing to wait for is not a node declaration (those read their node off the
-	# value), and every reader of an @onready row reads that value, so it keeps its code block too.
-	if lifted.no_default and (declaration.contains("#") or lifted.onready):
+	if lifted.no_default and declaration.contains("#"):
 		return null
 	# A String default that appeared UNQUOTED in the source is a bare code expression (Vector2.ZERO,
 	# Color.RED, Type.CONST), not a literal - mark it so it re-emits verbatim rather than quoted. The
@@ -888,8 +965,26 @@ func _try_lift_written_variable(lines: PackedStringArray, index: int) -> Diction
 			or head.begins_with("@export var ") or head.begins_with("@onready var ")):
 		return {}
 	var stripped: String = head.strip_edges()
+	# A table or list with a text written over several lines inside it is one declaration whose value is kept
+	# as written; the canonical collections without such a text go the structured way below.
+	var text_end: int = _text_declaration_end(lines, index)
+	if text_end > index:
+		var whole: PackedStringArray = lines.slice(index, text_end + 1)
+		return _lift_text_declaration("\n".join(whole), whole.size())
 	if stripped.ends_with("{") or stripped.ends_with("["):
-		return {}
+		# A table or list literal goes the structured way; a value that only ends on a bracket (`... % [`, a
+		# call's open arguments) is an ordinary written-over value.
+		var value_at: int = head.find(" = ")
+		var value_width: int = 3
+		var walrus_at: int = head.find(" := ")
+		if walrus_at >= 0 and (value_at < 0 or walrus_at < value_at):
+			value_at = walrus_at
+			value_width = 4
+		var value_head: String = head.substr(value_at + value_width).strip_edges() if value_at >= 0 else ""
+		if value_head.begins_with("[") or value_head.begins_with("{") or stripped.ends_with("([") or stripped.ends_with("({"):
+			return {}
+	if head.count("\"\"\"") % 2 == 1:
+		return _lift_triple_quoted_variable(lines, index)
 	var open_quote: String = _open_string_quote(head, "")
 	if not open_quote.is_empty():
 		return _lift_multiline_string_variable(lines, index, open_quote)
@@ -980,10 +1075,165 @@ func _lift_multiline_string_variable(lines: PackedStringArray, index: int, open_
 	return {"var": lifted, "consumed": run.size(), "written": text}
 
 
-## A typed declaration whose value is kept as the text it was written as - `const WORDS:
-## PackedStringArray = ["run", "jump", "duck"]` - for the value the ordinary lift reads into a value
-## and then cannot write back in the file's spelling (a constant, most often). null when the line is
-## not `[static ]var|const|@export var name: Type = value`. The caller's byte gate decides.
+## The last line of a declaration that starts at `index` and holds a plain text written over several lines
+## (the text open at the end of a line), found by walking characters with the quotes and brackets of the lines
+## in view; -1 when no line leaves a text open, or the declaration never closes within 400 lines.
+func _text_declaration_end(lines: PackedStringArray, index: int) -> int:
+	var depth: int = 0
+	var quote: String = ""
+	var saw_text_break: bool = false
+	var last: int = mini(lines.size(), index + 400)
+	for scan: int in range(index, last):
+		var line: String = lines[scan]
+		var at: int = 0
+		while at < line.length():
+			var character: String = line[at]
+			if not quote.is_empty():
+				if character == "\\":
+					at += 2
+					continue
+				if quote.length() == 3:
+					if line.substr(at, 3) == quote:
+						quote = ""
+						at += 3
+						continue
+				elif character == quote:
+					quote = ""
+			elif character == "\"" or character == "'":
+				if line.substr(at, 3) == character.repeat(3):
+					quote = character.repeat(3)
+					at += 3
+					continue
+				quote = character
+			elif character == "#":
+				break
+			elif character in "([{":
+				depth += 1
+			elif character in ")]}":
+				depth -= 1
+			at += 1
+		if not quote.is_empty() and quote.length() == 1:
+			saw_text_break = true
+		if quote.is_empty() and depth <= 0:
+			return scan if saw_text_break and scan > index else -1
+	return -1
+
+
+## True when the value of a declaration line opens a table or list literal (the structured Declare rows read
+## those when they can).
+func _line_opens_collection_value(line: String) -> bool:
+	var at: int = line.find(" = ")
+	if at < 0:
+		return false
+	var value: String = line.substr(at + 3).strip_edges()
+	return value.ends_with("[") or value.ends_with("{") or value.ends_with("([") or value.ends_with("({")
+
+
+## A declaration the other lifts could not take - a value with escaped quotes, a long text built over lines
+## with `\\` and `+`, a literal with notes between its entries - read as one variable row whose value stays the
+## text exactly as the file wrote it. {var, consumed, written}, or {} when this is not a declaration with a
+## value, or the row would not write the same lines back. With `whole_piece` the declaration must run to the
+## end of `lines` (the caller holds one piece of the file).
+func _try_lift_declaration_as_written(lines: PackedStringArray, index: int, whole_piece: bool = false) -> Dictionary:
+	var head: String = lines[index]
+	if not (head.begins_with("const ") or head.begins_with("var ") or head.begins_with("static var ") \
+			or head.begins_with("@export") or head.begins_with("@onready var ")) or not head.contains(" = "):
+		return {}
+	var last: int = EventSheetACELifter._statement_end_through_texts(lines, index, 400)
+	if last < index or (whole_piece and last != lines.size() - 1):
+		return {}
+	# A declaration on one line that the ordinary lift refused stays as it is written, except a list or a table
+	# whose spelling the structured rows cannot hold as it stands (an escaped quote inside a text, odd spacing):
+	# that one is a row whose value is kept as the text it was written as.
+	if last == index and not _is_collection_on_one_line(head):
+		return {}
+	var run: PackedStringArray = lines.slice(index, last + 1)
+	if run[run.size() - 1].strip_edges(false, true).ends_with(":"):
+		return {}
+	return _lift_text_declaration("\n".join(run), run.size())
+
+
+## Whether the variable under an Inspector heading takes the heading as its own group. Asked when the line under
+## the heading is a note (a doc, a look mark), because the heading then reads as a row of its own unless the
+## variable below takes it. The variable is lifted ahead of time with the heading and its notes among the lines
+## above it, and the heading is its group when that lift used the heading's line up.
+func _heading_joins_variable(lines: PackedStringArray, index: int, pending: PackedStringArray) -> bool:
+	var at: int = index + 1
+	while at < lines.size() and lines[at].begins_with("#"):
+		at += 1
+	if at == index + 1 or at >= lines.size():
+		return false
+	var probe: PackedStringArray = pending.duplicate()
+	probe.append_array(lines.slice(index, at))
+	var kept: int = pending.size()
+	var lifted_property: Dictionary = _try_lift_property(lines, at)
+	if not lifted_property.is_empty():
+		_absorb_tree_variable_group(lifted_property["var"], probe, lines[at], str(lifted_property["written"]))
+		return probe.size() <= kept
+	var lifted: LocalVariable = _try_lift_decorated_variable(lines[at])
+	if lifted == null:
+		lifted = _try_lift_variable(lines[at])
+	if lifted == null:
+		return false
+	_absorb_tree_variable_group(lifted, probe, lines[at])
+	return probe.size() <= kept
+
+
+## Whether a declaration line holds a list or a table written out on that one line (`const WORDS: Array = [...]`).
+static func _is_collection_on_one_line(line: String) -> bool:
+	var equals: int = line.find(" = ")
+	var width: int = 3
+	var walrus: int = line.find(" := ")
+	if walrus >= 0 and (equals < 0 or walrus < equals):
+		equals = walrus
+		width = 4
+	if equals < 0:
+		return false
+	var value: String = line.substr(equals + width).strip_edges()
+	return (value.begins_with("[") and value.ends_with("]")) or (value.begins_with("{") and value.ends_with("}"))
+
+
+## A declaration whose value is a triple-quoted text running over several lines - `const CODE: String = """`
+## ... `"""` - lifted whole as one variable row: {var, consumed, written}, or {} when it cannot be. The lines
+## are kept exactly as written and the value stays the text as the file spells it, break for break. Byte-gated
+## like every lift: the row must write back the very lines it was read from.
+func _lift_triple_quoted_variable(lines: PackedStringArray, index: int) -> Dictionary:
+	var last: int = index
+	var parity: int = lines[index].count("\"\"\"") % 2
+	while parity == 1 and last + 1 < lines.size():
+		last += 1
+		parity = (parity + lines[last].count("\"\"\"")) % 2
+	if parity != 0:
+		return {}
+	var run: PackedStringArray = lines.slice(index, last + 1)
+	return _lift_text_declaration("\n".join(run), run.size())
+
+
+## A declaration whose value holds a text written over several lines, lifted whole from its `text` (the
+## lines as written): the head is read through a stand-in with an empty text for a value, and the value
+## stays the text exactly as the file spells it, quotes and breaks included. {var, consumed, written}, or {}
+## when the row would not write the same lines back.
+func _lift_text_declaration(text: String, consumed: int) -> Dictionary:
+	var equals: int = text.find(" = ")
+	var walrus: int = text.find(" := ")
+	var cut: int = equals
+	var cut_width: int = 3
+	if walrus >= 0 and (equals < 0 or walrus < equals):
+		cut = walrus
+		cut_width = 4
+	if cut < 0:
+		return {}
+	var stand_in: String = text.substr(0, cut + cut_width) + "\"\""
+	var lifted: LocalVariable = _try_lift_variable(stand_in, true)
+	if lifted == null:
+		return {}
+	lifted.default_value = text.substr(cut + cut_width)
+	lifted.expression_default = true
+	if EventSheetCompiler._emit_tree_variable_line(lifted) != text:
+		return {}
+	return {"var": lifted, "consumed": consumed, "written": text}
+
+
 func _typed_expression_variable(text: String) -> LocalVariable:
 	var found: RegExMatch = RegEx.create_from_string(
 		"^(static var|const|var|@export var) ([A-Za-z_][A-Za-z0-9_]*): ([^=]+?) = (.+)$").search(text)
@@ -1057,6 +1307,9 @@ func _extract_tool_button(lifted: LocalVariable) -> void:
 	arguments = arguments.substr(0, arguments.length() - 1)
 	var attrs: Dictionary = (lifted.attributes as Dictionary).duplicate() if lifted.attributes is Dictionary else {}
 	attrs["tool_button"] = {"args": arguments, "label": _extract_first_quoted(hint)}
+	# A button written `var go: Callable = f` keeps its type word; the plain `var go = f` never had one.
+	if lifted.type_name == "Callable":
+		(attrs["tool_button"] as Dictionary)["typed"] = true
 	lifted.attributes = attrs
 	lifted.export_hint = ""
 
@@ -1956,6 +2209,20 @@ func _flush_pending(pending: PackedStringArray, sheet: EventSheetResource) -> vo
 		var decl: CollectionDeclRow = CollectionDeclRow.parse(piece, false, true)
 		if decl != null:
 			sheet.events.append(decl)
+			continue
+		# A literal the structured rows cannot hold (notes between its entries, a text over lines) is still one
+		# declaration whose value stays as written.
+		var notes_end: int = 0
+		while notes_end < piece.size() and (piece[notes_end].begins_with("#") or piece[notes_end].strip_edges().is_empty()):
+			notes_end += 1
+		var declaration_piece: PackedStringArray = piece.slice(notes_end)
+		var written_piece: Dictionary = _try_lift_declaration_as_written(declaration_piece, 0, true) if not declaration_piece.is_empty() else {}
+		if not written_piece.is_empty():
+			if notes_end > 0:
+				var notes_row: RawCodeRow = RawCodeRow.new()
+				notes_row.code = "\n".join(piece.slice(0, notes_end))
+				sheet.events.append(notes_row)
+			sheet.events.append(written_piece["var"])
 			continue
 		var piece_row: RawCodeRow = RawCodeRow.new()
 		piece_row.code = "

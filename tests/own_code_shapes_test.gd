@@ -258,7 +258,8 @@ static func _test_handed_on_literals() -> bool:
 	ok = _check("lines inside a long string are never a table",
 		_decls_in(_event_of(sheet, "shader_text")).size(), 0) and ok
 	# The canvas draws each as one row - the statement and its chips - in exactly the words the run of
-	# lines a structured row replaced drew (the string still is such a run; the nested table reads as an ordinary statement).
+	# lines a structured row replaced drew (the nested table reads as an ordinary statement; the text over lines is one
+	# variable row and holds no table).
 	var cells: Array = []
 	for reading: Variant in LINES.readings_of_sheet(SUPPORT.reopen(HANDED_ON_SOURCE), "own"):
 		var text: String = " | ".join(reading.plain)
@@ -270,7 +271,6 @@ static func _test_handed_on_literals() -> bool:
 		"Set connections[handler] to  | table | \"path\" = path | \"once\" = true",
 		"Print rich   path    | list | \"first\" | \"second\"",
 		"Return  | list | {\"name\": \"calm\", \"count\": 3} | {\"name\": \"busy\", \"count\": 8}",
-		"Shade    | table | alpha = 1",
 	]) and ok
 	var event_index: int = remember.actions.find(appended) if remember != null else -1
 	ok = _check("a chip edit rewrites its one entry", EventSheetViewport._apply_decl_entry_edit(remember,
@@ -331,12 +331,13 @@ static func _test_continued_statements() -> bool:
 			kept_layouts.append((layout as Dictionary).get("written", ""))
 	ok = _check("the continued statement is one row holding both of its lines",
 		kept_layouts, ["\"Add behavior to %s\" % object_label \\\n\tif not object_label.is_empty() else \"Add behavior\""]) and ok
-	var notes: Array = []
+	# The callback is one row holding its own lines, so the note inside it stays among them, at its own indent.
+	var callback_lines: String = ""
 	for action: Variant in (event.actions if event != null else []):
-		if action is CommentRow:
-			notes.append([(action as CommentRow).source_marker, (action as CommentRow).text])
-	ok = _check("a note inside the callback is a note row that keeps its indent",
-		notes, [["\t# ", "why the callback says so\nand the second line of it"]]) and ok
+		if action is ACEAction and str((action as ACEAction).params.get("name", "")) == "apply":
+			callback_lines = str((action as ACEAction).params.get("value", ""))
+	ok = _check("a note inside the callback keeps its place and its indent in the callback's own lines",
+		callback_lines.contains("\n\t# why the callback says so\n\t# and the second line of it\n"), true) and ok
 	var cells: Array = []
 	for reading: Variant in LINES.readings_of_sheet(SUPPORT.reopen(CONTINUED_SOURCE), "own"):
 		if reading.lane == "action":

@@ -14,6 +14,9 @@ extends Resource
 ## True when the file wrote the signal with empty brackets (`signal done()`). Emission writes them back
 ## for as long as the signal has no values; a signal made in the sheet has none, as `signal done`.
 @export var empty_brackets: bool = false
+## A declaration written over several lines, kept as {"one_line": the declaration read on one line, "written": the
+## lines as the file has them}; written back for as long as the row still reads as that one line.
+@export var head_layout: Dictionary = {}
 ## Lines the file kept directly above this signal that belong to it (`@warning_ignore("unused_signal")`),
 ## written back above the declaration.
 @export var leading_lines: PackedStringArray = PackedStringArray()

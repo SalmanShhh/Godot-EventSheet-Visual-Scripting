@@ -180,13 +180,17 @@ static func run() -> bool:
 			noted_function = entry as EventFunction
 	ok = _check("the function around a broken comment run lifts", noted_function != null, true) and ok
 	var notes: Array = []
+	var note_above: String = ""
 	if noted_function != null:
 		for event_entry: Variant in noted_function.events:
 			for action: Variant in (event_entry as EventRow).actions:
 				if action is CommentRow:
 					notes.append((action as CommentRow).text)
-	ok = _check("its paragraphs arrive as comment rows", notes,
-		["the first paragraph", "", "the second one"]) and ok
+				elif action is ACEAction:
+					note_above = (action as ACEAction).note_above
+	ok = _check("its first paragraph and the gap after it arrive as comment rows", notes,
+		["the first paragraph", ""]) and ok
+	ok = _check("the note right above the `pass` is that row's own", note_above, "the second one") and ok
 	noted_sheet.external_source_path = "user://sb_noted.gd"
 	ok = _check("and the broken run round-trips byte-identically",
 		str(EventSheetCompiler.compile(noted_sheet, "user://sb_noted.gd").get("output", "")), noted) and ok

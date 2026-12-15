@@ -435,7 +435,7 @@ static func native_style(base_color: Color) -> EventSheetEditorStyle:
 	# the editor draws it), stated here because the design gives the open tab its accent edge.
 	# The lines of the nesting, one per level: the board's grey spine, a step off the canvas.
 	style.get_reading_style().tree_guide_color = native_grey(NATIVE_SPINE_LIGHT if light else NATIVE_SPINE_DARK, base_color)
-	style.get_chrome_style().active_tab_edge_color =NATIVE_TAB_EDGE_LIGHT if light else NATIVE_TAB_EDGE_DARK
+	style.get_chrome_style().active_tab_edge_color = NATIVE_TAB_EDGE_LIGHT if light else NATIVE_TAB_EDGE_DARK
 	style.get_chrome_style().status_ok_color = NATIVE_STATUS_OK_LIGHT if light else NATIVE_STATUS_OK_DARK
 	return style
 

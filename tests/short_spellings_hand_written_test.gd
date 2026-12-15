@@ -7,7 +7,8 @@
 # as its own. This writes each short spelling out as a person would type it (the numbers are plain
 # decimals, the other slots a plain name) and pins what it opens as, and that the file saves back byte
 # for byte. A verb whose spelling spans several lines opens as the plain rows of its first line: that is
-# what is pinned for it, so a later change in reading cannot slip by.
+# what is pinned for it, so a later change in reading cannot slip by. A condition is written as an `if` with
+# `pass` under it, and that `pass` is a Do Nothing row of its own, so each condition's reading ends with it.
 @tool
 extends RefCounted
 
@@ -24,7 +25,7 @@ const OPENS_AS: Dictionary = {
 	"PutOnCooldown #1": "SetLocalVarTyped false",
 	"WaitUntil #1": "SetLocalVarTyped false",
 	"CameraLookAtOverSeconds #1": "SetLocalVarTyped false",
-	"IsWithinDistanceMetric #1": "IsWithinDistanceMetric true",
+	"IsWithinDistanceMetric #1": "IsWithinDistanceMetric true, DoNothing false",
 	"PushGroupAwayFrom #1": "",
 	"PullGroupToward #1": "",
 	"VanishRespawnIn #1": "SetVar false",
@@ -32,13 +33,13 @@ const OPENS_AS: Dictionary = {
 	"ApplyPushes #1": "SetLocalVarTyped false",
 	"OrbitAround #1": "SetLocalVarTyped false",
 	"ReduceCooldownBy #1": "SetLocalVarTyped false",
-	"HasBeenQuiet #1": "HasBeenQuiet true",
+	"HasBeenQuiet #1": "HasBeenQuiet true, DoNothing false",
 	"BobUpAndDown #1": "",
 	"ApplyRadialImpulse #1": "SetLocalVarTyped false",
 	"PointBoneAt2D #1": "PointBoneAt2D true",
 	"PointBoneAt2D #2": "PointBoneAt2D true",
 	"TurnToward #1": "TurnToward true",
-	"IsWithinConeOf #1": "IsWithinConeOf true",
+	"IsWithinConeOf #1": "IsWithinConeOf true, DoNothing false",
 	"PushAwayFrom #1": "PushAwayFrom true",
 	"PushAwayFrom #2": "PushAwayFrom true",
 	"WaitBeforeNextTry #1": "WaitBeforeNextTry true",
@@ -47,15 +48,15 @@ const OPENS_AS: Dictionary = {
 	"StartCooldown #1": "StartCooldown true",
 	"CallLater #1": "CallLater true",
 	"SmoothMoveToward #1": "SmoothMoveToward true",
-	"IsNodeWithinDistance #1": "IsNodeWithinDistance true",
-	"IsNodeWithinDistance #2": "IsNodeWithinDistance true",
+	"IsNodeWithinDistance #1": "IsNodeWithinDistance true, DoNothing false",
+	"IsNodeWithinDistance #2": "IsNodeWithinDistance true, DoNothing false",
 	"ChargeToward #1": "ChargeToward true",
 	"SetAimAssistRadius #1": "SetAimAssistRadius true",
 	"SetTextSizeScale #1": "SetTextSizeScale true",
-	"WasRecentlyTrue #1": "WasRecentlyTrue true",
-	"EveryRandomSeconds #1": "EveryRandomSeconds true",
-	"AtMostEvery #1": "AtMostEvery true",
-	"EveryXSeconds #1": "EveryXSeconds true",
+	"WasRecentlyTrue #1": "WasRecentlyTrue true, DoNothing false",
+	"EveryRandomSeconds #1": "EveryRandomSeconds true, DoNothing false",
+	"AtMostEvery #1": "AtMostEvery true, DoNothing false",
+	"EveryXSeconds #1": "EveryXSeconds true, DoNothing false",
 }
 
 

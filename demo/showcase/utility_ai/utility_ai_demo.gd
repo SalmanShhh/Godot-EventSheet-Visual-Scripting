@@ -26,5 +26,5 @@ func _process(delta: float) -> void:
 	brain.set_input("stamina", stamina)
 	brain.evaluate()
 	$Screen.text = "GUARD BRAIN (Utility AI)
-	action: %s  (score %.2f)
-	threat %.2f   stamina %.2f" % [$Guard/Brain.current_action(), $Guard/Brain.decision_score(), threat, stamina]
+action: %s  (score %.2f)
+threat %.2f   stamina %.2f" % [$Guard/Brain.current_action(), $Guard/Brain.decision_score(), threat, stamina]

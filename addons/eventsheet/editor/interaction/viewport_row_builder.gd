@@ -11916,6 +11916,13 @@ func group_variable_rows_by_folder(rows: Array[EventRowData], sheet: EventSheetR
 				continue
 			(pass_state["rows"] as Array[EventRowData]).append(row_data)
 			continue
+		# A heading the lift made a row of its own is the section line it writes, drawn the same way.
+		if row_data.indent == 0 and row_data.source_resource is CustomBlockRow \
+				and (row_data.source_resource as CustomBlockRow).kind_id == "inspector_heading":
+			var heading: CustomBlockRow = row_data.source_resource as CustomBlockRow
+			_enter_export_section(pass_state, {"kind": str(heading.fields.get("kind", "group")),
+				"name": str(heading.fields.get("label", "")), "prefix": str(heading.fields.get("prefix", ""))}, row_data)
+			continue
 		if row_data.indent == 0 and row_data.source_resource is RawCodeRow:
 			var sections: Array[Dictionary] = ExportSections.parse_block((row_data.source_resource as RawCodeRow).code)
 			for index: int in sections.size():
@@ -12054,7 +12061,7 @@ func _section_row(stand_in: EventRowData, shape: String, kind: String, name: Str
 	var reading_style: EventSheetReadingStyle = _viewport._get_reading_style()
 	var event_style: EventSheetEventStyle = _viewport._get_event_style()
 	var meta: Dictionary = {
-		"kind": "raw_code" if stand_in != null else "variable",
+		"kind": ("custom_block_row" if stand_in.source_resource is CustomBlockRow else "raw_code") if stand_in != null else "variable",
 		"editable": false,
 		"variable_scope": "global",
 		"variable_name": "",
@@ -17337,7 +17344,10 @@ func _expand_event_from(row: EventRowData, from_index: int, indent: int,
 	# stand at its step, so the branch rows and the run after them take the head's own level.
 	var nests_by_lines: bool = _viewport._get_event_style() != null and _viewport._get_event_style().sub_event_strips
 	var head_blank: bool = _slice_row_is_blank(head, nests_by_lines) and (hide_conditions or row.children.is_empty())
-	var branch_indent: int = indent if head_blank else indent + 1
+	# A head with no cell at all that still holds sub-events (every action ahead of the branch is a local the
+	# event declares at its top) would be an empty band over them: it goes too, and they take its level.
+	var head_vacant: bool = not head_blank and head.spans.is_empty() and not hide_conditions
+	var branch_indent: int = indent if (head_blank or head_vacant) else indent + 1
 	var branch_rows: Array[EventRowData] = _build_ternary_branch_rows(
 		row, action_index, found, branch_indent, str(action_index))
 	if branch_rows.is_empty():
@@ -17359,10 +17369,14 @@ func _expand_event_from(row: EventRowData, from_index: int, indent: int,
 		# bare continuation row under the pair, because otherwise this event could never be added to
 		# again. Conditions are not hidden on it because a blank head means there were none to repeat.
 		tail_rows = _expand_event_from(row, action_index + 1, branch_indent, false)
-	if head_blank:
+	if head_blank or head_vacant:
 		var flattened: Array[EventRowData] = []
 		flattened.append_array(branch_rows)
 		flattened.append_array(tail_rows)
+		if head_vacant:
+			for child: EventRowData in row.children:
+				_shift_indent(child, -1)
+				flattened.append(child)
 		return flattened
 	var children: Array[EventRowData] = []
 	children.append_array(branch_rows)
@@ -17374,6 +17388,13 @@ func _expand_event_from(row: EventRowData, from_index: int, indent: int,
 	# other row does: a fold that lived only on the row it replaced would open again on the next build.
 	head.folded = bool(_viewport._fold_state.get(head.row_uid, false))
 	return [head]
+
+
+## A row and everything under it moved `by` levels in or out.
+func _shift_indent(row: EventRowData, by: int) -> void:
+	row.indent = maxi(row.indent + by, 0)
+	for child: EventRowData in row.children:
+		_shift_indent(child, by)
 
 
 ## The first action of `event_row` that carries a hoistable ternary, as {index, kind, param, text},
@@ -20466,6 +20487,9 @@ func grammar_action_sentence(action: ACEAction) -> Dictionary:
 		return {}
 	var params_dict: Dictionary = action.params if not action.params.is_empty() else action.parameters
 	var context: Dictionary = sentence_context()
+	var worded: Dictionary = EventSheetSentence.words_for_bit_and_toast_rows(action.ace_id, params_dict, context)
+	if not worded.is_empty():
+		return worded
 	# A local whose starting value has to be worked out reads as the two rows an event sheet
 	# writes: the declaration at the top of the event, and - here - the Set that fills it in.
 	var promotion: Dictionary = local_declaration_promotion(action)

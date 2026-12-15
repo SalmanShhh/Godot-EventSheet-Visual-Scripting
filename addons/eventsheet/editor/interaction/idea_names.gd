@@ -25,6 +25,8 @@ const DOCS_ROOT := "https://docs.godotengine.org/en/stable/"
 const BASICS := "tutorials/scripting/gdscript/gdscript_basics.html"
 const PROCESSING := "tutorials/scripting/idle_and_physics_processing.html"
 const SIGNALS := "getting_started/step_by_step/signals.html"
+const EXPORTS := "tutorials/scripting/gdscript/gdscript_exports.html"
+const WARNINGS := "tutorials/scripting/gdscript/warning_system.html"
 
 ## id -> {name, search, page, path}. `name` is what the idea is called, `search` what to type into a
 ## search box, `page` the title of the docs page and `path` where it lives under DOCS_ROOT.
@@ -69,6 +71,10 @@ const ENTRIES: Dictionary = {
 		"page": "GDScript reference: Inner classes", "path": BASICS + "#inner-classes"},
 	"preload": {"name": "preload (a resource loaded when the script loads)", "search": "GDScript preload",
 		"page": "GDScript reference", "path": BASICS},
+	"inspector_heading": {"name": "Inspector heading (@export_group)", "search": "GDScript export group",
+		"page": "GDScript exported properties: grouping", "path": EXPORTS + "#grouping-exports"},
+	"warning_mark": {"name": "warning mark (@warning_ignore)", "search": "GDScript warning ignore",
+		"page": "GDScript warning system", "path": WARNINGS},
 	"raw_gdscript": {"name": "plain GDScript, kept as written", "search": "GDScript basics",
 		"page": "GDScript reference", "path": BASICS},
 }
@@ -125,6 +131,8 @@ const BLOCK_KINDS: Dictionary = {
 	"enum": "enum",
 	"signal": "signal_declaration",
 	"moment": "function",
+	"inspector_heading": "inspector_heading",
+	"godot_warning": "warning_mark",
 }
 
 ## How many conditions an event needs before its line names the joining word.

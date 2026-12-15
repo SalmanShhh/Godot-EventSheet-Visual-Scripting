@@ -412,6 +412,13 @@ static func _match_statements(entry: Dictionary, lines: PackedStringArray, index
 		hits.append(hit)
 		texts.append(text)
 		indents.append(indent)
+	# A run that ends inside a block (the append under its `if`) claims that block whole: another line still
+	# at that depth is more of the block's body, which the run does not hold.
+	var last_indent: int = indents[indents.size() - 1]
+	if last_indent > 0:
+		var following: int = index + statements.size()
+		if following < lines.size() and lines[following].begins_with("\t".repeat(depth + last_indent)):
+			return {}
 	var guard: Variant = entry.get("guard", null)
 	if guard is Callable and not (guard as Callable).call(captures):
 		return {}

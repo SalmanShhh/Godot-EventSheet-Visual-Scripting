@@ -15,9 +15,8 @@ extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
 ## A buffer with one of each answer in it: a spelling a shipped table entry claims by name, lines
-## that arrive as rows without one, and a lambda that stays honest code (a function kept in a variable
-## is a Callable-as-data, which has no structured equivalent and is meant not to; one handed straight
-## to `connect` is an event, and reads as one).
+## that arrive as rows without one, and a lambda kept in a variable (one row, a local that holds a function,
+## its lines kept as written; one handed straight to `connect` is an event, and reads as one).
 const MIXED_BUFFER: String = """extends Node
 
 var lives: int = 3
@@ -60,8 +59,8 @@ static func _reading_pins() -> bool:
 	var counts: Dictionary = EventSheetLiftReading.layer_counts(reading)
 	all_passed = _check("one line is claimed by a lift-table entry",
 		int(counts[EventSheetLiftReading.LAYER_ENTRY]), 1) and all_passed
-	all_passed = _check("the kept function's two body lines stay code",
-		int(counts[EventSheetLiftReading.LAYER_CODE]), 2) and all_passed
+	all_passed = _check("nothing in the buffer stays code, the lambda's lines included",
+		int(counts[EventSheetLiftReading.LAYER_CODE]), 0) and all_passed
 	all_passed = _check("blank lines belong to nobody",
 		int(counts[EventSheetLiftReading.LAYER_QUIET]), 4) and all_passed
 	return all_passed
@@ -83,15 +82,15 @@ static func _claim_pins() -> bool:
 	all_passed = _check("...at the entry layer, which reads differently from a general reading",
 		str(send.get("layer", "")), EventSheetLiftReading.LAYER_ENTRY) and all_passed
 	var lambda: Dictionary = by_text.get("print(lives)", {})
-	all_passed = _check("the lambda is told the plain truth",
-		str(lambda.get("claim", "")), EventSheetLiftReading.STAYS_CODE) and all_passed
-	all_passed = _check("...at the code layer", str(lambda.get("layer", "")),
-		EventSheetLiftReading.LAYER_CODE) and all_passed
-	# A line INSIDE the block is never re-attributed by text: the block already docked the
-	# percentage for it, and `lives -= 1` would otherwise read as Subtract From on its own.
+	all_passed = _check("the lambda is read as the local that holds it",
+		str(lambda.get("claim", "")), "Set Local Variable (typed)") and all_passed
+	all_passed = _check("...at the reading layer", str(lambda.get("layer", "")),
+		EventSheetLiftReading.LAYER_READING) and all_passed
+	# A line INSIDE the block is never re-attributed by text: the row that holds the lambda answers for it,
+	# and `lives -= 1` would otherwise read as Subtract From on its own.
 	var inside: Dictionary = by_text.get("lives -= 1", {})
-	all_passed = _check("a line inside the block stays code with it",
-		str(inside.get("layer", "")), EventSheetLiftReading.LAYER_CODE) and all_passed
+	all_passed = _check("a line inside the block is read with it",
+		str(inside.get("layer", "")), EventSheetLiftReading.LAYER_READING) and all_passed
 	return all_passed
 
 

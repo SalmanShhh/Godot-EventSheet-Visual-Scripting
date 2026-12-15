@@ -25,7 +25,6 @@ const SHEETS: Array[String] = [
 	# Events whose head is a slice of a split ternary: the row the reader folds is built afresh.
 	"res://demo/showcase/platformer_shooter/platformer_shooter.gd",
 	"res://eventsheet_addons/idle_generator/idle_generator_behavior.gd",
-	# A pack read as a page: its folds are code cards (a script block that opens to its lines).
 	"res://eventsheet_addons/juice/juice_behavior.gd",
 ]
 ## A sheet past this many rows has only LARGE_SHEET_TARGETS of its folds toggled.
@@ -65,12 +64,19 @@ static func run() -> bool:
 		if FileAccess.file_exists(path):
 			sources.append([path, FileAccess.get_file_as_string(path)])
 	sources.append(["res://tests/fold_reflow_region_source.gd", REGION_SOURCE])
+	sources.append(["a block of code", 1])
 	sources.append(["authored groups", null])
 	for source_entry: Array in sources:
 		var path: String = str(source_entry[0])
-		var sheet: EventSheetResource = _authored_groups() if source_entry[1] == null else SUPPORT.reopen(str(source_entry[1]), true, path)
-		if path.get_file() == "juice_behavior.gd":
-			sheet.read_only = true  # opened to be read, as a pack is: its script blocks fold to code cards
+		var sheet: EventSheetResource = null
+		if source_entry[1] == null:
+			sheet = _authored_groups()
+		elif source_entry[1] is int:
+			sheet = _block_of_code()
+		else:
+			sheet = SUPPORT.reopen(str(source_entry[1]), true, path)
+		if path.get_file() == "juice_behavior.gd" or source_entry[1] is int:
+			sheet.read_only = true  # opened to be read: its script blocks fold to code cards
 		var reflow_view: EventSheetViewport = _view_of(sheet)
 		var full_view: EventSheetViewport = _view_of(sheet)
 		# A selection the folds must keep on the same rows.
@@ -188,6 +194,16 @@ static func _few_targets(view: EventSheetViewport, targets: Array[String]) -> Ar
 ## The first row (in flat order) that holds children, cycling so a sheet's first few foldable rows are
 ## folded and then unfolded again.
 ## The first two foldable rows of each kind of row, so groups and regions are folded as well as events.
+## A sheet holding a block of code of several lines that no row reads: read as a page, it folds to a code card,
+## a script block that opens to its lines.
+static func _block_of_code() -> EventSheetResource:
+	var sheet: EventSheetResource = EventSheetResource.new()
+	var block: RawCodeRow = RawCodeRow.new()
+	block.code = "for tick in range(3): print(tick)\nfor tock in range(3): print(tock)"
+	sheet.events.append(block)
+	return sheet
+
+
 static func _foldable_uids(view: EventSheetViewport) -> Array[String]:
 	var per_kind: Dictionary = {}
 	var foldable: Array[String] = []

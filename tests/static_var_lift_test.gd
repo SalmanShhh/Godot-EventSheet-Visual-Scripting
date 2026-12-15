@@ -62,11 +62,14 @@ static func run() -> bool:
 	if plain_lifted.size() == 1:
 		ok = _check("a plain var is NOT flagged static", (plain_lifted[0] as LocalVariable).is_static, false) and ok
 
-	# ── Regression (review e8362aa): a static var with an inline setter tail must NOT lift (the accessor
-	# body would be orphaned and the `0:` default would recompile to invalid GDScript). Stays verbatim. ──
+	# ── A static var with an inline setter tail is read as a property: the row holds the setter's body, so the
+	# accessor is not orphaned and the `0:` is not taken for a default. ──
 	var setter: String = "@tool\nextends Node\n\nstatic var health: int = 0:\n\tset(value):\n\t\thealth = value\n"
 	var setter_imported: EventSheetResource = EventSheetGDScriptImporter.new().import_external_source(setter)
-	ok = _check("a static var with a setter tail does NOT lift", _all_local_vars(setter_imported).is_empty(), true) and ok
+	var setter_vars: Array = _all_local_vars(setter_imported)
+	ok = _check("a static var with a setter tail lifts as a property that keeps its setter",
+		[setter_vars.size(), (setter_vars[0] as LocalVariable).is_static, (setter_vars[0] as LocalVariable).default_value, (setter_vars[0] as LocalVariable).setter_body] \
+		if setter_vars.size() == 1 else [setter_vars.size()], [1, true, 0, "health = value"]) and ok
 	setter_imported.external_source_path = "user://sv_setter.gd"
 	ok = _check("the setter-property static var round-trips byte-identically",
 		str(EventSheetCompiler.compile(setter_imported, "user://sv_setter.gd").get("output", "")) == setter, true) and ok

@@ -5132,11 +5132,20 @@ Helper vocabulary (the "structured escape hatch").
 - **Subtract From Property** (`target: String, property: String, value: String`) - Subtracts an amount from a node's property, like fading an alpha down.
 - **Multiply Property** (`target: String, property: String, value: String`) - Scales a node's property by a factor, like growing a sprite's scale.
 - **Divide Property** (`target: String, property: String, value: String`) - Divides a node's property by a value, like shrinking a sprite's scale.
+- **Keep Only Bits** (`target: String, value: String`) - Keeps only the bits of a value that are also set in another, like turning a flag off with ~FLAG.
+- **Turn Bits On** (`target: String, value: String`) - Switches on the bits of a value that are set in another, like turning a flag on.
+- **Flip Bits** (`target: String, value: String`) - Flips the bits of a value that are set in another.
+- **Shift Bits Left** (`target: String, value: String`) - Moves the bits of a value left by some places, which doubles it for each place.
+- **Shift Bits Right** (`target: String, value: String`) - Moves the bits of a value right by some places, which halves it for each place.
+- **Keep Remainder** (`target: String, value: String`) - Replaces a value with its remainder after dividing by another, which wraps it around.
+- **Raise To Power** (`target: String, value: String`) - Raises a value to a power in place.
 - **Call Method** (`target: String, method: String, args: String`) - Calls a method on a node when you need something not in the menus.
 - **Run GDScript** (`code: String`) - Drops in one line of raw GDScript for things the menus can't do.
 - **Toggle Boolean** (`var_name: String`) - Flips a true/false variable to its opposite value.
 - **Set Local Variable** (`name: String, value: String`) - Creates a temporary variable used only within this event.
 - **Set Local Variable (typed)** (`name: String, var_type: String, value: String`) - Creates a temporary variable of a fixed type within this event.
+- **Declare Local Variable** (`name: String, var_type: String`) - Creates a temporary variable of a type with no first value, to be given one further down.
+- **Do Nothing** - A step that does nothing yet, to hold the place of the steps that will go here.
 - **Set Local Variable (inferred)** (`name: String, value: String`) - Creates a temporary variable whose type is inferred from its value, within this event.
 - **Set Local Constant** (`name: String, value: String`) - Creates a named constant used only within this event.
 - **Set Local Constant (typed)** (`name: String, const_type: String, value: String`) - Creates a typed named constant used only within this event.

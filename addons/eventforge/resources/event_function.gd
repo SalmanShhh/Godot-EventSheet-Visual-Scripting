@@ -101,6 +101,14 @@ extends Resource
 ## rather than corrected: emission leaves the `-> ...` off entirely and the file comes back byte for
 ## byte. Default false, so every function authored on a sheet keeps the typed head it always had.
 @export var no_return_annotation: bool = false
+## A head written over several lines, kept as {"one_line": the head read on one line, "written": the lines
+## as the file has them}. The lines are written back for as long as the head still reads as that one line,
+## and the head is written on one line again the moment a parameter, the name or the return changes.
+@export var head_layout: Dictionary = {}
+## A note written at the end of the head line (`func f() -> void:  # why`), and the spacing before its `#` when it
+## is not the ordinary two spaces. Written back behind the head exactly as it was read.
+@export var head_note: String = ""
+@export var head_note_marker: String = ""
 @export var is_async: bool = false
 ## When true, the generated function is emitted as `static func` (a class-level helper with no `self`).
 ## Set on lift from a `static func` header and re-emitted verbatim, so a static utility helper opens as a

@@ -35,8 +35,7 @@ static func run() -> bool:
 	custom_line.code = "health -= 1"  # now reverse-lifts to SubtractVar (Phase 0 compound-assign ACE)
 	event.actions.append(custom_line)
 	var irreducible_line: RawCodeRow = RawCodeRow.new()
-	# A bitwise-or-assign has no ACE (and isn't a `x = y` SetVar nor an arithmetic compound-assign), so it
-	# stays an in-flow code cell - the honest fallback for a statement no template can reproduce.
+	# A bit-or-assign is a row of its own (Turn Bits On), so no statement here is left as an in-flow code cell.
 	irreducible_line.code = "flags |= 2"
 	event.actions.append(irreducible_line)
 	authored.events.append(event)
@@ -65,7 +64,8 @@ static func run() -> bool:
 				inflow_blocks += 1
 		all_passed = _check("QueueFree action reverse-matches its template", lifted_action_ids.has("QueueFree"), true) and all_passed
 		all_passed = _check("compound-assign reverse-matches (health -= 1 -> SubtractVar)", lifted_action_ids.has("SubtractVar"), true) and all_passed
-		all_passed = _check("unmatched statement becomes an in-flow block", inflow_blocks, 1) and all_passed
+		all_passed = _check("a bit-or-assign reverse-matches (flags |= 2 -> TurnBitsOn)", lifted_action_ids.has("TurnBitsOn"), true) and all_passed
+		all_passed = _check("and no statement is left as an in-flow block", inflow_blocks, 0) and all_passed
 
 	# The contract: the lifted sheet recompiles byte-identically.
 	imported.external_source_path = "user://eventforge_lift_roundtrip.gd"

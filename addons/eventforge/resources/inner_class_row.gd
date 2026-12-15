@@ -57,4 +57,7 @@ static func indent_body(header_line: String, body_text: String) -> PackedStringA
 		body_lines.remove_at(body_lines.size() - 1)
 	for line: String in body_lines:
 		out.append("" if line.is_empty() else "\t" + line)
+	# A class with nothing in it is not valid with just its header: `pass` is what holds it open.
+	if out.size() == 1 or "\n".join(out.slice(1)).strip_edges().is_empty():
+		return PackedStringArray([header_line, "\tpass"])
 	return out

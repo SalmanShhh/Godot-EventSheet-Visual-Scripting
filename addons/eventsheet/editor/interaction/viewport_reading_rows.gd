@@ -2560,7 +2560,7 @@ static func object_class_map(sheet: EventSheetResource) -> Dictionary:
 		# after the sigil, so "HpBar" resolves too.
 		# A `get_node("A/B")` lookup names the same node `$A/B` does, so both spellings (and the
 		# last segment the rows read it under) resolve to the class the variable declared.
-		var node_reference: String = EventSheetSentence.node_lookup_text(variable.default_value.strip_edges())
+		var node_reference: String = EventSheetSentence.node_lookup_text(str(variable.default_value).strip_edges())
 		if node_reference.begins_with("%") or node_reference.begins_with("$"):
 			map[node_reference] = declared_type
 			var without_sigil: String = node_reference.substr(1)
@@ -2713,7 +2713,7 @@ static func orbit_pivot_map(sheet: EventSheetResource) -> Dictionary:
 		var variable: LocalVariable = entry as LocalVariable
 		if variable == null or not variable.onready:
 			continue
-		var reference: String = EventSheetSentence.node_lookup_text(variable.default_value.strip_edges())
+		var reference: String = EventSheetSentence.node_lookup_text(str(variable.default_value).strip_edges())
 		if not (reference.begins_with("$") or reference.begins_with("%")):
 			continue
 		var node_path: String = reference.substr(1)
@@ -2763,7 +2763,7 @@ static func declared_class_of(variable: LocalVariable) -> String:
 static func is_object_declaration(variable: LocalVariable) -> bool:
 	if variable == null or not variable.onready:
 		return false
-	var value: String = variable.default_value.strip_edges()
+	var value: String = str(variable.default_value).strip_edges()
 	# `get_node("A/B")` names a node exactly as `$A/B` does, so it is the same declaration.
 	return value.begins_with("%") or value.begins_with("$") \
 		or value.begins_with("get_node(") or value.begins_with("get_node_or_null(")
@@ -2775,7 +2775,7 @@ static func is_object_declaration(variable: LocalVariable) -> bool:
 static func object_declaration_value(variable: LocalVariable) -> Dictionary:
 	if variable == null:
 		return {"value": "", "note": ""}
-	var raw: String = variable.default_value.strip_edges()
+	var raw: String = str(variable.default_value).strip_edges()
 	var shown: String = EventSheetSentence.node_lookup_text(raw)
 	var note: String = EventSheetL10n.translate("may be missing") if raw.begins_with("get_node_or_null(") else ""
 	return {"value": shown, "note": note}

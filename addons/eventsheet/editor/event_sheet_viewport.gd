@@ -4009,32 +4009,48 @@ func _build_rows_from_sheet(sheet: EventSheetResource) -> Array[EventRowData]:
 	# swept in. Pure editor view-state: the underlying RawCodeRows are unchanged + still selected/edited
 	# normally as the strip's children. Measure the run first (cheap, no row build) so a sub-threshold
 	# prelude isn't built twice.
-	var scaffold_end: int = 0
+	# The notes written above a file's first line stay rows of their own above the head; they are not
+	# part of it, but they must not hide it either - a head that follows a note is still the head.
+	var leading_notes: int = 0
+	while leading_notes < sheet.events.size() and sheet.events[leading_notes] is CommentRow:
+		leading_notes += 1
+	var scaffold_end: int = leading_notes
 	var scaffold_lines: int = 0
 	var scaffold_has_identity: bool = false
 	while scaffold_end < sheet.events.size() \
-			and sheet.events[scaffold_end] is RawCodeRow \
-			and is_scaffolding_code((sheet.events[scaffold_end] as RawCodeRow).code):
-		for scaffold_line: String in (sheet.events[scaffold_end] as RawCodeRow).code.split("\n"):
+			and ((sheet.events[scaffold_end] is RawCodeRow and is_scaffolding_code((sheet.events[scaffold_end] as RawCodeRow).code)) \
+			or (sheet.events[scaffold_end] is CommentRow and scaffold_end > leading_notes)):
+		for scaffold_line: String in (sheet.events[scaffold_end].code if sheet.events[scaffold_end] is RawCodeRow else "").split("\n"):
 			# An identity line means this run IS the prelude, so even a lone `extends X` folds -
 			# after the beginner-style lifts, that one line is often all that remains up top, and
 			# a naked GDScript row there reads as unfinished business. A comment-only run still
 			# needs the 3-line threshold (a short note is content, not scaffolding).
-			if scaffold_line.strip_edges().begins_with("extends ") or scaffold_line.strip_edges().begins_with("class_name "):
+			if scaffold_line.strip_edges().begins_with("extends ") or scaffold_line.strip_edges().begins_with("class_name ") \
+					or scaffold_line.strip_edges() == "@tool":
 				scaffold_has_identity = true
-		scaffold_lines += maxi((sheet.events[scaffold_end] as RawCodeRow).code.split("\n").size(), 1)
+		scaffold_lines += maxi((sheet.events[scaffold_end].code if sheet.events[scaffold_end] is RawCodeRow else "").split("\n").size(), 1)
 		scaffold_end += 1
+	# A note that ends the run belongs to what follows it, not to the head.
+	while scaffold_end > leading_notes and sheet.events[scaffold_end - 1] is CommentRow:
+		scaffold_end -= 1
+		scaffold_lines -= 1
 	var event_start: int = 0
 	if scaffold_lines >= 3 or (scaffold_has_identity and scaffold_lines >= 1):
 		var scaffold_rows: Array[EventRowData] = []
-		for scaffold_index in range(scaffold_end):
+		for scaffold_index in range(leading_notes, scaffold_end):
 			# Build through the shared dispatcher (not _row_builder._build_raw_code_row directly) so a compile-error
 			# marker on a prelude block survives beside the head instead of being dropped.
 			var child: EventRowData = _build_row_from_resource(sheet.events[scaffold_index], 1)
 			if child != null:
 				scaffold_rows.append(child)
 		if not scaffold_rows.is_empty():
+			# The head bar stays first, as it is on every opened script; the notes written above the file's first
+			# line follow it, as rows of their own.
 			root_rows.append_array(_row_builder.build_head_band_rows(sheet, scaffold_rows))
+			for note_index: int in range(leading_notes):
+				var note_row: EventRowData = _build_row_from_resource(sheet.events[note_index], 0)
+				if note_row != null:
+					root_rows.append(note_row)
 			event_start = scaffold_end
 	# A file whose head lines are not text of its own (a `.tres` sheet the compiler writes them for)
 	# still opens on the one head bar: it is the sheet's name, kind and counts, not a line of the file.

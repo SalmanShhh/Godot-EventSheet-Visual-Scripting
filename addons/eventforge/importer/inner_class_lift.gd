@@ -136,14 +136,17 @@ static func _read_class(lines: PackedStringArray) -> InnerClassRow:
 			body.append("")
 		elif line.begins_with("\t"):
 			body.append(line.substr(1))
-			if line.begins_with("\tfunc ") or line.begins_with("\tstatic func "):
+			if line.begins_with("\tfunc ") or line.begins_with("\tstatic func ") or line.begins_with("\tclass "):
 				holds_function = true
 		else:
 			return null  # a line this shallower body cannot hold (spaces, or a string at column 0)
-	if not holds_function:
+	# A class that is only `pass` is a class with nothing in it yet: its body is an empty sheet, and an empty
+	# body is written back as the `pass` that keeps it valid.
+	var empty_class: bool = lines.size() == 2 and lines[1] == "\tpass"
+	if not holds_function and not empty_class:
 		return null
-	var body_source: String = "\n".join(body) + "\n"
-	var body_sheet: EventSheetResource = _open_body(body_source)
+	var body_source: String = "" if empty_class else "\n".join(body) + "\n"
+	var body_sheet: EventSheetResource = EventSheetResource.new() if empty_class else _open_body(body_source)
 	if body_sheet == null:
 		return null
 	var row: InnerClassRow = InnerClassRow.new()

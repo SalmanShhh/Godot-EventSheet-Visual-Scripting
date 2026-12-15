@@ -71,8 +71,8 @@ static func run() -> bool:
 	# and the note rides on the row, so the line opens as a variable of type `PackedScene` that keeps its note.
 	ok = SUPPORT.check(TEST_NAME, "a commented declaration opens as a row that keeps its note",
 		[rows.has("note"), _row(rows, "note").type_name, _row(rows, "note").trailing_comment], [true, "PackedScene", "set in the Inspector"]) and ok
-	# An @onready with no value has no node to read, and every reader of an @onready row reads one.
-	ok = SUPPORT.check(TEST_NAME, "an empty @onready stays code", rows.has("cam"), false) and ok
+	# An @onready with no value is a row too: a node slot filled in later, which reads with an empty value.
+	ok = SUPPORT.check(TEST_NAME, "an empty @onready opens as a row", rows.has("cam"), true) and ok
 
 	# The lossless contract: opened and saved untouched, the file comes back byte for byte.
 	ok = SUPPORT.check(TEST_NAME, "the fixture round-trips", SUPPORT.reemit(source, VERIFY_PATH), source) and ok
@@ -98,7 +98,7 @@ static func run() -> bool:
 		"@export var spark: PackedScene": true,
 		"@export_storage var spark: PackedScene": true,
 		"static var spark: PackedScene": true,
-		"@onready var spark: Sprite2D": false,
+		"@onready var spark: Sprite2D": true,
 		"var spark: PackedScene = null": true,
 		"var spark: PackedScene # later": true,
 		"var spark : PackedScene": true,

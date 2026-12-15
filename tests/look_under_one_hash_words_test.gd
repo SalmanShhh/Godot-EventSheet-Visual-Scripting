@@ -50,10 +50,12 @@ const NO_LOOK_WORDS_FIRST: String = "@export_group(\"Stroke\")
 ## Stroke width.
 @export var width: float = 1.0
 "
-## The rows and the look marks these two scripts opened with before the words moved above the descriptions.
+## The rows and the look marks these two scripts open with. Each Inspector heading that has notes between it and its
+## variable is a row of its own when the variable does not take it as its group, and a list written over two lines
+## is one variable row.
 const SHIPPED: Array = [
-	["res://eventsheet_addons/vector_shapes/shape_disc_2d.gd", 63, "thickness:unit,colour:swatch_row,colour_b:swatch_row,colour_c:swatch_row,colour_d:swatch_row,dash_style:toggle_row"],
-	["res://eventsheet_addons/vector_shapes/shape_polygon_3d.gd", 49, "geometry:toggle_row,thickness_unit:toggle_row,colour:swatch_row,colour_b:swatch_row,colour_c:swatch_row,colour_d:swatch_row,border_colour:swatch_row,depth:toggle_row"],
+	["res://eventsheet_addons/vector_shapes/shape_disc_2d.gd", 65, "thickness:unit,colour:swatch_row,colour_b:swatch_row,colour_c:swatch_row,colour_d:swatch_row,dash_style:toggle_row"],
+	["res://eventsheet_addons/vector_shapes/shape_polygon_3d.gd", 52, "geometry:toggle_row,thickness_unit:toggle_row,colour:swatch_row,colour_b:swatch_row,colour_c:swatch_row,colour_d:swatch_row,border_colour:swatch_row,depth:toggle_row"],
 ]
 
 

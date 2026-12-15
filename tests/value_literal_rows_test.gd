@@ -263,8 +263,8 @@ static func _test_code_on_purpose() -> bool:
 	var measured: Dictionary = EventSheetGenericRows.measure(sheet)
 	ok = SUPPORT.check("value_literal_rows_test", "and none of its lines is a row that says nothing",
 		int(measured.get("generic", -1)), 0) and ok
-	# A line in the middle of a triple-quoted text is a block of its own on the canvas, and its hover
-	# says why too: the rows above it opened a text that has not closed yet.
+	# A triple-quoted constant is ONE variable row holding the whole text, so no line inside it is a block of
+	# its own on the canvas (a text that sits inside a function body still is, and says so on hover).
 	var long_text: EventSheetResource = EventSheetGDScriptImporter.new().import_external_source(
 		"extends Node\n\nconst GREETING := \"\"\"Hello there.\nKept between triple quotes.\n\"\"\"\n\nvar after := 1\n")
 	var viewport: EventSheetViewport = EventSheetViewport.new()
@@ -277,8 +277,8 @@ static func _test_code_on_purpose() -> bool:
 				and not (row_data.source_resource as RawCodeRow).code.strip_edges().is_empty():
 			inside.append([(row_data.source_resource as RawCodeRow).code.strip_edges(), viewport._inside_long_text(index)])
 	viewport.free()
-	return SUPPORT.check("value_literal_rows_test", "a line inside a triple-quoted text knows it is inside one, and so does the line closing it",
-		inside, [["Kept between triple quotes.", true], ["\"\"\"", true]]) and ok
+	return SUPPORT.check("value_literal_rows_test", "a triple-quoted constant is one row, with no block inside its text",
+		inside, []) and ok
 
 
 ## The ƒ chip on a real row is a span of its OWN, carrying the raw name a click jumps to -

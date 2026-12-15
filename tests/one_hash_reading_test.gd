@@ -10,8 +10,8 @@ extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
 const P := "one_hash_reading_test"
-const ROWS := "# @ace_category(\"Pins\")\n## Pins things.\n@tool\nclass_name RowProbe\nextends Node\n\n# The modes that copy a place, written out\n# rather than inferred.\n# @ace_hidden\n## The ways the place can be pinned.\nconst PLACE_MODES: PackedStringArray = [\n\t\"a\", \"b\"\n]\n"
-const TWO_HASH_ROWS := "## @ace_category(\"Pins\")\n## Pins things.\n@tool\nclass_name RowProbeTwo\nextends Node\n\n# The modes that copy a place, written out\n# rather than inferred.\n## @ace_hidden\n## The ways the place can be pinned.\nconst PLACE_MODES: PackedStringArray = [\n\t\"a\", \"b\"\n]\n"
+const ROWS := "# @ace_category(\"Pins\")\n## Pins things.\n@tool\nclass_name RowProbe\nextends Node\n\nconst PLACE_MODES: PackedStringArray = [\n\t\"a\", \"b\"\n]\n\n# The modes that copy a place, written out\n# rather than inferred.\n# @ace_hidden\n## The ways the place can be pinned.\n"
+const TWO_HASH_ROWS := "## @ace_category(\"Pins\")\n## Pins things.\n@tool\nclass_name RowProbeTwo\nextends Node\n\nconst PLACE_MODES: PackedStringArray = [\n\t\"a\", \"b\"\n]\n\n# The modes that copy a place, written out\n# rather than inferred.\n## @ace_hidden\n## The ways the place can be pinned.\n"
 const BLOCK_CODE := "## @ace_category(\"Pins\")\n## Pins things.\nvar loose: int = 1"
 
 

@@ -1,9 +1,9 @@
 # EventForge - A LOCAL READS WHERE THE SHEET DECLARES ONE: AT THE TOP OF ITS EVENT.
 #
-# An event sheet declares a local at the top of the event that owns it and fills it in with an
-# action, so a `var` line inside a body reads as those rows - the declaration up with the event's
-# other locals, and, when the value has to be WORKED OUT, a `System ▸ Set x to …` action where the
-# line actually sits. A line whose value already is a value needs no action and gets none.
+# An event sheet declares a local at the top of the event that owns it, so a `var` line inside a body
+# reads as that row - the declaration up with the event's other locals, stating the value the line
+# holds: a worked-out value is shown as it is written, never as a starting zero the code did not hold,
+# and no `System ▸ Set x to …` action repeats it where the line sits.
 #
 # Display only: the row addresses the very statement it came from, and the file is untouched - which
 # is what the byte check at the end of every case is for.
@@ -36,21 +36,21 @@ static func run() -> bool:
 	var rows: Array = _rows(sheet)
 
 	# ── The declaration rows, at the top of the event that owns them ──
-	ok = _check("a worked-out number declares with the number's own starting value, its type as written",
-		_reading(rows, "dealt"), "float | = 0") and ok
-	ok = _check("a worked-out text declares empty",
-		_reading(rows, "tag"), "String | = \"\"") and ok
+	ok = _check("a worked-out number declares with the value its line holds, its type as written",
+		_reading(rows, "dealt"), "float | = damage * 2") and ok
+	ok = _check("a worked-out text declares with the value its line holds",
+		_reading(rows, "tag"), "String | = name") and ok
 	ok = _check("a value that is already a value rides on the declaration",
 		_reading(rows, "hits"), "number | = 3") and ok
 	ok = _check("and so does a piece of text",
 		_reading(rows, "label"), "text | = \"ready\"") and ok
 
-	# ── The work stays where the line is, as the Set action it is ──
+	# ── The work is on the declaration, so no Set action repeats it where the line is ──
 	var actions: PackedStringArray = _action_readings(rows)
-	ok = _check("the work reads as the sheet's Set action",
-		actions.has("System> Set dealt to damage * 2"), true) and ok
+	ok = _check("the work is not repeated as a Set action",
+		actions.has("System> Set dealt to damage * 2"), false) and ok
 	ok = _check("and the same for the text",
-		actions.has("System> Set tag to name"), true) and ok
+		actions.has("System> Set tag to name"), false) and ok
 	ok = _check("a declaration that needs no work leaves no action line behind",
 		actions.has("System> Set hits to 3"), false) and ok
 
@@ -74,14 +74,14 @@ static func _authored_rows() -> bool:
 	var rows: Array = _rows(sheet, false)
 	ok = _check("an authored local reads as the same declaration row",
 		_reading(rows, "spare"), "int | = 2") and ok
-	ok = _check("an authored local whose value is worked out declares empty-handed",
-		_reading(rows, "total"), "float | = 0") and ok
+	ok = _check("an authored local whose value is worked out declares with that value",
+		_reading(rows, "total"), "float | = spare") and ok
 	ok = _check("the declaration row is owned by its event",
 		_row_for(rows, "total").get("owned", false), true) and ok
 	ok = _check("and its spans point at that one action",
 		_row_for(rows, "total").get("ace_index", -1), 1) and ok
-	ok = _check("the work still reads where the line is",
-		_action_readings(rows).has("System> Set total to spare"), true) and ok
+	ok = _check("and no Set action repeats it where the line is",
+		_action_readings(rows).has("System> Set total to spare"), false) and ok
 	return ok
 
 

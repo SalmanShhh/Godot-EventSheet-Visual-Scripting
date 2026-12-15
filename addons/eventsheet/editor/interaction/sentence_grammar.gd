@@ -1203,18 +1203,34 @@ static func declaration_value_is_literal(value_text: String) -> bool:
 const LITERAL_WORDS: Array[String] = ["true", "false", "null", "not", "and", "or", "in", "is"]
 
 
-## The starting value the sheet shows for a local of this type word, or "" when the type has no
-## starting value worth printing (an object, a list, a table, an unknown value).
-static func _declaration_starting_value(word: String) -> String:
-	if word == translate("number"):
-		return "0"
-	if word == translate("text"):
-		return "\"\""
-	if word == translate("true/false"):
-		return "false"
-	if word == translate("point"):
-		return "0, 0"
+## The starting value the sheet shows for a local of this type word. None: a declaration states the value
+## its line holds, whatever the type. A number, a piece of text, a point or a true/false that the line works
+## out was once drawn as the type's own zero with the work moved to a Set row beside it, which put a value on
+## the Local row (`from = 0, 0` for a Vector3) that the code never held.
+static func _declaration_starting_value(_word: String) -> String:
 	return ""
+
+
+## The words of the rows that change a value by its bits, and of the editor's toast call: "Hide in the
+## Inspector" for `property.usage &= ~PROPERTY_USAGE_EDITOR`, "Make read only in the Inspector" for
+## `|= PROPERTY_USAGE_READ_ONLY`, "Turn off FLAG in settings" for an `&=` with `~`, and "Show message" for
+## the toaster. {} for every other row, which reads from its own template.
+static func words_for_bit_and_toast_rows(ace_id: String, params: Dictionary, context: Dictionary = {}) -> Dictionary:
+	var target: String = str(params.get("target", "")).strip_edges()
+	var value: String = str(params.get("value", "")).strip_edges()
+	if ace_id == "KeepOnlyBits" or ace_id == "TurnBitsOn":
+		var object_name: String = target.get_slice(".", 0) if target.contains(".") else OBJECT_SYSTEM
+		if target.ends_with(".usage") and ace_id == "KeepOnlyBits" and value == "~PROPERTY_USAGE_EDITOR":
+			return _sentence(object_name, "Hide in the Inspector", {})
+		if target.ends_with(".usage") and ace_id == "TurnBitsOn" and value == "PROPERTY_USAGE_READ_ONLY":
+			return _sentence(object_name, "Make read only in the Inspector", {})
+		if ace_id == "KeepOnlyBits" and value.begins_with("~"):
+			return _sentence(OBJECT_SYSTEM, "Turn off {flag} in {target}", {
+				"flag": [expression_text(value.trim_prefix("~"), context), "value"], "target": [target, "value"]})
+		return {}
+	if ace_id == "CallMethod" and target == "EditorInterface.get_editor_toaster()" and str(params.get("method", "")) == "push_toast":
+		return _sentence("Editor", "Show message {text}", {"text": [expression_text(str(params.get("args", "")), context), "value"]})
+	return {}
 
 
 ## A value expression with the Godot idioms replaced by their event-sheet reading and every type

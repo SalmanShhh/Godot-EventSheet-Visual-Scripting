@@ -128,12 +128,35 @@ static func split_params_top_level(params_text: String) -> PackedStringArray:
 	return parts
 
 
+
+## True when the first line at or after `index` that is not blank is a declaration a variable row would
+## take with the marks written above it: `var`, `static var`, `@export...`, `@onready`, `const` - or a function
+## or class, which keeps the annotations stacked above it. A heading or a warning mark written right above one
+## belongs to it, so the block kinds that read such marks stand aside for it.
+static func _declaration_follows(lines: PackedStringArray, index: int, exported_only: bool = false) -> bool:
+	for scan: int in range(index, lines.size()):
+		var text: String = lines[scan]
+		if text.strip_edges().is_empty():
+			continue
+		if exported_only:
+			# A heading belongs to the exported variable right under it; a plain variable has no Inspector place to
+			# be grouped in, so a heading above one stays a row of its own.
+			return text.begins_with("@export") or text.begins_with("@onready") or text.begins_with("@warning_ignore")
+		return text.begins_with("var ") or text.begins_with("static var ") or text.begins_with("@export") \
+			or text.begins_with("@onready") or text.begins_with("const ") or text.begins_with("@warning_ignore") \
+			or text.begins_with("@abstract") or text.begins_with("enum ") or text.begins_with("signal ") \
+			or text.begins_with("func ") or text.begins_with("static func ") or text.begins_with("class ") or text.begins_with("@rpc")
+	return false
+
+
 static func _ensure_built_ins() -> void:
 	if _built_ins_registered:
 		return
 	_built_ins_registered = true
 	_built_in_ids = []
 	register_kind(PreloadBlockKind.new())
+	register_kind(InspectorHeadingBlockKind.new())
+	register_kind(GodotWarningBlockKind.new())
 	register_kind(RegionBlockKind.new())
 	register_kind(EnumBlockKind.new())
 	register_kind(SignalBlockKind.new())
@@ -334,6 +357,78 @@ class PreloadBlockKind extends EventSheetBlockKind:
 				return "Resource"
 
 
+# ── Built-in kind: Inspector heading (`@export_group("Feel")`, `@export_subgroup(...)`, `@export_category(...)`) ──
+# A heading for the Inspector written on a line of its own, with no variable straight under it. The
+# heading that DOES sit above a variable travels with that variable (its group), so this kind
+# declines whenever the next line is a declaration.
+class InspectorHeadingBlockKind extends EventSheetBlockKind:
+	func _init() -> void:
+		kind_id = "inspector_heading"
+		title = "Inspector heading"
+
+	func fields() -> Array[Dictionary]:
+		return [
+			{"id": "kind", "label": "Kind", "type": TYPE_STRING, "default": "group", "options": ["group", "subgroup", "category"]},
+			{"id": "label", "label": "Heading", "type": TYPE_STRING, "default": "Group"},
+			{"id": "prefix", "label": "Property prefix", "type": TYPE_STRING, "default": ""},
+		]
+
+	func emit(block: CustomBlockRow) -> PackedStringArray:
+		var heading: String = str(block.fields.get("label", ""))
+		var prefix: String = str(block.fields.get("prefix", ""))
+		var spelled: String = "\"%s\"" % heading if prefix.is_empty() else "\"%s\", \"%s\"" % [heading, prefix]
+		return PackedStringArray(["@export_%s(%s)" % [str(block.fields.get("kind", "group")), spelled]])
+
+	func lift(lines: PackedStringArray, i: int) -> Dictionary:
+		var probe: RegEx = RegEx.new()
+		if probe.compile("^@export_(group|subgroup|category)\\(\"((?:[^\"\\\\]|\\\\.)*)\"(?:, \"((?:[^\"\\\\]|\\\\.)*)\")?\\)$") != OK:
+			return {}
+		var found: RegExMatch = probe.search(lines[i])
+		if found == null or EventSheetBlockRegistry._declaration_follows(lines, i + 1, true):
+			return {}
+		return verified_claim({"kind": found.get_string(1), "label": found.get_string(2), "prefix": found.get_string(3)}, lines, i, 1)
+
+	func summary(block: CustomBlockRow) -> String:
+		return "%s: %s" % [str(block.fields.get("kind", "group")), str(block.fields.get("label", ""))]
+
+
+# ── Built-in kind: Godot warning (`@warning_ignore("unused_variable")` and its start / restore pair) ──
+# A mark for Godot's own warnings on a line of its own. The mark that sits right above a declaration
+# travels with that declaration, so this kind declines whenever the next line is one.
+class GodotWarningBlockKind extends EventSheetBlockKind:
+	func _init() -> void:
+		kind_id = "godot_warning"
+		title = "Godot warning"
+
+	func fields() -> Array[Dictionary]:
+		return [
+			{"id": "mode", "label": "Applies to", "type": TYPE_STRING, "default": "ignore", "options": ["ignore", "ignore_start", "ignore_restore"]},
+			{"id": "warnings", "label": "Warnings", "type": TYPE_STRING, "default": "unused_variable"},
+		]
+
+	func emit(block: CustomBlockRow) -> PackedStringArray:
+		var names: PackedStringArray = PackedStringArray()
+		for warning: String in str(block.fields.get("warnings", "")).split(","):
+			if not warning.strip_edges().is_empty():
+				names.append("\"%s\"" % warning.strip_edges())
+		return PackedStringArray(["@warning_%s(%s)" % [str(block.fields.get("mode", "ignore")), ", ".join(names)]])
+
+	func lift(lines: PackedStringArray, i: int) -> Dictionary:
+		var probe: RegEx = RegEx.new()
+		if probe.compile("^@warning_(ignore|ignore_start|ignore_restore)\\(((?:\"[a-z_]+\"(?:, )?)+)\\)$") != OK:
+			return {}
+		var found: RegExMatch = probe.search(lines[i])
+		if found == null or EventSheetBlockRegistry._declaration_follows(lines, i + 1):
+			return {}
+		var names: PackedStringArray = PackedStringArray()
+		for part: String in found.get_string(2).split(", "):
+			names.append(part.strip_edges().trim_prefix("\"").trim_suffix("\""))
+		return verified_claim({"mode": found.get_string(1), "warnings": ", ".join(names).replace(", ", ",")}, lines, i, 1)
+
+	func summary(block: CustomBlockRow) -> String:
+		return "%s: %s" % [str(block.fields.get("mode", "ignore")).replace("_", " "), str(block.fields.get("warnings", ""))]
+
+
 # ── Built-in RESOURCE kind: enum rows (`enum Mode { IDLE, RUN }`) ──
 # The plugin's own EnumRow runs ON the Custom Block API: the compiler's enum emission, the
 # importer's enum lift, and the viewport's enum summary all dispatch through this kind, so the
@@ -509,12 +604,35 @@ class SignalBlockKind extends EventSheetBlockKind:
 			# A signal opened as `signal done()` keeps its brackets; one made in the sheet has none.
 			var brackets: String = "()" if signal_row.empty_brackets else ""
 			return PackedStringArray(["signal %s%s" % [signal_row.signal_name.strip_edges(), brackets]])
-		return PackedStringArray(["signal %s(%s)" % [signal_row.signal_name.strip_edges(), ", ".join(params)]])
+		var declaration: String = "signal %s(%s)" % [signal_row.signal_name.strip_edges(), ", ".join(params)]
+		return EventForgeValueLines.written(declaration, signal_row.head_layout).split("\n")
 
 	func lift(lines: PackedStringArray, i: int) -> Dictionary:
 		var line: String = lines[i]
 		if not line.begins_with("signal "):
 			return {}
+		# A declaration whose parameters run over several lines is read on one; the lines are kept on the row.
+		if line.ends_with("(") and i + 1 < lines.size():
+			var closing: int = i
+			while closing + 1 < lines.size() and closing - i < 30 and not lines[closing].strip_edges().begins_with(")"):
+				closing += 1
+			if not lines[closing].strip_edges().begins_with(")") or lines[closing].strip_edges() != ")":
+				return {}
+			var joined: Dictionary = EventForgeValueLines.join(lines.slice(i, closing + 1))
+			if joined.is_empty():
+				return {}
+			var one_line: String = str(joined["text"]).replace(",)", ")")
+			var wrapped: SignalRow = SignalRow.new()
+			var wrapped_match: RegExMatch = RegEx.create_from_string("^signal ([A-Za-z_][A-Za-z0-9_]*)\\((.*)\\)$").search(one_line)
+			if wrapped_match == null:
+				return {}
+			wrapped.signal_name = wrapped_match.get_string(1)
+			wrapped.params = EventSheetBlockRegistry.split_params_top_level(wrapped_match.get_string(2))
+			wrapped.head_layout = {"one_line": one_line, "written": str(joined["written"])}
+			var wrapped_emitted: PackedStringArray = emit_lines(wrapped)
+			if "\n".join(wrapped_emitted) != "\n".join(lines.slice(i, closing + 1)):
+				return {}
+			return {"resource": wrapped, "consumed": closing - i + 1}
 		var signal_regex: RegEx = RegEx.new()
 		if signal_regex.compile("^signal ([A-Za-z_][A-Za-z0-9_]*)(?:\\((.*)\\))?$") != OK:
 			return {}

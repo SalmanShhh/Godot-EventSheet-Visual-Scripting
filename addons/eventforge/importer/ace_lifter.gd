@@ -2391,6 +2391,20 @@ static func _lift_sheet_function(function_lines: PackedStringArray, annotations:
 	# un-exposed function whose @ace_hidden emission is suppressed (lifted_unannotated), so it
 	# round-trips byte-identically.
 	var unannotated: bool = annotations.is_empty()
+	# A note at the end of the head line is read apart from the head and written back behind it.
+	var head_note: Dictionary = {}
+	if function_lines[0].contains("#") and not function_lines[0].strip_edges(false, true).ends_with(":"):
+		head_note = trailing_note_of(function_lines[0])
+		if not head_note.is_empty() and str(head_note["code"]).ends_with(":"):
+			function_lines = function_lines.duplicate()
+			function_lines[0] = str(head_note["code"])
+		else:
+			head_note = {}
+	# A head whose parameters run over several lines is read on one, and the lines it was written over
+	# are kept beside the function so an untouched save writes them back.
+	var wrapped_head: Dictionary = _wrapped_head_of(function_lines)
+	if not wrapped_head.is_empty():
+		function_lines = (wrapped_head["lines"] as PackedStringArray)
 	var header_regex: RegEx = RegEx.new()
 	# Optional non-emitting `(static )?` prefix (group 1) shifts the name/args/return captures to 2/3/4.
 	# The return capture admits a TYPED COLLECTION (`Array[Dictionary]`, `Dictionary[String, int]`,
@@ -2534,6 +2548,11 @@ static func _lift_sheet_function(function_lines: PackedStringArray, annotations:
 			(event as EventRow).trigger_provider_id = ""
 			(event as EventRow).trigger_id = ""
 		event_function.events.append(event)
+	if not head_note.is_empty():
+		event_function.head_note = str(head_note["note"])
+		event_function.head_note_marker = "" if str(head_note["marker"]) == EventSheetCompiler.ACTION_NOTE_MARKER else str(head_note["marker"])
+	if not wrapped_head.is_empty():
+		event_function.head_layout = {"one_line": function_lines[0], "written": str(wrapped_head["written"])}
 	return {"ok": true, "function": event_function}
 
 ## Core signal names ↔ trigger ids, mirroring EventSheetTriggerResolver's signal-backed table.
@@ -3332,6 +3351,11 @@ static func _lift_connect_lambda(function_lines: PackedStringArray, index: int, 
 	var parts: Dictionary = EventForgeConnectLambdaLift.match_statement(function_lines, index)
 	if parts.is_empty():
 		return {"ok": false}
+	# A connect that goes on after the lambda with more arguments (`..., CONNECT_DEFERRED)`) is one call with a
+	# lambda in it, which the call row reads whole; the trigger reading would leave those arguments behind.
+	var statement_end: int = _statement_end_through_texts(function_lines, index, 120)
+	if statement_end > index and RegEx.create_from_string("\\), [A-Za-z_][A-Za-z0-9_.| ]*\\)$").search(function_lines[statement_end]) != null:
+		return {"ok": false}
 	var signal_name: String = str(parts.get("signal", ""))
 	var trigger_id: String = str(CORE_SIGNAL_TRIGGERS.get(signal_name, "signal:%s" % signal_name))
 	var trigger_provider: String = "Core" if CORE_SIGNAL_TRIGGERS.has(signal_name) else ""
@@ -3459,6 +3483,15 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 		if not line.begins_with(indent):
 			break  # dedent: this body is done; the caller resumes here
 		var rest: String = line.substr(depth)
+		# A block header written over several lines (`if a and \` / `b:`, `for x in [` ... `]:`) is read on one;
+		# `header_extra` is how many source lines it spans past the first, `header_written` the lines as written.
+		var header_extra: int = 0
+		var header_written: String = ""
+		var wrapped_header: Dictionary = _wrapped_block_header(lines, index, depth)
+		if not wrapped_header.is_empty():
+			rest = str(wrapped_header["text"])
+			header_extra = int(wrapped_header["extra"])
+			header_written = str(wrapped_header["written"])
 		if rest.begins_with("# @group:"):
 			pending_group_slug = rest.substr(9)  # 9 == len("# @group:")
 			index += 1
@@ -3504,6 +3537,23 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 					index += int(body_claim["consumed"])
 					continue
 		var at_this_depth: bool = not rest.begins_with("\t")
+		# Notes written between an `if` block and the `elif` / `else` that goes on with it stay notes among the
+		# rows, and the chain stays open: the compiler writes a comment between the two without breaking it.
+		if chain_open and current == null and at_this_depth and _is_plain_note_line(rest):
+			var note_end: int = index
+			var note_lines: PackedStringArray = PackedStringArray()
+			while note_end < lines.size() and lines[note_end].begins_with(indent) and not lines[note_end].substr(depth).begins_with("\t") \
+					and _is_plain_note_line(lines[note_end].substr(depth)):
+				note_lines.append(lines[note_end].substr(depth))
+				note_end += 1
+			if note_end < lines.size() and lines[note_end].begins_with(indent) \
+					and (lines[note_end].substr(depth).begins_with("elif ") or lines[note_end].substr(depth) == "else:"):
+				var between: Array = _note_rows(note_lines)
+				if not between.is_empty():
+					_stamp_body_blanks(between[0], blank_box)
+					rows.append_array(between)
+					index = note_end
+					continue
 		# A guard clause written on ONE line (`if target == null: return`, `else: play("hurt")`) is the
 		# same block as its multi-line twin, and a beginner writes far more of them than of the indented
 		# form. The header is separated here so the whole if/elif/else grammar below runs unchanged; the
@@ -3575,6 +3625,12 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 					var noted_condition: ACECondition = block_event.conditions.back() as ACECondition
 					noted_condition.comment = str(header_note["note"])
 					noted_condition.comment_marker = str(header_note["marker"])
+			if representable and header_extra > 0:
+				for held: Variant in block_event.conditions:
+					if held is ACECondition:
+						for param_key: Variant in (held as ACECondition).params.keys():
+							if (held as ACECondition).params[param_key] is String:
+								(held as ACECondition).params[param_key] = str((held as ACECondition).params[param_key]).replace(BREAK_MARK, "\n")
 			var inner: Dictionary = {}
 			if representable:
 				# An `if` inherits the loop context of its parent (a break/continue inside it belongs to the
@@ -3582,7 +3638,7 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 				# very same walk, from a synthetic line at the depth it would have occupied - so a lifted
 				# `if c: return` holds exactly the rows its indented twin holds.
 				var body_lines: PackedStringArray = lines
-				var body_start: int = index + 1
+				var body_start: int = index + 1 + header_extra
 				if not inline_body.is_empty():
 					body_lines = PackedStringArray(["\t".repeat(depth + 1) + inline_body])
 					body_start = 0
@@ -3601,8 +3657,11 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 				if pending_off:
 					pending_raw.append(EventSheetCompiler.OFF_ROW_MARKER)
 					pending_off = false
-				pending_raw.append(rest)
-				index += 1
+				if header_extra > 0:
+					pending_raw.append_array(header_written.split("\n"))
+				else:
+					pending_raw.append(rest)
+				index += 1 + header_extra
 				chain_open = false
 				continue
 			pending_off = false
@@ -3620,6 +3679,8 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 				# written on its header's line. The compiler reads it back and re-folds exactly one
 				# emitted body line onto the header, which is what keeps the file byte-identical.
 				block_event.set_meta("__source_inline_block", true)
+			if header_extra > 0:
+				block_event.set_meta(EventSheetCompiler.SOURCE_HEADER_META, {"one_line": rest.replace(BREAK_MARK, "\n"), "written": header_written})
 			rows.append(block_event)
 			index = index + 1 if not inline_body.is_empty() else int(inner.get("next"))
 			chain_open = true
@@ -3656,9 +3717,10 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 		if is_for or is_while:
 			var loop_event: EventRow = _make_event(trigger_id, trigger_provider, trigger_args, trigger_source)
 			var lifted_pick: PickFilter = _loop_pick_filter(rest, is_while)
+			lifted_pick.collection_value = lifted_pick.collection_value.replace(BREAK_MARK, "\n")
 			lifted_pick.index_name = loop_index_lift
 			loop_event.pick_filters.append(lifted_pick)
-			var loop_body_start: int = index + (2 if not loop_index_lift.is_empty() else 1)
+			var loop_body_start: int = index + (2 if not loop_index_lift.is_empty() else 1) + header_extra
 			# A drain loop: `while not L.is_empty():` whose first statement takes from that same list. The
 			# take is the loop's own and regenerates from the row, so the body starts past it.
 			if is_while and loop_body_start < lines.size() and _lift_drain_loop(lifted_pick, lines[loop_body_start], depth + 1):
@@ -3679,13 +3741,18 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 					rows.append(current)
 				if not loop_index_lift.is_empty():
 					pending_raw.append("var %s: int = -1" % loop_index_lift)
-				pending_raw.append(rest)
-				index += 1
+				if header_extra > 0:
+					pending_raw.append_array(header_written.split("\n"))
+				else:
+					pending_raw.append(rest)
+				index += 1 + header_extra
 				chain_open = false
 				continue
 			_flush_raw(current, pending_raw, blank_box)
 			current = null
 			_consume_pick_validity_guard(loop_event)
+			if header_extra > 0:
+				loop_event.set_meta(EventSheetCompiler.SOURCE_HEADER_META, {"one_line": rest.replace(BREAK_MARK, "\n"), "written": header_written})
 			# A grouped loop event carries its group too (the marker precedes ANY grouped
 			# event's first line, not just `if` headers). Stamped only after the lift held.
 			pending_group_slug = _stamp_group(loop_event, pending_group_slug)
@@ -3704,11 +3771,31 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 			var branch_indent: String = "\t".repeat(depth + 1)
 			var branch_lines: PackedStringArray = PackedStringArray()
 			var scan: int = index + 1
+			# The quote a text written over several lines is still inside: its next lines are part of it, as they are.
+			var arm_text: String = ""
 			while scan < lines.size():
 				var branch_line: String = lines[scan]
+				if not arm_text.is_empty():
+					branch_lines.append(branch_line)
+					arm_text = EventForgeValueLines.open_quote_after(branch_line, arm_text)
+					scan += 1
+					continue
+				if branch_line.is_empty():
+					# A blank line inside the arms belongs to them while the next line that says anything is still
+					# one of theirs; otherwise it is the spacing after the match.
+					var after_blank: int = scan + 1
+					while after_blank < lines.size() and lines[after_blank].is_empty():
+						after_blank += 1
+					if after_blank >= lines.size() or not lines[after_blank].begins_with(branch_indent):
+						break
+					while scan < after_blank:
+						branch_lines.append("")
+						scan += 1
+					continue
 				if branch_line.strip_edges().is_empty() or not branch_line.begins_with(branch_indent):
-					break  # dedent (or a blank) closes the match block
+					break  # dedent (or a line of only spaces) closes the match block
 				branch_lines.append(branch_line.substr(depth + 1))  # strip body_indent + the arm tab
+				arm_text = EventForgeValueLines.open_quote_after(branch_line.substr(depth + 1), "")
 				scan += 1
 			if not branch_lines.is_empty():
 				if current != null and not pending_group_slug.is_empty():
@@ -3851,7 +3938,31 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 			# continuation stranded, so the run that followed began mid-expression with a lone `)` as its
 			# shallowest line - which then made the real statements around it look like continuations of
 			# nothing. Take the whole bracketed run as one statement instead.
+			var lambda_end: int = _lambda_run_close(lines, index, depth)
+			if lambda_end > index:
+				var lambda_run: PackedStringArray = PackedStringArray()
+				for lambda_index: int in range(index, lambda_end + 1):
+					lambda_run.append(lines[lambda_index].substr(depth) if lines[lambda_index].begins_with(indent) else lines[lambda_index])
+				if _took_statement_with_block_value(current, lambda_run, pending_raw, reverse_entries, in_loop, blank_box):
+					index = lambda_end + 1
+					chain_open = false
+					continue
+			var text_end: int = _text_run_close(lines, index, depth)
+			if text_end > index:
+				if _took_written_statement(current, lines, index, text_end, depth, pending_raw, reverse_entries, in_loop, blank_box):
+					index = text_end + 1
+					chain_open = false
+					continue
+				for text_index: int in range(index, text_end + 1):
+					pending_raw.append(lines[text_index].substr(depth) if text_index == index else lines[text_index])
+				_flush_raw(current, pending_raw, blank_box)
+				index = text_end + 1
+				chain_open = false
+				continue
 			var bracket_end: int = _bracket_run_close(lines, index)
+			if bracket_end > index and ends_in_continuation(lines[bracket_end]):
+				# The brackets close on a line that goes on through a `\`: the statement runs to where both are done.
+				bracket_end = maxi(bracket_end, _statement_end_through_texts(lines, index, 200))
 			if bracket_end > index:
 				if _took_written_statement(current, lines, index, bracket_end, depth, pending_raw, reverse_entries, in_loop, blank_box):
 					index = bracket_end + 1
@@ -4340,7 +4451,14 @@ static func _adopt_block_body(block_event: EventRow, inner_rows: Array) -> bool:
 			block_event.actions.append(action)
 		cursor += 1
 	while cursor < inner_rows.size():
+		# A note written between two branches of a chain stays where it was, among the sub-events.
+		if inner_rows[cursor] is CommentRow:
+			block_event.sub_events.append(inner_rows[cursor])
+			cursor += 1
+			continue
 		var child: EventRow = inner_rows[cursor] as EventRow
+		if child == null:
+			return false
 		# An empty plain collector can't arise from _parse_body (collectors are created lazily on a
 		# consumed statement); bail defensively rather than emit a stray no-op sub-event.
 		if _is_plain_collector(child) and child.actions.is_empty() and child.sub_events.is_empty():
@@ -4637,7 +4755,10 @@ static func _is_own_function_call(line: String) -> bool:
 		return false
 	var call: RegEx = RegEx.create_from_string("^([A-Za-z_][A-Za-z0-9_]*)\\((.*)\\)$")
 	var found: RegExMatch = call.search(line.strip_edges())
-	return found != null and _own_function_names.has(found.get_string(1))
+	# The bracket that opens the call must be the one the line ends on: `_make().add_child(x)` calls a method on
+	# the answer of the file's own function, which is a call of that method and not of the function.
+	return found != null and _own_function_names.has(found.get_string(1)) \
+		and _bracket_closes_at_end(line.strip_edges(), found.get_string(1).length())
 
 
 ## Whether any of these lifted rows is an event on one named trigger. Asked of a `_ready` lift, whose
@@ -4736,7 +4857,7 @@ static func _parse_conditions(expression: String, event: EventRow, reverse_entri
 		var off_condition: String = _off_condition_inside(candidate, event.condition_mode == EventRow.ConditionMode.OR)
 		if not off_condition.is_empty():
 			candidate = off_condition
-		if candidate.begins_with("not (") and candidate.ends_with(")"):
+		if candidate.begins_with("not (") and candidate.ends_with(")") and _bracket_closes_at_end(candidate, 4):
 			negated = true
 			candidate = candidate.substr(5, candidate.length() - 6)
 		var matched: Dictionary = _matched_condition_spelling(candidate)
@@ -4763,6 +4884,33 @@ static func _parse_conditions(expression: String, event: EventRow, reverse_entri
 			condition.enabled = false
 		event.conditions.append(condition)
 	return true
+
+
+## True when the bracket opened at `open` in `text` is the one that closes the text's last character, so
+## `not (a or b)` is one negated group and `not (x as T).y.is_empty()` - whose first bracket closes early,
+## at the cast - is not. Quote-aware.
+static func _bracket_closes_at_end(text: String, open: int) -> bool:
+	var level: int = 0
+	var quote: String = ""
+	var index: int = open
+	while index < text.length():
+		var character: String = text[index]
+		if not quote.is_empty():
+			if character == "\\":
+				index += 2
+				continue
+			if character == quote:
+				quote = ""
+		elif character == "\"" or character == "'":
+			quote = character
+		elif character == "(":
+			level += 1
+		elif character == ")":
+			level -= 1
+			if level == 0:
+				return index == text.length() - 1
+		index += 1
+	return false
 
 
 ## The condition inside a term the compiler writes for a condition that is off - `(true or <it>)`,
@@ -4848,10 +4996,167 @@ static func _bracket_run_close(lines: PackedStringArray, start: int) -> int:
 	var depth: int = _bracket_delta(lines[start])
 	if depth <= 0:
 		return -1
+	# A plain text written over several lines holds its line breaks: the lines of it count no brackets, and
+	# whatever column they start at they are inside the statement.
+	var quote: String = EventForgeValueLines.open_quote_after(lines[start], "")
 	for scan: int in range(start + 1, lines.size()):
-		depth += _bracket_delta(lines[scan])
-		if depth <= 0:
+		depth += EventForgeConnectLambdaLift._bracket_delta(lines[scan], quote)
+		quote = EventForgeValueLines.open_quote_after(lines[scan], quote)
+		if depth <= 0 and quote.is_empty():
 			return scan
+	return -1
+
+
+## A function whose head is written over several lines (`func f(a: int,` / `\t\tb: int) -> void:`), as
+## {"lines": the function with its head on one line, "written": the head as the file has it}. {} when the
+## head sits on one line, or cannot be read on one without changing what it says.
+static func _wrapped_head_of(function_lines: PackedStringArray) -> Dictionary:
+	if function_lines.size() < 2 or function_lines[0].strip_edges(false, true).ends_with(":"):
+		return {}
+	var last: int = 0
+	var depth: int = 0
+	while last < function_lines.size():
+		depth += _bracket_delta(function_lines[last])
+		if depth <= 0 or last > 40:
+			break
+		last += 1
+	if depth > 0 or last + 1 >= function_lines.size() or not function_lines[last].strip_edges(false, true).ends_with(":"):
+		return {}
+	var head_lines: PackedStringArray = function_lines.slice(0, last + 1)
+	var joined: Dictionary = EventForgeValueLines.join(head_lines)
+	if joined.is_empty():
+		return {}
+	# A trailing comma before the closing bracket is layout, not a parameter.
+	var lines: PackedStringArray = PackedStringArray([str(joined["text"]).replace(",)", ")")])
+	lines.append_array(function_lines.slice(last + 1))
+	return {"lines": lines, "written": str(joined["written"])}
+
+
+## The last line of the statement that starts at `start`, walking characters with the brackets, the texts
+## (plain and triple-quoted, whatever their indent) and the trailing `\\` of the lines in view: the first line
+## at which no bracket and no text is open and the line does not go on. -1 past `limit` lines.
+static func _statement_end_through_texts(lines: PackedStringArray, start: int, limit: int) -> int:
+	var depth: int = 0
+	var quote: String = ""
+	for scan: int in range(start, mini(lines.size(), start + limit)):
+		var line: String = lines[scan]
+		var at: int = 0
+		while at < line.length():
+			var character: String = line[at]
+			if not quote.is_empty():
+				if character == "\\":
+					at += 2
+					continue
+				if quote.length() == 3:
+					if line.substr(at, 3) == quote:
+						quote = ""
+						at += 3
+						continue
+				elif character == quote:
+					quote = ""
+			elif character == "\"" or character == "'":
+				if line.substr(at, 3) == character.repeat(3):
+					quote = character.repeat(3)
+					at += 3
+					continue
+				quote = character
+			elif character == "#":
+				break
+			elif character in "([{":
+				depth += 1
+			elif character in ")]}":
+				depth -= 1
+			at += 1
+		if quote.is_empty() and depth <= 0 and not ends_in_continuation(line):
+			return scan
+	return -1
+
+
+## A block header (`if` / `elif` / `for` / `while`) written over several lines at `index`, read on one:
+## {"text": the header on one line without its indent, "extra": the lines it spans past the first,
+## "written": the lines as the file has them, without the body indent}. {} when the header sits on one line,
+## or the lines cannot be read on one without changing what they say.
+static func _wrapped_block_header(lines: PackedStringArray, index: int, depth: int) -> Dictionary:
+	var indent: String = "\t".repeat(depth)
+	var first: String = lines[index]
+	if not first.begins_with(indent) or first.substr(depth).begins_with("\t") or first.substr(depth).begins_with(" "):
+		return {}
+	var head: String = first.substr(depth)
+	if not (head.begins_with("if ") or head.begins_with("elif ") or head.begins_with("for ") or head.begins_with("while ")):
+		return {}
+	var last: int = _statement_end_through_texts(lines, index, 200)
+	if last <= index or not lines[last].strip_edges(false, true).ends_with(":"):
+		return {}
+	var run: PackedStringArray = PackedStringArray()
+	var inside_text: String = ""
+	for scan: int in range(index, last + 1):
+		if inside_text.is_empty():
+			if not lines[scan].begins_with(indent):
+				return {}
+			run.append(lines[scan].substr(depth))
+			inside_text = EventForgeValueLines.open_quote_after(lines[scan].substr(depth), "")
+		else:
+			run.append(lines[scan])
+			inside_text = EventForgeValueLines.open_quote_after(lines[scan], inside_text)
+	if _inside_long_string(lines, index):
+		return {}
+	var joined: Dictionary = EventForgeValueLines.join(run)
+	if joined.is_empty():
+		# A header whose lines hold notes or a lambda cannot be joined into one line; a `for` over such a list is
+		# still read, with the line breaks kept in the list's own text behind a mark (see BREAK_MARK).
+		if "\n".join(run).contains(BREAK_MARK) or _inside_long_string(lines, index):
+			return {}
+		return {"text": BREAK_MARK.join(run), "extra": last - index, "written": "\n".join(run)}
+	return {"text": str(joined["text"]), "extra": last - index, "written": str(joined["written"])}
+
+
+## The last line of a statement that stores a lambda written under its own line (`var f: Callable = func(x) -> void:`
+## and its body below, one level deeper), or -1 when the line at `start` is not one. Blank lines inside the body
+## stay in it; the body ends at the first line that is not deeper than the statement.
+static func _lambda_run_close(lines: PackedStringArray, start: int, depth: int) -> int:
+	var head: String = lines[start]
+	var indent: String = "\t".repeat(depth)
+	if not head.begins_with(indent) or head.substr(depth).begins_with("\t") or not head.strip_edges(false, true).ends_with(":"):
+		return -1
+	var text: String = head.substr(depth)
+	if not (text.begins_with("var ") or text.contains(" = func(") or text.contains("(func(")) or not text.contains("func("):
+		return -1
+	if text.begins_with("func ") or text.begins_with("if ") or text.begins_with("for ") or text.begins_with("while "):
+		return -1
+	var deeper: String = indent + "\t"
+	var last: int = start
+	var scan: int = start + 1
+	while scan < lines.size():
+		if lines[scan].strip_edges().is_empty():
+			scan += 1
+			continue
+		if not lines[scan].begins_with(deeper):
+			break
+		last = scan
+		scan += 1
+	return last if last > start else -1
+
+
+## The index of the line that closes a plain text (`"..."` or `'...'`) a statement STARTING at `start` opens and
+## leaves open at the end of its line, or -1 when the line leaves no text open. The statement may go on past
+## that line when brackets are still open there, so the run ends where brackets and text are both closed.
+static func _text_run_close(lines: PackedStringArray, start: int, depth: int) -> int:
+	if not lines[start].begins_with("\t".repeat(depth)):
+		return -1
+	var quote: String = EventForgeValueLines.open_quote_after(lines[start].substr(depth), "")
+	if quote.is_empty() or _inside_long_string(lines, start):
+		return -1
+	for scan: int in range(start + 1, mini(lines.size(), start + 600)):
+		quote = EventForgeValueLines.open_quote_after(lines[scan], quote)
+		if not quote.is_empty():
+			continue
+		# The statement may go on past the line that closes the text (brackets still open, a `\\`), so it ends
+		# where the characters of the lines say it does.
+		var end: int = _statement_end_through_texts(lines, start, 600)
+		if end < scan:
+			return -1
+		var probe: Dictionary = EventForgeValueLines.join(lines.slice(start, end + 1))
+		return end if not probe.is_empty() else -1
 	return -1
 
 
@@ -4888,12 +5193,17 @@ static func _body_literal_close(lines: PackedStringArray, start: int, depth: int
 ## `depth` (GDScript lets one dedent, and a line this run cannot strip its indent from is not taken).
 static func _continuation_close(lines: PackedStringArray, start: int, depth: int) -> int:
 	var indent: String = "\t".repeat(depth)
+	if not ends_in_continuation(lines[start]):
+		return -1
 	var scan: int = start
-	while scan < lines.size() and ends_in_continuation(lines[scan]):
+	var open: int = _bracket_delta(lines[start])
+	# A line goes on while it ends in `\` or a bracket it opened is still open, whichever comes first.
+	while scan < lines.size() and (ends_in_continuation(lines[scan]) or open > 0):
 		scan += 1
 		if scan >= lines.size() or not lines[scan].begins_with(indent) or lines[scan].strip_edges().is_empty():
 			return -1
-	# A block HEADER continued over lines (`if a and \` … `b:`) owns the body below it, which the
+		open += _bracket_delta(lines[scan])
+	# A block HEADER continued over lines (`if a and \` ... `b:`) owns the body below it, which the
 	# ordinary path keeps with it; only a plain statement is taken here.
 	if scan == start or lines[scan].strip_edges().ends_with(":") or _inside_long_string(lines, start):
 		return -1
@@ -4939,16 +5249,27 @@ static func _inside_long_string(lines: PackedStringArray, index: int) -> bool:
 ## as they stand; true when it was taken and appended to `event`.
 static func _took_written_statement(event: EventRow, lines: PackedStringArray, start: int, last: int, depth: int,
 		pending_raw: PackedStringArray, reverse_entries: Array, in_loop: bool, blank_box: Array) -> bool:
+	# An edit handed to the mutation funnel is read as one undoable step with its own lines as sub-events;
+	# that reading belongs to the raw statement, so it is left as the line it is.
+	if _opens_undo_step(lines[start].strip_edges()):
+		return false
 	var run: PackedStringArray = PackedStringArray()
+	var inside_text: String = ""
 	for line_index: int in range(start, last + 1):
-		if not lines[line_index].begins_with("\t".repeat(depth)):
-			return false
-		run.append(lines[line_index].substr(depth))
+		# A line that begins inside a plain text written over several lines is part of that text, indent and all.
+		if inside_text.is_empty():
+			if not lines[line_index].begins_with("\t".repeat(depth)):
+				return false
+			run.append(lines[line_index].substr(depth))
+			inside_text = EventForgeValueLines.open_quote_after(lines[line_index].substr(depth), "")
+		else:
+			run.append(lines[line_index])
+			inside_text = EventForgeValueLines.open_quote_after(lines[line_index], inside_text)
 	if _inside_long_string(lines, start):
 		return false
 	var joined: Dictionary = EventForgeValueLines.join(run)
 	if joined.is_empty():
-		return false
+		return _took_statement_with_block_value(event, run, pending_raw, reverse_entries, in_loop, blank_box)
 	var probe: EventRow = EventRow.new()
 	var probe_raw: PackedStringArray = PackedStringArray()
 	_consume_action_line(probe, str(joined["text"]), 0, probe_raw, reverse_entries, in_loop)
@@ -4972,6 +5293,60 @@ static func _took_written_statement(event: EventRow, lines: PackedStringArray, s
 		action.written_params[EventForgeValueLines.STATEMENT] = {"one_line": read_as, "written": str(joined["written"])}
 		if EventSheetActionCodegen.generate_action(action) != str(joined["written"]):
 			return false
+	_flush_raw(event, pending_raw, blank_box)
+	_stamp_body_blanks(action, blank_box)
+	event.actions.append(action)
+	return true
+
+
+## True when a line is the head of an edit handed to the mutation funnel: `[var x[: T] = ]receiver.method("label",
+## func(...) -> T:`, with the method the funnel or an alias that says "undoable" in its name.
+static func _opens_undo_step(first: String) -> bool:
+	if first.begins_with("var "):
+		var assign_at: int = first.find(" = ")
+		if assign_at < 0:
+			return false
+		first = first.substr(assign_at + 3).strip_edges()
+	var open_at: int = first.find("(")
+	if open_at <= 0 or not first.ends_with(":"):
+		return false
+	var head: String = first.substr(0, open_at)
+	var dot_at: int = head.rfind(".")
+	if dot_at <= 0 or not EventSheetEditorSourceFacts.is_funnel_method(head.substr(dot_at + 1)):
+		return false
+	var arguments: String = first.substr(open_at + 1)
+	var comma_at: int = arguments.find(",")
+	if comma_at < 0:
+		return false
+	var label: String = arguments.substr(0, comma_at).strip_edges()
+	return (label.begins_with("\"") or label.begins_with("'")) and arguments.substr(comma_at + 1).strip_edges().begins_with("func(")
+
+
+## The mark that stands for a line break while a statement whose value holds a block (a lambda written over
+## several lines) is matched: a character no GDScript source holds, so `.` in the matching patterns runs across it.
+const BREAK_MARK: String = "\uE000"
+
+
+## A statement written over several lines whose value holds a block - a lambda handed to a call, its body
+## written under it - read as ONE action. The lines cannot be joined into one (the body is read by its
+## indentation), so the action keeps them as they were written: the line breaks stay in the values, and the
+## row is taken only when it writes exactly those lines back. True when it was taken and appended.
+static func _took_statement_with_block_value(event: EventRow, run: PackedStringArray, pending_raw: PackedStringArray,
+		reverse_entries: Array, in_loop: bool, blank_box: Array) -> bool:
+	var written: String = "\n".join(run)
+	if written.contains(BREAK_MARK) or written.contains("\"\"\"") or run.size() > 400 or _opens_undo_step(run[0].strip_edges()):
+		return false
+	var probe: EventRow = EventRow.new()
+	var probe_raw: PackedStringArray = PackedStringArray()
+	_consume_action_line(probe, BREAK_MARK.join(run), 0, probe_raw, reverse_entries, in_loop)
+	if probe.actions.size() != 1 or not (probe.actions[0] is ACEAction) or not probe_raw.is_empty():
+		return false
+	var action: ACEAction = probe.actions[0] as ACEAction
+	for param_id: Variant in action.params.keys():
+		if action.params[param_id] is String:
+			action.params[param_id] = str(action.params[param_id]).replace(BREAK_MARK, "\n")
+	if EventSheetActionCodegen.generate_action(action) != written:
+		return false
 	_flush_raw(event, pending_raw, blank_box)
 	_stamp_body_blanks(action, blank_box)
 	event.actions.append(action)
@@ -5056,6 +5431,10 @@ static func _consume_action_line(event: EventRow, line: String, _depth: int, pen
 ## inside a string is not a comment, a note has words in it and no spaces at its edges, and a `# @` marker
 ## is code (a template writes it itself).
 static func trailing_note_of(line: String) -> Dictionary:
+	# A statement held together across line breaks (see BREAK_MARK) has no one note at its end: a `#` inside it
+	# belongs to a line of its own.
+	if line.contains(BREAK_MARK):
+		return {}
 	var quote: String = ""
 	var index: int = 0
 	while index < line.length():
@@ -5271,10 +5650,15 @@ static func _is_base_note_piece(piece: PackedStringArray) -> bool:
 static func _string_interior_mask(lines: PackedStringArray) -> PackedInt32Array:
 	var mask: PackedInt32Array = PackedInt32Array()
 	var inside: bool = false
+	# The quote a plain text (`"..."`) written over several lines is still open inside: the lines it runs
+	# over are its interior just as a triple-quoted string's are.
+	var open_text: String = ""
 	for line: String in lines:
-		mask.append(1 if inside else 0)
+		mask.append(1 if inside or not open_text.is_empty() else 0)
 		if line.count("\"\"\"") % 2 == 1:
 			inside = not inside
+		elif not inside and not line.contains("\"\"\""):
+			open_text = EventForgeValueLines.open_quote_after(line, open_text)
 	return mask
 
 
@@ -5696,7 +6080,7 @@ static func _compose_reverse_entries(all_descriptors: Array) -> Array:
 		# inferred), so a local declaration or constant in a hand-written body becomes a row, not a code cell.
 		# Each has more literal chars than the bare-var forms, so `self.x += 1` prefers the property twin over
 		# Add Variable, and typed outranks plain (`const N: int = 3` binds name="N"). Byte-verify gates all.
-		if descriptor.category == "Helpers" and not (descriptor.ace_id in ["SetProperty", "AddToProperty", "SubtractFromProperty", "MultiplyProperty", "DivideProperty", "CallMethod", "SetLocalVar", "SetLocalVarTyped", "SetLocalVarInferred", "SetLocalConst", "SetLocalConstTyped", "SetLocalConstInferred"]):
+		if descriptor.category == "Helpers" and not (descriptor.ace_id in ["SetProperty", "AddToProperty", "SubtractFromProperty", "MultiplyProperty", "DivideProperty", "CallMethod", "DeclareLocalVar", "DoNothing", "KeepOnlyBits", "TurnBitsOn", "FlipBits", "ShiftBitsLeft", "ShiftBitsRight", "KeepRemainder", "RaiseToPower", "SetLocalVar", "SetLocalVarTyped", "SetLocalVarInferred", "SetLocalConst", "SetLocalConstTyped", "SetLocalConstInferred"]):
 			continue
 		# The categories whose lines the READING already says better than the row would. A lift is only
 		# ever worth making when the row it produces reads at least as well as the line it replaced,
@@ -5751,7 +6135,7 @@ static func _compose_reverse_entries(all_descriptors: Array) -> Array:
 			# Record the operator so _match_entry can reject that case and fall through to Set Property / Set
 			# Variable. (A real lvalue never has a plain ` = ` before the operator.)
 			var assign_op: String = ""
-			for op: String in [" += ", " -= ", " *= ", " /= ", " %= "]:
+			for op: String in [" += ", " -= ", " *= ", " /= ", " %= ", " &= ", " |= ", " ^= ", " <<= ", " >>= ", " **= "]:
 				if variant.contains(op):
 					assign_op = op
 					break
@@ -5764,7 +6148,7 @@ static func _compose_reverse_entries(all_descriptors: Array) -> Array:
 			# now writes another way. Recorded here so the sort below can prefer the current verb
 			# whenever the two spell the same template - see the tie-break note there.
 			var superseded: bool = not descriptor.successor_map().is_empty()
-			entries.append({"provider": descriptor.provider_id, "ace_id": descriptor.ace_id, "kind": kind, "regex": regex, "literal_len": literal_len, "order": entries.size(), "assign_op": assign_op, "loop_control": loop_control, "decl_name": decl_name, "superseded": superseded, "variant": variant, "required_literal": _longest_literal_run(variant), "scope_trigger": str(TRIGGER_SCOPED_ACES.get(descriptor.ace_id, "")), "fold_floors": fold_floors_of.get(variant, {}), "dimension": _dimension_of(descriptor)})
+			entries.append({"provider": descriptor.provider_id, "ace_id": descriptor.ace_id, "kind": kind, "regex": regex, "literal_len": literal_len, "order": entries.size(), "assign_op": assign_op, "loop_control": loop_control, "decl_name": decl_name, "superseded": superseded, "variant": variant, "required_literal": _longest_literal_run(variant), "scope_trigger": str(TRIGGER_SCOPED_ACES.get(descriptor.ace_id, "")), "fold_floors": fold_floors_of.get(variant, {}), "dimension": _dimension_of(descriptor), "retry_regex": _call_on_answer_regex() if descriptor.ace_id == "CallMethod" else null})
 	entries = _without_colliding_folds(entries)
 	# Try SPECIFIC templates before generic catch-alls. The Core generics (SetVar `{var_name} = {value}`,
 	# CallFunction `{function_name}({args})`, …) use lazy `.+?` captures that match almost any
@@ -5880,7 +6264,24 @@ static func _match_entry(line: String, reverse_entries: Array, kind: String, in_
 				lopsided = true
 				break
 		if lopsided:
-			continue
+			# The lazy capture stopped at the first `(` of a call that is itself the receiver of another
+			# (`a().b(x)`), so the answer of the first call is split in two. The same line is read once
+			# more with the receiver kept whole: each capture balanced, the method a bare name.
+			var retry_regex: RegEx = (entry as Dictionary).get("retry_regex")
+			if retry_regex == null:
+				continue
+			regex_match = retry_regex.search(line)
+			if regex_match == null:
+				continue
+			params = {}
+			for group_name: String in retry_regex.get_names():
+				params[group_name] = regex_match.get_string(group_name)
+				if not _is_balanced_expression(str(params[group_name])):
+					lopsided = true
+					break
+				lopsided = false
+			if lopsided:
+				continue
 		# A row that means one answer for a slot (see ENTRY_PARAM_GUARDS) only claims a line that gives it.
 		var guards: Dictionary = ENTRY_PARAM_GUARDS.get(str((entry as Dictionary).get("ace_id", "")), {})
 		var guarded: bool = false
@@ -5892,6 +6293,10 @@ static func _match_entry(line: String, reverse_entries: Array, kind: String, in_
 		# A declaration template's `{name}` must be a bare identifier - otherwise the lazy capture carved a
 		# string/expression value at an internal `:` or `=` (see decl_name). Reject so the plain form wins.
 		if bool((entry as Dictionary).get("decl_name", false)) and not _is_bare_identifier(str(params.get("name", ""))):
+			continue
+		# A local declared with no first value names a type and nothing after it: `var x: int = 5` is a
+		# declaration WITH a value, whichever entry reads it, and a type word never holds an `=` or a space.
+		if str((entry as Dictionary).get("ace_id", "")) == "DeclareLocalVar" and (str(params.get("var_type", "")).contains("=") or str(params.get("var_type", "")).contains(" ") and not str(params.get("var_type", "")).contains(",")):
 			continue
 		# Is The Same Object's `{a} == {b}` matches every equality there is. It may only CLAIM one
 		# that reads as an identity test; anything else falls through to Compare Variable, whose
@@ -5971,6 +6376,13 @@ static func _is_balanced_expression(text: String) -> bool:
 			if character == quote:
 				quote = ""
 			index += 1
+			continue
+		if character == "#":
+			# A note ends at its line's end, which in a statement held together across lines is the next break mark.
+			var note_end: int = text.find(BREAK_MARK, index)
+			if note_end < 0:
+				break
+			index = note_end
 			continue
 		match character:
 			"\"", "'":
@@ -6120,6 +6532,16 @@ static func _argument_pattern() -> String:
 
 
 static var _argument_pattern_cache: String = ""
+
+
+## `{target}.{method}({args})` read with the receiver kept whole, for a call whose receiver is the
+## answer of another call (`a().b(x)`, `load(p).f()`, `x.get_y().sig.connect(f)`). The target is the
+## longest balanced run that still leaves `.name(...)` after it, the method a bare name, and the
+## arguments everything inside the last brackets.
+static func _call_on_answer_regex() -> RegEx:
+	var regex: RegEx = RegEx.new()
+	regex.compile("^(?<target>" + _argument_pattern() + ")\\.(?<method>[A-Za-z_][A-Za-z0-9_]*)\\((?<args>.*)\\)$")
+	return regex
 
 
 ## "{amount}" placeholders become lazy named captures; everything else matches literally.

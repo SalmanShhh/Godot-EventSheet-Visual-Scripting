@@ -68,10 +68,10 @@ const CORPUS_DIR: String = "res://tests/corpus/"
 const PINS: Dictionary = {
 	"door_state_machine.gd": {"percent": 100, "entry": 0, "code": 1, "derived": 0},
 	"guard_sight.gd": {"percent": 100, "entry": 7, "code": 0, "derived": 0},
-	"mission_hud.gd": {"percent": 100, "entry": 0, "code": 6, "derived": 0},
+	"mission_hud.gd": {"percent": 100, "entry": 0, "code": 0, "derived": 0},
 	"network_lobby.gd": {"percent": 100, "entry": 5, "code": 0, "derived": 3},
 	"pause_menu.gd": {"percent": 100, "entry": 4, "code": 0, "derived": 0},
-	"pickup_juice.gd": {"percent": 100, "entry": 0, "code": 1, "derived": 1},
+	"pickup_juice.gd": {"percent": 100, "entry": 0, "code": 0, "derived": 1},
 	"player_controller.gd": {"percent": 100, "entry": 0, "code": 0, "derived": 1},
 	"player_stats.gd": {"percent": 100, "entry": 0, "code": 0, "derived": 0}
 }
@@ -142,9 +142,9 @@ static func run() -> bool:
 ## shape is said more than once and how often, how many lines nothing else repeats, and how many hold
 ## no statement to shape at all.
 ##
-## The notes number is the load-bearing one. Six of them are the inside of the two text templates in
-## mission_hud.gd - prose, not statements - and a walk that shaped those as code would rank a printf
-## placeholder as a node path and move this pin.
+## The notes number is the load-bearing one. It used to be six lines: the inside of the two text templates in
+## mission_hud.gd - prose, not statements. A text written over lines is one declaration row now, so none is
+## left, and a walk that shaped prose as code would rank a printf placeholder as a node path and move this pin.
 static func _test_the_ledger(files: PackedStringArray) -> bool:
 	var lines: Array = []
 	for path: String in files:
@@ -162,11 +162,11 @@ static func _test_the_ledger(files: PackedStringArray) -> bool:
 	var ok: bool = _check("the corpus ledger ranks the shapes it repeats (none, now that constants are rows)", ranked,
 		PackedStringArray())
 	ok = _check("and counts the shapes nothing else repeats",
-		(census.get("one_offs", []) as Array).size(), 2) and ok
+		(census.get("one_offs", []) as Array).size(), 1) and ok
 	ok = _check("and the lines that hold no statement to shape",
-		int(census.get("notes", 0)), 6) and ok
+		int(census.get("notes", 0)), 0) and ok
 	ok = _check("which is every stays-code line of the corpus, accounted for",
-		int(census.get("lines", 0)), 8) and ok
+		int(census.get("lines", 0)), 1) and ok
 	return ok
 
 

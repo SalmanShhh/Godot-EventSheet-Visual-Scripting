@@ -47,8 +47,8 @@ func _process(delta: float) -> void:
 			_:
 				pass
 	$Screen.text = "QUEST: %s
-	items: %d   log: %d
-	t = %d" % [["OFFERED", "ACTIVE", "COMPLETE"][quest_state], inventory.size(), quest_log.size(), tick]
+items: %d   log: %d
+t = %d" % [["OFFERED", "ACTIVE", "COMPLETE"][quest_state], inventory.size(), quest_log.size(), tick]
 
 func _on_item_collected(_id: String) -> void:
 	spring_behavior.spring_host_scale(1.0)
