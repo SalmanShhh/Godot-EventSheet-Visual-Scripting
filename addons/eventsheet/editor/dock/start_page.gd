@@ -184,6 +184,7 @@ const MAKERS: Dictionary = {
 ##   kind "showcase"     target = the folder path (its line comes from `abouts`, {folder: about text})
 ##   kind "recent"       target = the file path
 ##   kind "learn"        target = the Manual doc id
+##   kind "practice_tours" target = "" (the list of the eight tours to pick from)
 ##   kind "this_editor"  target = "" (only in the plugin's own repo)
 static func columns(showcases: PackedStringArray, recents: Array,
 		is_editor_project: bool = false, abouts: Dictionary = {}) -> Array:
@@ -222,6 +223,10 @@ static func columns(showcases: PackedStringArray, recents: Array,
 		learn.append({"kind": "learn", "label": str(tutorial.get("title", "")),
 			"tag": EventSheetDocTutorials.minutes_label(int(tutorial.get("minutes", 0))), "pitch": str(tutorial.get("lead", "")),
 			"target": EventSheetDocTutorials.doc_id(str(tutorial.get("id", "")))})
+	learn.append({"kind": "practice_tours", "label": EventSheetL10n.translate("Learn GDScript by building"),
+		"tag": EventSheetL10n.translate("8 short tours"),
+		"pitch": EventSheetL10n.translate("One idea per tour - variables, if, loops, functions, signals, waiting, match, your own class - each done by typing a line and checked on a small practice game."),
+		"target": ""})
 	learn.append({"kind": "learn", "label": "What's new", "tag": "since you last looked",
 		"pitch": "What changed in the editor since you last looked.", "target": EventSheetDocReference.whats_new_id()})
 	var built: Array = [
@@ -290,7 +295,7 @@ static func row_icon(entry: Dictionary) -> String:
 			return "PackedScene"
 		"recent":
 			return "File"
-		"learn":
+		"learn", "practice_tours":
 			return "Help"
 	return "Folder"
 
@@ -326,6 +331,8 @@ static func opens_line(entry: Dictionary) -> String:
 			return EventSheetL10n.translate("%s in the sheet editor.") % target
 		"learn":
 			return EventSheetL10n.translate("This lesson in the Manual, beside the sheet.")
+		"practice_tours":
+			return EventSheetL10n.translate("A list of the eight tours; the one you pick opens a practice sheet and the tour window beside it.")
 	return EventSheetL10n.translate("The editor's own source.")
 
 
@@ -840,6 +847,9 @@ func activate(entry: Dictionary) -> void:
 			_dock.reopen_sheet_path(target)
 		"learn":
 			_dock.open_documentation(target)
+		"practice_tours":
+			_pick_practice_tour()
+			return
 		"this_editor":
 			_open_this_editor_folder()
 		_:
@@ -858,6 +868,26 @@ func _pick_editor_tool() -> void:
 	menu.popup_hide.connect(menu.queue_free, CONNECT_DEFERRED)
 	_window.add_child(menu)
 	EventSheetWindowPlacement.popup_at(menu, Vector2i(_window.get_mouse_position()) + _window.position)
+
+
+## The eight practice tours as a list to pick from; the one picked opens its practice sheet and tour.
+func _pick_practice_tour() -> void:
+	var menu: PopupMenu = PopupMenu.new()
+	var tours: Array[Dictionary] = load("res://addons/eventsheet/editor/dock/gdscript_tours.gd").tours()
+	for index: int in range(tours.size()):
+		menu.add_item("%d. %s - %s" % [index + 1, str(tours[index]["title"]), str(tours[index]["blurb"])], index)
+	menu.id_pressed.connect(func(id: int) -> void:
+		if _window != null:
+			_window.hide()
+		_dock.start_practice_tour(str(tours[id]["id"])))
+	menu.popup_hide.connect(menu.queue_free, CONNECT_DEFERRED)
+	_window.add_child(menu)
+	var at: Vector2i = Vector2i(_window.get_mouse_position()) + _window.position
+	# Shown a moment later: the click that chose this entry is still being released, and a menu that
+	# was already open would take that release for a pick of whatever lay under the pointer.
+	_window.get_tree().create_timer(0.25).timeout.connect(func() -> void:
+		if is_instance_valid(menu):
+			EventSheetWindowPlacement.popup_at(menu, at))
 
 
 ## The contributor's door: open the plugin's own script as the first thing they read.

@@ -22,6 +22,15 @@ var _back_button: Button = null
 var _next_button: Button = null
 var _poll_timer: Timer = null
 var _step_index: int = 0
+## The line to type, in the code font, for a step that has one (the practice tours).
+var _code_label: Label = null
+var _code_panel: Control = null
+## What the step teaches: its name in GDScript, the words to search for, and Godot's page for it.
+var _idea_label: Label = null
+var _idea_link: LinkButton = null
+const TOURS_PATH := "res://addons/eventsheet/editor/dock/gdscript_tours.gd"
+const READING_DOORS_PATH := "res://addons/eventsheet/editor/interaction/reading_doors.gd"
+const DEFAULT_TITLE := "The 2-minute tour"
 
 
 ## The tour script: title + body (why it matters) + task (what to do in the REAL UI, named exactly as
@@ -139,6 +148,8 @@ func start(custom_steps: Array[Dictionary] = []) -> void:
 	_step_index = 0
 	_show_step()
 	if _window.visible:
+		# Already on screen (a tour started over another): the watcher must still be running.
+		_poll_timer.start()
 		return
 	# Float at the dock's top-right so the sheet (where the doing happens) stays clear. Clamped left
 	# to the dock edge for narrow (or not-yet-laid-out) docks.
@@ -173,7 +184,21 @@ func _build() -> void:
 	_done_label = Label.new()
 	_done_label.visible = false
 	task_box.add_child(_done_label)
+	# A step that asks for a line shows it here, in the code font, to be typed and never filled in.
+	_code_label = Label.new()
+	_code_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	if Engine.is_editor_hint() and EventSheetPopupUI.editor_theme() != null and EventSheetPopupUI.editor_theme().has_font("source", "EditorFonts"):
+		_code_label.add_theme_font_override("font", EventSheetPopupUI.editor_theme().get_font("source", "EditorFonts"))
+	_code_panel = EventSheetPopupUI.panel_section(_code_label)
+	_code_panel.visible = false
+	task_box.add_child(_code_panel)
 	box.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("Try it"), task_box))
+	_idea_label = EventSheetPopupUI.hint_label("", 420.0)
+	_idea_label.visible = false
+	box.add_child(_idea_label)
+	_idea_link = LinkButton.new()
+	_idea_link.visible = false
+	box.add_child(_idea_link)
 	# Back on the left of the foot; the progress, Skip tour and Next on the right.
 	var buttons: HBoxContainer = HBoxContainer.new()
 	_back_button = Button.new()
@@ -217,13 +242,47 @@ func _show_step() -> void:
 	_title_label.text = str(step["title"])
 	_body_label.text = str(step["body"])
 	_task_label.text = str(step["task"])
+	_window.title = str(step.get("tour", DEFAULT_TITLE))
 	_done_label.visible = false
+	var code: String = str(step.get("code", ""))
+	_code_label.text = code
+	_code_panel.visible = not code.is_empty()
+	_show_idea(str(step.get("idea", "")))
 	_progress_label.text = "%s   %d / %d" % [progress_dots(_step_index, tour_steps.size()), _step_index + 1, tour_steps.size()]
 	_back_button.disabled = _step_index == 0
 	_next_button.text = "Finish" if _step_index == tour_steps.size() - 1 else "Next"
 	_poll_current_step()
 	if _window.visible:
 		_window.child_controls_changed()
+
+
+## The idea a step teaches, in the three lines every page gives one: what it is called, what to
+## search for, and a link to the page in Godot's documentation.
+func _show_idea(idea_id: String) -> void:
+	var door: Script = load(READING_DOORS_PATH).idea_names() if not idea_id.is_empty() else null
+	var lines: PackedStringArray = door.lines(idea_id) if door != null else PackedStringArray()
+	_idea_label.visible = not lines.is_empty()
+	_idea_link.visible = not lines.is_empty()
+	if lines.is_empty():
+		return
+	_idea_label.text = "%s  ·  %s" % [lines[0], lines[1]]
+	_idea_link.text = lines[2]
+	_idea_link.uri = str(door.url(idea_id))
+	_idea_link.tooltip_text = _idea_link.uri
+
+
+## Opens a practice tour: its own unsaved practice sheet in a tab of its own, then the tour's steps.
+func start_practice(tour_id: String) -> void:
+	var tours: Script = load(TOURS_PATH)
+	var tour_steps: Array[Dictionary] = tours.steps(tour_id)
+	if tour_steps.is_empty():
+		return
+	_dock.setup(tours.practice_sheet())
+	_dock._current_sheet_path = ""
+	_dock._dirty = true
+	_dock._refresh_title_strip()
+	_dock._set_status("The tour opened a practice sheet - Save As… if you want to keep it.")
+	start(tour_steps)
 
 
 ## Flips the step to a green "Done!" the moment the asked-for edit exists on the live sheet. Purely
@@ -234,7 +293,9 @@ func _poll_current_step() -> void:
 	if not check.is_valid():
 		return
 	if bool(check.call(_dock._current_sheet)):
-		_done_label.text = "✓ Done - nice! Hit Next."
+		var found: String = str(step.get("found", ""))
+		_done_label.text = EventSheetL10n.translate("✓ Found in the compiled sheet: %s") % found if not found.is_empty() \
+			else "✓ Done - nice! Hit Next."
 		_done_label.add_theme_color_override("font_color", EventSheetPopupUI.tone_color(EventSheetPopupUI.TONE_OK))
 		_done_label.visible = true
 
