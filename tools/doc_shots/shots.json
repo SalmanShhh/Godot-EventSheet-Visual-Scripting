@@ -5061,8 +5061,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "e5181d5950c5374bee389141cb883b1dd2ac0d71f4da13a56e8b756949492e8c",
-				"reading": "e8a398102137c136779d74450cdd695590eef43cd27076f8267a9adb0f274c1d"
+				"png": "91360670293f3b462b13da549eebd44dbb9469e184525a99372fe56c3e1efe9f",
+				"reading": "0b217cf75e4fc2f36da34c40018bdfd0fd88a0c3b9e0df847dfcc443c87e1722"
 			},
 			"name": "published-verb-rows",
 			"source": "res://eventsheet_addons/abilities/abilities_behavior.gd",
