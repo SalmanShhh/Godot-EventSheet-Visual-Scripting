@@ -14,8 +14,8 @@ extends RefCounted
 
 const LINES := preload("res://tools/reading_lines.gd")
 
-## Set to anything in the environment to print each function that stays a block of code, a measurement and not a check.
-const FUNCTIONS_VARIABLE: String = "EVENTFORGE_CODE_ROWS_FUNCTIONS"
+## Set to anything in the environment to hold every verb and condition to the words-are-not-the-code check.
+const ECHO_VARIABLE: String = "EVENTFORGE_CODE_ROWS_ECHO"
 
 
 ## Every row drawn as code in the scripts at `paths`, as `<path>:<line>: <first line of the row>`, and
@@ -42,36 +42,43 @@ static func problems_of_source(source: String, path: String) -> PackedStringArra
 
 
 ## What opening a script shows of it, as {code: every row drawn as code (as problems_of_source names them), untrue:
-## every variable row that states a value its code does not hold, rows: how many rows the canvas draws}. One
-## reading of the canvas answers all three.
+## every variable row that states a value its code does not hold, rows: how many rows the canvas draws, functions:
+## every function the canvas draws as a card holding its code}. One reading of the canvas answers all four.
 static func read_source(source: String, path: String) -> Dictionary:
 	var found: PackedStringArray = PackedStringArray()
 	var untrue: PackedStringArray = PackedStringArray()
 	var drawn: int = 0
 	var sheet: EventSheetResource = EventSheetGDScriptImporter.new().import_external_source(source, true, path)
 	if sheet == null:
-		return {"code": PackedStringArray(["%s: does not open as a sheet" % path]), "untrue": untrue, "rows": 0}
+		return {"code": PackedStringArray(["%s: does not open as a sheet" % path]), "untrue": untrue, "rows": 0, "functions": PackedStringArray()}
 	if sheet.external_source_path.is_empty():
 		sheet.external_source_path = path
 	var written: String = str(EventSheetCompiler.echo(sheet).get("output", ""))
 	if written.strip_edges() != source.strip_edges():
 		found.append("%s: not byte-exact" % path)
 	var seen: Dictionary = {}
-	# Not a failure: the functions of this script that stay as a block of code (a count the report carries).
-	var report_functions: bool = not OS.get_environment(FUNCTIONS_VARIABLE).is_empty()
-	for entry: Variant in sheet.events:
-		if report_functions and entry is RawCodeRow and ((entry as RawCodeRow).code.begins_with("func ") or (entry as RawCodeRow).code.begins_with("static func ")):
-			print("FUNCINFO %s:%d: %s" % [path, line_of(source, (entry as RawCodeRow).code), (entry as RawCodeRow).code.split("\n")[0].left(80)])
+	var functions: PackedStringArray = PackedStringArray()
+	# Set to anything: the words-are-the-code check runs over every verb and condition, not only the ids this
+	# family of rows added. A measurement of the older rows, and not a check of the suite.
+	var every_echo: bool = not OS.get_environment(ECHO_VARIABLE).is_empty()
 	for reading: Variant in LINES.readings_of_sheet(sheet, path):
 		drawn += 1
 		var row: Resource = reading.resource
 		var claimed: String = untrue_declaration(row, " ".join(reading.plain), path)
 		if not claimed.is_empty():
 			untrue.append(claimed)
-		var echoed: String = echo_of(row, " ".join(reading.plain))
+		var echoed: String = echo_of(row, " ".join(reading.plain), every_echo)
 		if not echoed.is_empty() and not seen.has(echoed):
 			seen[echoed] = true
 			found.append("%s:%d: %s (the row's words are its own code)" % [path, line_of(source, echoed), echoed.left(100)])
+		# A function the canvas draws as a card holding its code. A function the canvas draws nothing of (the host
+		# binding a behaviour writes from its host) is no card and is not named.
+		if row is RawCodeRow and ((row as RawCodeRow).code.begins_with("func ") or (row as RawCodeRow).code.begins_with("static func ")):
+			var function_code: String = (row as RawCodeRow).code.strip_edges()
+			if not seen.has(function_code):
+				seen[function_code] = true
+				functions.append("%s:%d: %s" % [path, line_of(source, function_code), function_code.split("\n")[0].left(100)])
+			continue
 		if not (row is RawCodeRow) or reading.path != LINES.Path.VERBATIM:
 			continue
 		var code: String = (row as RawCodeRow).code.strip_edges()
@@ -79,7 +86,7 @@ static func read_source(source: String, path: String) -> Dictionary:
 			continue
 		seen[code] = true
 		found.append("%s:%d: %s" % [path, line_of(source, code), code.split("\n")[0].left(100)])
-	return {"code": found, "untrue": untrue, "rows": drawn}
+	return {"code": found, "untrue": untrue, "rows": drawn, "functions": functions}
 
 
 ## What a row states when it states a type's zero.

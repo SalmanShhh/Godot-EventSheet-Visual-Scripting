@@ -176,16 +176,18 @@ static func _test_network_autoload() -> bool:
 		ok = _check("and the spawner call reads as Spawn", _row_of(joined.actions[0]), "Spawn") and ok
 		ok = _check("naming the spawner and what it is sent", _params_of(joined.actions[0]),
 			{"target": "$Spawner", "data": "id"}) and ok
+	# The `_ready` that wires the connections now opens as the function it is, not as a block of code, and the count
+	# is taken over what the rows of that function say: eight networking lines, every one read.
 	ok = _check("every networking line of the tutorial autoload reads as a row",
-		EventSheetReadingCoverage.networking(sheet), {"read": 9, "blocked": 0, "total": 9, "percent": 100}) and ok
+		EventSheetReadingCoverage.networking(sheet), {"read": 8, "blocked": 0, "total": 8, "percent": 100}) and ok
 	ok = _check("and says so in words", EventSheetReadingCoverage.networking_text(sheet),
-		"every networking line reads as a row - 9 of 9") and ok
+		"every networking line reads as a row - 8 of 8") and ok
 	# The public surface answers the same two questions, so a pack that adds its own networking
 	# reports the same number about the same sheet instead of inventing a second one.
 	ok = _check("the public API answers the same count", EventSheets.networking_coverage(sheet),
 		EventSheetReadingCoverage.networking(sheet)) and ok
 	ok = _check("and the same words", EventSheets.networking_coverage_text(sheet),
-		"every networking line reads as a row - 9 of 9") and ok
+		"every networking line reads as a row - 8 of 8") and ok
 	ok = _check("a sheet that says nothing about the network counts nothing",
 		EventSheets.networking_coverage(null), {"read": 0, "blocked": 0, "total": 0, "percent": 100}) and ok
 	ok = _check("and says nothing", EventSheets.networking_coverage_text(null), "") and ok

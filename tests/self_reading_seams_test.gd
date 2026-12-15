@@ -56,7 +56,7 @@ static func run() -> bool:
 		["a _validate_property stranded mid-file anchors as its function",
 			_summary(STRANDED_VALIDATE), {"functions": ["_validate_property"], "raw": [], "round_trips": true}],
 		["a wired function returning a value anchors as a function",
-			_summary(WIRED_VALUE_RETURNER), {"functions": ["apply"], "raw": ["func _ready() -> void:"], "round_trips": true}],
+			_summary(WIRED_VALUE_RETURNER), {"functions": ["_ready", "apply"], "raw": [], "round_trips": true}],
 		["a pack source's own verb lines all come back",
 			_summary(PACK_SOURCE_VERBS), {"functions": ["add_one", "each_entry", "is_full"], "raw": [], "round_trips": true}],
 		# The doc line above heal (`## @ace_category Combat`, no brackets) stays text, and its gap is

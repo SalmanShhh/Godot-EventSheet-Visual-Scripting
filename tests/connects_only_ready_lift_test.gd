@@ -86,8 +86,9 @@ static func run() -> bool:
 	var hairy_source: String = "\n".join(hairy_lines)
 	var hairy_sheet: EventSheetResource = EventSheetGDScriptImporter.new().import_external_source(hairy_source)
 	var hairy_raw: Array = _raw_function_headers(hairy_sheet)
-	ok = _check("only the refusing function (and the raw _ready holding its connect) stay raw",
-		hairy_raw, ["func _ready() -> void:", "func _notification(what: int) -> void:"]) and ok
+	# The notification handler no event holds, and the `_ready` that wires the menu, open as the functions they
+	# are, so no function of the file stays a block of code.
+	ok = _check("the refusing function and the _ready holding its connect open as functions", hairy_raw, []) and ok
 	var hairy_events: Array = _event_rows(hairy_sheet)
 	ok = _check("the handler and _draw still lift beside the refusal", hairy_events.size(), 2) and ok
 	if hairy_events.size() == 2:

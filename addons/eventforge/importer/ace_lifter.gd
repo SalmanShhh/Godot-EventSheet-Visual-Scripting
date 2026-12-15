@@ -1119,15 +1119,15 @@ static func _attempt_lift_body(sheet: EventSheetResource, source: String, lift_f
 				anchored_count += 1
 				mid_index += 1 + handler_events.size()
 				continue
-			if _is_lifecycle_header(mid_header):
-				mid_index += 1
-				continue
 			# Engine virtual callbacks are STRUCTURE, not sheet vocabulary: `_enter_tree` is the
-			# host binding (folds to metadata on open), `_get_configuration_warnings` is the
-			# requires-behavior guard, and so on. Lifting one to an editable EventFunction would
-			# hide load-bearing boilerplate inside the Functions panel. Private HELPERS
-			# (`_get_pool`) still lift - only known virtual names are excluded.
-			if _is_engine_virtual_header(mid_header):
+			# host binding (folds to metadata on open) and `_get_configuration_warnings` is the
+			# requires-behavior guard; lifting one to an editable EventFunction would hide
+			# load-bearing boilerplate inside the Functions panel. Private HELPERS (`_get_pool`)
+			# still lift. Any other callback that could not read as its trigger above (a
+			# `_notification` that guards before it tests which notification, a `_process` whose
+			# events would not re-emit its bytes) is the function it also is, so it anchors in
+			# place and reads as that function's rows instead of staying a block of code.
+			if _is_engine_virtual_header(mid_header) and _is_structural_virtual_header(mid_header):
 				mid_index += 1
 				continue
 			# A beat written as `while true: await ...` is a TRIGGER, not a verb with a name: the canvas
@@ -1170,6 +1170,20 @@ static func _attempt_lift_body(sheet: EventSheetResource, source: String, lift_f
 									tail_text + "\n" + mid_row.code, emitted_annotated)
 								if not annotated_why.is_empty():
 									mid_row.lift_note = annotated_why
+			if mid_function == null and tail_text.contains("@ace_") and not _reads_as_published_shell(tail_text):
+				# Annotation lines the sheet does not save the way they are written (a legacy hash
+				# spelling, a line of prose that happens to open with `@ace_`) ride onto the function
+				# as the lines they are. Nothing about them is read, so nothing about them can move:
+				# the function reads as its rows and the gate below holds the block to its own bytes.
+				var kept_lift: Dictionary = _lift_sheet_function(mid_row.code.split("\n"), {}, true,
+					PackedStringArray(tail_text.split("\n")), "")
+				if bool(kept_lift.get("ok", false)):
+					var kept_candidate: EventFunction = kept_lift.get("function")
+					if kept_candidate != null and EventSheetCompiler._find_function_by_name(sheet, kept_candidate.function_name) == null \
+							and _emit_for_gate(kept_candidate, sheet, tail_text + "\n" + mid_row.code) == tail_text + "\n" + mid_row.code:
+						mid_function = kept_candidate
+						strip_tail = true
+						mid_row.lift_note = ""
 			if mid_function == null:
 				# The tail (if any) stays where it is - but a `## @ace_*` block that could NOT be
 				# absorbed must not be orphaned by anchoring the bare function under it.
@@ -1424,6 +1438,32 @@ static func _is_engine_virtual_header(header: String) -> bool:
 		"_property_can_revert", "_property_get_revert",
 		"_integrate_forces", "_physics_process_internal",
 	]
+
+
+## True when an annotation block is a published verb the canvas draws as one shell line: a kind marker
+## (`## @ace_action`, `## @ace_condition`, `## @ace_expression`) and an `## @ace_name(...)`. Such a block
+## stays the shell it reads as; any other annotation text that cannot be saved back as written rides on its
+## function instead.
+static func _reads_as_published_shell(annotation_text: String) -> bool:
+	var has_kind: bool = false
+	var has_name: bool = false
+	for annotation_line: String in annotation_text.split("\n"):
+		var trimmed: String = annotation_line.strip_edges()
+		if trimmed in ["## @ace_action", "## @ace_condition", "## @ace_expression"]:
+			has_kind = true
+		elif trimmed.begins_with("## @ace_name("):
+			has_name = true
+	return has_kind and has_name
+
+
+## The engine callbacks the compiler itself writes from the sheet's metadata, which therefore never
+## read as a function of their own: the host binding of a behaviour and its requires guard.
+static func _is_structural_virtual_header(header: String) -> bool:
+	var bare: String = header.substr(7) if header.begins_with("static func ") else header
+	var name_end: int = bare.find("(")
+	if name_end < 0:
+		return true
+	return bare.substr(5, name_end - 5).strip_edges() in ["_enter_tree", "_get_configuration_warnings"]
 
 
 ## The two-pass fallback: a failed full lift retries event-only before giving up, so the
@@ -2417,7 +2457,7 @@ static func _lift_sheet_function(function_lines: PackedStringArray, annotations:
 	# commonest head in code written by anyone who did not meet the style guide first. It lifts into
 	# the same function block its typed twin does; the only thing remembered is that the annotation
 	# was absent, so emission writes the head back exactly as it was typed rather than correcting it.
-	header_regex.compile("^(static )?func ([A-Za-z_][A-Za-z0-9_]*)\\((.*)\\)(?: -> ([A-Za-z_][A-Za-z0-9_]*(?:\\[[A-Za-z_][A-Za-z0-9_, \\[\\]]*\\])?))?:$")
+	header_regex.compile("^(static )?func ([A-Za-z_][A-Za-z0-9_]*)\\((.*)\\)(?: -> ([A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*(?:\\[[A-Za-z_][A-Za-z0-9_, \\[\\]]*\\])?))?:$")
 	var header_match: RegExMatch = header_regex.search(function_lines[0])
 	if header_match == null:
 		return {"ok": false}
@@ -4705,6 +4745,11 @@ static func await_beat_seconds(code: String) -> String:
 		if not lines[index].strip_edges().is_empty():
 			body.append(lines[index].strip_edges())
 	if body.size() < 2 or body[0] != "while true:":
+		return ""
+	# A beat is a function nothing hands anything to; one that takes a parameter is a helper that
+	# loops, and reads as the function it is.
+	var beat_head: String = lines[header_index].strip_edges()
+	if not beat_head.contains("()"):
 		return ""
 	if _await_beat_regex == null:
 		_await_beat_regex = RegEx.new()

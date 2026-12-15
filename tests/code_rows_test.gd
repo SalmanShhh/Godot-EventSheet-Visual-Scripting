@@ -21,6 +21,7 @@ static func run() -> bool:
 	var ok: bool = SUPPORT.check(P, "there are scripts to open", paths.is_empty(), false)
 	var code: PackedStringArray = PackedStringArray()
 	var untrue: PackedStringArray = PackedStringArray()
+	var functions: PackedStringArray = PackedStringArray()
 	var drawn: int = 0
 	for path: String in paths:
 		var source: String = FileAccess.get_file_as_string(path).replace("\r\n", "\n")
@@ -30,9 +31,14 @@ static func run() -> bool:
 		var read: Dictionary = ROWS.read_source(source, path)
 		code.append_array(read["code"])
 		untrue.append_array(read["untrue"])
+		functions.append_array(read["functions"])
 		drawn += int(read["rows"])
-	print("[code rows] %d scripts read, %d rows drawn, %d of them code%s" % [paths.size(), drawn, code.size(),
+	print("[code rows] %d scripts read, %d rows drawn, %d of them code, %d functions drawn as code%s" % [paths.size(), drawn, code.size(), functions.size(),
 		"" if slice.is_empty() else " (slice %s)" % slice])
 	ok = SUPPORT.check(P, "no row is drawn as code", code, PackedStringArray()) and ok
+	# A measurement, not yet a check: the functions named here are the ones whose bodies the reader cannot give
+	# back byte for byte as rows, and each is printed so the next piece of work starts from the list.
+	for function_line: String in functions:
+		print("[code rows] function drawn as code: %s" % function_line)
 	ok = SUPPORT.check(P, "no variable row states a value its code does not hold", untrue, PackedStringArray()) and ok
 	return ok
