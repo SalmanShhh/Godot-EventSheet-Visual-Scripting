@@ -213,15 +213,17 @@ func _header(columns: Array) -> Control:
 	line.add_child(_spacer(EventSheetLookStyle.px(22.0)))
 	for column: Dictionary in columns:
 		var head: Label = Label.new()
-		head.text = str(column.get("name", ""))
+		head.text = head_label(str(column.get("name", "")))
 		head.add_theme_color_override("font_color", EventSheetLookStyle.quiet())
-		head.tooltip_text = str(column.get("about", ""))
-		head.clip_text = true
+		# The full field name, then its note: the heading itself is the plain words, never cut.
+		var about: String = str(column.get("about", "")).strip_edges()
+		head.tooltip_text = str(column.get("name", "")) if about.is_empty() else "%s\n%s" % [str(column.get("name", "")), about]
 		_size_cell(head, column)
 		line.add_child(head)
 	var summary: Control = Control.new()
 	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summary.size_flags_stretch_ratio = 1.4
+	summary.custom_minimum_size.x = EventSheetLookStyle.px(110.0)
 	line.add_child(summary)
 	line.add_child(_spacer(EventSheetLookStyle.px(26.0)))
 	return line
@@ -233,19 +235,31 @@ func _spacer(width: float) -> Control:
 	return gap
 
 
-## A cell takes its share of the row by kind: text stretches, a number or a tick keeps the room it needs.
+## A field name as the words a person reads at the top of its column: "value_is_key" as "value is key".
+static func head_label(field: String) -> String:
+	return field.replace("_", " ").strip_edges()
+
+
+## The room a column's heading needs to be read whole, and so the least its cells may be.
+static func head_room(column: Dictionary) -> float:
+	var words: String = head_label(str(column.get("name", "")))
+	return EventSheetLookStyle.font().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, EventSheetLookStyle.font_size()).x + EventSheetLookStyle.px(8.0)
+
+
+## A cell takes its share of the row by kind: text stretches, a number or a tick keeps the room it needs. No column is
+## narrower than its own heading, so a heading is never cut.
 func _size_cell(cell: Control, column: Dictionary) -> void:
 	match str(column.get("type", "String")):
 		"int", "float":
-			cell.custom_minimum_size.x = EventSheetLookStyle.text_room("99999")
+			cell.custom_minimum_size.x = maxf(EventSheetLookStyle.text_room("99999"), head_room(column))
 			cell.size_flags_horizontal = Control.SIZE_FILL
 		"bool":
-			cell.custom_minimum_size.x = EventSheetLookStyle.px(28.0)
+			cell.custom_minimum_size.x = maxf(EventSheetLookStyle.px(28.0), head_room(column))
 			cell.size_flags_horizontal = Control.SIZE_FILL
 		_:
 			cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			cell.size_flags_stretch_ratio = 1.0
-			cell.custom_minimum_size.x = EventSheetLookStyle.px(48.0)
+			cell.custom_minimum_size.x = maxf(EventSheetLookStyle.px(48.0), head_room(column))
 
 
 func _row(entry: Object, index: int, count: int, schema: Dictionary, columns: Array, path: Array, owner_path: Array, field: Array) -> Control:
@@ -268,7 +282,10 @@ func _row(entry: Object, index: int, count: int, schema: Dictionary, columns: Ar
 	summary.text = _summary(entry, schema)
 	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summary.size_flags_stretch_ratio = 1.4
-	summary.clip_text = true
+	# What does not fit on one line wraps between words, and the whole of it is on hover; it is never cut mid-word.
+	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	summary.custom_minimum_size.x = EventSheetLookStyle.px(110.0)
+	summary.tooltip_text = summary.text
 	summary.add_theme_color_override("font_color", EventSheetLookStyle.quiet())
 	line.add_child(summary)
 	var remove: Button = EventSheetLookStyle.icon_button(&"Remove", "✕", EventSheetL10n.translate("Remove this row"))
@@ -306,7 +323,33 @@ func _summary(entry: Object, schema: Dictionary) -> String:
 		var held: Variant = entry.get(word_field)
 		if held is Array and not (held as Array).is_empty():
 			parts.append(", ".join(PackedStringArray(held)))
+	if parts.is_empty():
+		return _when_empty(entry, schema)
 	return ", ".join(parts)
+
+
+## What a row says when every list it holds is empty, read from the note on the list: a field described "... A task with none
+## is a step your sheet runs." leaves "a step your sheet runs" beside a row that has nothing in it. No note, no words.
+func _when_empty(entry: Object, schema: Dictionary) -> String:
+	var script: Script = entry.get_script() as Script if entry != null else null
+	var entry_class: String = str(script.get_global_name()) if script != null else ""
+	for list: Dictionary in schema["lists"]:
+		var note: String = str(_notes_of(entry_class).get(str(list["field"]), ""))
+		var at: int = note.find(" with none is ")
+		if at >= 0:
+			return note.substr(at + " with none is ".length()).strip_edges().trim_suffix(".")
+	return ""
+
+
+## The `##` note above each field of a class, kept for as long as the editor runs.
+static var _notes: Dictionary = {}
+
+
+func _notes_of(entry_class: String) -> Dictionary:
+	if not _notes.has(entry_class):
+		var script: Script = _rows.script_of(entry_class)
+		_notes[entry_class] = _rows.notes_in(script.source_code) if script != null and script.has_source_code() else {}
+	return _notes[entry_class]
 
 
 ## "changes" as "change" when there is one of them.

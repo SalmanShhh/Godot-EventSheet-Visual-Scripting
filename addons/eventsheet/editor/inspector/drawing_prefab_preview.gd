@@ -30,6 +30,20 @@ static var prune_columns: bool = true
 static var blend_runs: bool = true
 
 
+## The plain steps a drawing holds, whichever form it keeps them in: its own plain_steps() when it has one (a prefab of
+## shapes answers every shape as a step, then the steps added the older way), else the `steps` list of any Resource. The
+## picture in the Inspector, the 3D marker and the file thumbnail all read through here, so each is handed plain values.
+static func steps_of(prefab: Object) -> Array:
+	if prefab == null:
+		return []
+	if prefab.has_method("plain_steps"):
+		var plain: Variant = prefab.call("plain_steps")
+		if plain is Array:
+			return plain
+	var steps: Variant = prefab.get("steps")
+	return steps as Array if steps is Array else []
+
+
 ## The prefab-local bounding box that encloses every step (before any fit/scale). Empty steps -> a unit box.
 static func compute_bounds(steps: Array) -> Rect2:
 	var bounds: Rect2 = Rect2()

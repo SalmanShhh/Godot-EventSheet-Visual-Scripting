@@ -1005,6 +1005,30 @@ func _on_window_key(event: InputEvent) -> void:
 		else:
 			_close()
 		_doctor_window.set_input_as_handled()
+	else:
+		# A fix the window offered is one step in the editor's own history, and Ctrl+Z is what a person presses to take
+		# it back: the window is a window of its own, so the editor never hears the key unless it is handed over here.
+		var asked: String = editor_history_key(key, _editor_shortcut("ui_undo"), _editor_shortcut("ui_redo"))
+		if not asked.is_empty() and EventSheetUndoRedoAdapter.run_editor_command(asked):
+			_doctor_window.set_input_as_handled()
+
+
+## Which of the editor's two history keys a key is: "ui_undo", "ui_redo" or "" for neither. Pure over the two shortcuts it
+## is handed, so a test can pin it without an editor.
+static func editor_history_key(key: InputEventKey, undo_shortcut: Shortcut, redo_shortcut: Shortcut) -> String:
+	if redo_shortcut != null and redo_shortcut.matches_event(key):
+		return "ui_redo"
+	if undo_shortcut != null and undo_shortcut.matches_event(key):
+		return "ui_undo"
+	return ""
+
+
+## One of the editor's own shortcuts by its name, or null with no editor around.
+static func _editor_shortcut(shortcut_path: String) -> Shortcut:
+	if not Engine.is_editor_hint() or not Engine.has_singleton("EditorInterface"):
+		return null
+	var settings: EditorSettings = EditorInterface.get_editor_settings()
+	return settings.get_shortcut(shortcut_path) if settings != null and settings.has_shortcut(shortcut_path) else null
 
 
 ## Up and Down from the search box move into the list.

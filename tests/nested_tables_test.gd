@@ -418,6 +418,10 @@ static func _the_grid_edits() -> bool:
 		["the words on an Add button leave out what both names share", [grid.call("_words_of", "UHTNScorerInput", "UHTNScorer"), grid.call("_words_of", "StoryletEntry", "StoryletResource"), grid.call("_words_of", "UHTNTask", "UHTNPlanResource")], ["input", "storylet", "task"]],
 		["the changed input is in the scorer", float(first_scorer.get("inputs")[0].get("weight")), 0.25],
 		["a scorer shared by two ways is still one object after an edit to it", first_scorer == other_scorer, true],
+		["a heading is the plain words of the field", grid.call("head_label", "value_is_key"), "value is key"],
+		["a column is never narrower than its heading, a tick box included", float(grid.call("head_room", {"name": "value_is_key"})) > 60.0, true],
+		["a task with no ways says it is a step the sheet runs", plan_grid.call("_summary", UHTNTask.new(), load("res://addons/eventforge/typed_rows.gd").schema_of("UHTNTask")), "a step your sheet runs"],
+		["a row with parts still counts them", str(plan_grid.call("_summary", network[3], load("res://addons/eventforge/typed_rows.gd").schema_of("UHTNTask"))).begins_with("3 "), true],
 	])
 	grid.free()
 	plan_grid.free()

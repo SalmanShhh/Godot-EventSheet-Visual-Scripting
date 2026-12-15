@@ -4,6 +4,19 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a Drawing Prefab got no thumbnail in the FileSystem dock
+
+- The editor asks a thumbnail maker about the built-in class of what it is drawing, and a drawing is a `Resource` with a script on it, so that class is `Resource`, never `DrawingPrefabResource`. The maker only answered to the script's own name, so the dock was never asked and showed the plain file icon, and so did the resource picker on a Draw Prefab row. It is now offered every resource, tells a drawing by the first line of its file without loading anything else, and passes every other resource over to the next maker.
+
+### Fixed: Ctrl+Z in the Check the project window
+
+- A fix the window offers (writing a packed list the safe way, turning a table over) is one step in the editor's own history, but the window is a window of its own, so Ctrl+Z pressed in it never reached the editor and did nothing until the window was closed. The window now hands its undo and redo keys to the editor's history. The keys always worked in the editor itself.
+
+### Fixed: headings and summaries in the grid of opening rows
+
+- A column heading in a grid of opening rows (a storylet's rules, a task's ways) is now the plain words of the field (`value is key`, not `value_is_key` cut to `val`), the column is never narrower than its heading, and the hover gives the full field name and its note. A row's summary that does not fit wraps between words instead of being cut, and carries the whole of it on hover.
+- A row that holds lists and has nothing in any of them says what that means when the field's note says so: a guard plan's task with no ways reads "a step your sheet runs".
+
 ### Changed: storybooks and guard plans hold their own parts
 
 - A storybook is now a `Book` list of `StoryletEntry` resources. A storylet holds its own **Rules**, **Changes**, **Choices** and **Meta** (a dictionary of words); a choice holds its own rules and changes. A guard plan is a `Network` list of `UHTNTask` resources; a task holds its ways (`UHTNMethod`), a way holds its conditions and points at a `UHTNScorer`, which several ways can share. Rules, changes, conditions and scorer shapes are real enum dropdowns. A step and the root task stay names, picked from a list, because Resources that point at each other print an error when saved. Each part carries its id as its Resource name, so plain Godot shows `gate`, not `StoryletEntry`.
