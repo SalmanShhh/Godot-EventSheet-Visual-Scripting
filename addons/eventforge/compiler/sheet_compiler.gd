@@ -869,6 +869,8 @@ static func _compile_body(sheet: EventSheetResource, output_path: String = "", o
 		"self_class": "Node" if sheet.behavior_mode else (sheet.host_class if ClassDB.class_exists(sheet.host_class) else "Node"),
 		"declared_signals": declared_signals
 	}
+	for clashing_name: String in handler_name_clashes(sheet):
+		(result["warnings"] as Array).append("%s() is written twice: a function and an event both write it, and a script that declares one name twice does not load. Put the event's rows inside the function, or rename one." % clashing_name)
 	var group_comment_lines: PackedStringArray = PackedStringArray()
 	_emit_grouped_trigger_functions(top_level_events, lines, source_map, result, connect_context, group_comment_lines)
 	deferred_rows.append_array(group_comment_lines)
@@ -2388,6 +2390,47 @@ static func _emit_lambda_in_place(event_row: EventRow, depth: int, lines: Packed
 	_emit_lambda_connect([body_row], spelling, lines, source_map, warnings)
 
 
+## The names of the functions the sheet writes twice: a function row and the handler of a trigger row
+## (or of a row with no trigger, which is the every-frame one) that both come out as `func <name>(`.
+## Godot does not load a script that declares one name twice, so the editor refuses an edit that makes
+## one and the compiler warns about a sheet that already has one. Reads the rows only: nothing is
+## emitted, nothing on a row changes.
+static func handler_name_clashes(sheet: EventSheetResource) -> PackedStringArray:
+	var clashes: PackedStringArray = PackedStringArray()
+	if sheet == null:
+		return clashes
+	var function_names: Dictionary = {}
+	for function_entry: Variant in sheet.functions:
+		if function_entry is EventFunction and (function_entry as EventFunction).enabled:
+			var written: String = (function_entry as EventFunction).function_name.strip_edges()
+			if not written.is_empty():
+				function_names[written] = true
+	if function_names.is_empty():
+		return clashes
+	var seen_keys: Dictionary = {}
+	var pending: Array = [sheet.events]
+	while not pending.is_empty():
+		var rows: Array = pending.pop_back()
+		for row: Variant in rows:
+			if row is EventGroup:
+				if (row as EventGroup).enabled:
+					pending.append((row as EventGroup).child_rows())
+				continue
+			if not (row is EventRow):
+				continue
+			var event_row: EventRow = row as EventRow
+			if not event_row.enabled or event_row.has_meta(LAMBDA_CONNECT_META):
+				continue
+			var key: String = EventSheetTriggerResolver.get_trigger_key(event_row)
+			if seen_keys.has(key):
+				continue
+			seen_keys[key] = true
+			var handler: String = str(EventSheetTriggerResolver.resolve_trigger(event_row).get("function_name", ""))
+			if function_names.has(handler) and not clashes.has(handler):
+				clashes.append(handler)
+	return clashes
+
+
 static func _emit_grouped_trigger_functions(event_rows: Array, lines: PackedStringArray, source_map: Array, result: Dictionary, connect_context: Dictionary = {}, deferred_comment_lines: PackedStringArray = PackedStringArray()) -> void:
 	var flattened: Array = []
 	var comments_waiting: Array = []
@@ -3081,7 +3124,9 @@ static func _emit_event_body(
 				_emit_leading_body_blanks(inline_raw, lines)
 				var inline_start: int = lines.size() + 1
 				for inline_line: String in inline_raw.code.split("\n"):
-					lines.append(body_indent + inline_line)
+					# A blank line inside the block (a gap in a list written over lines) stays empty: the indent would
+					# be a line of trailing whitespace the source never had.
+					lines.append(body_indent + inline_line if not inline_line.is_empty() else "")
 				had_body = true
 				source_map.append({"uid": str(inline_raw.get_instance_id()), "start": inline_start, "end": lines.size(), "kind": "raw"})
 			elif action_item is CollectionDeclRow:
@@ -3373,11 +3418,11 @@ static func _comment_written_lines(comment: CommentRow) -> PackedStringArray:
 	return out
 
 
-## True when `event` is written where it sits and starts a block of its own, so a comment row above it
-## can be written right above it: not a chained else (a line between an if and its elif would end the
-## chain), and not an event that is left out of the file.
+## True when `event` is written where it sits, so a comment row above it can be written right above it: an
+## event that is left out of the file has no place for one. A chained else counts: GDScript reads a note
+## between an `if` block and its `else` as part of the chain, and the reading takes it back the same way.
 static func _carries_comments(event: EventRow) -> bool:
-	return event.else_mode == EventRow.ElseMode.NONE and (event.enabled or _keeps_off_rows)
+	return event.enabled or _keeps_off_rows
 
 
 ## Writes the comment rows an event carries, each at `indent` with its own blank lines above it.

@@ -691,7 +691,7 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 				EventSheetL10n.translate("%s can now be switched at runtime.") % switched.display_name()]
 		return true
 	)
-	if not changed and not str(message.get("text", "")).strip_edges().is_empty():
+	if not changed and not _dock._last_edit_refused and not str(message.get("text", "")).strip_edges().is_empty():
 		# A refusal that set a reason says it out loud: an apply that quietly does nothing is the
 		# one outcome the author cannot act on.
 		_dock._set_status(str(message["text"]), true)

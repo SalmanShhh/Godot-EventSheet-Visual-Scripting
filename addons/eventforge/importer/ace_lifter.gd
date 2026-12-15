@@ -565,6 +565,16 @@ static func _is_plain_note_line(line: String) -> bool:
 	return not line.strip_edges().trim_prefix("#").strip_edges().is_empty()
 
 
+## A note that names a GDScript annotation (`# @onready: deferred init`) is prose about the code, like any other note:
+## written between an `if` block and its `elif` it does not end the chain. The markers this plugin writes into a
+## body (`# @group:`, `# @off`, `# @inspector_...`) are not on the list.
+static func _is_annotation_note_line(line: String) -> bool:
+	for annotation: String in ["# @onready", "# @export", "# @warning_ignore", "# @tool", "# @icon", "# @rpc"]:
+		if line.begins_with(annotation):
+			return true
+	return false
+
+
 static func _block_from(source_block: RawCodeRow, lines: PackedStringArray) -> RawCodeRow:
 	var piece: RawCodeRow = RawCodeRow.new()
 	piece.code = "\n".join(lines)
@@ -1170,7 +1180,7 @@ static func _attempt_lift_body(sheet: EventSheetResource, source: String, lift_f
 									tail_text + "\n" + mid_row.code, emitted_annotated)
 								if not annotated_why.is_empty():
 									mid_row.lift_note = annotated_why
-			if mid_function == null and tail_text.contains("@ace_") and not _reads_as_published_shell(tail_text):
+			if mid_function == null and tail_text.contains("@ace_"):
 				# Annotation lines the sheet does not save the way they are written (a legacy hash
 				# spelling, a line of prose that happens to open with `@ace_`) ride onto the function
 				# as the lines they are. Nothing about them is read, so nothing about them can move:
@@ -1438,22 +1448,6 @@ static func _is_engine_virtual_header(header: String) -> bool:
 		"_property_can_revert", "_property_get_revert",
 		"_integrate_forces", "_physics_process_internal",
 	]
-
-
-## True when an annotation block is a published verb the canvas draws as one shell line: a kind marker
-## (`## @ace_action`, `## @ace_condition`, `## @ace_expression`) and an `## @ace_name(...)`. Such a block
-## stays the shell it reads as; any other annotation text that cannot be saved back as written rides on its
-## function instead.
-static func _reads_as_published_shell(annotation_text: String) -> bool:
-	var has_kind: bool = false
-	var has_name: bool = false
-	for annotation_line: String in annotation_text.split("\n"):
-		var trimmed: String = annotation_line.strip_edges()
-		if trimmed in ["## @ace_action", "## @ace_condition", "## @ace_expression"]:
-			has_kind = true
-		elif trimmed.begins_with("## @ace_name("):
-			has_name = true
-	return has_kind and has_name
 
 
 ## The engine callbacks the compiler itself writes from the sheet's metadata, which therefore never
@@ -2877,7 +2871,9 @@ static func _anchor_handler_events(mid_row: RawCodeRow, connections: Dictionary,
 ## One read of a handler for _anchor_handler_events: its events (comment rows among them), or [] when
 ## they do not write the handler back byte for byte.
 static func _anchored_handler_try(mid_row: RawCodeRow, connections: Dictionary, tool_sheet: bool) -> Array:
+	_group_tags_stay_notes = true
 	var handler_lift: Dictionary = _lift_function(mid_row.code.split("\n"), connections, true)
+	_group_tags_stay_notes = false
 	if not bool(handler_lift.get("ok", false)):
 		return []
 	var handler_events: Array = handler_lift.get("events", [])
@@ -3319,6 +3315,12 @@ static func _holds_comment_row(rows: Array) -> bool:
 ## above it. The first lines of a handler stay the note on its first statement, a switched-off line
 ## stays a switched-off row, and a region fence stays a fence.
 static func _comment_rows_out(events: Array) -> Array:
+	# A note read between two blocks of a handler is a row of the handler (the compiler writes it with the
+	# event below it, else included), not a note the file keeps in a slot of its own: in a slot of its own it
+	# would come back at the top of the class.
+	for held_note: Variant in events:
+		if held_note is CommentRow:
+			(held_note as CommentRow).written_in_place = false
 	var out: Array = []
 	for index: int in range(events.size()):
 		var event: Variant = events[index]
@@ -3532,7 +3534,7 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 			rest = str(wrapped_header["text"])
 			header_extra = int(wrapped_header["extra"])
 			header_written = str(wrapped_header["written"])
-		if rest.begins_with("# @group:"):
+		if rest.begins_with("# @group:") and not _group_tags_stay_notes:
 			pending_group_slug = rest.substr(9)  # 9 == len("# @group:")
 			index += 1
 			continue
@@ -3579,11 +3581,11 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 		var at_this_depth: bool = not rest.begins_with("\t")
 		# Notes written between an `if` block and the `elif` / `else` that goes on with it stay notes among the
 		# rows, and the chain stays open: the compiler writes a comment between the two without breaking it.
-		if chain_open and current == null and at_this_depth and _is_plain_note_line(rest):
+		if chain_open and current == null and at_this_depth and (_is_plain_note_line(rest) or _is_annotation_note_line(rest)):
 			var note_end: int = index
 			var note_lines: PackedStringArray = PackedStringArray()
 			while note_end < lines.size() and lines[note_end].begins_with(indent) and not lines[note_end].substr(depth).begins_with("\t") \
-					and _is_plain_note_line(lines[note_end].substr(depth)):
+					and (_is_plain_note_line(lines[note_end].substr(depth)) or _is_annotation_note_line(lines[note_end].substr(depth))):
 				note_lines.append(lines[note_end].substr(depth))
 				note_end += 1
 			if note_end < lines.size() and lines[note_end].begins_with(indent) \
@@ -4029,7 +4031,14 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 				index = continued_end + 1
 				chain_open = false
 				continue
-			_consume_action_line(current, rest, 0, pending_raw, reverse_entries, in_loop, blank_box)
+			if header_extra > 0:
+				# A block header written over several lines that no block takes (an elif after a chain that
+				# was read as code) stays the lines it was written over, not the one line they were read on.
+				for written_line: String in header_written.split("\n"):
+					_append_raw_line(current, pending_raw, blank_box, written_line)
+				index += header_extra
+			else:
+				_consume_action_line(current, rest, 0, pending_raw, reverse_entries, in_loop, blank_box)
 		else:
 			# A DEEPER line lives inside an unlifted control block above it. Template-matching it
 			# would tear it out as a standalone ACTION that re-emits at the event's depth - one tab
@@ -4142,6 +4151,10 @@ static var _fence_body_lift: bool = false
 # (_comment_rows_out). Switched off for a second try when the handler with them cannot be written back
 # byte for byte, so a shape the compiler cannot reproduce still lifts the way it always did.
 static var _comment_rows_ride: bool = true
+# True while a handler stranded in the middle of the file is read for its anchor. Its events cannot sit in
+# a group there (the anchor collects them by id from the top level), so the `# @group:` line above one
+# stays a note of the body, written back where it was, instead of being taken off and lost.
+static var _group_tags_stay_notes: bool = false
 # Whether a handler the per-handler gate does not ask may read its comments as rows (only the whole-file
 # verify judges it), and whether one did in the lift running now: _lift_body_reading_comments reads the
 # file again without them when that lift fails.

@@ -1,5 +1,5 @@
-# EventSheets - every script of the plugin opens with no row drawn as code, and no variable row states a value its
-# code does not hold.
+# EventSheets - every script of the plugin opens with no row and no function drawn as code, and no variable row states
+# a value its code does not hold.
 #
 # The scripts are opened the way the editor opens a `.gd` and every row the canvas draws is read; a row that is
 # still the raw line it came from is named as `<file>:<line>`, a script that does not write its own bytes back is
@@ -36,9 +36,8 @@ static func run() -> bool:
 	print("[code rows] %d scripts read, %d rows drawn, %d of them code, %d functions drawn as code%s" % [paths.size(), drawn, code.size(), functions.size(),
 		"" if slice.is_empty() else " (slice %s)" % slice])
 	ok = SUPPORT.check(P, "no row is drawn as code", code, PackedStringArray()) and ok
-	# A measurement, not yet a check: the functions named here are the ones whose bodies the reader cannot give
-	# back byte for byte as rows, and each is printed so the next piece of work starts from the list.
-	for function_line: String in functions:
-		print("[code rows] function drawn as code: %s" % function_line)
+	# A function the reader cannot give back byte for byte as rows is drawn as a card of code, and that is a
+	# failure like any other row of code: each is named as `<file>:<line>: <its first line>`.
+	ok = SUPPORT.check(P, "no function is drawn as a card of code", functions, PackedStringArray()) and ok
 	ok = SUPPORT.check(P, "no variable row states a value its code does not hold", untrue, PackedStringArray()) and ok
 	return ok

@@ -8624,6 +8624,11 @@ func _restore_sheet_snapshot(snapshot: EventSheetResource) -> void:
 	_mark_dirty("Applied undo/redo.")
 
 
+## True when the last edit sent through the funnel below was taken back because it would have written one function twice;
+## its own message is on the status line, and a caller does not put a message of its own over it.
+var _last_edit_refused: bool = false
+
+
 ##
 ## `file_edits` is the edit's reach beyond the open sheet: {path: {"before", "after"}} of other project
 ## scripts the same change rewrites (a state renamed in the States window, named by other files). They are
@@ -8643,6 +8648,7 @@ func _perform_undoable_sheet_edit(action_name: String, operation: Callable, file
 	# own sheet never hits a "click Edit Events" wall. Saving keeps its own read-only guard, so a
 	# casual look + Ctrl+S still can't overwrite a file you only opened to view.
 	_ace_apply._unlock_preview_for_edit()
+	_last_edit_refused = false
 	var before: EventSheetResource = _capture_sheet_snapshot()
 	var changed: bool = bool(operation.call())
 	if not changed:
@@ -8652,6 +8658,16 @@ func _perform_undoable_sheet_edit(action_name: String, operation: Callable, file
 	# calls. The step's own undo puts the old form back, since `before` was taken above.
 	if _current_sheet.external_source_path.ends_with(".gd"):
 		_current_sheet.typed_node_variables = true
+	# An edit that leaves the script declaring one function name twice (a trigger row for a callback a
+	# function row already writes, say) is taken back whole: Godot does not load such a script.
+	if file_edits.is_empty() and before != null:
+		var new_clash: String = _new_function_name_clash(before)
+		if not new_clash.is_empty():
+			_restore_sheet_snapshot(before)
+			_last_edit_refused = true
+			_set_status(EventSheetL10n.translate(
+				"%s is already a function of this sheet, so an event for it would write it twice. Put the rows inside that function, or rename one.") % new_clash, true)
+			return false
 	var after: EventSheetResource = _capture_sheet_snapshot()
 	if before == null or after == null:
 		return false
@@ -8689,6 +8705,19 @@ func _perform_undoable_sheet_edit(action_name: String, operation: Callable, file
 	# The step is on Godot's own EditorUndoRedoManager under the name the edit gave itself, so Godot's
 	# History dock lists it (Global history) and Ctrl+Z walks it; the plugin keeps no list of its own.
 	return true
+
+
+## The first function name the open sheet now writes twice that `before` did not, or "" when the edit
+## made none. A name that was already written twice does not stop an edit that leaves it alone.
+func _new_function_name_clash(before: EventSheetResource) -> String:
+	var now: PackedStringArray = EventSheetCompiler.handler_name_clashes(_current_sheet)
+	if now.is_empty():
+		return ""
+	var earlier: PackedStringArray = EventSheetCompiler.handler_name_clashes(before)
+	for clash_name: String in now:
+		if not earlier.has(clash_name):
+			return clash_name
+	return ""
 
 
 ## Drops the WHOLE undo log. The host editor owns one stack for the dock, so there is no way to
