@@ -11753,3 +11753,8 @@ It cannot be undone. Nothing else in your project is touched.,Это нельз�
 1 line,1 строка
 1 file was deleted.,Удалён 1 файл.
 %d files were deleted.,Удалено файлов: %d.
+Click the class name at the top of the sheet and set it to Coin.,
+Applied to event %d: %s.,
+Applied: %s.,
+You added %s.,
+Search:,

@@ -17,6 +17,14 @@ extends RefCounted
 
 const IdeaNames := preload("res://addons/eventsheet/editor/interaction/idea_names.gd")
 
+## How an edit's receipt names the idea it added, where the table's own name is a list ("function, function
+## call, return"). An id not here is said by its table name.
+const ADDED_WORDS: Dictionary = {
+	"function": "a function call", "assignment": "an assignment", "if_statement": "an if statement",
+	"for_loop": "a for loop", "while_loop": "a while loop", "match_statement": "a match statement",
+	"await": "an await", "variable": "a variable",
+}
+
 var _dock: Control = null
 ## The line a typed line of GDScript became: {uid, name, idea, search, line}. Taken by the next strip
 ## update for the event it landed on, so it is said once and never again.
@@ -62,6 +70,17 @@ func note_receipt(event_uid: String, definition: ACEDefinition, line: String) ->
 		"search": IdeaNames.search_for_verb(definition, idea), "line": line}
 
 
+## True while a receipt waits to be said.
+func has_receipt() -> bool:
+	return not _receipt.is_empty()
+
+
+## An edit made in the GDScript panel asks for its receipt: what changed, the idea of the first line it
+## added, and a door back (Undo). Said once, on the event the edit landed on.
+func note_edit_receipt(event_uid: String, number: int, summary: String, idea: String) -> void:
+	_receipt = {"uid": event_uid, "kind": "edit", "number": number, "summary": summary, "idea": idea}
+
+
 ## "Added to event 4: Set velocity y. The row writes the line you typed." + the idea, on the event it
 ## landed on. False when there is nothing to say or this is another row (the receipt is then dropped:
 ## said once or not at all).
@@ -73,6 +92,8 @@ func show_receipt(row_data: EventRowData) -> bool:
 	if not (row_data.source_resource is EventRow) or (row_data.source_resource as EventRow).event_uid != str(receipt["uid"]):
 		return false
 	var idea: String = str(receipt.get("idea", ""))
+	if str(receipt.get("kind", "")) == "edit":
+		return _show_edit_receipt(row_data, receipt)
 	var said: String = EventSheetL10n.translate("Added to event %d: %s. The row writes the line you typed.") \
 			% [row_data.event_number, str(receipt["name"])]
 	if not idea.is_empty():
@@ -80,6 +101,26 @@ func show_receipt(row_data: EventRowData) -> bool:
 	_say(row_data, said, str(receipt.get("line", "")))
 	if not idea.is_empty():
 		_door(idea)
+	return true
+
+
+## "Applied to event 4: 1 line changed, 1 added. You added a function call." with two doors: Undo, and
+## Godot's page on the idea the first added line is.
+func _show_edit_receipt(row_data: EventRowData, receipt: Dictionary) -> bool:
+	var number: int = int(receipt.get("number", 0))
+	var said: String = EventSheetL10n.translate("Applied to event %d: %s.") % [number, str(receipt["summary"])] if number > 0 \
+			else EventSheetL10n.translate("Applied: %s.") % str(receipt["summary"])
+	var idea: String = str(receipt.get("idea", ""))
+	if not idea.is_empty():
+		said += " " + EventSheetL10n.translate("You added %s.") % EventSheetL10n.translate(str(ADDED_WORDS.get(idea, IdeaNames.entry(idea).get("name", ""))))
+	# The doors go on first so the sentence is fitted against the room they leave.
+	_dock._row_help_finding = {"family": _dock.EDIT_RECEIPT_FAMILY, "url": IdeaNames.url(idea) if not idea.is_empty() else ""}
+	_dock._row_help_button.text = EventSheetL10n.translate("Undo")
+	_dock._row_help_button.visible = true
+	if _dock._row_help_button_second != null:
+		_dock._row_help_button_second.text = EventSheetL10n.translate("Godot docs: %s") % str(IdeaNames.entry(idea).get("page", "")) if not idea.is_empty() else ""
+		_dock._row_help_button_second.visible = not idea.is_empty()
+	_say(row_data, said, said)
 	return true
 
 

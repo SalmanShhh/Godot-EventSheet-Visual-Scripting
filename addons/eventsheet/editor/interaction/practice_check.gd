@@ -27,15 +27,20 @@ const VERDICT_EMPTY := "empty"
 
 ## Near misses that deserve their own sentence: the line the reader wrote has `wrote`, the event has
 ## `wanted`. The sentence says why they are not the same thing. English code words, translated frame.
+## `pages` are the docs pages of the idea that was missed (title, path under the docs root), not the event's own idea.
+const INPUT_PAGES: Array = [
+	["Godot docs: Input", "classes/class_input.html"],
+	["Godot docs: Input examples", "tutorials/inputs/input_examples.html"],
+]
 const NEAR_MISSES: Array[Dictionary] = [
 	{"wrote": "is_action_pressed", "wanted": "is_action_just_pressed",
-		"say": "%s is true on every frame the key is held, so it would fire again and again. The event uses %s, true only on the frame the key goes down."},
+		"say": "%s is true on every frame the key is held, so it would fire again and again. The event uses %s, true only on the frame the key goes down.", "pages": INPUT_PAGES},
 	{"wrote": "is_action_just_pressed", "wanted": "is_action_pressed",
-		"say": "%s is true only on the frame the key goes down. The event uses %s, true on every frame the key is held."},
+		"say": "%s is true only on the frame the key goes down. The event uses %s, true on every frame the key is held.", "pages": INPUT_PAGES},
 	{"wrote": "is_action_released", "wanted": "is_action_just_released",
-		"say": "%s stays true while the key is up. The event uses %s, true only on the frame it is let go."},
+		"say": "%s stays true while the key is up. The event uses %s, true only on the frame it is let go.", "pages": INPUT_PAGES},
 	{"wrote": "is_action_just_released", "wanted": "is_action_released",
-		"say": "%s is true only on the frame the key is let go. The event uses %s, true while it stays up."},
+		"say": "%s is true only on the frame the key is let go. The event uses %s, true while it stays up.", "pages": INPUT_PAGES},
 ]
 
 
@@ -273,7 +278,26 @@ static func check(sheet: EventSheetResource, event: EventRow, attempt: String) -
 		notes.append(EventSheetL10n.translate("The event joins its checks with %s; you joined yours with %s.") % [
 			str(wanted_parts["joiner"]), str(typed_parts["joiner"]) if not str(typed_parts["joiner"]).is_empty() else "nothing"])
 	return {"verdict": VERDICT_ALMOST if matched > 0 else VERDICT_DIFFERENT, "parts": total, "matched": matched,
-		"notes": notes, "said": "", "idea": idea}
+		"notes": notes, "said": "", "idea": idea, "near_miss": near_miss(wanted, attempt.split("\n"))}
+
+
+## The idea that was missed when a typed line is the near neighbour of a wanted one (a held key against
+## the frame it goes down): {search, pages: [{title, url}]}, or {} when no such pair is there. The window
+## links these pages in place of the event's own idea page.
+static func near_miss(wanted: PackedStringArray, typed: PackedStringArray) -> Dictionary:
+	for miss: Dictionary in NEAR_MISSES:
+		var wrote_has: bool = false
+		var wanted_has: bool = false
+		for line: String in typed:
+			wrote_has = wrote_has or line.contains(str(miss["wrote"]) + "(")
+		for line: String in wanted:
+			wanted_has = wanted_has or line.contains(str(miss["wanted"]) + "(")
+		if wrote_has and wanted_has:
+			var pages: Array = []
+			for page: Array in miss["pages"]:
+				pages.append({"title": EventSheetL10n.translate(str(page[0])), "url": str(ReadingDoors.idea_names().DOCS_ROOT) + str(page[1])})
+			return {"search": "Godot " + str(miss["wanted"]), "pages": pages}
+	return {}
 
 
 ## Pairs the event's parts of one kind with the typed ones in order, counts what is the same and

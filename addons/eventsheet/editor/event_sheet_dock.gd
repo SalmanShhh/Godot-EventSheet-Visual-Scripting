@@ -17,6 +17,7 @@ const VARIABLE_LINKS_FAMILY := "variable_links"
 const PACK_UNLOCK_FAMILY := "pack_unlock"
 ## ...and when it is the name of the idea the row is in GDScript, with a door to Godot's page on it.
 const IDEA_DOCS_FAMILY := "idea_docs"
+const EDIT_RECEIPT_FAMILY := "edit_receipt"
 ## Where the workspace announces itself and keeps its palette commands and row menu items: the
 ## storage the public API reads, in a file that names nothing, so building this dock never compiles
 ## the API (and everything the API names) on the way.
@@ -8072,6 +8073,9 @@ func apply_selected_row_fix() -> void:
 	var finding: Dictionary = _row_help_finding
 	if finding.is_empty() or _run_variable_link(0):
 		return
+	if str(finding.get("family", "")) == EDIT_RECEIPT_FAMILY:
+		_on_undo_requested()
+		return
 	if str(finding.get("family", "")) == EventSheetViewportRowBuilder.FINDINGS_PACKED_LIST:
 		fix_packed_list_variable(finding)
 		return
@@ -8118,6 +8122,10 @@ func apply_selected_row_fix() -> void:
 func apply_selected_row_second_fix() -> void:
 	var finding: Dictionary = _row_help_finding
 	if _run_variable_link(1):
+		return
+	if str(finding.get("family", "")) == EDIT_RECEIPT_FAMILY:
+		if not str(finding.get("url", "")).is_empty():
+			OS.shell_open(str(finding.get("url", "")))
 		return
 	if str(finding.get("family", "")) == EventSheetViewportRowBuilder.FINDINGS_MISTAKES:
 		load(MISTAKE_FIXES_PATH).apply(self, finding, "second_fix")

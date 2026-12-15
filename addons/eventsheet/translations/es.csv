@@ -11753,3 +11753,8 @@ It cannot be undone. Nothing else in your project is touched.,No se puede deshac
 1 line,1 línea
 1 file was deleted.,Se eliminó 1 archivo.
 %d files were deleted.,Se eliminaron %d archivos.
+Click the class name at the top of the sheet and set it to Coin.,
+Applied to event %d: %s.,
+Applied: %s.,
+You added %s.,
+Search:,

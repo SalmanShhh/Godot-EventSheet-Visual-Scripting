@@ -4,6 +4,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: the practice window and the GDScript panel
+
+- The "Your GDScript" box in the practice window opens, and comes back after Check, at the start of the lines; only the caret scrolls it sideways.
+- A near miss (a held key written for a key that has just gone down) now links Godot's pages on the idea that was missed, Input and Input examples, with the words to search for, instead of the page of the event's own idea.
+- Applying an edit made in the GDScript panel says what it did in the help strip, as a receipt: the event's number, what changed, the kind of line it added, an Undo door and Godot's page on that kind of line.
+- The class-name step of the tours says where a class name is really set: click it at the top of the sheet.
+
 ### Changed: a Drawing Prefab holds one small resource for each shape
 
 - A drawing prefab's list is now `shapes`, an `Array[DrawingShape]`: one small resource of its own kind for each shape - `DrawingCircle`, `DrawingRing`, `DrawingRect`, `DrawingLine`, `DrawingCone`, `DrawingStamp`, `DrawingArc`, `DrawingPie`, `DrawingRoundedRect` and `DrawingRegularPolygon`, all extending `DrawingShape` (a `position` and a `color`). Each kind holds the settings it has under the names it has them (`radius`, `thickness`, `size`, `end`, `facing`, `fov`, `texture`, `scale`, `spin`, `start_angle`, `end_angle`, `corner_radius`, `sides`, `angle`, and a line's `caps`, `dashed`, `dash_size`, `dash_spacing`, `dash_offset`, `dash_style` and `fixed_thickness`) instead of `p1`, `p2` and `p3` meaning something different for each. In Godot's own Inspector, without the plugin, a shape shows only the boxes it has and a real colour box; code completion offers `ring.radius`; a stamp's texture is a picture slot, so an exported game keeps the picture; a shape can no longer be misspelt in a list or given a colour that turns white.

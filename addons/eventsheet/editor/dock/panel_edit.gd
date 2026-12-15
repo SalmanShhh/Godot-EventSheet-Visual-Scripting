@@ -234,11 +234,34 @@ func apply() -> bool:
 	_dock._mark_dirty(EventSheetL10n.translate("Event %d: %s") % [number, summary] if number > 0
 		else EventSheetL10n.translate("Event edited: %s") % summary)
 	var first: EventRow = made[0] as EventRow
+	if first != null:
+		_dock._idea_strip.note_edit_receipt(first.event_uid, number, summary, _idea_of_first_added(before_lines, text.split("\n")))
 	if first != null and _dock._viewport != null:
 		var live: EventRow = EventSheetPracticeCheck.find_event(_dock._current_sheet.events, first.event_uid)
 		if live != null:
 			_dock._viewport.select_resource(live)
+			if _dock._idea_strip.has_receipt():
+				_dock._update_row_help_strip(_dock._viewport.get_selected_row_data())
 	return true
+
+
+## The idea (an id in the idea table) of the first line the edit ADDED, not one it only changed: a line
+## that replaced another is the same line changed. "" when the edit added none.
+static func _idea_of_first_added(before: PackedStringArray, after: PackedStringArray) -> String:
+	var left: Array = []
+	for line: String in before:
+		left.append(line.strip_edges())
+	var added: Array = []
+	for line: String in after:
+		var at: int = left.find(line.strip_edges())
+		if at >= 0:
+			left.remove_at(at)
+		elif not line.strip_edges().is_empty():
+			added.append(line.strip_edges())
+	var net_new: Array = added.slice(mini(added.size(), left.size()))
+	if net_new.is_empty():
+		return ""
+	return str(EventSheetPracticeCheck.idea_of(PackedStringArray([str(net_new[0])])).get("id", ""))
 
 
 func _event_number(event: EventRow) -> int:

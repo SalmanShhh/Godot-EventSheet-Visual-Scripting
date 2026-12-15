@@ -11753,3 +11753,8 @@ It cannot be undone. Nothing else in your project is touched.,元に戻せませ
 1 line,1 行
 1 file was deleted.,1 個のファイルを削除しました。
 %d files were deleted.,%d 個のファイルを削除しました。
+Click the class name at the top of the sheet and set it to Coin.,
+Applied to event %d: %s.,
+Applied: %s.,
+You added %s.,
+Search:,

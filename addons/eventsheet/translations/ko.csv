@@ -11753,3 +11753,8 @@ It cannot be undone. Nothing else in your project is touched.,되돌릴 수 없�
 1 line,1줄
 1 file was deleted.,파일 1개를 삭제했습니다.
 %d files were deleted.,파일 %d개를 삭제했습니다.
+Click the class name at the top of the sheet and set it to Coin.,
+Applied to event %d: %s.,
+Applied: %s.,
+You added %s.,
+Search:,

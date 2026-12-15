@@ -171,6 +171,8 @@ static func _test_an_event_inside_another() -> bool:
 
 static func _test_the_receipt() -> bool:
 	return SUPPORT.pins(NAME, [
+		["the idea of the first line added", [EventSheetPanelEdit._idea_of_first_added(PackedStringArray(["a = 1"]), PackedStringArray(["a = 1", "b()"])),
+			EventSheetPanelEdit._idea_of_first_added(PackedStringArray(["a = 1"]), PackedStringArray(["a = 1"]))], ["function", ""]],
 		["one value changed", EventSheetPanelEdit.receipt(PackedStringArray(["a = 1"]), PackedStringArray(["a = 2"])), "1 line changed"],
 		["a line added", EventSheetPanelEdit.receipt(PackedStringArray(["a = 1"]), PackedStringArray(["a = 1", "b()"])), "1 line added"],
 		["a line taken out", EventSheetPanelEdit.receipt(PackedStringArray(["a = 1", "b()"]), PackedStringArray(["a = 1"])), "1 line taken out"],

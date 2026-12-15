@@ -116,6 +116,8 @@ func _build() -> void:
 		_dock._code_panel_glue.apply_editor_code_settings(_code)
 	_code.minimap_draw = false
 	_code.code_completion_requested.connect(_populate_completion)
+	# The lines open at their start; only the caret may scroll them sideways, as in Godot's own code editor.
+	_code.resized.connect(_keep_start_in_view)
 	right.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("Your GDScript"), _code))
 	var hints: HBoxContainer = HBoxContainer.new()
 	hints.add_theme_constant_override("separation", 6)
@@ -164,12 +166,21 @@ func _build() -> void:
 	_dock.add_child(_window)
 
 
+## Brings the lines back to their start unless the caret itself is out of view to the right.
+func _keep_start_in_view() -> void:
+	if _code == null:
+		return
+	_code.scroll_horizontal = 0
+	_code.adjust_viewport_to_caret()
+
+
 func _fill_for_event() -> void:
 	var event: EventRow = _live_event()
 	_window.title = EventSheetL10n.translate("Write event %d in GDScript") % _event_number if _event_number > 0 \
 		else EventSheetL10n.translate("Write this event in GDScript")
 	_draw_event(event)
 	_code.text = ""
+	_keep_start_in_view()
 	_last_verdict = ""
 	for button: Button in _hint_buttons:
 		button.disabled = false
@@ -275,6 +286,7 @@ func check() -> Dictionary:
 	if event == null:
 		return {}
 	var answer: Dictionary = load(CHECK_PATH).check(_dock._current_sheet, event, _code.text)
+	_keep_start_in_view()
 	_last_verdict = str(answer.get("verdict", ""))
 	_say(answer)
 	_refresh_buttons()
@@ -287,6 +299,7 @@ func _say(answer: Dictionary) -> void:
 	var link_id: String = ""
 	var tone: String = ""
 	var parts: int = int(answer.get("parts", 0))
+	var near: Dictionary = answer.get("near_miss", {})
 	match _last_verdict:
 		"same":
 			tone = EventSheetPopupUI.TONE_OK
@@ -304,7 +317,8 @@ func _say(answer: Dictionary) -> void:
 				else EventSheetL10n.translate("Not yet. None of the %d parts match.") % parts)
 			for note: String in answer.get("notes", PackedStringArray()):
 				lines.append(note)
-			link_id = str(idea.get("id", ""))
+			# A near miss names the idea that was missed and links its own pages instead of the event's.
+			link_id = "" if not near.is_empty() else str(idea.get("id", ""))
 		"unreadable":
 			tone = EventSheetPopupUI.TONE_ERROR
 			lines.append(str(answer.get("said", "")))
@@ -313,6 +327,31 @@ func _say(answer: Dictionary) -> void:
 		_:
 			lines.append(str(answer.get("said", "")))
 	_set_result(lines, link_id, tone)
+	if not near.is_empty() and _last_verdict in ["almost", "different"]:
+		_add_near_miss_links(near)
+
+
+## The idea that was missed, in the three lines of a docs page: what to search for and where Godot teaches it.
+func _add_near_miss_links(near: Dictionary) -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var search: Label = Label.new()
+	search.text = EventSheetL10n.translate("Search:")
+	search.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
+	row.add_child(search)
+	var term: Label = Label.new()
+	term.text = str(near.get("search", ""))
+	row.add_child(term)
+	for page: Dictionary in near.get("pages", []):
+		var link: LinkButton = LinkButton.new()
+		link.text = str(page["title"])
+		link.uri = str(page["url"])
+		link.tooltip_text = link.uri
+		row.add_child(link)
+	_result_box.add_child(row)
+	if _window != null and _window.visible:
+		_window.child_controls_changed()
+		_window.reset_size()
 
 
 func _refresh_buttons() -> void:

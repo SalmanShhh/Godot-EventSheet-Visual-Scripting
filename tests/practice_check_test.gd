@@ -60,6 +60,8 @@ static func _test_verdicts(sheet: EventSheetResource, event: EventRow) -> bool:
 		["the event's own lines are the same", EventSheetPracticeCheck.check(sheet, event, JUMP)["verdict"], "same"],
 		["a held key is almost", held["verdict"], "almost"],
 		["three of four parts match", [held["matched"], held["parts"]], [3, 4]],
+		["the near miss links the Input pages, not the event's own idea", [(held["near_miss"]["pages"] as Array).size(), str(held["near_miss"]["pages"][0]["url"]).ends_with("classes/class_input.html"), held["near_miss"]["search"]], [2, true, "Godot is_action_just_pressed"]],
+		["a miss that is no near miss has none", half["near_miss"], {}],
 		["the near miss is named", str((held["notes"] as PackedStringArray)[0]).contains("true only on the frame the key goes down"), true],
 		["only spacing differs: same", spaced["verdict"], "same"],
 		["a missing check and line is almost", half["verdict"], "almost"],

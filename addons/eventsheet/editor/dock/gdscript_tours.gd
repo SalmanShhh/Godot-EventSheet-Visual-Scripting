@@ -272,7 +272,7 @@ static func _steps_for(id: String) -> Array[Dictionary]:
 		"own_class":
 			return [
 				_step(EventSheetL10n.translate("Name the class"), EventSheetL10n.translate("class_name gives your script a name the rest of your project can use as a type."),
-					EventSheetL10n.translate("Set the sheet's class name to Coin (Sheet > Class name)."),
+					EventSheetL10n.translate("Click the class name at the top of the sheet and set it to Coin."),
 					"class_name Coin", EventSheetL10n.translate("a class name."), "class_declaration", ["class_name Coin"]),
 				_step(EventSheetL10n.translate("A value you can set"), EventSheetL10n.translate("@export puts a variable in the Inspector, so each coin can have its own value."),
 					EventSheetL10n.translate("Add a variable named value, a whole number that starts at 1, and tick Export."),
