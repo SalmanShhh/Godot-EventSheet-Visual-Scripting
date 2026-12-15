@@ -11550,3 +11550,42 @@ Copy this row,この行をコピー
 Turn this drawing into shapes,この描画を図形に変換する
 "These files hold rows that cannot be moved to the new list without losing something, so they are left exactly as they are: %s",これらのファイルには、何かを失わずに新しいリストへ移せない行があるため、そのままの形で残されます: %s
 %d tables and drawings still hold their rows the older way and work as they always did: %s. Moving them keeps each path and every row. Do it before taking the plugin out of a project: without it an old file's rows are kept and used but not shown in the Inspector.,%d 個のテーブルと図形データが、行を従来の形式のまま保持しており、これまでどおり動作します: %s。移行しても、すべてのパスと行が保たれます。プロジェクトからプラグインを外す前に行ってください。プラグインがないと、古いファイルの行は保持され使われますが、インスペクターには表示されません。
+Write this event in GDScript…,このイベントを GDScript で書く…
+Write this event in GDScript,このイベントを GDScript で書く
+Your event,あなたのイベント
+Hidden until you ask: the GDScript this event writes.,見たいときまで隠れています。このイベントが書く GDScript です。
+Type the lines this event writes...,このイベントが書く行を入力...
+Your GDScript,あなたの GDScript
+Hint: name it,ヒント：名前
+"Says what kind of statement this event is, without giving the line.",行そのものは見せずに、このイベントがどんな種類の文かを教えます。
+Hint: first line,ヒント：最初の行
+Shows the first line of what the event writes.,イベントが書く内容の最初の行を表示します。
+Show the answer,答えを見る
+Shows everything the event writes.,イベントが書く内容をすべて表示します。
+Read your lines the way a .gd file is read and compare them with the event. Nothing on the sheet changes.,あなたの行を .gd ファイルと同じ方法で読み取り、イベントと比べます。シートは変わりません。
+Use my code anyway,それでも自分のコードを使う
+Turn your lines into the event's rows (or a GDScript block where no row fits). One undo step.,あなたの行をイベントの行に変換します（合う行がない部分は GDScript ブロックになります）。元に戻すのは 1 回です。
+Next event,次のイベント
+Write event %d in GDScript,イベント %d を GDScript で書く
+"Type the lines you think this event writes, then press Check.",このイベントが書くと思う行を入力して、「確認」を押してください。
+The first line is:,最初の行：
+The event writes:,イベントが書く内容：
+the same %d conditions and %d lines,同じ %d 個の条件と %d 行
+the same %d lines,同じ %d 行
+Same as event %d.,イベント %d と同じです。
+Same as this event.,このイベントと同じです。
+Your code reads back as %s.,あなたのコードは %s として読み取られました。
+The idea you wrote: %s.,あなたが書いた考え方：%s。
+Almost. %d of %d parts match.,惜しい。%d / %d 個の部分が一致しています。
+Not yet. None of the %d parts match.,まだです。%d 個の部分のどれも一致していません。
+Nothing on the sheet has changed.,シートは変わっていません。
+Nothing on the sheet has changed yet.,シートはまだ変わっていません。
+This event has no lines of its own to write.,このイベントには自分で書く行がありません。
+That is not valid GDScript yet.,まだ有効な GDScript ではありません。
+The event joins its checks with %s; you joined yours with %s.,イベントは条件を %s でつないでいますが、あなたは %s でつないでいます。
+The event has %s %d: %s - there is nothing like it in yours.,イベントには %s %d があります：%s - あなたのコードには似たものがありません。
+You wrote %s that the event does not have: %s,イベントにはない %s を書いています：%s
+a check,条件
+a line,1 行
+Your %s %d is %s; the event has %s.,あなたの %s %d は %s ですが、イベントでは %s です。
+"The idea here is: %s, with %d lines under it.",ここでの考え方：%s、その下に %d 行。

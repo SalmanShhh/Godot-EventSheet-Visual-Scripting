@@ -11550,3 +11550,42 @@ Copy this row,Diese Zeile kopieren
 Turn this drawing into shapes,Diese Zeichnung in Formen umwandeln
 "These files hold rows that cannot be moved to the new list without losing something, so they are left exactly as they are: %s","Diese Dateien enthalten Zeilen, die sich nicht in die neue Liste verschieben lassen, ohne etwas zu verlieren. Sie bleiben deshalb genau so, wie sie sind: %s"
 %d tables and drawings still hold their rows the older way and work as they always did: %s. Moving them keeps each path and every row. Do it before taking the plugin out of a project: without it an old file's rows are kept and used but not shown in the Inspector.,"%d Tabellen und Zeichnungen halten ihre Zeilen noch in der älteren Form und funktionieren wie immer: %s. Beim Verschieben bleiben jeder Pfad und jede Zeile erhalten. Mach das, bevor du das Plugin aus einem Projekt entfernst: ohne es bleiben die Zeilen einer alten Datei erhalten und in Gebrauch, werden aber im Inspektor nicht angezeigt."
+Write this event in GDScript…,Dieses Ereignis in GDScript schreiben…
+Write this event in GDScript,Dieses Ereignis in GDScript schreiben
+Your event,Dein Ereignis
+Hidden until you ask: the GDScript this event writes.,"Verborgen, bis du fragst: das GDScript, das dieses Ereignis schreibt."
+Type the lines this event writes...,"Tippe die Zeilen, die dieses Ereignis schreibt..."
+Your GDScript,Dein GDScript
+Hint: name it,Tipp: Name
+"Says what kind of statement this event is, without giving the line.","Sagt, was für eine Anweisung dieses Ereignis ist, ohne die Zeile zu verraten."
+Hint: first line,Tipp: erste Zeile
+Shows the first line of what the event writes.,"Zeigt die erste Zeile dessen, was das Ereignis schreibt."
+Show the answer,Antwort zeigen
+Shows everything the event writes.,"Zeigt alles, was das Ereignis schreibt."
+Read your lines the way a .gd file is read and compare them with the event. Nothing on the sheet changes.,"Liest deine Zeilen so, wie eine .gd-Datei gelesen wird, und vergleicht sie mit dem Ereignis. Am Blatt ändert sich nichts."
+Use my code anyway,Meinen Code trotzdem verwenden
+Turn your lines into the event's rows (or a GDScript block where no row fits). One undo step.,"Verwandelt deine Zeilen in die Zeilen des Ereignisses (oder in einen GDScript-Block, wo keine Zeile passt). Ein Rückgängig-Schritt."
+Next event,Nächstes Ereignis
+Write event %d in GDScript,Ereignis %d in GDScript schreiben
+"Type the lines you think this event writes, then press Check.","Tippe die Zeilen, von denen du glaubst, dass dieses Ereignis sie schreibt, und drücke dann Prüfen."
+The first line is:,Die erste Zeile lautet:
+The event writes:,Das Ereignis schreibt:
+the same %d conditions and %d lines,dieselben %d Bedingungen und %d Zeilen
+the same %d lines,dieselben %d Zeilen
+Same as event %d.,Wie Ereignis %d.
+Same as this event.,Wie dieses Ereignis.
+Your code reads back as %s.,Dein Code wird als %s gelesen.
+The idea you wrote: %s.,"Die Idee, die du geschrieben hast: %s."
+Almost. %d of %d parts match.,Fast. %d von %d Teilen stimmen überein.
+Not yet. None of the %d parts match.,Noch nicht. Keiner der %d Teile stimmt überein.
+Nothing on the sheet has changed.,Am Blatt hat sich nichts geändert.
+Nothing on the sheet has changed yet.,Am Blatt hat sich noch nichts geändert.
+This event has no lines of its own to write.,Dieses Ereignis hat keine eigenen Zeilen zum Schreiben.
+That is not valid GDScript yet.,Das ist noch kein gültiges GDScript.
+The event joins its checks with %s; you joined yours with %s.,Das Ereignis verbindet seine Prüfungen mit %s; du hast deine mit %s verbunden.
+The event has %s %d: %s - there is nothing like it in yours.,Das Ereignis hat %s %d: %s - in deinem Code gibt es nichts Ähnliches.
+You wrote %s that the event does not have: %s,"Du hast %s geschrieben, die das Ereignis nicht hat: %s"
+a check,eine Prüfung
+a line,eine Zeile
+Your %s %d is %s; the event has %s.,Deine %s %d ist %s; das Ereignis hat %s.
+"The idea here is: %s, with %d lines under it.","Die Idee hier: %s, mit %d Zeilen darunter."

@@ -59,6 +59,10 @@ const ROW_MENU_EXPLAIN_READING := 9730
 const ROW_MENU_MOMENT_SAVE_FILE := 9740
 const ROW_MENU_MOMENT_OPEN_FILE := 9750
 
+## The practice window on one event: type the lines it writes and have them checked. Same rule as
+## the ids above.
+const ROW_MENU_WRITE_IN_GDSCRIPT := 9800
+
 ## And the three gestures that AUTHOR one: start a moment, add a step to it, take a step off
 ## again. Each lands through the dock's undo funnel, so a moment is built and unbuilt with the
 ## same Ctrl+Z as everything else in the sheet.
@@ -318,6 +322,9 @@ func build_all() -> void:
 	_dock._row_context_menu.id_pressed.connect(func(id: int) -> void:
 		if id == ROW_MENU_WHY_DIDNT_FIRE:
 			_dock._open_why_didnt_this_fire())
+	_dock._row_context_menu.id_pressed.connect(func(id: int) -> void:
+		if id == ROW_MENU_WRITE_IN_GDSCRIPT:
+			_dock.open_practice_window())
 	# ── Find all references (appended block - keep together) ───────────────────────────────────
 	# Every place the clicked variable / function / object / signal / behavior is used, in the Find
 	# results bar under the sheet. It rides four menus, so the gesture is the same wherever the name
@@ -601,6 +608,12 @@ func _build_row_context_menu(row_data: EventRowData) -> void:
 		# With no run to read, the item says what to do about that instead of opening a panel that
 		# can only apologise. Honest, and one word shorter than the apology.
 		menu.add_item(why_label(), ROW_MENU_WHY_DIDNT_FIRE)
+	# The practice window: write what this event writes and have it checked. Only an event at the top
+	# of a script has lines of its own to write, so a sub-event does not offer it.
+	if is_event and why_row != null and _dock._current_sheet != null and not row_data.inside_event:
+		if why_row.conditions.is_empty():
+			menu.add_separator()
+		menu.add_item(EventSheetL10n.translate("Write this event in GDScript…"), ROW_MENU_WRITE_IN_GDSCRIPT)
 	# ── The pattern items (appended block - keep together) ────────────────────────────────────
 	# An event a reading claimed a pattern on can say why it was read that way, and - when a shipped
 	# behavior could take the shape over and this build knows how - offer to do it, preview first.

@@ -94,6 +94,18 @@ Three ways, all of them one click:
 - **Right-click a row ▸ What does this do?** (or F1) answers "what does this actually do" in one card, with
   the code under it.
 
+## Practising: write an event yourself
+
+Right-click an event at the top of a script and pick **Write this event in GDScript...**. A window shows the
+event as the sheet says it and keeps the code it writes hidden. Type the lines you think it is and press
+**Check**: they are read the way a `.gd` file is read and compared with the event, part by part (each
+condition, then each line under it). You get *Same*, or *Almost* with the parts that differ in plain words -
+for example that `Input.is_action_pressed` is true on every frame a key is held while the event uses
+`Input.is_action_just_pressed`, true only on the frame it goes down. Three hints are there if you want them:
+the name of the idea, the first line, the whole answer. Nothing on the sheet changes unless you press **Use my
+code anyway**, which turns your lines into the event's rows (or one GDScript block where no row fits) as one
+undo step.
+
 ## Finding a row by the call you know
 
 The picker searches the code as well as the words. Type `queue_free` into **Add action** and Queue

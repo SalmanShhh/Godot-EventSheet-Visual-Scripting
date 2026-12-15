@@ -11550,3 +11550,42 @@ Copy this row,Копировать строку
 Turn this drawing into shapes,Преобразовать этот рисунок в фигуры
 "These files hold rows that cannot be moved to the new list without losing something, so they are left exactly as they are: %s","В этих файлах есть строки, которые нельзя перенести в новый список без потерь, поэтому они остаются как есть: %s"
 %d tables and drawings still hold their rows the older way and work as they always did: %s. Moving them keeps each path and every row. Do it before taking the plugin out of a project: without it an old file's rows are kept and used but not shown in the Inspector.,"%d таблиц и рисунков всё ещё хранят строки по-старому и работают как раньше: %s. При переносе сохраняется каждый путь и каждая строка. Сделайте это до того, как убрать плагин из проекта: без него строки старого файла сохраняются и используются, но не показываются в инспекторе."
+Write this event in GDScript…,Напиши это событие на GDScript…
+Write this event in GDScript,Напиши это событие на GDScript
+Your event,Твоё событие
+Hidden until you ask: the GDScript this event writes.,"Скрыто, пока ты не попросишь: GDScript, который пишет это событие."
+Type the lines this event writes...,"Введи строки, которые пишет это событие..."
+Your GDScript,Твой GDScript
+Hint: name it,Подсказка: название
+"Says what kind of statement this event is, without giving the line.","Говорит, что это за инструкция, не показывая саму строку."
+Hint: first line,Подсказка: первая строка
+Shows the first line of what the event writes.,"Показывает первую строку того, что пишет событие."
+Show the answer,Показать ответ
+Shows everything the event writes.,"Показывает всё, что пишет событие."
+Read your lines the way a .gd file is read and compare them with the event. Nothing on the sheet changes.,"Читает твои строки так же, как читается файл .gd, и сравнивает их с событием. Лист не меняется."
+Use my code anyway,Всё равно использовать мой код
+Turn your lines into the event's rows (or a GDScript block where no row fits). One undo step.,"Превращает твои строки в строки события (или в блок GDScript, где ни одна строка не подходит). Один шаг отмены."
+Next event,Следующее событие
+Write event %d in GDScript,Напиши событие %d на GDScript
+"Type the lines you think this event writes, then press Check.","Введи строки, которые, по-твоему, пишет это событие, и нажми «Проверить»."
+The first line is:,Первая строка:
+The event writes:,Событие пишет:
+the same %d conditions and %d lines,те же %d условия и %d строк
+the same %d lines,те же %d строк
+Same as event %d.,"Так же, как событие %d."
+Same as this event.,"Так же, как это событие."
+Your code reads back as %s.,Твой код читается как %s.
+The idea you wrote: %s.,"Идея, которую ты написал: %s."
+Almost. %d of %d parts match.,Почти. Совпадают %d из %d частей.
+Not yet. None of the %d parts match.,Пока нет. Ни одна из %d частей не совпадает.
+Nothing on the sheet has changed.,Лист не изменился.
+Nothing on the sheet has changed yet.,Лист пока не изменился.
+This event has no lines of its own to write.,У этого события нет собственных строк для написания.
+That is not valid GDScript yet.,Это пока не корректный GDScript.
+The event joins its checks with %s; you joined yours with %s.,Событие соединяет проверки через %s; ты соединил их через %s.
+The event has %s %d: %s - there is nothing like it in yours.,У события есть %s %d: %s - в твоём коде ничего похожего нет.
+You wrote %s that the event does not have: %s,"Ты написал %s, которого нет у события: %s"
+a check,проверку
+a line,строку
+Your %s %d is %s; the event has %s.,Твоя %s %d: %s; у события: %s.
+"The idea here is: %s, with %d lines under it.","Идея здесь: %s, под ней %d строк."

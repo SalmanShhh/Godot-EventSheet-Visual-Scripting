@@ -549,6 +549,12 @@ var _tour: RefCounted = null:  # Tools ▸ Start the Tour… first-time walkthro
 			_tour = load("res://addons/eventsheet/editor/dock/tour_window.gd").new()
 			_tour.init(self)
 		return _tour
+var _practice: RefCounted = null:  # Row menu > Write this event in GDScript... (dock/practice_window.gd)
+	get:
+		if _practice == null:
+			_practice = load("res://addons/eventsheet/editor/dock/practice_window.gd").new()
+			_practice.init(self)
+		return _practice
 var _starter: RefCounted = null:  # New-from-template starters (dock/starter_templates.gd)
 	get:
 		if _starter == null:
@@ -4333,6 +4339,15 @@ func _open_why_didnt_this_fire() -> void:
 	# and the row that switches that group off.
 	panel.open_for_row(self, row, _ensure_live_values_panel()._last_values,
 		_context_row.event_number if _context_row != null else 0, _current_sheet)
+
+
+## Row menu > Write this event in GDScript...: the practice window on the clicked event.
+func open_practice_window() -> void:
+	var row: EventRow = _context_row.source_resource as EventRow if _context_row != null else null
+	if row == null:
+		_set_status("Pick an event row first.", true)
+		return
+	_practice.open_for(row, _context_row.event_number)
 
 
 ## Row menu > Explain this reading: opens the pattern's Manual page, where the hand-written

@@ -11550,3 +11550,42 @@ Copy this row,Copier cette ligne
 Turn this drawing into shapes,Transformer ce dessin en formes
 "These files hold rows that cannot be moved to the new list without losing something, so they are left exactly as they are: %s","Ces fichiers contiennent des lignes qui ne peuvent pas passer dans la nouvelle liste sans rien perdre, elles restent donc exactement comme elles sont : %s"
 %d tables and drawings still hold their rows the older way and work as they always did: %s. Moving them keeps each path and every row. Do it before taking the plugin out of a project: without it an old file's rows are kept and used but not shown in the Inspector.,"%d tables et dessins gardent encore leurs lignes à l'ancienne et fonctionnent comme toujours : %s. Les déplacer conserve chaque chemin et chaque ligne. Faites-le avant de retirer le plugin d'un projet : sans lui, les lignes d'un ancien fichier sont conservées et utilisées, mais pas affichées dans l'inspecteur."
+Write this event in GDScript…,Écrire cet événement en GDScript…
+Write this event in GDScript,Écrire cet événement en GDScript
+Your event,Ton événement
+Hidden until you ask: the GDScript this event writes.,Masqué jusqu'à ce que tu le demandes : le GDScript que cet événement écrit.
+Type the lines this event writes...,Tape les lignes que cet événement écrit...
+Your GDScript,Ton GDScript
+Hint: name it,Indice : le nom
+"Says what kind of statement this event is, without giving the line.","Dit quel genre d'instruction est cet événement, sans donner la ligne."
+Hint: first line,Indice : la première ligne
+Shows the first line of what the event writes.,Montre la première ligne de ce que l'événement écrit.
+Show the answer,Montrer la réponse
+Shows everything the event writes.,Montre tout ce que l'événement écrit.
+Read your lines the way a .gd file is read and compare them with the event. Nothing on the sheet changes.,Lit tes lignes comme on lit un fichier .gd et les compare à l'événement. Rien ne change dans la feuille.
+Use my code anyway,Utiliser mon code quand même
+Turn your lines into the event's rows (or a GDScript block where no row fits). One undo step.,Transforme tes lignes en lignes de l'événement (ou en bloc GDScript quand aucune ligne ne convient). Une seule étape d'annulation.
+Next event,Événement suivant
+Write event %d in GDScript,Écrire l'événement %d en GDScript
+"Type the lines you think this event writes, then press Check.","Tape les lignes que tu penses que cet événement écrit, puis appuie sur Vérifier."
+The first line is:,La première ligne est :
+The event writes:,L'événement écrit :
+the same %d conditions and %d lines,les mêmes %d conditions et %d lignes
+the same %d lines,les mêmes %d lignes
+Same as event %d.,Identique à l'événement %d.
+Same as this event.,Identique à cet événement.
+Your code reads back as %s.,Ton code est relu comme %s.
+The idea you wrote: %s.,L'idée que tu as écrite : %s.
+Almost. %d of %d parts match.,Presque. %d parties sur %d correspondent.
+Not yet. None of the %d parts match.,Pas encore. Aucune des %d parties ne correspond.
+Nothing on the sheet has changed.,Rien n'a changé dans la feuille.
+Nothing on the sheet has changed yet.,Rien n'a encore changé dans la feuille.
+This event has no lines of its own to write.,Cet événement n'a pas de lignes propres à écrire.
+That is not valid GDScript yet.,Ce n'est pas encore du GDScript valide.
+The event joins its checks with %s; you joined yours with %s.,"L'événement relie ses vérifications avec %s ; toi, avec %s."
+The event has %s %d: %s - there is nothing like it in yours.,L'événement a %s %d : %s - il n'y a rien de semblable dans le tien.
+You wrote %s that the event does not have: %s,Tu as écrit %s que l'événement n'a pas : %s
+a check,une vérification
+a line,une ligne
+Your %s %d is %s; the event has %s.,Ton/ta %s %d est %s ; l'événement a %s.
+"The idea here is: %s, with %d lines under it.","L'idée ici : %s, avec %d lignes dessous."
