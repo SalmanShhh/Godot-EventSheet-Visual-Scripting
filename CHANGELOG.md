@@ -4,6 +4,14 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: an event for a callback a function row already writes
+
+- A script whose own `_notification`, `_process` or `_ready` opens as a function row, given a new event for the same callback (On notification, On paused, On process, or a blank event, which runs every frame), compiled to two functions of one name, a script Godot does not load, with no word of it. The editor now takes that add back whole and says which function it is on the status line ("_notification is already a function of this sheet ..."), and the compiler warns about a sheet that already holds such a pair. Checked in the real editor, dark and light, with pushed keys.
+
+### Changed: no function is drawn as a card of code
+
+- The last 7 functions of this repository's own scripts that were drawn as a card holding their code now open as rows and write their bytes back exactly. Six causes: a `# @group:` tag inside a callback in the middle of a file was taken off and lost; a block header written over two lines after a chain read as code came back on one line; a note that names a GDScript annotation (`# @onready: ...`) ended an `if`/`elif` chain; a blank line inside a list written over lines came back holding a tab; a note between an `if` block and its `else` in a callback that reads `delta` moved to the top of the file; and a published verb whose annotations are not in the order the sheet writes them, or whose description runs over lines, now keeps those lines as written. `tests/code_rows_test.gd` now FAILS on any function drawn as code, with no exception list: measured over all 1,683 scripts (12 slices), 387,928 rows drawn, none code, no function drawn as code.
+
 ### Fixed: the practice window and the GDScript panel
 
 - The "Your GDScript" box in the practice window opens, and comes back after Check, at the start of the lines; only the caret scrolls it sideways.
