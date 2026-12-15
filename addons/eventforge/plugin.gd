@@ -788,10 +788,12 @@ func _enter_tree() -> void:
 	_attribute_drawers_plugin = EventSheetAttributeDrawers.new()
 	_attribute_drawers_plugin.open_table = _open_sheet_in_workspace
 	add_inspector_plugin(_attribute_drawers_plugin)
-	# DrawingPrefabResource: a shape-aware `shapes` editor + a live preview panel + a FileSystem/resource-picker
+	# DrawingPrefabResource: a shape-aware `steps` editor + a live preview panel + a FileSystem/resource-picker
 	# thumbnail, all rendered by the tree-free rasterizer. Registered AFTER the generic attribute drawers:
-	# Godot asks the plugin added LAST first and the first to claim a property draws it. Cosmetic - a prefab
-	# still edits as Godot's own list of shapes and draws identically without this plugin.
+	# Godot asks the plugin added LAST first and the first to claim a property draws it, and the drawers
+	# claim `steps` too (its export carries a table marker), so added earlier this plugin was never asked
+	# and the steps opened as a plain table. Cosmetic - a prefab still edits as a table and draws
+	# identically without this plugin.
 	_drawing_prefab_inspector = load(DRAWING_PREFAB_INSPECTOR_PATH).new()
 	add_inspector_plugin(_drawing_prefab_inspector)
 	_drawing_prefab_preview_gen = load(DRAWING_PREFAB_PREVIEW_GEN_PATH).new()
