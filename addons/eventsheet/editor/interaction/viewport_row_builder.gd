@@ -18487,6 +18487,19 @@ static var _two_d_words: RegEx = RegEx.create_from_string("2D|Vector2|Rect2")
 static var _leading_member: RegEx = RegEx.create_from_string("^\\s*(?:\\{(?:host|target)\\.\\})?([a-z_][a-z0-9_]*)")
 
 
+## A line read as a call to one of THIS script's own functions carries the function's own `##` note
+## to the hover, the way a derived reading carries the words of the method it was read off.
+func _note_own_function(read: Dictionary) -> void:
+	var method: String = str(read.get("own_method", ""))
+	if method.is_empty():
+		return
+	var called: EventFunction = find_function_by_name(_viewport._sheet, method)
+	if called == null or called.description.strip_edges().is_empty():
+		return
+	_pending_derived_ace = {"class": "", "method": method, "doc": called.description.strip_edges(),
+		"credit": "", "doc_id": ""}
+
+
 ## A call to a sheet Function - the row IS an abstraction (a named verb), so it reads under the object
 ## that owns the function (see _object_label_for) and shows the verb's name instead of "Call name()".
 func _is_function_call_action(action: ACEAction) -> bool:
@@ -18746,6 +18759,7 @@ func _format_condition_descriptor_base(condition: ACECondition) -> String:
 	# property reads the same derived way the typed comparison does.
 	var grammar: Dictionary = _upgraded_by_derived_property(grammar_condition_sentence(read_condition), true)
 	if not grammar.is_empty():
+		_note_own_function(grammar)
 		grammar = _attributed_grammar(grammar, global_owner)
 		_pending_object_label = str(grammar.get("object", ""))
 		_pending_pack_icon = grammar.get("pack_icon") as Texture2D
@@ -20617,8 +20631,14 @@ func grammar_action_sentence(action: ACEAction) -> Dictionary:
 			var generic_call: Dictionary = EventSheetViewportReadingRows.generic_call_pieces(
 				call_code, context, _reading_class_map())
 			if generic_call.is_empty():
-				# Last of all: a call on the answer of another call that nothing above has words for.
-				return EventSheetSentence.call_on_answer_words(params_dict, context)
+				# Last of all: a call on the answer of another call that nothing above has words for,
+				# and then the reading that only gives a line its object and its words.
+				var on_answer: Dictionary = EventSheetSentence.call_on_answer_words(params_dict, context)
+				if not on_answer.is_empty():
+					return on_answer
+				var echoed: Dictionary = EventSheetEchoReading.statement(call_code, context)
+				_note_own_function(echoed)
+				return echoed
 			return {"object": str(generic_call.get("object", "")),
 				"segments": _grammar_tone_segments(generic_call.get("pieces", []) as Array)}
 		# ── lens hook (groups as families) ────────────────────────────────────────────────────
@@ -20749,9 +20769,11 @@ func grammar_action_sentence(action: ACEAction) -> Dictionary:
 			return EventSheetSentence.statement("%s.size = %s" % [
 				_ace_target(params_dict), str(params_dict.get("size", ""))], context)
 		"SetProperty":
-			return EventSheetSentence.statement("%s.%s = %s" % [
+			var set_code: String = "%s.%s = %s" % [
 				str(params_dict.get("target", "")), str(params_dict.get("property", "")),
-				str(params_dict.get("value", ""))], context)
+				str(params_dict.get("value", ""))]
+			var set_read: Dictionary = EventSheetSentence.statement(set_code, context)
+			return set_read if not set_read.is_empty() else EventSheetEchoReading.statement(set_code, context)
 		# ── lens hook ────────────────────────────────────────────────────────────────────────────
 		# The importer files `$CollisionShape2D.disabled = true` under this row, and a collision shape
 		# switched off is the object's Solid going away - the word a reader looks for on a platform
@@ -21132,7 +21154,13 @@ func grammar_condition_sentence(condition: ACECondition) -> Dictionary:
 		return shaped
 	match condition.ace_id:
 		"ExpressionIsTrue":
-			return EventSheetSentence.condition(str(params_dict.get("expr", "")), context)
+			var asked: Dictionary = EventSheetSentence.condition(str(params_dict.get("expr", "")), context)
+			if not asked.is_empty():
+				return asked
+			# The last reading, run only after every other one has declined: the object the line is
+			# about, then the words of what it asks of it.
+			return EventSheetEchoReading.condition(str(params_dict.get("expr", "")), context,
+				_reading_class_map(), _reading_autoloads())
 		"IsSameObject":
 			return EventSheetSentence.condition("%s == %s" % [
 				str(params_dict.get("a", "")), str(params_dict.get("b", ""))], context)

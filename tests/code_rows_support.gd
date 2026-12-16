@@ -150,11 +150,23 @@ static func echo_of(row: Resource, words: String, every: bool = false) -> String
 		code = EventSheetActionCodegen.generate_action(row as ACEAction)
 	elif row is ACECondition and every:
 		code = EventSheetConditionCodegen.generate_condition(row as ACECondition)
-	if code.is_empty() or code.contains("\n"):
+	if code.is_empty() or code.contains("\n") or is_comparison(code):
 		return ""
 	var spoken: String = " ".join(words.split(" ", false))
 	var written: String = " ".join(code.split(" ", false))
 	return code if spoken == written or spoken.ends_with(" " + written) else ""
+
+
+## True when a line is one comparison (`score > best_score`). A comparison row keeps its symbol: it is short,
+## exact and read the same way by everyone, so the repeat check does not count it. A line joined with `and` /
+## `or` is not one comparison and is still asked.
+static func is_comparison(code: String) -> bool:
+	if code.contains(" and ") or code.contains(" or "):
+		return false
+	for symbol: String in [" == ", " != ", " <= ", " >= ", " < ", " > "]:
+		if code.contains(symbol):
+			return true
+	return false
 
 
 ## The line of `source` a piece of code starts on (1 when it cannot be found, because a row is a

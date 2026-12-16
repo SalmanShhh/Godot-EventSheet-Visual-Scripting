@@ -11770,3 +11770,5 @@ Godot docs: Input,Godot 文档：Input
 Godot docs: Input examples,Godot 文档：输入示例
 Edit juice cards,编辑 Juice 卡片
 "%s is already a function of this sheet, so an event for it would write it twice. Put the rows inside that function, or rename one.","%s 已经是这张表里的一个函数，为它添加事件会把它写两次。请把这些行放进该函数里，或给其中一个改名。"
+is off,
+is on,

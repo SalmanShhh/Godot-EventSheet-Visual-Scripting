@@ -4,6 +4,14 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: a row that only repeated its own code now says what it is about
+
+- A line no other reading had words for was drawn as `System` and the line itself (`_is_shipped(scene_path)`, `Engine.has_singleton("EditorInterface")`, `button.pressed`, `add_color.a *= 0.55`, `(source as Node).free()`). One last reading, run only after every other reading has declined (so no row that has words today changes), now gives the object column what is asked or told - a Godot class, a value the script holds, or the script itself under its class name - and the words are the method or property name with underscores as spaces and a leading underscore dropped (`is shipped`, `has singleton`, `current is dir`). A true/false property reads `pressed is on` (`is off` under not), a change written as code reads with the sheet's own Add to / Subtract from / Multiply / Divide words, and a cast then a call shows the cast beside the object (`as Node  free`). Variable names, arguments and values are never changed, the line stays one hover away, and a function's own `##` note shows. Every script still saves back byte for byte; the Words setting does not change these rows. Measured over the plugin, its tools, the behaviour packs and the showcases: 378 rows still repeat their line (338 distinct lines; mostly calls on the answer of another call, such as `load(PATH).method()`), counted without comparisons, which keep their symbol and are no longer counted by the repeat check.
+
+### Fixed: a group header read as a comment, and two loose ends checked
+
+- A group's `## @ace_group(...)` header is now written with two hashes even in a script built from rows, the one spelling its reader knows (the Carousel of Juice showcase wrote one hash, so the header read as an ordinary comment). The sheet head and the status bar count the same events (pinned by a test), and the Boomer Level's ninth event is an On process event with no condition and shows its trigger.
+
 ### Fixed: an event for a callback a function row already writes
 
 - A script whose own `_notification`, `_process` or `_ready` opens as a function row, given a new event for the same callback (On notification, On paused, On process, or a blank event, which runs every frame), compiled to two functions of one name, a script Godot does not load, with no word of it. The editor now takes that add back whole and says which function it is on the status line ("_notification is already a function of this sheet ..."). Checked in the real editor, dark and light, with pushed keys.
