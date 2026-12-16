@@ -38,6 +38,7 @@ const SCRIPT_ROWS_FLOW_PATH: String = "res://addons/eventsheet/editor/dock/scrip
 const PROJECT_DOCTOR_PATH: String = "res://addons/eventforge/project_doctor.gd"
 const STARTER_TEMPLATES_PATH: String = "res://addons/eventsheet/editor/dock/starter_templates.gd"
 const NEW_SHEET_DIALOG_PATH: String = "res://addons/eventsheet/editor/new_sheet_dialog.gd"
+const NEW_TOOL_DIALOG_PATH: String = "res://addons/eventsheet/editor/new_tool_dialog.gd"
 const CONNECT_SIGNAL_DIALOG_PATH: String = "res://addons/eventsheet/editor/connect_signal_dialog.gd"
 const ACE_PARAM_INSPECTOR_PATH: String = "res://addons/eventsheet/editor/inspector/ace_param_inspector_plugin.gd"
 const FUNCTION_FIELDS_INSPECTOR_PATH: String = "res://addons/eventsheet/editor/inspector/function_inspector_plugin.gd"
@@ -125,6 +126,8 @@ var _plugin_icon: Texture2D = null
 var _plugin_icon_ink: Color = Color(0.0, 0.0, 0.0, 0.0)
 var _context_menus: Array[EventSheetContextMenu] = []
 var _new_sheet_dialog: RefCounted = null
+var _new_tool_dialog: RefCounted = null
+var _new_tool_directory: String = "res://"
 var _connect_signal_dialog: RefCounted = null
 # The docked documentation surface. add_dock takes an INSTANCE, so this node is constructed at every
 # boot - which is why it is loaded BY PATH (its class name must not appear here) and why it builds
@@ -594,13 +597,26 @@ func _create_sheet_in_directory(directory: String, kind_of: String = "") -> void
 	_new_sheet_dialog.open(directory, kind_of)
 
 
+## The FileSystem "Create New > Editor Tool..." entry: the window that asks what you want to make, then a
+## sheet of that kind in the clicked folder, named for the kind (a taken name gets a suffix).
+func _create_tool_in_directory(directory: String) -> void:
+	if _new_tool_dialog == null:
+		_new_tool_dialog = load(NEW_TOOL_DIALOG_PATH).new()
+		_new_tool_dialog.init_dialog(get_editor_interface().get_base_control())
+		_new_tool_dialog.chosen.connect(func(starter_id: int) -> void:
+			var label: String = str(load(NEW_TOOL_DIALOG_PATH).shape_label(starter_id))
+			_finish_create_sheet(_new_tool_directory, label.to_snake_case(), starter_id, false))
+	_new_tool_directory = directory if not directory.strip_edges().is_empty() else "res://"
+	_new_tool_dialog.open()
+
+
 ## Writes the chosen starter to a fresh .gd in the target folder, indexes it, and opens it EDITABLE
 ## in the workspace (not the read-only preview a casual .gd Open gives - the user just authored it).
-func _finish_create_sheet(directory: String, sheet_name: String, starter_id: int) -> void:
+func _finish_create_sheet(directory: String, sheet_name: String, starter_id: int, with_kind: bool = true) -> void:
 	var sheet: EventSheetResource = load(STARTER_TEMPLATES_PATH).build_starter(starter_id)
 	# A kind of another class extends it; the starter's events stay. Only a kind of one of the
 	# project's OWN classes names itself after the file - extending a Godot class names nothing.
-	var kind_of: String = str(_new_sheet_dialog.call("kind_of")) if _new_sheet_dialog != null else ""
+	var kind_of: String = str(_new_sheet_dialog.call("kind_of")) if with_kind and _new_sheet_dialog != null else ""
 	if not kind_of.is_empty():
 		sheet.host_class = kind_of
 		if bool(load(NEW_SHEET_DIALOG_PATH).names_new_class(kind_of)):
@@ -732,6 +748,7 @@ func _enter_tree() -> void:
 		menu.attach_sheet = _attach_sheet_to_node
 		menu.goto_row = _goto_sheet_row_from_script
 		menu.create_sheet = _create_sheet_in_directory
+		menu.create_tool = _create_tool_in_directory
 		menu.connect_signal = _connect_signal_from_node
 		menu.open_workspace = _open_scene_workspace
 		menu.show_events = _show_events_for_node
@@ -1048,6 +1065,9 @@ func _exit_tree() -> void:
 	if _new_sheet_dialog != null:
 		_new_sheet_dialog.free_dialog()
 		_new_sheet_dialog = null
+	if _new_tool_dialog != null:
+		_new_tool_dialog.free_dialog()
+		_new_tool_dialog = null
 	if _doc_dock != null:
 		remove_dock(_doc_dock)
 		_doc_dock.queue_free()

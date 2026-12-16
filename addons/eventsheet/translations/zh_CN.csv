@@ -11775,3 +11775,21 @@ is on,已开启
 Add autoload %s,添加自动加载 %s
 "Turn on Tool for this sheet, so the button runs in the editor",为此表打开 Tool，让按钮在编辑器中运行
 This makes a new global sheet and adds it to Project Settings > Globals. Ctrl+Z takes the variable out; Edit > Undo in Godot then takes the global out of Project Settings. The new file stays.,这会新建一个全局表并把它添加到 项目设置 > Globals。Ctrl+Z 会移除变量；随后在 Godot 中用 编辑 > 撤销 把全局从项目设置中移除。新文件会保留。
+New editor tool,
+Make it,
+What do you want to make?,
+Godot's %s.,
+Give it a name first.,
+%s is already a folder in this project - pick another name.,
+%s is already in this project - pick another name.,
+Save and run,
+Saved as,
+List it in Godot's Command Palette,
+Switch this plugin on,
+Run this tool,
+Save and switch on,
+A Godot plugin lives in a folder of its own. This makes the folder for you.,
+It needs a name first. You only do this once.,
+Editor Tool...,
+in event %d,
+in function %s,

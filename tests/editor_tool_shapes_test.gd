@@ -87,9 +87,9 @@ static func _test_every_shape_round_trips() -> bool:
 			elif event.trigger_id == "OnPluginDisabled":
 				removed.append((action as ACEAction).ace_id)
 	all_passed = _check("the dock skeleton hangs its panel on enable",
-		",".join(added), "AddEditorDock") and all_passed
+		",".join(added), "SetVar,SetNodeName,AddEditorDock") and all_passed
 	all_passed = _check("and takes it down again on disable",
-		",".join(removed), "RemoveEditorDock") and all_passed
+		",".join(removed), "RemoveEditorDock,QueueFreeNode") and all_passed
 	# What a shape adds to the editor is what its own Include bar says it adds - a Bottom panel sheet
 	# claimed nothing there until the census learned the verb.
 	var claimed: PackedStringArray = PackedStringArray()

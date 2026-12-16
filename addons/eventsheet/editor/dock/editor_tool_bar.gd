@@ -61,6 +61,31 @@ const EDITOR_LOG_PATH := "user://logs/godot.log"
 static var _output_by_path: Dictionary = {}
 
 var _dock: Control = null
+var _first_press: EventSheetFirstPressWindow = null
+
+
+## The first press of Run now or Enable plugin on a tool that was never saved: one small window asks for a
+## name, the sheet is saved where that kind of tool lives (a chore in res://tools/, a plugin in a folder of its
+## own under res://addons/), and `then` carries straight on as the press would have. With the Command Palette
+## box ticked the sheet also names its class, which is the one line the editor lists a tool by.
+func ask_name_then(kind: String, then: Callable) -> void:
+	if _first_press == null:
+		_first_press = EventSheetFirstPressWindow.new()
+		_first_press.init_window(_dock)
+	var named: String = _dock._current_sheet.custom_class_name if _dock._current_sheet != null else ""
+	var suggested: String = named if not named.is_empty() else ("My Plugin" if kind == EventSheetFirstPressWindow.KIND_PLUGIN else "My Tool")
+	_first_press.open(kind, suggested, not named.is_empty(), func(path: String, class_text: String) -> void:
+		var sheet: EventSheetResource = _dock._current_sheet
+		if sheet == null:
+			return
+		if not class_text.is_empty():
+			sheet.custom_class_name = class_text
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+		if not _dock._sheet_io._save_sheet_as_gdscript(path):
+			return
+		then.call())
+
+
 
 
 func init(dock: Control) -> void:
@@ -465,16 +490,72 @@ static func built_pack_path(sheet: EventSheetResource) -> String:
 	return "" if base.is_empty() else "%s.gd" % base
 
 
+## Where in the sheet `line` of the script it compiled to comes from, in words a person reads under an error:
+## "in event 2" for an event the sheet numbers, "in function _run" for an event inside a function, and "" when
+## the line is in neither (a declaration, a line the map does not hold). `source_map` is the compile's own.
+static func where_for_line(sheet: EventSheetResource, source_map: Array, line: int) -> String:
+	if sheet == null or line <= 0:
+		return ""
+	var wanted: EventRow = null
+	for entry: Variant in EventSheetLineRowMapper.entries_for_line(source_map, line):
+		var found: Object = instance_from_id(int(str((entry as Dictionary).get("uid", "0"))))
+		if found is EventRow:
+			wanted = found as EventRow
+			break
+	if wanted == null:
+		return ""
+	var number: int = _count_to(sheet.events, wanted, [0])
+	if number > 0:
+		return EventSheetL10n.translate("in event %d") % number
+	for function_resource: Variant in sheet.functions:
+		if function_resource is EventFunction and _count_to((function_resource as EventFunction).events, wanted, [0]) > 0:
+			return EventSheetL10n.translate("in function %s") % (function_resource as EventFunction).function_name
+	return ""
+
+
+static func _count_to(rows: Array, wanted: EventRow, count: Array) -> int:
+	for row: Variant in rows:
+		if row is EventRow:
+			count[0] += 1
+			if row == wanted:
+				return int(count[0])
+		elif row is EventGroup:
+			var inside: int = _count_to((row as EventGroup).child_rows(), wanted, count)
+			if inside > 0:
+				return inside
+	return 0
+
+
+## What a tool printed, with each script error that names this tool's own file and a line inside an event
+## ending "in event N" (or "in function NAME"), so the error points at the row whose code raised it. Lines that are not errors, and
+## errors whose line is in no event, stay as they were.
+static func tie_errors_to_events(printed: PackedStringArray, errors: Array, target: String, sheet: EventSheetResource, source_map: Array) -> PackedStringArray:
+	var tied: PackedStringArray = printed.duplicate()
+	for error: Variant in errors:
+		var entry: Dictionary = error as Dictionary
+		if str(entry.get("file", "")).get_file() != target.get_file():
+			continue
+		var where: String = where_for_line(sheet, source_map, int(entry.get("line", 0)))
+		if where.is_empty():
+			continue
+		var said: String = "Error: %s (%s:%d)" % [str(entry.get("message", "")), target.get_file(), int(entry.get("line", 0))]
+		var at: int = tied.find(said)
+		if at >= 0:
+			tied[at] = "%s - %s" % [said, where]
+	return tied
+
+
 ## Run now (Ctrl+Shift+X). Compiles the sheet to its script, builds it, and calls `_run()` - the same
 ## entry point the script editor's File > Run invokes, so a tool behaves identically either way.
 ## Prints are captured from the editor log delta and land in Output.
 func run_now() -> void:
-	var target: String = script_path()
-	if target.is_empty():
-		_dock._set_status("Save the sheet first - Run now needs a script on disk to run.", true)
-		return
 	if is_plugin_sheet(_dock._current_sheet):
 		_dock._set_status("A plugin runs when it is enabled, not on demand - use Enable plugin, then Reload after each change.", true)
+		return
+	var target: String = script_path()
+	if target.is_empty():
+		# Never saved: the first press asks for a name, saves the tool in res://tools/ and runs it.
+		ask_name_then(EventSheetFirstPressWindow.KIND_RUN, run_now)
 		return
 	if not load(UNSAVED_SHEETS_PATH).save_current_first(_dock):
 		return
@@ -493,7 +574,7 @@ func run_now() -> void:
 		return
 	var listener: Object = load(TOOL_LOGGER_PATH).capture(func() -> void:
 		instance.call("_run"))
-	var printed: PackedStringArray = listener.lines
+	var printed: PackedStringArray = tie_errors_to_events(listener.lines, listener.errors, target, _dock._current_sheet, compile_result.get("source_map", []))
 	record_output(target, printed)
 	_dock._refresh_after_edit()
 	if printed.is_empty():
@@ -560,7 +641,8 @@ func show_output() -> void:
 func enable_plugin() -> void:
 	var target: String = script_path()
 	if target.is_empty():
-		_dock._set_status("Save the sheet first - a plugin is a folder with a script and a plugin.cfg in it.", true)
+		# Never saved: the first press asks for a name, makes the plugin folder and switches it on.
+		ask_name_then(EventSheetFirstPressWindow.KIND_PLUGIN, enable_plugin)
 		return
 	var folder: String = plugin_folder_name(target)
 	if folder.is_empty():

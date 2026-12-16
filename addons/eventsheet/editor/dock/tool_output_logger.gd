@@ -26,11 +26,20 @@ func _log_message(message: String, _error: bool) -> void:
 	_mutex.unlock()
 
 
-func _log_error(_function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool, _error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+func _log_error(_function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool, _error_type: int, script_backtraces: Array[ScriptBacktrace]) -> void:
 	var message: String = rationale if not rationale.is_empty() else code
+	# An error a script raises with push_error is reported where the ENGINE wrote it; the line a reader wants
+	# is the one in the script, which is the first frame of the backtrace.
+	var where_file: String = file
+	var where_line: int = line
+	for backtrace: ScriptBacktrace in script_backtraces:
+		if backtrace != null and backtrace.get_frame_count() > 0:
+			where_file = backtrace.get_frame_file(0)
+			where_line = backtrace.get_frame_line(0)
+			break
 	_mutex.lock()
-	errors.append({"message": message, "file": file, "line": line})
-	lines.append("Error: %s (%s:%d)" % [message, file.get_file(), line])
+	errors.append({"message": message, "file": where_file, "line": where_line})
+	lines.append("Error: %s (%s:%d)" % [message, where_file.get_file(), where_line])
 	_mutex.unlock()
 
 

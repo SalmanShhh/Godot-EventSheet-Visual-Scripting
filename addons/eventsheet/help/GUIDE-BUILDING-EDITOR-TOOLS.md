@@ -31,10 +31,10 @@ And with the plugin's public **EventSheets** API (covered in section 4) you can 
 
 ### Pick the shape from the list, not from Godot's class reference
 
-Godot has fifteen ways to extend its editor, and **New Sheet ▸ Editor Tool…** lists all of them in
-plain words - what the thing is, and where it shows up:
+Godot has fifteen ways to extend its editor, and **New Sheet ▸ Editor Tool…** asks "What do you want to make?" and
+shows all of them in three groups, each with one plain sentence; the one you select names its Godot class:
 
-![The New Sheet Editor Tool list, with all fifteen editor shapes](images/new-sheet-editor-tool-shapes.png)
+![The New editor tool window, with all fifteen editor shapes in three groups](images/new-sheet-editor-tool-shapes.png)
 
 Every choice writes a prefilled sheet with the body left blank and the pairing already in it. The
 Dock panel, for instance, arrives as the two events that shape needs - what the plugin hangs when it

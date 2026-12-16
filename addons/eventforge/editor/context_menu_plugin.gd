@@ -25,6 +25,7 @@ var open_sheet: Callable = Callable()    # Callable(path: String)
 var attach_sheet: Callable = Callable()  # Callable(node: Node)
 var goto_row: Callable = Callable()      # Callable(script_path: String)
 var create_sheet: Callable = Callable()  # Callable(directory: String)
+var create_tool: Callable = Callable()   # Callable(directory: String)
 var connect_signal: Callable = Callable()  # Callable(node: Node)
 var open_workspace: Callable = Callable()  # Callable(scene_path: String)
 var show_events: Callable = Callable()   # Callable(node: Node)
@@ -84,6 +85,7 @@ func _popup_menu(paths: PackedStringArray) -> void:
 			# (it opens a name + starter dialog). Always offered - creating a file needs no selection.
 			if should_offer_create_sheet(slot):
 				add_context_menu_item("Event Sheet...", _on_create_sheet_requested, _open_as_sheet_icon())
+				add_context_menu_item(load(L10N_PATH).translate("Editor Tool..."), _on_create_tool_requested, _open_as_sheet_icon())
 		EditorContextMenuPlugin.CONTEXT_SLOT_SCRIPT_EDITOR:
 			add_context_menu_item("Open as Event Sheet", _on_open_requested, _open_as_sheet_icon())
 			for path: String in paths:
@@ -326,6 +328,11 @@ func _on_new_kind_requested(targets: Variant) -> void:
 	var parent_text: String = class_declared_in(paths)
 	if not parent_text.is_empty():
 		create_sheet.call(paths[0].get_base_dir(), parent_text)
+
+
+func _on_create_tool_requested(targets: Variant) -> void:
+	if create_tool.is_valid():
+		create_tool.call(directory_from_targets(targets))
 
 
 func _on_create_sheet_requested(targets: Variant) -> void:

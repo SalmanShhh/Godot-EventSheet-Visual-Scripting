@@ -210,7 +210,7 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "cbee744e8eab063af681cff439bb962c9b91efe5eee463099981c5d5a20b7baa",
+				"files": "bea110fef4fc1e945c1782dff6036e047186bc7f8fe0b685969c0935ef94d68f",
 				"godot": "4.7-stable (official)",
 				"icons": "2a692aad0cb78faee74046eb6398759e0195e4c565565427081022180ef7034a",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
@@ -428,7 +428,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "401694368d11d26590a384fd407706ad603c781cf902e60ee079b63d75e3dfbe",
-				"reading": "d8773e3dba9b74b43c62802fb41740997cb972bdb2f902d1683b9a6bca2a3273"
+				"reading": "8c9737edf95c34c1811de5bca99c704cb6b561fbf93e88e599e7b782b793f040"
 			},
 			"layout": "vertical",
 			"name": "editor-plugin-reading",
@@ -690,11 +690,11 @@
 		},
 		{
 			"batch": "sheets",
-			"crop": "submenu",
+			"crop": "popup",
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "68ff70b622646939d87243a2d70ce7f484d948feea638494c364de5c5295019e"
+				"png": "d04e46feb9aacd0a8d7fffdaaaf7718cd6cf39c3a5aa6ebef57ba6946a4dd8f7"
 			},
 			"name": "new-sheet-editor-tool-shapes",
 			"steps": [
@@ -706,15 +706,9 @@
 					"value": "EventSheet"
 				},
 				{
-					"do": "dock_call",
-					"method": "_open_template_menu"
-				},
-				{
-					"button": "@open",
-					"do": "menu_open",
-					"path": [
-						"Editor Tool…"
-					]
+					"do": "dock_path_call",
+					"frames": 40.0,
+					"path": "_starter.open_tool_window"
 				}
 			],
 			"target": "docs/images/new-sheet-editor-tool-shapes.png"
@@ -1004,7 +998,7 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "f3a57bc0485015d61b6188d3742cce889ff29bcb2ae602dd12115becaa48aa61",
+				"files": "3f24677e7546033c40f50b16d6df287140f4c906ee006d469f9da5a41e199171",
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "0d1a5dc788e7a14715c3d7023ef0d3f070f4618ab10756573287ef1550f707f3",
@@ -1023,7 +1017,7 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "f3a57bc0485015d61b6188d3742cce889ff29bcb2ae602dd12115becaa48aa61",
+				"files": "3f24677e7546033c40f50b16d6df287140f4c906ee006d469f9da5a41e199171",
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "fd8bab11d088e7a18c4bab0d979adf764778497b9f22f3814632caffb6dd3483",
@@ -1055,10 +1049,10 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "f3a57bc0485015d61b6188d3742cce889ff29bcb2ae602dd12115becaa48aa61",
+				"files": "3f24677e7546033c40f50b16d6df287140f4c906ee006d469f9da5a41e199171",
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "9b9598c75aa53020970eec978230906ddf750bcec8877fc499f68aa3cd73f5d5",
+				"png": "0b2aa03ba6ec31b66a68a4ff35386aba917a21e8acb6535c767ffa412c6ed072",
 				"reading": "616137b10b58089571ea1de4a59437b76ef9babd0e72d39d66e59102ff183d4b"
 			},
 			"name": "resting-toolbar-expanded",
@@ -1082,7 +1076,7 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "f3a57bc0485015d61b6188d3742cce889ff29bcb2ae602dd12115becaa48aa61",
+				"files": "3f24677e7546033c40f50b16d6df287140f4c906ee006d469f9da5a41e199171",
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "ef022c6b520698b362fc6a706cb19b563acf23d5f45b882011c8fcb0c9c4a834",
@@ -1109,10 +1103,10 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "f3a57bc0485015d61b6188d3742cce889ff29bcb2ae602dd12115becaa48aa61",
+				"files": "3f24677e7546033c40f50b16d6df287140f4c906ee006d469f9da5a41e199171",
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "5784ac3c93a788e79b5b3d1a7a68328cac0a458b1c9b575ce17f4e685d9fe243",
+				"png": "27f00e114a35b526210f098e6a5437de9b7d8ed86defeaaa19e85cc654f63083",
 				"reading": "616137b10b58089571ea1de4a59437b76ef9babd0e72d39d66e59102ff183d4b"
 			},
 			"name": "add-cascade-keys",
@@ -1137,10 +1131,10 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "f3a57bc0485015d61b6188d3742cce889ff29bcb2ae602dd12115becaa48aa61",
+				"files": "3f24677e7546033c40f50b16d6df287140f4c906ee006d469f9da5a41e199171",
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "5e51d9cde399e362fc4851a6259036548f1364a6ce987a08378416d346f06fac",
+				"png": "1ff5d0295fa88a63a2c01e6af34b8f0156cba573be6c98a8a94a6e17987f47eb",
 				"reading": "616137b10b58089571ea1de4a59437b76ef9babd0e72d39d66e59102ff183d4b"
 			},
 			"name": "view-sheet-theme-menu",
@@ -1164,10 +1158,10 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "f3a57bc0485015d61b6188d3742cce889ff29bcb2ae602dd12115becaa48aa61",
+				"files": "3f24677e7546033c40f50b16d6df287140f4c906ee006d469f9da5a41e199171",
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "e4d32d87b68835724d16a384bf2becaca3d8c286fd26da3c7756032e058907d0",
+				"png": "e6943d50e240401814d93e616d684a02cad687a3443e6a9056ec2578a453ec0e",
 				"reading": "616137b10b58089571ea1de4a59437b76ef9babd0e72d39d66e59102ff183d4b"
 			},
 			"name": "look-sheet-1-menu",
@@ -1206,10 +1200,10 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "f3a57bc0485015d61b6188d3742cce889ff29bcb2ae602dd12115becaa48aa61",
+				"files": "3f24677e7546033c40f50b16d6df287140f4c906ee006d469f9da5a41e199171",
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "ef065311f8e93dbaf4ecb5dd367ff24dade80384714476eda01b79d3af4856b2",
+				"png": "6e1d8218eb3e681eaf6a525918914729d8b03b1300347b0049d62b851d6a8e1f",
 				"reading": "616137b10b58089571ea1de4a59437b76ef9babd0e72d39d66e59102ff183d4b"
 			},
 			"name": "resting-toolbar-note",
@@ -1235,10 +1229,10 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "f3a57bc0485015d61b6188d3742cce889ff29bcb2ae602dd12115becaa48aa61",
+				"files": "3f24677e7546033c40f50b16d6df287140f4c906ee006d469f9da5a41e199171",
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "74f18ffc7e1719d9544325024a00e32f01e0aed75e4fe7e7112658c3c39c382c",
+				"png": "5796aa0c867bd97cfc45089eea15acea4e9167abbab48e64f15ffd5990d85b6c",
 				"reading": "616137b10b58089571ea1de4a59437b76ef9babd0e72d39d66e59102ff183d4b"
 			},
 			"name": "play-button-dropdown",
@@ -1264,10 +1258,10 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "f3a57bc0485015d61b6188d3742cce889ff29bcb2ae602dd12115becaa48aa61",
+				"files": "3f24677e7546033c40f50b16d6df287140f4c906ee006d469f9da5a41e199171",
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "f4cc5e43ccf2beb019263f7b785abd2fc448b5f3fa8216b0268c012ef50c270f",
+				"png": "5c64cf2e213899bedb9d2af8be95c146770d2e7c32aaefd3b44dc0b14e4b9285",
 				"reading": "616137b10b58089571ea1de4a59437b76ef9babd0e72d39d66e59102ff183d4b"
 			},
 			"name": "play-button-stop",
@@ -1296,10 +1290,10 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "f3a57bc0485015d61b6188d3742cce889ff29bcb2ae602dd12115becaa48aa61",
+				"files": "3f24677e7546033c40f50b16d6df287140f4c906ee006d469f9da5a41e199171",
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "b76d3cf9ce4c4080aed837fe1ccc392fa161dc43526fae699d6cbe973d032759",
+				"png": "90d8f30b98d2c51641c1a318093980f5a3809e5749d37def7665a0b0b094be32",
 				"reading": "616137b10b58089571ea1de4a59437b76ef9babd0e72d39d66e59102ff183d4b"
 			},
 			"name": "beginner-toolbar",
@@ -1315,7 +1309,7 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "f3a57bc0485015d61b6188d3742cce889ff29bcb2ae602dd12115becaa48aa61",
+				"files": "3f24677e7546033c40f50b16d6df287140f4c906ee006d469f9da5a41e199171",
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "c581f4d8db77e24a53bfd70475776e7950e5744d1318fba497e179671073743b",
@@ -1342,11 +1336,11 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "f3a57bc0485015d61b6188d3742cce889ff29bcb2ae602dd12115becaa48aa61",
+				"files": "3f24677e7546033c40f50b16d6df287140f4c906ee006d469f9da5a41e199171",
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "b6a25bf3601b79e8b2a516cc4c935418906b6720f2c8678c9f92ca9b01a069bf",
-				"reading": "d8773e3dba9b74b43c62802fb41740997cb972bdb2f902d1683b9a6bca2a3273"
+				"reading": "8c9737edf95c34c1811de5bca99c704cb6b561fbf93e88e599e7b782b793f040"
 			},
 			"name": "this-editor-plugin-bar",
 			"rows": [
@@ -1383,10 +1377,10 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "f3a57bc0485015d61b6188d3742cce889ff29bcb2ae602dd12115becaa48aa61",
+				"files": "3f24677e7546033c40f50b16d6df287140f4c906ee006d469f9da5a41e199171",
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "513e9c42ef1a8357595409dd76bd16c7e5825a7965b14365ae28f2b1f8c73bb0",
+				"png": "debd9bb26972c20cfef033e8421471a1d658cb282f3087f4546aa44a57a8030a",
 				"reading": "616137b10b58089571ea1de4a59437b76ef9babd0e72d39d66e59102ff183d4b"
 			},
 			"name": "refactor-row-menu",
@@ -1401,7 +1395,7 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "cbee744e8eab063af681cff439bb962c9b91efe5eee463099981c5d5a20b7baa",
+				"files": "bea110fef4fc1e945c1782dff6036e047186bc7f8fe0b685969c0935ef94d68f",
 				"godot": "4.7-stable (official)",
 				"icons": "2a692aad0cb78faee74046eb6398759e0195e4c565565427081022180ef7034a",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
@@ -1456,7 +1450,7 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "cbee744e8eab063af681cff439bb962c9b91efe5eee463099981c5d5a20b7baa",
+				"files": "bea110fef4fc1e945c1782dff6036e047186bc7f8fe0b685969c0935ef94d68f",
 				"godot": "4.7-stable (official)",
 				"icons": "2a692aad0cb78faee74046eb6398759e0195e4c565565427081022180ef7034a",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
@@ -1511,7 +1505,7 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "cbee744e8eab063af681cff439bb962c9b91efe5eee463099981c5d5a20b7baa",
+				"files": "bea110fef4fc1e945c1782dff6036e047186bc7f8fe0b685969c0935ef94d68f",
 				"godot": "4.7-stable (official)",
 				"icons": "2a692aad0cb78faee74046eb6398759e0195e4c565565427081022180ef7034a",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
@@ -1566,11 +1560,11 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "cbee744e8eab063af681cff439bb962c9b91efe5eee463099981c5d5a20b7baa",
+				"files": "bea110fef4fc1e945c1782dff6036e047186bc7f8fe0b685969c0935ef94d68f",
 				"godot": "4.7-stable (official)",
 				"icons": "2a692aad0cb78faee74046eb6398759e0195e4c565565427081022180ef7034a",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "007d136176ebeb82c41350d5e9ec0ea5755039fa1de6c8922144bc63c6989b44",
+				"png": "2e65d70e0c823386518866927fdb6ba6de6a0d9adea5fccbe1b1ce0cb1a5f958",
 				"reading": "616137b10b58089571ea1de4a59437b76ef9babd0e72d39d66e59102ff183d4b"
 			},
 			"icons": [
@@ -1632,11 +1626,11 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "cbee744e8eab063af681cff439bb962c9b91efe5eee463099981c5d5a20b7baa",
+				"files": "bea110fef4fc1e945c1782dff6036e047186bc7f8fe0b685969c0935ef94d68f",
 				"godot": "4.7-stable (official)",
 				"icons": "2a692aad0cb78faee74046eb6398759e0195e4c565565427081022180ef7034a",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "be8745d57b4a6842f303c5c2769fc347b6fca26b36f2d04970b0ff3ff5361401",
+				"png": "f295a6f4fc92006ab653070567a939b2bd5bf2800befd8dbaa917c06799b26a0",
 				"reading": "ffbfe8f905eea2918c088c36dfc76982e4dc13d0b90c0e3ffb3b15bfea4399a0"
 			},
 			"icons": [
@@ -1690,7 +1684,7 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "cbee744e8eab063af681cff439bb962c9b91efe5eee463099981c5d5a20b7baa",
+				"files": "bea110fef4fc1e945c1782dff6036e047186bc7f8fe0b685969c0935ef94d68f",
 				"godot": "4.7-stable (official)",
 				"icons": "2a692aad0cb78faee74046eb6398759e0195e4c565565427081022180ef7034a",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
@@ -1745,11 +1739,11 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "cbee744e8eab063af681cff439bb962c9b91efe5eee463099981c5d5a20b7baa",
+				"files": "bea110fef4fc1e945c1782dff6036e047186bc7f8fe0b685969c0935ef94d68f",
 				"godot": "4.7-stable (official)",
 				"icons": "2a692aad0cb78faee74046eb6398759e0195e4c565565427081022180ef7034a",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "e0fac0238a1a7fbe9620c62b667ae8c5ca1d5eaa1c7b9bb8e44f401c45db0221",
+				"png": "44186ae712b70ce81713434242aea5ad106fadeea2d928ba5afcfd15a6ab2de4",
 				"reading": "6768489b0c78875b08b8a5add960bb0cc4435e1207f17a8ebffe6f257a9f0830"
 			},
 			"icons": [
@@ -1800,11 +1794,11 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "cbee744e8eab063af681cff439bb962c9b91efe5eee463099981c5d5a20b7baa",
+				"files": "bea110fef4fc1e945c1782dff6036e047186bc7f8fe0b685969c0935ef94d68f",
 				"godot": "4.7-stable (official)",
 				"icons": "2a692aad0cb78faee74046eb6398759e0195e4c565565427081022180ef7034a",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "fb7770be2d12f158091da28866c75d878b555372596059ac91c042251ac98913",
+				"png": "30601739393c840b97444f7bb39d288fef7caa20cd5bf979143ef91d73f56243",
 				"reading": "616137b10b58089571ea1de4a59437b76ef9babd0e72d39d66e59102ff183d4b"
 			},
 			"icons": [
@@ -1864,7 +1858,7 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "cbee744e8eab063af681cff439bb962c9b91efe5eee463099981c5d5a20b7baa",
+				"files": "bea110fef4fc1e945c1782dff6036e047186bc7f8fe0b685969c0935ef94d68f",
 				"godot": "4.7-stable (official)",
 				"icons": "2a692aad0cb78faee74046eb6398759e0195e4c565565427081022180ef7034a",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
@@ -1919,11 +1913,11 @@
 			],
 			"fingerprint": {
 				"coarse": true,
-				"files": "cbee744e8eab063af681cff439bb962c9b91efe5eee463099981c5d5a20b7baa",
+				"files": "bea110fef4fc1e945c1782dff6036e047186bc7f8fe0b685969c0935ef94d68f",
 				"godot": "4.7-stable (official)",
 				"icons": "2a692aad0cb78faee74046eb6398759e0195e4c565565427081022180ef7034a",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "1ad3e47ccc9345d0fd7915b358853f5bd6369a8c81a3409d40a6d1c7f4163c0f",
+				"png": "a1890d5c2145d5f2f2ada0aabda53c2062ac0062b3f37ac11f0ae6e77d455cfb",
 				"reading": "616137b10b58089571ea1de4a59437b76ef9babd0e72d39d66e59102ff183d4b"
 			},
 			"icons": [

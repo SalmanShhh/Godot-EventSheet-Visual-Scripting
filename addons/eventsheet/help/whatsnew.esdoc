@@ -6,6 +6,15 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Changed: the first five minutes of an editor tool
+
+- New editor tool is one window that asks \"What do you want to make?\" in three groups (a chore I run myself, something added to the editor, something that runs by itself), one plain sentence for each of the fifteen kinds, and the Godot class and the folder of the one selected. It opens from Menu > Sheet, the New Sheet menu, the Start page and the FileSystem's Create New list (Editor Tool...).
+- A tool starter opens as the events it will be once saved: the file it writes is read back and that sheet is what you see, so a declaration no longer stands apart from its event, a loop is not a block of code until the first save, and the one-click chore is two events (the missing scene, and its Else) with its note above them before and after saving. The editor plugin, the command tool and the test sheet open as they were built.
+- The first press of Run now or Enable plugin on a tool that was never saved asks for a name in one small window, saves the file (res://tools/ for a chore, res://addons/<name>/ for a plugin), and goes on. The Command Palette tick writes the tool's `class_name`; a name already taken, as a file or as a class, is said in words and the button waits. Later presses run with no window.
+- A sheet that holds notes and functions but no event (the add-on starters) writes its notes above the first function when it is saved as its own file, where they were written under the last one.
+- An error an editor tool raises while Run now runs it is written with the line of the script it came from (a `push_error` used to name the engine's own file) and, when that line is in an event, ends \"in event N\" (or \"in function NAME\" for an event inside a function), so the row that raised it is found.
+- The word shown for the built-in rows now reaches the rest of the places a person reads it: the variable list in completion, the Variables footer of the picker, the Anatomy rail, the tooltip on an object name that is cut short, and the dictionary the Manual lists. \"System\" stays the key; the default word is unchanged.
+
 ### Fixed: double-clicking a match arm, three loose ends of typing code
 
 - A match drawn as branches opened nothing when its arm was double-clicked. The arm's sentence and every line of its body now open the Match window with that arm's pattern in front, as the match head already did (checked in the real editor on the Menu Starter showcase). An action inside an arm opens the Match window too, not a parameters window of its own: the arm's body is code the sentence layer only reads, so there is no row to open parameters for.

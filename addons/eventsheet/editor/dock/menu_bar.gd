@@ -391,7 +391,7 @@ func build(root: Node) -> void:
 			26: _dock.open_behaviour_library()
 			10: _dock._providers_glue.share_verbs_with_project()
 			11: _dock._open_inspector_designer()
-			12: _dock._starter._new_sheet_from_template(10)
+			12: _dock._starter.open_tool_window()
 			13: _dock._new_resource_wizard.open()
 			27: _dock.open_new_inspector_look()
 			18: _dock._import_sheet_wizard.open()

@@ -36,26 +36,23 @@ There is a second, softer flavor of editor tool that does not use `EditorScript`
 
 ## 2. Your first tool in 60 seconds
 
-**1. Scaffold it.** In the workspace toolbar open **Menu ▸ Sheet** and pick **New Editor Tool…** (the same starter is also in the New Sheet template menu, under "Editor Tools - run inside the editor", as **Editor Tool (one-click chore)**).
+**1. Scaffold it.** In the workspace toolbar open **Menu ▸ Sheet** and pick **New Editor Tool…** (it is also in the New Sheet menu, on the Start page and in the FileSystem dock's Create New list). A window asks "What do you want to make?" in three groups; leave **One-click chore** selected and press **Make it**.
 
-**2. Read what you got.** The starter is deliberately tiny - one comment explaining the shape, and one event:
+**2. Read what you got.** The starter is deliberately tiny - one comment explaining the shape, and two events, the same before and after you save:
 
 ```
 Comment: "Editor Tool - these events run inside the EDITOR when you run the
           compiled script (script editor > File > Run), never in the game."
 
-On Editor Run
-  -> GDScript block:
-     var scene_root: Node = EditorInterface.get_edited_scene_root()
-     if scene_root == null:
-         print("Open a scene first.")
-     else:
-         print("%s has %d nodes." % [scene_root.name, scene_root.get_child_count()])
+On Editor Run, if Editor.OpenScene = null
+  -> Print "Open a scene first."
+Else
+  -> Print "%s has %d nodes." % [the open scene's name, its child count]
 ```
 
 A safe, visible chore: count the nodes in the scene you have open and print the result.
 
-**3. Run it.** Save the sheet (compile-on-save keeps the generated script fresh), open the compiled `.gd` in Godot's script editor, and pick **File > Run** (Ctrl+Shift+X). Look at the Output panel - your event just ran inside the editor.
+**3. Run it.** Press **Run now** (Ctrl+Shift+X). The first press asks for a name in a small window, saves the tool in `res://tools/` and runs it; tick **List it in Godot's Command Palette** and the tool is also in the palette from any workspace. Look at the Output panel - your event just ran inside the editor. (File > Run on the saved `.gd` in the script editor does the same.)
 
 That is the whole loop: edit rows, save, File > Run, read the Output panel. Everything below is vocabulary and polish on top of that loop.
 

@@ -11775,3 +11775,21 @@ is on,켜짐
 Add autoload %s,오토로드 %s 추가
 "Turn on Tool for this sheet, so the button runs in the editor",이 시트의 Tool을 켜서 버튼이 에디터에서 실행되게 하기
 This makes a new global sheet and adds it to Project Settings > Globals. Ctrl+Z takes the variable out; Edit > Undo in Godot then takes the global out of Project Settings. The new file stays.,"새 전역 시트를 만들어 프로젝트 설정 > Globals에 추가합니다. Ctrl+Z는 변수를 빼고, 이어서 Godot의 편집 > 실행 취소가 전역을 프로젝트 설정에서 뺍니다. 새 파일은 남습니다."
+New editor tool,
+Make it,
+What do you want to make?,
+Godot's %s.,
+Give it a name first.,
+%s is already a folder in this project - pick another name.,
+%s is already in this project - pick another name.,
+Save and run,
+Saved as,
+List it in Godot's Command Palette,
+Switch this plugin on,
+Run this tool,
+Save and switch on,
+A Godot plugin lives in a folder of its own. This makes the folder for you.,
+It needs a name first. You only do this once.,
+Editor Tool...,
+in event %d,
+in function %s,

@@ -858,16 +858,12 @@ func activate(entry: Dictionary) -> void:
 		_window.hide()
 
 
-## The editor tool kinds, as the New-Sheet menu's Editor Tool submenu lists them; picking one opens
-## that starter like any other row.
+## The editor tool kinds: the window that asks what you want to make, in three groups. The choice made
+## there opens that starter like any other row; the Start page steps aside so the window is the only thing open.
 func _pick_editor_tool() -> void:
-	var menu: PopupMenu = PopupMenu.new()
-	for shape: Dictionary in EventSheetStarterTemplates.EDITOR_TOOL_SHAPES:
-		menu.add_item("%s - %s" % [str(shape["label"]), str(shape["note"])], int(shape["id"]))
-	menu.id_pressed.connect(func(id: int) -> void: activate({"kind": "template", "target": str(id)}))
-	menu.popup_hide.connect(menu.queue_free, CONNECT_DEFERRED)
-	_window.add_child(menu)
-	EventSheetWindowPlacement.popup_at(menu, Vector2i(_window.get_mouse_position()) + _window.position)
+	if _window != null:
+		_window.hide()
+	_dock._starter.open_tool_window()
 
 
 ## The eight practice tours as a list to pick from; the one picked opens its practice sheet and tour.

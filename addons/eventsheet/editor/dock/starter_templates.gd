@@ -50,11 +50,11 @@ func _build_template_menu_items() -> void:
 		_template_menu.add_item(str(starter["label"]), int(starter["id"]))
 	_template_menu.add_separator("Editor Tools - run inside the editor")
 	# Fifteen shapes is too many to read as a flat run in a menu that also offers game starters,
-	# so the whole family lives behind one entry - the "New Sheet ▸ Editor tool" list. The
-	# four original shapes keep their ids and their exact words; the other eleven are new.
-	_template_menu.add_submenu_node_item("Editor Tool…", _build_editor_tool_menu())
+	# so the whole family lives behind one entry, a window that asks what you want to make. The
+	# fifteen shapes keep their ids and their exact words.
+	_template_menu.add_item("Editor Tool…", TOOL_WINDOW_ID)
 	_project_template_paths = EventSheetTemplates.list_templates()
-	# (the project-templates section follows the submenu above)
+	# (the project-templates section follows the entry above)
 	if not _project_template_paths.is_empty():
 		_template_menu.add_separator("Project templates")
 		for index in _project_template_paths.size():
@@ -153,20 +153,73 @@ const EDITOR_TOOL_SHAPES: Array[Dictionary] = [
 	{"id": 25, "label": "Object type", "note": "a node of your own in Create Node"},
 ]
 
-var _editor_tool_menu: PopupMenu = null
+## The fifteen shapes in three questions a person actually has, as {title, ids}: a chore of my own that I
+## run, something added to the editor, something that runs by itself. The ids are EDITOR_TOOL_SHAPES'.
+const EDITOR_TOOL_GROUPS: Array[Dictionary] = [
+	{"title": "A chore I run myself", "ids": [10, 23, 24]},
+	{"title": "Something added to the editor", "ids": [15, 16, 17, 18, 19, 20, 21, 22, 25, 12]},
+	{"title": "Something that runs by itself", "ids": [13, 14]},
+]
+
+## One plain sentence for each shape, in the words of someone who has not met the class behind it.
+const EDITOR_TOOL_PLAIN: Dictionary = {
+	10: "press Run now and it does its job once",
+	12: "start from just on and off",
+	13: "when files are imported",
+	14: "when the project is exported",
+	15: "beside the Scene dock",
+	16: "beside Output and Debugger",
+	17: "Project > Tools > your entry",
+	18: "buttons in the Inspector",
+	19: "right-click a node or a file",
+	20: "draw over the 2D view",
+	21: "pictures for a file type",
+	22: "a tab while the game runs",
+	23: "run from a terminal, without the editor",
+	24: "check rows and a verdict",
+	25: "a node of your own",
+}
+
+## Where the shape's file goes and when it runs, said once the shape is selected. The Godot class comes
+## from the starter itself.
+const EDITOR_TOOL_WHERE: Dictionary = {
+	10: "Makes one sheet in res://tools/. Runs in the editor, never in the game.",
+	12: "Makes a plugin folder in res://addons/. The editor switches it on and off.",
+	13: "Makes one sheet in res://tools/. The editor calls it with the paths it imported.",
+	14: "Makes one sheet in res://tools/. The editor calls it as an export begins.",
+	15: "Makes a plugin folder in res://addons/. It hangs a panel beside the Scene dock.",
+	16: "Makes a plugin folder in res://addons/. It hangs a tab beside Output and Debugger.",
+	17: "Makes a plugin folder in res://addons/. It adds one entry under Project > Tools.",
+	18: "Makes an add-on sheet; a plugin hands it to the Inspector.",
+	19: "Makes an add-on sheet; a plugin hands it to the right-click menus.",
+	20: "Makes a plugin folder in res://addons/. It draws over the 2D view.",
+	21: "Makes an add-on sheet; a plugin hands it to the FileSystem dock.",
+	22: "Makes an add-on sheet; a plugin hands it to the Debugger.",
+	23: "Makes one sheet in res://tools/. Run by the Godot binary with --script.",
+	24: "Makes one test sheet. Tools > Run Tests runs it.",
+	25: "Makes a plugin folder in res://addons/. It teaches Create Node a node of your own.",
+}
 
 
-## The "Editor Tool…" submenu: one entry per shape, each reading "<what it is> - <where it shows up>"
-## so the choice is made on the words rather than on a Godot class name.
-func _build_editor_tool_menu() -> PopupMenu:
-	if _editor_tool_menu == null:
-		_editor_tool_menu = PopupMenu.new()
-		_editor_tool_menu.name = "EditorToolShapes"
-		_editor_tool_menu.id_pressed.connect(_new_sheet_from_template)
-	_editor_tool_menu.clear()
-	for shape: Dictionary in EDITOR_TOOL_SHAPES:
-		_editor_tool_menu.add_item("%s - %s" % [str(shape["label"]), str(shape["note"])], int(shape["id"]))
-	return _editor_tool_menu
+## The id the New-Sheet menu's "Editor tool..." entry carries: it opens the window that asks what the
+## person wants to make, and the choice made there is built like any other starter.
+const TOOL_WINDOW_ID: int = 9000
+
+var _tool_window: RefCounted = null
+
+
+## Opens the "What do you want to make?" window. The choice made in it opens that starter in the dock.
+func open_tool_window() -> void:
+	if _tool_window == null:
+		_tool_window = EventSheetNewToolDialog.new()
+		_tool_window.init_dialog(_dock)
+		_tool_window.chosen.connect(_new_sheet_from_template)
+	_tool_window.open()
+
+
+## The class the editor calls for a tool starter, read off the starter itself (nothing is written).
+static func host_class_of(template_id: int) -> String:
+	return _build_starter_as_made(template_id).host_class
 
 
 ## A signal-driven BEHAVIOR COMPONENT starter - the Godot composition idiom modelled by example, so a
@@ -451,7 +504,7 @@ static func _build_editor_tool_starter() -> EventSheetResource:
 	run_event.trigger_provider_id = "Core"
 	run_event.trigger_id = "OnEditorRun"
 	var chore: RawCodeRow = RawCodeRow.new()
-	chore.code = "var scene_root: Node = EditorInterface.get_edited_scene_root()\nif scene_root == null:\n\tprint(\"Open a scene first.\")\nelse:\n\tprint(\"%s has %d nodes.\" % [scene_root.name, scene_root.get_child_count()])"
+	chore.code = "if EditorInterface.get_edited_scene_root() == null:\n\tprint(\"Open a scene first.\")\nelse:\n\tprint(\"%s has %d nodes.\" % [EditorInterface.get_edited_scene_root().name, EditorInterface.get_edited_scene_root().get_child_count()])"
 	run_event.actions.append(chore)
 	sheet.events.append(run_event)
 	return sheet
@@ -1421,11 +1474,62 @@ static func _shipped_template(ace_id: String, row_uid: String = "") -> String:
 	return ""
 
 
+## The sheet a tool starter opens as: the file it saves as, read back. A starter built by hand and the
+## same starter read back from its file are two different sheets (a variable declaration stands
+## apart, a loop becomes a pick, a chore's two branches become an event and its Else), so a new tool
+## used to look one way and turn into another the moment it was saved. The starter is built here, written
+## the way a sheet writes its own file, and read back the way the editor opens a file; a starter
+## whose file does not read back to the same file stays as it was built.
+static func _as_saved(sheet: EventSheetResource) -> EventSheetResource:
+	var path: String = "user://eventforge_starter_%d.gd" % OS.get_process_id()
+	var made: Dictionary = EventSheetCompiler.compile(sheet, path, true, true, true)
+	var read: EventSheetResource = null
+	var written: String = ""
+	if bool(made.get("success", false)):
+		written = FileAccess.get_file_as_string(path)
+		read = EventSheetGDScriptImporter.new().import_external(path)
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	if read == null:
+		return sheet
+	# The file's own head ("@tool", "extends ...") is read as a row of its own; this sheet is
+	# not bound to a file, so its class and tool switch say the same and the row would write it twice.
+	read.external_source_path = ""
+	while not read.events.is_empty() and read.events[0] is RawCodeRow and _is_head_only((read.events[0] as RawCodeRow).code):
+		read.events.remove_at(0)
+	if str(EventSheetCompiler.echo(read, true, true, true).get("output", "")).strip_edges() != written.strip_edges():
+		return sheet
+	return read
+
+
+## True for a block of lines that only says what the file is: @tool, extends, class_name, blanks.
+static func _is_head_only(code: String) -> bool:
+	for line: String in code.split("\n"):
+		var trimmed: String = line.strip_edges()
+		if not trimmed.is_empty() and not trimmed.begins_with("@tool") and not trimmed.begins_with("extends ") and not trimmed.begins_with("class_name "):
+			return false
+	return true
+
+
 ## Returns a fresh starter sheet for a template id - the ONE source of truth shared by the
 ## New-Sheet menu (below) and the FileSystem "Create New > Event Sheet" dialog. Only the
 ## dock-free starters live here (Blank + 2D movement + the three data-asset intents); the
 ## New-Sheet menu keeps the autoload/3D cases inline since it also adopts them into the dock.
 static func build_starter(template_id: int) -> EventSheetResource:
+	var built: EventSheetResource = _build_starter_as_made(template_id)
+	if AS_SAVED_STARTERS.has(template_id):
+		return _as_saved(built)
+	return built
+
+
+## The tool starters that open as the file they save as. The editor plugin (a loop that edits the selection
+## through the undo history is a block of code once written) and the test sheet (its event is written as a
+## handler the reader finds under another name) read back differently, and the command tool reads its own
+## trigger only from its file, so those three open as they were built.
+const AS_SAVED_STARTERS: Array[int] = [10, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 25]
+
+
+static func _build_starter_as_made(template_id: int) -> EventSheetResource:
 	# Extension starters (EventSheets.register_starter) occupy ids 1000+ in registration order.
 	if template_id >= 1000:
 		var registered: Array[Dictionary] = EventSheets.registered_starters()
@@ -1505,6 +1609,9 @@ static func create_new_starters() -> Array[Dictionary]:
 
 ## Builds a fresh sheet from a starter template and adopts it (unsaved; Save As to keep).
 func _new_sheet_from_template(template_id: int) -> void:
+	if template_id == TOOL_WINDOW_ID:
+		open_tool_window()
+		return
 	if template_id >= 100:
 		var template_index: int = template_id - 100
 		if template_index >= _project_template_paths.size():

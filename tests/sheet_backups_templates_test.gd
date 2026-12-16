@@ -172,17 +172,26 @@ static func run() -> bool:
 	all_passed = _check("template menu lists built-ins and the project template",
 		editor._starter._template_menu.item_count == 23 - 4 + 1 + 5 + 2 + 1 + 1 + 1
 		and editor._starter._project_template_paths == PackedStringArray([SUPPORT.own_path("tpl_dir/boss_fight.tres")]), true) and all_passed
-	# The tool starters are VALUES rather than a count, so a renamed entry names itself. They now live
-	# in the submenu, which is where the "New Sheet ▸ Editor tool" list lives.
+	# The tool starters are VALUES rather than a count, so a renamed entry names itself. They live behind
+	# one "Editor Tool..." entry, a window of three groups, and every shape sits in exactly one of them.
 	var tool_entries: PackedStringArray = PackedStringArray()
-	var shapes_menu: PopupMenu = editor._starter._build_editor_tool_menu()
-	for menu_index: int in range(shapes_menu.item_count):
-		if shapes_menu.get_item_id(menu_index) in [10, 12, 13, 14]:
-			tool_entries.append(shapes_menu.get_item_text(menu_index))
-	all_passed = _check("the Editor Tool submenu still leads with the four shipped shapes",
+	for shape: Dictionary in EventSheetStarterTemplates.EDITOR_TOOL_SHAPES:
+		if int(shape["id"]) in [10, 12, 13, 14]:
+			tool_entries.append("%s - %s" % [str(shape["label"]), str(shape["note"])])
+	all_passed = _check("the Editor Tool list still leads with the four shipped shapes",
 		"|".join(tool_entries),
 		"One-click chore - run it yourself, from the sheet's bar|Editor plugin - the editor switches it on and off|Importer add-on - runs when files are imported|Export hook - runs when the project is exported") and all_passed
-	all_passed = _check("and offers all fifteen", shapes_menu.item_count, 15) and all_passed
+	var grouped: Array = []
+	for group: Dictionary in EventSheetStarterTemplates.EDITOR_TOOL_GROUPS:
+		grouped.append_array(group["ids"])
+	grouped.sort()
+	all_passed = _check("the three groups hold all fifteen shapes once each", grouped,
+		[10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]) and all_passed
+	var tool_item: String = ""
+	for menu_index: int in range(editor._starter._template_menu.item_count):
+		if editor._starter._template_menu.get_item_id(menu_index) == EventSheetStarterTemplates.TOOL_WINDOW_ID:
+			tool_item = editor._starter._template_menu.get_item_text(menu_index)
+	all_passed = _check("the New Sheet menu opens the window from one entry", tool_item, "Editor Tool…") and all_passed
 	editor._starter._new_sheet_from_template(100)
 	all_passed = _check("adopting a project template starts an unsaved copy",
 		editor._current_sheet.custom_class_name == "BossFight"

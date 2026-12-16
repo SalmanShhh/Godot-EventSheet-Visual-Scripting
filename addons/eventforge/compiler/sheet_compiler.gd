@@ -316,8 +316,8 @@ static func compile(sheet: EventSheetResource, output_path: String = "", omit_ge
 ## shows the code, counts its lines or checks it parses asks this: through compile() with no path it
 ## saved the open sheet's unsaved edits into its file, and a sheet with no file left a stray
 ## res://event_sheet_generated.gd declaring its class_name in the reader's project.
-static func echo(sheet: EventSheetResource, omit_generated_banner: bool = false) -> Dictionary:
-	return _compile_locked(sheet, "", omit_generated_banner, false)
+static func echo(sheet: EventSheetResource, omit_generated_banner: bool = false, own_file: bool = false, comments_above: bool = false) -> Dictionary:
+	return _compile_locked(sheet, "", omit_generated_banner, false, own_file, comments_above)
 
 
 ## The body lives in _compile_body so this can hold the compile lock across every early return
@@ -879,6 +879,19 @@ static func _compile_body(sheet: EventSheetResource, output_path: String = "", o
 	}
 	var group_comment_lines: PackedStringArray = PackedStringArray()
 	_emit_grouped_trigger_functions(top_level_events, lines, source_map, result, connect_context, group_comment_lines)
+	# A sheet that is its own .gd and holds notes and functions but no event: the notes go over the
+	# first function, where a person writes them and where the opened file reads them back, and not
+	# under the last one where nothing reads them as that function's.
+	var notes_over_first_function: PackedStringArray = PackedStringArray()
+	if _comments_above_functions and not group_comment_lines.is_empty():
+		var any_event_row: bool = false
+		for top_row: Variant in top_level_events:
+			if not (top_row is CommentRow):
+				any_event_row = true
+				break
+		if not any_event_row:
+			notes_over_first_function = group_comment_lines
+			group_comment_lines = PackedStringArray()
 	deferred_rows.append_array(group_comment_lines)
 
 	if not _throttle_process_emitted and (not _live_values_payload.is_empty() or _emit_event_trace_flag):
@@ -1024,6 +1037,11 @@ static func _compile_body(sheet: EventSheetResource, output_path: String = "", o
 		if not event_function.enabled or event_function.function_name.strip_edges().is_empty():
 			continue
 		lines.append("")
+		if not notes_over_first_function.is_empty():
+			for note_block: String in notes_over_first_function:
+				lines.append_array(note_block.split("\n"))
+			notes_over_first_function = PackedStringArray()
+			lines.append("")
 		var function_start: int = lines.size() + 1
 		_emit_function_head(event_function, sheet, lines, true)
 		lines.append_array(_function_header_line(event_function).split("\n"))
