@@ -135,11 +135,11 @@ Not released yet. On `main` now:
 - **Your tables as typed resources.** Loot tables, random tables, storylets and plans are lists of small resources you edit in the Inspector, and a Drawing Prefab's shapes show a thumbnail in the FileSystem.
 - **Every script opens as events.** Opening any script in the repo shows no function as a block of code, and a row that only repeated its own line now names its object and says what it does, such as `directory | current is dir`.
 - **Input gestures as rows.** On Double Press, On Held For, Is Held For, On Tap, On Pressed Together and On Pressed In Order, plus the Count Hold Time action for a charge bar, on your Input Map's actions, with a playable showcase. Times and controls can come from a variable, a player option or a save, in these rows and in the input rows that already ship.
-- **Editor tools, start to finish.** One "What do you want to make?" window, starters that open as the file they save as, a name-and-save prompt the first time you press Run now, and errors in Output that name the event they came from.
+- **Editor tools, start to finish.** One "What do you want to make?" window, starters that open as the file they save as, a name-and-save prompt the first time you press Run now, errors in Output that name the event they came from, and panels and add-ons (Dock panel, Bottom panel, Inspector add-on and the other add-on starters) that make their scene, their sheet and an already written plugin.gd together, on Godot's current EditorDock calls.
 - **A quicker Doctor on big projects.** On 10,000 files no frame of the audit takes over about 100 ms (it was about 300).
 - **Practice windows** that let you write GDScript beside your own events and see it become rows.
 
-Still being built for this release: more juice cards (Blur, Directional Blur, Motion Blur, Radial Blur and Invert on the screen, momentary sound-bus effects and a Sound Speed card), editor previews for four juice cards that lack one, the second half of the editor tools (panels and add-ons, a form that asks for values, an Editor Tools showcase), and a faster first sheet open and drop on large sheets.
+Still being built for this release: more juice cards (Blur, Directional Blur, Motion Blur, Radial Blur and Invert on the screen, momentary sound-bus effects and a Sound Speed card), editor previews for four juice cards that lack one, the last of the editor tools (a form that asks for values, an Editor Tools showcase), and a faster first sheet open and drop on large sheets.
 
 ## Milestones
 

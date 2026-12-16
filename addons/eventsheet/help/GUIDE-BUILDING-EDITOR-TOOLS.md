@@ -36,13 +36,18 @@ shows all of them in three groups, each with one plain sentence; the one you sel
 
 ![The New editor tool window, with all fifteen editor shapes in three groups](images/new-sheet-editor-tool-shapes.png)
 
-Every choice writes a prefilled sheet with the body left blank and the pairing already in it. The
-Dock panel, for instance, arrives as the two events that shape needs - what the plugin hangs when it
-is switched on, and what it takes down again when it is switched off:
+Every choice writes a prefilled sheet with the body left blank and the pairing already in it. A panel or an
+add-on is two things, so its starter makes two: the Dock panel arrives as your own sheet for the panel (a
+button already does something), and the first time you press **Enable plugin** it makes the folder
+`res://addons/<name>/` with `panel.gd` (this sheet), `panel.tscn` (a label and a button you restyle in
+Godot's scene editor) and a `plugin.gd` that is already written - it makes the dock, hangs your scene in it
+and takes it down again. Enable plugin works from your sheet or from `plugin.gd`. The Inspector add-on,
+Context menu item, Thumbnail maker and Debugger panel starters do the same with their own sheet and a
+`plugin.gd` that registers it.
 
-![The Dock panel skeleton, as the events it is written from](images/editor-tool-dock-panel-skeleton.png)
+![The Dock panel starter: your sheet for the panel's button](images/editor-tool-dock-panel-skeleton.png)
 
-Saving that sheet compiles it to plain GDScript, and opening the result reads back as exactly the
+Saving a sheet compiles it to plain GDScript, and opening the result reads back as exactly the
 same events - so a skeleton is a starting point you can keep editing, not a one-way generation.
 
 ## 2. Your First Tool Sheet

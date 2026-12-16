@@ -54,18 +54,24 @@ The **Reads as** name links to the row's own page, where Show GDScript prints th
 | `add_child` | [Add Child](ace:Core/AddChild) | Nodes | Vocabulary |
 | `add_collision_exception_with` | [Ignore Collisions With](ace:Core/IgnoreCollisionsWith) | Movement | Vocabulary |
 | `add_command` | [Add Command](ace:Core/AddCommandPaletteCommand) | Editor Tools: Panels & menus | Vocabulary |
+| `add_context_menu_plugin` | [Add Context Menu](ace:Core/AddContextMenuAddOn) | Editor Tools: Panels & menus | Vocabulary |
 | `add_control_to_bottom_panel` | [Add Bottom Panel](ace:Core/AddBottomPanel) | Editor Tools: Panels & menus | Vocabulary |
 | `add_control_to_dock` | [Add Dock](ace:Core/AddEditorDock) | Editor Tools: Panels & menus | Vocabulary |
 | `add_custom_monitor` | [Show In Monitors](ace:Core/ShowInMonitors) | Debug | Vocabulary |
 | `add_custom_type` | [Add Object Type](ace:Core/AddEditorObjectType) | Editor Tools: Panels & menus | Vocabulary |
+| `add_debugger_plugin` | [Add Debugger Panel](ace:Core/AddDebuggerAddOn) | Editor Tools: Panels & menus | Vocabulary |
 | `add_do_method` | [Add Node (Undoable)](ace:Core/AddNodeUndoable) | Editor Tools: Undo history | Vocabulary |
 | `add_do_property` | [Set Property (Undoable)](ace:Core/SetPropertyUndoable) | Editor Tools: Undo history | Vocabulary |
 | `add_do_reference` | [Add Node (Undoable)](ace:Core/AddNodeUndoable) | Editor Tools: Undo history | Vocabulary |
+| `add_dock` | [Add Panel](ace:Core/AddEditorPanel) | Editor Tools: Panels & menus | Vocabulary |
 | `add_exception` | [Ignore Node In RayCast (2D)](ace:Core/RayCast2DAddException) | Raycast 2D | Vocabulary |
+| `add_export_plugin` | [Add Export Hook](ace:Core/AddExportHookAddOn) | Editor Tools: Panels & menus | Vocabulary |
 | `add_focusable` | [Make Control Take Focus](ace:Core/AddFocusable) | Inspector Look | Vocabulary |
+| `add_import_plugin` | [Add Importer Add-on](ace:Core/AddImporterAddOn) | Editor Tools: Panels & menus | Vocabulary |
 | `add_inspector_plugin` | [Add Inspector Add-on](ace:Core/AddEditorInspectorPlugin) | Editor Tools: Inspector | Vocabulary |
 | `add_item` | [Add Item](ace:Core/MenuAddItem) | Editor Tools: Menus | Vocabulary |
 | `add_node` | [Select Node In Editor](ace:Core/SelectNodeInEditor) | Editor Tools | Vocabulary |
+| `add_preview_generator` | [Add Thumbnail Maker](ace:Core/AddThumbnailMakerAddOn) | Editor Tools: Panels & menus | Vocabulary |
 | `add_theme_color_override` | [Set Font Colour](ace:Core/SetFontColour) | Text | Vocabulary |
 | `add_theme_font_override` | [Set Font](ace:Core/SetFontFile) | Text | Vocabulary |
 | `add_theme_font_size_override` | [Set Font Size](ace:Core/SetFontSize) | Text | Vocabulary |
@@ -220,6 +226,7 @@ The **Reads as** name links to the row's own page, where Show GDScript prints th
 | `dashed_ring` | [Draw Dashed Ring](ace:Core/DrawDashedRing) | Drawing | Vocabulary |
 | `day` | [Date: Day](ace:Core/DateDay) | Time | Vocabulary |
 | `db_to_linear` | [Bus Volume (percent)](ace:Core/OptionsGetBusPercent) | Game Options | Vocabulary |
+| `default_slot` | [Make Panel](ace:Core/MakeEditorPanel) | Editor Tools: Panels & menus | Vocabulary |
 | `deg_to_rad` | [Degrees To Radians](ace:Core/DegToRad) | Math & Random | Vocabulary |
 | `delta` | [Pan Delta](ace:Core/TouchPanDelta) | Touch | Vocabulary |
 | `device` | [On Gamepad Button Pressed](ace:Core/GamepadEventButtonPressed) | Gamepad | Vocabulary |
@@ -487,6 +494,7 @@ The **Reads as** name links to the row's own page, where Show GDScript prints th
 | `get_rendering_device` | [Uses Modern Renderer](ace:Core/RenderingUsesModernRenderer) | Rendering | Vocabulary |
 | `get_rendering_info` | [Draw Calls (frame)](ace:Core/RenderingDrawCallsInFrame) | Rendering | Vocabulary |
 | `get_resource_filesystem` | [Rescan Project Files](ace:Core/RescanProjectFiles) | Editor Tools | Vocabulary |
+| `get_resource_previewer` | [Add Thumbnail Maker](ace:Core/AddThumbnailMakerAddOn) | Editor Tools: Panels & menus | Vocabulary |
 | `get_root` | [For Each Node That Can](ace:Core/ForEachNodeThatCan) | Nodes: Picking | Vocabulary |
 | `get_root_motion_position` | [Apply Root Motion](ace:Core/ApplyRootMotion3D) | Animation | Vocabulary |
 | `get_root_motion_rotation` | [Apply Root Motion](ace:Core/ApplyRootMotion3D) | Animation | Vocabulary |
@@ -716,6 +724,7 @@ The **Reads as** name links to the row's own page, where Show GDScript prints th
 | `message_line` | [A Message Line](ace:Core/MessageLine) | Inspector Look | Vocabulary |
 | `metallic` | [Metal](ace:Core/MaterialMetal) | Material | Vocabulary |
 | `min` | [Min](ace:Core/MinValue) | Helpers | Vocabulary |
+| `min_value` | [Add Slider](ace:Core/AddSliderControl) | Editor Tools: Panels & menus | Vocabulary |
 | `minf` | [Fill Meter](ace:Core/FillMeter) | Meters | Vocabulary |
 | `mini` | [Table Of File](ace:Core/FileTable) | Files: Tables | Vocabulary |
 | `minute` | [Date: Minute](ace:Core/DateMinute) | Time | Vocabulary |
@@ -796,6 +805,7 @@ The **Reads as** name links to the row's own page, where Show GDScript prints th
 | `posmod` | [Positive Modulo](ace:Core/PosMod) | Math & Random | Vocabulary |
 | `pow` | [Power](ace:Core/MathPow) | Math & Random | Vocabulary |
 | `prefab` | [Draw Prefab](ace:Core/DrawPrefabAce) | Drawing | Vocabulary |
+| `preload` | [Add Scene](ace:Core/AddSceneToPanel) | Editor Tools: Panels & menus | Vocabulary |
 | `pressed` | [On Touch (event)](ace:Core/TouchEventPressed) | Touch | Vocabulary |
 | `print` | [Print](ace:Core/Print) | Debug | Vocabulary |
 | `print_rich` | [Print Rich (BBCode)](ace:Core/PrintRich) | Debug | Vocabulary |
@@ -849,15 +859,21 @@ The **Reads as** name links to the row's own page, where Show GDScript prints th
 | `remove_absolute` | [Delete File](ace:Core/DeleteFile) | Files | Vocabulary |
 | `remove_at` | [Delete At](ace:Core/ArrayRemoveAt) | Variables: Array | Vocabulary |
 | `remove_child` | [Remove Child](ace:Core/RemoveChild) | Nodes | Vocabulary |
+| `remove_context_menu_plugin` | [Remove Context Menu](ace:Core/RemoveContextMenuAddOn) | Editor Tools: Panels & menus | Vocabulary |
 | `remove_control_from_bottom_panel` | [Remove Bottom Panel](ace:Core/RemoveBottomPanel) | Editor Tools: Panels & menus | Vocabulary |
 | `remove_control_from_docks` | [Remove Dock](ace:Core/RemoveEditorDock) | Editor Tools: Panels & menus | Vocabulary |
 | `remove_custom_monitor` | [Remove From Monitors](ace:Core/RemoveFromMonitors) | Debug | Vocabulary |
 | `remove_custom_type` | [Remove Object Type](ace:Core/RemoveEditorObjectType) | Editor Tools: Panels & menus | Vocabulary |
+| `remove_debugger_plugin` | [Remove Debugger Panel](ace:Core/RemoveDebuggerAddOn) | Editor Tools: Panels & menus | Vocabulary |
+| `remove_dock` | [Remove Panel](ace:Core/RemoveEditorPanel) | Editor Tools: Panels & menus | Vocabulary |
 | `remove_exception` | [Stop Ignoring Node In RayCast (2D)](ace:Core/RayCast2DRemoveException) | Raycast 2D | Vocabulary |
+| `remove_export_plugin` | [Remove Export Hook](ace:Core/RemoveExportHookAddOn) | Editor Tools: Panels & menus | Vocabulary |
 | `remove_from_group` | [Remove From Group](ace:Core/RemoveFromGroup) | Groups | Vocabulary |
+| `remove_import_plugin` | [Remove Importer Add-on](ace:Core/RemoveImporterAddOn) | Editor Tools: Panels & menus | Vocabulary |
 | `remove_inspector_plugin` | [Remove Inspector Add-on](ace:Core/RemoveEditorInspectorPlugin) | Editor Tools: Inspector | Vocabulary |
 | `remove_item` | [Remove Item](ace:Core/ListRemoveItem) | UI | Vocabulary |
 | `remove_meta` | [Remove Metadata](ace:Core/RemoveMeta) | Metadata | Vocabulary |
+| `remove_preview_generator` | [Remove Thumbnail Maker](ace:Core/RemoveThumbnailMakerAddOn) | Editor Tools: Panels & menus | Vocabulary |
 | `remove_tool_menu_item` | [Remove Tools Menu Item](ace:Core/RemoveToolsMenuItem) | Editor Tools: Panels & menus | Vocabulary |
 | `rename_absolute` | [Move / Rename File](ace:Core/MoveFile) | Files | Vocabulary |
 | `render_target_update_mode` | [Set Surface Redraw](ace:Core/SetSurfaceRedraw) | World-space UI | Vocabulary |

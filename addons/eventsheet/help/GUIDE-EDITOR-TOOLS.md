@@ -283,7 +283,7 @@ Every other editor plugin class Godot offers has a word of its own, and its call
 
 The overlay trigger hands you the surface as `overlay`, and its body is the ordinary Drawing vocabulary: `overlay ▸ Draw circle at pos, radius 6, yellow`. The viewport-input trigger is the one editor callback that *answers*: returning true means this plugin consumed the input and the viewport must not also act on it, so an event under it has to end with a return.
 
-**Its actions** are what a plugin adds to the editor and takes away again - Add / Remove Tools Menu Item, Add / Remove Dock, Add / Remove Object Type, Add / Remove Inspector Add-on, and Redraw Viewport Overlays. Everything a plugin adds on the way in should be removed on the way out, or the editor keeps a dock nobody owns.
+**Its actions** are what a plugin adds to the editor and takes away again - Add / Remove Tools Menu Item, Make Panel with Add Scene, Add Panel and Remove Panel (Godot 4.6's `EditorDock`; the older Add / Remove Dock rows still work in old sheets but are no longer offered), Add / Remove Object Type, Add / Remove Inspector Add-on and the same pair for a context menu, a Debugger panel, an importer, an export hook and a thumbnail maker, and Redraw Viewport Overlays. Everything a plugin adds on the way in should be removed on the way out, or the editor keeps a dock nobody owns.
 
 **Its expressions** are what the editor can be asked. In a row they read as the Editor's own names, so a loop over the selection says what it walks:
 

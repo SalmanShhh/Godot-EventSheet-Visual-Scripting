@@ -428,7 +428,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "401694368d11d26590a384fd407706ad603c781cf902e60ee079b63d75e3dfbe",
-				"reading": "8c9737edf95c34c1811de5bca99c704cb6b561fbf93e88e599e7b782b793f040"
+				"reading": "d418e2159511bff339966b718374130115f9f83ca4ecb6965ff50024d6ef70f5"
 			},
 			"layout": "vertical",
 			"name": "editor-plugin-reading",
@@ -461,7 +461,7 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "7ee23a47989528c0c53cef8ec04b395a46dfda4a34c4aa303d325dbf0c1b9184"
+				"png": "9e0b2d6ee8327e30cfb4f5aa9722f2e0a8a30127afbd3dba6c6e3397a91ea1ef"
 			},
 			"name": "editor-tool-dock-panel-skeleton",
 			"steps": [
@@ -1340,7 +1340,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "b6a25bf3601b79e8b2a516cc4c935418906b6720f2c8678c9f92ca9b01a069bf",
-				"reading": "8c9737edf95c34c1811de5bca99c704cb6b561fbf93e88e599e7b782b793f040"
+				"reading": "d418e2159511bff339966b718374130115f9f83ca4ecb6965ff50024d6ef70f5"
 			},
 			"name": "this-editor-plugin-bar",
 			"rows": [
