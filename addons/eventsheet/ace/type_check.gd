@@ -111,6 +111,7 @@ static func assemble(template: String, param_id: String, value: String, values: 
 			var target: String = str(values.get("target", "")).strip_edges()
 			code += target + "." if not target.is_empty() else ""
 		elif token == param_id:
+			code = _without_name_mark(code, value)
 			if value_at < 0:
 				value_at = code.length()
 			code += value.strip_edges()
@@ -128,6 +129,7 @@ static func assemble(template: String, param_id: String, value: String, values: 
 			var argument_list: bool = found.get_start() > 0 and template[found.get_start() - 1] == "(" \
 				and found.get_end() < template.length() and template[found.get_end()] == ")"
 			var written: bool = is_structural(other) or empty_list or member_position or (argument_list and not other.is_empty())
+			code = _without_name_mark(code, other if written else STAND_IN)
 			code += other if written else STAND_IN
 	code += template.substr(cursor)
 	var before: String = code.substr(0, value_at)
@@ -136,6 +138,15 @@ static func assemble(template: String, param_id: String, value: String, values: 
 	# counts or kinds can be about it.
 	var in_call: bool = before.count("(") > before.count(")")
 	return {"code": code, "line": line, "column": value_at - (before.rfind("\n") + 1), "in_call": in_call}
+
+
+## The `&` a template writes before a name slot (`&{action}`) is a typed name's mark. A value that is a variable or an
+## expression is written without it by the compiler, so the line probed here is written the same way - a
+## variable in the Control field must not be reported as an error the compiled game would not have.
+static func _without_name_mark(code: String, value: String) -> String:
+	if code.ends_with("&") and not code.ends_with("&&") and EventSheetActionCodegen.is_plain_value(value):
+		return code.substr(0, code.length() - 1)
+	return code
 
 
 # ── $Node stand-ins ──────────────────────────────────────────────────────────────────────────

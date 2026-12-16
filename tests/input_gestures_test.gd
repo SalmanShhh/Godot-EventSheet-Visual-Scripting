@@ -40,6 +40,7 @@ static func run() -> bool:
 	ok = _test_the_name_mark_goes_with_a_typed_name() and ok
 	ok = _test_a_variable_and_a_setting_feed_the_rows() and ok
 	ok = _test_not_is_refused() and ok
+	ok = _test_the_live_check_reads_the_line_the_compiler_writes() and ok
 	return ok
 
 
@@ -458,4 +459,20 @@ static func _test_not_is_refused() -> bool:
 	return SUPPORT.pins(P, [
 		["not on a gesture is refused with a message", warnings.contains("can not be inverted"), true],
 		["and the row is written as it was asked, not inverted", output.contains("\tif __held_n1 >= 0.6 and __held_n1 - delta < 0.6:\n"), true],
+	])
+
+
+## The live check of a field probes the line the row will write. A variable typed into a Control field is
+## written without the `&` by the compiler, so the probe leaves it off too - and the other fields of the
+## row, which the probe stands in for, never put an `&` in front of a stand-in.
+static func _test_the_live_check_reads_the_line_the_compiler_writes() -> bool:
+	var pressed: Dictionary = EventSheetTypeCheck.assemble("Input.is_action_pressed(&{action})", "action", "fire_control", {})
+	var typed: Dictionary = EventSheetTypeCheck.assemble("Input.is_action_pressed(&{action})", "action", "\"jump\"", {})
+	var gesture: Dictionary = EventSheetTypeCheck.assemble(ACERegistry.find_descriptor("Core", "OnDoublePress").codegen_template, "seconds", "0.25", {"action": "\"jump\""})
+	var stood_in: Dictionary = EventSheetTypeCheck.assemble(ACERegistry.find_descriptor("Core", "OnDoublePress").codegen_template, "seconds", "0.25", {})
+	return SUPPORT.pins(P, [
+		["a variable in the Control field is probed without the mark", str(pressed.get("code", "")), "Input.is_action_pressed(fire_control)"],
+		["a typed name is probed with it", str(typed.get("code", "")), "Input.is_action_pressed(&\"jump\")"],
+		["a control the probe stands in for is written without the mark", str(gesture.get("code", "")).contains("&"), false],
+		["a control the probe stands in for is not marked", str(stood_in.get("code", "")).contains("&"), false],
 	])

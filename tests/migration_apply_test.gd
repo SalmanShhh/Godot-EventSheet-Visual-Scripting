@@ -63,10 +63,12 @@ static func _known() -> Dictionary:
 		"InputMap.action_erase_events({control})", "Clear the bindings for {control}",
 		PackedStringArray(["control"]), {"control": "\"ui_accept\""},
 		{"id": "Core::ActionEraseEvents", "renames": {"control": "action"}, "defaults": {}})
-	# The same address, met by a row whose value is a CALL. It was fine where it was; it is not fine
-	# in a slot the newer verb spells as a name, and the file is what says so.
+	# The same address, met by a row whose value is TWO arguments. It was fine where it was (a print
+	# takes any number of them); it is not fine in a slot the newer verb takes one name in, and the file
+	# is what says so. A call or a variable in that slot migrates now: the newer verb writes a value that
+	# is not a typed name without the `&`, which is GDScript.
 	known["%s::ClearComputedBinding" % OLD_PROVIDER] = _entry("ClearComputedBinding",
-		"Clear computed binding", "InputMap.action_erase_events({control})",
+		"Clear computed binding", "print({control})",
 		"Clear the bindings for {control}", PackedStringArray(["control"]),
 		{"control": "\"ui_accept\""},
 		{"id": "Core::ActionEraseEvents", "renames": {"control": "action"}, "defaults": {}})
@@ -245,10 +247,10 @@ static func _test_the_ways_a_row_stays() -> bool:
 	ok = _check("applying the plan moves nothing", EventSheetMigrationPlan.apply(planned), 0) and ok
 
 	# The third reason, on a sheet the compiler is happy with until the rewrite goes in. The value was
-	# perfectly good where it stood; the newer verb spells that slot as a name, and `&` in front of a
-	# call is not GDScript. Nothing but the file could have said so.
+	# perfectly good where it stood; the newer verb takes one name in that slot, and a second argument
+	# is not GDScript there. Nothing but the file could have said so.
 	var refused: EventSheetResource = _sheet([_row("ClearComputedBinding",
-		{"control": "get_class()"})])
+		{"control": "\"ui_accept\", 1"})])
 	var about: Array[Dictionary] = EventSheetMigrationPlan.plan(refused, _known())
 	ok = _check("the row whose rewrite the file will not take is listed", about.size(), 1) and ok
 	if about.is_empty():
