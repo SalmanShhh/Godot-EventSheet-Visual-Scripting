@@ -29,7 +29,7 @@ ACEs define what a row can *do* inside events. **Custom blocks** define new *kin
 - **Resource shortcuts designers actually use.** A **Preload Resource** block (`const Sfx := preload("res://sfx/jump.ogg")`) is one dialog with two fields instead of a code block someone has to type correctly.
 - **Team conventions as rows.** A `## NOTE:` line is just a comment until a 30-line kind turns every one of them into a highlighted, searchable **Note** row (this exact kind ships as the living example).
 - **Config blocks with a form.** A `const TUNING := {...}` dictionary becomes a block whose fields designers edit in a dialog, with the GDScript emitted canonically underneath.
-- **Vocabulary from another plugin.** A separate editor plugin can register kinds in code through the bridge, no files dropped into this plugin's folders.
+- **Vocabulary from another plugin.** A separate editor plugin can register kinds in code (`EventForgeBridgeRuntime.register_block_kind`), no files dropped into this plugin's folders.
 
 ---
 

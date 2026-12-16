@@ -637,12 +637,14 @@ func check_spawn_gap() -> String:
 
 ### Field button
 
-A small button rendered **with the property** that calls a sheet function on click - "Reroll" next to the seed, "Refresh preview" next to the path. Fill **"Field button"** (When it changes) with the function name and an optional label (`reroll_stats Reroll`). Needs a `@tool` sheet to act in-editor (the button disables itself with the reason otherwise). Unlike a [Tool button](#7-reference-every-option-and-the-gdscript-it-emits) - which is its own Inspector entry generated from a function - the field button sits with the variable it concerns.
+A small button next to the property that calls a sheet function on click - "Reroll" next to the seed, "Refresh preview" next to the path. Fill **"Field button"** (When it changes) with the function name and an optional label (`reroll_stats Reroll`). It writes Godot's own Inspector button, a Callable variable written right below the field, so it draws with or without this plugin. It needs a sheet that runs in the editor: the window offers to turn **Tool** on for the sheet, and the button disables itself with the reason otherwise. It is the same line Add > Inspector button writes.
 
 ```gdscript
-# @inspector_action reroll_stats Reroll
 @export var stats_seed: int = 0
+@export_tool_button("Reroll") var _reroll_stats_button: Callable = reroll_stats
 ```
+
+A file written earlier with `# @inspector_action reroll_stats Reroll` above the field still opens, draws and saves back byte for byte, and a button edited from that window keeps that spelling until its function changes.
 
 ### Show if / Lock unless
 
@@ -687,7 +689,7 @@ func _validate_property(property: Dictionary) -> void:
 | Info note | When it changes | any | `# @inspector_info text` (editor decor comment) |
 | Required | When it changes | any | `# @inspector_required` (editor decor comment) |
 | Validate with | When it changes | any (@tool sheet) | `# @inspector_validate function_name` (editor decor comment) |
-| Field button | When it changes | any (@tool sheet) | `# @inspector_action function_name Label` (editor decor comment) |
+| Field button | When it changes | any (@tool sheet) | `@export_tool_button("Label") var _function_name_button: Callable = function_name` (older files: `# @inspector_action function_name Label`) |
 | Read-only | When it changes | any | `@export_custom(..., PROPERTY_USAGE_READ_ONLY)` |
 | Link with | When it changes | two neighbouring numbers | `# @inspector_link a b` (editor decor comment) |
 | Group / Subgroup | Where it sits | any | `@export_group("...")` / `@export_subgroup("...")` |

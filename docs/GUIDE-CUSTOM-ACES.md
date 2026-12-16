@@ -29,7 +29,7 @@ code](GUIDE-USING-WITH-EXISTING-CODE.md) for the zero-setup route.
 3. [Quick Start](#3-quick-start)
 4. [The Three Ways to Add ACEs](#4-the-three-ways-to-add-aces)
 5. [Path 1: Auto-ACE Provider Scripts](#5-path-1-auto-ace-provider-scripts)
-6. [Path 2: Custom Descriptors (the EventForge Bridge)](#6-path-2-custom-descriptors-the-eventforge-bridge)
+6. [Path 2: Custom Descriptors (exact control, from a small editor plugin)](#6-path-2-custom-descriptors-exact-control-from-a-small-editor-plugin)
 7. [Path 3: Built-in Modules](#7-path-3-built-in-modules)
 8. [The codegen_template Language](#8-the-codegen_template-language)
 9. [Descriptor Reference](#9-descriptor-reference)
@@ -92,7 +92,7 @@ category is covenant-safe, because the category is display only).
 | **ace_type** | Action, Condition, Expression, or Trigger. Decides where the template can be used. |
 | **codegen_template** | The GDScript the ACE writes, with `{param}` placeholders. |
 | **Parameter** | One input field on the ACE (a value, a dropdown, a variable picker). |
-| **Provider** | A source of descriptors: an annotated script, a bridge autoload, or a built-in module. |
+| **Provider** | A source of descriptors: an annotated script, a small editor plugin that registers them, or a built-in module. |
 
 ---
 
@@ -154,7 +154,7 @@ paths, and the schema they all share.
 | Path | Best for | What you write | Scope | Effort |
 |------|----------|----------------|-------|--------|
 | **1. Auto-ACE provider script** | Extending one project with your own game logic | A plain script (methods, signals, `@export` vars), optionally annotated | Per sheet, or every script in `res://eventsheet_addons/` | Lowest: zero descriptors |
-| **2. Custom descriptors (bridge)** | Tool authors, generated or dynamic vocabularies | A Dictionary (or `make_descriptor`) per ACE, returned from an autoload | Project-wide | Medium: full control |
+| **2. Custom descriptors** | Tool authors, generated or dynamic vocabularies | A Dictionary (or `make_descriptor`) per ACE, registered from a small editor plugin of yours | While your plugin is on | Medium: full control |
 | **3. Built-in module** | Contributing ACEs into the plugin itself | `make_descriptor` calls in a module file | Shipped in the plugin | Medium: full control, permanent |
 
 Rules of thumb:
@@ -164,7 +164,7 @@ Rules of thumb:
   are not editing the plugin, use **Path 2**.
 - If you are adding vocabulary that should ship with EventForge for everyone, use **Path 3**.
 
-Paths 1 and 3 can coexist freely. Path 2 (the bridge) is queried by the editor when it builds the
+Paths 1 and 3 can coexist freely. Path 2 (registered descriptors) is queried by the editor when it builds the
 vocabulary, so its ACEs are available while you author and compile, exactly like the others.
 
 ---
@@ -549,44 +549,72 @@ behaviour itself.
 
 ---
 
-## 6. Path 2: Custom Descriptors (the EventForge Bridge)
+<a id="6-path-2-custom-descriptors-the-eventforge-bridge"></a>
+## 6. Path 2: Custom Descriptors (exact control, from a small editor plugin)
 
 When you want exact control over the generated code, the category, and the widgets, but you are not
-editing the plugin, register descriptors through an autoload called **EventForgeBridge**. The editor
-asks that autoload for `get_all_descriptors()` and folds the result into the vocabulary.
+editing this plugin, describe each ACE as a Dictionary and register the list from a small editor
+plugin of your own. Start with the simplest door that does the job:
 
-The plugin itself adds no autoload. From code, `EventForgeBridgeRuntime.new().register_provider(provider, descriptors)` registers descriptors with no autoload at all (the registry is static, shared by every instance); the autoload below is the alternative for a project that wants its descriptors listed in one script of its own.
+1. **A script of your own, read by Use in event sheets** (or `@ace_` annotations on it). That is
+   Path 1 above and needs no registration at all. If it gives you the verbs you want, stop there.
+2. **`register_provider` from your own editor plugin**, when you want to write the code each verb
+   compiles to, the category, or a parameter's widget yourself. The plugin registers in
+   `_enter_tree` and takes the verbs back in `_exit_tree`, so they are in the picker exactly while
+   your plugin is switched on, and never in the game: an editor plugin is not part of what you ship.
 
-### Set up the bridge
+The plugin adds no autoload of its own. `EventForgeBridgeRuntime` keeps its list in one static place,
+shared by every instance, so any instance can register and any instance can take back.
 
-Add an autoload named exactly `EventForgeBridge` (Project Settings, Autoload) pointing at a `Node`
-script that returns descriptors:
+### A small editor plugin of your own
 
 ```gdscript
 @tool
-extends Node
+extends EditorPlugin
 
-func get_all_descriptors() -> Array:
-    return [
-        {
-            "provider_id": "MyPlugin",
-            "ace_id": "ShakeCamera",
-            "display_name": "Shake Camera",
-            "ace_type": "action",              # string is safest (see the enum note below)
-            "category": "Camera",
-            "description": "Shake the active camera for a moment.",
-            "codegen_template": "get_viewport().get_camera_2d().offset = Vector2(randf_range(-{strength}, {strength}), 0)",
-            "display_text": "shake camera by {strength}",
-            "params": [
-                { "id": "strength", "type_name": "float", "default_value": "8.0",
-                  "display_name": "Strength", "hint": "expression" }
-            ]
-        }
-    ]
+var provider_id: String = "MyPlugin"
+var _bridge: EventForgeBridgeRuntime = EventForgeBridgeRuntime.new()
+
+
+func _enter_tree() -> void:
+	_bridge.register_provider(self, [
+		{
+			"provider_id": "MyPlugin",
+			"ace_id": "ShakeCamera",
+			"display_name": "Shake Camera",
+			"ace_type": "action",              # a string is safest (see the enum note below)
+			"category": "Camera",
+			"description": "Shake the active camera for a moment.",
+			"codegen_template": "get_viewport().get_camera_2d().offset = Vector2(randf_range(-{strength}, {strength}), 0)",
+			"display_text": "shake camera by {strength}",
+			"params": [
+				{ "id": "strength", "type_name": "float", "default_value": "8.0",
+				  "display_name": "Strength", "hint": "expression" }
+			]
+		}
+	])
+
+
+func _exit_tree() -> void:
+	_bridge.unregister_provider(provider_id)
 ```
 
-`get_all_descriptors()` may return a mix of plain Dictionaries (as above) and `ACEDescriptor` objects
-built with the factory. Dictionaries are the easy, language-neutral form.
+Put this in a script called plugin.gd in your own addon folder, beside a plugin.cfg, switch it on in Project Settings, Plugins,
+and "Shake Camera" shows up in the picker. Switch it off and it goes away again. A test in this
+repository runs this exact block: it is registered, found in the shared list, and unregistered.
+
+`register_provider` may take a mix of plain Dictionaries (as above) and `ACEDescriptor` objects built
+with the factory. Dictionaries are the easy, language-neutral form.
+
+### If your project already does this
+
+Older projects registered the same Dictionaries from an autoload named exactly `EventForgeBridge`
+(Project Settings, Globals, Autoload) whose script returns them from `get_all_descriptors()`. That
+still works and the editor still asks for it, so nothing needs to change today. Know what it costs:
+an autoload is loaded by the running game too, for something only the editor uses, and it has to be
+kept in sync with the plugin folder by hand. To move off it, copy the list `get_all_descriptors()`
+returns into the `register_provider` call above, delete the autoload line from Project Settings, and switch your
+plugin on. The plugin never removes an autoload you added yourself.
 
 ### The Dictionary shape
 
@@ -612,11 +640,12 @@ identity has a sensible default.
 > integer orders, so the number that means "Action" in one is not the same in the other. Use the
 > string `"action"` (Path 2) or the name `ACEDescriptor.ACEType.ACTION` (Path 3).
 
-### When does the bridge run?
+### When does registration run?
 
-The editor reads the bridge while it builds the vocabulary for the picker and the compiler, so your
-ACEs are available the whole time you author and compile. The bridge is an editor-time source of
-vocabulary; it is not consulted by your shipped game (the game just runs the compiled GDScript).
+The editor reads the registered list while it builds the vocabulary for the picker and the compiler,
+so your ACEs are available the whole time you author and compile, from the moment the plugin is
+switched on. It is an editor-time source of vocabulary; it is not consulted by your shipped game
+(the game just runs the compiled GDScript).
 
 ---
 
@@ -814,7 +843,7 @@ does not fire); the compiler warns if you try.
 
 The `ACEType` enum (use the **name**, not a number): `ACTION`, `CONDITION`, `EXPRESSION`, `TRIGGER`.
 Two enums exist with different integer orders (`ACEDescriptor.ACEType` for authoring, `ACEDefinition`
-for the editor), which is exactly why you should always write the name or, on the bridge, the string.
+for the editor), which is exactly why you should always write the name or, in a registered Dictionary, the string.
 
 ---
 

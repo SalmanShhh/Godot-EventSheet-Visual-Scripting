@@ -6,6 +6,30 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Fixed: editor tools, first half
+
+- Output on an editor tool listens while the tool runs (a Logger is attached for the run and taken off after) in place of reading `user://logs/godot.log`, which the editor never writes. Run now, Build pack and the plugin Reload fill Output the same way, and a script error the tool raises appears there in order with its prints.
+- A plugin sheet has no Run now: a plugin runs when it is switched on (Enable plugin, then Reload). Only an editor script is run on demand.
+- The Editor plugin starter changes the selected nodes through the undo history (the Set Property (Undoable) row inside a for-each over the selection), so one Ctrl+Z puts a node back. The Doctor's Tool edits section now also reads a function written as plain code, and a property set through a cast (`(node as Node2D).position = ...`), which it passed over before.
+- A new sheet written as its own `.gd` (the new-sheet entry point, the import wizard, the new data table and the API's import) keeps a comment written over an event above that event's function instead of inside it, so a starter's comment stays at the top after saving and reopening; before, those four writers put the comments at the end of the file or into the function body.
+- A note with markup in it (`[b]Name[/b] - words`) wraps between words, and a variable name in it is coloured on the right letters: both were counted on the typed text instead of the words as drawn.
+
+### Fixed: Add > Global Variable can be undone
+
+- A global made along the way is written as one step on Godot's own undo history (Edit > Undo takes the autoload entry out again, after Ctrl+Z has taken the variable out). The new script file stays on disk, and the window says so.
+
+### Changed: the Field button writes Godot's own Inspector button
+
+- A new Field button writes `@export_tool_button(\"<label>\") var _<function>_button: Callable = <function>` below the variable, the same line Add > Inspector button writes. The window offers to turn Tool on for the sheet, since the button needs it to run in the editor. A file written earlier with `# @inspector_action` still opens, draws and saves back byte for byte.
+
+### Changed: the word for the built-in rows follows the Words setting everywhere
+
+- The Words page's \"System\" word now also shows on the sheet's object column, on triggers, in the match window and in Save Studio's previews, not only on the picker's card; \"Godot\" is offered beside it as a ready choice. The default stays \"System\", and nothing saved or emitted changes.
+
+### Changed: the custom rows guide leads with the simple doors
+
+- Path 2 of the Custom ACEs guide now leads with a script of your own and then `register_provider` from a small editor plugin that registers in `_enter_tree` and unregisters in `_exit_tree`; the example is run by a test. The autoload named `EventForgeBridge` stays supported and is described as \"if your project already does this\", with what it costs and how to move off it.
+
 ### Changed: a row that only repeated its own code now says what it is about
 
 - A line no other reading had words for was drawn as `System` and the line itself (`_is_shipped(scene_path)`, `Engine.has_singleton(\"EditorInterface\")`, `button.pressed`, `add_color.a *= 0.55`, `(source as Node).free()`). One last reading, run only after every other reading has declined (so no row that has words today changes), now gives the object column what is asked or told - a Godot class, a value the script holds, or the script itself under its class name - and the words are the method or property name with underscores as spaces and a leading underscore dropped (`is shipped`, `has singleton`, `current is dir`). A true/false property reads `pressed is on` (`is off` under not), a change written as code reads with the sheet's own Add to / Subtract from / Multiply / Divide words, and a cast then a call shows the cast beside the object (`as Node  free`). Variable names, arguments and values are never changed, the line stays one hover away, and a function's own `##` note shows. Every script still saves back byte for byte; the Words setting does not change these rows. Measured over the plugin, its tools, the behaviour packs and the showcases: 378 rows still repeat their line (338 distinct lines; mostly calls on the answer of another call, such as `load(PATH).method()`), counted without comparisons, which keep their symbol and are no longer counted by the repeat check.
