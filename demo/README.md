@@ -118,7 +118,7 @@ Regenerate them all with `godot --headless --script tools/build_examples.gd`.
 
 ## Try it (five minutes)
 
-1. Open the repository root project in Godot **4.5+** → open the **EventSheet** tab.
+1. Open the repository root project in Godot **4.6+** → open the **EventSheet** tab.
 2. Open `demo/showcase/carousel/showcase_carousel.gd`. Double-click anything. Press Ctrl+F.
    Right-click a row → **Open in Split**.
 3. Toolbar → **GDScript**: select a row and watch its generated lines highlight -

@@ -26,6 +26,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - An error an editor tool raises while Run now runs it is written with the line of the script it came from (a `push_error` used to name the engine's own file) and, when that line is in an event, ends "in event N" (or "in function NAME" for an event inside a function), so the row that raised it is found.
 - The word shown for the built-in rows now reaches the rest of the places a person reads it: the variable list in completion, the Variables footer of the picker, the Anatomy rail, the tooltip on an object name that is cut short, and the dictionary the Manual lists. "System" stays the key; the default word is unchanged.
 
+- The New editor tool window's group titles, one-line sentences and "where it goes" lines are now collected by the translation harvest and translated into all eight other languages; before they were data tables the harvest could not see, so they stayed English.
+- The Outline under an "Arranged by object" view says the chosen word for the built-in rows too (it still said System). The text export carries no object word, so it reads the same under any word.
+- The README, CONTRIBUTING and the demo guide now say Godot 4.6 is the oldest version the plugin runs on: the editor plugin hangs its documentation panel with `EditorDock` and `add_dock`, which Godot added in 4.6 (the 4.5 class reference has neither). They said 4.5.
+
 ### Fixed: double-clicking a match arm, three loose ends of typing code
 
 - A match drawn as branches opened nothing when its arm was double-clicked. The arm's sentence and every line of its body now open the Match window with that arm's pattern in front, as the match head already did (checked in the real editor on the Menu Starter showcase). An action inside an arm opens the Match window too, not a parameters window of its own: the arm's body is code the sentence layer only reads, so there is no row to open parameters for.
