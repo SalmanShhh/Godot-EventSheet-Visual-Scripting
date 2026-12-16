@@ -11840,3 +11840,5 @@ Makes an add-on sheet; a plugin hands it to the Debugger.,Создаёт лис�
 Makes one sheet in res://tools/. Run by the Godot binary with --script.,Создаёт один лист в res://tools/. Запускается бинарником Godot с --script.
 Makes one test sheet. Tools > Run Tests runs it.,Создаёт один тестовый лист. Инструменты > Запустить тесты запускает его.
 Makes a plugin folder in res://addons/. It teaches Create Node a node of your own.,Создаёт папку плагина в res://addons/. Учит «Создать узел» вашему узлу.
+Couldn't write plugin.gd in %s.,Не удалось записать plugin.gd в %s.
+Couldn't write panel.tscn in %s.,Не удалось записать panel.tscn в %s.

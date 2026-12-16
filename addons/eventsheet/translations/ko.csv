@@ -11840,3 +11840,5 @@ Makes an add-on sheet; a plugin hands it to the Debugger.,애드온 시트를 �
 Makes one sheet in res://tools/. Run by the Godot binary with --script.,res://tools/에 시트를 하나 만듭니다. Godot 실행 파일이 --script로 실행합니다.
 Makes one test sheet. Tools > Run Tests runs it.,테스트 시트를 하나 만듭니다. 도구 > 테스트 실행으로 실행합니다.
 Makes a plugin folder in res://addons/. It teaches Create Node a node of your own.,res://addons/에 플러그인 폴더를 만듭니다. 노드 만들기에 나만의 노드를 알려 줍니다.
+Couldn't write plugin.gd in %s.,%s에 plugin.gd를 쓸 수 없습니다.
+Couldn't write panel.tscn in %s.,%s에 panel.tscn을 쓸 수 없습니다.

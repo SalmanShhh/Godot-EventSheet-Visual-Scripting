@@ -11840,3 +11840,5 @@ Makes an add-on sheet; a plugin hands it to the Debugger.,创建一个附加组�
 Makes one sheet in res://tools/. Run by the Godot binary with --script.,在 res://tools/ 中创建一个事件表。由 Godot 可执行文件用 --script 运行。
 Makes one test sheet. Tools > Run Tests runs it.,创建一个测试事件表。工具 > 运行测试 会运行它。
 Makes a plugin folder in res://addons/. It teaches Create Node a node of your own.,在 res://addons/ 中创建一个插件文件夹。它教会“创建节点”你自己的节点。
+Couldn't write plugin.gd in %s.,无法在 %s 中写入 plugin.gd。
+Couldn't write panel.tscn in %s.,无法在 %s 中写入 panel.tscn。

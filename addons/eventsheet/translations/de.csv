@@ -11840,3 +11840,5 @@ Makes an add-on sheet; a plugin hands it to the Debugger.,Erzeugt ein Add-on-Bla
 Makes one sheet in res://tools/. Run by the Godot binary with --script.,Erzeugt ein Blatt in res://tools/. Wird von der Godot-Programmdatei mit --script ausgeführt.
 Makes one test sheet. Tools > Run Tests runs it.,Erzeugt ein Testblatt. Werkzeuge > Tests ausführen startet es.
 Makes a plugin folder in res://addons/. It teaches Create Node a node of your own.,Erzeugt einen Plugin-Ordner in res://addons/. Er bringt „Node erstellen“ einen eigenen Node bei.
+Couldn't write plugin.gd in %s.,plugin.gd konnte in %s nicht geschrieben werden.
+Couldn't write panel.tscn in %s.,panel.tscn konnte in %s nicht geschrieben werden.

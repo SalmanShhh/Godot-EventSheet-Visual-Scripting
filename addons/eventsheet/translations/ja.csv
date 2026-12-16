@@ -11840,3 +11840,5 @@ Makes an add-on sheet; a plugin hands it to the Debugger.,アドオン用のシ�
 Makes one sheet in res://tools/. Run by the Godot binary with --script.,res://tools/ にシートを1つ作ります。Godotの実行ファイルが --script で実行します。
 Makes one test sheet. Tools > Run Tests runs it.,テスト用のシートを1つ作ります。ツール > テストを実行で実行されます。
 Makes a plugin folder in res://addons/. It teaches Create Node a node of your own.,res://addons/ にプラグインのフォルダーを作ります。ノードを作成に自分だけのノードを教えます。
+Couldn't write plugin.gd in %s.,%s に plugin.gd を書き込めませんでした。
+Couldn't write panel.tscn in %s.,%s に panel.tscn を書き込めませんでした。
