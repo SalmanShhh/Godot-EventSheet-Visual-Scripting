@@ -49,6 +49,8 @@ const SPELLING_FAMILIES: Array[GDScript] = [
 	preload("res://addons/eventforge/importer/collision_layer_lift.gd"),
 	preload("res://addons/eventforge/importer/collision_filter_lift.gd"),
 	preload("res://addons/eventforge/importer/collision_edge_lift.gd"),
+	# The four gesture questions that are two terms to the splitter and one sentence to a reader.
+	preload("res://addons/eventforge/importer/input_gesture_lift.gd"),
 	preload("res://addons/eventforge/importer/input_event_lift.gd"),
 	preload("res://addons/eventforge/importer/state_lift.gd"),
 	# The compact one-line cast, whose `var hit = <the whole query>` shape the local-declaration

@@ -2963,7 +2963,7 @@ static func _emit_event_body(
 			if not condition.enabled:
 				continue
 			if not condition.codegen_prelude.is_empty():
-				stateful_preludes.append(_substitute_params(condition.codegen_prelude, condition.params))
+				stateful_preludes.append_array(_substitute_params(condition.codegen_prelude, condition.params).split("\n"))
 			# ANY stateful condition breaks when inverted - it would advance its state on the ticks it does
 			# not fire. Keyed on the member (Trigger Once carries no on-true rebase, so the old check missed it).
 			if condition.negated and not condition.member_declaration.is_empty():
@@ -2972,9 +2972,9 @@ static func _emit_event_body(
 				var on_true_text: String = condition.codegen_on_true
 				if condition.folds_literals:
 					on_true_text = LiteralFold.fold_template(on_true_text, condition.params)
-				stateful_on_true.append(_substitute_params(on_true_text, condition.params))
+				stateful_on_true.append_array(_substitute_params(on_true_text, condition.params).split("\n"))
 			if not condition.codegen_on_exit.is_empty():
-				stateful_on_exit.append(_substitute_params(condition.codegen_on_exit, condition.params))
+				stateful_on_exit.append_array(_substitute_params(condition.codegen_on_exit, condition.params).split("\n"))
 		# Group breadcrumb: a `# @group:<slug>` line before a grouped event's block, so the importer can
 		# reconstruct the EventGroup. Only top-of-group events (else_mode NONE) are tagged - chained
 		# else/elif rows belong to the same group as the `if` they continue.
@@ -5315,6 +5315,10 @@ static func _substitute_params(template: String, params: Dictionary) -> String:
 		var value: String = str(params[key])
 		var prefixed: String = "" if value.strip_edges().is_empty() else value.strip_edges() + "."
 		output = output.replace("{%s.}" % name_text, prefixed)
+		# The `&` a template writes before a name (`&{action}`) is a typed name's mark; a variable or an
+		# expression takes the plain value (see EventSheetActionCodegen._drops_name_mark).
+		if EventSheetActionCodegen.is_plain_value(value):
+			output = output.replace("&{%s}" % name_text, value)
 		output = output.replace("{%s}" % name_text, value)
 	return output
 

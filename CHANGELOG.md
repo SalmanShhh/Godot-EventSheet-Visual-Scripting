@@ -4,6 +4,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Added: input gestures, and a variable wherever a control is asked for
+
+- A new Input Gestures section in the picker, beside Timed Input: On Double Press (a dash on a double press of move right), On Held For (true on the one frame a control has been down for the time given: a charged shot), Is Held For (true on every frame after), On Tap (the control came up before the time), On Pressed Together (two controls within a time, in either order), On Pressed In Order (a short run of controls, each within a time) and the action Count Hold Time (adds the frame's seconds to a number variable of yours while the control is down and puts it to 0 when it comes up: what a charge bar reads). Each condition keeps its own small variable in your script, the way Every X Seconds does, and counts with the `delta` of the function it is in, so it stops in a pause and follows the time scale. They need a per-frame event, and `not` on one is refused with a message like Trigger Once. They reopen as the rows that wrote them and save back byte for byte; a double press written by hand stays the code it was.
+- Every time and every control in those rows takes a variable, a player option (`Settings.setting_value("dash_window")`) or any expression, and so does every shipped row whose line writes `&{control}` (Is Action Pressed, On Action Just Pressed and Released, the Event Is Action rows, Action Strength, Input Axis and the rest): a typed name still writes `&"jump"` byte for byte, and a variable or an expression writes the plain value, which Godot reads the same way. The templates do not change.
+- A stateful condition may now write more than one line for its per-tick step and its settle step; the compiler puts each on its own line.
+- The input guide has a section on the seven rows and three use cases.
+
 ### Changed: the first five minutes of an editor tool
 
 - New editor tool is one window that asks "What do you want to make?" in three groups (a chore I run myself, something added to the editor, something that runs by itself), one plain sentence for each of the fifteen kinds, and the Godot class and the folder of the one selected. It opens from Menu > Sheet, the New Sheet menu, the Start page and the FileSystem's Create New list (Editor Tool...).

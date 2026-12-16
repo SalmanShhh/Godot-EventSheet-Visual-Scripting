@@ -5241,6 +5241,20 @@ THE INPUT EVENT ITSELF: the questions a handler asks the event it was handed.
 #### Expressions
 - **Event Action Strength** (`action: String`) - How far the control behind this event is pushed, from 0 to 1 - a stick or a trigger reads the whole range, a key reads 0 or 1.
 
+### Input Gesture (`res://addons/eventforge/registration/modules/input_gesture_aces.gd`)
+Input Gestures: holds, double presses and two controls at once.
+
+#### Conditions
+- **On Double Press** (`action: String, seconds: String`) - True on the frame a control is pressed a second time within the time given - the dash on a double tap of move right. A key or a pad button has no double press of its own in Godot; the mouse's double-click is the only one. The first press still does what it does: nothing is held back, so the control never feels late. A fast third press starts a new double press instead of firing twice. Needs a per-frame trigger.
+- **On Tap** (`action: String, seconds: String`) - True on the frame a control comes up before the time given - a tap, as against a hold. A tap can only be told apart when the control is released, so nothing waits for it before then. With On Held For on the same control, a tap does one thing and a hold another. Needs a per-frame trigger.
+- **On Held For** (`action: String, seconds: String`) - True on the ONE frame a control has been down for the time given - a charged shot, a hold-to-confirm. It fires once and not on every tick after, so it needs no flag of its own. Is Held For is the form that stays true. Needs a per-frame trigger.
+- **Is Held For** (`action: String, seconds: String`) - True on every frame after a control has been down for the time given, for as long as it stays down - keep charging, keep running. On Held For is the form that is true on the one frame it is reached. Needs a per-frame trigger.
+- **On Pressed Together** (`first: String, second: String, seconds: String`) - True on the frame the second of two controls goes down, when the first went down within the time given - in either order, because nobody presses two buttons on the same frame. A guard break on block and attack. 0.08 s is about five frames at 60 fps. Needs a per-frame trigger.
+- **On Pressed In Order** (`controls: String, seconds: String`) - True on the frame the last control of a short run goes down, each one within the time given of the one before - down, down and right, attack. A wrong control starts the run again. Long move lists with priorities and scores stay the Combo Box behaviour's job. Needs a per-frame trigger.
+
+#### Actions
+- **Count Hold Time** (`action: String, variable: String`) - Adds the frame's seconds to a number variable of yours while the control is down, and puts it back to 0 when the control comes up - what a charge bar reads. The variable is yours: set it as a number, and read it anywhere. Put it under Every tick.
+
 ### Inspector Look (`res://addons/eventforge/registration/modules/inspector_look_aces.gd`)
 the Inspector look (what a script that draws one property in Godot's Inspector does).
 

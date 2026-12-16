@@ -140,6 +140,8 @@ const CATEGORY_EDITOR_ICONS: Dictionary = {
 	# claim is.
 	"Testing": "GuiChecked",
 	"Timed Input": "Timer",
+	# A press held, repeated or paired: the drag glyph, the one input icon no other section wears.
+	"Input Gestures": "InputEventScreenDrag",
 	"Text": "String",
 	"Time": "Timer",
 	"Touch": "InputEventScreenTouch",

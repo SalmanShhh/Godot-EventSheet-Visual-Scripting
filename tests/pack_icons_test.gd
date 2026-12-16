@@ -82,6 +82,7 @@ const VERIFIED_SECTION_ICONS: Dictionary = {
 	"Groups": "res://addons/eventsheet/icons/sections/groups.svg",
 	"Helpers": "res://addons/eventsheet/icons/sections/helpers.svg",
 	"Input": "res://addons/eventsheet/icons/sections/input.svg",
+	"Input Gestures": "InputEventScreenDrag",
 	"Input Event": "res://addons/eventsheet/icons/sections/input_event.svg",
 	"InputMap": "InputEventAction",
 	"Inspector Look": "res://addons/eventsheet/icons/sections/inspector_look.svg",

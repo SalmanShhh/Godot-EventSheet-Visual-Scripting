@@ -2403,6 +2403,9 @@ const MODULE_GUIDE_OVERRIDES := {
 	"collision_filter": "Collisions-Joints-And-World-Physics",
 	"comparison": "Comparing-Values",
 	"timed_input": "Timers-Waiting-And-Cooldowns",
+	# Holds, double presses and two controls at once are the same reader's question as the rest of the
+	# controls vocabulary - how long, how often, beside what - so they live on its page.
+	"input_gesture": "Reading-Keyboard-Mouse-And-Gamepad",
 	"composition": "Groups-Tags-And-Systems",
 	"console": "Debugging-And-Printing",
 	"controls": "Reading-Keyboard-Mouse-And-Gamepad",

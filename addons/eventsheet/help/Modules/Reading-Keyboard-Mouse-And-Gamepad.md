@@ -183,6 +183,50 @@ D-pad directions. The axis dropdown offers `JOY_AXIS_LEFT_X`, `LEFT_Y`, `RIGHT_X
 | Event Matches Action | True when an input event matches a named action. | `{event}.is_action(&{action})` |
 | Event As Text | A readable label for an input event, like "Space" or "Left Mouse Button". | `{event}.as_text()` |
 
+### Holds, double presses and two at once (picker section: Input Gestures)
+
+Godot's Input Map knows a control is down. It does not know for how long, how often, or beside what.
+Everyone who needs those writes a float per control and some arithmetic, and gets one of three things
+wrong: frames where seconds were meant, a clock that runs on in a pause, a hold that fires on every
+tick instead of once. These rows are that arithmetic, spelled once. Each one keeps its own small variable
+in your script (`__held_<id>`, a float or two), so nothing is added to the scene and nothing has to be
+set up first.
+
+| Name | What it does | Ships as |
+|------|--------------|----------|
+| On Double Press | True on the frame a control is pressed a second time within the time given: a dash. | `Input.is_action_just_pressed(&{action}) and __gap_{uid} <= {seconds}` |
+| On Held For | True on the ONE frame a control has been down for the time given: a charged shot. | `__held_{uid} >= {seconds} and __held_{uid} - delta < {seconds}` |
+| Is Held For | True on every frame after that, while the control stays down: keep charging. | `__held_{uid} >= {seconds}` |
+| On Tap | True when the control comes up before the time given. With On Held For on the same control, a tap and a hold do different things. | `Input.is_action_just_released(&{action}) and __before_{uid} < {seconds}` |
+| On Pressed Together | True when two controls go down within the time given, in either order: a guard break. | `(Input.is_action_just_pressed(&{first}) and __second_{uid} <= {seconds}) or (Input.is_action_just_pressed(&{second}) and __first_{uid} <= {seconds})` |
+| On Pressed In Order | True when a short run of controls is pressed one after another, each within the time given: down, down and right, attack. | `__order_{uid}({controls}, {seconds})` |
+| Count Hold Time | Adds the frame's seconds to a number variable of yours while the control is down and puts it to 0 when it comes up: what a charge bar reads. | `{variable} = {variable} + delta if Input.is_action_pressed(&{action}) else 0.0` |
+
+Six things worth knowing:
+
+- **The clock is the frame's `delta`.** Not the engine clock: a hold never finishes behind the pause
+  menu, and a slow-motion time scale slows it with everything else. The rows therefore need a per-frame
+  event (Every tick or a physics tick), the way Every X Seconds does.
+- **A double press does not hold back the first press.** Move right still moves on the first press; the
+  second one dashes as well. For one thing or the other, use On Tap with On Held For.
+- **A tap is known when the control comes up.** A hold fires the moment its time is reached, so a short
+  hold time keeps the tap quick.
+- **Together means either order.** Nobody presses two buttons on the same frame. 0.08 s is about five
+  frames at 60 fps.
+- **Every time and every control can come from somewhere else.** A variable of the sheet, a player option
+  from the Game Settings behaviour (`Settings.setting_value("dash_window")`), a control the player
+  rebound: type the variable or the expression where the control or the time goes. A typed name still
+  writes `&"jump"`; a variable or an expression writes the plain value, which Godot reads the same way.
+  The same goes for Is Action Pressed, On Action Just Pressed and Released and the other input rows that
+  take a control. The variable's own Save choice keeps it between runs, the options page keeps the
+  setting, and Save Bindings keeps a rebound control - a half-done gesture is never saved, so loading a
+  game starts every gesture fresh.
+- **Not, and Else, do not apply.** A row that remembers must count on every frame, so putting `not` on
+  one is refused with a message, as it is for Trigger Once.
+
+Long move lists with priorities, chains and scores stay the Combo Box behaviour's job; On Pressed In Order
+covers the short ones a platformer or an action game needs.
+
 ## Use cases
 
 **1. A debug key that never reaches the rebinding screen.** A physical key check needs no InputMap entry.
@@ -433,6 +477,50 @@ On Input
   Else
     -> set BindingLabel text = Event As Text(event)
 ```
+
+**22. A dash on a double press of move right.** One row, with no variable of yours and no clock.
+
+```
+On process
+  Condition: On Double Press of  move_right  within 0.25 s
+    -> Dash
+```
+
+```gdscript
+func _process(delta: float) -> void:
+	__gap_a1c2 = __since_a1c2
+	__since_a1c2 = 0.0 if Input.is_action_just_pressed(&"move_right") else __since_a1c2 + delta
+	if Input.is_action_just_pressed(&"move_right") and __gap_a1c2 <= 0.25:
+		__since_a1c2 = INF
+		dash(1)
+```
+
+**23. A charged shot, a tap, and a charge bar.** A tap does one thing and a hold another, and the bar
+reads the seconds the control has been down.
+
+```
+On process
+  Condition: On Held For  shoot  0.6 s
+    -> Fire charged shot
+  Condition: On Tap of  shoot  under 0.6 s
+    -> Fire shot
+  -> Count hold time of  shoot  in  charge
+  -> ChargeBar value = charge / 0.6
+```
+
+**24. A guard break, and an uppercut.** Two controls within 0.08 s of each other, either way round, and a
+short run pressed in order.
+
+```
+On process
+  Condition: On Pressed Together  block  attack  within 0.08 s
+    -> Guard break
+  Condition: On Pressed In Order  ["down", "down_right", "attack"]  each within 0.3 s
+    -> Uppercut
+```
+
+The time and the control can be a variable or a player option instead of a typed value: put
+`Settings.setting_value("dash_window")` where the 0.25 goes and the options page changes the dash.
 
 ### Other use cases
 

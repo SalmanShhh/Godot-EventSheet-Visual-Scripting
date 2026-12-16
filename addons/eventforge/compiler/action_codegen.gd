@@ -233,12 +233,38 @@ static func _apply_template(template: String, params: Dictionary) -> String:
 			elif is_optional_comma:
 				result += "" if value.is_empty() else ", " + value
 			else:
+				if _drops_name_mark(result, value):
+					result = result.substr(0, result.length() - 1)
 				result += value
 		elif not is_optional_comma and not is_optional_prefix:
 			result += hit.get_string(0)  # leave an unknown plain {key} literal
 		cursor = hit.get_end()
 	result += template.substr(cursor)
 	return result
+
+
+## Whether a slot value is a variable or an expression rather than a typed name: not empty and not a
+## quoted (or already marked) literal. The `&` in front of its slot has nothing to make a StringName of.
+static func is_plain_value(value: String) -> bool:
+	var shown: String = value.strip_edges()
+	return not (shown.is_empty() or shown.begins_with("\"") or shown.begins_with("'") or shown.begins_with("&"))
+
+
+## Whether the `&` a template writes in front of a slot (`Input.is_action_pressed(&{action})`) stays.
+## The `&` makes a StringName out of a quoted name, so it belongs to a typed name: `&"jump"`. A
+## variable or any other expression already holds its value (`fire_control`, `Settings.setting_value(...)`),
+## and `&fire_control` is not GDScript - so the mark is left off and Godot reads the plain value the
+## same way, since every call that takes a StringName takes a String as well. The templates do not
+## change; a typed name still writes exactly the bytes it always wrote.
+static func _drops_name_mark(written: String, value: String) -> bool:
+	if not written.ends_with("&") or written.ends_with("&&"):
+		return false
+	if not is_plain_value(value):
+		return false
+	# Only a mark that opens an argument is a StringName mark: `(&{a}`, `, &{b}` and `[&{c}` - never
+	# the bit-and of `x &{y}`, which no template writes.
+	var before: String = written.substr(0, written.length() - 1).strip_edges(false, true)
+	return before.is_empty() or before.ends_with("(") or before.ends_with(",") or before.ends_with("[") or before.ends_with("=") or before.ends_with(":")
 
 
 ## The values of a row whose template ends in a chain of optional commas (`{, width}{, antialiased}`),
