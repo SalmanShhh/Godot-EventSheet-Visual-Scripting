@@ -11793,3 +11793,50 @@ It needs a name first. You only do this once.,它需要先有一个名字。只�
 Editor Tool...,编辑器工具...
 in event %d,在事件 %d 中
 in function %s,在函数 %s 中
+One-click chore,一键杂务
+"run it yourself, from the sheet's bar",自己运行，从事件表的栏上运行
+the editor switches it on and off,编辑器负责开启和关闭它
+runs when files are imported,导入文件时运行
+runs when the project is exported,导出项目时运行
+Dock panel,停靠面板
+a panel beside the Scene dock,场景停靠栏旁边的面板
+Bottom panel,底部面板
+beside Output and Debugger,在输出和调试器旁边
+Project > Tools > your entry,项目 > 工具 > 你的条目
+buttons and editors in the Inspector,检查器中的按钮和编辑器
+Context menu item,右键菜单项
+right-click in the Scene or FileSystem dock,在场景或文件系统停靠栏中右键
+Viewport overlay,视口叠加层
+draw over the 2D view,绘制在2D视图之上
+previews for a file type,某种文件类型的预览图
+a tab while the game runs,游戏运行时的一个标签页
+"headless, run with arguments",无界面，带参数运行
+check rows and a verdict,检查各行并给出结论
+A chore I run myself,我自己运行的杂务
+Something added to the editor,添加到编辑器里的东西
+Something that runs by itself,自己运行的东西
+press Run now and it does its job once,按下“立即运行”，它就把工作做一次
+start from just on and off,只从开启和关闭开始
+when files are imported,导入文件时
+when the project is exported,导出项目时
+beside the Scene dock,在场景停靠栏旁边
+buttons in the Inspector,检查器中的按钮
+right-click a node or a file,右键点击节点或文件
+pictures for a file type,某种文件类型的图片
+"run from a terminal, without the editor",从终端运行，不需要编辑器
+a node of your own,你自己的节点
+"Makes one sheet in res://tools/. Runs in the editor, never in the game.",在 res://tools/ 中创建一个事件表。在编辑器里运行，从不在游戏中运行。
+Makes a plugin folder in res://addons/. The editor switches it on and off.,在 res://addons/ 中创建一个插件文件夹。编辑器负责开启和关闭它。
+Makes one sheet in res://tools/. The editor calls it with the paths it imported.,在 res://tools/ 中创建一个事件表。编辑器带着导入的路径调用它。
+Makes one sheet in res://tools/. The editor calls it as an export begins.,在 res://tools/ 中创建一个事件表。导出开始时编辑器调用它。
+Makes a plugin folder in res://addons/. It hangs a panel beside the Scene dock.,在 res://addons/ 中创建一个插件文件夹。它在场景停靠栏旁挂一个面板。
+Makes a plugin folder in res://addons/. It hangs a tab beside Output and Debugger.,在 res://addons/ 中创建一个插件文件夹。它在输出和调试器旁挂一个标签页。
+Makes a plugin folder in res://addons/. It adds one entry under Project > Tools.,在 res://addons/ 中创建一个插件文件夹。它在项目 > 工具下添加一个条目。
+Makes an add-on sheet; a plugin hands it to the Inspector.,创建一个附加组件事件表；由插件交给检查器。
+Makes an add-on sheet; a plugin hands it to the right-click menus.,创建一个附加组件事件表；由插件交给右键菜单。
+Makes a plugin folder in res://addons/. It draws over the 2D view.,在 res://addons/ 中创建一个插件文件夹。它绘制在2D视图之上。
+Makes an add-on sheet; a plugin hands it to the FileSystem dock.,创建一个附加组件事件表；由插件交给文件系统停靠栏。
+Makes an add-on sheet; a plugin hands it to the Debugger.,创建一个附加组件事件表；由插件交给调试器。
+Makes one sheet in res://tools/. Run by the Godot binary with --script.,在 res://tools/ 中创建一个事件表。由 Godot 可执行文件用 --script 运行。
+Makes one test sheet. Tools > Run Tests runs it.,创建一个测试事件表。工具 > 运行测试 会运行它。
+Makes a plugin folder in res://addons/. It teaches Create Node a node of your own.,在 res://addons/ 中创建一个插件文件夹。它教会“创建节点”你自己的节点。

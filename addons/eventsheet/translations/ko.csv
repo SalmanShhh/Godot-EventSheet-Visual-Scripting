@@ -11793,3 +11793,50 @@ It needs a name first. You only do this once.,먼저 이름이 필요합니다. 
 Editor Tool...,에디터 도구...
 in event %d,이벤트 %d 안
 in function %s,함수 %s 안
+One-click chore,원클릭 작업
+"run it yourself, from the sheet's bar",직접 실행합니다. 시트의 바에서 실행
+the editor switches it on and off,에디터가 켜고 끕니다
+runs when files are imported,파일을 가져올 때 실행됩니다
+runs when the project is exported,프로젝트를 내보낼 때 실행됩니다
+Dock panel,독 패널
+a panel beside the Scene dock,씬 독 옆의 패널
+Bottom panel,하단 패널
+beside Output and Debugger,출력과 디버거 옆
+Project > Tools > your entry,프로젝트 > 도구 > 내 항목
+buttons and editors in the Inspector,인스펙터의 버튼과 에디터
+Context menu item,컨텍스트 메뉴 항목
+right-click in the Scene or FileSystem dock,씬 또는 파일 시스템 독에서 오른쪽 클릭
+Viewport overlay,뷰포트 오버레이
+draw over the 2D view,2D 뷰 위에 그리기
+previews for a file type,파일 유형의 미리보기
+a tab while the game runs,게임이 실행되는 동안의 탭
+"headless, run with arguments",화면 없이 인자를 주어 실행
+check rows and a verdict,행을 확인하고 판정을 내림
+A chore I run myself,내가 직접 실행하는 작업
+Something added to the editor,에디터에 추가되는 것
+Something that runs by itself,저절로 실행되는 것
+press Run now and it does its job once,지금 실행을 누르면 작업을 한 번 수행합니다
+start from just on and off,켜기와 끄기만으로 시작
+when files are imported,파일을 가져올 때
+when the project is exported,프로젝트를 내보낼 때
+beside the Scene dock,씬 독 옆
+buttons in the Inspector,인스펙터의 버튼
+right-click a node or a file,노드나 파일을 오른쪽 클릭
+pictures for a file type,파일 유형의 그림
+"run from a terminal, without the editor",에디터 없이 터미널에서 실행
+a node of your own,나만의 노드
+"Makes one sheet in res://tools/. Runs in the editor, never in the game.",res://tools/에 시트를 하나 만듭니다. 에디터에서 실행되며 게임에서는 실행되지 않습니다.
+Makes a plugin folder in res://addons/. The editor switches it on and off.,res://addons/에 플러그인 폴더를 만듭니다. 에디터가 켜고 끕니다.
+Makes one sheet in res://tools/. The editor calls it with the paths it imported.,res://tools/에 시트를 하나 만듭니다. 에디터가 가져온 경로를 넘겨 호출합니다.
+Makes one sheet in res://tools/. The editor calls it as an export begins.,res://tools/에 시트를 하나 만듭니다. 내보내기가 시작될 때 에디터가 호출합니다.
+Makes a plugin folder in res://addons/. It hangs a panel beside the Scene dock.,res://addons/에 플러그인 폴더를 만듭니다. 씬 독 옆에 패널을 붙입니다.
+Makes a plugin folder in res://addons/. It hangs a tab beside Output and Debugger.,res://addons/에 플러그인 폴더를 만듭니다. 출력과 디버거 옆에 탭을 붙입니다.
+Makes a plugin folder in res://addons/. It adds one entry under Project > Tools.,res://addons/에 플러그인 폴더를 만듭니다. 프로젝트 > 도구 아래에 항목을 하나 추가합니다.
+Makes an add-on sheet; a plugin hands it to the Inspector.,애드온 시트를 만듭니다. 플러그인이 인스펙터에 넘겨줍니다.
+Makes an add-on sheet; a plugin hands it to the right-click menus.,애드온 시트를 만듭니다. 플러그인이 오른쪽 클릭 메뉴에 넘겨줍니다.
+Makes a plugin folder in res://addons/. It draws over the 2D view.,res://addons/에 플러그인 폴더를 만듭니다. 2D 뷰 위에 그립니다.
+Makes an add-on sheet; a plugin hands it to the FileSystem dock.,애드온 시트를 만듭니다. 플러그인이 파일 시스템 독에 넘겨줍니다.
+Makes an add-on sheet; a plugin hands it to the Debugger.,애드온 시트를 만듭니다. 플러그인이 디버거에 넘겨줍니다.
+Makes one sheet in res://tools/. Run by the Godot binary with --script.,res://tools/에 시트를 하나 만듭니다. Godot 실행 파일이 --script로 실행합니다.
+Makes one test sheet. Tools > Run Tests runs it.,테스트 시트를 하나 만듭니다. 도구 > 테스트 실행으로 실행합니다.
+Makes a plugin folder in res://addons/. It teaches Create Node a node of your own.,res://addons/에 플러그인 폴더를 만듭니다. 노드 만들기에 나만의 노드를 알려 줍니다.

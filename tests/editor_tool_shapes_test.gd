@@ -23,6 +23,7 @@ static func run() -> bool:
 	all_passed = _test_picker_pages() and all_passed
 	all_passed = _test_command_tool_rows() and all_passed
 	all_passed = _test_glossary_hover() and all_passed
+	all_passed = _test_window_words_are_harvestable() and all_passed
 	return all_passed
 
 
@@ -458,6 +459,28 @@ static func _test_glossary_hover() -> bool:
 	# the twenty-four have something to say. A lens that answered for all of them would be padding.
 	all_passed = _check("every editor noun with two spellings carries the lens", covered, 20) and all_passed
 	return all_passed
+
+
+## The window reads its words out of data tables, and the translation harvest sees only literal translate()
+## calls, so tool_window_words() spells each one out. A word the tables hold and that list lacks would
+## show in English for ever in every other language.
+static func _test_window_words_are_harvestable() -> bool:
+	var spelled: Dictionary = {}
+	for word: String in EventSheetStarterTemplates.tool_window_words():
+		spelled[word] = true
+	var missing: PackedStringArray = PackedStringArray()
+	var held: Array = []
+	for shape: Dictionary in EventSheetStarterTemplates.EDITOR_TOOL_SHAPES:
+		held.append(str(shape["label"]))
+		held.append(str(shape["note"]))
+	for group: Dictionary in EventSheetStarterTemplates.EDITOR_TOOL_GROUPS:
+		held.append(str(group["title"]))
+	held.append_array(EventSheetStarterTemplates.EDITOR_TOOL_PLAIN.values())
+	held.append_array(EventSheetStarterTemplates.EDITOR_TOOL_WHERE.values())
+	for word: String in held:
+		if not spelled.has(word):
+			missing.append(word)
+	return _check("every word the tool window's tables hold is spelled out for the harvest", ",".join(missing), "")
 
 
 static func _check(label: String, actual: Variant, expected: Variant) -> bool:

@@ -201,6 +201,72 @@ const EDITOR_TOOL_WHERE: Dictionary = {
 }
 
 
+## Every word the "What do you want to make?" window reads out of the tables above. The tables are data, and
+## the translation harvest reads only literal translate() calls, so each word is spelled out here once; a test
+## pins that nothing the tables hold is missing from this list. Never called while the editor runs.
+static func tool_window_words() -> PackedStringArray:
+	return PackedStringArray([
+		EventSheetL10n.translate("One-click chore"),
+		EventSheetL10n.translate("run it yourself, from the sheet's bar"),
+		EventSheetL10n.translate("Editor plugin"),
+		EventSheetL10n.translate("the editor switches it on and off"),
+		EventSheetL10n.translate("Importer add-on"),
+		EventSheetL10n.translate("runs when files are imported"),
+		EventSheetL10n.translate("Export hook"),
+		EventSheetL10n.translate("runs when the project is exported"),
+		EventSheetL10n.translate("Dock panel"),
+		EventSheetL10n.translate("a panel beside the Scene dock"),
+		EventSheetL10n.translate("Bottom panel"),
+		EventSheetL10n.translate("beside Output and Debugger"),
+		EventSheetL10n.translate("Tools menu item"),
+		EventSheetL10n.translate("Project > Tools > your entry"),
+		EventSheetL10n.translate("Inspector add-on"),
+		EventSheetL10n.translate("buttons and editors in the Inspector"),
+		EventSheetL10n.translate("Context menu item"),
+		EventSheetL10n.translate("right-click in the Scene or FileSystem dock"),
+		EventSheetL10n.translate("Viewport overlay"),
+		EventSheetL10n.translate("draw over the 2D view"),
+		EventSheetL10n.translate("Thumbnail maker"),
+		EventSheetL10n.translate("previews for a file type"),
+		EventSheetL10n.translate("Debugger panel"),
+		EventSheetL10n.translate("a tab while the game runs"),
+		EventSheetL10n.translate("Command tool"),
+		EventSheetL10n.translate("headless, run with arguments"),
+		EventSheetL10n.translate("Test sheet"),
+		EventSheetL10n.translate("check rows and a verdict"),
+		EventSheetL10n.translate("Object type"),
+		EventSheetL10n.translate("a node of your own in Create Node"),
+		EventSheetL10n.translate("A chore I run myself"),
+		EventSheetL10n.translate("Something added to the editor"),
+		EventSheetL10n.translate("Something that runs by itself"),
+		EventSheetL10n.translate("press Run now and it does its job once"),
+		EventSheetL10n.translate("start from just on and off"),
+		EventSheetL10n.translate("when files are imported"),
+		EventSheetL10n.translate("when the project is exported"),
+		EventSheetL10n.translate("beside the Scene dock"),
+		EventSheetL10n.translate("buttons in the Inspector"),
+		EventSheetL10n.translate("right-click a node or a file"),
+		EventSheetL10n.translate("pictures for a file type"),
+		EventSheetL10n.translate("run from a terminal, without the editor"),
+		EventSheetL10n.translate("a node of your own"),
+		EventSheetL10n.translate("Makes one sheet in res://tools/. Runs in the editor, never in the game."),
+		EventSheetL10n.translate("Makes a plugin folder in res://addons/. The editor switches it on and off."),
+		EventSheetL10n.translate("Makes one sheet in res://tools/. The editor calls it with the paths it imported."),
+		EventSheetL10n.translate("Makes one sheet in res://tools/. The editor calls it as an export begins."),
+		EventSheetL10n.translate("Makes a plugin folder in res://addons/. It hangs a panel beside the Scene dock."),
+		EventSheetL10n.translate("Makes a plugin folder in res://addons/. It hangs a tab beside Output and Debugger."),
+		EventSheetL10n.translate("Makes a plugin folder in res://addons/. It adds one entry under Project > Tools."),
+		EventSheetL10n.translate("Makes an add-on sheet; a plugin hands it to the Inspector."),
+		EventSheetL10n.translate("Makes an add-on sheet; a plugin hands it to the right-click menus."),
+		EventSheetL10n.translate("Makes a plugin folder in res://addons/. It draws over the 2D view."),
+		EventSheetL10n.translate("Makes an add-on sheet; a plugin hands it to the FileSystem dock."),
+		EventSheetL10n.translate("Makes an add-on sheet; a plugin hands it to the Debugger."),
+		EventSheetL10n.translate("Makes one sheet in res://tools/. Run by the Godot binary with --script."),
+		EventSheetL10n.translate("Makes one test sheet. Tools > Run Tests runs it."),
+		EventSheetL10n.translate("Makes a plugin folder in res://addons/. It teaches Create Node a node of your own.")
+	])
+
+
 ## The id the New-Sheet menu's "Editor tool..." entry carries: it opens the window that asks what the
 ## person wants to make, and the choice made there is built like any other starter.
 const TOOL_WINDOW_ID: int = 9000

@@ -11793,3 +11793,50 @@ It needs a name first. You only do this once.,Primero necesita un nombre. Solo l
 Editor Tool...,Herramienta del editor...
 in event %d,en el evento %d
 in function %s,en la función %s
+One-click chore,Tarea de un clic
+"run it yourself, from the sheet's bar","ejecútala tú mismo, desde la barra de la hoja"
+the editor switches it on and off,el editor la activa y la desactiva
+runs when files are imported,se ejecuta cuando se importan archivos
+runs when the project is exported,se ejecuta cuando se exporta el proyecto
+Dock panel,Panel acoplable
+a panel beside the Scene dock,un panel junto al dock de Escena
+Bottom panel,Panel inferior
+beside Output and Debugger,junto a Salida y Depurador
+Project > Tools > your entry,Proyecto > Herramientas > tu entrada
+buttons and editors in the Inspector,botones y editores en el Inspector
+Context menu item,Elemento del menú contextual
+right-click in the Scene or FileSystem dock,clic derecho en el dock de Escena o de Sistema de archivos
+Viewport overlay,Superposición del visor
+draw over the 2D view,dibujar sobre la vista 2D
+previews for a file type,vistas previas para un tipo de archivo
+a tab while the game runs,una pestaña mientras se ejecuta el juego
+"headless, run with arguments","sin interfaz, se ejecuta con argumentos"
+check rows and a verdict,revisa filas y emite un veredicto
+A chore I run myself,Una tarea que ejecuto yo mismo
+Something added to the editor,Algo que se añade al editor
+Something that runs by itself,Algo que se ejecuta solo
+press Run now and it does its job once,pulsa Ejecutar ahora y hace su trabajo una vez
+start from just on and off,empieza solo con activar y desactivar
+when files are imported,cuando se importan archivos
+when the project is exported,cuando se exporta el proyecto
+beside the Scene dock,junto al dock de Escena
+buttons in the Inspector,botones en el Inspector
+right-click a node or a file,clic derecho en un nodo o un archivo
+pictures for a file type,imágenes para un tipo de archivo
+"run from a terminal, without the editor","se ejecuta desde un terminal, sin el editor"
+a node of your own,un nodo propio
+"Makes one sheet in res://tools/. Runs in the editor, never in the game.","Crea una hoja en res://tools/. Se ejecuta en el editor, nunca en el juego."
+Makes a plugin folder in res://addons/. The editor switches it on and off.,Crea una carpeta de plugin en res://addons/. El editor la activa y la desactiva.
+Makes one sheet in res://tools/. The editor calls it with the paths it imported.,Crea una hoja en res://tools/. El editor la llama con las rutas importadas.
+Makes one sheet in res://tools/. The editor calls it as an export begins.,Crea una hoja en res://tools/. El editor la llama cuando empieza una exportación.
+Makes a plugin folder in res://addons/. It hangs a panel beside the Scene dock.,Crea una carpeta de plugin en res://addons/. Cuelga un panel junto al dock de Escena.
+Makes a plugin folder in res://addons/. It hangs a tab beside Output and Debugger.,Crea una carpeta de plugin en res://addons/. Cuelga una pestaña junto a Salida y Depurador.
+Makes a plugin folder in res://addons/. It adds one entry under Project > Tools.,Crea una carpeta de plugin en res://addons/. Añade una entrada en Proyecto > Herramientas.
+Makes an add-on sheet; a plugin hands it to the Inspector.,Crea una hoja de complemento; un plugin se la entrega al Inspector.
+Makes an add-on sheet; a plugin hands it to the right-click menus.,Crea una hoja de complemento; un plugin se la entrega a los menús del clic derecho.
+Makes a plugin folder in res://addons/. It draws over the 2D view.,Crea una carpeta de plugin en res://addons/. Dibuja sobre la vista 2D.
+Makes an add-on sheet; a plugin hands it to the FileSystem dock.,Crea una hoja de complemento; un plugin se la entrega al dock de Sistema de archivos.
+Makes an add-on sheet; a plugin hands it to the Debugger.,Crea una hoja de complemento; un plugin se la entrega al Depurador.
+Makes one sheet in res://tools/. Run by the Godot binary with --script.,Crea una hoja en res://tools/. La ejecuta el binario de Godot con --script.
+Makes one test sheet. Tools > Run Tests runs it.,Crea una hoja de prueba. Herramientas > Ejecutar pruebas la ejecuta.
+Makes a plugin folder in res://addons/. It teaches Create Node a node of your own.,Crea una carpeta de plugin en res://addons/. Enseña a Crear nodo un nodo propio.

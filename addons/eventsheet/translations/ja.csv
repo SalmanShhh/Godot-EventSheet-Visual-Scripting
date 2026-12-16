@@ -11793,3 +11793,50 @@ It needs a name first. You only do this once.,先に名前が必要です。最�
 Editor Tool...,エディタツール...
 in event %d,イベント %d の中
 in function %s,関数 %s の中
+One-click chore,ワンクリック作業
+"run it yourself, from the sheet's bar",自分で実行します。シートのバーから実行
+the editor switches it on and off,エディターがオンとオフを切り替える
+runs when files are imported,ファイルがインポートされるときに実行
+runs when the project is exported,プロジェクトがエクスポートされるときに実行
+Dock panel,ドックパネル
+a panel beside the Scene dock,シーンドックの隣のパネル
+Bottom panel,下部パネル
+beside Output and Debugger,出力とデバッガーの隣
+Project > Tools > your entry,プロジェクト > ツール > あなたの項目
+buttons and editors in the Inspector,インスペクターのボタンとエディター
+Context menu item,コンテキストメニュー項目
+right-click in the Scene or FileSystem dock,シーンまたはファイルシステムのドックで右クリック
+Viewport overlay,ビューポートオーバーレイ
+draw over the 2D view,2Dビューの上に描画
+previews for a file type,ファイル種別のプレビュー
+a tab while the game runs,ゲーム実行中のタブ
+"headless, run with arguments",画面なしで、引数付きで実行
+check rows and a verdict,行を確認して判定を返す
+A chore I run myself,自分で実行する作業
+Something added to the editor,エディターに追加するもの
+Something that runs by itself,自動で実行されるもの
+press Run now and it does its job once,今すぐ実行を押すと、作業が一度だけ行われる
+start from just on and off,オンとオフだけから始める
+when files are imported,ファイルがインポートされるとき
+when the project is exported,プロジェクトがエクスポートされるとき
+beside the Scene dock,シーンドックの隣
+buttons in the Inspector,インスペクター内のボタン
+right-click a node or a file,ノードまたはファイルを右クリック
+pictures for a file type,ファイル種別の画像
+"run from a terminal, without the editor",エディターなしで、ターミナルから実行
+a node of your own,自分だけのノード
+"Makes one sheet in res://tools/. Runs in the editor, never in the game.",res://tools/ にシートを1つ作ります。エディターで動作し、ゲームでは動作しません。
+Makes a plugin folder in res://addons/. The editor switches it on and off.,res://addons/ にプラグインのフォルダーを作ります。エディターがオンとオフを切り替えます。
+Makes one sheet in res://tools/. The editor calls it with the paths it imported.,res://tools/ にシートを1つ作ります。インポートされたパスを渡してエディターが呼び出します。
+Makes one sheet in res://tools/. The editor calls it as an export begins.,res://tools/ にシートを1つ作ります。エクスポートの開始時にエディターが呼び出します。
+Makes a plugin folder in res://addons/. It hangs a panel beside the Scene dock.,res://addons/ にプラグインのフォルダーを作ります。シーンドックの隣にパネルを置きます。
+Makes a plugin folder in res://addons/. It hangs a tab beside Output and Debugger.,res://addons/ にプラグインのフォルダーを作ります。出力とデバッガーの隣にタブを置きます。
+Makes a plugin folder in res://addons/. It adds one entry under Project > Tools.,res://addons/ にプラグインのフォルダーを作ります。プロジェクト > ツールの下に項目を1つ加えます。
+Makes an add-on sheet; a plugin hands it to the Inspector.,アドオン用のシートを作ります。プラグインがインスペクターに渡します。
+Makes an add-on sheet; a plugin hands it to the right-click menus.,アドオン用のシートを作ります。プラグインが右クリックメニューに渡します。
+Makes a plugin folder in res://addons/. It draws over the 2D view.,res://addons/ にプラグインのフォルダーを作ります。2Dビューの上に描画します。
+Makes an add-on sheet; a plugin hands it to the FileSystem dock.,アドオン用のシートを作ります。プラグインがファイルシステムドックに渡します。
+Makes an add-on sheet; a plugin hands it to the Debugger.,アドオン用のシートを作ります。プラグインがデバッガーに渡します。
+Makes one sheet in res://tools/. Run by the Godot binary with --script.,res://tools/ にシートを1つ作ります。Godotの実行ファイルが --script で実行します。
+Makes one test sheet. Tools > Run Tests runs it.,テスト用のシートを1つ作ります。ツール > テストを実行で実行されます。
+Makes a plugin folder in res://addons/. It teaches Create Node a node of your own.,res://addons/ にプラグインのフォルダーを作ります。ノードを作成に自分だけのノードを教えます。

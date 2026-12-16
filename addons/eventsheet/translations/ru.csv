@@ -11793,3 +11793,50 @@ It needs a name first. You only do this once.,Сначала нужно имя. 
 Editor Tool...,Инструмент редактора...
 in event %d,в событии %d
 in function %s,в функции %s
+One-click chore,Задача в один клик
+"run it yourself, from the sheet's bar","запустите сами, с панели листа"
+the editor switches it on and off,редактор включает и выключает его
+runs when files are imported,запускается при импорте файлов
+runs when the project is exported,запускается при экспорте проекта
+Dock panel,Панель в доке
+a panel beside the Scene dock,панель рядом с доком «Сцена»
+Bottom panel,Нижняя панель
+beside Output and Debugger,рядом с «Вывод» и «Отладчик»
+Project > Tools > your entry,Проект > Инструменты > ваш пункт
+buttons and editors in the Inspector,кнопки и редакторы в инспекторе
+Context menu item,Пункт контекстного меню
+right-click in the Scene or FileSystem dock,правый клик в доке «Сцена» или «Файловая система»
+Viewport overlay,Наложение на вьюпорт
+draw over the 2D view,рисовать поверх 2D-вида
+previews for a file type,превью для типа файла
+a tab while the game runs,"вкладка, пока игра запущена"
+"headless, run with arguments","без окна, запуск с аргументами"
+check rows and a verdict,проверяет строки и выносит вердикт
+A chore I run myself,"Задача, которую я запускаю сам"
+Something added to the editor,"Что-то, добавленное в редактор"
+Something that runs by itself,"Что-то, что запускается само"
+press Run now and it does its job once,"нажмите «Запустить сейчас», и задача выполнится один раз"
+start from just on and off,начать только с включения и выключения
+when files are imported,при импорте файлов
+when the project is exported,при экспорте проекта
+beside the Scene dock,рядом с доком «Сцена»
+buttons in the Inspector,кнопки в инспекторе
+right-click a node or a file,правый клик по узлу или файлу
+pictures for a file type,картинки для типа файла
+"run from a terminal, without the editor","запуск из терминала, без редактора"
+a node of your own,свой узел
+"Makes one sheet in res://tools/. Runs in the editor, never in the game.","Создаёт один лист в res://tools/. Работает в редакторе, но не в игре."
+Makes a plugin folder in res://addons/. The editor switches it on and off.,Создаёт папку плагина в res://addons/. Редактор включает и выключает его.
+Makes one sheet in res://tools/. The editor calls it with the paths it imported.,Создаёт один лист в res://tools/. Редактор вызывает его с импортированными путями.
+Makes one sheet in res://tools/. The editor calls it as an export begins.,Создаёт один лист в res://tools/. Редактор вызывает его в начале экспорта.
+Makes a plugin folder in res://addons/. It hangs a panel beside the Scene dock.,Создаёт папку плагина в res://addons/. Подвешивает панель рядом с доком «Сцена».
+Makes a plugin folder in res://addons/. It hangs a tab beside Output and Debugger.,Создаёт папку плагина в res://addons/. Подвешивает вкладку рядом с «Вывод» и «Отладчик».
+Makes a plugin folder in res://addons/. It adds one entry under Project > Tools.,Создаёт папку плагина в res://addons/. Добавляет один пункт в Проект > Инструменты.
+Makes an add-on sheet; a plugin hands it to the Inspector.,Создаёт лист дополнения; плагин передаёт его инспектору.
+Makes an add-on sheet; a plugin hands it to the right-click menus.,Создаёт лист дополнения; плагин передаёт его меню правого клика.
+Makes a plugin folder in res://addons/. It draws over the 2D view.,Создаёт папку плагина в res://addons/. Рисует поверх 2D-вида.
+Makes an add-on sheet; a plugin hands it to the FileSystem dock.,Создаёт лист дополнения; плагин передаёт его доку «Файловая система».
+Makes an add-on sheet; a plugin hands it to the Debugger.,Создаёт лист дополнения; плагин передаёт его отладчику.
+Makes one sheet in res://tools/. Run by the Godot binary with --script.,Создаёт один лист в res://tools/. Запускается бинарником Godot с --script.
+Makes one test sheet. Tools > Run Tests runs it.,Создаёт один тестовый лист. Инструменты > Запустить тесты запускает его.
+Makes a plugin folder in res://addons/. It teaches Create Node a node of your own.,Создаёт папку плагина в res://addons/. Учит «Создать узел» вашему узлу.
