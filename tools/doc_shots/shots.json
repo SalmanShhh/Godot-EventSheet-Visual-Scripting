@@ -310,8 +310,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "8b8c08e0f317b8bb5f971c8ec2f2122b57a493f1bf519a290064b03e24599be3",
-				"reading": "274cec059bf92612fc9eda4a0e4d428c3d821be47d739bf6fd939e1bd80b8758"
+				"png": "02e48a6938a33c8db522791ae7acf9811f73506bb7a85db153ad80ddbb3850d1",
+				"reading": "58f2018fc5ddb8456e2f0ebc6a0e2af548849891de4ed1b1b51d1d1dccbe74b5"
 			},
 			"name": "define-rows",
 			"rows": [
@@ -427,8 +427,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "4d93793f237937d533ec3041f97dcfc3b05adbc3055199608d3954b7bf3ad849",
-				"reading": "796b3f17a40b68158f2f9be528630ff5103a70b44174c06d948ce48c0fbd8d91"
+				"png": "401694368d11d26590a384fd407706ad603c781cf902e60ee079b63d75e3dfbe",
+				"reading": "d8773e3dba9b74b43c62802fb41740997cb972bdb2f902d1683b9a6bca2a3273"
 			},
 			"layout": "vertical",
 			"name": "editor-plugin-reading",
@@ -613,7 +613,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "47a4576e14af2094615d6963c15ebaa8fd8063fb6fc2a09577f4eee7ef34d8de",
-				"reading": "085c579afff9dc005c3dfde25c892e29f95f303e3f7c43a735adb524871d7ab7"
+				"reading": "03069e9dcbef815270d2ab42a37bd34f6fc85c49a75cdcc185e704b15c94fabb"
 			},
 			"name": "interop-opened-gd",
 			"rows": [
@@ -725,7 +725,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "4cd9d0689e03eef9b9eb8bd7fa8aa91bdd744ba90770396bc1b10a67031e49a3",
-				"reading": "4c7b4b10a373e3ce9981e4b6f2c17cb5cac75009917479bafd1f0e50f2726421"
+				"reading": "be8a8e90868f2e802af2b7981863dea25c0c2a728a3f3a76fcc7a2a08b6f576c"
 			},
 			"name": "opened-pack-head-open",
 			"rows": [
@@ -741,7 +741,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "6140809bb0583ab8e84db44e008d4946a0caeb18e50ed6276aba71a9d192f868",
-				"reading": "4c7b4b10a373e3ce9981e4b6f2c17cb5cac75009917479bafd1f0e50f2726421"
+				"reading": "be8a8e90868f2e802af2b7981863dea25c0c2a728a3f3a76fcc7a2a08b6f576c"
 			},
 			"name": "opened-pack-head",
 			"rows": [
@@ -757,7 +757,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "50f6fe5e5e258493ec8ec476a27e98b07964ebf73f867819321b8dd489f32489",
-				"reading": "4c7b4b10a373e3ce9981e4b6f2c17cb5cac75009917479bafd1f0e50f2726421"
+				"reading": "be8a8e90868f2e802af2b7981863dea25c0c2a728a3f3a76fcc7a2a08b6f576c"
 			},
 			"name": "opened-pack-input-triggers",
 			"rows": [
@@ -784,8 +784,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "c2e7288019003e95e6d8e3010d0abbbc952c77607770235fd0ff9efc680f69b8",
-				"reading": "4c7b4b10a373e3ce9981e4b6f2c17cb5cac75009917479bafd1f0e50f2726421"
+				"png": "df24e1ddfc7d486e98c10776d0d61e68ed707156016abb2027818e60a31b230f",
+				"reading": "be8a8e90868f2e802af2b7981863dea25c0c2a728a3f3a76fcc7a2a08b6f576c"
 			},
 			"layout": "vertical",
 			"name": "opened-pack-lenses",
@@ -827,7 +827,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "c9153579c5b709aa5303f7f540808c6872929ff43784a9fd22da73a14a7550be",
-				"reading": "4c7b4b10a373e3ce9981e4b6f2c17cb5cac75009917479bafd1f0e50f2726421"
+				"reading": "be8a8e90868f2e802af2b7981863dea25c0c2a728a3f3a76fcc7a2a08b6f576c"
 			},
 			"name": "opened-pack-sentences",
 			"rows": [
@@ -843,7 +843,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "0ec1770c9727fbb61af83fe5f43b9c0b4bf33b0efdd53ed17c4e4228d510c53b",
-				"reading": "4c7b4b10a373e3ce9981e4b6f2c17cb5cac75009917479bafd1f0e50f2726421"
+				"reading": "be8a8e90868f2e802af2b7981863dea25c0c2a728a3f3a76fcc7a2a08b6f576c"
 			},
 			"name": "opened-pack-verbs",
 			"rows": [
@@ -1346,7 +1346,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "b6a25bf3601b79e8b2a516cc4c935418906b6720f2c8678c9f92ca9b01a069bf",
-				"reading": "796b3f17a40b68158f2f9be528630ff5103a70b44174c06d948ce48c0fbd8d91"
+				"reading": "d8773e3dba9b74b43c62802fb41740997cb972bdb2f902d1683b9a6bca2a3273"
 			},
 			"name": "this-editor-plugin-bar",
 			"rows": [
@@ -2458,8 +2458,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "d23a37dd51be423e0381f5a7d197742be2ccf4a0a6596cddc9a5ce5728591aaa",
-				"reading": "9ce499beb8c39934589a4ada03319584bd7dc1943896db85a08a967a6856c5b8"
+				"png": "5077b468bb5d6363e10629649a2cdc5dc708365ca81af15ccc00dea8ffb19379",
+				"reading": "a8ae5829a4a8c4b77096d914431b7715ee723b0db879e8756a5a35df93a085bc"
 			},
 			"name": "reading-detection",
 			"rows": [
@@ -2657,8 +2657,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "02060ee639be6e076e77caedbe812b6302030693d4f4167feafe8211c8e924dc",
-				"reading": "7602b3f5db4f2d20bd6b57677e3d5340cd503de2defc9938c75f58c5cbe1fd76"
+				"png": "3c3b5829e5d5f0f1dd1f20a2a029645198a9a2b4668bd3409681b8b2cf8ccea8",
+				"reading": "6c2bcc7f9344f7dffb12a38be98bfe00c1bed77d823a30658ef9609db3093405"
 			},
 			"name": "skill-tree-reading",
 			"rows": [
@@ -2677,8 +2677,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "dff1f28f089df2093b2e5eff0e1f2edadca0c658c6d8fa3be7320bc0d7e8baba",
-				"reading": "048543a6d5647fc09b4295120e227afc3c1b43a6fdd8b945c0f475d4bccbf5e5"
+				"png": "84e30fd3f84014e8d64b1f3076afe80dbfe6fb900d52b3f7ff8f214f60e79991",
+				"reading": "a4c11f656b0d2e316b543c4d6f2d304e614b58ce9868e3eefa4d9e3d04b08e9b"
 			},
 			"name": "swipe-gestures-reading",
 			"rows": [
@@ -3656,8 +3656,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "47658b1d76c1b2ee1c95aec7faf86ef8c40950964a77105b938dc6b7e97ae53c",
-				"reading": "63d8408cacd3bcfaa49bf4b5a4ee9ccb769ffdb2dc137ec2e811bf5d43415c4b"
+				"png": "7279e2fe6a2381ef02d2ddc53c48a0895c74a543ba88e6115ddffc7769a4ba49",
+				"reading": "f098f8f2fa991c6e04907d072dc53e2eba8db1b895dc00f504ad2fb399b95283"
 			},
 			"name": "pattern-verbs",
 			"rows": [
@@ -3773,7 +3773,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "431864e495e58c0cba4984a04b91a7321375557cbf6f40225dc7eeeca2b791d8",
-				"reading": "961e8225df67975a2eba3e5489615b7d783a7a98d23697e38195f2ee28b8d344"
+				"reading": "3ea93f9728c313db8aa441f1b3875df64cb41ba1a3be7b8e8143376fce3cae34"
 			},
 			"layout": "vertical",
 			"name": "scenes-save-branch",
@@ -4231,7 +4231,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "54f24c7444695a349f809063548bf7109bc2112bcceb9831c8c3cf46405198c7",
-				"reading": "274cec059bf92612fc9eda4a0e4d428c3d821be47d739bf6fd939e1bd80b8758"
+				"reading": "58f2018fc5ddb8456e2f0ebc6a0e2af548849891de4ed1b1b51d1d1dccbe74b5"
 			},
 			"name": "anatomy-panel",
 			"rect": [
@@ -5041,7 +5041,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "774a0f109449fb9bc70c0bd505c8924f993147128bff6ab06c034970a4c04e75",
-				"reading": "274cec059bf92612fc9eda4a0e4d428c3d821be47d739bf6fd939e1bd80b8758"
+				"reading": "58f2018fc5ddb8456e2f0ebc6a0e2af548849891de4ed1b1b51d1d1dccbe74b5"
 			},
 			"name": "publish-version-dialog",
 			"source": "res://eventsheet_addons/health/health_behavior.gd",
@@ -5062,7 +5062,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "d426c2af88c78c609ff3581a77b2ba16795af8a124bf00b1f0294247b1d3df25",
-				"reading": "ccbd29302eb52d2a1fc0871669194856d7ce3d54dc40e6fa8adaa6691d8ac44d"
+				"reading": "36ecd45d0e6f2d61ba7e53c45be7c3db94208315ec5a2c47b04aea03e2fc1cdf"
 			},
 			"name": "published-verb-rows",
 			"source": "res://eventsheet_addons/abilities/abilities_behavior.gd",
@@ -5608,7 +5608,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "f8b18f21078e4e03c678d95e04cb01bc9096a2c24c8dd07ca4a465935d668a4d",
-				"reading": "4c7b4b10a373e3ce9981e4b6f2c17cb5cac75009917479bafd1f0e50f2726421"
+				"reading": "be8a8e90868f2e802af2b7981863dea25c0c2a728a3f3a76fcc7a2a08b6f576c"
 			},
 			"name": "ace-properties-popup",
 			"source": "res://eventsheet_addons/fps_controller/fps_controller_behavior.gd",
@@ -5847,7 +5847,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "ab414f76e1d08d225414366d72719c877cc1cdc9e6a265c6df74421730ca57d9",
-				"reading": "d9032f4e0ab5848f65347f604090145868c7b442090f64c5fb6c863d42afa9f7"
+				"reading": "ba50dbb9f4e11157f1f50308fa09219bf9cf09330ae79e139995a472fa31c53e"
 			},
 			"name": "pack-recipe-rows",
 			"rows": [
@@ -9946,7 +9946,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "e639ab085d51707b6cb6c555f466c55c70130eb1542af78c4636d563fc94c34e",
-				"reading": "274cec059bf92612fc9eda4a0e4d428c3d821be47d739bf6fd939e1bd80b8758"
+				"reading": "58f2018fc5ddb8456e2f0ebc6a0e2af548849891de4ed1b1b51d1d1dccbe74b5"
 			},
 			"name": "picker-preview-panel",
 			"source": "res://eventsheet_addons/health/health_behavior.gd",

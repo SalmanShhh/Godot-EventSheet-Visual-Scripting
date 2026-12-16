@@ -11770,5 +11770,5 @@ Godot docs: Input,Godot 문서: Input
 Godot docs: Input examples,Godot 문서: 입력 예제
 Edit juice cards,Juice 카드 편집
 "%s is already a function of this sheet, so an event for it would write it twice. Put the rows inside that function, or rename one.","%s은(는) 이 시트에서 이미 함수이므로 이에 대한 이벤트를 추가하면 같은 함수가 두 번 작성됩니다. 행을 그 함수 안에 넣거나 한쪽 이름을 바꾸세요."
-is off,
-is on,
+is off,꺼짐
+is on,켜짐

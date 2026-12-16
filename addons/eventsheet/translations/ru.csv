@@ -11770,5 +11770,5 @@ Godot docs: Input,Документация Godot: Input
 Godot docs: Input examples,Документация Godot: примеры ввода
 Edit juice cards,Изменить карточки Juice
 "%s is already a function of this sheet, so an event for it would write it twice. Put the rows inside that function, or rename one.","%s уже является функцией этого листа, поэтому событие для неё записало бы её дважды. Поместите строки внутрь этой функции или переименуйте одну из них."
-is off,
-is on,
+is off,выключено
+is on,включено
