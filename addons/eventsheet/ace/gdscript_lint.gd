@@ -284,6 +284,7 @@ static func build_probe_source(code: String, in_flow: bool, sheet: EventSheetRes
 		for function_name in _sheet_function_names(sheet):
 			lines.append("func %s(_a = null, _b = null, _c = null, _d = null, _e = null, _f = null, _g = null, _h = null) -> Variant: return null" % function_name)
 	lines.append_array(extra_lines)
+	lines.append_array(_undeclared_member_lines(code, "\n".join(lines)))
 	if in_flow:
 		lines.append("func __eventsheet_lint() -> void:")
 		for code_line: String in code.split("\n"):
@@ -293,6 +294,41 @@ static func build_probe_source(code: String, in_flow: bool, sheet: EventSheetRes
 		for code_line: String in code.split("\n"):
 			lines.append(code_line)
 	return "\n".join(lines)
+
+
+## The names a stateful verb's line reads that its row declares beside it in the compiled file (a clock, a
+## flag, a helper function: `__held_ab12`, `__before_ab12`), declared here for the stand-in script. The
+## verb's own member lines are not in the line being checked, so without them Godot would print a parse
+## error for a row that is fine. A name the code declares itself (a local, a loop's item, a lambda's
+## parameter) or `declared` already holds is left alone.
+static func _undeclared_member_lines(code: String, declared: String) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	# `delta` is the frame's seconds a tick handler is given; a line read on its own (a held-for row) has no
+	# function around it to give it.
+	if RegEx.create_from_string("\\bdelta\\b").search(code) != null and RegEx.create_from_string("\\b(?:var|func|const)\\s+delta\\b|[(,]\\s*delta\\s*[:,)=]").search(code + "\n" + declared) == null:
+		out.append("var delta: float = 0.0")
+	if not code.contains("__"):
+		return out
+	var skip: Dictionary = {}
+	for found: RegExMatch in RegEx.create_from_string("(?:\\bvar|\\bfor|\\bconst)\\s+(__\\w+)").search_all(code):
+		skip[found.get_string(1)] = true
+	for found: RegExMatch in RegEx.create_from_string("\\bfunc\\s*(\\w*)\\s*\\(([^)]*)\\)").search_all(code):
+		for parameter: String in found.get_string(2).split(","):
+			skip[parameter.strip_edges().get_slice(":", 0).get_slice("=", 0).strip_edges()] = true
+		if found.get_string(1).begins_with("__"):
+			skip[found.get_string(1)] = true
+	for found: RegExMatch in RegEx.create_from_string("\\b(__[A-Za-z][A-Za-z0-9_]*)\\b(\\s*\\()?").search_all(code):
+		var name: String = found.get_string(1)
+		if skip.has(name) or name.ends_with("__") or name.begins_with("__row_") or name == "__eventsheet_lint":
+			continue
+		skip[name] = true
+		if RegEx.create_from_string("(?:var|func|const)\\s+" + name + "\\b").search(declared) != null:
+			continue
+		if found.get_string(2).is_empty():
+			out.append("var %s" % name)
+		else:
+			out.append("func %s(_a = null, _b = null, _c = null, _d = null, _e = null, _f = null, _g = null, _h = null) -> Variant: return null" % name)
+	return out
 
 
 ## Whether a verbatim block is a class written in the file: a `class Name:` line at the left edge with

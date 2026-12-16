@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a stateful row never prints a parse error
+
+- The live checks that judge a row's line in a stand-in script now declare what the compiler declares beside the row (the row's own `__` member, and the `delta` a tick handler is given), so a row that keeps a member (Every X Seconds, Trigger Once, the input gesture rows) no longer makes Godot print `Identifier ... not declared` into Output while a field is checked.
+
 ### Added: input gestures, and a variable wherever a control is asked for
 
 - A new Input Gestures section in the picker, beside Timed Input: On Double Press (a dash on a double press of move right), On Held For (true on the one frame a control has been down for the time given: a charged shot), Is Held For (true on every frame after), On Tap (the control came up before the time), On Pressed Together (two controls within a time, in either order), On Pressed In Order (a short run of controls, each within a time) and the action Count Hold Time (adds the frame's seconds to a number variable of yours while the control is down and puts it to 0 when it comes up: what a charge bar reads). Each condition keeps its own small variable in your script, the way Every X Seconds does, and counts with the `delta` of the function it is in, so it stops in a pause and follows the time scale. They need a per-frame event, and `not` on one is refused with a message like Trigger Once. They reopen as the rows that wrote them and save back byte for byte; a double press written by hand stays the code it was.
