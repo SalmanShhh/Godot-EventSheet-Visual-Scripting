@@ -670,7 +670,21 @@ func _fill_cell_line_count(span: EventSheetSemanticSpan, metadata: Dictionary, c
 	var wrap_width: float = _fill_text_wrap_width(metadata, cell_rect_width, font, font_size, column_override)
 	if (metadata.get("bbcode_segments", []) as Array).is_empty():
 		return wrapped_line_count(span.text, wrap_width, font, font_size)
-	return wrap_break_points(span.text, wrap_width, font, font_size).size()
+	return wrap_break_points(segments_plain_text(metadata, span.text), wrap_width, font, font_size).size()
+
+
+## The words a styled cell is DRAWN as: its segments run together, markup tags gone. The break
+## offsets the renderer slices the segment run at are offsets into THIS text, so the wrapping has to
+## be counted on it too - counted on the typed text (`[b]Name[/b] - words`) every break landed a few
+## letters late for each tag before it, and a long note split inside a word.
+static func segments_plain_text(metadata: Dictionary, fallback: String) -> String:
+	var segments: Array = metadata.get("bbcode_segments", [])
+	if segments.is_empty():
+		return fallback
+	var plain: String = ""
+	for segment: Variant in segments:
+		plain += str((segment as Dictionary).get("text", ""))
+	return plain
 
 
 ## The width the renderer actually wraps a fill cell's TEXT inside: the cell rect minus the
@@ -685,7 +699,7 @@ func _fill_text_wrap_width(metadata: Dictionary, cell_rect_width: float, font: F
 	var lead: float = pad
 	if metadata.get("object_icon") is Texture2D:
 		lead += EventSheetRowRenderer.object_icon_advance(_viewport._get_event_style())
-	var object_label: String = str(metadata.get("object_label", ""))
+	var object_label: String = EventSheetSystemWord.shown_object(str(metadata.get("object_label", "")))
 	if not object_label.is_empty():
 		var lane: String = str(metadata.get("lane", ""))
 		var column: float = EventSheetRowRenderer.object_column_width_for(_viewport._get_event_style(), lane, _viewport.lane_width_for(lane, int(metadata.get("row_indent", 0))), _viewport.object_label_floor(lane))

@@ -2206,7 +2206,7 @@ func _draw_spans(
 			# lane's other names do, in the room an icon would have held.
 			text_x += object_icon_advance(event_style)
 			text_width = max(span.rect.size.x - (text_x - span.rect.position.x) - right_padding, 1.0)
-		var object_label: String = str(metadata.get("object_label", ""))
+		var object_label: String = EventSheetSystemWord.shown_object(str(metadata.get("object_label", "")))
 		if not object_label.is_empty():
 			var object_color: Color = event_style.object_label_color if event_style != null else COLOR_OBJECT
 			# Event-sheet sub-lane: a fixed object column aligns every row's display text at the

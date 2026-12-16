@@ -13,11 +13,9 @@ extends RefCounted
 # gets, and what each says right now) is static and pure, so the bar is testable without an editor;
 # everything that COMPILES OR RUNS anything is an instance method reaching back through the dock.
 #
-# How Output works, and why it is honest rather than magic: GDScript has no way to intercept `print`,
-# so the tool's prints go where every print goes - the editor's Output panel, which also writes
-# `user://logs/godot.log`. Run now therefore records the log file's LENGTH before it runs the tool and
-# reads the bytes that appeared after, which is exactly "the editor Output filtered to this tool's
-# prints" and nothing more. A run that produced no log delta says so rather than inventing lines.
+# How Output works, and why it is honest rather than magic: a Logger is attached to the editor for
+# the length of the run (`tool_output_logger.gd`) and sees every print and script error as it
+# happens, then is removed. A run that printed nothing says so rather than inventing lines.
 #
 # Enable plugin writes the `plugin.cfg` Godot needs beside the compiled script and ticks the plugin
 # on. That is the whole registration: a Godot plugin IS a folder with a plugin.cfg plus an entry under
@@ -27,6 +25,7 @@ extends RefCounted
 ## The files this helper reaches BY PATH, at the moment something asks: naming one of these
 ## classes here would compile it, and everything it names, into the first open of a sheet.
 const UNSAVED_SHEETS_PATH := "res://addons/eventsheet/editor/dock/unsaved_sheets.gd"
+const TOOL_LOGGER_PATH := "res://addons/eventsheet/editor/dock/tool_output_logger.gd"
 const SHEET_COMPILER_PATH := "res://addons/eventforge/compiler/sheet_compiler.gd"
 
 ## The button kinds, in bar order. Each is the `kind` its span carries and the branch the viewport's
@@ -83,10 +82,11 @@ static func applies_to(sheet: EventSheetResource) -> bool:
 
 
 ## True when pressing Run on this sheet would actually run something. An EditorScript runs on demand
-## (that IS what it is for) and a plugin re-enters its tree; an add-on class has no entry point of its
-## own - the editor calls it, and a Run now that cannot run is worse than no Run now.
+## (that IS what it is for). A plugin runs when it is enabled and an add-on class has no entry point
+## of its own - the editor calls it - so neither gets a Run now: a button that cannot run is worse
+## than none.
 static func runnable_sheet(sheet: EventSheetResource) -> bool:
-	return sheet != null and sheet.host_class.strip_edges() in ["EditorScript", "EditorPlugin"]
+	return sheet != null and sheet.host_class.strip_edges() == "EditorScript"
 
 
 ## True when the sheet compiles to an EditorPlugin - the only kind that has a plugin to enable.
@@ -433,9 +433,11 @@ func build_pack() -> void:
 	if recipe == null:
 		_dock._set_status("Couldn't build %s to run it." % target.get_file(), true)
 		return
-	var before: int = log_length()
-	var built: bool = bool(recipe.call(EventSheetToolFiles.RECIPE_ENTRY_NAME))
-	record_output(target, log_delta(before))
+	var built_box: Array = [false]
+	var listener: Object = load(TOOL_LOGGER_PATH).capture(func() -> void:
+		built_box[0] = bool(recipe.call(EventSheetToolFiles.RECIPE_ENTRY_NAME)))
+	var built: bool = bool(built_box[0])
+	record_output(target, listener.lines)
 	EditorInterface.get_resource_filesystem().scan()
 	_dock._refresh_after_edit()
 	if built:
@@ -484,14 +486,14 @@ func run_now() -> void:
 	if script == null or not script.can_instantiate():
 		_dock._set_status("Couldn't build %s to run it." % target.get_file(), true)
 		return
-	var before: int = log_length()
 	var instance: Object = script.new() as Object
 	if instance == null:
 		# EditorScript can only be built while an editor is running - say that rather than a blank fail.
 		_dock._set_status("An editor tool can only run inside the Godot editor.", true)
 		return
-	instance.call("_run")
-	var printed: PackedStringArray = log_delta(before)
+	var listener: Object = load(TOOL_LOGGER_PATH).capture(func() -> void:
+		instance.call("_run"))
+	var printed: PackedStringArray = listener.lines
 	record_output(target, printed)
 	_dock._refresh_after_edit()
 	if printed.is_empty():

@@ -30,8 +30,8 @@ static func run() -> bool:
 	ProjectSettings.set_setting("editor_plugins/enabled", before)
 	return SUPPORT.pins(P, [
 		["a plugin the project does not run yet offers Enable plugin", offered_off,
-			"▶ Run now|↻ Reload|Output ▾ no output yet|Enable plugin"],
-		["one the project already runs does not", offered_on, "▶ Run now|↻ Reload|Output ▾ no output yet"],
+			"↻ Reload|Output ▾ no output yet|Enable plugin"],
+		["one the project already runs does not", offered_on, "↻ Reload|Output ▾ no output yet"],
 		["a folder with its own plugin.cfg keeps it as written",
 			EventSheetEditorToolBar.plugin_cfg_to_write(USERS_CFG, "Level Tools", "", "plugin.gd"), ""],
 		["a folder with none gets the one the sheet describes",

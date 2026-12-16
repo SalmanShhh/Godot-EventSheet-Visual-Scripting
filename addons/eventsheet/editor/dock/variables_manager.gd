@@ -471,6 +471,42 @@ static func _apply_property_accessors(variable: LocalVariable, source: Dictionar
 ## The attributes a tree-placed variable keeps from the dialog: all of them - every look, section and
 ## change option compiles from a row the way it does from the sheet's dictionary - except the property
 ## accessors, which live on the variable's own fields (_apply_property_accessors).
+## The member a Field button writes: `_<function>_button`, the name Godot's own examples give a button.
+static func field_button_variable_name(function_name: String) -> String:
+	return "_%s_button" % function_name
+
+
+## What the button's annotation says: `"<label>"`, kept the way Add > Inspector button keeps it, and
+## typed, so the line reads `var _<function>_button: Callable = <function>`.
+static func field_button_attribute(button: Dictionary) -> Dictionary:
+	var label: String = str(button.get("label", "")).strip_edges()
+	return {"args": "\"%s\"" % label.c_escape(), "label": label, "typed": true}
+
+
+## Writes a new Field button as a Callable variable right below `variable`, in the same undo step
+## as the variable itself, and switches the sheet's Tool on when the window offered that and it was
+## ticked. A button this sheet already has for the same function is left as it is.
+func _place_field_button(variable: LocalVariable, button: Dictionary, switch_tool_on: bool) -> void:
+	if button.is_empty() or variable == null:
+		return
+	var member_name: String = field_button_variable_name(str(button.get("function", "")))
+	for entry: Variant in _dock._current_sheet.events:
+		if entry is LocalVariable and (entry as LocalVariable).name == member_name:
+			return
+	var made: LocalVariable = LocalVariable.new()
+	made.name = member_name
+	made.type_name = "Callable"
+	made.default_value = str(button.get("function", ""))
+	made.expression_default = true
+	made.exported = true
+	made.attributes = {"tool_button": field_button_attribute(button)}
+	var location: Dictionary = _dock._ace_apply._find_resource_location(variable)
+	var container: Array = location.get("container", _dock._current_sheet.events)
+	container.insert(int(location.get("index", container.size() - 1)) + 1, made)
+	if switch_tool_on:
+		_dock._current_sheet.tool_mode = true
+
+
 static func _tree_group_attributes(source: Dictionary) -> Dictionary:
 	var result: Dictionary = source.duplicate(true)
 	for accessor_key: String in ["setter_body", "getter_body", "setter_param"]:
@@ -507,6 +543,19 @@ func _on_variable_dialog_confirmed(
 		if not shadow_owner.is_empty():
 			_dock._set_status(EventSheetL10n.agree_article("\"%s\" is already a %s member - pick another name (e.g. %s_value)." % [var_name, shadow_owner, var_name], shadow_owner), true)
 			return
+	# A new Field button is Godot's own Inspector button: a Callable variable written beside this one.
+	# It is a request carried by the attributes, not an attribute of the variable, so it leaves them
+	# here. A scope with no class-level members to write it into keeps the older decor spelling.
+	var field_button: Dictionary = attributes.get("field_button", {}) as Dictionary
+	var field_button_tool: bool = bool(attributes.get("field_button_tool", false))
+	if attributes.has("field_button") or attributes.has("field_button_tool"):
+		attributes = attributes.duplicate(true)
+		attributes.erase("field_button")
+		attributes.erase("field_button_tool")
+		if not field_button.is_empty() and not scope in ["tree", "global"]:
+			attributes["action"] = str(field_button.get("function", ""))
+			attributes["action_label"] = str(field_button.get("label", ""))
+			field_button = {}
 	var selected: Resource = context.get("selected_resource", _dock._active_view().get_selected_context().get("source_resource", null))
 	var original_name: String = str(context.get("original_name", ""))
 	var editing: bool = bool(context.get("editing", false))
@@ -556,6 +605,7 @@ func _on_variable_dialog_confirmed(
 				existing.onready = onready
 				existing.is_static = is_static and not resolved_constant
 				_apply_property_accessors(existing, attributes)
+				_place_field_button(existing, field_button, field_button_tool)
 				message["text"] = "Updated variable %s." % var_name
 				return true
 			var tree_var: LocalVariable = LocalVariable.new()
@@ -579,6 +629,7 @@ func _on_variable_dialog_confirmed(
 				container.insert(anchor_index + 1, tree_var)
 			else:
 				_dock._current_sheet.events.append(tree_var)
+			_place_field_button(tree_var, field_button, field_button_tool)
 			message["text"] = "Added variable %s." % var_name
 			return true
 		if scope == "global":
@@ -597,6 +648,15 @@ func _on_variable_dialog_confirmed(
 			# A value written as code (`Kind.ROUND`, `&"jump"`, `_bake`) is written as it stands.
 			if bool(context.get("value_is_code", false)):
 				_dock._current_sheet.variables[var_name]["expression"] = true
+			if not field_button.is_empty():
+				var button_name: String = field_button_variable_name(str(field_button.get("function", "")))
+				_dock._current_sheet.variables[button_name] = {
+					"type": "Callable", "default": str(field_button.get("function", "")), "const": false,
+					"exported": true, "exposed": true, "options": [], "expression": true,
+					"attributes": {"tool_button": field_button_attribute(field_button)},
+				}
+				if field_button_tool:
+					_dock._current_sheet.tool_mode = true
 			# A promoted Local: the declaration it was dragged out of goes in the same undo step
 			# that wrote the variable it became, so the value is never declared in two places at once.
 			var promoted_from: EventRow = context.get("promote_from_event") as EventRow

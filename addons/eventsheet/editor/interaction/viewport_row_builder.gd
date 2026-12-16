@@ -14170,7 +14170,7 @@ func _await_loop_trigger_spans(seconds: String) -> Array[EventSheetSemanticSpan]
 	badge_meta["line_index"] = 0
 	return [
 		_make_span("⟳", EventSheetSemanticSpan.SpanType.KEYWORD, badge_meta),
-		_make_span(EventSheetL10n.translate("System"), EventSheetSemanticSpan.SpanType.OBJECT, {
+		_make_span(EventSheetSystemWord.shown(), EventSheetSemanticSpan.SpanType.OBJECT, {
 			"editable": false,
 			"kind": "raw_code",
 			"line_index": 0,
@@ -22293,7 +22293,10 @@ func _make_span(text: String, span_type: int, metadata: Dictionary = {}) -> Even
 	# name inside one of them counts - the sentence's own words are never a variable.
 	if str(span.metadata.get("kind", "")) in ["condition", "trigger", "action"] and not span.text.is_empty():
 		_reset_lens_caches_if_stale()
-		var variable_ranges: Array = NativeRowMarks.variable_word_ranges(span.text, _lens_variable_regex,
+		# Counted on the words as DRAWN: a styled cell (a note with `[b]` in it) paints its segment run,
+		# and offsets taken on the typed text land a few letters late for every tag before the word.
+		var variable_ranges: Array = NativeRowMarks.variable_word_ranges(
+			EventSheetViewportRowMetrics.segments_plain_text(span.metadata, span.text), _lens_variable_regex,
 			span.metadata.get("param_ranges", []))
 		if not variable_ranges.is_empty():
 			span.metadata["variable_ranges"] = variable_ranges

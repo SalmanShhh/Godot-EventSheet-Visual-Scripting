@@ -527,7 +527,7 @@ func get_or_build_row_layout(index: int, width: float, font: Font, font_size: in
 				metadata.erase("segment_wrap_breaks")
 			else:
 				var styled_wrap_width: float = _viewport._row_metrics_helper._fill_text_wrap_width(metadata, span_width + 2.0, font, font_size, float(metadata.get("object_column_px", -1.0)))
-				metadata["segment_wrap_breaks"] = EventSheetViewportRowMetrics.wrap_break_points(span.text, styled_wrap_width, font, font_size)
+				metadata["segment_wrap_breaks"] = EventSheetViewportRowMetrics.wrap_break_points(EventSheetViewportRowMetrics.segments_plain_text(metadata, span.text), styled_wrap_width, font, font_size)
 				metadata.erase("comment_wrap")
 		elif not is_comment_row:
 			metadata.erase("comment_wrap")

@@ -239,10 +239,10 @@ func reload(source_path: String = "") -> void:
 	_blocked_reason = ""
 	if not Engine.is_editor_hint() or not Engine.has_singleton("EditorInterface"):
 		return
-	var before: int = EventSheetEditorToolBar.log_length()
-	EditorInterface.set_plugin_enabled(PLUGIN_FOLDER, false)
-	EditorInterface.set_plugin_enabled(PLUGIN_FOLDER, true)
-	record_output(EventSheetEditorToolBar.log_delta(before))
+	var listener: Object = load(EventSheetEditorToolBar.TOOL_LOGGER_PATH).capture(func() -> void:
+		EditorInterface.set_plugin_enabled(PLUGIN_FOLDER, false)
+		EditorInterface.set_plugin_enabled(PLUGIN_FOLDER, true))
+	record_output(listener.lines)
 	_dock._set_status("Reloaded the plugin. Output has what it printed.")
 
 

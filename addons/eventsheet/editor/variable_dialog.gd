@@ -224,6 +224,10 @@ var _prefix_note: EventSheetPopupUI.StateNote = null
 var _changes_fold: FoldableContainer = null
 var _changes_edits: Dictionary = {}
 var _changes_checks: Dictionary = {}
+## Offered under the Field button words while the sheet does not run in the editor: a button the
+## Inspector draws needs a Tool sheet, and this switches that on with the variable.
+var _field_button_tool_check: CheckBox = null
+var _field_button_tool_row: Control = null
 var _setter_edit: TextEdit = null
 var _getter_edit: TextEdit = null
 var _refresh_label: Label = null
@@ -658,6 +662,15 @@ func _build_changes_fold() -> FoldableContainer:
 		if spec[0] == "show_if":
 			_with_label_tile(change_row, "Show if")
 		box.add_child(change_row)
+		if spec[0] == "action":
+			# The offer under the Field button: a loose tick, not a form row of its own.
+			_field_button_tool_check = CheckBox.new()
+			_field_button_tool_check.text = EventSheetL10n.translate("Turn on Tool for this sheet, so the button runs in the editor")
+			_field_button_tool_check.button_pressed = true
+			_field_button_tool_row = _field_button_tool_check
+			box.add_child(_field_button_tool_check)
+			edit.text_changed.connect(func(_text: String) -> void: _refresh_field_button_tool())
+			_refresh_field_button_tool()
 	var ticks: HBoxContainer = HBoxContainer.new()
 	for spec: Array in [["wait_for_ready", EventSheetL10n.translate("Wait for ready")], ["clamp", EventSheetL10n.translate("Clamp to range")], ["read_only", EventSheetL10n.translate("Read-only")],
 			["required", EventSheetL10n.translate("Required")]]:
@@ -674,6 +687,17 @@ func _build_changes_fold() -> FoldableContainer:
 	_getter_edit = _code_box(box, EventSheetL10n.translate("Getter body"), "return _health")
 	fold.add_child(box)
 	return fold
+
+
+## The Tool offer shows only while the Field button has words and the sheet does not run in the
+## editor yet - a sheet that already does has nothing to switch on.
+func _refresh_field_button_tool() -> void:
+	if _field_button_tool_row == null:
+		return
+	var sheet: EventSheetResource = _sheet()
+	var wanted: bool = not (_changes_edits["action"] as LineEdit).text.strip_edges().is_empty() \
+		and sheet != null and not sheet.tool_mode
+	_field_button_tool_row.visible = wanted
 
 
 func _code_box(box: VBoxContainer, label: String, placeholder: String) -> TextEdit:
@@ -1415,7 +1439,7 @@ func _collect_attributes(type_name: String) -> Dictionary:
 static func _owned_keys() -> PackedStringArray:
 	var owned: PackedStringArray = EventSheetInspectorLooks.look_keys()
 	owned.append_array(["tooltip", "category", "group", "group_prefix", "subgroup", "on_changed", "show_if",
-		"group_show_if", "lock_unless", "link_with", "validate", "action", "action_label", "header", "header_color",
+		"group_show_if", "lock_unless", "link_with", "validate", "action", "action_label", "field_button", "field_button_tool", "header", "header_color",
 		"info", "wait_for_ready", "read_only", "required", "clamp", "setter_body", "setter_param", "getter_body"])
 	return owned
 
@@ -1434,9 +1458,18 @@ func _decor_split() -> Dictionary:
 	var action: String = (_changes_edits["action"] as LineEdit).text.strip_edges()
 	var function_name: String = action.get_slice(" ", 0)
 	if function_name.is_valid_identifier():
-		decor["action"] = function_name
-		if not action.substr(function_name.length()).strip_edges().is_empty():
-			decor["action_label"] = action.substr(function_name.length()).strip_edges()
+		var button_words: String = action.substr(function_name.length()).strip_edges()
+		if str(_opened_attributes.get("action", "")) == function_name:
+			# A button an old file wrote as `# @inspector_action` keeps that spelling, byte for byte,
+			# until the function it calls is changed.
+			decor["action"] = function_name
+			if not button_words.is_empty():
+				decor["action_label"] = button_words
+		else:
+			# A new one is Godot's own Inspector button, a Callable variable beside this one.
+			decor["field_button"] = {"function": function_name, "label": button_words if not button_words.is_empty() else function_name.capitalize()}
+			if _field_button_tool_row != null and _field_button_tool_row.visible and _field_button_tool_check.button_pressed:
+				decor["field_button_tool"] = true
 	return decor
 
 

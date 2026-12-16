@@ -213,6 +213,8 @@ static var _row_comments_inner: Dictionary = {}
 # probes of it, and a Save As .gd): only there is a comment row written above its event. A generated companion and every
 # pack keep writing theirs at the end of the file, so their bytes do not move. Per-compile.
 static var _comments_in_place: bool = false
+## A new sheet written as its own .gd puts a comment over an event above the event's function.
+static var _comments_above_functions: bool = false
 # True when the file being written is the sheet itself (a .gd opened as a sheet, or a Save As .gd):
 # then what is switched off stays in the file and never runs, because the file is the only copy of
 # it - a group that is off and cannot be switched keeps its rows behind a constant `false` guard, and
@@ -281,6 +283,7 @@ static func _reset_per_compile_state(sheet: EventSheetResource = null) -> void:
 	_row_comments_outer = {}
 	_row_comments_inner = {}
 	_comments_in_place = false
+	_comments_above_functions = false
 	_keeps_off_rows = false
 	# What this sheet's names MEAN, for the removal guard: which of them hold a node across frames and
 	# which were minted by a spawn row in some other event. Gathered once here rather than per row,
@@ -301,8 +304,12 @@ static func _reset_per_compile_state(sheet: EventSheetResource = null) -> void:
 ## own_file says the .gd written is the sheet from now on (Save As .gd): its comment rows are written
 ## above the events they sit over, as an opened .gd writes them, so reopening it keeps them there. A
 ## pack publish and a generated companion leave it false and keep their bytes.
-static func compile(sheet: EventSheetResource, output_path: String = "", omit_generated_banner: bool = false, own_file: bool = false) -> Dictionary:
-	return _compile_locked(sheet, output_path, omit_generated_banner, true, own_file)
+## comments_above (with own_file) writes a comment that sits over an event ABOVE the function that
+## event becomes, where a person writes it and where an opened .gd reads it back as a row over the
+## event, instead of as the first line inside the function. The writers of a NEW sheet ask for it; a
+## pack publish keeps its bytes by leaving it off.
+static func compile(sheet: EventSheetResource, output_path: String = "", omit_generated_banner: bool = false, own_file: bool = false, comments_above: bool = false) -> Dictionary:
+	return _compile_locked(sheet, output_path, omit_generated_banner, true, own_file, comments_above)
 
 
 ## What `sheet` compiles to - the same result compile() returns - written NOWHERE. A window that only
@@ -315,7 +322,7 @@ static func echo(sheet: EventSheetResource, omit_generated_banner: bool = false)
 
 ## The body lives in _compile_body so this can hold the compile lock across every early return
 ## (GDScript has no try/finally, so a wrapper is the only leak-proof shape).
-static func _compile_locked(sheet: EventSheetResource, output_path: String, omit_generated_banner: bool, writes: bool, own_file: bool = false) -> Dictionary:
+static func _compile_locked(sheet: EventSheetResource, output_path: String, omit_generated_banner: bool, writes: bool, own_file: bool = false, comments_above: bool = false) -> Dictionary:
 	_compile_mutex.lock()
 	# Each class's body first: it is a compile of its own, so it runs before this one sets anything up.
 	var outer_inner_class_lines: Dictionary = _inner_class_lines
@@ -324,7 +331,7 @@ static func _compile_locked(sheet: EventSheetResource, output_path: String, omit
 	_inner_class_lines = inner_class_lines
 	_warning_rows = []
 	_warning_claimed = {}
-	var locked_result: Dictionary = _compile_body(sheet, output_path, omit_generated_banner, own_file)
+	var locked_result: Dictionary = _compile_body(sheet, output_path, omit_generated_banner, own_file, comments_above)
 	locked_result["warning_rows"] = _warning_rows
 	_warning_rows = []
 	_warning_claimed = {}
@@ -376,7 +383,7 @@ static func _echo_inner_class_body(inner: InnerClassRow) -> Dictionary:
 	return body_result
 
 
-static func _compile_body(sheet: EventSheetResource, output_path: String = "", omit_generated_banner: bool = false, own_file: bool = false) -> Dictionary:
+static func _compile_body(sheet: EventSheetResource, output_path: String = "", omit_generated_banner: bool = false, own_file: bool = false, comments_above: bool = false) -> Dictionary:
 	var result: Dictionary = {
 		"success": true,
 		"errors": [] as Array[String],
@@ -399,6 +406,7 @@ static func _compile_body(sheet: EventSheetResource, output_path: String = "", o
 	_reset_per_compile_state(sheet)
 	_keeps_off_rows = omit_generated_banner or not sheet.external_source_path.is_empty()
 	_comments_in_place = own_file
+	_comments_above_functions = own_file and comments_above
 
 	# GDScript-backed sheets (opened FROM a .gd file) compile via the order-preserving
 	# external path: no generated header, no synthesized extends, rows emit in sheet order
@@ -2608,6 +2616,16 @@ static func _emit_grouped_trigger_functions(event_rows: Array, lines: PackedStri
 		# `func _physics_process(delta):` - untyped param, no return arrow) re-emits that exact
 		# header. Stamped at lift time; the whole-file byte gate verifies it like everything else.
 		var source_header: String = str((events[0] as EventRow).get_meta("__source_trigger_header", "")) if events[0] is EventRow else ""
+		# A sheet that is its own .gd keeps the comment written over an event ABOVE the function it
+		# becomes, where a person writes it and where the opened file reads it back as a row over the
+		# event. Written inside the body it came back as a note inside the event, so a saved starter
+		# lost its place at the top of the file.
+		if _comments_above_functions and source_header.is_empty() and events[0] is EventRow \
+				and not (events[0] as EventRow).has_meta("__source_leading_blanks"):
+			var comments_above: Array = _row_comments_outer.get(events[0], [])
+			if not comments_above.is_empty():
+				_emit_riding_comments(comments_above, "", lines, source_map)
+				_row_comments_outer.erase(events[0])
 		var returns: String = str(signature.get("return_type", "void"))
 		if not source_header.is_empty():
 			lines.append(_source_trigger_header(events[0] as EventRow, source_header))

@@ -36,6 +36,8 @@ const KIND_NOT_UNDOABLE := "tool-edits-not-undoable"
 ## Where the note hangs. The finding is about a row inside an event, so it anchors at the event -
 ## the same anchor the spawning, networking and scene-trust notes use for the same reason.
 const ANCHOR_EVENT := "event"
+## A finding about a function written as plain code has no event to hang at; the Doctor reads it all the same.
+const ANCHOR_FUNCTION := "function"
 
 ## The one-click answer, by the id the dock's door and the inbox chip both dispatch on.
 const FIX_MAKE_IT_UNDOABLE := "make_the_edit_undoable"
@@ -73,7 +75,32 @@ static func findings(sheet: EventSheetResource, script_path: String = "") -> Arr
 		var event_function: EventFunction = entry as EventFunction
 		if event_function != null:
 			_walk(_function_rows(event_function), label_path.get_file(), members, own, found)
+			_note_plain_code(_function_rows(event_function), own, found)
 	return found
+
+
+## The edits a function written as plain code makes. A function body is often one block of GDScript
+## (a loop over the selected nodes, say), and a property set inside it is as much an edit of the open
+## scene as any row's. These have no row to anchor at and no twin, so they carry the sentence for the
+## Doctor and no button: the amber state only ever marks an event.
+static func _note_plain_code(items: Array, own: Dictionary, found: Array[Dictionary]) -> void:
+	var seen: Dictionary = {}
+	for item: Variant in items:
+		var raw: RawCodeRow = item as RawCodeRow
+		if raw == null:
+			continue
+		for line: String in raw.code.split("\n"):
+			var kind: String = EventForgeUndoableEdits.raw_edit_kind(line)
+			if kind.is_empty() or seen.has(kind) or _changes_own_ui(line, own):
+				continue
+			seen[kind] = true
+			found.append({
+				"kind": KIND_NOT_UNDOABLE, "severity": "warning",
+				"anchor": ANCHOR_FUNCTION, "event": null,
+				"subject": line.strip_edges(),
+				"message": not_undoable_message(kind),
+				"fix": "", "fix_label": "", "lane": "action", "index": -1, "from": "", "to": "",
+			})
 
 
 ## The members the file made for itself or handed to the editor's own containers, {name: true}: the
@@ -268,6 +295,10 @@ static func _collect_text(items: Array, into: Array[Dictionary]) -> void:
 	for item: Variant in items:
 		if item is EventGroup:
 			_collect_text(EventSheetGroupFacts.children(item as EventGroup), into)
+			continue
+		if item is RawCodeRow:
+			# A function written as plain code is still text the rule can read.
+			into.append({"text": (item as RawCodeRow).code})
 			continue
 		var event_row: EventRow = item as EventRow
 		if event_row == null:

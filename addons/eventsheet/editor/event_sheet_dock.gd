@@ -4898,9 +4898,10 @@ func _register_autoload_entry(sheet: EventSheetResource, sheet_path: String, omi
 	var compile_result: Dictionary = load(SHEET_COMPILER_PATH).compile(sheet, output_path, omit_banner)
 	if not bool(compile_result.get("success", false)):
 		return load("res://addons/eventforge/failure_words.gd").compile_problem(compile_result, "Autoload not registered: the sheet doesn't compile.")
-	ProjectSettings.set_setting(setting_name, target_value)
-	if Engine.is_editor_hint():
-		ProjectSettings.save()
+	# One step on Godot's own undo history, the way Save Studio and the Theme Editor write a project
+	# setting: Edit > Undo takes the autoload entry out again. The .gd file written above stays on disk.
+	load("res://addons/eventforge/editor/undo_steps.gd").project_setting_step(setting_name, target_value,
+		EventSheetL10n.translate("Add autoload %s") % autoload_name)
 	return ""
 
 # ── Addon-author loop - extracted to dock/author_loop.gd ─────────────────────────────

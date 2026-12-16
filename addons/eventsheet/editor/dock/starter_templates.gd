@@ -490,8 +490,28 @@ static func _build_editor_plugin_starter() -> EventSheetResource:
 	sheet.events.append(disabled)
 	var run_tool: EventFunction = EventFunction.new()
 	run_tool.function_name = "_run_tool"
-	var run_body: RawCodeRow = RawCodeRow.new()
-	run_body.code = "for node: Node in EditorInterface.get_selection().get_selected_nodes():\n\tif node is Node2D:\n\t\t(node as Node2D).position = (node as Node2D).position.snapped(Vector2(16.0, 16.0))"
+	var run_body: EventRow = EventRow.new()
+	var each_selected: PickFilter = PickFilter.new()
+	each_selected.collection_kind = PickFilter.CollectionKind.EXPRESSION
+	each_selected.collection_value = "EditorInterface.get_selection().get_selected_nodes()"
+	each_selected.iterator_name = "node"
+	var only_2d: ACECondition = ACECondition.new()
+	only_2d.provider_id = "Core"
+	only_2d.ace_id = "ExpressionIsTrue"
+	only_2d.codegen_template = "{expr}"
+	only_2d.params = {"expr": "node is Node2D"}
+	each_selected.filter_conditions.append(only_2d)
+	run_body.pick_filters.append(each_selected)
+	var snap: ACEAction = ACEAction.new()
+	snap.provider_id = "Core"
+	snap.ace_id = "SetPropertyUndoable"
+	# The dock bakes {uid} when a row is applied and the compiler never does, so a row built here
+	# carries its template with the id already in it.
+	var undoable: ACEDescriptor = ACERegistry.find_descriptor("Core", "SetPropertyUndoable")
+	if undoable != null:
+		snap.codegen_template = undoable.codegen_template.replace("{uid}", "snap")
+	snap.params = {"target": "node", "property": "position", "value": "(node as Node2D).position.snapped(Vector2(16.0, 16.0))"}
+	run_body.actions.append(snap)
 	run_tool.events.append(run_body)
 	sheet.functions.append(run_tool)
 	return sheet

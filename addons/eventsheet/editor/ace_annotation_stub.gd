@@ -150,7 +150,7 @@ static func _append_state_note(definition: ACEDefinition, notes: Array[String]) 
 		chain += ".evaluated_last()"
 	notes.append("# STATEFUL: this ACE owns per-row memory, which is a DESCRIPTOR feature - neither the # @ace_*")
 	notes.append("# dialect nor the registrar can declare it. Author this one as a descriptor (a module under")
-	notes.append("# addons/eventforge/registration/modules/, or an EventForgeBridge dictionary) and chain:")
+	notes.append("# addons/eventforge/registration/modules/, or a Dictionary registered from an editor plugin) and chain:")
 	notes.append("#   F.make_descriptor(...)%s" % chain)
 	notes.append("# Three rules ride along. The member compiles INTO the sheet class, once per applied row.")
 	notes.append("# Every local it declares must carry {uid}, which the dock bakes fresh at apply time and the")

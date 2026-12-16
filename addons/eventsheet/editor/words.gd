@@ -84,7 +84,7 @@ const WORDS := {
 	# the block is a Section; a reader from another event-sheet editor keeps the word they expect.
 	"section_block": ["a collapsible block of rows", "Group", "Section", []],
 	"shared_sheet": ["a sheet other sheets include", "Include", "Shared sheet", []],
-	"system_card": ["the picker's card for the built-in rows", "System", "System", []],
+	"system_card": ["what the built-in rows are said by: the picker's card and the object column of a row", "System", "System", ["Godot"]],
 	"collection": ["Array / Dictionary", "list / table", "list / table", []],
 	"destroy": ["queue_free()", "Destroy", "Queue free", []],
 	"instantiate": ["PackedScene.instantiate()", "Spawn a copy of", "Instantiate", []],

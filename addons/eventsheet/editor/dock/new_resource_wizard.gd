@@ -661,7 +661,7 @@ func write_files(folder: String) -> Dictionary:
 	# Written the way Save As writes a .gd: the file IS the sheet, so it carries no generated banner.
 	if typed and (not bool(EventSheetCompiler.compile(build_entry_sheet(entry, columns), entry_path, true).get("success", false)) or not FileAccess.file_exists(entry_path)):
 		return {"ok": false, "message": EventSheetL10n.translate("Could not write %s.") % entry_path.get_file()}
-	if not bool(EventSheetCompiler.compile(sheet, gd_path, true).get("success", false)) or not FileAccess.file_exists(gd_path):
+	if not bool(EventSheetCompiler.compile(sheet, gd_path, true, true, true).get("success", false)) or not FileAccess.file_exists(gd_path):
 		return {"ok": false, "message": EventSheetL10n.translate("Could not write %s.") % gd_path.get_file()}
 	if typed:
 		var text: FileAccess = FileAccess.open(tres_path, FileAccess.WRITE)

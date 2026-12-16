@@ -17,7 +17,10 @@ const ReadingDoors := preload("res://addons/eventsheet/editor/interaction/readin
 # The writer does not poke at another file behind the user's back: it OPENS the autoload sheet the
 # way the Include bar's "open as a sheet" opens anything, then adds the variable there through the
 # ordinary undo funnel. So the line that lands is the line the Add variable dialog would have
-# written, the user sees where their global went, and Ctrl+Z on that tab takes it back.
+# written, the user sees where their global went, and Ctrl+Z on that tab takes it back. A global made
+# along the way is a project setting on Godot's own undo history: after the variable is undone,
+# Edit > Undo takes the autoload entry out too, in that order, so the sheet never names a global that
+# is already gone. The new script file stays on disk either way.
 
 ## What an autoload's script has to end in for the sheet to be able to write a variable into it.
 const SHEET_EXTENSIONS: PackedStringArray = ["gd", "tres"]
@@ -239,7 +242,7 @@ func _build_dialog() -> void:
 	_target_picker = OptionButton.new()
 	_target_picker.item_selected.connect(func(_index: int) -> void:
 		_refresh_preview()
-		_new_sheet_note.say(EventSheetL10n.translate("This makes a new global sheet and adds it to Project Settings > Globals. Ctrl+Z takes the variable out, not the global itself.")
+		_new_sheet_note.say(EventSheetL10n.translate("This makes a new global sheet and adds it to Project Settings > Globals. Ctrl+Z takes the variable out; Edit > Undo in Godot then takes the global out of Project Settings. The new file stays.")
 			if (_target_picker.get_item_metadata(_index) as Dictionary).is_empty() else "", EventSheetPopupUI.TONE_WARNING))
 	form.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Write into"), _target_picker))
 	_new_sheet_note = EventSheetPopupUI.StateNote.new()

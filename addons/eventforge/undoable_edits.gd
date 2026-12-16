@@ -222,7 +222,11 @@ static func raw_edit_kind(line: String) -> String:
 	# A property written on something: a name, a `$Path`, a `%Unique`, or a call chain, followed by a
 	# dot, a property name and a single `=`. The single is what keeps a comparison (`==`) and every
 	# compound assignment out of it: those change nothing on their own or are already a read.
-	return EDIT_PROPERTY if _regex("^[A-Za-z_$%][A-Za-z0-9_.$%\"'/()]*\\.[A-Za-z_][A-Za-z0-9_]*[ \\t]*=[ \\t]*[^=].*$").search(text) != null else ""
+	if _regex("^[A-Za-z_$%][A-Za-z0-9_.$%\"'/()]*\\.[A-Za-z_][A-Za-z0-9_]*[ \\t]*=[ \\t]*[^=].*$").search(text) != null:
+		return EDIT_PROPERTY
+	# The same set through a cast: `(node as Node2D).position = ...`, how a tool reaches a property
+	# only the subtype has.
+	return EDIT_PROPERTY if _regex("^\\([A-Za-z_][A-Za-z0-9_.]* as [A-Za-z_][A-Za-z0-9_.]*\\)\\.[A-Za-z_][A-Za-z0-9_]*[ \\t]*=[ \\t]*[^=].*$").search(text) != null else ""
 
 
 ## A pattern, compiled once and held. These run over every line of every tool sheet the Doctor reads.

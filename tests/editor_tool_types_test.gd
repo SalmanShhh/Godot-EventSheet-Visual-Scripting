@@ -123,7 +123,7 @@ static func _test_tool_bar() -> bool:
 
 	var plugin: EventSheetResource = EventSheetStarterTemplates.build_starter(12)
 	passed = _check("a plugin also gets Enable plugin",
-		_button_texts(plugin), "▶ Run now|↻ Reload|Output ▾ no output yet|Enable plugin") and passed
+		_button_texts(plugin), "↻ Reload|Output ▾ no output yet|Enable plugin") and passed
 
 	# Once a run has printed something, Output says how much rather than "no output yet".
 	EventSheetEditorToolBar.record_output("res://addons/probe/probe.gd", PackedStringArray(["a", "b", "c"]))
