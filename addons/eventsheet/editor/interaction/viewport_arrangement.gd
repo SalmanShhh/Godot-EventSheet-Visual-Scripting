@@ -223,6 +223,6 @@ static func event_label(entry: Dictionary, mode: int, self_object: String = OBJE
 	var event: EventRow = entry.get("event") as EventRow
 	var trigger: String = trigger_words(event, self_object)
 	if mode == MODE_TRIGGER:
-		var object_label: String = object_words(event, self_object)
+		var object_label: String = EventSheetSystemWord.shown_object(object_words(event, self_object))
 		return "%s %s" % [object_label, trigger] if not object_label.is_empty() else trigger
 	return trigger

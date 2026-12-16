@@ -295,7 +295,7 @@ static func arranged_entries(sheet: EventSheetResource, rows: Array, mode: int) 
 		var header: Dictionary = bucket
 		var header_index: int = entries.size()
 		entries.append({
-			"label": str(header.get("header", "")),
+			"label": EventSheetSystemWord.shown_object(str(header.get("header", ""))),
 			"resource": null,
 			"depth": 0,
 			"kind": "group",
