@@ -4782,18 +4782,37 @@ the Editor object (plugin lifecycle, docks, menu items, object types).
 - **Open Script At Line** (`line: int`) - Jumps the script editor to a line of the script it already has open - how a tool points at the thing it is complaining about.
 - **Add Window** (`window: Node`) - Puts a window or dialog under the editor's own root, which is what makes it show up with the editor's theme and stay on top of it. Free it again when the plugin is disabled.
 - **Add Command** (`title: String, key_name: String, handler: Callable`) - Adds one entry to the editor's command palette (Ctrl+Shift+P), so a tool is reachable without a menu of its own.
-- **Add Bottom Panel** (`control: Control, title: String`) - Adds a tab to the row Output and Debugger share, at the bottom of the editor. Remove it on plugin disabled or the row keeps a tab nobody owns.
-- **Remove Bottom Panel** (`control: Control`) - Takes the plugin's tab back out of the bottom row.
+- **Add Bottom Panel** (`control: Control, title: String`) - Deprecated. Adds a tab to the row Output and Debugger share, at the bottom of the editor. Remove it on plugin disabled or the row keeps a tab nobody owns.
+- **Remove Bottom Panel** (`control: Control`) - Deprecated. Takes the plugin's tab back out of the bottom row.
 - **Add Tools Menu Item** (`title: String, handler: Callable`) - Adds an item to the editor's Project > Tools menu. Remove it again on plugin disabled or the menu keeps a dead entry.
 - **Remove Tools Menu Item** (`title: String`) - Takes the plugin's item back out of Project > Tools.
-- **Add Dock** (`control: Control, slot: int`) - Hangs a Control in one of the editor's dock slots. Remove it on plugin disabled - a dock left behind survives the plugin.
-- **Remove Dock** (`control: Control`) - Takes a dock back out of the editor.
+- **Add Dock** (`control: Control, slot: int`) - Deprecated. Hangs a Control in one of the editor's dock slots. Remove it on plugin disabled - a dock left behind survives the plugin.
+- **Remove Dock** (`control: Control`) - Deprecated. Takes a dock back out of the editor.
 - **Add Object Type** (`type_name: String, base: String, script: Script, icon: Texture2D`) - Teaches the editor a new object type, so it shows up in Create Node like a built-in one.
 - **Remove Object Type** (`type_name: String`) - Takes a custom object type back out of the Create Node dialog.
 - **Add Inspector Add-on** (`plugin: EditorInspectorPlugin`) - Registers an Inspector add-on, so your own buttons and fields appear in the Inspector beside the object's own.
 - **Remove Inspector Add-on** (`plugin: EditorInspectorPlugin`) - Takes an Inspector add-on back out.
 - **Redraw Viewport Overlays** - Asks the editor to run the overlay pass again, so On draw over 2D viewport repaints.
 - **Add Item** (`menu: PopupMenu, label: String, id: int`) - Puts one item in a menu. The id is how the menu says which item was picked, so On Item Chosen answers the same number this row was given.
+- **Make Panel** (`dock: EditorDock, title: String, slot: int`) - Makes the dock a panel of your own lives in: its name on the tab and the place it opens in. Nothing shows until Add Panel hangs it, and Remove Panel takes it down again.
+- **Add Panel** (`dock: EditorDock`) - Hangs the panel in the editor. Put this in On plugin enabled, after Make Panel and Add Scene.
+- **Remove Panel** (`dock: EditorDock`) - Takes the panel out of the editor and frees it. Put this in On plugin disabled, or the editor keeps a panel nobody owns.
+- **Add Scene** (`dock: EditorDock, scene: String`) - Puts a scene you drew in Godot's scene editor inside the panel. The usual way to give a panel its look: draw the controls, then hang the scene.
+- **Add Label** (`name: String, parent: Control, text: String`) - Adds a line of text to a panel.
+- **Add Button** (`name: String, parent: Control, text: String`) - Adds a button to a panel. On pressed answers it.
+- **Add Text Box** (`name: String, parent: Control, text: String`) - Adds a one-line box the person types in. The hint shows while it is empty.
+- **Add Tick** (`name: String, parent: Control, text: String`) - Adds a box the person ticks.
+- **Add Slider** (`name: String, parent: Control, low: String, high: String`) - Adds a slider the person drags between two numbers.
+- **Add Context Menu** (`plugin: EditorContextMenuPlugin`) - Registers a right-click menu add-on with the Scene dock, so its entries show when a node is right-clicked. Remove it in On plugin disabled.
+- **Remove Context Menu** (`plugin: EditorContextMenuPlugin`) - Takes a right-click menu add-on back out.
+- **Add Debugger Panel** (`plugin: EditorDebuggerPlugin`) - Registers a Debugger add-on, so its tab shows while the game runs. Remove it in On plugin disabled.
+- **Remove Debugger Panel** (`plugin: EditorDebuggerPlugin`) - Takes a Debugger add-on back out.
+- **Add Importer Add-on** (`plugin: EditorImportPlugin`) - Registers an importer, so the editor calls it when a file of its type is added. Remove it in On plugin disabled.
+- **Remove Importer Add-on** (`plugin: EditorImportPlugin`) - Takes an importer back out.
+- **Add Export Hook** (`plugin: EditorExportPlugin`) - Registers an export hook, so the editor calls it as an export begins. Remove it in On plugin disabled.
+- **Remove Export Hook** (`plugin: EditorExportPlugin`) - Takes an export hook back out.
+- **Add Thumbnail Maker** (`plugin: EditorResourcePreviewGenerator`) - Registers a thumbnail maker, so the FileSystem dock draws its pictures for a file type. Remove it in On plugin disabled.
+- **Remove Thumbnail Maker** (`plugin: EditorResourcePreviewGenerator`) - Takes a thumbnail maker back out.
 
 #### Expressions
 - **Editor Icon** (`icon_name: String`) - One of the editor's own icons, so a tool's buttons and docks look like the editor around them instead of shipping their own art. The field draws the icon it names as you pick it.

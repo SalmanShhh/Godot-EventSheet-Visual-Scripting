@@ -32,6 +32,13 @@ const CAPABILITIES: Array[Dictionary] = [
 	{"kind": "bottom_panel", "ace_id": "AddBottomPanel", "call": "add_control_to_bottom_panel(", "noun": "bottom panel", "label": "bottom panel", "name_param": "title"},
 	{"kind": "object_type", "ace_id": "AddEditorObjectType", "call": "add_custom_type(", "noun": "object type", "label": "object type", "name_param": "type_name"},
 	{"kind": "inspector", "ace_id": "AddEditorInspectorPlugin", "call": "add_inspector_plugin(", "noun": "Inspector button", "label": "Inspector button", "name_param": ""},
+	# What Godot 4.6's EditorDock adds (a dock, or a tab in the bottom row), and the add-ons a plugin registers.
+	{"kind": "panel", "ace_id": "AddEditorPanel", "call": "add_dock(", "noun": "panel", "label": "panel", "name_param": ""},
+	{"kind": "context_menu", "ace_id": "AddContextMenuAddOn", "call": "add_context_menu_plugin(", "noun": "right-click menu", "label": "right-click menu", "name_param": ""},
+	{"kind": "debugger_panel", "ace_id": "AddDebuggerAddOn", "call": "add_debugger_plugin(", "noun": "Debugger panel", "label": "Debugger panel", "name_param": ""},
+	{"kind": "importer", "ace_id": "AddImporterAddOn", "call": "add_import_plugin(", "noun": "importer", "label": "importer", "name_param": ""},
+	{"kind": "export_hook", "ace_id": "AddExportHookAddOn", "call": "add_export_plugin(", "noun": "export hook", "label": "export hook", "name_param": ""},
+	{"kind": "thumbnail_maker", "ace_id": "AddThumbnailMakerAddOn", "call": "add_preview_generator(", "noun": "thumbnail maker", "label": "thumbnail maker", "name_param": ""},
 ]
 
 

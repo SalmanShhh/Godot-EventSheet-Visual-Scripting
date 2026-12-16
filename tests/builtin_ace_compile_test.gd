@@ -125,6 +125,12 @@ const NOT_STANDALONE: Array[String] = [
 	# palette entry (whose Calls default names a function the plugin defines, exactly as the Tools
 	# menu item's does). Their round-trip is gated by editor_tool_shapes_test.
 	"AddBottomPanel", "RemoveBottomPanel", "AddCommandPaletteCommand",
+	# The panel and add-on rows are EditorPlugin methods and EditorDock members too (a plugin's own
+	# variable holds the dock); their round trip is gated by editor_panel_rows_test.
+	"MakeEditorPanel", "AddEditorPanel", "RemoveEditorPanel", "AddSceneToPanel",
+	"AddContextMenuAddOn", "RemoveContextMenuAddOn", "AddDebuggerAddOn", "RemoveDebuggerAddOn",
+	"AddImporterAddOn", "RemoveImporterAddOn", "AddExportHookAddOn", "RemoveExportHookAddOn",
+	"AddThumbnailMakerAddOn", "RemoveThumbnailMakerAddOn",
 	# Add Item acts on the MENU VARIABLE a tool made, which is a member of that tool's own script
 	# and not of the one host class this harness builds by hand - the same reason as the plugin
 	# methods above. Its line, and the handler its trigger compiles into, are gated by

@@ -80,6 +80,8 @@ const SPELLING_FAMILIES: Array[GDScript] = [
 const RUN_FAMILIES: Array[GDScript] = [
 	preload("res://addons/eventforge/importer/multiplayer_lift.gd"),
 	preload("res://addons/eventforge/importer/layout_on_top_lift.gd"),
+	# The runs an editor panel is built from: Make Panel, Remove Panel and the control rows.
+	preload("res://addons/eventforge/importer/editor_panel_lift.gd"),
 	preload("res://addons/eventforge/importer/camera_lift.gd"),
 	preload("res://addons/eventforge/importer/scene_save_lift.gd"),
 	# The three runs a FILE vocabulary row is several statements of: the table read that lands in

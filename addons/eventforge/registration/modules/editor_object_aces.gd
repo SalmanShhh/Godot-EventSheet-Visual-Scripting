@@ -83,8 +83,8 @@ static func get_descriptors() -> Array[ACEDescriptor]:
 	# ── What a plugin adds to the editor, and takes away again ──
 	descriptors.append(F.act("AddToolsMenuItem", "Add Tools Menu Item", "add_tool_menu_item({title}, {handler})", CAT_PANELS, "Add Tools menu item {title}", "Adds an item to the editor's Project > Tools menu. Remove it again on plugin disabled or the menu keeps a dead entry.").param("title", "\"My Tool\"", "Title", "The words the item shows in Project > Tools.", "expression").param_typed("Callable", "handler", "_run_tool", "Calls", "The function to run when the item is picked.", "expression"))
 	descriptors.append(F.act("RemoveToolsMenuItem", "Remove Tools Menu Item", "remove_tool_menu_item({title})", CAT_PANELS, "Remove Tools menu item {title}", "Takes the plugin's item back out of Project > Tools.").param("title", "\"My Tool\"", "Title", "The title the item was added with.", "expression"))
-	descriptors.append(F.act("AddEditorDock", "Add Dock", "add_control_to_dock({slot}, {control})", CAT_PANELS, "Add dock {control} at {slot}", "Hangs a Control in one of the editor's dock slots. Remove it on plugin disabled - a dock left behind survives the plugin.").param_typed("Control", "control", "Control.new()", "Dock", "The Control to hang in the editor as a dock.", "expression").param_built(_dock_slot_param()))
-	descriptors.append(F.act("RemoveEditorDock", "Remove Dock", "remove_control_from_docks({control})", CAT_PANELS, "Remove dock {control}", "Takes a dock back out of the editor.").param_typed("Control", "control", "Control.new()", "Dock", "The Control that was added as a dock.", "expression"))
+	descriptors.append(F.act("AddEditorDock", "Add Dock", "add_control_to_dock({slot}, {control})", CAT_PANELS, "Add dock {control} at {slot}", "Hangs a Control in one of the editor's dock slots. Remove it on plugin disabled - a dock left behind survives the plugin.").param_typed("Control", "control", "Control.new()", "Dock", "The Control to hang in the editor as a dock.", "expression").param_built(_dock_slot_param()).deprecated("Godot marks add_control_to_dock as deprecated: make an EditorDock with Make Panel, then Add Panel", "Core::AddEditorPanel"))
+	descriptors.append(F.act("RemoveEditorDock", "Remove Dock", "remove_control_from_docks({control})", CAT_PANELS, "Remove dock {control}", "Takes a dock back out of the editor.").param_typed("Control", "control", "Control.new()", "Dock", "The Control that was added as a dock.", "expression").deprecated("Pairs with Add Dock, which is deprecated: use Remove Panel", "Core::RemoveEditorPanel"))
 	descriptors.append(F.act("AddEditorObjectType", "Add Object Type", "add_custom_type({type_name}, {base}, {script}, {icon})", CAT_PANELS, "Add object type {type_name}", "Teaches the editor a new object type, so it shows up in Create Node like a built-in one.").param("type_name", "\"Waypoint\"", "Named", "The name the editor's Create Node dialog will show.", "expression").param("base", "\"Node2D\"", "A", "The built-in class it extends.", "expression").param_typed("Script", "script", "null", "Script", "The script the new object gets.", "expression").param_typed("Texture2D", "icon", "null", "Icon", "The icon it shows in the Scene dock. Leave null for the base class icon.", "expression"))
 	descriptors.append(F.act("RemoveEditorObjectType", "Remove Object Type", "remove_custom_type({type_name})", CAT_PANELS, "Remove object type {type_name}", "Takes a custom object type back out of the Create Node dialog.").param("type_name", "\"Waypoint\"", "Named", "The name the type was added with.", "expression"))
 	# The panel these two register an add-on with is the one the sheet calls the Properties
@@ -109,6 +109,7 @@ static func get_descriptors() -> Array[ACEDescriptor]:
 	# walk, so putting them first leaves every verb's registry position exactly where it was.
 	var all_descriptors: Array[ACEDescriptor] = _authoring_descriptors()
 	all_descriptors.append_array(descriptors)
+	all_descriptors.append_array(_panel_and_add_on_descriptors())
 	return all_descriptors
 
 
@@ -142,6 +143,114 @@ static func _dock_slot_param() -> ACEParam:
 	var parameter: ACEParam = F.make_param("slot", "int", "EditorPlugin.DOCK_SLOT_LEFT_UL", "At", "Which of the editor's eight dock slots it goes in.", "", DOCK_SLOTS)
 	parameter.display_option_labels = true
 	return parameter
+
+
+## The EditorDock slots Godot 4.6 added beside the old eight: the same eight places, and the bottom row
+## Output and Debugger live in. The label is the words a row reads ("left, bottom"), the key the constant.
+const PANEL_SLOTS: Array = [
+	{"key": "EditorDock.DOCK_SLOT_LEFT_UL", "label": "left, top"},
+	{"key": "EditorDock.DOCK_SLOT_LEFT_BL", "label": "left, bottom"},
+	{"key": "EditorDock.DOCK_SLOT_LEFT_UR", "label": "left inner, top"},
+	{"key": "EditorDock.DOCK_SLOT_LEFT_BR", "label": "left inner, bottom"},
+	{"key": "EditorDock.DOCK_SLOT_RIGHT_UL", "label": "right inner, top"},
+	{"key": "EditorDock.DOCK_SLOT_RIGHT_BL", "label": "right inner, bottom"},
+	{"key": "EditorDock.DOCK_SLOT_RIGHT_UR", "label": "right, top"},
+	{"key": "EditorDock.DOCK_SLOT_RIGHT_BR", "label": "right, bottom"},
+	{"key": "EditorDock.DOCK_SLOT_BOTTOM", "label": "bottom"}
+]
+
+## Where an add-on hangs in the right-click menus, as the words a row reads and the constant it writes.
+const CONTEXT_SLOTS: Array = [
+	{"key": "EditorContextMenuPlugin.CONTEXT_SLOT_SCENE_TREE", "label": "the Scene dock"},
+	{"key": "EditorContextMenuPlugin.CONTEXT_SLOT_FILESYSTEM", "label": "the FileSystem dock"},
+	{"key": "EditorContextMenuPlugin.CONTEXT_SLOT_SCRIPT_EDITOR", "label": "the script editor"}
+]
+
+
+static func _panel_slot_param() -> ACEParam:
+	var parameter: ACEParam = F.make_param("slot", "int", "EditorDock.DOCK_SLOT_LEFT_BL", "At", "Which of the editor's dock places it goes in: one of the eight beside the Scene dock and the Inspector, or the bottom row.", "", PANEL_SLOTS)
+	parameter.display_option_labels = true
+	return parameter
+
+
+static func _context_slot_param() -> ACEParam:
+	var parameter: ACEParam = F.make_param("slot", "int", "EditorContextMenuPlugin.CONTEXT_SLOT_SCENE_TREE", "In", "Which right-click menu the add-on adds to.", "", CONTEXT_SLOTS)
+	parameter.display_option_labels = true
+	return parameter
+
+
+## Rows for a panel built the way Godot 4.6 builds one (an EditorDock holding a scene), the rows that put
+## an add-on into the editor and take it out again, and the rows that add a control while the tool runs.
+## Appended last so every older row keeps its registry position.
+static func _panel_and_add_on_descriptors() -> Array[ACEDescriptor]:
+	var rows: Array[ACEDescriptor] = []
+	# ── A panel: an EditorDock that holds a scene ──
+	rows.append(F.act("MakeEditorPanel", "Make Panel", "{dock} = EditorDock.new()\n{dock}.title = {title}\n{dock}.default_slot = {slot}", CAT_PANELS, "Make panel {dock} titled {title} at {slot}", "Makes the dock a panel of your own lives in: its name on the tab and the place it opens in. Nothing shows until Add Panel hangs it, and Remove Panel takes it down again.").param_typed("EditorDock", "dock", "_panel", "Panel", "The variable that holds the dock, declared with the type EditorDock.", "expression").param("title", "\"My Panel\"", "Titled", "The words on its tab.", "expression").param_built(_panel_slot_param()))
+	rows.append(F.act("AddEditorPanel", "Add Panel", "add_dock({dock})", CAT_PANELS, "Add panel {dock}", "Hangs the panel in the editor. Put this in On plugin enabled, after Make Panel and Add Scene.").param_typed("EditorDock", "dock", "_panel", "Panel", "The dock made with Make Panel.", "expression"))
+	rows.append(F.act("RemoveEditorPanel", "Remove Panel", "remove_dock({dock})\n{dock}.queue_free()", CAT_PANELS, "Remove panel {dock}", "Takes the panel out of the editor and frees it. Put this in On plugin disabled, or the editor keeps a panel nobody owns.").param_typed("EditorDock", "dock", "_panel", "Panel", "The dock made with Make Panel.", "expression"))
+	rows.append(F.act("AddSceneToPanel", "Add Scene", "{dock}.add_child(preload({scene}).instantiate())", CAT_PANELS, "Add scene {scene} to {dock}", "Puts a scene you drew in Godot's scene editor inside the panel. The usual way to give a panel its look: draw the controls, then hang the scene.").param_typed("EditorDock", "dock", "_panel", "To", "The panel the scene goes in.", "expression").param("scene", "\"res://addons/my_panel/panel.tscn\"", "Scene", "The scene file to show in the panel, written as text.", "expression"))
+	# ── Controls added while the tool runs (a panel's scene is the first choice; these are for the rest). A
+	# column or a row is Add New Node with the type VBoxContainer or HBoxContainer, so it has no row of its own. ──
+	rows.append(_add_control("AddLabelControl", "Add Label", "Label", "{name}.text = {text}", "Add label {name} to {parent} saying {text}", "Adds a line of text to a panel.", "text", "\"Level\"", "Saying"))
+	rows.append(_add_control("AddButtonControl", "Add Button", "Button", "{name}.text = {text}", "Add button {name} to {parent} saying {text}", "Adds a button to a panel. On pressed answers it.", "text", "\"Build\"", "Saying"))
+	rows.append(_add_control("AddTextBoxControl", "Add Text Box", "LineEdit", "{name}.placeholder_text = {text}", "Add text box {name} to {parent} with hint {text}", "Adds a one-line box the person types in. The hint shows while it is empty.", "text", "\"Level name\"", "Hint"))
+	rows.append(_add_control("AddTickControl", "Add Tick", "CheckBox", "{name}.text = {text}", "Add tick {name} to {parent} saying {text}", "Adds a box the person ticks.", "text", "\"Mirrored\"", "Saying"))
+	rows.append(F.act("AddSliderControl", "Add Slider", "var {name} := HSlider.new()\n{name}.min_value = {low}\n{name}.max_value = {high}\n{parent}.add_child({name})", CAT_PANELS, "Add slider {name} to {parent} from {low} to {high}", "Adds a slider the person drags between two numbers.").param("name", "slider", "Named", "What the slider is called in this sheet.", "expression").param_typed("Control", "parent", "self", "To", "The box or panel it goes in.", "expression").param("low", "1", "From", "The smallest value.", "expression").param("high", "64", "To", "The largest value.", "expression"))
+	# ── Switching an add-on on and off ──
+	for add_on: Dictionary in ADD_ON_ROWS:
+		var kind: String = str(add_on["kind"])
+		rows.append(F.act("Add%s" % kind, "Add %s" % add_on["noun"], str(add_on["add"]), CAT_PANELS, str(add_on["add_reads"]), str(add_on["add_help"])).param_typed(str(add_on["type"]), "plugin", "null", "Add-on", str(add_on["param_help"]), "expression"))
+		rows.append(F.act("Remove%s" % kind, "Remove %s" % add_on["noun"], str(add_on["remove"]), CAT_PANELS, str(add_on["remove_reads"]), str(add_on["remove_help"])).param_typed(str(add_on["type"]), "plugin", "null", "Add-on", str(add_on["param_help"]), "expression"))
+	return rows
+
+
+## The kinds of add-on a plugin switches on and off, one row each way. `kind` is the id stem, `type` the
+## class of the object handed over, `add` and `remove` the exact line, and the sentences are the ones a
+## hand-written plugin already reads as, so a row picked and a line typed read the same.
+const ADD_ON_ROWS: Array = [
+	{"kind": "ContextMenuAddOn", "noun": "Context Menu", "type": "EditorContextMenuPlugin",
+		"add": "add_context_menu_plugin(EditorContextMenuPlugin.CONTEXT_SLOT_SCENE_TREE, {plugin})",
+		"remove": "remove_context_menu_plugin({plugin})",
+		"add_reads": "Add context menu {plugin} to the Scene dock", "remove_reads": "Remove context menu {plugin}",
+		"add_help": "Registers a right-click menu add-on with the Scene dock, so its entries show when a node is right-clicked. Remove it in On plugin disabled.",
+		"remove_help": "Takes a right-click menu add-on back out.", "param_help": "The add-on object made from your add-on's sheet."},
+	{"kind": "DebuggerAddOn", "noun": "Debugger Panel", "type": "EditorDebuggerPlugin",
+		"add": "add_debugger_plugin({plugin})", "remove": "remove_debugger_plugin({plugin})",
+		"add_reads": "Add debugger panel {plugin}", "remove_reads": "Remove debugger panel {plugin}",
+		"add_help": "Registers a Debugger add-on, so its tab shows while the game runs. Remove it in On plugin disabled.",
+		"remove_help": "Takes a Debugger add-on back out.", "param_help": "The add-on object made from your add-on's sheet."},
+	{"kind": "ImporterAddOn", "noun": "Importer Add-on", "type": "EditorImportPlugin",
+		"add": "add_import_plugin({plugin})", "remove": "remove_import_plugin({plugin})",
+		"add_reads": "Add importer add-on {plugin}", "remove_reads": "Remove importer add-on {plugin}",
+		"add_help": "Registers an importer, so the editor calls it when a file of its type is added. Remove it in On plugin disabled.",
+		"remove_help": "Takes an importer back out.", "param_help": "The importer object made from your add-on's sheet."},
+	{"kind": "ExportHookAddOn", "noun": "Export Hook", "type": "EditorExportPlugin",
+		"add": "add_export_plugin({plugin})", "remove": "remove_export_plugin({plugin})",
+		"add_reads": "Add export hook {plugin}", "remove_reads": "Remove export hook {plugin}",
+		"add_help": "Registers an export hook, so the editor calls it as an export begins. Remove it in On plugin disabled.",
+		"remove_help": "Takes an export hook back out.", "param_help": "The hook object made from your add-on's sheet."},
+	{"kind": "ThumbnailMakerAddOn", "noun": "Thumbnail Maker", "type": "EditorResourcePreviewGenerator",
+		"add": "EditorInterface.get_resource_previewer().add_preview_generator({plugin})",
+		"remove": "EditorInterface.get_resource_previewer().remove_preview_generator({plugin})",
+		"add_reads": "Add thumbnail maker {plugin}", "remove_reads": "Remove thumbnail maker {plugin}",
+		"add_help": "Registers a thumbnail maker, so the FileSystem dock draws its pictures for a file type. Remove it in On plugin disabled.",
+		"remove_help": "Takes a thumbnail maker back out.", "param_help": "The maker object made from your add-on's sheet."},
+]
+
+
+## One row that makes a control and hangs it in a box. `setter` is the one line that gives it its words
+## ("" for a plain box); the local is declared by the row so two rows never need a name made elsewhere.
+static func _add_control(ace_id: String, label: String, control_class: String, setter: String, reads_as: String, help: String, words_id: String = "", words_default: String = "", words_label: String = "") -> ACEDescriptor:
+	var template: String = "var {name} := %s.new()\n" % control_class
+	if not words_id.is_empty():
+		template += setter + "\n"
+	template += "{parent}.add_child({name})"
+	var row: ACEDescriptor = F.act(ace_id, label, template, CAT_PANELS, reads_as, help)
+	row.param("name", label.trim_prefix("Add ").to_lower().replace(" ", "_"), "Named", "What the control is called in this sheet.", "expression")
+	row.param_typed("Control", "parent", "self", "To", "The box or panel it goes in.", "expression")
+	if not words_id.is_empty():
+		row.param(words_id, words_default, words_label, "The words on it.", "expression")
+	return row
 
 
 # ── THE AUTHORING ROWS: the project, the preferences and the editor surfaces ──
@@ -194,8 +303,8 @@ static func _authoring_descriptors() -> Array[ACEDescriptor]:
 	descriptors.append(F.act("AddCommandPaletteCommand", "Add Command", "EditorInterface.get_command_palette().add_command({title}, {key_name}, {handler})", CAT_PANELS, "Add command {title}", "Adds one entry to the editor's command palette (Ctrl+Shift+P), so a tool is reachable without a menu of its own.").param("title", "\"My Command\"", "Named", "The words the command palette shows.", "expression").param("key_name", "\"my_plugin/my_command\"", "Keyed", "The unique key the palette files it under.", "expression").param_typed("Callable", "handler", "_run_tool", "Calls", "The function to run when the command is chosen.", "expression"))
 
 	# ── The bottom row of panels (the one Output and Debugger live in) ──
-	descriptors.append(F.act("AddBottomPanel", "Add Bottom Panel", "add_control_to_bottom_panel({control}, {title})", CAT_PANELS, "Add bottom panel {control} titled {title}", "Adds a tab to the row Output and Debugger share, at the bottom of the editor. Remove it on plugin disabled or the row keeps a tab nobody owns.").param_typed("Control", "control", "Control.new()", "Panel", "The Control to show in the bottom row.", "expression").param("title", "\"My Panel\"", "Titled", "The words on its tab, beside Output and Debugger.", "expression"))
-	descriptors.append(F.act("RemoveBottomPanel", "Remove Bottom Panel", "remove_control_from_bottom_panel({control})", CAT_PANELS, "Remove bottom panel {control}", "Takes the plugin's tab back out of the bottom row.").param_typed("Control", "control", "Control.new()", "Panel", "The Control that was added to the bottom row.", "expression"))
+	descriptors.append(F.act("AddBottomPanel", "Add Bottom Panel", "add_control_to_bottom_panel({control}, {title})", CAT_PANELS, "Add bottom panel {control} titled {title}", "Adds a tab to the row Output and Debugger share, at the bottom of the editor. Remove it on plugin disabled or the row keeps a tab nobody owns.").param_typed("Control", "control", "Control.new()", "Panel", "The Control to show in the bottom row.", "expression").param("title", "\"My Panel\"", "Titled", "The words on its tab, beside Output and Debugger.", "expression").deprecated("Godot marks add_control_to_bottom_panel as deprecated: make an EditorDock at bottom with Make Panel, then Add Panel", "Core::AddEditorPanel"))
+	descriptors.append(F.act("RemoveBottomPanel", "Remove Bottom Panel", "remove_control_from_bottom_panel({control})", CAT_PANELS, "Remove bottom panel {control}", "Takes the plugin's tab back out of the bottom row.").param_typed("Control", "control", "Control.new()", "Panel", "The Control that was added to the bottom row.", "expression").deprecated("Pairs with Add Bottom Panel, which is deprecated: use Remove Panel", "Core::RemoveEditorPanel"))
 
 	# ── Two things the editor tells a tool about ──
 	descriptors.append(F.trig("OnProjectFilesChanged", "On Project Files Changed", "filesystem_changed", CAT_PREFERENCES, "On project files changed", "Runs whenever the project's files change on disk - something was imported, moved, deleted or added. The place to rescan whatever a tool keeps a list of."))
