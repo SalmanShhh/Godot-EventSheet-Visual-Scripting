@@ -11772,3 +11772,6 @@ Edit juice cards,编辑 Juice 卡片
 "%s is already a function of this sheet, so an event for it would write it twice. Put the rows inside that function, or rename one.","%s 已经是这张表里的一个函数，为它添加事件会把它写两次。请把这些行放进该函数里，或给其中一个改名。"
 is off,已关闭
 is on,已开启
+Add autoload %s,添加自动加载 %s
+"Turn on Tool for this sheet, so the button runs in the editor",为此表打开 Tool，让按钮在编辑器中运行
+This makes a new global sheet and adds it to Project Settings > Globals. Ctrl+Z takes the variable out; Edit > Undo in Godot then takes the global out of Project Settings. The new file stays.,这会新建一个全局表并把它添加到 项目设置 > Globals。Ctrl+Z 会移除变量；随后在 Godot 中用 编辑 > 撤销 把全局从项目设置中移除。新文件会保留。

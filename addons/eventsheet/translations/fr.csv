@@ -11772,3 +11772,6 @@ Edit juice cards,Modifier les cartes Juice
 "%s is already a function of this sheet, so an event for it would write it twice. Put the rows inside that function, or rename one.","%s est déjà une fonction de cette feuille, donc un événement pour elle l'écrirait deux fois. Mettez les lignes dans cette fonction ou renommez l'une."
 is off,est désactivé
 is on,est activé
+Add autoload %s,Ajouter l'autoload %s
+"Turn on Tool for this sheet, so the button runs in the editor","Activer Tool pour cette feuille, afin que le bouton s'exécute dans l'éditeur"
+This makes a new global sheet and adds it to Project Settings > Globals. Ctrl+Z takes the variable out; Edit > Undo in Godot then takes the global out of Project Settings. The new file stays.,Cela crée une nouvelle feuille globale et l'ajoute à Paramètres du projet > Globals. Ctrl+Z retire la variable ; Édition > Annuler dans Godot retire ensuite le global des paramètres du projet. Le nouveau fichier reste.

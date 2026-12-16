@@ -11772,3 +11772,6 @@ Edit juice cards,Juice カードを編集
 "%s is already a function of this sheet, so an event for it would write it twice. Put the rows inside that function, or rename one.","%s はこのシートですでに関数になっているため、そのイベントを追加すると同じ関数が2回書かれます。行をその関数の中に入れるか、どちらかの名前を変えてください。"
 is off,オフ
 is on,オン
+Add autoload %s,オートロード %s を追加
+"Turn on Tool for this sheet, so the button runs in the editor",このシートの Tool をオンにして、ボタンをエディタで動かす
+This makes a new global sheet and adds it to Project Settings > Globals. Ctrl+Z takes the variable out; Edit > Undo in Godot then takes the global out of Project Settings. The new file stays.,新しいグローバルシートを作り、プロジェクト設定 > Globals に追加します。Ctrl+Z で変数が消え、続けて Godot の 編集 > 元に戻す でグローバルがプロジェクト設定から消えます。新しいファイルは残ります。
