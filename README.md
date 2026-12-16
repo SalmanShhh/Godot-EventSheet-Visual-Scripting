@@ -128,6 +128,19 @@ Each item is in the [CHANGELOG](docs/changelog/v0.21.0.md); the release notes li
 
 **Quality** - the full test suite and CI run on every push; byte-exact round-trips guard your files; generated code never depends on the plugin. **Verified on Godot 4.7 stable.**
 
+### Coming in v0.22.0
+
+Not released yet. On `main` now:
+
+- **Your tables as typed resources.** Loot tables, random tables, storylets and plans are lists of small resources you edit in the Inspector, and a Drawing Prefab's shapes show a thumbnail in the FileSystem.
+- **Every script opens as events.** Opening any script in the repo shows no function as a block of code, and a row that only repeated its own line now names its object and says what it does, such as `directory | current is dir`.
+- **Input gestures as rows.** On Double Press, On Held For, Is Held For, On Tap, On Pressed Together and On Pressed In Order, on your Input Map's actions. Times and controls can come from a variable, a player option or a save, in these rows and in the input rows that already ship.
+- **Editor tools, start to finish.** One "What do you want to make?" window, starters that open as the file they save as, a name-and-save prompt the first time you press Run now, and errors in Output that name the event they came from.
+- **A quicker Doctor on big projects.** On 10,000 files no frame of the audit takes over about 100 ms (it was about 300).
+- **Practice windows** that let you write GDScript beside your own events and see it become rows.
+
+Still being built for this release: more juice cards (Blur, Directional Blur, Motion Blur, Radial Blur and Invert on the screen, momentary sound-bus effects and a Sound Speed card), editor previews for four juice cards that lack one, the second half of the editor tools (panels and add-ons, a form that asks for values, an Editor Tools showcase), and a faster first sheet open and drop on large sheets.
+
 ## Milestones
 
 Every release has full notes under [docs/changelog](https://github.com/SalmanShhh/Godot-EventSheet-Visual-Scripting/tree/main/docs/changelog), indexed in [CHANGELOG.md](CHANGELOG.md).
@@ -141,6 +154,7 @@ Every release has full notes under [docs/changelog](https://github.com/SalmanShh
 | `v0.18.0` | Refactor anything, render anything, feel everything |
 | `v0.20.0` | Feel native: the Editor Native look, type checking, autocomplete and mistake checks |
 | `v0.21.0` | Small to large: the Doctor, saves, renames and the first open stay quick on thousands of files; the Juice Player and Drawing Prefab; saves never overwrite your scripts; the sheet reads in Godot's own words |
+| `v0.22.0` (next) | Tables as typed resources, every script opens as events, input gestures, editor tools start to finish, more juice cards |
 
 ## Project layout
 
