@@ -18,6 +18,10 @@ extends RefCounted
 ## What the window was opened for.
 const KIND_RUN: String = "run"
 const KIND_PLUGIN: String = "plugin"
+## A panel or an add-on sheet: the plugin folder is the same, and so is the question, but the person's
+## sheet is panel.gd (a panel) or <name>.gd (an add-on) and the plugin.gd beside it is written for them.
+const KIND_PANEL: String = "panel"
+const KIND_ADDON: String = "addon"
 
 ## Where each kind saves.
 const TOOLS_FOLDER: String = "res://tools"
@@ -55,7 +59,16 @@ static func path_for(kind: String, typed: String) -> String:
 		return ""
 	if kind == KIND_PLUGIN:
 		return "%s/%s/%s" % [ADDONS_FOLDER, stem, PLUGIN_SCRIPT]
+	if kind == KIND_PANEL:
+		return "%s/%s/%s" % [ADDONS_FOLDER, stem, EventSheetToolFolder.PANEL_FILE]
+	if kind == KIND_ADDON:
+		return "%s/%s/%s.gd" % [ADDONS_FOLDER, stem, stem]
 	return "%s/%s.gd" % [TOOLS_FOLDER, stem]
+
+
+## True for the kinds that make a plugin folder of their own.
+static func makes_folder(kind: String) -> bool:
+	return kind == KIND_PLUGIN or kind == KIND_PANEL or kind == KIND_ADDON
 
 
 ## The class_name the tick writes for a typed name.
@@ -70,9 +83,9 @@ static func problem_with(kind: String, typed: String, listed: bool) -> String:
 	var path: String = path_for(kind, typed)
 	if path.is_empty():
 		return EventSheetL10n.translate("Give it a name first.")
-	if kind == KIND_PLUGIN and DirAccess.dir_exists_absolute(path.get_base_dir()):
+	if makes_folder(kind) and DirAccess.dir_exists_absolute(path.get_base_dir()):
 		return EventSheetL10n.translate("%s is already a folder in this project - pick another name.") % path.get_base_dir()
-	if kind != KIND_PLUGIN and FileAccess.file_exists(path):
+	if not makes_folder(kind) and FileAccess.file_exists(path):
 		return EventSheetL10n.translate("%s is already in this project - pick another name.") % path
 	if listed and bool(load(KINDS_PATH).name_is_taken(class_for(typed), path)):
 		return EventSheetL10n.translate("Another class is already called %s.") % class_for(typed)
@@ -116,7 +129,7 @@ func open(kind: String, suggested: String, listed: bool, on_confirm: Callable) -
 		return
 	_kind = kind
 	_on_confirm = on_confirm
-	var is_plugin: bool = kind == KIND_PLUGIN
+	var is_plugin: bool = makes_folder(kind)
 	_dialog.title = EventSheetL10n.translate("Switch this plugin on") if is_plugin else EventSheetL10n.translate("Run this tool")
 	_dialog.ok_button_text = EventSheetL10n.translate("Save and switch on") if is_plugin else EventSheetL10n.translate("Save and run")
 	(_dialog.find_child("Lead", true, false) as Label).text = EventSheetL10n.translate(

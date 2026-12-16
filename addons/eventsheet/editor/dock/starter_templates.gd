@@ -761,35 +761,23 @@ static func _callback_function(function_name: String, params: Array, return_type
 	return event_function
 
 
-## A DOCK PANEL: the plugin hangs a Control in one of the editor's eight dock slots, and takes it
-## away again. The panel itself is left as an empty Control on purpose - what goes in it is a Panel
-## sheet of the reader's own, and a starter that guessed at its contents would be in the way.
+## A DOCK PANEL and a BOTTOM PANEL: the person's own sheet is the script on a panel scene. The first press
+## of Enable plugin saves it as panel.gd in a folder of its own and writes the rest beside it - panel.tscn
+## (a label and a button already in it) and an already written plugin.gd that hangs the scene as a dock or
+## a bottom tab and takes it away again (see EventSheetToolFolder).
 static func _build_dock_panel_starter() -> EventSheetResource:
-	var sheet: EventSheetResource = _tool_starter("EditorPlugin", "[b]Dock panel[/b] - a panel of your own beside the editor's Scene and Import docks. On plugin enabled hangs it; On plugin disabled takes it down and frees it, or the editor keeps a dock nobody owns.\nBuild what goes inside it as a Control scene and load it into panel.")
-	sheet.events.append(_member_row("var panel: Control = null"))
-	sheet.events.append(_plugin_event("OnPluginEnabled", [
-		_member_row("panel = Control.new()\npanel.name = \"My Panel\""),
-		_tool_action("AddEditorDock", "add_control_to_dock({slot}, {control})", {"slot": "EditorPlugin.DOCK_SLOT_LEFT_BL", "control": "panel"}),
-	]))
-	sheet.events.append(_plugin_event("OnPluginDisabled", [
-		_tool_action("RemoveEditorDock", "remove_control_from_docks({control})", {"control": "panel"}),
-		_member_row("panel.queue_free()"),
-	]))
-	return sheet
+	return _build_panel_sheet_starter("Dock panel", "as a dock beside the Scene dock")
 
 
-## A BOTTOM PANEL: the same pairing, in the row Output and Debugger share.
 static func _build_bottom_panel_starter() -> EventSheetResource:
-	var sheet: EventSheetResource = _tool_starter("EditorPlugin", "[b]Bottom panel[/b] - a tab of your own in the row Output and Debugger live in. Same rule as a dock: whatever On plugin enabled adds, On plugin disabled takes away again.")
-	sheet.events.append(_member_row("var panel: Control = null"))
-	sheet.events.append(_plugin_event("OnPluginEnabled", [
-		_member_row("panel = Control.new()"),
-		_tool_action("AddBottomPanel", "add_control_to_bottom_panel({control}, {title})", {"control": "panel", "title": "\"My Panel\""}),
-	]))
-	sheet.events.append(_plugin_event("OnPluginDisabled", [
-		_tool_action("RemoveBottomPanel", "remove_control_from_bottom_panel({control})", {"control": "panel"}),
-		_member_row("panel.queue_free()"),
-	]))
+	return _build_panel_sheet_starter("Bottom panel", "as a tab beside Output and Debugger")
+
+
+static func _build_panel_sheet_starter(shape_name: String, where: String) -> EventSheetResource:
+	var sheet: EventSheetResource = _tool_starter("VBoxContainer", "[b]%s[/b] - your sheet for a panel of your own, working on the scene panel.tscn (a label and a button; the button calls On Count Pressed below). The plugin.gd beside it hangs the panel %s and takes it down again; Enable plugin works from either.\nChange how the panel looks in Godot's scene editor, add events here, then press Reload." % [shape_name, where])
+	# The button is connected to this function in the scene itself, so the sheet is one function and its note
+	# stays above it when the file is saved and opened again.
+	sheet.functions.append(_callback_function("_on_count_pressed", [], "void", "$CountLabel.text = \"Open a scene first.\" if EditorInterface.get_edited_scene_root() == null else \"%s has %d nodes.\" % [EditorInterface.get_edited_scene_root().name, EditorInterface.get_edited_scene_root().get_child_count()]"))
 	return sheet
 
 
@@ -811,7 +799,7 @@ static func _build_tools_menu_item_starter() -> EventSheetResource:
 ## the callbacks Godot calls, so the sheet compiles to a class a plugin can hand over with
 ## Add Inspector plugin on plugin enabled.
 static func _build_properties_bar_starter() -> EventSheetResource:
-	var sheet: EventSheetResource = _tool_starter("EditorInspectorPlugin", "[b]Inspector add-on[/b] - your own buttons and property editors in the Inspector. The editor asks whether you handle an object, then hands you each of its properties in turn.\nAn add-on does nothing on its own: make an Editor Plugin sheet too and give it Add Inspector plugin on plugin enabled.")
+	var sheet: EventSheetResource = _tool_starter("EditorInspectorPlugin", "[b]Inspector add-on[/b] - your own buttons and property editors in the Inspector. The editor asks whether you handle an object, then hands you each of its properties in turn.\nThe plugin.gd beside this sheet is already written and switches it on and off; Enable plugin works from either.")
 	sheet.functions.append(_callback_function("_can_handle", [_fn_param("object", "Object")], "bool", "return object is Node"))
 	sheet.functions.append(_callback_function("_parse_begin", [_fn_param("_object", "Object")], "void", "# Add your own controls above the object's properties with add_custom_control()."))
 	return sheet
@@ -819,7 +807,7 @@ static func _build_properties_bar_starter() -> EventSheetResource:
 
 ## A CONTEXT MENU ITEM: the right-click menu in the Scene dock or the FileSystem dock.
 static func _build_context_menu_starter() -> EventSheetResource:
-	var sheet: EventSheetResource = _tool_starter("EditorContextMenuPlugin", "[b]Context menu item[/b] - your own entry in the right-click menu of the Scene dock or the FileSystem dock. The editor calls this with whatever was right-clicked.\nRegister it from an Editor Plugin sheet with add_context_menu_plugin on plugin enabled.")
+	var sheet: EventSheetResource = _tool_starter("EditorContextMenuPlugin", "[b]Context menu item[/b] - your own entry in the right-click menu of the Scene dock or the FileSystem dock. The editor calls this with whatever was right-clicked.\nThe plugin.gd beside this sheet is already written and switches it on and off; Enable plugin works from either.")
 	sheet.functions.append(_callback_function("_popup_menu", [_fn_param("_paths", "PackedStringArray")], "void", "# add_context_menu_item(\"My Item\", _on_chosen) - one call per entry you want."))
 	return sheet
 
@@ -843,7 +831,7 @@ static func _build_view_handle_starter() -> EventSheetResource:
 
 ## A THUMBNAIL MAKER: the two questions the editor asks before it draws a preview of a file.
 static func _build_thumbnail_maker_starter() -> EventSheetResource:
-	var sheet: EventSheetResource = _tool_starter("EditorResourcePreviewGenerator", "[b]Thumbnail maker[/b] - the little picture the editor draws for a file of your own type, in the FileSystem dock and the file dialogs.\nRegister it from an Editor Plugin sheet with add_resource_preview_generator on plugin enabled.")
+	var sheet: EventSheetResource = _tool_starter("EditorResourcePreviewGenerator", "[b]Thumbnail maker[/b] - the little picture the editor draws for a file of your own type, in the FileSystem dock and the file dialogs.\nThe plugin.gd beside this sheet is already written and switches it on and off; Enable plugin works from either.")
 	sheet.functions.append(_callback_function("_handles", [_fn_param("type", "String")], "bool", "return type == \"Resource\""))
 	sheet.functions.append(_callback_function("_generate", [_fn_param("_resource", "Resource"), _fn_param("_size", "Vector2i"), _fn_param("_metadata", "Dictionary")], "Texture2D", "# Draw the preview and hand back a Texture2D, or null for no thumbnail.\nreturn null"))
 	return sheet
@@ -852,7 +840,7 @@ static func _build_thumbnail_maker_starter() -> EventSheetResource:
 ## A DEBUGGER PANEL: a tab in the Debugger while the game runs, and the messages the running game
 ## sends it. The prefix is the contract between the two halves, so it is named once, in a constant.
 static func _build_debugger_panel_starter() -> EventSheetResource:
-	var sheet: EventSheetResource = _tool_starter("EditorDebuggerPlugin", "[b]Debugger panel[/b] - a tab of your own in the Debugger while the game is running, fed by messages the game sends.\nThe running game sends them with EngineDebugger.send_message; everything under one prefix arrives here.")
+	var sheet: EventSheetResource = _tool_starter("EditorDebuggerPlugin", "[b]Debugger panel[/b] - a tab of your own in the Debugger while the game is running, fed by messages the game sends.\nThe running game sends them with EngineDebugger.send_message; everything under one prefix arrives here. The plugin.gd beside this sheet is already written and switches it on and off.")
 	sheet.events.append(_member_row("const MESSAGE_PREFIX: String = \"my_tool\""))
 	sheet.functions.append(_callback_function("_has_capture", [_fn_param("capture", "String")], "bool", "return capture == MESSAGE_PREFIX"))
 	sheet.functions.append(_callback_function("_capture", [_fn_param("_message", "String"), _fn_param("_data", "Array"), _fn_param("_session_id", "int")], "bool", "# One message from the running game. Answer true when you handled it.\nreturn true"))
@@ -1817,6 +1805,7 @@ func _new_sheet_from_template(template_id: int) -> void:
 			load_body.code = "var config: ConfigFile = ConfigFile.new()\nconfig.load(save_path)\nreturn float(config.get_value(\"save\", key, 0.0))"
 			load_fn.events.append(load_body)
 			sheet.functions.append(load_fn)
+	EventSheetToolFolder.mark(sheet, template_id)
 	_dock.setup(sheet)
 	_dock._current_sheet_path = ""
 	_dock._dirty = true

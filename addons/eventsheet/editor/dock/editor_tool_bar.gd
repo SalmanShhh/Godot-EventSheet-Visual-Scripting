@@ -73,7 +73,13 @@ func ask_name_then(kind: String, then: Callable) -> void:
 		_first_press = EventSheetFirstPressWindow.new()
 		_first_press.init_window(_dock)
 	var named: String = _dock._current_sheet.custom_class_name if _dock._current_sheet != null else ""
-	var suggested: String = named if not named.is_empty() else ("My Plugin" if kind == EventSheetFirstPressWindow.KIND_PLUGIN else "My Tool")
+	var suggested: String = named
+	if suggested.is_empty():
+		match kind:
+			EventSheetFirstPressWindow.KIND_PLUGIN: suggested = "My Plugin"
+			EventSheetFirstPressWindow.KIND_PANEL: suggested = "My Panel"
+			EventSheetFirstPressWindow.KIND_ADDON: suggested = "My Add-on"
+			_: suggested = "My Tool"
 	_first_press.open(kind, suggested, not named.is_empty(), func(path: String, class_text: String) -> void:
 		var sheet: EventSheetResource = _dock._current_sheet
 		if sheet == null:
@@ -83,6 +89,14 @@ func ask_name_then(kind: String, then: Callable) -> void:
 		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 		if not _dock._sheet_io._save_sheet_as_gdscript(path):
 			return
+		# A panel or an add-on is two things: the person's sheet, saved just now, and the plugin.gd (and for a
+		# panel its scene) that switches it on. Both are written beside it before the press carries on.
+		if kind == EventSheetFirstPressWindow.KIND_PANEL or kind == EventSheetFirstPressWindow.KIND_ADDON:
+			var problem: String = EventSheetToolFolder.write_companions(EventSheetToolFolder.kind_of(sheet), path)
+			if not problem.is_empty():
+				_dock._set_status(problem, true)
+				return
+			EditorInterface.get_resource_filesystem().scan()
 		then.call())
 
 
@@ -124,7 +138,7 @@ static func is_plugin_sheet(sheet: EventSheetResource) -> bool:
 ## ("" while the sheet is unsaved), and it only ever changes the Output count.
 static func buttons_for(sheet: EventSheetResource, script_path: String = "") -> Array[Dictionary]:
 	var buttons: Array[Dictionary] = []
-	if not applies_to(sheet):
+	if not applies_to(sheet) and not has_switch_beside(sheet, script_path):
 		# A file that is not an editor tool may still be a test sheet or a command
 		# tool, whose own bar lives beside this one.
 		return tool_file_buttons(sheet, script_path)
@@ -133,9 +147,17 @@ static func buttons_for(sheet: EventSheetResource, script_path: String = "") -> 
 	buttons.append({"kind": KIND_RELOAD, "text": "↻ " + EventSheetL10n.translate("Reload")})
 	buttons.append({"kind": KIND_OUTPUT, "text": output_text(script_path)})
 	# A plugin the project already runs has nothing to enable: Project Settings ▸ Plugins switches it.
-	if is_plugin_sheet(sheet) and not plugin_is_enabled(script_path):
+	if (is_plugin_sheet(sheet) or has_switch_beside(sheet, script_path)) and not plugin_is_enabled(script_path):
 		buttons.append({"kind": KIND_ENABLE, "text": EventSheetL10n.translate("Enable plugin")})
 	return buttons
+
+
+## True for a panel or an add-on sheet: one that makes a folder (its kind comes from the starter) or that
+## sits in a plugin folder beside a plugin.gd. Enable plugin and Reload are as useful on it as on the plugin.
+static func has_switch_beside(sheet: EventSheetResource, script_path: String) -> bool:
+	if sheet == null or not sheet.tool_mode:
+		return false
+	return not EventSheetToolFolder.kind_of(sheet).is_empty() or EventSheetToolFolder.has_switch(script_path)
 
 
 ## True when the project already enables the plugin whose script is `script_path` - its
@@ -600,7 +622,7 @@ func reload() -> void:
 	if script != null:
 		script.reload(true)
 	var folder: String = plugin_folder_name(target)
-	if not folder.is_empty() and is_plugin_sheet(_dock._current_sheet) and EditorInterface.is_plugin_enabled(folder):
+	if not folder.is_empty() and (is_plugin_sheet(_dock._current_sheet) or EventSheetToolFolder.has_switch(target)) and EditorInterface.is_plugin_enabled(folder):
 		# Off and straight back on is the only way to make the editor build a fresh plugin instance -
 		# and it is exactly what a reader would otherwise do by hand in Project Settings.
 		EditorInterface.set_plugin_enabled(folder, false)
@@ -642,7 +664,13 @@ func enable_plugin() -> void:
 	var target: String = script_path()
 	if target.is_empty():
 		# Never saved: the first press asks for a name, makes the plugin folder and switches it on.
-		ask_name_then(EventSheetFirstPressWindow.KIND_PLUGIN, enable_plugin)
+		var folder_kind: String = EventSheetToolFolder.kind_of(_dock._current_sheet)
+		var asked: String = EventSheetFirstPressWindow.KIND_PLUGIN
+		if EventSheetToolFolder.is_panel(folder_kind):
+			asked = EventSheetFirstPressWindow.KIND_PANEL
+		elif not folder_kind.is_empty():
+			asked = EventSheetFirstPressWindow.KIND_ADDON
+		ask_name_then(asked, enable_plugin)
 		return
 	var folder: String = plugin_folder_name(target)
 	if folder.is_empty():
@@ -659,8 +687,11 @@ func enable_plugin() -> void:
 		plugin_name = folder.capitalize()
 	var cfg_path: String = target.get_base_dir().path_join("plugin.cfg")
 	var existing: String = FileAccess.get_file_as_string(cfg_path) if FileAccess.file_exists(cfg_path) else ""
+	# The script the editor loads is the plugin's own: this sheet when it IS the plugin, else the plugin.gd
+	# the panel or add-on starter wrote beside it.
+	var plugin_script: String = target.get_file() if is_plugin_sheet(_dock._current_sheet) else EventSheetToolFolder.PLUGIN_FILE
 	var wanted: String = plugin_cfg_to_write(existing, plugin_name, _dock._current_sheet.class_description,
-		target.get_file())
+		plugin_script)
 	if not wanted.is_empty():
 		var file: FileAccess = FileAccess.open(cfg_path, FileAccess.WRITE)
 		if file == null:

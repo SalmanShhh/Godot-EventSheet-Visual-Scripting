@@ -70,34 +70,36 @@ static func _test_every_shape_round_trips() -> bool:
 			second, first) and all_passed
 	all_passed = _check("each shape ships as the class the editor calls",
 		",".join(hosts),
-		"EditorScript,EditorPlugin,EditorScript,EditorScript,EditorPlugin,EditorPlugin,EditorPlugin,EditorInspectorPlugin,EditorContextMenuPlugin,EditorPlugin,EditorResourcePreviewGenerator,EditorDebuggerPlugin,SceneTree,Node,EditorPlugin") and all_passed
+		"EditorScript,EditorPlugin,EditorScript,EditorScript,VBoxContainer,VBoxContainer,EditorPlugin,EditorInspectorPlugin,EditorContextMenuPlugin,EditorPlugin,EditorResourcePreviewGenerator,EditorDebuggerPlugin,SceneTree,Node,EditorPlugin") and all_passed
 	# The pairing is the lesson each plugin skeleton teaches: what is added when the plugin is
 	# switched on comes back out when it is switched off.
-	var dock_sheet: EventSheetResource = EventSheetStarterTemplates.build_starter(15)
-	var added: PackedStringArray = PackedStringArray()
-	var removed: PackedStringArray = PackedStringArray()
-	for entry: Variant in dock_sheet.events:
-		var event: EventRow = entry as EventRow
-		if event == null:
-			continue
-		for action: Variant in event.actions:
-			if not (action is ACEAction):
+	# The panel shapes make the person's own sheet (a script on a panel scene) and write the plugin.gd that
+	# hangs it, which is where the pairing lives now.
+	for kind: String in [EventSheetToolFolder.KIND_DOCK, EventSheetToolFolder.KIND_BOTTOM]:
+		var switch: EventSheetResource = EventSheetToolFolder.switch_sheet(kind, "res://addons/my_panel", "res://addons/my_panel/panel.gd")
+		var added: PackedStringArray = PackedStringArray()
+		var removed: PackedStringArray = PackedStringArray()
+		for entry: Variant in switch.events:
+			var event: EventRow = entry as EventRow
+			if event == null:
 				continue
-			if event.trigger_id == "OnPluginEnabled":
-				added.append((action as ACEAction).ace_id)
-			elif event.trigger_id == "OnPluginDisabled":
-				removed.append((action as ACEAction).ace_id)
-	all_passed = _check("the dock skeleton hangs its panel on enable",
-		",".join(added), "SetVar,SetNodeName,AddEditorDock") and all_passed
-	all_passed = _check("and takes it down again on disable",
-		",".join(removed), "RemoveEditorDock,QueueFreeNode") and all_passed
-	# What a shape adds to the editor is what its own Include bar says it adds - a Bottom panel sheet
-	# claimed nothing there until the census learned the verb.
+			for action: Variant in event.actions:
+				if not (action is ACEAction):
+					continue
+				if event.trigger_id == "OnPluginEnabled":
+					added.append((action as ACEAction).ace_id)
+				elif event.trigger_id == "OnPluginDisabled":
+					removed.append((action as ACEAction).ace_id)
+		all_passed = _check("the %s switch hangs its panel on enable" % kind,
+			",".join(added), "MakeEditorPanel,AddSceneToPanel,AddEditorPanel") and all_passed
+		all_passed = _check("and takes it down again on disable (%s)" % kind,
+			",".join(removed), "RemoveEditorPanel") and all_passed
+	# What a shape adds to the editor is what its own Include bar says it adds.
 	var claimed: PackedStringArray = PackedStringArray()
-	for entry: Dictionary in EventSheetEditorToolCensus.from_sheet(EventSheetStarterTemplates.build_starter(16)):
+	for entry: Dictionary in EventSheetEditorToolCensus.from_sheet(EventSheetToolFolder.switch_sheet(EventSheetToolFolder.KIND_BOTTOM, "res://addons/my_panel", "res://addons/my_panel/panel.gd")):
 		claimed.append(str(entry.get("label", "")))
-	all_passed = _check("the bottom-panel shape says what it adds to the editor",
-		"|".join(claimed), "bottom panel: My Panel") and all_passed
+	all_passed = _check("the bottom-panel switch says what it adds to the editor",
+		"|".join(claimed), "panel") and all_passed
 	return all_passed
 
 
