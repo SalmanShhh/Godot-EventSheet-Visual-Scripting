@@ -37,7 +37,14 @@ static func looks_like_code(text: String) -> bool:
 	if assignment.search(trimmed) != null:
 		return true
 	var call: RegEx = RegEx.create_from_string("^[A-Za-z_$%@][A-Za-z0-9_\\./$%@]*\\(.*\\)\\s*$")
-	return call.search(trimmed) != null
+	if call.search(trimmed) != null:
+		return true
+	# A wait written the way Godot's own examples write it: `await get_tree().create_timer(0.2).timeout`
+	# or `await $Tween.finished`. It has no `=` and does not end in a bracket, so the two shapes above
+	# passed it over and it was searched for as words. A call or a member after `await` makes it code;
+	# `await` followed by a single bare word stays a search.
+	var waiting: RegEx = RegEx.create_from_string("^await\\s+[A-Za-z_$%@][A-Za-z0-9_$%@]*(\\(.*\\))?\\s*\\.[A-Za-z_][A-Za-z0-9_\\.\\(\\)\"'$%@, ]*$|^await\\s+[A-Za-z_$%@][A-Za-z0-9_\\.$%@]*\\(.*\\)\\s*$")
+	return waiting.search(trimmed) != null
 
 
 ## The line as the importer wants it: no `if ...:` dressing, no outer spaces. A condition is typed as

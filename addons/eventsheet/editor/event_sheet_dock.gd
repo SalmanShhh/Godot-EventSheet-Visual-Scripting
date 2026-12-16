@@ -2644,7 +2644,9 @@ func _open_custom_block_add(kind_id: String) -> void:  # Add menu
 
 
 func _open_match_dialog(match_resource: Resource) -> void:  # viewport match_edit_requested
-	_struct_rows.open_match_dialog(match_resource)
+	var view: EventSheetViewport = _active_view()
+	var arm: Resource = view.take_match_arm() if view != null else null
+	_struct_rows.open_match_dialog(match_resource, null, arm)
 
 
 # ── Rename refactoring (variable rename engine + "Rename Everywhere" dialog) → event_sheet_rename_refactor.gd ──

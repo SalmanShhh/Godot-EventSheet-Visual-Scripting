@@ -124,6 +124,16 @@ signal data_class_add_field_requested(row_data: EventRowData, metadata: Dictiona
 signal comment_door_requested(door: Dictionary)
 ## Emitted when a match action cell is double-clicked.
 signal match_edit_requested(match_row: Resource)
+
+## The arm a double-click landed on, set just before match_edit_requested fires so the Match window
+## can put that arm's pattern in front. Read once with take_match_arm and then cleared.
+var match_arm_picked: Resource = null
+
+
+func take_match_arm() -> Resource:
+	var arm: Resource = match_arm_picked
+	match_arm_picked = null
+	return arm
 ## Emitted on Ctrl+/ - the dock toggles the selected rows' enabled state (undoable).
 signal row_disable_toggle_requested()
 ## Emitted on Alt+Up/Down - the dock moves the selected row (direction -1 = up).
@@ -2291,6 +2301,11 @@ func _maybe_begin_slow_edit(row_index: int, span_index: int, now_msec: int = -1)
 ## filtering never renumbers anything and "check event 34" stays stable.
 var show_event_numbers: bool = true
 
+## A canvas drawing ONE event on a sheet of its own (the practice window) would number it 1. When this
+## is above zero, the first event wears this number instead - the number the real sheet gives it - and
+## any later ones count on from it. 0, the default, numbers as the sheet's order says.
+var event_number_base: int = 0
+
 ## Trigger Icons (View menu, on by default): the mark beside an event's number that says how the
 ## event is started. Draw-only - it sits in the margin every event row already reserves - so flipping
 ## it is a redraw and no span, row height or layout ever moves.
@@ -3810,6 +3825,8 @@ func _reflow_flat_rows(kept_metrics: Dictionary = {}) -> void:
 		# they read from.
 		var numbered: Resource = line_row.source_resource if line_row.source_resource != null else line_row.reading_resource
 		line_row.event_number = int(event_numbers.get(numbered.get_instance_id(), 0)) if (gutter_owner and numbered != null) else 0
+		if event_number_base > 0 and line_row.event_number > 0:
+			line_row.event_number += event_number_base - 1
 		if branch_shifts.has(line_row.get_instance_id()):
 			var shift: Array = branch_shifts[line_row.get_instance_id()]
 			if line_row.row_type == EventRowData.RowType.GROUP:

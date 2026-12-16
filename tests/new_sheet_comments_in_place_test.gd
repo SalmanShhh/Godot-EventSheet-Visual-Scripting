@@ -1,0 +1,70 @@
+@tool
+extends RefCounted
+
+# The writers of a NEW sheet as its own .gd (the new-sheet entry point, the import wizard, the new
+# data table, Save As) keep a comment where it sat: one at the top stays at the top, one between two
+# events stays between their functions, one inside an event stays inside it, and the file reopens and
+# writes back byte for byte. Written at the end of the file, the way a generated companion writes
+# them, they came back from a reopen as notes at the bottom of the sheet.
+
+const SUPPORT := preload("res://tests/support.gd")
+const P := "new_sheet_comments_in_place_test"
+
+
+static func run() -> bool:
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.host_class = "Node"
+	sheet.events.append(_comment("Opening note about the whole file."))
+	var ready: EventRow = _event("OnReady", "print(\"ready\")")
+	var inner: CommentRow = _comment("A note inside the event.")
+	ready.actions.append(inner)
+	ready.actions.append(_action("print(\"second\")"))
+	sheet.events.append(ready)
+	sheet.events.append(_comment("Between the two."))
+	sheet.events.append(_event("OnProcess", "print(\"tick\")"))
+	var path: String = SUPPORT.own_path("new_sheet_comments.gd")
+	EventSheetCompiler.compile(sheet, path, true, true, true)
+	var written: String = FileAccess.get_file_as_string(path)
+	var lines: PackedStringArray = written.split("\n")
+	var at_top: int = lines.find("# Opening note about the whole file.")
+	var ready_at: int = lines.find("func _ready() -> void:")
+	var between: int = lines.find("# Between the two.")
+	var process_at: int = lines.find("func _process(_delta: float) -> void:")
+	var inside: int = lines.find("\t# A note inside the event.")
+	var back: String = SUPPORT.reemit(written, SUPPORT.own_path("new_sheet_comments_again.gd"))
+	var reopened: EventSheetResource = SUPPORT.reopen(written, true, path)
+	var triggers: PackedStringArray = PackedStringArray()
+	for row: Variant in reopened.events:
+		if row is EventRow:
+			triggers.append((row as EventRow).trigger_id)
+	return SUPPORT.pins(P, [
+		["the opening note is above the first function", at_top >= 0 and at_top < ready_at, true],
+		["the note between two events is above the second function", between > ready_at and between < process_at, true],
+		["the note inside an event stays inside it", inside > ready_at and inside < between, true],
+		["no note was left to the end of the file", lines.find("# Between the two.") < process_at, true],
+		["the file opens and writes back byte for byte", back, written],
+		["both functions still open as events, not as code", ",".join(triggers), "OnReady,OnProcess"],
+	])
+
+
+static func _comment(words: String) -> CommentRow:
+	var note: CommentRow = CommentRow.new()
+	note.text = words
+	return note
+
+
+static func _action(code: String) -> ACEAction:
+	var action: ACEAction = ACEAction.new()
+	action.provider_id = "Core"
+	action.ace_id = "Print"
+	action.codegen_template = "print({value})"
+	action.params = {"value": code.trim_prefix("print(").trim_suffix(")")}
+	return action
+
+
+static func _event(trigger: String, code: String) -> EventRow:
+	var event: EventRow = EventRow.new()
+	event.trigger_provider_id = "Core"
+	event.trigger_id = trigger
+	event.actions.append(_action(code))
+	return event

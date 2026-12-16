@@ -2625,6 +2625,10 @@ static func _emit_grouped_trigger_functions(event_rows: Array, lines: PackedStri
 			var comments_above: Array = _row_comments_outer.get(events[0], [])
 			if not comments_above.is_empty():
 				_emit_riding_comments(comments_above, "", lines, source_map)
+				# One blank line between the note and the function: an opened file reads a note stuck to
+				# the line under it as part of that line's block and gives up on the function, where a
+				# note with a blank under it is its own row and the function still opens as an event.
+				lines.append("")
 				_row_comments_outer.erase(events[0])
 		var returns: String = str(signature.get("return_type", "void"))
 		if not source_header.is_empty():

@@ -542,6 +542,14 @@ func handle_mouse_button(event: InputEventMouseButton) -> void:
 					_viewport.match_edit_requested.emit(match_target)
 					_viewport.accept_event()
 					return
+			# A match drawn as branches: the arm's own sentence and every line of its body belong to the
+			# Match window, the one that wrote this shape, so a double-click anywhere on an arm opens it
+			# with that arm's pattern in front. The match head (the action-column sentence above) already did.
+			if row_data != null and row_data.source_resource is MatchRow and row_data.language_block:
+				_viewport.match_arm_picked = row_data.match_case
+				_viewport.match_edit_requested.emit(row_data.source_resource)
+				_viewport.accept_event()
+				return
 			if bool(double_click_meta.get("raw_action", false)) and row_data != null and _viewport.ace_owner(row_data.source_resource) != null:
 				var inline_raw: Resource = _viewport._resolve_ace_resource(row_data.source_resource, "action", int(double_click_meta.get("ace_index", -1)))
 				if inline_raw is RawCodeRow:

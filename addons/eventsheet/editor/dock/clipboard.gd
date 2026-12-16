@@ -395,7 +395,7 @@ static func _find_appended_raw(row: Variant, event_uid: String) -> RawCodeRow:
 ## not code must fall through to the internal clipboard untouched).
 static func _looks_like_gdscript(text: String) -> bool:
 	var code_line: RegEx = RegEx.new()
-	if code_line.compile("(?m)^(func |var |@export|@onready|signal |extends |class_name |if .*:|for .*:|while .*:|match .*:)") != OK:
+	if code_line.compile("(?m)^(func |var |const |enum |@export|@onready|signal |extends |class_name |if .*:|for .*:|while .*:|match .*:)") != OK:
 		return false
 	return code_line.search(text) != null
 

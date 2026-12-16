@@ -416,7 +416,7 @@ var _match_variables: Array[Dictionary] = []
 
 ## Opens the Match window on an existing match (double-click its head or a branch), or - with `host` -
 ## on a new one that Done adds to that event's actions in one undo step.
-func open_match_dialog(match_resource: Resource, host: EventRow = null) -> void:
+func open_match_dialog(match_resource: Resource, host: EventRow = null, arm: Resource = null) -> void:
 	var match_row: MatchRow = match_resource as MatchRow
 	if match_row == null:
 		return
@@ -424,6 +424,23 @@ func open_match_dialog(match_resource: Resource, host: EventRow = null) -> void:
 	_match_host = host
 	_populate_match_dialog(match_row)
 	_popup(_match_dialog, 520.0)
+	_focus_match_arm(arm as MatchCase)
+
+
+## Puts the cursor in the pattern of the arm a double-click was on, so the window opens on the line
+## the reader pointed at. An arm the window cannot find (the Otherwise arm has no pattern box of its
+## own) leaves the window as it opens.
+func _focus_match_arm(arm: MatchCase) -> void:
+	if arm == null:
+		return
+	for entry: Dictionary in _match_case_rows:
+		var source: Variant = entry.get("case")
+		if source == arm or (source is MatchCase and (source as MatchCase).pattern == arm.pattern):
+			var field: LineEdit = entry["pattern"] as LineEdit
+			if field != null and field.is_inside_tree():
+				field.grab_focus()
+				field.select_all()
+			return
 
 
 ## Fills the (already-built) window from the match - the non-popup half of open_match_dialog, so it is

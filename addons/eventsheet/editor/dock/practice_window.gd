@@ -198,6 +198,9 @@ func _draw_event(event: EventRow) -> void:
 	shown.variables = live.variables.duplicate()
 	shown.editor_style = live.editor_style
 	shown.events = [event.duplicate(true)]
+	# The copy sits alone on a sheet of its own, which would number it 1; it wears the number the
+	# real sheet gives it, the one the window's title and the margin of the sheet say.
+	_rows_view.event_number_base = _event_number
 	_rows_view.set_sheet(shown)
 
 
