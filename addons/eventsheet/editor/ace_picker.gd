@@ -4055,7 +4055,7 @@ static func variable_sentences_footer(entries: Array[Dictionary], definition: AC
 	var lines: PackedStringArray = PackedStringArray()
 	for entry: Dictionary in EventSheetVariableOwners.variables_for_verb(entries, str(definition.id)):
 		lines.append("%s  %s" % [
-			str(entry.get("owner", "")), EventSheetVariableOwners.sentence(entry)])
+			EventSheetSystemWord.shown_object(str(entry.get("owner", ""))), EventSheetVariableOwners.sentence(entry)])
 	return "\n".join(lines)
 
 

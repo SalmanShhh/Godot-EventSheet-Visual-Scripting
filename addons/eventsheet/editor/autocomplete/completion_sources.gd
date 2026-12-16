@@ -356,7 +356,7 @@ static func _variable_entries(sheet: EventSheetResource, with_locals: bool = tru
 			continue
 		entries.append({
 			"text": str(entry.get("insert_text", entry.get("name", ""))),
-			"detail": "%s %s %s" % [str(entry.get("owner", "")), SEPARATOR,
+			"detail": "%s %s %s" % [EventSheetSystemWord.shown_object(str(entry.get("owner", ""))), SEPARATOR,
 				EventSheetVariableOwners.sentence(entry)],
 			"kind": KIND_VARIABLE,
 			"type": _type_word_of(str(entry.get("type_name", "")), str(entry.get("value", ""))),

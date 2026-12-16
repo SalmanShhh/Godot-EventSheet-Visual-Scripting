@@ -292,7 +292,7 @@ static func collect_anatomy(sheet: EventSheetResource) -> Array:
 			if not organs.has(group_id):
 				continue
 			if str(owners.get(group_id, "")).is_empty():
-				owners[group_id] = str(entry.get("owner", ""))
+				owners[group_id] = EventSheetSystemWord.shown_object(str(entry.get("owner", "")))
 			(organs[group_id] as Array).append({
 				"label": EventSheetVariableOwners.sentence(entry),
 				"resource": entry.get("resource") if entry.get("resource") is Resource else null,

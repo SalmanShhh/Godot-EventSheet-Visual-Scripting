@@ -5686,6 +5686,7 @@ func elided_object_name_at(row_index: int, span_index: int, logical: Vector2) ->
 	var label: String = str((span.metadata as Dictionary).get("object_label", ""))
 	if label.is_empty():
 		return ""
+	label = EventSheetSystemWord.shown_object(label)
 	var font: Font = _get_font()
 	var font_size: int = _get_font_size()
 	var text_origin: float = _span_text_origin_x(span, font, font_size)
