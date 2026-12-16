@@ -27,6 +27,7 @@ const KIND_ADDON: String = "addon"
 const TOOLS_FOLDER: String = "res://tools"
 const ADDONS_FOLDER: String = "res://addons"
 const PLUGIN_SCRIPT: String = "plugin.gd"
+const PANEL_SCRIPT: String = "panel.gd"
 const KINDS_PATH: String = "res://addons/eventsheet/editor/dock/class_kinds.gd"
 
 var _dialog: ConfirmationDialog = null
@@ -60,7 +61,7 @@ static func path_for(kind: String, typed: String) -> String:
 	if kind == KIND_PLUGIN:
 		return "%s/%s/%s" % [ADDONS_FOLDER, stem, PLUGIN_SCRIPT]
 	if kind == KIND_PANEL:
-		return "%s/%s/%s" % [ADDONS_FOLDER, stem, EventSheetToolFolder.PANEL_FILE]
+		return "%s/%s/%s" % [ADDONS_FOLDER, stem, PANEL_SCRIPT]
 	if kind == KIND_ADDON:
 		return "%s/%s/%s.gd" % [ADDONS_FOLDER, stem, stem]
 	return "%s/%s.gd" % [TOOLS_FOLDER, stem]

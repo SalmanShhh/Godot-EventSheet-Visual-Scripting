@@ -211,7 +211,7 @@ const ADD_ON_ROWS: Array = [
 	{"kind": "ContextMenuAddOn", "noun": "Context Menu", "type": "EditorContextMenuPlugin",
 		"add": "add_context_menu_plugin(EditorContextMenuPlugin.CONTEXT_SLOT_SCENE_TREE, {plugin})",
 		"remove": "remove_context_menu_plugin({plugin})",
-		"add_reads": "Add context menu {plugin} to the Scene dock", "remove_reads": "Remove context menu {plugin}",
+		"add_reads": "Add context menu {plugin} to Scene dock", "remove_reads": "Remove context menu {plugin}",
 		"add_help": "Registers a right-click menu add-on with the Scene dock, so its entries show when a node is right-clicked. Remove it in On plugin disabled.",
 		"remove_help": "Takes a right-click menu add-on back out.", "param_help": "The add-on object made from your add-on's sheet."},
 	{"kind": "DebuggerAddOn", "noun": "Debugger Panel", "type": "EditorDebuggerPlugin",

@@ -1805,7 +1805,7 @@ func _new_sheet_from_template(template_id: int) -> void:
 			load_body.code = "var config: ConfigFile = ConfigFile.new()\nconfig.load(save_path)\nreturn float(config.get_value(\"save\", key, 0.0))"
 			load_fn.events.append(load_body)
 			sheet.functions.append(load_fn)
-	EventSheetToolFolder.mark(sheet, template_id)
+	load("res://addons/eventsheet/editor/dock/tool_folder.gd").mark(sheet, template_id)
 	_dock.setup(sheet)
 	_dock._current_sheet_path = ""
 	_dock._dirty = true
