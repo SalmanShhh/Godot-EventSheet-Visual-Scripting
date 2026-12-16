@@ -87,6 +87,7 @@ func _init() -> void:
 	all_ok = _begin_showcase() and _build_traversal_course_3d() and all_ok
 	all_ok = _begin_showcase() and _build_combo_fighter() and all_ok
 	all_ok = _begin_showcase() and _build_object_pooling() and all_ok
+	all_ok = _begin_showcase() and _build_input_gestures() and all_ok
 	for path: String in UID_SIDECARS.changed_since(sidecars):
 		push_error("[build_examples] the build changed %s - put back as it was" % path)
 		all_ok = false
@@ -7420,3 +7421,146 @@ func _build_pooling_spark_sheet() -> bool:
 	spark.modulate = Color(1.0, 0.72, 0.25, 1.0)
 	spark.set_script(load("%s/spark.gd" % POOLING_DIR))
 	return _save_scene(spark, "%s/spark.tscn" % POOLING_DIR)
+
+
+# ── Input Gestures - a double press, a hold, a tap, two at once and a run of controls ───
+# The seven Input Gestures rows on the built-in ui_ controls, so the scene plays in any project: a
+# double press of Right dashes, holding Accept charges a bar and fires a charged shot, a tap of it fires
+# a plain shot, Up and Down together are a guard break, and Down, Right, Accept in a row is an uppercut.
+# The dash window and the charge time are exported numbers the rows read, which is how the same rows
+# are fed from a variable (or a player option) instead of a typed value.
+const GESTURES_DIR := "res://demo/showcase/input_gestures"
+
+
+## A gesture condition baked the way the dock bakes it: the descriptor's own template, member, per-tick
+## line and settle line with a stable id in place of `{uid}`.
+func _gesture(ace_id: String, uid: String, params: Dictionary) -> ACECondition:
+	var descriptor: ACEDescriptor = ACERegistry.find_descriptor("Core", ace_id)
+	var condition: ACECondition = ACECondition.new()
+	condition.provider_id = "Core"
+	condition.ace_id = ace_id
+	var filled: Dictionary = {}
+	for param: ACEParam in descriptor.params:
+		filled[param.id] = param.default_value
+	filled.merge(params, true)
+	condition.params = filled
+	condition.codegen_template = descriptor.codegen_template.replace("{uid}", uid)
+	condition.member_declaration = descriptor.member_template.replace("{uid}", uid)
+	condition.codegen_prelude = descriptor.codegen_prelude.replace("{uid}", uid)
+	condition.codegen_on_true = descriptor.codegen_on_true.replace("{uid}", uid)
+	condition.codegen_on_exit = descriptor.codegen_on_exit.replace("{uid}", uid)
+	condition.folds_literals = true
+	return condition
+
+
+func _tick_event(condition: ACECondition, actions: Array) -> EventRow:
+	var event: EventRow = EventRow.new()
+	event.trigger_provider_id = "Core"
+	event.trigger_id = "OnProcess"
+	if condition != null:
+		event.conditions.append(condition)
+	for action: Variant in actions:
+		event.actions.append(action)
+	return event
+
+
+func _build_input_gestures() -> bool:
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.host_class = "Node2D"
+	sheet.custom_class_name = "InputGesturesDemo"
+	sheet.emit_live_values = false
+	sheet.variables = {
+		"dash_window": {"type": "float", "default": 0.25, "exported": true,
+			"description": "The longest gap between the two presses of a dash, in seconds. The double press reads this variable, so a player option can feed it.",
+			"attributes": {"range": {"min": "0.1", "max": "1", "step": "0.05"}}},
+		"charge_time": {"type": "float", "default": 0.6, "exported": true,
+			"description": "How long Accept must be held for a charged shot, in seconds. The hold and the tap both read this variable.",
+			"attributes": {"range": {"min": "0.2", "max": "2", "step": "0.1"}}},
+		"charge": {"type": "float", "default": 0.0, "exported": false,
+			"description": "Seconds Accept has been held, counted by Count Hold Time; the bar reads it."},
+		"dashes": {"type": "int", "default": 0, "exported": false, "description": "Dashes made."},
+		"shots": {"type": "int", "default": 0, "exported": false, "description": "Plain shots, from a tap."},
+		"charged_shots": {"type": "int", "default": 0, "exported": false, "description": "Charged shots, from a hold."},
+		"guard_breaks": {"type": "int", "default": 0, "exported": false, "description": "Guard breaks, from two controls at once."},
+		"uppercuts": {"type": "int", "default": 0, "exported": false, "description": "Uppercuts, from a run of controls in order."}
+	}
+	sheet.class_description = "[b]Input Gestures[/b] - the seven Input Gestures rows on the built-in controls. Press [b]Right[/b] twice quickly to dash; hold [b]Accept[/b] (Enter or Space) until the bar fills for a charged shot, or tap it for a plain one; press [b]Up[/b] and [b]Down[/b] together for a guard break; press [b]Down[/b], [b]Right[/b], [b]Accept[/b] one after another for an uppercut. The dash window and the charge time are exported numbers the rows read, so the same rows can be fed from a player option instead. Each row keeps its own small variable in this script and counts with the frame's delta, so none of it needs anything added to the scene and it all stops in a pause."
+
+	var dash: EventRow = _tick_event(_gesture("OnDoublePress", "dash1", {"action": "\"ui_right\"", "seconds": "dash_window"}), [
+		_action("Core", "AddVar", "{var_name} += {amount}", {"var_name": "dashes", "amount": "1"}),
+		_raw("$Player.position.x += 140.0"),
+	])
+	sheet.events.append(dash)
+	var charged: EventRow = _tick_event(_gesture("OnHeldFor", "hold1", {"action": "\"ui_accept\"", "seconds": "charge_time"}), [
+		_action("Core", "AddVar", "{var_name} += {amount}", {"var_name": "charged_shots", "amount": "1"}),
+	])
+	sheet.events.append(charged)
+	var tap: EventRow = _tick_event(_gesture("OnTap", "tap1", {"action": "\"ui_accept\"", "seconds": "charge_time"}), [
+		_action("Core", "AddVar", "{var_name} += {amount}", {"var_name": "shots", "amount": "1"}),
+	])
+	sheet.events.append(tap)
+	var counting: EventRow = _tick_event(null, [
+		_action("Core", "CountHoldTime", "{variable} = {variable} + delta if Input.is_action_pressed(&{action}) else 0.0", {"action": "\"ui_accept\"", "variable": "charge"}),
+		_raw("$HUD/ChargeBar.value = minf(charge / charge_time, 1.0) * 100.0"),
+		_raw("$Player.modulate = Color(1.0, 0.8, 0.3) if charge >= charge_time else Color.WHITE"),
+		_raw("$HUD/ChargeBar.modulate = Color.WHITE"),
+	])
+	sheet.events.append(counting)
+	var still_held: EventRow = _tick_event(_gesture("IsHeldFor", "stay1", {"action": "\"ui_accept\"", "seconds": "charge_time"}), [
+		_raw("$HUD/ChargeBar.modulate = Color(1.0, 0.8, 0.3)"),
+	])
+	sheet.events.append(still_held)
+	var guard: EventRow = _tick_event(_gesture("OnPressedTogether", "pair1", {"first": "\"ui_up\"", "second": "\"ui_down\"", "seconds": "0.08"}), [
+		_action("Core", "AddVar", "{var_name} += {amount}", {"var_name": "guard_breaks", "amount": "1"}),
+	])
+	sheet.events.append(guard)
+	var uppercut: EventRow = _tick_event(_gesture("OnPressedInOrder", "run1", {"controls": "[\"ui_down\", \"ui_right\", \"ui_accept\"]", "seconds": "0.3"}), [
+		_action("Core", "AddVar", "{var_name} += {amount}", {"var_name": "uppercuts", "amount": "1"}),
+	])
+	sheet.events.append(uppercut)
+	var strip: EventRow = _tick_event(null, [
+		_action("Core", "SetTextFormatted", "{target}.text = {template} % [{args}]",
+			{"target": "$HUD/Info", "template": "tr(\"dashes %d    shots %d    charged shots %d    guard breaks %d    uppercuts %d\")",
+				"args": "dashes, shots, charged_shots, guard_breaks, uppercuts"}),
+	])
+	sheet.events.append(strip)
+
+	if not _compile(sheet, "%s/input_gestures.tres" % GESTURES_DIR, "%s/input_gestures.gd" % GESTURES_DIR):
+		return false
+
+	var root: Node2D = Node2D.new()
+	root.name = "InputGestures"
+	root.set_script(load("%s/input_gestures.gd" % GESTURES_DIR))
+	var player: Sprite2D = Sprite2D.new()
+	player.name = "Player"
+	player.texture = _make_texture()
+	player.scale = Vector2(1.5, 1.5)
+	player.position = Vector2(200.0, 300.0)
+	root.add_child(player)
+	player.owner = root
+	var hud_layer: CanvasLayer = CanvasLayer.new()
+	hud_layer.name = "HUD"
+	root.add_child(hud_layer)
+	hud_layer.owner = root
+	var title: Label = Label.new()
+	title.name = "Title"
+	title.position = Vector2(24.0, 18.0)
+	title.add_theme_font_size_override("font_size", 20)
+	title.text = "Right twice: dash.  Hold Accept: charge, tap it: shot.  Up + Down together: guard break.  Down, Right, Accept in a row: uppercut."
+	hud_layer.add_child(title)
+	title.owner = root
+	var bar: ProgressBar = ProgressBar.new()
+	bar.name = "ChargeBar"
+	bar.position = Vector2(24.0, 560.0)
+	bar.size = Vector2(420.0, 24.0)
+	bar.value = 0.0
+	hud_layer.add_child(bar)
+	bar.owner = root
+	var info: Label = Label.new()
+	info.name = "Info"
+	info.position = Vector2(24.0, 596.0)
+	info.add_theme_font_size_override("font_size", 20)
+	info.text = "dashes 0    shots 0    charged shots 0    guard breaks 0    uppercuts 0"
+	hud_layer.add_child(info)
+	info.owner = root
+	return _save_scene(root, "%s/input_gestures.tscn" % GESTURES_DIR)

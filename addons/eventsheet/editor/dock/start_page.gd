@@ -39,6 +39,7 @@ const SHOWCASE_KINDS: Dictionary = {
 	"htn_agent": "AI",
 	"input_rebind": "Systems",
 	"inspector_playground": "Toy",
+	"input_gestures": "Systems",
 	"menu_starter": "Menus",
 	"object_pooling": "Systems",
 	"mirror_and_flip": "Toy",

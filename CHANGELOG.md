@@ -11,6 +11,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - A stateful condition may now write more than one line for its per-tick step and its settle step; the compiler puts each on its own line.
 - The live check under a field reads the line the compiler writes: a variable typed into a Control field is no longer reported as an error for the `&` it does not write, and a row's other fields no longer put an `&` in front of a stand-in. The Migration plan reads the same way, so a row whose value is a call migrates into a control slot instead of being refused for it.
 - The input guide has a section on the seven rows and three use cases.
+- A new Input Gestures showcase on the built-in controls (the thirty-third): a double press of Right dashes, holding Accept fills a charge bar and fires a charged shot while a tap of it fires a plain one, Up and Down together are a guard break, and Down, Right, Accept in a row is an uppercut. The dash window and the charge time are exported numbers the rows read, which is how the same rows are fed from a variable or a player option. Played for real (real frames, real input actions) it counts a dash, a tap, a charged shot, a guard break and an uppercut once each and none for a slow double press or a wrong order.
 
 ### Changed: the first five minutes of an editor tool
 

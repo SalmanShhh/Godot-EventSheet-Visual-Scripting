@@ -367,6 +367,18 @@ static func run() -> bool:
 	]) and passed
 	passed = _check_scene("object_pooling scene carries the pool and the fountain",
 		"res://demo/showcase/object_pooling/object_pooling.tscn", ["ObjectPool", "Fountain", "Info"]) and passed
+	passed = _check_sheet("input_gestures", "res://demo/showcase/input_gestures/input_gestures.gd", [
+		"class_name InputGesturesDemo",
+		"if Input.is_action_just_pressed(&\"ui_right\") and __gap_dash1 <= dash_window:",
+		"if __held_hold1 >= charge_time and __held_hold1 - delta < charge_time:",
+		"if Input.is_action_just_released(&\"ui_accept\") and __before_tap1 < charge_time:",
+		"charge = charge + delta if Input.is_action_pressed(&\"ui_accept\") else 0.0",
+		"if __held_stay1 >= charge_time:",
+		"if (Input.is_action_just_pressed(&\"ui_up\") and __second_pair1 <= 0.08) or (Input.is_action_just_pressed(&\"ui_down\") and __first_pair1 <= 0.08):",
+		"if __order_run1([\"ui_down\", \"ui_right\", \"ui_accept\"], 0.3):",
+	]) and passed
+	passed = _check_scene("input_gestures scene carries the player, the bar and the counters",
+		"res://demo/showcase/input_gestures/input_gestures.tscn", ["Player", "ChargeBar", "Info"]) and passed
 	passed = _check_sheet("traversal_course_3d", "res://demo/showcase/traversal_course_3d/traversal_course_3d.gd", [
 		"class_name TraversalCourse3DDemo",
 		"$Climber/Traversal.grab_ledge()",
