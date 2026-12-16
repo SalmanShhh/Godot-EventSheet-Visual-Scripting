@@ -11775,21 +11775,21 @@ is on,está activado
 Add autoload %s,Añadir autoload %s
 "Turn on Tool for this sheet, so the button runs in the editor","Activar Tool en esta hoja, para que el botón funcione en el editor"
 This makes a new global sheet and adds it to Project Settings > Globals. Ctrl+Z takes the variable out; Edit > Undo in Godot then takes the global out of Project Settings. The new file stays.,Esto crea una hoja global nueva y la añade a Ajustes del proyecto > Globals. Ctrl+Z quita la variable; Editar > Deshacer en Godot quita después el global de los ajustes del proyecto. El archivo nuevo se conserva.
-New editor tool,
-Make it,
-What do you want to make?,
-Godot's %s.,
-Give it a name first.,
-%s is already a folder in this project - pick another name.,
-%s is already in this project - pick another name.,
-Save and run,
-Saved as,
-List it in Godot's Command Palette,
-Switch this plugin on,
-Run this tool,
-Save and switch on,
-A Godot plugin lives in a folder of its own. This makes the folder for you.,
-It needs a name first. You only do this once.,
-Editor Tool...,
-in event %d,
-in function %s,
+New editor tool,Nueva herramienta del editor
+Make it,Crear
+What do you want to make?,¿Qué quieres crear?
+Godot's %s.,%s de Godot.
+Give it a name first.,Ponle un nombre primero.
+%s is already a folder in this project - pick another name.,%s ya es una carpeta de este proyecto: elige otro nombre.
+%s is already in this project - pick another name.,%s ya está en este proyecto: elige otro nombre.
+Save and run,Guardar y ejecutar
+Saved as,Guardado como
+List it in Godot's Command Palette,Mostrarla en la paleta de comandos de Godot
+Switch this plugin on,Activar este plugin
+Run this tool,Ejecutar esta herramienta
+Save and switch on,Guardar y activar
+A Godot plugin lives in a folder of its own. This makes the folder for you.,Un plugin de Godot vive en su propia carpeta. Esto crea la carpeta por ti.
+It needs a name first. You only do this once.,Primero necesita un nombre. Solo lo haces una vez.
+Editor Tool...,Herramienta del editor...
+in event %d,en el evento %d
+in function %s,en la función %s

@@ -11775,21 +11775,21 @@ is on,オン
 Add autoload %s,オートロード %s を追加
 "Turn on Tool for this sheet, so the button runs in the editor",このシートの Tool をオンにして、ボタンをエディタで動かす
 This makes a new global sheet and adds it to Project Settings > Globals. Ctrl+Z takes the variable out; Edit > Undo in Godot then takes the global out of Project Settings. The new file stays.,新しいグローバルシートを作り、プロジェクト設定 > Globals に追加します。Ctrl+Z で変数が消え、続けて Godot の 編集 > 元に戻す でグローバルがプロジェクト設定から消えます。新しいファイルは残ります。
-New editor tool,
-Make it,
-What do you want to make?,
-Godot's %s.,
-Give it a name first.,
-%s is already a folder in this project - pick another name.,
-%s is already in this project - pick another name.,
-Save and run,
-Saved as,
-List it in Godot's Command Palette,
-Switch this plugin on,
-Run this tool,
-Save and switch on,
-A Godot plugin lives in a folder of its own. This makes the folder for you.,
-It needs a name first. You only do this once.,
-Editor Tool...,
-in event %d,
-in function %s,
+New editor tool,新しいエディタツール
+Make it,作成
+What do you want to make?,何を作りますか？
+Godot's %s.,Godot の %s。
+Give it a name first.,先に名前を付けてください。
+%s is already a folder in this project - pick another name.,%s はこのプロジェクトで既にフォルダです - 別の名前にしてください。
+%s is already in this project - pick another name.,%s はこのプロジェクトに既にあります - 別の名前にしてください。
+Save and run,保存して実行
+Saved as,保存先
+List it in Godot's Command Palette,Godot のコマンドパレットに載せる
+Switch this plugin on,このプラグインをオンにする
+Run this tool,このツールを実行
+Save and switch on,保存してオンにする
+A Godot plugin lives in a folder of its own. This makes the folder for you.,Godot のプラグインは専用のフォルダに入ります。ここでそのフォルダを作ります。
+It needs a name first. You only do this once.,先に名前が必要です。最初の一度だけです。
+Editor Tool...,エディタツール...
+in event %d,イベント %d の中
+in function %s,関数 %s の中

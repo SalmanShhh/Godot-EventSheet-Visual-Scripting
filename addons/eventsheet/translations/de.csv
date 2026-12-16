@@ -11775,21 +11775,21 @@ is on,ist an
 Add autoload %s,Autoload %s hinzufügen
 "Turn on Tool for this sheet, so the button runs in the editor","Tool für dieses Sheet einschalten, damit der Button im Editor läuft"
 This makes a new global sheet and adds it to Project Settings > Globals. Ctrl+Z takes the variable out; Edit > Undo in Godot then takes the global out of Project Settings. The new file stays.,Das legt ein neues globales Sheet an und trägt es in Projekteinstellungen > Globals ein. Strg+Z nimmt die Variable heraus; Bearbeiten > Rückgängig in Godot nimmt danach das Global aus den Projekteinstellungen. Die neue Datei bleibt.
-New editor tool,
-Make it,
-What do you want to make?,
-Godot's %s.,
-Give it a name first.,
-%s is already a folder in this project - pick another name.,
-%s is already in this project - pick another name.,
-Save and run,
-Saved as,
-List it in Godot's Command Palette,
-Switch this plugin on,
-Run this tool,
-Save and switch on,
-A Godot plugin lives in a folder of its own. This makes the folder for you.,
-It needs a name first. You only do this once.,
-Editor Tool...,
-in event %d,
-in function %s,
+New editor tool,Neues Editor-Werkzeug
+Make it,Erstellen
+What do you want to make?,Was möchtest du erstellen?
+Godot's %s.,Godots %s.
+Give it a name first.,Gib zuerst einen Namen ein.
+%s is already a folder in this project - pick another name.,%s ist in diesem Projekt schon ein Ordner - wähle einen anderen Namen.
+%s is already in this project - pick another name.,%s ist in diesem Projekt schon vorhanden - wähle einen anderen Namen.
+Save and run,Speichern und ausführen
+Saved as,Gespeichert als
+List it in Godot's Command Palette,In Godots Befehlspalette aufführen
+Switch this plugin on,Dieses Plugin einschalten
+Run this tool,Dieses Werkzeug ausführen
+Save and switch on,Speichern und einschalten
+A Godot plugin lives in a folder of its own. This makes the folder for you.,Ein Godot-Plugin lebt in einem eigenen Ordner. Hier wird der Ordner für dich angelegt.
+It needs a name first. You only do this once.,Es braucht zuerst einen Namen. Das musst du nur einmal tun.
+Editor Tool...,Editor-Werkzeug...
+in event %d,in Ereignis %d
+in function %s,in Funktion %s

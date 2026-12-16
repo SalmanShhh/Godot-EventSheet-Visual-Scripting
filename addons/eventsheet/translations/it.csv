@@ -11775,21 +11775,21 @@ is on,è attivato
 Add autoload %s,Aggiungi autoload %s
 "Turn on Tool for this sheet, so the button runs in the editor","Attiva Tool per questo foglio, così il pulsante funziona nell'editor"
 This makes a new global sheet and adds it to Project Settings > Globals. Ctrl+Z takes the variable out; Edit > Undo in Godot then takes the global out of Project Settings. The new file stays.,Questo crea un nuovo foglio globale e lo aggiunge a Impostazioni progetto > Globals. Ctrl+Z toglie la variabile; Modifica > Annulla in Godot toglie poi il globale dalle impostazioni del progetto. Il nuovo file resta.
-New editor tool,
-Make it,
-What do you want to make?,
-Godot's %s.,
-Give it a name first.,
-%s is already a folder in this project - pick another name.,
-%s is already in this project - pick another name.,
-Save and run,
-Saved as,
-List it in Godot's Command Palette,
-Switch this plugin on,
-Run this tool,
-Save and switch on,
-A Godot plugin lives in a folder of its own. This makes the folder for you.,
-It needs a name first. You only do this once.,
-Editor Tool...,
-in event %d,
-in function %s,
+New editor tool,Nuovo strumento dell'editor
+Make it,Crea
+What do you want to make?,Cosa vuoi creare?
+Godot's %s.,%s di Godot.
+Give it a name first.,Dagli prima un nome.
+%s is already a folder in this project - pick another name.,%s è già una cartella di questo progetto - scegli un altro nome.
+%s is already in this project - pick another name.,%s è già in questo progetto - scegli un altro nome.
+Save and run,Salva ed esegui
+Saved as,Salvato come
+List it in Godot's Command Palette,Elencalo nella tavolozza dei comandi di Godot
+Switch this plugin on,Attiva questo plugin
+Run this tool,Esegui questo strumento
+Save and switch on,Salva e attiva
+A Godot plugin lives in a folder of its own. This makes the folder for you.,Un plugin di Godot vive in una cartella tutta sua. Questo crea la cartella per te.
+It needs a name first. You only do this once.,Serve prima un nome. Lo fai una volta sola.
+Editor Tool...,Strumento dell'editor...
+in event %d,nell'evento %d
+in function %s,nella funzione %s

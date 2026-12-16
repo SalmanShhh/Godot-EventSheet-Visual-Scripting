@@ -11775,21 +11775,21 @@ is on,est activé
 Add autoload %s,Ajouter l'autoload %s
 "Turn on Tool for this sheet, so the button runs in the editor","Activer Tool pour cette feuille, afin que le bouton s'exécute dans l'éditeur"
 This makes a new global sheet and adds it to Project Settings > Globals. Ctrl+Z takes the variable out; Edit > Undo in Godot then takes the global out of Project Settings. The new file stays.,Cela crée une nouvelle feuille globale et l'ajoute à Paramètres du projet > Globals. Ctrl+Z retire la variable ; Édition > Annuler dans Godot retire ensuite le global des paramètres du projet. Le nouveau fichier reste.
-New editor tool,
-Make it,
-What do you want to make?,
-Godot's %s.,
-Give it a name first.,
-%s is already a folder in this project - pick another name.,
-%s is already in this project - pick another name.,
-Save and run,
-Saved as,
-List it in Godot's Command Palette,
-Switch this plugin on,
-Run this tool,
-Save and switch on,
-A Godot plugin lives in a folder of its own. This makes the folder for you.,
-It needs a name first. You only do this once.,
-Editor Tool...,
-in event %d,
-in function %s,
+New editor tool,Nouvel outil d'éditeur
+Make it,Créer
+What do you want to make?,Que voulez-vous créer ?
+Godot's %s.,%s de Godot.
+Give it a name first.,Donnez-lui d'abord un nom.
+%s is already a folder in this project - pick another name.,%s est déjà un dossier de ce projet - choisissez un autre nom.
+%s is already in this project - pick another name.,%s est déjà dans ce projet - choisissez un autre nom.
+Save and run,Enregistrer et lancer
+Saved as,Enregistré sous
+List it in Godot's Command Palette,L'afficher dans la palette de commandes de Godot
+Switch this plugin on,Activer ce plugin
+Run this tool,Lancer cet outil
+Save and switch on,Enregistrer et activer
+A Godot plugin lives in a folder of its own. This makes the folder for you.,Un plugin Godot vit dans son propre dossier. Ceci crée le dossier pour vous.
+It needs a name first. You only do this once.,Il lui faut d'abord un nom. Vous ne le faites qu'une fois.
+Editor Tool...,Outil d'éditeur...
+in event %d,dans l'événement %d
+in function %s,dans la fonction %s

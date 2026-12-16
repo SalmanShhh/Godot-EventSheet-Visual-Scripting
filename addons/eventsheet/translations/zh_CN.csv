@@ -11775,21 +11775,21 @@ is on,已开启
 Add autoload %s,添加自动加载 %s
 "Turn on Tool for this sheet, so the button runs in the editor",为此表打开 Tool，让按钮在编辑器中运行
 This makes a new global sheet and adds it to Project Settings > Globals. Ctrl+Z takes the variable out; Edit > Undo in Godot then takes the global out of Project Settings. The new file stays.,这会新建一个全局表并把它添加到 项目设置 > Globals。Ctrl+Z 会移除变量；随后在 Godot 中用 编辑 > 撤销 把全局从项目设置中移除。新文件会保留。
-New editor tool,
-Make it,
-What do you want to make?,
-Godot's %s.,
-Give it a name first.,
-%s is already a folder in this project - pick another name.,
-%s is already in this project - pick another name.,
-Save and run,
-Saved as,
-List it in Godot's Command Palette,
-Switch this plugin on,
-Run this tool,
-Save and switch on,
-A Godot plugin lives in a folder of its own. This makes the folder for you.,
-It needs a name first. You only do this once.,
-Editor Tool...,
-in event %d,
-in function %s,
+New editor tool,新建编辑器工具
+Make it,创建
+What do you want to make?,你想做什么？
+Godot's %s.,Godot 的 %s。
+Give it a name first.,请先起个名字。
+%s is already a folder in this project - pick another name.,%s 在此项目中已是文件夹 - 请换一个名字。
+%s is already in this project - pick another name.,%s 已在此项目中 - 请换一个名字。
+Save and run,保存并运行
+Saved as,保存为
+List it in Godot's Command Palette,在 Godot 命令面板中列出
+Switch this plugin on,启用此插件
+Run this tool,运行此工具
+Save and switch on,保存并启用
+A Godot plugin lives in a folder of its own. This makes the folder for you.,Godot 插件位于它自己的文件夹中。这里会为你创建该文件夹。
+It needs a name first. You only do this once.,它需要先有一个名字。只需做一次。
+Editor Tool...,编辑器工具...
+in event %d,在事件 %d 中
+in function %s,在函数 %s 中
