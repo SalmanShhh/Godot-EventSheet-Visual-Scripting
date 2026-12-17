@@ -11842,3 +11842,4 @@ Makes one test sheet. Tools > Run Tests runs it.,Создаёт один тес�
 Makes a plugin folder in res://addons/. It teaches Create Node a node of your own.,Создаёт папку плагина в res://addons/. Учит «Создать узел» вашему узлу.
 Couldn't write plugin.gd in %s.,Не удалось записать plugin.gd в %s.
 Couldn't write panel.tscn in %s.,Не удалось записать panel.tscn в %s.
+Filled in with what you used last time.,"Заполнено тем, что вы использовали в прошлый раз."

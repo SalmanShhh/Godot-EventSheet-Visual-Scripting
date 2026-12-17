@@ -11842,3 +11842,4 @@ Makes one test sheet. Tools > Run Tests runs it.,테스트 시트를 하나 만�
 Makes a plugin folder in res://addons/. It teaches Create Node a node of your own.,res://addons/에 플러그인 폴더를 만듭니다. 노드 만들기에 나만의 노드를 알려 줍니다.
 Couldn't write plugin.gd in %s.,%s에 plugin.gd를 쓸 수 없습니다.
 Couldn't write panel.tscn in %s.,%s에 panel.tscn을 쓸 수 없습니다.
+Filled in with what you used last time.,지난번에 사용한 값으로 채워져 있습니다.

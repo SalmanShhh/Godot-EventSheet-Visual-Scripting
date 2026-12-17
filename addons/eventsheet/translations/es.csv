@@ -11842,3 +11842,4 @@ Makes one test sheet. Tools > Run Tests runs it.,Crea una hoja de prueba. Herram
 Makes a plugin folder in res://addons/. It teaches Create Node a node of your own.,Crea una carpeta de plugin en res://addons/. Enseña a Crear nodo un nodo propio.
 Couldn't write plugin.gd in %s.,No se pudo escribir plugin.gd en %s.
 Couldn't write panel.tscn in %s.,No se pudo escribir panel.tscn en %s.
+Filled in with what you used last time.,Rellenado con lo que usaste la última vez.

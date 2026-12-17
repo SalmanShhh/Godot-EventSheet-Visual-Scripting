@@ -11842,3 +11842,4 @@ Makes one test sheet. Tools > Run Tests runs it.,创建一个测试事件表。�
 Makes a plugin folder in res://addons/. It teaches Create Node a node of your own.,在 res://addons/ 中创建一个插件文件夹。它教会“创建节点”你自己的节点。
 Couldn't write plugin.gd in %s.,无法在 %s 中写入 plugin.gd。
 Couldn't write panel.tscn in %s.,无法在 %s 中写入 panel.tscn。
+Filled in with what you used last time.,已填入你上次使用的值。

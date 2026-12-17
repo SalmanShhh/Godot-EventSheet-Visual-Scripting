@@ -11842,3 +11842,4 @@ Makes one test sheet. Tools > Run Tests runs it.,テスト用のシートを1つ
 Makes a plugin folder in res://addons/. It teaches Create Node a node of your own.,res://addons/ にプラグインのフォルダーを作ります。ノードを作成に自分だけのノードを教えます。
 Couldn't write plugin.gd in %s.,%s に plugin.gd を書き込めませんでした。
 Couldn't write panel.tscn in %s.,%s に panel.tscn を書き込めませんでした。
+Filled in with what you used last time.,前回使った値が入力されています。

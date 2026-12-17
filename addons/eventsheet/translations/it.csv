@@ -11842,3 +11842,4 @@ Makes one test sheet. Tools > Run Tests runs it.,Crea un foglio di test. Strumen
 Makes a plugin folder in res://addons/. It teaches Create Node a node of your own.,Crea una cartella di plugin in res://addons/. Insegna a Crea nodo un nodo tutto tuo.
 Couldn't write plugin.gd in %s.,Impossibile scrivere plugin.gd in %s.
 Couldn't write panel.tscn in %s.,Impossibile scrivere panel.tscn in %s.
+Filled in with what you used last time.,Compilato con ciò che hai usato l'ultima volta.

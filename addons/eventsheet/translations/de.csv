@@ -11842,3 +11842,4 @@ Makes one test sheet. Tools > Run Tests runs it.,Erzeugt ein Testblatt. Werkzeug
 Makes a plugin folder in res://addons/. It teaches Create Node a node of your own.,Erzeugt einen Plugin-Ordner in res://addons/. Er bringt „Node erstellen“ einen eigenen Node bei.
 Couldn't write plugin.gd in %s.,plugin.gd konnte in %s nicht geschrieben werden.
 Couldn't write panel.tscn in %s.,panel.tscn konnte in %s nicht geschrieben werden.
+Filled in with what you used last time.,"Mit dem ausgefüllt, was du zuletzt benutzt hast."

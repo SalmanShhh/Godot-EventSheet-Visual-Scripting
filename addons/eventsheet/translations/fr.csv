@@ -11842,3 +11842,4 @@ Makes one test sheet. Tools > Run Tests runs it.,Crée une feuille de test. Outi
 Makes a plugin folder in res://addons/. It teaches Create Node a node of your own.,Crée un dossier de plugin dans res://addons/. Il apprend à Créer un nœud un nœud à vous.
 Couldn't write plugin.gd in %s.,Impossible d'écrire plugin.gd dans %s.
 Couldn't write panel.tscn in %s.,Impossible d'écrire panel.tscn dans %s.
+Filled in with what you used last time.,Rempli avec ce que vous avez utilisé la dernière fois.
