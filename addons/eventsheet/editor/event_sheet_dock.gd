@@ -33,6 +33,13 @@ const PROJECT_FILES_PATH := "res://addons/eventforge/project_files.gd"
 const MISTAKE_FINDINGS_PATH := "res://addons/eventsheet/editor/interaction/mistake_findings.gd"
 const PATH_FOLLOWER_PATH := "res://addons/eventsheet/editor/dock/path_follower.gd"
 const PATH_REFERENCES_PATH := "res://addons/eventsheet/editor/dock/path_references.gd"
+const NAVIGATE_PATH := "res://addons/eventsheet/editor/dock/navigate.gd"
+const FIRST_OPEN_PATHS: PackedStringArray = [
+	NAVIGATE_PATH,
+	"res://addons/eventsheet/editor/dock/comment_and_scope_dialogs.gd",
+	"res://addons/eventsheet/editor/dock/comment_door_open.gd",
+	"res://addons/eventsheet/editor/bbcode_selection_bar.gd",
+]
 const MISTAKE_FIXES_PATH := "res://addons/eventsheet/editor/dock/mistake_fixes.gd"
 const SHEET_COMPILER_PATH := "res://addons/eventforge/compiler/sheet_compiler.gd"
 ## The Inspector drawer plugin, reached by path: naming its class here would compile it into the first open.
@@ -797,7 +804,7 @@ var _idea_strip: RefCounted = null:  # the help strip names the selected row's i
 var _navigate: RefCounted = null:  # Ctrl+Click go-to-definition: addon verbs open their behaviour as a sheet (dock/navigate.gd)
 	get:
 		if _navigate == null:
-			_navigate = load("res://addons/eventsheet/editor/dock/navigate.gd").new()
+			_navigate = load(NAVIGATE_PATH).new()
 			_navigate.init(self)
 		return _navigate
 var _export_pack: RefCounted = null:  # Sheet ▸ Export Addon Pack: writes eventsheet_addons/<class>/ (.tres + .gd + README, bundles includes) (dock/export_pack.gd)
@@ -1087,6 +1094,11 @@ func _ready() -> void:
 		# that first move finds them ready.
 		ResourceLoader.load_threaded_request(PATH_FOLLOWER_PATH)
 		ResourceLoader.load_threaded_request(PATH_REFERENCES_PATH)
+		# What the first open of a sheet reaches for: the jump history it records the sheet it leaves in, and
+		# the comment rows' dialogs, doors and selection bar. Each used to be compiled inside that open, so
+		# they are asked for here the same way.
+		for first_open_path: String in FIRST_OPEN_PATHS:
+			ResourceLoader.load_threaded_request(first_open_path)
 		# The scene index is read again off the main thread after a filesystem change; when what arrives
 		# answers differently, the names that were built from the one before it are built again.
 		EventSheetViewportRowBuilder.set_scene_index_changed(_on_scene_index_changed)

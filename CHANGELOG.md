@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: a session's first sheet open finds its helpers already compiled
+
+- The first sheet a session opens compiled four small scripts inside the open itself (the jump history, the comment dialogs and doors, the selection bar). They are now asked for on a worker thread when the workspace is built, the way the file-follow helpers already are. On a project of 10,000 files the open call takes 68 ms (median of three; 63 to 72) where it took 140 ms (63 to 160), and compiles nothing.
+
 ### Fixed: the Doctor no longer holds a frame while it asks whether a script is reached
 
 - Asking whether a script is reached by anything (a class name, another script, a saved resource, an autoload) walked every script and every saved resource of the project in one turn for each script no scene attaches, an 86 ms stretch on a project of 10,000 files that the editor could not draw through. The walk now looks at the clock between files and draws a frame when its slice is spent; the answer is the same. On the 10,000-file project the audit's worst frame went from 98.7 ms (median of three; one run at 152 ms) to 92.9 ms, and no frame passes 100 ms in any of three runs.
