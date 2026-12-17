@@ -60,12 +60,14 @@ const EDITOR_LOG_PATH := "user://logs/godot.log"
 ## truth (nothing has run yet).
 static var _output_by_path: Dictionary = {}
 
-## The panel and add-on folder writer, loaded by path at the call site so the first open of the workspace
-## does not compile it.
+## The panel and add-on folder writer and the form Run now opens, loaded by path at the call site so the first
+## open of the workspace does not compile them.
 const TOOL_FOLDER_PATH: String = "res://addons/eventsheet/editor/dock/tool_folder.gd"
+const ASK_VALUES_PATH: String = "res://addons/eventsheet/editor/dock/ask_values_window.gd"
 
 var _dock: Control = null
 var _first_press: EventSheetFirstPressWindow = null
+var _ask_values: RefCounted = null
 
 
 ## The first press of Run now or Enable plugin on a tool that was never saved: one small window asks for a
@@ -598,6 +600,27 @@ func run_now() -> void:
 		# EditorScript can only be built while an editor is running - say that rather than a blank fail.
 		_dock._set_status("An editor tool can only run inside the Godot editor.", true)
 		return
+	var questions: Array = load(ASK_VALUES_PATH).questions_for(_dock._current_sheet)
+	if questions.is_empty():
+		_run_instance(instance, target, compile_result, {})
+		return
+	# The chore's variables shown in the Inspector are its questions: one small form, filled in with what was
+	# used last time, then the tool runs with the answers set. File > Run never sees this and uses the values
+	# written in the file.
+	if _ask_values == null:
+		_ask_values = load(ASK_VALUES_PATH).new()
+	var sheet_at_press: EventSheetResource = _dock._current_sheet
+	_ask_values.open(target.get_file().get_basename().capitalize(), questions, load(ASK_VALUES_PATH).recall(target), _dock, func(values: Dictionary) -> void:
+		if instance == null or not is_instance_valid(instance) or _dock._current_sheet != sheet_at_press:
+			return
+		load(ASK_VALUES_PATH).remember(target, values)
+		_run_instance(instance, target, compile_result, values))
+
+
+## Runs a built tool with the answers set on it, and puts what it printed in Output.
+func _run_instance(instance: Object, target: String, compile_result: Dictionary, values: Dictionary) -> void:
+	for variable_name: Variant in values:
+		instance.set(str(variable_name), values[variable_name])
 	var listener: Object = load(TOOL_LOGGER_PATH).capture(func() -> void:
 		instance.call("_run"))
 	var printed: PackedStringArray = tie_errors_to_events(listener.lines, listener.errors, target, _dock._current_sheet, compile_result.get("source_map", []))
