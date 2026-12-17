@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[node name="Level" type="Node2D"]
+
+[node name="Player" type="Marker2D" parent="."]
+position = Vector2(80, 200)
+
+[node name="Crate" type="Marker2D" parent="."]
+position = Vector2(260, 190)
+
+[node name="Crate2" type="Marker2D" parent="."]
+position = Vector2(330, 215)
+
+[node name="Crate3" type="Marker2D" parent="."]
+position = Vector2(410, 180)

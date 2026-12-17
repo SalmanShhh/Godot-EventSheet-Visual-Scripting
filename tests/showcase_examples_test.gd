@@ -379,6 +379,32 @@ static func run() -> bool:
 	]) and passed
 	passed = _check_scene("input_gestures scene carries the player, the bar and the counters",
 		"res://demo/showcase/input_gestures/input_gestures.tscn", ["Player", "ChargeBar", "Info"]) and passed
+	passed = _check_sheet("editor_tools number_selection", "res://demo/showcase/editor_tools/number_selection.gd", [
+		"class_name NumberSelection",
+		"@export var prefix: String = \"Crate\"",
+		"for node in EditorInterface.get_selection().get_selected_nodes():",
+		"__undo_number1.add_do_property(__node_number1, &\"name\", prefix + str(start_number))",
+		"start_number += 1",
+	]) and passed
+	passed = _check_sheet("editor_tools level_checklist panel", "res://demo/showcase/editor_tools/level_checklist/panel.gd", [
+		"extends VBoxContainer",
+		"func _on_check_pressed() -> void:",
+		"$ChecklistLabel.text = \"Open a scene first.\" if EditorInterface.get_edited_scene_root() == null else",
+	]) and passed
+	passed = _check_sheet("editor_tools level_checklist plugin", "res://demo/showcase/editor_tools/level_checklist/plugin.gd", [
+		"dock.add_child(preload(\"res://demo/showcase/editor_tools/level_checklist/panel.tscn\").instantiate())",
+		"add_dock(dock)",
+		"remove_dock(dock)\n\tdock.queue_free()",
+	]) and passed
+	passed = _check_sheet("editor_tools snap_selection plugin", "res://demo/showcase/editor_tools/snap_selection/plugin.gd", [
+		"add_tool_menu_item(\"Snap Selection\", _run_tool)",
+		"remove_tool_menu_item(\"Snap Selection\")",
+		"(node as Node2D).position.snapped(Vector2(16.0, 16.0))",
+	]) and passed
+	passed = _check_scene("editor_tools level carries a player and three crates",
+		"res://demo/showcase/editor_tools/editor_tools.tscn", ["Player", "Crate", "Crate2", "Crate3"]) and passed
+	passed = _check_scene("editor_tools panel carries the label and the button the sheet reaches",
+		"res://demo/showcase/editor_tools/level_checklist/panel.tscn", ["ChecklistLabel", "CheckButton"]) and passed
 	passed = _check_sheet("traversal_course_3d", "res://demo/showcase/traversal_course_3d/traversal_course_3d.gd", [
 		"class_name TraversalCourse3DDemo",
 		"$Climber/Traversal.grab_ledge()",

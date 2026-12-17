@@ -88,6 +88,7 @@ func _init() -> void:
 	all_ok = _begin_showcase() and _build_combo_fighter() and all_ok
 	all_ok = _begin_showcase() and _build_object_pooling() and all_ok
 	all_ok = _begin_showcase() and _build_input_gestures() and all_ok
+	all_ok = _begin_showcase() and _build_editor_tools() and all_ok
 	for path: String in UID_SIDECARS.changed_since(sidecars):
 		push_error("[build_examples] the build changed %s - put back as it was" % path)
 		all_ok = false
@@ -1005,8 +1006,8 @@ func _build_quest_fsm() -> bool:
 	sheet.events.append(_local_var("tick", TYPE_INT, "int", 0))
 
 	sheet.variables = {
-		"quest_state": {"type": "int", "default": 0, "exported": true,
-			"attributes": {"tooltip": "0=OFFERED, 1=ACTIVE, 2=COMPLETE."}}
+		"quest_state": {"type": "QuestState", "default": "QuestState.OFFERED", "expression": true, "exported": true,
+			"attributes": {"tooltip": "Where the quest stands: offered, active or complete."}}
 	}
 
 	# Reused function: grant an item and log it.
@@ -7564,3 +7565,115 @@ func _build_input_gestures() -> bool:
 	hud_layer.add_child(info)
 	info.owner = root
 	return _save_scene(root, "%s/input_gestures.tscn" % GESTURES_DIR)
+
+
+# ── Editor Tools - three small tools to open, press and change ─────────────────────────────
+# A chore that asks for values (Number Selection), a panel in the editor with its own scene (Level
+# Checklist) and a plugin with a Tools menu item (Snap Selection), all on a small level scene. They run
+# in the EDITOR, so the scene is the thing they work on and not a game to play: select the crates and
+# press Run now on number_selection; copy level_checklist or snap_selection into res://addons/, switch it
+# on in Project Settings, and press its button or pick Project > Tools > Snap Selection. The checklist's
+# plugin hangs the scene that sits in this folder, so the folder stays where it is. The panel and the plugin's switch are the same files the
+# Dock panel starter writes (EventSheetToolFolder), so what is here is what the starter makes.
+const EDITOR_TOOLS_DIR := "res://demo/showcase/editor_tools"
+
+
+func _build_editor_tools() -> bool:
+	var ok: bool = _build_number_selection()
+	ok = _build_level_checklist() and ok
+	ok = _build_snap_selection() and ok
+	return _build_editor_tools_level() and ok
+
+
+func _build_number_selection() -> bool:
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.host_class = "EditorScript"
+	sheet.tool_mode = true
+	sheet.custom_class_name = "NumberSelection"
+	sheet.emit_live_values = false
+	sheet.variables = {
+		"prefix": {"type": "String", "default": "Crate", "exported": true,
+			"description": "The word every selected node is renamed to start with. Run now asks for it."},
+		"start_number": {"type": "int", "default": 1, "exported": true,
+			"description": "The number the first selected node gets; each one after it gets the next. Run now asks for it."}
+	}
+	sheet.class_description = "[b]Number Selection[/b] - renames the nodes you have selected: Crate1, Crate2, Crate3. Run now asks for the prefix and the number to start from, and puts back what you used last time. Every rename is an undo step."
+	var run: EventRow = EventRow.new()
+	run.trigger_provider_id = "Core"
+	run.trigger_id = "OnEditorRun"
+	var each_selected: PickFilter = PickFilter.new()
+	each_selected.collection_kind = PickFilter.CollectionKind.EXPRESSION
+	each_selected.collection_value = "EditorInterface.get_selection().get_selected_nodes()"
+	each_selected.iterator_name = "node"
+	run.pick_filters.append(each_selected)
+	var rename: ACEAction = ACEAction.new()
+	rename.provider_id = "Core"
+	rename.ace_id = "SetPropertyUndoable"
+	rename.codegen_template = ACERegistry.find_descriptor("Core", "SetPropertyUndoable").codegen_template.replace("{uid}", "number1")
+	rename.params = {"target": "node", "property": "name", "value": "prefix + str(start_number)"}
+	run.actions.append(rename)
+	run.actions.append(_action("Core", "AddVar", "{var_name} += {amount}", {"var_name": "start_number", "amount": "1"}))
+	sheet.events.append(run)
+	return _compile(sheet, "", "%s/number_selection.gd" % EDITOR_TOOLS_DIR)
+
+
+func _build_level_checklist() -> bool:
+	var folder: String = "%s/level_checklist" % EDITOR_TOOLS_DIR
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.host_class = "VBoxContainer"
+	sheet.tool_mode = true
+	sheet.emit_live_values = false
+	sheet.class_description = "[b]Level Checklist[/b] - your sheet for a panel that says what the open level is missing: a player start, an exit, a camera. It works on the scene panel.tscn (a label and a button); plugin.gd beside it hangs the panel as a dock. Press the button and the label tells you."
+	var check: EventFunction = EventFunction.new()
+	check.function_name = "_on_check_pressed"
+	var body: RawCodeRow = RawCodeRow.new()
+	body.code = "$ChecklistLabel.text = \"Open a scene first.\" if EditorInterface.get_edited_scene_root() == null else \"Player: %s   Exit: %s   Camera: %s\" % [EditorInterface.get_edited_scene_root().has_node(\"Player\"), EditorInterface.get_edited_scene_root().has_node(\"Exit\"), EditorInterface.get_edited_scene_root().has_node(\"Camera\")]"
+	check.events.append(body)
+	sheet.functions.append(check)
+	var ok: bool = _compile(sheet, "", "%s/panel.gd" % folder)
+	var root: VBoxContainer = VBoxContainer.new()
+	root.name = "LevelChecklist"
+	root.set_script(load("%s/panel.gd" % folder))
+	var label: Label = Label.new()
+	label.name = "ChecklistLabel"
+	label.text = "Press the button."
+	root.add_child(label)
+	label.owner = root
+	var button: Button = Button.new()
+	button.name = "CheckButton"
+	button.text = "Check the level"
+	root.add_child(button)
+	button.owner = root
+	button.connect("pressed", Callable(root, "_on_check_pressed"), Object.CONNECT_PERSIST)
+	ok = _save_scene(root, "%s/panel.tscn" % folder) and ok
+	root.free()
+	var switch: EventSheetResource = load("res://addons/eventsheet/editor/dock/tool_folder.gd").switch_sheet("dock", folder, "%s/panel.gd" % folder)
+	ok = _compile(switch, "", "%s/plugin.gd" % folder) and ok
+	return _write_plugin_cfg(folder, "Level Checklist", "A dock that says what the open level is missing.") and ok
+
+
+func _build_snap_selection() -> bool:
+	var folder: String = "%s/snap_selection" % EDITOR_TOOLS_DIR
+	var sheet: EventSheetResource = EventSheetStarterTemplates.build_starter(12)
+	for entry: Variant in sheet.events:
+		if entry is CommentRow:
+			(entry as CommentRow).text = "[b]Snap Selection[/b] - adds Snap Selection to Project > Tools. It moves every selected 2D node onto a 16 pixel grid, one undo step each, and takes the menu item away again when the plugin is switched off."
+	sheet.emit_live_values = false
+	var ok: bool = _compile(sheet, "", "%s/plugin.gd" % folder)
+	return _write_plugin_cfg(folder, "Snap Selection", "Snaps the selected 2D nodes to a 16 pixel grid.") and ok
+
+
+func _write_plugin_cfg(folder: String, plugin_name: String, description: String) -> bool:
+	return _write_text("%s/plugin.cfg" % folder, EventSheetEditorToolBar.plugin_cfg_text(plugin_name, description, "plugin.gd"))
+
+
+func _build_editor_tools_level() -> bool:
+	var level: Node2D = Node2D.new()
+	level.name = "Level"
+	for entry: Array in [["Player", Vector2(80.0, 200.0)], ["Crate", Vector2(260.0, 190.0)], ["Crate2", Vector2(330.0, 215.0)], ["Crate3", Vector2(410.0, 180.0)]]:
+		var marker: Marker2D = Marker2D.new()
+		marker.name = str(entry[0])
+		marker.position = entry[1]
+		level.add_child(marker)
+		marker.owner = level
+	return _save_scene(level, "%s/editor_tools.tscn" % EDITOR_TOOLS_DIR)

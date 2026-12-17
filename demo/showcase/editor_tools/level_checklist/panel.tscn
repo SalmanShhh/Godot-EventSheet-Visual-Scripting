@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://demo/showcase/editor_tools/level_checklist/panel.gd" id="1_jlf42"]
+
+[node name="LevelChecklist" type="VBoxContainer"]
+script = ExtResource("1_jlf42")
+
+[node name="ChecklistLabel" type="Label" parent="."]
+layout_mode = 2
+text = "Press the button."
+
+[node name="CheckButton" type="Button" parent="."]
+layout_mode = 2
+text = "Check the level"
+
+[connection signal="pressed" from="CheckButton" to="." method="_on_check_pressed"]
