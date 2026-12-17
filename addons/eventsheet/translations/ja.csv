@@ -11843,3 +11843,85 @@ Makes a plugin folder in res://addons/. It teaches Create Node a node of your ow
 Couldn't write plugin.gd in %s.,%s に plugin.gd を書き込めませんでした。
 Couldn't write panel.tscn in %s.,%s に panel.tscn を書き込めませんでした。
 Filled in with what you used last time.,前回使った値が入力されています。
+Make Panel,パネルを作成
+"Makes the dock a panel of your own lives in: its name on the tab and the place it opens in. Nothing shows until Add Panel hangs it, and Remove Panel takes it down again.",自分のパネルが入るドックを作ります。タブの名前と開く場所を決めます。パネルを追加でつるすまで何も表示されず、パネルを削除でまた外れます。
+Make panel {dock} titled {title} at {slot},{dock} というパネルを {slot} に「{title}」の名前で作成
+"The variable that holds the dock, declared with the type EditorDock.",ドックを保持する変数。型 EditorDock で宣言されます。
+The words on its tab.,タブに表示される文字。
+"Which of the editor's dock places it goes in: one of the eight beside the Scene dock and the Inspector, or the bottom row.",エディタのどのドック位置に入れるか。シーンドックとインスペクタの横にある 8 か所か、下の段のどれか。
+"left, top",左・上
+"left, bottom",左・下
+"left inner, top",左内側・上
+"left inner, bottom",左内側・下
+"right inner, top",右内側・上
+"right inner, bottom",右内側・下
+"right, top",右・上
+"right, bottom",右・下
+Add Panel,パネルを追加
+"Hangs the panel in the editor. Put this in On plugin enabled, after Make Panel and Add Scene.",パネルをエディタにつるします。プラグインが有効になったときに、パネルを作成とシーンを追加の後に置いてください。
+Add panel {dock},パネル {dock} を追加
+The dock made with Make Panel.,パネルを作成で作ったドック。
+Remove Panel,パネルを削除
+"Takes the panel out of the editor and frees it. Put this in On plugin disabled, or the editor keeps a panel nobody owns.",パネルをエディタから外して解放します。プラグインが無効になったときに置かないと、エディタに持ち主のいないパネルが残ります。
+Remove panel {dock},パネル {dock} を削除
+Add Scene,シーンを追加
+"Puts a scene you drew in Godot's scene editor inside the panel. The usual way to give a panel its look: draw the controls, then hang the scene.",Godot のシーンエディタで作ったシーンをパネルの中に入れます。パネルの見た目を作る通常の方法です。コントロールを描いて、シーンをつるします。
+Add scene {scene} to {dock},シーン {scene} を {dock} に追加
+The panel the scene goes in.,シーンを入れるパネル。
+"The scene file to show in the panel, written as text.",パネルに表示するシーンファイル。テキストで書きます。
+Add Label,ラベルを追加
+Adds a line of text to a panel.,パネルに 1 行のテキストを追加します。
+Add label {name} to {parent} saying {text},ラベル {name} を {parent} に「{text}」の文字で追加
+What the control is called in this sheet.,このシートでのコントロールの名前。
+The box or panel it goes in.,入れる先のボックスまたはパネル。
+Saying,文字
+The words on it.,表示される文字。
+Adds a button to a panel. On pressed answers it.,パネルにボタンを追加します。押されたときが答えます。
+Add button {name} to {parent} saying {text},ボタン {name} を {parent} に「{text}」の文字で追加
+Add Text Box,テキストボックスを追加
+Adds a one-line box the person types in. The hint shows while it is empty.,利用者が入力する 1 行の欄を追加します。空のあいだヒントが表示されます。
+Add text box {name} to {parent} with hint {text},テキストボックス {name} を {parent} にヒント {text} で追加
+Add Tick,チェックを追加
+Adds a box the person ticks.,利用者がチェックするボックスを追加します。
+Add tick {name} to {parent} saying {text},チェック {name} を {parent} に「{text}」の文字で追加
+Add Slider,スライダーを追加
+Adds a slider the person drags between two numbers.,利用者が 2 つの数のあいだでドラッグするスライダーを追加します。
+Add slider {name} to {parent} from {low} to {high},スライダー {name} を {parent} に {low} から {high} で追加
+What the slider is called in this sheet.,このシートでのスライダーの名前。
+The smallest value.,最小の値。
+The largest value.,最大の値。
+Add Context Menu,コンテキストメニューを追加
+"Registers a right-click menu add-on with the Scene dock, so its entries show when a node is right-clicked. Remove it in On plugin disabled.",右クリックメニューのアドオンをシーンドックに登録し、ノードを右クリックしたときに項目が出るようにします。プラグインが無効になったときで外してください。
+Add context menu {plugin} to Scene dock,コンテキストメニュー {plugin} をシーンドックに追加
+Add-on,アドオン
+The add-on object made from your add-on's sheet.,アドオンのシートから作られるアドオンのオブジェクト。
+Remove Context Menu,コンテキストメニューを削除
+Takes a right-click menu add-on back out.,右クリックメニューのアドオンを外します。
+Remove context menu {plugin},コンテキストメニュー {plugin} を削除
+Add Debugger Panel,デバッガーパネルを追加
+"Registers a Debugger add-on, so its tab shows while the game runs. Remove it in On plugin disabled.",デバッガーのアドオンを登録し、ゲームの実行中にそのタブが出るようにします。プラグインが無効になったときで外してください。
+Add debugger panel {plugin},デバッガーパネル {plugin} を追加
+Remove Debugger Panel,デバッガーパネルを削除
+Takes a Debugger add-on back out.,デバッガーのアドオンを外します。
+Remove debugger panel {plugin},デバッガーパネル {plugin} を削除
+Add Importer Add-on,インポーターのアドオンを追加
+"Registers an importer, so the editor calls it when a file of its type is added. Remove it in On plugin disabled.",インポーターを登録し、その種類のファイルが追加されたときにエディタが呼ぶようにします。プラグインが無効になったときで外してください。
+Add importer add-on {plugin},インポーターのアドオン {plugin} を追加
+The importer object made from your add-on's sheet.,アドオンのシートから作られるインポーターのオブジェクト。
+Remove Importer Add-on,インポーターのアドオンを削除
+Takes an importer back out.,インポーターを外します。
+Remove importer add-on {plugin},インポーターのアドオン {plugin} を削除
+Add Export Hook,エクスポートフックを追加
+"Registers an export hook, so the editor calls it as an export begins. Remove it in On plugin disabled.",エクスポートフックを登録し、エクスポートが始まるときにエディタが呼ぶようにします。プラグインが無効になったときで外してください。
+Add export hook {plugin},エクスポートフック {plugin} を追加
+The hook object made from your add-on's sheet.,アドオンのシートから作られるフックのオブジェクト。
+Remove Export Hook,エクスポートフックを削除
+Takes an export hook back out.,エクスポートフックを外します。
+Remove export hook {plugin},エクスポートフック {plugin} を削除
+Add Thumbnail Maker,サムネイルメーカーを追加
+"Registers a thumbnail maker, so the FileSystem dock draws its pictures for a file type. Remove it in On plugin disabled.",サムネイルメーカーを登録し、ファイルシステムドックがその種類のファイルの絵を描くようにします。プラグインが無効になったときで外してください。
+Add thumbnail maker {plugin},サムネイルメーカー {plugin} を追加
+The maker object made from your add-on's sheet.,アドオンのシートから作られるメーカーのオブジェクト。
+Remove Thumbnail Maker,サムネイルメーカーを削除
+Takes a thumbnail maker back out.,サムネイルメーカーを外します。
+Remove thumbnail maker {plugin},サムネイルメーカー {plugin} を削除

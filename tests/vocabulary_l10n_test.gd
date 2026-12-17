@@ -196,6 +196,12 @@ const FULLY_KEYED_ACES: Array[String] = [
 	"WrapAroundLayoutXWorld", "WrapAroundLayoutYWorld", "BoundToLayoutWorld",
 	"SpawnNewCopyDeferredWorld", "SpawnNewCopyDeferredWorld3D", "SpawnSceneInWorld",
 	"SetControlPosition", "SetControlWorldPosition", "SetControlSize",
+	# The panel rows and the five add-ons a plugin switches on and off, one row each way.
+	"MakeEditorPanel", "AddEditorPanel", "RemoveEditorPanel", "AddSceneToPanel",
+	"AddLabelControl", "AddButtonControl", "AddTextBoxControl", "AddTickControl", "AddSliderControl",
+	"AddContextMenuAddOn", "RemoveContextMenuAddOn", "AddDebuggerAddOn", "RemoveDebuggerAddOn",
+	"AddImporterAddOn", "RemoveImporterAddOn", "AddExportHookAddOn", "RemoveExportHookAddOn",
+	"AddThumbnailMakerAddOn", "RemoveThumbnailMakerAddOn",
 	"AcceptPlayer", "AddBottomPanel", "AddCommandPaletteCommand", "AddEditorWindow",
 	"AddLayoutOnTop", "AddMissionTime", "AddNodeUndoable", "AddVisibilityFilter",
 	"AimAtMovingTarget", "AimedFloorObject", "AimedFloorPoint", "AimedFloorSlope", "AlignLeft",

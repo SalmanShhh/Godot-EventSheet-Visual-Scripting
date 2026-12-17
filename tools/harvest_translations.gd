@@ -296,6 +296,13 @@ const OWED_VERBS_IN_MODULE: Dictionary = {
 		"SaveProjectSettings", "SwitchToWorkspace", "ShowInProjectBar", "OpenScriptAtLine",
 		"AddEditorWindow", "AddCommandPaletteCommand", "AddBottomPanel", "RemoveBottomPanel",
 		"OnProjectFilesChanged", "OnPreferencesChanged",
+		# The panel rows (a panel is a scene hung in the editor) and the five add-ons a plugin switches on
+		# and off, one row each way.
+		"MakeEditorPanel", "AddEditorPanel", "RemoveEditorPanel", "AddSceneToPanel",
+		"AddLabelControl", "AddButtonControl", "AddTextBoxControl", "AddTickControl", "AddSliderControl",
+		"AddContextMenuAddOn", "RemoveContextMenuAddOn", "AddDebuggerAddOn", "RemoveDebuggerAddOn",
+		"AddImporterAddOn", "RemoveImporterAddOn", "AddExportHookAddOn", "RemoveExportHookAddOn",
+		"AddThumbnailMakerAddOn", "RemoveThumbnailMakerAddOn",
 	],
 	# The three edits a tool makes as steps the editor can take back.
 	"res://addons/eventforge/registration/modules/tooling_aces.gd": [

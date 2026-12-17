@@ -115,7 +115,17 @@ static func bracket_span(lines: PackedStringArray, index: int, depth: int, gestu
 			return -1
 		var text: String = _at(lines, scan, depth)
 		if text.is_empty():
-			scan += 1  # a line deeper than this block - part of a statement already being read
+			# A line deeper than this block is part of a statement already being read - or the body of a
+			# loop the bracket was written around, whose undoable runs are the ones this bracket holds.
+			var deeper: int = depth + 1
+			while lines[scan].begins_with("\t".repeat(deeper + 1)):
+				deeper += 1
+			var inside: Dictionary = match_run(lines, scan, deeper) if _at(lines, scan, deeper) != "" else {}
+			if inside.is_empty():
+				scan += 1
+			else:
+				claimed += 1
+				scan += int(inside["consumed"])
 			continue
 		if text == UndoableEdits.COMMIT_LINE:
 			return scan if claimed > 0 else -1

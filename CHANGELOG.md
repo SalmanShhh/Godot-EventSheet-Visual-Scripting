@@ -27,11 +27,19 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 ### Added: one guide for editor tools, and an Editor Tools showcase
 
 - A new guide, Making Your Own Editor Tools, in the order a person needs it: a first tool with Run now, adding it to the editor (a panel, a menu item, a button in the Inspector), changing the scene with undo, tools Godot runs for you, tools to copy, and extending EventSheets itself. The Editor Tools guide and the Making Editor Tools from Code guide now point to it from their top; they keep their reference and their programmatic content.
-- A new Editor Tools showcase (the thirty-fourth) with three tools to open as sheets and run: Number Selection (a chore that asks for a prefix and a start number and renames the selected nodes, one undo step each), Level Checklist (a dock with its own scene that says whether the open level has a player, an exit and a camera) and Snap Selection (a chore that snaps the selected 2D nodes to a grid, one undo step each), on a small level scene.
+- A new Editor Tools showcase (the thirty-fourth) with three tools to open as sheets and run: Number Selection (a chore that asks for a prefix and a start number and renames the selected nodes, and one Ctrl+Z puts them all back), Level Checklist (a dock with its own scene that says whether the open level has a player, an exit and a camera) and Snap Selection (a chore that snaps the selected 2D nodes to a grid, and one Ctrl+Z puts them all back), on a small level scene.
 
 ### Changed: what the showcases teach
 
 - The Quest and Inventory showcase keeps its quest state as the enum it already declares (`@export var quest_state: QuestState`) instead of an int that holds a number; it plays the same.
+
+### Changed: a tool that edits a whole selection is one undo step, and its starters open as what they save
+
+- An event that loops over a selection and changes each node through the undo history now opens the action before the loop and commits it after, so one Ctrl+Z puts back every node (it was one step per node). Only when nothing inside the loop waits and no sub-event brackets rows of its own; those keep a step per pass.
+- A function that holds an undoable edit now opens as rows: the reader asked for the bracket's name as "On Ready" (the head it borrows for a function body) when the compiler writes "Editor tool edit", so the bracket never matched and the whole function stayed a block of code. A loop's one filter line (`if not ((node is Node2D)): continue`) reads back as the loop's own filter, not as a block and a Next row.
+- An editor add-on starter's opening note stays a row on the canvas after it is saved and opened again (the Inspector add-on, context menu item, thumbnail maker and debugger panel starters). The name card used to claim it as the file's description and leave its row off, so the note was only behind a click.
+- The words of the new Editor Tools rows (Make Panel, Add Panel, Remove Panel, Add Scene, Add Label, Add Button, Add Text Box, Add Tick, Add Slider and the five add-on pairs) are keyed and translated in all eight languages.
+- The Editor plugin and Test sheet starters open as the file they save as, like the other tool starters: Snap Selection is rows from the first moment, and a test sheet's start signal, its start handler (read as On Test Start, not On Test Started) and its note are the same rows before and after the first save.
 
 ### Fixed: the form Run now opens closes when Run is pressed
 
@@ -39,7 +47,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Added: Run now asks for a chore's values
 
-- A chore whose variables are shown in the Inspector (text, whole number, number or tick) opens a small form on Run now, one box for each variable, filled in with what was used last time (the variable's own value the first time), and runs the tool with the answers. A chore with none runs straight away. The answers are set on the tool before it runs and nothing is added to the compiled file, so Godot's File > Run uses the values written in it. Making a whole run one undo step is not done: each undoable row still writes its own step.
+- A chore whose variables are shown in the Inspector (text, whole number, number or tick) opens a small form on Run now, one box for each variable, filled in with what was used last time (the variable's own value the first time), and runs the tool with the answers. A chore with none runs straight away. The answers are set on the tool before it runs and nothing is added to the compiled file, so Godot's File > Run uses the values written in it.
 
 ### Changed: the first five minutes of an editor tool
 

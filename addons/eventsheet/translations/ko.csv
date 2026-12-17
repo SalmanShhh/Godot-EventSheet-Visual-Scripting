@@ -11843,3 +11843,85 @@ Makes a plugin folder in res://addons/. It teaches Create Node a node of your ow
 Couldn't write plugin.gd in %s.,%s에 plugin.gd를 쓸 수 없습니다.
 Couldn't write panel.tscn in %s.,%s에 panel.tscn을 쓸 수 없습니다.
 Filled in with what you used last time.,지난번에 사용한 값으로 채워져 있습니다.
+Make Panel,패널 만들기
+"Makes the dock a panel of your own lives in: its name on the tab and the place it opens in. Nothing shows until Add Panel hangs it, and Remove Panel takes it down again.","나만의 패널이 들어갈 독을 만듭니다. 탭의 이름과 열리는 자리를 정합니다. 패널 추가로 걸기 전에는 아무것도 보이지 않고, 패널 제거가 다시 내립니다."
+Make panel {dock} titled {title} at {slot},패널 {dock}을(를) {slot}에 「{title}」 제목으로 만들기
+"The variable that holds the dock, declared with the type EditorDock.",독을 담는 변수. EditorDock 형식으로 선언됩니다.
+The words on its tab.,탭에 표시되는 글자.
+"Which of the editor's dock places it goes in: one of the eight beside the Scene dock and the Inspector, or the bottom row.","에디터의 어느 독 자리에 들어갈지: 씬 독과 인스펙터 옆의 여덟 곳 중 하나, 또는 아래 줄."
+"left, top","왼쪽, 위"
+"left, bottom","왼쪽, 아래"
+"left inner, top","왼쪽 안쪽, 위"
+"left inner, bottom","왼쪽 안쪽, 아래"
+"right inner, top","오른쪽 안쪽, 위"
+"right inner, bottom","오른쪽 안쪽, 아래"
+"right, top","오른쪽, 위"
+"right, bottom","오른쪽, 아래"
+Add Panel,패널 추가
+"Hangs the panel in the editor. Put this in On plugin enabled, after Make Panel and Add Scene.",패널을 에디터에 겁니다. 플러그인이 켜질 때에 패널 만들기와 씬 추가 다음에 넣으세요.
+Add panel {dock},패널 {dock} 추가
+The dock made with Make Panel.,패널 만들기로 만든 독.
+Remove Panel,패널 제거
+"Takes the panel out of the editor and frees it. Put this in On plugin disabled, or the editor keeps a panel nobody owns.",패널을 에디터에서 내리고 해제합니다. 플러그인이 꺼질 때에 넣지 않으면 에디터에 주인 없는 패널이 남습니다.
+Remove panel {dock},패널 {dock} 제거
+Add Scene,씬 추가
+"Puts a scene you drew in Godot's scene editor inside the panel. The usual way to give a panel its look: draw the controls, then hang the scene.",Godot의 씬 에디터에서 그린 씬을 패널 안에 넣습니다. 패널의 모양을 만드는 일반적인 방법입니다. 컨트롤을 그린 다음 씬을 겁니다.
+Add scene {scene} to {dock},씬 {scene}을(를) {dock}에 추가
+The panel the scene goes in.,씬이 들어갈 패널.
+"The scene file to show in the panel, written as text.",패널에 보여 줄 씬 파일. 글로 씁니다.
+Add Label,라벨 추가
+Adds a line of text to a panel.,패널에 한 줄의 글을 추가합니다.
+Add label {name} to {parent} saying {text},라벨 {name}을(를) {parent}에 「{text}」 글로 추가
+What the control is called in this sheet.,이 시트에서 컨트롤의 이름.
+The box or panel it goes in.,들어갈 상자 또는 패널.
+Saying,글
+The words on it.,그 위의 글자.
+Adds a button to a panel. On pressed answers it.,패널에 버튼을 추가합니다. 눌렸을 때가 응답합니다.
+Add button {name} to {parent} saying {text},버튼 {name}을(를) {parent}에 「{text}」 글로 추가
+Add Text Box,텍스트 상자 추가
+Adds a one-line box the person types in. The hint shows while it is empty.,사람이 입력하는 한 줄 상자를 추가합니다. 비어 있는 동안 힌트가 보입니다.
+Add text box {name} to {parent} with hint {text},텍스트 상자 {name}을(를) {parent}에 힌트 {text}(으)로 추가
+Add Tick,체크 추가
+Adds a box the person ticks.,사람이 체크하는 상자를 추가합니다.
+Add tick {name} to {parent} saying {text},체크 {name}을(를) {parent}에 「{text}」 글로 추가
+Add Slider,슬라이더 추가
+Adds a slider the person drags between two numbers.,사람이 두 숫자 사이에서 끄는 슬라이더를 추가합니다.
+Add slider {name} to {parent} from {low} to {high},슬라이더 {name}을(를) {parent}에 {low}부터 {high}까지로 추가
+What the slider is called in this sheet.,이 시트에서 슬라이더의 이름.
+The smallest value.,가장 작은 값.
+The largest value.,가장 큰 값.
+Add Context Menu,컨텍스트 메뉴 추가
+"Registers a right-click menu add-on with the Scene dock, so its entries show when a node is right-clicked. Remove it in On plugin disabled.","오른쪽 클릭 메뉴 애드온을 씬 독에 등록해, 노드를 오른쪽 클릭할 때 항목이 나타나게 합니다. 플러그인이 꺼질 때에서 제거하세요."
+Add context menu {plugin} to Scene dock,컨텍스트 메뉴 {plugin}을(를) 씬 독에 추가
+Add-on,애드온
+The add-on object made from your add-on's sheet.,애드온의 시트로 만든 애드온 객체.
+Remove Context Menu,컨텍스트 메뉴 제거
+Takes a right-click menu add-on back out.,오른쪽 클릭 메뉴 애드온을 뺍니다.
+Remove context menu {plugin},컨텍스트 메뉴 {plugin} 제거
+Add Debugger Panel,디버거 패널 추가
+"Registers a Debugger add-on, so its tab shows while the game runs. Remove it in On plugin disabled.","디버거 애드온을 등록해, 게임이 실행되는 동안 그 탭이 나타나게 합니다. 플러그인이 꺼질 때에서 제거하세요."
+Add debugger panel {plugin},디버거 패널 {plugin} 추가
+Remove Debugger Panel,디버거 패널 제거
+Takes a Debugger add-on back out.,디버거 애드온을 뺍니다.
+Remove debugger panel {plugin},디버거 패널 {plugin} 제거
+Add Importer Add-on,임포터 애드온 추가
+"Registers an importer, so the editor calls it when a file of its type is added. Remove it in On plugin disabled.","임포터를 등록해, 그 형식의 파일이 추가될 때 에디터가 호출하게 합니다. 플러그인이 꺼질 때에서 제거하세요."
+Add importer add-on {plugin},임포터 애드온 {plugin} 추가
+The importer object made from your add-on's sheet.,애드온의 시트로 만든 임포터 객체.
+Remove Importer Add-on,임포터 애드온 제거
+Takes an importer back out.,임포터를 뺍니다.
+Remove importer add-on {plugin},임포터 애드온 {plugin} 제거
+Add Export Hook,내보내기 훅 추가
+"Registers an export hook, so the editor calls it as an export begins. Remove it in On plugin disabled.","내보내기 훅을 등록해, 내보내기가 시작될 때 에디터가 호출하게 합니다. 플러그인이 꺼질 때에서 제거하세요."
+Add export hook {plugin},내보내기 훅 {plugin} 추가
+The hook object made from your add-on's sheet.,애드온의 시트로 만든 훅 객체.
+Remove Export Hook,내보내기 훅 제거
+Takes an export hook back out.,내보내기 훅을 뺍니다.
+Remove export hook {plugin},내보내기 훅 {plugin} 제거
+Add Thumbnail Maker,썸네일 메이커 추가
+"Registers a thumbnail maker, so the FileSystem dock draws its pictures for a file type. Remove it in On plugin disabled.","썸네일 메이커를 등록해, 파일 시스템 독이 그 형식의 파일 그림을 그리게 합니다. 플러그인이 꺼질 때에서 제거하세요."
+Add thumbnail maker {plugin},썸네일 메이커 {plugin} 추가
+The maker object made from your add-on's sheet.,애드온의 시트로 만든 메이커 객체.
+Remove Thumbnail Maker,썸네일 메이커 제거
+Takes a thumbnail maker back out.,썸네일 메이커를 뺍니다.
+Remove thumbnail maker {plugin},썸네일 메이커 {plugin} 제거

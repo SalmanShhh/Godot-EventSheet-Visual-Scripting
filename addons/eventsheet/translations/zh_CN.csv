@@ -11843,3 +11843,85 @@ Makes a plugin folder in res://addons/. It teaches Create Node a node of your ow
 Couldn't write plugin.gd in %s.,无法在 %s 中写入 plugin.gd。
 Couldn't write panel.tscn in %s.,无法在 %s 中写入 panel.tscn。
 Filled in with what you used last time.,已填入你上次使用的值。
+Make Panel,创建面板
+"Makes the dock a panel of your own lives in: its name on the tab and the place it opens in. Nothing shows until Add Panel hangs it, and Remove Panel takes it down again.",创建你自己的面板所在的停靠区：它在标签上的名字和打开的位置。在添加面板把它挂上去之前什么都不会显示，移除面板会再把它拿下来。
+Make panel {dock} titled {title} at {slot},创建面板 {dock}，标题为 {title}，位置为 {slot}
+"The variable that holds the dock, declared with the type EditorDock.",保存这个停靠区的变量，类型声明为 EditorDock。
+The words on its tab.,标签上的文字。
+"Which of the editor's dock places it goes in: one of the eight beside the Scene dock and the Inspector, or the bottom row.",它放进编辑器的哪个停靠位置：场景停靠区和检查器旁边的八个之一，或底部一行。
+"left, top",左，上
+"left, bottom",左，下
+"left inner, top",左内侧，上
+"left inner, bottom",左内侧，下
+"right inner, top",右内侧，上
+"right inner, bottom",右内侧，下
+"right, top",右，上
+"right, bottom",右，下
+Add Panel,添加面板
+"Hangs the panel in the editor. Put this in On plugin enabled, after Make Panel and Add Scene.",把面板挂到编辑器里。把它放在插件启用时，放在创建面板和添加场景之后。
+Add panel {dock},添加面板 {dock}
+The dock made with Make Panel.,用创建面板做出的停靠区。
+Remove Panel,移除面板
+"Takes the panel out of the editor and frees it. Put this in On plugin disabled, or the editor keeps a panel nobody owns.",把面板从编辑器取下并释放。把它放在插件停用时，否则编辑器会留着一个没人管的面板。
+Remove panel {dock},移除面板 {dock}
+Add Scene,添加场景
+"Puts a scene you drew in Godot's scene editor inside the panel. The usual way to give a panel its look: draw the controls, then hang the scene.",把你在 Godot 场景编辑器里画好的场景放进面板。给面板外观的常用办法：先画好控件，再挂上场景。
+Add scene {scene} to {dock},添加场景 {scene} 到 {dock}
+The panel the scene goes in.,场景要放进的面板。
+"The scene file to show in the panel, written as text.",面板里显示的场景文件，写成文本。
+Add Label,添加标签
+Adds a line of text to a panel.,给面板添加一行文字。
+Add label {name} to {parent} saying {text},添加标签 {name} 到 {parent}，文字为 {text}
+What the control is called in this sheet.,这个控件在此表中的名字。
+The box or panel it goes in.,它放进的盒子或面板。
+Saying,文字
+The words on it.,上面的字。
+Adds a button to a panel. On pressed answers it.,给面板添加一个按钮。按下时负责回应。
+Add button {name} to {parent} saying {text},添加按钮 {name} 到 {parent}，文字为 {text}
+Add Text Box,添加文本框
+Adds a one-line box the person types in. The hint shows while it is empty.,添加一个供人输入的单行框。框为空时显示提示。
+Add text box {name} to {parent} with hint {text},添加文本框 {name} 到 {parent}，提示为 {text}
+Add Tick,添加勾选框
+Adds a box the person ticks.,添加一个供人勾选的框。
+Add tick {name} to {parent} saying {text},添加勾选框 {name} 到 {parent}，文字为 {text}
+Add Slider,添加滑块
+Adds a slider the person drags between two numbers.,添加一个供人在两个数字之间拖动的滑块。
+Add slider {name} to {parent} from {low} to {high},添加滑块 {name} 到 {parent}，从 {low} 到 {high}
+What the slider is called in this sheet.,这个滑块在此表中的名字。
+The smallest value.,最小值。
+The largest value.,最大值。
+Add Context Menu,添加右键菜单
+"Registers a right-click menu add-on with the Scene dock, so its entries show when a node is right-clicked. Remove it in On plugin disabled.",把一个右键菜单附加组件注册到场景停靠区，右键点击节点时就会出现它的条目。在插件停用时把它移除。
+Add context menu {plugin} to Scene dock,添加右键菜单 {plugin} 到场景停靠区
+Add-on,附加组件
+The add-on object made from your add-on's sheet.,由你的附加组件表制作的附加组件对象。
+Remove Context Menu,移除右键菜单
+Takes a right-click menu add-on back out.,取下一个右键菜单附加组件。
+Remove context menu {plugin},移除右键菜单 {plugin}
+Add Debugger Panel,添加调试器面板
+"Registers a Debugger add-on, so its tab shows while the game runs. Remove it in On plugin disabled.",注册一个调试器附加组件，游戏运行时它的标签会出现。在插件停用时把它移除。
+Add debugger panel {plugin},添加调试器面板 {plugin}
+Remove Debugger Panel,移除调试器面板
+Takes a Debugger add-on back out.,取下一个调试器附加组件。
+Remove debugger panel {plugin},移除调试器面板 {plugin}
+Add Importer Add-on,添加导入器附加组件
+"Registers an importer, so the editor calls it when a file of its type is added. Remove it in On plugin disabled.",注册一个导入器，添加这种类型的文件时编辑器会调用它。在插件停用时把它移除。
+Add importer add-on {plugin},添加导入器附加组件 {plugin}
+The importer object made from your add-on's sheet.,由你的附加组件表制作的导入器对象。
+Remove Importer Add-on,移除导入器附加组件
+Takes an importer back out.,取下一个导入器。
+Remove importer add-on {plugin},移除导入器附加组件 {plugin}
+Add Export Hook,添加导出钩子
+"Registers an export hook, so the editor calls it as an export begins. Remove it in On plugin disabled.",注册一个导出钩子，导出开始时编辑器会调用它。在插件停用时把它移除。
+Add export hook {plugin},添加导出钩子 {plugin}
+The hook object made from your add-on's sheet.,由你的附加组件表制作的钩子对象。
+Remove Export Hook,移除导出钩子
+Takes an export hook back out.,取下一个导出钩子。
+Remove export hook {plugin},移除导出钩子 {plugin}
+Add Thumbnail Maker,添加缩略图制作器
+"Registers a thumbnail maker, so the FileSystem dock draws its pictures for a file type. Remove it in On plugin disabled.",注册一个缩略图制作器，让文件系统停靠区为这种文件类型画出图片。在插件停用时把它移除。
+Add thumbnail maker {plugin},添加缩略图制作器 {plugin}
+The maker object made from your add-on's sheet.,由你的附加组件表制作的制作器对象。
+Remove Thumbnail Maker,移除缩略图制作器
+Takes a thumbnail maker back out.,取下一个缩略图制作器。
+Remove thumbnail maker {plugin},移除缩略图制作器 {plugin}

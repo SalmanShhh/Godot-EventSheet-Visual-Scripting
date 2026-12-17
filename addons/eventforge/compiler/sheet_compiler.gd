@@ -3045,6 +3045,7 @@ static func _emit_event_body(
 		# iterable - with an optional predicate and first-N cap. Conditions gate the whole
 		# loop; multiple filters nest in order. Plain loops keep the parity contract.
 		var pick_start_size: int = lines.size()
+		var loop_open_depth: int = body_depth
 		body_depth = _emit_pick_filters(event_row, lines, body_depth, warnings)
 		var emitted_pick_loop: bool = lines.size() > pick_start_size
 		had_body = had_body or emitted_pick_loop
@@ -3095,6 +3096,15 @@ static func _emit_event_body(
 		# quietly reordered - which of the two the reader meant is theirs to decide.
 		elif EventForgeUndoableEdits.waits_inside(event_row.actions, gesture_span):
 			warnings.append(EventForgeUndoableEdits.waits_inside_warning(gesture_words))
+		# A loop over a selection is ONE edit to the person who asked for it: the action opens before the
+		# loop and commits after it, so one Ctrl+Z puts back every node. Only when nothing inside the loop
+		# waits and no sub-event brackets rows of its own (the bracket cannot nest); otherwise each pass
+		# is its own step, as it always was.
+		var gesture_around_loop: bool = emitted_pick_loop and gesture_span.x >= 0 and not gesture_refused \
+				and not _subtree_awaits(event_row) and not _subtree_has_undoable(event_row.sub_events)
+		if gesture_around_loop:
+			lines.insert(pick_start_size, "\t".repeat(loop_open_depth) + EventForgeUndoableEdits.create_line(gesture_words))
+			body_start_size += 1
 		var action_slot: int = -1
 
 		for action_item: Variant in event_row.actions:
@@ -3111,7 +3121,7 @@ static func _emit_event_body(
 					continue
 				_emit_leading_body_blanks(action_item, lines)
 				lines.append_array((action_item as ACEAction).note_above_lines(body_indent))
-				if not gesture_refused and action_slot == gesture_span.x:
+				if not gesture_refused and not gesture_around_loop and action_slot == gesture_span.x:
 					lines.append(body_indent + EventForgeUndoableEdits.create_line(gesture_words))
 				# THE REMOVAL GUARD, written where it is needed and shown where it is written: a row
 				# that reaches into an object which may already be gone - a variable holding a node
@@ -3140,7 +3150,7 @@ static func _emit_event_body(
 					if line_index == action_lines.size() - 1:
 						emitted_line += action_note_suffix(action_item as ACEAction)
 					lines.append(line_indent + emitted_line)
-				if not gesture_refused and action_slot == gesture_span.y:
+				if not gesture_refused and not gesture_around_loop and action_slot == gesture_span.y:
 					lines.append(body_indent + EventForgeUndoableEdits.COMMIT_LINE)
 				had_body = true
 			elif action_item is RawCodeRow:
@@ -3256,6 +3266,9 @@ static func _emit_event_body(
 		# Sub-events run inside the parent's block (under its conditions).
 		if not event_row.sub_events.is_empty():
 			had_body = _emit_event_body(event_row.sub_events, lines, source_map, body_depth, warnings, effective_node_target, gesture_words) or had_body
+
+		if gesture_around_loop:
+			lines.append("\t".repeat(loop_open_depth) + EventForgeUndoableEdits.COMMIT_LINE)
 
 		# The run-finished hook (Once At A Time's reset): emitted INSIDE the event's block,
 		# after actions and sub-events - in a coroutine body this line runs when the last
@@ -3759,6 +3772,18 @@ static func _subtree_awaits(event_row: EventRow) -> bool:
 			return true
 	for sub: Variant in event_row.sub_events:
 		if sub is EventRow and _subtree_awaits(sub as EventRow):
+			return true
+	return false
+
+
+## True when any row under `events` (sub-events, at any depth) brackets undoable rows of its own.
+static func _subtree_has_undoable(events: Array) -> bool:
+	for sub: Variant in events:
+		if not (sub is EventRow):
+			continue
+		if (sub as EventRow).actions.any(func(item: Variant) -> bool: return EventForgeUndoableEdits.is_undoable(item)):
+			return true
+		if _subtree_has_undoable((sub as EventRow).sub_events):
 			return true
 	return false
 

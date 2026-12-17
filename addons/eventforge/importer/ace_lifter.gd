@@ -2576,7 +2576,9 @@ static func _lift_sheet_function(function_lines: PackedStringArray, annotations:
 	# A function body's own region fences are rows of the body, so they are read as fences here (a
 	# handler's fences are read only when they belong to a group - a hand-written one stays a comment).
 	_fence_body_lift = _fences_read_as_rows(function_lines)
+	_sheet_function_body_lift = true
 	var body: Dictionary = _lift_function(PackedStringArray(["func _ready() -> void:"]) + function_lines.slice(1), {}, true, false)
+	_sheet_function_body_lift = false
 	_fence_body_lift = false
 	if not bool(body.get("ok", false)):
 		return {"ok": false}
@@ -2661,7 +2663,10 @@ const TREE_HANDLER_TRIGGERS: Dictionary = {
 ## line names, so there is nothing global to move it to.
 const OWN_SIGNAL_HANDLER_TRIGGERS: Dictionary = {
 	"_retired": {"signal": "tree_exiting", "trigger": "OnRetired"},
-	"_spawn_skipped": {"signal": "spawn_skipped", "trigger": "OnSpawnSkipped"}
+	"_spawn_skipped": {"signal": "spawn_skipped", "trigger": "OnSpawnSkipped"},
+	# A Test sheet's own start signal, which the compiler declares and the runner raises: the handler
+	# the trigger writes is `_on_test_started`, so a test sheet reads back as On Test Start.
+	"_test_started": {"signal": "test_started", "trigger": "OnTestStart"}
 }
 
 
@@ -3771,6 +3776,13 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 			# take is the loop's own and regenerates from the row, so the body starts past it.
 			if is_while and loop_body_start < lines.size() and _lift_drain_loop(lifted_pick, lines[loop_body_start], depth + 1):
 				loop_body_start += 1
+			# A filter the row places over the loop (`if not ((node is Node2D)):` then `continue`) is the loop's
+			# own, written by the pick filter, so it is read back as that filter rather than as a block and a
+			# Next row under it. Only the one-term shape the compiler writes, and only straight under the header.
+			var loop_filter: ACECondition = _loop_filter_term(lines, loop_body_start, depth + 1)
+			if loop_filter != null:
+				lifted_pick.filter_conditions.append(loop_filter)
+				loop_body_start += 2
 			# The loop body IS a loop context: break/continue in it (or in an `if` nested in it) lift.
 			# A lifted loop index skips its bump line - it regenerates from index_name on emit.
 			var loop_inner: Dictionary = _parse_body(lines, loop_body_start, depth + 1, "", "", "", "", reverse_entries, lenient_ifs, true, scope_trigger)
@@ -3890,6 +3902,23 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 				index = int(in_place.get("next", index + 1))
 				chain_open = false
 				continue
+		# The ends of a gesture bracket written AROUND a loop (one undo step for every pass) stand between
+		# events, so they are taken before a collector is made for them: a collector holding nothing is a
+		# row the sheet never had.
+		if current == null and at_this_depth and pending_raw.is_empty():
+			if index == undo_commit_line:
+				undo_commit_line = -1
+				index += 1
+				chain_open = false
+				continue
+			if undo_commit_line < 0 and rest.begins_with(UndoableEdits.CREATE_PREFIX):
+				var around_commit: int = UndoableEditLift.bracket_span(lines, index, depth,
+					UndoableEdits.FALLBACK_GESTURE if _sheet_function_body_lift else UndoableEdits.gesture_of_trigger("Core", scope_trigger))
+				if around_commit > index:
+					undo_commit_line = around_commit
+					index += 1
+					chain_open = false
+					continue
 		# Statement at this depth (or deeper, inside an unlifted block): collect with
 		# relative indentation intact.
 		if current != null and not pending_group_slug.is_empty():
@@ -3912,7 +3941,7 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 				continue
 			if undo_commit_line < 0 and rest.begins_with(UndoableEdits.CREATE_PREFIX):
 				var commit_at: int = UndoableEditLift.bracket_span(lines, index, depth,
-					UndoableEdits.gesture_of_trigger("Core", scope_trigger))
+					UndoableEdits.FALLBACK_GESTURE if _sheet_function_body_lift else UndoableEdits.gesture_of_trigger("Core", scope_trigger))
 				if commit_at > index:
 					undo_commit_line = commit_at
 					index += 1
@@ -4151,6 +4180,11 @@ static var _group_runs_on: Dictionary = {}
 ## True while a SHEET FUNCTION's body is read: its top-level `#region` / `#endregion` lines are rows
 ## of the body (a region drawn around them), read as fences. Set and cleared around that one read.
 static var _fence_body_lift: bool = false
+## True while a SHEET FUNCTION's body is read. The body is read through the lifecycle lift under a made-up
+## `_ready` head, so the trigger it sees is not the body's own: a function has none, and the gesture the
+## compiler writes around its undoable rows is the fallback name, not "On Ready". Without this the bracket
+## of a body never matched, stayed as code lines, and the function would not read back at all.
+static var _sheet_function_body_lift: bool = false
 # Whether a handler's lift reads a comment written right above an event as a comment row of the sheet
 # (_comment_rows_out). Switched off for a second try when the handler with them cannot be written back
 # byte for byte, so a shape the compiler cannot reproduce still lifts the way it always did.
@@ -4646,6 +4680,46 @@ static func _consume_pick_validity_guard(loop_event: EventRow) -> void:
 			loop_event.actions.remove_at(0)
 		elif raw.code.begins_with(guard + "\n"):
 			raw.code = raw.code.substr(guard.length() + 1)
+
+
+## The one filter term a loop's first two lines place over it - `if not ((<expression>)):` and, under it,
+## `continue` - as the Expression Is True condition it was written from, or null when the lines are
+## anything else. The brackets must be ONE group round the whole expression: `((a) and b)` is two terms
+## and stays as the block it reads as today.
+static func _loop_filter_term(lines: PackedStringArray, at: int, depth: int) -> ACECondition:
+	if at + 1 >= lines.size():
+		return null
+	var head: String = "\t".repeat(depth) + "if not (("
+	if not lines[at].begins_with(head) or not lines[at].ends_with(")):"):
+		return null
+	if lines[at + 1] != "\t".repeat(depth + 1) + "continue":
+		return null
+	var inner: String = lines[at].substr(head.length(), lines[at].length() - head.length() - 3)
+	if inner.is_empty() or inner.strip_edges() != inner:
+		return null
+	# The two outer brackets belong together: scanning the text between them, the depth never dips below 0.
+	var level: int = 0
+	var in_text: String = ""
+	for character: String in inner:
+		if in_text.is_empty():
+			if character == "\"" or character == "'":
+				in_text = character
+			elif character == "(" or character == "[" or character == "{":
+				level += 1
+			elif character == ")" or character == "]" or character == "}":
+				level -= 1
+				if level < 0:
+					return null
+		elif character == in_text:
+			in_text = ""
+	if level != 0 or not in_text.is_empty():
+		return null
+	var term: ACECondition = ACECondition.new()
+	term.provider_id = "Core"
+	term.ace_id = "ExpressionIsTrue"
+	term.codegen_template = "{expr}"
+	term.params = {"expr": inner}
+	return term
 
 
 ## Builds the PickFilter for a `for`/`while` header (already stripped to this depth, trailing `:`).

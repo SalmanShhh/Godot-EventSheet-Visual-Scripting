@@ -7597,7 +7597,7 @@ func _build_number_selection() -> bool:
 		"start_number": {"type": "int", "default": 1, "exported": true,
 			"description": "The number the first selected node gets; each one after it gets the next. Run now asks for it."}
 	}
-	sheet.class_description = "[b]Number Selection[/b] - renames the nodes you have selected: Crate1, Crate2, Crate3. Run now asks for the prefix and the number to start from, and puts back what you used last time. Every rename is an undo step."
+	sheet.class_description = "[b]Number Selection[/b] - renames the nodes you have selected: Crate1, Crate2, Crate3. Run now asks for the prefix and the number to start from, and puts back what you used last time. One Ctrl+Z puts every rename back."
 	var run: EventRow = EventRow.new()
 	run.trigger_provider_id = "Core"
 	run.trigger_id = "OnEditorRun"
@@ -7658,7 +7658,7 @@ func _build_snap_selection() -> bool:
 	sheet.tool_mode = true
 	sheet.custom_class_name = "SnapSelection"
 	sheet.emit_live_values = false
-	sheet.class_description = "[b]Snap Selection[/b] - moves every selected 2D node onto a 16 pixel grid, one undo step each. Select some nodes and press Run now."
+	sheet.class_description = "[b]Snap Selection[/b] - moves every selected 2D node onto a 16 pixel grid, and one Ctrl+Z puts them all back. Select some nodes and press Run now."
 	var run: EventRow = EventRow.new()
 	run.trigger_provider_id = "Core"
 	run.trigger_id = "OnEditorRun"

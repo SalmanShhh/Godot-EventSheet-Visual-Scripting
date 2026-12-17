@@ -47,7 +47,7 @@ Panels use `EditorDock` and `add_dock`, which Godot added in 4.6, so a project t
 
 ## 3. Change the scene safely
 
-A tool that edits your scene should be one Ctrl+Z away from undone. The **Undoable** rows (Set Property, Add Node) write each change as a step in Godot's own undo history, and the Doctor's Tool edits section warns when a tool changes your scene without them. Snap Selection in the showcase is a chore that moves every selected 2D node onto a 16 pixel grid, one undo step for each. To put a tool like it in Project > Tools, pick **Tools menu item** in the New editor tool window: the plugin adds the entry when it is switched on and removes it when it is switched off.
+A tool that edits your scene should be one Ctrl+Z away from undone. The **Undoable** rows (Set Property, Add Node) write each change as a step in Godot's own undo history, and the Doctor's Tool edits section warns when a tool changes your scene without them. Snap Selection in the showcase is a chore that moves every selected 2D node onto a 16 pixel grid, and one Ctrl+Z puts every node back. To put a tool like it in Project > Tools, pick **Tools menu item** in the New editor tool window: the plugin adds the entry when it is switched on and removes it when it is switched off.
 
 Everything On plugin enabled adds, On plugin disabled must take away again, or the editor keeps a panel nobody owns. The starters already pair them, and the rows read as plain sentences so a missing half is easy to see.
 

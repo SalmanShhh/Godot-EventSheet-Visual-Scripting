@@ -11843,3 +11843,85 @@ Makes a plugin folder in res://addons/. It teaches Create Node a node of your ow
 Couldn't write plugin.gd in %s.,plugin.gd konnte in %s nicht geschrieben werden.
 Couldn't write panel.tscn in %s.,panel.tscn konnte in %s nicht geschrieben werden.
 Filled in with what you used last time.,"Mit dem ausgefüllt, was du zuletzt benutzt hast."
+Make Panel,Panel erstellen
+"Makes the dock a panel of your own lives in: its name on the tab and the place it opens in. Nothing shows until Add Panel hangs it, and Remove Panel takes it down again.","Erstellt das Dock, in dem dein eigenes Panel lebt: seinen Namen auf dem Tab und den Ort, an dem es sich öffnet. Nichts erscheint, bis Panel hinzufügen es einhängt, und Panel entfernen nimmt es wieder weg."
+Make panel {dock} titled {title} at {slot},Panel {dock} mit dem Titel {title} bei {slot} erstellen
+"The variable that holds the dock, declared with the type EditorDock.","Die Variable, die das Dock hält, mit dem Typ EditorDock deklariert."
+The words on its tab.,Der Text auf seinem Tab.
+"Which of the editor's dock places it goes in: one of the eight beside the Scene dock and the Inspector, or the bottom row.",In welchen Dock-Platz des Editors es kommt: einer der acht neben dem Szenen-Dock und dem Inspector oder die untere Leiste.
+"left, top","links, oben"
+"left, bottom","links, unten"
+"left inner, top","links innen, oben"
+"left inner, bottom","links innen, unten"
+"right inner, top","rechts innen, oben"
+"right inner, bottom","rechts innen, unten"
+"right, top","rechts, oben"
+"right, bottom","rechts, unten"
+Add Panel,Panel hinzufügen
+"Hangs the panel in the editor. Put this in On plugin enabled, after Make Panel and Add Scene.","Hängt das Panel in den Editor. Setze dies in Wenn das Plugin eingeschaltet wird, nach Panel erstellen und Szene hinzufügen."
+Add panel {dock},Panel {dock} hinzufügen
+The dock made with Make Panel.,Das mit Panel erstellen angelegte Dock.
+Remove Panel,Panel entfernen
+"Takes the panel out of the editor and frees it. Put this in On plugin disabled, or the editor keeps a panel nobody owns.","Nimmt das Panel aus dem Editor und gibt es frei. Setze dies in Wenn das Plugin ausgeschaltet wird, sonst behält der Editor ein Panel, das niemandem gehört."
+Remove panel {dock},Panel {dock} entfernen
+Add Scene,Szene hinzufügen
+"Puts a scene you drew in Godot's scene editor inside the panel. The usual way to give a panel its look: draw the controls, then hang the scene.","Legt eine Szene, die du im Szeneneditor von Godot gezeichnet hast, in das Panel. Der übliche Weg, einem Panel sein Aussehen zu geben: Controls zeichnen, dann die Szene einhängen."
+Add scene {scene} to {dock},Szene {scene} zum Panel {dock} hinzufügen
+The panel the scene goes in.,"Das Panel, in das die Szene kommt."
+"The scene file to show in the panel, written as text.","Die Szenendatei, die im Panel gezeigt wird, als Text geschrieben."
+Add Label,Label hinzufügen
+Adds a line of text to a panel.,Fügt einem Panel eine Textzeile hinzu.
+Add label {name} to {parent} saying {text},Label {name} zu {parent} hinzufügen mit dem Text {text}
+What the control is called in this sheet.,Wie das Control in diesem Blatt heißt.
+The box or panel it goes in.,"Die Box oder das Panel, in das es kommt."
+Saying,Text
+The words on it.,Die Wörter darauf.
+Adds a button to a panel. On pressed answers it.,Fügt einem Panel eine Schaltfläche hinzu. Beim Drücken antwortet darauf.
+Add button {name} to {parent} saying {text},Schaltfläche {name} zu {parent} hinzufügen mit dem Text {text}
+Add Text Box,Textfeld hinzufügen
+Adds a one-line box the person types in. The hint shows while it is empty.,"Fügt ein einzeiliges Feld hinzu, in das die Person tippt. Der Hinweis erscheint, solange es leer ist."
+Add text box {name} to {parent} with hint {text},Textfeld {name} zu {parent} hinzufügen mit dem Hinweis {text}
+Add Tick,Kontrollkästchen hinzufügen
+Adds a box the person ticks.,"Fügt ein Kästchen hinzu, das die Person ankreuzt."
+Add tick {name} to {parent} saying {text},Kontrollkästchen {name} zu {parent} hinzufügen mit dem Text {text}
+Add Slider,Schieberegler hinzufügen
+Adds a slider the person drags between two numbers.,"Fügt einen Schieberegler hinzu, den die Person zwischen zwei Zahlen zieht."
+Add slider {name} to {parent} from {low} to {high},Schieberegler {name} zu {parent} von {low} bis {high} hinzufügen
+What the slider is called in this sheet.,Wie der Schieberegler in diesem Blatt heißt.
+The smallest value.,Der kleinste Wert.
+The largest value.,Der größte Wert.
+Add Context Menu,Kontextmenü hinzufügen
+"Registers a right-click menu add-on with the Scene dock, so its entries show when a node is right-clicked. Remove it in On plugin disabled.","Registriert ein Rechtsklickmenü-Add-on beim Szenen-Dock, damit seine Einträge beim Rechtsklick auf einen Node erscheinen. Entferne es in Wenn das Plugin ausgeschaltet wird."
+Add context menu {plugin} to Scene dock,Kontextmenü {plugin} zum Szenen-Dock hinzufügen
+Add-on,Erweiterung
+The add-on object made from your add-on's sheet.,"Das Add-on-Objekt, das aus dem Blatt deines Add-ons entsteht."
+Remove Context Menu,Kontextmenü entfernen
+Takes a right-click menu add-on back out.,Nimmt ein Rechtsklickmenü-Add-on wieder heraus.
+Remove context menu {plugin},Kontextmenü {plugin} entfernen
+Add Debugger Panel,Debugger-Panel hinzufügen
+"Registers a Debugger add-on, so its tab shows while the game runs. Remove it in On plugin disabled.","Registriert ein Debugger-Add-on, damit sein Tab erscheint, während das Spiel läuft. Entferne es in Wenn das Plugin ausgeschaltet wird."
+Add debugger panel {plugin},Debugger-Panel {plugin} hinzufügen
+Remove Debugger Panel,Debugger-Panel entfernen
+Takes a Debugger add-on back out.,Nimmt ein Debugger-Add-on wieder heraus.
+Remove debugger panel {plugin},Debugger-Panel {plugin} entfernen
+Add Importer Add-on,Importer-Add-on hinzufügen
+"Registers an importer, so the editor calls it when a file of its type is added. Remove it in On plugin disabled.","Registriert einen Importer, damit der Editor ihn aufruft, wenn eine Datei seines Typs hinzukommt. Entferne ihn in Wenn das Plugin ausgeschaltet wird."
+Add importer add-on {plugin},Importer-Add-on {plugin} hinzufügen
+The importer object made from your add-on's sheet.,"Das Importer-Objekt, das aus dem Blatt deines Add-ons entsteht."
+Remove Importer Add-on,Importer-Add-on entfernen
+Takes an importer back out.,Nimmt einen Importer wieder heraus.
+Remove importer add-on {plugin},Importer-Add-on {plugin} entfernen
+Add Export Hook,Export-Hook hinzufügen
+"Registers an export hook, so the editor calls it as an export begins. Remove it in On plugin disabled.","Registriert einen Export-Hook, damit der Editor ihn aufruft, wenn ein Export beginnt. Entferne ihn in Wenn das Plugin ausgeschaltet wird."
+Add export hook {plugin},Export-Hook {plugin} hinzufügen
+The hook object made from your add-on's sheet.,"Das Hook-Objekt, das aus dem Blatt deines Add-ons entsteht."
+Remove Export Hook,Export-Hook entfernen
+Takes an export hook back out.,Nimmt einen Export-Hook wieder heraus.
+Remove export hook {plugin},Export-Hook {plugin} entfernen
+Add Thumbnail Maker,Vorschaubild-Maker hinzufügen
+"Registers a thumbnail maker, so the FileSystem dock draws its pictures for a file type. Remove it in On plugin disabled.","Registriert einen Vorschaubild-Maker, damit das Dateisystem-Dock seine Bilder für einen Dateityp zeichnet. Entferne ihn in Wenn das Plugin ausgeschaltet wird."
+Add thumbnail maker {plugin},Vorschaubild-Maker {plugin} hinzufügen
+The maker object made from your add-on's sheet.,"Das Maker-Objekt, das aus dem Blatt deines Add-ons entsteht."
+Remove Thumbnail Maker,Vorschaubild-Maker entfernen
+Takes a thumbnail maker back out.,Nimmt einen Vorschaubild-Maker wieder heraus.
+Remove thumbnail maker {plugin},Vorschaubild-Maker {plugin} entfernen

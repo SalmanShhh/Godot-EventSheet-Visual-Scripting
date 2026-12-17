@@ -38,7 +38,7 @@ static func run() -> bool:
 		for line: String in before:
 			if line.contains("Script block"):
 				blocks.append("%s: %s" % [shape["label"], line.left(60)])
-		# The editor plugin, the command tool and the test sheet are held to the file and to no code
+		# The command tool is held to the file and to no code
 		# rows; the rest are held to reading the same before and after.
 		if not EventSheetStarterTemplates.AS_SAVED_STARTERS.has(id):
 			continue

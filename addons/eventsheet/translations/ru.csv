@@ -11843,3 +11843,85 @@ Makes a plugin folder in res://addons/. It teaches Create Node a node of your ow
 Couldn't write plugin.gd in %s.,Не удалось записать plugin.gd в %s.
 Couldn't write panel.tscn in %s.,Не удалось записать panel.tscn в %s.
 Filled in with what you used last time.,"Заполнено тем, что вы использовали в прошлый раз."
+Make Panel,Создать панель
+"Makes the dock a panel of your own lives in: its name on the tab and the place it opens in. Nothing shows until Add Panel hangs it, and Remove Panel takes it down again.","Создаёт док, в котором живёт твоя панель: имя на вкладке и место, где она открывается. Ничего не появится, пока Добавить панель не повесит её, а Убрать панель снимет снова."
+Make panel {dock} titled {title} at {slot},Создать панель {dock} с заголовком {title} в {slot}
+"The variable that holds the dock, declared with the type EditorDock.","Переменная, которая хранит док, объявлена с типом EditorDock."
+The words on its tab.,Слова на её вкладке.
+"Which of the editor's dock places it goes in: one of the eight beside the Scene dock and the Inspector, or the bottom row.",В какое место доков редактора она попадает: одно из восьми рядом с доком Сцены и Инспектором или нижний ряд.
+"left, top","слева, вверху"
+"left, bottom","слева, внизу"
+"left inner, top","слева внутри, вверху"
+"left inner, bottom","слева внутри, внизу"
+"right inner, top","справа внутри, вверху"
+"right inner, bottom","справа внутри, внизу"
+"right, top","справа, вверху"
+"right, bottom","справа, внизу"
+Add Panel,Добавить панель
+"Hangs the panel in the editor. Put this in On plugin enabled, after Make Panel and Add Scene.","Вешает панель в редактор. Поставь это в При включении плагина, после Создать панель и Добавить сцену."
+Add panel {dock},Добавить панель {dock}
+The dock made with Make Panel.,"Док, созданный через Создать панель."
+Remove Panel,Убрать панель
+"Takes the panel out of the editor and frees it. Put this in On plugin disabled, or the editor keeps a panel nobody owns.","Снимает панель с редактора и освобождает её. Поставь это в При выключении плагина, иначе в редакторе останется панель без владельца."
+Remove panel {dock},Убрать панель {dock}
+Add Scene,Добавить сцену
+"Puts a scene you drew in Godot's scene editor inside the panel. The usual way to give a panel its look: draw the controls, then hang the scene.","Кладёт в панель сцену, которую ты нарисовал в редакторе сцен Godot. Обычный способ придать панели вид: нарисуй элементы, затем повесь сцену."
+Add scene {scene} to {dock},Добавить сцену {scene} в {dock}
+The panel the scene goes in.,"Панель, в которую идёт сцена."
+"The scene file to show in the panel, written as text.","Файл сцены, который показывается в панели, записанный как текст."
+Add Label,Добавить метку
+Adds a line of text to a panel.,Добавляет в панель строку текста.
+Add label {name} to {parent} saying {text},Добавить метку {name} в {parent} с текстом {text}
+What the control is called in this sheet.,Как элемент называется в этом листе.
+The box or panel it goes in.,"Блок или панель, в которые он идёт."
+Saying,Текст
+The words on it.,Слова на нём.
+Adds a button to a panel. On pressed answers it.,Добавляет в панель кнопку. На нажатие отвечает событие нажатия.
+Add button {name} to {parent} saying {text},Добавить кнопку {name} в {parent} с текстом {text}
+Add Text Box,Добавить текстовое поле
+Adds a one-line box the person types in. The hint shows while it is empty.,"Добавляет однострочное поле, куда человек вводит текст. Подсказка видна, пока оно пустое."
+Add text box {name} to {parent} with hint {text},Добавить текстовое поле {name} в {parent} с подсказкой {text}
+Add Tick,Добавить флажок
+Adds a box the person ticks.,"Добавляет флажок, который человек отмечает."
+Add tick {name} to {parent} saying {text},Добавить флажок {name} в {parent} с текстом {text}
+Add Slider,Добавить ползунок
+Adds a slider the person drags between two numbers.,"Добавляет ползунок, который человек тянет между двумя числами."
+Add slider {name} to {parent} from {low} to {high},Добавить ползунок {name} в {parent} от {low} до {high}
+What the slider is called in this sheet.,Как ползунок называется в этом листе.
+The smallest value.,Наименьшее значение.
+The largest value.,Наибольшее значение.
+Add Context Menu,Добавить контекстное меню
+"Registers a right-click menu add-on with the Scene dock, so its entries show when a node is right-clicked. Remove it in On plugin disabled.","Регистрирует дополнение меню правого клика в доке Сцены, чтобы его пункты появлялись при правом клике на узле. Убери его в При выключении плагина."
+Add context menu {plugin} to Scene dock,Добавить контекстное меню {plugin} в док Сцены
+Add-on,Дополнение
+The add-on object made from your add-on's sheet.,"Объект дополнения, созданный из листа твоего дополнения."
+Remove Context Menu,Убрать контекстное меню
+Takes a right-click menu add-on back out.,Убирает дополнение меню правого клика.
+Remove context menu {plugin},Убрать контекстное меню {plugin}
+Add Debugger Panel,Добавить панель отладчика
+"Registers a Debugger add-on, so its tab shows while the game runs. Remove it in On plugin disabled.","Регистрирует дополнение Отладчика, чтобы его вкладка появлялась, пока идёт игра. Убери его в При выключении плагина."
+Add debugger panel {plugin},Добавить панель отладчика {plugin}
+Remove Debugger Panel,Убрать панель отладчика
+Takes a Debugger add-on back out.,Убирает дополнение Отладчика.
+Remove debugger panel {plugin},Убрать панель отладчика {plugin}
+Add Importer Add-on,Добавить дополнение импорта
+"Registers an importer, so the editor calls it when a file of its type is added. Remove it in On plugin disabled.","Регистрирует импортёр, чтобы редактор вызывал его, когда добавляется файл его типа. Убери его в При выключении плагина."
+Add importer add-on {plugin},Добавить дополнение импорта {plugin}
+The importer object made from your add-on's sheet.,"Объект импортёра, созданный из листа твоего дополнения."
+Remove Importer Add-on,Убрать дополнение импорта
+Takes an importer back out.,Убирает импортёр.
+Remove importer add-on {plugin},Убрать дополнение импорта {plugin}
+Add Export Hook,Добавить хук экспорта
+"Registers an export hook, so the editor calls it as an export begins. Remove it in On plugin disabled.","Регистрирует хук экспорта, чтобы редактор вызывал его, когда начинается экспорт. Убери его в При выключении плагина."
+Add export hook {plugin},Добавить хук экспорта {plugin}
+The hook object made from your add-on's sheet.,"Объект хука, созданный из листа твоего дополнения."
+Remove Export Hook,Убрать хук экспорта
+Takes an export hook back out.,Убирает хук экспорта.
+Remove export hook {plugin},Убрать хук экспорта {plugin}
+Add Thumbnail Maker,Добавить создателя миниатюр
+"Registers a thumbnail maker, so the FileSystem dock draws its pictures for a file type. Remove it in On plugin disabled.","Регистрирует создателя миниатюр, чтобы док Файловой системы рисовал свои картинки для типа файла. Убери его в При выключении плагина."
+Add thumbnail maker {plugin},Добавить создателя миниатюр {plugin}
+The maker object made from your add-on's sheet.,"Объект создателя, созданный из листа твоего дополнения."
+Remove Thumbnail Maker,Убрать создателя миниатюр
+Takes a thumbnail maker back out.,Убирает создателя миниатюр.
+Remove thumbnail maker {plugin},Убрать создателя миниатюр {plugin}

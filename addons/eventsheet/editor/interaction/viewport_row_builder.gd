@@ -1943,6 +1943,11 @@ func head_card_description(sheet: EventSheetResource, band_description: String) 
 func closing_description_note(sheet: EventSheetResource, band_description: String) -> CommentRow:
 	if sheet == null:
 		return null
+	# An editor add-on's note stays a row on the canvas: the card of such a file already says what it is
+	# in its own words (the add-on's kind), and the note is the first thing a person making one reads - what
+	# the editor calls, and what the file beside it already does - so it is never moved behind a click.
+	if EventSheetEditorPluginWords.is_editor_plugin_class(sheet.host_class):
+		return null
 	for line: String in band_description.split("\n"):
 		var said: String = line.strip_edges()
 		if not said.is_empty() and not said.begins_with("@"):

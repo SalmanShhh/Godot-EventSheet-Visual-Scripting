@@ -868,13 +868,25 @@ static func _build_test_sheet_starter() -> EventSheetResource:
 	var sheet: EventSheetResource = EventSheetResource.new()
 	sheet.test_mode = true
 	sheet.host_class = "Node"
-	var about: CommentRow = CommentRow.new()
-	about.text = "[b]Test sheet[/b] - claims about your game that a runner checks and reports pass / fail on. Each check is a row; a failing one names itself in the verdict.\nTools > Run Tests… runs every test sheet in the project."
-	sheet.events.append(about)
+	sheet.class_description = "[b]Test sheet[/b] - claims about your game that a runner checks and reports pass / fail on. Each check is a row; a failing one names itself in the verdict.\nTools > Run Tests… runs every test sheet in the project."
+	# The start signal is declared here, as the row the file will hold it as: a runner raises it with the
+	# test's name, and the sheet and the file it saves as read the same from the first moment.
+	var start_signal: SignalRow = SignalRow.new()
+	start_signal.signal_name = "test_started"
+	start_signal.params = PackedStringArray(["test_name: String"])
+	start_signal.leading_lines = PackedStringArray(["## Emitted by a test runner as this test begins - On Test Start events handle it."])
+	sheet.events.append(start_signal)
 	var start: EventRow = EventRow.new()
 	start.trigger_provider_id = "Core"
 	start.trigger_id = "OnTestStart"
-	start.actions.append(_member_row("# One claim per row: Assert That, Assert Equal, Expect Signal."))
+	var claim_note: CommentRow = CommentRow.new()
+	claim_note.text = "One claim per row: Assert That, Assert Equal, Expect Signal."
+	start.actions.append(claim_note)
+	var nothing_yet: ACEAction = ACEAction.new()
+	nothing_yet.provider_id = "Core"
+	nothing_yet.ace_id = "DoNothing"
+	nothing_yet.codegen_template = "pass"
+	start.actions.append(nothing_yet)
 	sheet.events.append(start)
 	return sheet
 
@@ -1576,11 +1588,9 @@ static func build_starter(template_id: int) -> EventSheetResource:
 	return built
 
 
-## The tool starters that open as the file they save as. The editor plugin (a loop that edits the selection
-## through the undo history is a block of code once written) and the test sheet (its event is written as a
-## handler the reader finds under another name) read back differently, and the command tool reads its own
-## trigger only from its file, so those three open as they were built.
-const AS_SAVED_STARTERS: Array[int] = [10, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 25]
+## The tool starters that open as the file they save as. The command tool reads its own trigger only from its
+## file, so it opens as it was built.
+const AS_SAVED_STARTERS: Array[int] = [10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25]
 
 
 static func _build_starter_as_made(template_id: int) -> EventSheetResource:
