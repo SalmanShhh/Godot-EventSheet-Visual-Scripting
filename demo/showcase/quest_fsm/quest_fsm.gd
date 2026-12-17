@@ -19,8 +19,8 @@ enum QuestState {
 signal item_collected(id: String)
 signal quest_advanced(phase: int)
 
-## 0=OFFERED, 1=ACTIVE, 2=COMPLETE.
-@export var quest_state: int = 0
+## Where the quest stands: offered, active or complete.
+@export var quest_state: QuestState = QuestState.OFFERED
 @export var inventory: Dictionary = {}
 @export var quest_log: Array = []
 @export var tick: int = 0
