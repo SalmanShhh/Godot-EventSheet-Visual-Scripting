@@ -169,6 +169,9 @@ func answers() -> Dictionary:
 
 
 func _on_confirmed() -> void:
+	# Out of the way first, so what the tool does (and anything it opens) is not behind a window.
+	if _dialog != null:
+		_dialog.hide()
 	if _on_run.is_valid():
 		_on_run.call(answers())
 

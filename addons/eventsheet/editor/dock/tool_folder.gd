@@ -136,26 +136,27 @@ static func _row(ace_id: String, params: Dictionary) -> ACEAction:
 
 
 ## The scene a panel shows until the person redraws it: a column with a label and a button, named so the
-## sheet's own events can reach them, and the person's script on its root.
-static func panel_scene(folder: String, user_script: String) -> PackedScene:
+## sheet's own events can reach them, and the person's script on its root. `words` can rename the pieces
+## ({handler, label, button, button_text, first_text}) for a panel that is not the starter's counter.
+static func panel_scene(folder: String, user_script: String, words: Dictionary = {}) -> PackedScene:
 	var root: VBoxContainer = VBoxContainer.new()
 	root.name = title_of(folder.get_file()).replace(" ", "")
 	var script: Script = load(user_script) as Script
 	if script != null:
 		root.set_script(script)
 	var label: Label = Label.new()
-	label.name = "CountLabel"
-	label.text = "Press the button."
+	label.name = str(words.get("label", "CountLabel"))
+	label.text = str(words.get("first_text", "Press the button."))
 	root.add_child(label)
 	label.owner = root
 	var button: Button = Button.new()
-	button.name = "CountButton"
-	button.text = "Count nodes"
+	button.name = str(words.get("button", "CountButton"))
+	button.text = str(words.get("button_text", "Count nodes"))
 	root.add_child(button)
 	button.owner = root
 	# The press is wired in the scene, to the function the person's sheet starts with.
 	if script != null:
-		button.connect("pressed", Callable(root, "_on_count_pressed"), Object.CONNECT_PERSIST)
+		button.connect("pressed", Callable(root, str(words.get("handler", "_on_count_pressed"))), Object.CONNECT_PERSIST)
 	var packed: PackedScene = PackedScene.new()
 	packed.pack(root)
 	root.free()

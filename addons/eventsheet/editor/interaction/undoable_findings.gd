@@ -54,6 +54,8 @@ const MADE_HERE_PATTERN := "\\b([A-Za-z_][A-Za-z0-9_]*)[ \\t]*(?::[ \\t]*[A-Za-z
 ## events change is taken as the plugin's own UI even when the file never shows where it was made
 ## (`_dock.queue_free()` in a teardown whose dock was built elsewhere). Anything else they change -
 ## the edited scene reached through EditorInterface, a node they fetched - is still asked.
+## The mark in the set of names a sheet owns that says its `$` and `%` paths are its own scene.
+const PANEL_OWN_KEY := "$"
 const PLUGIN_LIFECYCLE: Array[String] = ["OnPluginEnabled", "OnPluginDisabled"]
 const HANDED_TO_EDITOR_PATTERN := "\\badd_(?:control_to_[a-z_]+|dock|inspector_plugin|import_plugin|export_plugin|node_3d_gizmo_plugin|scene_post_import_plugin|translation_parser_plugin|debugger_plugin|resource_conversion_plugin)\\(([^()\\n]*)\\)"
 
@@ -67,6 +69,9 @@ static func findings(sheet: EventSheetResource, script_path: String = "") -> Arr
 		return found
 	var label_path: String = script_path if not script_path.is_empty() else str(sheet.resource_path)
 	var own: Dictionary = plugin_own_names(sheet)
+	var host: String = sheet.host_class.strip_edges()
+	if ClassDB.class_exists(host) and ClassDB.is_parent_class(host, "Control"):
+		own[PANEL_OWN_KEY] = true
 	var members: Dictionary = own.duplicate()
 	for entry: Dictionary in EventSheetVariableOwners.own_entries(sheet):
 		members[str(entry.get("name", ""))] = true
@@ -133,6 +138,10 @@ static func plugin_own_names(sheet: EventSheetResource) -> Dictionary:
 ## `_dock.queue_free()` or `_panel.label.text = "x"` - is one of `own`.
 static func _changes_own_ui(line: String, own: Dictionary) -> bool:
 	var text: String = line.strip_edges()
+	# `$Label` and `%Label` in a PANEL's sheet name a child of the scene the script itself sits on: its own
+	# controls, which are not the scene the editor has open. (In a tool script they name the open scene.)
+	if own.has(PANEL_OWN_KEY) and (text.begins_with("$") or text.begins_with("%")):
+		return true
 	var dot: int = text.find(".")
 	return dot > 0 and own.has(text.left(dot))
 
