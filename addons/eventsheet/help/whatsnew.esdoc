@@ -26,6 +26,10 @@ What changed in the build you have installed (v0.21.0), in the words the release
 - Add Dock, Remove Dock, Add Bottom Panel and Remove Bottom Panel keep their ids and templates and still work in old sheets, but leave the picker: Godot has marked the calls behind them as the old way. A column or a row is Add New Node with the type VBoxContainer or HBoxContainer, so it has no row of its own.
 - Godot 4.6 is now the stated minimum: the editor plugin already hung its own documentation panel with `EditorDock`, which Godot added in 4.6.
 
+### Added: Run now asks for a chore's values
+
+- A chore whose variables are shown in the Inspector (text, whole number, number or tick) opens a small form on Run now, one box for each variable, filled in with what was used last time (the variable's own value the first time), and runs the tool with the answers. A chore with none runs straight away. The answers are set on the tool before it runs and nothing is added to the compiled file, so Godot's File > Run uses the values written in it. Making a whole run one undo step is not done: each undoable row still writes its own step.
+
 ### Changed: the first five minutes of an editor tool
 
 - New editor tool is one window that asks \"What do you want to make?\" in three groups (a chore I run myself, something added to the editor, something that runs by itself), one plain sentence for each of the fifteen kinds, and the Godot class and the folder of the one selected. It opens from Menu > Sheet, the New Sheet menu, the Start page and the FileSystem's Create New list (Editor Tool...).

@@ -52,7 +52,9 @@ Else
 
 A safe, visible chore: count the nodes in the scene you have open and print the result.
 
-**3. Run it.** Press **Run now** (Ctrl+Shift+X). The first press asks for a name in a small window, saves the tool in `res://tools/` and runs it; tick **List it in Godot's Command Palette** and the tool is also in the palette from any workspace. Look at the Output panel - your event just ran inside the editor. (File > Run on the saved `.gd` in the script editor does the same.)
+**3. Run it.** Press **Run now** (Ctrl+Shift+X). The first press asks for a name in a small window, saves the tool in `res://tools/` and runs it; tick **List it in Godot's Command Palette** and the tool is also in the palette from any workspace. Look at the Output panel - your event just ran inside the editor. (File > Run on the saved `.gd` in the script editor does the same, with the values written in the file.)
+
+**Asking for values.** A chore's variables that are shown in the Inspector (a text, a whole number, a number or a tick) become questions: Run now opens a small form with one box for each, filled in with what you used last time, then runs the tool with those values. A chore with no such variable runs straight away. The form belongs to the sheet; nothing is added to the script it compiles to, so File > Run never shows it and uses the defaults.
 
 That is the whole loop: edit rows, save, File > Run, read the Output panel. Everything below is vocabulary and polish on top of that loop.
 
@@ -78,7 +80,7 @@ You do not have to leave the sheet to run a tool. A tool sheet's head bar carrie
 
 | Button | What it does |
 | --- | --- |
-| **▶ Run now** | Compiles the sheet and calls `_run()` - the same entry point File > Run uses. The shortcut is **Ctrl+Shift+X**, rebindable under Editor Settings ▸ Shortcuts. |
+| **▶ Run now** | Compiles the sheet, asks for the chore's values when it has any, and calls `_run()` - the same entry point File > Run uses. The shortcut is **Ctrl+Shift+X**, rebindable under Editor Settings ▸ Shortcuts. |
 | **↻ Reload** | Re-reads the compiled script from disk. For a plugin that is already switched on, it also re-registers the plugin, so a change takes effect without toggling it off and on in Project Settings. |
 | **Output ▾** | The editor's Output panel, filtered to what this tool printed on its last Run now. It counts the lines, so the button itself tells you whether anything happened. |
 | **Enable plugin** | Only on an Editor Plugin sheet: writes the `plugin.cfg` Godot needs beside the compiled script and switches the plugin on. Pressing it twice does nothing the second time. |
