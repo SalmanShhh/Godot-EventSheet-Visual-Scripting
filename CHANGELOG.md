@@ -33,6 +33,14 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - The Quest and Inventory showcase keeps its quest state as the enum it already declares (`@export var quest_state: QuestState`) instead of an int that holds a number; it plays the same.
 
+### Changed: On Pressed In Order shows its controls as chips
+
+- The Controls box of On Pressed In Order shows each control of its list as a chip under the box: click a chip to take that control out, and Add control offers every action of the project's Input Map. They write the same `["ui_down", "ui_right"]` list into the box, so what the row stores and emits is as it was, and a variable holding the list shows no chips, only the box.
+
+### Changed: the Carousel showcase connects to its Juice Player by the variable it declares
+
+- The Carousel's feedback handler is wired with `juice_player.on_feedback_signal.connect(...)` (the typed variable the sheet declares at the top) instead of `get_node("JuicePlayer")`. Nothing that is already saved changes; the showcase plays as it did (one party heard, one moment played, the same beat count).
+
 ### Changed: a tool that edits a whole selection is one undo step, and its starters open as what they save
 
 - An event that loops over a selection and changes each node through the undo history now opens the action before the loop and commits it after, so one Ctrl+Z puts back every node (it was one step per node). Only when nothing inside the loop waits and no sub-event brackets rows of its own; those keep a step per pass.

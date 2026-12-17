@@ -11925,3 +11925,6 @@ The maker object made from your add-on's sheet.,アドオンのシートから�
 Remove Thumbnail Maker,サムネイルメーカーを削除
 Takes a thumbnail maker back out.,サムネイルメーカーを外します。
 Remove thumbnail maker {plugin},サムネイルメーカー {plugin} を削除
+Add control,コントロールを追加
+Take this control out of the list.,このコントロールをリストから外します。
+No controls in the Input Map yet,インプットマップにまだコントロールがありません

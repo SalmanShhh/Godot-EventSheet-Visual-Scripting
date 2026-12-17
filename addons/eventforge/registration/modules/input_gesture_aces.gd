@@ -80,7 +80,7 @@ static func _together(descriptors: Array[ACEDescriptor]) -> void:
 		"__first_{uid} = INF\n__second_{uid} = INF"))
 	descriptors.append(F.cond("OnPressedInOrder", "On Pressed In Order", "__order_{uid}({controls}, {seconds})", GESTURES, "On {controls} pressed in order, each within {seconds} s", "True on the frame the last control of a short run goes down, each one within the time given of the one before - down, down and right, attack. A wrong control starts the run again. Long move lists with priorities and scores stay the Combo Box behaviour's job. Needs a per-frame trigger.").param("controls", "[\"ui_down\", \"ui_right\", \"ui_accept\"]", "Controls", "The controls in the order they are pressed, as a list of Input Map names, or a variable holding such a list.", "expression").param("seconds", "0.3", "Each within", "The longest gap between one press and the next, in seconds. A number, a variable, or a player option.", "expression").stateful(
 		"var __step_{uid}: int = 0\nvar __since_{uid}: float = 0.0\n\nfunc __order_{uid}(controls: Array, within: float) -> bool:\n\tif controls.is_empty():\n\t\treturn false\n\tif __step_{uid} > 0 and __since_{uid} > within:\n\t\t__step_{uid} = 0\n\tif Input.is_action_just_pressed(controls[__step_{uid}]):\n\t\t__step_{uid} += 1\n\t\t__since_{uid} = 0.0\n\t\tif __step_{uid} >= controls.size():\n\t\t\t__step_{uid} = 0\n\t\t\treturn true\n\telse:\n\t\tfor control: Variant in controls:\n\t\t\tif Input.is_action_just_pressed(control):\n\t\t\t\t__step_{uid} = 1 if control == controls[0] else 0\n\t\t\t\t__since_{uid} = 0.0\n\treturn false",
-		"__since_{uid} += delta"))
+		"__since_{uid} += delta").param_is_list_of("controls", "input_action"))
 
 
 static func section_descriptions() -> Dictionary:

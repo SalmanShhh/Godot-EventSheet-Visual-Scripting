@@ -11925,3 +11925,6 @@ The maker object made from your add-on's sheet.,애드온의 시트로 만든 �
 Remove Thumbnail Maker,썸네일 메이커 제거
 Takes a thumbnail maker back out.,썸네일 메이커를 뺍니다.
 Remove thumbnail maker {plugin},썸네일 메이커 {plugin} 제거
+Add control,컨트롤 추가
+Take this control out of the list.,이 컨트롤을 목록에서 뺍니다.
+No controls in the Input Map yet,입력 맵에 아직 컨트롤이 없습니다

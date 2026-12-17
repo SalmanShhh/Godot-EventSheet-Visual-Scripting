@@ -72,7 +72,7 @@ func _on_juiceplayer_on_feedback_signal(_word: String) -> void:
 	party_heard += 1
 
 func _ready() -> void:
-	get_node("JuicePlayer").on_feedback_signal.connect(_on_juiceplayer_on_feedback_signal)
+	juice_player.on_feedback_signal.connect(_on_juiceplayer_on_feedback_signal)
 	for c: Node in $Tiles.get_children():
 		c.get_node("SineBehavior").active = true
 	blend_modes.blend_as($Tiles/Tile3, "screen", 1.0)

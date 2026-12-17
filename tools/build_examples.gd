@@ -620,6 +620,8 @@ func _build_carousel() -> bool:
 	heard_row.trigger_id = "signal:on_feedback_signal"
 	heard_row.trigger_args = "word: String"
 	heard_row.trigger_source_path = "JuicePlayer"
+	# The player is a child of this root, so the connect reads the way a person writes it: `$JuicePlayer`.
+	heard_row.connect_short = true
 	heard_row.actions.append(_action("Core", "AddVar", "{var_name} += {amount}", {"var_name": "party_heard", "amount": "1"}))
 	sheet.events.append(heard_row)
 

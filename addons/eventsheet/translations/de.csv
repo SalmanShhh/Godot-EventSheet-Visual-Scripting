@@ -11925,3 +11925,6 @@ The maker object made from your add-on's sheet.,"Das Maker-Objekt, das aus dem B
 Remove Thumbnail Maker,Vorschaubild-Maker entfernen
 Takes a thumbnail maker back out.,Nimmt einen Vorschaubild-Maker wieder heraus.
 Remove thumbnail maker {plugin},Vorschaubild-Maker {plugin} entfernen
+Add control,Bedienelement hinzufügen
+Take this control out of the list.,Dieses Bedienelement aus der Liste nehmen.
+No controls in the Input Map yet,Noch keine Bedienelemente in der Eingabezuordnung

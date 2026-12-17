@@ -11925,3 +11925,6 @@ The maker object made from your add-on's sheet.,由你的附加组件表制作�
 Remove Thumbnail Maker,移除缩略图制作器
 Takes a thumbnail maker back out.,取下一个缩略图制作器。
 Remove thumbnail maker {plugin},移除缩略图制作器 {plugin}
+Add control,添加控件
+Take this control out of the list.,把这个控件从列表中移除。
+No controls in the Input Map yet,输入映射中还没有控件

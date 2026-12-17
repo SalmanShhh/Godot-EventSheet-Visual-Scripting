@@ -136,6 +136,8 @@ static func _map_params(params: Array[ACEParam]) -> Array:
 			"display_option_labels": param.display_option_labels,
 			# The reading lens the CANVAS puts this value through (a darkness colour reads as a
 			# percentage). Display-only: the value the row stores and emits is untouched.
-			"display_lens": param.display_lens
+			"display_lens": param.display_lens,
+			# The names of a list this value is, shown as chips in the dialog (display-only).
+			"list_of": param.list_of
 		})
 	return output

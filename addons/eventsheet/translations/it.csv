@@ -11925,3 +11925,6 @@ The maker object made from your add-on's sheet.,L'oggetto creatore creato dal fo
 Remove Thumbnail Maker,Rimuovi creatore di miniature
 Takes a thumbnail maker back out.,Toglie un creatore di miniature.
 Remove thumbnail maker {plugin},Rimuovi il creatore di miniature {plugin}
+Add control,Aggiungi controllo
+Take this control out of the list.,Togli questo controllo dall'elenco.
+No controls in the Input Map yet,Ancora nessun controllo nella Mappa input

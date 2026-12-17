@@ -11925,3 +11925,6 @@ The maker object made from your add-on's sheet.,"Объект создателя
 Remove Thumbnail Maker,Убрать создателя миниатюр
 Takes a thumbnail maker back out.,Убирает создателя миниатюр.
 Remove thumbnail maker {plugin},Убрать создателя миниатюр {plugin}
+Add control,Добавить элемент управления
+Take this control out of the list.,Убрать этот элемент управления из списка.
+No controls in the Input Map yet,В Карте ввода пока нет элементов управления

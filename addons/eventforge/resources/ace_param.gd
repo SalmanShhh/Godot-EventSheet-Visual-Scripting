@@ -64,6 +64,12 @@ extends Resource
 ## showing the author's own GDScript, and a name no lens answers to reads exactly as it always did.
 ## Set it only where the reading is DERIVED from the value rather than a second way of writing it.
 @export var display_lens: String = ""
+## Display-only: this parameter's value is a LIST of names written as an array literal
+## (`["ui_down", "ui_right"]`), and the dialog shows each item as a chip with a door to add one. The only
+## kind so far is "input_action" - the names come from the project's Input Map. The stored value and the
+## template it goes into are untouched, and a value that is not a literal list (a variable holding one)
+## shows no chips, only the expression box it always had.
+@export var list_of: String = ""
 
 
 ## ONE PARAMETER, BUILT. The single place an ACEParam's fields are filled in, so a parameter means

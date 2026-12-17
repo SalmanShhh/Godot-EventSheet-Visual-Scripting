@@ -3173,7 +3173,98 @@ func _create_expression_field(key: String, default_value: Variant) -> Control:
 	# and an object row carries its own "click to choose" door into the node search.
 	container.add_child(assist.hint_box)
 	container.add_child(edit)
+	if str(_param_dict(key).get("list_of", "")) == "input_action":
+		container.add_child(_create_action_list_chips(edit))
 	return container
+
+
+## The items of a list of Input Map names written as an array literal (`["ui_down", &"ui_right"]`), or null
+## when the text is anything else - a variable holding a list, a call, a list with a computed item. Null is
+## "leave it to the expression box": the chips only ever show what the text plainly says.
+static func action_list_items(text: String) -> Variant:
+	var written: String = text.strip_edges()
+	if not written.begins_with("[") or not written.ends_with("]"):
+		return null
+	var inner: String = written.substr(1, written.length() - 2).strip_edges()
+	var found: PackedStringArray = PackedStringArray()
+	if inner.is_empty():
+		return found
+	for piece: String in EventSheetBlockRegistry.split_params_top_level(inner):
+		var item: String = piece.strip_edges()
+		if item.begins_with("&"):
+			item = item.substr(1)
+		if item.length() < 2 or not item.begins_with("\"") or not item.ends_with("\"") or item.substr(1, item.length() - 2).contains("\""):
+			return null
+		found.append(item.substr(1, item.length() - 2))
+	return found
+
+
+## The array literal for a list of names, written the way the row's own default is: `["a", "b"]`.
+static func action_list_text(items: PackedStringArray) -> String:
+	var quoted: PackedStringArray = PackedStringArray()
+	for item: String in items:
+		quoted.append("\"%s\"" % item)
+	return "[%s]" % ", ".join(quoted)
+
+
+## One list of Input Map names as chips under its expression box: click a chip to take that control out,
+## and the Add control button offers every action of the project's Input Map. They write the box's text, so
+## the box stays the one place the value lives; a value that is not a plain list shows no chips.
+func _create_action_list_chips(edit: CodeEdit) -> Control:
+	var holder: VBoxContainer = VBoxContainer.new()
+	holder.add_theme_constant_override("separation", 4)
+	var chips: HFlowContainer = HFlowContainer.new()
+	chips.add_theme_constant_override("h_separation", 4)
+	chips.add_theme_constant_override("v_separation", 4)
+	holder.add_child(chips)
+	var add_menu: MenuButton = MenuButton.new()
+	add_menu.text = EventSheetL10n.translate("Add control") + " \u25be"
+	add_menu.flat = false
+	add_menu.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	holder.add_child(add_menu)
+	var refresh: Callable = func() -> void:
+		for old_chip: Node in chips.get_children():
+			chips.remove_child(old_chip)
+			old_chip.queue_free()
+		var items: Variant = action_list_items(edit.text)
+		holder.visible = items != null
+		if items == null:
+			return
+		for index: int in (items as PackedStringArray).size():
+			var chip: Button = Button.new()
+			chip.text = "%s  \u00d7" % (items as PackedStringArray)[index]
+			chip.tooltip_text = EventSheetL10n.translate("Take this control out of the list.")
+			chip.focus_mode = Control.FOCUS_NONE
+			var at: int = index
+			chip.pressed.connect(func() -> void:
+				var current: Variant = action_list_items(edit.text)
+				if current == null or at >= (current as PackedStringArray).size():
+					return
+				var left: PackedStringArray = (current as PackedStringArray).duplicate()
+				left.remove_at(at)
+				edit.text = action_list_text(left)
+				edit.text_changed.emit())
+			chips.add_child(chip)
+	var popup: PopupMenu = add_menu.get_popup()
+	add_menu.about_to_popup.connect(func() -> void:
+		popup.clear()
+		for choice: Variant in input_action_choices():
+			popup.add_item(str(choice).trim_prefix("\"").trim_suffix("\""))
+		if popup.item_count == 0:
+			popup.add_item(EventSheetL10n.translate("No controls in the Input Map yet"))
+			popup.set_item_disabled(0, true))
+	popup.id_pressed.connect(func(id: int) -> void:
+		var current: Variant = action_list_items(edit.text)
+		if current == null:
+			return
+		var name_picked: String = popup.get_item_text(popup.get_item_index(id))
+		var grown: PackedStringArray = (current as PackedStringArray).duplicate()
+		grown.append(name_picked)
+		edit.text = action_list_text(grown)
+		edit.text_changed.emit())
+	edit.text_changed.connect(refresh)
+	refresh.call()
+	return holder
 
 # ── Scene node picker (large-project search) ──────────────────────────────────────────
 # The node search behind "click to choose" (search modes, filter chips, recents, used-in-sheet

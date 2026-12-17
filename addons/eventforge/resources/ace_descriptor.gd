@@ -179,6 +179,14 @@ func param_typed(type_name: String, param_id: String, default_value: Variant = "
 	return self
 
 
+## Marks the named parameter as a list of names the dialog shows as chips (see ACEParam.list_of).
+func param_is_list_of(param_id: String, kind: String) -> ACEDescriptor:
+	for parameter: ACEParam in params:
+		if parameter != null and parameter.id == param_id:
+			parameter.list_of = kind
+	return self
+
+
 ## A field that is a FIXED DROPDOWN: `choices` are the only values it takes. An entry is either a
 ## plain value string (shown as itself) or a {"key": <inserted value>, "label": <shown text>} dict,
 ## so a choice can read "Warning" while inserting `push_warning`.
