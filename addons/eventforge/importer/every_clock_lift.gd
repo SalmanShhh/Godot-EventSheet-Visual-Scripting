@@ -69,6 +69,12 @@ static func restore(undo: Array[Dictionary]) -> void:
 			condition.codegen_on_true = ""
 
 
+## The same fold over one list of rows a handler was just read into (before it is written back and judged),
+## so the group a pair of clocked rows sit in is not split by the clock lines between them.
+static func fold_list(rows: Array) -> void:
+	_adopt_in(rows, [] as Array[Dictionary])
+
+
 static func _adopt_in(rows: Array, undo: Array[Dictionary]) -> void:
 	var index: int = 0
 	var snapshot: Array = rows.duplicate()

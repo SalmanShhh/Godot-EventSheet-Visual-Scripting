@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: a group of rows inside a handler in the middle of a file reopens as the group
+
+- A group whose rows sit in a handler between class-level code (`_process` in the Carousel showcase, where its Juice group keeps two Every X Seconds rows) used to reopen as flat events, the group's switch as a condition on each row and the `# @group:` lines as notes. It now reopens as the group it was: its rows inside it, the switch the group's own, the header kept, and the file is the same bytes on save. Only a group the file declares is rebuilt; a tag naming anything else stays the note it was. Two groups of one name keep the uids the file gave them, and one group whose rows sit in two handlers is one group.
+
 ### Changed: an Every X Seconds row reopens as one row
 
 - A file written by an Every X Seconds row used to reopen as three rows: an event of its own for the `+= delta` clock line above the `if`, the Every row, and a Set variable row for the `fmod` restart inside it. The clock and the restart now read back as part of the Every row (the same two lines a row placed from the picker carries), inside plain events and inside groups, byte for byte. Only the row's own spelling is claimed: a timer of your own (`elapsed += delta`) stays the statements you wrote, and a clock that asks a different timer than the one it restarts is left alone. Editing the row's seconds keeps the clock it was read with. Tidy now writes the restart line short together with the question line.

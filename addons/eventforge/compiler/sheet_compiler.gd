@@ -196,6 +196,12 @@ static var _runtime_group_members: Array = []
 # read during emit; they carry NO runtime weight (the markers are comments).
 static var _group_slugs: Dictionary = {}
 static var _row_group_path: Dictionary = {}
+# The uids of the events an EventAnchorRow writes in place (an opened file's mid-file handlers). The trailing
+# flatten leaves them out, wherever they sit - at the top or inside a group - because their handler
+# already wrote them. `_flatten_only` is the other direction: while one handler collects its events, only
+# the uids it names are taken from a group.
+static var _anchored_uids: Dictionary = {}
+static var _flatten_only: Dictionary = {}
 # A `#region` fence a group holds has no class-level slot of its own: the group's events land inside
 # the trigger functions, so its fences land there too, beside the events they wrap. Each grouped
 # EventRow maps to the fence rows written just before it (an opener) and just after it (a closer);
@@ -278,6 +284,8 @@ static func _reset_per_compile_state(sheet: EventSheetResource = null) -> void:
 	_runtime_group_members = []
 	_group_slugs = {}
 	_row_group_path = {}
+	_anchored_uids = {}
+	_flatten_only = {}
 	_row_fences_before = {}
 	_row_fences_after = {}
 	_row_comments_outer = {}
@@ -1194,6 +1202,7 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 			external_variables.append(entry)
 		elif entry is RawCodeRow:
 			external_raw_rows.append(entry)
+	_anchored_uids = anchored_event_uids
 	for anchored_comment: Variant in _comments_above_anchored_events(sheet.events, anchored_event_uids):
 		anchored_comments[anchored_comment] = true
 	var class_level_comments: Dictionary = _comments_over_class_rows(sheet.events)
@@ -1510,7 +1519,25 @@ static func _collect_anchored_events(sheet: EventSheetResource, anchor: EventAnc
 	for entry: Variant in sheet.events:
 		if (entry is EventRow and wanted.has((entry as EventRow).event_uid)) or comments.has(entry):
 			events.append(entry)
+		elif entry is EventGroup and _group_holds_uid(entry as EventGroup, wanted):
+			# A group the handler's events sit in is written as the events it flattens to: each one behind the
+			# group's guard and under its `# @group:` tag, exactly as the trailing handlers write a group.
+			_flatten_only = wanted
+			var flat: Array = []
+			_flatten_trigger_rows([entry], flat, PackedStringArray(), "", "", "", "", [])
+			_flatten_only = {}
+			events.append_array(flat)
 	return events
+
+
+## Whether a group, or one inside it, holds an event whose uid is in `uids`.
+static func _group_holds_uid(group: EventGroup, uids: Dictionary) -> bool:
+	for row: Variant in group.child_rows():
+		if row is EventRow and uids.has((row as EventRow).event_uid):
+			return true
+		if row is EventGroup and _group_holds_uid(row as EventGroup, uids):
+			return true
+	return false
 
 
 ## The comment rows of `rows` that sit among the events whose uid is in `uids`: a run right above one
@@ -1525,6 +1552,7 @@ static func _comments_above_anchored_events(rows: Array, uids: Dictionary) -> Ar
 			waiting.append(entry)
 			continue
 		var anchored: bool = entry is EventRow and uids.has((entry as EventRow).event_uid)
+		anchored = anchored or (entry is EventGroup and _group_holds_uid(entry as EventGroup, uids))
 		if anchored or after_anchored:
 			found.append_array(waiting)
 		waiting.clear()
@@ -1782,12 +1810,13 @@ const STATE_LEAVING_TRIGGER_ID: String = "OnLeavingState"
 ## while flattening it. The anchored probe re-emits ONE handler with no groups around it, so a caller
 ## that took a group's guard off a row hands it back here; every other caller passes nothing and the
 ## emission is exactly what it always was.
+## `group_slugs` is {EventRow: slug}, the same for the `# @group:<slug>` line a grouped row is written under.
 ## `tool_sheet` is the ONE thing about the whole sheet this probe cannot work out from the rows it is
 ## handed, and it changes what they emit: the undoable edits refuse on a sheet that runs in the game,
 ## so a probe that assumed a game sheet would emit a shorter body than the real compile and the
 ## caller's byte gate would refuse a handler that reproduces perfectly well. Defaulted to false so
 ## every existing caller reads exactly as it did.
-static func emit_anchored_trigger_text(events: Array, group_guards: Dictionary = {}, tool_sheet: bool = false) -> String:
+static func emit_anchored_trigger_text(events: Array, group_guards: Dictionary = {}, tool_sheet: bool = false, group_slugs: Dictionary = {}) -> String:
 	_compile_mutex.lock()
 	_reset_per_compile_state()
 	_tool_sheet_flag = tool_sheet
@@ -1795,10 +1824,12 @@ static func emit_anchored_trigger_text(events: Array, group_guards: Dictionary =
 	_keeps_off_rows = true
 	_comments_in_place = true
 	_runtime_group_guards = group_guards
+	_row_group_path = group_slugs
 	var lines: PackedStringArray = PackedStringArray()
 	var discarded_result: Dictionary = {"warnings": [], "errors": []}
 	_emit_anchored_trigger_function(events, lines, [], discarded_result)
 	_runtime_group_guards = {}
+	_row_group_path = {}
 	_compile_mutex.unlock()
 	UnusedParams.finish(lines)
 	return "\n".join(lines)
@@ -2217,6 +2248,14 @@ static func _flatten_trigger_rows(rows: Array, into_events: Array, deferred_comm
 	var first_here: int = into_events.size()
 	var openers_waiting: Array = []
 	for row: Variant in rows:
+		# An event an anchored handler writes in place is not written again here; while a handler collects
+		# its own events (`_flatten_only`), only the uids it names are taken.
+		if row is EventRow:
+			if not _flatten_only.is_empty():
+				if not _flatten_only.has((row as EventRow).event_uid):
+					continue
+			elif _anchored_uids.has((row as EventRow).event_uid):
+				continue
 		if not group_slug.is_empty() and EventSheetRegionFacts.is_fence(row):
 			if EventSheetRegionFacts.is_closing_fence(row) and into_events.size() > first_here:
 				_ride_fence(_row_fences_after, into_events.back(), row)

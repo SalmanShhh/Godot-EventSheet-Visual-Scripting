@@ -36,6 +36,10 @@ const CollisionEdges := preload("res://addons/eventforge/registration/collision_
 ## reproduces what this file read.
 const SpecText := preload("res://addons/eventforge/registration/annotation_spec_text.gd")
 
+## Where the Every X Seconds clock lift lives, loaded by path where it is used so the first open of a
+## sheet does not compile it along with the importer.
+const EVERY_CLOCK_LIFT_PATH: String = "res://addons/eventforge/importer/every_clock_lift.gd"
+
 ## The families that recognise a spelling by what it MEANS rather than by its shape, asked in this
 ## order before the general reverse index. Each answers `match_line(line)` with the row that spelling
 ## is, or {} when it does not claim it - so adding a family here is adding one line, and a family
@@ -880,7 +884,7 @@ static func _attempt_lift_body(sheet: EventSheetResource, source: String, lift_f
 						# A handler the gate does not ask keeps its comments in its events, as it always
 						# did: only a gated read may lift them out as comment rows.
 						_comment_rows_ride = not gate_exempt or _ungated_comment_rows
-						var lift: Dictionary = _lift_function(row.code.split("\n"), claimable, true)
+						var lift: Dictionary = _lift_handler(row.code.split("\n"), claimable)
 						if gate_exempt and _comment_rows_ride and _holds_comment_row(lift.get("events", [])):
 							_ungated_comment_rows_taken = true
 							_ungated_comment_handlers[_header_function_name(header)] = true
@@ -893,7 +897,7 @@ static func _attempt_lift_body(sheet: EventSheetResource, source: String, lift_f
 									_group_guards_for(lift.get("events", [])), sheet.tool_mode)) != _strip_group_markers(row.code):
 							# Once more with the comments left in the events, before the handler stays raw.
 							_comment_rows_ride = false
-							lift = _lift_function(row.code.split("\n"), claimable, true)
+							lift = _lift_handler(row.code.split("\n"), claimable)
 							if bool(lift.get("ok", false)) and _strip_group_markers(EventSheetCompiler.emit_anchored_trigger_text(lift.get("events", []),
 									_group_guards_for(lift.get("events", [])), sheet.tool_mode)) != _strip_group_markers(row.code):
 								lift = {"ok": false}
@@ -1009,6 +1013,9 @@ static func _attempt_lift_body(sheet: EventSheetResource, source: String, lift_f
 			pending_blank_count = 0
 	var trailing_lifted: bool = saw_function and not (lifted_events.is_empty() and lifted_functions.is_empty())
 	var backup: Array[Resource] = sheet.events.duplicate()
+	# The groups this read rebuilds, shared by the trailing handlers and the stranded ones below, so one
+	# group is one group wherever its rows sit.
+	var group_store: Dictionary = {}
 	var functions_backup: Array[Resource] = sheet.functions.duplicate()
 	var boundary: RawCodeRow = null
 	var boundary_code: String = ""
@@ -1056,7 +1063,7 @@ static func _attempt_lift_body(sheet: EventSheetResource, source: String, lift_f
 					break
 		# Reconstruct event groups from the recovered `## @ace_group` declarations + the per-row `# @group:`
 		# tags the lift captured (transient meta on the rows). A no-op when the source declares no groups.
-		lifted_events = _reconstruct_groups(lifted_events, _recover_group_declarations(source))
+		lifted_events = _reconstruct_groups(lifted_events, _recover_group_declarations(source), group_store)
 		# Which headers belonged to a group the file opened with, so a save can tell a deleted
 		# group's header (removed) from one that never had rows to open (left as written).
 		var rebuilt_slugs: PackedStringArray = PackedStringArray()
@@ -1128,10 +1135,13 @@ static func _attempt_lift_body(sheet: EventSheetResource, source: String, lift_f
 						handler_uids.append((handler_event as EventRow).event_uid)
 				event_anchor.event_uids = handler_uids
 				sheet.events[mid_index] = event_anchor
-				for insert_offset in range(handler_events.size()):
-					sheet.events.insert(mid_index + 1 + insert_offset, handler_events[insert_offset])
+				# Events a group the file declares holds go back into it (the one group, wherever its rows sit); the
+				# anchor finds them there by their ids.
+				var placed_rows: Array = _reconstruct_groups(handler_events, _declared_groups, group_store)
+				for insert_offset in range(placed_rows.size()):
+					sheet.events.insert(mid_index + 1 + insert_offset, placed_rows[insert_offset])
 				anchored_count += 1
-				mid_index += 1 + handler_events.size()
+				mid_index += 1 + placed_rows.size()
 				continue
 			# Engine virtual callbacks are STRUCTURE, not sheet vocabulary: `_enter_tree` is the
 			# host binding (folds to metadata on open) and `_get_configuration_warnings` is the
@@ -1234,6 +1244,13 @@ static func _attempt_lift_body(sheet: EventSheetResource, source: String, lift_f
 		# Nothing lifted anywhere and nothing was mutated - same exit the trailing-only lift had.
 		return _retry_or_fail(sheet, source, lift_functions) if anchor_index != first_run_index else false
 
+	# The groups a stranded handler rebuilt join the headers the file opened with, so a save tells a group
+	# deleted from the sheet (its header goes) from a header that never had rows to open.
+	if anchored_count > 0 and not group_store.is_empty():
+		var opened_slugs: PackedStringArray = PackedStringArray()
+		_rebuilt_group_slugs(sheet.events, opened_slugs)
+		if not opened_slugs.is_empty():
+			sheet.set_meta(EventSheetCompiler.SOURCE_GROUP_SLUGS_META, opened_slugs)
 	# Verify: the lifted sheet must reproduce the source byte-for-byte.
 	progress_phase = "verifying"
 	var saved_path: String = sheet.external_source_path
@@ -1369,7 +1386,8 @@ static func _adopt_state_change_triggers(sheet: EventSheetResource, source: Stri
 ## The clock and the restart of every Every X Seconds row folded into the row, and put straight back
 ## when the file no longer reproduces. A sheet with no such clock pays a walk of its rows and no compile.
 static func _adopt_every_clocks(sheet: EventSheetResource, source: String) -> void:
-	var folded: Array[Dictionary] = EventForgeEveryClockLift.adopt(sheet)
+	var clock_lift: GDScript = load(EVERY_CLOCK_LIFT_PATH)
+	var folded: Array[Dictionary] = clock_lift.call("adopt", sheet)
 	if folded.is_empty():
 		return
 	var saved_path: String = sheet.external_source_path
@@ -1377,7 +1395,7 @@ static func _adopt_every_clocks(sheet: EventSheetResource, source: String) -> vo
 	var output: String = str(EventSheetCompiler.echo(sheet).get("output", ""))
 	sheet.external_source_path = saved_path
 	if _strip_group_markers(output) != _strip_group_markers(source):
-		EventForgeEveryClockLift.restore(folded)
+		clock_lift.call("restore", folded)
 
 
 ## Puts the sheet back exactly as the import left it. The events backup is SHALLOW, so the two rows
@@ -1508,7 +1526,7 @@ static func _strip_group_markers(text: String) -> String:
 static func _recover_group_declarations(source: String) -> Dictionary:
 	var registry: Dictionary = {}
 	var decl_regex: RegEx = RegEx.new()
-	if decl_regex.compile("(?m)^## @ace_group\\((.*)\\)\\s*$") != OK:
+	if decl_regex.compile("(?m)^##? @ace_group\\((.*)\\)\\s*$") != OK:
 		return registry
 	for decl_match: RegExMatch in decl_regex.search_all(source):
 		var fields: Dictionary = EventSheetCompiler.GroupHeaders.parse_fields(decl_match.get_string(1))
@@ -1525,12 +1543,20 @@ static func _recover_group_declarations(source: String) -> Dictionary:
 ## met. Ungrouped events keep their place. Groups whose rows scatter across trigger buckets reconstruct
 ## approximately (member order may differ) - the byte-verify in attempt_lift gates the whole thing, so
 ## a mis-grouping reverts to verbatim rather than corrupting. Returns the new top-level events array.
-static func _reconstruct_groups(events: Array, registry: Dictionary) -> Array:
+static func _reconstruct_groups(events: Array, registry: Dictionary, store: Dictionary = {}) -> Array:
 	if registry.is_empty():
 		return events
-	var groups: Dictionary = {}      # slug -> EventGroup
-	var parent_of: Dictionary = {}   # slug -> parent slug ("" = top level)
+	# `store` carries the groups from one call to the next within a lift, so a group whose rows sit in two
+	# handlers is ONE group (two same-named groups would be handed different uids by a compile).
+	if not store.has("groups"):
+		store["groups"] = {}
+		store["parent_of"] = {}
+		store["placed"] = {}
+	var groups: Dictionary = store["groups"]      # slug -> EventGroup
+	var parent_of: Dictionary = store["parent_of"]   # slug -> parent slug ("" = top level)
 	for slug: String in registry:
+		if groups.has(slug):
+			continue
 		var fields: Dictionary = registry[slug]
 		# Read through the one reading of a header the compiler also asks, so "does this header still
 		# say what its group says" can never read a field differently from opening the file.
@@ -1540,7 +1566,7 @@ static func _reconstruct_groups(events: Array, registry: Dictionary) -> Array:
 		groups[slug] = group
 		parent_of[slug] = str(fields.get("parent", ""))
 	var output: Array = []
-	var placed: Dictionary = {}       # slug -> true once its subtree is linked into output/parent
+	var placed: Dictionary = store["placed"]       # slug -> true once its subtree is linked into output/parent
 	for event: Variant in events:
 		var slug: String = ""
 		# An event, or a region fence the group held (_grouped_fence_at), goes back into its group.
@@ -2897,9 +2923,31 @@ static func _anchor_handler_events(mid_row: RawCodeRow, connections: Dictionary,
 ## One read of a handler for _anchor_handler_events: its events (comment rows among them), or [] when
 ## they do not write the handler back byte for byte.
 static func _anchored_handler_try(mid_row: RawCodeRow, connections: Dictionary, tool_sheet: bool) -> Array:
-	_group_tags_stay_notes = true
-	var handler_lift: Dictionary = _lift_function(mid_row.code.split("\n"), connections, true)
+	# A handler whose events sit in groups the file declares is read WITH the groups: the `# @group:` line
+	# above an event tags it, and the bytes are judged with the tags, the groups' guards and all. Read
+	# without them (the tags left as notes of the body) when that does not write the handler back.
+	if not _declared_groups.is_empty() and mid_row.code.contains("# @group:"):
+		var grouped: Array = _anchored_handler_read(mid_row, connections, tool_sheet, false)
+		if not grouped.is_empty():
+			return grouped
+	return _anchored_handler_read(mid_row, connections, tool_sheet, true)
+
+
+## A handler read as its events, with the clock line of every Every X Seconds row folded into the row so the
+## rows the clocks sit between are neighbours (a group of them is one group).
+static func _lift_handler(function_lines: PackedStringArray, connections: Dictionary) -> Dictionary:
+	var lifted: Dictionary = _lift_function(function_lines, connections, true)
+	if bool(lifted.get("ok", false)):
+		(load(EVERY_CLOCK_LIFT_PATH) as GDScript).call("fold_list", lifted.get("events", []))
+	return lifted
+
+
+static func _anchored_handler_read(mid_row: RawCodeRow, connections: Dictionary, tool_sheet: bool, tags_are_notes: bool) -> Array:
+	_group_tags_stay_notes = tags_are_notes
+	_group_tags_declared_only = not tags_are_notes
+	var handler_lift: Dictionary = _lift_handler(mid_row.code.split("\n"), connections)
 	_group_tags_stay_notes = false
+	_group_tags_declared_only = false
 	if not bool(handler_lift.get("ok", false)):
 		return []
 	var handler_events: Array = handler_lift.get("events", [])
@@ -2910,7 +2958,11 @@ static func _anchored_handler_try(mid_row: RawCodeRow, connections: Dictionary, 
 		has_event = has_event or handler_event is EventRow
 	if not has_event:
 		return []
-	if EventSheetCompiler.emit_anchored_trigger_text(handler_events, {}, tool_sheet) != mid_row.code:
+	var slugs: Dictionary = {}
+	for handler_event: Variant in handler_events:
+		if handler_event is EventRow and (handler_event as EventRow).has_meta("__group_slug"):
+			slugs[handler_event] = str((handler_event as EventRow).get_meta("__group_slug"))
+	if EventSheetCompiler.emit_anchored_trigger_text(handler_events, _group_guards_for(handler_events), tool_sheet, slugs) != mid_row.code:
 		return []
 	return handler_events
 
@@ -3560,7 +3612,8 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 			rest = str(wrapped_header["text"])
 			header_extra = int(wrapped_header["extra"])
 			header_written = str(wrapped_header["written"])
-		if rest.begins_with("# @group:") and not _group_tags_stay_notes:
+		if rest.begins_with("# @group:") and not _group_tags_stay_notes \
+				and (not _group_tags_declared_only or _declared_groups.has(rest.substr(9))):
 			pending_group_slug = rest.substr(9)  # 9 == len("# @group:")
 			index += 1
 			continue
@@ -4210,6 +4263,10 @@ static var _comment_rows_ride: bool = true
 # a group there (the anchor collects them by id from the top level), so the `# @group:` line above one
 # stays a note of the body, written back where it was, instead of being taken off and lost.
 static var _group_tags_stay_notes: bool = false
+# The `## @ace_group` declarations of the file being read, {slug: fields}. A `# @group:` tag above an event of a
+# stranded handler is only taken for a group the file declares; any other stays a note, written back where it was.
+static var _declared_groups: Dictionary = {}
+static var _group_tags_declared_only: bool = false
 # Whether a handler the per-handler gate does not ask may read its comments as rows (only the whole-file
 # verify judges it), and whether one did in the lift running now: _lift_body_reading_comments reads the
 # file again without them when that lift fails.
@@ -4241,6 +4298,7 @@ static func _fences_read_as_rows(function_lines: PackedStringArray) -> bool:
 ## every expression below passes through untouched.
 static func _note_group_guards(source: String) -> void:
 	_group_runs_on = {}
+	_declared_groups = _recover_group_declarations(source) if source.contains("@ace_group(") else {}
 	if not source.contains("runs_on=\"") and not source.contains("runs_in=\"") \
 			and not source.contains("toggleable=true") and not source.contains("enabled=false"):
 		return

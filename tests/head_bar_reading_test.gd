@@ -113,7 +113,7 @@ static func _behaviours_are_a_count_with_a_card() -> bool:
 	var first: Array = (card.get("links", [[""]]) as Array)[0] as Array
 	return SUPPORT.pins(P, [
 		["carousel head bar", _words_of(head[0]),
-			"◆ CarouselOfJuice Custom node · extends Node2D 5 variables · 12 events · 40 behaviours"],
+			"◆ CarouselOfJuice Custom node · extends Node2D 5 variables · 10 events · 40 behaviours"],
 		["carousel behaviour kinds on the card", " · ".join(kinds),
 			"Spring 10 · Tween 10 · Flash 2 · Juice 6 · Scenes · Blend Modes · Screen FX · Juice 3D · Sine 8"],
 		["a kind opens its pack", str(first[1]).get_file(), "spring_behavior.gd"],
