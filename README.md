@@ -135,11 +135,11 @@ Not released yet. On `main` now:
 - **Your tables as typed resources.** Loot tables, random tables, storylets and plans are lists of small resources you edit in the Inspector, and a Drawing Prefab's shapes show a thumbnail in the FileSystem.
 - **Every script opens as events.** Opening any script in the repo shows no function as a block of code, and a row that only repeated its own line now names its object and says what it does, such as `directory | current is dir`.
 - **Input gestures as rows.** On Double Press, On Held For, Is Held For, On Tap, On Pressed Together and On Pressed In Order, plus the Count Hold Time action for a charge bar, on your Input Map's actions, with a playable showcase. Times and controls can come from a variable, a player option or a save, in these rows and in the input rows that already ship.
-- **Editor tools, start to finish.** One "What do you want to make?" window, starters that open as the file they save as, a name-and-save prompt the first time you press Run now, errors in Output that name the event they came from, a form on Run now that asks for a chore's values, and panels and add-ons (Dock panel, Bottom panel, Inspector add-on and the other add-on starters) that make their scene, their sheet and an already written plugin.gd together, on Godot's current EditorDock calls.
+- **Editor tools, start to finish.** One "What do you want to make?" window, starters that open as the file they save as, a name-and-save prompt the first time you press Run now, errors in Output that name the event they came from, a form on Run now that asks for a chore's values, an Editor Tools showcase, and panels and add-ons (Dock panel, Bottom panel, Inspector add-on and the other add-on starters) that make their scene, their sheet and an already written plugin.gd together, on Godot's current EditorDock calls.
 - **A quicker Doctor on big projects.** On 10,000 files no frame of the audit takes over about 100 ms (it was about 300).
 - **Practice windows** that let you write GDScript beside your own events and see it become rows.
 
-Still being built for this release: more juice cards (Blur, Directional Blur, Motion Blur, Radial Blur and Invert on the screen, momentary sound-bus effects and a Sound Speed card), editor previews for four juice cards that lack one, the last of the editor tools (an Editor Tools showcase), and a faster first sheet open and drop on large sheets.
+Still being built for this release: more juice cards (Blur, Directional Blur, Motion Blur, Radial Blur and Invert on the screen, momentary sound-bus effects and a Sound Speed card), editor previews for four juice cards that lack one, the last of the editor tools (cutting the two older editor tool guides down to the reference they are), and a faster first sheet open and drop on large sheets.
 
 ## Milestones
 
@@ -164,7 +164,7 @@ Every release has full notes under [docs/changelog](https://github.com/SalmanShh
 | `addons/eventsheet/` | The editor: dock, virtualized viewport, renderer, picker, themes, lint, the Manual, MCP server |
 | `eventsheet_addons/` | Zero-config ACE addons + the 140 behavior packs, as this repository's own project uses them (built from `tools/pack_builders/`) |
 | `addons/eventsheet_library/` | The same packs as the library a game adds them from, behind a `.gdignore` (written by `tools/build_library.gd`) |
-| `demo/` | 33 showcases (each a `.gd` that is BOTH the sheet and the compiled script, with a scene where it is playable) and the bundled themes |
+| `demo/` | 34 showcases (each a `.gd` that is BOTH the sheet and the compiled script, with a scene where it is playable) and the bundled themes |
 | `tests/` | Headless suite - `run_tests.gd` (full) and `run_perf.gd` (fast gate) |
 | `docs/` | Contract specs + guides (migration, recipes, MCP, glossary, uninstall) |
 

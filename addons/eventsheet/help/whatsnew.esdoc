@@ -26,6 +26,19 @@ What changed in the build you have installed (v0.21.0), in the words the release
 - Add Dock, Remove Dock, Add Bottom Panel and Remove Bottom Panel keep their ids and templates and still work in old sheets, but leave the picker: Godot has marked the calls behind them as the old way. A column or a row is Add New Node with the type VBoxContainer or HBoxContainer, so it has no row of its own.
 - Godot 4.6 is now the stated minimum: the editor plugin already hung its own documentation panel with `EditorDock`, which Godot added in 4.6.
 
+### Added: one guide for editor tools, and an Editor Tools showcase
+
+- A new guide, Making Your Own Editor Tools, in the order a person needs it: a first tool with Run now, adding it to the editor (a panel, a menu item, a button in the Inspector), changing the scene with undo, tools Godot runs for you, tools to copy, and extending EventSheets itself. The Editor Tools guide and the Making Editor Tools from Code guide now point to it from their top; they keep their reference and their programmatic content.
+- A new Editor Tools showcase (the thirty-fourth) with three tools to open as sheets and run: Number Selection (a chore that asks for a prefix and a start number and renames the selected nodes, one undo step each), Level Checklist (a dock with its own scene that says whether the open level has a player, an exit and a camera) and Snap Selection (a Tools menu item that snaps the selected 2D nodes to a grid), on a small level scene.
+
+### Changed: what the showcases teach
+
+- The Quest and Inventory showcase keeps its quest state as the enum it already declares (`@export var quest_state: QuestState`) instead of an int that holds a number; it plays the same.
+
+### Fixed: the form Run now opens closes when Run is pressed
+
+- The small form of values a chore asks for stayed on screen behind what the tool did; it now closes first.
+
 ### Added: Run now asks for a chore's values
 
 - A chore whose variables are shown in the Inspector (text, whole number, number or tick) opens a small form on Run now, one box for each variable, filled in with what was used last time (the variable's own value the first time), and runs the tool with the answers. A chore with none runs straight away. The answers are set on the tool before it runs and nothing is added to the compiled file, so Godot's File > Run uses the values written in it. Making a whole run one undo step is not done: each undoable row still writes its own step.

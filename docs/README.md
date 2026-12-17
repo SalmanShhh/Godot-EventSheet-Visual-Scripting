@@ -48,6 +48,7 @@ Every page below also ships inside the editor: open **Menu > Manual**, or press 
 - [Data-driven Addons with Custom Resources](GUIDE-DATA-DRIVEN-ADDONS.md) - author content as Inspector-edited `.tres` resources.
 - [Building a Data-driven Game](GUIDE-DATA-DRIVEN-GAMES.md) - drive whole games from Custom Resources.
 - [Building on EventSheets](GUIDE-BUILDING-ON-EVENTSHEETS.md) - the public `EventSheets` API for plugins, build tools, and CI.
+- [Making Your Own Editor Tools](GUIDE-MAKING-YOUR-OWN-EDITOR-TOOLS.md) - start here: your first tool, a panel or a button in the editor, undo, tools Godot runs for you, and a showcase of three to open and change.
 - [Editor Tools](GUIDE-EDITOR-TOOLS.md) - sheets whose events run inside the editor: the one-click chore, an Editor Plugin, an Import Tool and an Export Hook, with a Run now button where you write them, Inspector buttons, and undo done right.
 - [Custom Resources](GUIDE-CUSTOM-RESOURCES.md) - your own data assets from the three-question wizard: column language, validation, the .tres workflow.
 - [Making Editor Tools from Code](GUIDE-BUILDING-EDITOR-TOOLS.md) - the programmatic side: author tool sheets through the EventSheets API.

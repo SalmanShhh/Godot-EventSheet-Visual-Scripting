@@ -1,5 +1,7 @@
 # Editor Tools Guide - Automate the Godot Editor with Event Sheets
 
+> New to editor tools? Start with [Making Your Own Editor Tools](GUIDE-MAKING-YOUR-OWN-EDITOR-TOOLS.md). This page is the reference: every row, and eighteen tools to copy.
+
 An **editor tool** is an event sheet whose events run inside the Godot editor itself, never in the game. The same rows you use for gameplay - a trigger, some conditions, some actions - become one-click project chores: rename fifty nodes, generate a folder skeleton, sanity-check the open scene, stamp out a default settings file. The sheet compiles to a plain `@tool` script extending `EditorScript` (zero plugin dependency, like every compiled sheet), and you fire it from the script editor with **File > Run** (Ctrl+Shift+X). If you have ever copy-pasted a ten-line `EditorScript` from a forum, this is that - but as readable rows, with a picker full of editor actions, conditions and expressions, and a Doctor that nudges you when a scene-mutating tool forgets undo.
 
 ---

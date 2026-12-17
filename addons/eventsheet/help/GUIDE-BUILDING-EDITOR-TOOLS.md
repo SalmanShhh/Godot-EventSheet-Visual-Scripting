@@ -1,5 +1,7 @@
 # Making Custom Editor Tools with Event Sheets
 
+> New to editor tools? Start with [Making Your Own Editor Tools](GUIDE-MAKING-YOUR-OWN-EDITOR-TOOLS.md). This page is the programmatic side.
+
 Most of the time an event sheet compiles to a game script that runs when you press Play. A **Tool sheet** is different: it compiles to `@tool` + `extends EditorScript` + a `func _run()`, and it runs **inside the Godot editor** while you are building your game. Instead of hand-writing an `EditorScript`, you drop in events - "add ten crates to this scene", "turn the selected node into a reusable scene", "generate a data file and refresh the FileSystem" - and press Run. This guide takes you from zero to a working editor tool, then shows how to reach the plugin's own public API when you want to extend the editor itself.
 
 You do not need to have written an `EditorScript` before. If you can build an ordinary event sheet, you can build a tool.
