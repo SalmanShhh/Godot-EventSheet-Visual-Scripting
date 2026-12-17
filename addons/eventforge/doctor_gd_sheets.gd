@@ -113,12 +113,20 @@ static func script_is_reached(script_path: String) -> bool:
 	var own_source: String = EventSheetProjectDoctor.source_of(script_path)
 	if RegEx.create_from_string("(?m)^class_name\\s").search(own_source) != null:
 		return true
+	# Every script and every saved resource of the project is asked, and on a project of thousands that is a
+	# long turn for each script that is reached by none of them, so the audit looks at the clock between
+	# files and draws a frame when its slice is spent. The answer is the same as asking without pausing.
+	var turn: int = 0
 	for other_path: String in EventSheetProjectDoctor._project_scripts():
 		if other_path != script_path and EventSheetProjectDoctor.source_of(other_path).contains(script_path):
 			return true
+		turn += 1
+		await EventSheetProjectDoctor.breathe_every(turn)
 	for resource_path: String in EventSheetProjectDoctor._list_files_with_extension("tres"):
 		if EventSheetProjectDoctor.source_of(resource_path).contains(script_path):
 			return true
+		turn += 1
+		await EventSheetProjectDoctor.breathe_every(turn)
 	for property: Dictionary in ProjectSettings.get_property_list():
 		if str(property.get("name", "")).begins_with("autoload/") \
 				and str(ProjectSettings.get_setting(str(property.get("name")))).trim_prefix("*") == script_path:

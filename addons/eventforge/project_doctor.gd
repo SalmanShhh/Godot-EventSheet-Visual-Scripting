@@ -1257,13 +1257,18 @@ static func check_scene_attachment(sheet_paths: PackedStringArray, findings: Arr
 		if not FileAccess.file_exists(output_path):
 			continue  # Already reported by the stale-output check.
 		var attached: bool = false
+		# Every scene's text is asked, and on a project of thousands of scenes that is one long turn per sheet,
+		# so the audit looks at the clock between scenes and draws a frame when its slice is spent.
+		var scene_turn: int = 0
 		for scene_text: String in scene_texts:
 			if scene_text.contains(output_path):
 				attached = true
 				break
+			scene_turn += 1
+			await breathe_every(scene_turn)
 		# A script is also reached by a class name, another script's preload, a saved resource or an
 		# autoload - all of which a `.tres` sheet's separate output is not asked to excuse.
-		if not attached and _is_script(sheet_path) and GdSheets.script_is_reached(sheet_path):
+		if not attached and _is_script(sheet_path) and await GdSheets.script_is_reached(sheet_path):
 			attached = true
 		if not attached:
 			_add(findings, "info", "scene-attachment", sheet_path,

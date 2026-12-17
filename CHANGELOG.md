@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: the Doctor no longer holds a frame while it asks whether a script is reached
+
+- Asking whether a script is reached by anything (a class name, another script, a saved resource, an autoload) walked every script and every saved resource of the project in one turn for each script no scene attaches, an 86 ms stretch on a project of 10,000 files that the editor could not draw through. The walk now looks at the clock between files and draws a frame when its slice is spent; the answer is the same. On the 10,000-file project the audit's worst frame went from 98.7 ms (median of three; one run at 152 ms) to 92.9 ms, and no frame passes 100 ms in any of three runs.
+
 ### Changed: a sheet's rows are built a third faster
 
 - Building the rows of a large sheet asked the same three things over and over of a sheet that does not change under it: which function a synchronizer asks about (once per function, each a walk of every action), whether an event sits under another event (once per blank event, each a walk of every event), and what a local declaration reads as (three to six times per declaration). Each is now answered once per sweep and kept for it. The 1,209-row Juice pack sheet builds in 1.2 s where it took 1.9 s (median of three launches), which is what every drop, paste and rename on a large sheet pays. Every reading is unchanged: the whole reading dump (62,767 readings over every builtin verb, showcase and pack) has the same hash before and after.
