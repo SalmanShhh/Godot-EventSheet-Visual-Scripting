@@ -7569,11 +7569,11 @@ func _build_input_gestures() -> bool:
 
 # ── Editor Tools - three small tools to open, press and change ─────────────────────────────
 # A chore that asks for values (Number Selection), a panel in the editor with its own scene (Level
-# Checklist) and a plugin with a Tools menu item (Snap Selection), all on a small level scene. They run
+# Checklist) and a chore that edits with undo (Snap Selection), all on a small level scene. They run
 # in the EDITOR, so the scene is the thing they work on and not a game to play: select the crates and
-# press Run now on number_selection; copy level_checklist or snap_selection into res://addons/, switch it
-# on in Project Settings, and press its button or pick Project > Tools > Snap Selection. The checklist's
-# plugin hangs the scene that sits in this folder, so the folder stays where it is. The panel and the plugin's switch are the same files the
+# press Run now on number_selection or snap_selection; copy level_checklist into res://addons/, switch it
+# on in Project Settings, and press its button. The checklist's plugin hangs the scene that sits in this
+# folder, so the folder stays where it is. The panel and the plugin's switch are the same files the
 # Dock panel starter writes (EventSheetToolFolder), so what is here is what the starter makes.
 const EDITOR_TOOLS_DIR := "res://demo/showcase/editor_tools"
 
@@ -7653,14 +7653,34 @@ func _build_level_checklist() -> bool:
 
 
 func _build_snap_selection() -> bool:
-	var folder: String = "%s/snap_selection" % EDITOR_TOOLS_DIR
-	var sheet: EventSheetResource = EventSheetStarterTemplates.build_starter(12)
-	for entry: Variant in sheet.events:
-		if entry is CommentRow:
-			(entry as CommentRow).text = "[b]Snap Selection[/b] - adds Snap Selection to Project > Tools. It moves every selected 2D node onto a 16 pixel grid, one undo step each, and takes the menu item away again when the plugin is switched off."
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.host_class = "EditorScript"
+	sheet.tool_mode = true
+	sheet.custom_class_name = "SnapSelection"
 	sheet.emit_live_values = false
-	var ok: bool = _compile(sheet, "", "%s/plugin.gd" % folder)
-	return _write_plugin_cfg(folder, "Snap Selection", "Snaps the selected 2D nodes to a 16 pixel grid.") and ok
+	sheet.class_description = "[b]Snap Selection[/b] - moves every selected 2D node onto a 16 pixel grid, one undo step each. Select some nodes and press Run now."
+	var run: EventRow = EventRow.new()
+	run.trigger_provider_id = "Core"
+	run.trigger_id = "OnEditorRun"
+	var each_selected: PickFilter = PickFilter.new()
+	each_selected.collection_kind = PickFilter.CollectionKind.EXPRESSION
+	each_selected.collection_value = "EditorInterface.get_selection().get_selected_nodes()"
+	each_selected.iterator_name = "node"
+	var only_2d: ACECondition = ACECondition.new()
+	only_2d.provider_id = "Core"
+	only_2d.ace_id = "ExpressionIsTrue"
+	only_2d.codegen_template = "{expr}"
+	only_2d.params = {"expr": "node is Node2D"}
+	each_selected.filter_conditions.append(only_2d)
+	run.pick_filters.append(each_selected)
+	var move: ACEAction = ACEAction.new()
+	move.provider_id = "Core"
+	move.ace_id = "SetPropertyUndoable"
+	move.codegen_template = ACERegistry.find_descriptor("Core", "SetPropertyUndoable").codegen_template.replace("{uid}", "snap")
+	move.params = {"target": "node", "property": "position", "value": "(node as Node2D).position.snapped(Vector2(16.0, 16.0))"}
+	run.actions.append(move)
+	sheet.events.append(run)
+	return _compile(sheet, "", "%s/snap_selection.gd" % EDITOR_TOOLS_DIR)
 
 
 func _write_plugin_cfg(folder: String, plugin_name: String, description: String) -> bool:

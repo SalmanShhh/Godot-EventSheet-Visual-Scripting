@@ -396,9 +396,9 @@ static func run() -> bool:
 		"add_dock(dock)",
 		"remove_dock(dock)\n\tdock.queue_free()",
 	]) and passed
-	passed = _check_sheet("editor_tools snap_selection plugin", "res://demo/showcase/editor_tools/snap_selection/plugin.gd", [
-		"add_tool_menu_item(\"Snap Selection\", _run_tool)",
-		"remove_tool_menu_item(\"Snap Selection\")",
+	passed = _check_sheet("editor_tools snap_selection", "res://demo/showcase/editor_tools/snap_selection.gd", [
+		"class_name SnapSelection",
+		"if not ((node is Node2D)):",
 		"(node as Node2D).position.snapped(Vector2(16.0, 16.0))",
 	]) and passed
 	passed = _check_scene("editor_tools level carries a player and three crates",

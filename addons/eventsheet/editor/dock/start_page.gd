@@ -70,7 +70,7 @@ const SHOWCASE_KINDS: Dictionary = {
 ## showcase says it as well - nothing else has to change when it does.
 const SHOWCASE_PITCHES: Dictionary = {
 	"platformer_shooter": "A platformer with a weapon, enemies and pickups, playable right now.",
-	"editor_tools": "Three tools that run in the editor: rename the selection, a checklist panel and a Tools menu item.",
+	"editor_tools": "Three tools that run in the editor: rename the selection, a checklist panel and a grid snap.",
 	"starfall": "Falling objects, a score and a fail state - the whole loop in one small scene.",
 	"menu_starter": "A title screen, options and a pause menu that already talk to each other.",
 	"quest_fsm": "A quest that remembers where you are, as a state machine you can read.",

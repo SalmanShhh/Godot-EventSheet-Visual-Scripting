@@ -27,7 +27,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 ### Added: one guide for editor tools, and an Editor Tools showcase
 
 - A new guide, Making Your Own Editor Tools, in the order a person needs it: a first tool with Run now, adding it to the editor (a panel, a menu item, a button in the Inspector), changing the scene with undo, tools Godot runs for you, tools to copy, and extending EventSheets itself. The Editor Tools guide and the Making Editor Tools from Code guide now point to it from their top; they keep their reference and their programmatic content.
-- A new Editor Tools showcase (the thirty-fourth) with three tools to open as sheets and run: Number Selection (a chore that asks for a prefix and a start number and renames the selected nodes, one undo step each), Level Checklist (a dock with its own scene that says whether the open level has a player, an exit and a camera) and Snap Selection (a Tools menu item that snaps the selected 2D nodes to a grid), on a small level scene.
+- A new Editor Tools showcase (the thirty-fourth) with three tools to open as sheets and run: Number Selection (a chore that asks for a prefix and a start number and renames the selected nodes, one undo step each), Level Checklist (a dock with its own scene that says whether the open level has a player, an exit and a camera) and Snap Selection (a chore that snaps the selected 2D nodes to a grid, one undo step each), on a small level scene.
 
 ### Changed: what the showcases teach
 

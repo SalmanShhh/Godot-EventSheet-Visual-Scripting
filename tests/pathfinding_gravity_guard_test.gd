@@ -44,6 +44,9 @@ static func run() -> bool:
 	# An earlier ask with no scene on disk must not be remembered: a check asked on its own is usually
 	# asked about a fixture written just after (every test of one), so the listing it walked is not held
 	# beyond the audit that asked for it.
+	# A full audit an earlier test ran (EventSheets.doctor()) leaves its scene listing held until the next
+	# audit begins, so this test starts from a clean slate instead of whichever test ran before it.
+	EventSheetProjectDoctor.clear_project_scripts(true)
 	var before_findings: Array[Dictionary] = []
 	EventSheetProjectDoctor.check_rotated_gravity_pathfinding(before_findings)
 	var scene_file: FileAccess = FileAccess.open(FIXTURE_SCENE, FileAccess.WRITE)

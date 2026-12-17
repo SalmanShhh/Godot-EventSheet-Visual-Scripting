@@ -559,6 +559,7 @@ static func _test_doctor_gate() -> bool:
 		"\n".join(accused), "\n".join(PackedStringArray([
 			"res://demo/showcase/boomer_level/boomer_level.gd",
 			"res://demo/showcase/combo_fighter/combo_fighter.gd",
+			"res://demo/showcase/editor_tools/level_checklist/panel.gd",
 			"res://demo/showcase/family_arena/family_arena.gd",
 			"res://demo/showcase/hierarchy_playground/hierarchy_playground.gd",
 			"res://demo/showcase/input_rebind/input_rebind.gd",

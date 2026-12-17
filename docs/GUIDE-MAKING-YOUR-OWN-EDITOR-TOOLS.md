@@ -47,7 +47,7 @@ Panels use `EditorDock` and `add_dock`, which Godot added in 4.6, so a project t
 
 ## 3. Change the scene safely
 
-A tool that edits your scene should be one Ctrl+Z away from undone. The **Undoable** rows (Set Property, Add Node) write each change as a step in Godot's own undo history, and the Doctor's Tool edits section warns when a tool changes your scene without them. Snap Selection in the showcase adds **Snap Selection** to Project > Tools: it moves every selected 2D node onto a 16 pixel grid, one undo step for each, and removes its menu item when the plugin is switched off.
+A tool that edits your scene should be one Ctrl+Z away from undone. The **Undoable** rows (Set Property, Add Node) write each change as a step in Godot's own undo history, and the Doctor's Tool edits section warns when a tool changes your scene without them. Snap Selection in the showcase is a chore that moves every selected 2D node onto a 16 pixel grid, one undo step for each. To put a tool like it in Project > Tools, pick **Tools menu item** in the New editor tool window: the plugin adds the entry when it is switched on and removes it when it is switched off.
 
 Everything On plugin enabled adds, On plugin disabled must take away again, or the editor keeps a panel nobody owns. The starters already pair them, and the rows read as plain sentences so a missing half is easy to see.
 
@@ -57,7 +57,7 @@ Some tools should not wait for a button. An **Importer add-on** runs when files 
 
 ## 5. Tools to copy
 
-- The **Editor Tools showcase** (`demo/showcase/editor_tools/`) has the three tools above on a small level: Number Selection (a chore that asks for values), Level Checklist (a dock with its own scene) and Snap Selection (a menu item that edits with undo). Number Selection runs from its own sheet with Run now. The two plugins are plain folders: copy `level_checklist` or `snap_selection` into `res://addons/` and tick it in Project Settings > Plugins. Level Checklist's `plugin.gd` hangs the scene from the showcase folder, so leave that folder where it is.
+- The **Editor Tools showcase** (`demo/showcase/editor_tools/`) has the three tools above on a small level: Number Selection (a chore that asks for values), Level Checklist (a dock with its own scene) and Snap Selection (a chore that edits with undo). The two chores run from their own sheets with Run now. Level Checklist is a plain plugin folder: copy `level_checklist` into `res://addons/` and tick it in Project Settings > Plugins. Its `plugin.gd` hangs the scene from the showcase folder, so leave that folder where it is.
 - The [Editor Tools guide](GUIDE-EDITOR-TOOLS.md) has eighteen worked tools as events, from a scene census to a loot-odds check, and the full list of rows.
 
 ## 6. Extending EventSheets itself
