@@ -15,6 +15,9 @@ const GUARDED := "extends Node\n\nvar fired: int = 0\nvar __every_tick: float = 
 const TWO := "extends Node\n\nvar fired: int = 0\nvar __every_a: float = 0.0\nvar __every_b: float = 0.0\n\nfunc _process(delta: float) -> void:\n\t__every_a += delta\n\tif __every_a >= 1.0:\n\t\t__every_a = fmod(__every_a, 1.0)\n\t\tfired += 1\n\t__every_b += delta\n\tif __every_b >= 2.0:\n\t\t__every_b = fmod(__every_b, 2.0)\n\t\tfired += 2\n"
 ## Somebody's own timer: the member is not the row's, so it stays the three statements it is.
 const OWN := "extends Node\n\nvar fired: int = 0\nvar elapsed: float = 0.0\n\nfunc _process(delta: float) -> void:\n\telapsed += delta\n\tif elapsed >= 0.5:\n\t\telapsed = fmod(elapsed, 0.5)\n\t\tfired += 1\n"
+## The question written short and the restart written long (a file somebody tidied by half): the row cannot write
+## that mix back, so it stays the three statements it is.
+const HALF_SHORT := "extends Node\n\nvar fired: int = 0\nvar __every_tick: float = 0.0\n\nfunc _process(delta: float) -> void:\n\t__every_tick += delta\n\tif __every_tick >= 2.0:\n\t\t__every_tick = fmod(__every_tick, maxf(2.0, 0.001))\n\t\tfired += 1\n"
 ## A clock that asks one timer and restarts another is not the row's shape.
 const CROSSED := "extends Node\n\nvar fired: int = 0\nvar __every_a: float = 0.0\nvar __every_b: float = 0.0\n\nfunc _process(delta: float) -> void:\n\t__every_a += delta\n\tif __every_b >= 0.5:\n\t\t__every_b = fmod(__every_b, 0.5)\n\t\tfired += 1\n"
 
@@ -26,6 +29,7 @@ static func run() -> bool:
 	ok = _one_row("two clocks", TWO, 2, "1.0") and ok
 	ok = _stays("a timer of the author's own", OWN) and ok
 	ok = _stays("a clock that asks another timer", CROSSED) and ok
+	ok = _stays("a question written short over a restart written long", HALF_SHORT) and ok
 	return ok
 
 

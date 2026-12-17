@@ -31,6 +31,7 @@ const ACE_ID: String = "EveryXSeconds"
 const CLOCK_PREFIX: String = "__every_"
 ## The two spellings of the frame's seconds a clock line is written with.
 const FRAME_SECONDS: PackedStringArray = ["delta", "get_process_delta_time()"]
+const LiteralFold := preload("res://addons/eventforge/compiler/literal_fold.gd")
 
 
 ## Folds every clock it finds in the sheet. Returns one record per list it changed, for `restore`.
@@ -111,9 +112,11 @@ static func _fold(clock: EventRow, asked: EventRow, undo: Array[Dictionary]) -> 
 		return false
 	if str(restart.params.get("var_name", "")) != name:
 		return false
-	var seconds: String = str(every.params.get("seconds", ""))
-	var written: String = str(restart.params.get("value", ""))
-	if written != "fmod(%s, %s)" % [name, seconds] and written != "fmod(%s, maxf(%s, 0.001))" % [name, seconds]:
+	# The restart as the row would write it with the spelling its question has: short when the question is short.
+	var restart_line: String = "%s = fmod(%s, maxf({seconds}, 0.001))" % [name, name]
+	if every.folds_literals:
+		restart_line = LiteralFold.fold_template(restart_line, every.params)
+	if "%s = %s" % [name, str(restart.params.get("value", ""))] != restart_line.replace("{seconds}", str(every.params.get("seconds", ""))):
 		return false
 	var added_meta: Dictionary = {}
 	for key: Variant in clock.get_meta_list():

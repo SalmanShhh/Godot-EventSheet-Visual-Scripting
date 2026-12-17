@@ -94,9 +94,18 @@ static func run() -> bool:
 
 
 static func _every_flag(sheet: EventSheetResource) -> String:
-	for entry: Variant in sheet.events:
+	return _every_flag_in(sheet.events)
+
+
+## The first Every X Seconds row among these rows, or inside the groups among them.
+static func _every_flag_in(rows: Array) -> String:
+	for entry: Variant in rows:
 		if entry is EventRow:
 			for condition: ACECondition in (entry as EventRow).conditions:
 				if condition.ace_id == "EveryXSeconds":
 					return str(condition.get("folds_literals"))
+		elif entry is EventGroup:
+			var inside: String = _every_flag_in((entry as EventGroup).child_rows())
+			if inside != "none":
+				return inside
 	return "none"
