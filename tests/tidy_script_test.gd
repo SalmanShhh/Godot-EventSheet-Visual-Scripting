@@ -13,7 +13,7 @@ const P := "tidy_script_test"
 const TIDY := preload("res://addons/eventsheet/editor/dock/tidy_script.gd")
 
 const OLD_FORM := "extends Node\n\nvar __every_tick: float = 0.0\n\nfunc _process(delta: float) -> void:\n\t__every_tick += delta\n\tif __every_tick >= maxf(2.0, 0.001):\n\t\t__every_tick = fmod(__every_tick, maxf(2.0, 0.001))\n\t\tprint(\"tick\")\n"
-const TIDIED := "extends Node\n\nvar __every_tick: float = 0.0\n\nfunc _process(delta: float) -> void:\n\t__every_tick += delta\n\tif __every_tick >= 2.0:\n\t\t__every_tick = fmod(__every_tick, maxf(2.0, 0.001))\n\t\tprint(\"tick\")\n"
+const TIDIED := "extends Node\n\nvar __every_tick: float = 0.0\n\nfunc _process(delta: float) -> void:\n\t__every_tick += delta\n\tif __every_tick >= 2.0:\n\t\t__every_tick = fmod(__every_tick, 2.0)\n\t\tprint(\"tick\")\n"
 
 const TWO_HASH := "## A tiny provider of greetings.\n## @ace_version(1.0.0)\n@tool\nclass_name TidyProbeAddon\nextends RefCounted\n\n## @ace_action\n## @ace_name(\"Say Hello\")\n## @ace_category(\"Greeting\")\n## @ace_description(\"Prints a hello.\")\nfunc say_hello(who: String) -> void:\n\tprint(who)\n\n\n## Says goodbye to someone.\n## @ace_action\n## @ace_name(\"Say Goodbye\")\n## @ace_category(\"Greeting\")\nfunc say_goodbye(who: String) -> void:\n\tprint(\"bye \", who)\n"
 const ONE_HASH := "# @ace_version(1.0.0)\n## A tiny provider of greetings.\n@tool\nclass_name TidyProbeAddon\nextends RefCounted\n\n# @ace_action\n# @ace_name(\"Say Hello\")\n# @ace_category(\"Greeting\")\n# @ace_description(\"Prints a hello.\")\nfunc say_hello(who: String) -> void:\n\tprint(who)\n\n\n# @ace_action\n# @ace_name(\"Say Goodbye\")\n# @ace_category(\"Greeting\")\n## Says goodbye to someone.\nfunc say_goodbye(who: String) -> void:\n\tprint(\"bye \", who)\n"
@@ -49,8 +49,8 @@ static func _test_the_fold(ok: bool) -> bool:
 	var path: String = SUPPORT.own_path("tidy_fold.gd")
 	var sheet: EventSheetResource = _reopened(OLD_FORM, path)
 	var made: Dictionary = TIDY.plan(sheet)
-	ok = SUPPORT.check(P, "the plan lists the one guard it changes, before and after",
-		_lines(made), ["if __every_tick >= maxf(2.0, 0.001): => if __every_tick >= 2.0:"]) and ok
+	ok = SUPPORT.check(P, "the plan lists the guard and the restart it changes, before and after",
+		_lines(made), ["if __every_tick >= maxf(2.0, 0.001): => if __every_tick >= 2.0:", "__every_tick = fmod(__every_tick, maxf(2.0, 0.001)) => __every_tick = fmod(__every_tick, 2.0)"]) and ok
 	ok = SUPPORT.check(P, "the plan carries the whole text it would write", str(made["after"]), TIDIED) and ok
 	ok = SUPPORT.check(P, "nothing was left out", int(made["left"]), 0) and ok
 	ok = SUPPORT.check(P, "the file's own spelling does not move when it has none to move", str(made["spelling"]), "") and ok
@@ -152,7 +152,7 @@ static func _test_a_result_that_does_not_read_back_is_left_out_and_counted(ok: b
 	var refuse_words: Callable = func(text: String) -> bool: return not text.begins_with("# @ace_version")
 	var mixed: Dictionary = TIDY.plan(_reopened(mixed_source, path), refuse_words)
 	ok = SUPPORT.check(P, "when the words cannot move a plain guard still can", _lines(mixed),
-		["if __every_tick >= maxf(2.0, 0.001): => if __every_tick >= 2.0:"]) and ok
+		["if __every_tick >= maxf(2.0, 0.001): => if __every_tick >= 2.0:", "__every_tick = fmod(__every_tick, maxf(2.0, 0.001)) => __every_tick = fmod(__every_tick, 2.0)"]) and ok
 	ok = SUPPORT.check(P, "and the one line that was left is counted", int(mixed["left"]), 1) and ok
 	ok = SUPPORT.check(P, "the words stay where they were", str(mixed["spelling"]), "") and ok
 	return ok

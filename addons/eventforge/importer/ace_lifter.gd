@@ -1254,6 +1254,9 @@ static func _attempt_lift_body(sheet: EventSheetResource, source: String, lift_f
 		# the gate refuses: an adoption that moved a byte is not an adoption, and the file that was
 		# already reproducing must go on doing so.
 		_adopt_state_change_triggers(sheet, source)
+		# And the clock of an Every X Seconds row: the line above its `if` and the restart inside it
+		# are the row's own, not two more rows of their own. Gated the same way.
+		_adopt_every_clocks(sheet, source)
 		return true
 	if OS.get_environment("EVENTFORGE_LIFT_DEBUG") == "1":
 		var src_lines: PackedStringArray = source.split("\n")
@@ -1361,6 +1364,20 @@ static func _adopt_state_change_triggers(sheet: EventSheetResource, source: Stri
 	sheet.external_source_path = saved_path
 	if _strip_group_markers(output) != _strip_group_markers(source):
 		EventForgeStateLift.restore(adopted)
+
+
+## The clock and the restart of every Every X Seconds row folded into the row, and put straight back
+## when the file no longer reproduces. A sheet with no such clock pays a walk of its rows and no compile.
+static func _adopt_every_clocks(sheet: EventSheetResource, source: String) -> void:
+	var folded: Array[Dictionary] = EventForgeEveryClockLift.adopt(sheet)
+	if folded.is_empty():
+		return
+	var saved_path: String = sheet.external_source_path
+	sheet.external_source_path = "user://eventforge_lift_verify.gd"
+	var output: String = str(EventSheetCompiler.echo(sheet).get("output", ""))
+	sheet.external_source_path = saved_path
+	if _strip_group_markers(output) != _strip_group_markers(source):
+		EventForgeEveryClockLift.restore(folded)
 
 
 ## Puts the sheet back exactly as the import left it. The events backup is SHALLOW, so the two rows

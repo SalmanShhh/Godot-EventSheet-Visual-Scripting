@@ -102,7 +102,7 @@ static func run() -> bool:
 		["stateful: no bookkeeping line runs outside it", stateful_saved.contains("\n\t__every_t1 +="), false],
 		["stateful: the saved script parses", _parse_error(stateful_saved), ""],
 		["stateful: it reopens inside the off group", _state(_group(stateful_reopened, "Wave One")),
-			{"enabled": false, "runtime_toggleable": false, "rows": 5}],
+			{"enabled": false, "runtime_toggleable": false, "rows": 4}],
 		["stateful: and saves again byte for byte", FileAccess.get_file_as_string(RESAVE_PATH), stateful_saved],
 	]) and all_passed
 	return all_passed

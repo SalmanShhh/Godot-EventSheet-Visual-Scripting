@@ -1731,6 +1731,12 @@ static func keep_lifted_clock(previous: Variant, edited: ACECondition, event_row
 	edited.codegen_on_exit = ""
 	if edited.ace_id != "EveryXSeconds":
 		return
+	# A file read with the clock folded into the row (see EventForgeEveryClockLift) holds no rows
+	# beside it: the edited row takes the same clock line and writes its restart with the new seconds.
+	if not old.codegen_prelude.is_empty():
+		edited.codegen_prelude = old.codegen_prelude
+		edited.codegen_on_true = "%s = fmod(%s, maxf({seconds}, 0.001))" % [clock, clock]
+		return
 	var rebase_template: String = "fmod(%s, maxf({seconds}, 0.001))" % clock
 	var new_rebase: String = rebase_template
 	if edited.folds_literals:

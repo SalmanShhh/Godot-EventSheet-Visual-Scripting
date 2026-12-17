@@ -1,7 +1,7 @@
 # Godot EventSheets - editing an Every X Seconds row read from a file keeps ONE clock.
 #
-# A file that already has a timer opens as three rows: the `+= delta` line, the Every row (its clock
-# is the `uid` it was read with) and the `fmod` rebase line. Editing the Every row used to build a
+# A file that already has a timer opens as one Every row that holds its clock line and its restart line
+# (the clock is the `uid` it was read with). Editing the Every row used to build a
 # brand-new condition from the picker's definition: a second clock (`__every_<fresh>`, its own member,
 # its own `+= get_process_delta_time()` and its own rebase) while the old clock's two rows stayed,
 # updating a timer nothing read, and the rebase still said the old seconds. The edit now keeps the

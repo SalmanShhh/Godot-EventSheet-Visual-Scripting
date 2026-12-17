@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: an Every X Seconds row reopens as one row
+
+- A file written by an Every X Seconds row used to reopen as three rows: an event of its own for the `+= delta` clock line above the `if`, the Every row, and a Set variable row for the `fmod` restart inside it. The clock and the restart now read back as part of the Every row (the same two lines a row placed from the picker carries), inside plain events and inside groups, byte for byte. Only the row's own spelling is claimed: a timer of your own (`elapsed += delta`) stays the statements you wrote, and a clock that asks a different timer than the one it restarts is left alone. Editing the row's seconds keeps the clock it was read with. Tidy now writes the restart line short together with the question line.
+
 ### Changed: a session's first sheet open finds its helpers already compiled
 
 - The first sheet a session opens compiled four small scripts inside the open itself (the jump history, the comment dialogs and doors, the selection bar). They are now asked for on a worker thread when the workspace is built, the way the file-follow helpers already are. On a project of 10,000 files the open call takes 68 ms (median of three; 63 to 72) where it took 140 ms (63 to 160), and compiles nothing.
