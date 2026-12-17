@@ -138,6 +138,7 @@ Not released yet. On `main` now:
 - **Editor tools, start to finish.** One "What do you want to make?" window, starters that open as the file they save as, a name-and-save prompt the first time you press Run now, errors in Output that name the event they came from, a form on Run now that asks for a chore's values, one Ctrl+Z for a tool that edits a whole selection, an Editor Tools showcase, and panels and add-ons (Dock panel, Bottom panel, Inspector add-on and the other add-on starters) that make their scene, their sheet and an already written plugin.gd together, on Godot's current EditorDock calls.
 - **A quicker Doctor on big projects.** On 10,000 files no frame of the audit takes over about 100 ms (it was about 300).
 - **Practice windows** that let you write GDScript beside your own events and see it become rows.
+- **Showcases that read like the code you would write.** Starfall, Platformer-Shooter, Swarm and Family Arena spawn from a scene slot the Inspector shows, and nine showcases beat on a Timer node in the scene instead of a clock kept by hand; Every X Seconds stays where its clock has a reason, and says why.
 
 Still being built for this release: more juice cards (Blur, Directional Blur, Motion Blur, Radial Blur and Invert on the screen, momentary sound-bus effects and a Sound Speed card), editor previews for four juice cards that lack one, the last of the editor tools (cutting the two older editor tool guides down to the reference they are), and a faster first sheet open and drop on large sheets.
 

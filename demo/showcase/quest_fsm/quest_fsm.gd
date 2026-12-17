@@ -24,31 +24,25 @@ signal quest_advanced(phase: int)
 @export var inventory: Dictionary = {}
 @export var quest_log: Array = []
 @export var tick: int = 0
-var __every_quest: float = 0.0
 
 func _ready() -> void:
+	$TickTimer.timeout.connect(_on_ticktimer_timeout)
 	item_collected.connect(_on_item_collected)
 	quest_advanced.connect(_on_quest_advanced)
 
-func _process(delta: float) -> void:
-	__every_quest += delta
-	if __every_quest >= 1.0:
-		__every_quest = fmod(__every_quest, 1.0)
-		tick += 1
-		match quest_state:
-			QuestState.OFFERED:
-				quest_state = QuestState.ACTIVE
+func _on_ticktimer_timeout() -> void:
+	tick += 1
+	match quest_state:
+		QuestState.OFFERED:
+			quest_state = QuestState.ACTIVE
+			quest_advanced.emit(quest_state)
+		QuestState.ACTIVE:
+			grant_item("gold", 3)
+			if quest_log.size() >= 3:
+				quest_state = QuestState.COMPLETE
 				quest_advanced.emit(quest_state)
-			QuestState.ACTIVE:
-				grant_item("gold", 3)
-				if quest_log.size() >= 3:
-					quest_state = QuestState.COMPLETE
-					quest_advanced.emit(quest_state)
-			_:
-				pass
-	$Screen.text = "QUEST: %s
-items: %d   log: %d
-t = %d" % [["OFFERED", "ACTIVE", "COMPLETE"][quest_state], inventory.size(), quest_log.size(), tick]
+		_:
+			pass
 
 func _on_item_collected(_id: String) -> void:
 	spring_behavior.spring_host_scale(1.0)
@@ -57,6 +51,11 @@ func _on_item_collected(_id: String) -> void:
 func _on_quest_advanced(_phase: int) -> void:
 	tween_behavior.tween_rotation($Icon.rotation_degrees + 120.0, 0.4)
 	spring_behavior.spring_host_scale(1.6)
+
+func _process(_delta: float) -> void:
+	$Screen.text = "QUEST: %s
+items: %d   log: %d
+t = %d" % [["OFFERED", "ACTIVE", "COMPLETE"][quest_state], inventory.size(), quest_log.size(), tick]
 
 # @ace_hidden
 func grant_item(id: String, qty: int) -> void:

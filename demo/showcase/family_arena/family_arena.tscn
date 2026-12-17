@@ -12,3 +12,7 @@ offset_right = 24.0
 offset_bottom = 18.0
 theme_override_font_sizes/font_size = 22
 text = "18 Enemies · each one falls on its own"
+
+[node name="BeatTimer" type="Timer" parent="."]
+wait_time = 0.5
+autostart = true

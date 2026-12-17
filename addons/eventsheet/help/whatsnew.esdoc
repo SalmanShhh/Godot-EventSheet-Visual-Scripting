@@ -6,6 +6,13 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Changed: the showcases spawn from a scene slot and beat on a Timer node
+
+- Four showcases (Starfall, Platformer-Shooter, Swarm and Family Arena) no longer write `load(\"res://...tscn\").instantiate()` into every spawn. The scene is an exported slot the Inspector shows (`@export var star_scene: PackedScene = preload(...)`), and the rows make the copy from it, set it up and then add it, the order a script writes it so the copy's own `_ready` finds it where it was put.
+- Twelve hand-kept `__every_...` clocks in nine showcases are Timer nodes in the scene now (eleven nodes), each handled by the row that answers its `timeout` (Starfall, Platformer-Shooter, Family Arena, FPS Arena, Path Chase, Draw Lab, Mirror and Flip, Quest FSM and Guard Post). Every X Seconds stays where its clock has a reason, and each says why in a comment: the Carousel's Juice group, which switches its rows off, and the two planner beats that wait for a plan.
+- The Swarm's budgeted loop members read `__loop_cursor_wobble_0` instead of a hash, and the two family showcases say in a comment where `family_enemy` and `family_shooter_monster` come from. The Top-Down Shooter keeps its Instantiate Scene At and Every X Seconds rows: the in-editor tour and its guide teach exactly those rows.
+- The sheet head's spawns band names the file an exported scene slot holds (`spawns shot.tscn`), as it does for a path written into the row, and opens it.
+
 ### Changed: a group of rows inside a handler in the middle of a file reopens as the group
 
 - A group whose rows sit in a handler between class-level code (`_process` in the Carousel showcase, where its Juice group keeps two Every X Seconds rows) used to reopen as flat events, the group's switch as a condition on each row and the `# @group:` lines as notes. It now reopens as the group it was: its rows inside it, the switch the group's own, the header kept, and the file is the same bytes on save. Only a group the file declares is rebuilt; a tag naming anything else stays the note it was. Two groups of one name keep the uids the file gave them, and one group whose rows sit in two handlers is one group.

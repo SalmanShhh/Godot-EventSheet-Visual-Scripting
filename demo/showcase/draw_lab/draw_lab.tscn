@@ -148,3 +148,7 @@ text = "Arrows move · Space stamps the target-marker PREFAB (a .tres formation)
 Yellow fan = your live line of sight (walls carve it) · red wedge = the enemy telegraph
 Cyan ribbon trails the comet · your steps drip paint - persistent vs auto-clear canvases
 Gem cluster = a LAYER flattened onto the canvas with Paste Layer In Box · gem trail = the comet Pasted 8x a second"
+
+[node name="PaintTimer" type="Timer" parent="."]
+wait_time = 0.1
+autostart = true

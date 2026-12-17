@@ -9,11 +9,11 @@ extends Node2D
 
 var bridge_on: bool = false
 var platform_time: float = 0.0
-var __every_repath: float = 0.0
-var __every_bridge: float = 0.0
 
 
 func _ready() -> void:
+	$RepathTimer.timeout.connect(_on_repathtimer_timeout)
+	$BridgeTimer.timeout.connect(_on_bridgetimer_timeout)
 	pathfinding.build_nav_graph($Level)
 	pathfinding.add_portal(976.0, 528.0, 176.0, 304.0, true)
 	pathfinding.add_hazard(704.0, 512.0, 192.0, 64.0, true)
@@ -40,15 +40,15 @@ func _physics_process(delta: float) -> void:
 	$MovingPlatform.global_position = Vector2(1088.0, 552.0 - travel)
 
 
-func _process(delta: float) -> void:
-	__every_repath += delta
-	if __every_repath >= 1.0:
-		__every_repath = fmod(__every_repath, 1.0)
-		pathfinding.find_path_to_node($Player, "nearest")
-	__every_bridge += delta
-	if __every_bridge >= 3.0:
-		__every_bridge = fmod(__every_bridge, 3.0)
-		toggle_bridge()
+func _on_repathtimer_timeout() -> void:
+	pathfinding.find_path_to_node($Player, "nearest")
+
+
+func _on_bridgetimer_timeout() -> void:
+	toggle_bridge()
+
+
+func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("ui_accept"):
 		movement.jump()
 	if Input.is_action_just_released("ui_accept"):

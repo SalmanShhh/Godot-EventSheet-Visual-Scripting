@@ -506,10 +506,12 @@ static func run() -> bool:
 		"match state:",
 		"for star in get_tree().get_nodes_in_group(\"stars\")",
 		"if star.position.y <= 560.0:",
-		"load(\"res://demo/showcase/starfall/star.tscn\").instantiate()",
+		"@export var star_scene: PackedScene = preload(\"res://demo/showcase/starfall/star.tscn\")",
+		"var new_star = star_scene.instantiate()",
+		"$SpawnTimer.timeout.connect(_on_spawntimer_timeout)",
 	]) and passed
 	passed = _check_scene("starfall scene has Ship + ScoreLabel",
-		"res://demo/showcase/starfall/starfall.tscn", ["Ship", "ScoreLabel"]) and passed
+		"res://demo/showcase/starfall/starfall.tscn", ["Ship", "ScoreLabel", "SpawnTimer"]) and passed
 	passed = _check("star sub-scene exists", ResourceLoader.exists("res://demo/showcase/starfall/star.tscn"), true) and passed
 
 	# Quest FSM - enum + match, Dictionary/Array collections, signals, function.
@@ -571,9 +573,10 @@ static func run() -> bool:
 
 	# Swarm - frame-spreading: a Budgeted For Each over a spawned crowd (the visible-sweep demo).
 	passed = _check_sheet("swarm", "res://demo/showcase/swarm/swarm.gd", [
-		"var __loop_cursor_",
+		"var __loop_cursor_wobble_0: int = 0",
 		"Array(get_tree().get_nodes_in_group(\"swarm\"))",
-		"load(\"res://demo/showcase/swarm/dot.tscn\").instantiate()",
+		"@export var dot_scene: PackedScene = preload(\"res://demo/showcase/swarm/dot.tscn\")",
+		"var __dot: Sprite2D = dot_scene.instantiate()",
 		"dot.offset = Vector2(",
 		"Color.from_hsv(",
 	]) and passed
@@ -596,11 +599,12 @@ static func run() -> bool:
 		"class_name FamilyArena",
 		"for enemy: Enemy in get_tree().get_nodes_in_group(\"family_enemy\"):",
 		"enemy.take_damage(1)",
-		"var __e: Enemy = load(",
+		"var __e: Enemy = enemy_scene.instantiate()",
+		"$BeatTimer.timeout.connect(_on_beattimer_timeout)",
 	]) and passed
 	# The arena no longer moves the Enemies from outside: each one moves itself.
 	passed = _check("the arena does not move the Enemies", FileAccess.get_file_as_string("res://demo/showcase/family_arena/family_arena.gd").contains("position.y"), false) and passed
-	passed = _check_scene("family_arena scene has Info HUD", "res://demo/showcase/family_arena/family_arena.tscn", ["Info"]) and passed
+	passed = _check_scene("family_arena scene has Info HUD and the beat", "res://demo/showcase/family_arena/family_arena.tscn", ["Info", "BeatTimer"]) and passed
 	passed = _check("enemy sub-scene exists", ResourceLoader.exists("res://demo/showcase/family_arena/enemy.tscn"), true) and passed
 
 	# Inspector Playground - every Tier 3 custom drawer + @export grouping across the new value types

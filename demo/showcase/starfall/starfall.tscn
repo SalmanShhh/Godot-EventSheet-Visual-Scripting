@@ -29,3 +29,7 @@ offset_right = 28.0
 offset_bottom = 22.0
 theme_override_font_sizes/font_size = 28
 text = "Score 0    Lives 3    PLAYING"
+
+[node name="SpawnTimer" type="Timer" parent="."]
+wait_time = 2.0
+autostart = true

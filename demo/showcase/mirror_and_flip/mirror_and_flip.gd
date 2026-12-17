@@ -8,17 +8,14 @@ extends Node2D
 @export var mirror_view: bool = true
 ## Flip the third tile, so one wall drawing covers both sides of the corridor.
 @export var flip_tile: bool = true
-var __every_turn: float = 0.0
 
 func _ready() -> void:
+	$TurnTimer.timeout.connect(_on_turntimer_timeout)
 	$Panel.pivot_offset.x = $Panel.size.x * 0.5
 	$Panel.scale.x = -1.0 if mirror_ui else 1.0
 	$Mirror.pivot_offset.x = $Mirror.size.x * 0.5
 	$Mirror.scale.x = -1.0 if mirror_view else 1.0
 	$Tiles.set_cell(Vector2i(2, 0), $Tiles.get_cell_source_id(Vector2i(2, 0)), $Tiles.get_cell_atlas_coords(Vector2i(2, 0)), TileSetAtlasSource.TRANSFORM_FLIP_H if flip_tile else 0)
 
-func _process(delta: float) -> void:
-	__every_turn += delta
-	if __every_turn >= 2.0:
-		__every_turn = fmod(__every_turn, 2.0)
-		$Mirror/View/Twin.rotate_y(PI)
+func _on_turntimer_timeout() -> void:
+	$Mirror/View/Twin.rotate_y(PI)

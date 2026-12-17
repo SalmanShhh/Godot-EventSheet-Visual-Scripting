@@ -23,7 +23,7 @@ static func run() -> bool:
 	READING_LINES._walk_rows(viewport, viewport._root_rows, rows)
 	var jump: EventSheetSemanticSpan = _span_reading(rows, "Platformer: Jump")
 	var fire: EventSheetSemanticSpan = _span_reading(rows, "Weapon: Fire")
-	var plain: EventSheetSemanticSpan = _span_reading(rows, "Add delta to __every_ps_spawn")
+	var plain: EventSheetSemanticSpan = _span_reading(rows, "Add 1 to score")
 	var platformer_picture: Texture2D = EventSheetACEIcons.path_icon(PLATFORMER_ICON)
 	var weapon_picture: Texture2D = EventSheetACEIcons.path_icon(WEAPON_ICON)
 	var ok: bool = SUPPORT.pins(NAME, [

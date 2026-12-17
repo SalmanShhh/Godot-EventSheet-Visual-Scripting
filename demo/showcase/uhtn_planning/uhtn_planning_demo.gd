@@ -5,27 +5,28 @@ extends Node2D
 # Nodes this sheet calls, declared once with their type.
 @onready var planner: UHTNPlanner = $Guard/Planner
 
-var __every_uhtn_replan: float = 0.0
 var __every_uhtn_walk: float = 0.0
-var __every_uhtn_salute: float = 0.0
+
+func _ready() -> void:
+	$ReplanTimer.timeout.connect(_on_replantimer_timeout)
+	$SaluteTimer.timeout.connect(_on_salutetimer_timeout)
 
 func _process(delta: float) -> void:
 	planner.set_world_state("closeness", 1.0 - clampf($Guard.position.distance_to($Prowler.position) / 600.0, 0.0, 1.0))
 	planner.set_world_state("health", 0.5 + 0.5 * sin(Time.get_ticks_msec() / 4000.0))
 	planner.set_world_state("hurt", 1 if planner.world_value("health") < 0.3 else 0)
-	__every_uhtn_replan += delta
-	if __every_uhtn_replan >= 1.0:
-		__every_uhtn_replan = fmod(__every_uhtn_replan, 1.0)
-		planner.request_plan()
 	__every_uhtn_walk += delta
 	if __every_uhtn_walk >= 3.0 and planner.has_plan():
 		__every_uhtn_walk = fmod(__every_uhtn_walk, 3.0)
+		# Every X Seconds, not a Timer node: this beat waits for a plan, so its clock runs on only while there is one to walk.
 		planner.mark_complete()
-	__every_uhtn_salute += delta
-	if __every_uhtn_salute >= 9.0:
-		__every_uhtn_salute = fmod(__every_uhtn_salute, 9.0)
-		planner.force_task("salute")
 	$Prowler.position = Vector2(576.0 + 500.0 * sin(Time.get_ticks_msec() / 3000.0), 360.0)
 	$Screen.text = "GUARD POST (UHTN PLANNING)
 task: %s
 aggro: %.2f   fear: %.2f" % [$Guard/Planner.current_task(), $Guard/Planner.scorer_value("aggro"), $Guard/Planner.scorer_value("fear")]
+
+func _on_replantimer_timeout() -> void:
+	planner.request_plan()
+
+func _on_salutetimer_timeout() -> void:
+	planner.force_task("salute")

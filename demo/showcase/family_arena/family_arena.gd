@@ -4,23 +4,18 @@ extends Node2D
 
 ## How many Enemies to spawn.
 @export_range(4, 60, 1) var spawn_count: int = 18
-var __every_strike_fam: float = 0.0
-var __every_hud_fam: float = 0.0
+## The scene an Enemy is made from.
+@export var enemy_scene: PackedScene = preload("res://demo/showcase/family_arena/enemy.tscn")
 
 func _ready() -> void:
+	$BeatTimer.timeout.connect(_on_beattimer_timeout)
 	var __cols: int = 6
 	for __i: int in range(spawn_count):
-		var __e: Enemy = load("res://demo/showcase/family_arena/enemy.tscn").instantiate()
+		var __e: Enemy = enemy_scene.instantiate()
 		__e.position = Vector2(80.0 + float(__i % __cols) * 90.0, 40.0 + floorf(__i / float(__cols)) * 80.0)
 		add_child(__e)
 
-func _process(delta: float) -> void:
-	__every_strike_fam += delta
-	if __every_strike_fam >= 0.5:
-		__every_strike_fam = fmod(__every_strike_fam, 0.5)
-		for enemy: Enemy in get_tree().get_nodes_in_group("family_enemy"):
-			enemy.take_damage(1)
-	__every_hud_fam += delta
-	if __every_hud_fam >= 0.5:
-		__every_hud_fam = fmod(__every_hud_fam, 0.5)
-		$Info.text = "%d Enemies · each one falls on its own" % [get_tree().get_node_count_in_group("family_enemy")]
+func _on_beattimer_timeout() -> void:
+	for enemy: Enemy in get_tree().get_nodes_in_group("family_enemy"):
+		enemy.take_damage(1)
+	$Info.text = "%d Enemies · each one falls on its own" % [get_tree().get_node_count_in_group("family_enemy")]

@@ -122,6 +122,7 @@ static func spawned_scenes(sheet: EventSheetResource) -> Array[Dictionary]:
 		var event_function: EventFunction = entry as EventFunction
 		if event_function != null:
 			_walk(event_function.events, found, seen)
+	_name_slot_files(sheet, found, seen)
 	for entry: Dictionary in EventSheetSceneReplication.spawners_of_sheet(sheet):
 		if str(entry.get("relation", "")) != EventSheetSceneReplication.RELATION_IN_SCENE:
 			continue
@@ -175,6 +176,21 @@ static func scene_path_of(scene_expression: String) -> String:
 	var quoted: String = expression.substr(opening + 1, closing - opening - 1)
 	return quoted if quoted.begins_with("res://") else ""
 
+
+## A spawn that names an exported scene slot (`@export var shot_scene: PackedScene = preload("res://shot.tscn")`) spawns
+## the file the slot holds, so the band says the file and can open it, as it does for a path written in the row.
+static func _name_slot_files(sheet: EventSheetResource, found: Array[Dictionary], seen: Dictionary) -> void:
+	var slots: Dictionary = {}
+	for row: Variant in sheet.events:
+		if row is LocalVariable and (row as LocalVariable).type_name == "PackedScene":
+			var slot_path: String = scene_path_of(str((row as LocalVariable).default_value))
+			if not slot_path.is_empty():
+				slots[(row as LocalVariable).name] = slot_path
+	for entry: Dictionary in found:
+		var slot_file: String = str(slots.get(str(entry.get("scene", "")), ""))
+		if str(entry.get("path", "")).is_empty() and not slot_file.is_empty():
+			entry["path"] = slot_file
+			seen[slot_file] = true
 
 # -- the pieces ------------------------------------------------------------------------------
 

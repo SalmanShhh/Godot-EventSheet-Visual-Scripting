@@ -37,6 +37,7 @@ func _process(delta: float) -> void:
 	# @group:juice
 	if __group_juice_active and __every_beat_caro >= 0.5:
 		__every_beat_caro = fmod(__every_beat_caro, 0.5)
+		# Every X Seconds, not a Timer node: these beats belong to the Juice group, which Set group active can switch off, and a clock inside the group stops with it.
 		beat += 1
 		juice_tile(beat, intensity * 5.0)
 		screen_fx.pulse_post_effect("vignette", 0.45, 0.35)

@@ -24,6 +24,7 @@ func _process(delta: float) -> void:
 	__every_chef += delta
 	if __every_chef >= 1.0 and planner.has_plan():
 		__every_chef = fmod(__every_chef, 1.0)
+		# Every X Seconds, not a Timer node: this beat waits for a plan, so its clock runs on only while there is one to walk.
 		planner.mark_complete()
 	$Screen.text = "CHEF PLANNER (HTN)
 task: %s

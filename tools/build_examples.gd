@@ -305,6 +305,40 @@ func _every(uid: String, seconds: String) -> ACECondition:
 	return every
 
 
+## A Timer node in the scene, started with the scene: the beat a row answers with the node's `timeout`. Its wait
+## time and autostart are Inspector settings of the node, where a hand-kept clock inside the sheet had its seconds
+## written into a condition.
+func _add_timer(root: Node, node_name: String, seconds: float) -> void:
+	var timer: Timer = Timer.new()
+	timer.name = node_name
+	timer.wait_time = seconds
+	timer.autostart = true
+	root.add_child(timer)
+	timer.owner = root
+
+
+## An exported scene slot: the Inspector shows the scene the sheet spawns from, and the rows say the slot's name
+## where they had a `load()` of the scene's path.
+func _scene_slot(path: String, tooltip: String) -> Dictionary:
+	return {"type": "PackedScene", "default": "preload(\"%s\")" % path, "exported": true, "expression": true,
+		"attributes": {"tooltip": tooltip}}
+
+
+## The rows that make a copy of a scene held in a slot, set it up and add it, in the order a Godot script writes
+## them: made, set up, then added, so the copy's own `_ready` finds it where it was put. `setup` is
+## `{property: value}` on the copy; `group` is joined last, once the copy is in the scene.
+func _spawn_rows(slot: String, copy: String, setup: Dictionary, group: String = "") -> Array[ACEAction]:
+	var rows: Array[ACEAction] = []
+	rows.append(_action("Core", "MakeNewCopy", _ace_template("MakeNewCopy"), {"scene": slot, "name": copy}))
+	for property: String in setup.keys():
+		rows.append(_action("Core", "SetProperty", "{target}.{property} = {value}",
+				{"target": copy, "property": property, "value": setup[property]}))
+	rows.append(_action("Core", "AddChild", _ace_template("AddChild"), {"node": copy}))
+	if not group.is_empty():
+		rows.append(_action("Core", "AddToGroup", "{target}.add_to_group({group})", {"target": copy, "group": group}))
+	return rows
+
+
 ## The behaviours the showcase being built has put on its nodes, as the path a sheet writes after the `$`
 ## (`Skater/Skateboard`) and the class each one wears. A sheet compiled for the showcase takes them as the
 ## classes of its node variables, so a plain "call method" row on a child behaviour is written through a
@@ -392,6 +426,12 @@ func _compile(sheet: EventSheetResource, _tres_path: String, gd_path: String) ->
 	# Deterministic row uids so rebuilding an unchanged showcase is byte-identical (no diff
 	# churn) - same fix the behavior-pack builder uses.
 	EventSheets.stabilize_row_uids(sheet)
+	# A row the builder named (`row.set_meta("builder_uid", "wobble")`) keeps that name where the compiler would otherwise
+	# put a hash in the members it writes for it, which is what a reader meets in the file.
+	for named_row: Variant in sheet.events:
+		if named_row is EventRow and (named_row as EventRow).has_meta("builder_uid"):
+			(named_row as EventRow).event_uid = str((named_row as EventRow).get_meta("builder_uid"))
+			(named_row as EventRow).remove_meta("builder_uid")
 	# The script declares one typed variable for each behaviour node it calls (see node_variables.gd).
 	sheet.typed_node_variables = true
 	sheet.node_variable_types = _scene_behaviors(gd_path.get_basename() + ".tscn")
@@ -552,6 +592,7 @@ func _build_carousel() -> bool:
 	beat_row.trigger_id = "OnProcess"
 	beat_row.conditions.append(_every("beat_caro", "0.5"))
 	beat_row.actions.append(_action("Core", "AddVar", "{var_name} += {amount}", {"var_name": "beat", "amount": "1"}))
+	beat_row.actions[0].note_above = "Every X Seconds, not a Timer node: these beats belong to the Juice group, which Set group active can switch off, and a clock inside the group stops with it."
 	beat_row.actions.append(_action("Core", "CallFunction", "{function_name}({args})", {"function_name": "juice_tile", "args": "beat, intensity * 5.0"}))
 	# The beat is felt on the whole screen too: a vignette borrowed from the post stack and let fall
 	# again, and the colour channels pulled apart along a fresh angle each time - a given angle keeps
@@ -846,7 +887,7 @@ func _build_starfall() -> bool:
 	sheet.emit_live_values = false
 
 	# What the showcase is, as the class description: Godot shows it on the class and the script doc.
-	sheet.class_description = "[b]Starfall[/b] - a complete restartable arcade game authored as events: move the ship (ui_left/ui_right) to catch falling stars. Shows an enum+match state machine (PLAYING/GAME_OVER), a group pick-filter that scores & culls stars, an Every-2s spawner, and if/elif input branches. Miss 3 and it's GAME OVER - press ui_accept to restart."
+	sheet.class_description = "[b]Starfall[/b] - a complete restartable arcade game authored as events: move the ship (ui_left/ui_right) to catch falling stars. Shows an enum+match state machine (PLAYING/GAME_OVER), a group pick-filter that scores & culls stars, a Timer node that spawns a star every 2s, and if/elif input branches. Miss 3 and it's GAME OVER - press ui_accept to restart."
 
 	var state_enum: EnumRow = EnumRow.new()
 	state_enum.enum_name = "State"
@@ -864,7 +905,8 @@ func _build_starfall() -> bool:
 		"state": {"type": "int", "default": 0, "exported": true,
 			"attributes": {"tooltip": "0=PLAYING, 1=GAME_OVER."}},
 		"ship_speed": {"type": "float", "default": 320.0, "exported": true,
-			"attributes": {"tooltip": "Ship move speed (px/s)."}}
+			"attributes": {"tooltip": "Ship move speed (px/s)."}},
+		"star_scene": _scene_slot("res://demo/showcase/starfall/star.tscn", "The scene a falling star is made from.")
 	}
 
 	# Place the ship + a clamp helper.
@@ -905,13 +947,11 @@ func _build_starfall() -> bool:
 	clamp_row.actions.append(_raw("$Ship.position = Vector2(clampf($Ship.position.x, 40.0, 1112.0), $Ship.position.y)"))
 	sheet.events.append(clamp_row)
 
-	# Spawn a star every 2s while playing.
-	var spawn: EventRow = EventRow.new()
-	spawn.trigger_provider_id = "Core"; spawn.trigger_id = "OnPhysicsProcess"
+	# Spawn a star every 2s while playing: a Timer node in the scene beats, the row asks if the round is on.
+	var spawn: EventRow = _signal_row("SpawnTimer", "timeout")
 	spawn.conditions.append(_condition("Core", "CompareVar", "{var_name} {op} {value}", {"var_name": "state", "op": "==", "value": "State.PLAYING"}))
-	spawn.conditions.append(_every("spawn_sf", "2.0"))
-	spawn.actions.append(_action("Core", "SpawnSceneAt",
-		"var __spawn_star = load(\"res://demo/showcase/starfall/star.tscn\").instantiate()\n__spawn_star.position = Vector2(randf_range(60.0, 1100.0), -20.0)\n__spawn_star.rotation_degrees = 90.0\nadd_child(__spawn_star)", {}))
+	spawn.actions.append_array(_spawn_rows("star_scene", "new_star",
+		{"position": "Vector2(randf_range(60.0, 1100.0), -20.0)", "rotation_degrees": "90.0"}))
 	sheet.events.append(spawn)
 
 	# Score / cull via a GROUP pick-filter (for-each star past the catch line).
@@ -961,6 +1001,7 @@ func _build_starfall() -> bool:
 	label.add_theme_font_size_override("font_size", 28)
 	label.text = "Score 0    Lives 3    PLAYING"
 	root.add_child(label); label.owner = root
+	_add_timer(root, "SpawnTimer", 2.0)
 	return _save_scene(root, "res://demo/showcase/starfall/starfall.tscn")
 
 # ── 3. Quest & Inventory FSM (software-logic systems demo) ───────────────────
@@ -1028,10 +1069,8 @@ func _build_quest_fsm() -> bool:
 	fn.events = [grant_body]
 	sheet.functions.append(fn)
 
-	# Self-driving tick: advance the FSM once per second.
-	var tick_row: EventRow = EventRow.new()
-	tick_row.trigger_provider_id = "Core"; tick_row.trigger_id = "OnProcess"
-	tick_row.conditions.append(_every("quest", "1.0"))
+	# Self-driving tick: a Timer node in the scene advances the FSM once per second.
+	var tick_row: EventRow = _signal_row("TickTimer", "timeout")
 	tick_row.actions.append(_action("Core", "AddVar", "{var_name} += {amount}", {"var_name": "tick", "amount": "1"}))
 	var qmatch: MatchRow = MatchRow.new()
 	qmatch.match_expression = "quest_state"
@@ -1081,6 +1120,7 @@ func _build_quest_fsm() -> bool:
 	label.add_theme_font_size_override("font_size", 30)
 	label.text = "QUEST: OFFERED\nitems: 0   log: 0\nt = 0"
 	root.add_child(label); label.owner = root
+	_add_timer(root, "TickTimer", 1.0)
 	return _save_scene(root, "res://demo/showcase/quest_fsm/quest_fsm.tscn")
 
 
@@ -1184,6 +1224,7 @@ func _build_htn_agent() -> bool:
 	tick.conditions.append(_every("chef", "1.0"))
 	tick.conditions.append(_condition("HTNAgent", "method:has_plan", "{target}.has_plan()", {"target": "$Chef/Planner"}))
 	tick.actions.append(_action("HTNAgent", "method:mark_complete", "{target}.mark_complete()", {"target": "$Chef/Planner"}))
+	tick.actions[0].note_above = "Every X Seconds, not a Timer node: this beat waits for a plan, so its clock runs on only while there is one to walk."
 	sheet.events.append(tick)
 
 	# HUD: show the running task and how many steps remain.
@@ -1273,9 +1314,7 @@ func _build_uhtn_planning() -> bool:
 
 	# Replan once a second with the fresh scores (event-paced, not per-tick) - the current task stays
 	# visible between ticks because replanning restarts the plan rather than consuming it.
-	var replan: EventRow = EventRow.new()
-	replan.trigger_provider_id = "Core"; replan.trigger_id = "OnProcess"
-	replan.conditions.append(_every("uhtn_replan", "1.0"))
+	var replan: EventRow = _signal_row("ReplanTimer", "timeout")
 	replan.actions.append(_action("UHTNPlanner", "method:request_plan", "{target}.request_plan()", {"target": "$Guard/Planner"}))
 	sheet.events.append(replan)
 
@@ -1285,12 +1324,11 @@ func _build_uhtn_planning() -> bool:
 	walk.conditions.append(_every("uhtn_walk", "3.0"))
 	walk.conditions.append(_condition("UHTNPlanner", "method:has_plan", "{target}.has_plan()", {"target": "$Guard/Planner"}))
 	walk.actions.append(_action("UHTNPlanner", "method:mark_complete", "{target}.mark_complete()", {"target": "$Guard/Planner"}))
+	walk.actions[0].note_above = "Every X Seconds, not a Timer node: this beat waits for a plan, so its clock runs on only while there is one to walk."
 	sheet.events.append(walk)
 
 	# The scripted-override beat: every 9 seconds, Force Task pushes a salute in front of the plan.
-	var beat: EventRow = EventRow.new()
-	beat.trigger_provider_id = "Core"; beat.trigger_id = "OnProcess"
-	beat.conditions.append(_every("uhtn_salute", "9.0"))
+	var beat: EventRow = _signal_row("SaluteTimer", "timeout")
 	beat.actions.append(_action("UHTNPlanner", "method:force_task", "{target}.force_task({task_name})", {"target": "$Guard/Planner", "task_name": "\"salute\""}))
 	sheet.events.append(beat)
 
@@ -1336,6 +1374,8 @@ func _build_uhtn_planning() -> bool:
 	label.add_theme_font_size_override("font_size", 28)
 	label.text = "GUARD POST (UHTN PLANNING)"
 	root.add_child(label); label.owner = root
+	_add_timer(root, "ReplanTimer", 1.0)
+	_add_timer(root, "SaluteTimer", 9.0)
 	return _save_scene(root, "res://demo/showcase/uhtn_planning/uhtn_planning_demo.tscn")
 
 # ── 4. Platformer-Shooter (two new behavior packs working together) ──────────
@@ -1374,7 +1414,9 @@ func _build_platformer_shooter() -> bool:
 
 	sheet.variables = {
 		"score": {"type": "int", "default": 0, "exported": true,
-			"attributes": {"tooltip": "Targets destroyed."}}
+			"attributes": {"tooltip": "Targets destroyed."}},
+		"shot_scene": _scene_slot("res://demo/showcase/platformer_shooter/shot.tscn", "The scene a shot is made from."),
+		"target_scene": _scene_slot("res://demo/showcase/platformer_shooter/target.tscn", "The scene a target is made from.")
 	}
 
 	# Jump (Up): press to jump, release for variable jump height - fully code-free, one event per
@@ -1393,14 +1435,16 @@ func _build_platformer_shooter() -> bool:
 
 	# Fire (hold Space): FULLY CODE-FREE - conditions on the left (the input + the Weapon Kit's own
 	# Can Fire gate, targeting the behavior at $Player/WeaponKit), actions on the right (the pack's
-	# Fire, then Instantiate Scene (Full) aimed by the Platformer pack's facing_direction). This is the row
+	# Fire, then a copy of the shot scene aimed by the Platformer pack's facing_direction). This is the row
 	# the node-targetable pack ACEs unlocked - no raw GDScript, the same legibility as event sheets.
 	var fire: EventRow = EventRow.new()
 	fire.trigger_provider_id = "Core"; fire.trigger_id = "OnPhysicsProcess"
 	fire.conditions.append(_condition("Core", "IsActionPressed", "Input.is_action_pressed(&{action})", {"action": "\"ui_accept\""}))
 	fire.conditions.append(_condition("WeaponKit", "method:can_fire", "{target}.can_fire()", {"target": "$Player/WeaponKit"}))
 	fire.actions.append(_action("WeaponKit", "method:fire", "{target}.fire()", {"target": "$Player/WeaponKit"}))
-	fire.actions.append(_action("Core", "SpawnSceneFull", "var __spawn_shot = load({path}).instantiate()\n__spawn_shot.position = {position}\n__spawn_shot.rotation_degrees = {rotation}\nadd_child(__spawn_shot)\nif {group} != \"\": __spawn_shot.add_to_group({group})", {"path": "\"res://demo/showcase/platformer_shooter/shot.tscn\"", "position": "$Player.position + Vector2(32.0 * $Player/PlatformerMovement.facing_direction(), -6.0)", "rotation": "0.0 if $Player/PlatformerMovement.facing_direction() >= 0 else 180.0", "group": "\"shots\""}))
+	fire.actions.append_array(_spawn_rows("shot_scene", "new_shot", {
+		"position": "$Player.position + Vector2(32.0 * $Player/PlatformerMovement.facing_direction(), -6.0)",
+		"rotation_degrees": "0.0 if $Player/PlatformerMovement.facing_direction() >= 0 else 180.0"}, "\"shots\""))
 	sheet.events.append(fire)
 
 	# Keep the player on screen.
@@ -1409,11 +1453,10 @@ func _build_platformer_shooter() -> bool:
 	clamp_row.actions.append(_action("Core", "SetProperty", "{target}.{property} = {value}", {"target": "$Player", "property": "position.x", "value": "clampf($Player.position.x, 40.0, 1112.0)"}))
 	sheet.events.append(clamp_row)
 
-	# Spawn a target from the right every 1.5s.
-	var spawn: EventRow = EventRow.new()
-	spawn.trigger_provider_id = "Core"; spawn.trigger_id = "OnPhysicsProcess"
-	spawn.conditions.append(_every("ps_spawn", "1.5"))
-	spawn.actions.append(_action("Core", "SpawnSceneFull", "var __spawn_shot = load({path}).instantiate()\n__spawn_shot.position = {position}\n__spawn_shot.rotation_degrees = {rotation}\nadd_child(__spawn_shot)\nif {group} != \"\": __spawn_shot.add_to_group({group})", {"path": "\"res://demo/showcase/platformer_shooter/target.tscn\"", "position": "Vector2(1240.0, randf_range(120.0, 540.0))", "rotation": "180.0", "group": "\"targets\""}))
+	# Spawn a target from the right every 1.5s: a Timer node in the scene beats.
+	var spawn: EventRow = _signal_row("SpawnTimer", "timeout")
+	spawn.actions.append_array(_spawn_rows("target_scene", "new_target", {
+		"position": "Vector2(1240.0, randf_range(120.0, 540.0))", "rotation_degrees": "180.0"}, "\"targets\""))
 	sheet.events.append(spawn)
 
 	# Hit detection (shots x targets) + off-screen culling.
@@ -1489,6 +1532,7 @@ func _build_platformer_shooter() -> bool:
 	hud.text = "Score 0    Ammo 8/8    A/D move   Up jump   hold Space fire"
 	root.add_child(hud); hud.owner = root
 
+	_add_timer(root, "SpawnTimer", 1.5)
 	return _save_scene(root, "res://demo/showcase/platformer_shooter/platformer_shooter.tscn")
 
 # ── 5. Swarm - frame-spreading crowd (Budgeted For Each) ─────────────────────
@@ -1517,13 +1561,14 @@ func _build_swarm() -> bool:
 		"count": {"type": "int", "default": 800, "exported": true,
 			"attributes": {"tooltip": "How many sprites to spawn.", "range": {"min": "100", "max": "2000", "step": "50"}}},
 		"t": {"type": "float", "default": 0.0, "exported": false,
-			"attributes": {"tooltip": "Animation clock (seconds)."}}
+			"attributes": {"tooltip": "Animation clock (seconds)."}},
+		"dot_scene": _scene_slot("res://demo/showcase/swarm/dot.tscn", "The scene one sprite of the crowd is made from.")
 	}
 
 	# On Ready: spawn the crowd in a 40-wide grid into the "swarm" group.
 	var spawn: EventRow = EventRow.new()
 	spawn.trigger_provider_id = "Core"; spawn.trigger_id = "OnReady"
-	spawn.actions.append(_raw("var __cols: int = 40\nfor __i: int in range(count):\n\tvar __dot: Sprite2D = load(\"res://demo/showcase/swarm/dot.tscn\").instantiate()\n\t__dot.position = Vector2(48.0 + float(__i % __cols) * 27.0, 70.0 + floorf(__i / float(__cols)) * 27.0)\n\tadd_child(__dot)"))
+	spawn.actions.append(_raw("var __cols: int = 40\nfor __i: int in range(count):\n\tvar __dot: Sprite2D = dot_scene.instantiate()\n\t__dot.position = Vector2(48.0 + float(__i % __cols) * 27.0, 70.0 + floorf(__i / float(__cols)) * 27.0)\n\tadd_child(__dot)"))
 	sheet.events.append(spawn)
 
 	# On Process: advance the clock + show the live FPS so you can see it stay smooth.
@@ -1537,6 +1582,7 @@ func _build_swarm() -> bool:
 	# frame_spread_count = 90 makes it process only ~90 sprites per frame, resuming next frame.
 	var wobble: EventRow = EventRow.new()
 	wobble.trigger_provider_id = "Core"; wobble.trigger_id = "OnProcess"
+	wobble.set_meta("builder_uid", "wobble")
 	var pf: PickFilter = PickFilter.for_new_row()
 	pf.enabled = true
 	pf.collection_kind = PickFilter.CollectionKind.GROUP
@@ -1590,6 +1636,7 @@ func _build_family_arena() -> bool:
 	var enemy_ready: EventRow = EventRow.new()
 	enemy_ready.trigger_provider_id = "Core"; enemy_ready.trigger_id = "OnReady"
 	enemy_ready.actions.append(_action("Core", "AddToGroup", "{target}.add_to_group({group})", {"target": "self", "group": "\"family_enemy\""}))
+	enemy_ready.actions[0].note_above = "family_enemy is the group a family takes from its class: Enemy in snake_case. The arena walks every Enemy by it."
 	enemy_ready.actions.append(_raw("fall_speed = randf_range(60.0, 140.0)\nmodulate = Color.from_hsv(randf(), 0.6, 1.0)\nscale = Vector2(0.4, 0.4)"))
 	enemy.events.append(enemy_ready)
 	# Every tick: each Enemy moves itself by its own fall_speed and wraps back to the top at the bottom.
@@ -1629,21 +1676,20 @@ if position.y > 560.0:
 	arena.class_description = "[b]Family Arena[/b] - each [b]Enemy[/b] owns its own behaviour: its sheet moves it by its own fall_speed, so nothing outside has to. This arena sheet does only what is shared: it spawns the Enemies, and it runs the one rule that is about the whole family - a strike that walks every Enemy (a typed For each over the family) and damages every one through the Enemy: Take Damage ACE. Add a new enemy type and not one rule changes - that's horizontal reuse."
 	arena.variables = {
 		"spawn_count": {"type": "int", "default": 18, "exported": true,
-			"attributes": {"tooltip": "How many Enemies to spawn.", "range": {"min": "4", "max": "60", "step": "1"}}}
+			"attributes": {"tooltip": "How many Enemies to spawn.", "range": {"min": "4", "max": "60", "step": "1"}}},
+		"enemy_scene": _scene_slot("res://demo/showcase/family_arena/enemy.tscn", "The scene an Enemy is made from.")
 	}
 	# On Ready: spawn the Enemies into a grid.
 	var spawn: EventRow = EventRow.new()
 	spawn.trigger_provider_id = "Core"; spawn.trigger_id = "OnReady"
 	spawn.actions.append(_raw("var __cols: int = 6
 for __i: int in range(spawn_count):
-	var __e: Enemy = load(\"res://demo/showcase/family_arena/enemy.tscn\").instantiate()
+	var __e: Enemy = enemy_scene.instantiate()
 	__e.position = Vector2(80.0 + float(__i % __cols) * 90.0, 40.0 + floorf(__i / float(__cols)) * 80.0)
 	add_child(__e)"))
 	arena.events.append(spawn)
-	# Every 0.5s: the family-wide strike. A typed For each walks every Enemy; every one is hit.
-	var strike: EventRow = EventRow.new()
-	strike.trigger_provider_id = "Core"; strike.trigger_id = "OnProcess"
-	strike.conditions.append(_every("strike_fam", "0.5"))
+	# Every 0.5s, from a Timer node in the scene: the family-wide strike. A typed For each walks every Enemy; every one is hit.
+	var strike: EventRow = _signal_row("BeatTimer", "timeout")
 	var pf: PickFilter = PickFilter.for_new_row()
 	pf.enabled = true
 	pf.collection_kind = PickFilter.CollectionKind.GROUP
@@ -1652,10 +1698,8 @@ for __i: int in range(spawn_count):
 	strike.pick_filters.append(pf)
 	strike.actions.append(_raw("enemy.take_damage(1)"))
 	arena.events.append(strike)
-	# Every 0.5s: refresh the HUD count.
-	var hud: EventRow = EventRow.new()
-	hud.trigger_provider_id = "Core"; hud.trigger_id = "OnProcess"
-	hud.conditions.append(_every("hud_fam", "0.5"))
+	# On the same beat: refresh the HUD count.
+	var hud: EventRow = _signal_row("BeatTimer", "timeout")
 	hud.actions.append(_action("Core", "SetTextFormatted", "{target}.text = {template} % [{args}]", {"target": "$Info", "template": "\"%d Enemies · each one falls on its own\"", "args": "get_tree().get_node_count_in_group(\"family_enemy\")"}))
 	arena.events.append(hud)
 	if not _compile(arena, "res://demo/showcase/family_arena/family_arena.tres", "res://demo/showcase/family_arena/family_arena.gd"):
@@ -1671,6 +1715,7 @@ for __i: int in range(spawn_count):
 	label.add_theme_font_size_override("font_size", 22)
 	label.text = "18 Enemies · each one falls on its own"
 	root.add_child(label); label.owner = root
+	_add_timer(root, "BeatTimer", 0.5)
 	return _save_scene(root, "res://demo/showcase/family_arena/family_arena.tscn")
 
 
@@ -1996,10 +2041,7 @@ func _build_fps_arena() -> bool:
 	sheet.events.append(camera_toggle)
 	# The stalker: navmesh-path to wherever the player is, once a second (verb symmetry with
 	# the 2D Path Chase showcase - same Find Path To Node, different dimension).
-	var stalk: EventRow = EventRow.new()
-	stalk.trigger_provider_id = "Core"
-	stalk.trigger_id = "OnProcess"
-	stalk.conditions.append(_every("stalk", "1.0"))
+	var stalk: EventRow = _signal_row("StalkTimer", "timeout")
 	stalk.actions.append(_raw("$Stalker/Navigator.find_path_to_node($Player, \"nearest\")"))
 	sheet.events.append(stalk)
 	if not _compile(sheet, "res://demo/showcase/fps_arena/fps_arena.tres", "res://demo/showcase/fps_arena/fps_arena.gd"):
@@ -2134,6 +2176,7 @@ func _build_fps_arena() -> bool:
 	hud.text = "WASD/arrows move · mouse looks · Shift sprints · Space jumps · Tab flips camera · Esc frees mouse\nThe orange Stalker navmesh-paths to you (Nav Agent 3D)"
 	hud_layer.add_child(hud); hud.owner = root
 
+	_add_timer(root, "StalkTimer", 1.0)
 	return _save_scene(root, "res://demo/showcase/fps_arena/fps_arena.tscn")
 
 
@@ -2724,10 +2767,7 @@ func _build_path_chase() -> bool:
 	sheet.events.append(elevator)
 
 	# The chase: re-route to wherever the Player is now, once a second.
-	var repath: EventRow = EventRow.new()
-	repath.trigger_provider_id = "Core"
-	repath.trigger_id = "OnProcess"
-	repath.conditions.append(_every("repath", "1.0"))
+	var repath: EventRow = _signal_row("RepathTimer", "timeout")
 	var repath_body: RawCodeRow = RawCodeRow.new()
 	repath_body.code = "$Chaser/Pathfinding.find_path_to_node($Player, \"nearest\")"
 	repath.actions.append(repath_body)
@@ -2735,10 +2775,7 @@ func _build_path_chase() -> bool:
 
 	# The moving object: a tile bridge across the gap appears/vanishes every 3 seconds, and
 	# one Regenerate Nav Graph makes the router see the new level instantly.
-	var bridge: EventRow = EventRow.new()
-	bridge.trigger_provider_id = "Core"
-	bridge.trigger_id = "OnProcess"
-	bridge.conditions.append(_every("bridge", "3.0"))
+	var bridge: EventRow = _signal_row("BridgeTimer", "timeout")
 	var bridge_body: RawCodeRow = RawCodeRow.new()
 	bridge_body.code = "toggle_bridge()"
 	bridge.actions.append(bridge_body)
@@ -2890,6 +2927,8 @@ func _build_path_chase() -> bool:
 	hud_layer.add_child(hud)
 	hud.owner = root
 
+	_add_timer(root, "RepathTimer", 1.0)
+	_add_timer(root, "BridgeTimer", 3.0)
 	return _save_scene(root, "res://demo/showcase/path_chase/path_chase.tscn")
 
 
@@ -3105,6 +3144,7 @@ func _build_top_down_shooter() -> bool:
 	monster_ready.trigger_provider_id = "Core"; monster_ready.trigger_id = "OnReady"
 	monster_ready.actions.append(_action("Core", "AddToGroup", "{target}.add_to_group({group})",
 		{"target": "self", "group": "\"family_shooter_monster\""}))
+	monster_ready.actions[0].note_above = "family_shooter_monster is the group a family takes from its class: ShooterMonster in snake_case. One row picks every monster by it."
 	monster_sheet.events.append(monster_ready)
 	var monster_walk: EventRow = EventRow.new()
 	monster_walk.trigger_provider_id = "Core"; monster_walk.trigger_id = "OnProcess"
@@ -3383,10 +3423,7 @@ func _build_draw_lab() -> bool:
 
 	# The paint trail: a persistent splat under the Player, ten times a second - the
 	# accumulate-until-cleared half of the canvas story.
-	var trail: EventRow = EventRow.new()
-	trail.trigger_provider_id = "Core"
-	trail.trigger_id = "OnProcess"
-	trail.conditions.append(_every("paint", "0.1"))
+	var trail: EventRow = _signal_row("PaintTimer", "timeout")
 	var trail_body: RawCodeRow = RawCodeRow.new()
 	trail_body.code = "$PaintLayer/Paint.draw_canvas_circle($Player.global_position.x, $Player.global_position.y + 12.0, 7.0, Color(0.35, 0.6, 1.0, 0.25))"
 	trail.actions.append(trail_body)
@@ -3496,6 +3533,7 @@ func _build_draw_lab() -> bool:
 	hud_layer.add_child(hud)
 	hud.owner = root
 
+	_add_timer(root, "PaintTimer", 0.1)
 	return _save_scene(root, "res://demo/showcase/draw_lab/draw_lab.tscn")
 
 
@@ -5189,10 +5227,7 @@ func _build_mirror_and_flip() -> bool:
 		{"coords": "Vector2i(2, 0)", "mirrored": "flip_tile", "target": "$Tiles"}))
 	sheet.events.append(setup)
 
-	var turn: EventRow = EventRow.new()
-	turn.trigger_provider_id = "Core"
-	turn.trigger_id = "OnProcess"
-	turn.conditions.append(_every("turn", "2.0"))
+	var turn: EventRow = _signal_row("TurnTimer", "timeout")
 	turn.actions.append(_action("Core", "TurnAround",
 		_ace_template("TurnAround"), {"target": "$Mirror/View/Twin"}))
 	sheet.events.append(turn)
@@ -5300,6 +5335,7 @@ func _build_mirror_and_flip() -> bool:
 	view.add_child(sun)
 	sun.owner = root
 
+	_add_timer(root, "TurnTimer", 2.0)
 	return _save_scene(root, "%s/mirror_and_flip.tscn" % MIRROR_DIR)
 
 

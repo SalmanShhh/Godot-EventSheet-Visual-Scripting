@@ -149,3 +149,10 @@ text = "Arrows move · Space jumps · the red Chaser pathfinds to you (green = i
 Purple = portal · red zone = deadly hazard (routes refuse it) · the bridge toggles every 3s
 Orange elevator = a moving platform: stand on the tower and watch it wait, ride, and walk off
 Yellow Guard = Start Patrol on the high platform, sharing the Chaser's graph through a Map Tag"
+
+[node name="RepathTimer" type="Timer" parent="."]
+autostart = true
+
+[node name="BridgeTimer" type="Timer" parent="."]
+wait_time = 3.0
+autostart = true

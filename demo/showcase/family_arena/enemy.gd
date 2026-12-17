@@ -10,6 +10,7 @@ extends Sprite2D
 @export var fall_speed: float = 90.0
 
 func _ready() -> void:
+	# family_enemy is the group a family takes from its class: Enemy in snake_case. The arena walks every Enemy by it.
 	self.add_to_group("family_enemy")
 	fall_speed = randf_range(60.0, 140.0)
 	modulate = Color.from_hsv(randf(), 0.6, 1.0)

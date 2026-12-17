@@ -54,3 +54,10 @@ offset_right = 40.0
 offset_bottom = 40.0
 theme_override_font_sizes/font_size = 28
 text = "GUARD POST (UHTN PLANNING)"
+
+[node name="ReplanTimer" type="Timer" parent="."]
+autostart = true
+
+[node name="SaluteTimer" type="Timer" parent="."]
+wait_time = 9.0
+autostart = true

@@ -1,6 +1,6 @@
 class_name Starfall
 extends Node2D
-## [b]Starfall[/b] - a complete restartable arcade game authored as events: move the ship (ui_left/ui_right) to catch falling stars. Shows an enum+match state machine (PLAYING/GAME_OVER), a group pick-filter that scores & culls stars, an Every-2s spawner, and if/elif input branches. Miss 3 and it's GAME OVER - press ui_accept to restart.
+## [b]Starfall[/b] - a complete restartable arcade game authored as events: move the ship (ui_left/ui_right) to catch falling stars. Shows an enum+match state machine (PLAYING/GAME_OVER), a group pick-filter that scores & culls stars, a Timer node that spawns a star every 2s, and if/elif input branches. Miss 3 and it's GAME OVER - press ui_accept to restart.
 
 ## Whether the round is still running or the player has run out of lives.
 enum State {
@@ -18,9 +18,11 @@ enum State {
 @export var state: int = 0
 ## Ship move speed (px/s).
 @export var ship_speed: float = 320.0
-var __every_spawn_sf: float = 0.0
+## The scene a falling star is made from.
+@export var star_scene: PackedScene = preload("res://demo/showcase/starfall/star.tscn")
 
 func _ready() -> void:
+	$SpawnTimer.timeout.connect(_on_spawntimer_timeout)
 	$Ship.position = Vector2(576, 590)
 
 func _physics_process(delta: float) -> void:
@@ -41,13 +43,6 @@ func _physics_process(delta: float) -> void:
 	elif state == State.PLAYING and Input.is_action_pressed(&"ui_right"):
 		$Ship.position += Vector2(ship_speed * delta, 0.0)
 	$Ship.position = Vector2(clampf($Ship.position.x, 40.0, 1112.0), $Ship.position.y)
-	__every_spawn_sf += delta
-	if state == State.PLAYING and __every_spawn_sf >= 2.0:
-		__every_spawn_sf = fmod(__every_spawn_sf, 2.0)
-		var __spawn_star = load("res://demo/showcase/starfall/star.tscn").instantiate()
-		__spawn_star.position = Vector2(randf_range(60.0, 1100.0), -20.0)
-		__spawn_star.rotation_degrees = 90.0
-		add_child(__spawn_star)
 	if state == State.PLAYING:
 		for star in get_tree().get_nodes_in_group("stars"):
 			if star.position.y <= 560.0:
@@ -59,6 +54,13 @@ func _physics_process(delta: float) -> void:
 			star.queue_free()
 	if lives <= 0 and state == State.PLAYING:
 		state = State.GAME_OVER
+
+func _on_spawntimer_timeout() -> void:
+	if state == State.PLAYING:
+		var new_star = star_scene.instantiate()
+		new_star.position = Vector2(randf_range(60.0, 1100.0), -20.0)
+		new_star.rotation_degrees = 90.0
+		add_child(new_star)
 
 func _process(_delta: float) -> void:
 	$ScoreLabel.text = "Score %d    Lives %d    %s" % [score, lives, ("GAME OVER - press Enter" if state == State.GAME_OVER else "PLAYING")]

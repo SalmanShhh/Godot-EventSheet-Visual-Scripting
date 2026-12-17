@@ -40,3 +40,6 @@ theme_override_font_sizes/font_size = 30
 text = "QUEST: OFFERED
 items: 0   log: 0
 t = 0"
+
+[node name="TickTimer" type="Timer" parent="."]
+autostart = true

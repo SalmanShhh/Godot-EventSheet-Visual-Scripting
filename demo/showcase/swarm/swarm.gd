@@ -5,30 +5,32 @@ extends Node2D
 ## How many sprites to spawn.
 @export_range(100, 2000, 50) var count: int = 800
 var t: float = 0.0
-var __loop_cursor_abc0ec_0: int = 0
-var __loop_items_abc0ec_0: Array = []
+## The scene one sprite of the crowd is made from.
+@export var dot_scene: PackedScene = preload("res://demo/showcase/swarm/dot.tscn")
+var __loop_cursor_wobble_0: int = 0
+var __loop_items_wobble_0: Array = []
 
 func _ready() -> void:
 	var __cols: int = 40
 	for __i: int in range(count):
-		var __dot: Sprite2D = load("res://demo/showcase/swarm/dot.tscn").instantiate()
+		var __dot: Sprite2D = dot_scene.instantiate()
 		__dot.position = Vector2(48.0 + float(__i % __cols) * 27.0, 70.0 + floorf(__i / float(__cols)) * 27.0)
 		add_child(__dot)
 
 func _process(delta: float) -> void:
 	t += delta
 	$Info.text = "%d sprites   ·   Budgeted For Each: 90/frame   ·   %d FPS" % [count, Engine.get_frames_per_second()]
-	if __loop_cursor_abc0ec_0 >= __loop_items_abc0ec_0.size():
-		__loop_cursor_abc0ec_0 = 0
-	if __loop_cursor_abc0ec_0 == 0:
-		__loop_items_abc0ec_0 = Array(get_tree().get_nodes_in_group("swarm"))
-	var __done_abc0ec_0: int = 0
-	while __loop_cursor_abc0ec_0 < __loop_items_abc0ec_0.size():
-		if __done_abc0ec_0 >= 90:
+	if __loop_cursor_wobble_0 >= __loop_items_wobble_0.size():
+		__loop_cursor_wobble_0 = 0
+	if __loop_cursor_wobble_0 == 0:
+		__loop_items_wobble_0 = Array(get_tree().get_nodes_in_group("swarm"))
+	var __done_wobble_0: int = 0
+	while __loop_cursor_wobble_0 < __loop_items_wobble_0.size():
+		if __done_wobble_0 >= 90:
 			break
-		var dot = __loop_items_abc0ec_0[__loop_cursor_abc0ec_0]
-		__loop_cursor_abc0ec_0 += 1
-		__done_abc0ec_0 += 1
+		var dot = __loop_items_wobble_0[__loop_cursor_wobble_0]
+		__loop_cursor_wobble_0 += 1
+		__done_wobble_0 += 1
 		if dot is Object and not is_instance_valid(dot):
 			continue
 		dot.offset = Vector2(sin(t * 2.0 + dot.position.x * 0.02) * 10.0, cos(t * 2.4 + dot.position.y * 0.02) * 10.0)

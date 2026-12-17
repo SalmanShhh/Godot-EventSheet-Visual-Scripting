@@ -3804,7 +3804,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "f7cd4fa29b725121633f3eb4551512843eb5ea7a921c436beda97402d288dca1",
-				"reading": "cf97a28bafc08c07a3e1d1940e5168f7b3f9aabc0a716c0badf0d86096b14c9f"
+				"reading": "3b2afca4e520b7bc39f6e86643f8883065fe1a70166f318989d384ef589e4e31"
 			},
 			"name": "scenes-spawn-3d",
 			"rows": [
@@ -4180,7 +4180,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "ac72e558437a2a070d35246e574dfbe6ce9df91c30b72201f12c793a8187cdc4",
-				"reading": "1bea6e3144bc852efc9ef829c4a8becdf59e4222155740431b22a80125cab985"
+				"reading": "f6d3b5fc5b1c2d60eeed2c2a45d29397d3053764527a9d8bf552edc4b997dc93"
 			},
 			"name": "objects-rail",
 			"rect": [

@@ -199,3 +199,7 @@ transform = Transform3D(1, 0, 0, 0, 0.9781476, 0.2079117, 0, -0.2079117, 0.97814
 
 [node name="Sun" type="DirectionalLight3D" parent="Mirror/View"]
 transform = Transform3D(0.88294756, 0.31413782, -0.34888536, 0, 0.7431448, 0.6691306, 0.46947157, -0.59080726, 0.6561579, 0, 0, 0)
+
+[node name="TurnTimer" type="Timer" parent="."]
+wait_time = 2.0
+autostart = true

@@ -13,10 +13,10 @@ var facing_deg: float = 0.0
 var comet_angle: float = 0.0
 var paste_timer: float = 0.0
 var baked: bool = false
-var __every_paint: float = 0.0
 
 
 func _ready() -> void:
+	$PaintTimer.timeout.connect(_on_painttimer_timeout)
 	# Three prefab stampings prove position / scale / rotation reuse of ONE .tres.
 	var marker: Resource = load("res://demo/showcase/draw_lab/target_marker.tres")
 	paint.draw_prefab(marker, 180.0, 140.0, 1.0, 0.0)
@@ -69,8 +69,5 @@ func _physics_process(delta: float) -> void:
 		gems.queue_free()
 
 
-func _process(delta: float) -> void:
-	__every_paint += delta
-	if __every_paint >= 0.1:
-		__every_paint = fmod(__every_paint, 0.1)
-		paint.draw_canvas_circle($Player.global_position.x, $Player.global_position.y + 12.0, 7.0, Color(0.35, 0.6, 1.0, 0.25))
+func _on_painttimer_timeout() -> void:
+	paint.draw_canvas_circle($Player.global_position.x, $Player.global_position.y + 12.0, 7.0, Color(0.35, 0.6, 1.0, 0.25))

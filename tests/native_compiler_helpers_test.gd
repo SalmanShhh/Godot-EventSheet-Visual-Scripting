@@ -6,7 +6,7 @@ extends RefCounted
 # events: a `__` local holding a fresh copy of a scene is named by its scene file in the object column,
 # the line that puts it in the tree reads "Spawn <scene>", the local's own row folds into that one, and
 # a row that only keeps a hidden `__` member up to date folds away unless it is all the event does.
-# Pinned as values, on the real platformer_shooter showcase:
+# Pinned as values, on a shooter fixture written with those names:
 #   1. the token: off by default, on in the Editor Native starter and its rule, stated off in every
 #      other shipped theme;
 #   2. the rows the builder makes under Editor Native, word for word;
@@ -19,7 +19,10 @@ extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
 const TEST_NAME := "native_compiler_helpers_test"
-const SHOWCASE := "res://demo/showcase/platformer_shooter/platformer_shooter.gd"
+## A shooter written the way the compiler writes a spawn, a clock and a loop: the "__" names these rows read as. It was
+## the Platformer-Shooter showcase until the showcase learned a scene slot and a Timer node; the reading it pins is
+## for any file that has those names, so the file is kept here as it was.
+const SHOWCASE := "res://tests/fixtures/compiler_bookkeeping_shooter.gd"
 const NATIVE_THEME := "res://addons/eventsheet/themes/editor_native_theme.tres"
 const CLASSIC_THEME := "res://addons/eventsheet/themes/classic_sheet_theme.tres"
 const OTHER_THEMES := [
@@ -72,7 +75,7 @@ static func _test_native_rows() -> bool:
 	var rows: Dictionary = _event_lines(viewport)
 	var ok: bool = SUPPORT.pins(TEST_NAME, [
 		["the fire event names its copy by the scene", rows.get("fire", []), [
-			"[PlatformerShooter] Weapon: Fire",
+			"[BookkeepingShooter] Weapon: Fire",
 			"[shot.tscn] Set position to $Player.position + (32 * $Player/PlatformerMovement.facing_direction(), -6)",
 		]],
 		["the line that adds it is the Spawn", rows.get("fire_plant", []), ["[System] Spawn shot.tscn"]],
@@ -100,7 +103,7 @@ static func _test_classic_rows_unchanged() -> bool:
 	var rows: Dictionary = _event_lines(viewport)
 	var ok: bool = SUPPORT.pins(TEST_NAME, [
 		["classic: the copy keeps its local's name", rows.get("fire", []), [
-			"[PlatformerShooter] Weapon: Fire",
+			"[BookkeepingShooter] Weapon: Fire",
 			"[__spawn_shot] Set position to $Player.position + (32 * $Player/PlatformerMovement.facing_direction(), -6)",
 		]],
 		["classic: the plant reads as the file writes it", rows.get("fire_plant", []), ["[System] add child __spawn_shot"]],

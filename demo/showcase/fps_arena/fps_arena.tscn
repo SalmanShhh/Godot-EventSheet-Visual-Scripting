@@ -173,3 +173,6 @@ offset_bottom = 20.0
 theme_override_font_sizes/font_size = 20
 text = "WASD/arrows move · mouse looks · Shift sprints · Space jumps · Tab flips camera · Esc frees mouse
 The orange Stalker navmesh-paths to you (Nav Agent 3D)"
+
+[node name="StalkTimer" type="Timer" parent="."]
+autostart = true

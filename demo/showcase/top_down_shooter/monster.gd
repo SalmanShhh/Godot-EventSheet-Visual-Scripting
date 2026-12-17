@@ -9,6 +9,7 @@ extends Area2D
 @export var speed: float = 90.0
 
 func _ready() -> void:
+	# family_shooter_monster is the group a family takes from its class: ShooterMonster in snake_case. One row picks every monster by it.
 	self.add_to_group("family_shooter_monster")
 
 func _process(delta: float) -> void:
