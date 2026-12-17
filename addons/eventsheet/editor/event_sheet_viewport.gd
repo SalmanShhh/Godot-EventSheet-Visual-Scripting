@@ -4000,6 +4000,10 @@ func _build_rows_from_sheet(sheet: EventSheetResource) -> Array[EventRowData]:
 	# And the networking and lighting mistakes, read from the whole sheet and then hung under
 	# the rows they are about. Derived once per sweep for the same reason: each walks every row.
 	_row_builder._sheet_findings_cache.clear()
+	# And what the sweep asks over and over of a sheet that does not change under it.
+	_row_builder._visibility_filters_by_sheet.clear()
+	_row_builder._sub_event_ids_by_sheet.clear()
+	_row_builder._declaration_memo.clear()
 	# And which matches read as branches: the answer hangs on the menus and combos around the match,
 	# which this sweep may read differently, and every edit's snapshot is a new match to ask about.
 	_row_builder._branch_matches.clear()

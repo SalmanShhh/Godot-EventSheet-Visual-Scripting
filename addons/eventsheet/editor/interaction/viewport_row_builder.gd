@@ -246,6 +246,16 @@ var _variable_owner_catalog: Dictionary = {}
 # sheet and the attached scene - so each is derived once per sweep and cleared beside the catalog
 # above.
 var _sheet_findings_cache: Dictionary = {}
+## Answers a sweep asks many times of an unchanged sheet, kept for that one sweep (cleared where the
+## sweep's other per-sweep answers are): which sheet functions a synchronizer asks about, which events
+## sit under another event, and what each local declaration reads as. Each is keyed by the sheet it was
+## asked of, so a class body read in the middle of a sweep never answers for the file.
+var _visibility_filters_by_sheet: Dictionary = {}
+var _sub_event_ids_by_sheet: Dictionary = {}
+var _declaration_memo: Dictionary = {}
+## Bumped every time the sentence context is built again, so a memo keyed by it never outlives the
+## context it was read with.
+var _sentence_context_serial: int = 0
 
 
 ## The uid scope for one class block: the class name for the first occurrence (uids unchanged
@@ -4843,8 +4853,15 @@ func _append_message_spans(spans: Array[EventSheetSemanticSpan], event_function:
 func _visibility_filter_entry(event_function: EventFunction) -> Dictionary:
 	if event_function == null:
 		return {}
-	return EventSheetSceneVerbs.filter_of(_viewport._sheet as EventSheetResource,
-		event_function.function_name)
+	var sheet: EventSheetResource = _viewport._sheet as EventSheetResource
+	var sheet_key: int = 0 if sheet == null else sheet.get_instance_id()
+	if not _visibility_filters_by_sheet.has(sheet_key):
+		var by_name: Dictionary = {}
+		for entry: Dictionary in EventSheetSceneVerbs.visibility_filters_in(sheet):
+			by_name[str(entry.get("name", ""))] = entry
+		_visibility_filters_by_sheet[sheet_key] = by_name
+	var wanted: String = event_function.function_name.strip_edges()
+	return (_visibility_filters_by_sheet[sheet_key] as Dictionary).get(wanted, {})
 
 
 ## Which synchronizer asks this function whether a player may see it, at the right of its own
@@ -14750,36 +14767,41 @@ func _blank_tick_reading(event_row: EventRow) -> Dictionary:
 ## True when the sheet holds this event UNDER another one - which is what makes blank mean
 ## "follows its parent" rather than "every tick". Walks the sheet's own events and its functions'
 ## bodies, so a sub-event of a function reads the same as one on the canvas.
-func _is_sub_event(event_row: EventRow, container: Variant = null, depth: int = 0) -> bool:
-	if event_row == null or depth > 64:
+func _is_sub_event(event_row: EventRow) -> bool:
+	if event_row == null:
 		return false
-	var search: Array = []
-	if container is Array:
-		search = container as Array
-	else:
-		var sheet: EventSheetResource = _viewport._sheet
-		if sheet == null:
-			return false
-		search = sheet.events.duplicate()
+	var sheet: EventSheetResource = _viewport._sheet
+	if sheet == null:
+		return false
+	var sheet_key: int = sheet.get_instance_id()
+	if not _sub_event_ids_by_sheet.has(sheet_key):
+		var under: Dictionary = {}
+		var search: Array = sheet.events.duplicate()
 		for entry: Variant in sheet.functions:
 			if entry is EventFunction:
 				search.append_array((entry as EventFunction).events)
+		_collect_sub_events(search, under, 0)
+		_sub_event_ids_by_sheet[sheet_key] = under
+	return (_sub_event_ids_by_sheet[sheet_key] as Dictionary).has(event_row.get_instance_id())
+
+
+## Every event the walk finds held in another event's sub-events, by instance id; groups are walked
+## through, and a walk stops going deeper past 64 levels exactly as the one-at-a-time question did.
+func _collect_sub_events(search: Array, under: Dictionary, depth: int) -> void:
+	if depth > 64:
+		return
 	for entry: Variant in search:
 		if entry is EventGroup:
 			var group: EventGroup = entry as EventGroup
-			var members: Array = group.events if not group.events.is_empty() else group.rows
-			if _is_sub_event(event_row, members, depth + 1):
-				return true
+			_collect_sub_events(group.events if not group.events.is_empty() else group.rows, under, depth + 1)
 			continue
 		if not (entry is EventRow):
 			continue
 		var parent: EventRow = entry as EventRow
 		for child: Variant in parent.sub_events:
-			if child == event_row:
-				return true
-		if _is_sub_event(event_row, parent.sub_events, depth + 1):
-			return true
-	return false
+			if child != null:
+				under[(child as Object).get_instance_id()] = true
+		_collect_sub_events(parent.sub_events, under, depth + 1)
 
 
 ## True when an event is a blank SUB-event - no condition, no trigger, no Else, under a parent.
@@ -21327,6 +21349,32 @@ func grammar_action_declaration(action: ACEAction) -> Dictionary:
 		return {}
 	var params_dict: Dictionary = action.params if not action.params.is_empty() else action.parameters
 	var name_text: String = str(params_dict.get("name", ""))
+	# The same line read again under the same context reads the same: the events of one sweep ask
+	# for each declaration a handful of times (is it promoted, what does it say, what is set). The
+	# answer is kept for the sweep by everything it was read from, never by the action's identity -
+	# a freed duplicate's id is handed to the next object.
+	var context_stamp: String = _context_stamp()
+	var memo_key: String = "%s\u001f%s\u001f%s\u001f%s\u001f%s\u001f%s\u001f%s" % [action.ace_id,
+		name_text, str(params_dict.get("value", "")), str(params_dict.get("var_type", "")),
+		str(params_dict.get("const_type", "")), action.comment, context_stamp]
+	if _declaration_memo.has(memo_key):
+		return (_declaration_memo[memo_key] as Dictionary).duplicate(true)
+	var fresh: Dictionary = _grammar_action_declaration_uncached(action, params_dict, name_text)
+	_declaration_memo[memo_key] = fresh.duplicate(true)
+	return fresh
+
+
+## What identifies the context a reading is made in: the sheet's own cached context and the walk's
+## own state (which verb, which answer, which toggles), without building the dictionary they ride in.
+func _context_stamp() -> String:
+	var sheet: Resource = _viewport._sheet if _viewport != null else null
+	if sheet != _sentence_context_sheet or _sentence_context_cache.is_empty():
+		sentence_context()
+	return "%d|%d|%s|%d|%d" % [_sentence_context_serial, _current_verb_kind(),
+		str(_current_answer_shape()), 1 if _familiar_words_enabled() else 0, 1 if _answer_return_rows > 0 else 0]
+
+
+func _grammar_action_declaration_uncached(action: ACEAction, params_dict: Dictionary, name_text: String) -> Dictionary:
 	# A trailing `# note` is the row's note, not part of the starting value - split off here, and
 	# handed to the declaration spans to draw at the end of the row where a sheet draws a note.
 	var split: PackedStringArray = EventSheetSentence.trailing_comment(str(params_dict.get("value", "")))
@@ -21627,6 +21675,7 @@ func sentence_context() -> Dictionary:
 			context["script_object"] = inner_class_object
 	_sentence_context_sheet = sheet
 	_sentence_context_cache = context.duplicate()
+	_sentence_context_serial += 1
 	context["verb_kind"] = _current_verb_kind()
 	context["answer_shape"] = _current_answer_shape()
 	context["familiar_words"] = _familiar_words_enabled()

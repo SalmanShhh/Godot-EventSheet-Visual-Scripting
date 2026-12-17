@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: a sheet's rows are built a third faster
+
+- Building the rows of a large sheet asked the same three things over and over of a sheet that does not change under it: which function a synchronizer asks about (once per function, each a walk of every action), whether an event sits under another event (once per blank event, each a walk of every event), and what a local declaration reads as (three to six times per declaration). Each is now answered once per sweep and kept for it. The 1,209-row Juice pack sheet builds in 1.2 s where it took 1.9 s (median of three launches), which is what every drop, paste and rename on a large sheet pays. Every reading is unchanged: the whole reading dump (62,767 readings over every builtin verb, showcase and pack) has the same hash before and after.
+
 ### Fixed: a stateful row never prints a parse error
 
 - The live checks that judge a row's line in a stand-in script now declare what the compiler declares beside the row (the row's own `__` member, and the `delta` a tick handler is given), so a row that keeps a member (Every X Seconds, Trigger Once, the input gesture rows) no longer makes Godot print `Identifier ... not declared` into Output while a field is checked.
