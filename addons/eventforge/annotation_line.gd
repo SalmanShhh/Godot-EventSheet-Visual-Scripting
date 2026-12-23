@@ -26,7 +26,7 @@ const PREFIX := "@ace_"
 const TWO := "##"
 const ONE := "#"
 
-static var _known: Dictionary = {}
+static var _known: Dictionary = _words()
 
 
 ## Whether `body` (the text after the comment marker and its space, such as `@ace_name("Wave")`) is the
@@ -37,7 +37,7 @@ static func is_body(body: String) -> bool:
 	var end: int = PREFIX.length()
 	while end < body.length() and (body[end] == "_" or (body[end] >= "a" and body[end] <= "z") or (body[end] >= "0" and body[end] <= "9")):
 		end += 1
-	if not _words().has(body.substr(PREFIX.length(), end - PREFIX.length())):
+	if not _known.has(body.substr(PREFIX.length(), end - PREFIX.length())):
 		return false
 	var rest: String = body.substr(end)
 	if rest.strip_edges().is_empty():
@@ -66,11 +66,13 @@ static func is_body(body: String) -> bool:
 	return true
 
 
+## Built when the script loads and never filled afterwards, because a worker thread and the main thread both
+## read it.
 static func _words() -> Dictionary:
-	if _known.is_empty():
-		for word: String in WORDS:
-			_known[word] = true
-	return _known
+	var known: Dictionary = {}
+	for word: String in WORDS:
+		known[word] = true
+	return known
 
 
 ## The marker a line carries: "##" for `## @ace_`, "#" for a one-hash line that is an annotation, "" for

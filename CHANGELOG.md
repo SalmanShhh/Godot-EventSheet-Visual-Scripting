@@ -4,6 +4,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: closing the editor after using the sheet no longer crashes it
+
+- Godot could crash on the way out once the workspace had been opened: the "Show its cards" row-menu entry and the Command Palette entries were still held when the editor tore itself down. The plugin takes them back now.
+- The two background reads behind an empty picker search are told to stop and waited for as the workspace closes, their results thrown away, and the timer that starts them goes with the workspace, so disabling the plugin in the first seconds starts nothing that nobody will join.
+
 ### Fixed: the rest of the sheet now reads and writes node references from the script's own node
 
 - A sheet on a child node had places that still counted from the scene's root: the light, darkness and effect shelves, Pick in the variable window, Replace Object References, Paste Special, autocomplete after `$"../Coin".`, selecting a row's node, the spawner check, the list of methods for a row aimed at a parent, and the collision check. They all go through one helper now. A sheet saved as `.tres` and a script worn through one that extends it are covered too. A script on the scene's root writes what it always wrote.

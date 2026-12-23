@@ -1008,6 +1008,7 @@ func _exit_tree() -> void:
 		remove_inspector_plugin(_settings_hover_plugin)
 		_settings_hover_plugin = null
 	_watch_file_system_clicks(false)
+	load("res://addons/eventsheet/editor/dock/juice_row_menu_door.gd").call("unregister")
 	var base: Control = get_editor_interface().get_base_control()
 	if base != null and base.theme_changed.is_connected(_on_editor_theme_changed):
 		base.theme_changed.disconnect(_on_editor_theme_changed)

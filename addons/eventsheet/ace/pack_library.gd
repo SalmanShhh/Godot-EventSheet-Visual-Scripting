@@ -58,6 +58,8 @@ static var _search_index_cache: Dictionary = {}
 static var _search_task: int = -1
 static var _search_task_root: String = ""
 static var _search_task_made: Array = []
+## Set while stop_warm waits, so the worker gives up at its next pack.
+static var _stop: bool = false
 
 
 ## True when the plugin carries a library: the folder and its `.gdignore` are both there.
@@ -674,6 +676,18 @@ static func finish_warm() -> void:
 	_search_task_made = []
 
 
+## For a teardown: asks the worker to stop between two packs, waits for it and keeps nothing it read. A task
+## still running when the editor closes takes the process down, and nobody is left to use what it reads.
+static func stop_warm() -> void:
+	if _search_task < 0:
+		return
+	_stop = true
+	WorkerThreadPool.wait_for_task_completion(_search_task)
+	_stop = false
+	_search_task = -1
+	_search_task_made = []
+
+
 static func _search_index(root: String) -> Array:
 	if _search_task_root == root:
 		finish_warm()
@@ -687,6 +701,8 @@ static func _read_search_index(root: String) -> Array:
 	var index: Array = []
 	var name_pattern: RegEx = RegEx.create_from_string("(?m)^\\s*#{1,2}\\s*@ace_name\\(\"([^\"]+)\"\\)")
 	for pack_folder: String in folders(root):
+		if _stop:
+			break
 		var pack: Dictionary = EventSheetPackCatalog.describe(pack_folder, root)
 		if pack.is_empty():
 			continue

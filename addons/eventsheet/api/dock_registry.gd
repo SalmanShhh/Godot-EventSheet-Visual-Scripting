@@ -37,6 +37,8 @@ static var _palette_commands: Array[Dictionary] = []
 static var forwarder: Callable = Callable()
 ## The keys this registry has put on Godot's Command Palette, so it removes only what it added.
 static var _on_godot_palette: Dictionary = {}
+## The palette those keys went on, kept so one is taken off without asking the editor for it again.
+static var _godot_palette: Object = null
 ## Row context-menu items: [{label, filter: Callable(resource)->bool, action: Callable(resource)}].
 static var _row_menu_items: Array[Dictionary] = []
 ## Lifecycle listeners: event name -> Array[Callable]. The workspace fires these from its own open,
@@ -118,16 +120,19 @@ static func _forward(adding: bool, title: String, action: Callable) -> void:
 		return
 	if not Engine.is_editor_hint():
 		return
-	var palette: Object = EditorInterface.get_command_palette()
-	if palette == null:
-		return
 	# Godot reports an error for a key that is not there (to remove) or already there (to add), so this
 	# keeps its own list of what it put on the palette.
 	if _on_godot_palette.has(key):
-		palette.call("remove_command", key)
 		_on_godot_palette.erase(key)
-	if adding:
-		palette.call("add_command", godot_palette_title(title), key, action)
+		# While the editor closes, the palette can be gone before the workspace is. Asking the editor for it
+		# then builds a new one in a half torn down editor, which crashes, so only the one still standing is used.
+		if is_instance_valid(_godot_palette):
+			_godot_palette.call("remove_command", key)
+	if not adding:
+		return
+	_godot_palette = EditorInterface.get_command_palette()
+	if _godot_palette != null:
+		_godot_palette.call("add_command", godot_palette_title(title), key, action)
 		_on_godot_palette[key] = true
 
 

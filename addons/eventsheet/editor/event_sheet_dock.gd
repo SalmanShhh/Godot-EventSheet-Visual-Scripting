@@ -1105,11 +1105,9 @@ func _ready() -> void:
 			ResourceLoader.load_threaded_request(first_open_path)
 		# What a search that finds nothing shows takes seconds to read (the behaviour library's list, the guides'
 		# recipes), so it is read on worker threads once the workspace has settled.
+		# A method of the dock and not a lambda: the timer outlives the dock, and the connection goes with it.
 		if is_inside_tree():
-			get_tree().create_timer(LIBRARY_WARM_DELAY).timeout.connect(
-				func() -> void:
-					load(PACK_LIBRARY_PATH).warm_search()
-					load(PICKER_RECIPES_PATH).warm())
+			get_tree().create_timer(LIBRARY_WARM_DELAY).timeout.connect(_warm_search_reads)
 		# The scene index is read again off the main thread after a filesystem change; when what arrives
 		# answers differently, the names that were built from the one before it are built again.
 		EventSheetViewportRowBuilder.set_scene_index_changed(_on_scene_index_changed)
@@ -1908,6 +1906,13 @@ func _designer_move_variable_up(var_name: String) -> void:
 
 
 
+## Starts the two background reads an empty picker search shows: the behaviour library's list and the
+## guides' recipes.
+func _warm_search_reads() -> void:
+	load(PACK_LIBRARY_PATH).warm_search()
+	load(PICKER_RECIPES_PATH).warm()
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		# An audit's worker threads are joined before anything is torn down: one still running as the editor goes is a
@@ -1915,9 +1920,9 @@ func _notification(what: int) -> void:
 		if ResourceLoader.has_cached(PROJECT_DOCTOR_PATH):
 			(load(PROJECT_DOCTOR_PATH) as GDScript).call("stop_workers")
 		if ResourceLoader.has_cached(PACK_LIBRARY_PATH):
-			(load(PACK_LIBRARY_PATH) as GDScript).call("finish_warm")
+			(load(PACK_LIBRARY_PATH) as GDScript).call("stop_warm")
 		if ResourceLoader.has_cached(PICKER_RECIPES_PATH):
-			(load(PICKER_RECIPES_PATH) as GDScript).call("finish_warm")
+			(load(PICKER_RECIPES_PATH) as GDScript).call("stop_warm")
 		# Disconnect the active theme style's `changed` signal + null the field. The live-reload
 		# binding is owned by EventSheetThemeManager, so its teardown lives there too.
 		_theme_manager.teardown_theme_binding()

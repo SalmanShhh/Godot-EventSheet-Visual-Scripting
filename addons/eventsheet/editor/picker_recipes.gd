@@ -34,6 +34,8 @@ static var _loaded: bool = false
 ## The worker parsing the guides and what it found. -1 when none is out.
 static var _task: int = -1
 static var _task_made: Array[Dictionary] = []
+## Set while stop_warm waits, so the worker gives up at its next page.
+static var _stop: bool = false
 
 
 ## Every recipe the shipped guides carry: one per self-drawing figure, titled by its caption when
@@ -74,6 +76,18 @@ static func finish_warm() -> void:
 	_loaded = true
 
 
+## For a teardown: asks the worker to stop between two pages, waits for it and draws nothing. A task still
+## running when the editor closes takes the process down, and nobody is left to search what it read.
+static func stop_warm() -> void:
+	if _task < 0:
+		return
+	_stop = true
+	WorkerThreadPool.wait_for_task_completion(_task)
+	_stop = false
+	_task = -1
+	_task_made = []
+
+
 ## Every page's id, title and file, asked on the main thread because the doc library caches what it reads.
 static func _pages() -> Array[Dictionary]:
 	var pages: Array[Dictionary] = []
@@ -88,6 +102,8 @@ static func _pages() -> Array[Dictionary]:
 static func _code_blocks_of(pages: Array[Dictionary]) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	for page: Dictionary in pages:
+		if _stop:
+			break
 		var heading: String = str(page["title"])
 		var source: String = FileAccess.get_file_as_string(str(page["path"]))
 		for block: Dictionary in EventSheetDocMarkdown.parse(source, str(page["id"])):
