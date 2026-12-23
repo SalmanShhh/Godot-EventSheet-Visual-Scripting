@@ -80,6 +80,7 @@ static func run() -> bool:
 	seed_event.trigger_provider_id = "Core"
 	seed_event.trigger_id = "OnProcess"
 	provider_sheet.events.append(seed_event)
+	provider_sheet.ace_provider_scripts = ["res://addons/eventsheet/runtime/demo_gameplay_actor.gd"]
 	dock.setup(provider_sheet)
 	var view: EventSheetViewport = dock._active_view()
 	for index: int in range(view.get_flat_rows().size()):

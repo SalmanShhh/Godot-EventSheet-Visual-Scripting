@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: the picker no longer offers a demo class
+
+- With no sheet providers, the picker offered the actions of a demo class that ships inside the plugin, and a search for "jump" or "take damage" picked it first. A script that used one of them could not run, because Godot never registers that class. It is no longer offered. A sheet that already holds those rows opens and saves as before.
+
 ### Fixed: Set Velocity Y and its neighbours no longer print parse errors when their window opens
 
 - The live value check did not know the `{host.}` slot, so it judged a line Godot could not read and printed red parse errors for rows that were fine. It now fills the slot the way the compiler does: nothing on an ordinary sheet, `host.` on a behaviour sheet. Of the 3,259 shipped default values, 905 made the check print something before and 854 do now.

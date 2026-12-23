@@ -403,7 +403,7 @@ var _ace_registry: EventSheetACERegistry = EventSheetACERegistry.new()
 var _editor_param_store: EditorParamStore = EditorParamStore.new()
 var _param_resolver: EventSheetParamDefaultResolver = EventSheetParamDefaultResolver.new()
 var _exposed_node: EventSheetExposedNode = EventSheetExposedNode.new()
-var _ace_sources: Array[Object] = []  # instances we created (sheet providers / demo); freed on refresh
+var _ace_sources: Array[Object] = []  # instances we created (sheet providers); freed on refresh
 var _manual_ace_sources: Array[Object] = []  # externally supplied (caller-owned, not freed)
 var _undo_redo_adapter: EventSheetUndoRedoAdapter = EventSheetUndoRedoAdapter.new()
 ## The fewest milliseconds between two layouts the live state row asks for, and when it last had one.
@@ -8363,11 +8363,8 @@ func _refresh_ace_registry() -> void:
 	var owned_sources: Array[Object] = _build_sheet_ace_sources()
 	var combined_sources: Array[Object] = owned_sources.duplicate()
 	combined_sources.append_array(_manual_ace_sources)
-	if combined_sources.is_empty():
-		owned_sources = _build_default_ace_sources()
-		combined_sources = owned_sources.duplicate()
 	# Zero-config addons: scripts under res://eventsheet_addons/ register project-wide
-	# automatically - purely additive (they never displace the default vocabulary or the
+	# automatically - purely additive (they never displace the builtin vocabulary or the
 	# sheet's own providers; deduped against the sheet's provider list). Their definitions come
 	# remembered from the last session where the scripts are unchanged, so the fleet is neither
 	# compiled nor reflected again; they are stored after every source, as they always were.
@@ -8476,16 +8473,6 @@ func _instantiate_provider_script(path: String) -> Object:
 		return script
 	var instance: Variant = script.new()
 	return instance if instance is Object else script
-
-
-func _build_default_ace_sources() -> Array[Object]:
-	var demo_script: Script = load("res://addons/eventsheet/runtime/demo_gameplay_actor.gd")
-	if demo_script == null or not demo_script.can_instantiate():
-		return []
-	var demo_source: Variant = demo_script.new()
-	if demo_source is Object:
-		return [demo_source]
-	return []
 
 
 ## The starting sheet when there is nothing to restore: EMPTY, on purpose.
