@@ -3108,6 +3108,7 @@ That file does not exist.,那个文件不存在。
 That file is not an exported event sheet.,那个文件不是导出的事件表。
 Nothing has been imported yet.,还没有导入任何东西。
 the direction from {from} to {to},从 {from} 到 {to} 的方向
+the angle from {from} to {to},从 {from} 到 {to} 的角度
 unit vector of {value},{value} 的单位向量
 the speed,速度
 how much {a} points along {b} (-1 to 1),{a} 沿 {b} 的方向程度 (-1 到 1)

@@ -12538,13 +12538,34 @@ static func vector_colour_words(text: String, context: Dictionary) -> String:
 	return _direction_between_words(text, context)
 
 
+## `a.direction_to(b).angle()` is the angle one place lies at from another, and said as that. Written from a
+## `$Node`, the call without `.angle()` is claimed too: the general pass would leave the `$` standing in
+## front of the words. A plain receiver without `.angle()` keeps the reading it has.
+static func _toward_words(text: String, context: Dictionary) -> String:
+	const TOWARD := ".direction_to("
+	const ANGLE := ".angle()"
+	var call_text: String = text.trim_suffix(ANGLE)
+	var at: int = call_text.find(TOWARD)
+	if at <= 0 or closing_paren(call_text, at + TOWARD.length() - 1) != call_text.length() - 1:
+		return ""
+	var from_point: String = call_text.substr(0, at)
+	var to_point: String = call_text.substr(at + TOWARD.length(), call_text.length() - at - TOWARD.length() - 1)
+	var angled: bool = call_text.length() != text.length()
+	if not is_simple_target(from_point.trim_prefix("$")) or from_point.contains("[") or to_point.strip_edges().is_empty() \
+			or (not angled and not from_point.begins_with("$")) or split_top_level(to_point, ",").size() != 1:
+		return ""
+	return _fill(translate("the angle from {from} to {to}") if angled else translate("the direction from {from} to {to}"),
+		{"from": _point_object(from_point, context),
+		"to": expression_text(to_point, context) if to_point.ends_with(")") else _point_object(to_point, context)})
+
+
 ## `(a.position - b.position).normalized()` is the one thing every chase line means: the
 ## direction from B to A. Claimed only when the bracket group is exactly one subtraction and the whole
 ## expression is that group normalized, so `(a - b + c).normalized()` keeps its own code.
 static func _direction_between_words(text: String, context: Dictionary) -> String:
 	var parts: Dictionary = direction_between_parts(text, context)
 	if parts.is_empty():
-		return ""
+		return _toward_words(text, context)
 	return _fill(translate("the direction from {from} to {to}"), parts)
 
 

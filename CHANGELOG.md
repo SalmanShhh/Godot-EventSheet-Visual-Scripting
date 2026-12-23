@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: the angle towards the mouse reads as words
+
+- `$Player.global_position.direction_to(get_global_mouse_position()).angle()` read "$direction from Player.global_position to mouse position.angle()". It now reads "the angle from Player to mouse position". The code and the saved file are unchanged.
+
 ### Fixed: the picker no longer offers a demo class
 
 - With no sheet providers, the picker offered the actions of a demo class that ships inside the plugin, and a search for "jump" or "take damage" picked it first. A script that used one of them could not run, because Godot never registers that class. It is no longer offered. A sheet that already holds those rows opens and saves as before.

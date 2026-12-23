@@ -3108,6 +3108,7 @@ That file does not exist.,そのファイルは存在しません。
 That file is not an exported event sheet.,そのファイルは書き出されたイベントシートではありません。
 Nothing has been imported yet.,まだ何もインポートされていません。
 the direction from {from} to {to},{from} から {to} への向き
+the angle from {from} to {to},{from} から {to} への角度
 unit vector of {value},{value} の単位ベクトル
 the speed,速さ
 how much {a} points along {b} (-1 to 1),{a} が {b} に沿う度合い (-1 から 1)

@@ -3108,6 +3108,7 @@ That file does not exist.,Ese archivo no existe.
 That file is not an exported event sheet.,Ese archivo no es una hoja de eventos exportada.
 Nothing has been imported yet.,Todavía no se ha importado nada.
 the direction from {from} to {to},la direccion de {from} a {to}
+the angle from {from} to {to},el angulo de {from} a {to}
 unit vector of {value},vector unitario de {value}
 the speed,la velocidad
 how much {a} points along {b} (-1 to 1),cuanto apunta {a} a lo largo de {b} (-1 a 1)

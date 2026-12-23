@@ -61,6 +61,10 @@ static var EXPRESSION_READINGS: Dictionary = {
 	# The direction between two places - the one thing every chase line means.
 	"(target.position - position).normalized()": "the direction from Player to target",
 	"(b.position - a.position).normalized()": "the direction from a to b",
+	# The angle one place lies at from another, and the same call written from a $Node.
+	"$Player.global_position.direction_to(get_global_mouse_position()).angle()": "the angle from Player to mouse position",
+	"$Player.global_position.direction_to(get_global_mouse_position())": "the direction from Player to mouse position",
+	"global_position.direction_to(target.global_position).angle()": "the angle from Player to target",
 	# A vector on its own, and the one length that has a shorter name.
 	"dir.normalized()": "unit vector of dir",
 	"velocity.length()": "the speed",

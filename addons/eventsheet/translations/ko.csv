@@ -3108,6 +3108,7 @@ That file does not exist.,그 파일은 없습니다.
 That file is not an exported event sheet.,그 파일은 내보낸 이벤트 시트가 아닙니다.
 Nothing has been imported yet.,아직 아무것도 가져오지 않았습니다.
 the direction from {from} to {to},{from} 에서 {to} 로의 방향
+the angle from {from} to {to},{from} 에서 {to} 로의 각도
 unit vector of {value},{value} 의 단위 벡터
 the speed,속도
 how much {a} points along {b} (-1 to 1),{a} 가 {b} 를 향하는 정도 (-1 에서 1)

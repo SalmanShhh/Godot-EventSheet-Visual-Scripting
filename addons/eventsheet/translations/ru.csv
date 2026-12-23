@@ -3108,6 +3108,7 @@ That file does not exist.,Такого файла нет.
 That file is not an exported event sheet.,Этот файл не является экспортированным листом событий.
 Nothing has been imported yet.,Пока ничего не импортировано.
 the direction from {from} to {to},napravlenie ot {from} k {to}
+the angle from {from} to {to},ugol ot {from} k {to}
 unit vector of {value},edinichnyy vektor {value}
 the speed,skorost
 how much {a} points along {b} (-1 to 1),naskolko {a} napravlen vdol {b} (ot -1 do 1)
