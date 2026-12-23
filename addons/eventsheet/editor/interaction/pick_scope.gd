@@ -103,7 +103,7 @@ static func trigger_sources(event_row: EventRow) -> Array[Dictionary]:
 	var path: String = event_row.trigger_source_path.strip_edges()
 	if path.is_empty():
 		return sources
-	sources.append({"name": path if path.begins_with("$") or path.begins_with("%") else "$" + path, "type": ""})
+	sources.append({"name": path if path.begins_with("$") or path.begins_with("%") else load("res://addons/eventsheet/editor/node_reference.gd").dollar(path), "type": ""})
 	return sources
 
 

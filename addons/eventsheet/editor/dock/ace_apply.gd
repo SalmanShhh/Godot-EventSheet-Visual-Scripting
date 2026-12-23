@@ -60,7 +60,7 @@ func init(dock: Control) -> void:
 
 func _on_ace_picker_selected(definition: ACEDefinition, context: Dictionary) -> void:
 	if not context.has("existing_params") and Engine.is_editor_hint() and Engine.has_singleton("EditorInterface"):
-		definition = aimed_at_scene(definition, Engine.get_singleton("EditorInterface").call("get_edited_scene_root") as Node)
+		definition = aimed_at_scene(definition, Engine.get_singleton("EditorInterface").call("get_edited_scene_root") as Node, _dock._current_sheet)
 	# "Also run the parent's version" is answered by where it is added: the holding function's own
 	# parameters, and the return form when the parent's function answers. Nothing is left to ask.
 	if definition.id == "CallParentFunction" and str(definition.provider_id) == "Core" \
@@ -93,7 +93,8 @@ func _on_ace_picker_selected(definition: ACEDefinition, context: Dictionary) -> 
 ## A row from a Node script of the reader's starts on the node of the open scene that wears the script,
 ## when exactly one does - the node they would have picked - and on `$ClassName` when none or several do.
 ## Answered with a copy: a definition is shared by every tab for the session and never written to.
-static func aimed_at_scene(definition: ACEDefinition, scene_root: Node) -> ACEDefinition:
+static func aimed_at_scene(definition: ACEDefinition, scene_root: Node,
+		sheet: EventSheetResource = null) -> ACEDefinition:
 	var script_path: String = str(definition.metadata.get("script_path", ""))
 	if script_path.is_empty() or scene_root == null:
 		return definition
@@ -107,6 +108,9 @@ static func aimed_at_scene(definition: ACEDefinition, scene_root: Node) -> ACEDe
 		if entry is Dictionary and str((entry as Dictionary).get("id", "")) == "target":
 			var path: String = str(scene_root.get_path_to(wearers[0]))
 			(entry as Dictionary)["default_value"] = "$%s" % path if path.replace("/", "").is_valid_identifier() else "$\"%s\"" % path
+			var away: String = EventSheetNodeReference.reference_from_script(scene_root, sheet, wearers[0])
+			if not away.is_empty():
+				(entry as Dictionary)["default_value"] = away
 			return aimed
 	return definition
 

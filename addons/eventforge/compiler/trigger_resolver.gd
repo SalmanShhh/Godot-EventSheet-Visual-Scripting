@@ -723,6 +723,8 @@ static func _identifier_for_source(source_path: String, readable: bool = false) 
 	# snake-cased for readable handlers (_on_event_bus_game_paused).
 	if source_path.begins_with("autoload:"):
 		source_path = source_path.trim_prefix("autoload:").to_snake_case()
+	# A handler placed now is named after the node alone, without the steps up to it or its %mark.
+	source_path = source_path.replace("../", "").trim_prefix("%") if readable else source_path
 	var token: String = ""
 	var normalized: bool = false
 	for character in source_path.to_lower():

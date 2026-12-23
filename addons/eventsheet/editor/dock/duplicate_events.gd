@@ -36,10 +36,13 @@ static func target_reference(source_reference: String, target_label: String) -> 
 	if source_reference.begins_with("%"):
 		return "%%%s" % clean
 	var body: String = source_reference.strip_edges().trim_prefix("$")
+	var quoted: bool = body.begins_with("\"")
+	if quoted:
+		body = body.trim_prefix("\"").trim_suffix("\"")
 	if body.contains("/"):
 		var segments: PackedStringArray = body.split("/")
 		segments[segments.size() - 1] = clean
-		return "$%s" % "/".join(segments)
+		return EventSheetNodeReference.dollar("/".join(segments)) if quoted else "$%s" % "/".join(segments)
 	return "$%s" % clean
 
 

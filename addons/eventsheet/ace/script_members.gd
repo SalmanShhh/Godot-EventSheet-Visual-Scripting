@@ -93,7 +93,8 @@ static func target_of(sheet: EventSheetResource, expression: String) -> Dictiona
 		if str(named.get("autoload", "")) == text or str(named.get("name", "")) == text:
 			return {"script_path": str(named.get("path", "")), "class": "", "label": text}
 	for node: Dictionary in _scene_nodes(sheet):
-		if str(node.get("path", "")) == text or str(node.get("name", "")) == text:
+		if str(node.get("path", "")) == text or str(node.get("name", "")) == text \
+				or (text.begins_with("../") and str(node.get("name", "")) == text.get_file()):
 			return {"script_path": str(node.get("script_path", "")),
 				"class": str(node.get("type", "")), "label": str(node.get("name", ""))}
 	return {}
@@ -111,12 +112,16 @@ static func signal_sources(sheet: EventSheetResource) -> Array[Dictionary]:
 	var sources: Array[Dictionary] = []
 	if sheet == null:
 		return sources
-	for node: Dictionary in _scene_nodes(sheet):
+	for node: Dictionary in _reached_nodes(sheet):
 		var script_path: String = str(node.get("script_path", ""))
 		if script_path.is_empty() or str(node.get("path", "")) == ".":
 			continue
-		sources.append({"source": str(node.get("path", "")), "label": str(node.get("name", "")),
-			"script_path": script_path})
+		var reached: String = str(node.get("reached", ""))
+		# The sheet's own node is heard as itself; a unique one by its mark; any other by the path from here.
+		var source: String = str(node.get("path", ""))
+		if not reached.is_empty():
+			source = "" if reached == "self" else (reached if reached.begins_with("%") else str(node.get("relative", "")))
+		sources.append({"source": source, "label": str(node.get("name", "")), "script_path": script_path})
 	for entry: Variant in EventSheetProjectScanner.list_project_classes():
 		var named: Dictionary = entry as Dictionary
 		var autoload: String = str(named.get("autoload", ""))
@@ -138,12 +143,13 @@ static func call_sources(sheet: EventSheetResource) -> Array[Dictionary]:
 	var sources: Array[Dictionary] = []
 	if sheet == null:
 		return sources
-	for node: Dictionary in _scene_nodes(sheet):
+	for node: Dictionary in _reached_nodes(sheet):
 		var script_path: String = str(node.get("script_path", ""))
 		if script_path.is_empty():
 			continue
 		var path: String = str(node.get("path", ""))
-		sources.append({"expression": "self" if path == "." else "$%s" % path,
+		var reached: String = str(node.get("reached", ""))
+		sources.append({"expression": reached if not reached.is_empty() else ("self" if path == "." else "$%s" % path),
 			"label": str(node.get("name", "")), "script_path": script_path})
 	for entry: Variant in EventSheetProjectScanner.list_project_classes():
 		var named: Dictionary = entry as Dictionary
@@ -401,6 +407,38 @@ static func _scene_nodes(sheet: EventSheetResource) -> Array:
 		return nodes
 	for scene_path: String in EventSheetSceneConnections.scenes_using_script(script_path):
 		nodes.append_array(EventSheetSceneConnections.nodes_of_scene(scene_path))
+	return nodes
+
+
+## `_scene_nodes` with each node also written as the sheet's own node reaches it: "reached" (`self`,
+## `%Name` or `$Path`) and "relative" (the path alone). Both are "" when the script is on the scene root,
+## where the path from the root is already the right one.
+static func _reached_nodes(sheet: EventSheetResource) -> Array:
+	var nodes: Array = []
+	var script_path: String = str(sheet.external_source_path)
+	if script_path.strip_edges().is_empty():
+		return nodes
+	for scene_path: String in EventSheetSceneConnections.scenes_using_script(script_path):
+		var of_scene: Array = EventSheetSceneConnections.nodes_of_scene(scene_path)
+		var own: String = "."
+		for node: Dictionary in of_scene:
+			if str(node.get("script_path", "")) == script_path:
+				own = str(node.get("path", ""))
+				break
+		for node: Dictionary in of_scene:
+			var entry: Dictionary = node.duplicate()
+			var path: String = str(node.get("path", ""))
+			var relative: String = "" if own == "." else EventSheetNodeReference.path_between(own, path)
+			var reached: String = ""
+			if relative == ".":
+				reached = "self"
+			elif not relative.is_empty():
+				var is_unique: bool = bool(node.get("unique", false)) \
+					or str((node.get("properties", {}) as Dictionary).get("unique_name_in_owner", "")) == "true"
+				reached = "%%%s" % str(node.get("name", "")) if is_unique else EventSheetNodeReference.dollar(relative)
+			entry["relative"] = relative
+			entry["reached"] = reached
+			nodes.append(entry)
 	return nodes
 
 

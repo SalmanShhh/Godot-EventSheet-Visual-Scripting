@@ -162,11 +162,15 @@ func _populate_node_picker_from_root(scene_root: Node) -> void:
 			sheet = _host._lint_context_provider.call() as EventSheetResource
 		for reference: String in extract_sheet_node_references(sheet):
 			var item: TreeItem = _node_picker_tree.create_item(root_item)
-			var exists: bool = scene_root != null and scene_root.has_node(NodePath(reference))
+			# A line of the sheet counts from the node that runs it; the picker's own paths count from the root.
+			var from: Node = EventSheetNodeReference.script_node(scene_root, sheet)
+			if from == null:
+				from = scene_root
+			var found: Node = from.get_node_or_null(NodePath(reference)) if from != null else null
 			item.set_text(0, reference)
-			item.set_metadata(0, reference)
-			if exists:
-				var node_class: String = scene_root.get_node(NodePath(reference)).get_class()
+			item.set_metadata(0, reference if found == null else str(scene_root.get_path_to(found)))
+			if found != null:
+				var node_class: String = found.get_class()
 				item.set_text(1, node_class)
 				item.set_icon(0, _class_icon(node_class))
 			else:
@@ -401,15 +405,18 @@ func _describe_node(selected: TreeItem, uniqueable: bool = false) -> void:
 		body = ("%s %s" % [body, EventSheetL10n.translate("Make %%unique hands back %s, a handle that survives moving it.")
 			% ("%" + str(selected.get_text(0)).get_file())]).strip_edges()
 	_help_strip.show_note(selected.get_text(0), body)
-	_help_strip.set_reading("", _reference_for(str(selected.get_metadata(0))))
+	_help_strip.set_reading("", _reference_for(str(selected.get_metadata(0)), _host._lint_sheet()))
 
 
 ## What a picked row goes into the field as: a quoted path for another scene's node, `self` for the
 ## scene root, else the shortest reference that reaches it (%Name for a scene-unique node).
-static func _reference_for(relative: String) -> String:
+static func _reference_for(relative: String, sheet: EventSheetResource = null) -> String:
 	if relative.begins_with("scene::"):
 		return ACEParamsDialog.format_quoted_literal(relative.trim_prefix("scene::"))
 	var picker_root: Node = EditorInterface.get_edited_scene_root() if Engine.is_editor_hint() else null
+	var away: String = EventSheetNodeReference.reference_to_path(picker_root, sheet, relative)
+	if not away.is_empty():
+		return away
 	return "self" if relative == "." else ACEParamsDialog._best_node_reference(picker_root, relative)
 
 
@@ -418,7 +425,7 @@ func _on_node_picker_activated() -> void:
 	if selected == null:
 		return
 	var relative: String = str(selected.get_metadata(0))
-	var reference: String = _reference_for(relative)
+	var reference: String = _reference_for(relative, _host._lint_sheet())
 	if not relative.begins_with("scene::"):
 		var existing_index: int = _node_picker_recents.find(relative)
 		if existing_index >= 0:

@@ -64,6 +64,7 @@ const PACK_CATALOG_PATH := "res://addons/eventsheet/ace/pack_catalog.gd"
 const REBUILD_FINDINGS_PATH := "res://addons/eventsheet/editor/interaction/rebuild_findings.gd"
 const REBUILD_FIX_CLEAR_FIRST := "clear_what_it_built_first"
 
+const NODE_REFERENCE_PATH := "res://addons/eventsheet/editor/node_reference.gd"
 const PACK_LIBRARY_PATH := "res://addons/eventsheet/ace/pack_library.gd"
 const AUTHOR_LOOP_PATH := "res://addons/eventsheet/editor/dock/author_loop.gd"
 const BOOKMARKS_PANEL_PATH := "res://addons/eventsheet/editor/dock/bookmarks_panel.gd"
@@ -7137,7 +7138,8 @@ func _on_secret_counter_offer_accepted(object_label: String) -> void:
 			_current_sheet.variables[load(STARTER_EVENTS_PATH).SECRETS_VARIABLE] = \
 				load(STARTER_EVENTS_PATH).secrets_variable_entry()
 		_current_sheet.events.append(load(STARTER_EVENTS_PATH).secret_counter_event(
-			object_label, host_class if not host_class.is_empty() else "Area3D"))
+			object_label, host_class if not host_class.is_empty() else "Area3D",
+			str(load(NODE_REFERENCE_PATH).offered(_current_sheet, object_label).get("source", ""))))
 		return true)
 	if not changed:
 		return
@@ -7154,8 +7156,10 @@ func _on_locked_door_offer_accepted(object_label: String) -> void:
 		if not _current_sheet.variables.has(load(STARTER_EVENTS_PATH).KEYS_VARIABLE):
 			_current_sheet.variables[load(STARTER_EVENTS_PATH).KEYS_VARIABLE] = \
 				load(STARTER_EVENTS_PATH).keys_variable_entry()
+		var reached: Dictionary = load(NODE_REFERENCE_PATH).offered(_current_sheet, object_label)
 		_current_sheet.events.append(load(STARTER_EVENTS_PATH).locked_door_event(
-			object_label, host_class if not host_class.is_empty() else "StaticBody3D"))
+			object_label, host_class if not host_class.is_empty() else "StaticBody3D",
+			str(reached.get("source", "")), str(reached.get("reference", ""))))
 		return true)
 	if not changed:
 		return
@@ -7173,7 +7177,8 @@ func _on_water_rows_offer_accepted(object_label: String) -> void:
 			_current_sheet.variables[load(STARTER_EVENTS_PATH).WATER_VARIABLE] = \
 				load(STARTER_EVENTS_PATH).water_variable_entry()
 		for event: EventRow in load(STARTER_EVENTS_PATH).water_volume_events(
-				object_label, host_class if not host_class.is_empty() else "Area3D"):
+				object_label, host_class if not host_class.is_empty() else "Area3D",
+				str(load(NODE_REFERENCE_PATH).offered(_current_sheet, object_label).get("source", ""))):
 			_current_sheet.events.append(event)
 		return true)
 	if not changed:
@@ -7233,7 +7238,7 @@ func open_object_file_as_sheet(script_path: String) -> void:
 ## for a selection the reader did not ask for (a row followed into the Scene dock): a node that is not
 ## there is then left alone without a word on the status bar.
 func select_object_in_scene(node_path: String, quiet: bool = false) -> void:
-	var path: String = node_path.strip_edges().trim_prefix("$").trim_prefix("%")
+	var path: String = node_path.strip_edges().trim_prefix("$").trim_prefix("%").trim_prefix("\"").trim_suffix("\"")
 	if path.is_empty() or not Engine.has_singleton("EditorInterface"):
 		return
 	var edited_root: Node = EditorInterface.get_edited_scene_root()

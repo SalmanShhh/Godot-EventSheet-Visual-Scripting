@@ -4,6 +4,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a sheet on a child node writes node references the running game can follow
+
+- A node reference was counted from the scene's root, but `$Name` is read from the node that runs the script, so a sheet on a child node (the Player of a level) wrote `$Coin` and the game stopped with `Node not found`. The node picker, a drag from the Scene dock, the parameter box's list and autocomplete, an Inspector property drop, the "Methods in this project" and signal shelves, a row from your own node script, the secret, door and water offers and the "pick the node" fix now all write it as Godot's script editor does: `$"../Coin"`, or `%Coin` when the node has a unique name. A script on the scene's root writes what it always wrote.
+- A signal of a node reached upward is named after the node (`_on_coin_collected`).
+
 ### Changed: the showcases spawn from a scene slot and beat on a Timer node
 
 - Four showcases (Starfall, Platformer-Shooter, Swarm and Family Arena) no longer write `load("res://...tscn").instantiate()` into every spawn. The scene is an exported slot the Inspector shows (`@export var star_scene: PackedScene = preload(...)`), and the rows make the copy from it, set it up and then add it, the order a script writes it so the copy's own `_ready` finds it where it was put.

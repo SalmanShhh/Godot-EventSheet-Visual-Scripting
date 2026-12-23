@@ -107,7 +107,7 @@ const FILE_HINTS: Dictionary = {
 
 ## The kinds whose answer is about the PROJECT rather than about the sheet asking. Held once for
 ## every sheet, because ten open tabs asking for the Input Map is one Input Map.
-const PROJECT_SCOPED: Array[String] = [FIELD_GROUP, FIELD_INPUT_ACTION, FIELD_NODE, FIELD_CLASS,
+const PROJECT_SCOPED: Array[String] = [FIELD_GROUP, FIELD_INPUT_ACTION, FIELD_CLASS,
 	FIELD_FILE, FIELD_PATH, FIELD_TILE_DATA_KEY, FIELD_TILE_TERRAIN, FIELD_DAMAGE_TYPE,
 	"scene_path", "spawn_scene",
 	"audio_path", "resource_path"]
@@ -308,7 +308,7 @@ static func _build(sheet: EventSheetResource, kind: String) -> Array[Dictionary]
 		FIELD_INPUT_ACTION:
 			return _input_action_entries()
 		FIELD_NODE:
-			return _node_entries()
+			return _node_entries(sheet)
 		FIELD_SHADER_DIAL:
 			return _dial_entries(sheet)
 		FIELD_TILE_DATA_KEY:
@@ -604,10 +604,14 @@ static func _input_action_entries() -> Array[Dictionary]:
 
 ## The open scene's nodes, by path, and its unique names - the two spellings a row can address a
 ## node with.
-static func _node_entries() -> Array[Dictionary]:
+static func _node_entries(sheet: EventSheetResource = null) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	var scene_root: Node = _scene_root()
 	if scene_root == null:
+		return entries
+	for reference: String in load("res://addons/eventsheet/editor/node_reference.gd").references_from_script(scene_root, sheet):
+		entries.append({"text": reference, "detail": EventSheetL10n.translate("node"), "kind": KIND_NODE})
+	if not entries.is_empty():
 		return entries
 	for path: String in EventSheetSceneUniqueNames.scene_node_paths(scene_root):
 		entries.append({"text": "$%s" % path, "detail": EventSheetL10n.translate("node"),
@@ -907,7 +911,7 @@ static func expression_answer(sheet: EventSheetResource, text_before_caret: Stri
 	var sigil: String = node_sigil(text_before_caret)
 	if not sigil.is_empty():
 		var addressed: Array[Dictionary] = []
-		for entry: Dictionary in _pool(null, FIELD_NODE):
+		for entry: Dictionary in _pool(sheet, FIELD_NODE):
 			var text: String = str(entry.get("text", ""))
 			if text.begins_with(sigil):
 				addressed.append({"text": text.substr(1), "detail": str(entry.get("detail", "")),

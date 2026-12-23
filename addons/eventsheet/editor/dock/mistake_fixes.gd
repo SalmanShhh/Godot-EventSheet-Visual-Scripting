@@ -754,7 +754,9 @@ static func _pick_node(dock: Control, finding: Dictionary) -> bool:
 		var host: Node = EventSheetTypeCheck.host_in_scene(root, sheet)
 		if node == null:
 			return
-		var written: String = "self" if node == host else "$%s" % str((host if host != null else root).get_path_to(node))
+		var written: String = EventSheetNodeReference.reference_from_script(root, sheet, node)
+		if written.is_empty():
+			written = "self" if node == host else "$%s" % str((host if host != null else root).get_path_to(node))
 		var again: Dictionary = _live_finding(dock, kept)
 		if not again.is_empty():
 			_point_at_node(dock, again, written))

@@ -19,7 +19,7 @@ static func find_node(scene_root: Node, object_label: String, reference: String 
 	if scene_root == null:
 		return null
 	for candidate: String in [reference, object_label]:
-		var path: String = candidate.strip_edges().trim_prefix("$").trim_prefix("%")
+		var path: String = candidate.strip_edges().trim_prefix("$").trim_prefix("%").trim_prefix("\"").trim_suffix("\"")
 		if path.is_empty():
 			continue
 		var found: Node = scene_root.get_node_or_null(NodePath(path))

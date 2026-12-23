@@ -10,6 +10,9 @@
 class_name EventSheetRawCodeEdit
 extends CodeEdit
 
+## Answers the sheet this block belongs to, so a dropped node is written as its script reaches it.
+var sheet_of: Callable = Callable()
+
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 	return _is_node_or_file_drag(data) or data is String
@@ -17,7 +20,7 @@ func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 
 func _drop_data(at_position: Vector2, data: Variant) -> void:
 	if _is_node_or_file_drag(data):
-		var snippet: String = ACEParamsDialog.drop_data_to_expression(data)
+		var snippet: String = ACEParamsDialog.drop_data_to_expression(data, sheet_of.call() if sheet_of.is_valid() else null)
 		if not snippet.is_empty():
 			insert_text_at_caret(snippet)
 		return

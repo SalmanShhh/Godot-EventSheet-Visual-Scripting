@@ -539,8 +539,15 @@ static func completion_candidates(sheet: EventSheetResource) -> Array[Dictionary
 	# Direct children of the open scene complete as $Name references.
 	var scene_root: Node = _resolve_scene_root()
 	if scene_root != null:
-		for child in scene_root.get_children():
-			_add_candidate(candidates, seen, CodeEdit.KIND_NODE_PATH, "$%s" % child.name)
+		var host: Node = EventSheetNodeReference.script_node(scene_root, sheet)
+		var near: Array[Node] = scene_root.get_children()
+		if host != null and host != scene_root:
+			near.append_array(host.get_children())
+		for child: Node in near:
+			if child == host and host != scene_root:
+				continue
+			var away: String = EventSheetNodeReference.reference_from_script(scene_root, sheet, child)
+			_add_candidate(candidates, seen, CodeEdit.KIND_NODE_PATH, away if not away.is_empty() else "$%s" % child.name)
 	if sheet != null:
 		for entry in sheet.events:
 			if entry is SignalRow and (entry as SignalRow).enabled:

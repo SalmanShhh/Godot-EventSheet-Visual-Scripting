@@ -621,6 +621,7 @@ func ensure_raw_code_dialog() -> void:
 	# EventSheetRawCodeEdit adds Scene-node / asset drop (insert $Path / %Name at the caret) while keeping
 	# the CodeEdit's native text drag-and-drop - a plain set_drag_forwarding would clobber the latter.
 	_dock._raw_code_edit = load(RAW_CODE_EDIT_PATH).new()
+	_dock._raw_code_edit.sheet_of = func() -> EventSheetResource: return _dock._current_sheet
 	_dock._raw_code_edit.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_dock._raw_code_edit.custom_minimum_size = Vector2(620.0, 330.0)
 	_dock._raw_code_edit.gutters_draw_line_numbers = true

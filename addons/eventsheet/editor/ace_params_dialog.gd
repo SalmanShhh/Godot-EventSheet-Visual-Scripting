@@ -2423,7 +2423,7 @@ func _create_dial_texture_field(key: String, value: String, blank_literal: Strin
 	# wants; this field shows the bare path, and `texture_literal` takes the quotes off either way.
 	typed.set_drag_forwarding(Callable(), _can_drop_on_expression,
 		func(_position: Vector2, data: Variant) -> void:
-			var dropped: String = drop_data_to_expression(data)
+			var dropped: String = drop_data_to_expression(data, _lint_sheet())
 			if not dropped.is_empty():
 				typed.text = dropped.strip_edges().trim_prefix("\"").trim_suffix("\"")
 				typed.text_changed.emit(typed.text))
@@ -2472,14 +2472,14 @@ func _can_drop_on_expression(_position: Vector2, data: Variant) -> bool:
 
 
 func _drop_on_expression(_position: Vector2, data: Variant, edit: CodeEdit) -> void:
-	var snippet: String = drop_data_to_expression(data)
+	var snippet: String = drop_data_to_expression(data, _lint_sheet())
 	if not snippet.is_empty():
 		edit.insert_text_at_caret(snippet)
 
 
 ## Converts an editor drag payload to GDScript: FileSystem files become quoted res://
 ## paths; Scene-dock nodes become $Path references (relative to the edited scene root).
-static func drop_data_to_expression(data: Variant) -> String:
+static func drop_data_to_expression(data: Variant, sheet: EventSheetResource = null) -> String:
 	if not (data is Dictionary):
 		return ""
 	var payload: Dictionary = data as Dictionary
@@ -2500,6 +2500,10 @@ static func drop_data_to_expression(data: Variant) -> String:
 					var root_prefix: String = str(scene_root.get_path())
 					if node_path.begins_with(root_prefix + "/"):
 						relative = node_path.trim_prefix(root_prefix + "/")
+					var away: String = EventSheetNodeReference.reference_from_script(scene_root, sheet,
+						scene_root.get_node_or_null(NodePath(node_path)))
+					if not away.is_empty():
+						return away
 			# Prefer a scene-unique %Name (collapses a deep $A/B/C/D path to %D, reparent-proof) when the
 			# dragged node carries one - the same flat handle the node picker hands back; else the $path.
 			return _best_node_reference(scene_root, relative)
@@ -2519,7 +2523,12 @@ static func _node_reference(relative_path: String) -> String:
 ## collapses a deep $A/B/C/D path to %D AND survives the node being moved in the tree. Otherwise falls back
 ## to the relative $path. Experienced Godot users mark key deep nodes unique for exactly this - so picking
 ## one should hand back the % shortcut, not the brittle path.
-static func _best_node_reference(scene_root: Node, relative_path: String) -> String:
+## `relative_path` is counted from the scene root; the reference handed back is counted from the node that
+## runs `sheet`'s script.
+static func _best_node_reference(scene_root: Node, relative_path: String, sheet: EventSheetResource = null) -> String:
+	var away: String = EventSheetNodeReference.reference_to_path(scene_root, sheet, relative_path)
+	if not away.is_empty():
+		return away
 	if scene_root != null and not relative_path.is_empty() and relative_path != ".":
 		var node: Node = scene_root.get_node_or_null(NodePath(relative_path))
 		if node != null and node.unique_name_in_owner and (node.owner == scene_root or node == scene_root):
@@ -2856,7 +2865,7 @@ static func format_loading_call(value: String) -> String:
 ## Drops onto plain LineEdit fields: files become quoted paths, nodes $Refs (reuses
 ## the expression-field converter so the two can never disagree).
 func _drop_on_line_edit(_position: Vector2, data: Variant, edit: LineEdit) -> void:
-	var snippet: String = drop_data_to_expression(data)
+	var snippet: String = drop_data_to_expression(data, _lint_sheet())
 	if not snippet.is_empty() and is_instance_valid(edit):
 		edit.text = snippet
 
@@ -3402,7 +3411,7 @@ func _sheet_host_node() -> Node:
 ## variables, nodes that only exist at runtime), and with no scene open (or headless) there are no
 ## choices at all, which leaves the ordinary text field the param had before.
 func _create_scene_node_field(key: String, default_value: Variant) -> Control:
-	return _create_autocomplete_field(key, scene_node_choices(_validation_scene_root()), default_value)
+	return _create_autocomplete_field(key, scene_node_choices(_validation_scene_root(), _lint_sheet()), default_value)
 
 
 ## The field of a Juice Player row that names a value on a card. It offers the keys of the card the row's
@@ -3564,10 +3573,15 @@ func _lint_sheet() -> EventSheetResource:
 ## quoted, because `$My Node` is not GDScript and `$"My Node"` is. Empty for a null scene: a picker
 ## with nothing in it IS a plain field, which is the no-scene-open fallback. Pure and static (the
 ## scene is passed in), so tests pin it headless.
-static func scene_node_choices(scene_root: Node) -> Array:
+static func scene_node_choices(scene_root: Node, sheet: EventSheetResource = null) -> Array:
 	if scene_root == null:
 		return []
 	var choices: Array = ["self"]
+	var host: Node = EventSheetNodeReference.script_node(scene_root, sheet)
+	if host != null and host != scene_root:
+		for reference: String in EventSheetNodeReference.references_from_script(scene_root, sheet):
+			choices.append(reference)
+		return choices
 	for unique_name: String in scene_unique_names(scene_root):
 		choices.append("%" + unique_name)
 	for node_path: String in scene_node_paths(scene_root):
@@ -3832,9 +3846,11 @@ func _scene_object_paths() -> Dictionary:
 	var root: Node = _validation_scene_root()
 	if root == null:
 		return paths
+	var sheet: EventSheetResource = _lint_sheet()
 	for node: Node in root.find_children("*", "", true, false):
 		if not paths.has(str(node.name)):
-			paths[str(node.name)] = "$%s" % str(root.get_path_to(node))
+			var away: String = EventSheetNodeReference.reference_from_script(root, sheet, node)
+			paths[str(node.name)] = away if not away.is_empty() else "$%s" % str(root.get_path_to(node))
 	return paths
 
 
@@ -5309,7 +5325,7 @@ func _unique_name_offers(key: String) -> Array:
 		return []
 	var text: String = str((field as TextEdit).text) if field is TextEdit \
 		else (str((field as LineEdit).text) if field is LineEdit else "")
-	var path: String = EventSheetUniqueNameDoor.path_in_reference(text)
+	var path: String = _from_scene_root(EventSheetUniqueNameDoor.path_in_reference(text))
 	if path.is_empty():
 		return []
 	var scene_root: Node = EditorInterface.get_edited_scene_root()
@@ -5346,6 +5362,19 @@ func _canvas_group_offers(key: String) -> Array:
 	}]
 
 
+## A `$Path` of this sheet's script, counted from the scene root instead, which is what the scene doors take.
+## "" stays "", the script's own node on the root stays "", and a path that reaches nothing is "".
+func _from_scene_root(path: String) -> String:
+	var scene_root: Node = _validation_scene_root()
+	var host: Node = EventSheetNodeReference.script_node(scene_root, _lint_sheet())
+	if path.is_empty() or host == null or host == scene_root:
+		return "" if path == "." else path
+	var node: Node = host.get_node_or_null(NodePath(path))
+	if node == null or node == scene_root:
+		return ""
+	return str(scene_root.get_path_to(node))
+
+
 ## The node one field names, as a path inside the open scene: "" for `self` and for a blank field
 ## (both of which mean the node the sheet is on, which is the scene root here), the path for a `$Path`
 ## reference, and "::" for anything this cannot follow - a variable, a call, an expression - so the
@@ -5358,8 +5387,8 @@ func _scene_path_in_field(key: String) -> String:
 		else (str((field as LineEdit).text) if field is LineEdit else "")
 	text = text.strip_edges()
 	if text.is_empty() or text == "self":
-		return ""
-	var path: String = EventSheetUniqueNameDoor.path_in_reference(text)
+		return _from_scene_root(".") if Engine.is_editor_hint() else ""
+	var path: String = _from_scene_root(EventSheetUniqueNameDoor.path_in_reference(text))
 	if not path.is_empty():
 		return path
 	# A `%name` is already a node path Godot resolves, sigil and all, so it is handed over whole.

@@ -6,6 +6,7 @@ signal selection_changed(row_data: EventRowData)
 signal row_drop_requested(source_row: EventRowData, target_row: EventRowData, drop_mode: String, copy_mode: bool)
 ## The drop mode a comment row dropped on an event's action column carries: this prefix, then the index
 ## in that event's action list it joins at.
+const NODE_REFERENCE_PATH := "res://addons/eventsheet/editor/node_reference.gd"
 const ACTION_LIST_DROP_PREFIX: String = "actions:"
 signal variable_group_requested(source_row: EventRowData, target_row: EventRowData)
 signal variable_group_rename_requested(group_name: String)
@@ -6920,7 +6921,7 @@ func _drop_data(at_position: Vector2, data: Variant) -> void:
 	if _is_node_path_drag(data):
 		var target: Dictionary = _param_value_at(_to_logical_position(at_position))
 		if not target.is_empty() and _param_accepts_node_ref(target.get("ace"), str(target.get("param_id", ""))):
-			var reference: String = ReadingDoors.params_dialog().drop_data_to_expression(data)
+			var reference: String = ReadingDoors.params_dialog().drop_data_to_expression(data, _sheet)
 			if not reference.is_empty():
 				param_node_drop_requested.emit(target.get("ace"), str(target.get("param_id", "")), reference)
 				return
@@ -6935,7 +6936,7 @@ func _drop_data(at_position: Vector2, data: Variant) -> void:
 	# expression ($Sprite.modulate); anywhere else, the dock builds a Set Property action
 	# (on the row it landed on, or as a new event) with the CURRENT value pre-filled.
 	if is_property_drag(data):
-		var parts: Dictionary = property_drop_parts(data, EditorInterface.get_edited_scene_root() if Engine.is_editor_hint() and Engine.has_singleton("EditorInterface") else null)
+		var parts: Dictionary = property_drop_parts(data, EditorInterface.get_edited_scene_root() if Engine.is_editor_hint() and Engine.has_singleton("EditorInterface") else null, _sheet)
 		var value_target: Dictionary = _param_value_at(_to_logical_position(at_position))
 		if not value_target.is_empty() and _param_accepts_node_ref(value_target.get("ace"), str(value_target.get("param_id", ""))):
 			param_node_drop_requested.emit(value_target.get("ace"), str(value_target.get("param_id", "")), str(parts.get("access", "")))
@@ -7040,12 +7041,15 @@ static func is_property_drag(data: Variant) -> bool:
 ## reference (the node as "self" / %Unique / $Path), property (bare name), access (the
 ## read expression), and value (the property's CURRENT value as a GDScript literal, ""
 ## when it has no literal form). Pure given a scene root, so tests pin it headless.
-static func property_drop_parts(data: Variant, scene_root: Node) -> Dictionary:
+static func property_drop_parts(data: Variant, scene_root: Node, sheet: EventSheetResource = null) -> Dictionary:
 	var payload: Dictionary = data as Dictionary
 	var node: Node = payload.get("object") as Node
 	var property_name: String = str(payload.get("property", ""))
 	var reference: String = "self"
-	if scene_root != null and node != scene_root:
+	var away: String = load(NODE_REFERENCE_PATH).reference_from_script(scene_root, sheet, node)
+	if not away.is_empty():
+		reference = away
+	elif scene_root != null and node != scene_root:
 		reference = ReadingDoors.params_dialog()._best_node_reference(scene_root, str(scene_root.get_path_to(node)))
 	elif scene_root == null:
 		reference = "$%s" % node.name
