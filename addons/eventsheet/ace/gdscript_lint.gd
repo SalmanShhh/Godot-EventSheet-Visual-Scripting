@@ -388,7 +388,7 @@ static func dot_completion_candidates(token: String, sheet: EventSheetResource) 
 		if candidates.is_empty():
 			var scene_root: Node = _resolve_scene_root()
 			if scene_root != null:
-				var child: Node = scene_root.get_node_or_null(NodePath(token.substr(1)))
+				var child: Node = EventSheetNodeReference.node_of(scene_root, sheet, token)
 				if child != null:
 					var child_script: Script = child.get_script() as Script
 					if child_script != null:
@@ -547,7 +547,7 @@ static func completion_candidates(sheet: EventSheetResource) -> Array[Dictionary
 			if child == host and host != scene_root:
 				continue
 			var away: String = EventSheetNodeReference.reference_from_script(scene_root, sheet, child)
-			_add_candidate(candidates, seen, CodeEdit.KIND_NODE_PATH, away if not away.is_empty() else "$%s" % child.name)
+			_add_candidate(candidates, seen, CodeEdit.KIND_NODE_PATH, away if not away.is_empty() else EventSheetNodeReference.dollar(str(child.name)))
 	if sheet != null:
 		for entry in sheet.events:
 			if entry is SignalRow and (entry as SignalRow).enabled:

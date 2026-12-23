@@ -403,7 +403,7 @@ func _describe_node(selected: TreeItem, uniqueable: bool = false) -> void:
 	var body: String = EventSheetL10n.agree_article(EventSheetL10n.translate("A %s.") % picked_class, picked_class) if not picked_class.is_empty() else ""
 	if uniqueable:
 		body = ("%s %s" % [body, EventSheetL10n.translate("Make %%unique hands back %s, a handle that survives moving it.")
-			% ("%" + str(selected.get_text(0)).get_file())]).strip_edges()
+			% EventSheetNodeReference.percent(str(selected.get_text(0)).get_file())]).strip_edges()
 	_help_strip.show_note(selected.get_text(0), body)
 	_help_strip.set_reading("", _reference_for(str(selected.get_metadata(0)), _host._lint_sheet()))
 

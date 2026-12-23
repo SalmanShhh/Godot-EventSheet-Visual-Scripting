@@ -21,15 +21,16 @@ static var last_missing: Dictionary = {}
 ## `suggestions` reordered so the closest objects come first: the same script as `from_reference`
 ## (identical conditions and actions), then the same class, then everything else. Stable inside
 ## each band, so an unresolvable scene leaves the order exactly as it arrived.
-static func rank_suggestions(suggestions: PackedStringArray, from_reference: String, scene_root: Node) -> PackedStringArray:
-	var source: Node = resolve_reference(from_reference, scene_root)
+static func rank_suggestions(suggestions: PackedStringArray, from_reference: String, scene_root: Node,
+		sheet: EventSheetResource = null) -> PackedStringArray:
+	var source: Node = resolve_reference(from_reference, scene_root, sheet)
 	if source == null:
 		return suggestions
 	var same_script: PackedStringArray = PackedStringArray()
 	var same_class: PackedStringArray = PackedStringArray()
 	var rest: PackedStringArray = PackedStringArray()
 	for suggestion: String in suggestions:
-		var candidate: Node = resolve_reference(suggestion, scene_root)
+		var candidate: Node = resolve_reference(suggestion, scene_root, sheet)
 		if candidate == null or candidate == source:
 			rest.append(suggestion)
 		elif candidate.get_script() != null and candidate.get_script() == source.get_script():
@@ -45,26 +46,23 @@ static func rank_suggestions(suggestions: PackedStringArray, from_reference: Str
 	return ranked
 
 
-## The node a sheet reference points at: "$Path", "%Unique", "self", or a bare node name.
-static func resolve_reference(reference: String, scene_root: Node) -> Node:
-	if scene_root == null:
-		return null
+## The node a sheet reference points at: "$Path", "%Unique", "self", or a bare node name, each read
+## from the node that runs `sheet`.
+static func resolve_reference(reference: String, scene_root: Node, sheet: EventSheetResource = null) -> Node:
 	var clean: String = reference.strip_edges()
-	if clean.is_empty():
+	if scene_root == null or clean.is_empty():
 		return null
-	if clean == "self":
-		return scene_root
-	if clean.begins_with("$"):
-		clean = clean.substr(1)
-	if clean.begins_with("%"):
-		return scene_root.get_node_or_null(NodePath(clean))
-	return scene_root.get_node_or_null(NodePath(clean))
+	var written: Node = EventSheetNodeReference.node_of(scene_root, sheet, clean)
+	if written != null or clean.begins_with("$") or clean.begins_with("%"):
+		return written
+	return EventSheetNodeReference.host_node(scene_root, sheet).get_node_or_null(NodePath(clean))
 
 
 ## Members of A that the selected rows read through it (`$Enemy.hp` → "hp") and that B does not
 ## have - the parameters that would compile to a missing member after the swap.
-static func missing_members(rows: Array, from_reference: String, to_reference: String, scene_root: Node) -> PackedStringArray:
-	var replacement: Node = resolve_reference(to_reference, scene_root)
+static func missing_members(rows: Array, from_reference: String, to_reference: String, scene_root: Node,
+		sheet: EventSheetResource = null) -> PackedStringArray:
+	var replacement: Node = resolve_reference(to_reference, scene_root, sheet)
 	var missing: PackedStringArray = PackedStringArray()
 	if replacement == null:
 		return missing

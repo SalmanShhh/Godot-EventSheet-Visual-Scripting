@@ -1123,18 +1123,34 @@ func _new_resource() -> void:
 			EventSheetL10n.translate("New resource"), [])
 
 
+var scene_root_override: Node = null  # tests inject a tree here
+
+
 ## A node picked in the open scene: the value is its lookup ($Muzzle), which only resolves once this
 ## node is in the scene, so On ready is ticked with it.
 func _on_node_picked(path: NodePath) -> void:
-	var text: String = str(path)
-	if text.is_empty():
+	if str(path).is_empty():
 		return
+	if not _onready_check.button_pressed:
+		_onready_check.button_pressed = true
+	_set_value_words(node_value_words(path))
+
+
+## The value a picked node is written as. Godot's picker counts from the scene's root and the line is
+## read from the node that runs the script, so for a script below the root it is written from there.
+func node_value_words(path: NodePath) -> String:
+	var root: Node = scene_root_override
+	if root == null and _editor() != null:
+		root = _editor().get_edited_scene_root()
+	if root != null:
+		var away: String = EventSheetNodeReference.reference_from_script(root, _sheet(), root.get_node_or_null(path))
+		if not away.is_empty():
+			return away
+	var text: String = str(path)
 	var plain: bool = true
 	for part: String in text.split("/"):
 		plain = plain and part.is_valid_identifier()
-	if not _onready_check.button_pressed:
-		_onready_check.button_pressed = true
-	_set_value_words("$%s" % text if plain else "get_node(\"%s\")" % text.c_escape())
+	return "$%s" % text if plain else "get_node(\"%s\")" % text.c_escape()
 
 
 func _on_resource_loaded(path: String) -> void:

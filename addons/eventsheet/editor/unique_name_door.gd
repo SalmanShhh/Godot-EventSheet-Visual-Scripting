@@ -63,7 +63,7 @@ static func offer_text(node_name: String) -> String:
 
 ## `HealthBar` -> `%HealthBar`. One spelling of the sigil for every caller.
 static func reference_for(node_name: String) -> String:
-	return EventSheetSceneUniqueNames.SIGIL + node_name.strip_edges()
+	return EventSheetNodeReference.percent(node_name.strip_edges())
 
 
 ## The scene path inside a `$Path` / `$"Path/To Node"` reference, or "" for anything that is not one -

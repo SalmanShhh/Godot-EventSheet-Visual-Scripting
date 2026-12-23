@@ -75,6 +75,13 @@ static func receiver_before_dot(head: String) -> String:
 			if opener < 0:
 				break
 			index = opener
+		elif character == "\"" or character == "'":
+			# A quoted node reference, `$"../Coin"` or `%"My Coin"`, is one receiver.
+			var open_at: int = head.rfind(character, index - 2)
+			if open_at < 1 or not (head[open_at - 1] == "$" or head[open_at - 1] == "%"):
+				break
+			index = open_at - 1
+			break
 		elif _is_word(character) or character == ".":
 			index -= 1
 		elif character == "/" and _path_sigil_before(head, index - 1):
@@ -245,7 +252,7 @@ static func _resolve_root(segment: String, sheet: EventSheetResource, locals: Di
 		var literal: String = _literal_type(segment.strip_edges())
 		return {"type": literal, "known": true, "static": false} if not literal.is_empty() else unknown
 	if head.begins_with("$") or head.begins_with("%"):
-		return _apply_tail(_node_type(head), tail)
+		return _apply_tail(_node_type(head, sheet), tail)
 	var host: String = sheet.host_class if sheet != null and ClassDB.class_exists(sheet.host_class) else ""
 	if head == "self":
 		return _apply_tail({"type": host, "known": not host.is_empty(), "static": false}, tail)
@@ -379,15 +386,14 @@ static func _literal_type(text: String) -> String:
 	return ""
 
 
-## The type of a `$Path` or `%Name` in the scene the sheet is attached to: its script's class name,
+## The type of a `$Path` or `%Name`, read from the node of the open scene that runs the sheet: its script's class name,
 ## the script itself, or its engine class. Unknown when there is no scene or the node is not in it.
-static func _node_type(token: String) -> Dictionary:
+static func _node_type(token: String, sheet: EventSheetResource = null) -> Dictionary:
 	var unknown: Dictionary = {"type": "", "known": false, "static": false}
 	var root: Node = EventSheetCompletions.scene_root()
 	if root == null:
 		return unknown
-	var path: String = token.substr(1).trim_prefix("\"").trim_suffix("\"").trim_prefix("'").trim_suffix("'")
-	var node: Node = root.get_node_or_null(NodePath(path if token.begins_with("$") else "%" + path))
+	var node: Node = load("res://addons/eventsheet/editor/node_reference.gd").node_of(root, sheet, token)
 	if node == null:
 		return unknown
 	return {"type": type_of_node(node), "known": true, "static": false}

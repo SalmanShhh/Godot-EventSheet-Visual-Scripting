@@ -530,6 +530,8 @@ static func mesh_wearers_of_script(script_path: String) -> Dictionary:
 		if EventSheetSceneLights.reference_of(str(mesh["path"]), host) \
 				== EventSheetSceneLights.SELF_REFERENCE:
 			found[EventSheetSceneLights.SELF_REFERENCE] = mesh
+		elif host != ".":
+			found[EventSheetNodeReference.path_between(host, str(mesh["path"]))] = mesh
 	return found
 
 

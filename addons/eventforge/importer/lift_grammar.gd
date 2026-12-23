@@ -32,11 +32,11 @@ extends RefCounted
 ## definition of what a name is, kept in nine places.
 const IDENTIFIER: String = "[A-Za-z_][A-Za-z0-9_]*"
 
-## The node spellings a row can address a node by, as a pattern fragment: `$Path`, `%Unique` and
-## `get_node("Path")`. All three are the author's own text and ride back out untouched, which is why
+## The node spellings a row can address a node by, as a pattern fragment: `$Path`, `%Unique`, their
+## quoted forms (`$"../Coin"`, `%"My Coin"`) and `get_node("Path")`. All three are the author's own text and ride back out untouched, which is why
 ## the receiver they sit in is not part of any sentence.
 const NODE_PATHS: String = "\\$[A-Za-z_][A-Za-z0-9_/]*|%[A-Za-z_][A-Za-z0-9_]*"\
-	+ "|get_node\\(\"[A-Za-z_][A-Za-z0-9_/]*\"\\)"
+	+ "|[$%]\"[^\"\\n]+\"|get_node\\(\"[^\"\\n]+\"\\)"
 
 ## The same, plus the bare variable a node was held in. A family takes this WIDER set only when it
 ## has a second way to be sure the variable really is the node it wants (the shader table asks the
@@ -50,7 +50,7 @@ const NODE_REFERENCE: String = NODE_PATHS + "|[A-Za-z_][A-Za-z0-9_]*"
 ## send says nothing about who sent it, so whatever stood in front of the call rides back out
 ## verbatim and nothing has to be true about it. A family that resolves its receiver takes
 ## NODE_REFERENCE instead, because a chain is not a name any scene map can answer for.
-const NODE_CHAIN: String = "\\$[A-Za-z0-9_/]+|%[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_.]*"
+const NODE_CHAIN: String = "\\$[A-Za-z0-9_/]+|%[A-Za-z0-9_]+|[$%]\"[^\"\\n]+\"|[A-Za-z_][A-Za-z0-9_.]*"
 
 ## The separator between two arguments, as WRITTEN. A comma and whatever spacing followed it, matched
 ## rather than required, so a call spelled `f(a,b)` re-emits without the space instead of being

@@ -756,7 +756,8 @@ static func _pick_node(dock: Control, finding: Dictionary) -> bool:
 			return
 		var written: String = EventSheetNodeReference.reference_from_script(root, sheet, node)
 		if written.is_empty():
-			written = "self" if node == host else "$%s" % str((host if host != null else root).get_path_to(node))
+			written = "self" if node == host \
+				else EventSheetNodeReference.dollar(str((host if host != null else root).get_path_to(node)))
 		var again: Dictionary = _live_finding(dock, kept)
 		if not again.is_empty():
 			_point_at_node(dock, again, written))

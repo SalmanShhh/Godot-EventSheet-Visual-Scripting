@@ -3468,8 +3468,8 @@ func _open_replace_object_dialog() -> void:
 	# still read the same afterwards.
 	var scene_root: Node = EditorInterface.get_edited_scene_root() if Engine.is_editor_hint() else null
 	var to_suggestions: PackedStringArray = load(REPLACE_OBJECT_PATH).rank_suggestions(
-		PackedStringArray(load(REFACTOR_PATH).reference_suggestions(_current_sheet.events if _current_sheet != null else [], scene_root)),
-		references[0] if not references.is_empty() else "", scene_root)
+		PackedStringArray(load(REFACTOR_PATH).reference_suggestions(_current_sheet.events if _current_sheet != null else [], scene_root, _current_sheet)),
+		references[0] if not references.is_empty() else "", scene_root, _current_sheet)
 	var to_row: HBoxContainer = HBoxContainer.new()
 	to_row.add_theme_constant_override("separation", 4)
 	to_row.add_child(to_edit)
@@ -3492,7 +3492,7 @@ func _open_replace_object_dialog() -> void:
 			# A parameter that named one of A's instance variables the new object does not have
 			# still compiles, and then fails at runtime - so it is said here and recorded for the
 			# Doctor rather than left to be discovered by a crash.
-			var missing: PackedStringArray = load(REPLACE_OBJECT_PATH).missing_members(targets, from_ref, to_ref, scene_root)
+			var missing: PackedStringArray = load(REPLACE_OBJECT_PATH).missing_members(targets, from_ref, to_ref, scene_root, _current_sheet)
 			load(REPLACE_OBJECT_PATH).last_missing = {"from": from_ref, "to": to_ref, "members": missing, "path": _current_sheet_path}
 			# Registered only while there IS something to report, so a clean project never carries
 			# a check that can only answer "nothing".
@@ -7113,7 +7113,7 @@ func apply_object_bar_drop(object_label: String, target_event: Resource, on_acti
 	# yes. A node the open scene does not hold, or that is in none of these, gets the picker alone.
 	var entry: Dictionary = load(OBJECT_LOOKUP_PATH).find_entry(_current_sheet, object_label)
 	var offers: GDScript = load(SCENE_NODE_OFFERS_PATH)
-	match offers.offer_in_open_scene(object_label, str(entry.get("path", ""))):
+	match offers.offer_in_open_scene(object_label, str(entry.get("path", "")), _current_sheet):
 		"secret":
 			_offer_marked_drop(object_label, on_action_lane, EventSheetL10n.translate("Count This Secret"),
 				EventSheetL10n.translate("%s is in the secret group. Add the event that counts it the first time the player walks in?")
@@ -7153,7 +7153,7 @@ func _on_secret_counter_offer_accepted(object_label: String) -> void:
 				load(STARTER_EVENTS_PATH).secrets_variable_entry()
 		_current_sheet.events.append(load(STARTER_EVENTS_PATH).secret_counter_event(
 			object_label, host_class if not host_class.is_empty() else "Area3D",
-			str(load(NODE_REFERENCE_PATH).offered(_current_sheet, object_label).get("source", ""))))
+			load(NODE_REFERENCE_PATH).offered(_current_sheet, object_label).get("source")))
 		return true)
 	if not changed:
 		return
@@ -7171,9 +7171,12 @@ func _on_locked_door_offer_accepted(object_label: String) -> void:
 			_current_sheet.variables[load(STARTER_EVENTS_PATH).KEYS_VARIABLE] = \
 				load(STARTER_EVENTS_PATH).keys_variable_entry()
 		var reached: Dictionary = load(NODE_REFERENCE_PATH).offered(_current_sheet, object_label)
-		_current_sheet.events.append(load(STARTER_EVENTS_PATH).locked_door_event(
+		var door_event: EventRow = load(STARTER_EVENTS_PATH).locked_door_event(
 			object_label, host_class if not host_class.is_empty() else "StaticBody3D",
-			str(reached.get("source", "")), str(reached.get("reference", ""))))
+			reached.get("source"), str(reached.get("reference", "")))
+		var try_it: ACEAction = door_event.actions[0]
+		try_it.codegen_template = try_it.codegen_template.replace("{uid}", _fresh_uid_token())
+		_current_sheet.events.append(door_event)
 		return true)
 	if not changed:
 		return
@@ -7192,7 +7195,7 @@ func _on_water_rows_offer_accepted(object_label: String) -> void:
 				load(STARTER_EVENTS_PATH).water_variable_entry()
 		for event: EventRow in load(STARTER_EVENTS_PATH).water_volume_events(
 				object_label, host_class if not host_class.is_empty() else "Area3D",
-				str(load(NODE_REFERENCE_PATH).offered(_current_sheet, object_label).get("source", ""))):
+				load(NODE_REFERENCE_PATH).offered(_current_sheet, object_label).get("source")):
 			_current_sheet.events.append(event)
 		return true)
 	if not changed:
@@ -7260,9 +7263,7 @@ func select_object_in_scene(node_path: String, quiet: bool = false) -> void:
 		if not quiet:
 			_set_status("Open the scene this object lives in to select it there.", true)
 		return
-	var found: Node = edited_root.get_node_or_null(NodePath(path))
-	if found == null:
-		found = edited_root.find_child(path.get_file(), true, false)
+	var found: Node = load(SCENE_NODE_OFFERS_PATH).find_node(edited_root, "", node_path, _current_sheet)
 	if found == null:
 		if not quiet:
 			_set_status("No node named %s in the open scene." % path, true)
@@ -8981,13 +8982,8 @@ func _scene_node_for_object(object_label: String) -> Node:
 	if edited_root == null:
 		return null
 	var path: String = str(load(OBJECT_LOOKUP_PATH).find_entry(
-		_current_sheet, object_label).get("path", object_label)).strip_edges().trim_prefix("$").trim_prefix("%")
-	if path.is_empty():
-		return null
-	var found: Node = edited_root.get_node_or_null(NodePath(path))
-	if found == null:
-		found = edited_root.find_child(path.get_file(), true, false)
-	return found
+		_current_sheet, object_label).get("path", object_label))
+	return load(SCENE_NODE_OFFERS_PATH).find_node(edited_root, "", path, _current_sheet)
 
 
 # ── Arrange by, and saved views (appended block - keep together) ──────────────────────────────

@@ -2037,7 +2037,7 @@ static func unique_node_definitions(node_name: String, node_class: String, plain
 	# A `%name` is a node of the scene, reached by its unique name; a plain reference is a value the
 	# event already narrowed (`body` after `body is an Enemy`), written by its own name.
 	var reference: String = node_name.strip_edges() if plain_reference \
-		else EventSheetSceneUniqueNames.SIGIL + node_name.strip_edges()
+		else EventSheetNodeReference.percent(node_name.strip_edges())
 	for definition: ACEDefinition in EventSheetClassDBSource.definitions_for_class(node_class):
 		var entry: ACEDefinition = definition.copy()
 		var template: String = str(entry.metadata.get("codegen_template", ""))

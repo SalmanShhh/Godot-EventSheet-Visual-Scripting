@@ -71,20 +71,30 @@ static func spawner_named(sheet: EventSheetResource, target: String) -> Dictiona
 	var wanted: String = node_name_of(target)
 	if wanted.is_empty() or wanted == "self":
 		return listed[0] if listed.size() == 1 else {}
+	# The reference counts from the node that runs the sheet; the spawners are listed from the scene root.
+	var host: Dictionary = EventSheetSceneReplication.host_node(EventSheetNodeReference.script_path_of(sheet))
+	var from_root: String = EventSheetNodeReference.root_path_between(str(host.get("node_path", ".")), wanted)
+	for spawner: Dictionary in listed:
+		if str(spawner.get("node_path", "")) == from_root:
+			return spawner
 	for spawner: Dictionary in listed:
 		if str(spawner.get("name", "")) == wanted or str(spawner.get("node_path", "")) == wanted:
 			return spawner
-	return {}
+	var last: Array[Dictionary] = []
+	for spawner: Dictionary in listed:
+		if str(spawner.get("name", "")) == wanted.get_file():
+			last.append(spawner)
+	return last[0] if last.size() == 1 else {}
 
 
-## The bare node name inside a sheet's node reference: `$Players/Spawner` -> "Players/Spawner",
-## `%Spawner` -> "Spawner", `"Spawner"` -> "Spawner". "" for a value that is not a node reference at
-## all (an expression, a variable), because a row that computes its node cannot be checked against
-## the scene and should not be guessed at.
+## The node path inside a sheet's node reference: `$Players/Spawner` -> "Players/Spawner",
+## `$"../Spawner"` -> "../Spawner", `%Spawner` -> "Spawner", `"Spawner"` -> "Spawner". "" for a value
+## that is not a node reference at all (an expression, a variable), because a row that computes its node
+## cannot be checked against the scene and should not be guessed at.
 static func node_name_of(target: String) -> String:
 	var text: String = target.strip_edges()
 	if text.begins_with("$") or text.begins_with("%"):
-		text = text.substr(1)
+		return EventSheetNodeReference.path_of(text).trim_prefix("%")
 	text = EventSheetSentence.unquote(text)
 	for character: String in [" ", "(", ".", "+"]:
 		if text.contains(character):
@@ -151,7 +161,8 @@ static func visibility_filters_in(sheet: EventSheetResource) -> Array[Dictionary
 		if not named.is_valid_identifier() or seen.has(named):
 			continue
 		seen[named] = true
-		found.append({"name": named, "synchronizer": node_name_of(str(action.params.get(TARGET_PARAM, "")))})
+		found.append({"name": named,
+			"synchronizer": node_name_of(str(action.params.get(TARGET_PARAM, ""))).trim_prefix("../")})
 	return found
 
 

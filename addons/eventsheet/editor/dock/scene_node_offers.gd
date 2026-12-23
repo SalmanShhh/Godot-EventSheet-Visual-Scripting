@@ -14,11 +14,16 @@ const DOOR_VARIABLE := "needs_key"
 
 
 ## The node an object label names inside `scene_root`, or null. `reference` is the path the census
-## recorded for the object (`$Door`, `%Door`, `Rooms/Door`), tried before the bare label.
-static func find_node(scene_root: Node, object_label: String, reference: String = "") -> Node:
+## recorded for the object (`$Door`, `%Door`, `Rooms/Door`), tried before the bare label. A reference
+## written in a row of `sheet` is read from the node that runs it; a name alone is looked for anywhere.
+static func find_node(scene_root: Node, object_label: String, reference: String = "",
+		sheet: EventSheetResource = null) -> Node:
 	if scene_root == null:
 		return null
 	for candidate: String in [reference, object_label]:
+		var written: Node = EventSheetNodeReference.node_of(scene_root, sheet, candidate)
+		if written != null:
+			return written
 		var path: String = candidate.strip_edges().trim_prefix("$").trim_prefix("%").trim_prefix("\"").trim_suffix("\"")
 		if path.is_empty():
 			continue
@@ -68,10 +73,11 @@ static func offer_for(node: Node) -> String:
 
 ## The offer for an object label in the scene open in the editor, "" when no scene is open or the
 ## label names no node in it.
-static func offer_in_open_scene(object_label: String, reference: String = "") -> String:
+static func offer_in_open_scene(object_label: String, reference: String = "",
+		sheet: EventSheetResource = null) -> String:
 	if not Engine.is_editor_hint() or not Engine.has_singleton("EditorInterface"):
 		return ""
-	return offer_for(find_node(EditorInterface.get_edited_scene_root(), object_label, reference))
+	return offer_for(find_node(EditorInterface.get_edited_scene_root(), object_label, reference, sheet))
 
 
 ## The path a Scene-dock node drag carries ({type: "nodes", nodes: [NodePath...]}) for its first node,
@@ -116,6 +122,6 @@ static func object_label_for_drag(data: Variant, scene_root: Node, sheet: EventS
 	if node == null:
 		return node_path.get_file() if scene_root == null else ""
 	for entry: Dictionary in EventSheetViewportReadingRows.object_census(sheet):
-		if find_node(scene_root, str(entry.get("label", "")), str(entry.get("path", ""))) == node:
+		if find_node(scene_root, str(entry.get("label", "")), str(entry.get("path", "")), sheet) == node:
 			return str(entry.get("label", ""))
 	return str(node.name)

@@ -846,7 +846,7 @@ static func _node_with_members(table: Dictionary, members: Array[Dictionary]) ->
 				all_there = false
 				break
 		if all_there:
-			return "$" + str(path)
+			return EventSheetNodeReference.dollar(str(path))
 	return ""
 
 
@@ -1267,7 +1267,7 @@ static func _missing_nodes(rows: Array[Dictionary], scene: Dictionary, remembere
 			var sentence: String = EventSheetL10n.translate("There is no node %s in %s. Godot prints \"Node not found\" and hands back nothing, so the next line that uses it stops. Fine if it is spawned at run time.") % [reference, scene_file]
 			var better: String = ""
 			if not closest.is_empty():
-				better = "%" + closest if reference.begins_with("%") else _reference_to(tables[0] as Dictionary, closest)
+				better = EventSheetNodeReference.percent(closest) if reference.begins_with("%") else _reference_to(tables[0] as Dictionary, closest)
 				sentence += " " + EventSheetL10n.translate("Did you mean %s?") % better
 			found.append(_finding(KIND_MISSING_NODE, "warning", event_row, reference, sentence,
 				FIX_USE_NAME if not better.is_empty() else FIX_RUN_TIME,
@@ -1280,8 +1280,8 @@ static func _missing_nodes(rows: Array[Dictionary], scene: Dictionary, remembere
 static func _reference_to(table: Dictionary, node_name: String) -> String:
 	for path: Variant in (table["paths"] as Dictionary).keys():
 		if str(path).get_file() == node_name:
-			return "$" + str(path)
-	return "$" + node_name
+			return EventSheetNodeReference.dollar(str(path))
+	return EventSheetNodeReference.dollar(node_name)
 
 
 ## The plain node references one line makes: `$Name`, `$A/B`, `%Name`, and `get_node("A/B")`. Quoted

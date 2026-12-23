@@ -167,21 +167,7 @@ static func node_class_of(node: Node) -> String:
 ## edited scene's root says nothing about a sheet on a child, and a scene that does not run the sheet at all
 ## says nothing about it: a `$Score` there may be a different node of a different class.
 static func host_in_scene(scene_root: Node, sheet: EventSheetResource) -> Node:
-	if scene_root == null or sheet == null:
-		return null
-	var path: String = sheet.external_source_path.strip_edges()
-	return _node_running(scene_root, path) if not path.is_empty() else null
-
-
-static func _node_running(node: Node, script_path: String) -> Node:
-	var script: Script = node.get_script() as Script
-	if script != null and script.resource_path == script_path:
-		return node
-	for child: Node in node.get_children():
-		var found: Node = _node_running(child, script_path)
-		if found != null:
-			return found
-	return null
+	return EventSheetNodeReference.script_node(scene_root, sheet)
 
 
 ## `text` with every string literal's contents and every comment blanked, so the same offsets name the same
@@ -899,17 +885,17 @@ static func line_finding(lead: String, code: String, sheet: EventSheetResource, 
 static func scene_member_finding(value: String, scene_root: Node) -> Dictionary:
 	if scene_root == null:
 		return {}
-	for found: RegExMatch in RegEx.create_from_string("[$%]([A-Za-z_][A-Za-z0-9_]*(?:/[A-Za-z_][A-Za-z0-9_]*)*)\\.([A-Za-z_][A-Za-z0-9_]*)").search_all(mask_strings(value)):
-		var is_unique: bool = value[found.get_start()] == "%"
-		var path_text: String = found.get_string(1)
+	for found: RegExMatch in RegEx.create_from_string("([$%](?:\"[^\"]*\"|[A-Za-z_][A-Za-z0-9_]*(?:/[A-Za-z_][A-Za-z0-9_]*)*))\\.([A-Za-z_][A-Za-z0-9_]*)").search_all(mask_strings(value)):
+		var written: String = EventSheetNodeReference.path_of(value.substr(found.get_start(1), found.get_end(1) - found.get_start(1)))
+		var path_text: String = written.trim_prefix("%")
 		var member: String = found.get_string(2)
-		var node: Node = scene_root.get_node_or_null(NodePath(("%" + path_text) if is_unique else path_text))
+		var node: Node = null if written.is_empty() else scene_root.get_node_or_null(NodePath(written))
 		if node == null:
 			continue
 		var members: Dictionary = node_members(node)
 		if members.is_empty() or members.has(member) or not script_compiles(node.get_script() as Script):
 			continue
-		var node_label: String = path_text.get_slice("/", path_text.get_slice_count("/") - 1)
+		var node_label: String = str(node.name) if path_text.begins_with("..") else path_text.get_slice("/", path_text.get_slice_count("/") - 1)
 		var closest: String = ""
 		var best: int = 3
 		for candidate: Variant in members.keys():

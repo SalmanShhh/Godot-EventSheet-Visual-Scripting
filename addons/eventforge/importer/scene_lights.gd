@@ -141,10 +141,9 @@ static func classes_for_script(script_path: String) -> Dictionary:
 ## expression, a call chain, a subscript) - which is exactly the text no light row may claim.
 static func reference_key(text: String) -> String:
 	var trimmed: String = text.strip_edges()
-	if trimmed.begins_with("get_node(") and trimmed.ends_with(")"):
-		trimmed = trimmed.substr(9, trimmed.length() - 10).strip_edges()
-	elif trimmed.begins_with("$") or trimmed.begins_with("%"):
-		trimmed = trimmed.substr(1)
+	var written: String = EventSheetNodeReference.path_of(trimmed)
+	if not written.is_empty() and written != ".":
+		return written.trim_prefix("%")
 	if trimmed.length() >= 2 and trimmed.begins_with("\"") and trimmed.ends_with("\""):
 		trimmed = trimmed.substr(1, trimmed.length() - 2)
 	return trimmed if _node_path_regex().search(trimmed) != null else ""
@@ -207,6 +206,12 @@ static func _read(script_path: String) -> Dictionary:
 			# and a script on a child would otherwise be told it is whatever the root is.
 			if str(node["path"]) == host:
 				classes[SELF_REFERENCE] = str(node["class"])
+		# Last, so the spelling counted from the script's own node wins over a scene path that reads alike.
+		if host != ".":
+			for node: Dictionary in scene["nodes"] as Array[Dictionary]:
+				var relative: String = EventSheetNodeReference.path_between(host, str(node["path"]))
+				if relative != ".":
+					classes[relative] = str(node["class"])
 	var answer: Dictionary = {"nodes": nodes, "lights": lights, "classes": classes}
 	_cache[path] = answer
 	return answer
@@ -226,7 +231,8 @@ static func _scene(scene_path: String, host_path: String = ".") -> Dictionary:
 		if node_class.is_empty():
 			continue
 		var found: Dictionary = _node_entry(node, node_class,
-			reference_of(str(node.get("path", "")), host_path), scene_path)
+			reference_of(str(node.get("path", "")), host_path, str(node.get("name", "")),
+				bool(node.get("unique", false))), scene_path)
 		nodes.append(found)
 		if EventForgeLightWords.is_light_class(node_class):
 			lights.append(_light_facts(found))
@@ -289,15 +295,14 @@ static func _note_spellings(classes: Dictionary, node_name: String, node_path: S
 			classes[spelling] = node_class
 
 
-## How a row addresses one node from the script's own node: `$Torch` for a child, `self` for the
-## node the script is on. A node OUTSIDE the script's own branch keeps its scene path, which is what
-## the file holds and what the reader can check. Public because it is the one spelling rule every
-## scene reader here needs: a row picked for a light and a row picked for a material have to address
-## the same node with the same text or the two families disagree about somebody's scene.
-static func reference_of(node_path: String, host_path: String) -> String:
-	if node_path == host_path or node_path == ".":
+## How a row addresses one node from the script's own node: `self` for that node, and for any other
+## the reference the game follows from there (`$Torch` for a child, `$"../Torch"` or `%Torch` for one
+## outside its branch). Public because a row picked for a light and a row picked for a material have to
+## address the same node with the same text.
+static func reference_of(node_path: String, host_path: String, node_name: String = "",
+		unique: bool = false) -> String:
+	if node_path == host_path or (host_path == "." and node_path == "."):
 		return SELF_REFERENCE
-	var below: String = "%s/" % host_path
-	if host_path != "." and node_path.begins_with(below):
-		return "$%s" % node_path.substr(below.length())
-	return "$%s" % node_path
+	if host_path == ".":
+		return EventSheetNodeReference.dollar(node_path)
+	return EventSheetNodeReference.written_between(host_path, node_path, node_name, unique)

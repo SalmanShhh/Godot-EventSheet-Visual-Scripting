@@ -194,12 +194,15 @@ static func secrets_variable_entry() -> Dictionary:
 		"attributes": {"tooltip": "Every secret counted so far. Each one goes in once, so walking back through a room does not count it twice."}}
 
 
+## `source_path` in the three builders below is where the trigger is connected: "" is the sheet's own
+## node, and null (nothing is known about the node) connects the node the object is named after.
+##
 ## The event an object in the group `secret` offers: its own "walked into" trigger with the shipped Mark
 ## Secret Found row already in the action lane, naming the object as the secret.
 static func secret_counter_event(object_label: String, host_class: String = "Area3D",
-		source_path: String = "") -> EventRow:
+		source_path: Variant = null) -> EventRow:
 	var event: EventRow = build_event(entry_for("signal:body_entered", host_class))
-	event.trigger_source_path = source_path if not source_path.is_empty() else object_label
+	event.trigger_source_path = object_label if source_path == null else str(source_path)
 	event.connect_short = true
 	var count_it: ACEAction = ACEAction.new()
 	count_it.provider_id = "Core"
@@ -241,15 +244,15 @@ static func keys_variable_entry() -> Dictionary:
 ## The event a body exporting `needs_key` offers: its own walked-into trigger with the shipped Try Door
 ## row already in the action lane, pointed at the door that was dropped.
 static func locked_door_event(object_label: String, host_class: String = "StaticBody3D",
-		source_path: String = "", reference: String = "") -> EventRow:
+		source_path: Variant = null, reference: String = "") -> EventRow:
 	var event: EventRow = build_event(entry_for("signal:body_entered", host_class))
-	event.trigger_source_path = source_path if not source_path.is_empty() else object_label
+	event.trigger_source_path = object_label if source_path == null else str(source_path)
 	event.connect_short = true
 	var try_it: ACEAction = ACEAction.new()
 	try_it.provider_id = "Core"
 	try_it.ace_id = "TryDoor"
 	try_it.codegen_template = locked_door_template()
-	try_it.params = {"door": reference if not reference.is_empty() else "$%s" % object_label, "keys": KEYS_VARIABLE}
+	try_it.params = {"door": reference if not reference.is_empty() else EventSheetNodeReference.dollar(object_label), "keys": KEYS_VARIABLE}
 	event.actions.append(try_it)
 	return event
 
@@ -283,7 +286,7 @@ static func water_variable_entry() -> Dictionary:
 ## The two events an object in the group `water` offers: its own walked-in trigger raising the flag, and
 ## its walked-out trigger lowering it, in that order.
 static func water_volume_events(object_label: String, host_class: String = "Area3D",
-		source_path: String = "") -> Array:
+		source_path: Variant = null) -> Array:
 	return [
 		water_flag_event(object_label, host_class, "body_entered", "true", source_path),
 		water_flag_event(object_label, host_class, "body_exited", "false", source_path)
@@ -293,9 +296,9 @@ static func water_volume_events(object_label: String, host_class: String = "Area
 ## One half of the pair: the area's own trigger with a Set value row in the action lane, writing the
 ## flag literally - `in_water = true` on the way in, `in_water = false` on the way out.
 static func water_flag_event(object_label: String, host_class: String, signal_name: String,
-		value: String, source_path: String = "") -> EventRow:
+		value: String, source_path: Variant = null) -> EventRow:
 	var event: EventRow = build_event(entry_for("signal:%s" % signal_name, host_class))
-	event.trigger_source_path = source_path if not source_path.is_empty() else object_label
+	event.trigger_source_path = object_label if source_path == null else str(source_path)
 	event.connect_short = true
 	var write_flag: ACEAction = ACEAction.new()
 	write_flag.provider_id = "Core"

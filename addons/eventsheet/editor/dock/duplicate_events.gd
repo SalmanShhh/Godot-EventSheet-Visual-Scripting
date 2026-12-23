@@ -22,7 +22,7 @@ static func reference_for(sheet: EventSheetResource, object_label: String) -> St
 	for reference: String in EventSheetRefactor.collect_node_references(sheet.events):
 		if EventSheetArrangement.object_name_of(reference) == wanted:
 			return reference
-	return "$%s" % wanted
+	return EventSheetNodeReference.dollar(wanted)
 
 
 ## The reference a target label is written with, in the source's own spelling: a `%Unique` source
@@ -34,16 +34,14 @@ static func target_reference(source_reference: String, target_label: String) -> 
 	if clean.begins_with("$") or clean.begins_with("%"):
 		return clean
 	if source_reference.begins_with("%"):
-		return "%%%s" % clean
+		return EventSheetNodeReference.percent(clean)
 	var body: String = source_reference.strip_edges().trim_prefix("$")
-	var quoted: bool = body.begins_with("\"")
-	if quoted:
-		body = body.trim_prefix("\"").trim_suffix("\"")
+	body = body.trim_prefix("\"").trim_suffix("\"")
 	if body.contains("/"):
 		var segments: PackedStringArray = body.split("/")
 		segments[segments.size() - 1] = clean
-		return EventSheetNodeReference.dollar("/".join(segments)) if quoted else "$%s" % "/".join(segments)
-	return "$%s" % clean
+		return EventSheetNodeReference.dollar("/".join(segments))
+	return EventSheetNodeReference.dollar(clean)
 
 
 ## Every top-level event that names `source_reference`, copied and re-pointed at `target_label`.

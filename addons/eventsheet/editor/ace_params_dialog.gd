@@ -2532,7 +2532,7 @@ static func _best_node_reference(scene_root: Node, relative_path: String, sheet:
 	if scene_root != null and not relative_path.is_empty() and relative_path != ".":
 		var node: Node = scene_root.get_node_or_null(NodePath(relative_path))
 		if node != null and node.unique_name_in_owner and (node.owner == scene_root or node == scene_root):
-			return "%" + str(node.name)
+			return EventSheetNodeReference.percent(str(node.name))
 	return _node_reference(relative_path)
 
 
@@ -3368,12 +3368,10 @@ static func unresolved_node_reference(expression: String, scene_root: Node) -> S
 			continue
 		if not scene_root.has_node(NodePath(reference)):
 			return reference
-	var unique_refs: PackedStringArray = unique_names_in_expression(expression)
-	if not unique_refs.is_empty():
-		var known: PackedStringArray = scene_unique_names(scene_root)
-		for name: String in unique_refs:
-			if not name.is_empty() and not known.has(name):
-				return "%" + name
+	# Godot looks a unique name up on the node itself and then on its owner, so the node is asked.
+	for name: String in unique_names_in_expression(expression):
+		if not name.is_empty() and scene_root.get_node_or_null(NodePath("%" + name)) == null:
+			return "%" + name
 	return ""
 
 
@@ -3583,7 +3581,7 @@ static func scene_node_choices(scene_root: Node, sheet: EventSheetResource = nul
 			choices.append(reference)
 		return choices
 	for unique_name: String in scene_unique_names(scene_root):
-		choices.append("%" + unique_name)
+		choices.append(EventSheetNodeReference.percent(unique_name))
 	for node_path: String in scene_node_paths(scene_root):
 		choices.append("$" + node_path if is_bare_node_path(node_path) else "$\"%s\"" % node_path)
 	return choices
@@ -3850,7 +3848,7 @@ func _scene_object_paths() -> Dictionary:
 	for node: Node in root.find_children("*", "", true, false):
 		if not paths.has(str(node.name)):
 			var away: String = EventSheetNodeReference.reference_from_script(root, sheet, node)
-			paths[str(node.name)] = away if not away.is_empty() else "$%s" % str(root.get_path_to(node))
+			paths[str(node.name)] = away if not away.is_empty() else EventSheetNodeReference.dollar(str(root.get_path_to(node)))
 	return paths
 
 

@@ -107,7 +107,8 @@ func _populate(rows: Array) -> void:
 	var found: Dictionary = EventSheetPasteSpecial.targets(_snippet)
 	var scene_root: Node = EditorInterface.get_edited_scene_root() if Engine.is_editor_hint() else null
 	var suggestions: PackedStringArray = PackedStringArray(EventSheetRefactor.reference_suggestions(
-		_dock._current_sheet.events if _dock != null and _dock._current_sheet != null else [], scene_root))
+		_dock._current_sheet.events if _dock != null and _dock._current_sheet != null else [], scene_root,
+		_dock._current_sheet if _dock != null else null))
 	for reference: String in (found.get("objects", []) as Array):
 		_object_fields.append(_field_row(_objects_box, reference, suggestions, EventSheetL10n.translate("Objects"),
 			EventSheetL10n.translate("The object these rows point at once pasted. Pick one from the scene or type a node path.")))

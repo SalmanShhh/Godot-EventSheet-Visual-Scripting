@@ -248,9 +248,10 @@ static func _targets_without_a_shape(sheet: EventSheetResource, script_path: Str
 	if scene_path.is_empty():
 		return found
 	var collidables: Array[Dictionary] = EventSheetSceneCollisionFacts.collidables_of_scene(scene_path)
+	var host_path: String = str(EventSheetSceneReplication.host_node(script_path).get("node_path", "."))
 	var by_subject: Dictionary = {}
 	for row: Dictionary in rows:
-		var collidable: Dictionary = _collidable_named(collidables, str(row.get("written", "")))
+		var collidable: Dictionary = _collidable_named(collidables, str(row.get("written", "")), host_path)
 		if collidable.is_empty() or bool(collidable.get("has_shape", false)):
 			continue
 		var own_node: bool = false
@@ -305,35 +306,18 @@ static func _walk_target_rows(items: Array, into: Array[Dictionary]) -> void:
 		_walk_target_rows(event_row.sub_events, into)
 
 
-## The scene path a parameter's text names, "" for anything that is not a plain node reference:
-## `$Coin`, `$"Coin"`, `$World/Coin`, `%Coin` and `get_node("Coin")`. An expression is the author's
+## The node path a parameter's text holds, "" for anything that is not a plain node reference:
+## `$Coin`, `$"../Coin"`, `$World/Coin`, `%Coin` and `get_node("Coin")`. An expression is the author's
 ## own and is never guessed at. A unique-name reference comes back with its leading percent sign.
 static func node_path_written(written: String) -> String:
-	var text: String = written.strip_edges()
-	if text.begins_with("get_node(") and text.ends_with(")"):
-		text = text.trim_prefix("get_node(").trim_suffix(")").strip_edges()
-		if not (text.begins_with("\"") or text.begins_with("'")):
-			return ""
-		text = "$" + text
-	if not (text.begins_with("$") or text.begins_with("%")):
-		return ""
-	var lead: String = text.substr(0, 1)
-	var rest: String = text.substr(1).strip_edges()
-	if rest.length() >= 2 and ((rest.begins_with("\"") and rest.ends_with("\"")) or (rest.begins_with("'") and rest.ends_with("'"))):
-		rest = rest.substr(1, rest.length() - 2)
-	if rest.is_empty():
-		return ""
-	for character: String in rest:
-		var plain: bool = character == "/" or character == "_" \
-			or character.to_lower() != character.to_upper() or character.is_valid_int()
-		if not plain:
-			return ""
-	return rest if lead == "$" else "%" + rest
+	var path: String = EventSheetNodeReference.path_of(written)
+	return "" if written.strip_edges() == "self" else path
 
 
-## The collidable a written reference points at: by path from the scene's root, or, for a unique-name
-## reference, by name when exactly one collidable carries it.
-static func _collidable_named(collidables: Array[Dictionary], written: String) -> Dictionary:
+## The collidable a written reference points at: by the path followed from the node that runs the sheet
+## (`host_path`, from the scene root), or, for a unique-name reference, by name when exactly one
+## collidable carries it.
+static func _collidable_named(collidables: Array[Dictionary], written: String, host_path: String = ".") -> Dictionary:
 	var path: String = node_path_written(written)
 	if path.is_empty():
 		return {}
@@ -343,6 +327,7 @@ static func _collidable_named(collidables: Array[Dictionary], written: String) -
 			if str(collidable.get("name", "")) == path.substr(1):
 				matches.append(collidable)
 		return matches[0] if matches.size() == 1 else {}
+	path = EventSheetNodeReference.root_path_between(host_path, path)
 	for collidable: Dictionary in collidables:
 		if str(collidable.get("path", "")) == path:
 			return collidable

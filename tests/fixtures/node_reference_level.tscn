@@ -1,0 +1,19 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/fixtures/node_reference_child.gd" id="1_child"]
+
+[node name="Level" type="Node2D"]
+
+[node name="Player" type="Node2D" parent="."]
+script = ExtResource("1_child")
+
+[node name="Torch" type="PointLight2D" parent="."]
+
+[node name="My Torch" type="PointLight2D" parent="."]
+
+[node name="Lamp" type="PointLight2D" parent="."]
+unique_name_in_owner = true
+
+[node name="EnemySpawner" type="MultiplayerSpawner" parent="."]
+
+[node name="ItemSpawner" type="MultiplayerSpawner" parent="."]

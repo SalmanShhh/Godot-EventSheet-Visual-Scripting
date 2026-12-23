@@ -4,6 +4,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: the rest of the sheet now reads and writes node references from the script's own node
+
+- A sheet on a child node had places that still counted from the scene's root: the light, darkness and effect shelves, Pick in the variable window, Replace Object References, Paste Special, autocomplete after `$"../Coin".`, selecting a row's node, the spawner check, the list of methods for a row aimed at a parent, and the collision check. They all go through one helper now. A sheet saved as `.tres` and a script worn through one that extends it are covered too. A script on the scene's root writes what it always wrote.
+- A light, effect, camera or animation row on `$"../Torch"` or `%"My Torch"` opens as that row again instead of a plain line or a Script block. The saved file is unchanged.
+- A unique node whose name has a space is written `%"My Coin"`, which compiles, and the parameter window no longer says that a `%Name` it just wrote does not exist. A `%Name` is only written where it reaches the node you picked.
+- The secret, door and water offers made for the sheet's own node connect that node instead of looking for a child of the same name, which stopped the game. The door row they add now compiles.
+
 ### Fixed: picker help shows a line of code, not slot marks
 
 - The help strip and the tooltips showed templates such as `{target.}test_move(transform, {offset})`. They now show the line with its starting values, and a slot with none is written as its name: `test_move(transform, offset)`. In Simple Mode the expression panel no longer shows the "Robust behaviour lookups" tick.

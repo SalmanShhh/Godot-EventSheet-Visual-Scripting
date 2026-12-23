@@ -70,7 +70,7 @@ static func rename_symbol(sheet: EventSheetResource, old_name: String, new_name:
 ## The node-reference token grammar shared by collect + replace: $Path, $"Quoted/Path",
 ## and %UniqueName. `self` is handled separately (whole-value only - it appears inside
 ## countless expressions where a blind swap would corrupt them).
-const NODE_REF_PATTERN := "\\$\"[^\"]*\"|\\$[A-Za-z_][A-Za-z0-9_/]*|%[A-Za-z_][A-Za-z0-9_]*"
+const NODE_REF_PATTERN := "%\"[^\"]*\"|\\$\"[^\"]*\"|\\$[A-Za-z_][A-Za-z0-9_/]*|%[A-Za-z_][A-Za-z0-9_]*"
 
 
 ## Every node reference appearing in the given rows - params, With-Node scopes, pick
@@ -88,15 +88,21 @@ static func collect_node_references(rows: Array) -> Array[String]:
 
 
 ## The suggestion pool for retarget fields (the Replace Object References "To" box):
-## every reference the SHEET already uses, plus the edited scene's own nodes - direct
+## every reference the SHEET already uses, plus the edited scene's own nodes - for a script below the
+## scene root every node as that script reaches it, else the direct
 ## children as $Name (quoted when the name isn't a plain identifier) and every
 ## scene-unique node as %Name - plus `self`. Pure given its inputs, so tests pin it
 ## headless with a hand-built scene root.
-static func reference_suggestions(rows: Array, scene_root: Node = null) -> Array[String]:
+static func reference_suggestions(rows: Array, scene_root: Node = null,
+		sheet: EventSheetResource = null) -> Array[String]:
 	var suggestions: Array[String] = collect_node_references(rows)
-	if scene_root != null:
+	var away: PackedStringArray = EventSheetNodeReference.references_from_script(scene_root, sheet)
+	for reference: String in away:
+		if not suggestions.has(reference):
+			suggestions.append(reference)
+	if scene_root != null and away.is_empty():
 		for child: Node in scene_root.get_children():
-			var token: String = _node_reference_token(str(child.name))
+			var token: String = EventSheetNodeReference.dollar(str(child.name))
 			if not suggestions.has(token):
 				suggestions.append(token)
 		_collect_unique_name_tokens(scene_root, suggestions)
@@ -105,16 +111,10 @@ static func reference_suggestions(rows: Array, scene_root: Node = null) -> Array
 	return suggestions
 
 
-static func _node_reference_token(node_name: String) -> String:
-	if node_name.is_valid_identifier():
-		return "$%s" % node_name
-	return "$\"%s\"" % node_name
-
-
 static func _collect_unique_name_tokens(node: Node, suggestions: Array[String]) -> void:
 	for child: Node in node.get_children():
 		if child.unique_name_in_owner:
-			var token: String = "%" + str(child.name)
+			var token: String = EventSheetNodeReference.percent(str(child.name))
 			if not suggestions.has(token):
 				suggestions.append(token)
 		_collect_unique_name_tokens(child, suggestions)

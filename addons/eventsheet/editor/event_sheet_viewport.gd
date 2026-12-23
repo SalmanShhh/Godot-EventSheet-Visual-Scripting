@@ -7052,7 +7052,7 @@ static func property_drop_parts(data: Variant, scene_root: Node, sheet: EventShe
 	elif scene_root != null and node != scene_root:
 		reference = ReadingDoors.params_dialog()._best_node_reference(scene_root, str(scene_root.get_path_to(node)))
 	elif scene_root == null:
-		reference = "$%s" % node.name
+		reference = load(NODE_REFERENCE_PATH).dollar(str(node.name))
 	var access: String = property_name if reference == "self" else "%s.%s" % [reference, property_name]
 	return {
 		"reference": reference,

@@ -614,10 +614,10 @@ static func _node_entries(sheet: EventSheetResource = null) -> Array[Dictionary]
 	if not entries.is_empty():
 		return entries
 	for path: String in EventSheetSceneUniqueNames.scene_node_paths(scene_root):
-		entries.append({"text": "$%s" % path, "detail": EventSheetL10n.translate("node"),
+		entries.append({"text": load("res://addons/eventsheet/editor/node_reference.gd").dollar(path), "detail": EventSheetL10n.translate("node"),
 			"kind": KIND_NODE})
 	for unique_name: String in EventSheetSceneUniqueNames.scene_unique_names(scene_root):
-		entries.append({"text": "%%%s" % unique_name,
+		entries.append({"text": load("res://addons/eventsheet/editor/node_reference.gd").percent(unique_name),
 			"detail": EventSheetL10n.translate("node"), "kind": KIND_NODE})
 	return entries
 
@@ -1298,8 +1298,7 @@ static func _animation_names_of(sheet: EventSheetResource, call: Dictionary, loc
 	if receiver_text.begins_with("$") or receiver_text.begins_with("%"):
 		var root: Node = _scene_root()
 		if root != null:
-			var path: String = receiver_text.substr(1).trim_prefix("\"").trim_suffix("\"")
-			node = root.get_node_or_null(NodePath(path if receiver_text.begins_with("$") else "%" + path))
+			node = load("res://addons/eventsheet/editor/node_reference.gd").node_of(root, sheet, receiver_text)
 	if node != null:
 		var owner_name: String = str(node.name)
 		var frames: Variant = node.get("sprite_frames") if "sprite_frames" in node else null

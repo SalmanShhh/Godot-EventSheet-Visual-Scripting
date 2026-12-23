@@ -113,6 +113,11 @@ static func wearers_of_script(script_path: String) -> Dictionary:
 				wearers[spelling] = node
 		if str(node["reference"]) == EventSheetSceneLights.SELF_REFERENCE:
 			wearers[EventSheetSceneLights.SELF_REFERENCE] = node
+	# A script below the scene root writes its paths from its own node, so those are keys as well.
+	var host: String = str(EventSheetSceneReplication.host_node(script_path).get("node_path", "."))
+	if host != ".":
+		for node: Dictionary in for_script(script_path):
+			wearers[EventSheetNodeReference.path_between(host, str(node["path"]))] = node
 	return wearers
 
 
@@ -171,7 +176,8 @@ static func _wearer(node: Dictionary, held: String, scene_path: String, host_pat
 		"name": str(node.get("name", "")),
 		"path": str(node.get("path", "")),
 		"class": str(node.get("type", "")),
-		"reference": EventSheetSceneLights.reference_of(str(node.get("path", "")), host_path),
+		"reference": EventSheetSceneLights.reference_of(str(node.get("path", "")), host_path,
+			str(node.get("name", "")), bool(node.get("unique", false))),
 		"scene_path": scene_path,
 		"material": held,
 		"material_path": material_path,

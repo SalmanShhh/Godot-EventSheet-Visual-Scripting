@@ -107,7 +107,7 @@ static func aimed_at_scene(definition: ACEDefinition, scene_root: Node,
 	for entry: Variant in aimed.parameters:
 		if entry is Dictionary and str((entry as Dictionary).get("id", "")) == "target":
 			var path: String = str(scene_root.get_path_to(wearers[0]))
-			(entry as Dictionary)["default_value"] = "$%s" % path if path.replace("/", "").is_valid_identifier() else "$\"%s\"" % path
+			(entry as Dictionary)["default_value"] = EventSheetNodeReference.dollar(path)
 			var away: String = EventSheetNodeReference.reference_from_script(scene_root, sheet, wearers[0])
 			if not away.is_empty():
 				(entry as Dictionary)["default_value"] = away

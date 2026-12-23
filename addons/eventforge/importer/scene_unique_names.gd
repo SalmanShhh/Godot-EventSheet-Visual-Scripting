@@ -82,7 +82,7 @@ static func for_script(script_path: String) -> Array[Dictionary]:
 			"name": node_name,
 			"path": str(node.get("path", "")),
 			"class": str(classes.get(node_name, "")),
-			"reference": SIGIL + node_name,
+			"reference": EventSheetNodeReference.percent(node_name),
 			"scene_path": str(node.get("scene_path", "")),
 		})
 	return found

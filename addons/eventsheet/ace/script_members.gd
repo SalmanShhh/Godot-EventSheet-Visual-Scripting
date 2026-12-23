@@ -88,15 +88,41 @@ static func target_of(sheet: EventSheetResource, expression: String) -> Dictiona
 	if text.is_empty() or text == "self":
 		return {"script_path": str(sheet.external_source_path), "class": str(sheet.host_class),
 			"label": str(sheet.host_class)}
+	# A written `$Path` or `%Name` is read from the sheet's own node first, as the game reads it.
+	var written: Dictionary = _reached_by(sheet, expression)
+	if not written.is_empty():
+		return _aimed_at(written)
 	for entry: Variant in EventSheetProjectScanner.list_project_classes():
 		var named: Dictionary = entry as Dictionary
 		if str(named.get("autoload", "")) == text or str(named.get("name", "")) == text:
 			return {"script_path": str(named.get("path", "")), "class": "", "label": text}
+	# The root path or the name, for text no node is written as from here.
 	for node: Dictionary in _scene_nodes(sheet):
 		if str(node.get("path", "")) == text or str(node.get("name", "")) == text \
 				or (text.begins_with("../") and str(node.get("name", "")) == text.get_file()):
-			return {"script_path": str(node.get("script_path", "")),
-				"class": str(node.get("type", "")), "label": str(node.get("name", ""))}
+			return _aimed_at(node)
+	return {}
+
+
+static func _aimed_at(node: Dictionary) -> Dictionary:
+	return {"script_path": str(node.get("script_path", "")),
+		"class": str(node.get("type", "")), "label": str(node.get("name", ""))}
+
+
+## The node of the sheet's scene that `expression` reaches from the sheet's own node, or {}.
+static func _reached_by(sheet: EventSheetResource, expression: String) -> Dictionary:
+	var path: String = EventSheetNodeReference.path_of(expression)
+	if path.is_empty() or path == ".":
+		return {}
+	for node: Dictionary in _reached_nodes(sheet):
+		var reached: String = str(node.get("reached", ""))
+		if reached.is_empty():
+			continue
+		if path.begins_with("%"):
+			if reached.begins_with("%") and str(node.get("name", "")) == path.substr(1):
+				return node
+		elif str(node.get("relative", "")) == path:
+			return node
 	return {}
 
 
@@ -120,7 +146,12 @@ static func signal_sources(sheet: EventSheetResource) -> Array[Dictionary]:
 		# The sheet's own node is heard as itself; a unique one by its mark; any other by the path from here.
 		var source: String = str(node.get("path", ""))
 		if not reached.is_empty():
-			source = "" if reached == "self" else (reached if reached.begins_with("%") else str(node.get("relative", "")))
+			source = str(node.get("relative", ""))
+			if reached == "self":
+				source = ""
+			elif reached.begins_with("%"):
+				# Bare: the source is written inside `get_node("...")`.
+				source = "%" + str(node.get("name", ""))
 		sources.append({"source": source, "label": str(node.get("name", "")), "script_path": script_path})
 	for entry: Variant in EventSheetProjectScanner.list_project_classes():
 		var named: Dictionary = entry as Dictionary
@@ -149,7 +180,7 @@ static func call_sources(sheet: EventSheetResource) -> Array[Dictionary]:
 			continue
 		var path: String = str(node.get("path", ""))
 		var reached: String = str(node.get("reached", ""))
-		sources.append({"expression": reached if not reached.is_empty() else ("self" if path == "." else "$%s" % path),
+		sources.append({"expression": reached if not reached.is_empty() else ("self" if path == "." else EventSheetNodeReference.dollar(path)),
 			"label": str(node.get("name", "")), "script_path": script_path})
 	for entry: Variant in EventSheetProjectScanner.list_project_classes():
 		var named: Dictionary = entry as Dictionary
@@ -177,8 +208,8 @@ static func other_arrays(sheet: EventSheetResource) -> Array[Dictionary]:
 	# Calling DOWN only: the lists of nodes below the sheet's own node (`$Child.items`, `%UniqueChild.items`).
 	# A parent, a sibling or an Autoload is reached by asking that object (a function or a signal), so none
 	# of them is offered here; a row that already names one keeps working and is noted by the Doctor.
-	var script_path: String = str(sheet.external_source_path)
-	if script_path.strip_edges().is_empty():
+	var script_path: String = EventSheetNodeReference.script_path_of(sheet)
+	if script_path.is_empty():
 		return arrays
 	for scene_path: String in EventSheetSceneConnections.scenes_using_script(script_path):
 		var nodes: Array = EventSheetSceneConnections.nodes_of_scene(scene_path)
@@ -200,7 +231,7 @@ static func other_arrays(sheet: EventSheetResource) -> Array[Dictionary]:
 			# The scene-unique mark is written as a flag on the node's header in one spelling of a scene and as
 			# a property line under it in the other; either one makes the node reachable as `%Name`.
 			var is_unique: bool = bool(node.get("unique", false)) 				or str((node.get("properties", {}) as Dictionary).get("unique_name_in_owner", "")) == "true"
-			var reference: String = "%%%s" % str(node.get("name", "")) if is_unique else "$%s" % below
+			var reference: String = EventSheetNodeReference.spell(below, str(node.get("name", "")), is_unique)
 			_append_arrays(arrays, reference, str(node.get("name", "")), node_script)
 	return arrays
 
@@ -402,8 +433,8 @@ static func _argument_text(info: Dictionary) -> String:
 ## wears. Off the one scene reader every other scene fact comes off, so nothing here parses a `.tscn`.
 static func _scene_nodes(sheet: EventSheetResource) -> Array:
 	var nodes: Array = []
-	var script_path: String = str(sheet.external_source_path)
-	if script_path.strip_edges().is_empty():
+	var script_path: String = EventSheetNodeReference.script_path_of(sheet)
+	if script_path.is_empty():
 		return nodes
 	for scene_path: String in EventSheetSceneConnections.scenes_using_script(script_path):
 		nodes.append_array(EventSheetSceneConnections.nodes_of_scene(scene_path))
@@ -415,8 +446,8 @@ static func _scene_nodes(sheet: EventSheetResource) -> Array:
 ## where the path from the root is already the right one.
 static func _reached_nodes(sheet: EventSheetResource) -> Array:
 	var nodes: Array = []
-	var script_path: String = str(sheet.external_source_path)
-	if script_path.strip_edges().is_empty():
+	var script_path: String = EventSheetNodeReference.script_path_of(sheet)
+	if script_path.is_empty():
 		return nodes
 	for scene_path: String in EventSheetSceneConnections.scenes_using_script(script_path):
 		var of_scene: Array = EventSheetSceneConnections.nodes_of_scene(scene_path)
@@ -435,7 +466,7 @@ static func _reached_nodes(sheet: EventSheetResource) -> Array:
 			elif not relative.is_empty():
 				var is_unique: bool = bool(node.get("unique", false)) \
 					or str((node.get("properties", {}) as Dictionary).get("unique_name_in_owner", "")) == "true"
-				reached = "%%%s" % str(node.get("name", "")) if is_unique else EventSheetNodeReference.dollar(relative)
+				reached = EventSheetNodeReference.spell(relative, str(node.get("name", "")), is_unique)
 			entry["relative"] = relative
 			entry["reached"] = reached
 			nodes.append(entry)
