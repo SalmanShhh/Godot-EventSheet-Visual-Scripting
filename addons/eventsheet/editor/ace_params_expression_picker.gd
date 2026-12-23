@@ -80,6 +80,7 @@ func refresh_for_open() -> void:
 	# runtime, where a $-path to an auto-named child misses silently. Re-derived on every open so
 	# the default tracks the sheet as it grows; the checkbox stays a per-session user override.
 	_robust_checkbox.set_pressed_no_signal(EventSheetSelfExpressions.is_spawn_heavy(_context_sheet()))
+	_robust_checkbox.visible = not (_host != null and _host.simple_mode_provider.is_valid() and _host.simple_mode_provider.call())
 	_expression_search.text = ""
 	_refresh_expression_tree()
 

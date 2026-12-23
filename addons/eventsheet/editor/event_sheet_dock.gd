@@ -475,6 +475,7 @@ var _ace_params: RefCounted = null:
 		if _ace_params == null:
 			_ace_params = load("res://addons/eventsheet/editor/ace_params_dialog.gd").new()
 			_ace_params.init_dialog(self, _ace_registry, _variables._collect_sheet_variable_names)
+			_ace_params.simple_mode_provider = func() -> bool: return _simple_mode
 			_ace_params.set_lint_context_provider(func() -> EventSheetResource: return _current_sheet)
 			_ace_params.set_variable_creator(_create_variable_quickfix)
 			_ace_params.set_variable_adder(_variables.open_add_variable_named)

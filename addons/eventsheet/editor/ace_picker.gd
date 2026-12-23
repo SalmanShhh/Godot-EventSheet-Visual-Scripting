@@ -3243,7 +3243,7 @@ static func mini_page(definition: ACEDefinition, used: int) -> String:
 	var lines: PackedStringArray = PackedStringArray()
 	var ships_as: String = EventSheetDocExplain.ships_as(definition)
 	if not ships_as.is_empty():
-		lines.append("→ %s" % ships_as)
+		lines.append("→ %s" % filled_example(definition, without_tool_lines(ships_as)))
 	if used > 0:
 		lines.append(EventSheetL10n.translate("Used %d× in this sheet") % used)
 	return "\n".join(lines)
@@ -4065,9 +4065,33 @@ func _update_info_panel(definition: ACEDefinition) -> void:
 		# Instance-backed reflected methods bake their owned-instance call at APPLY time -
 		# preview the same call so the IN CODE line is never blank for a working ACE.
 		template = definition.instance_backed_template()
-	_help_strip.set_reading("", without_tool_lines(template))
+	_help_strip.set_reading("", filled_example(definition, without_tool_lines(template)))
 	_help_strip.set_line(_also_called, also_called_line(EventSheetL10n.translate(definition.display_name),
 		str(_foreign_phrase_by_id.get(str(definition.id), ""))))
+
+
+## A template as help shows it, before anything is filled in: each slot holds its starting value, or its own
+## name where it has none, and an optional prefix or argument with nothing to say is left out. So a reader
+## meets `test_move(transform, offset)`, never the slot marks.
+static func filled_example(definition: ACEDefinition, template: String) -> String:
+	var values: Dictionary = {"uid": "1"}
+	for parameter: Variant in definition.parameters:
+		if parameter is Dictionary:
+			values[str((parameter as Dictionary).get("id", ""))] = str((parameter as Dictionary).get("default_value", ""))
+	var out: String = ""
+	var at: int = 0
+	for found: RegExMatch in RegEx.create_from_string("\\{(, )?(\\w+)(\\.)?\\}").search_all(template):
+		out += template.substr(at, found.get_start() - at)
+		at = found.get_end()
+		var comma: String = found.get_string(1)
+		var dot: String = found.get_string(3)
+		var slot: String = found.get_string(2)
+		var value: String = str(values.get(slot, ""))
+		if value.is_empty() and comma.is_empty() and dot.is_empty():
+			value = slot
+		if not value.is_empty():
+			out += comma + value + dot
+	return out + template.substr(at)
 
 
 ## A template as the IN CODE line shows it: the lines a Building row adds only when it is dropped into a Tool

@@ -3882,6 +3882,8 @@ var _variable_creator: Callable = Callable()
 ## What the "Add hpp…" fix calls: the dock opens the Add variable dialog with the name already
 ## filled in. Left invalid outside the dock, where the fix declares the variable outright instead.
 var _variable_adder: Callable = Callable()
+## True in Simple Mode, which leaves the expression panel's wording about node lookups out. Set by the dock.
+var simple_mode_provider: Callable = Callable()
 ## What the last check said about each field, as {param id -> note}. An expression field fills
 ## its entry as it is typed (the lint runs there anyway); everything else is checked on demand. The
 ## strip and the reason beside OK both read from here, so one keystroke costs one check.

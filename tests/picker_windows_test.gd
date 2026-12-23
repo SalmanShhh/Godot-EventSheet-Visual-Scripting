@@ -68,7 +68,7 @@ static func _the_strip_describes_the_verb() -> bool:
 		["the row no longer carries the other name", row.get_text(0).contains("WaitForSeconds") if row != null else true, false],
 		["the heading names the verb, its kind and category", picker._help_strip.heading_label.text, "WAIT · ACTION · TIME"],
 		["the IN CODE line is what it ships as", picker._help_strip.in_code_value.text,
-			str(wait.metadata.get("codegen_template", "")) if wait != null else ""],
+			"await get_tree().create_timer(1.0).timeout"],
 		["the other name has its own line", picker._also_called.text,
 			"You may know it as WaitForSeconds from another engine - the word you typed and this verb are one row."],
 		["and it shows", picker._also_called.get_parent().visible, true],

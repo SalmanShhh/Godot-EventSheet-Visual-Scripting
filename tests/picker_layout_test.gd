@@ -40,13 +40,13 @@ static func run() -> bool:
 	# Featured verbs float to the top: in append_action mode the very first row is a featured action.
 	ok = _check("a featured verb floats to the top of the list", first != null and picker._is_featured(first.get_metadata(0)), true) and ok
 
-	# The help strip's IN CODE line carries a built-in ACE's template as written.
+	# The help strip's IN CODE line carries a built-in ACE's template with its starting values in the slots.
 	if first != null and first.get_metadata(0) is ACEDefinition:
 		var def: ACEDefinition = first.get_metadata(0)
 		picker._update_info_panel(def)
 		if not str(def.metadata.get("codegen_template", "")).is_empty():
-			ok = _check("the strip's IN CODE line is the template", picker._help_strip.in_code_value.text,
-				str(def.metadata.get("codegen_template", ""))) and ok
+			ok = _check("the strip's IN CODE line is the filled template", picker._help_strip.in_code_value.text,
+				ACEPickerDialog.filled_example(def, str(def.metadata.get("codegen_template", "")))) and ok
 
 	# Section headers are now selectable and carry a {"section": name} marker, so selecting one shows a
 	# group description instead of an ACE (and Add stays disabled - a header is not addable).

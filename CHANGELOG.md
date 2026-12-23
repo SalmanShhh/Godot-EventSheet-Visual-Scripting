@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: picker help shows a line of code, not slot marks
+
+- The help strip and the tooltips showed templates such as `{target.}test_move(transform, {offset})`. They now show the line with its starting values, and a slot with none is written as its name: `test_move(transform, offset)`. In Simple Mode the expression panel no longer shows the "Robust behaviour lookups" tick.
+
 ### Fixed: the angle towards the mouse reads as words
 
 - `$Player.global_position.direction_to(get_global_mouse_position()).angle()` read "$direction from Player.global_position to mouse position.angle()". It now reads "the angle from Player to mouse position". The code and the saved file are unchanged.
