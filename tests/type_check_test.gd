@@ -29,7 +29,27 @@ static func run() -> bool:
 	all_passed = _a_clause_head_is_never_probed_as_a_statement() and all_passed
 	all_passed = _optional_commas_are_settled_before_a_field_is_judged() and all_passed
 	all_passed = _a_line_godot_cannot_parse_never_reaches_the_engine() and all_passed
+	all_passed = _the_host_slot_is_filled_as_the_compiler_fills_it() and all_passed
 	return all_passed
+
+
+## `{host.}` is nothing on an ordinary sheet and `host.` on a behaviour sheet, so a row that writes it
+## is judged as the line the sheet will really write.
+static func _the_host_slot_is_filled_as_the_compiler_fills_it() -> bool:
+	var template: String = "{host.}velocity.y = {y}"
+	var sheet: EventSheetResource = _sheet()
+	var plain: String = str(EventSheetTypeCheck.assemble(template, "y", "0.0", {"y": "0.0"}).get("code", ""))
+	var accepted: Dictionary = EventSheetTypeCheck.check_field(template, "y", "0.0", {"y": "0.0"}, sheet)
+	var refused: Dictionary = EventSheetTypeCheck.check_field(template, "y", "player_name", {"y": "player_name"}, sheet)
+	var behaviour: EventSheetResource = _sheet()
+	behaviour.behavior_mode = true
+	var hosted: Dictionary = EventSheetTypeCheck.check_field(template, "y", "0.0", {"y": "0.0"}, behaviour)
+	return SUPPORT.pins(NAME, [
+		["an ordinary sheet writes no host", plain, "velocity.y = 0.0"],
+		["a default on it is not faulted", accepted, {}],
+		["a wrong kind on it is still refused", str(refused.get("level", "")), EventSheetTypeCheck.LEVEL_ERROR],
+		["a behaviour sheet writes it on the host", hosted, {}],
+	])
 
 
 ## A sheet that declares what the board's examples use, with a mix of tidy and awkward types.

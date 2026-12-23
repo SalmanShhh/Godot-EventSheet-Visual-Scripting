@@ -95,7 +95,7 @@ static func _with_optional_commas_settled(template: String, param_id: String, va
 ## The template with `value` in `param_id`'s slot, as {code, line, column}: the GDScript the verb writes,
 ## the zero-based line of it that holds the value, and the column the value starts at on that line. {}
 ## when the template has no such slot. `{target.}` is the optional "On node" prefix and reads the `target`
-## field; every other slot takes its own word when that is a name or an operator, else a stand-in.
+## field, and `{host.}` the `host` one, which only a behaviour sheet has; every other slot takes its own word when that is a name or an operator, else a stand-in.
 static func assemble(template: String, param_id: String, value: String, values: Dictionary) -> Dictionary:
 	template = _with_optional_commas_settled(template, param_id, values)
 	if template.is_empty() or not template.contains("{%s}" % param_id):
@@ -103,12 +103,12 @@ static func assemble(template: String, param_id: String, value: String, values: 
 	var code: String = ""
 	var cursor: int = 0
 	var value_at: int = -1
-	for found: RegExMatch in RegEx.create_from_string("\\{(target\\.|\\w+)\\}").search_all(template):
+	for found: RegExMatch in RegEx.create_from_string("\\{(target\\.|host\\.|\\w+)\\}").search_all(template):
 		code += template.substr(cursor, found.get_start() - cursor)
 		cursor = found.get_end()
 		var token: String = found.get_string(1)
-		if token == "target.":
-			var target: String = str(values.get("target", "")).strip_edges()
+		if token == "target." or token == "host.":
+			var target: String = str(values.get(token.trim_suffix("."), "")).strip_edges()
 			code += target + "." if not target.is_empty() else ""
 		elif token == param_id:
 			code = _without_name_mark(code, value)
@@ -299,7 +299,8 @@ static func check_field(template: String, param_id: String, value: String, value
 	if text.is_empty():
 		return {}
 	var member_finding: Dictionary = scene_member_finding(text, scene_root)
-	var assembled: Dictionary = assemble(template, param_id, text, values)
+	var assembled: Dictionary = assemble(template, param_id, text,
+		values.merged({"host": "host"}) if sheet != null and sheet.behavior_mode else values)
 	var forms: Array[PackedStringArray] = []
 	var scope_lines: PackedStringArray = PackedStringArray([("var %s = null" % STAND_IN)])
 	for scope_name: String in scope:

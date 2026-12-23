@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: Set Velocity Y and its neighbours no longer print parse errors when their window opens
+
+- The live value check did not know the `{host.}` slot, so it judged a line Godot could not read and printed red parse errors for rows that were fine. It now fills the slot the way the compiler does: nothing on an ordinary sheet, `host.` on a behaviour sheet. Of the 3,259 shipped default values, 905 made the check print something before and 854 do now.
+
 ### Fixed: the first picker search that finds nothing no longer freezes the editor
 
 - That search parsed every guide for its recipe shelf and opened every script of the behaviour library, which held the editor for about four seconds. Both are read on worker threads shortly after the EventSheet workspace is built. A search made before they are ready shows the project's rows at once, and the library's rows and the recipes join them when they arrive.
