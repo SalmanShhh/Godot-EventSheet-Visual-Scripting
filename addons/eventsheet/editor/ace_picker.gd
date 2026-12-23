@@ -324,6 +324,8 @@ var _add_default_label: String = "Add"
 var _selected_recipe: Dictionary = {}
 ## The library pack highlighted on the empty-search shelf, as {"dir", "name", "said"}, or empty.
 var _selected_library_pack: Dictionary = {}
+## True while a search is waiting for a worker thread to finish reading.
+var _waiting_for_reads: bool = false
 var _tree_context_menu: PopupMenu = null
 var _tree_context_definition: ACEDefinition = null
 var _context: Dictionary = {}
@@ -2777,7 +2779,10 @@ func _refresh_tree() -> void:
 				near_item.set_tooltip_text(0, _item_tooltip(near_definition))
 				near_item.set_metadata(0, near_definition)
 		# Recipes make whole events, so they are offered where whole events go.
-		if not signals_only and mode in ["new_event", "new_condition_event"]:
+		if not signals_only and mode in ["new_event", "new_condition_event"] and not EventSheetPickerRecipes.ready():
+			EventSheetPickerRecipes.warm()
+			_draw_again_when_read()
+		elif not signals_only and mode in ["new_event", "new_condition_event"]:
 			var recipes: Array[Dictionary] = EventSheetPickerRecipes.search(query)
 			if not recipes.is_empty():
 				var recipes_header: TreeItem = _make_group_item(root, EventSheetL10n.translate("Recipes"), false)
@@ -2814,6 +2819,12 @@ func _refresh_tree() -> void:
 ## The empty-search shelf's library rows: a line saying nothing in the project matches, then
 ## "In the library" with one row per pack, "<pack> · <the action that matched>".
 func _add_library_rows(root: TreeItem, query: String) -> void:
+	# The list is read on a worker thread: a search that gets here first shows the project's rows now, and
+	# the library's join them when it is ready.
+	if not EventSheetPackLibrary.search_ready():
+		EventSheetPackLibrary.warm_search()
+		_draw_again_when_read()
+		return
 	var hits: Array[Dictionary] = EventSheetPackLibrary.search(query)
 	if hits.is_empty():
 		return
@@ -2831,6 +2842,23 @@ func _add_library_rows(root: TreeItem, query: String) -> void:
 		row.set_text(0, line)
 		row.set_tooltip_text(0, EventSheetL10n.translate("In the behaviour library, not in this project yet. Add behaviour… opens the Behaviour library on it; nothing is added from here."))
 		row.set_metadata(0, {"library_pack": hit})
+
+
+## Draws the search again once what a worker thread is reading for it has arrived (the behaviour library's
+## list, the guides' recipes), if the picker is still open on a search.
+func _draw_again_when_read() -> void:
+	if _waiting_for_reads or _window == null or not _window.is_inside_tree():
+		return
+	_waiting_for_reads = true
+	while is_instance_valid(_window) and _window.is_inside_tree() \
+			and not (EventSheetPackLibrary.search_ready() and EventSheetPickerRecipes.ready()):
+		EventSheetPackLibrary.warm_search()
+		EventSheetPickerRecipes.warm()
+		await _window.get_tree().process_frame
+	_waiting_for_reads = false
+	if is_instance_valid(_window) and _window.visible and not _search.text.strip_edges().is_empty():
+		_refresh_tree()
+		_select_first_match()
 
 
 ## A library pack is highlighted: the panel says it is not in the project yet, and Add becomes

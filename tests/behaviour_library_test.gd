@@ -120,6 +120,22 @@ static func run() -> bool:
 			PackedStringArray(["surface", "stamp"])],
 	]) and ok
 
+	# The editor reads the search list on a worker thread; what it answers is what a direct read answers.
+	EventSheetPackLibrary.forget()
+	var ready_before: bool = EventSheetPackLibrary.search_ready(lib)
+	EventSheetPackLibrary.warm_search(lib)
+	var waited: int = 0
+	while not EventSheetPackLibrary.search_ready(lib) and waited < 2000:
+		OS.delay_msec(5)
+		waited += 1
+	var warmed: PackedStringArray = PackedStringArray()
+	for hit: Dictionary in EventSheetPackLibrary.search("dash", lib, packs_dir):
+		warmed.append("%s · %s" % [hit["name"], hit["said"]])
+	ok = SUPPORT.pins(P, [
+		["nothing is read until somebody asks", ready_before, false],
+		["the worker's list answers as a direct read does", warmed, found],
+	]) and ok
+
 	# The editor's two-step copy: everything but the scripts first, then the scripts.
 	_write(lib.path_join("runner/icon.svg"), "<svg/>")
 	_write(lib.path_join("runner/runner.gd.uid"), "uid://runner1\n")

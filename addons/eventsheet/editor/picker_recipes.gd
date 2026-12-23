@@ -31,35 +31,87 @@ const RECIPES_LIMIT := 6
 ## clear_cache() (tests that touch the bundle or the vocabulary must drop it on the way out).
 static var _recipes: Array[Dictionary] = []
 static var _loaded: bool = false
+## The worker parsing the guides and what it found. -1 when none is out.
+static var _task: int = -1
+static var _task_made: Array[Dictionary] = []
 
 
 ## Every recipe the shipped guides carry: one per self-drawing figure, titled by its caption when
 ## the author wrote one and by the nearest heading above it otherwise.
 static func all_recipes() -> Array[Dictionary]:
-	if _loaded:
-		return _recipes
+	finish_warm()
+	if not _loaded:
+		_recipes = _figures_of(_code_blocks_of(_pages()))
+		_loaded = true
+	return _recipes
+
+
+## Parsing every guide takes seconds, so the parse is done on a worker thread. This starts it once;
+## `ready` says when a search will no longer stop for it.
+static func warm() -> void:
+	if _loaded or _task >= 0:
+		return
+	var pages: Array[Dictionary] = _pages()
+	_task = WorkerThreadPool.add_task(func() -> void: _task_made = _code_blocks_of(pages),
+		false, "event sheet picker recipes")
+
+
+## True when `search` answers at once.
+static func ready() -> bool:
+	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
+		finish_warm()
+	return _loaded
+
+
+## Waits for the worker and draws its blocks. Nothing to do when none is out.
+static func finish_warm() -> void:
+	if _task < 0:
+		return
+	WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
+	_recipes = _figures_of(_task_made)
+	_task_made = []
 	_loaded = true
-	_recipes = []
+
+
+## Every page's id, title and file, asked on the main thread because the doc library caches what it reads.
+static func _pages() -> Array[Dictionary]:
+	var pages: Array[Dictionary] = []
 	for page_id: String in ReadingDoors.doc_library().page_ids():
-		var page_title: String = ReadingDoors.doc_library().page_title(page_id)
-		var heading: String = page_title
-		for block: Dictionary in ReadingDoors.doc_library().page_blocks(page_id):
+		pages.append({"id": page_id, "title": ReadingDoors.doc_library().page_title(page_id),
+			"path": ReadingDoors.doc_library().page_path(page_id)})
+	return pages
+
+
+## The fenced blocks of those pages, each with the heading above it. Plain file reads and the parser,
+## which keeps nothing, so a worker thread may run it.
+static func _code_blocks_of(pages: Array[Dictionary]) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	for page: Dictionary in pages:
+		var heading: String = str(page["title"])
+		var source: String = FileAccess.get_file_as_string(str(page["path"]))
+		for block: Dictionary in EventSheetDocMarkdown.parse(source, str(page["id"])):
 			if str(block.get("kind", "")) == "heading":
 				heading = str(block.get("text", heading))
-				continue
-			if str(block.get("kind", "")) != "code":
-				continue
-			var verdict: Dictionary = ReadingDoors.doc_figures().recognize(block)
-			if str(verdict.get("mode", "")) != ReadingDoors.doc_figures().MODE_FIGURE:
-				continue
-			var caption: String = str(verdict.get("caption", "")).strip_edges()
-			_recipes.append({
-				"title": caption if not caption.is_empty() else heading,
-				"page_id": page_id,
-				"page_title": page_title,
-				"body": str(verdict.get("body", "")),
-			})
-	return _recipes
+			elif str(block.get("kind", "")) == "code":
+				found.append({"page": page, "heading": heading, "block": block})
+	return found
+
+
+static func _figures_of(blocks: Array[Dictionary]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for found: Dictionary in blocks:
+		var verdict: Dictionary = ReadingDoors.doc_figures().recognize(found["block"] as Dictionary)
+		if str(verdict.get("mode", "")) != ReadingDoors.doc_figures().MODE_FIGURE:
+			continue
+		var caption: String = str(verdict.get("caption", "")).strip_edges()
+		out.append({
+			"title": caption if not caption.is_empty() else str(found["heading"]),
+			"page_id": str((found["page"] as Dictionary)["id"]),
+			"page_title": str((found["page"] as Dictionary)["title"]),
+			"body": str(verdict.get("body", "")),
+		})
+	return out
 
 
 ## The recipes nearest one query, best first - ranked by the same relaxed ranker the nearest
@@ -127,5 +179,6 @@ static func insert(recipe: Dictionary, label: String = "Insert recipe") -> bool:
 
 ## Drops the session cache - for tests, and for a bundle rebuilt underneath a running editor.
 static func clear_cache() -> void:
+	finish_warm()
 	_recipes = []
 	_loaded = false

@@ -54,6 +54,10 @@ const OWN_ADDON_FOLDERS: PackedStringArray = ["eventforge", "eventsheet", "event
 
 static var _class_index_cache: Dictionary = {}
 static var _search_index_cache: Dictionary = {}
+## The worker reading the search list, the library it is reading, and what it made. -1 when none is out.
+static var _search_task: int = -1
+static var _search_task_root: String = ""
+static var _search_task_made: Array = []
 
 
 ## True when the plugin carries a library: the folder and its `.gdignore` are both there.
@@ -643,12 +647,49 @@ static func search(query: String, root: String = LIBRARY_ROOT, project_root: Str
 	return out
 
 
+## Reading the search list opens every script of the library, which takes seconds, so it is read on a worker
+## thread. This starts that read once; `search_ready` says when a search will no longer stop for it.
+static func warm_search(root: String = LIBRARY_ROOT) -> void:
+	if _search_task >= 0 or _search_index_cache.has(root) or not exists(root):
+		return
+	_search_task_root = root
+	_search_task = WorkerThreadPool.add_task(func() -> void: _search_task_made = _read_search_index(root),
+		false, "event sheet behaviour search list")
+
+
+## True when `search` over this library answers at once.
+static func search_ready(root: String = LIBRARY_ROOT) -> bool:
+	if _search_task >= 0 and WorkerThreadPool.is_task_completed(_search_task):
+		finish_warm()
+	return _search_index_cache.has(root) or not exists(root)
+
+
+## Waits for the worker and keeps what it read. Nothing to do when none is out.
+static func finish_warm() -> void:
+	if _search_task < 0:
+		return
+	WorkerThreadPool.wait_for_task_completion(_search_task)
+	_search_index_cache[_search_task_root] = _search_task_made
+	_search_task = -1
+	_search_task_made = []
+
+
 static func _search_index(root: String) -> Array:
-	if _search_index_cache.has(root):
-		return _search_index_cache[root]
+	if _search_task_root == root:
+		finish_warm()
+	if not _search_index_cache.has(root):
+		_search_index_cache[root] = _read_search_index(root)
+	return _search_index_cache[root]
+
+
+## Plain file reads and nothing shared, so a worker thread may run it.
+static func _read_search_index(root: String) -> Array:
 	var index: Array = []
 	var name_pattern: RegEx = RegEx.create_from_string("(?m)^\\s*#{1,2}\\s*@ace_name\\(\"([^\"]+)\"\\)")
-	for pack: Dictionary in packs(root, "res://"):
+	for pack_folder: String in folders(root):
+		var pack: Dictionary = EventSheetPackCatalog.describe(pack_folder, root)
+		if pack.is_empty():
+			continue
 		var verbs: PackedStringArray = PackedStringArray()
 		for script_path: String in _scripts_in(root.path_join(str(pack.get("dir", "")))):
 			var source: String = FileAccess.get_file_as_string(script_path)
@@ -658,11 +699,11 @@ static func _search_index(root: String) -> Array:
 					verbs.append(found.get_string(1))
 		index.append({"dir": str(pack.get("dir", "")), "name": str(pack.get("name", "")),
 			"pitch": str(pack.get("pitch", "")), "verbs": verbs})
-	_search_index_cache[root] = index
 	return index
 
 
 ## Forgets what was read, for a test that rewrites a library under the same path.
 static func forget() -> void:
+	finish_warm()
 	_class_index_cache.clear()
 	_search_index_cache.clear()

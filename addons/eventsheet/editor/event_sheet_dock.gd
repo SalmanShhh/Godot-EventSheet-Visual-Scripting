@@ -66,6 +66,8 @@ const REBUILD_FIX_CLEAR_FIRST := "clear_what_it_built_first"
 
 const NODE_REFERENCE_PATH := "res://addons/eventsheet/editor/node_reference.gd"
 const PACK_LIBRARY_PATH := "res://addons/eventsheet/ace/pack_library.gd"
+## How long after the workspace is built the library's search list is read, so it does not compete with the open.
+const LIBRARY_WARM_DELAY := 2.0
 const AUTHOR_LOOP_PATH := "res://addons/eventsheet/editor/dock/author_loop.gd"
 const BOOKMARKS_PANEL_PATH := "res://addons/eventsheet/editor/dock/bookmarks_panel.gd"
 const COMMAND_PALETTE_PATH := "res://addons/eventsheet/editor/dock/command_palette.gd"
@@ -1100,6 +1102,13 @@ func _ready() -> void:
 		# they are asked for here the same way.
 		for first_open_path: String in FIRST_OPEN_PATHS:
 			ResourceLoader.load_threaded_request(first_open_path)
+		# What a search that finds nothing shows takes seconds to read (the behaviour library's list, the guides'
+		# recipes), so it is read on worker threads once the workspace has settled.
+		if is_inside_tree():
+			get_tree().create_timer(LIBRARY_WARM_DELAY).timeout.connect(
+				func() -> void:
+					load(PACK_LIBRARY_PATH).warm_search()
+					load(PICKER_RECIPES_PATH).warm())
 		# The scene index is read again off the main thread after a filesystem change; when what arrives
 		# answers differently, the names that were built from the one before it are built again.
 		EventSheetViewportRowBuilder.set_scene_index_changed(_on_scene_index_changed)
@@ -1904,6 +1913,10 @@ func _notification(what: int) -> void:
 		# thread reading what is being freed. Loads nothing when no audit was ever run.
 		if ResourceLoader.has_cached(PROJECT_DOCTOR_PATH):
 			(load(PROJECT_DOCTOR_PATH) as GDScript).call("stop_workers")
+		if ResourceLoader.has_cached(PACK_LIBRARY_PATH):
+			(load(PACK_LIBRARY_PATH) as GDScript).call("finish_warm")
+		if ResourceLoader.has_cached(PICKER_RECIPES_PATH):
+			(load(PICKER_RECIPES_PATH) as GDScript).call("finish_warm")
 		# Disconnect the active theme style's `changed` signal + null the field. The live-reload
 		# binding is owned by EventSheetThemeManager, so its teardown lives there too.
 		_theme_manager.teardown_theme_binding()

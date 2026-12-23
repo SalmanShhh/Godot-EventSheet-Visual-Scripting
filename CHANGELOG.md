@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: the first picker search that finds nothing no longer freezes the editor
+
+- That search parsed every guide for its recipe shelf and opened every script of the behaviour library, which held the editor for about four seconds. Both are read on worker threads shortly after the EventSheet workspace is built. A search made before they are ready shows the project's rows at once, and the library's rows and the recipes join them when they arrive.
+
 ### Fixed: a picker search about the player no longer leads with Play Sound
 
 - The words the picker knows from elsewhere are matched as whole words now. "play" sat inside "player", so "player touches coin" and "distance to player" both put Play Sound first. "play sound" and "go to layout" answer as before.
