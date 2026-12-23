@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a picker search about the player no longer leads with Play Sound
+
+- The words the picker knows from elsewhere are matched as whole words now. "play" sat inside "player", so "player touches coin" and "distance to player" both put Play Sound first. "play sound" and "go to layout" answer as before.
+
 ### Fixed: a sheet on a child node writes node references the running game can follow
 
 - A node reference was counted from the scene's root, but `$Name` is read from the node that runs the script, so a sheet on a child node (the Player of a level) wrote `$Coin` and the game stopped with `Node not found`. The node picker, a drag from the Scene dock, the parameter box's list and autocomplete, an Inspector property drop, the "Methods in this project" and signal shelves, a row from your own node script, the secret, door and water offers and the "pick the node" fix now all write it as Godot's script editor does: `$"../Coin"`, or `%Coin` when the node has a unique name. A script on the scene's root writes what it always wrote.

@@ -22,6 +22,7 @@ const SUPPORT := preload("res://tests/support.gd")
 static func run() -> bool:
 	var ok: bool = _every_phrase_names_a_shipped_verb()
 	ok = _typed_phrases_find_their_verb() and ok
+	ok = _a_phrase_inside_a_word_is_not_typed() and ok
 	ok = _a_found_row_says_the_phrase_back() and ok
 	ok = _familiar_names_find_what_ships() and ok
 	return ok
@@ -68,6 +69,22 @@ static func _typed_phrases_find_their_verb() -> bool:
 		["a stand-in row is never an answer", ACEPickerDialog.foreign_query_matches("set canvas size"), {}],
 		["two letters is still typing", ACEPickerDialog.foreign_query_matches("go"), {}],
 	])
+
+
+## A known phrase is found as whole words only: "play" sits inside "player", and a search about the player
+## must never lead with the sound row.
+static func _a_phrase_inside_a_word_is_not_typed() -> bool:
+	var held: bool = true
+	for query: String in ["player touches coin", "distance to player", "follow player", "move player"]:
+		held = SUPPORT.pins("foreign_search_words_test", [
+			["%s never names Play Sound" % query, ACEPickerDialog.foreign_query_matches(query).has("PlaySound"), false],
+			["%s never searches for play" % query, ACEPickerDialog._c3_synonym_queries(query).has("play"), false],
+		]) and held
+	return SUPPORT.pins("foreign_search_words_test", [
+		["play sound still names its row", ACEPickerDialog.foreign_query_matches("play sound").has("PlaySound"), true],
+		["play as a word still does", ACEPickerDialog.foreign_query_matches("play it loud").has("PlaySound"), true],
+		["play sound still searches for play", ACEPickerDialog._c3_synonym_queries("play sound").has("play"), true],
+	]) and held
 
 
 static func _a_found_row_says_the_phrase_back() -> bool:

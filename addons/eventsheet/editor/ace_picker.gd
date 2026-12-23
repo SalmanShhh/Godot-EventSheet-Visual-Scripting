@@ -1469,7 +1469,7 @@ static func _c3_synonym_queries(query: String) -> Array[String]:
 		return extra
 	for table: Dictionary in [SEARCH_SYNONYMS, _extra_synonyms]:
 		for phrase: String in table:
-			if lowered.contains(phrase) or _phrase_holds_the_words(phrase, lowered):
+			if _query_holds_phrase(lowered, phrase) or _phrase_holds_the_words(phrase, lowered):
 				var mapped: String = str(table[phrase])
 				if not extra.has(mapped):
 					extra.append(mapped)
@@ -1575,7 +1575,7 @@ static func foreign_query_matches(query: String) -> Dictionary:
 		return found
 	var phrases: Dictionary = EventSheetForeignACEMap.search_phrases()
 	for phrase: String in phrases:
-		if not (lowered.contains(phrase) or _phrase_holds_the_words(phrase, lowered)):
+		if not (_query_holds_phrase(lowered, phrase) or _phrase_holds_the_words(phrase, lowered)):
 			continue
 		var written: String = EventSheetForeignACEMap.phrase_as_written(phrase)
 		for ace_id: Variant in phrases[phrase]:
@@ -1606,6 +1606,24 @@ static func alias_query_keys(query: String) -> Array[String]:
 		if not alias_word.is_empty() and alias_word.contains(typed):
 			found.append(alias_key)
 	return found
+
+
+## True when the typed text holds a known phrase as WHOLE words: "play" is in "play it" and not in "player",
+## which is why "player touches coin" must never answer with Play Sound. A plural "s" still counts as the word.
+static func _query_holds_phrase(typed: String, phrase: String) -> bool:
+	var at: int = typed.find(phrase)
+	while at >= 0:
+		var after: int = at + phrase.length()
+		if after < typed.length() and typed[after] == "s":
+			after += 1
+		if (at == 0 or not _is_word_character(typed[at - 1])) and (after >= typed.length() or not _is_word_character(typed[after])):
+			return true
+		at = typed.find(phrase, at + 1)
+	return false
+
+
+static func _is_word_character(character: String) -> bool:
+	return character.to_upper() != character.to_lower() or character.is_valid_int()
 
 
 ## True when a longer phrase holds the typed words WHOLE - "volume" inside "set master volume", but
