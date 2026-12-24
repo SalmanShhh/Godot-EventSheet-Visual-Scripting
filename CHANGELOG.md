@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: the door, secret and water offers on a script at the top of the scene find a node placed deeper
+
+- Dropping a door from under another node onto a sheet whose script sits on the scene's first node wrote `$Door`, which the game cannot find. The offered rows now write the path from the script's node (`$HUD/Exit/Door`). A direct child keeps the spelling it had.
+
 ### Fixed: a property written on a quoted node path reads as that node's property
 
 - A reopened line such as `$"../HUD".editor_description = "a.b"` showed `$"` as the object and `./HUD".editor_description` as the property, because the row was split at the first dot inside the quotes. It now reads **HUD**, **Set editor_description to "a.b"**, and `get_node("../HUD")` reads the same way. Editing such a row keeps its target in the **Variable** box instead of refusing with "No variables available" or swapping in another variable. The file is unchanged until you edit it.

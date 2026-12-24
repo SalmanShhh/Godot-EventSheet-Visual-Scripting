@@ -65,6 +65,9 @@ static func run() -> bool:
 		["picker", ACEParamsDialog._best_node_reference(rooted, "Coin", sheet), "$Coin"],
 		["picker, deeper", ACEParamsDialog._best_node_reference(rooted, "Coin/Shape", sheet), "$\"Coin/Shape\""],
 		["combo", str(ACEParamsDialog.scene_node_choices(rooted, sheet)), str(ACEParamsDialog.scene_node_choices(rooted))],
+		["offer, a direct child keeps its label", EventSheetNodeReference.offered_node(rooted, sheet, rooted.get_node("Coin")), {}],
+		["offer, a nested node gets its path", EventSheetNodeReference.offered_node(rooted, sheet,
+			rooted.get_node("Coin/Shape")), {"reference": "$Coin/Shape", "source": "Coin/Shape"}],
 	]) and all_passed
 	rooted.free()
 
@@ -189,6 +192,9 @@ static func _offered_triggers() -> bool:
 		["nothing known", STARTERS.secret_counter_event("Secret", "Area2D").trigger_source_path, "Secret"],
 		["a sibling", STARTERS.water_volume_events("Pool", "Area2D", "../Pool")[1].trigger_source_path, "../Pool"],
 		["the door itself", STARTERS.locked_door_event("Door", "Area2D", "", "self").trigger_source_path, ""],
+		["a nested door's handler", str(load("res://addons/eventforge/compiler/trigger_resolver.gd").resolve_trigger(
+			STARTERS.locked_door_event("Door", "Area2D", "HUD/Exit/Door", "$HUD/Exit/Door")).get("function_name")),
+			"_on_hud_exit_door_body_entered"],
 	])
 
 

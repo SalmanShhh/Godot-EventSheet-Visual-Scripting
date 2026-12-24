@@ -204,6 +204,8 @@ static func secret_counter_event(object_label: String, host_class: String = "Are
 	var event: EventRow = build_event(entry_for("signal:body_entered", host_class))
 	event.trigger_source_path = object_label if source_path == null else str(source_path)
 	event.connect_short = true
+	# A handler for a node reached by a path is named after the node, as a row from the picker names it.
+	event.readable_handler_name = event.trigger_source_path.contains("/")
 	var count_it: ACEAction = ACEAction.new()
 	count_it.provider_id = "Core"
 	count_it.ace_id = "MarkSecretFound"
@@ -248,6 +250,8 @@ static func locked_door_event(object_label: String, host_class: String = "Static
 	var event: EventRow = build_event(entry_for("signal:body_entered", host_class))
 	event.trigger_source_path = object_label if source_path == null else str(source_path)
 	event.connect_short = true
+	# A handler for a node reached by a path is named after the node, as a row from the picker names it.
+	event.readable_handler_name = event.trigger_source_path.contains("/")
 	var try_it: ACEAction = ACEAction.new()
 	try_it.provider_id = "Core"
 	try_it.ace_id = "TryDoor"
@@ -300,6 +304,8 @@ static func water_flag_event(object_label: String, host_class: String, signal_na
 	var event: EventRow = build_event(entry_for("signal:%s" % signal_name, host_class))
 	event.trigger_source_path = object_label if source_path == null else str(source_path)
 	event.connect_short = true
+	# A handler for a node reached by a path is named after the node, as a row from the picker names it.
+	event.readable_handler_name = event.trigger_source_path.contains("/")
 	var write_flag: ACEAction = ACEAction.new()
 	write_flag.provider_id = "Core"
 	write_flag.ace_id = "SetVar"

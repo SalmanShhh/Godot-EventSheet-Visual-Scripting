@@ -210,8 +210,9 @@ static func dollar(path: String) -> String:
 
 ## How the sheet's own node reaches the node an object label names, for the rows a dropped object is
 ## offered: {"reference": `$"../Coin"`, "source": `../Coin`} (a unique one by its %Name in both, the
-## source bare because it is written inside `get_node("...")`; "" is the sheet's own node). {} when the
-## script is on the scene root or no scene is open.
+## source bare because it is written inside `get_node("...")`; "" is the sheet's own node). {} when no
+## scene is open, and when the script is on the scene root and the node is its direct child, whose
+## label already is its path.
 static func offered(sheet: EventSheetResource, object_label: String) -> Dictionary:
 	if not Engine.is_editor_hint() or not Engine.has_singleton("EditorInterface"):
 		return {}
@@ -219,12 +220,20 @@ static func offered(sheet: EventSheetResource, object_label: String) -> Dictiona
 	var entry: Dictionary = load("res://addons/eventsheet/editor/dock/object_lookup.gd").find_entry(sheet, object_label)
 	var node: Node = load("res://addons/eventsheet/editor/dock/scene_node_offers.gd").find_node(
 		scene_root, object_label, str(entry.get("path", "")), sheet)
-	var reference: String = reference_from_script(scene_root, sheet, node)
+	return offered_node(scene_root, sheet, node)
+
+
+## `offered()` for a node already found in `scene_root`.
+static func offered_node(scene_root: Node, sheet: EventSheetResource, node: Node) -> Dictionary:
+	var host: Node = script_node(scene_root, sheet)
+	var reference: String = reference_from_host(scene_root, host, node)
 	if reference.is_empty():
-		return {}
+		if host == null or host != scene_root or node == null or node == host or node.get_parent() == host:
+			return {}
+		reference = spell(str(host.get_path_to(node)), str(node.name), reaches_by_name(host, node))
 	var source: String = ""
 	if reference.begins_with(EventSheetSceneUniqueNames.SIGIL):
 		source = EventSheetSceneUniqueNames.SIGIL + str(node.name)
 	elif reference != "self":
-		source = str(script_node(scene_root, sheet).get_path_to(node))
+		source = str(host.get_path_to(node))
 	return {"reference": reference, "source": source}
