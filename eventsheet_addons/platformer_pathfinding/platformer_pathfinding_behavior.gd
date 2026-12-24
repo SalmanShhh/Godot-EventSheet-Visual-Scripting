@@ -1044,6 +1044,20 @@ func _node_shape_bounds(root: Node2D) -> Rect2:
 		bounds = bounds.expand(corner)
 	return bounds
 # @ace_hidden
+## What the tile layers hold in one cell, to tell an edit by. The layers and their offsets are passed in,
+## so they are worked out once a tick and not once a cell.
+func _tile_signature(cell: Vector2i, layers: Array[TileMapLayer], offsets: Array[Vector2i]) -> Vector4i:
+	var signature: int = 0
+	for index in range(layers.size()):
+		var layer: TileMapLayer = layers[index]
+		var own: Vector2i = cell - offsets[index]
+		var atlas: Vector2i = layer.get_cell_atlas_coords(own)
+		var read: Vector4i = Vector4i(layer.get_cell_source_id(own), atlas.x, atlas.y, layer.get_cell_alternative_tile(own))
+		if layers.size() == 1:
+			return read
+		signature = signature * 31 + hash(read)
+	return Vector4i(hash(signature), 0, 0, 0)
+# @ace_hidden
 ## The sibling movement pack, duck-typed: any child of the host with a move_speed and a
 ## jump() (PlatformerMovement, or your own driver with the same surface).
 func _find_movement() -> Node:
@@ -4013,29 +4027,23 @@ func _learn_platforms() -> void:
 			add_moving_platform(learner.node, learner.end_a.x, learner.end_a.y, learner.end_b.x, learner.end_b.y)
 
 # @ace_hidden
-## The tile painted in a cell, as one comparable value (source, atlas column, atlas row, alternative).
-func _tile_signature(cell: Vector2i) -> int:
-	var signature: int = 0
-	for layer: TileMapLayer in _read_layers():
-		var own: Vector2i = cell - _layer_offset(layer)
-		var atlas: Vector2i = layer.get_cell_atlas_coords(own)
-		signature = signature * 31 + hash(Vector4i(layer.get_cell_source_id(own), atlas.x, atlas.y, layer.get_cell_alternative_tile(own)))
-	return signature
-
-# @ace_hidden
 ## Watch Tile Edits: compares a slice of the painted tiles with the picture it took (about two
 ## thousand a tick), and when a pass over every tile ends, looks for tiles painted or erased since.
 ## Whatever changed is rescanned together as one region.
 func _watch_tiles() -> void:
 	if not watch_tile_edits or _tilemap == null or _nodes.is_empty() or _graph_building():
 		return
+	var layers: Array[TileMapLayer] = _read_layers()
+	var offsets: Array[Vector2i] = []
+	for layer: TileMapLayer in layers:
+		offsets.append(_layer_offset(layer))
 	if not _watch_ready:
 		_watch_ready = true
 		_watch_seen.clear()
-		_watch_cells = _painted_cells(_read_layers())
+		_watch_cells = _painted_cells(layers)
 		_watch_cursor = 0
 		for cell in _watch_cells:
-			_watch_seen[cell] = _tile_signature(cell)
+			_watch_seen[cell] = _tile_signature(cell, layers, offsets)
 		return
 	var changed: Rect2i = Rect2i()
 	var any_change: bool = false
@@ -4043,12 +4051,12 @@ func _watch_tiles() -> void:
 	while budget > 0:
 		if _watch_cursor >= _watch_cells.size():
 			# The pass is over: tiles painted since are new cells, erased ones leave the picture.
-			var now: Array[Vector2i] = _painted_cells(_read_layers())
+			var now: Array[Vector2i] = _painted_cells(layers)
 			var present: Dictionary = {}
 			for cell in now:
 				present[cell] = true
 				if not _watch_seen.has(cell):
-					_watch_seen[cell] = _tile_signature(cell)
+					_watch_seen[cell] = _tile_signature(cell, layers, offsets)
 					changed = Rect2i(cell, Vector2i.ONE) if not any_change else changed.expand(cell)
 					any_change = true
 			for cell in _watch_seen.keys():
@@ -4062,8 +4070,8 @@ func _watch_tiles() -> void:
 		var cell: Vector2i = _watch_cells[_watch_cursor]
 		_watch_cursor += 1
 		budget -= 1
-		var signature: int = _tile_signature(cell)
-		if _watch_seen.get(cell, -1) != signature:
+		var signature: Vector4i = _tile_signature(cell, layers, offsets)
+		if not _watch_seen.has(cell) or _watch_seen[cell] != signature:
 			_watch_seen[cell] = signature
 			changed = Rect2i(cell, Vector2i.ONE) if not any_change else changed.expand(cell)
 			any_change = true

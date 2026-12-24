@@ -98,6 +98,9 @@ static func _layer_pins(script: GDScript) -> bool:
 	scaled.set_cell(Vector2i(0, 0), 0, SOLID)
 	nav.add_tile_layer_to_nav_graph(scaled)
 	ok = _check("a layer at another scale is left out", nav.get("_extra_layers").size(), 1) and ok
+	var one: Array[TileMapLayer] = [ground]
+	var offsets: Array[Vector2i] = [Vector2i.ZERO]
+	ok = _check("one layer's cell is told apart by its tile as painted", nav._tile_signature(Vector2i(6, 3), one, offsets), Vector4i(0, 1, 0, 0)) and ok
 	var emptied: Node = script.new()
 	emptied.build_nav_graph(ground)
 	emptied.add_tile_layer_to_nav_graph(platforms)
