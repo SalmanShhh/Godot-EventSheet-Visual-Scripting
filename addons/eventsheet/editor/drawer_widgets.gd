@@ -246,7 +246,7 @@ static func move_above(control: Control, property: String) -> void:
 	var parent: Node = control.get_parent()
 	for index: int in control.get_index():
 		var editor: EditorProperty = parent.get_child(index) as EditorProperty
-		if editor != null and str(editor.get_edited_property()) == property:
+		if editor != null and str(editor.get_meta("draws_property", editor.get_edited_property())) == property:
 			parent.move_child(control, index)
 			return
 

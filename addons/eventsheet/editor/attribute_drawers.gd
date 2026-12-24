@@ -221,8 +221,11 @@ func _parse_field(_object: Object, type: Variant.Type, name: String, hint_string
 			"side_by_side":
 				var second: String = str(shape.get("second", ""))
 				if side_by_side_fits(_object, name, second):
-					add_property_editor_for_multiple_properties("", PackedStringArray([name, second]), widgets().SideBySideProperty.new(name, second,
-						bool(pair.get("linked", false)), bool(pair.get("texture", false)), pair.get("sizes", PackedInt32Array())))
+					var both: Control = widgets().SideBySideProperty.new(name, second,
+						bool(pair.get("linked", false)), bool(pair.get("texture", false)), pair.get("sizes", PackedInt32Array()))
+					# An editor of two properties names neither, so the rows lifted over a field find it by this.
+					both.set_meta("draws_property", name)
+					add_property_editor_for_multiple_properties("", PackedStringArray([name, second]), both)
 					return true
 			"side_by_side_second":
 				if side_by_side_fits(_object, str(shape.get("first", "")), name):
