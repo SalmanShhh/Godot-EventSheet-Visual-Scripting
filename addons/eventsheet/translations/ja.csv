@@ -11956,6 +11956,14 @@ its file changed on disk since it was opened - open its tab and press Save to ch
 %s was not saved: the file changed on disk since it was opened.,%s は保存されませんでした。開いてからファイルがディスク上で変更されています。
 Kept the version here. Save again to write it over %s.,ここの版を残しました。もう一度保存すると %s に上書きします。
 "Not applied: those lines would change the file outside this event, so it is unchanged.",適用されませんでした。その行はこのイベントの外のファイルを変えるため、変更していません。
+The kept copy of %s could not be read. It is still in %s.,%s の保管コピーを読み取れませんでした。コピーは %s に残っています。
+Opened %d sheet(s) with their unsaved changes. Press Save to keep them.,未保存の変更があるシートを %d 件開きました。保存を押すと残ります。
+Open the sheets that had unsaved changes?,未保存の変更があったシートを開きますか？
+These sheets had changes that were not saved when Godot closed or the plugin was switched off.,Godot を閉じたとき、またはプラグインを無効にしたときに、これらのシートには未保存の変更がありました。
+"Open them shows each in a tab, still unsaved: no file is written until you press Save. Later asks again at the next start. Stop asking keeps the copies in %s.",「開く」はそれぞれを未保存のままタブに表示します。保存を押すまでファイルは書き込まれません。「後で」は次回の起動時にもう一度たずねます。「今後たずねない」はコピーを %s に残します。
+Open them,開く
+Later,後で
+Stop asking,今後たずねない
 Nothing was saved: the file on disk changed since it was opened.,何も保存していません。開いてからディスク上のファイルが変更されました。
 "Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.",「再読み込み」はディスク上のファイルを読みます。「この版を残す」はここの内容をそのままにし、次の保存でファイルに上書きします。上書きされる内容はシートのバックアップに残ります。
 Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,何も保存していません。ここで編集している間にディスク上のファイルが変更されました。どちらの版にしますか？

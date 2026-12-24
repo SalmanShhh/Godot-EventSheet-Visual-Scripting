@@ -79,6 +79,8 @@ const DOC_DOCK_PATH: String = "res://addons/eventsheet/editor/docs/doc_dock.gd"
 ## What answers Godot's two questions about sheets with edits not saved yet. Loaded by path only when
 ## Godot asks, so an editor start that never asks never compiles it.
 const UNSAVED_SHEETS_PATH: String = "res://addons/eventsheet/editor/dock/unsaved_sheets.gd"
+## Keeps unsaved sheets when the workspace goes away and offers them at the next start. Loaded by path.
+const RECOVERY_PATH: String = "res://addons/eventsheet/editor/dock/recovery.gd"
 
 var _event_sheet_editor: Control = null
 ## Godot 4.8 and later only: the main-screen dock the workspace lives in. Added empty at boot, so the tab
@@ -942,7 +944,31 @@ func _enter_tree() -> void:
 	# opening a project that never touches event sheets, pays none of it. The top-strip tab still
 	# appears immediately: from _has_main_screen / _get_plugin_name up to Godot 4.7, and from the empty
 	# dock added above from 4.8, neither of which needs the editor.
+	# Sheets that had unsaved changes last time are offered. Nothing is loaded when there is no such folder.
+	if DirAccess.dir_exists_absolute("user://eventsheet_recovery"):
+		_offer_recovered_sheets.call_deferred()
 	print("[Godot EventSheets] plugin loaded")
+
+
+## Asks once the editor has finished reading the project.
+func _offer_recovered_sheets() -> void:
+	var files: EditorFileSystem = get_editor_interface().get_resource_filesystem()
+	while is_inside_tree() and files.is_scanning():
+		await get_tree().process_frame
+	if is_inside_tree():
+		load(RECOVERY_PATH).offer(get_editor_interface().get_base_control(), _open_workspace_for_recovery)
+
+
+## Shows the sheet editor and waits until last session's tabs are back, so a kept sheet lands among them.
+func _open_workspace_for_recovery() -> Control:
+	_show_workspace()
+	if _event_sheet_editor == null:
+		return null
+	for frame: int in range(600):
+		await get_tree().process_frame
+		if frame > 2 and _event_sheet_editor.get("_sheet_io").get("_open_job") == null:
+			break
+	return _event_sheet_editor
 
 
 ## The 2D editor's input, forwarded here for every event (set_input_event_forwarding_always_enabled):
@@ -1164,6 +1190,10 @@ func _exit_tree() -> void:
 		_doc_dock.queue_free()
 		_doc_dock = null
 	if _event_sheet_editor != null:
+		# Quit or switched off: whatever is not saved is copied before the workspace is freed.
+		var kept: int = load(RECOVERY_PATH).keep(_event_sheet_editor)
+		if kept > 0:
+			print("[Godot EventSheets] %d sheet(s) with unsaved changes were kept in user://eventsheet_recovery and will be offered at the next start." % kept)
 		if _event_sheet_editor.get_parent() != null:
 			_event_sheet_editor.get_parent().remove_child(_event_sheet_editor)
 		# Queued, not freed on the spot: a disable can arrive from a call that is still inside the

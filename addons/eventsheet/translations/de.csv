@@ -11956,6 +11956,14 @@ its file changed on disk since it was opened - open its tab and press Save to ch
 %s was not saved: the file changed on disk since it was opened.,%s wurde nicht gespeichert: Die Datei wurde seit dem Öffnen auf der Festplatte geändert.
 Kept the version here. Save again to write it over %s.,"Die Version hier bleibt. Speichere erneut, um %s damit zu überschreiben."
 "Not applied: those lines would change the file outside this event, so it is unchanged.","Nicht übernommen: Diese Zeilen würden die Datei außerhalb dieses Ereignisses ändern, daher bleibt es unverändert."
+The kept copy of %s could not be read. It is still in %s.,Die aufbewahrte Kopie von %s konnte nicht gelesen werden. Sie liegt weiterhin in %s.
+Opened %d sheet(s) with their unsaved changes. Press Save to keep them.,"%d Blatt/Blätter mit ihren nicht gespeicherten Änderungen geöffnet. Drücke Speichern, um sie zu behalten."
+Open the sheets that had unsaved changes?,Blätter mit nicht gespeicherten Änderungen öffnen?
+These sheets had changes that were not saved when Godot closed or the plugin was switched off.,"Diese Blätter hatten nicht gespeicherte Änderungen, als Godot geschlossen oder das Plugin ausgeschaltet wurde."
+"Open them shows each in a tab, still unsaved: no file is written until you press Save. Later asks again at the next start. Stop asking keeps the copies in %s.","„Öffnen“ zeigt jedes in einem Tab, weiterhin ungespeichert: Keine Datei wird geschrieben, bis du Speichern drückst. „Später“ fragt beim nächsten Start erneut. „Nicht mehr fragen“ behält die Kopien in %s."
+Open them,Öffnen
+Later,Später
+Stop asking,Nicht mehr fragen
 Nothing was saved: the file on disk changed since it was opened.,Nichts wurde gespeichert: Die Datei auf der Festplatte wurde seit dem Öffnen geändert.
 "Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.","„Neu laden“ liest die Datei von der Festplatte. „Diese Version behalten“ lässt stehen, was hier ist, und das nächste Speichern überschreibt die Datei; ihr Text bleibt in den Blattsicherungen."
 Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,"Nichts wurde gespeichert: Die Datei auf der Festplatte wurde geändert, während du sie hier bearbeitet hast. Welche Version möchtest du?"

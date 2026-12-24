@@ -11956,6 +11956,14 @@ its file changed on disk since it was opened - open its tab and press Save to ch
 %s was not saved: the file changed on disk since it was opened.,%s не сохранён: файл изменился на диске после открытия.
 Kept the version here. Save again to write it over %s.,"Оставлена версия отсюда. Сохраните ещё раз, чтобы записать её поверх %s."
 "Not applied: those lines would change the file outside this event, so it is unchanged.","Не применено: эти строки изменили бы файл за пределами этого события, поэтому он не изменён."
+The kept copy of %s could not be read. It is still in %s.,Не удалось прочитать сохранённую копию %s. Она по-прежнему находится в %s.
+Opened %d sheet(s) with their unsaved changes. Press Save to keep them.,"Открыто листов с несохранёнными изменениями: %d. Нажмите «Сохранить», чтобы оставить их."
+Open the sheets that had unsaved changes?,Открыть листы с несохранёнными изменениями?
+These sheets had changes that were not saved when Godot closed or the plugin was switched off.,"В этих листах были несохранённые изменения, когда Godot закрылся или плагин был отключён."
+"Open them shows each in a tab, still unsaved: no file is written until you press Save. Later asks again at the next start. Stop asking keeps the copies in %s.","«Открыть» показывает каждый во вкладке, по-прежнему несохранённым: файлы не записываются, пока вы не нажмёте «Сохранить». «Позже» спросит снова при следующем запуске. «Больше не спрашивать» оставляет копии в %s."
+Open them,Открыть
+Later,Позже
+Stop asking,Больше не спрашивать
 Nothing was saved: the file on disk changed since it was opened.,Ничего не сохранено: файл на диске изменился после открытия.
 "Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.","«Перезагрузить» читает файл на диске. «Оставить эту версию» сохраняет здесь то, что есть, и следующее сохранение запишет это поверх файла; его текст останется в резервных копиях листа."
 Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,"Ничего не сохранено: файл на диске изменился, пока вы редактировали его здесь. Какую версию оставить?"

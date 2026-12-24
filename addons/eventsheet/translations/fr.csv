@@ -11956,6 +11956,14 @@ its file changed on disk since it was opened - open its tab and press Save to ch
 %s was not saved: the file changed on disk since it was opened.,%s n'a pas été enregistré : le fichier a changé sur le disque depuis son ouverture.
 Kept the version here. Save again to write it over %s.,La version d'ici est conservée. Enregistrez de nouveau pour l'écrire par-dessus %s.
 "Not applied: those lines would change the file outside this event, so it is unchanged.","Non appliqué : ces lignes modifieraient le fichier en dehors de cet événement, il reste donc inchangé."
+The kept copy of %s could not be read. It is still in %s.,La copie conservée de %s n'a pas pu être lue. Elle est toujours dans %s.
+Opened %d sheet(s) with their unsaved changes. Press Save to keep them.,%d feuille(s) ouverte(s) avec leurs modifications non enregistrées. Appuyez sur Enregistrer pour les garder.
+Open the sheets that had unsaved changes?,Ouvrir les feuilles qui avaient des modifications non enregistrées ?
+These sheets had changes that were not saved when Godot closed or the plugin was switched off.,Ces feuilles avaient des modifications non enregistrées quand Godot s'est fermé ou que l'extension a été désactivée.
+"Open them shows each in a tab, still unsaved: no file is written until you press Save. Later asks again at the next start. Stop asking keeps the copies in %s.","Les ouvrir affiche chacune dans un onglet, toujours non enregistrée : aucun fichier n'est écrit avant que vous appuyiez sur Enregistrer. Plus tard redemande au prochain démarrage. Ne plus demander garde les copies dans %s."
+Open them,Les ouvrir
+Later,Plus tard
+Stop asking,Ne plus demander
 Nothing was saved: the file on disk changed since it was opened.,Rien n'a été enregistré : le fichier sur le disque a changé depuis son ouverture.
 "Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.","Recharger lit le fichier sur le disque. Garder cette version laisse ce qui est ici, et le prochain Enregistrer l'écrit par-dessus le fichier, dont le texte reste dans les sauvegardes de la feuille."
 Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,Rien n'a été enregistré : le fichier sur le disque a changé pendant que vous le modifiiez ici. Quelle version voulez-vous ?

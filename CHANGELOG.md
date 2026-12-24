@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: unsaved sheets are no longer lost when Godot closes or the plugin is switched off
+
+- Godot can close without asking the plugin to save, an untitled sheet has no file, and switching the plugin off asks nothing. Every unsaved sheet is now copied before the editor goes, and the next start offers to open the copies in tabs, still unsaved. Nothing is written to your files until you press Save.
+
 ### Fixed: changing a signal event's lines as code keeps the signal connected
 
 - Editing an event as code in the Both view, or using your own lines in the practice window, keeps the signal it answers, the handler's name and how the file connected it. A change that would alter lines outside the event is refused and the sheet is left as it was.

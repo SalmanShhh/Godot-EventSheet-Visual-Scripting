@@ -11956,6 +11956,14 @@ its file changed on disk since it was opened - open its tab and press Save to ch
 %s was not saved: the file changed on disk since it was opened.,%s non è stato salvato: il file è cambiato su disco da quando è stato aperto.
 Kept the version here. Save again to write it over %s.,Mantenuta la versione di qui. Salva di nuovo per scriverla sopra %s.
 "Not applied: those lines would change the file outside this event, so it is unchanged.","Non applicato: quelle righe cambierebbero il file fuori da questo evento, quindi resta invariato."
+The kept copy of %s could not be read. It is still in %s.,Impossibile leggere la copia conservata di %s. Si trova ancora in %s.
+Opened %d sheet(s) with their unsaved changes. Press Save to keep them.,Aperti %d fogli con le modifiche non salvate. Premi Salva per tenerle.
+Open the sheets that had unsaved changes?,Aprire i fogli che avevano modifiche non salvate?
+These sheets had changes that were not saved when Godot closed or the plugin was switched off.,Questi fogli avevano modifiche non salvate quando Godot è stato chiuso o il plugin disattivato.
+"Open them shows each in a tab, still unsaved: no file is written until you press Save. Later asks again at the next start. Stop asking keeps the copies in %s.","Aprili mostra ciascuno in una scheda, ancora non salvato: nessun file viene scritto finché non premi Salva. Più tardi richiede al prossimo avvio. Non chiedere più conserva le copie in %s."
+Open them,Aprili
+Later,Più tardi
+Stop asking,Non chiedere più
 Nothing was saved: the file on disk changed since it was opened.,Non è stato salvato nulla: il file su disco è cambiato da quando è stato aperto.
 "Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.","Ricarica legge il file su disco. Mantieni questa versione lascia ciò che c'è qui, e il prossimo Salva lo scrive sopra il file, il cui testo resta nei backup del foglio."
 Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,Non è stato salvato nulla: il file su disco è cambiato mentre lo modificavi qui. Quale versione vuoi?

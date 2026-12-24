@@ -11956,6 +11956,14 @@ its file changed on disk since it was opened - open its tab and press Save to ch
 %s was not saved: the file changed on disk since it was opened.,%s 未保存：打开之后磁盘上的文件已改变。
 Kept the version here. Save again to write it over %s.,已保留这里的版本。再次保存即可用它覆盖 %s。
 "Not applied: those lines would change the file outside this event, so it is unchanged.",未应用：这些行会改动此事件之外的文件内容，因此保持不变。
+The kept copy of %s could not be read. It is still in %s.,无法读取 %s 的保留副本。它仍在 %s 中。
+Opened %d sheet(s) with their unsaved changes. Press Save to keep them.,已打开 %d 个带有未保存更改的事件表。按保存即可保留。
+Open the sheets that had unsaved changes?,要打开有未保存更改的事件表吗？
+These sheets had changes that were not saved when Godot closed or the plugin was switched off.,Godot 关闭或插件停用时，这些事件表有未保存的更改。
+"Open them shows each in a tab, still unsaved: no file is written until you press Save. Later asks again at the next start. Stop asking keeps the copies in %s.",“打开”会把每个事件表显示在标签页中，仍为未保存状态：按保存之前不会写入任何文件。“稍后”会在下次启动时再次询问。“不再询问”会把副本保留在 %s。
+Open them,打开
+Later,稍后
+Stop asking,不再询问
 Nothing was saved: the file on disk changed since it was opened.,没有保存任何内容：打开之后磁盘上的文件已改变。
 "Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.",“重新加载”读取磁盘上的文件。“保留此版本”让这里的内容保持不变，下次保存会用它覆盖文件，原文件内容保存在事件表备份中。
 Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,没有保存任何内容：你在这里编辑时，磁盘上的文件已改变。要用哪个版本？

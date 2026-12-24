@@ -11956,6 +11956,14 @@ its file changed on disk since it was opened - open its tab and press Save to ch
 %s was not saved: the file changed on disk since it was opened.,%s no se guardó: el archivo cambió en disco desde que se abrió.
 Kept the version here. Save again to write it over %s.,Se conserva la versión de aquí. Guarda de nuevo para escribirla sobre %s.
 "Not applied: those lines would change the file outside this event, so it is unchanged.","No aplicado: esas líneas cambiarían el archivo fuera de este evento, así que no ha cambiado."
+The kept copy of %s could not be read. It is still in %s.,No se pudo leer la copia conservada de %s. Sigue en %s.
+Opened %d sheet(s) with their unsaved changes. Press Save to keep them.,Se abrieron %d hoja(s) con sus cambios sin guardar. Pulsa Guardar para conservarlos.
+Open the sheets that had unsaved changes?,¿Abrir las hojas que tenían cambios sin guardar?
+These sheets had changes that were not saved when Godot closed or the plugin was switched off.,Estas hojas tenían cambios sin guardar cuando se cerró Godot o se desactivó el complemento.
+"Open them shows each in a tab, still unsaved: no file is written until you press Save. Later asks again at the next start. Stop asking keeps the copies in %s.","Abrirlas muestra cada una en una pestaña, aún sin guardar: no se escribe ningún archivo hasta que pulses Guardar. Más tarde vuelve a preguntar en el próximo inicio. No preguntar más conserva las copias en %s."
+Open them,Abrirlas
+Later,Más tarde
+Stop asking,No preguntar más
 Nothing was saved: the file on disk changed since it was opened.,No se guardó nada: el archivo en disco cambió desde que se abrió.
 "Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.","Recargar lee el archivo en disco. Conservar esta versión deja lo que hay aquí, y el próximo Guardar lo escribe sobre el archivo, cuyo texto queda en las copias de seguridad de la hoja."
 Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,No se guardó nada: el archivo en disco cambió mientras lo editabas aquí. ¿Qué versión quieres?
