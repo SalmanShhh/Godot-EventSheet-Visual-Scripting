@@ -1701,7 +1701,7 @@ func _new_sheet_from_template(template_id: int) -> void:
 		6:
 			sheet.host_class = "CharacterBody3D"
 			var note6: CommentRow = CommentRow.new()
-			note6.text = "[b]First-Person Controller (3D)[/b] - WASD/arrows to move (relative to a child Camera3D's facing), Space to jump.\nAdd a Camera3D child named \"Camera3D\", then Compile and attach the script."
+			note6.text = "[b]First-Person Controller (3D)[/b] - The arrow keys move (relative to a child Camera3D's facing), Space jumps. For WASD, add W, A, S, D to ui_up, ui_left, ui_down and ui_right in Project Settings > Input Map.\nAdd a Camera3D child named \"Camera3D\", then Compile and attach the script."
 			sheet.events.append(note6)
 			var tick6: EventRow = EventRow.new()
 			tick6.trigger_provider_id = "Core"
@@ -1727,7 +1727,7 @@ func _new_sheet_from_template(template_id: int) -> void:
 		7:
 			sheet.host_class = "CharacterBody3D"
 			var note7: CommentRow = CommentRow.new()
-			note7.text = "[b]Third-Person Mover (3D)[/b] - WASD/arrows move on the ground plane and the body turns to face its motion. Space jumps."
+			note7.text = "[b]Third-Person Mover (3D)[/b] - The arrow keys move on the ground plane and the body turns to face its motion. Space jumps. For WASD, add W, A, S, D to ui_up, ui_left, ui_down and ui_right in Project Settings > Input Map."
 			sheet.events.append(note7)
 			var tick7: EventRow = EventRow.new()
 			tick7.trigger_provider_id = "Core"

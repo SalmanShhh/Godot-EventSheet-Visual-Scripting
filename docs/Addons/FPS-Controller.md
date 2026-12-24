@@ -2,7 +2,7 @@
 
 FPS Controller is a complete first-person / third-person character controller you attach under a
 `CharacterBody3D` and drive from event-sheet rows. It handles mouse look (yaw on the body, pitch
-on the head), WASD/arrow movement relative to where you look, Shift sprint, Space jump with
+on the head), arrow-key movement relative to where you look, Shift sprint, Space jump with
 gravity and **coyote time** (the ground jump still fires for a tenth of a second after you walk
 off a ledge, so presses never feel dropped), landing detection, and a one-action camera-mode switch
 between first and third person.
@@ -63,7 +63,7 @@ the behavior finds them by name and quietly skips what's missing.
 1. Build the rig above (or copy the showcase's Player).
 2. In the sheet editor: Tools → Attach to Selected Node, or drag
    `eventsheet_addons/fps_controller/fps_controller_behavior.gd` onto a child node of the player.
-3. Press play. WASD/arrows move, the mouse looks, Shift sprints, Space jumps, Esc frees the
+3. Press play. The arrow keys move (if you want WASD, add W, A, S, D to `ui_up`, `ui_left`, `ui_down`, `ui_right` in Project Settings > Input Map), the mouse looks, Shift sprints, Space jumps, Esc frees the
    mouse. Movement uses Godot's built-in `ui_*` actions, so it works in a fresh project with no
    Input Map edits.
 

@@ -4,7 +4,7 @@
 @icon("res://eventsheet_addons/fps_controller/icon.svg")
 class_name FPSController
 extends Node
-## A complete first / third person character controller you attach under a CharacterBody3D: mouse look, WASD movement, sprint, jump, crouch, crouch slide, wall ride, and wall jump. Each move fires its own triggers, so a camera lean or a sound is one event row away.
+## A complete first / third person character controller you attach under a CharacterBody3D: mouse look, movement on the arrow keys (add W, A, S, D to the same four ui actions in Project Settings > Input Map if you want WASD), sprint, jump, crouch, crouch slide, wall ride, and wall jump. Each move fires its own triggers, so a camera lean or a sound is one event row away.
 ##
 ## Changes on its parent: up_direction, velocity, rotation_degrees, move_and_slide().
 
@@ -742,4 +742,4 @@ func _start_wall_ride() -> void:
 			host.velocity -= _gravity_dir() * fall * 0.75
 	wall_ride_started.emit()
 
-# FPS/TPS controller behavior: mouse look + WASD move + sprint + jump on the host CharacterBody3D; a SpringArm3D named Arm under a Head child switches first/third person. Set Max Jumps to 2 for a double jump (3 for a triple) - extra jumps happen in mid-air and fire On Air Jumped. Coyote Time keeps the ground jump available for a moment after walking off a ledge. Movement tech included: crouch (hold Ctrl, capsule shrinks, ceiling-checked stand), crouch slide (crouch while sprinting), wall ride (hold forward against a wall mid-air), and wall jump (jump off any wall mid-air).
+# FPS/TPS controller behavior: mouse look + arrow-key move + sprint + jump on the host CharacterBody3D (add W, A, S, D to the same four ui actions in Project Settings > Input Map for WASD); a SpringArm3D named Arm under a Head child switches first/third person. Set Max Jumps to 2 for a double jump (3 for a triple) - extra jumps happen in mid-air and fire On Air Jumped. Coyote Time keeps the ground jump available for a moment after walking off a ledge. Movement tech included: crouch (hold Ctrl, capsule shrinks, ceiling-checked stand), crouch slide (crouch while sprinting), wall ride (hold forward against a wall mid-air), and wall jump (jump off any wall mid-air).

@@ -5,7 +5,7 @@ const Lib := preload("res://tools/pack_builders/_lib.gd")
 
 
 ## First/third-person character controller behavior: mouse look (yaw on the host, pitch on a
-## child named "Head"), WASD/arrows movement relative to where you look, sprint, jump with
+## child named "Head"), arrow-key movement relative to where you look, sprint, jump with
 ## gravity, and a camera mode switch that drives a SpringArm3D named "Arm" under the Head
 ## (spring length ~0 = first person, camera_distance = third person). Attach under a
 ## CharacterBody3D whose scene has Head/Arm/Camera3D children - the bundled FPS Arena showcase
@@ -15,7 +15,7 @@ static func build() -> bool:
 	sheet.behavior_mode = true
 	sheet.host_class = "CharacterBody3D"
 	sheet.custom_class_name = "FPSController"
-	sheet.class_description = "A complete first / third person character controller you attach under a CharacterBody3D: mouse look, WASD movement, sprint, jump, crouch, crouch slide, wall ride, and wall jump. Each move fires its own triggers, so a camera lean or a sound is one event row away."
+	sheet.class_description = "A complete first / third person character controller you attach under a CharacterBody3D: mouse look, movement on the arrow keys (add W, A, S, D to the same four ui actions in Project Settings > Input Map if you want WASD), sprint, jump, crouch, crouch slide, wall ride, and wall jump. Each move fires its own triggers, so a camera lean or a sound is one event row away."
 	sheet.addon_category = "FPS Controller"
 	sheet.ace_expose_all_mode = "node"
 	sheet.variables = {
@@ -82,7 +82,7 @@ static func build() -> bool:
 		"sway_speed": {"type": "float", "default": 10.0, "exported": true, "description": "How quickly a swaying weapon catches back up, per second. Higher is a pistol, lower is a rocket launcher.", "attributes": {"group": "Weapon Feel"}}
 	}
 	var about: CommentRow = CommentRow.new()
-	about.text = "FPS/TPS controller behavior: mouse look + WASD move + sprint + jump on the host CharacterBody3D; a SpringArm3D named Arm under a Head child switches first/third person. Set Max Jumps to 2 for a double jump (3 for a triple) - extra jumps happen in mid-air and fire On Air Jumped. Coyote Time keeps the ground jump available for a moment after walking off a ledge. Movement tech included: crouch (hold Ctrl, capsule shrinks, ceiling-checked stand), crouch slide (crouch while sprinting), wall ride (hold forward against a wall mid-air), and wall jump (jump off any wall mid-air)."
+	about.text = "FPS/TPS controller behavior: mouse look + arrow-key move + sprint + jump on the host CharacterBody3D (add W, A, S, D to the same four ui actions in Project Settings > Input Map for WASD); a SpringArm3D named Arm under a Head child switches first/third person. Set Max Jumps to 2 for a double jump (3 for a triple) - extra jumps happen in mid-air and fire On Air Jumped. Coyote Time keeps the ground jump available for a moment after walking off a ledge. Movement tech included: crouch (hold Ctrl, capsule shrinks, ceiling-checked stand), crouch slide (crouch while sprinting), wall ride (hold forward against a wall mid-air), and wall jump (jump off any wall mid-air)."
 	sheet.events.append(about)
 
 	var jumped_signal: SignalRow = SignalRow.new()

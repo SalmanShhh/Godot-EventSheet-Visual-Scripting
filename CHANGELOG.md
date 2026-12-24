@@ -79,6 +79,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - One and two typed letters answer sooner, and so does every key after the first in Add event: what a listed row says is written once while the window is open. The rows and their order are unchanged.
 
+### Fixed: the FPS Controller no longer promises WASD on its own
+
+- The FPS Controller and the two 3D starters said WASD moves you, but a new project binds only the arrow keys. They now say the arrow keys, and how to add W, A, S and D in Project Settings > Input Map.
+
 ### Fixed: behaviours that ask the physics world, with physics on its own thread
 
 - With Physics > 2D or 3D > Run On Separate Thread on, Bullet, Bullet 3D, Follow, Move To and Move To 3D with **Stepping** on did not move at all, and Targeting and Targeting 3D with sight checking on dropped a lock on the first frame. With Stepping on, those five now move and ask on the physics tick; the two Targeting behaviours check their lock there. With Stepping off nothing changes.
