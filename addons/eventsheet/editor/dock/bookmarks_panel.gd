@@ -75,7 +75,7 @@ func build() -> void:
 	var results: Dictionary = EventSheetPopupUI.add_results(body_box, EventSheetL10n.translate("Bookmarks"), tree)
 	strip = results["strip"]
 	_this_row = results["this_row"]
-	strip.set_line(strip.add_line(EventSheetL10n.translate("KEYS")),
+	strip.set_line(strip.add_line(EventSheetL10n.translate("Keys")),
 		EventSheetL10n.translate("Ctrl+M marks the selected row · F4 next · Shift+F4 previous"))
 	strip.visible = true
 	_empty_hint = EventSheetPopupUI.hint_label(EventSheetL10n.translate("No bookmarks yet - select a row and press Ctrl+M to mark it. F4 / Shift+F4 cycle through marks."), 360.0)

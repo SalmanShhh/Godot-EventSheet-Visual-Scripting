@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: plainer windows
+
+- Windows no longer draw accent-coloured headings or a box round each group. A heading is a plain label, groups are set apart by space, and boxes are kept for lists, trees and code.
+
 ### Fixed: unsaved sheets are no longer lost when Godot closes or the plugin is switched off
 
 - Godot can close without asking the plugin to save, an untitled sheet has no file, and switching the plugin off asks nothing. Every unsaved sheet is now copied before the editor goes, and the next start offers to open the copies in tabs, still unsaved. Nothing is written to your files until you press Save.

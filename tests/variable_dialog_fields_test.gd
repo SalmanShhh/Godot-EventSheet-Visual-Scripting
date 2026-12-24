@@ -107,7 +107,7 @@ static func run() -> bool:
 
 	# ── the strip follows focus, and its two lines are the row and the line ──────
 	dialog.open_for_edit("global", {}, "hp", "int", "100", false, "Add variable")
-	ok = _check("the strip opens on the scope", dialog._help_strip.heading_label.text, "SCOPE · INSTANCE") and ok
+	ok = _check("the strip opens on the scope", dialog._help_strip.heading_label.text, "Scope · Instance") and ok
 	ok = _check("the code line wraps whole, with no line cap and no ellipsis",
 		[dialog._help_strip.in_code_value.max_lines_visible, dialog._help_strip.in_code_value.text_overrun_behavior],
 		[-1, TextServer.OVERRUN_NO_TRIMMING]) and ok
@@ -116,7 +116,7 @@ static func run() -> bool:
 	ok = _check("IN CODE is the line the compiler will write",
 		dialog._help_strip.in_code_value.text, "@export var hp: int = 100") and ok
 	dialog._name_edit.focus_entered.emit()
-	ok = _check("focusing the name field swaps the strip", dialog._help_strip.heading_label.text, "NAME") and ok
+	ok = _check("focusing the name field swaps the strip", dialog._help_strip.heading_label.text, "Name") and ok
 	var typed: Dictionary = dialog._describe_type_index(dialog._type_index("String"))
 	ok = _check("a type describes itself before it is picked", str(typed.get("heading", "")), "Type · String · Text") and ok
 	ok = _check("a group heading in the list says nothing", dialog._describe_type_index(0), {}) and ok
@@ -203,7 +203,7 @@ static func _test_the_strip_is_the_only_explanation(dialog: EventSheetVariableDi
 	ok = _check("a literal that does not parse turns the strip red",
 		dialog._help_strip.tone, EventSheetPopupUI.HelpStrip.TONE_ERROR) and ok
 	ok = _check("and the strip is headed by the field it is about",
-		dialog._help_strip.heading_label.text, "INITIAL VALUE") and ok
+		dialog._help_strip.heading_label.text, "Initial value") and ok
 	dialog._default_edit.text = "[1, 2]"
 	dialog._refresh_default_hint()
 	ok = _check("fixing it puts the field's own description back",

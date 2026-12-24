@@ -69,7 +69,7 @@ func _build() -> void:
 		EventSheetL10n.translate("One sentence in your own words. Nothing is sent until you press Ask."))
 	strip.follow(_proposal_label, EventSheetL10n.translate("Proposed"),
 		EventSheetL10n.translate("Nothing is added until you press Add these events - one undo step."))
-	strip.set_line(strip.add_line(EventSheetL10n.translate("SENDS TO")), EventSheetAsk.SETTING_ENDPOINT)
+	strip.set_line(strip.add_line(EventSheetL10n.translate("Sends to")), EventSheetAsk.SETTING_ENDPOINT)
 	box.add_child(strip)
 	# add_button puts each new left-hand button first, so Ask goes in before Discard.
 	var ask_button: Button = _window.add_button("Ask", false)

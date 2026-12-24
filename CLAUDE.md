@@ -94,5 +94,11 @@ GODOT="/path/to/Godot_v4.7-stable_win64.exe/Godot_v4.7-stable_win64_console.exe"
 - **Code never references documentation files** (no "see docs/X.md" in comments); state the point inline.
 - **Every feature lands with**: tests (suite green), a `CHANGELOG.md` `[Unreleased]` entry, and for UI features a rendered preview image shown to the user (delete the temp harness before committing).
 - Commit conventional-style directly to `main` and push proactively (split unrelated work into separate commits).
-- Dialogs/popups build with `EventSheetPopupUI` helpers (`titled_card`, `panel_section`, `form_row`), not raw flat controls.
+- Dialogs/popups build with editor theme controls and the `EventSheetPopupUI` helpers (`form_row`, `panel_section`, `popup_fitted`).
+- Windows are plain, like the ones Godot ships. One window, one job; a second job moves to the place that
+  already does it. No accent-coloured headings, no box around a group, no heading that repeats the title:
+  a box (`panel_section`) is for a list, a tree or code only. No explaining paragraphs: clear labels, then a
+  tooltip, then at most one short line. The window never scrolls (a list or tree in it may) and fits at
+  1280 by 720. The main button says what it does and is off until it can work. `plain_windows_test` holds
+  the windows to this; its list of windows not yet redone may only shrink.
 - New behaviors/addons are authored as pack builders (`tools/pack_builders/*.gd`), not standalone addons.

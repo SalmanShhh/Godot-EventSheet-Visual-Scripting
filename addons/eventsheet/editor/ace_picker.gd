@@ -523,7 +523,7 @@ func init_dialog(parent_node: Node, registry: EventSheetACERegistry) -> void:
 	_help_strip = EventSheetPopupUI.help_strip()
 	_help_strip.body_label.max_lines_visible = 4
 	_help_strip.in_code_value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_also_called = _help_strip.add_line(EventSheetL10n.translate("ALSO CALLED"))
+	_also_called = _help_strip.add_line(EventSheetL10n.translate("Also called"))
 	content.add_child(_help_strip)
 	# Add / Cancel are the dialog's own themed buttons (wired in the window setup above);
 	# double-click and Enter-to-add still work alongside them.

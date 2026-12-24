@@ -99,8 +99,13 @@ from `tools/build_help_bundle.gd`).
   `popup_at`, `show_at`, `move_within`, `keep_on_screen`), never the engine's `popup*` functions: it keeps
   the window inside the usable rect of its own screen, centres on the editor window, and flips an anchored
   popup above its anchor. `window_placement_test` sweeps the sources and names any direct call.
-- Dialogs build with `EventSheetPopupUI` helpers (`titled_card`, `panel_section`, `form_row`, the
-  help strip family) - never raw flat controls. A field that is only what it says it is can be
+- Windows are plain, like the ones Godot ships. One window, one job; a second job moves to the place that
+  already does it. No accent-coloured headings, no box around a group, no heading that repeats the title:
+  a box (`panel_section`) is for a list, a tree or code only. No explaining paragraphs: clear labels, then a
+  tooltip, then at most one short line. The window never scrolls (a list or tree in it may) and fits at
+  1280 by 720. The main button says what it does and is off until it can work. `plain_windows_test` holds
+  the windows to this; its list of windows not yet redone may only shrink.
+- Dialogs build with editor theme controls and the `EventSheetPopupUI` helpers. A field that is only what it says it is can be
   declared instead of built: `EventSheetFieldSpec` (a kind is a MAKER METHOD on `EventSheetPopupUI`,
   never a string; the modifiers chain) plus `form(host, specs)`, which builds through those same
   helpers, and `EventSheetFieldForm`, which reads the fields back by id from the table the build

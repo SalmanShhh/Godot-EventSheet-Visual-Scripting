@@ -54,7 +54,7 @@ func _build() -> void:
 	var strip: EventSheetPopupUI.HelpStrip = EventSheetPopupUI.help_strip()
 	strip.follow(_ai_prompt_edit, EventSheetL10n.translate("Description"),
 		EventSheetL10n.translate("The rows land in this sheet at once, as one undo step."))
-	strip.set_line(strip.add_line(EventSheetL10n.translate("SENDS TO")), "eventsheets/ai/endpoint")
+	strip.set_line(strip.add_line(EventSheetL10n.translate("Sends to")), "eventsheets/ai/endpoint")
 	box.add_child(strip)
 
 

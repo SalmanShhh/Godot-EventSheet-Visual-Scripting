@@ -52,11 +52,11 @@ static func run() -> bool:
 static func _test_reference_primitives() -> bool:
 	var all_passed: bool = true
 
-	# A section label is upper-cased for the caller (surfaces pass sentence case).
+	# A small heading reads as written, in the normal text colour.
 	var caps: Label = EventSheetPopupUI.small_caps_label("How this reads on the sheet")
-	all_passed = _check("small_caps_label upper-cases its text", caps.text, "HOW THIS READS ON THE SHEET") and all_passed
-	all_passed = _check("small_caps_label is accent-tinted",
-		caps.get_theme_color("font_color"), EventSheetPopupUI.accent_color()) and all_passed
+	all_passed = _check("small_caps_label keeps its words as written", caps.text, "How this reads on the sheet") and all_passed
+	all_passed = _check("small_caps_label takes no colour of its own",
+		caps.has_theme_color_override("font_color"), false) and all_passed
 	caps.free()
 
 	# The tracking is a FontVariation, and it is SHARED: not every small-caps row in the plugin is
@@ -124,14 +124,14 @@ static func _test_reference_primitives() -> bool:
 
 	var card: PanelContainer = EventSheetPopupUI.labelled_card("About Quest", Label.new())
 	var card_body: VBoxContainer = card.get_child(0) as VBoxContainer
-	all_passed = _check("labelled_card heads itself with a small-caps label",
-		(card_body.get_child(0) as Label).text, "ABOUT QUEST") and all_passed
+	all_passed = _check("labelled_card heads itself with a plain label",
+		(card_body.get_child(0) as Label).text, "About Quest") and all_passed
 	card.free()
 
 	# ── the ONE help strip every dialog wears at its foot ──────
 	var strip: EventSheetPopupUI.HelpStrip = EventSheetPopupUI.help_strip(
 		"Scope · Instance", "One per Player.", "Instance whole number  hp = 100", "var hp: int = 100")
-	all_passed = _check("the strip's heading is small-caps", strip.heading_label.text, "SCOPE · INSTANCE") and all_passed
+	all_passed = _check("the strip's heading reads as written", strip.heading_label.text, "Scope · Instance") and all_passed
 	all_passed = _check("the strip carries the paragraph", strip.body_label.text, "One per Player.") and all_passed
 	all_passed = _check("READS AS shows the row",
 		strip.reads_as_value.text, "Instance whole number  hp = 100") and all_passed
@@ -147,7 +147,7 @@ static func _test_reference_primitives() -> bool:
 	var followed: LineEdit = LineEdit.new()
 	strip.follow(followed, "Name", "What the row will call it.")
 	followed.focus_entered.emit()
-	all_passed = _check("focusing a field swaps the heading", strip.heading_label.text, "NAME") and all_passed
+	all_passed = _check("focusing a field swaps the heading", strip.heading_label.text, "Name") and all_passed
 	all_passed = _check("…and its paragraph", strip.body_label.text, "What the row will call it.") and all_passed
 
 	# ...and per ITEM of a dropdown, so an option is described before it is picked.
@@ -163,10 +163,10 @@ static func _test_reference_primitives() -> bool:
 		return {})
 	options.select(2)
 	options.item_selected.emit(2)
-	all_passed = _check("picking an option describes it", strip.heading_label.text, "SCOPE · LOCAL") and all_passed
+	all_passed = _check("picking an option describes it", strip.heading_label.text, "Scope · Local") and all_passed
 	# A separator says nothing, and saying nothing must not blank the strip.
 	options.item_selected.emit(1)
-	all_passed = _check("a separator leaves the strip alone", strip.heading_label.text, "SCOPE · LOCAL") and all_passed
+	all_passed = _check("a separator leaves the strip alone", strip.heading_label.text, "Scope · Local") and all_passed
 	options.free()
 	followed.free()
 	strip.free()

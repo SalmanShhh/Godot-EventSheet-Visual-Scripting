@@ -194,11 +194,11 @@ func _build_command_palette_window() -> void:
 	_command_palette_list.item_activated.connect(_run_command_palette_index)
 	box.add_child(_command_palette_list)
 	var strip: EventSheetPopupUI.HelpStrip = EventSheetPopupUI.help_strip()
-	strip.set_line(strip.add_line(EventSheetL10n.translate("KEYS")),
+	strip.set_line(strip.add_line(EventSheetL10n.translate("Keys")),
 		EventSheetL10n.translate("Enter goes to the selected line · Up / Down moves · Esc closes"))
-	strip.set_line(strip.add_line(EventSheetL10n.translate("MODES")),
+	strip.set_line(strip.add_line(EventSheetL10n.translate("Modes")),
 		EventSheetL10n.translate("# opens any sheet · ? searches the docs · paste res://player.gd:42 to land on that row"))
-	strip.set_line(strip.add_line(EventSheetL10n.translate("COMMANDS")),
+	strip.set_line(strip.add_line(EventSheetL10n.translate("Commands")),
 		EventSheetL10n.translate("Press Ctrl+Shift+P for Godot's Command Palette - every EventSheets command is listed there."))
 	box.add_child(strip)
 

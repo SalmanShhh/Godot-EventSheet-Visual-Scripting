@@ -90,9 +90,8 @@ static func margined(content: Control, margin: int = CONTENT_MARGIN) -> MarginCo
 	return box
 
 
-## A side window the dock keeps (History, Outline, Bookmarks, the sheet map): `title` on the window
-## and on the one card that fills it, closing hides it, and it lives under `host`. Returns {window,
-## box} - `box` is the card's column to fill.
+## A side window the dock keeps (History, Outline, Bookmarks, the sheet map): `title` on the window,
+## closing hides it, and it lives under `host`. Returns {window, box} - `box` is the column to fill.
 ##
 ## Give it `ok_text` and it is a FORM window instead: a ConfirmationDialog whose OK calls `on_ok` and
 ## leaves the window open, because what stops OK is said on the window itself (a StateNote under the
@@ -123,10 +122,7 @@ static func panel_window(title: String, size: Vector2i, host: Node, ok_text: Str
 	box.add_theme_constant_override("separation", 6)
 	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var card: Control = titled_card(title, box)
-	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	window.add_child(window_body(card))
+	window.add_child(window_body(box))
 	host.add_child(window)
 	return {"window": window, "box": box}
 
@@ -286,26 +282,39 @@ static func panel_section(content: Control, pad: float = PANEL_SECTION_PAD) -> P
 	return panel
 
 
-## A section-title label for grouping a dialog into legible blocks - full opacity, a touch larger,
-## tinted with the editor's accent so a section reads as a heading rather than just another form row.
-## Falls back to a neutral blue outside the editor (headless tests / non-editor runtime).
+## A plain label over a group, for the few windows where two groups need telling apart: the editor
+## theme's own bold heading variation, in the normal text colour.
 static func section_header(text: String) -> Label:
 	var label: Label = Label.new()
 	label.text = text
-	label.add_theme_font_size_override("font_size", EventSheetPalette.scaled(13))
-	label.add_theme_color_override("font_color", accent_color())
+	label.theme_type_variation = &"HeaderSmall"
 	return label
 
 
-## A titled inset card - a section_header above panel_section(content). The standard "labelled section"
-## block, so every dialog groups its content into the same legible, themed panels instead of a flat
-## wall of rows. The caller still sets the returned panel's size flags if it should expand.
-static func titled_card(title: String, content: Control, pad: float = PANEL_SECTION_PAD) -> PanelContainer:
+## Space between two groups that stand apart without a box, at 1x.
+const GROUP_GAP := 4.0
+
+
+## A titled group: a plain label above its content, set apart by space. No box is drawn - a box is
+## for a list, a tree or code, and panel_section draws that one. An empty title is no label at all.
+## The caller still sets the returned container's size flags if it should expand.
+static func titled_card(title: String, content: Control, _pad: float = PANEL_SECTION_PAD) -> PanelContainer:
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", ROW_SEPARATION)
-	box.add_child(section_header(title))
+	if not title.is_empty():
+		box.add_child(section_header(title))
 	box.add_child(content)
-	return panel_section(box, pad)
+	return plain_group(box)
+
+
+## The unboxed container titled_card and labelled_card return.
+static func plain_group(content: Control) -> PanelContainer:
+	var panel: PanelContainer = PanelContainer.new()
+	var style: StyleBoxEmpty = StyleBoxEmpty.new()
+	style.content_margin_top = EventSheetPalette.scaled_f(GROUP_GAP)
+	panel.add_theme_stylebox_override("panel", style)
+	panel.add_child(content)
+	return panel
 
 
 ## The StyleBoxFlat behind panel_section() (and any card that wants the matching look): a filled inset
@@ -434,21 +443,12 @@ static func editor_font(font_name: String) -> Font:
 	return theme.get_font(font_name, "EditorFonts")
 
 
-## A SMALL-CAPS SECTION LABEL - uppercase, letter-spaced, small, accent-tinted. The only
-## accent-coloured text a reference page carries, which is what makes the eye read these as the
-## page's skeleton instead of as decoration. Pass `color` to override the accent (a card that is
-## already tinted, a warning section).
-##
-## Letter spacing is a FontVariation over the label's own font: Godot's Label has no tracking
-## property, and faking it by interleaving spaces would break every translation.
+## A small heading on a reference page or a result list: the words as written, in the editor theme's
+## heading variation and the normal text colour. Pass `color` where the colour is a state (a warning).
 static func small_caps_label(text: String, color: Color = Color(0.0, 0.0, 0.0, 0.0)) -> Label:
-	var label: Label = Label.new()
-	label.text = text.to_upper()
-	label.add_theme_font_size_override("font_size", EventSheetPalette.scaled(SMALL_CAPS_FONT_SIZE))
-	label.add_theme_color_override("font_color", accent_color() if color.a <= 0.0 else color)
-	var tracked: FontVariation = small_caps_font(label.get_theme_font("font"))
-	if tracked != null:
-		label.add_theme_font_override("font", tracked)
+	var label: Label = section_header(text)
+	if color.a > 0.0:
+		label.add_theme_color_override("font_color", color)
 	return label
 
 
@@ -617,15 +617,14 @@ static func responsive_band(first: Control, second: Control,
 	return band
 
 
-## A LABELLED CARD - the Compact Developer counterpart to titled_card(): the same inset panel, but
-## headed by a small-caps section label instead of a sentence-case header. Use it for a reference
-## section ("ABOUT QUEST"); titled_card stays the dialog form.
-static func labelled_card(label_text: String, content: Control, pad: float = PANEL_SECTION_PAD) -> PanelContainer:
+## A LABELLED CARD - the reference-page counterpart to titled_card(): a small heading above its
+## content, unboxed. Use it for a reference section ("About Quest"); titled_card stays the dialog form.
+static func labelled_card(label_text: String, content: Control, _pad: float = PANEL_SECTION_PAD) -> PanelContainer:
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", ROW_SEPARATION)
 	box.add_child(small_caps_label(label_text))
 	box.add_child(content)
-	return panel_section(box, pad)
+	return plain_group(box)
 
 
 ## THE HELP STRIP - the one explanatory foot every dialog wears.
@@ -681,20 +680,18 @@ class HelpStrip extends PanelContainer:
 	var followed: Array[Control] = []
 	## The IN CODE line as a box you can type in (help_strip_code_line.gd), set by a window that opts in.
 	var code_line: RefCounted = null
-
-	var _panel_style: StyleBoxFlat = null
+	## A quiet strip draws only its code line (and the fixes, until the window moves them): the
+	## window says the rest where it belongs - in a field's tooltip or under a field. The words are
+	## still held here, so whatever reads the strip reads the same thing.
+	var quiet: bool = false
 
 
 	func _init(wrap_width: float = EventSheetPopupUI.HINT_WRAP_WIDTH) -> void:
-		var style: StyleBoxFlat = EventSheetPopupUI.inset_panel_stylebox()
-		style.set_content_margin_all(EventSheetPalette.scaled_f(8.0))
-		style.content_margin_left = EventSheetPalette.scaled_f(12.0)
-		add_theme_stylebox_override("panel", style)
-		_panel_style = style
+		add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		var box: VBoxContainer = VBoxContainer.new()
 		box.add_theme_constant_override("separation", int(EventSheetPalette.scaled_f(6.0)))
 		add_child(box)
-		heading_label = EventSheetPopupUI.small_caps_label("")
+		heading_label = EventSheetPopupUI.section_header("")
 		box.add_child(heading_label)
 		body_label = Label.new()
 		body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -708,10 +705,10 @@ class HelpStrip extends PanelContainer:
 		learn_more_row.add_theme_constant_override("separation", int(EventSheetPalette.scaled_f(6.0)))
 		learn_more_row.visible = false
 		box.add_child(learn_more_row)
-		reads_as_row = _reading_row(EventSheetL10n.translate("READS AS"))
+		reads_as_row = _reading_row(EventSheetL10n.translate("Reads as"))
 		reads_as_value = reads_as_row.get_child(1) as Label
 		box.add_child(reads_as_row)
-		in_code_row = _reading_row(EventSheetL10n.translate("IN CODE"))
+		in_code_row = _reading_row(EventSheetL10n.translate("In code"))
 		in_code_value = in_code_row.get_child(1) as Label
 		var mono: Font = EventSheetPopupUI.editor_font("doc_source")
 		if mono != null:
@@ -730,7 +727,9 @@ class HelpStrip extends PanelContainer:
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override("separation", int(EventSheetPalette.scaled_f(10.0)))
 		row.visible = false
-		var label: Label = EventSheetPopupUI.small_caps_label(caption, EventSheetPopupUI.muted_text_color())
+		var label: Label = Label.new()
+		label.text = caption
+		label.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
 		# The caption stays beside the line's first row, not halfway down a wrapped value.
 		label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		row.add_child(label)
@@ -761,16 +760,16 @@ class HelpStrip extends PanelContainer:
 	func set_line(value: Label, text: String) -> void:
 		value.text = text
 		value.tooltip_text = text
-		value.get_parent().visible = not text.strip_edges().is_empty()
+		value.get_parent().visible = not quiet and not text.strip_edges().is_empty()
 
 
 	## Says what the focused thing is. The heading names it, the paragraph explains it. An empty one
 	## hides, so a strip made only of captioned lines starts with its first line.
 	func describe(heading: String, body: String) -> void:
-		heading_label.text = heading.to_upper()
-		heading_label.visible = not heading.is_empty()
+		heading_label.text = heading
+		heading_label.visible = not quiet and not heading.is_empty()
 		body_label.text = body
-		body_label.visible = not body.is_empty()
+		body_label.visible = not quiet and not body.is_empty()
 
 
 	## The two reading lines, set by the dialog whenever its values change. An empty line hides,
@@ -778,7 +777,7 @@ class HelpStrip extends PanelContainer:
 	func set_reading(reads_as: String, in_code: String = "") -> void:
 		reads_as_value.text = reads_as
 		reads_as_value.tooltip_text = reads_as
-		reads_as_row.visible = not reads_as.strip_edges().is_empty()
+		reads_as_row.visible = not quiet and not reads_as.strip_edges().is_empty()
 		# A label draws a tab as nothing, so a body line of a several-line row (`if ...:` then its
 		# indented step) lost its indent and read as a sibling of the `if`. Four spaces per tab is the
 		# editor's own width.
@@ -840,7 +839,7 @@ class HelpStrip extends PanelContainer:
 		link.tooltip_text = EventSheetL10n.translate("Opens the guide section that teaches this, at the heading itself.")
 		link.pressed.connect(action)
 		learn_more_row.add_child(link)
-		learn_more_row.visible = true
+		learn_more_row.visible = not quiet
 
 
 	## Heading, paragraph, tone and fixes in one call - the shape every caller actually wants, and
@@ -1200,7 +1199,7 @@ static func add_results(box: Container, title: String, results: Tree, count: boo
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(card)
 	var strip: HelpStrip = help_strip()
-	parts["this_row"] = strip.add_line(EventSheetL10n.translate("THIS ROW"), true)
+	parts["this_row"] = strip.add_line(EventSheetL10n.translate("This row"), true)
 	strip.visible = false
 	box.add_child(strip)
 	parts["card"] = card
@@ -1272,10 +1271,17 @@ class StateNote extends PanelContainer:
 		visible = false
 
 
+	## A plain note is one line of words in its tone's colour, with no ground behind it: what a field
+	## says about its own value.
+	var plain: bool = false
+
+
 	func say(sentence: String, level: String = EventSheetPopupUI.TONE_ERROR) -> void:
 		tone = level
 		_label.text = sentence
-		_style.bg_color = EventSheetPopupUI.tone_tint(level)
+		_style.bg_color = Color(0.0, 0.0, 0.0, 0.0) if plain else EventSheetPopupUI.tone_tint(level)
+		if plain:
+			_label.add_theme_color_override("font_color", EventSheetPopupUI.tone_color(level))
 		visible = not sentence.strip_edges().is_empty()
 
 

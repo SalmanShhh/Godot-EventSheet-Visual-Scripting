@@ -165,7 +165,7 @@ func build() -> void:
 	body_box.add_child(legend)
 	body_box.add_child(summary_label)
 	strip = EventSheetPopupUI.help_strip()
-	_this_box = strip.add_line(EventSheetL10n.translate("THIS BOX"), true)
+	_this_box = strip.add_line(EventSheetL10n.translate("This box"), true)
 	strip.visible = false
 	(parts["box"] as VBoxContainer).add_child(strip)
 	pick("")

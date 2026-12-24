@@ -92,7 +92,7 @@ func _init() -> void:
 	_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_column)
 	_strip = EventSheetPopupUI.help_strip()
-	_this_field = _strip.add_line(EventSheetL10n.translate("THIS FIELD"), true)
+	_this_field = _strip.add_line(EventSheetL10n.translate("This field"), true)
 	body.add_child(_strip)
 	_order_note = Label.new()
 	_order_note.text = EventSheetL10n.translate("Sheet variables keep the file's order")

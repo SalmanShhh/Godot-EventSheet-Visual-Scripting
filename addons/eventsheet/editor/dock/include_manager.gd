@@ -121,7 +121,7 @@ func _build_include_manager() -> void:
 	split.add_child(right)
 	outer.add_child(split)
 	_strip = EventSheetPopupUI.help_strip("", "", "", "", EventSheetPalette.scaled_f(600.0))
-	_adds_value = _strip.add_line(EventSheetL10n.translate("ADDS"))
+	_adds_value = _strip.add_line(EventSheetL10n.translate("Adds"))
 	outer.add_child(_strip)
 	var close_button: Button = Button.new()
 	close_button.text = "Close"

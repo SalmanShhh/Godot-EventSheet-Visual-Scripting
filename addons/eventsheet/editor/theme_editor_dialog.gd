@@ -702,8 +702,8 @@ func _ensure_dialog() -> void:
 	box.add_child(split)
 	# The strip says what the token under the pointer does and the line it writes into a preset.
 	_strip = EventSheetPopupUI.help_strip()
-	_this_field = _strip.add_line(EventSheetL10n.translate("THIS FIELD"), true)
-	_in_file = _strip.add_line(EventSheetL10n.translate("IN FILE"))
+	_this_field = _strip.add_line(EventSheetL10n.translate("This field"), true)
+	_in_file = _strip.add_line(EventSheetL10n.translate("In file"))
 	_in_file.add_theme_font_override("font", _strip.in_code_value.get_theme_font("font"))
 	# What the small signs beside the swatches mean: one line that stays in view under the scrolling form.
 	box.add_child(_light_side.build_legend())
