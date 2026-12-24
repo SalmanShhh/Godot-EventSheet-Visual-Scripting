@@ -146,6 +146,8 @@ func _start() -> void:
 		if not batch.is_empty() and not batch.has(str(shot.get("batch", ""))):
 			continue
 		await _take(shot)
+	# The line the launcher goes by: the editor can die on its way out after every picture was taken.
+	_log("finished, %d failed" % _failed.size())
 	var file: FileAccess = FileAccess.open(_out.path_join("report.txt"), FileAccess.WRITE)
 	file.store_string("\n".join(_report) + "\n")
 	file.close()

@@ -79,10 +79,13 @@ if ($Install) { $arguments += "install=1" }
 $realAppData = $env:APPDATA
 $env:APPDATA = $config
 $log = Join-Path $outFull "run.log"
+$started = Get-Date
 $errLog = Join-Path $outFull "run.err"
 try {
 	$process = Start-Process -FilePath $env:GODOT -ArgumentList $arguments -PassThru -NoNewWindow `
 		-RedirectStandardOutput $log -RedirectStandardError $errLog
+	# Windows PowerShell reports no exit code for a process whose handle was never read while it ran.
+	$null = $process.Handle
 	# A game the run started (play_scene) can leave the editor waiting for it; the game is ended after it has
 	# been up for a minute, which is long enough for a picture of the strip reading Stop.
 	$stopAt = (Get-Date).AddMinutes($LimitMinutes)
@@ -97,12 +100,21 @@ try {
 		Get-CimInstance Win32_Process -Filter "ParentProcessId=$($process.Id)" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 		Stop-Process -Id $process.Id -Force
 	}
+	$process.WaitForExit()
 	Write-Output "editor exit code $($process.ExitCode)"
 }
 finally {
 	$env:APPDATA = $realAppData
 }
 
-if ($Fingerprint -and $process.ExitCode -eq 0) {
+if ($Fingerprint) {
+	# The run's own report decides, not the exit code: this editor can crash while closing, after the pictures.
+	$report = Join-Path $outFull "report.txt"
+	$finished = (Test-Path $report) -and (Get-Item $report).LastWriteTime -ge $started -and
+		(Select-String -Path $report -Pattern "^finished, 0 failed$" -Quiet)
+	if (-not $finished) {
+		Write-Output "fingerprints NOT written: the run did not finish with every picture taken (see report.txt)"
+		exit 1
+	}
 	& $env:GODOT --headless --path $project --script tools/doc_shots_fingerprint.gd -- "list=$List" "write=1"
 }
