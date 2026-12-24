@@ -95,6 +95,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - With Physics > 2D or 3D > Run On Separate Thread on, Bullet, Bullet 3D, Follow, Move To and Move To 3D with **Stepping** on did not move at all, and Targeting and Targeting 3D with sight checking on dropped a lock on the first frame. With Stepping on, those five now move and ask on the physics tick; the two Targeting behaviours check their lock there. With Stepping off nothing changes.
 - A row that casts a ray on every frame is marked in a project that runs that physics on its own thread, where Godot cannot answer it.
 
+### Fixed: the Recipes platformer ran at double speed
+
+- The Platformer pack moves its body itself, so "Hello, Jump" no longer adds Move And Slide on top of it: the pack needs no sheet to walk, and one event calls Jump. The from-the-ground-up version moves on the physics step.
+
 ### Fixed: scaled and oblong tiles
 
 - A scaled tile layer is measured as it is drawn: jumps, drops, gaps and arrival distances follow the size a tile has on screen, not the size in its TileSet.
