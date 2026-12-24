@@ -237,7 +237,7 @@ static func note_row(content: Control, row_label: String = "", full_width: bool 
 ## Moves `control`, added after a property's own editor, up above that editor once the Inspector has
 ## placed both. Used for the header and the rows that belong over a field drawn by a look.
 static func keep_above(control: Control, property: String) -> void:
-	control.ready.connect(func() -> void: move_above.call_deferred(control, property), CONNECT_ONE_SHOT)
+	control.ready.connect(move_above.bind(control, property), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 
 
 static func move_above(control: Control, property: String) -> void:
