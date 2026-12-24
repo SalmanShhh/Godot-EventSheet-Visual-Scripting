@@ -6,6 +6,23 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Fixed: unsaved sheets are no longer lost when Godot closes or the plugin is switched off
+
+- Godot can close without asking the plugin to save, an untitled sheet has no file, and switching the plugin off asks nothing. Every unsaved sheet is now copied before the editor goes, and the next start offers to open the copies in tabs, still unsaved. Nothing is written to your files until you press Save.
+
+### Fixed: changing a signal event's lines as code keeps the signal connected
+
+- Editing an event as code in the Both view, or using your own lines in the practice window, keeps the signal it answers, the handler's name and how the file connected it. A change that would alter lines outside the event is refused and the sheet is left as it was.
+
+### Fixed: What Changed shows the lines that changed
+
+- The comparison is line by line, so three changed lines read as three, not as everything between the first and the last. When the file was changed outside the editor the window says so and shows each line as yours and as on disk.
+
+### Fixed: a save no longer writes over changes made outside the editor
+
+- Every way a sheet gets written (Ctrl+S, Save All, playing, quitting, saving the scene, edits from a panel, project-wide renames) first compares the file's bytes with what was opened. Where they differ, a save you asked for stops and asks which version you want, and a save that cannot ask leaves that sheet unsaved and names it. A file whose time changed and whose text did not stays quiet. A tab whose file changed asks when you come back to it.
+- Taking the version on disk replaces the sheet inside its own tab. It no longer opens a second tab, and the version you turned down is not written back later.
+
 ### Fixed: Godot 4.8
 
 - A favourited Inspector field with a note, a header or a look's rows over it is the real field again in Favorites, and is no longer doubled or missing.
