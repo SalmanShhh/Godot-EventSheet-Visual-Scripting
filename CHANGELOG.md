@@ -99,6 +99,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - A new **EventSheets Settings** window (**Tools > Settings**; **Tools > Words** opens its second page) holds Simple mode, the code beside each sheet, how expressions reach behaviours, and the rows extensions add with `EventSheets.register_preference`.
 - **Replace Object References** is From, To, Cancel and Replace, with a node button beside To. Replace is off until To holds a different reference.
 - **Parameters** says what the row does in one sentence, then the fields and the line of code. A field's help is its tooltip, a problem is said under its field with Done off, an empty **On node** says it means this node, and Expressions is one search box over a full-height list. The window is titled for the object and the row. Apply and add another is Shift+click on **Done**, or Shift+Enter in a value box.
+### Fixed: rows that said something their line did not
+
+- A factor written in front of `delta` shows in the rate, so `speed * 10.0 * delta` no longer reads as `speed` alone. A comparison no longer takes an `and` or an `or` into one of its sides: `not (health > 3 and speed < 5.0)` shows as written.
+
 ### Fixed: an old Emit Signal row writes a script Godot can load
 
 - Sheets saved when the signal's name was kept in quotes write `emit_signal(&"damage_taken", 10)` again, as they did.

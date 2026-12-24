@@ -6602,6 +6602,9 @@ static func _match_entry(line: String, reverse_entries: Array, kind: String, in_
 				guarded = true
 		if guarded:
 			continue
+		# A row must say what its line does: a box cut out of the middle of an expression would not.
+		if not _reads_truly(str((entry as Dictionary).get("variant", "")), kind, params):
+			continue
 		# A declaration template's `{name}` must be a bare identifier - otherwise the lazy capture carved a
 		# string/expression value at an internal `:` or `=` (see decl_name). Reject so the plain form wins.
 		if bool((entry as Dictionary).get("decl_name", false)) and not _is_bare_identifier(str(params.get("name", ""))):
@@ -6645,6 +6648,52 @@ static func _match_entry(line: String, reverse_entries: Array, kind: String, in_
 			return {"provider": twin["provider"], "ace_id": twin["ace_id"], "params": params, "folds_literals": not fold_floors.is_empty()}
 		return {"provider": (entry as Dictionary).get("provider"), "ace_id": (entry as Dictionary).get("ace_id"), "params": params, "folds_literals": not fold_floors.is_empty()}
 	return {}
+
+
+## Whether a row filled with `params` says what the line says. A comparison's side may not hold an `and`
+## or an `or` of its own (`hp > 3 and speed < 5` is not "hp > (3 and speed < 5)"), and what is multiplied
+## by the frame time may not hold anything that binds looser than `*`.
+static func _reads_truly(template: String, kind: String, params: Dictionary) -> bool:
+	var comparison: bool = kind == "condition" and (template.contains("{op}") or template.contains("} == {")
+		or template.contains("} != {") or template.contains("} < ") or template.contains("} > ")
+		or template.contains("} <= ") or template.contains("} >= "))
+	var timed: bool = template.contains("} * {delta_t}")
+	if not comparison and not timed:
+		return true
+	for param_name: Variant in params.keys():
+		var bare: String = _top_level_of(str(params[param_name]))
+		if comparison and (bare.contains(" and ") or bare.contains(" or ") or bare.contains("&&") or bare.contains("||")):
+			return false
+		if timed and template.contains("{%s} * {delta_t}" % param_name):
+			for looser: String in [" + ", " - ", " and ", " or ", " if ", " < ", " > ", " == ", " != ", " <= ", " >= "]:
+				if bare.contains(looser):
+					return false
+	return true
+
+
+## `expression` with its strings and everything inside brackets taken out.
+static func _top_level_of(expression: String) -> String:
+	var bare: PackedStringArray = PackedStringArray()
+	var depth: int = 0
+	var quote: String = ""
+	var index: int = 0
+	while index < expression.length():
+		var character: String = expression[index]
+		if not quote.is_empty():
+			if character == "\\":
+				index += 1
+			elif character == quote:
+				quote = ""
+		elif character == "\"" or character == "'":
+			quote = character
+		elif character in "([{":
+			depth += 1
+		elif character in ")]}":
+			depth -= 1
+		elif depth == 0:
+			bare.append(character)
+		index += 1
+	return "".join(bare)
 
 
 ## The generic list rows that must NOT claim a keycard line, because the reading has better
@@ -6925,7 +6974,10 @@ static func _template_to_regex(template: String, balanced: bool = false) -> RegE
 		if pattern.contains("(?<%s>" % param_name):
 			pattern += "\\k<%s>" % param_name
 		else:
-			pattern += "(?<%s>%s)" % [param_name, _argument_pattern() if balanced else "." + quantifier]
+			# The frame time is `delta` and nothing longer: a factor written in front of it belongs to the rate,
+			# where the row shows it.
+			var wanted: String = "delta" if param_name == "delta_t" else (_argument_pattern() if balanced else "." + quantifier)
+			pattern += "(?<%s>%s)" % [param_name, wanted]
 		cursor = close + 1
 	pattern += "$"
 	var regex: RegEx = RegEx.new()
