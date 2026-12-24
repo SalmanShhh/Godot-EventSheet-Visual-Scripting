@@ -4,6 +4,14 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: angle sentences, live checks on rows with optional parts, and the picker while it is still reading
+
+- "The angle from A to B" and "the direction from A to B" name an end that is not a position as what it is (a variable, a sum, another member) instead of the object that happens to hold it.
+- A row whose template has optional parts is checked as the row would write it, so it no longer prints parse errors and a value of the wrong kind is caught. A blank field standing against another value writes nothing. The picker's help shows no optional-part marks either.
+- When the behaviour library's list and the guides' recipes arrive, the picker redraws only a search still waiting for them, and keeps the chosen row and the scroll where they were.
+- A known phrase is found with its ending too ("flashes", "spawning", "destroyed"), and "spawner" finds spawning. "player" is still not "play".
+- `tools/doc_shots.ps1 -Fingerprint` writes the fingerprints again, and says so when it cannot.
+
 ### Fixed: closing the editor after using the sheet no longer crashes it
 
 - Godot could crash on the way out once the workspace had been opened: the "Show its cards" row-menu entry and the Command Palette entries were still held when the editor tore itself down. The plugin takes them back now.

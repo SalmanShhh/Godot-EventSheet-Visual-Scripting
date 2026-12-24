@@ -7240,6 +7240,22 @@ static func _point_object(point: String, context: Dictionary) -> String:
 	return str(_subject_words(text, context)[0])
 
 
+## Whether a point is a place something stands at: a position (the script's own, or a node's), or the mouse's.
+## A variable, an offset sum or another member is not one, and `_point_object` would name its owner instead.
+static func _is_place(point: String) -> bool:
+	var text: String = point.strip_edges().trim_prefix("self.")
+	if text.ends_with("_mouse_position()"):
+		return true
+	return OWN_POSITION_NAMES.has(_trailing_member(text)) and top_level_index(text, " ") < 0
+
+
+## One end of a direction: the object a position belongs to, and any other value as written, in words.
+static func _point_words(point: String, context: Dictionary) -> String:
+	if _is_place(point) and not point.ends_with(")"):
+		return _point_object(point, context)
+	return expression_text(point, context)
+
+
 ## The sheet's own EXPRESSION NAMES - the words a reader types into an expression field - for the
 ## view that has the Familiar Words glossary on. Godot's spelling stays one hover away on the row,
 ## and with the glossary off nothing here runs at all.
@@ -12552,11 +12568,11 @@ static func _toward_words(text: String, context: Dictionary) -> String:
 	var to_point: String = call_text.substr(at + TOWARD.length(), call_text.length() - at - TOWARD.length() - 1)
 	var angled: bool = call_text.length() != text.length()
 	if not is_simple_target(from_point.trim_prefix("$")) or from_point.contains("[") or to_point.strip_edges().is_empty() \
-			or (not angled and not from_point.begins_with("$")) or split_top_level(to_point, ",").size() != 1:
+			or (not angled and not from_point.begins_with("$")) or split_top_level(to_point, ",").size() != 1 \
+			or not _is_place(from_point):
 		return ""
 	return _fill(translate("the angle from {from} to {to}") if angled else translate("the direction from {from} to {to}"),
-		{"from": _point_object(from_point, context),
-		"to": expression_text(to_point, context) if to_point.ends_with(")") else _point_object(to_point, context)})
+		{"from": _point_words(from_point, context), "to": _point_words(to_point, context)})
 
 
 ## `(a.position - b.position).normalized()` is the one thing every chase line means: the
@@ -12585,9 +12601,9 @@ static func direction_between_parts(text: String, context: Dictionary) -> Dictio
 		return {}
 	var to_point: String = inner.substr(0, minus_at).strip_edges()
 	var from_point: String = inner.substr(minus_at + 3).strip_edges()
-	if to_point.is_empty() or from_point.is_empty():
+	if to_point.is_empty() or not _is_place(from_point):
 		return {}
-	return {"from": _point_object(from_point, context), "to": _point_object(to_point, context)}
+	return {"from": _point_words(from_point, context), "to": _point_words(to_point, context)}
 
 
 ## The vector and colour methods whose reading needs the receiver, in the words the sheet has for

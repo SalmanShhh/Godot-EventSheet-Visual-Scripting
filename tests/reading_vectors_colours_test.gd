@@ -65,6 +65,11 @@ static var EXPRESSION_READINGS: Dictionary = {
 	"$Player.global_position.direction_to(get_global_mouse_position()).angle()": "the angle from Player to mouse position",
 	"$Player.global_position.direction_to(get_global_mouse_position())": "the direction from Player to mouse position",
 	"global_position.direction_to(target.global_position).angle()": "the angle from Player to target",
+	# An end that is not a place is written as what it is, never as the object that happens to hold it.
+	"global_position.direction_to(aim_point).angle()": "the angle from Player to aim_point",
+	"(aim_point - position).normalized()": "the direction from Player to aim_point",
+	"global_position.direction_to(enemy.home).angle()": "the angle from Player to enemy.home",
+	"global_position.direction_to(target.global_position + offset).angle()": "the angle from Player to target.global_position + offset",
 	# A vector on its own, and the one length that has a shorter name.
 	"dir.normalized()": "unit vector of dir",
 	"velocity.length()": "the speed",
