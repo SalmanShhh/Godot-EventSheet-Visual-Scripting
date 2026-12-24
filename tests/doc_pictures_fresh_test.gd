@@ -7,8 +7,9 @@
 # computes the same fingerprint again. When one moved the failure names the picture, the pages that show
 # it, WHICH part moved, and the line that retakes it.
 #
-# The look is the one exception: it moves for every canvas picture at once, so it is a WARNING (printed,
-# never a failure) until a full retake is routine.
+# The look and the engine version are the exceptions: each moves for every picture at once while what the
+# picture shows may not have, so each is a WARNING (printed, never a failure) until a full retake is
+# routine.
 #
 # Beside the fingerprints it holds the set together:
 #   * every picture file in docs/images and docs/previews has an entry, or is on the list of pictures
@@ -42,6 +43,7 @@ static func run() -> bool:
 	var moved: PackedStringArray = PackedStringArray()
 	var look_moved: PackedStringArray = PackedStringArray()
 	var look_now: String = FINGERPRINTS.look()
+	var engine_moved: PackedStringArray = PackedStringArray()
 	for shot: Dictionary in shots:
 		var name: String = str(shot["name"])
 		var target: String = str(shot.get("target", ""))
@@ -57,7 +59,7 @@ static func run() -> bool:
 			continue
 		var now: Dictionary = FINGERPRINTS.of_shot(shot, "res://" + target)
 		var which: PackedStringArray = PackedStringArray()
-		for key: String in ["godot", "reading", "icons", "files", "png"]:
+		for key: String in ["reading", "icons", "files", "png"]:
 			if str(recorded.get(key, "")) != str(now.get(key, "")):
 				which.append(key)
 		if not which.is_empty():
@@ -65,11 +67,16 @@ static func run() -> bool:
 				% [name, ", ".join(_docs_showing(target.get_file())), ", ".join(which), name])
 		if str(recorded.get("look", "")) != look_now:
 			look_moved.append(name)
+		if str(recorded.get("godot", "")) != str(now.get("godot", "")):
+			engine_moved.append(name)
 	passed = SUPPORT.check(TEST_NAME, "every entry's picture exists (missing: %s)" % ", ".join(missing), missing.size(), 0) and passed
 	passed = SUPPORT.check(TEST_NAME, "every picture still shows what it was taken of", "\n".join(moved), "") and passed
 	if not look_moved.is_empty():
 		print("[WARN] %s: the default look moved since %d picture(s) were taken (a warning for now): %s"
 			% [TEST_NAME, look_moved.size(), ", ".join(look_moved.slice(0, 6))])
+	if not engine_moved.is_empty():
+		print("[WARN] %s: %d picture(s) were taken with another Godot version (a warning for now): %s"
+			% [TEST_NAME, engine_moved.size(), ", ".join(engine_moved.slice(0, 6))])
 	# The set: every picture file is entered, pending or kept.
 	var unlisted: PackedStringArray = PackedStringArray()
 	var on_disk: Dictionary = {}

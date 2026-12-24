@@ -11,7 +11,8 @@
 #   icons    the bytes of the icon files the picture shows (a list in the shot, or "sections")
 #   files    the bytes of source files the shot lists. COARSE: any edit to them moves it, shown or not;
 #            used for a menu or a window nothing here can build without an editor
-#   godot    the engine's version string, so an engine upgrade turns every picture stale once
+#   godot    the engine's version string, recorded so a picture says which engine took it; a different
+#            one is a warning, since what the picture shows is what the other fields ask
 #   png      the picture file's own bytes, so a picture replaced without its entry is caught
 #
 # WHAT IT CANNOT SEE: a change that reaches the pixels without reaching any of these (a stylebox

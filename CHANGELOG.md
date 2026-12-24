@@ -32,6 +32,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Godot 4.8 toggles fullscreen on Alt+Enter by itself. **Toggle Fullscreen** and the guide now suggest a button or F11, the **Request Fullscreen**, **Leave Fullscreen** and **Set Fullscreen Mode** rows point to **Go Fullscreen** and **Go Windowed**, which stay in step with it, and the Options showcase's Fullscreen tick follows the window when the page opens.
 - **Workspace Area** says that on Godot 4.8 and later something added after On plugin enabled is not shown.
 - The behaviour library check, the icon build and the showcase build give the same answer on Godot 4.7 and 4.8. The wave behaviour's icon sits half a pixel lower, so it is as sharp on 4.8's rasteriser.
+- For contributors: documentation pictures taken with another Godot version are a warning, the picture tools write editor settings for the version they run, and the nightly serial suite runs on 4.7 and 4.8.
 
 ### Fixed: opening scripts as sheets
 
