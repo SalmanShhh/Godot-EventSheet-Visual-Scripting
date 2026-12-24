@@ -25,8 +25,17 @@ static func run() -> bool:
 		EventSheetContextMenu.should_offer_open_as_sheet(fs_slot, PackedStringArray(["res://icon.png"])), false) and all_passed
 	all_passed = _check("FileSystem offers it when ANY selected path qualifies",
 		EventSheetContextMenu.should_offer_open_as_sheet(fs_slot, PackedStringArray(["res://icon.png", "res://addons/eventforge/plugin.gd"])), true) and all_passed
-	all_passed = _check("Script editor always offers Open-as-Sheet (the open buffer is a .gd)",
-		EventSheetContextMenu.should_offer_open_as_sheet(script_slot, PackedStringArray()), true) and all_passed
+	all_passed = _check("Script editor offers Open-as-Sheet for a script",
+		EventSheetContextMenu.should_offer_open_as_sheet(script_slot, PackedStringArray(["res://addons/eventforge/plugin.gd"])), true) and all_passed
+	all_passed = _check("the Shader Editor's list, which asks the same slot, is offered nothing for a shader",
+		EventSheetContextMenu.should_offer_open_as_sheet(script_slot, PackedStringArray(["res://glow.gdshader"])), false) and all_passed
+	var script: Script = load("res://addons/eventforge/plugin.gd")
+	all_passed = _check("the script editor's list hands the script itself, which is read as one entry",
+		EventSheetContextMenu.entries_of(script), [script]) and all_passed
+	all_passed = _check("an array of targets is read as it is",
+		EventSheetContextMenu.entries_of(["res://a.gd"]), ["res://a.gd"]) and all_passed
+	all_passed = _check("paths are read as entries",
+		EventSheetContextMenu.entries_of(PackedStringArray(["res://a.gd"])), ["res://a.gd"]) and all_passed
 
 	# ── "Create New > Event Sheet" availability + directory resolution ─────────────
 	var create_slot: int = EditorContextMenuPlugin.CONTEXT_SLOT_FILESYSTEM_CREATE

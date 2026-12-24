@@ -87,7 +87,9 @@ func _popup_menu(paths: PackedStringArray) -> void:
 				add_context_menu_item("Event Sheet...", _on_create_sheet_requested, _open_as_sheet_icon())
 				add_context_menu_item(load(L10N_PATH).translate("Editor Tool..."), _on_create_tool_requested, _open_as_sheet_icon())
 		EditorContextMenuPlugin.CONTEXT_SLOT_SCRIPT_EDITOR:
-			add_context_menu_item("Open as Event Sheet", _on_open_requested, _open_as_sheet_icon())
+			# The Shader Editor's list asks this slot too from Godot 4.8, and a shader is no sheet.
+			if should_offer_open_as_sheet(slot, paths):
+				add_context_menu_item("Open as Event Sheet", _on_open_requested, _open_as_sheet_icon())
 			for path: String in paths:
 				if not load(PROJECT_DOCTOR_PATH).sheet_for_script(path).is_empty():
 					add_context_menu_item("Go to Sheet Row", _on_goto_row_requested)
@@ -195,12 +197,15 @@ static func kind_menu_text(parent_text: String) -> String:
 
 
 ## True when this slot + paths should offer "Open as Event Sheet". Pure + static so the decision is
-## unit-testable WITHOUT instantiating this editor-only plugin: the script editor always offers it (the
-## open buffer is a .gd), and the FileSystem offers it whenever any selected path is a .gd or an
+## unit-testable WITHOUT instantiating this editor-only plugin: the script editor offers it for a script
+## (from Godot 4.8 the Shader Editor's list asks the same slot, and is offered nothing), and the FileSystem offers it whenever any selected path is a .gd or an
 ## EventSheet .tres (per EventSheetWorkflow.is_openable_as_sheet).
 static func should_offer_open_as_sheet(menu_slot: int, paths: PackedStringArray) -> bool:
 	if menu_slot == EditorContextMenuPlugin.CONTEXT_SLOT_SCRIPT_EDITOR:
-		return true
+		for path: String in paths:
+			if path.get_extension().to_lower() == "gd":
+				return true
+		return false
 	if menu_slot == EditorContextMenuPlugin.CONTEXT_SLOT_FILESYSTEM:
 		for path: String in paths:
 			if load(WORKFLOW_PATH).is_openable_as_sheet(path):
@@ -255,9 +260,20 @@ static func _open_as_sheet_icon() -> Texture2D:
 
 
 func _on_goto_row_requested(targets: Variant) -> void:
-	if goto_row.is_valid() and targets is Array and not (targets as Array).is_empty():
-		var entry: Variant = (targets as Array)[0]
+	var entries: Array = entries_of(targets)
+	if goto_row.is_valid() and not entries.is_empty():
+		var entry: Variant = entries[0]
 		goto_row.call((entry as Script).resource_path if entry is Script else str(entry))
+
+
+## What a menu's callback was handed, as a list. The FileSystem hands paths and the Scene dock nodes, in
+## an array; the script editor's list hands the script itself.
+static func entries_of(targets: Variant) -> Array:
+	if targets is PackedStringArray:
+		return Array(targets as PackedStringArray)
+	if targets is Array:
+		return targets as Array
+	return [targets] if targets is Resource else []
 
 
 func _on_attach_requested(targets: Variant) -> void:
@@ -368,13 +384,7 @@ static func should_offer_open_workspace(menu_slot: int, paths: PackedStringArray
 func _on_open_requested(targets: Variant) -> void:
 	if not open_sheet.is_valid():
 		return
-	var entries: Array = []
-	if targets is PackedStringArray:
-		for path: String in (targets as PackedStringArray):
-			entries.append(path)
-	elif targets is Array:
-		entries = targets
-	for entry: Variant in entries:
+	for entry: Variant in entries_of(targets):
 		var path: String = (entry as Script).resource_path if entry is Script else str(entry)
 		if load(WORKFLOW_PATH).is_openable_as_sheet(path):
 			open_sheet.call(path)

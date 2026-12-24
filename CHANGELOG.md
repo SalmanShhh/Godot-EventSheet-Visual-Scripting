@@ -7,6 +7,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 ### Fixed: opening scripts as sheets
 
 - Autocomplete no longer raises a script error while looking for the event that holds an action.
+- **Open as Event Sheet** and **Go to Sheet Row** in the Script editor's file list did nothing. They work now, and the Shader Editor's list no longer offers Open as Event Sheet for a shader.
 
 ### Changed: type what you mean in the add window and the quick add box
 
