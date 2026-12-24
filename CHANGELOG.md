@@ -95,6 +95,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - With Physics > 2D or 3D > Run On Separate Thread on, Bullet, Bullet 3D, Follow, Move To and Move To 3D with **Stepping** on did not move at all, and Targeting and Targeting 3D with sight checking on dropped a lock on the first frame. With Stepping on, those five now move and ask on the physics tick; the two Targeting behaviours check their lock there. With Stepping off nothing changes.
 - A row that casts a ray on every frame is marked in a project that runs that physics on its own thread, where Godot cannot answer it.
 
+### Fixed: folding a group or event could leave another row one line too tall
+
+- When a fold hides the longest object name of a lane, the object column narrows; every row's height is now measured again in that case.
+
 ### Fixed: the practice window accepts wrapped conditions and keeps the answer's indentation
 
 - "Write this event in GDScript" reads a condition wrapped over several lines, in brackets or with a backslash, as the same event as the one-line spelling.

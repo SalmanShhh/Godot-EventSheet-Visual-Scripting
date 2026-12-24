@@ -22,6 +22,9 @@ var _row_metrics: Array[Dictionary] = []
 ## Logical canvas width the row metrics were last computed at. Comment rows wrap to this
 ## width, so when it changes on resize the metrics must be rebuilt (heights change).
 var _metrics_canvas_width: float = -1.0
+## The object column's two floors those metrics were computed with. A fold that hides the longest name of a
+## lane narrows its column, which wraps other rows differently, so their heights are measured again.
+var _metrics_floors: Vector2 = Vector2.ZERO
 ## Bumped whenever the layout is recomputed or a kept one is seated, so an answer derived from the
 ## tops and heights can tell they moved.
 var _generation: int = 0
@@ -37,7 +40,7 @@ func init(viewport: Control) -> void:
 func capture() -> Dictionary:
 	# A copy of the list, not the list: rebuild() empties it in place, so a kept layout that shared
 	# it would be emptied by the next sheet the view reads.
-	return {"rows": _row_metrics.duplicate(), "width": _metrics_canvas_width}
+	return {"rows": _row_metrics.duplicate(), "width": _metrics_canvas_width, "floors": _metrics_floors}
 
 
 ## Seats a layout capture() made back into this helper. An empty state leaves the helper as it is,
@@ -50,6 +53,7 @@ func adopt(state: Dictionary) -> void:
 		return
 	_row_metrics = kept
 	_metrics_canvas_width = float(state.get("width", -1.0))
+	_metrics_floors = state.get("floors", Vector2.ZERO)
 	_generation += 1
 
 
@@ -85,7 +89,9 @@ func rebuild(kept: Dictionary = {}) -> void:
 	_generation += 1
 	var previous_width: float = _metrics_canvas_width
 	_metrics_canvas_width = _viewport._get_logical_canvas_width()
-	if not is_equal_approx(previous_width, _metrics_canvas_width):
+	var previous_floors: Vector2 = _metrics_floors
+	_metrics_floors = Vector2(_viewport.object_label_floor("condition"), _viewport.object_label_floor("action"))
+	if not is_equal_approx(previous_width, _metrics_canvas_width) or not previous_floors.is_equal_approx(_metrics_floors):
 		kept = {}
 	_row_metrics.clear()
 	# The sheet starts BELOW the corner links' band where that band is drawn, so "Add event" and
