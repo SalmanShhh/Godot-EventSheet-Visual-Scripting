@@ -28,6 +28,7 @@ static func run() -> bool:
 	var passed: bool = true
 	passed = _test_the_event_code(sheet, event) and passed
 	passed = _test_verdicts(sheet, event) and passed
+	passed = _test_wrapped_spellings(sheet, event) and passed
 	passed = _test_hints(sheet, event) and passed
 	passed = _test_use_my_code(sheet, event) and passed
 	return passed
@@ -71,6 +72,28 @@ static func _test_verdicts(sheet: EventSheetResource, event: EventRow) -> bool:
 		["nothing typed asks for lines", empty["verdict"], "empty"],
 		["the idea is an if statement", EventSheetPracticeCheck.check(sheet, event, JUMP)["idea"]["id"], "if_statement"],
 		["a check changes nothing on the sheet", sheet.events.size(), 6],
+	])
+
+
+## The style guide's spelling of a long condition, and the other ways of writing one line, are the same event.
+static func _test_wrapped_spellings(sheet: EventSheetResource, event: EventRow) -> bool:
+	var body: String = "\n\tvelocity.y = -jump_speed\n\t$AnimatedSprite2D.play(\"jump\")"
+	var wrapped: String = "if (\n\t\tis_on_floor()\n\t\tand Input.is_action_just_pressed(\"jump\")\n):" + body
+	var bracketed: String = "if (is_on_floor() and Input.is_action_just_pressed(\"jump\")):" + body
+	var each: String = "if (is_on_floor()) and (Input.is_action_just_pressed(\"jump\")):" + body
+	var carried: String = "if is_on_floor() \\\n\t\tand Input.is_action_just_pressed(\"jump\"):" + body
+	var split_call: String = "if is_on_floor() and Input.is_action_just_pressed(\n\t\t\"jump\"\n):" + body
+	var short: String = "if (is_on_floor()):" + body
+	return SUPPORT.pins(NAME, [
+		["wrapped in brackets over several lines", EventSheetPracticeCheck.check(sheet, event, wrapped)["verdict"], "same"],
+		["brackets around the whole condition", EventSheetPracticeCheck.check(sheet, event, bracketed)["verdict"], "same"],
+		["brackets around each check", EventSheetPracticeCheck.check(sheet, event, each)["verdict"], "same"],
+		["carried over with a backslash", EventSheetPracticeCheck.check(sheet, event, carried)["verdict"], "same"],
+		["a call split inside its brackets", EventSheetPracticeCheck.check(sheet, event, split_call)["verdict"], "same"],
+		["a missing check is still almost", EventSheetPracticeCheck.check(sheet, event, short)["verdict"], "almost"],
+		["only a pair around the whole line is dropped", EventSheetPracticeCheck.without_outer_brackets("(a) or (b)"), "(a) or (b)"],
+		["a bracket in a comment opens nothing", EventSheetPracticeCheck.joined_lines(PackedStringArray(["x = 1  # (", "y = 2"])),
+			PackedStringArray(["x = 1", "y = 2"])],
 	])
 
 

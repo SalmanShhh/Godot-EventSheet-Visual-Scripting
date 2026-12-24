@@ -262,25 +262,34 @@ func _show_hint(which: int) -> void:
 	if hints.size() <= which:
 		return
 	_hint_buttons[which].disabled = true
-	var shown: PackedStringArray = PackedStringArray()
-	match which:
-		0:
-			shown.append(hints[0])
-		1:
-			shown.append(EventSheetL10n.translate("The first line is:"))
-			shown.append(hints[1])
-		_:
-			shown.append(EventSheetL10n.translate("The event writes:"))
-			shown.append(hints[2])
-	var idea: Dictionary = load(CHECK_PATH).idea_of(load(CHECK_PATH).event_code(_dock._current_sheet, event).get("lines", PackedStringArray()))
-	_set_result(shown, str(idea.get("id", "")) if which == 0 else "")
-	if which > 0:
-		# Code in the result: the lines in the code font, as the sheet's own code is shown.
-		var shown_label: Label = _result_box.get_child(_result_box.get_child_count() - 1) as Label
-		if shown_label != null and Engine.is_editor_hint() and EventSheetPopupUI.editor_theme() != null:
-			var theme: Theme = EventSheetPopupUI.editor_theme()
-			if theme.has_font("source", "EditorFonts"):
-				shown_label.add_theme_font_override("font", theme.get_font("source", "EditorFonts"))
+	if which == 0:
+		var idea: Dictionary = load(CHECK_PATH).idea_of(load(CHECK_PATH).event_code(_dock._current_sheet, event).get("lines", PackedStringArray()))
+		_set_result(PackedStringArray([hints[0]]), str(idea.get("id", "")))
+		return
+	_set_result(PackedStringArray([EventSheetL10n.translate("The first line is:") if which == 1
+		else EventSheetL10n.translate("The event writes:")]), "")
+	_add_code_box(hints[which])
+
+
+## The event's own lines in a read-only code box, so they keep the indentation GDScript reads them by.
+func _add_code_box(code: String) -> void:
+	var box: CodeEdit = CodeEdit.new()
+	box.editable = false
+	box.indent_use_spaces = false
+	box.scroll_fit_content_height = true
+	box.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(1100.0), 0.0)
+	box.text = code
+	if Engine.is_editor_hint() and ClassDB.class_exists("GDScriptSyntaxHighlighter"):
+		box.syntax_highlighter = ClassDB.instantiate("GDScriptSyntaxHighlighter")
+	EventSheetPopupUI.configure_code_editor(box)
+	if Engine.is_editor_hint():
+		_dock._code_panel_glue.apply_editor_code_settings(box)
+	box.minimap_draw = false
+	box.draw_tabs = true
+	_result_box.add_child(box)
+	if _window != null and _window.visible:
+		_window.child_controls_changed()
+		_window.reset_size()
 
 
 ## Check: reads the typed lines back and says how they compare. Changes nothing on the sheet.

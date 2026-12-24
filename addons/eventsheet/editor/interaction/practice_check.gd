@@ -10,7 +10,8 @@
 #   hints(sheet, event)             -> [name, first line, the answer]
 #
 # The comparison is by the parts the sheet draws: the conditions of the `if` line, then each line
-# of its body. A part is equal when it is the same words with the spaces collapsed; a text that
+# of its body. A line wrapped over several (inside brackets, or ending in a backslash) is one line,
+# and brackets around a whole condition are set aside. A part is equal when it is the same words with the spaces collapsed; a text that
 # differs only in spacing or brackets is still the same when the importer reads it back to the very
 # lines the event writes.
 @tool
@@ -191,15 +192,16 @@ static func squash(line: String) -> String:
 
 ## The parts of a block of lines: the conditions of a leading `if` (split where `and` / `or` sits
 ## outside brackets and quotes), then each line of the body as one part. {conditions, joiner, body}.
-static func parts_of(lines: PackedStringArray) -> Dictionary:
+static func parts_of(wrapped: PackedStringArray) -> Dictionary:
+	var lines: PackedStringArray = joined_lines(wrapped)
 	var conditions: PackedStringArray = PackedStringArray()
 	var joiner: String = ""
 	var body: PackedStringArray = PackedStringArray()
 	var start: int = 0
 	if not lines.is_empty():
 		var head: String = lines[0].strip_edges()
-		if head.begins_with("if ") and head.ends_with(":") and not lines[0].begins_with("\t"):
-			var split: Dictionary = _split_joined(head.substr(3, head.length() - 4).strip_edges())
+		if (head.begins_with("if ") or head.begins_with("if(")) and head.ends_with(":") and not lines[0].begins_with("\t"):
+			var split: Dictionary = _split_joined(without_outer_brackets(head.substr(2, head.length() - 3)))
 			conditions = split["parts"]
 			joiner = str(split["joiner"])
 			start = 1
@@ -209,6 +211,71 @@ static func parts_of(lines: PackedStringArray) -> Dictionary:
 			continue
 		body.append(normal(line.substr(1) if start == 1 and line.begins_with("\t") else line))
 	return {"conditions": conditions, "joiner": joiner, "body": body}
+
+
+## Each statement on one line: a line that leaves a bracket open, or ends in a backslash, takes the
+## lines after it, with no space put inside a bracket. Quotes and comments hold no brackets.
+static func joined_lines(lines: PackedStringArray) -> PackedStringArray:
+	var joined: PackedStringArray = PackedStringArray()
+	var current: String = ""
+	var depth: int = 0
+	var open: bool = false
+	for line: String in lines:
+		var quote: String = ""
+		var code: String = line
+		for index: int in range(line.length()):
+			var letter: String = line[index]
+			if quote != "":
+				if letter == quote and (index == 0 or line[index - 1] != "\\"):
+					quote = ""
+			elif letter == "\"" or letter == "'":
+				quote = letter
+			elif letter == "#":
+				code = line.substr(0, index).strip_edges(false, true)
+				break
+			elif letter in "([{":
+				depth += 1
+			elif letter in ")]}":
+				depth -= 1
+		var carried: bool = code.ends_with("\\")
+		if carried:
+			code = code.left(-1).strip_edges(false, true)
+		if open:
+			var piece: String = code.strip_edges()
+			var tight: bool = current.ends_with("(") or current.ends_with("[") or piece.begins_with(")") or piece.begins_with("]")
+			current += piece if tight or piece.is_empty() else " " + piece
+		else:
+			current = code
+		open = depth > 0 or carried
+		if not open:
+			joined.append(current)
+	if open:
+		joined.append(current)
+	return joined
+
+
+## `text` without the brackets that hold the whole of it: `(a and b)` is `a and b`, and
+## `(a) and (b)` stays as it is.
+static func without_outer_brackets(text: String) -> String:
+	var bare: String = text.strip_edges()
+	while bare.begins_with("(") and bare.ends_with(")"):
+		var depth: int = 0
+		var quote: String = ""
+		for index: int in range(bare.length() - 1):
+			var letter: String = bare[index]
+			if quote != "":
+				if letter == quote and bare[index - 1] != "\\":
+					quote = ""
+			elif letter == "\"" or letter == "'":
+				quote = letter
+			elif letter == "(":
+				depth += 1
+			elif letter == ")":
+				depth -= 1
+				if depth == 0:
+					return bare
+		bare = bare.substr(1, bare.length() - 2).strip_edges()
+	return bare
 
 
 static func _split_joined(test: String) -> Dictionary:
@@ -236,14 +303,14 @@ static func _split_joined(test: String) -> Dictionary:
 			elif test.substr(index, 4) == " or ":
 				word = "or"
 			if word != "":
-				parts.append(normal(current))
+				parts.append(without_outer_brackets(normal(current)))
 				current = ""
 				joiner = word
 				index += word.length() + 2
 				continue
 		current += letter
 		index += 1
-	parts.append(normal(current))
+	parts.append(without_outer_brackets(normal(current)))
 	return {"parts": parts, "joiner": joiner}
 
 

@@ -95,6 +95,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - With Physics > 2D or 3D > Run On Separate Thread on, Bullet, Bullet 3D, Follow, Move To and Move To 3D with **Stepping** on did not move at all, and Targeting and Targeting 3D with sight checking on dropped a lock on the first frame. With Stepping on, those five now move and ask on the physics tick; the two Targeting behaviours check their lock there. With Stepping off nothing changes.
 - A row that casts a ray on every frame is marked in a project that runs that physics on its own thread, where Godot cannot answer it.
 
+### Fixed: the practice window accepts wrapped conditions and keeps the answer's indentation
+
+- "Write this event in GDScript" reads a condition wrapped over several lines, in brackets or with a backslash, as the same event as the one-line spelling.
+- The first line and the answer are shown in a read-only code box, indented as the code is.
+
 ### Fixed: the Recipes platformer ran at double speed
 
 - The Platformer pack moves its body itself, so "Hello, Jump" no longer adds Move And Slide on top of it: the pack needs no sheet to walk, and one event calls Jump. The from-the-ground-up version moves on the physics step.
