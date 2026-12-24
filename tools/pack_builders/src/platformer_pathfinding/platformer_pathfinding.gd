@@ -294,6 +294,17 @@ class NavSideRequest extends RefCounted:
 	## The spot the route is aimed at, in pixels.
 	var spot: Vector2 = Vector2.ZERO
 
+## The cells one scanned collision body covers, remembered so it can be read again or taken out.
+class NavScan extends RefCounted:
+	## The body the cells came from.
+	var node: Variant = null
+	## Where the body was when it was scanned.
+	var at: Vector2 = Vector2.ZERO
+	## Cell to "solid", "jump_thru" or a slope word.
+	var cells: Dictionary = {}
+	## True once the body has moved away: its cells are off the map until it is read again.
+	var gone: bool = false
+
 ## What every agent on one map tag shares: the graph, the obstacle edits, the portals, the hazards and the platforms.
 class NavSharedMap extends RefCounted:
 	## The grid the shared graph was built over.
@@ -312,6 +323,10 @@ class NavSharedMap extends RefCounted:
 	var overrides: Dictionary = {}
 	## Tile states scanned from collision bodies.
 	var bodies: Dictionary = {}
+	## What each scanned body covers, by the body's instance id.
+	var scans: Dictionary = {}
+	## Tile layers read on top of the first one.
+	var layers: Array[TileMapLayer] = []
 	## Registered portals.
 	var portals: Array[NavPortal] = []
 	## Registered hazards.
@@ -332,6 +347,12 @@ class NavSharedMap extends RefCounted:
 # --- Internal state (the graph lives per agent, or per map tag when one is set) ---
 ## The tile map the route is searched over.
 var _tilemap: TileMapLayer = null
+## Further tile layers read into the same map, in order.
+var _extra_layers: Array[TileMapLayer] = []
+## What each scanned collision body covers, by the body's instance id (NavScan).
+var _scans: Dictionary = {}
+## Seconds since the scanned bodies were last looked at.
+var _scan_clock: float = 0.0
 ## The platformer movement behaviour that carries out the route.
 var _movement: Node = null
 ## True once the warning about a tilted gravity has been printed.
@@ -841,22 +862,45 @@ func _has_grid() -> bool:
 ## ("slope_left" rises to the right, "/"; "slope_right" rises to the left, "\"); polygons that
 ## are all one-way make the tile jump-through - "jump_thru" when flat, or the slope word with
 ## "jump_thru_" in front when it is a one-way slope, which an agent walks along from above and
-## passes through from below; anything else is solid.
+## passes through from below; anything else is solid. The physics layer read is the first one the
+## host collides with; layer 0 when it collides with none of them, or there is no host. A tile
+## painted flipped or transposed is read the way it was painted.
 ## @ace_hidden
-func _tile_state_of(tile_data: TileData) -> String:
-	if _tilemap.tile_set.get_physics_layers_count() == 0:
-		return ""
-	var count: int = tile_data.get_collision_polygons_count(0)
-	if count == 0:
-		return ""
+func _tile_state_of(tile_data: TileData, layer: TileMapLayer, cell: Vector2i) -> String:
+	var tile_set: TileSet = layer.tile_set
+	var read: int = -1
+	var mask: int = host.collision_mask if host != null else 0
+	var meets: bool = false
+	for index in range(tile_set.get_physics_layers_count()):
+		if (tile_set.get_physics_layer_collision_layer(index) & mask) != 0:
+			meets = true
+			if tile_data.get_collision_polygons_count(index) > 0:
+				read = index
+				break
+	if read < 0:
+		if meets or tile_set.get_physics_layers_count() == 0 or tile_data.get_collision_polygons_count(0) == 0:
+			return ""
+		read = 0
 	var one_way: bool = true
-	for polygon_index in range(count):
-		if not tile_data.is_collision_polygon_one_way(0, polygon_index):
+	for polygon_index in range(tile_data.get_collision_polygons_count(read)):
+		if not tile_data.is_collision_polygon_one_way(read, polygon_index):
 			one_way = false
-	var half: float = float(_tilemap.tile_set.tile_size.x) * 0.5
+	var points: PackedVector2Array = tile_data.get_collision_polygon_points(read, 0)
+	var transposed: bool = layer.is_cell_transposed(cell)
+	var flip_h: bool = layer.is_cell_flipped_h(cell)
+	var flip_v: bool = layer.is_cell_flipped_v(cell)
+	if transposed or flip_h or flip_v:
+		for index in range(points.size()):
+			var point: Vector2 = Vector2(points[index].y, points[index].x) if transposed else points[index]
+			points[index] = Vector2(-point.x if flip_h else point.x, -point.y if flip_v else point.y)
+	return _shape_state(points, float(tile_set.tile_size.x) * 0.5, one_way)
+
+## The state a polygon gives a cell, its points measured from the cell's middle.
+## @ace_hidden
+func _shape_state(points: PackedVector2Array, half: float, one_way: bool) -> String:
 	var left_top: float = INF
 	var right_top: float = INF
-	for point: Vector2 in tile_data.get_collision_polygon_points(0, 0):
+	for point: Vector2 in points:
 		if point.x <= -half * 0.5:
 			left_top = minf(left_top, point.y)
 		if point.x >= half * 0.5:
@@ -875,6 +919,210 @@ func _tile_state_of(tile_data: TileData) -> String:
 		return "jump_thru"
 	return slope if slope != "" else "solid"
 
+## The tile layers the map is read from, first one first. Freed layers are dropped.
+## @ace_hidden
+func _read_layers() -> Array[TileMapLayer]:
+	for index in range(_extra_layers.size() - 1, -1, -1):
+		if not is_instance_valid(_extra_layers[index]):
+			_extra_layers.remove_at(index)
+	var layers: Array[TileMapLayer] = []
+	if is_instance_valid(_tilemap):
+		layers.append(_tilemap)
+	layers.append_array(_extra_layers)
+	return layers
+
+## How many cells an added layer's own cell (0, 0) sits from the first layer's.
+## @ace_hidden
+func _layer_offset(layer: TileMapLayer) -> Vector2i:
+	if layer == _tilemap or not is_instance_valid(_tilemap):
+		return Vector2i.ZERO
+	var apart: Vector2 = _world_transform_of(layer).origin - _world_transform_of(_tilemap).origin
+	var size: Vector2 = Vector2(_tilemap.tile_set.tile_size) * _world_transform_of(_tilemap).get_scale()
+	return Vector2i((apart / size).round())
+
+## What the painted layers say about one cell: the first layer with something there, except that
+## solid on any layer beats a jump-through platform.
+## @ace_hidden
+func _painted_state(cell: Vector2i, layers: Array[TileMapLayer]) -> String:
+	var found: String = ""
+	for layer: TileMapLayer in layers:
+		var own: Vector2i = cell - _layer_offset(layer)
+		var tile_data: TileData = layer.get_cell_tile_data(own)
+		if tile_data == null:
+			continue
+		var state: String = _tile_state_of(tile_data, layer, own)
+		if found == "" or (state == "solid" and _is_jump_thru_state(found)):
+			found = state
+	return found
+
+## Every cell any of the layers has a tile in, each once.
+## @ace_hidden
+func _painted_cells(layers: Array[TileMapLayer]) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	if layers.size() == 1:
+		cells.assign(layers[0].get_used_cells())
+		return cells
+	var seen: Dictionary = {}
+	for layer: TileMapLayer in layers:
+		var offset: Vector2i = _layer_offset(layer)
+		for cell: Vector2i in layer.get_used_cells():
+			seen[cell + offset] = true
+	cells.assign(seen.keys())
+	return cells
+
+## Whether Auto Build reads a layer at all: switched on, colliding, and on a layer the host meets.
+## @ace_hidden
+func _layer_usable(layer: TileMapLayer) -> bool:
+	if layer.tile_set == null or not layer.enabled or not layer.collision_enabled:
+		return false
+	var mask: int = host.collision_mask if host != null else 0xFFFFFFFF
+	for index in range(layer.tile_set.get_physics_layers_count()):
+		if (layer.tile_set.get_physics_layer_collision_layer(index) & mask) != 0:
+			return true
+	return false
+
+## Whether a layer's cells line up with the first layer's: same tile size and scale, a whole number
+## of tiles away. Says why when they do not.
+## @ace_hidden
+func _layer_fits(layer: TileMapLayer) -> bool:
+	if layer.tile_set != null and _tilemap.tile_set != null:
+		var base: Transform2D = _world_transform_of(_tilemap)
+		var other: Transform2D = _world_transform_of(layer)
+		var size: Vector2 = Vector2(_tilemap.tile_set.tile_size) * base.get_scale()
+		var apart: Vector2 = (other.origin - base.origin) / size
+		if layer.tile_set.tile_size == _tilemap.tile_set.tile_size and other.get_scale().is_equal_approx(base.get_scale()) and is_equal_approx(other.get_rotation(), base.get_rotation()) and apart.distance_to(apart.round()) < 0.01:
+			return true
+	push_warning("[PlatformerPathfinding] Tile layer '%s' is left out of the nav graph: its tile size, scale or position does not line up with '%s'." % [layer.name, _tilemap.name])
+	return false
+
+## Reads one collision body into cells: the cells its real shapes cover, not their bounding boxes.
+## A one-way shape is a jump-through platform only while it still faces up.
+## @ace_hidden
+func _scan_body(body: StaticBody2D) -> NavScan:
+	var scan: NavScan = NavScan.new()
+	scan.node = body
+	# Out of a scene tree (tools, tests) the body's own transform stands in for the global one.
+	var body_xform: Transform2D = _world_transform_of(body)
+	scan.at = body_xform.origin
+	var tile: float = _tile_px()
+	var half: float = tile * 0.5
+	var probe: RectangleShape2D = RectangleShape2D.new()
+	probe.size = Vector2(tile, tile) - Vector2(2.0, 2.0)
+	for owner_node in body.get_children():
+		var shape: Shape2D = null
+		var local: PackedVector2Array = PackedVector2Array()
+		var area: Rect2 = Rect2()
+		if owner_node is CollisionShape2D and owner_node.shape != null and not owner_node.disabled:
+			shape = owner_node.shape
+			area = shape.get_rect()
+			if shape is RectangleShape2D:
+				local = PackedVector2Array([area.position, Vector2(area.end.x, area.position.y), area.end, Vector2(area.position.x, area.end.y)])
+			elif shape is ConvexPolygonShape2D:
+				local = (shape as ConvexPolygonShape2D).points
+		elif owner_node is CollisionPolygon2D and not owner_node.disabled and not owner_node.polygon.is_empty():
+			local = owner_node.polygon
+			area = Rect2(local[0], Vector2.ZERO)
+			for point in local:
+				area = area.expand(point)
+		else:
+			continue
+		var xform: Transform2D = body_xform * (owner_node as Node2D).transform
+		var one_way: bool = owner_node.one_way_collision
+		if one_way:
+			var direction: Variant = owner_node.get("one_way_collision_direction")
+			var facing: Vector2 = xform.basis_xform(direction if direction != null else Vector2.DOWN).normalized()
+			if facing.dot(Vector2.DOWN) < 0.7:
+				continue
+		var outline: PackedVector2Array = xform * local
+		var box: Rect2 = xform * area
+		var first: Vector2i = _world_to_cell(box.position + Vector2(1.0, 1.0))
+		var last: Vector2i = _world_to_cell(box.end - Vector2(1.0, 1.0))
+		for gy in range(first.y, last.y + 1):
+			for gx in range(first.x, last.x + 1):
+				var cell: Vector2i = Vector2i(gx, gy)
+				var middle: Vector2 = _cell_world(cell)
+				var covered: PackedVector2Array = PackedVector2Array()
+				if outline.is_empty():
+					if not shape.collide(xform, probe, Transform2D(0.0, middle)):
+						continue
+				else:
+					var square: PackedVector2Array = Transform2D(0.0, middle) * PackedVector2Array([Vector2(-half + 1.0, -half + 1.0), Vector2(half - 1.0, -half + 1.0), Vector2(half - 1.0, half - 1.0), Vector2(-half + 1.0, half - 1.0)])
+					var pieces: Array[PackedVector2Array] = Geometry2D.intersect_polygons(outline, square)
+					if pieces.is_empty():
+						continue
+					for piece: PackedVector2Array in pieces:
+						for point: Vector2 in piece:
+							covered.append(point - middle)
+				var state: String = _shape_state(covered, half - 1.0, one_way) if not covered.is_empty() else ("jump_thru" if one_way else "solid")
+				if not (_is_jump_thru_state(state) and str(scan.cells.get(cell, "")) != "" and not _is_jump_thru_state(str(scan.cells[cell]))):
+					scan.cells[cell] = state
+	return scan
+
+## Lays every scanned body's cells onto the map again (solid beats jump-through), leaving out bodies
+## that have moved away and forgetting freed ones.
+## @ace_hidden
+func _apply_scans() -> void:
+	_body_states.clear()
+	for id in _scans.keys():
+		var scan: NavScan = _scans[id]
+		if not is_instance_valid(scan.node):
+			_scans.erase(id)
+			continue
+		if scan.gone:
+			continue
+		for cell in scan.cells:
+			if not _body_states.has(cell) or _is_jump_thru_state(str(_body_states[cell])):
+				_body_states[cell] = scan.cells[cell]
+
+## The cell box around a scan's cells.
+## @ace_hidden
+func _scan_area(scan: NavScan) -> Rect2i:
+	var area: Rect2i = Rect2i()
+	for cell: Vector2i in scan.cells:
+		var one: Rect2i = Rect2i(cell, Vector2i.ONE)
+		area = one if area.size == Vector2i.ZERO else area.merge(one)
+	return area
+
+## Takes a scanned body's cells off the map once it has moved a quarter tile from where it was
+## read, so a door that opens stops being a wall and a still one stays one.
+## @ace_hidden
+func _check_scans() -> void:
+	_scan_clock = 0.0
+	if _scans.is_empty() or _graph_building():
+		return
+	for id in _scans.keys():
+		var scan: NavScan = _scans[id]
+		if scan.gone or not is_instance_valid(scan.node):
+			continue
+		if _world_transform_of(scan.node).origin.distance_to(scan.at) <= _tile_px() * 0.25:
+			continue
+		scan.gone = true
+		_apply_scans()
+		if not _nodes.is_empty() and not scan.cells.is_empty():
+			_regenerate_cells(_scan_area(scan))
+
+## Auto Build for a level made of bodies: a Grid Cell Size grid around every StaticBody2D shape,
+## with four cells of air on every side.
+## @ace_hidden
+func _build_from_bodies(scene_root: Node) -> bool:
+	var box: Rect2 = Rect2()
+	for body in scene_root.find_children("*", "StaticBody2D", true, false):
+		var one: Rect2 = _node_shape_bounds(body as Node2D)
+		box = one if box.size == Vector2.ZERO else box.merge(one)
+	if box.size == Vector2.ZERO:
+		return false
+	var cell: float = maxf(grid_cell_size, 1.0)
+	var low: Vector2 = (box.position / cell).floor() - Vector2(4.0, 4.0)
+	var high: Vector2 = (box.end / cell).ceil() + Vector2(4.0, 4.0)
+	_tilemap = null
+	_custom_grid = true
+	_custom_size = Vector2i(high - low)
+	_grid_origin = low * cell
+	_bind_shared_map(-1)
+	scan_collision_bodies(scene_root)
+	regenerate_nav_graph()
+	return true
+
 ## Whether a state is a jump-through platform: flat, or a one-way slope.
 ## @ace_hidden
 func _is_jump_thru_state(state: String) -> bool:
@@ -887,30 +1135,29 @@ func _live_state(cell: Vector2i) -> String:
 		return str(_tile_overrides[cell])
 	if _body_states.has(cell):
 		return str(_body_states[cell])
-	if _tilemap != null:
-		var tile_data: TileData = _tilemap.get_cell_tile_data(cell)
-		if tile_data != null:
-			var painted: String = _tile_state_of(tile_data)
-			if painted != "":
-				return painted
-	return "clear"
+	var painted: String = _painted_state(cell, _read_layers())
+	return painted if painted != "" else "clear"
 
 ## Whether a state stops a body (solid ground and slopes do; a jump-through platform does not).
 ## @ace_hidden
 func _blocks_state(state: String) -> bool:
 	return state == "solid" or state == "slope_left" or state == "slope_right"
 
+## Lays the scanned bodies out again when any were scanned.
+## @ace_hidden
+func _apply_scans_if_any() -> void:
+	if not _scans.is_empty():
+		_apply_scans()
+
 ## The merged obstacle map as a fresh dictionary: painted tiles, then scanned bodies, then the hand-set overrides.
 ## @ace_hidden
 func _merged_states() -> Dictionary:
 	var merged: Dictionary = {}
-	if _tilemap != null:
-		for cell in _tilemap.get_used_cells():
-			var tile_data: TileData = _tilemap.get_cell_tile_data(cell)
-			if tile_data != null:
-				var painted: String = _tile_state_of(tile_data)
-				if painted != "":
-					merged[cell] = painted
+	var layers: Array[TileMapLayer] = _read_layers()
+	for cell in _painted_cells(layers):
+		var painted: String = _painted_state(cell, layers)
+		if painted != "":
+			merged[cell] = painted
 	for cell in _body_states:
 		merged[cell] = _body_states[cell]
 	for cell in _tile_overrides:
@@ -940,6 +1187,8 @@ func _bind_shared_map(grid_id: int) -> bool:
 	_blocking_down = shared.blocking_down
 	_tile_overrides = shared.overrides
 	_body_states = shared.bodies
+	_scans = shared.scans
+	_extra_layers = shared.layers
 	_portals = shared.portals
 	_hazards = shared.hazards
 	_moving_platforms = shared.platforms
@@ -955,8 +1204,9 @@ func _joined_running_build(grid_id: int) -> bool:
 	var shared: NavSharedMap = _shared_maps.get(map_tag, null) as NavSharedMap
 	return shared != null and shared.building and shared.grid_id == grid_id and shared.builder_id != get_instance_id() and is_instance_id_valid(shared.builder_id)
 
-## Builds the graph from the first physics TileMapLayer in the running scene when a route is
-## asked for before any graph exists (Auto Build on).
+## Builds the graph from the running scene when a route is asked for before any graph exists (Auto
+## Build on): every tile layer the host collides with that lines up with the first one, or, with no
+## such layer, a grid around the scene's collision bodies.
 ## @ace_hidden
 func _auto_build() -> void:
 	if not auto_build or _has_grid() or not is_inside_tree():
@@ -964,11 +1214,43 @@ func _auto_build() -> void:
 	var scene_root: Node = get_tree().current_scene
 	if scene_root == null:
 		scene_root = get_tree().root
+	var usable: Array[TileMapLayer] = []
+	var fallback: TileMapLayer = null
 	for candidate in scene_root.find_children("*", "TileMapLayer", true, false):
 		var layer: TileMapLayer = candidate as TileMapLayer
-		if layer != null and layer.tile_set != null and layer.tile_set.get_physics_layers_count() > 0:
-			build_nav_graph(layer)
-			return
+		if _layer_usable(layer):
+			usable.append(layer)
+		elif fallback == null and layer.tile_set != null and layer.tile_set.get_physics_layers_count() > 0:
+			fallback = layer
+	if usable.is_empty():
+		if not _build_from_bodies(scene_root) and fallback != null:
+			build_nav_graph(fallback)
+		return
+	_tilemap = usable[0]
+	var extras: Array[TileMapLayer] = []
+	for index in range(1, usable.size()):
+		if _layer_fits(usable[index]):
+			extras.append(usable[index])
+	_build_layers(usable[0], extras)
+
+## Builds the graph over a first tile layer and any further ones, or joins the map tag's graph.
+## @ace_hidden
+func _build_layers(tilemap: TileMapLayer, extras: Array[TileMapLayer]) -> void:
+	_tilemap = tilemap
+	_custom_grid = false
+	if _tilemap != null and _bind_shared_map(_tilemap.get_instance_id()):
+		# Another agent on this map tag already built this exact map: share it.
+		nav_graph_built.emit()
+		_refresh_graph_overlay()
+		return
+	if _tilemap != null and _joined_running_build(_tilemap.get_instance_id()):
+		# Another agent on this map tag is still building it: wait for that build instead of making a second.
+		_build_waiting = true
+		_wake()
+		return
+	_extra_layers.clear()
+	_extra_layers.append_array(extras)
+	regenerate_nav_graph()
 #endregion
 
 #region helpers
@@ -1265,9 +1547,13 @@ func _learn_platforms() -> void:
 
 ## The tile painted in a cell, as one comparable value (source, atlas column, atlas row, alternative).
 ## @ace_hidden
-func _tile_signature(cell: Vector2i) -> Vector4i:
-	var atlas: Vector2i = _tilemap.get_cell_atlas_coords(cell)
-	return Vector4i(_tilemap.get_cell_source_id(cell), atlas.x, atlas.y, _tilemap.get_cell_alternative_tile(cell))
+func _tile_signature(cell: Vector2i) -> int:
+	var signature: int = 0
+	for layer: TileMapLayer in _read_layers():
+		var own: Vector2i = cell - _layer_offset(layer)
+		var atlas: Vector2i = layer.get_cell_atlas_coords(own)
+		signature = signature * 31 + hash(Vector4i(layer.get_cell_source_id(own), atlas.x, atlas.y, layer.get_cell_alternative_tile(own)))
+	return signature
 
 ## Watch Tile Edits: compares a slice of the painted tiles with the picture it took (about two
 ## thousand a tick), and when a pass over every tile ends, looks for tiles painted or erased since.
@@ -1279,7 +1565,7 @@ func _watch_tiles() -> void:
 	if not _watch_ready:
 		_watch_ready = true
 		_watch_seen.clear()
-		_watch_cells = _tilemap.get_used_cells()
+		_watch_cells = _painted_cells(_read_layers())
 		_watch_cursor = 0
 		for cell in _watch_cells:
 			_watch_seen[cell] = _tile_signature(cell)
@@ -1290,7 +1576,7 @@ func _watch_tiles() -> void:
 	while budget > 0:
 		if _watch_cursor >= _watch_cells.size():
 			# The pass is over: tiles painted since are new cells, erased ones leave the picture.
-			var now: Array[Vector2i] = _tilemap.get_used_cells()
+			var now: Array[Vector2i] = _painted_cells(_read_layers())
 			var present: Dictionary = {}
 			for cell in now:
 				present[cell] = true
@@ -1309,8 +1595,8 @@ func _watch_tiles() -> void:
 		var cell: Vector2i = _watch_cells[_watch_cursor]
 		_watch_cursor += 1
 		budget -= 1
-		var signature: Vector4i = _tile_signature(cell)
-		if _watch_seen.get(cell, Vector4i(-2, 0, 0, 0)) != signature:
+		var signature: int = _tile_signature(cell)
+		if _watch_seen.get(cell, -1) != signature:
 			_watch_seen[cell] = signature
 			changed = Rect2i(cell, Vector2i.ONE) if not any_change else changed.expand(cell)
 			any_change = true
@@ -1766,7 +2052,9 @@ func _may_arrive(action: String) -> bool:
 	# made it: it would turn for the next leg and miss the floor.
 	if not auto_control or host.motion_mode == CharacterBody2D.MOTION_MODE_FLOATING:
 		return true
-	if action == "fall_through" and not _dropped_this_segment:
+	# The floor flag still says "on the floor" in the tick of the drop itself, so the drop has to have
+	# been seen in the air.
+	if action == "fall_through" and not (_dropped_this_segment and _awaiting_landing):
 		return false
 	if host.is_on_floor():
 		return true
@@ -1989,6 +2277,7 @@ func _route(x: float, y: float, mode: String) -> void:
 	if host == null:
 		_fail("no_host")
 		return
+	_check_scans()
 	var start: Vector2i = _standing_node()
 	var goal: Vector2i = _nearest_node(Vector2(x, y), 2 if mode == "reach" else 1000000)
 	if start == Vector2i.MAX or goal == Vector2i.MAX:
@@ -3137,15 +3426,24 @@ func _regenerate_cells(region: Rect2i) -> void:
 	for agent in agents:
 		agent._replan_through(nodes_area)
 
-## Plans the current route again when any of its steps lies in an area of the grid.
+## Plans the current route again when any of its steps lies in an area of the grid, including the
+## cells a long walk passes over between its two points.
 ## @ace_hidden
 func _replan_through(area: Rect2i) -> void:
 	if _path.is_empty():
 		return
+	var from: Vector2i = _world_to_cell(host.global_position) if host != null else _path[_path_index].cell
 	for index in range(_path_index, _path.size()):
-		if area.has_point(_path[index].cell):
+		var to: Vector2i = _path[index].cell
+		var touched: bool = area.has_point(to)
+		if _path[index].action == "walk":
+			for step in range(1, absi(to.x - from.x)):
+				var passed: Vector2i = Vector2i(from.x + step * signi(to.x - from.x), to.y)
+				touched = touched or area.has_point(passed) or area.has_point(passed + Vector2i(0, 1))
+		if touched:
 			_route(_path_goal.x, _path_goal.y, _goal_mode)
 			return
+		from = to
 
 ## How many cells deep a fall may go: the Max Fall Distance in cells, or the whole map for no limit.
 ## @ace_hidden
@@ -3539,15 +3837,14 @@ func _run_build_phase(deadline: int) -> bool:
 	var phase: int = _build_phase
 	if phase == BUILD_SCAN:
 		var total: int = _build_tiles.size()
+		var layers: Array[TileMapLayer] = _read_layers()
 		while _build_cursor < total:
 			var scanned: Vector2i = _build_tiles[_build_cursor]
 			_build_cursor += 1
-			var tile_data: TileData = _tilemap.get_cell_tile_data(scanned)
-			if tile_data != null:
-				var painted: String = _tile_state_of(tile_data)
-				if painted != "":
-					_states[scanned] = painted
-					_build_keys.append(scanned)
+			var painted: String = _painted_state(scanned, layers)
+			if painted != "":
+				_states[scanned] = painted
+				_build_keys.append(scanned)
 			handled += 1
 			if handled % 64 == 0 and _build_timeup(deadline):
 				return _build_cursor >= total
@@ -3646,8 +3943,7 @@ func _begin_build() -> void:
 	_build_keys = []
 	_build_nodes = []
 	_build_tiles.clear()
-	if _tilemap != null:
-		_build_tiles.assign(_tilemap.get_used_cells())
+	_build_tiles.assign(_painted_cells(_read_layers()))
 	_build_active = true
 	_build_waiting = false
 	var shared: NavSharedMap = _shared_maps.get(map_tag, null) as NavSharedMap if map_tag != "" else null
@@ -3823,6 +4119,12 @@ func _physics_process(delta: float) -> void:
 		if not _path_pending and (_follow_target == null or not is_instance_valid(_follow_target)) and _hazards.is_empty() and not _patrolling and idle_separation <= 0.0 and not _has_followed_portals() and _patrol_memory_kind == "" and _learning.is_empty() and not watch_tile_edits and not _build_active and not _build_waiting:
 			set_physics_process(false)
 		return
+	_scan_clock += delta
+	if _scan_clock >= 0.25:
+		var serial: int = _route_serial
+		_check_scans()
+		if _path.is_empty() or serial != _route_serial:
+			return
 	var waypoint: NavWaypoint = _path[_path_index]
 	var target: Vector2 = waypoint.world
 	# Portal traversal: On Portal Entered, then the blink or the gradual move.
@@ -3976,19 +4278,26 @@ func _physics_process(delta: float) -> void:
 		_refresh_debug()
 
 func build_nav_graph(tilemap: Node) -> void:
-	_tilemap = tilemap as TileMapLayer
-	_custom_grid = false
-	if _tilemap != null and _bind_shared_map(_tilemap.get_instance_id()):
-		# Another agent on this map tag already built this exact map: share it.
-		nav_graph_built.emit()
-		_refresh_graph_overlay()
+	var none: Array[TileMapLayer] = []
+	_build_layers(tilemap as TileMapLayer, none)
+
+func add_tile_layer_to_nav_graph(layer: Node) -> void:
+	var added: TileMapLayer = layer as TileMapLayer
+	if added == null or added.tile_set == null:
 		return
-	if _tilemap != null and _joined_running_build(_tilemap.get_instance_id()):
-		# Another agent on this map tag is still building it: wait for that build instead of making a second.
-		_build_waiting = true
-		_wake()
+	if _tilemap == null or _custom_grid:
+		build_nav_graph(added)
 		return
-	regenerate_nav_graph()
+	if _read_layers().has(added) or not _layer_fits(added):
+		return
+	_extra_layers.append(added)
+	if _nodes.is_empty() or _graph_building():
+		regenerate_nav_graph()
+		return
+	var area: Rect2i = added.get_used_rect()
+	if area.size != Vector2i.ZERO:
+		area.position += _layer_offset(added)
+		_regenerate_cells(area)
 
 func regenerate_nav_graph() -> void:
 	if not _has_grid():
@@ -3999,6 +4308,7 @@ func regenerate_nav_graph() -> void:
 		_blocking.clear()
 		_blocking_down.clear()
 		return
+	_apply_scans_if_any()
 	_start_build()
 
 func set_build_budget(milliseconds: float) -> void:
@@ -4022,6 +4332,12 @@ func regenerate_region(x: float, y: float, width: float, height: float) -> void:
 func regenerate_region_by_node(target: Node) -> void:
 	if not (target is Node2D):
 		return
+	if _scans.has(target.get_instance_id()) and target is StaticBody2D:
+		var before: Rect2i = _scan_area(_scans[target.get_instance_id()])
+		_scans[target.get_instance_id()] = _scan_body(target as StaticBody2D)
+		_apply_scans()
+		if before.size != Vector2i.ZERO and not _nodes.is_empty() and not _graph_building():
+			_regenerate_cells(before)
 	var box: Rect2 = _node_shape_bounds(target as Node2D)
 	regenerate_region(box.position.x, box.position.y, box.size.x, box.size.y)
 
@@ -4336,6 +4652,11 @@ func log_graph_stats() -> void:
 			counts[edge.kind] = int(counts.get(edge.kind, 0)) + 1
 			total += 1
 	print("[PlatformerPathfinding] nodes=%d links=%d %s portals=%d hazards=%d platforms=%d jump_reach=%s cells" % [_nodes.size(), total, str(counts), _portals.size(), _hazards.size(), _moving_platforms.size(), str(_jump_reach_cells())])
+	var layer_names: PackedStringArray = PackedStringArray()
+	for layer: TileMapLayer in _read_layers():
+		layer_names.append(layer.name)
+	if not layer_names.is_empty():
+		print("[PlatformerPathfinding] tile layers: %s" % ", ".join(layer_names))
 	var regions: Array = _separate_regions()
 	if regions.size() > 1:
 		var sizes: PackedStringArray = PackedStringArray()
@@ -4353,6 +4674,7 @@ func create_obstacle_map(width: int, height: int, cell_size: float) -> void:
 	_bind_shared_map(-1)
 	_tile_overrides.clear()
 	_body_states.clear()
+	_scans.clear()
 	regenerate_nav_graph()
 
 func set_tile_state(gx: int, gy: int, state: String) -> void:
@@ -4372,35 +4694,11 @@ func scan_collision_bodies(root: Node) -> void:
 	if root == null:
 		return
 	for body in root.find_children("*", "StaticBody2D", true, false):
-		var static_body: StaticBody2D = body as StaticBody2D
-		# Out of a scene tree (tools, tests) the body's own transform stands in for the global one.
-		var body_xform: Transform2D = static_body.global_transform if static_body.is_inside_tree() else static_body.transform
-		for shape_owner in static_body.get_children():
-			var area: Rect2 = Rect2()
-			var one_way: bool = false
-			if shape_owner is CollisionShape2D and (shape_owner as CollisionShape2D).shape != null and not (shape_owner as CollisionShape2D).disabled:
-				var collision_shape: CollisionShape2D = shape_owner
-				area = body_xform * collision_shape.transform * collision_shape.shape.get_rect()
-				one_way = collision_shape.one_way_collision
-			elif shape_owner is CollisionPolygon2D and not (shape_owner as CollisionPolygon2D).disabled:
-				var collision_polygon: CollisionPolygon2D = shape_owner
-				var points: PackedVector2Array = body_xform * collision_polygon.transform * collision_polygon.polygon
-				if points.is_empty():
-					continue
-				area = Rect2(points[0], Vector2.ZERO)
-				for point in points:
-					area = area.expand(point)
-				one_way = collision_polygon.one_way_collision
-			else:
-				continue
-			var first: Vector2i = _world_to_cell(area.position + Vector2(1.0, 1.0))
-			var last: Vector2i = _world_to_cell(area.end - Vector2(1.0, 1.0))
-			for gy in range(first.y, last.y + 1):
-				for gx in range(first.x, last.x + 1):
-					var cell: Vector2i = Vector2i(gx, gy)
-					if one_way and str(_body_states.get(cell, "")) == "solid":
-						continue
-					_body_states[cell] = "jump_thru" if one_way else "solid"
+		# A registered moving platform or crusher is not part of the level.
+		if body is AnimatableBody2D and (_moving_platforms.any(func(ride: NavRide) -> bool: return is_instance_valid(ride.node) and ride.node == body) or _hazards.any(func(hazard: NavHazard) -> bool: return is_instance_valid(hazard.node) and hazard.node == body)):
+			continue
+		_scans[body.get_instance_id()] = _scan_body(body as StaticBody2D)
+	_apply_scans()
 
 func clear_nav_graph() -> void:
 	stop_pathfinding()
@@ -4412,6 +4710,8 @@ func clear_nav_graph() -> void:
 	_blocking_down.clear()
 	_tile_overrides.clear()
 	_body_states.clear()
+	_scans.clear()
+	_extra_layers.clear()
 	_tilemap = null
 	_custom_grid = false
 	_custom_size = Vector2i.ZERO
@@ -4437,6 +4737,7 @@ func load_obstacle_map_json(json: String) -> void:
 	_bind_shared_map(-1)
 	_tile_overrides.clear()
 	_body_states.clear()
+	_scans.clear()
 	for entry in (data["cells"] as Array):
 		_tile_overrides[Vector2i(int(entry[0]), int(entry[1]))] = str(entry[2])
 	regenerate_nav_graph()
@@ -4779,9 +5080,12 @@ func grid_to_world(gx: int, gy: int) -> Vector2:
 func grid_size() -> Vector2i:
 	if _custom_grid:
 		return _custom_size
-	if _tilemap != null:
-		return _tilemap.get_used_rect().size
-	return Vector2i.ZERO
+	var used: Rect2i = Rect2i()
+	for layer: TileMapLayer in _read_layers():
+		var one: Rect2i = layer.get_used_rect()
+		one.position += _layer_offset(layer)
+		used = one if used.size == Vector2i.ZERO else used.merge(one)
+	return used.size
 
 func grid_tile_size() -> float:
 	return _tile_px() if _has_grid() else 0.0

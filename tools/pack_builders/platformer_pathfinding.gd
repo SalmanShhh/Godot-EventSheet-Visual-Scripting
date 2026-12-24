@@ -125,6 +125,9 @@ static func build() -> bool:
 	src.verb("build_nav_graph", "Build Nav Graph From Tilemap",
 		"Scans a TileMapLayer's physics tiles into the navigation graph: standable cells become nodes, adjacent cells (one step up or down - stairs and tile slopes) become WALK links, and jump arcs / fall drops connect the rest, sized to the sibling PlatformerMovement's real jump. One-way tiles become jump-through platforms an agent can drop through. Call once on ready; Regenerate after level edits. Fires On Nav Graph Built.",
 		[["tilemap", "Node"]])
+	src.verb("add_tile_layer_to_nav_graph", "Add Tile Layer To Nav Graph",
+		"Reads one more TileMapLayer into the same nav graph, such as a layer that holds only the platforms, and rebuilds that area. Auto Build already takes every layer the body collides with. The layer needs the first one's tile size and scale, a whole number of tiles away. Adding one twice does nothing; with no graph yet it builds from this layer.",
+		[["layer", "Node", "The TileMapLayer to add."]])
 	src.verb("regenerate_nav_graph", "Regenerate Nav Graph",
 		"Rebuilds the graph from the same map (after runtime tile edits, Set Tile State or Scan Collision Bodies). A build that is still running starts over, so the graph always matches the map as it stands now.",
 		[])
@@ -645,6 +648,7 @@ static func build() -> bool:
 	# The pack's hero verbs: starred + bold at the top of their picker section.
 	Lib.verb_sentences(sheet, {
 		"build_nav_graph": "Build nav graph from [i]{tilemap}[/i]",
+		"add_tile_layer_to_nav_graph": "Add tile layer [i]{layer}[/i] to the nav graph",
 		"find_path_to": "Find path to ([b]{x}[/b], [b]{y}[/b]) mode [b]{mode}[/b]",
 		"start_patrol": "Patrol the platform, waiting [b]{dwell}[/b] s at each end, [b]{edge_distance}[/b] px back from it",
 		"jump_toward": "Jump toward ([b]{x}[/b], [b]{y}[/b])",
