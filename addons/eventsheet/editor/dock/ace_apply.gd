@@ -47,6 +47,7 @@ const BUILDING_ACES_PATH := "res://addons/eventforge/registration/modules/buildi
 ## is picked, so nothing about classes loads with the dock.
 const CLASS_KINDS_PATH := "res://addons/eventsheet/editor/dock/class_kinds.gd"
 ## The start of the owned-instance call every template-less function of a script used to bake to.
+const NODE_REFERENCE_PATH := "res://addons/eventsheet/editor/node_reference.gd"
 const LEGACY_INSTANCE_PREFIX: String = "__eventsheet_provider_"
 
 var _dock: Control = null
@@ -885,7 +886,7 @@ func _bake_trigger_signature(event_row: EventRow, definition: ACEDefinition) -> 
 		frame_gate.params = {
 			"animation": str(event_row.trigger_params.get("animation", "\"attack\"")),
 			"frame": str(event_row.trigger_params.get("frame", "0")),
-			"target": event_row.trigger_source_path.strip_edges()
+			"target": _emitter_reference(event_row)
 		}
 		event_row.conditions.append(frame_gate)
 	# On Animation Reached Marker is the PLAYER's mixer_updated signal, which fires on every frame
@@ -899,8 +900,14 @@ func _bake_trigger_signature(event_row: EventRow, definition: ACEDefinition) -> 
 			var marker_gate: ACECondition = _create_condition_from_definition(marker_definition, {})
 			marker_gate.params["animation"] = str(event_row.trigger_params.get("animation", "\"attack\""))
 			marker_gate.params["marker"] = str(event_row.trigger_params.get("marker", "\"impact\""))
-			marker_gate.params["target"] = event_row.trigger_source_path.strip_edges()
+			marker_gate.params["target"] = _emitter_reference(event_row)
 			event_row.conditions.append(marker_gate)
+
+
+## The node a trigger is heard on, as a gate under it writes it: `$"../Sprite"`, `%Name`, "" for the
+## sheet's own node. A bare path in a target field is a script Godot cannot load.
+func _emitter_reference(event_row: EventRow) -> String:
+	return load(NODE_REFERENCE_PATH).of_source(event_row.trigger_source_path)
 
 
 ## True when this event already asks one particular question. What keeps an auto-added gate from

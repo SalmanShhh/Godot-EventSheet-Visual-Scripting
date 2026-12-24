@@ -188,6 +188,8 @@ func _note(tree: Tree, parent: TreeItem, text: String) -> void:
 	note.set_text(0, text)
 	note.set_tooltip_text(0, text)
 	note.set_expand_right(0, true)
+	# Wrapped over the whole width: a sentence cut short loses the advice at its end.
+	note.set_autowrap_mode(0, TextServer.AUTOWRAP_WORD_SMART)
 	note.set_custom_color(0, EventSheetPopupUI.readable_on_panel(ACEPickerDialog.GROUP_COLOR_NEUTRAL))
 	note.set_selectable(0, false)
 	note.set_selectable(1, false)

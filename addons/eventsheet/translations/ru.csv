@@ -11943,3 +11943,4 @@ What you can ask it,Что у него можно спросить
 What it can do,Что он умеет
 "Press Enter to see what it can do. Rows you add are written on it, so there is no path to type.","Нажмите Enter, чтобы увидеть, что он умеет. Добавленные строки пишутся для него, поэтому путь вводить не нужно."
 The node this row acts on. It opens on the node you picked; clear it to act on this node instead.,"Узел, на который действует эта строка. Подставлен выбранный узел; очистите поле, чтобы действовать на этот узел."
+"Write each argument as a name, or a name and a type: amount: int, who: Node.","Пишите каждый аргумент как имя или как имя и тип: amount: int, who: Node."

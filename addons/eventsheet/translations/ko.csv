@@ -11943,3 +11943,4 @@ What you can ask it,물어볼 수 있는 것
 What it can do,할 수 있는 일
 "Press Enter to see what it can do. Rows you add are written on it, so there is no path to type.",Enter를 누르면 할 수 있는 일이 표시됩니다. 추가한 행은 이 노드에 작성되므로 경로를 입력할 필요가 없습니다.
 The node this row acts on. It opens on the node you picked; clear it to act on this node instead.,"이 행이 작용하는 노드입니다. 고른 노드가 채워져 있으며, 비우면 이 노드에 작용합니다."
+"Write each argument as a name, or a name and a type: amount: int, who: Node.","각 인수는 이름 또는 이름과 타입으로 씁니다: amount: int, who: Node."

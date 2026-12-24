@@ -19,7 +19,11 @@ const HEADING_ASKS := "asks"
 const HEADING_DOES := "does"
 
 static var _placeholder: RegEx = null
-static var _own_member: RegEx = null
+static var _own_word: RegEx = null
+static var _own_value: RegEx = null
+
+## What a bare word reads off the script's own node: its place and movement, and how it looks.
+const OWN_MEMBERS := "position|global_position|rotation|rotation_degrees|global_rotation|global_rotation_degrees|scale|global_scale|transform|global_transform|basis|global_basis|quaternion|material|modulate|velocity|linear_velocity|angular_velocity"
 
 ## The rows listed first under their heading, in this order.
 const EVERYDAY: PackedStringArray = [
@@ -90,7 +94,7 @@ static func _aimed(definition: ACEDefinition, entry: Dictionary) -> ACEDefinitio
 		if is_host:
 			return definition.copy()
 		# Only a signal can be heard on another node; a callback or an edge of the sheet's own cannot.
-		if CollisionEdges.is_edge(definition.id) or not _is_signal(definition):
+		if CollisionEdges.is_edge(definition.id) or not _is_signal_of(definition, entry):
 			return null
 		var heard: ACEDefinition = definition.copy()
 		heard.metadata[ACEPickerDialog.SIGNAL_SOURCE_META] = str(entry.get("source", ""))
@@ -112,6 +116,8 @@ static func _aimed(definition: ACEDefinition, entry: Dictionary) -> ACEDefinitio
 	var aimed: ACEDefinition = definition.copy()
 	aimed.parameters = aimed.parameters.duplicate(true)
 	var reference: String = str(entry.get("reference", ""))
+	if not _aim_values(aimed.parameters, reference, str(entry.get("engine_class", ""))):
+		return null
 	if target_at >= 0:
 		(aimed.parameters[target_at] as Dictionary)["default_value"] = reference
 	else:
@@ -135,18 +141,94 @@ static func _aimed(definition: ACEDefinition, entry: Dictionary) -> ACEDefinitio
 static func _reads_own_node(template: String) -> bool:
 	if _placeholder == null:
 		_placeholder = RegEx.create_from_string("\\{[a-z_]+\\.?\\}")
-		_own_member = RegEx.create_from_string(
-			"(?<![A-Za-z0-9_.#\"&])(self|position|global_position|rotation|scale|transform|material|velocity)\\b")
-	return _own_member.search(_placeholder.sub(template, "#", true)) != null
+		_own_word = RegEx.create_from_string("(?<![A-Za-z0-9_.#\"&])(self|%s)\\b" % OWN_MEMBERS)
+	return _own_word.search(_placeholder.sub(template, "#", true)) != null
 
 
-## Whether the trigger is a signal of the node, asked of the compiler's own reading of its id.
-static func _is_signal(definition: ACEDefinition) -> bool:
+## The values a row opens on (each field's default and choices) may read the script's own node too: the
+## velocity it faces by, the way it calls forward. Aimed at another node they read that node's, as its own
+## script would. `self` stays: in a field that names a node it is the sheet's node ("face me"). False when
+## the node's class has no such member, so the row is not offered there.
+static func _aim_values(parameters: Array, reference: String, engine_class: String) -> bool:
+	for parameter: Variant in parameters:
+		if not (parameter is Dictionary) or str((parameter as Dictionary).get("id", "")) == "target":
+			continue
+		var held: Dictionary = parameter
+		if held.get("default_value") is String:
+			var aimed: Variant = _aimed_value(held["default_value"], reference, engine_class)
+			if aimed == null:
+				return false
+			held["default_value"] = aimed
+		var options: Variant = held.get("options", [])
+		if not (options is Array):
+			continue
+		for index: int in (options as Array).size():
+			var option: Variant = options[index]
+			var written: Variant = (option as Dictionary).get("key") if option is Dictionary else option
+			if not (written is String):
+				continue
+			var aimed: Variant = _aimed_value(written, reference, engine_class)
+			if aimed == null:
+				return false
+			if option is Dictionary:
+				(option as Dictionary)["key"] = aimed
+			else:
+				options[index] = aimed
+	return true
+
+
+## `value` with each own member (and `get_parent()`) read on the referenced node, text in quotes left alone.
+## Null when the class has no such member.
+static func _aimed_value(value: String, reference: String, engine_class: String) -> Variant:
+	if _own_value == null:
+		_own_value = RegEx.create_from_string(
+			"(\"(?:\\\\.|[^\"\\\\])*\")|(?<![A-Za-z0-9_.#&$%%])(get_parent(?=\\()|(?:%s)\\b)" % OWN_MEMBERS)
+	var written: String = ""
+	var copied: int = 0
+	for found: RegExMatch in _own_value.search_all(value):
+		var member: String = found.get_string(2)
+		if member.is_empty():
+			continue
+		if member != "get_parent" and not _class_has_property(engine_class, member):
+			return null
+		written += value.substr(copied, found.get_start() - copied) + reference + "." + member
+		copied = found.get_end()
+	return written + value.substr(copied)
+
+
+static func _class_has_property(engine_class: String, member: String) -> bool:
+	for property: Dictionary in ClassDB.class_get_property_list(engine_class):
+		if str(property.get("name", "")) == member:
+			return true
+	return false
+
+
+## Whether the trigger is a signal of this very node, asked of the compiler's own reading of its id: the
+## connect line it writes is on the node (not on the tree, the window or a variable of the script), and the
+## node's class or its own script declares the signal. A signal only a sheet declares for itself would stop
+## the game's `_ready` here.
+static func _is_signal_of(definition: ACEDefinition, entry: Dictionary) -> bool:
+	var source: String = str(entry.get("source", ""))
 	var probe: EventRow = EventRow.new()
 	probe.trigger_provider_id = definition.provider_id
 	probe.trigger_id = definition.id
-	probe.trigger_source_path = "Node"
-	return not str(TriggerResolver.resolve_trigger(probe).get("signal_name", "")).is_empty()
+	probe.trigger_source_path = source
+	var resolved: Dictionary = TriggerResolver.resolve_trigger(probe)
+	var signal_name: String = str(resolved.get("signal_name", ""))
+	if signal_name.is_empty():
+		return false
+	var engine_class: String = str(entry.get("engine_class", ""))
+	var connected_on: String = str(resolved.get("source_path", ""))
+	# A state machine's signals are raised by the playback object its animation tree keeps.
+	if connected_on == TriggerResolver.playback_source(source):
+		return ClassDB.is_parent_class(engine_class, "AnimationTree")
+	if connected_on != source:
+		return false
+	if ClassDB.class_has_signal(engine_class, signal_name):
+		return true
+	var script_path: String = str(entry.get("script_path", ""))
+	var script: Script = load(script_path) as Script if ResourceLoader.exists(script_path) else null
+	return script != null and script.has_script_signal(signal_name)
 
 
 ## The signals and methods the node's own script declares, as the On Signal and Call Method rows.

@@ -106,6 +106,18 @@ static func written_between(own_path: String, node_path: String, node_name: Stri
 	return spell(path_between(own_path, node_path), node_name, unique and node_path != own_path)
 
 
+## A trigger's source (the path its signal is connected through, `%Name`, or "" for the sheet's own node)
+## written as a reference: `$Path`, `%Name`, else "".
+static func of_source(source: String) -> String:
+	var path: String = source.strip_edges()
+	if path.is_empty() or path == "." or path.begins_with("@") or path.contains(":"):
+		return ""
+	var sigil: String = EventSheetSceneUniqueNames.SIGIL
+	if path.begins_with(sigil) and not path.contains("/"):
+		return percent(path.trim_prefix(sigil))
+	return dollar(path)
+
+
 ## The node path a written reference holds: "." for `self`, `%Name` for a unique one, the path of
 ## `$Path`, `$"Quoted Path"` or `get_node("Path")`. "" for anything that is not one node reference.
 static func path_of(written: String) -> String:

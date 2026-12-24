@@ -184,6 +184,7 @@ const HINT_PARAGRAPHS: Dictionary = {
 	"property_reference": "A property of the object this row acts on, by name.",
 	"method_reference": "A method of the object this row acts on, by name. It is called with no arguments unless the row says otherwise.",
 	"signal_reference": "A signal of the object this row acts on, by name.",
+	"parameter_list": "The arguments the signal is declared with, as its declaration writes them: each a name, or a name and a type.",
 	"angle": "Degrees, measured from pointing right and turning clockwise - a quarter turn is 90. There is no unit to choose: a plain number is degrees. Radians are not locked out either - write PI/4, or say the unit out loud (1.2 rad), and the field keeps what you meant and converts it once. The row always shows which unit it ended up meaning.",
 	"bbcode_text": "Text with the engine's own markup - the buttons wrap the selection, and the preview under the box is what the label will show.",
 	"physics_layer_2d": "The 2D physics layers this row looks at, by their project names. Tick as many as apply.",
@@ -477,6 +478,10 @@ static func validate(param: Dictionary, value: String, entries: Array[Dictionary
 		scope_names: PackedStringArray = PackedStringArray()) -> Dictionary:
 	var text: String = value.strip_edges()
 	var name_text: String = str(param.get("display_name", param.get("id", "")))
+	if str(param.get("hint", "")) == "parameter_list" and not is_parameter_list(text):
+		var said: String = EventSheetL10n.translate("Write each argument as a name, or a name and a type: amount: int, who: Node.")
+		return {"level": LEVEL_ERROR, "heading": strip_heading(param, EventSheetL10n.translate("needed")), "body": said,
+			"reason": EventSheetL10n.translate("fix %s first") % name_text, "fixes": []}
 	if text.is_empty() and _is_required(param):
 		return {
 			"level": LEVEL_ERROR,
@@ -504,6 +509,34 @@ static func validate(param: Dictionary, value: String, entries: Array[Dictionary
 			}
 	var mismatch: Dictionary = _literal_mismatch(param, text, takes, name_text)
 	return mismatch
+
+
+## True when `text` can stand between the brackets of a handler's `func`: nothing, or names (each with a
+## type or without one), no name twice.
+static func is_parameter_list(text: String) -> bool:
+	if text.strip_edges().is_empty():
+		return true
+	var one: RegEx = RegEx.create_from_string("^\\s*([A-Za-z_]\\w*)\\s*(:\\s*[A-Za-z_][\\w.]*\\s*(\\[[\\w., \\[\\]]+\\])?)?\\s*$")
+	var parts: PackedStringArray = PackedStringArray()
+	var depth: int = 0
+	var start: int = 0
+	for index: int in text.length():
+		var glyph: String = text[index]
+		if glyph == "[":
+			depth += 1
+		elif glyph == "]":
+			depth -= 1
+		elif glyph == "," and depth == 0:
+			parts.append(text.substr(start, index - start))
+			start = index + 1
+	parts.append(text.substr(start))
+	var names: Dictionary = {}
+	for part: String in parts:
+		var found: RegExMatch = one.search(part)
+		if found == null or names.has(found.get_string(1)):
+			return false
+		names[found.get_string(1)] = true
+	return true
 
 
 ## The amber case: the value is a LITERAL and the verb wants a different kind of one. Only a literal

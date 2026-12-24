@@ -11943,3 +11943,4 @@ What you can ask it,Was du es fragen kannst
 What it can do,Was es tun kann
 "Press Enter to see what it can do. Rows you add are written on it, so there is no path to type.","Drücke Enter, um zu sehen, was es tun kann. Hinzugefügte Zeilen werden darauf geschrieben, du musst keinen Pfad tippen."
 The node this row acts on. It opens on the node you picked; clear it to act on this node instead.,"Der Node, auf den diese Zeile wirkt. Er ist mit dem gewählten Node vorbelegt; leere das Feld, um stattdessen auf diesen Node zu wirken."
+"Write each argument as a name, or a name and a type: amount: int, who: Node.","Jedes Argument als Name schreiben, oder als Name und Typ: amount: int, who: Node."
