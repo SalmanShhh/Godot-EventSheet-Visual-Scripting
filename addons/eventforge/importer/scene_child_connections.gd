@@ -24,7 +24,7 @@ static func read(script_path: String) -> Dictionary:
 	var heard: Dictionary = {}
 	for scene_path: String in EventSheetSceneConnections.scenes_using_script(script_path):
 		var nodes: Array = EventSheetSceneConnections.nodes_of_scene(scene_path)
-		var connections: Array = []
+		var connections: Dictionary = {}
 		var by_path: Dictionary = {}
 		for entry: Variant in nodes:
 			by_path[str((entry as Dictionary).get("path", ""))] = entry
@@ -33,13 +33,13 @@ static func read(script_path: String) -> Dictionary:
 			if str(host.get("script_path", "")) != script_path:
 				continue
 			if connections.is_empty():
-				connections = EventSheetSceneConnections.connections_of_scene(scene_path)
+				# By the node they reach, so a scene of many nodes wearing the script is read once, not once a node.
+				for connection: Dictionary in EventSheetSceneConnections.connections_of_scene(scene_path):
+					(connections.get_or_add(connection["to"], []) as Array).append(connection)
 			hosts += 1
 			var on_this_host: Dictionary = {}
 			var raised: Dictionary = {}
-			for connection: Dictionary in connections:
-				if connection["to"] != host["path"]:
-					continue
+			for connection: Dictionary in connections.get(host["path"], []):
 				var handler: String = connection["method"]
 				var signal_name: String = connection["signal"]
 				if handler.is_empty() or signal_name.is_empty():

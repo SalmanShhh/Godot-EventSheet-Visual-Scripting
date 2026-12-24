@@ -3258,6 +3258,15 @@ const OBJECT_KIND_WORDS: Dictionary = {
 static func object_census(sheet: EventSheetResource) -> Array:
 	if sheet == null:
 		return []
+	# Under the names the rows wear, so an entry and the rows about it are found by one another.
+	var names: Dictionary = (load(EventSheetViewportRowBuilder.NODE_NAMES_PATH) as GDScript).read(sheet)
+	var outer_names: Dictionary = EventSheetSentence.set_node_names(names)
+	var census: Array = _object_census_named(sheet, names.get("classes", {}))
+	EventSheetSentence.set_node_names(outer_names)
+	return census
+
+
+static func _object_census_named(sheet: EventSheetResource, scene_classes: Dictionary) -> Array:
 	var class_map: Dictionary = object_class_map(sheet)
 	var autoloads: Dictionary = autoload_singletons()
 	var by_label: Dictionary = {}
@@ -3286,11 +3295,13 @@ static func object_census(sheet: EventSheetResource) -> Array:
 			var label: String = EventSheetSentence.object_of_reference(reference)
 			if label.is_empty() or by_label.has(label):
 				continue
-			var declared: String = str(class_map.get(label, ""))
+			var declared: String = str(scene_classes.get(label, class_map.get(label, "")))
 			var pack: String = behaviour_pack_of(label, class_map)
+			# A name the reference does not spell (`$".."`, a missing node kept as written) is counted by the reference.
 			order.append(_new_object_entry(by_label, label,
 				"behaviour" if not pack.is_empty() else "node",
-				pack if not pack.is_empty() else declared, reference))
+				pack if not pack.is_empty() else declared, reference,
+				"" if reference.contains(label) and reference != label else reference))
 		for singleton: String in _autoload_references(code, autoloads):
 			if not by_label.has(singleton):
 				order.append(_new_object_entry(by_label, singleton, "autoload", "",

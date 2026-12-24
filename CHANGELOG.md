@@ -9,8 +9,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - **On Animation Frame** and **On Animation Reached Marker** picked on a node write `$Star`, `$"../Star"` or `%Star` in their checks. A bare name was written, and Godot could not load the script.
 - A node's page offers only triggers that are signals of that node. Frame, window and sheet-wide triggers were listed there, and some stopped the game's `_ready`.
 - A row that reads the node's own movement (**Face Direction Of Movement**, **Move In Direction**) reads it from the picked node, and is left out where the node has no such property.
+- A trigger on a node names that node (**Coin**), also when the script sits on the scene's first node. A node the scene does not have reads as it is written in the code.
+- The rows are named again when a scene is saved or changes on disk, and a node you have added to the open scene and not saved yet is not taken for a missing one.
+- Two nodes of one name are listed in the Objects panel as the rows name them (**Left/Gun**, **Right/Gun**), and selecting one in the Scene dock finds its entry.
 - **On Signal** accepts the arguments of a declared signal (`amount: int`) instead of refusing its own prefilled text.
 - The note about a placed scene's own nodes wraps instead of being cut off.
+- Naming the nodes is quicker in a scene where hundreds of nodes wear the same script.
 
 ### Changed: a row names a node the way your scene does
 

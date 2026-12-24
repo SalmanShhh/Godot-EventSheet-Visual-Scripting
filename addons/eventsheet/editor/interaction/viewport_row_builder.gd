@@ -14234,6 +14234,11 @@ const SCOPED_INPUT_HANDLER_TRIGGERS: Array[String] = ["OnInputEvent", "OnControl
 func _handler_object_label(event_row: EventRow) -> String:
 	var source_path: String = event_row.trigger_source_path.strip_edges()
 	if not source_path.is_empty() and not source_path.begins_with("@") and not source_path.begins_with("autoload:"):
+		# A node the scene does not have is shown as written, as the actions on it are.
+		var absent: String = str((_node_names.get("missing", {}) as Dictionary).get(source_path, ""))
+		if not absent.is_empty() and _can_only_be_a_node(source_path):
+			_node_reference_labels[absent] = true
+			return absent
 		var reference: String = source_path if source_path.begins_with("%") else "$" + source_path
 		var named: String = str((_node_names.get("known", {}) as Dictionary).get(source_path, ""))
 		if not named.is_empty():
@@ -14241,6 +14246,23 @@ func _handler_object_label(event_row: EventRow) -> String:
 		return EventSheetSentence.object_of_reference(reference) if source_path.begins_with("%") \
 			else source_path.get_file()
 	return _object_label_for(event_row.trigger_provider_id, event_row.trigger_id, event_row.trigger_params)
+
+
+## A bare trigger source may be an engine singleton or a variable of the script rather than a node: only a
+## path, a unique name or a capitalised name that is no class is taken for a node the scene lacks.
+static func _can_only_be_a_node(source_path: String) -> bool:
+	if source_path.begins_with("%") or source_path.contains("/"):
+		return true
+	var first: String = source_path.left(1)
+	return first != first.to_lower() and not Engine.has_singleton(source_path) \
+		and not ClassDB.class_exists(source_path)
+
+
+## True when the trigger's signal is heard on a named node: not the sheet's own, the tree, an autoload or a
+## variable of the script.
+static func _heard_on_a_node(event_row: EventRow) -> bool:
+	var source_path: String = event_row.trigger_source_path.strip_edges()
+	return not source_path.is_empty() and not source_path.begins_with("@") and not source_path.contains(":")
 
 
 ## The class picture of the node a SCENE-wired signal comes from. The scene said what class the
@@ -14950,7 +14972,7 @@ func _build_event_spans(event_row: EventRow, in_verb_body: bool = false, slice_f
 					"chip": true,
 					"line_index": condition_line_index,
 					# A trigger heard on another node belongs to that node, as it does once the file is reopened.
-					"object_label": _handler_object_label(event_row) if event_row.trigger_source_path.contains("/") else
+					"object_label": _handler_object_label(event_row) if _heard_on_a_node(event_row) else
 						_object_label_for(event_row.trigger.provider_id, event_row.trigger.ace_id, _row_params(event_row.trigger)),
 					"object_icon": _object_icon_for(event_row.trigger.provider_id, event_row.trigger.ace_id)
 				}.merged(condition_style_meta, true)
@@ -21796,6 +21818,11 @@ func name_nodes(on: bool) -> void:
 
 
 const NODE_NAMES_PATH := "res://addons/eventsheet/editor/interaction/node_names.gd"
+
+
+## True when a scene the names were read from has since been saved or changed.
+func node_names_stale() -> bool:
+	return (load(NODE_NAMES_PATH) as GDScript).stale(_viewport._sheet, _node_names)
 
 
 ## Drops the per-rebuild answers, so the next row that asks reads the sheet as it is now. The

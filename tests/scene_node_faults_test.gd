@@ -3,12 +3,14 @@ class_name SceneNodeFaultsTest
 extends RefCounted
 
 # Godot EventSheets - a row picked on a node of the scene writes a script the game can run, and reads as
-# that node: the gates under the animation triggers, the triggers and rows a node is offered and the arguments
-# of a signal its script declares.
+# that node: the gates under the animation triggers, the triggers and rows a node is offered, the arguments
+# of a signal its script declares, and the name the trigger wears.
 
 const SUPPORT := preload("res://tests/support.gd")
 const NAME := "scene_node_faults_test"
 const Rows := preload("res://addons/eventsheet/editor/dock/scene_object_rows.gd")
+const NAMES := preload("res://addons/eventsheet/editor/interaction/node_names.gd")
+const FIXTURE := "res://tests/fixtures/node_names/player.gd"
 
 
 static func run() -> bool:
@@ -18,6 +20,8 @@ static func run() -> bool:
 	ok = _only_the_node_s_own_signals(registry) and ok
 	ok = _values_read_the_picked_node(registry) and ok
 	ok = _a_declared_signal_takes_its_arguments(registry) and ok
+	ok = _the_trigger_wears_the_node_s_name() and ok
+	ok = _unsaved_and_saved_scenes() and ok
 	return ok
 
 
@@ -137,3 +141,85 @@ static func _a_declared_signal_takes_its_arguments(registry: EventSheetACERegist
 	dock.free()
 	rows.append(["the handler takes the argument", output.contains("func _on_coin_collected(_amount: int)"), true])
 	return SUPPORT.pins(NAME, rows)
+
+
+static func _trigger(source: String) -> EventRow:
+	var event := EventRow.new()
+	event.trigger_provider_id = "Core"
+	event.trigger_id = "OnBodyEntered"
+	event.trigger_source_path = source
+	event.trigger = ACECondition.new()
+	event.trigger.provider_id = "Core"
+	event.trigger.ace_id = "OnBodyEntered"
+	return event
+
+
+static func _fixture() -> EventSheetResource:
+	return EventSheetGDScriptImporter.new().import_external(FIXTURE)
+
+
+static func _the_trigger_wears_the_node_s_name() -> bool:
+	var sheet: EventSheetResource = _fixture()
+	var added: Array = []
+	for source: String in ["../Coin", "%Bar", "..", "../Ghost", "Spare", "RenderingServer", "made"]:
+		var event: EventRow = _trigger(source)
+		added.append(event)
+		sheet.events.append(event)
+	var view := EventSheetViewport.new()
+	view.set_sheet(sheet)
+	var labels: Array = []
+	for event: EventRow in added:
+		labels.append(_label_of(view, event))
+	view.free()
+	var census: Array = []
+	for entry: Dictionary in EventSheetViewportReadingRows.object_census(_fixture()):
+		census.append(str(entry["label"]))
+	return SUPPORT.pins(NAME, [
+		["a node below, a marked one, the parent, and two the scene does not have; a singleton and a variable are neither", labels,
+			["Coin", "Bar", "Level", "$\"../Ghost\"", "$Spare", "RenderingServer", "made"]],
+		["the objects are listed under the names the rows wear",
+			[census.has("Left/Gun"), census.has("Right/Gun"), census.has("Gun")], [true, true, false]],
+		["selecting a node in the Scene dock finds its own entry", EventSheetSceneSelectionLink.object_label_for_node(
+			EventSheetViewportReadingRows.object_census(_fixture()), "Gun", "Sprite2D", "Player/Right/Gun"), "Right/Gun"],
+		["and only a node the scene lacks is flagged",
+			Array(EventSheetObjectsPanel.missing_labels(EventSheetViewportReadingRows.object_census(_fixture()),
+				"res://tests/fixtures/node_names/level.tscn")).filter(func(label: String) -> bool:
+					return label.contains("Gun") or label.contains("Spare")),
+			["$Spare"]],
+	])
+
+
+static func _label_of(view: EventSheetViewport, event: EventRow) -> String:
+	var pending: Array = view._root_rows.duplicate()
+	while not pending.is_empty():
+		var row: EventRowData = pending.pop_back()
+		pending.append_array(row.children)
+		if row.source_resource != event:
+			continue
+		view._row_builder._ensure_event_spans(row)
+		for span: EventSheetSemanticSpan in row.spans:
+			var metadata: Dictionary = span.metadata if span.metadata is Dictionary else {}
+			if str(metadata.get("kind", "")) == "trigger" and metadata.has("object_label"):
+				return str(metadata["object_label"])
+	return "no trigger row"
+
+
+static func _unsaved_and_saved_scenes() -> bool:
+	var sheet: EventSheetResource = _fixture()
+	var open: Node = (load("res://tests/fixtures/node_names/level.tscn") as PackedScene).instantiate()
+	var added := Node2D.new()
+	added.name = "Spare"
+	var host: Node = EventSheetNodeReference.script_node(open, sheet)
+	host.add_child(added)
+	NAMES.open_scene_override = open
+	var read: Dictionary = NAMES.read(sheet)
+	NAMES.open_scene_override = null
+	open.free()
+	var older: Dictionary = read.duplicate(true)
+	for scene_path: String in older["scenes"]:
+		older["scenes"][scene_path] = "before the save"
+	return SUPPORT.pins(NAME, [
+		["a node the open scene holds unsaved is not called missing", read["missing"].keys(), ["../Door"]],
+		["names read before a save are stale", NAMES.stale(sheet, older), true],
+		["and names read since are not", NAMES.stale(sheet, read), false],
+	])

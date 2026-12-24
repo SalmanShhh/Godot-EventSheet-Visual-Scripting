@@ -99,7 +99,7 @@ static func follow_enabled() -> bool:
 ## Pure over the census (EventSheetViewportReadingRows.object_census), so the suite pins the
 ## routing against a fixture rather than against whatever scene is open.
 static func object_label_for_node(census: Array, node_name: String,
-		node_class: String) -> String:
+		node_class: String, node_path: String = "") -> String:
 	var name_wanted: String = node_name.strip_edges()
 	var class_wanted: String = node_class.strip_edges()
 	var by_class: String = ""
@@ -107,7 +107,8 @@ static func object_label_for_node(census: Array, node_name: String,
 		var label: String = str((entry as Dictionary).get("label", ""))
 		if label.is_empty():
 			continue
-		if label == name_wanted:
+		# Two nodes of one name are listed with as much of their path as tells them apart.
+		if label == name_wanted or (label.contains("/") and ("/" + node_path).ends_with("/" + label)):
 			return label
 		if by_class.is_empty() and label == class_wanted:
 			by_class = label
@@ -148,16 +149,17 @@ func _on_scene_selection_changed() -> void:
 	if nodes.size() != 1:
 		return
 	_crossing = true
-	follow_node(nodes[0].name, nodes[0].get_class())
+	var root: Node = nodes[0].owner
+	follow_node(nodes[0].name, nodes[0].get_class(), str(root.get_path_to(nodes[0])) if root != null else "")
 	_crossing = false
 
 
 ## The Scene-dock half, split out so the suite can drive it without an EditorSelection.
-func follow_node(node_name: String, node_class: String) -> void:
+func follow_node(node_name: String, node_class: String, node_path: String = "") -> void:
 	if _dock == null or _dock._current_sheet == null:
 		return
 	var label: String = object_label_for_node(
-		EventSheetViewportReadingRows.object_census(_dock._current_sheet), node_name, node_class)
+		EventSheetViewportReadingRows.object_census(_dock._current_sheet), node_name, node_class, node_path)
 	if label.is_empty():
 		return
 	# The echo of our own selection: this side caused it, so it says nothing the reader did.

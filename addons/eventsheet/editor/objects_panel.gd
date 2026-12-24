@@ -348,7 +348,8 @@ static func missing_labels(census: Array, scene_path: String) -> PackedStringArr
 		if str(record.get("kind", "")) != "node":
 			continue
 		var label: String = str(record.get("label", ""))
-		if not present.has(label):
+		# A label still written as a reference is a node no scene has; `Left/Gun` is told apart by its path.
+		if not present.has(label.get_file()) or label.begins_with("$") or label.begins_with("%"):
 			missing.append(label)
 	return missing
 

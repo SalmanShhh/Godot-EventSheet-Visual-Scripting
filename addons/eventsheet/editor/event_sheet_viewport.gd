@@ -929,6 +929,12 @@ func rebuild_after_scene_read() -> void:
 		rebuild_rows()
 
 
+## The names on the rows come from the scenes that run the sheet's script: built again when one was saved.
+func rebuild_if_scenes_changed() -> void:
+	if _row_builder.node_names_stale():
+		rebuild_rows()
+
+
 ## The project index finished counting, so the answers the rows were built without have landed. A
 ## function head's card is written again in place; the rows are built again only when a band about a
 ## scene was laid out while that half was still counting.

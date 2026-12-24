@@ -1166,11 +1166,14 @@ func _on_scene_index_changed() -> void:
 	# Rows built while the first read of the scenes was still going were built without its answer.
 	if _viewport != null:
 		_viewport.rebuild_after_scene_read()
+		_viewport.rebuild_if_scenes_changed()
 
 
 ## Editor filesystem ping: cheap fingerprint check inside; only a REAL translation-folder
 ## change reloads catalogs and re-translates the live UI (and redraws the canvas-drawn strings).
 func _on_translations_maybe_changed() -> void:
+	if _viewport != null:
+		_viewport.rebuild_if_scenes_changed.call_deferred()
 	if _tab_state != null and _tab_state.registry_needs_rebuild():
 		_refresh_ace_registry()
 	# The object facts, the signal fan-out and the thumbnails are all reads of files that
