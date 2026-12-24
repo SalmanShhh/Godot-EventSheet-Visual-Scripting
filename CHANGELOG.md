@@ -33,6 +33,14 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Autocomplete no longer raises a script error while looking for the event that holds an action.
 - **Open as Event Sheet** and **Go to Sheet Row** in the Script editor's file list did nothing. They work now, and the Shader Editor's list no longer offers Open as Event Sheet for a shader.
 - A door that had to build the workspace (the first Open as Event Sheet of a session) could read a file of last session's into a second tab and leave another tab in front. It now ends with one tab per file and the file you asked for in front.
+### Fixed: Platformer Pathfinding drives jump-through platforms more truly
+
+- A jump, a drop or a fall has to land before the agent turns for the next leg, so On Path Complete can fire a few frames later than before, when the body is on the floor.
+- An agent that comes down somewhere else than planned re-plans from where it landed (On Repath), without counting as stuck.
+- Dropping through a one-way platform works at any one-way margin, not only small ones.
+- A route starts from the ground under the agent's feet, not from its middle.
+- Slopes are walked up instead of hopped, also for a custom driver reading Path Wants Jump.
+- A portal that comes out at a jump-through floor puts the body on top of it. Exits in open air stay exactly where given.
 
 ### Changed: type what you mean in the add window and the quick add box
 

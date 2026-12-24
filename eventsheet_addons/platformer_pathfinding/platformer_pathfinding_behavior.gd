@@ -550,6 +550,8 @@ var _jump_release_velocity: float = 0.0
 var _second_jump_done: bool = false
 ## True once the host has dropped through a platform on the current leg.
 var _dropped_this_segment: bool = false
+## True while the host is off the floor on a jump, drop or fall leg, so the next floor contact can be judged.
+var _awaiting_landing: bool = false
 ## Counts every route the router has built, so a handler that asks for a new route while an old step is running can tell.
 var _route_serial: int = 0
 ## A route asked for while a gradual portal carried the host; it runs the moment the portal is done.
@@ -947,6 +949,35 @@ func _platform_for_waypoint(target: Vector2) -> NavRide:
 			return ride
 	return null
 # @ace_hidden
+## The world box around the host's enabled collision shapes; an empty box when it has none.
+func _body_box() -> Rect2:
+	var box: Rect2 = Rect2()
+	for child in host.get_children():
+		var shaped: bool = child is CollisionShape2D and child.shape != null and not child.disabled
+		if shaped or (child is CollisionPolygon2D and not child.disabled):
+			var one: Rect2 = _node_shape_bounds(child)
+			box = one if box.size == Vector2.ZERO else box.merge(one)
+	return box
+# @ace_hidden
+## Three points just under a body box: the middle first, then 1 px in from each side.
+func _feet_points(box: Rect2) -> Array[Vector2]:
+	var y: float = box.end.y + 2.0
+	return [Vector2(box.get_center().x, y), Vector2(box.position.x + 1.0, y), Vector2(box.end.x - 1.0, y)]
+# @ace_hidden
+## The node the host is standing on, read under its feet: the origin of a body hanging over an edge,
+## or resting on a platform, can be nearer a node it is not on. In the air, the nearest node.
+func _standing_node() -> Vector2i:
+	# The second test covers a body that has not moved yet, which is never on the floor.
+	if host.is_on_floor() or (host.is_inside_tree() and host.test_move(host.global_transform, Vector2(0.0, 2.0))):
+		var box: Rect2 = _body_box()
+		if box.size != Vector2.ZERO:
+			for point: Vector2 in _feet_points(box):
+				var under: Vector2i = _world_to_cell(point)
+				var node: Vector2i = under + Vector2i(0, -1)
+				if _states.has(under) and _nodes.has(node) and not _point_in_hazard(_cell_world(node), true):
+					return node
+	return _nearest_node(host.global_position, 3)
+# @ace_hidden
 func _add_edge(from_cell: Vector2i, to_cell: Vector2i, kind: String, cost: float) -> NavEdge:
 	if not _edges.has(from_cell):
 		var fresh: Array[NavEdge] = []
@@ -1166,7 +1197,7 @@ func _physics_process(delta: float) -> void:
 	if action == "coyote_jump":
 		wants_jump = not host.is_on_floor() and _floor_grace >= _coyote_window() * 0.5
 	if not wants_jump and action == "walk":
-		wants_jump = target.y < host.global_position.y - 8.0 and absf(dx) < tile * 1.5
+		wants_jump = target.y < host.global_position.y - 8.0 and absf(dx) < tile * 1.5 and not _slope_ahead(waypoint.cell, signi(int(dx)))
 	# A jump that needs a running start: back up along the runway, run at the takeoff, and leap as the
 	# body crosses it, so it leaves the ground with the speed the graph counted on.
 	var runs_up: bool = action == "jump" and waypoint.run_up > 0 and not _jumped_this_segment and _path_index > 0 and not _portal_traversing
@@ -1191,7 +1222,8 @@ func _physics_process(delta: float) -> void:
 	# stops colliding once the body is past its margin, and gravity does the rest.
 	if action == "fall_through" and host.is_on_floor() and absf(dx) <= arrive_distance and not _dropped_this_segment:
 		_dropped_this_segment = true
-		host.global_position.y += 6.0
+		# The body has to end up past the platform's one-way margin, or it is pushed back on top.
+		host.global_position.y += maxf(6.0, _one_way_margin_below() + 2.0)
 		host.velocity.y = maxf(host.velocity.y, 60.0)
 	# Moving-platform leg: wait beside the track, board, ride, walk off - the platform carries.
 	if action == "platform":
@@ -1213,7 +1245,7 @@ func _physics_process(delta: float) -> void:
 	var arrive_radius: float = arrive_distance if _path_index < _path.size() - 1 or _exact_arrival else maxf(arrive_distance, tile)
 	# Arrival is checked BEFORE the drive: the arrival tick must not also steer, or every
 	# instant-complete refind leaks one frame of drive and a parked agent creeps off ledges.
-	if absf(dx) <= arrive_radius and absf(target.y - host.global_position.y) <= tile:
+	if absf(dx) <= arrive_radius and absf(target.y - host.global_position.y) <= tile and _may_arrive(action):
 		_advance_waypoint()
 		if debug_draw:
 			_refresh_debug()
@@ -1224,6 +1256,18 @@ func _physics_process(delta: float) -> void:
 		var leg_start: Vector2 = _path[_path_index - 1].world
 		if _distance_to_segment(host.global_position, leg_start, target) > drift_repath_distance:
 			_repath_clock = 0.0
+			_route(_path_goal.x, _path_goal.y, _goal_mode)
+			repathed.emit()
+			return
+	# A jump, drop or fall that came down somewhere else is re-planned from where it landed. It is not a
+	# stuck event: nothing was blocked.
+	if auto_control and not host.is_on_floor():
+		var leaping: bool = _jumped_this_segment or _dropped_this_segment or action == "fall" or action == "coyote_jump"
+		if leaping and action != "walk" and action != "platform":
+			_awaiting_landing = true
+	elif auto_control and _awaiting_landing:
+		_awaiting_landing = false
+		if not _teleport_grace and not _riding_moving_platform() and host.global_position.distance_to(target) > tile * 1.5:
 			_route(_path_goal.x, _path_goal.y, _goal_mode)
 			repathed.emit()
 			return
@@ -3229,7 +3273,7 @@ func path_wants_jump() -> bool:
 	# Step assist: a close-and-higher walk waypoint needs a hop on full-block stairs.
 	var tile: float = _tile_px()
 	var target: Vector2 = waypoint.world
-	return waypoint.action == "walk" and target.y < host.global_position.y - 8.0 and absf(target.x - host.global_position.x) < tile * 1.5
+	return waypoint.action == "walk" and target.y < host.global_position.y - 8.0 and absf(target.x - host.global_position.x) < tile * 1.5 and not _slope_ahead(waypoint.cell, signi(int(target.x - host.global_position.x)))
 
 # @ace_expression
 # @ace_name("Path Move Axis")
@@ -4085,11 +4129,86 @@ func _steer_run_up(waypoint: NavWaypoint, delta: float) -> bool:
 	return false
 
 # @ace_hidden
+func _may_arrive(action: String) -> bool:
+	# Whether being close to the waypoint counts yet. A body still in the air over a landing has not
+	# made it: it would turn for the next leg and miss the floor.
+	if not auto_control or host.motion_mode == CharacterBody2D.MOTION_MODE_FLOATING:
+		return true
+	if action == "fall_through" and not _dropped_this_segment:
+		return false
+	if host.is_on_floor():
+		return true
+	if _path_index >= _path.size() - 1:
+		return false
+	if action == "jump" or action == "double_jump" or action == "coyote_jump" or action == "fall_through":
+		return false
+	# Passing over a walk, platform or portal point in the air is fine: nothing there needs a landing.
+	var next_action: String = _path[_path_index + 1].action
+	return next_action == "walk" or next_action == "platform" or next_action.begins_with("portal")
+
+# @ace_hidden
+## True when the ground under a cell is a slope climbing the way the body is heading (-1 left, 1 right):
+## a slope is walked up, never hopped.
+func _slope_ahead(cell: Vector2i, heading: int) -> bool:
+	var ground: String = str(_states.get(cell + Vector2i(0, 1), ""))
+	if heading > 0:
+		return ground == "slope_left" or ground == TILE_JUMP_THRU_SLOPE_LEFT
+	if heading < 0:
+		return ground == "slope_right" or ground == TILE_JUMP_THRU_SLOPE_RIGHT
+	return false
+
+# @ace_hidden
+## The largest one-way margin of whatever is under the host's feet (0 when nothing can be read).
+func _one_way_margin_below() -> float:
+	var box: Rect2 = _body_box()
+	if box.size == Vector2.ZERO or not host.is_inside_tree():
+		return 0.0
+	var query: PhysicsPointQueryParameters2D = PhysicsPointQueryParameters2D.new()
+	query.collision_mask = host.collision_mask
+	query.exclude = [host.get_rid()]
+	var space: PhysicsDirectSpaceState2D = host.get_world_2d().direct_space_state
+	var margin: float = 0.0
+	for point: Vector2 in _feet_points(box):
+		query.position = point
+		for hit: Dictionary in space.intersect_point(query):
+			var under: Object = hit.get("collider")
+			if under is TileMapLayer:
+				var layer: TileMapLayer = under
+				var data: TileData = layer.get_cell_tile_data(layer.local_to_map(layer.to_local(point)))
+				if data != null:
+					for physics_layer in range(layer.tile_set.get_physics_layers_count()):
+						for index in range(data.get_collision_polygons_count(physics_layer)):
+							margin = maxf(margin, data.get_collision_polygon_one_way_margin(physics_layer, index))
+			elif under is CollisionObject2D:
+				var body: CollisionObject2D = under
+				margin = maxf(margin, body.get_shape_owner_one_way_collision_margin(body.shape_find_owner(int(hit.get("shape", 0)))))
+	return margin
+
+# @ace_hidden
+## Where the host is put by a portal: the exit as given, except when that is within half a body height
+## of the top of a jump-through floor, which would leave it half way through and falling. Then its feet
+## go on that top.
+func _portal_landing(exit_point: Vector2) -> Vector2:
+	var box: Rect2 = _body_box()
+	if box.size == Vector2.ZERO:
+		return exit_point
+	var half_body: float = box.size.y * 0.5
+	for offset: float in [0.0, half_body, -half_body]:
+		var cell: Vector2i = _world_to_cell(exit_point + Vector2(0.0, offset))
+		if str(_states.get(cell, "")) != "jump_thru" or not _nodes.has(cell + Vector2i(0, -1)):
+			continue
+		var top: float = _cell_world(cell).y - _tile_px() * 0.5
+		if absf(exit_point.y - top) <= half_body:
+			return Vector2(exit_point.x, top - (box.end.y - host.global_position.y))
+	return exit_point
+
+# @ace_hidden
 func _advance_waypoint() -> void:
 	_jumped_this_segment = false
 	_jump_released = false
 	_second_jump_done = false
 	_dropped_this_segment = false
+	_awaiting_landing = false
 	_run_phase = 0
 	_run_clock = 0.0
 	_run_jump_due = false
@@ -4206,7 +4325,7 @@ func _route(x: float, y: float, mode: String) -> void:
 	if host == null:
 		_fail("no_host")
 		return
-	var start: Vector2i = _nearest_node(host.global_position, 3)
+	var start: Vector2i = _standing_node()
 	var goal: Vector2i = _nearest_node(Vector2(x, y), 2 if mode == "reach" else 1000000)
 	if start == Vector2i.MAX or goal == Vector2i.MAX:
 		_finish_path()
@@ -4257,6 +4376,7 @@ func _route(x: float, y: float, mode: String) -> void:
 	_jumped_this_segment = false
 	_second_jump_done = false
 	_dropped_this_segment = false
+	_awaiting_landing = false
 	_run_phase = 0
 	_run_clock = 0.0
 	_run_jump_due = false
@@ -5017,12 +5137,12 @@ func _run_portal(waypoint: NavWaypoint) -> void:
 	if waypoint.action == "portal_gradual":
 		_portal_traversing = true
 		_portal_from = host.global_position
-		_portal_to = _portal_exit_for(waypoint)
+		_portal_to = _portal_landing(_portal_exit_for(waypoint))
 		_portal_progress = 0.0
 		host.velocity = Vector2.ZERO
 		_set_movement_processing(false)
 		return
-	host.global_position = _portal_exit_for(waypoint)
+	host.global_position = _portal_landing(_portal_exit_for(waypoint))
 	host.velocity = Vector2.ZERO
 	_finish_portal()
 
