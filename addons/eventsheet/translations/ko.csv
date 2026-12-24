@@ -11975,3 +11975,44 @@ Lines that differ,다른 줄
 "Line %d, only on disk: %s","%d번 줄, 디스크에만: %s"
 "Line %d, yours: %s | on disk: %s","%d번 줄, 내 것: %s | 디스크: %s"
 "The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled. On Godot 4.8 and later, something added after that is not shown.","2D, 3D, Script 탭이 함께 쓰는 큰 영역입니다. 작업 공간 플러그인은 On plugin enabled에서 자기 화면을 이 영역의 자식으로 추가합니다. Godot 4.8 이상에서는 그 뒤에 추가한 것은 보이지 않습니다."
+Code:,코드:
+This node (%s),이 노드 (%s)
+This node,이 노드
+Shift+click or Shift+Enter to apply and add another.,Shift+클릭 또는 Shift+Enter로 적용하고 하나 더 추가합니다.
+Godot says,Godot 메시지
+Expressions:,식:
+Filter Expressions,식 필터
+Double-click an entry to insert it into the focused box.,항목을 두 번 클릭하면 포커스된 칸에 삽입됩니다.
+Also called,다른 이름
+This field,이 칸
+In file,파일 안
+EventSheets Settings,EventSheets 설정
+General,일반
+Stored,저장 위치
+Sends to,보내는 곳
+Keys,키
+Simple mode,간단 모드
+Shows fewer menus and hides the advanced verbs.,메뉴를 줄이고 고급 항목을 숨깁니다.
+Show the code beside each sheet,시트마다 옆에 코드 표시
+How an expression reaches a behaviour. get_node_or_null is safe when the node may be gone; Automatic uses it on sheets that spawn a lot.,식이 동작에 접근하는 방법입니다. 노드가 없을 수 있으면 get_node_or_null 이 안전합니다. 자동은 생성이 많은 시트에서 사용합니다.
+Behaviour lookups:,동작 참조:
+Adds,추가
+Only whole references change: $Enemy never touches $EnemySpawner.,전체 참조만 바뀝니다: $Enemy 는 $EnemySpawner 를 건드리지 않습니다.
+From:,바꿀 대상:
+"A node as $Path or %UniqueName, or self.","$Path 또는 %UniqueName 형식의 노드, 또는 self."
+Choose a node.,노드를 고릅니다.
+To:,새 대상:
+That is not a node reference.,노드 참조가 아닙니다.
+This box,이 상자
+Build a top-down shooter,탑다운 슈터 만들기
+10 steps,10단계
+"Ten steps beside your sheet, each ticked off when its row lands.","시트 옆의 10단계이며, 행이 생기면 하나씩 체크됩니다."
+The tour window opens beside your sheet.,투어 창이 시트 옆에 열립니다.
+Opens,열기
+I use another event sheet editor,다른 이벤트 시트 편집기를 사용합니다
+"Familiar look, and a guide to what's different",익숙한 모양과 달라진 점 안내
+Shows the code beside each sheet,시트마다 옆에 코드를 보여 줍니다
+Starts the two-minute tour,2분 투어를 시작합니다
+Welcome to EventSheets,EventSheets에 오신 것을 환영합니다
+Settings…,설정…
+Automatic,자동

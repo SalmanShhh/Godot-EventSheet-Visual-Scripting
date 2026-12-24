@@ -11975,3 +11975,44 @@ Lines that differ,Abweichende Zeilen
 "Line %d, only on disk: %s","Zeile %d, nur auf der Festplatte: %s"
 "Line %d, yours: %s | on disk: %s","Zeile %d, bei dir: %s | auf der Festplatte: %s"
 "The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled. On Godot 4.8 and later, something added after that is not shown.","Die große Fläche, die sich die Tabs 2D, 3D und Script teilen. Ein Arbeitsbereichs-Plugin hängt seinen eigenen Bildschirm in On plugin enabled als Kind daran. Ab Godot 4.8 wird nicht angezeigt, was erst danach hinzugefügt wird."
+Code:,Code:
+This node (%s),Dieser Node (%s)
+This node,Dieser Node
+Shift+click or Shift+Enter to apply and add another.,Umschalt+Klick oder Umschalt+Eingabe wendet an und fügt ein weiteres hinzu.
+Godot says,Godot meldet
+Expressions:,Ausdrücke:
+Filter Expressions,Ausdrücke filtern
+Double-click an entry to insert it into the focused box.,Doppelklick fügt den Eintrag in das fokussierte Feld ein.
+Also called,Auch genannt
+This field,Dieses Feld
+In file,In der Datei
+EventSheets Settings,EventSheets-Einstellungen
+General,Allgemein
+Stored,Gespeichert
+Sends to,Sendet an
+Keys,Tasten
+Simple mode,Einfacher Modus
+Shows fewer menus and hides the advanced verbs.,Zeigt weniger Menüs und blendet fortgeschrittene Verben aus.
+Show the code beside each sheet,Den Code neben jedem Blatt zeigen
+How an expression reaches a behaviour. get_node_or_null is safe when the node may be gone; Automatic uses it on sheets that spawn a lot.,"Wie ein Ausdruck ein Verhalten erreicht. get_node_or_null ist sicher, wenn der Node fehlen kann; Automatisch nutzt es bei Blättern, die viel erzeugen."
+Behaviour lookups:,Verhaltenszugriff:
+Adds,Fügt hinzu
+Only whole references change: $Enemy never touches $EnemySpawner.,Nur ganze Verweise ändern sich: $Enemy berührt nie $EnemySpawner.
+From:,Von:
+"A node as $Path or %UniqueName, or self.","Ein Node als $Pfad oder %EindeutigerName, oder self."
+Choose a node.,Node wählen.
+To:,Zu:
+That is not a node reference.,Das ist kein Node-Verweis.
+This box,Dieser Kasten
+Build a top-down shooter,Einen Top-down-Shooter bauen
+10 steps,10 Schritte
+"Ten steps beside your sheet, each ticked off when its row lands.","Zehn Schritte neben deinem Blatt, jeder abgehakt, sobald seine Zeile steht."
+The tour window opens beside your sheet.,Das Tourfenster öffnet sich neben deinem Blatt.
+Opens,Öffnet
+I use another event sheet editor,Ich nutze einen anderen Eventsheet-Editor
+"Familiar look, and a guide to what's different",Vertrautes Aussehen und eine Anleitung zu den Unterschieden
+Shows the code beside each sheet,Zeigt den Code neben jedem Blatt
+Starts the two-minute tour,Startet die zweiminütige Tour
+Welcome to EventSheets,Willkommen bei EventSheets
+Settings…,Einstellungen…
+Automatic,Automatisch

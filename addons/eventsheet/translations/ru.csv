@@ -11975,3 +11975,44 @@ Lines that differ,Различающиеся строки
 "Line %d, only on disk: %s","Строка %d, только на диске: %s"
 "Line %d, yours: %s | on disk: %s","Строка %d, у вас: %s | на диске: %s"
 "The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled. On Godot 4.8 and later, something added after that is not shown.","Большая область, общая для вкладок 2D, 3D и Script. Плагин рабочей области добавляет свой экран как её потомка в On plugin enabled. В Godot 4.8 и новее добавленное позже не отображается."
+Code:,Код:
+This node (%s),Этот узел (%s)
+This node,Этот узел
+Shift+click or Shift+Enter to apply and add another.,Shift+щелчок или Shift+Enter применяет и добавляет ещё.
+Godot says,Godot сообщает
+Expressions:,Выражения:
+Filter Expressions,Фильтр выражений
+Double-click an entry to insert it into the focused box.,Двойной щелчок по записи вставляет её в активное поле.
+Also called,Также называется
+This field,Это поле
+In file,В файле
+EventSheets Settings,Настройки EventSheets
+General,Общие
+Stored,Хранится
+Sends to,Отправляет в
+Keys,Клавиши
+Simple mode,Простой режим
+Shows fewer menus and hides the advanced verbs.,"Меньше меню, сложные глаголы скрыты."
+Show the code beside each sheet,Показывать код рядом с каждым листом
+How an expression reaches a behaviour. get_node_or_null is safe when the node may be gone; Automatic uses it on sheets that spawn a lot.,"Как выражение обращается к поведению. get_node_or_null безопасен, если узла может не быть; «Авто» использует его на листах, которые много создают."
+Behaviour lookups:,Обращение к поведениям:
+Adds,Добавляет
+Only whole references change: $Enemy never touches $EnemySpawner.,Меняются только ссылки целиком: $Enemy не затрагивает $EnemySpawner.
+From:,Что:
+"A node as $Path or %UniqueName, or self.","Узел в виде $Путь или %УникальноеИмя, либо self."
+Choose a node.,Выбрать узел.
+To:,На что:
+That is not a node reference.,Это не ссылка на узел.
+This box,Этот блок
+Build a top-down shooter,Сделать шутер с видом сверху
+10 steps,10 шагов
+"Ten steps beside your sheet, each ticked off when its row lands.","Десять шагов рядом с листом; каждый отмечается, когда появляется его строка."
+The tour window opens beside your sheet.,Окно тура открывается рядом с листом.
+Opens,Открывает
+I use another event sheet editor,Я пользуюсь другим редактором листов событий
+"Familiar look, and a guide to what's different",Привычный вид и руководство по отличиям
+Shows the code beside each sheet,Показывает код рядом с каждым листом
+Starts the two-minute tour,Запускает двухминутный тур
+Welcome to EventSheets,Добро пожаловать в EventSheets
+Settings…,Настройки…
+Automatic,Авто

@@ -11975,3 +11975,44 @@ Lines that differ,異なる行
 "Line %d, only on disk: %s",%d 行目、ディスクのみ: %s
 "Line %d, yours: %s | on disk: %s",%d 行目、自分の版: %s | ディスク: %s
 "The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled. On Godot 4.8 and later, something added after that is not shown.","2D、3D、Script の各タブが共有する大きな領域です。ワークスペースプラグインは On plugin enabled で自分の画面をこの子として追加します。Godot 4.8 以降では、その後に追加したものは表示されません。"
+Code:,コード:
+This node (%s),このノード (%s)
+This node,このノード
+Shift+click or Shift+Enter to apply and add another.,Shift+クリックまたは Shift+Enter で適用してもう一つ追加します。
+Godot says,Godot のメッセージ
+Expressions:,式:
+Filter Expressions,式を絞り込む
+Double-click an entry to insert it into the focused box.,項目をダブルクリックするとフォーカス中の欄に挿入します。
+Also called,別名
+This field,この欄
+In file,ファイル内
+EventSheets Settings,EventSheets の設定
+General,一般
+Stored,保存先
+Sends to,送り先
+Keys,キー
+Simple mode,シンプルモード
+Shows fewer menus and hides the advanced verbs.,メニューを減らし、上級の項目を隠します。
+Show the code beside each sheet,各シートの横にコードを表示
+How an expression reaches a behaviour. get_node_or_null is safe when the node may be gone; Automatic uses it on sheets that spawn a lot.,式がビヘイビアを参照する方法。ノードが無い可能性がある場合は get_node_or_null が安全です。自動では生成の多いシートで使います。
+Behaviour lookups:,ビヘイビアの参照:
+Adds,追加内容
+Only whole references change: $Enemy never touches $EnemySpawner.,完全一致の参照だけが変わります: $Enemy は $EnemySpawner に影響しません。
+From:,置換元:
+"A node as $Path or %UniqueName, or self.",$Path や %UniqueName で指すノード、または self。
+Choose a node.,ノードを選択します。
+To:,置換先:
+That is not a node reference.,ノードの参照ではありません。
+This box,このボックス
+Build a top-down shooter,見下ろし型シューターを作る
+10 steps,10 ステップ
+"Ten steps beside your sheet, each ticked off when its row lands.",シートの横に 10 の手順が並び、行ができるとチェックが付きます。
+The tour window opens beside your sheet.,ツアーのウィンドウがシートの横に開きます。
+Opens,開くもの
+I use another event sheet editor,別のイベントシートエディターを使っています
+"Familiar look, and a guide to what's different",見慣れた外観と、違いをまとめたガイド
+Shows the code beside each sheet,各シートの横にコードを表示します
+Starts the two-minute tour,2 分間のツアーを始めます
+Welcome to EventSheets,EventSheets へようこそ
+Settings…,設定…
+Automatic,自動

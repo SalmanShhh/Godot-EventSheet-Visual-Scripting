@@ -11975,3 +11975,44 @@ Lines that differ,不同的行
 "Line %d, only on disk: %s",第 %d 行，仅在磁盘上：%s
 "Line %d, yours: %s | on disk: %s",第 %d 行，你的：%s | 磁盘上：%s
 "The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled. On Godot 4.8 and later, something added after that is not shown.","2D、3D 和 Script 标签页共用的大区域。工作区插件在 On plugin enabled 中把自己的界面作为它的子节点添加进来。在 Godot 4.8 及更高版本中，之后再添加的内容不会显示。"
+Code:,代码：
+This node (%s),此节点（%s）
+This node,此节点
+Shift+click or Shift+Enter to apply and add another.,按住 Shift 单击或按 Shift+Enter 可应用后再添加一个。
+Godot says,Godot 提示
+Expressions:,表达式：
+Filter Expressions,筛选表达式
+Double-click an entry to insert it into the focused box.,双击条目即可插入到当前聚焦的框中。
+Also called,又称
+This field,此字段
+In file,文件中
+EventSheets Settings,EventSheets 设置
+General,常规
+Stored,存储
+Sends to,发送到
+Keys,按键
+Simple mode,简单模式
+Shows fewer menus and hides the advanced verbs.,显示更少的菜单并隐藏高级项目。
+Show the code beside each sheet,在每个表旁显示代码
+How an expression reaches a behaviour. get_node_or_null is safe when the node may be gone; Automatic uses it on sheets that spawn a lot.,表达式访问行为的方式。节点可能不存在时 get_node_or_null 更安全；“自动”会在大量生成对象的表上使用它。
+Behaviour lookups:,行为访问：
+Adds,添加
+Only whole references change: $Enemy never touches $EnemySpawner.,只替换完整的引用：$Enemy 不会影响 $EnemySpawner。
+From:,原引用：
+"A node as $Path or %UniqueName, or self.",以 $Path 或 %UniqueName 表示的节点，或 self。
+Choose a node.,选择节点。
+To:,替换为：
+That is not a node reference.,这不是节点引用。
+This box,此框
+Build a top-down shooter,制作俯视角射击游戏
+10 steps,10 步
+"Ten steps beside your sheet, each ticked off when its row lands.",表旁的十个步骤，对应的行出现后逐个打勾。
+The tour window opens beside your sheet.,导览窗口会在表旁打开。
+Opens,打开
+I use another event sheet editor,我在用其他事件表编辑器
+"Familiar look, and a guide to what's different",熟悉的外观，以及差异指南
+Shows the code beside each sheet,在每个表旁显示代码
+Starts the two-minute tour,开始两分钟导览
+Welcome to EventSheets,欢迎使用 EventSheets
+Settings…,设置…
+Automatic,自动

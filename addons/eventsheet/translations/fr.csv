@@ -11975,3 +11975,44 @@ Lines that differ,Lignes différentes
 "Line %d, only on disk: %s","Ligne %d, seulement sur le disque : %s"
 "Line %d, yours: %s | on disk: %s","Ligne %d, la vôtre : %s | sur le disque : %s"
 "The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled. On Godot 4.8 and later, something added after that is not shown.","La grande zone que partagent les onglets 2D, 3D et Script. Un plugin d'espace de travail y ajoute son propre écran comme enfant dans On plugin enabled. Avec Godot 4.8 et plus, ce qui est ajouté après n'est pas affiché."
+Code:,Code :
+This node (%s),Ce nœud (%s)
+This node,Ce nœud
+Shift+click or Shift+Enter to apply and add another.,Maj+clic ou Maj+Entrée applique et en ajoute un autre.
+Godot says,Godot indique
+Expressions:,Expressions :
+Filter Expressions,Filtrer les expressions
+Double-click an entry to insert it into the focused box.,Double-cliquez sur une entrée pour l'insérer dans la case active.
+Also called,Aussi appelé
+This field,Ce champ
+In file,Dans le fichier
+EventSheets Settings,Réglages d'EventSheets
+General,Général
+Stored,Enregistré
+Sends to,Envoie à
+Keys,Touches
+Simple mode,Mode simple
+Shows fewer menus and hides the advanced verbs.,Affiche moins de menus et masque les verbes avancés.
+Show the code beside each sheet,Afficher le code à côté de chaque feuille
+How an expression reaches a behaviour. get_node_or_null is safe when the node may be gone; Automatic uses it on sheets that spawn a lot.,Comment une expression atteint un comportement. get_node_or_null est sûr si le nœud peut manquer ; Automatique l'emploie sur les feuilles qui créent beaucoup.
+Behaviour lookups:,Accès aux comportements :
+Adds,Ajoute
+Only whole references change: $Enemy never touches $EnemySpawner.,Seules les références entières changent : $Enemy ne touche jamais $EnemySpawner.
+From:,De :
+"A node as $Path or %UniqueName, or self.","Un nœud sous la forme $Chemin ou %NomUnique, ou self."
+Choose a node.,Choisir un nœud.
+To:,Vers :
+That is not a node reference.,Ce n'est pas une référence de nœud.
+This box,Cette boîte
+Build a top-down shooter,Créer un shooter vu de dessus
+10 steps,10 étapes
+"Ten steps beside your sheet, each ticked off when its row lands.","Dix étapes à côté de votre feuille, chacune cochée dès que sa ligne est là."
+The tour window opens beside your sheet.,La fenêtre de la visite s'ouvre à côté de votre feuille.
+Opens,Ouvre
+I use another event sheet editor,J'utilise un autre éditeur de feuilles d'événements
+"Familiar look, and a guide to what's different",Apparence familière et un guide des différences
+Shows the code beside each sheet,Affiche le code à côté de chaque feuille
+Starts the two-minute tour,Lance la visite de deux minutes
+Welcome to EventSheets,Bienvenue dans EventSheets
+Settings…,Réglages…
+Automatic,Automatique
