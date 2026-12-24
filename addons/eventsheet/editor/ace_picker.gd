@@ -326,6 +326,8 @@ var _selected_recipe: Dictionary = {}
 var _selected_library_pack: Dictionary = {}
 ## True while a search is waiting for a worker thread to finish reading.
 var _waiting_for_reads: bool = false
+## True while the list on screen is an empty-result shelf that a read still under way will add rows to.
+var _shelf_awaits_reads: bool = false
 var _tree_context_menu: PopupMenu = null
 var _tree_context_definition: ACEDefinition = null
 var _context: Dictionary = {}
@@ -1293,6 +1295,7 @@ const SEARCH_SYNONYMS := {
 	"pick": "for each",
 	"for each": "pick",
 	"spawn": "instantiate",
+	"spawner": "instantiate",
 	"create object": "instantiate",
 	# The sheet's own spelling of a copy of a node already in the scene, which Godot calls Duplicate.
 	"clone object": "duplicate",
@@ -1610,16 +1613,21 @@ static func alias_query_keys(query: String) -> Array[String]:
 	return found
 
 
+## The endings a word may carry and still be that word. Not "er": "player" is not "play".
+const WORD_ENDINGS: PackedStringArray = ["", "s", "es", "ed", "ing"]
+
+
 ## True when the typed text holds a known phrase as WHOLE words: "play" is in "play it" and not in "player",
-## which is why "player touches coin" must never answer with Play Sound. A plural "s" still counts as the word.
+## which is why "player touches coin" must never answer with Play Sound. "flashes" and "flashing" still count.
 static func _query_holds_phrase(typed: String, phrase: String) -> bool:
 	var at: int = typed.find(phrase)
 	while at >= 0:
-		var after: int = at + phrase.length()
-		if after < typed.length() and typed[after] == "s":
-			after += 1
-		if (at == 0 or not _is_word_character(typed[at - 1])) and (after >= typed.length() or not _is_word_character(typed[after])):
-			return true
+		if at == 0 or not _is_word_character(typed[at - 1]):
+			for ending: String in WORD_ENDINGS:
+				var after: int = at + phrase.length() + ending.length()
+				if typed.substr(at + phrase.length(), ending.length()) == ending \
+						and (after >= typed.length() or not _is_word_character(typed[after])):
+					return true
 		at = typed.find(phrase, at + 1)
 	return false
 
@@ -2468,6 +2476,7 @@ func _refresh_tree() -> void:
 	if _tree == null or _registry == null:
 		return
 	_tree.clear()
+	_shelf_awaits_reads = false
 	_readers_hidden = EventSheetVocabularyCatalog.hidden_keys()
 	var root: TreeItem = _tree.create_item()
 	# The whole sentence a reader typed - object, verb and value - filtered by its WORDS. A value
@@ -2781,6 +2790,7 @@ func _refresh_tree() -> void:
 		# Recipes make whole events, so they are offered where whole events go.
 		if not signals_only and mode in ["new_event", "new_condition_event"] and not EventSheetPickerRecipes.ready():
 			EventSheetPickerRecipes.warm()
+			_shelf_awaits_reads = true
 			_draw_again_when_read()
 		elif not signals_only and mode in ["new_event", "new_condition_event"]:
 			var recipes: Array[Dictionary] = EventSheetPickerRecipes.search(query)
@@ -2823,6 +2833,7 @@ func _add_library_rows(root: TreeItem, query: String) -> void:
 	# the library's join them when it is ready.
 	if not EventSheetPackLibrary.search_ready():
 		EventSheetPackLibrary.warm_search()
+		_shelf_awaits_reads = true
 		_draw_again_when_read()
 		return
 	var hits: Array[Dictionary] = EventSheetPackLibrary.search(query)
@@ -2845,7 +2856,7 @@ func _add_library_rows(root: TreeItem, query: String) -> void:
 
 
 ## Draws the search again once what a worker thread is reading for it has arrived (the behaviour library's
-## list, the guides' recipes), if the picker is still open on a search.
+## list, the guides' recipes), if the picker is still open on the empty-result shelf that asked for them.
 func _draw_again_when_read() -> void:
 	if _waiting_for_reads or _window == null or not _window.is_inside_tree():
 		return
@@ -2856,9 +2867,51 @@ func _draw_again_when_read() -> void:
 		EventSheetPickerRecipes.warm()
 		await _window.get_tree().process_frame
 	_waiting_for_reads = false
-	if is_instance_valid(_window) and _window.visible and not _search.text.strip_edges().is_empty():
-		_refresh_tree()
-		_select_first_match()
+	if is_instance_valid(_window) and _window.visible and _shelf_awaits_reads:
+		_redraw_in_place()
+
+
+## Draws the list again with the selected row and the scroll left where the reader had them, so an Enter
+## pressed as the new rows arrive still adds the row that was chosen. With no row chosen, the first match is.
+func _redraw_in_place() -> void:
+	var selected: TreeItem = _tree.get_selected()
+	var key: String = _row_key(selected)
+	var bar: VScrollBar = _tree_scroll_bar()
+	var scrolled: float = bar.value if bar != null else 0.0
+	_refresh_tree()
+	var item: TreeItem = _tree.get_root()
+	while item != null and not key.is_empty():
+		if _row_key(item) == key:
+			item.select(0)
+			if bar != null:
+				bar.value = scrolled
+			return
+		item = item.get_next_in_tree()
+	_select_first_match()
+
+
+## What a row stands for, the same before and after a redraw. "" for no row, a heading or a note.
+static func _row_key(item: TreeItem) -> String:
+	if item == null:
+		return ""
+	var held: Variant = item.get_metadata(0)
+	if held is ACEDefinition:
+		return "row %s %s" % [(held as ACEDefinition).provider_id, (held as ACEDefinition).id]
+	if held is Dictionary:
+		var named: Dictionary = held
+		if named.has("recipe"):
+			return "recipe %s %s" % [named["recipe"].get("page_id", ""), named["recipe"].get("title", "")]
+		if named.has("library_pack"):
+			return "pack %s" % named["library_pack"].get("dir", "")
+		return str(named)
+	return ""
+
+
+func _tree_scroll_bar() -> VScrollBar:
+	for child: Node in _tree.get_children(true):
+		if child is VScrollBar:
+			return child
+	return null
 
 
 ## A library pack is highlighted: the panel says it is not in the project yet, and Add becomes
@@ -4078,6 +4131,7 @@ static func filled_example(definition: ACEDefinition, template: String) -> Strin
 	for parameter: Variant in definition.parameters:
 		if parameter is Dictionary:
 			values[str((parameter as Dictionary).get("id", ""))] = str((parameter as Dictionary).get("default_value", ""))
+	template = EventSheetActionCodegen.collapse_optional_segments(template, values)
 	var out: String = ""
 	var at: int = 0
 	for found: RegExMatch in RegEx.create_from_string("\\{(, )?(\\w+)(\\.)?\\}").search_all(template):

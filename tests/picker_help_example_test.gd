@@ -20,6 +20,8 @@ static func run() -> bool:
 			ACEPickerDialog.filled_example(move, "emit(\"a\"{, offset})"), "emit(\"a\")"],
 		["a row's own token reads as a number",
 			ACEPickerDialog.filled_example(move, "var t_{uid} := {}"), "var t_1 := {}"],
+		["an optional part with nothing to say is left out",
+			ACEPickerDialog.filled_example(move, "{?offset}({/offset}f(){?offset} or {offset}){/offset}"), "f()"],
 	])
 	var registry: EventSheetACERegistry = EventSheetACERegistry.new()
 	var none: Array[Object] = []
@@ -27,7 +29,7 @@ static func run() -> bool:
 	var marked: PackedStringArray = PackedStringArray()
 	# A pattern written in quotes keeps its own braces: those are the reader's text, not a slot.
 	var quoted: RegEx = RegEx.create_from_string("\"(?:\\\\.|[^\"\\\\])*\"")
-	var slot: RegEx = RegEx.create_from_string("\\{(, )?\\w+\\.?\\}")
+	var slot: RegEx = RegEx.create_from_string("\\{(, )?\\w+\\.?\\}|\\{[?/]\\w+")
 	for definition: ACEDefinition in registry.get_all_definitions():
 		var shown: String = ACEPickerDialog.filled_example(definition,
 			ACEPickerDialog.without_tool_lines(EventSheetDocExplain.ships_as(definition)))

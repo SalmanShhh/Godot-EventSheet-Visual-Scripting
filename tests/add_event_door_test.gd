@@ -17,6 +17,7 @@ const SENTENCE_BOX_PATH: String = "res://addons/eventsheet/editor/dock/sentence_
 
 static func run() -> bool:
 	var ok: bool = _the_door_opens_the_full_list()
+	ok = _a_redraw_keeps_the_chosen_row() and ok
 	ok = _a_row_follows_its_sentence_at_once() and ok
 	return ok
 
@@ -33,6 +34,28 @@ static func _picker_open_on_the_objects(host: Node) -> ACEPickerDialog:
 
 static func _door_item(picker: ACEPickerDialog) -> TreeItem:
 	return picker._objects_tree.get_root().get_first_child()
+
+
+## A list drawn again because a background read arrived keeps the row the reader had moved to.
+static func _a_redraw_keeps_the_chosen_row() -> bool:
+	var host: Node = Node.new()
+	var picker: ACEPickerDialog = _picker_open_on_the_objects(host)
+	_door_item(picker).select(0)
+	picker._search.text = "wait"
+	picker._refresh_tree()
+	var rows: Array[TreeItem] = []
+	var item: TreeItem = picker._tree.get_root()
+	while item != null:
+		if item.get_metadata(0) is ACEDefinition:
+			rows.append(item)
+		item = item.get_next_in_tree()
+	rows[2].select(0)
+	var chosen: String = ACEPickerDialog._row_key(rows[2])
+	picker._redraw_in_place()
+	var after: String = ACEPickerDialog._row_key(picker._tree.get_selected())
+	picker.close()
+	host.free()
+	return SUPPORT.pins(NAME, [["the third row is still the chosen one", after, chosen]])
 
 
 static func _the_door_opens_the_full_list() -> bool:

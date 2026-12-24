@@ -23,6 +23,7 @@ static func run() -> bool:
 	var ok: bool = _every_phrase_names_a_shipped_verb()
 	ok = _typed_phrases_find_their_verb() and ok
 	ok = _a_phrase_inside_a_word_is_not_typed() and ok
+	ok = _a_word_with_an_ending_is_still_the_word() and ok
 	ok = _a_found_row_says_the_phrase_back() and ok
 	ok = _familiar_names_find_what_ships() and ok
 	return ok
@@ -85,6 +86,16 @@ static func _a_phrase_inside_a_word_is_not_typed() -> bool:
 		["play as a word still does", ACEPickerDialog.foreign_query_matches("play it loud").has("PlaySound"), true],
 		["play sound still searches for play", ACEPickerDialog._c3_synonym_queries("play sound").has("play"), true],
 	]) and held
+
+
+static func _a_word_with_an_ending_is_still_the_word() -> bool:
+	var held: bool = true
+	for pair: Array in [["flashes", "flash"], ["flashing", "flash"], ["spawning", "instantiate"],
+			["spawner", "instantiate"], ["destroyed", "queue_free"]]:
+		held = SUPPORT.pins("foreign_search_words_test", [
+			["%s still searches for %s" % [pair[0], pair[1]], ACEPickerDialog._c3_synonym_queries(pair[0]).has(pair[1]), true],
+		]) and held
+	return held
 
 
 static func _a_found_row_says_the_phrase_back() -> bool:
