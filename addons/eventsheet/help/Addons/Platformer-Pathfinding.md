@@ -924,7 +924,11 @@ Debug    -> Enemy | Pathfinding: Tile State  gx, gy
   Built. Patrols and Find Path To Nearest Ledge wait the same way.
 - **A follow lasts until you replace it.** Stop Pathfinding, another Find Path To, a patrol, a
   jump toward a spot or freeing the node ends it. A node that cannot be reached fails once, and is
-  tried again when it moves or the map changes.
+  tried again when it moves or the map changes. When the node is freed the agent carries on to the
+  last spot it was headed for, so a jump under way is finished.
+- **A route asked for in mid-air waits for the landing.** While the agent is in a jump, a drop or
+  a fall of its route, a new Find Path To keeps the route it is on and runs when it is down (Is Path
+  Pending reads true meanwhile).
 - **One Find Path To Node call chases forever.** It follows the node: the route auto-refreshes
   every Repath Interval once the target has moved Repath Threshold pixels. You do not need a
   timer row (though re-calling on one is harmless - each call just resets the follow).
@@ -933,7 +937,10 @@ Debug    -> Enemy | Pathfinding: Tile State  gx, gy
   spiking a frame. Crowds repath in waves for free.
 - **The watchdog has your back.** An agent making no waypoint progress for Stuck Timeout fires
   On Waypoint Stuck and re-routes itself from where it actually is - a knocked-back or
-  blocked-in agent recovers without a single sheet row.
+  blocked-in agent recovers without a single sheet row. A jump that comes down somewhere else is
+  re-planned once (On Repath); missing the same one again is left to the watchdog, so a jump the
+  body cannot make fires On Waypoint Stuck. A sheet that asks for a route more often than Stuck
+  Timeout restarts that clock every time, and will not get the event.
 - **`nearest` for chasing, `reach` for scripted moves.** A chaser should get as close as it
   can; a cutscene walk-to-mark should fail loudly if the mark is unreachable.
 - **Give moving platforms a DWELL.** Pause the platform for a second or two at each endpoint -

@@ -35,7 +35,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - A door that had to build the workspace (the first Open as Event Sheet of a session) could read a file of last session's into a second tab and leave another tab in front. It now ends with one tab per file and the file you asked for in front.
 ### Fixed: Find Path To Node really keeps following
 
-- The follow survives arriving and failing. It ends by Stop Pathfinding, another kind of route, a patrol, Jump Toward, or the node being freed.
+- The follow survives arriving and failing. It ends by Stop Pathfinding, another kind of route, a patrol, Jump Toward, or the node being freed. A freed node leaves the route under way running to its last spot.
 - Find Path To (x, y) ends a follow. The agent was pulled back to the node after a moment.
 - An unreachable node gives one On Path Failed, and is tried again when it moves or the map changes.
 - A route asked for during a moving platform ride is run when the ride ends. It was dropped without a word. Is Path Pending is true meanwhile.
@@ -46,7 +46,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Added: Platformer Pathfinding sees every jump-through platform
 
-- **Add Tile Layer To Nav Graph** reads one more TileMapLayer into the same graph, such as a layer that holds only the platforms. Auto Build takes every enabled layer the body collides with whose tile size, scale and position line up, and warns once about one that does not. Regenerate, Regenerate Region and Watch Tile Edits read them all.
+- **Add Tile Layer To Nav Graph** reads one more TileMapLayer into the same graph, such as a layer that holds only the platforms. Auto Build takes every enabled layer the body collides with whose tile size, scale and position line up, and warns once about one that does not. Regenerate, Regenerate Region and Watch Tile Edits read them all. Create Obstacle Map and Load Obstacle Map JSON start without them.
 - Tiles are read on the physics layer the body collides with, not always the first one. Flipped tiles are read the way they are painted.
 - Scan Collision Bodies reads the real shapes, ramps included, instead of their bounding boxes. A one-way shape counts only while it faces up. Scanning again replaces what was read, freed bodies leave the map at the next Regenerate, and a body that has moved away (a door) leaves it at once.
 - With no tile layer at all, Auto Build makes a grid around the scene's static bodies.
@@ -55,7 +55,8 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 ### Fixed: Platformer Pathfinding drives jump-through platforms more truly
 
 - A jump, a drop or a fall has to land before the agent turns for the next leg, so On Path Complete can fire a few frames later than before, when the body is on the floor.
-- An agent that comes down somewhere else than planned re-plans from where it landed (On Repath), without counting as stuck.
+- An agent that comes down somewhere else than planned re-plans from where it landed (On Repath), without counting as stuck. Missing the same jump again is left to the stuck watchdog, so a jump the body cannot make fires On Waypoint Stuck.
+- A route asked for while the agent is in a jump, a drop or a fall runs when it lands (Is Path Pending is true meanwhile), so a sheet that asks often does not leave it hopping on the spot.
 - Dropping through a one-way platform works at any one-way margin, not only small ones.
 - A route starts from the ground under the agent's feet, not from its middle.
 - Slopes are walked up instead of hopped, also for a custom driver reading Path Wants Jump.
