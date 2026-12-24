@@ -29,6 +29,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Editor tool rows name the store screen **Asset Store** (Godot 4.7 and later) and keep **AssetLib** for Godot 4.6.
 - The Doctor no longer says an `@abstract` script cannot load, and Run Tests says why an abstract test cannot run by itself.
 - A Juice sound, or a Juice Player sound card, asked for while the game is paused is heard at once again; Godot 4.8 held it until the game resumed. It then also plays on through a later pause. The **Play Sound** row and the sound guide say that a node which is paused now waits, unless it keeps running while paused.
+- Godot 4.8 toggles fullscreen on Alt+Enter by itself. **Toggle Fullscreen** and the guide now suggest a button or F11, the **Request Fullscreen**, **Leave Fullscreen** and **Set Fullscreen Mode** rows point to **Go Fullscreen** and **Go Windowed**, which stay in step with it, and the Options showcase's Fullscreen tick follows the window when the page opens.
 
 ### Fixed: opening scripts as sheets
 

@@ -2535,6 +2535,13 @@ func _build_options_and_quick_save() -> bool:
 		var key_row: EventRow = EventRow.new()
 		key_row.conditions.append(_condition("Core", "EventIsActionPressed", _ace_template("EventIsActionPressed"), {"action": "\"%s\"" % pressed[0]}))
 		key_row.actions.append(pressed[1])
+		if pressed[0] == "ui_focus_next":
+			# Alt+Enter changes the window without the setting (Godot 4.8), so the page opens on what the
+			# window is now. Not in the editor's embedded Game view, which refuses fullscreen.
+			var shown: EventRow = EventRow.new()
+			shown.conditions.append(_condition("Core", "ExpressionIsTrue", "{expr}", {"expr": "not Engine.is_embedded_in_editor()"}))
+			shown.actions.append(_settings_call("set_setting", {"setting_name": "\"fullscreen\"", "value": "get_window().mode == Window.MODE_FULLSCREEN or get_window().mode == Window.MODE_EXCLUSIVE_FULLSCREEN"}))
+			key_row.sub_events.append(shown)
 		keys.sub_events.append(key_row)
 	sheet.events.append(keys)
 

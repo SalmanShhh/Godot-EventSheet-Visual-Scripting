@@ -67,6 +67,8 @@ func _input(event: InputEvent) -> void:
 		save_system.load_game()
 	if event.is_action_pressed(&"ui_focus_next"):
 		hud_kit.switch_screen("OptionsPanel")
+		if not Engine.is_embedded_in_editor():
+			settings.set_setting("fullscreen", get_window().mode == Window.MODE_FULLSCREEN or get_window().mode == Window.MODE_EXCLUSIVE_FULLSCREEN)
 
 
 func _on_services_savesystem_before_save(_slot_index: int) -> void:

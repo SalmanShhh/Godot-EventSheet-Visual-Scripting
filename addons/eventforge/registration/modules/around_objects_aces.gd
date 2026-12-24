@@ -141,9 +141,9 @@ static func _browser(d: Array[ACEDescriptor]) -> void:
 
 	# Copying to the clipboard already ships as Core/SetClipboard; it wears the Browser words now
 	# rather than a second row writing the same line under a second name.
-	d.append(F.act("RequestFullscreen", "Request Fullscreen", "DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)", CAT_BROWSER, "request fullscreen", "Takes the game fullscreen. In a web build a browser only grants this from a real click, which is why it belongs under a button's own event rather than under a timer."))
+	d.append(F.act("RequestFullscreen", "Request Fullscreen", "DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)", CAT_BROWSER, "request fullscreen", "Takes the game fullscreen. In a web build a browser only grants this from a real click, which is why it belongs under a button's own event rather than under a timer. In a desktop game use Go Fullscreen, which stays in step with Godot 4.8's Alt+Enter."))
 
-	d.append(F.act("LeaveFullscreen", "Leave Fullscreen", "DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)", CAT_BROWSER, "leave fullscreen", "Puts the game back in a window."))
+	d.append(F.act("LeaveFullscreen", "Leave Fullscreen", "DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)", CAT_BROWSER, "leave fullscreen", "Puts the game back in a window. In a desktop game use Go Windowed, which stays in step with Godot 4.8's Alt+Enter."))
 
 	d.append(F.act("BrowserAlert", "Alert", "OS.alert({message})", CAT_BROWSER, "alert [b]{message}[/b]", "Shows a plain system message box and waits for the player to dismiss it. It stops everything while it is up, so it is for the one thing that must be read - not for anything the game itself can say.").param("message", "\"\"", "Message", "What the box says.", "expression"))
 

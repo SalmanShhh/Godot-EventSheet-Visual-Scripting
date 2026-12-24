@@ -208,7 +208,7 @@ the rest of the clipboard family.
 
 **20. A "copy my seed" button.** Copy To Clipboard the run's seed, then show a "copied" label for a second - the whole feature is two rows.
 
-**21. A fullscreen toggle that works in a browser.** Request Fullscreen under the button's On Clicked (a browser only grants it from a real click) and Leave Fullscreen under Escape.
+**21. A fullscreen toggle that works in a browser.** Request Fullscreen under the button's On Clicked (a browser only grants it from a real click) and Leave Fullscreen under Escape. In a desktop game use Go Fullscreen and Go Windowed instead, which stay in step with Godot 4.8's Alt+Enter.
 
 **22. Touch controls on phones only.** Under Is On Mobile, show the on-screen stick; under Is On Desktop, hide it and show the key hints instead.
 

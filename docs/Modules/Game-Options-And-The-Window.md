@@ -22,7 +22,7 @@ Cameras, Graphics and Screenshots guide.
 ## Where this shines
 
 - **A Video tab** with fullscreen, resolution and vsync switches.
-- **Alt+Enter fullscreen** on one row.
+- **A fullscreen key** on one row.
 - **A borderless window** that starts centered at the size the player last chose.
 - **A frame-rate cap** so laptops stay cool and fans stay quiet.
 - **Settings that survive a restart**, written to one config file.
@@ -137,7 +137,10 @@ once, while OS Name is best kept for showing or logging which system the player 
 
 ## Use cases
 
-**1. Alt+Enter fullscreen.** One condition, one action, no state to track:
+**1. A fullscreen key.** One condition, one action, no state to track. Bind `toggle_fullscreen` to a
+key such as F11. Godot 4.8 and later already toggle on Alt+Enter, so a row on Alt+Enter would switch
+twice there. To handle Alt+Enter yourself, turn off Project Settings > Display > Window > Size >
+Enable Toggle Fullscreen Shortcut.
 
 ```gdscript
 if Input.is_action_just_pressed(&"toggle_fullscreen"):
