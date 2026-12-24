@@ -44,6 +44,19 @@ static func run() -> bool:
 	all_passed = _check("every reference shape enumerates",
 		references, ["$\"UI/Score Label\"", "$Enemy", "$EnemySpawner", "%HealthBar", "self"]) and all_passed
 
+	# ---- a percent or a dollar inside a string is text, and hides nothing written after it ----
+	var block: RawCodeRow = RawCodeRow.new()
+	block.code = "label.text = \"%d%%\" % hp\n$Coin.hide()  # don't $Gone\nprint(\"$ x\")\nget_node(\"%Door\").open()"
+	var texts: EventRow = EventRow.new()
+	texts.actions.append(_action({"value": "\"100%\" + str($Coin2.hp) + \" left\""}))
+	texts.actions.append(_action({"value": "\"%d%%\" % hp + str(%\"My Coin\".x) + \"%\""}))
+	all_passed = _check("only real references are listed", EventSheetRefactor.collect_node_references([block, texts]),
+		["$Coin", "$Coin2", "%\"My Coin\"", "%Door"]) and all_passed
+	all_passed = _check("the renamed-node check reads the same", EventSheetRenameFindings.node_references_in(block.code),
+		PackedStringArray(["$Coin", "%Door"])) and all_passed
+	all_passed = _check("no unique name is read out of a string",
+		ACEParamsDialog.unique_names_in_expression("\"%d%%\" % hp + str($Coin.x) + \" left\""), PackedStringArray()) and all_passed
+
 	# ---- the guarded rewrite: $Enemy swaps, $EnemySpawner survives ----
 	var replaced: int = EventSheetRefactor.replace_node_reference(rows, "$Enemy", "$EliteEnemy")
 	all_passed = _check("every $Enemy token rewrote (target, expression, scope, pick)", replaced, 4) and all_passed

@@ -57,9 +57,6 @@ const CALL_PROVIDER := "Core"
 const CALL_ACE := "CallFunction"
 const CALL_PARAM := "function_name"
 
-## The node-reference token grammar, borrowed from the refactor core rather than spelled again -
-## the walk that finds a reference and the rewrite that moves it must agree about what one is.
-static var _node_ref_re: RegEx = null
 
 
 ## Every rename note this sheet earns. `witness` is what the file's last save did, as
@@ -140,10 +137,7 @@ static func node_references_in(text: String) -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	if text.strip_edges().is_empty():
 		return found
-	if _node_ref_re == null:
-		_node_ref_re = RegEx.create_from_string(EventSheetRefactor.NODE_REF_PATTERN)
-	for hit: RegExMatch in _node_ref_re.search_all(text):
-		var token: String = hit.get_string()
+	for token: String in EventSheetRefactor.node_reference_tokens(text):
 		if not found.has(token):
 			found.append(token)
 	return found

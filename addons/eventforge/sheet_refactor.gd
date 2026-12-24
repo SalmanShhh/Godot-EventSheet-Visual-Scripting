@@ -70,7 +70,12 @@ static func rename_symbol(sheet: EventSheetResource, old_name: String, new_name:
 ## The node-reference token grammar shared by collect + replace: $Path, $"Quoted/Path",
 ## and %UniqueName. `self` is handled separately (whole-value only - it appears inside
 ## countless expressions where a blind swap would corrupt them).
-const NODE_REF_PATTERN := "%\"[^\"]*\"|\\$\"[^\"]*\"|\\$[A-Za-z_][A-Za-z0-9_/]*|%[A-Za-z_][A-Za-z0-9_]*"
+const NODE_REF_PATTERN := "%\"[^\"\n]*\"|\\$\"[^\"\n]*\"|\\$[A-Za-z_][A-Za-z0-9_/]*|%[A-Za-z_][A-Za-z0-9_]*"
+## What a search for references steps over: comments and strings, all but the name of a `get_node("%Name")`.
+const NODE_REF_SEARCH_SKIP := "get_node(?:_or_null)?\\(\\s*[\"'](?<asked>%[A-Za-z_][A-Za-z0-9_]*)|#[^\n]*" \
+	+ "|\"\"\"[\\s\\S]*?\"\"\"|'''[\\s\\S]*?'''|\"(?:[^\"\\\\\n]|\\\\.)*\"|'(?:[^'\\\\\n]|\\\\.)*'"
+
+static var _ref_search_regex: RegEx = null
 
 
 ## Every node reference appearing in the given rows - params, With-Node scopes, pick
@@ -78,13 +83,24 @@ const NODE_REF_PATTERN := "%\"[^\"]*\"|\\$\"[^\"]*\"|\\$[A-Za-z_][A-Za-z0-9_/]*|
 ## this is the Replace Object dialog's "from" list.
 static func collect_node_references(rows: Array) -> Array[String]:
 	var found: Dictionary = {}
-	var token_regex: RegEx = RegEx.create_from_string(NODE_REF_PATTERN)
-	_collect_refs_in_rows(rows, token_regex, found)
+	_collect_refs_in_rows(rows, found)
 	var out: Array[String] = []
 	for reference: Variant in found:
 		out.append(str(reference))
 	out.sort()
 	return out
+
+
+## The node references one run of GDScript makes, as written and in order; `asked_too` reads `get_node`'s too.
+static func node_reference_tokens(text: String, asked_too: bool = true) -> PackedStringArray:
+	if _ref_search_regex == null:
+		_ref_search_regex = RegEx.create_from_string("(?<ref>%s)|%s" % [NODE_REF_PATTERN, NODE_REF_SEARCH_SKIP])
+	var tokens: PackedStringArray = PackedStringArray()
+	for hit: RegExMatch in _ref_search_regex.search_all(text):
+		var token: String = hit.get_string("ref") + (hit.get_string("asked") if asked_too else "")
+		if not token.is_empty():
+			tokens.append(token)
+	return tokens
 
 
 ## The suggestion pool for retarget fields (the Replace Object References "To" box):
@@ -120,39 +136,39 @@ static func _collect_unique_name_tokens(node: Node, suggestions: Array[String]) 
 		_collect_unique_name_tokens(child, suggestions)
 
 
-static func _collect_refs_in_rows(rows: Array, token_regex: RegEx, found: Dictionary) -> void:
+static func _collect_refs_in_rows(rows: Array, found: Dictionary) -> void:
 	for row: Variant in rows:
 		if row is RawCodeRow:
-			_collect_refs_in_text((row as RawCodeRow).code, token_regex, found)
+			_collect_refs_in_text((row as RawCodeRow).code, found)
 		elif row is EventGroup:
 			var group: EventGroup = row
-			_collect_refs_in_rows(group.events if not group.events.is_empty() else group.rows, token_regex, found)
+			_collect_refs_in_rows(group.events if not group.events.is_empty() else group.rows, found)
 		elif row is EventRow:
 			var event: EventRow = row
 			if not event.with_node_target.strip_edges().is_empty():
-				_collect_refs_in_text(event.with_node_target, token_regex, found)
+				_collect_refs_in_text(event.with_node_target, found)
 				if event.with_node_target.strip_edges() == "self":
 					found["self"] = true
 			for ace: Variant in event.conditions + event.actions:
 				if ace is RawCodeRow:
-					_collect_refs_in_text((ace as RawCodeRow).code, token_regex, found)
+					_collect_refs_in_text((ace as RawCodeRow).code, found)
 				elif ace is Resource and ace.get("params") is Dictionary:
 					var params: Dictionary = ace.get("params")
 					for key: Variant in params:
 						if params[key] is String:
-							_collect_refs_in_text(str(params[key]), token_regex, found)
+							_collect_refs_in_text(str(params[key]), found)
 							if str(params[key]).strip_edges() == "self":
 								found["self"] = true
 			for pick: Variant in event.pick_filters:
 				if pick is PickFilter:
-					_collect_refs_in_text((pick as PickFilter).collection_value, token_regex, found)
-					_collect_refs_in_text((pick as PickFilter).predicate_expression, token_regex, found)
-			_collect_refs_in_rows(event.sub_events, token_regex, found)
+					_collect_refs_in_text((pick as PickFilter).collection_value, found)
+					_collect_refs_in_text((pick as PickFilter).predicate_expression, found)
+			_collect_refs_in_rows(event.sub_events, found)
 
 
-static func _collect_refs_in_text(text: String, token_regex: RegEx, found: Dictionary) -> void:
-	for token_match: RegExMatch in token_regex.search_all(text):
-		found[token_match.get_string(0)] = true
+static func _collect_refs_in_text(text: String, found: Dictionary) -> void:
+	for token: String in node_reference_tokens(text):
+		found[token] = true
 
 
 ## Token-safe replace of ONE node reference across the rows (the Replace Object gesture):

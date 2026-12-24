@@ -3332,27 +3332,10 @@ static func node_references_in_expression(expression: String) -> PackedStringArr
 ## a printf-style format specifier (`"%d"`, `"%.2f"`) and is NOT a node reference, so it is skipped.
 static func unique_names_in_expression(expression: String) -> PackedStringArray:
 	var names: PackedStringArray = PackedStringArray()
-	var quoted_re: RegEx = RegEx.new()
-	quoted_re.compile("%\"([^\"]+)\"")
-	for hit: RegExMatch in quoted_re.search_all(expression):
-		names.append(hit.get_string(1))
-	var bare_re: RegEx = RegEx.new()
-	bare_re.compile("%([A-Za-z_][A-Za-z0-9_]*)")
-	for hit: RegExMatch in bare_re.search_all(expression):
-		if _is_inside_string_literal(expression, hit.get_start()):
-			continue  # "%d" / "%s" format specifier, not a node ref
-		names.append(hit.get_string(1))
+	for token: String in EventSheetRefactor.node_reference_tokens(expression, false):
+		if token.begins_with("%"):
+			names.append(token.substr(1).trim_prefix("\"").trim_suffix("\""))
 	return names
-
-
-## Whether `index` falls inside a "…" string literal (odd number of double-quotes before it). Cheap
-## heuristic - enough to tell a `%d` format specifier from a real `%Name` node reference.
-static func _is_inside_string_literal(text: String, index: int) -> bool:
-	var quotes: int = 0
-	for i: int in range(mini(index, text.length())):
-		if text[i] == "\"":
-			quotes += 1
-	return quotes % 2 == 1
 
 
 ## The first node reference in `expression` that does NOT resolve in `scene_root`, or "" when every
