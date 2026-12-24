@@ -39,6 +39,9 @@ static var preempt_background: Callable = Callable()
 static var background_running: Callable = Callable()
 ## The job most recently started, to answer `lifting_now`.
 static var _latest: WeakRef = null
+## Jobs dropped while their worker was still running. Each is held until the worker has left, and joined
+## then, so dropping one never waits for it. The lifter takes one job at a time, so a new one starts after.
+static var _dropped: Array[EventSheetOpenJob] = []
 
 var _thread: Thread = null
 var _path: String = ""
@@ -69,6 +72,8 @@ static func warm_registries() -> void:
 
 ## Whether a job of this kind has its worker running right now: what anything else that wants the lifter waits on.
 static func lifting_now() -> bool:
+	if _dropped.any(func(dropped: EventSheetOpenJob) -> bool: return dropped._thread != null and dropped._thread.is_alive()):
+		return true
 	var job: Object = _latest.get_ref() if _latest != null else null
 	if job == null:
 		return false
@@ -92,12 +97,30 @@ func start(path: String) -> bool:
 	_source_lines = source.split("\n").size()
 	_latest = weakref(self)
 	_started_msec = Time.get_ticks_msec()
-	if background_running.is_valid() and bool(background_running.call()):
-		# The Doctor's worker is in the middle of a function; this job's worker begins when it has left (`is_done`).
+	if _must_wait():
+		# The Doctor's worker, or a dropped job's, is still busy; this job's worker begins when it has left (`is_done`).
 		_deferred = true
 		EventSheetACELifter.set_progress_phase("reading")
 		return true
 	return _begin_worker()
+
+
+## Whether another worker still holds the lifter. Joins the dropped jobs whose workers have left.
+static func _must_wait() -> bool:
+	for index: int in range(_dropped.size() - 1, -1, -1):
+		if _dropped[index]._thread == null or not _dropped[index]._thread.is_alive():
+			_dropped[index].finish()
+			_dropped.remove_at(index)
+	return not _dropped.is_empty() or (background_running.is_valid() and bool(background_running.call()))
+
+
+## Drops this job: it is told to stop and nobody will ask for its sheet. Returns at once.
+func drop() -> void:
+	cancel()
+	if _thread != null and _thread.is_alive():
+		_dropped.append(self)
+		return
+	finish()
 
 
 ## Starts the worker thread. False never: with no thread to be had the open is made here, synchronously.
@@ -155,7 +178,7 @@ func _run() -> void:
 ## (including the no-thread fallback, which finished inside start()).
 func is_done() -> bool:
 	if _deferred:
-		if background_running.is_valid() and bool(background_running.call()):
+		if _must_wait():
 			return false
 		_begin_worker()
 	if _thread == null:
@@ -177,6 +200,12 @@ func was_canceled() -> bool:
 ## Joins the worker and returns the imported sheet (null when the file could not be read). Must be
 ## called once is_done(); calling it earlier blocks until the worker stops.
 func finish() -> EventSheetResource:
+	# A caller with no frames to wait over joins a job that had not started yet: it starts and runs now.
+	if _deferred and not _canceled:
+		for dropped: EventSheetOpenJob in _dropped:
+			dropped.finish()
+		_dropped.clear()
+		_begin_worker()
 	_deferred = false
 	if _thread != null:
 		_thread.wait_to_finish()

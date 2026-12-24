@@ -313,8 +313,7 @@ func _cancel_open_job() -> void:
 func _abandon_open_job() -> void:
 	if _open_job == null:
 		return
-	_open_job.cancel()
-	_open_job.finish()
+	_open_job.drop()
 	_open_job = null
 	_open_job_path = ""
 	_open_job_raw = null

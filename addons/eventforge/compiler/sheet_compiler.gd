@@ -2012,22 +2012,27 @@ static func _insert_provider_member_declarations(lines: PackedStringArray, resul
 static func _without_string_literals(line: String) -> String:
 	if not line.contains("\"") and not line.contains("'"):
 		return line
-	var kept: String = ""
+	# The kept runs are sliced out and joined: adding one character at a time to a string copies it each
+	# time, which on one long line of data took seconds.
+	var kept: PackedStringArray = PackedStringArray()
 	var open_quote: String = ""
+	var from: int = 0
 	var index: int = 0
 	while index < line.length():
 		var character: String = line[index]
 		if open_quote.is_empty():
-			kept += character
 			if character == "\"" or character == "'":
+				kept.append(line.substr(from, index + 1 - from))
 				open_quote = character
 		elif character == "\\":
 			index += 1
 		elif character == open_quote:
-			kept += character
 			open_quote = ""
+			from = index
 		index += 1
-	return kept
+	if open_quote.is_empty():
+		kept.append(line.substr(from))
+	return "".join(kept)
 
 
 ## Recursively merges included sheets (see EventSheetResource.includes): variables and
