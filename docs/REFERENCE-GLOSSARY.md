@@ -13,13 +13,14 @@ A one-page Rosetta Stone. If you come from **Construct 3**, read the left column
 | Expression | GDScript expression | **ƒx expression** | A value typed into a parameter; it *is* plain GDScript, with autocomplete + live validation. |
 | Plugin / Behavior ACEs | engine API | **ACE** (Action / Condition / Expression) | The vocabulary you pick from. 920+ builtin, plus your addons. |
 | Trigger (e.g. *On ready*) | signal / `_ready` / `_process` | **Trigger** | The green "On …" row that starts an event (On Ready, On Process, On Pressed, On Input, signals…). |
-| Behavior (Platformer, 8-Direction…) | a script/node component | **Behavior pack** | A reusable event-sheet pack you attach as a child node. 95 bundled. |
+| Behavior (Platformer, 8-Direction…) | a script/node component | **Behavior pack** | A reusable event-sheet pack you attach as a child node. 140 behavior packs are bundled. |
 | Instance variable | member `var` | **Variable** (global) | Compiles to a class member (`var` / `@export var`). Tick **Editable in the Inspector** for a designer knob (a **sliders mark** shows on the row + the value shows in the Inspector); organize knobs with **`@export_group` / `@export_subgroup`** (a labelled folder strip over the rows); typed vars get live Inspector **drawers**. Lossless `.gd` round-trip. |
 | Local variable | local `var` | **Local variable** | Scoped to one event body. Reads under **System**, because a local belongs to the event it sits in and to nothing you can select. |
-| Family | (no direct equal) | **Family** / Group / Include | Declare a sheet as a **Family** for family-scoped iteration (see the **Family Arena** showcase). Groups organize rows; Includes are shared library sheets. |
+| Family | Group | **Group** / Family | Put the scenes in one group and ask the group. A sheet can also be declared a **Family** for family-scoped iteration (see the **Family Arena** showcase). |
 | Layout | Scene (`.tscn`) | Scene | Use Godot scenes directly. |
 | Layer | CanvasLayer / Z-index | CanvasLayer / Z-index | Native Godot. |
-| Object type / Instance | Class / Node | Node | The sheet's **host class** is the node type it runs on. |
+| Object type | Scene (`.tscn`) | **A scene you save** | Right-click the node in the Scene dock and choose **Save Branch as Scene**. Its class is the sheet's **host class**. |
+| Instance | Instanced scene | That scene placed again | Drag the `.tscn` into a level, or make a copy from a row. |
 | Function | `func` | **Function** | A reusable event block; can be published as an ACE. |
 | Wait / Wait for signal | `await` | **Wait / Wait For Signal** | Compiles to `await`. |
 | System expressions (`int()`, `random()`…) | GDScript / `@GlobalScope` | **System / Math ACEs** | Plus a **Helpers** set (Set/Get Property, Call Method, Run GDScript) for anything not covered. |

@@ -95,6 +95,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - With Physics > 2D or 3D > Run On Separate Thread on, Bullet, Bullet 3D, Follow, Move To and Move To 3D with **Stepping** on did not move at all, and Targeting and Targeting 3D with sight checking on dropped a lock on the first frame. With Stepping on, those five now move and ask on the physics tick; the two Targeting behaviours check their lock there. With Stepping off nothing changes.
 - A row that casts a ray on every frame is marked in a project that runs that physics on its own thread, where Godot cannot answer it.
 
+### Fixed: the guide for event sheet users and the glossary
+
+- An object type is a scene you save, an instance is that scene placed again and a family is a group, in the guide, the glossary page and the in-editor glossary. They used to call an object type a node class.
+- The guide uses the editor's own name, On Process, and its broken marks are repaired. The pack counts in the guides are measured by `tools/measure_packs.gd` like the README's.
+
 ### Changed: the showcases and the shooter tutorial no longer do what the plugin warns about
 
 - The top-down shooter keeps its scenes in exported variables and writes its score only when the score changes. The guide's steps show the shipped code, and a closing step does the same thing with a signal, in the guide and in the tour. The tour's picking step now ticks for a row made from the Ghost Row's words.

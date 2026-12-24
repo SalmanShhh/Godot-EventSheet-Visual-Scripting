@@ -1,10 +1,10 @@
 # Measures how many behaviour packs this repo actually ships, and (with --write) puts that number
-# back into the two files that quote it. Run:
+# back into the files that quote it. Run:
 #   godot --headless --path . --script tools/measure_packs.gd
 #   godot --headless --path . --script tools/measure_packs.gd -- --write
 #
-# WHY THIS EXISTS: README.md quotes the pack count in three sentences and CLAUDE.md in one, all as
-# hand-typed literals. Nothing derived them, so they drifted every time a pack landed (121 -> 123 ->
+# WHY THIS EXISTS: README.md, CLAUDE.md and a few guides quote the pack count as hand-typed
+# literals. Nothing derived them, so they drifted every time a pack landed (121 -> 123 ->
 # 125 in a single night, while the tree held more than any of those). This tool is the one place the
 # number is computed, `tests/pack_count_records_test.gd` calls the SAME function and fails when a
 # quoted literal disagrees, and the release ritual runs it with --write.
@@ -38,7 +38,7 @@
 #   - Anything under `eventsheet_addons/` with no builder behind it (today: `behavior.svg`, the icon
 #     every pack shares).
 #
-# THE FILES --write REWRITES: `README.md` and `CLAUDE.md`, and in them only the pack-count sentences
+# THE FILES --write REWRITES: the ones in RECORD_FILES, and in them only the pack-count sentences
 # - the literal immediately before "behavior packs" / "behaviour packs" - plus the list of shipped
 # pack folders in `addons/eventforge/shipped_pack_folders.gd`, which the Doctor reads to tell the
 # plugin's packs from the behaviours, globals and exported packs a user makes in the same folder
@@ -60,7 +60,9 @@ extends SceneTree
 const BUILDERS_DIR := "res://tools/pack_builders/"
 
 ## The files that quote the count in prose. Order is the order the run reports them in.
-const RECORD_FILES: Array[String] = ["res://README.md", "res://CLAUDE.md"]
+const RECORD_FILES: Array[String] = ["res://README.md", "res://CLAUDE.md",
+		"res://docs/GUIDE-MOVING-FROM-ANOTHER-EVENT-SHEET-EDITOR.md", "res://docs/GUIDE-WRITING-THE-DOCS.md",
+		"res://docs/REFERENCE-GLOSSARY.md"]
 
 ## The destination a builder hands to `Lib.save_pack` / `Lib.publish`, captured down to the FOLDER
 ## name. The trailing slash in the pattern is what separates a pack from a root runtime file:

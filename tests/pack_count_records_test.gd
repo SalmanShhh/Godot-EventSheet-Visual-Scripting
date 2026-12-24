@@ -1,4 +1,4 @@
-# Godot EventSheets - the pack count README.md and CLAUDE.md quote must be the count the tree has.
+# Godot EventSheets - the pack count the README, CLAUDE.md and the guides quote must be the count the tree has.
 #
 # Those files state the number of shipped behaviour packs as a hand-typed literal in four sentences.
 # Nothing derived it, so it drifted every time a pack landed. This test measures the tree with
@@ -68,7 +68,7 @@ static func _pin_the_walk() -> bool:
 	])
 
 
-## Every pack-count sentence in README.md and CLAUDE.md against the live measurement.
+## Every pack-count sentence in the record files against the live measurement.
 static func _pin_the_records() -> bool:
 	var measured: int = MEASURE.pack_folders(MEASURE.BUILDERS_DIR).size()
 	var rows: Array = [

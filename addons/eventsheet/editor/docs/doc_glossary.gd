@@ -38,8 +38,8 @@ const TERMS: Array[Dictionary] = [
 	{
 		"key": "family",
 		"term": "Family",
-		"here": "A base class and the scripts that extend it, shown as one thing - and a group of the same name shown on the same line. The word is a setting: Family, Base class, Kind or your own, from Tools ▸ Words.",
-		"note": "The base's variables, functions and behaviors are what its members share, so adding one there adds it to all of them. The Doctor says when a group and the class it is named after have drifted apart.",
+		"here": "Group. Put the scenes in one group and ask the group. A base class and the scripts that extend it are shown as one thing with the group of the same name.",
+		"note": "The word on the sheet is a setting: Family, Base class, Kind or your own, from Tools ▸ Words. The base's variables, functions and behaviors are what its members share, so adding one there adds it to all of them. The Doctor says when a group and the class it is named after have drifted apart.",
 		"related": ["pick", "object-type"],
 	},
 	{
@@ -122,9 +122,16 @@ const TERMS: Array[Dictionary] = [
 	{
 		"key": "object-type",
 		"term": "Object type",
-		"here": "The object's class - CharacterBody2D, Area2D, Timer - and its conditions, actions and expressions group under it.",
-		"note": "",
-		"related": ["family", "behavior"],
+		"here": "Scene. A scene you save: right-click the coin in the Scene dock and choose Save Branch as Scene.",
+		"note": "The node's class - Area2D, CharacterBody2D, Timer - decides which conditions, actions and expressions it offers.",
+		"related": ["instance", "family", "behavior"],
+	},
+	{
+		"key": "instance",
+		"term": "Instance",
+		"here": "The scene placed again. Drag the coin's scene into the level once more, or make a copy from a row.",
+		"note": "Nodes that are only duplicated, never saved as a scene, are separate objects: an event on one of them answers for that one.",
+		"related": ["object-type"],
 	},
 	{
 		"key": "behavior",
