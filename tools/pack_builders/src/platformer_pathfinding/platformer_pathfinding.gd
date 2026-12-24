@@ -397,6 +397,8 @@ var _second_jump_done: bool = false
 var _dropped_this_segment: bool = false
 ## True while the host is off the floor on a jump, drop or fall leg, so the next floor contact can be judged.
 var _awaiting_landing: bool = false
+## The jumps, drops and falls (from tile, to tile) that came down somewhere else since they were last made.
+var _missed_legs: Dictionary = {}
 ## Counts every route the router has built, so a handler that asks for a new route while an old step is running can tell.
 var _route_serial: int = 0
 ## A route asked for while a gradual portal carried the host; it runs the moment the portal is done.
@@ -2174,8 +2176,28 @@ func _portal_landing(exit_point: Vector2) -> Vector2:
 			return Vector2(exit_point.x, top - (box.end.y - host.global_position.y))
 	return exit_point
 
+## The tiles the current leg runs from and to, as one value.
+## @ace_hidden
+func _current_leg() -> Vector4i:
+	var from: Vector2i = _path[maxi(_path_index - 1, 0)].cell
+	var to: Vector2i = _path[_path_index].cell
+	return Vector4i(from.x, from.y, to.x, to.y)
+
+## The one quiet re-plan a missed jump, drop or fall gets. False when this leg has been missed before and
+## not made since: it is then the stuck watchdog's to report.
+## @ace_hidden
+func _replan_missed_leg() -> bool:
+	var leg: Vector4i = _current_leg()
+	if _missed_legs.has(leg):
+		return false
+	_missed_legs[leg] = true
+	_route(_path_goal.x, _path_goal.y, _goal_mode)
+	repathed.emit()
+	return true
+
 ## @ace_hidden
 func _advance_waypoint() -> void:
+	_missed_legs.erase(_current_leg())
 	_jumped_this_segment = false
 	_jump_released = false
 	_second_jump_done = false
@@ -2216,6 +2238,7 @@ func _finish_path() -> void:
 	_path_pending = false
 	_stuck_clock = 0.0
 	_best_waypoint_distance = INF
+	_missed_legs.clear()
 	var movement: Node = _find_movement()
 	if movement != null:
 		movement.set("ai_move_axis", 0.0)
@@ -4267,7 +4290,8 @@ func _physics_process(delta: float) -> void:
 			repathed.emit()
 			return
 	# A jump, drop or fall that came down somewhere else is re-planned from where it landed. It is not a
-	# stuck event: nothing was blocked.
+	# stuck event: nothing was blocked. Missing the same one again is left to the stuck watchdog, so a
+	# jump the body cannot make fires On Waypoint Stuck instead of being retried for ever.
 	if auto_control and not host.is_on_floor():
 		var leaping: bool = _jumped_this_segment or _dropped_this_segment or action == "fall" or action == "coyote_jump"
 		if leaping and action != "walk" and action != "platform":
@@ -4275,9 +4299,8 @@ func _physics_process(delta: float) -> void:
 	elif auto_control and _awaiting_landing:
 		_awaiting_landing = false
 		if not _teleport_grace and not _riding_moving_platform() and host.global_position.distance_to(target) > tile * 1.5:
-			_route(_path_goal.x, _path_goal.y, _goal_mode)
-			repathed.emit()
-			return
+			if _replan_missed_leg():
+				return
 	_teleport_grace = false
 	# Stuck watchdog: no progress toward the waypoint for Stuck Timeout -> On Waypoint Stuck
 	# and a fresh route from wherever the agent actually is.

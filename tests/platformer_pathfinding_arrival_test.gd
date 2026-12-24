@@ -15,6 +15,43 @@ static func run() -> bool:
 		return false
 	ok = _may_arrive_pins(script) and ok
 	ok = _slope_pins(script) and ok
+	ok = _missed_leg_pins(script) and ok
+	return ok
+
+
+## An agent on a flat floor with a route under way, ticked by hand.
+static func _walker(script: GDScript) -> Node:
+	var nav: Node = script.new()
+	var host: CharacterBody2D = CharacterBody2D.new()
+	nav.host = host
+	nav.auto_control = false
+	nav.create_obstacle_map(12, 6, 32)
+	for x in range(12):
+		nav.set_tile_state(x, 5, "solid")
+	nav.regenerate_nav_graph()
+	host.position = nav.grid_to_world(1, 4)
+	nav.find_path_to(nav.grid_to_world(9, 4).x, nav.grid_to_world(9, 4).y, "nearest")
+	return nav
+
+
+## One quiet re-plan for a leg that came down somewhere else; the next miss of it is left to the stuck
+## watchdog, until the leg has been made.
+static func _missed_leg_pins(script: GDScript) -> bool:
+	var budget: int = script._shared_max_paths_per_tick
+	script._shared_max_paths_per_tick = 1000000
+	var nav: Node = _walker(script)
+	var repaths: Array = [0]
+	nav.repathed.connect(func() -> void: repaths[0] += 1)
+	var first: bool = nav._replan_missed_leg()
+	var again: bool = nav._replan_missed_leg()
+	var ok: bool = _check("one quiet re-plan, then none", [first, again, repaths[0]], [true, false, 1])
+	nav._advance_waypoint()
+	ok = _check("a leg that is made is forgotten", nav._missed_legs.size(), 0) and ok
+	nav.stop_pathfinding()
+	ok = _check("and so is everything when the route ends", nav._missed_legs.size(), 0) and ok
+	nav.host.free()
+	nav.free()
+	script._shared_max_paths_per_tick = budget
 	return ok
 
 
