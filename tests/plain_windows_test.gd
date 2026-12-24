@@ -1,0 +1,216 @@
+# Godot EventSheets - the window rules, measured on the built windows.
+#
+# A window of this plugin looks like one Godot ships: no accent-coloured heading, no box round
+# fields, nothing that scrolls but a list or a tree, no taller than 720, and few words. The windows
+# that keep those rules are built here and measured; the ones not yet redone are listed, and that
+# list may only shrink: take a name out when its window is redone, and add it to the measured ones.
+@tool
+extends RefCounted
+
+const SUPPORT := preload("res://tests/support.gd")
+const REPLACE_DIALOG := preload("res://addons/eventsheet/editor/dock/replace_object_dialog.gd")
+const NAME := "plain_windows_test"
+
+const TALLEST := 720.0
+## The title bar and the row of buttons, which a window's body does not include.
+const CHROME := 90.0
+
+## The most words each window may show before anything is typed.
+const WORD_LIMITS: Dictionary = {"Welcome": 45, "Replace Object References": 8, "Parameters": 30}
+
+## Every window that did not keep the rules when they were written, and is not redone yet.
+const NOT_YET_REDONE: Array[String] = [
+	"Theme Editor", "Saving your game", "Words", "Docs Housekeeping", "Inspector Designer",
+	"Lift Workbench", "Project View", "Rename receipt", "Optimise this sheet",
+	"Your game in other languages", "Add variable", "Scripts in event sheets", "Create function",
+	"States", "Sheet Type", "Start", "Tidy behaviours",
+]
+## How long that list was at its longest.
+const MOST_NOT_REDONE := 17
+
+
+static func run() -> bool:
+	var ok: bool = SUPPORT.pins(NAME, [
+		["the list of windows still to redo only shrinks", NOT_YET_REDONE.size() <= MOST_NOT_REDONE, true],
+		["and names no measured window", WORD_LIMITS.keys().filter(
+			func(title: String) -> bool: return NOT_YET_REDONE.has(title)), []],
+	])
+	ok = _the_measure_can_fail() and ok
+
+	var host: Control = Control.new()
+	var welcome: EventSheetWelcomeWindow = EventSheetWelcomeWindow.new()
+	welcome.init(host)
+	welcome._build()
+	welcome._pick(EventSheetWelcomeWindow.CAME_FROM_NEW)
+	ok = _measure("Welcome", welcome._welcome_window) and ok
+
+	var replace: Dictionary = REPLACE_DIALOG.build(PackedStringArray(["$Enemy"]), PackedStringArray(["$Boss"]))
+	var replace_window: ConfirmationDialog = replace["dialog"]
+	host.add_child(replace_window)
+	ok = _measure("Replace Object References", replace_window) and ok
+	ok = SUPPORT.pins(NAME, _replace_waits(replace)) and ok
+
+	var params: ACEParamsDialog = ACEParamsDialog.new()
+	params.init_dialog(host)
+	var definition: ACEDefinition = _definition()
+	params._definition = definition
+	params._context = {"mode": "append_condition"}
+	params._build_form(definition, {})
+	params._fill_header()
+	params._refresh_live_reading()
+	params._expression_picker._ensure_expression_window()
+	params._fit_form()
+	ok = _measure("Parameters", params._dialog) and ok
+	params.release()
+	host.free()
+	return ok
+
+
+## Replace is off until To holds a different reference, written as one.
+static func _replace_waits(parts: Dictionary) -> Array:
+	var to_edit: LineEdit = parts["to"]
+	var replace_button: Button = (parts["dialog"] as ConfirmationDialog).get_ok_button()
+	var said: Array = [replace_button.disabled]
+	for typed: String in ["$Enemy", "$No Such", "$Boss", ""]:
+		to_edit.text = typed
+		to_edit.text_changed.emit(typed)
+		said.append(replace_button.disabled)
+	to_edit.text = "$No Such"
+	to_edit.text_changed.emit(to_edit.text)
+	var note: EventSheetPopupUI.StateNote = parts["problem"]
+	return [
+		["Replace is off when empty, the same, or not a reference, and on for another node", said,
+			[true, true, true, false, true]],
+		["what is wrong is one line under To", [note.visible, note.text], [true, "That is not a node reference."]],
+		["a quoted path, a unique name, self and a variable are all references",
+			["$\"No Such\"", "%Boss", "self", "host.target"].map(
+				func(written: String) -> String: return REPLACE_DIALOG.problem_of("$Enemy", written)),
+			["", "", "", ""]],
+	]
+
+
+## Pins one built window to the rules.
+static func _measure(title: String, window: Window) -> bool:
+	var found: Array[Control] = []
+	_shown(window, found)
+	var words: int = 0
+	var tallest: float = 0.0
+	for child: Node in window.get_children():
+		if child is Control:
+			tallest = maxf(tallest, (child as Control).get_combined_minimum_size().y + CHROME)
+	for control: Control in found:
+		words += _words_of(control)
+	return SUPPORT.pins(NAME, [
+		["%s: no accent-coloured words" % title, _accented(found), []],
+		["%s: no box round fields" % title, _boxed(found), []],
+		["%s: nothing but a list or tree scrolls" % title, _scrolling(found), []],
+		["%s: fits whole at 720" % title, tallest <= TALLEST, true],
+		["%s: says little (%d words)" % [title, words], words <= int(WORD_LIMITS[title]), true],
+	])
+
+
+## Every control the window shows, its buttons included. A hidden one takes its children with it.
+static func _shown(node: Node, into: Array[Control]) -> void:
+	for child: Node in node.get_children(true):
+		if child is Control:
+			if not (child as Control).visible:
+				continue
+			into.append(child as Control)
+		elif child is Window:
+			continue
+		_shown(child, into)
+
+
+static func _words_of(control: Control) -> int:
+	var said: String = ""
+	if control is Label:
+		said = (control as Label).text
+	elif control is OptionButton:
+		return 0
+	elif control is Button:
+		said = (control as Button).text
+	elif control is LineEdit:
+		said = (control as LineEdit).placeholder_text
+	return said.replace("\n", " ").split(" ", false).size()
+
+
+static func _accented(found: Array[Control]) -> Array:
+	var said: Array = []
+	for control: Control in found:
+		if control is Label and control.has_theme_color_override("font_color") \
+				and control.get_theme_color("font_color").is_equal_approx(EventSheetPopupUI.accent_color()):
+			said.append((control as Label).text)
+	return said
+
+
+static func _boxed(found: Array[Control]) -> Array:
+	var boxes: Array = []
+	for control: Control in found:
+		if not (control is PanelContainer):
+			continue
+		var style: StyleBox = control.get_theme_stylebox("panel")
+		var flat: StyleBoxFlat = style as StyleBoxFlat
+		if style is StyleBoxEmpty or (flat != null and flat.bg_color.a == 0.0 and flat.border_width_top == 0):
+			continue
+		for kind: String in ["LineEdit", "OptionButton", "CheckBox", "CodeEdit"]:
+			if not control.find_children("*", kind, true, false).is_empty():
+				boxes.append("%s in a box" % kind)
+	return boxes
+
+
+static func _scrolling(found: Array[Control]) -> Array:
+	var scrolls: Array = []
+	for control: Control in found:
+		var scroll: ScrollContainer = control as ScrollContainer
+		if scroll == null:
+			continue
+		for child: Node in scroll.get_children():
+			var held: Control = child as Control
+			if held != null and not (held is Tree or held is ItemList) \
+					and held.get_combined_minimum_size().y > scroll.custom_minimum_size.y + 1.0:
+				scrolls.append(scroll.name)
+	return scrolls
+
+
+## A window built wrong on purpose: each measure has to see its fault.
+static func _the_measure_can_fail() -> bool:
+	var wrong: Window = Window.new()
+	var scroll: ScrollContainer = ScrollContainer.new()
+	var box: PanelContainer = PanelContainer.new()
+	var flat: StyleBoxFlat = StyleBoxFlat.new()
+	box.add_theme_stylebox_override("panel", flat)
+	var column: VBoxContainer = VBoxContainer.new()
+	var heading: Label = Label.new()
+	heading.text = "A Heading"
+	heading.add_theme_color_override("font_color", EventSheetPopupUI.accent_color())
+	var field: LineEdit = LineEdit.new()
+	field.custom_minimum_size = Vector2(0.0, 900.0)
+	column.add_child(heading)
+	column.add_child(field)
+	box.add_child(column)
+	scroll.add_child(box)
+	wrong.add_child(scroll)
+	var found: Array[Control] = []
+	_shown(wrong, found)
+	var rows: Array = [
+		["an accent heading is seen", _accented(found), ["A Heading"]],
+		["a box round a field is seen", _boxed(found), ["LineEdit in a box"]],
+		["a scrolling body is seen", _scrolling(found).size(), 1],
+	]
+	wrong.free()
+	return SUPPORT.pins(NAME, rows)
+
+
+static func _definition() -> ACEDefinition:
+	var definition: ACEDefinition = ACEDefinition.new()
+	definition.provider_id = "Core"
+	definition.id = "PlainWindowProbe"
+	definition.display_name = "Overlaps At Offset"
+	definition.description = "True if moving by the offset would hit something solid. The longer part stays on hover."
+	definition.ace_type = ACEDefinition.ACEType.CONDITION
+	definition.metadata = {"node_type": "CharacterBody2D", "codegen_template": "test_move(transform, {offset})"}
+	definition.parameters = [
+		{"id": "offset", "display_name": "Offset", "type_name": "Vector2", "hint": "expression", "default_value": "Vector2(0, 1)"},
+		{"id": "target", "display_name": "On node", "type_name": "String", "hint": "expression", "default_value": ""},
+	]
+	return definition
