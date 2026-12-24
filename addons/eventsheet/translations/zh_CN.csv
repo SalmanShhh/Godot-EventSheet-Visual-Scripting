@@ -11974,3 +11974,4 @@ Lines that differ,不同的行
 "Line %d, only in yours: %s",第 %d 行，仅在你的版本中：%s
 "Line %d, only on disk: %s",第 %d 行，仅在磁盘上：%s
 "Line %d, yours: %s | on disk: %s",第 %d 行，你的：%s | 磁盘上：%s
+"The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled. On Godot 4.8 and later, something added after that is not shown.","2D、3D 和 Script 标签页共用的大区域。工作区插件在 On plugin enabled 中把自己的界面作为它的子节点添加进来。在 Godot 4.8 及更高版本中，之后再添加的内容不会显示。"

@@ -11974,3 +11974,4 @@ Lines that differ,다른 줄
 "Line %d, only in yours: %s","%d번 줄, 내 것에만: %s"
 "Line %d, only on disk: %s","%d번 줄, 디스크에만: %s"
 "Line %d, yours: %s | on disk: %s","%d번 줄, 내 것: %s | 디스크: %s"
+"The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled. On Godot 4.8 and later, something added after that is not shown.","2D, 3D, Script 탭이 함께 쓰는 큰 영역입니다. 작업 공간 플러그인은 On plugin enabled에서 자기 화면을 이 영역의 자식으로 추가합니다. Godot 4.8 이상에서는 그 뒤에 추가한 것은 보이지 않습니다."

@@ -11974,3 +11974,4 @@ Lines that differ,Различающиеся строки
 "Line %d, only in yours: %s","Строка %d, только у вас: %s"
 "Line %d, only on disk: %s","Строка %d, только на диске: %s"
 "Line %d, yours: %s | on disk: %s","Строка %d, у вас: %s | на диске: %s"
+"The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled. On Godot 4.8 and later, something added after that is not shown.","Большая область, общая для вкладок 2D, 3D и Script. Плагин рабочей области добавляет свой экран как её потомка в On plugin enabled. В Godot 4.8 и новее добавленное позже не отображается."

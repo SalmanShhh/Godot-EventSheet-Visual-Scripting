@@ -11974,3 +11974,4 @@ Lines that differ,Abweichende Zeilen
 "Line %d, only in yours: %s","Zeile %d, nur bei dir: %s"
 "Line %d, only on disk: %s","Zeile %d, nur auf der Festplatte: %s"
 "Line %d, yours: %s | on disk: %s","Zeile %d, bei dir: %s | auf der Festplatte: %s"
+"The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled. On Godot 4.8 and later, something added after that is not shown.","Die große Fläche, die sich die Tabs 2D, 3D und Script teilen. Ein Arbeitsbereichs-Plugin hängt seinen eigenen Bildschirm in On plugin enabled als Kind daran. Ab Godot 4.8 wird nicht angezeigt, was erst danach hinzugefügt wird."

@@ -11974,3 +11974,4 @@ Lines that differ,異なる行
 "Line %d, only in yours: %s",%d 行目、自分の版のみ: %s
 "Line %d, only on disk: %s",%d 行目、ディスクのみ: %s
 "Line %d, yours: %s | on disk: %s",%d 行目、自分の版: %s | ディスク: %s
+"The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled. On Godot 4.8 and later, something added after that is not shown.","2D、3D、Script の各タブが共有する大きな領域です。ワークスペースプラグインは On plugin enabled で自分の画面をこの子として追加します。Godot 4.8 以降では、その後に追加したものは表示されません。"

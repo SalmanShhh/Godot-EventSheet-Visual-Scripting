@@ -11974,3 +11974,4 @@ Lines that differ,Líneas distintas
 "Line %d, only in yours: %s","Línea %d, solo en la tuya: %s"
 "Line %d, only on disk: %s","Línea %d, solo en disco: %s"
 "Line %d, yours: %s | on disk: %s","Línea %d, la tuya: %s | en disco: %s"
+"The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled. On Godot 4.8 and later, something added after that is not shown.","La zona grande que comparten las pestañas 2D, 3D y Script. Un plugin de espacio de trabajo añade su propia pantalla como hija de esta en On plugin enabled. En Godot 4.8 y posteriores, lo que se añada después no se muestra."
