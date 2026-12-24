@@ -326,7 +326,7 @@ func _on_ace_params_confirmed(definition: ACEDefinition, values: Dictionary, con
 		context.get("existing_params", {}) if context.get("existing_params") is Dictionary else {}, values)
 	if not moved.is_empty():
 		_dock._translation_key_dialog.offer(str(moved.get("old", "")), str(moved.get("new", "")))
-	# "Apply & Add Another": reopen the picker in the same append mode so the next
+	# Shift with Done: reopen the picker in the same append mode so the next
 	# condition/action can be added without re-summoning the picker by hand.
 	if bool(context.get("chain_add", false)):
 		var mode: String = str(context.get("mode", ""))

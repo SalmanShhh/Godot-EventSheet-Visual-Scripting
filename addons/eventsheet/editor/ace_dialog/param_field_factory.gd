@@ -157,43 +157,43 @@ static func change_signal_of(field: Control) -> String:
 # adding one row rather than by teaching the dialog about it.
 
 
-## The paragraph each hint contributes. A "%s" is filled with the owner of the row being edited
+## The one sentence each hint contributes to a field's hover. A "%s" is filled with the owner of the row being edited
 ## (the object whose variables are in scope), so the sentence names something the reader can see.
 ## A hint that is not here contributes nothing and the strip shows the description alone.
 const HINT_PARAGRAPHS: Dictionary = {
-	"expression": "A number, a variable, or an expression. In scope are the event's trigger parameters, %s's variables and the globals - the Expressions panel beside the form lists them all, and the arrow holds what you typed here before.",
-	"variable_reference": "One of %s's variables. The list shows each one's type and, while the game runs, its value.",
-	"color": "A colour: #ff8000, orange, Color(1, 0.5, 0), Color.ORANGE, or an expression that gives a Color. The button opens the picker with your saved colours; the field keeps what you typed.",
-	"key_capture": "Press the key you want while this box is focused. Prefer an Input Map action when the player may rebind it.",
-	"input_action": "An action from the project's Input Map, with the keys bound to it beside each name. New action adds one the map does not have yet.",
-	"group_reference": "A node group, with how many nodes of the open scene are in each. Any node joins a group from the Node dock.",
+	"expression": "A number, or any expression using %s's variables and the globals.",
+	"variable_reference": "One of %s's variables.",
+	"color": "A colour, such as #ff8000, Color.ORANGE or an expression.",
+	"key_capture": "Press the key you want while this box has focus.",
+	"input_action": "An action from the project's Input Map.",
+	"group_reference": "A node group; any node joins one from the Node dock.",
 	# The same hint on Set/Is Group Active means one of the SHEET's groups, not a node group; the
 	# dialog marks such a parameter (`reads_sheet_groups`) and the strip reads this row instead.
-	"sheet_group": "A group of this sheet, or of a sheet it includes. The row stores the name the code switches, so renaming the group later takes this row with it.",
-	"mode_reference": "One of the game's declared modes. They are declared once, on the modes band of the Game sheet's head - a mode that is not in this list has not been declared yet.",
-	"state_reference": "One of THIS object's declared states. They are declared once, in the state row of this sheet, and picking from this list is what makes a misspelled state impossible - a state that is not here has not been declared yet.",
-	"scene_node": "A node in the open scene - drag it in from the Scene dock or pick it from the list; the code uses its path.",
-	"scene_path": "A scene file from the project. Browse opens the file picker; the code loads the path.",
-	"audio_path": "A sound file from the project. The play button previews it without leaving the dialog.",
-	"animation_reference": "An animation the attached scene really has, listed with how long it runs (or that it loops) and which node declares it. A name the scene has never heard of goes amber with the nearest one offered: a misspelled animation plays nothing and reports nothing. A name built while the game runs is still typeable.",
-	"marker_reference": "A named moment on that animation's timeline - what a keyframed clip has instead of frames. Retiming it in the Animation panel moves the moment and this row does not change.",
-	"animation_state": "A state the attached scene's animation tree really declares, offered as the StringName the travel takes. A state the tree has never heard of goes amber with the nearest one offered: a misspelled state walks nowhere and reports nothing. A name built while the game runs is still typeable.",
-	"blend_space": "A blend space in the attached scene's animation tree, listed with how many dimensions it has. That number is what decides the value beside it: a one-dimensional space takes a plain number, a two-dimensional one takes a Vector2. The name goes straight into the tree's own parameter path, so it is written bare rather than quoted.",
-	"blend_layer": "A Blend2 or Add2 node in the attached scene's animation tree - the ones that mix one thing over another by an amount rather than by a position. The name goes straight into the tree's own parameter path, so it is written bare rather than quoted.",
-	"animation_frame": "The frame number, counted the way Godot counts them: from 0. The strip under the box is the animation itself, one cell per frame - click the cell where the moment happens instead of counting in another window, hover one to see it large, or type the number if you already know it.",
-	"property_reference": "A property of the object this row acts on, by name.",
-	"method_reference": "A method of the object this row acts on, by name. It is called with no arguments unless the row says otherwise.",
-	"signal_reference": "A signal of the object this row acts on, by name.",
-	"parameter_list": "The arguments the signal is declared with, as its declaration writes them: each a name, or a name and a type.",
-	"angle": "Degrees, measured from pointing right and turning clockwise - a quarter turn is 90. There is no unit to choose: a plain number is degrees. Radians are not locked out either - write PI/4, or say the unit out loud (1.2 rad), and the field keeps what you meant and converts it once. The row always shows which unit it ended up meaning.",
-	"bbcode_text": "Text with the engine's own markup - the buttons wrap the selection, and the preview under the box is what the label will show.",
-	"physics_layer_2d": "The 2D physics layers this row looks at, by their project names. Tick as many as apply.",
-	"physics_layer_3d": "The 3D physics layers this row looks at, by their project names. Tick as many as apply.",
-	"physics_layer_name_2d": "One 2D physics layer, by the name this project gave it in Project Settings > Layer Names > 2D Physics. The row stores the layer's NUMBER, which is what the engine's own call takes; the name is how the row reads it back, so renaming the layer renames the sentence and never touches the emitted line. A layer the project never named shows as its number with a field to name it.",
-	"physics_layer_name_3d": "One 3D physics layer, by the name this project gave it in Project Settings > Layer Names > 3D Physics. The row stores the layer's NUMBER, which is what the engine's own call takes; the name is how the row reads it back, so renaming the layer renames the sentence and never touches the emitted line. A layer the project never named shows as its number with a field to name it.",
-	"render_layer_2d": "The visibility layers that may see this node, by their project names (Project Settings > Layer Names > 2D Render). A camera draws what its own cull mask and this share, so a marker ticked for the minimap layer alone is drawn by the minimap camera and by nothing else.",
-	"quality_preset": "A quality preset file from res://eventsheet_settings/quality/ - the folder IS the list, so adding a preset is adding a file. New preset copies the picked one and opens it in the Inspector. The word is a shorthand for values over settings you already declared; nudging one of them afterwards changes that setting and the quality label reads Custom on its own.",
-	"feature_tag": "A build feature tag - the engine's own set plus every tag your export presets declare. host and client are tags you add to two presets yourself; dedicated_server comes from Godot's own server preset, whose build is run with --headless.",
+	"sheet_group": "A group of this sheet, or of a sheet it includes.",
+	"mode_reference": "One of the modes declared at the head of the Game sheet.",
+	"state_reference": "One of the states declared on this sheet.",
+	"scene_node": "A node in the open scene; drag it from the Scene dock or choose it.",
+	"scene_path": "A scene file from the project.",
+	"audio_path": "A sound file from the project; the play button previews it.",
+	"animation_reference": "An animation the attached scene has, or a name built while the game runs.",
+	"marker_reference": "A marker on that animation's timeline.",
+	"animation_state": "A state of the attached scene's animation tree.",
+	"blend_space": "A blend space of the animation tree: one dimension takes a number, two take a Vector2.",
+	"blend_layer": "A Blend2 or Add2 node of the attached scene's animation tree.",
+	"animation_frame": "The frame number, counted from 0.",
+	"property_reference": "A property of the object this row acts on.",
+	"method_reference": "A method of the object this row acts on.",
+	"signal_reference": "A signal of the object this row acts on.",
+	"parameter_list": "The signal's arguments, each a name, or a name and a type.",
+	"angle": "Degrees, clockwise from pointing right; PI/4 and 1.2 rad work too.",
+	"bbcode_text": "Text with Godot's BBCode markup.",
+	"physics_layer_2d": "The 2D physics layers this row looks at.",
+	"physics_layer_3d": "The 3D physics layers this row looks at.",
+	"physics_layer_name_2d": "One 2D physics layer, by its name in Project Settings.",
+	"physics_layer_name_3d": "One 3D physics layer, by its name in Project Settings.",
+	"render_layer_2d": "The visibility layers whose cameras may see this node.",
+	"quality_preset": "A preset file from res://eventsheet_settings/quality/.",
+	"feature_tag": "A build feature tag, such as one of your export presets' or dedicated_server.",
 	# The four networking fields, answering what a reader would otherwise go and look up: which
 	# ports are free, why 127.0.0.1 only reaches this machine, what a player costs the host, and which
 	# peer kind a browser can open. They live here rather than in the descriptors so a pack that ships
@@ -203,22 +203,22 @@ const HINT_PARAGRAPHS: Dictionary = {
 	# places a path is in and where user:// really lives are the sentences the field's own muted lead
 	# is made of, and `hint_paragraph` asks the one reading of the places for them rather than keeping
 	# a second copy that would drift from it and ship untranslated besides.
-	"net_address": "Play as host + client puts both instances on this machine, which is what 127.0.0.1 is for. Across the internet the host has to forward its port on the router, or both sides go through a relay. A field or a variable works here as well as a literal - the player usually types it.",
-	"net_port": "7000 to 65535 are free for games; anything below 1024 needs admin rights on most systems. Over the internet the host forwards this one port on its router, which is the step people miss.",
-	"peer_kind": "How the game talks over the network, and both sides have to pick the same one. ENet is Godot's own default; a browser export can only open WebSocket; WebRTC goes browser to browser through a signalling server you run.",
-	"max_players": "Every connected player costs the host bandwidth on every tick, for every value it keeps in step, so this number is a budget as much as a limit.",
+	"net_address": "Use 127.0.0.1 to reach this machine; a variable works too.",
+	"net_port": "A free port from 7000 to 65535; over the internet the host forwards it.",
+	"peer_kind": "Both sides must pick the same one; a browser export can only open WebSocket.",
+	"max_players": "Every player costs the host bandwidth.",
 	# The one networking field that edits the SCENE as well as the row, so it says what pressing
 	# OK is about to do while the field still has focus.
-	"spawn_scene": "A scene the spawner is allowed to make. The list is the spawner's own, from the Inspector; a scene that is not in it yet is added when you press OK, as one step of the scene's undo. A spawner only copies scenes it lists - one it does not know is made here and nowhere else.",
-	"editor_icon": "The name of an icon in the editor's own set; the picture beside the field is what it draws.",
-	"editor_preference": "An editor setting, by its full path. These are the editor's own preferences, not the project's.",
-	"project_setting": "A project setting, by its full path, as Project Settings spells it.",
-	"minutes_seconds": "A length of time. Type it as minutes:seconds - 3:00 - or as plain seconds; the row ships the seconds.",
-	"palette": "A palette asset from the project, and which set of colours inside it this row uses.",
-	"input_prompt_show": "Optional. With the tick on, the control's key is written onto the named label for as long as the window is open.",
-	"input_prompt_clear": "Optional. With the tick on, the prompt comes off the named label as the window shuts.",
-	"shader_dial": "A uniform declared by the shader this node's material runs, by name. The picker fills it in from the shader file, so a name that is not in that file cannot reach the game - which matters here more than anywhere: Godot accepts a misspelled dial name without a word and then does nothing with it, forever.",
-	"shader_dial_value": "What the dial is set to, in the editor its own declaration asks for: a range makes a slider, source_color a colour, a sampler a texture file, a whole number a stepper. The same hints Godot's Inspector obeys, read from the same shader file - and a dial nothing can be derived for takes an ordinary value or expression.",
+	"spawn_scene": "The list is the spawner's own; a new scene is added when you press Done.",
+	"editor_icon": "The name of an icon in the editor's own set.",
+	"editor_preference": "An editor setting, by its full path.",
+	"project_setting": "A project setting, by its full path.",
+	"minutes_seconds": "Minutes and seconds, such as 3:00, or plain seconds.",
+	"palette": "A palette file from the project, and the colour set in it.",
+	"input_prompt_show": "Optional: writes the control's key onto a label while the window is open.",
+	"input_prompt_clear": "Optional: takes the prompt off the label as the window shuts.",
+	"shader_dial": "A uniform of the shader this node's material runs.",
+	"shader_dial_value": "What the dial is set to.",
 }
 
 ## The phrase a heading ends with, per hint: "Colour - a colour". Only for the hints whose kind is

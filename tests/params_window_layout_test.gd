@@ -1,8 +1,7 @@
 # Godot EventSheets - the parameters window, laid out the familiar way.
 #
-# The window is titled "Parameters for <object>: <action>", names the object and the action with its
-# description on top, gives every parameter one row (name left, box right), says a problem under its
-# own row, splits a position into X and Y rows, puts a "click to choose" door on a node parameter,
+# The window is titled "<object>: <action>", says what the row does in one sentence, gives every parameter one row (name left, box right), says a problem under its
+# own row, splits a position into X and Y rows, puts a node button on a node parameter,
 # describes every dropdown choice, and keeps an Expressions panel beside the form that inserts into
 # the focused box. Everything here is built on a detached host, because the window's logic needs no
 # display server.
@@ -42,15 +41,13 @@ static func _test_frame(dialog: ACEParamsDialog) -> bool:
 	var panel: Control = dialog._expression_picker._panel
 	return SUPPORT.pins(NAME, [
 		["the window is titled for the object and the action", dialog._dialog.title,
-			"Parameters for Node2D: Move toward"],
-		["the head names the object and the action", dialog._header_name.text, "Node2D  ·  Move toward"],
-		["and says what the action does under them", dialog._header_about.text,
+			"Node2D: Move toward"],
+		["one sentence says what the action does", dialog._header_about.text,
 			"Move toward a point at a fixed speed."],
 		["a native action keeps its class-reference door", dialog._header_docs.visible, true],
 		["the confirm button reads Done", dialog._dialog.ok_button_text, "Done"],
 		["Back leads the buttons", [dialog._back_button.text,
-			dialog._back_button.get_index() < dialog._add_another_button.get_index(),
-			dialog._add_another_button.get_index() < dialog._dialog.get_ok_button().get_index()], ["Back", true, true]],
+			dialog._back_button.get_index() < dialog._dialog.get_ok_button().get_index()], ["Back", true]],
 		["the Expressions panel sits beside the form", panel.get_parent().get_child(1) == panel, true],
 	])
 
@@ -68,13 +65,14 @@ static func _test_rows(dialog: ACEParamsDialog) -> bool:
 	EventSheetPopupUI.follow_description(easing)
 	return SUPPORT.pins(NAME, [
 		["every parameter has its row", dialog._rows.keys(), ["speed", "position", "target", "turn", "easing"]],
-		["a position splits into one row per axis", position_labels, ["Position X", "Position Y"]],
+		["a position splits into one row per axis", position_labels, ["Position X:", "Position Y:"]],
 		["and its boxes compose back into one vector", dialog._extract_value(dialog._fields["position"]),
 			"Vector2(4, hp)"],
 		["an expression box carries no per-box button",
 			_row_line(dialog, "speed").find_children("*", "Button", true, false).size(), 0],
 		["a node row carries the door into the node search",
-			_texts(_row_line(dialog, "target"), "Button").has("click to choose"), true],
+			_row_line(dialog, "target").find_children("*", "Button", true, false).any(
+				func(button: Button) -> bool: return button.tooltip_text.begins_with("Choose a node")), true],
 		["an angle shows its unit beside the box", _texts(_row_line(dialog, "turn"), "Label").has("°"), true],
 		["each choice carries its line as the item tooltip", easing.get_item_tooltip(1), "slows down as it arrives"],
 		["a choice with no line says the code it writes", easing.get_item_tooltip(0), "linear"],
@@ -82,7 +80,7 @@ static func _test_rows(dialog: ACEParamsDialog) -> bool:
 	])
 
 
-## A problem is one sentence under its own row, in its tone, and the row the strip speaks about is lit.
+## A problem is one sentence under its own row, in its tone, and Done waits for it.
 static func _test_problem_under_its_row(dialog: ACEParamsDialog) -> bool:
 	var speed: CodeEdit = dialog._fields["speed"] as CodeEdit
 	speed.text = "missing_thing * 2"
@@ -94,9 +92,9 @@ static func _test_problem_under_its_row(dialog: ACEParamsDialog) -> bool:
 		["the row with the problem says it under itself", [note.visible, note.tone], [true, "error"]],
 		["in the words the strip uses", note.text.begins_with("missing_thing is not a variable"), true],
 		["a row with nothing wrong says nothing", quiet.visible, false],
-		["the strongest problem stands beside Done", dialog._ok_reason.text, "fix Speed first"],
-		["the focused row is lit", _wash(dialog, "speed") > 0.0, true],
-		["and only that one", _wash(dialog, "target"), 0.0],
+		["Done is off while the value would be refused", dialog._dialog.get_ok_button().disabled, true],
+		["and its tooltip names what to fix", dialog._dialog.get_ok_button().tooltip_text, "fix Speed first"],
+		["which is not written a second time under the form", dialog._ok_reason.visible, false],
 	])
 
 
@@ -109,8 +107,8 @@ static func _test_expressions_panel(dialog: ACEParamsDialog) -> bool:
 	dialog._expression_picker._insert_into_expression_target(" * 2")
 	return SUPPORT.pins(NAME, [
 		["the panel inserts into the focused box", speed.text, "220 * 2"],
-		["and says how", _texts(dialog._expression_picker._panel, "Label").has(
-			"Double-click to insert into the focused box."), true],
+		["and says how on hover", dialog._expression_picker._expression_tree.tooltip_text,
+			"Double-click an entry to insert it into the focused box."],
 	])
 
 
@@ -136,12 +134,6 @@ static func _test_key_list_is_described(dialog: ACEParamsDialog) -> bool:
 static func _row_line(dialog: ACEParamsDialog, key: String) -> Control:
 	var panel: PanelContainer = ((dialog._rows[key] as Dictionary)["panels"] as Array)[0]
 	return panel.get_child(0).get_child(0) as Control
-
-
-## How strongly a row's panel is lit (its wash's alpha).
-static func _wash(dialog: ACEParamsDialog, key: String) -> float:
-	var panel: PanelContainer = ((dialog._rows[key] as Dictionary)["panels"] as Array)[0]
-	return (panel.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.a
 
 
 ## The texts of every control of one class under `node`.

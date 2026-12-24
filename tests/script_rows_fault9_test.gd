@@ -49,7 +49,7 @@ static func _window_says_the_sentence() -> bool:
 	var definition: ACEDefinition = _take_damage()
 	return SUPPORT.pins("script_rows_fault9_test", [
 		["the window title reads as the sentence", ACEParamsDialog.window_title(definition, CLASS_TEXT),
-			"Parameters for ScriptRowsSentenceThing: Take … damage"],
+			"ScriptRowsSentenceThing: Take … damage"],
 	])
 
 

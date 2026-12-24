@@ -34,7 +34,10 @@ func attach(strip: PanelContainer) -> void:
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	edit.custom_minimum_size = Vector2(wrap * 0.75, 0.0)
 	edit.tooltip_text = EventSheetL10n.translate("Type a line of GDScript here, or fill the boxes above. Each follows the other.")
-	edit.placeholder_text = EventSheetL10n.translate("type here or in the boxes; each follows the other")
+	# In a quiet strip the line reads as the read-only row it mostly is, and still takes typing.
+	var theme: Theme = EventSheetPopupUI.editor_theme()
+	if strip.quiet and theme != null and theme.has_stylebox("read_only", "LineEdit"):
+		edit.add_theme_stylebox_override("normal", theme.get_stylebox("read_only", "LineEdit"))
 	var mono: Font = EventSheetPopupUI.editor_font("doc_source")
 	if mono != null:
 		edit.add_theme_font_override("font", mono)

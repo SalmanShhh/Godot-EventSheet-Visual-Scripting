@@ -1585,8 +1585,6 @@ static func run() -> bool:
         all_passed = _check("params dialog titles itself with the object and the action",
             dock._ace_params._dialog.title, ACEParamsDialog.window_title(action_definition,
                 dock._ace_params._object_name())) and all_passed
-        all_passed = _check("and the head names the action under the title",
-            dock._ace_params._header_name.text.ends_with(action_definition.display_name), true) and all_passed
         all_passed = _check("params dialog exposes flow-aware hint text",
             dock._ace_params._help_strip.body_label.text.contains("Editing this existing cell"),
             true) and all_passed

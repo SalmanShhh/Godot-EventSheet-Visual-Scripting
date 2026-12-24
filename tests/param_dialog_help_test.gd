@@ -63,7 +63,7 @@ static func _test_read_as() -> bool:
 	return passed
 
 
-## The window is titled the way event-sheet users know it - "Parameters for <object>: <action>" - and
+## The window is titled the way event-sheet users know it - "<object>: <action>" - and
 ## the code line under the rows comes from the emitter, so the dialog cannot promise a spelling the
 ## compiler would not use.
 static func _test_title_sentence() -> bool:
@@ -71,9 +71,9 @@ static func _test_title_sentence() -> bool:
 	var subtract: ACEDefinition = _definition("SubtractVar", "Subtract from",
 		"Subtract {amount} from {var_name}", "{var_name} -= {amount}", ACEDefinition.ACEType.ACTION)
 	passed = _check("the title names the object and the action",
-		ACEParamsDialog.window_title(subtract, "Player"), "Parameters for Player: Subtract from") and passed
+		ACEParamsDialog.window_title(subtract, "Player"), "Player: Subtract from") and passed
 	passed = _check("an action no object owns is titled by the action alone",
-		ACEParamsDialog.window_title(subtract), "Parameters: Subtract from") and passed
+		ACEParamsDialog.window_title(subtract), "Subtract from") and passed
 	passed = _check("no definition, no title", ACEParamsDialog.window_title(null, "Player"), "") and passed
 	passed = _check("IN CODE is the line the emitter writes",
 		ACEParamsDialog.row_code_line(subtract, {"var_name": "hp", "amount": "damage * 2"}),
@@ -120,7 +120,7 @@ static func _test_strip_text_per_hint() -> bool:
 		EventSheetParamFieldFactory.hint_paragraph("angle").contains("Degrees"), true) and passed
 	passed = _check("a variable reference promises the live value",
 		EventSheetParamFieldFactory.hint_paragraph("variable_reference", "Player"),
-		"One of Player's variables. The list shows each one's type and, while the game runs, its value.") and passed
+		"One of Player's variables.") and passed
 	passed = _check("a hint nobody wrote a paragraph for contributes nothing",
 		EventSheetParamFieldFactory.hint_paragraph("not_a_real_hint"), "") and passed
 	# The type phrase falls back to the declared type when the hint has nothing to say about kind.
@@ -286,8 +286,8 @@ static func _test_validation_states() -> bool:
 static func _test_strip_component() -> bool:
 	var passed: bool = true
 	var strip: EventSheetPopupUI.HelpStrip = EventSheetPopupUI.help_strip("Amount", "How much.")
-	passed = _check("the heading is upper-cased for the eye",
-		strip.heading_label.text, "AMOUNT") and passed
+	passed = _check("the heading reads as written",
+		strip.heading_label.text, "Amount") and passed
 	passed = _check("an empty reading line hides", strip.in_code_row.visible, false) and passed
 	strip.set_reading("", "hp -= 1")
 	passed = _check("a filled one shows", strip.in_code_row.visible, true) and passed

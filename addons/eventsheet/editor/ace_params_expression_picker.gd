@@ -19,10 +19,8 @@ var _host: ACEParamsDialog = null
 var _panel: Control = null
 var _expression_tree: Tree = null
 var _expression_search: LineEdit = null
-var _robust_checkbox: CheckBox = null
-var _inserts_label: Label = null
-## The field the panel inserts into, named above the search, and what it holds now.
-var _band: EventSheetPopupUI.RowBand = null
+## Whether a behaviour entry inserts get_node_or_null("Name") rather than $Name.
+var _robust: bool = false
 ## The parameter whose box double-click inserts into, and the box itself - the one that last had
 ## focus. The box is held apart from the key because a position's X and Y are two boxes of one key.
 var _expression_target_key: String = ""
@@ -76,11 +74,11 @@ func refresh_for_open() -> void:
 	# Async - the reply upgrades the tree when it lands; until then the edit-time tiers stand.
 	if live_query.is_valid():
 		live_query.call(_sheet_script_path())
-	# Spawn-heavy sheets DEFAULT to the robust behaviour access: their behaviours may attach at
-	# runtime, where a $-path to an auto-named child misses silently. Re-derived on every open so
-	# the default tracks the sheet as it grows; the checkbox stays a per-session user override.
-	_robust_checkbox.set_pressed_no_signal(EventSheetSelfExpressions.is_spawn_heavy(_context_sheet()))
-	_robust_checkbox.visible = not (_host != null and _host.simple_mode_provider.is_valid() and _host.simple_mode_provider.call())
+	# Spawn-heavy sheets reach a behaviour the guarded way: theirs may attach at runtime, where a
+	# $-path to an auto-named child misses silently. Read on every open, so it tracks the sheet as
+	# it grows; the settings window can fix it one way or the other.
+	var lookups: String = EventSheetEditorSettings.behaviour_lookups()
+	_robust = lookups == "guarded" or (lookups.is_empty() and EventSheetSelfExpressions.is_spawn_heavy(_context_sheet()))
 	_expression_search.text = ""
 	_refresh_expression_tree()
 
@@ -90,7 +88,6 @@ func refresh_for_open() -> void:
 func aim(key: String, box: Control) -> void:
 	_expression_target_key = key
 	_target_box = box
-	_say_field()
 	if _expression_tree != null and _wanted_type() != _drawn_for_type:
 		_refresh_expression_tree()
 
@@ -156,63 +153,73 @@ func _grounded_children_from_selection() -> Array:
 	return []
 
 
-## The panel itself, built once and parented beside the form by the host: a titled card holding the
-## search, the robust-lookup tick, the tree, the line saying what the highlighted entry inserts, and
-## how to use it. Returned so the host can place it; built bare for tests that drive it headlessly.
+## The panel itself, built once and parented beside the form by the host: its name, one search box and
+## the tree, which takes the rest of the height. Returned so the host can place it; built bare for
+## tests that drive it headlessly.
 func _ensure_expression_window() -> Control:
 	if _panel != null:
 		return _panel
-	var content: VBoxContainer = EventSheetPopupUI.form_box()
-	_band = EventSheetPopupUI.RowBand.new(true)
-	content.add_child(_band)
+	var content: VBoxContainer = VBoxContainer.new()
+	var title: Label = EventSheetPopupUI.section_header(EventSheetL10n.translate("Expressions:"))
+	content.add_child(title)
 	_expression_search = LineEdit.new()
-	_expression_search.placeholder_text = EventSheetL10n.translate("Search expressions...")
+	_expression_search.placeholder_text = EventSheetL10n.translate("Filter Expressions")
 	_expression_search.clear_button_enabled = true
+	var editor_theme: Theme = EventSheetPopupUI.editor_theme()
+	if editor_theme != null and editor_theme.has_icon("Search", "EditorIcons"):
+		_expression_search.right_icon = editor_theme.get_icon("Search", "EditorIcons")
 	_expression_search.text_changed.connect(func(_text: String) -> void: _refresh_expression_tree())
 	# Enter commits the first result (parity with the main ACE picker's type-and-Enter).
 	_expression_search.text_submitted.connect(func(_text: String) -> void: _activate_first_expression_match())
 	content.add_child(_expression_search)
 
-	# Behaviour access form: $Name (editor-attached child) vs get_node_or_null("Name") (survives a
-	# behaviour attached at runtime). Defaulted per sheet on open (spawn-heavy sheets start robust).
-	_robust_checkbox = CheckBox.new()
-	_robust_checkbox.text = EventSheetL10n.translate("Robust behaviour lookups (get_node_or_null)")
-	_robust_checkbox.tooltip_text = EventSheetL10n.translate("Behaviour entries insert get_node_or_null(\"Name\") instead of $Name - the access that keeps working when a behaviour is attached at runtime, where a $-path to an auto-named child misses silently. Defaults on for sheets that spawn objects.")
-	_robust_checkbox.toggled.connect(func(_pressed: bool) -> void: _refresh_expression_tree())
-	content.add_child(_robust_checkbox)
-
 	_expression_tree = Tree.new()
+	_expression_tree.theme_type_variation = &"TreeSecondary"
 	_expression_tree.hide_root = true
-	_expression_tree.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_expression_tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_expression_tree.columns = 2
+	_expression_tree.set_column_expand(1, false)
+	_expression_tree.set_column_custom_minimum_width(1, int(EventSheetPalette.scaled_f(70.0)))
+	_expression_tree.tooltip_text = EventSheetL10n.translate("Double-click an entry to insert it into the focused box.")
 	_expression_tree.item_activated.connect(_on_expression_activated)
-	_expression_tree.item_selected.connect(_on_expression_selection_changed)
 	# Bare Control holder bounds the window height (a Tree reports its full content height as its
 	# minimum, which the window would otherwise grow to fit).
 	var expr_holder: Control = Control.new()
-	expr_holder.custom_minimum_size = Vector2(0.0, EventSheetPalette.scaled_f(200.0))
+	expr_holder.custom_minimum_size = Vector2(0.0, EventSheetPalette.scaled_f(160.0))
 	expr_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	expr_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_expression_tree.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	expr_holder.add_child(_expression_tree)
 	content.add_child(expr_holder)
 
-	# The line under the tree: what the highlighted entry actually inserts. A global reads `Score` in
-	# its group and inserts `Game.Score`, and this is where a reader finds that out before it lands in
-	# the box rather than after.
-	_inserts_label = EventSheetPopupUI.hint_label("", EventSheetPalette.scaled_f(240.0))
-	content.add_child(_inserts_label)
-	content.add_child(EventSheetPopupUI.hint_label(
-		EventSheetL10n.translate("Double-click to insert into the focused box."), EventSheetPalette.scaled_f(240.0)))
-	_panel = EventSheetPopupUI.titled_card(EventSheetL10n.translate("Expressions"), content)
-	_panel.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(280.0), 0.0)
+	_panel = content
+	_panel.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(250.0), 0.0)
 	_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	return _panel
+
+
+## Says what each entry inserts, in its tooltip: a global reads `Score` in its group and inserts
+## `Game.Score`, and this is where a reader finds that out before it lands in the box.
+func _say_inserts(item: TreeItem) -> void:
+	if item == null:
+		return
+	var metadata: Variant = item.get_metadata(0)
+	if metadata is String and str(metadata) != item.get_text(0):
+		var note: String = inserts_note(str(metadata))
+		var said: String = item.get_tooltip_text(0)
+		if not note.is_empty():
+			item.set_tooltip_text(0, note if said.is_empty() else "%s\n%s" % [said, note])
+	for child: TreeItem in item.get_children():
+		_say_inserts(child)
 
 
 func _refresh_expression_tree() -> void:
 	if _expression_tree == null or _host._registry == null:
 		return
+	_draw_expression_tree()
+	_say_inserts(_expression_tree.get_root())
+
+
+func _draw_expression_tree() -> void:
 	_expression_tree.clear()
 	_drawn_for_type = _wanted_type()
 	var root: TreeItem = _expression_tree.create_item()
@@ -234,12 +241,10 @@ func _refresh_expression_tree() -> void:
 		if not group_nodes.has(group_key):
 			var group_item: TreeItem = _expression_tree.create_item(root)
 			group_item.set_text(0, group_key)
-			group_item.set_custom_color(0, _ink(ACEPickerDialog.GROUP_COLOR_NODE_TYPE if not node_type.is_empty() else ACEPickerDialog.GROUP_COLOR_NEUTRAL))
 			group_item.set_selectable(0, false)
 			group_nodes[group_key] = group_item
 		var item: TreeItem = _expression_tree.create_item(group_nodes[group_key])
 		item.set_text(0, definition.display_name)
-		item.set_custom_color(0, _ink(ACEPickerDialog.ITEM_COLOR_EXPRESSION))
 		if not definition.description.is_empty():
 			item.set_tooltip_text(0, definition.description)
 		item.set_metadata(0, definition)
@@ -265,12 +270,10 @@ func _add_picked_section(root: TreeItem, lowered_query: String) -> void:
 		if header == null:
 			header = _expression_tree.create_item(root)
 			header.set_text(0, EventSheetL10n.translate("Picked here"))
-			header.set_custom_color(0, _ink(ACEPickerDialog.GROUP_COLOR_NODE_TYPE))
 			header.set_selectable(0, false)
 			header.set_tooltip_text(0, EventSheetL10n.translate("The instances this event picked or was handed, by the names the code uses."))
 		var item: TreeItem = _expression_tree.create_item(header)
 		item.set_text(0, label)
-		item.set_custom_color(0, _ink(ACEPickerDialog.ITEM_COLOR_EXPRESSION))
 		item.set_metadata(0, str(entry["name"]))
 
 
@@ -301,14 +304,13 @@ func _add_self_section(root: TreeItem, lowered_query: String) -> void:
 			self_item = _self_root(root)
 		var subgroup_item: TreeItem = _expression_tree.create_item(self_item)
 		subgroup_item.set_text(0, str(subgroup[0]))
-		subgroup_item.set_custom_color(0, _ink(ACEPickerDialog.GROUP_COLOR_NEUTRAL))
 		subgroup_item.set_selectable(0, false)
 		_add_self_leaves(subgroup_item, survivors)
 	# Behaviours: one child group per pack, its knobs and value-returning verbs as $Pack.member
 	# chains. GROUNDED tier when the sheet's own instance is selected in the Scene dock (real
 	# child names, nothing guessed); otherwise the fallback tier lists packs by class name -
 	# used-by-this-sheet packs lead and stay open, the rest trail collapsed for browsing.
-	var robust: bool = _robust_checkbox != null and _robust_checkbox.button_pressed
+	var robust: bool = _robust
 	var grounded: bool = not _grounded_children_cache.is_empty()
 	if not _behaviour_groups_cache.has(robust):
 		_behaviour_groups_cache[robust] = EventSheetSelfExpressions.grounded_groups(_grounded_children_cache, robust) if grounded \
@@ -336,7 +338,6 @@ func _add_self_section(root: TreeItem, lowered_query: String) -> void:
 				behaviours_label = "Behaviours (on the selected node)"
 				behaviours_tooltip = "Read off the node selected in the Scene dock - these are its actual behaviour children, under their real names."
 			behaviours_item.set_text(0, behaviours_label)
-			behaviours_item.set_custom_color(0, _ink(ACEPickerDialog.GROUP_COLOR_NEUTRAL))
 			behaviours_item.set_selectable(0, false)
 			behaviours_item.set_tooltip_text(0, behaviours_tooltip)
 		var pack_item: TreeItem = _expression_tree.create_item(behaviours_item)
@@ -344,7 +345,6 @@ func _add_self_section(root: TreeItem, lowered_query: String) -> void:
 			pack_item.set_text(0, "$%s (%s)" % [str(pack.get("node_name")), str(pack.get("provider"))])
 		else:
 			pack_item.set_text(0, str(pack.get("provider")) + (" (used here)" if bool(pack.get("used")) else ""))
-		pack_item.set_custom_color(0, _ink(ACEPickerDialog.GROUP_COLOR_NODE_TYPE))
 		pack_item.set_selectable(0, false)
 		# Browsing (no query): grounded groups are all real, so all open; in the fallback only
 		# the packs this sheet already uses open expanded.
@@ -355,7 +355,7 @@ func _add_self_section(root: TreeItem, lowered_query: String) -> void:
 func _self_root(root: TreeItem) -> TreeItem:
 	var self_item: TreeItem = _expression_tree.create_item(root)
 	self_item.set_text(0, "Self")
-	self_item.set_custom_color(0, _ink(ACEPickerDialog.GROUP_COLOR_NODE_TYPE))
+	_mark(self_item, _host._host_class_for_context())
 	self_item.set_selectable(0, false)
 	self_item.set_tooltip_text(0, "What this sheet's object knows about itself - every entry inserts plain GDScript.")
 	return self_item
@@ -364,20 +364,24 @@ func _self_root(root: TreeItem) -> TreeItem:
 func _add_self_leaves(parent: TreeItem, entries: Array) -> void:
 	for entry: Dictionary in entries:
 		var item: TreeItem = _expression_tree.create_item(parent)
-		item.set_text(0, str(entry.get("label", "")))
-		item.set_custom_color(0, _ink(ACEPickerDialog.ITEM_COLOR_EXPRESSION))
+		# "speed : float" reads as the name, with the type muted in the second column.
+		var parts: PackedStringArray = str(entry.get("label", "")).split(" : ", true, 1)
+		item.set_text(0, parts[0])
+		if parts.size() > 1:
+			item.set_text(1, parts[1])
+			item.set_custom_color(1, EventSheetPopupUI.muted_text_color())
 		item.set_tooltip_text(0, str(entry.get("tooltip", "")))
 		item.set_metadata(0, str(entry.get("fragment", "")))
+		_mark(item, "MemberMethod" if str(entry.get("fragment", "")).ends_with(")") else "MemberProperty")
 
 
-## A tree colour made readable on the panel it sits on: the picker's tones are picked for a dark
-## editor, and a light one darkens them until they read as text.
-static func _ink(colour: Color) -> Color:
-	return EventSheetPopupUI.readable_on_panel(colour)
+## The editor's own small mark beside a name, as its own trees draw one.
+func _mark(item: TreeItem, icon_name: String) -> void:
+	var icon: Texture2D = ACEParamsDialog.editor_icon_named(icon_name)
+	if icon != null:
+		item.set_icon(0, icon)
 
 
-## Adds a reflected-members group to the expression picker; methods insert as `name()`,
-## properties as `name`. Honors the search query (case-insensitive substring filter).
 func _add_member_expression_group(root: TreeItem, label: String, members: Array, is_method: bool, query: String) -> void:
 	var lowered: String = query.to_lower()
 	var group_item: TreeItem = null
@@ -388,12 +392,11 @@ func _add_member_expression_group(root: TreeItem, label: String, members: Array,
 		if group_item == null:
 			group_item = _expression_tree.create_item(root)
 			group_item.set_text(0, label)
-			group_item.set_custom_color(0, _ink(ACEPickerDialog.GROUP_COLOR_NODE_TYPE))
 			group_item.set_selectable(0, false)
 		var fragment: String = member_expression_fragment(member_name, is_method)
 		var item: TreeItem = _expression_tree.create_item(group_item)
 		item.set_text(0, fragment)
-		item.set_custom_color(0, _ink(ACEPickerDialog.ITEM_COLOR_EXPRESSION))
+		_mark(item, "MemberMethod" if is_method else "MemberProperty")
 		item.set_metadata(0, fragment)
 
 
@@ -441,13 +444,13 @@ func _add_sheet_variable_expressions(root: TreeItem, query: String) -> void:
 			if group_item == null:
 				group_item = _expression_tree.create_item(root)
 				group_item.set_text(0, str(group.get("title", "")))
-				group_item.set_custom_color(0, _ink(ACEPickerDialog.GROUP_COLOR_NEUTRAL))
 				group_item.set_selectable(0, false)
 			var item: TreeItem = _expression_tree.create_item(group_item)
 			item.set_text(0, EventSheetVariableOwners.leaf_text(entry))
 			var fits: bool = EventSheetVariableOwners.fits(entry, wanted)
-			item.set_custom_color(0, _ink(ACEPickerDialog.ITEM_COLOR_EXPRESSION if fits
-				else ACEPickerDialog.GROUP_COLOR_NEUTRAL))
+			_mark(item, "MemberProperty")
+			if not fits:
+				item.set_custom_color(0, EventSheetPopupUI.muted_text_color())
 			item.set_selectable(0, fits)
 			item.set_tooltip_text(0, EventSheetVariableOwners.sentence(entry) if fits
 				else "%s - this field wants %s." % [
@@ -473,15 +476,6 @@ func _wanted_type() -> String:
 		if parameter is Dictionary and str((parameter as Dictionary).get("id", "")) == _expression_target_key:
 			return str((parameter as Dictionary).get("type_name", ""))
 	return ""
-
-
-## The band names the field the panel answers ("Move Toward Speed" over what it holds now).
-## Refreshed as focus moves and after each insert, since the box keeps growing.
-func _say_field() -> void:
-	if _band == null:
-		return
-	var words: PackedStringArray = field_words(_host, _expression_target_key)
-	_band.show_row(words[0], words[1])
 
 
 ## The verb and the field a picker answers, and what the field holds now: ["Move Toward Speed",
@@ -531,11 +525,9 @@ func _add_variable_member_group(root: TreeItem, var_name: String, var_type: Stri
 			if group_item == null:
 				group_item = _expression_tree.create_item(root)
 				group_item.set_text(0, "%s (%s)" % [var_name, var_type])
-				group_item.set_custom_color(0, _ink(ACEPickerDialog.GROUP_COLOR_NODE_TYPE))
 				group_item.set_selectable(0, false)
 			var item: TreeItem = _expression_tree.create_item(group_item)
 			item.set_text(0, fragment)
-			item.set_custom_color(0, _ink(ACEPickerDialog.ITEM_COLOR_EXPRESSION))
 			item.set_metadata(0, fragment)
 
 
@@ -545,14 +537,6 @@ func _activate_first_expression_match() -> void:
 	if first != null:
 		first.select(0)
 		_on_expression_activated()
-
-
-## Enables the "Insert" button only when a real expression row is highlighted.
-func _on_expression_selection_changed() -> void:
-	var selected: TreeItem = _expression_tree.get_selected() if _expression_tree != null else null
-	if _inserts_label != null:
-		var metadata: Variant = selected.get_metadata(0) if selected != null else null
-		_inserts_label.text = inserts_note(str(metadata)) if metadata is String else ""
 
 
 func _on_expression_activated() -> void:
@@ -602,7 +586,6 @@ func _insert_into_expression_target(snippet: String) -> void:
 		if span.x >= 0:
 			line_edit.select(caret + span.x, caret + span.x + span.y)
 		_host._validate_expression_field(line_edit)
-	_say_field()
 
 
 ## One definition's parameters as {id: default value} - what the optional segments of its template

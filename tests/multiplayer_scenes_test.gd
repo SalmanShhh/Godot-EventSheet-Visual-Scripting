@@ -337,9 +337,7 @@ static func _grouped(rows: Array) -> EventGroup:
 static func _test_the_help_strip_explains_the_scene_field() -> bool:
 	var paragraph: String = FieldFactory.hint_paragraph("spawn_scene", "Level")
 	var ok: bool = _check("the Scene field says where the list comes from",
-		paragraph.contains("the spawner's own") and paragraph.contains("added when you press OK"), true)
-	ok = _check("...and what a spawner does with a scene it does not list",
-		paragraph.contains("made here and nowhere else"), true) and ok
+		paragraph.contains("the spawner's own") and paragraph.contains("added when you press Done"), true)
 	ok = _check("the heading says what kind of value it takes",
 		FieldFactory.type_phrase({"hint": "spawn_scene"}), "a scene") and ok
 	return ok

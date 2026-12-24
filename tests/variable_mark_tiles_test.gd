@@ -64,10 +64,6 @@ static func run() -> bool:
 		["a typed list wears the Array icon", VARIABLE_DIALOG.type_icon_name("Array[int]"), "Array"],
 		["a typed map wears the Dictionary icon", VARIABLE_DIALOG.type_icon_name("Dictionary[String, int]"), "Dictionary"],
 		["a class wears its own", VARIABLE_DIALOG.type_icon_name("Node2D"), "Node2D"],
-		["the parameters window frames its object icon on a tile", _params_icon_framing(),
-			["PanelContainer", EventSheetPalette.scaled_f(32.0), EventSheetPalette.scaled_f(18.0)]],
-		["the tile's ground is the design's", [ACEParamsDialog.ICON_TILE_DARK, ACEParamsDialog.ICON_TILE_LIGHT],
-			[Color("#3a4350"), Color("#d3dce6")]],
 		["the retired behaviour column is no setting in the Theme Editor",
 			_editable_token_names().has("behaviour_in_object_column"), false],
 		["but a theme file naming it still stores it", _stored("behaviour_in_object_column"), true],
@@ -163,17 +159,6 @@ static func _open_member(dialog: EventSheetVariableDialog, member: LocalVariable
 		"export_hint": member.export_hint, "options": member.options},
 		member.name, member.type_name, member.default_value, false, "Edit Variable", member.is_constant,
 		member.exported, member.onready, member.is_static)
-
-
-## [the class of what holds the header icon, its side, the icon's side].
-static func _params_icon_framing() -> Array:
-	var dialog: ACEParamsDialog = ACEParamsDialog.new()
-	var header: Control = dialog._build_header()
-	var icon: TextureRect = dialog._header_icon
-	var holder: Control = icon.get_parent() as Control
-	var framing: Array = [holder.get_class(), holder.custom_minimum_size.x, icon.custom_minimum_size.x]
-	header.free()
-	return framing
 
 
 ## The look a new sheet gets: Inspector-style rows by the deriver's own route. `retired_quiet` sets

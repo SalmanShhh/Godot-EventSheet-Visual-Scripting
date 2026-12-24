@@ -102,20 +102,13 @@ static func run() -> bool:
 	all_passed = _check("re-adding prefills the remembered value",
 		str(flow_dialog._extract_value(flow_dialog._fields["amount"])), "42") and all_passed
 
-	# Add-Another visibility: append modes only (the target event is stable there).
-	flow_dialog._add_another_button.visible = str(flow_dialog._context.get("mode", "")) in ["append_condition", "append_action"]
-	all_passed = _check("Add Another shows in append modes", flow_dialog._add_another_button.visible, true) and all_passed
-	flow_dialog._context = {"mode": "replace_condition"}
-	flow_dialog._add_another_button.visible = str(flow_dialog._context.get("mode", "")) in ["append_condition", "append_action"]
-	all_passed = _check("Add Another hides when replacing", flow_dialog._add_another_button.visible, false) and all_passed
-
 	# Chaining marks the context so the dock reopens the picker.
 	flow_dialog._definition = flow_def
 	flow_dialog._context = {"mode": "append_action", "selected_resource": null}
 	var chained: Array = [false]
 	flow_dialog.params_confirmed.connect(func(_d, _v, c) -> void: chained[0] = bool(c.get("chain_add", false)))
 	flow_dialog._commit(true)
-	all_passed = _check("Apply & Add Another flags the context for re-opening",
+	all_passed = _check("Shift+Done flags the context for re-opening",
 		chained[0], true) and all_passed
 	host.free()
 

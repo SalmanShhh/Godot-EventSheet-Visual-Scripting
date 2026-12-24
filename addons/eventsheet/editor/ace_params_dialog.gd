@@ -31,17 +31,10 @@ const VARIABLE_REFERENCE_HINT := EventSheetVariableOwners.VARIABLE_REFERENCE_HIN
 const EXPRESSION_HINT := "expression"
 const NO_VARIABLES_PLACEHOLDER := "No variables available"
 const BACK_ACTION := "back"
-## The header's object icon tile: its side, the icon inside it, and its ground on a dark and on a
-## light editor, at 1x.
-const ICON_TILE_SIZE := 32.0
-const ICON_TILE_GLYPH := 18.0
-const ICON_TILE_DARK := Color("#3a4350")
-const ICON_TILE_LIGHT := Color("#d3dce6")
 ## The one shape every quick question takes, loaded the first time a value asks one.
 const SMALL_PROMPT_PATH := "res://addons/eventsheet/editor/small_prompt.gd"
 const SCENE_SLOTS_PATH := "res://addons/eventsheet/editor/autocomplete/scene_slots.gd"
 const SCRIPT_READER_PATH := "res://addons/eventsheet/ace/script_reader.gd"
-const ADD_ANOTHER_ACTION := "add_another"
 
 ## The row that puts a layout over the running game, and the field of it that decides which layout
 ## goes there. The one lesson that row's author has to know is about the PAUSE that usually comes
@@ -67,15 +60,19 @@ var _form: VBoxContainer = null
 ## it is typed, and shows the line of code the row becomes. It replaced the per-field description
 ## labels and their tooltips: four parameters read as four rows now, not four paragraphs.
 var _help_strip: EventSheetPopupUI.HelpStrip = null
-## The head of the window: the object's icon, "Object · Action", and the action's description.
-var _header_icon: TextureRect = null
-var _header_name: Label = null
+## The head of the window: the one sentence for what the row does.
 var _header_about: Label = null
 ## The door to the engine's own class reference, for an action that is a native node's.
 var _header_docs: Button = null
-## The reason Done is not the obvious next step, sitting beside it rather than replacing the
-## button with a grey rectangle that explains nothing.
+## Why a value would be refused (Done's tooltip says it), and the one line shown under the code:
+## that values are not being compile-checked for this sheet.
 var _ok_reason: Label = null
+var _scroll: ScrollContainer = null
+## The guide section that teaches the row being written, and the words its menu entry says.
+var _learn_more: Callable = Callable()
+var _learn_more_words: String = ""
+## Where the strip's fixes wait while no parameter is focused.
+var _fixes_home: Node = null
 var _fields: Dictionary = {}
 ## Each parameter's row parts: {"panels": [PanelContainer], "labels": [Label], "note": StateNote}.
 ## A position split into X and Y is one parameter with two panels and one note under the last.
@@ -110,7 +107,6 @@ var _variable_names_provider: Callable = Callable()
 var _variable_names: PackedStringArray = PackedStringArray()
 var _apply_blocked: bool = false
 var _back_button: Button = null
-var _add_another_button: Button = null
 
 # Sheet-context source for live expression validation (set by the dock; returns the active sheet).
 var _lint_context_provider: Callable = Callable()
@@ -161,10 +157,7 @@ func init_dialog(parent_node: Node, registry: EventSheetACERegistry = null, vari
 			_stop_audio_preview()
 	)
 	_dialog.canceled.connect(_close)
-	# "Apply & Add Another" keeps the picker loop going for repeated authoring (add three conditions
-	# without re-opening the picker each time). Only shown in append modes, where the target event is
-	# stable. Back is added after it so it lands leftmost: Back, then Done and Cancel at the right.
-	_add_another_button = _dialog.add_button(EventSheetL10n.translate("✚ Apply & Add Another"), false, ADD_ANOTHER_ACTION)
+	# Back is added so it lands leftmost: Back, then Done and Cancel at the right.
 	_back_button = _dialog.add_button(EventSheetL10n.translate("Back"), false, BACK_ACTION)
 	_dialog.custom_action.connect(_on_custom_action)
 	# The "Add hpp…" fix opens the Add variable dialog over this one. Coming back, the variable
@@ -172,90 +165,106 @@ func init_dialog(parent_node: Node, registry: EventSheetACERegistry = null, vari
 	_dialog.focus_entered.connect(_refresh_variable_context)
 	parent_node.add_child(_dialog)
 
-	# The form side, top to bottom: the head, the rows, the help strip. The strip lives OUTSIDE the
-	# scroll on purpose - it is the foot of the form, and scrolling to read why a field is red is
-	# exactly the friction it exists to remove.
+	# The form side, top to bottom: what the row does, the fields, the line of code they write.
 	var form_side: VBoxContainer = VBoxContainer.new()
 	form_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	form_side.add_theme_constant_override("separation", int(EventSheetPalette.scaled_f(8.0)))
 	form_side.add_child(_build_header())
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(520.0), EventSheetPalette.scaled_f(240.0))
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll = ScrollContainer.new()
+	_scroll.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(FORM_WIDTH), 0.0)
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Fields fit the dialog width instead of growing a horizontal scrollbar (long
 	# enum defaults like DisplayServer.WINDOW_MODE_FULLSCREEN used to overflow).
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	form_side.add_child(scroll)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	form_side.add_child(_scroll)
 	_form = VBoxContainer.new()
 	_form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_form.add_theme_constant_override("separation", 0)
-	scroll.add_child(_form)
+	_form.minimum_size_changed.connect(_fit_form)
+	_scroll.add_child(_form)
+	# The strip holds what is said about the row and draws only the line of code: a problem is said
+	# under its own field, and a field's help is its tooltip.
 	_help_strip = EventSheetPopupUI.help_strip()
-	# The IN CODE line is a box the reader can type in: a typed line fills the boxes, and a box rewrites the line.
+	_help_strip.quiet = true
+	# The code line is a box the reader can type in: a typed line fills the boxes, and a box rewrites the line.
 	_help_strip.code_line = load("res://addons/eventsheet/editor/help_strip_code_line.gd").new()
 	_help_strip.code_line.attach(_help_strip)
 	_help_strip.code_line.typed.connect(_on_code_typed)
+	(_help_strip.in_code_row.get_child(0) as Label).text = EventSheetL10n.translate("Code:")
+	(_help_strip.in_code_row.get_child(0) as Label).remove_theme_color_override("font_color")
 	form_side.add_child(_help_strip)
+	# The one thing said about the whole window: that values are not being compile-checked.
+	_ok_reason = _muted_label()
+	_ok_reason.visible = false
+	form_side.add_child(_ok_reason)
 
 	# The form, and the Expressions panel beside it.
 	var content: HBoxContainer = HBoxContainer.new()
-	content.add_theme_constant_override("separation", int(EventSheetPalette.scaled_f(12.0)))
+	content.add_theme_constant_override("separation", int(EventSheetPalette.scaled_f(16.0)))
 	content.add_child(form_side)
 	content.add_child(_expression_picker._ensure_expression_window())
 	_dialog.add_child(EventSheetPopupUI.margined(content))
 
-	# The reason Done will not do what you expect, beside Done. AcceptDialog lays its buttons out in
-	# one row, so the reason sits where the eye already is when the hand reaches for the button.
-	_ok_reason = _muted_label()
-	_ok_reason.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_ok_reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var button_row: Node = _dialog.get_ok_button().get_parent()
-	if button_row != null:
-		button_row.add_child(_ok_reason)
-		button_row.move_child(_ok_reason, _dialog.get_ok_button().get_index())
 
-
-## The head of the window: the icon of the object the action belongs to, "Object · Action" in the
-## strong text colour, and the action's own description under it.
+## The head of the window: one sentence for what the row does, and the door to its documentation.
 func _build_header() -> Control:
 	var header: HBoxContainer = HBoxContainer.new()
-	header.add_theme_constant_override("separation", int(EventSheetPalette.scaled_f(10.0)))
-	# The object's class icon sits on a 32 px rounded tile, 18 px inside it, the way the picker and
-	# the sheet frame an object's icon - not loose beside the words.
-	var icon_tile: PanelContainer = PanelContainer.new()
-	icon_tile.custom_minimum_size = Vector2.ONE * EventSheetPalette.scaled_f(ICON_TILE_SIZE)
-	icon_tile.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	icon_tile.add_theme_stylebox_override("panel", icon_tile_style())
-	_header_icon = TextureRect.new()
-	_header_icon.custom_minimum_size = Vector2.ONE * EventSheetPalette.scaled_f(ICON_TILE_GLYPH)
-	_header_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_header_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_header_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_header_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	icon_tile.add_child(_header_icon)
-	header.add_child(icon_tile)
-	var words: VBoxContainer = VBoxContainer.new()
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.add_theme_constant_override("separation", int(EventSheetPalette.scaled_f(3.0)))
-	header.add_child(words)
-	_header_name = Label.new()
-	_header_name.add_theme_color_override("font_color", EventSheetPopupUI.text_color())
-	var bold: Font = EventSheetPopupUI.editor_font("bold")
-	if bold != null:
-		_header_name.add_theme_font_override("font", bold)
-	words.add_child(_header_name)
 	_header_about = Label.new()
 	_header_about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_header_about.custom_minimum_size = Vector2(EventSheetPopupUI.HINT_WRAP_WIDTH, 0.0)
-	_header_about.add_theme_color_override("font_color", EventSheetPopupUI.secondary_text_color())
-	words.add_child(_header_about)
+	_header_about.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(FORM_WIDTH - 60.0), 0.0)
+	_header_about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_header_about.mouse_filter = Control.MOUSE_FILTER_PASS
+	header.add_child(_header_about)
 	_header_docs = Button.new()
 	_header_docs.flat = true
 	_header_docs.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_header_docs.pressed.connect(func() -> void: open_class_docs(str(_header_docs.get_meta("docs_class", ""))))
+	var help_icon: Texture2D = editor_icon_named("Help")
+	if help_icon != null:
+		_header_docs.icon = help_icon
+	else:
+		_header_docs.text = "?"
+	_header_docs.pressed.connect(_open_documentation_door)
 	header.add_child(_header_docs)
 	return header
+
+
+## The first sentence of a description: up to its first full stop before a new sentence, or its
+## first " - " aside, whichever comes first.
+static func summary_sentence(text: String) -> String:
+	var said: String = text.strip_edges()
+	var stop: RegExMatch = RegEx.create_from_string("[.!?](?=\\s+[A-Z\\[\"$])").search(said)
+	if stop != null:
+		said = said.substr(0, stop.get_end())
+	var aside: int = said.find(" - ")
+	if aside > 0:
+		said = said.substr(0, aside).strip_edges()
+		if not (said.ends_with(".") or said.ends_with("!") or said.ends_with("?")):
+			said += "."
+	return said
+
+
+## What the documentation button opens: the class reference of a native node's row, the guide
+## section that teaches the row, or a two-line menu where there are both.
+func _open_documentation_door() -> void:
+	var docs_class: String = str(_header_docs.get_meta("docs_class", ""))
+	var has_class: bool = not docs_class.is_empty() and ClassDB.class_exists(docs_class)
+	if not has_class:
+		if _learn_more.is_valid():
+			_learn_more.call()
+		return
+	if not _learn_more.is_valid():
+		open_class_docs(docs_class)
+		return
+	var menu: PopupMenu = PopupMenu.new()
+	menu.add_item(EventSheetL10n.translate("View %s in Godot Docs") % docs_class, 0)
+	menu.add_item(_learn_more_words, 1)
+	menu.id_pressed.connect(func(id: int) -> void:
+		if id == 0:
+			open_class_docs(docs_class)
+		else:
+			_learn_more.call())
+	menu.popup_hide.connect(menu.queue_free, CONNECT_DEFERRED)
+	_dialog.add_child(menu)
+	EventSheetWindowPlacement.popup_below(menu, Rect2i(Vector2i(_header_docs.get_screen_position()), Vector2i(_header_docs.size)))
 
 
 ## The words the window says the action in: the sentence a script of yours wrote (its slots as gaps) when
@@ -265,15 +274,15 @@ static func action_words(definition: ACEDefinition) -> String:
 	return written_words if written_words != definition.display_name else EventSheetL10n.translate(definition.display_name)
 
 
-## "Parameters for Player: Move toward" - the object, then the action. An action no object owns
-## reads "Parameters: Move toward". Static and pure, so a test pins it without a window.
+## "Player: Move toward" - the object, then the action. An action no object owns is its name alone.
+## Static and pure, so a test pins it without a window.
 static func window_title(definition: ACEDefinition, object_name: String = "") -> String:
 	if definition == null:
 		return ""
 	var action: String = action_words(definition)
 	if object_name.strip_edges().is_empty():
-		return EventSheetL10n.translate("Parameters: %s") % action
-	return EventSheetL10n.translate("Parameters for %s: %s") % [object_name.strip_edges(), action]
+		return action
+	return "%s: %s" % [object_name.strip_edges(), action]
 
 
 ## The object this window's action belongs to: the sheet's own object, or the node class a native
@@ -293,34 +302,25 @@ func _object_name() -> String:
 	return str(_definition.metadata.get("node_type", "")).strip_edges() if _definition != null else ""
 
 
-## Fills the head for the action being opened: the title, the icon, the names and the description,
-## and the class-reference door when the action is a native node's (the vocabulary IS Godot, and the
-## built-in docs are one click away).
-## The header's icon tile: a 4 px rounded ground a step off the window, light or dark with the editor
-## (the dark hand on a dark editor, the light hand on a light one).
-static func icon_tile_style() -> StyleBoxFlat:
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	var light_editor: bool = EventSheetPopupUI.text_color().get_luminance() < 0.5
-	style.bg_color = ICON_TILE_LIGHT if light_editor else ICON_TILE_DARK
-	style.set_corner_radius_all(int(round(EventSheetPalette.scaled_f(4.0))))
-	return style
-
-
+## Fills the head for the action being opened: the window title, the one sentence (the whole
+## description as its tooltip) and the documentation button.
 func _fill_header() -> void:
-	var object_name: String = _object_name()
-	_dialog.title = window_title(_definition, object_name)
-	if _header_name == null:
+	_dialog.title = window_title(_definition, _object_name())
+	if _header_about == null:
 		return
-	var action: String = action_words(_definition)
-	_header_name.text = action if object_name.is_empty() else "%s  ·  %s" % [object_name, action]
-	_header_about.text = EventSheetL10n.translate(_definition.description.strip_edges())
+	var described: String = EventSheetL10n.translate(_definition.description.strip_edges())
+	var doing: String = _build_hint_text().strip_edges()
+	# A batch edit, or a row that cannot be applied yet, is a warning about what OK will do: it is
+	# said where it is read. Otherwise the sentence is what the row does.
+	var warns: bool = _apply_blocked or str(_context.get("mode", "")) == "batch_edit_params"
+	_header_about.text = doing if warns else summary_sentence(described)
+	_header_about.tooltip_text = described if warns or described != _header_about.text else ""
 	_header_about.visible = not _header_about.text.is_empty()
 	var docs_class: String = str(_definition.metadata.get("node_type", "")).strip_edges()
-	_header_icon.texture = editor_icon_named(docs_class if not docs_class.is_empty() else "Node")
-	_header_docs.visible = not docs_class.is_empty() and ClassDB.class_exists(docs_class)
+	_header_docs.visible = (not docs_class.is_empty() and ClassDB.class_exists(docs_class)) or _learn_more.is_valid()
 	_header_docs.set_meta("docs_class", docs_class)
-	_header_docs.text = EventSheetL10n.translate("View %s in Godot Docs") % docs_class
-	_header_docs.tooltip_text = EventSheetL10n.translate("Open the built-in class reference for %s.") % docs_class
+	_header_docs.tooltip_text = EventSheetL10n.translate("Open the built-in class reference for %s.") % docs_class \
+		if not docs_class.is_empty() else _learn_more_words
 
 
 ## A one-line muted caption - the reason beside Done, a unit beside a box. No autowrap: both sit in a
@@ -367,14 +367,13 @@ func open_with_values(definition: ACEDefinition, context: Dictionary, initial_va
 	# A line typed in the last window and what it said do not carry over into this one.
 	_help_strip.code_line.hold = false
 	_help_strip.code_line.say("")
-	_refresh_live_reading()
 	_dialog.get_ok_button().disabled = _apply_blocked
+	_refresh_live_reading()
 	# Back returns to the picker - from the add flow OR a row edit (which opens in a replace_* mode),
 	# so editing any ACE (action/expression too, not just conditions) can go back and swap.
 	_set_back_visible(_can_return_to_picker())
-	if _add_another_button != null:
-		_add_another_button.visible = str(_context.get("mode", "")) in ["append_condition", "append_action"]
-	EventSheetPopupUI.popup_fitted(_dialog, _window_size())
+	_fit_form()
+	EventSheetPopupUI.popup_fitted(_dialog)
 	_dialog.call_deferred("grab_focus")
 	call_deferred("_focus_first_field")
 	# The Expressions panel is filled after the window is up: it reads the sheet, the host class and
@@ -382,9 +381,17 @@ func open_with_values(definition: ACEDefinition, context: Dictionary, initial_va
 	_expression_picker.call_deferred("refresh_for_open")
 
 
-## The window's opening size: the form and the Expressions panel beside it, at the editor's scale.
-static func _window_size() -> Vector2i:
-	return Vector2i(int(EventSheetPalette.scaled_f(900.0)), int(EventSheetPalette.scaled_f(440.0)))
+## The height the fields may take before they scroll, at 1x: the window stays inside 720.
+const FORM_MAX_HEIGHT := 520.0
+## The width of the form side, at 1x.
+const FORM_WIDTH := 480.0
+
+
+## Keeps the form as tall as what it holds, so the window is no taller than its content.
+func _fit_form() -> void:
+	if _scroll != null and _form != null:
+		_scroll.custom_minimum_size.y = minf(_form.get_combined_minimum_size().y,
+			EventSheetPalette.scaled_f(FORM_MAX_HEIGHT))
 
 
 ## Rebuilds the parameter rows. Separated from open() so it can be exercised without
@@ -460,9 +467,12 @@ func _build_form(definition: ACEDefinition, initial_values: Dictionary) -> void:
 	_choice_captions.clear()
 	_rows.clear()
 	_focused_key = ""
+	_learn_more = Callable()
+	_learn_more_words = ""
 	_batch_apply_checks.clear()
 	_apply_blocked = false
 	_single_param_form = definition.parameters.size() == 1
+	_place_fixes(null)
 	for child in _form.get_children():
 		_form.remove_child(child)
 		child.queue_free()
@@ -471,6 +481,8 @@ func _build_form(definition: ACEDefinition, initial_values: Dictionary) -> void:
 			continue
 		_add_param_row(parameter as Dictionary, initial_values)
 	_couple_pattern_values()
+	_align_names()
+	_say_field_tooltips()
 
 	_describe_dialog_itself()
 
@@ -623,6 +635,10 @@ func _add_param_row(param_dict: Dictionary, initial_values: Dictionary) -> void:
 		row.add_child(unit_label)
 	if _is_object_param(param_dict):
 		row.add_child(_object_chooser(key))
+		# An empty target is the sheet's own node, and the box says so.
+		if key == "target" and _fields.get(key) is Control:
+			(_fields[key] as Control).set("placeholder_text", EventSheetL10n.translate("This node (%s)") % _object_name()
+				if not _object_name().is_empty() else EventSheetL10n.translate("This node"))
 	if key == INSTANCE_SET_PARAM and _definition != null and INSTANCE_SET_ACES.has(_definition.id):
 		row.add_child(_instance_set_chooser(key))
 	# Batch edit: each param gets its own "apply to all" checkbox, so one field can retune
@@ -708,15 +724,11 @@ func _instance_set_chooser(key: String) -> OptionButton:
 const UNIT_BY_HINT: Dictionary = {"angle": "°"}
 
 
-## One parameter row: the name on the left at a fixed width, the box filling the rest, and the one
-## sentence that says what is wrong with the value underneath (hidden while nothing is). The row's
-## panel lights up while its parameter is the one the strip is speaking about. Returns the line the
+## One parameter row: the name on the left, the box filling the rest, and under the box the one
+## sentence that says what is wrong with the value (hidden while nothing is). Returns the line the
 ## name and the box sit on, so the caller can add what sits beside the box.
 func _param_row(key: String, label_text: String, field: Control) -> HBoxContainer:
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
-	style.content_margin_left = EventSheetPalette.scaled_f(4.0)
-	style.content_margin_right = EventSheetPalette.scaled_f(4.0)
+	var style: StyleBoxEmpty = StyleBoxEmpty.new()
 	style.content_margin_top = EventSheetPalette.scaled_f(2.0)
 	style.content_margin_bottom = EventSheetPalette.scaled_f(2.0)
 	var panel: PanelContainer = PanelContainer.new()
@@ -728,23 +740,107 @@ func _param_row(key: String, label_text: String, field: Control) -> HBoxContaine
 	line.add_theme_constant_override("separation", int(EventSheetPalette.scaled_f(8.0)))
 	column.add_child(line)
 	var label: Label = Label.new()
-	label.text = label_text
-	label.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(160.0), 0.0)
-	label.add_theme_color_override("font_color", EventSheetPopupUI.secondary_text_color())
+	label.text = "%s:" % label_text
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
 	line.add_child(label)
 	line.add_child(field)
 	var row: Dictionary = _rows.get(key, {"panels": [], "labels": [], "note": null})
 	if row["note"] != null:
-		(row["note"] as Control).reparent(column)
+		(row["holder"] as Control).reparent(column)
 	else:
-		var note: EventSheetPopupUI.StateNote = EventSheetPopupUI.StateNote.new()
-		column.add_child(note)
+		# Everything said about the value sits under the box, not under the name.
+		var holder: MarginContainer = MarginContainer.new()
+		var under: VBoxContainer = VBoxContainer.new()
+		holder.add_child(under)
+		var note: EventSheetPopupUI.StateNote = EventSheetPopupUI.StateNote.new(EventSheetPalette.scaled_f(FORM_WIDTH - 140.0))
+		note.plain = true
+		under.add_child(note)
+		column.add_child(holder)
 		row["note"] = note
+		row["holder"] = holder
+		row["under"] = under
+		# The few values that cannot be guessed keep one line under the box while it has focus.
+		var hint: String = str(_param_dict(key).get("hint", ""))
+		if hint in UNGUESSABLE_HINTS:
+			var said: Label = _muted_label()
+			said.text = EventSheetParamFieldFactory.hint_paragraph(hint, _row_owner)
+			said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			said.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(FORM_WIDTH - 140.0), 0.0)
+			said.visible = false
+			under.add_child(said)
+			row["said"] = said
 	(row["panels"] as Array).append(panel)
 	(row["labels"] as Array).append(label)
 	_rows[key] = row
 	_form.add_child(panel)
 	return line
+
+
+## The kinds of value nothing in the box suggests.
+const UNGUESSABLE_HINTS: PackedStringArray = ["key_capture", "parameter_list", "minutes_seconds"]
+
+
+## One column of names: every name, the code line's among them, is as wide as the widest, and what
+## is said under a box starts where the box does.
+func _align_names() -> void:
+	var names: Array[Label] = []
+	for row: Dictionary in _rows.values():
+		for label: Label in row["labels"]:
+			names.append(label)
+	if _help_strip != null:
+		names.append(_help_strip.in_code_row.get_child(0) as Label)
+	var widest: float = EventSheetPalette.scaled_f(60.0)
+	for label: Label in names:
+		label.custom_minimum_size.x = 0.0
+		widest = maxf(widest, label.get_minimum_size().x)
+	for label: Label in names:
+		label.custom_minimum_size.x = widest
+	for row: Dictionary in _rows.values():
+		(row["holder"] as MarginContainer).add_theme_constant_override("margin_left",
+			int(widest + EventSheetPalette.scaled_f(8.0)))
+	if _help_strip != null:
+		_help_strip.in_code_row.add_theme_constant_override("separation", int(EventSheetPalette.scaled_f(8.0)))
+
+
+## What a parameter's name and box say on hover: what it is for and what its kind of value takes,
+## with whatever else this row's node, group or scene has to say about it.
+func _field_tooltip(key: String) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	parts.append(EventSheetParamFieldFactory.strip_body(_param_dict(key), _row_owner))
+	for note: String in [_touch_filter_note(key), _layout_on_top_note(key), _group_arrival_note(key)]:
+		parts.append(note)
+	var scene_note: Dictionary = _scene_verb_note(key, _param_dict(key))
+	if str(scene_note.get("level", "")) == EventSheetPopupUI.HelpStrip.TONE_NORMAL:
+		parts.append(str(scene_note.get("body", "")))
+	var said: PackedStringArray = PackedStringArray()
+	for part: String in parts:
+		if not part.strip_edges().is_empty() and not said.has(part.strip_edges()):
+			said.append(part.strip_edges())
+	return "\n".join(said)
+
+
+func _say_field_tooltips() -> void:
+	for key: Variant in _rows.keys():
+		var told: String = _field_tooltip(str(key))
+		for label: Label in (_rows[key] as Dictionary)["labels"]:
+			label.tooltip_text = told
+		var field: Variant = _fields.get(key)
+		# A dropdown's own tooltip is the line of the choice it shows.
+		if field is LineEdit or field is TextEdit:
+			(field as Control).tooltip_text = told
+
+
+## Moves the one-click fixes under a parameter's box, or back into the strip they belong to (null),
+## which is where they wait while no row is focused and while the form is rebuilt.
+func _place_fixes(under: Control) -> void:
+	if _help_strip == null:
+		return
+	if _fixes_home == null:
+		_fixes_home = _help_strip.fixes_row.get_parent()
+	var wanted: Node = under if under != null else _fixes_home
+	if _help_strip.fixes_row.get_parent() != wanted:
+		_help_strip.fixes_row.get_parent().remove_child(_help_strip.fixes_row)
+		wanted.add_child(_help_strip.fixes_row)
 
 
 ## A lone position as one row per axis - "X", "Y" (and "Z") - each an expression box of its own, the
@@ -758,6 +854,7 @@ func _add_axis_rows(key: String, label_text: String, holder: Control) -> void:
 		holder.remove_child(edit)
 		var line: HBoxContainer = _param_row(key, axes[axis] if _single_param_form else "%s %s" % [label_text, axes[axis]], edit)
 		EventSheetNumberScrub.attach(line.get_child(0) as Control, edit)
+		edit.tooltip_text = _field_tooltip(key)
 		edit.focus_entered.connect(func() -> void:
 			_describe_field(key)
 			_expression_picker.aim(key, edit))
@@ -774,15 +871,14 @@ static func _is_object_param(param_dict: Dictionary) -> bool:
 		or (ClassDB.class_exists(type_name) and ClassDB.is_parent_class(type_name, "Node"))
 
 
-## The door into the node search for an object row: a flat "click to choose" at the right of the box.
-## The pick REPLACES what the box says, because choosing an object answers the whole parameter.
+## The door into the node search for an object row: a button with the node icon at the right of the
+## box. The pick REPLACES what the box says, because choosing an object answers the whole parameter.
 func _object_chooser(key: String) -> Button:
 	var chooser: Button = Button.new()
-	chooser.flat = true
-	chooser.text = EventSheetL10n.translate("click to choose")
 	chooser.icon = editor_icon_named("Node")
+	if chooser.icon == null:
+		chooser.text = EventSheetL10n.translate("Choose…")
 	chooser.tooltip_text = EventSheetL10n.translate("Choose a node from the open scene. The pick replaces what is in the box.")
-	chooser.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
 	chooser.pressed.connect(_open_node_picker.bind(key))
 	return chooser
 
@@ -1622,6 +1718,10 @@ func _say(message: String) -> void:
 func _say_under(title: String, message: String) -> void:
 	if _help_strip != null:
 		_help_strip.show_note(title, message)
+	# Said under the box that asked (the first one while none has focus).
+	var key: String = _focused_key if _rows.has(_focused_key) else (str(_rows.keys()[0]) if not _rows.is_empty() else "")
+	if not key.is_empty():
+		((_rows[key] as Dictionary)["note"] as EventSheetPopupUI.StateNote).say(message, EventSheetPopupUI.HelpStrip.TONE_NORMAL)
 
 
 ## Creates the action the field currently names. Refuses an empty or already-registered name rather
@@ -2436,7 +2536,7 @@ func _create_dial_texture_field(key: String, value: String, blank_literal: Strin
 	if _dialog is AcceptDialog:
 		(_dialog as AcceptDialog).register_text_enter(typed)
 	var browse: Button = Button.new()
-	browse.text = EventSheetL10n.translate("Browse…")
+	_dress_browse(browse)
 	# Filtered to the image formats Godot imports as textures, so the list is the files that could
 	# answer this field rather than every file there is.
 	browse.pressed.connect(func() -> void: _browse_for_file(typed,
@@ -2609,6 +2709,14 @@ func _create_audio_path_field(key: String, default_value: Variant) -> Control:
 var _preview_player: AudioStreamPlayer = null
 
 
+## A browse button as Godot draws one beside a path: the folder icon.
+static func _dress_browse(browse: Button) -> void:
+	browse.icon = editor_icon_named("Folder")
+	if browse.icon == null:
+		browse.text = EventSheetL10n.translate("Browse…")
+	browse.tooltip_text = EventSheetL10n.translate("Browse…")
+
+
 ## Scene params: a path field plus a Browse… button (editor file dialog filtered to
 ## scenes); the chosen path inserts quoted, ready for load()/Instantiate Scene At.
 func _create_scene_path_field(key: String, default_value: Variant) -> Control:
@@ -2616,7 +2724,7 @@ func _create_scene_path_field(key: String, default_value: Variant) -> Control:
 	var container: HBoxContainer = base["container"]
 	var path_edit: LineEdit = base["edit"]
 	var browse: Button = Button.new()
-	browse.text = EventSheetL10n.translate("Browse…")
+	_dress_browse(browse)
 	browse.pressed.connect(func() -> void: _browse_for_file(path_edit, PackedStringArray(["*.tscn", "*.scn"]),
 		EventSheetL10n.translate("Scenes"), Callable(ACEParamsDialog, "format_quoted_literal")))
 	container.add_child(browse)
@@ -2638,7 +2746,7 @@ func _create_palette_field(key: String, default_value: Variant) -> Control:
 	if edit == null:
 		return column
 	var browse: Button = Button.new()
-	browse.text = EventSheetL10n.translate("Browse…")
+	_dress_browse(browse)
 	browse.pressed.connect(func() -> void: _browse_for_file(edit, PackedStringArray(["*.tres"]),
 		EventSheetL10n.translate("Palette assets"), Callable(ACEParamsDialog, "format_quoted_literal")))
 	row.add_child(browse)
@@ -2851,7 +2959,7 @@ func _create_resource_path_field(key: String, default_value: Variant) -> Control
 	var container: HBoxContainer = base["container"]
 	var path_edit: LineEdit = base["edit"]
 	var browse: Button = Button.new()
-	browse.text = EventSheetL10n.translate("Browse…")
+	_dress_browse(browse)
 	browse.pressed.connect(func() -> void: _browse_for_file(path_edit, PackedStringArray(["*.tres", "*.res"]),
 		EventSheetL10n.translate("Resource files"), Callable(ACEParamsDialog, "format_loading_call")))
 	container.add_child(browse)
@@ -3148,17 +3256,22 @@ func _create_expression_field(key: String, default_value: Variant) -> Control:
 	# descriptions come from the one popup every completing field shares (EventSheetExpressionAssist).
 	edit.code_completion_enabled = false
 	EventSheetPopupUI.configure_code_editor(edit)  # auto-close brackets/quotes - prevent syntax errors at the source
-	# Expressions are plain GDScript - say so explicitly so event-sheet users learn there is no
-	# separate expression language to memorize.
-	edit.placeholder_text = "GDScript expression (e.g. health + 10)"
-	edit.tooltip_text = "Plain GDScript - anything valid in an expression works here. Typing a name, a dot or a quote completes it; Ctrl+Space opens the list anywhere. Alt+Enter grows the box for a long expression (and shrinks it back)."
 	# Alt+Enter toggles a TALL editing box (an event-sheet reflex): the same one logical expression, just
-	# room to read it - wrap already fills the height. Plain Enter keeps confirming the dialog.
+	# room to read it - wrap already fills the height. Shift+Enter is Done held with Shift: in the
+	# append modes it applies and goes back for another.
 	edit.gui_input.connect(func(event: InputEvent) -> void:
 		var key_event: InputEventKey = event as InputEventKey
-		if key_event == null or not key_event.pressed or not key_event.alt_pressed:
+		if key_event == null or not key_event.pressed:
 			return
 		if key_event.keycode != KEY_ENTER and key_event.keycode != KEY_KP_ENTER:
+			return
+		if key_event.shift_pressed and not key_event.alt_pressed and _appends():
+			edit.accept_event()
+			var done: Button = _dialog.get_ok_button()
+			if not done.disabled:
+				done.pressed.emit()
+			return
+		if not key_event.alt_pressed:
 			return
 		var expanded: bool = edit.custom_minimum_size.y > 31.0
 		edit.custom_minimum_size = Vector2(0.0, 31.0 if expanded else 128.0)
@@ -3518,7 +3631,7 @@ func _juice_card_typed_box(word: String, picked: Dictionary, key: String, carrie
 			var base: Dictionary = _build_path_field_base(key, text)
 			var container: HBoxContainer = base["container"]
 			var browse: Button = Button.new()
-			browse.text = EventSheetL10n.translate("Browse…")
+			_dress_browse(browse)
 			var path_edit: LineEdit = base["edit"]
 			browse.pressed.connect(func() -> void: _browse_for_file(path_edit, PackedStringArray(["*.*"]),
 				EventSheetL10n.translate("Files"), Callable(ACEParamsDialog, "format_quoted_literal")))
@@ -4491,14 +4604,32 @@ func _on_confirmed() -> void:
 		if _ok_reason != null and not bool(blocker.get("quiet", false)):
 			_ok_reason.text = str(blocker.get("reason", EventSheetL10n.translate("this will not compile")))
 			_ok_reason.add_theme_color_override("font_color", EventSheetPopupUI.tone_color(EventSheetPopupUI.TONE_ERROR))
+		_say_at_field(blocker)
 		(blocker.get("field") as Control).grab_focus()
 		if _dialog != null and is_instance_valid(_dialog) and _dialog.is_inside_tree():
-			_dialog.call_deferred("popup_centered", _window_size())
+			_dialog.call_deferred("popup_centered")
 		return
-	_commit(false)
+	# Shift with Done (or Enter) applies and goes back for another, in the append modes.
+	_commit(Input.is_key_pressed(KEY_SHIFT) and _appends())
 
 
-## Shared apply path for OK and "Apply & Add Another". When chaining, the context
+## Whether this window adds a new row to an event, so it can be asked for another.
+func _appends() -> bool:
+	return str(_context.get("mode", "")) in ["append_condition", "append_action"]
+
+
+## A refused value is said under its own box, when nothing there says it yet.
+func _say_at_field(blocker: Dictionary) -> void:
+	for key: Variant in _rows.keys():
+		var field: Variant = _fields.get(key)
+		if field != blocker.get("field"):
+			continue
+		var note: EventSheetPopupUI.StateNote = (_rows[key] as Dictionary)["note"]
+		if not note.visible:
+			note.say(str(blocker.get("message", "")).trim_prefix("✗ "), EventSheetParamFieldFactory.LEVEL_ERROR)
+
+
+## Shared apply path for OK and Shift+OK. When chaining, the context
 ## carries chain_add so the dock reopens the picker in the same append mode; the
 ## values are remembered either way.
 func _commit(chain: bool) -> void:
@@ -4609,22 +4740,6 @@ func _on_custom_action(action: StringName) -> void:
 		_close()
 		back_requested.emit(definition, context)
 		return
-	if str(action) == ADD_ANOTHER_ACTION:
-		# Same validation gate as OK; only chain when it passed (definition cleared).
-		if _definition == null or _apply_blocked:
-			return
-		var blocker: Dictionary = _blocking_expression_field()
-		if not blocker.is_empty():
-			if _help_strip != null and not bool(blocker.get("quiet", false)):
-				_help_strip.show_note(EventSheetL10n.translate("Cannot be written"),
-					str(blocker.get("message", "")), EventSheetParamFieldFactory.LEVEL_ERROR)
-			if _ok_reason != null and not bool(blocker.get("quiet", false)):
-				_ok_reason.text = str(blocker.get("reason", EventSheetL10n.translate("this will not compile")))
-				_ok_reason.add_theme_color_override("font_color", EventSheetPopupUI.tone_color(EventSheetPopupUI.TONE_ERROR))
-			(blocker.get("field") as Control).grab_focus()
-			return
-		_commit(true)
-		_close()
 
 
 func _set_back_visible(visible: bool) -> void:
@@ -4829,6 +4944,11 @@ func _refresh_notes() -> void:
 		var row_note: EventSheetPopupUI.StateNote = (_rows.get(str(key), {}) as Dictionary).get("note")
 		if row_note != null:
 			row_note.say(str(note.get("row_body", note.get("body", ""))) if problem else "", level)
+			# A warning the scene has about this value stands at its field whether or not it has focus.
+			if not problem:
+				var scene_note: Dictionary = _scene_verb_note(str(key), _param_dict(str(key)))
+				if str(scene_note.get("level", "")) == EventSheetPopupUI.HelpStrip.TONE_WARNING:
+					row_note.say(str(scene_note.get("body", "")), str(scene_note.get("level", "")))
 		if note.is_empty():
 			continue
 		if strongest.is_empty() or level == EventSheetParamFieldFactory.LEVEL_ERROR:
@@ -4850,6 +4970,23 @@ func _refresh_notes() -> void:
 			_ok_reason.text = EventSheetL10n.translate("compile check paused")
 			_ok_reason.tooltip_text = EventSheetL10n.translate("The sheet's variables and functions could not be written with their types, so the kind of each value is not being checked. Godot says: %s") % _type_paused_reason()
 			_ok_reason.mouse_filter = Control.MOUSE_FILTER_STOP
+	_say_window_state(strongest)
+
+
+## Done is off while a value would be refused, and only the paused check is said in words: a
+## problem is already said under its field.
+func _say_window_state(strongest: Dictionary) -> void:
+	var refused: bool = str(strongest.get("level", "")) == EventSheetParamFieldFactory.LEVEL_ERROR \
+		and not _blocking_expression_field().is_empty()
+	var done: Button = _dialog.get_ok_button()
+	done.disabled = _apply_blocked or refused
+	done.tooltip_text = str(strongest.get("reason", "")) if refused else (
+		EventSheetL10n.translate("Shift+click or Shift+Enter to apply and add another.")
+		if _appends() else "")
+	if _ok_reason != null:
+		_ok_reason.visible = strongest.is_empty() and not _ok_reason.text.is_empty()
+	# What the row's own values change about a field's hover (a spawn limit, where a launch keeps speed).
+	_say_field_tooltips()
 
 
 ## The field itself wears its note's colour, so the trouble is visible from the field the eye is
@@ -4862,22 +4999,6 @@ func _tint_field(field: Control, level: String) -> void:
 		field.remove_theme_color_override("font_color")
 	else:
 		field.add_theme_color_override("font_color", EventSheetPopupUI.tone_color(level))
-
-
-## Lights the row the strip is speaking about, and only that one: its panel takes a quiet wash of the
-## editor's accent and its name the strong text colour, the way a selected row reads anywhere else.
-func _highlight_row(key: String) -> void:
-	var accent: Color = EventSheetPopupUI.accent_color()
-	for row_key: Variant in _rows.keys():
-		var lit: bool = str(row_key) == key
-		var row: Dictionary = _rows[row_key]
-		for panel: PanelContainer in row["panels"]:
-			if is_instance_valid(panel):
-				(panel.get_theme_stylebox("panel") as StyleBoxFlat).bg_color = Color(accent, 0.18 if lit else 0.0)
-		for label: Label in row["labels"]:
-			if is_instance_valid(label):
-				label.add_theme_color_override("font_color",
-					EventSheetPopupUI.text_color() if lit else EventSheetPopupUI.secondary_text_color())
 
 
 ## What is wrong with one parameter's value, or {}. An expression field's own lint answer comes
@@ -4959,21 +5080,34 @@ func _say_godots_words(key: String) -> void:
 	if _godot_says == null:
 		if original.is_empty():
 			return
-		_godot_says = _help_strip.add_line(EventSheetL10n.translate("GODOT SAYS"))
+		_godot_says = _help_strip.add_line(EventSheetL10n.translate("Godot says"))
 		var mono: Font = EventSheetPopupUI.editor_font("doc_source")
 		if mono != null:
 			_godot_says.add_theme_font_override("font", mono)
 	_help_strip.set_line(_godot_says, original)
+	var row: Dictionary = _rows.get(key, {})
+	if row.has("note") and not original.is_empty():
+		(row["note"] as Control).tooltip_text = "%s %s" % [EventSheetL10n.translate("Godot says:"), original]
 
 
 var _godot_says: Label = null
+
+
+## Puts what belongs under the focused box there: its line, when its value cannot be guessed, and
+## the one-click fixes.
+func _show_row_extras(key: String) -> void:
+	for row_key: Variant in _rows.keys():
+		var said: Label = (_rows[row_key] as Dictionary).get("said")
+		if said != null:
+			said.visible = str(row_key) == key
+	_place_fixes((_rows.get(key, {}) as Dictionary).get("under"))
 
 
 func _describe_field_note(key: String) -> void:
 	if _help_strip == null:
 		return
 	_focused_key = key
-	_highlight_row(key)
+	_show_row_extras(key)
 	var param: Dictionary = _param_dict(key)
 	var note: Dictionary = _note_for(key)
 	# A refusal that is said under its field (the swap's two types) does not say it again here: the
@@ -5141,14 +5275,16 @@ func _offer_learn_more() -> void:
 	if _help_strip == null or _definition == null:
 		return
 	var section: Dictionary = EventSheetDocTeaches.teaching_section(_definition)
+	_learn_more = Callable()
+	_learn_more_words = ""
 	if section.is_empty():
 		_help_strip.offer_learn_more("")
 		return
 	var doc_id: String = str(section.get("doc_id", ""))
 	var anchor: String = str(section.get("anchor", ""))
-	_help_strip.offer_learn_more(
-		"%s  ·  %s" % [EventSheetL10n.translate("Learn more"), EventSheetDocTeaches.section_line(section)],
-		func() -> void: load(PUBLIC_API_PATH).open_docs(doc_id, anchor))
+	_learn_more_words = "%s  ·  %s" % [EventSheetL10n.translate("Learn more"), EventSheetDocTeaches.section_line(section)]
+	_learn_more = func() -> void: load(PUBLIC_API_PATH).open_docs(doc_id, anchor)
+	_help_strip.offer_learn_more(_learn_more_words, _learn_more)
 
 
 ## ── The line you can type ────────────────────────────────────────────────────────────────────────

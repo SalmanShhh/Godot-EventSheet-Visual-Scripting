@@ -66,7 +66,7 @@ static func _the_strip_describes_the_verb() -> bool:
 	var rows: Array = [
 		["typing the other engine's word lands on Wait", str(wait.id) if wait != null else "", "Wait"],
 		["the row no longer carries the other name", row.get_text(0).contains("WaitForSeconds") if row != null else true, false],
-		["the heading names the verb, its kind and category", picker._help_strip.heading_label.text, "WAIT · ACTION · TIME"],
+		["the heading names the verb, its kind and category", picker._help_strip.heading_label.text, "Wait · Action · Time"],
 		["the IN CODE line is what it ships as", picker._help_strip.in_code_value.text,
 			"await get_tree().create_timer(1.0).timeout"],
 		["the other name has its own line", picker._also_called.text,
@@ -133,7 +133,6 @@ static func _the_field_pickers_name_their_field() -> bool:
 	dialog._fields["target"] = target
 	var expressions: ACEParamsExpressionPicker = dialog._expression_picker
 	expressions._expression_target_key = "speed"
-	expressions._say_field()
 	var nodes: ACEParamsNodePicker = dialog._node_picker
 	nodes._ensure_node_picker_ui()
 	nodes._say_field("target")
@@ -153,17 +152,14 @@ static func _the_field_pickers_name_their_field() -> bool:
 		enemy_item.select(0)
 	nodes._on_node_picker_selection_changed()
 	var rows: Array = [
-		["the Expressions panel's band names the verb and the field", expressions._band.object_label.text, "Move Toward Speed"],
-		["and what the field holds", expressions._band.words_label.text, "base_speed * "],
+		["the verb and the field, and what it holds",
+			ACEParamsExpressionPicker.field_words(dialog, "speed"), PackedStringArray(["Move Toward Speed", "base_speed * "])],
 		["Pick Node's title names the field", nodes._node_picker_window.title, "Pick a node for Target"],
 		["its band names the verb and the field", nodes._band.object_label.text, "Move Toward Target"],
 		["and what the field holds", nodes._band.words_label.text, "$Enemy"],
 		["a highlighted node says what it is", nodes._help_strip.body_label.text, "A CharacterBody2D."],
 		["and the reference it goes in as", nodes._help_strip.in_code_value.text, "$\"Enemies/Enemy1\""],
 	]
-	# The panel keeps its band in step with the field as results chain into it.
-	expressions._insert_into_expression_target("base_speed")
-	rows.append(["an insert refreshes the band", expressions._band.words_label.text, "base_speed * base_speed"])
 	root.free()
 	speed.free()
 	target.free()
