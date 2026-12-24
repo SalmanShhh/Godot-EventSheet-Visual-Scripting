@@ -60,7 +60,7 @@ static func run() -> bool:
 	nav.find_path_to_node(target, "nearest")
 	target.free()
 	nav._physics_process(0.6)
-	ok = _check("a freed node ends it and clears the route", [nav._following, nav.has_path()], [false, false]) and ok
+	ok = _check("a freed node ends the follow and the route under way runs on", [nav._following, nav.has_path(), nav.path_goal_cell()], [false, true, Vector2i(12, 13)]) and ok
 	nav.free()
 	host.free()
 	script._shared_max_paths_per_tick = budget

@@ -4613,8 +4613,9 @@ func _stop_following() -> void:
 	_follow_failed = false
 
 # @ace_hidden
-## The follow's share of a physics tick: the node freed ends it; otherwise, once per Repath Interval, a
-## new route when the node has moved from the spot last searched, or when the last search found
+## The follow's share of a physics tick: the node freed ends the follow, and the route under way runs on
+## to its last spot (dropping it could leave a body in the middle of a jump with nothing steering it);
+## otherwise, once per Repath Interval, a new route when the node has moved from the spot last searched, or when the last search found
 ## nothing and the map has changed since.
 func _step_follow() -> void:
 	if not _following:
@@ -4622,7 +4623,6 @@ func _step_follow() -> void:
 	if not is_instance_valid(_follow_target):
 		_stop_following()
 		_ride_held = false
-		_finish_path()
 		return
 	if _repath_clock < repath_interval:
 		return
