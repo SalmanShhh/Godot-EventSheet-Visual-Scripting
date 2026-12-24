@@ -25,6 +25,16 @@ const VERDICT_DIFFERENT := "different"
 const VERDICT_UNREADABLE := "unreadable"
 const VERDICT_EMPTY := "empty"
 
+## What a handler read from a file remembers about its wiring, its header and where it sits, beside the
+## lists scene_wiring.gd keeps. Rows made from typed lines take all of it from the event they replace.
+const HANDLER_METAS: Array[String] = ["__source_leading_blanks", "__source_ready_blanks", "__source_ready_header",
+	"__source_retire_guard", "__source_guard_lines", "__source_lambda_connect", "__lambda_connect_id",
+	"__source_lambda_in_place", "__notification_if_chain", "__group_slug", "__region_before"]
+const SCENE_WIRING_PATH := "res://addons/eventforge/compiler/scene_wiring.gd"
+
+## True when the last rows asked for were refused because they would have changed lines outside the event.
+static var refused_outside: bool = false
+
 ## Near misses that deserve their own sentence: the line the reader wrote has `wrote`, the event has
 ## `wanted`. The sentence says why they are not the same thing. English code words, translated frame.
 ## A miss that links pages (`pages`) links Godot's pages on the idea that was missed, not the event's own idea.
@@ -438,27 +448,68 @@ static func replace_event(rows: Array, uid: String, made: Array) -> bool:
 ## event of the same function, otherwise ONE event of the original's trigger holding the lines as a
 ## GDScript block, so nothing typed is lost.
 static func rows_for_text(sheet: EventSheetResource, event: EventRow, text: String) -> Array:
+	refused_outside = false
 	var answer: Dictionary = event_code(sheet, event)
 	if not bool(answer.get("ok", false)) or text.strip_edges().is_empty():
 		return []
 	var reading: Dictionary = read_back(sheet, str(answer["header"]), text)
 	if _reads_cleanly(reading, event, sheet):
-		return _as_event_of(reading.get("rows", []), event, sheet)
-	return [_kept_as_block(event, text)]
+		return _only_inside(sheet, event, _as_event_of(reading.get("rows", []), event, sheet))
+	return _only_inside(sheet, event, [_kept_in_place(sheet, event, text)])
 
 
 ## The same, with one more gate for an edit made in the panel: the rows must write the lines that
 ## were typed (spacing apart). A reading that would change what the lines mean is refused for a block
 ## holding them exactly as typed, so an edit can never change what the file does behind its writer's back.
 static func rows_for_edit(sheet: EventSheetResource, event: EventRow, text: String) -> Array:
+	refused_outside = false
 	var answer: Dictionary = event_code(sheet, event)
 	if not bool(answer.get("ok", false)) or text.strip_edges().is_empty():
 		return []
 	var reading: Dictionary = read_back(sheet, str(answer["header"]), text)
 	if _reads_cleanly(reading, event, sheet) and reading.get("sheet") != null \
 			and same_code(text.split("\n"), compiled_lines(reading["sheet"])):
-		return _as_event_of(reading.get("rows", []), event, sheet)
-	return [_kept_as_block(event, text)]
+		return _only_inside(sheet, event, _as_event_of(reading.get("rows", []), event, sheet))
+	return _only_inside(sheet, event, [_kept_in_place(sheet, event, text)])
+
+
+static func _kept_in_place(sheet: EventSheetResource, event: EventRow, text: String) -> EventRow:
+	var kept: EventRow = _kept_as_block(event, text)
+	_keep_place(kept, event, sheet)
+	return kept
+
+
+## `made` when putting it in place of `event` leaves every line outside the event's own as it was, else
+## nothing. The one header change allowed is a parameter the typed lines now use losing its underscore.
+static func _only_inside(sheet: EventSheetResource, event: EventRow, made: Array) -> Array:
+	var compiler: GDScript = ReadingDoors.compiler()
+	var compiled: Dictionary = compiler.echo(sheet, true)
+	var own: Vector2i = EventSheetLineRowMapper.range_for_resource(compiled.get("source_map", []), event)
+	var trial: EventSheetResource = sheet.duplicate(true)
+	var copies: Array = made.map(func(row: Variant) -> Variant: return (row as Resource).duplicate(true))
+	if own.x <= 0 or trial == null or not replace_event(trial.events, event.event_uid, copies):
+		refused_outside = true
+		return []
+	var before: PackedStringArray = str(compiled.get("output", "")).split("\n")
+	var after: PackedStringArray = str(compiler.echo(trial, true).get("output", "")).split("\n")
+	var head: int = own.x - 1
+	if before[head].begins_with("func "):
+		head += 1
+	var tail: int = before.size() - mini(own.y, before.size())
+	var kept: bool = after.size() >= head + tail
+	for line: int in range(head if kept else 0):
+		if before[line] != after[line] and not (before[line].begins_with("func ") and _used_names(before[line]) == _used_names(after[line])):
+			kept = false
+	for offset: int in range(1, (tail if kept else 0) + 1):
+		if before[before.size() - offset] != after[after.size() - offset]:
+			kept = false
+	refused_outside = not kept
+	return made if kept else []
+
+
+## A function header with its parameters' unused marks taken off.
+static func _used_names(header: String) -> String:
+	return header.replace("(_", "(").replace(", _", ", ")
 
 
 ## Whether two blocks of lines are the same code: the same lines, each with its spaces (outside
@@ -507,24 +558,44 @@ static func _top_event_of(rows: Array, event: EventRow) -> EventRow:
 ## The rows a reading made, given the practised event's own trigger (a sub-event has none, so the rows
 ## that replace it have none either).
 static func _as_event_of(rows: Array, event: EventRow, sheet: EventSheetResource) -> Array:
-	if _top_event_of(sheet.events, event) == event:
-		return rows
-	for row: Variant in rows:
-		var made: EventRow = row as EventRow
-		if made != null:
-			made.trigger_provider_id = event.trigger_provider_id
-			made.trigger_id = event.trigger_id
-			made.trigger_params = event.trigger_params.duplicate(true)
-			made.trigger_args = event.trigger_args
+	for index: int in range(rows.size()):
+		if rows[index] is EventRow:
+			_carry_trigger(rows[index] as EventRow, event, index == 0)
+			if index == 0:
+				_keep_place(rows[index] as EventRow, event, sheet)
 	return rows
+
+
+## A handler in the middle of an opened file is held in its place by its event's uid, so the first row
+## made for such an event keeps that uid.
+static func _keep_place(made: EventRow, event: EventRow, sheet: EventSheetResource) -> void:
+	for row: Variant in sheet.events:
+		if row is EventAnchorRow and (row as EventAnchorRow).event_uids.has(event.event_uid):
+			made.event_uid = event.event_uid
+
+
+## Everything that names `event`'s trigger, its handler and its wiring, put on `made`.
+static func _carry_trigger(made: EventRow, event: EventRow, first: bool) -> void:
+	made.trigger_provider_id = event.trigger_provider_id
+	made.trigger_id = event.trigger_id
+	made.trigger = event.trigger
+	made.trigger_params = event.trigger_params.duplicate(true)
+	made.trigger_args = event.trigger_args
+	made.trigger_source_path = event.trigger_source_path
+	made.connect_short = event.connect_short
+	made.readable_handler_name = event.readable_handler_name
+	var wiring: Array[String] = []
+	wiring.assign(load(SCENE_WIRING_PATH).SOURCE_METAS + HANDLER_METAS)
+	for meta: String in wiring:
+		if event.has_meta(meta) and (first or meta != "__region_before"):
+			made.set_meta(meta, event.get_meta(meta))
+		elif made.has_meta(meta):
+			made.remove_meta(meta)
 
 
 static func _kept_as_block(event: EventRow, text: String) -> EventRow:
 	var kept: EventRow = EventRow.new()
-	kept.trigger_provider_id = event.trigger_provider_id
-	kept.trigger_id = event.trigger_id
-	kept.trigger_params = event.trigger_params.duplicate(true)
-	kept.trigger_args = event.trigger_args
+	_carry_trigger(kept, event, true)
 	var raw: RawCodeRow = RawCodeRow.new()
 	raw.code = text.strip_edges(false, true)
 	kept.actions.append(raw)

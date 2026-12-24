@@ -11955,6 +11955,7 @@ AssetLib (Godot 4.6),AssetLib (en Godot 4.6)
 its file changed on disk since it was opened - open its tab and press Save to choose,su archivo cambió en disco desde que se abrió - abre su pestaña y pulsa Guardar para elegir
 %s was not saved: the file changed on disk since it was opened.,%s no se guardó: el archivo cambió en disco desde que se abrió.
 Kept the version here. Save again to write it over %s.,Se conserva la versión de aquí. Guarda de nuevo para escribirla sobre %s.
+"Not applied: those lines would change the file outside this event, so it is unchanged.","No aplicado: esas líneas cambiarían el archivo fuera de este evento, así que no ha cambiado."
 Nothing was saved: the file on disk changed since it was opened.,No se guardó nada: el archivo en disco cambió desde que se abrió.
 "Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.","Recargar lee el archivo en disco. Conservar esta versión deja lo que hay aquí, y el próximo Guardar lo escribe sobre el archivo, cuyo texto queda en las copias de seguridad de la hoja."
 Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,No se guardó nada: el archivo en disco cambió mientras lo editabas aquí. ¿Qué versión quieres?

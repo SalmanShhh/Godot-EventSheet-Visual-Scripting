@@ -11955,6 +11955,7 @@ AssetLib (Godot 4.6),AssetLib (в Godot 4.6)
 its file changed on disk since it was opened - open its tab and press Save to choose,"его файл изменился на диске после открытия - откройте вкладку и нажмите «Сохранить», чтобы выбрать"
 %s was not saved: the file changed on disk since it was opened.,%s не сохранён: файл изменился на диске после открытия.
 Kept the version here. Save again to write it over %s.,"Оставлена версия отсюда. Сохраните ещё раз, чтобы записать её поверх %s."
+"Not applied: those lines would change the file outside this event, so it is unchanged.","Не применено: эти строки изменили бы файл за пределами этого события, поэтому он не изменён."
 Nothing was saved: the file on disk changed since it was opened.,Ничего не сохранено: файл на диске изменился после открытия.
 "Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.","«Перезагрузить» читает файл на диске. «Оставить эту версию» сохраняет здесь то, что есть, и следующее сохранение запишет это поверх файла; его текст останется в резервных копиях листа."
 Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,"Ничего не сохранено: файл на диске изменился, пока вы редактировали его здесь. Какую версию оставить?"

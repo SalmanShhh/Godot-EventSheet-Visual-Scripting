@@ -220,7 +220,9 @@ func apply() -> bool:
 	var before_lines: PackedStringArray = _original.split("\n")
 	var made: Array = EventSheetPracticeCheck.rows_for_edit(_dock._current_sheet, event, text)
 	if made.is_empty():
-		_dock._set_status(EventSheetL10n.translate("Those lines could not be read, so the event is unchanged."), true)
+		_dock._set_status(EventSheetL10n.translate("Not applied: those lines would change the file outside this event, so it is unchanged.")
+			if EventSheetPracticeCheck.refused_outside
+			else EventSheetL10n.translate("Those lines could not be read, so the event is unchanged."), true)
 		return false
 	var uid: String = _uid
 	var summary: String = receipt(before_lines, text.split("\n"))

@@ -374,7 +374,9 @@ func use_my_code() -> bool:
 		return false
 	var made: Array = rows_for_text(_dock._current_sheet, event, _code.text)
 	if made.is_empty():
-		_dock._set_status(EventSheetL10n.translate("Those lines could not be read, so the event is unchanged."), true)
+		_dock._set_status(EventSheetL10n.translate("Not applied: those lines would change the file outside this event, so it is unchanged.")
+			if EventSheetPracticeCheck.refused_outside
+			else EventSheetL10n.translate("Those lines could not be read, so the event is unchanged."), true)
 		return false
 	var uid: String = _event_uid
 	var changed: bool = _dock._perform_undoable_sheet_edit("Use My Code", func() -> bool:

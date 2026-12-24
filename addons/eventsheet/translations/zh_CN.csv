@@ -11955,6 +11955,7 @@ AssetLib (Godot 4.6),AssetLib（Godot 4.6）
 its file changed on disk since it was opened - open its tab and press Save to choose,打开之后磁盘上的文件已改变 - 打开它的标签页并按保存来选择
 %s was not saved: the file changed on disk since it was opened.,%s 未保存：打开之后磁盘上的文件已改变。
 Kept the version here. Save again to write it over %s.,已保留这里的版本。再次保存即可用它覆盖 %s。
+"Not applied: those lines would change the file outside this event, so it is unchanged.",未应用：这些行会改动此事件之外的文件内容，因此保持不变。
 Nothing was saved: the file on disk changed since it was opened.,没有保存任何内容：打开之后磁盘上的文件已改变。
 "Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.",“重新加载”读取磁盘上的文件。“保留此版本”让这里的内容保持不变，下次保存会用它覆盖文件，原文件内容保存在事件表备份中。
 Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,没有保存任何内容：你在这里编辑时，磁盘上的文件已改变。要用哪个版本？

@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: changing a signal event's lines as code keeps the signal connected
+
+- Editing an event as code in the Both view, or using your own lines in the practice window, keeps the signal it answers, the handler's name and how the file connected it. A change that would alter lines outside the event is refused and the sheet is left as it was.
+
 ### Fixed: What Changed shows the lines that changed
 
 - The comparison is line by line, so three changed lines read as three, not as everything between the first and the last. When the file was changed outside the editor the window says so and shows each line as yours and as on disk.

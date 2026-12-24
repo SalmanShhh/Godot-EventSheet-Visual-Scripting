@@ -11955,6 +11955,7 @@ AssetLib (Godot 4.6),AssetLib(Godot 4.6용)
 its file changed on disk since it was opened - open its tab and press Save to choose,연 뒤로 디스크의 파일이 바뀌었습니다 - 해당 탭을 열고 저장을 눌러 선택하세요
 %s was not saved: the file changed on disk since it was opened.,%s이(가) 저장되지 않았습니다. 연 뒤로 디스크의 파일이 바뀌었습니다.
 Kept the version here. Save again to write it over %s.,여기 버전을 유지했습니다. 다시 저장하면 %s에 덮어씁니다.
+"Not applied: those lines would change the file outside this event, so it is unchanged.",적용하지 않았습니다. 그 줄은 이 이벤트 밖의 파일을 바꾸게 되므로 그대로 두었습니다.
 Nothing was saved: the file on disk changed since it was opened.,아무것도 저장하지 않았습니다. 연 뒤로 디스크의 파일이 바뀌었습니다.
 "Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.","'다시 불러오기'는 디스크의 파일을 읽습니다. '이 버전 유지'는 여기 내용을 그대로 두며, 다음 저장 때 파일에 덮어씁니다. 덮어쓰이는 내용은 시트 백업에 남습니다."
 Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,아무것도 저장하지 않았습니다. 여기서 편집하는 동안 디스크의 파일이 바뀌었습니다. 어느 버전을 쓸까요?
