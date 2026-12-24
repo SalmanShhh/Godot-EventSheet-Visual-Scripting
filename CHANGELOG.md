@@ -12,6 +12,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - The scene is searched once for the node that runs the sheet, not once for every node in it, so a key in a value box no longer stalls for seconds on a scene of a thousand nodes whether or not the sheet is in it.
 
+### Fixed: an angle between two values that are not positions
+
+- `start.direction_to(goal).angle()` reads "the angle from start to goal" instead of "direction from start to goal.angle()".
+
 ### Fixed: angle sentences, live checks on rows with optional parts, and the picker while it is still reading
 
 - "The angle from A to B" and "the direction from A to B" name an end that is not a position as what it is (a variable, a sum, another member) instead of the object that happens to hold it.

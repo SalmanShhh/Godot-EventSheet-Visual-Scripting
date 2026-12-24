@@ -12554,9 +12554,9 @@ static func vector_colour_words(text: String, context: Dictionary) -> String:
 	return _direction_between_words(text, context)
 
 
-## `a.direction_to(b).angle()` is the angle one place lies at from another, and said as that. Written from a
-## `$Node`, the call without `.angle()` is claimed too: the general pass would leave the `$` standing in
-## front of the words. A plain receiver without `.angle()` keeps the reading it has.
+## `a.direction_to(b).angle()` is the angle one place lies at from another, and said as that, with an end that is
+## no position written as what it is. From a `$Node` position the call without `.angle()` is claimed too, or the
+## general pass would leave the `$` in front of the words. A plain receiver without `.angle()` reads as before.
 static func _toward_words(text: String, context: Dictionary) -> String:
 	const TOWARD := ".direction_to("
 	const ANGLE := ".angle()"
@@ -12568,8 +12568,8 @@ static func _toward_words(text: String, context: Dictionary) -> String:
 	var to_point: String = call_text.substr(at + TOWARD.length(), call_text.length() - at - TOWARD.length() - 1)
 	var angled: bool = call_text.length() != text.length()
 	if not is_simple_target(from_point.trim_prefix("$")) or from_point.contains("[") or to_point.strip_edges().is_empty() \
-			or (not angled and not from_point.begins_with("$")) or split_top_level(to_point, ",").size() != 1 \
-			or not _is_place(from_point):
+			or split_top_level(to_point, ",").size() != 1 \
+			or (not angled and not (from_point.begins_with("$") and _is_place(from_point))):
 		return ""
 	return _fill(translate("the angle from {from} to {to}") if angled else translate("the direction from {from} to {to}"),
 		{"from": _point_words(from_point, context), "to": _point_words(to_point, context)})
