@@ -302,6 +302,8 @@ class NavScan extends RefCounted:
 	var at: Vector2 = Vector2.ZERO
 	## Cell to "solid", "jump_thru" or a slope word.
 	var cells: Dictionary = {}
+	## True when any of the cells is a jump-through platform, which a solid cell read later replaces.
+	var platforms: bool = false
 	## True once the body has moved away: its cells are off the map until it is read again.
 	var gone: bool = false
 
@@ -1054,27 +1056,38 @@ func _scan_body(body: StaticBody2D) -> NavScan:
 				continue
 		var outline: PackedVector2Array = xform * local
 		var box: Rect2 = xform * area
+		# An upright rectangle covers exactly the cells of its box, so none of them needs the polygon test.
+		var upright: bool = shape is RectangleShape2D and is_zero_approx(xform.get_rotation()) and is_zero_approx(xform.get_skew())
 		var first: Vector2i = _world_to_cell(box.position + Vector2(1.0, 1.0))
 		var last: Vector2i = _world_to_cell(box.end - Vector2(1.0, 1.0))
+		# Solid beats whatever was read before, so a solid upright box is just filled: most of a level.
+		if upright and not one_way:
+			for gy in range(first.y, last.y + 1):
+				for gx in range(first.x, last.x + 1):
+					scan.cells[Vector2i(gx, gy)] = "solid"
+			continue
 		for gy in range(first.y, last.y + 1):
 			for gx in range(first.x, last.x + 1):
 				var cell: Vector2i = Vector2i(gx, gy)
-				var middle: Vector2 = _cell_world(cell)
-				var covered: PackedVector2Array = PackedVector2Array()
-				if outline.is_empty():
-					if not shape.collide(xform, probe, Transform2D(0.0, middle)):
-						continue
-				else:
-					var square: PackedVector2Array = Transform2D(0.0, middle) * PackedVector2Array([Vector2(-half + 1.0, -half + 1.0), Vector2(half - 1.0, -half + 1.0), Vector2(half - 1.0, half - 1.0), Vector2(-half + 1.0, half - 1.0)])
-					var pieces: Array[PackedVector2Array] = Geometry2D.intersect_polygons(outline, square)
-					if pieces.is_empty():
-						continue
-					for piece: PackedVector2Array in pieces:
-						for point: Vector2 in piece:
-							covered.append(point - middle)
-				var state: String = _shape_state(covered, half - 1.0, one_way) if not covered.is_empty() else ("jump_thru" if one_way else "solid")
+				var state: String = "jump_thru" if one_way else "solid"
+				if not upright:
+					var middle: Vector2 = _cell_world(cell)
+					var covered: PackedVector2Array = PackedVector2Array()
+					if outline.is_empty():
+						if not shape.collide(xform, probe, Transform2D(0.0, middle)):
+							continue
+					else:
+						var square: PackedVector2Array = Transform2D(0.0, middle) * PackedVector2Array([Vector2(-half + 1.0, -half + 1.0), Vector2(half - 1.0, -half + 1.0), Vector2(half - 1.0, half - 1.0), Vector2(-half + 1.0, half - 1.0)])
+						var pieces: Array[PackedVector2Array] = Geometry2D.intersect_polygons(outline, square)
+						if pieces.is_empty():
+							continue
+						for piece: PackedVector2Array in pieces:
+							for point: Vector2 in piece:
+								covered.append(point - middle)
+					state = _shape_state(covered, half - 1.0, one_way) if not covered.is_empty() else ("jump_thru" if one_way else "solid")
 				if not (_is_jump_thru_state(state) and str(scan.cells.get(cell, "")) != "" and not _is_jump_thru_state(str(scan.cells[cell]))):
 					scan.cells[cell] = state
+					scan.platforms = scan.platforms or _is_jump_thru_state(state)
 	return scan
 
 ## Lays every scanned body's cells onto the map again (solid beats jump-through), leaving out bodies
@@ -1082,12 +1095,18 @@ func _scan_body(body: StaticBody2D) -> NavScan:
 ## @ace_hidden
 func _apply_scans() -> void:
 	_body_states.clear()
+	var platforms: bool = false
 	for id in _scans.keys():
 		var scan: NavScan = _scans[id]
 		if not is_instance_valid(scan.node):
 			_scans.erase(id)
 			continue
 		if scan.gone:
+			continue
+		platforms = platforms or scan.platforms
+		# Until a platform has been laid there is nothing to replace, so the cells are only added.
+		if not platforms:
+			_body_states.merge(scan.cells)
 			continue
 		for cell in scan.cells:
 			if not _body_states.has(cell) or _is_jump_thru_state(str(_body_states[cell])):

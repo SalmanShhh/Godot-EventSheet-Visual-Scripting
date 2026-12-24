@@ -141,6 +141,11 @@ static func _body_pins(script: GDScript) -> bool:
 	ok = _check("the corners beside a rotated bar stay open", [nav.tile_state(3, 0), nav.tile_state(0, 3)], ["clear", "clear"]) and ok
 	ok = _check("the bar itself is there", nav.tile_state(1, 1) != "clear", true) and ok
 	ok = _check("a one-way body is a platform only while it faces up", [nav.tile_state(6, 1), nav.tile_state(8, 1)], ["jump_thru", "clear"]) and ok
+	var crate: StaticBody2D = _body(Vector2(352, 160), Vector2(64, 64), false)
+	level.add_child(crate)
+	nav.scan_collision_bodies(level)
+	nav.regenerate_nav_graph()
+	ok = _check("an upright box fills its own cells and no others", [nav.tile_state(10, 4), nav.tile_state(11, 5), nav.tile_state(9, 4), nav.tile_state(11, 3)], ["solid", "solid", "clear", "clear"]) and ok
 	var count: int = nav.graph_node_count()
 	nav.scan_collision_bodies(level)
 	nav.regenerate_nav_graph()
