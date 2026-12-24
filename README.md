@@ -57,7 +57,7 @@ Delete the plugin and this script still runs. The reverse works too: **open *any
 
 ## Quick start
 
-1. Copy `addons/eventforge/`, `addons/eventsheet/` and `addons/eventsheet_library/` into your Godot **4.6+** project (the editor plugin hangs its documentation panel with `EditorDock`, which Godot added in 4.6; tested through **4.7 stable**). The library holds the 140 behavior packs in a folder Godot never imports (it carries a `.gdignore`), so none of them reach the picker or your exported game until you add one: the Welcome asks what you are making and copies the packs you pick into `eventsheet_addons/`, and Godot's own **Create Node** window and the Behaviour library add more later. A few built-in rows (a free-spot spawn, a retire that works whether the Object Pool is an autoload or a child node of a scene, a bus mix) call a small script of their own; the plugin carries those too and copies one into `eventsheet_addons/` the moment you apply a row that needs it. Removal is clean - see [uninstall](docs/GUIDE-UNINSTALL.md).
+1. Copy `addons/eventforge/`, `addons/eventsheet/` and `addons/eventsheet_library/` into your Godot **4.6+** project (the editor plugin hangs its documentation panel with `EditorDock`, which Godot added in 4.6; tested through **4.7 stable**, with the test suite also run on **4.8 stable**). The library holds the 140 behavior packs in a folder Godot never imports (it carries a `.gdignore`), so none of them reach the picker or your exported game until you add one: the Welcome asks what you are making and copies the packs you pick into `eventsheet_addons/`, and Godot's own **Create Node** window and the Behaviour library add more later. A few built-in rows (a free-spot spawn, a retire that works whether the Object Pool is an autoload or a child node of a scene, a bus mix) call a small script of their own; the plugin carries those too and copies one into `eventsheet_addons/` the moment you apply a row that needs it. Removal is clean - see [uninstall](docs/GUIDE-UNINSTALL.md).
 2. **Project Settings → Plugins** → enable **Godot EventSheets**.
 3. Open the **EventSheet** tab in the main editor strip (next to 2D/3D/Script).
 4. **New… → Platformer Starter**, add events (live search also understands other editors' words like *"every tick"*), and Run.
@@ -126,7 +126,7 @@ Each item is in the [CHANGELOG](docs/changelog/v0.21.0.md); the release notes li
 
 **Measured** on our test machine: enabling the plugin takes **440 to 450 ms**; the first sheet tab of a session **about 21 s** (20.7 to 20.8 s in three runs of `tools/measure_editor_boot.gd` inside a real editor; about 30 s at `v0.18.0`).
 
-**Quality** - the full test suite and CI run on every push; byte-exact round-trips guard your files; generated code never depends on the plugin. **Verified on Godot 4.7 stable.**
+**Quality** - the full test suite and CI run on every push; byte-exact round-trips guard your files; generated code never depends on the plugin. **Verified on Godot 4.7 stable; the test suite also passes on 4.8 stable.**
 
 ### Coming in v0.22.0
 

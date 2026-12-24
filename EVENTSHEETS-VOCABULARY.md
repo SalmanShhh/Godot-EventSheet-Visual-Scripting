@@ -3715,8 +3715,8 @@ the things AROUND an object: picking, layers and Z order, text, the browser.
 - **Set Word Wrap On** (`target: String`) - Wraps long text onto the next line at word boundaries instead of running off the edge. The box has to have a width for wrapping to have anything to wrap to.
 - **Set Word Wrap Off** (`target: String`) - Keeps the text on one line, however long it gets.
 - **Go To URL** (`url: String`) - Opens a web address outside the game: a store page, a wiki, a bug form. It leaves the game running, so say where the player is going before you send them there.
-- **Request Fullscreen** - Takes the game fullscreen. In a web build a browser only grants this from a real click, which is why it belongs under a button's own event rather than under a timer.
-- **Leave Fullscreen** - Puts the game back in a window.
+- **Request Fullscreen** - Takes the game fullscreen. In a web build a browser only grants this from a real click, which is why it belongs under a button's own event rather than under a timer. In a desktop game use Go Fullscreen, which stays in step with Godot 4.8's Alt+Enter.
+- **Leave Fullscreen** - Puts the game back in a window. In a desktop game use Go Windowed, which stays in step with Godot 4.8's Alt+Enter.
 - **Alert** (`message: String`) - Shows a plain system message box and waits for the player to dismiss it. It stops everything while it is up, so it is for the one thing that must be read - not for anything the game itself can say.
 - **Vibrate** (`milliseconds: String`) - Buzzes a phone or tablet. Does nothing on a desktop, so it is safe to leave in a build that runs on both.
 
@@ -3749,7 +3749,7 @@ Audio (the Audio vocabulary, the Godot way).
 - **Is Playing** (`target: String`) - True when this audio player is currently making sound.
 
 #### Actions
-- **Play Sound** (`path: String, bus: String, volume_db: String`) - Plays a sound file once on a chosen bus and volume, then cleans itself up. Remembers the shot as the LAST SOUND, so Set Last Sound Playback Rate right after can retune it.
+- **Play Sound** (`path: String, bus: String, volume_db: String`) - Plays a sound file once on a chosen bus and volume, then cleans itself up. Remembers the shot as the LAST SOUND, so Set Last Sound Playback Rate right after can retune it. From Godot 4.8, a sound asked for during a pause waits for the game to resume unless this node keeps running while paused.
 - **Play Sound At (2D)** (`path: String, position: String`) - Plays a sound at a world position so it gets louder or quieter with distance. Remembers the shot as the LAST SOUND for the last-sound actions.
 - **Set Last Sound Playback Rate** (`rate: String`) - Changes the speed and pitch of the sound the last Play Sound started (1 = normal). Put it right after Play Sound - the default randf_range(0.9, 1.1) gives every shot a slightly different pitch.
 - **Set Last Sound Volume** (`db: String`) - Changes the volume of the sound the last Play Sound started, in decibels.
@@ -4820,7 +4820,7 @@ the Editor object (plugin lifecycle, docks, menu items, object types).
 - **Editor Icon** (`icon_name: String`) - One of the editor's own icons, so a tool's buttons and docks look like the editor around them instead of shipping their own art. The field draws the icon it names as you pick it.
 - **Editor Preference** (`path: String`) - One value out of the user's own Editor Settings - their theme colour, grid step, font size. Read it so a tool matches the editor the person in front of it actually set up.
 - **Project Setting** (`path: String`) - One value out of this project's own settings. Unlike a preference, it is saved with the project, so every person opening it sees the same answer.
-- **Workspace Area** - The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled; Godot 4.8 and later prefer a dock.
+- **Workspace Area** - The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled. On Godot 4.8 and later, something added after that is not shown.
 - **Editor Settings** - The editor's own settings object - read a user's grid step, theme or font size from it.
 - **Undo History** - The editor's undo / redo history. Put it in a local object variable and add do / undo steps to it, so Ctrl+Z reverses what your tool changed.
 
@@ -6321,7 +6321,7 @@ System (event-sheet System parity)
 
 #### Actions
 - **Set Time Scale** (`scale: String`) - Speeds up or slows the whole game; use for slow-motion or pausing.
-- **Set Fullscreen Mode** (`mode: String`) - Switches the game window between windowed, fullscreen and other display modes.
+- **Set Fullscreen Mode** (`mode: String`) - Switches the game window between windowed, fullscreen and other display modes. For plain fullscreen or windowed, Go Fullscreen and Go Windowed stay in step with Godot 4.8's Alt+Enter.
 - **Set Window Size** (`size: String`) - Resizes the game window to a chosen pixel width and height.
 - **Take Screenshot** (`path: String`) - Saves what's on screen right now as a PNG file.
 - **Set Max FPS** (`fps: String`) - Caps how many frames per second the game renders - save battery or steady the pace.
@@ -6773,7 +6773,7 @@ Game Window vocabulary (control the OS window from events).
 - **Go Fullscreen** - Switches the game to borderless fullscreen.
 - **Go Windowed** - Switches the game back to a normal window.
 - **Go Exclusive Fullscreen** - Switches to exclusive fullscreen (the mode that takes over the whole display).
-- **Toggle Fullscreen** - Flips between fullscreen and windowed - handy on an Alt+Enter shortcut.
+- **Toggle Fullscreen** - Flips between fullscreen and windowed, for a button or a key such as F11. Godot 4.8 already does this on Alt+Enter.
 - **Set Window Size** (`width: int, height: int`) - Resizes the game window to an exact pixel size.
 - **Set Window Position** (`x: int, y: int`) - Moves the game window to a position on the screen.
 - **Center Window** - Centers the game window on the screen.
