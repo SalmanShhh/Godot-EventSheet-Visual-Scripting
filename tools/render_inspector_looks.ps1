@@ -26,7 +26,12 @@ if ($Variant -eq "scaled") {
 	$lines += 'interface/editor/appearance/display_scale = 7'
 	$lines += 'interface/editor/appearance/custom_display_scale = 1.5'
 }
-Set-Content -Path (Join-Path $config "Godot\editor_settings-4.7.tres") -Value $lines -Encoding utf8
+# The editor reads the file named for its own version and saves one if there is none, so earlier ones go
+# and the seed is written under the version of the Godot that is about to run.
+$version = [regex]::Match((& $env:GODOT --version | Out-String), "(\d+)\.(\d+)")
+if (-not $version.Success) { throw "Could not read the version of $env:GODOT." }
+Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $config "Godot\editor_settings-*.tres")
+Set-Content -Path (Join-Path $config ("Godot\editor_settings-{0}.tres" -f $version.Value)) -Value $lines -Encoding utf8
 
 # The editor keeps the dock layout, and so the Inspector width, in the project cache; a run at the
 # default width starts with none saved, so an earlier narrow or wide run cannot leak into it.

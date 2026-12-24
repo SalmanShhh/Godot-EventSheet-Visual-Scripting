@@ -46,7 +46,12 @@ New-Item -ItemType Directory -Force -Path $settings | Out-Null
 # (or the editor saved on its way out) cannot leak into this one.
 $lines = Get-Content -Path (Join-Path $project "tools/doc_shots/editor_settings_dark.txt")
 if ($Light) { $lines = $lines | ForEach-Object { $_ -replace 'color_preset = "Default"', 'color_preset = "Light"' } }
-Set-Content -Path (Join-Path $settings "editor_settings-4.7.tres") -Value $lines -Encoding utf8
+# The editor reads the file named for its own version and saves one if there is none, so earlier ones go
+# and the seed is written under the version of the Godot that is about to run.
+$version = [regex]::Match((& $env:GODOT --version | Out-String), "(\d+)\.(\d+)")
+if (-not $version.Success) { throw "Could not read the version of $env:GODOT." }
+Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $settings "editor_settings-*.tres")
+Set-Content -Path (Join-Path $settings ("editor_settings-{0}.tres" -f $version.Value)) -Value $lines -Encoding utf8
 
 # What the plugin and the editor keep between runs: neither may leak into a picture.
 Get-ChildItem -Path (Join-Path $settings "app_userdata") -Recurse -File -ErrorAction SilentlyContinue |
