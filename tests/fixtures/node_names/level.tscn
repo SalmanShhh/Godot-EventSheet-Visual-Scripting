@@ -1,0 +1,30 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://tests/fixtures/node_names/player.gd" id="1"]
+[ext_resource type="PackedScene" path="res://tests/fixtures/node_names/eye.tscn" id="2"]
+
+[node name="Level" type="Node2D"]
+
+[node name="Player" type="Node2D" parent="."]
+script = ExtResource("1")
+
+[node name="UI" type="Control" parent="Player"]
+
+[node name="Panel" type="Panel" parent="Player/UI"]
+
+[node name="Score" type="Label" parent="Player/UI/Panel"]
+
+[node name="Left" type="Node2D" parent="Player"]
+
+[node name="Gun" type="Sprite2D" parent="Player/Left"]
+
+[node name="Right" type="Node2D" parent="Player"]
+
+[node name="Gun" type="Sprite2D" parent="Player/Right"]
+
+[node name="Bar" type="ProgressBar" parent="Player"]
+unique_name_in_owner = true
+
+[node name="Enemy" parent="Player" instance=ExtResource("2")]
+
+[node name="Coin" type="Area2D" parent="."]

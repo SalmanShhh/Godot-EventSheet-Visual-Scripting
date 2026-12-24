@@ -31,7 +31,9 @@ const MEASURED_FILES: int = 284
 ## Raised by 27 for a connection made in the scene: the compiler asks who wires a signal before writing its connect
 ## line, and a row given another trigger forgets what the file said about the old one.
 ## Raised by 8 for the connect line written the way the node is typed, and a script below the first node being read.
-const MEASURED_LINES: int = 158540
+## Raised by 94 for node names on rows: the object of a reference reads the scene's names, and a direction between
+## node places is said by them. The reader itself is a file of its own, reached by path.
+const MEASURED_LINES: int = 158634
 ## How far past the measured figure the closure may grow before the test fails. Room for
 ## ordinary growth of the files already in the set; not room for a new subtree. A flat margin, not a
 ## percentage, so the next overrun is caught while it is still small.

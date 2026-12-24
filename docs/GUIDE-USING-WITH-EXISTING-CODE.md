@@ -1423,6 +1423,13 @@ to the function it names, the same jump the Outline panel makes.
 
   ![A script of vector, colour, data-type and scene-tree lines opened as a sheet](images/reading-vectors-patterns-notes.png)
 
+- **A path reads as the node it reaches.** `$"../Coin".queue_free()` reads as **Coin**, **Queue free**, with
+  the Area2D icon, and `$UI/Panel/Score` as **Score**, its whole path on hover. When the sheet names two
+  nodes called `Gun`, they read **Left/Gun** and **Right/Gun**. The names come from the scene files that
+  wear the script, so an unsaved rename in the open scene shows once the scene is saved. A path the scene
+  does not have keeps the text as written, which is how a stale path shows itself. The file keeps the
+  spelling you typed.
+
 - **A `%Name` is an object, not a piece of typing.** Ticking *Access as Unique Name* in Godot's Scene
   dock is the engine's own way of saying "this one node, wherever I move it to". The sheet now speaks
   that word both ways. The Add window lists the scene's nodes, so picking a marked ProgressBar shows a

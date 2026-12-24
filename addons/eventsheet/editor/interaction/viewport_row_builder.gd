@@ -14234,7 +14234,12 @@ const SCOPED_INPUT_HANDLER_TRIGGERS: Array[String] = ["OnInputEvent", "OnControl
 func _handler_object_label(event_row: EventRow) -> String:
 	var source_path: String = event_row.trigger_source_path.strip_edges()
 	if not source_path.is_empty() and not source_path.begins_with("@") and not source_path.begins_with("autoload:"):
-		return source_path.get_file() if source_path.contains("/") else source_path
+		var reference: String = source_path if source_path.begins_with("%") else "$" + source_path
+		var named: String = str((_node_names.get("known", {}) as Dictionary).get(source_path, ""))
+		if not named.is_empty():
+			return named
+		return EventSheetSentence.object_of_reference(reference) if source_path.begins_with("%") \
+			else source_path.get_file()
 	return _object_label_for(event_row.trigger_provider_id, event_row.trigger_id, event_row.trigger_params)
 
 
@@ -16046,6 +16051,13 @@ static func is_function_return(action: Resource) -> bool:
 ## line that had no icon at all (a pick filter, a state's case, an Else) gets one. Display only:
 ## nothing here touches a span's words.
 func _dress_line_object_icons(spans: Array[EventSheetSemanticSpan]) -> void:
+	# A node shown by its name keeps the whole path one hover away.
+	var whole: Dictionary = _node_names.get("written", {})
+	for span: EventSheetSemanticSpan in spans:
+		if span != null and span.metadata is Dictionary and not (span.metadata as Dictionary).has("hover_note"):
+			var label: String = str((span.metadata as Dictionary).get("object_label", ""))
+			if whole.has(label):
+				(span.metadata as Dictionary)["hover_note"] = str(whole[label])
 	if not _viewport.show_object_icons:
 		return
 	for span: EventSheetSemanticSpan in spans:
@@ -16097,6 +16109,9 @@ func _resolve_line_object_icon(object_label: String) -> Texture2D:
 			return own_icon
 	# A name that came off a `$Path` is a NODE's name, never a class: `$Tree` is the node called Tree, so
 	# its icon is its real class in the scene, else the plain node's - not Godot's Tree control.
+	var scene_class: String = str((_node_names.get("classes", {}) as Dictionary).get(object_label, ""))
+	if not scene_class.is_empty():
+		return class_icon_with_ancestry(scene_class)
 	if _node_reference_labels.has(object_label):
 		var node_class: String = str(_lens_class_map.get(object_label, ""))
 		return class_icon_with_ancestry(node_class if not node_class.is_empty() else "Node")
@@ -17943,12 +17958,14 @@ func _ensure_event_spans(row_data: EventRowData) -> void:
 		_walked_names = walked_loop_names(event)
 		var outer_picked: Dictionary = _picked_words
 		_picked_words = EventSheetPickScope.object_words(_viewport._sheet as EventSheetResource, _event_chain(event))
+		var outer_names: Dictionary = EventSheetSentence.set_node_names(_node_names)
 		row_data.spans = _build_event_spans(event, row_data.in_verb_body,
 			row_data.action_slice_from, row_data.action_slice_to, row_data.conditions_hidden,
 			row_data.action_slice_tail)
 		_spawn_copy_names = outer_copies
 		_walked_names = outer_walked
 		_picked_words = outer_picked
+		EventSheetSentence.set_node_names(outer_names)
 		row_data.spans = _split_function_reference_spans(row_data.spans)
 		# An inert row takes nothing added to it - nothing that writes can reach it - so it offers no
 		# "+ Add action" / "+ Add condition": a door that opens nothing is worse than no door. That is a
@@ -18344,7 +18361,7 @@ func _object_label_for(provider_id: String, ace_id: String, params: Dictionary =
 			# the scene tree shows - not the class the vocabulary files the verb under.
 			if target.begins_with("$") or target.begins_with("%"):
 				var named: String = EventSheetSentence.object_of_reference(target)
-				if not named.is_empty() and named != target:
+				if not named.is_empty() and (named != target or (_node_names.get("missing", {}) as Dictionary).values().has(named)):
 					_node_reference_labels[named] = true
 					return named
 			# A target that names something this event (or one above it) PICKED reads as the picked type
@@ -21765,6 +21782,20 @@ var _lens_variable_regex: RegEx = null
 const NativeRowMarks := preload("res://addons/eventsheet/editor/interaction/native_row_marks.gd")
 const NativeVariableMarks := preload("res://addons/eventsheet/editor/interaction/native_variable_marks.gd")
 const NativeHeadMarks := preload("res://addons/eventsheet/editor/interaction/native_head_marks.gd")
+
+
+## What the scene says about the nodes this sheet mentions, read once per build of its rows.
+var _node_names: Dictionary = {}
+
+
+## Around one build of the rows: reads the names and hands them to the sentences, then takes them back, so
+## one sheet's names never reach another's.
+func name_nodes(on: bool) -> void:
+	_node_names = (load(NODE_NAMES_PATH) as GDScript).read(_viewport._sheet) if on else _node_names
+	EventSheetSentence.set_node_names(_node_names if on else {})
+
+
+const NODE_NAMES_PATH := "res://addons/eventsheet/editor/interaction/node_names.gd"
 
 
 ## Drops the per-rebuild answers, so the next row that asks reads the sheet as it is now. The

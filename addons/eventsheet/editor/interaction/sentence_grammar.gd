@@ -2660,7 +2660,7 @@ static func _call_statement(text: String, context: Dictionary) -> Dictionary:
 	var method: String = str(call.get("method", ""))
 	var args: PackedStringArray = call.get("args", PackedStringArray())
 	var self_object: String = str(context.get("self_object", OBJECT_SYSTEM))
-	var object_name: String = self_object if target.is_empty() or target == "self" else target
+	var object_name: String = self_object if target.is_empty() or target == "self" else object_of_reference(target)
 	# ────────────────────────────────────────────────────────────────────────────────────────────
 	# The calls an event sheet writes as one of its own verbs: an animation, a sound, a visibility switch,
 	# an angle, and a property set by name.
@@ -4286,13 +4286,30 @@ static func call_object(target: String, method: String, context: Dictionary) -> 
 	return helper if not helper.is_empty() else object_of_reference(receiver)
 
 
-## The object label a node reference reads under: `$Path/To/Label` and `%HpBar` name their last
-## segment, which is the name a reader sees in the scene tree. Anything else is its own label.
+## What the scene says about the nodes the sheet being built mentions (see node_names.gd): {"known":
+## {path: name}, "missing": {path: as written}}. Set around one build of rows and cleared after it.
+static var _node_names: Dictionary = {}
+
+
+## Returns the names that were set, for a build inside a build to put back.
+static func set_node_names(names: Dictionary) -> Dictionary:
+	var before: Dictionary = _node_names
+	_node_names = names
+	return before
+
+
+## The object label a node reference reads under: the node's name where the scene answers, the text as
+## written where the scene has no such node, else its last segment. Anything else is its own label.
 static func object_of_reference(reference: String) -> String:
 	var text: String = reference.strip_edges()
 	if not (text.begins_with("$") or text.begins_with("%")):
 		return text
 	var path: String = text.substr(1).strip_edges().trim_prefix("\"").trim_suffix("\"")
+	var key: String = path if text.begins_with("$") else "%" + path
+	if (_node_names.get("known", {}) as Dictionary).has(key):
+		return _node_names["known"][key]
+	if (_node_names.get("missing", {}) as Dictionary).has(key):
+		return text
 	var slash_at: int = path.rfind("/")
 	if slash_at >= 0:
 		path = path.substr(slash_at + 1)
@@ -5103,6 +5120,12 @@ static func _rewrite_calls(text: String, context: Dictionary = {}) -> String:
 		# The receiver-aware table first: `arr.size()` and `Input.get_vector(...)` say something
 		# only the whole chain can say, and the head alone would read as a bare `size`.
 		var chain: String = _trailing_chain(out)
+		if head == "direction_to" and arguments.size() == 1:
+			var toward: Dictionary = _toward_inside(out, arguments[0], text.substr(close_at + 1))
+			if not toward.is_empty():
+				out = out.substr(0, int(toward["from"])) + str(toward["words"])
+				index = close_at + 1 + int(toward["skip"])
+				continue
 		var receiver_reading: String = _receiver_idiom(chain, arguments)
 		if not receiver_reading.is_empty():
 			out = out.substr(0, out.length() - chain.length()) + receiver_reading
@@ -12580,6 +12603,44 @@ static func _toward_words(text: String, context: Dictionary) -> String:
 		return ""
 	return _fill(translate("the angle from {from} to {to}") if angled else translate("the direction from {from} to {to}"),
 		{"from": _point_words(from_point, context), "to": _point_words(to_point, context)})
+
+
+## `a.direction_to(b)` inside a longer value, where one end is a node reached by path or `.angle()` follows:
+## {from: where the words start in `before`, words, skip: how much of `after` they take}, else {}. A node
+## end is said by its name, and the angle is bracketed so the rest of the value does not read as its end.
+static func _toward_inside(before: String, argument: String, after: String) -> Dictionary:
+	if _toward_receiver_regex == null:
+		_toward_receiver_regex = RegEx.create_from_string(
+			"(?:[$%](?:\"[^\"]*\"|\\w+(?:/\\w+)*)|(?<![\\w$%\"/.])[A-Za-z_]\\w*)(?:\\.\\w+)*(?=\\.direction_to$)")
+	var hit: RegExMatch = _toward_receiver_regex.search(before)
+	if hit == null:
+		return {}
+	var receiver: String = hit.get_string()
+	var angled: bool = after.begins_with(".angle()")
+	var other: String = argument.strip_edges()
+	if not angled and not (receiver[0] in ["$", "%"] or other.begins_with("$") or other.begins_with("%")):
+		return {}
+	var ends: Dictionary = {"from": _node_named(receiver), "to": _node_named(other)}
+	if not angled:
+		return {"from": hit.get_start(), "words": str(RECEIVER_IDIOMS["direction_to"]).replace(
+			"{receiver}", ends["from"]).replace("{0}", ends["to"]), "skip": 0}
+	var words: String = _fill(translate("the angle from {from} to {to}"), ends)
+	var alone: bool = hit.get_start() == 0 and after == ".angle()"
+	return {"from": hit.get_start(), "words": words if alone else "(%s)" % words, "skip": ".angle()".length()}
+
+
+static var _toward_receiver_regex: RegEx = null
+
+
+## `$Path.member` said as `Name.member`: the node reference a value starts with, read as its object.
+static func _node_named(value: String) -> String:
+	if _leading_node_regex == null:
+		_leading_node_regex = RegEx.create_from_string("^[$%](?:\"[^\"]*\"|\\w+(?:/\\w+)*)")
+	var hit: RegExMatch = _leading_node_regex.search(value)
+	return value if hit == null else object_of_reference(hit.get_string()) + value.substr(hit.get_end())
+
+
+static var _leading_node_regex: RegEx = null
 
 
 ## `(a.position - b.position).normalized()` is the one thing every chase line means: the

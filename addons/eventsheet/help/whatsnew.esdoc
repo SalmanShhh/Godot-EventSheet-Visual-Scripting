@@ -6,6 +6,11 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Changed: a row names a node the way your scene does
+
+- The object column of a row shows the node's name and its class icon instead of the path written in the code: `$\"../Coin\"` and `%Coin` read **Coin**, `$UI/Panel/Score` reads **Score**, and hovering shows the whole path. Two nodes of one name read with as much path as tells them apart (**Left/Gun**, **Right/Gun**). A node your scene does not have keeps the text as written. The names come from the scene files; the script is not touched. A script no scene wears, or one whose scenes disagree, reads as before.
+- A direction between two nodes inside a longer value reads by their names (`direction from global_position to Coin.global_position * speed`) instead of `$direction from ...`, and `start.direction_to(goal).angle() + delta` reads `(the angle from start to goal) + delta`. Values typed into a built-in action's own fields are still shown as written.
+
 ### Added: a signal connected in the scene reads as a trigger wherever the script sits
 
 - A script on a child node, such as a player inside a level, whose signal is connected in Godot's Signals dock now opens with that handler as an event of the node that raises it (**Coin**, **On body entered**) instead of a loose function. The file is read as before and saves byte for byte the same, with no `connect` line added. It stays a function when two nodes raise it, when two handlers share one signal of one node, when the scenes or nodes wearing the script disagree, or when it is one of the script's published verbs.

@@ -3738,7 +3738,9 @@ func _refresh_rows() -> void:
 	# Building rows never waits for the project's first read of its scenes: a band that needs it is built without
 	# its answer and the rows are built again when it lands (see `rebuild_after_scene_read`).
 	EventSheetSceneConnections.set_withhold_answers(true)
+	_row_builder.name_nodes(true)
 	_root_rows = _build_rows_from_sheet(_sheet)
+	_row_builder.name_nodes(false)
 	EventSheetSceneConnections.set_withhold_answers(false)
 	_update_layout_style_signature(_get_font_size())
 	_reflow_flat_rows()
