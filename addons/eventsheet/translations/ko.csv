@@ -12040,3 +12040,5 @@ Shown as code: two kinds of line ending,코드로 표시: 줄 끝 방식이 두 
 Shown as code: unusual line endings or indentation,코드로 표시: 특이한 줄 구성
 "The sheet could not read this file's line endings or indentation and write them back unchanged, so its functions are shown as code.",시트가 이 파일의 줄 끝이나 들여쓰기를 읽어 그대로 다시 쓸 수 없어 함수가 코드로 표시됩니다.
 "This row asks the physics world on every frame. Project Settings > Physics > %s > Run On Separate Thread is on, so Godot only answers during the physics tick: this row stops with an error. Move the event to On Physics Process.",이 행은 매 프레임 물리 월드에 질의합니다. Project Settings > Physics > %s > Run On Separate Thread가 켜져 있어 Godot은 물리 틱 중에만 응답하므로 이 행은 오류로 멈춥니다. 이벤트를 On Physics Process로 옮기세요.
+Eight-way movement on the arrow keys - the shape every top-down game starts from.,방향키로 8방향 이동 - 모든 탑다운 게임의 출발점.
+"Phases from health, each starting exactly once, and a moment of safety after every hit.",체력에 따른 페이즈(각각 정확히 한 번 시작)와 맞을 때마다 잠깐의 무적 시간.

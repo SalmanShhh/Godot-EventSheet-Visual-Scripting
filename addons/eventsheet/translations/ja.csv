@@ -12040,3 +12040,5 @@ Shown as code: two kinds of line ending,コード表示: 改行コードが2種�
 Shown as code: unusual line endings or indentation,コード表示: 行の書き方が特殊です
 "The sheet could not read this file's line endings or indentation and write them back unchanged, so its functions are shown as code.",このファイルの改行やインデントを読み取って変更なしで書き戻すことができないため、関数はコードとして表示されます。
 "This row asks the physics world on every frame. Project Settings > Physics > %s > Run On Separate Thread is on, so Godot only answers during the physics tick: this row stops with an error. Move the event to On Physics Process.",この行は毎フレーム物理ワールドに問い合わせます。Project Settings > Physics > %s > Run On Separate Thread がオンのため、Godot は物理ティック中にしか応答せず、この行はエラーで停止します。イベントを On Physics Process に移してください。
+Eight-way movement on the arrow keys - the shape every top-down game starts from.,矢印キーでの 8 方向移動 - 見下ろし型ゲームの出発点。
+"Phases from health, each starting exactly once, and a moment of safety after every hit.",体力によるフェーズ (各 1 回だけ開始) と、被弾のたびの短い無敵時間。

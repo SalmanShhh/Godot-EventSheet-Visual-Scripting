@@ -82,7 +82,7 @@ const MENU_STARTERS: Array[Dictionary] = [
 	{"id": 1, "host": "CharacterBody2D", "label": "Platformer Starter", "section": "Scripts on a node", "shelf": "2D", "kind": "Platformer",
 		"pitch": "Run, jump and coyote time, already wired - a character that feels right on the first run."},
 	{"id": 2, "host": "CharacterBody2D", "label": "Top-down Starter", "section": "Scripts on a node", "shelf": "2D", "kind": "Top-down",
-		"pitch": "Eight-way movement and a camera that follows - the shape every top-down game starts from."},
+		"pitch": "Eight-way movement on the arrow keys - the shape every top-down game starts from."},
 	{"id": 6, "host": "CharacterBody3D", "label": "First-Person Controller (3D)", "section": "Scripts on a node", "shelf": "3D", "kind": "First person",
 		"pitch": "Walk relative to where the camera faces, and jump - a CharacterBody3D ready for a level."},
 	{"id": 7, "host": "CharacterBody3D", "label": "Third-Person Mover (3D)", "section": "Scripts on a node", "shelf": "3D", "kind": "Third person",
@@ -122,7 +122,7 @@ const MENU_STARTERS: Array[Dictionary] = [
 		"pitch": "Suspicion that fills while the target is seen, drains when it is not, and starts the hunt."},
 	{"id": 28, "host": "Node3D", "label": "Boss Fight (phases and i-frames)", "section": "Game shapes - a whole mechanic, ready to retune",
 		"shelf": "Game shapes", "kind": "Phases",
-		"pitch": "Phases from health, each starting exactly once, and attacks laid out as timelines."},
+		"pitch": "Phases from health, each starting exactly once, and a moment of safety after every hit."},
 	{"id": 29, "host": "Node", "label": "Mission Timer (a clock with a deadline)", "section": "Game shapes - a whole mechanic, ready to retune",
 		"shelf": "Game shapes", "kind": "Clock",
 		"pitch": "A countdown, the m:ss the player reads, and the fail event, as one shape."},
@@ -329,11 +329,11 @@ static func _build_loot_chest_starter() -> EventSheetResource:
 			"attributes": {"tooltip": "How much every miss raises the odds."}},
 		"pity_cap": {"type": "int", "default": 30, "exported": true,
 			"attributes": {"tooltip": "The number of misses that guarantees a rare item."}},
-		"pity": {"type": "int", "default": 0,
-			"attributes": {"tooltip": "How many misses have piled up since the last rare item."}}
+		"pity": {"type": "int", "default": 0, "exported": false,
+			"description": "How many misses have piled up since the last rare item."}
 	}
 	var note: CommentRow = CommentRow.new()
-	note.text = "[b]Loot Chest[/b] - a pity system. [code]pity[/code] counts the misses, the chance grows out of it, [code]pity_cap[/code] guarantees the win, and the win resets the counter. Tune the three exported numbers and leave the shape alone.\nFor a seeded run that replays identically, use the Advanced Random pack's Roll With Pity row instead - same shape, one row, and its counter rides the shared seed."
+	note.text = "[b]Loot Chest[/b] - a pity system. [code]pity[/code] counts the misses, the chance grows out of it, [code]pity_cap[/code] guarantees the win, and the win resets the counter. Tune the three exported numbers and leave the shape alone.\nMake a scene with a Node as its root, save this sheet, attach it to the Node and press Play. Nothing opens the chest by itself: call [code]open_chest[/code] from an event (a key press, say) and use what it answers.\nFor a seeded run that replays identically, use the Advanced Random pack's Roll With Pity row instead - same shape, one row, and its counter rides the shared seed."
 	sheet.events.append(note)
 	var open_chest: EventFunction = EventFunction.new()
 	open_chest.function_name = "open_chest"
@@ -370,12 +370,19 @@ static func _build_stealth_guard_starter() -> EventSheetResource:
 			"attributes": {"tooltip": "Suspicion gained each second while the target is in sight."}},
 		"calm_rate": {"type": "float", "default": 15.0, "exported": true,
 			"attributes": {"tooltip": "Suspicion lost each second while the target is out of sight."}},
-		"suspicion": {"type": "float", "default": 0.0},
-		"last_known": {"type": "Vector3", "default": Vector3.ZERO},
-		"state": {"type": "String", "default": "patrolling"}
+		"suspicion": {"type": "float", "default": 0.0, "exported": false,
+			"description": "From 0 to 100: how sure the guard is that someone is there."},
+		"last_known": {"type": "Vector3", "default": Vector3.ZERO, "exported": false,
+			"description": "Where the target was last seen or heard."},
+		"state": {"type": "State", "default": "State.PATROLLING", "expression": true, "exported": false,
+			"description": "What the guard is doing."}
 	}
+	var states: EnumRow = EnumRow.new()
+	states.enum_name = "State"
+	states.members = PackedStringArray(["PATROLLING", "HUNTING"])
+	sheet.events.append(states)
 	var note: CommentRow = CommentRow.new()
-	note.text = "[b]Stealth Guard[/b] - the detection loop. Suspicion FILLS while the target is seen and not hidden, DRAINS while it is not, and 100 starts the hunt; [code]last_known[/code] is where to walk to. The guard joins the listening group on created, so any Make Noise row nearby reaches its On Noise Heard event.\nSwap the distance test for the Line Of Sight 3D pack's cone of view, and the walk for the Nav Agent 3D pack - both drop straight in."
+	note.text = "[b]Stealth Guard[/b] - the detection loop. Suspicion FILLS while the target is seen and not hidden, DRAINS while it is not, and 100 starts the hunt; [code]last_known[/code] is where to walk to. The guard joins the listening group on created, so any Make Noise row nearby reaches its On Noise Heard event.\nSwap the distance test for the Line Of Sight 3D pack's cone of view, and the walk for the Nav Agent 3D pack - both drop straight in.\nMake a scene with a Node3D for the guard and another Node3D for the one it looks for. Save this sheet, attach it to the guard, drag the other node onto Target in the Inspector and press Play."
 	sheet.events.append(note)
 	var on_ready: EventRow = EventRow.new()
 	on_ready.trigger_provider_id = "Core"
@@ -389,7 +396,7 @@ static func _build_stealth_guard_starter() -> EventSheetResource:
 	tick.trigger_id = "OnPhysicsProcess"
 	var loop: RawCodeRow = RawCodeRow.new()
 	loop.code = "\n".join(PackedStringArray([
-		"var target_is_hidden: bool = target != null and bool(target.get(\"is_hidden\"))",
+		"var target_is_hidden: bool = target != null and target.get(\"is_hidden\") == true",
 		"var can_see: bool = target != null and global_position.distance_to(target.global_position) < sight_range",
 		"if can_see and not target_is_hidden:",
 		"\tsuspicion = minf(suspicion + detect_rate * delta, 100.0)",
@@ -397,7 +404,7 @@ static func _build_stealth_guard_starter() -> EventSheetResource:
 		"else:",
 		"\tsuspicion = maxf(suspicion - calm_rate * delta, 0.0)",
 		"if suspicion >= 100.0:",
-		"\tstate = \"hunting\""
+		"\tstate = State.HUNTING"
 	]))
 	tick.actions.append(loop)
 	sheet.events.append(tick)
@@ -424,16 +431,26 @@ static func _build_boss_fight_starter() -> EventSheetResource:
 	sheet.variables = {
 		"max_hp": {"type": "float", "default": 1000.0, "exported": true,
 			"attributes": {"tooltip": "Full health - the number every phase threshold is a share of."}},
-		"hp": {"type": "float", "default": 1000.0},
-		"phase": {"type": "int", "default": 1},
-		"invulnerable": {"type": "bool", "default": false}
+		"invulnerable_time": {"type": "float", "default": 0.5, "exported": true,
+			"attributes": {"tooltip": "Seconds after a hit during which further hits do nothing."}},
+		"hp": {"type": "float", "default": 0.0, "exported": false,
+			"description": "Health left. Filled from max_hp when the fight starts."},
+		"phase": {"type": "int", "default": 1, "exported": false,
+			"description": "The phase the fight is in: 1, 2 or 3."},
+		"invulnerable": {"type": "bool", "default": false, "exported": false,
+			"description": "True while the window after a hit is open."}
 	}
 	var note: CommentRow = CommentRow.new()
-	note.text = "[b]Boss Fight[/b] - phases from health, attacks from Timelines. Each threshold is guarded by the phase the fight is in, which is what makes a phase start exactly ONCE. Lay each attack out as a Timeline block (telegraph, strike, recover) and play it from the phase's own event.\nBind a HUD bar to [code]hp[/code] with the HUD Kit pack, and listen for On Defeated from anywhere."
+	note.text = "[b]Boss Fight[/b] - phases from health. Each threshold is guarded by the phase the fight is in, which is what makes a phase start exactly ONCE: put what changes in a phase under the line that starts it. After every hit the boss cannot be hurt for [code]invulnerable_time[/code] seconds.\nBind a HUD bar to [code]hp[/code] with the HUD Kit pack, and listen for On Defeated from anywhere.\nMake a scene with a Node3D as its root, save this sheet, attach it to the Node3D and press Play. Call [code]take_damage[/code] from whatever hits the boss."
 	sheet.events.append(note)
 	var defeated: RawCodeRow = RawCodeRow.new()
 	defeated.code = "## @ace_trigger\n## @ace_name(\"On Defeated\")\n## @ace_category(\"Boss\")\nsignal defeated"
 	sheet.events.append(defeated)
+	var on_ready: EventRow = EventRow.new()
+	on_ready.trigger_provider_id = "Core"
+	on_ready.trigger_id = "OnReady"
+	on_ready.actions.append(_starter_action("SetVar", {"var_name": "hp", "value": "max_hp"}))
+	sheet.events.append(on_ready)
 	var take_damage: EventFunction = EventFunction.new()
 	take_damage.function_name = "take_damage"
 	take_damage.description = "Applies a hit, unless the invulnerability window is open."
@@ -443,15 +460,19 @@ static func _build_boss_fight_starter() -> EventSheetResource:
 	take_damage.params.append(amount)
 	var body: RawCodeRow = RawCodeRow.new()
 	body.code = "\n".join(PackedStringArray([
-		"if invulnerable:",
+		"if invulnerable or hp <= 0.0:",
 		"\treturn",
-		"hp -= amount",
+		"hp = maxf(hp - amount, 0.0)",
 		"if phase < 2 and hp <= max_hp * 0.6:",
 		"\tphase = 2",
 		"if phase < 3 and hp <= max_hp * 0.25:",
 		"\tphase = 3",
 		"if hp <= 0.0:",
-		"\tdefeated.emit()"
+		"\tdefeated.emit()",
+		"\treturn",
+		"invulnerable = true",
+		"await get_tree().create_timer(invulnerable_time).timeout",
+		"invulnerable = false"
 	]))
 	take_damage.events.append(body)
 	sheet.functions.append(take_damage)
@@ -466,17 +487,24 @@ static func _build_mission_timer_starter() -> EventSheetResource:
 	sheet.custom_class_name = "MissionTimer"
 	sheet.class_description = "A mission clock: it counts down, it shows the time left as minutes and seconds, and it fails the mission at zero."
 	sheet.variables = {
-		"mission_time_left": {"type": "float", "default": 180.0, "exported": true,
-			"attributes": {"tooltip": "Seconds left on the mission clock. 180 is 3:00."}},
-		"time_label": {"type": "Node", "default": null, "exported": true,
-			"attributes": {"tooltip": "The HUD label that shows the time left."}}
+		"mission_time": {"type": "float", "default": 180.0, "exported": true,
+			"attributes": {"tooltip": "Seconds the mission lasts. 180 is 3:00."}},
+		"time_label": {"type": "Label", "default": null, "exported": true,
+			"attributes": {"tooltip": "The HUD label that shows the time left."}},
+		"mission_time_left": {"type": "float", "default": 0.0, "exported": false,
+			"description": "Seconds left on the mission clock."}
 	}
 	var note: CommentRow = CommentRow.new()
-	note.text = "[b]Mission Timer[/b] - a clock with a deadline. The countdown, the m:ss the player reads, and the fail event are one shape.\nTo carry the clock across scenes put [code]mission_time_left[/code] on an autoload; to survive a quit, set its Save choice to Auto. For a deadline that is not wall time (\"by nightfall\"), compare against your own clock variable instead."
+	note.text = "[b]Mission Timer[/b] - a clock with a deadline. The countdown, the m:ss the player reads, and the fail event are one shape.\nTo carry the clock across scenes put [code]mission_time_left[/code] on an autoload; to survive a quit, set its Save choice to Auto. For a deadline that is not wall time (\"by nightfall\"), compare against your own clock variable instead.\nMake a scene with a Node as its root and a Label under it. Save this sheet, attach it to the root, drag the Label onto Time Label in the Inspector and press Play."
 	sheet.events.append(note)
 	var failed: RawCodeRow = RawCodeRow.new()
 	failed.code = "## @ace_trigger\n## @ace_name(\"On Mission Time Up\")\n## @ace_category(\"Missions\")\nsignal mission_time_up"
 	sheet.events.append(failed)
+	var on_ready: EventRow = EventRow.new()
+	on_ready.trigger_provider_id = "Core"
+	on_ready.trigger_id = "OnReady"
+	on_ready.actions.append(_starter_action("SetVar", {"var_name": "mission_time_left", "value": "mission_time"}))
+	sheet.events.append(on_ready)
 	var tick: EventRow = EventRow.new()
 	tick.trigger_provider_id = "Core"
 	tick.trigger_id = "OnProcess"
@@ -484,7 +512,7 @@ static func _build_mission_timer_starter() -> EventSheetResource:
 	body.code = "\n".join(PackedStringArray([
 		"mission_time_left = maxf(0.0, mission_time_left - delta)",
 		"if time_label != null:",
-		"\ttime_label.set(\"text\", (\"%02d:%02d\" % [int(mission_time_left / 60.0), int(mission_time_left) % 60]))",
+		"\ttime_label.text = \"%02d:%02d\" % [int(mission_time_left / 60.0), int(mission_time_left) % 60]",
 		"if mission_time_left <= 0.0:",
 		"\tmission_time_up.emit()",
 		"\tset_process(false)"
@@ -907,37 +935,51 @@ static func _build_object_type_starter() -> EventSheetResource:
 static func _build_platformer_starter() -> EventSheetResource:
 	var sheet: EventSheetResource = EventSheetResource.new()
 	sheet.host_class = "CharacterBody2D"
+	sheet.variables = {
+		"speed": {"type": "float", "default": 220.0, "exported": true,
+			"attributes": {"tooltip": "Running speed in pixels per second."}},
+		"jump_velocity": {"type": "float", "default": -420.0, "exported": true,
+			"attributes": {"tooltip": "Upward speed of a jump. Negative is up."}},
+		"coyote_time": {"type": "float", "default": 0.1, "exported": true,
+			"attributes": {"tooltip": "Seconds after walking off a ledge during which a jump still works."}},
+		"coyote_left": {"type": "float", "default": 0.0, "exported": false,
+			"description": "Seconds of coyote time still left."}
+	}
 	var note: CommentRow = CommentRow.new()
-	note.text = "[b]Platformer Starter[/b] - move with ui_left/ui_right, jump with ui_accept.\nTune the numbers, then Compile and attach the script."
+	note.text = "[b]Platformer Starter[/b] - move with ui_left and ui_right (the arrow keys), jump with ui_accept (Space or Enter). A jump still works for [code]coyote_time[/code] seconds after walking off a ledge.\nMake a scene with a CharacterBody2D as its root, give it a CollisionShape2D and a Sprite2D, and put a floor under it (a StaticBody2D with a CollisionShape2D). Save this sheet, attach it to the CharacterBody2D and press Play."
 	sheet.events.append(note)
-	var tick: EventRow = EventRow.new()
-	tick.trigger_provider_id = "Core"
-	tick.trigger_id = "OnPhysicsProcess"
-	var move: RawCodeRow = RawCodeRow.new()
-	move.code = "velocity.x = Input.get_axis(&\"ui_left\", &\"ui_right\") * 220.0\nif not is_on_floor():\n\tvelocity.y += 980.0 * delta\nmove_and_slide()"
-	tick.actions.append(move)
-	sheet.events.append(tick)
-	var jump: EventRow = EventRow.new()
-	jump.trigger_provider_id = "Core"
-	jump.trigger_id = "OnPhysicsProcess"
-	var grounded: ACECondition = ACECondition.new()
-	grounded.provider_id = "Core"
-	grounded.ace_id = "IsOnFloor"
-	grounded.codegen_template = "is_on_floor()"
-	jump.conditions.append(grounded)
+	var grounded: EventRow = _physics_event()
+	var on_floor: ACECondition = ACECondition.new()
+	on_floor.provider_id = "Core"
+	on_floor.ace_id = "IsOnFloor"
+	on_floor.codegen_template = "is_on_floor()"
+	grounded.conditions.append(on_floor)
+	grounded.actions.append(_starter_action("SetVar", {"var_name": "coyote_left", "value": "coyote_time"}))
+	sheet.events.append(grounded)
+	var falling: EventRow = _physics_event()
+	falling.else_mode = EventRow.ElseMode.ELSE
+	falling.actions.append(_starter_action("AddVelocity", {"delta_v": "get_gravity() * delta"}))
+	falling.actions.append(_starter_action("SubtractVar", {"var_name": "coyote_left", "amount": "delta"}))
+	sheet.events.append(falling)
+	var jump: EventRow = _physics_event()
+	var may_jump: ACECondition = ACECondition.new()
+	may_jump.provider_id = "Core"
+	may_jump.ace_id = "ExpressionIsTrue"
+	may_jump.params = {"expr": "(is_on_floor() or coyote_left > 0.0)"}
+	jump.conditions.append(may_jump)
 	var pressed: ACECondition = ACECondition.new()
 	pressed.provider_id = "Core"
 	pressed.ace_id = "IsActionJustPressed"
 	pressed.codegen_template = "Input.is_action_just_pressed(&{action})"
 	pressed.params = {"action": "\"ui_accept\""}
 	jump.conditions.append(pressed)
-	var leap: ACEAction = ACEAction.new()
-	leap.provider_id = "Core"
-	leap.ace_id = "SetVelocity2D"
-	leap.codegen_template = "velocity.y = {vel}"
-	leap.params = {"vel": "-420.0"}
-	jump.actions.append(leap)
+	jump.actions.append(_starter_action("SetVelocityY", {"y": "jump_velocity"}))
+	jump.actions.append(_starter_action("SetVar", {"var_name": "coyote_left", "value": "0.0"}))
 	sheet.events.append(jump)
+	var move: EventRow = _physics_event()
+	move.actions.append(_starter_action("SetVelocityX", {"x": "Input.get_axis(&\"ui_left\", &\"ui_right\") * speed"}))
+	move.actions.append(_starter_action("MoveAndSlide", {}))
+	sheet.events.append(move)
 	return sheet
 
 
@@ -945,17 +987,33 @@ static func _build_platformer_starter() -> EventSheetResource:
 static func _build_topdown_starter() -> EventSheetResource:
 	var sheet: EventSheetResource = EventSheetResource.new()
 	sheet.host_class = "CharacterBody2D"
-	var note2: CommentRow = CommentRow.new()
-	note2.text = "[b]Top-down Starter[/b] - 8-way movement with the arrow keys."
-	sheet.events.append(note2)
-	var tick2: EventRow = EventRow.new()
-	tick2.trigger_provider_id = "Core"
-	tick2.trigger_id = "OnPhysicsProcess"
-	var move2: RawCodeRow = RawCodeRow.new()
-	move2.code = "velocity = Input.get_vector(&\"ui_left\", &\"ui_right\", &\"ui_up\", &\"ui_down\") * 200.0\nmove_and_slide()"
-	tick2.actions.append(move2)
-	sheet.events.append(tick2)
+	sheet.variables = {
+		"speed": {"type": "float", "default": 200.0, "exported": true,
+			"attributes": {"tooltip": "Walking speed in pixels per second."}}
+	}
+	var note: CommentRow = CommentRow.new()
+	note.text = "[b]Top-down Starter[/b] - 8-way movement with the arrow keys.\nMake a scene with a CharacterBody2D as its root and give it a CollisionShape2D and a Sprite2D. Save this sheet, attach it to the CharacterBody2D and press Play."
+	sheet.events.append(note)
+	var move: EventRow = _physics_event()
+	move.actions.append(_starter_action("SetVelocity2D", {"vel": "Input.get_vector(&\"ui_left\", &\"ui_right\", &\"ui_up\", &\"ui_down\") * speed"}))
+	move.actions.append(_starter_action("MoveAndSlide", {}))
+	sheet.events.append(move)
 	return sheet
+
+
+static func _physics_event() -> EventRow:
+	var event_row: EventRow = EventRow.new()
+	event_row.trigger_provider_id = "Core"
+	event_row.trigger_id = "OnPhysicsProcess"
+	return event_row
+
+
+static func _starter_action(ace_id: String, params: Dictionary) -> ACEAction:
+	var action: ACEAction = ACEAction.new()
+	action.provider_id = "Core"
+	action.ace_id = ace_id
+	action.params = params
+	return action
 
 
 ## A BOOMER ARSENAL starter: fire, switch, ammo and secrets wired in one go, on the movement the

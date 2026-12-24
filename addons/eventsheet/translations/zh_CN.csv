@@ -12040,3 +12040,5 @@ Shown as code: two kinds of line ending,按代码显示：有两种换行符
 Shown as code: unusual line endings or indentation,按代码显示：行格式不常见
 "The sheet could not read this file's line endings or indentation and write them back unchanged, so its functions are shown as code.",工作表无法读取此文件的换行符或缩进并原样写回，因此其函数按代码显示。
 "This row asks the physics world on every frame. Project Settings > Physics > %s > Run On Separate Thread is on, so Godot only answers during the physics tick: this row stops with an error. Move the event to On Physics Process.",此行在每一帧查询物理世界。Project Settings > Physics > %s > Run On Separate Thread 已开启，Godot 只在物理帧内响应：此行会报错中止。请把事件移到 On Physics Process。
+Eight-way movement on the arrow keys - the shape every top-down game starts from.,用方向键进行八方向移动 - 每个俯视游戏的起点。
+"Phases from health, each starting exactly once, and a moment of safety after every hit.",按生命值划分的阶段（每段只触发一次），以及每次受击后的短暂无敌。

@@ -79,6 +79,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - One and two typed letters answer sooner, and so does every key after the first in Add event: what a listed row says is written once while the window is open. The rows and their order are unchanged.
 
+### Fixed: the game starters do what they say
+
+- **Platformer** and **Top-down** are ordinary rows now, with an exported `speed` (and `jump_velocity` and `coyote_time`), the world's own gravity, and coyote time, which the Platformer had promised and not had.
+- **Boss Fight** starts at `max_hp`, stops at 0, says it is over once, and cannot be hurt for a moment after each hit. It no longer promises timelines.
+- **Stealth Guard** stopped with an error for any target without an `is_hidden` property, so it never saw anyone. Its state is now a named choice.
+- The values a starter keeps for itself are no longer in the Inspector, the Mission Timer takes a `Label`, and each note names the scene to make. Sheets already made from a starter do not change.
+
 ### Fixed: the FPS Controller no longer promises WASD on its own
 
 - The FPS Controller and the two 3D starters said WASD moves you, but a new project binds only the arrow keys. They now say the arrow keys, and how to add W, A, S and D in Project Settings > Input Map.
