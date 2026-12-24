@@ -30,6 +30,7 @@ static func run() -> bool:
 	all_passed = _optional_commas_are_settled_before_a_field_is_judged() and all_passed
 	all_passed = _a_line_godot_cannot_parse_never_reaches_the_engine() and all_passed
 	all_passed = _the_host_slot_is_filled_as_the_compiler_fills_it() and all_passed
+	all_passed = _segments_and_blank_slots_leave_a_line_that_parses() and all_passed
 	return all_passed
 
 
@@ -49,6 +50,36 @@ static func _the_host_slot_is_filled_as_the_compiler_fills_it() -> bool:
 		["a default on it is not faulted", accepted, {}],
 		["a wrong kind on it is still refused", str(refused.get("level", "")), EventSheetTypeCheck.LEVEL_ERROR],
 		["a behaviour sheet writes it on the host", hosted, {}],
+	])
+
+
+## A `{?key}...{/key}` segment is kept or dropped as the compiler does it, a blank slot glued to what stands
+## before it writes nothing, and the second chance in the value check settles a template the same way.
+static func _segments_and_blank_slots_leave_a_line_that_parses() -> bool:
+	var registry: EventSheetACERegistry = EventSheetACERegistry.new()
+	var none: Array[Object] = []
+	registry.refresh_from_sources(none, true)
+	var marked: PackedStringArray = PackedStringArray()
+	for definition: ACEDefinition in registry.get_all_definitions():
+		var template: String = str(definition.metadata.get("codegen_template", ""))
+		if not template.contains("{?"):
+			continue
+		for parameter: Variant in definition.parameters:
+			var id: String = str((parameter as Dictionary).get("id", ""))
+			var code: String = str(EventSheetTypeCheck.assemble(template, id, "1", {}).get("code", ""))
+			if code.contains("{?") or code.contains("{/"):
+				marked.append("%s.%s: %s" % [definition.id, id, code])
+	var sheet: EventSheetResource = _sheet()
+	return SUPPORT.pins(NAME + ": settled templates", [
+		["no shipped template leaves a segment mark in the line tried", marked, PackedStringArray()],
+		["a blank slot after another slot writes nothing",
+			EventSheetTypeCheck.assemble("t = now + {seconds}{prompt}", "seconds", "0.5", {}).get("code", ""), "t = now + 0.5"],
+		["and after a word",
+			EventSheetTypeCheck.assemble("{flag} = false{prompt}", "flag", "open", {}).get("code", ""), "open = false"],
+		["the second chance writes no host on an ordinary sheet",
+			ACEParamsDialog.compiles_in_its_slot("{host.}velocity.x = {speed}", "speed", "120.0", {}, sheet), true],
+		["and settles an optional argument",
+			ACEParamsDialog.compiles_in_its_slot("print({speed}{, more})", "speed", "120.0", {}, sheet), true],
 	])
 
 

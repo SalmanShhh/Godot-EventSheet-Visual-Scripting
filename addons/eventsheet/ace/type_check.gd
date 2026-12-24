@@ -74,6 +74,14 @@ static func is_structural(text: String) -> bool:
 	return true
 
 
+## A template as the row would write it, before its slots are filled: each `{?key}...{/key}` segment kept or
+## dropped by what the fields hold, then each optional comma.
+static func settled_template(template: String, param_id: String, value: String, values: Dictionary) -> String:
+	var held: Dictionary = values.merged({param_id: value}, true)
+	return _with_optional_commas_settled(EventSheetActionCodegen.collapse_optional_segments(template, held),
+		param_id, values)
+
+
 ## A template's optional commas settled against the fields: `{, width}` is dropped while the field is blank
 ## and becomes `, {width}` while it holds something - the field being checked always counts as held. Left
 ## alone, the mark is not a slot, so the line built from it would not parse and no field of the row could
@@ -97,7 +105,7 @@ static func _with_optional_commas_settled(template: String, param_id: String, va
 ## when the template has no such slot. `{target.}` is the optional "On node" prefix and reads the `target`
 ## field, and `{host.}` the `host` one, which only a behaviour sheet has; every other slot takes its own word when that is a name or an operator, else a stand-in.
 static func assemble(template: String, param_id: String, value: String, values: Dictionary) -> Dictionary:
-	template = _with_optional_commas_settled(template, param_id, values)
+	template = settled_template(template, param_id, value, values)
 	if template.is_empty() or not template.contains("{%s}" % param_id):
 		return {}
 	var code: String = ""
@@ -128,7 +136,9 @@ static func assemble(template: String, param_id: String, value: String, values: 
 			var member_position: bool = found.get_start() > 0 and template[found.get_start() - 1] == "."
 			var argument_list: bool = found.get_start() > 0 and template[found.get_start() - 1] == "(" \
 				and found.get_end() < template.length() and template[found.get_end()] == ")"
-			var written: bool = is_structural(other) or empty_list or member_position or (argument_list and not other.is_empty())
+			var glued: bool = other.is_empty() and found.get_start() > 0 and _closes_a_value(template[found.get_start() - 1])
+			var written: bool = is_structural(other) or empty_list or glued or member_position \
+					or (argument_list and not other.is_empty())
 			code = _without_name_mark(code, other if written else STAND_IN)
 			code += other if written else STAND_IN
 	code += template.substr(cursor)
@@ -138,6 +148,11 @@ static func assemble(template: String, param_id: String, value: String, values: 
 	# counts or kinds can be about it.
 	var in_call: bool = before.count("(") > before.count(")")
 	return {"code": code, "line": line, "column": value_at - (before.rfind("\n") + 1), "in_call": in_call}
+
+
+## Whether a character ends a value, so nothing can be written straight after it.
+static func _closes_a_value(character: String) -> bool:
+	return character == "_" or character.is_valid_identifier() or character.is_valid_int() or "})]\"'".contains(character)
 
 
 ## The `&` a template writes before a name slot (`&{action}`) is a typed name's mark. A value that is a variable or an

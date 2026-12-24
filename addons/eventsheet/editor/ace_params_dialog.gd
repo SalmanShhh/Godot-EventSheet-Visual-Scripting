@@ -4254,9 +4254,11 @@ func _first_invalid_expression() -> Control:
 ## about is this one value. Only ever a second chance: a value that compiles by itself never gets here.
 static func compiles_in_its_slot(template: String, param_id: String, value: String, values: Dictionary,
 		sheet: EventSheetResource, scope: PackedStringArray = []) -> bool:
-	if template.is_empty() or not template.contains("{%s}" % param_id):
+	var settled: String = EventSheetTypeCheck.settled_template(template, param_id, value, values)
+	if settled.is_empty() or not settled.contains("{%s}" % param_id):
 		return false
-	var code: String = template.replace("{target.}", "").replace("{%s}" % param_id, value)
+	var host: String = "host." if sheet != null and sheet.behavior_mode else ""
+	var code: String = settled.replace("{target.}", "").replace("{host.}", host).replace("{%s}" % param_id, value)
 	var binder: RegEx = RegEx.create_from_string("func\\(([^)]*)\\)|for\\s+\\{(\\w+)\\}|var\\s+\\{(\\w+)\\}")
 	var slot: RegEx = RegEx.create_from_string("\\{(\\w+)\\}")
 	for declared: RegExMatch in binder.search_all(code):
