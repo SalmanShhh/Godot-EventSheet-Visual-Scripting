@@ -4818,7 +4818,7 @@ the Editor object (plugin lifecycle, docks, menu items, object types).
 - **Editor Icon** (`icon_name: String`) - One of the editor's own icons, so a tool's buttons and docks look like the editor around them instead of shipping their own art. The field draws the icon it names as you pick it.
 - **Editor Preference** (`path: String`) - One value out of the user's own Editor Settings - their theme colour, grid step, font size. Read it so a tool matches the editor the person in front of it actually set up.
 - **Project Setting** (`path: String`) - One value out of this project's own settings. Unlike a preference, it is saved with the project, so every person opening it sees the same answer.
-- **Workspace Area** - The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this.
+- **Workspace Area** - The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled; Godot 4.8 and later prefer a dock.
 - **Editor Settings** - The editor's own settings object - read a user's grid step, theme or font size from it.
 - **Undo History** - The editor's undo / redo history. Put it in a local object variable and add do / undo steps to it, so Ctrl+Z reverses what your tool changed.
 
