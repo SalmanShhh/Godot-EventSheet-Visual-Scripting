@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: Godot 4.8
+
+- A favourited Inspector field with a note, a header or a look's rows over it is the real field again in Favorites, and is no longer doubled or missing.
+
 ### Fixed: opening scripts as sheets
 
 - Autocomplete no longer raises a script error while looking for the event that holds an action.

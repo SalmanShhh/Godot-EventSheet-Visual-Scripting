@@ -215,6 +215,67 @@ static func build_info_panel(text: String) -> Control:
 	return line
 
 
+## From Godot 4.8 a favourited property stays in its own place as well as moving to Favorites, and the
+## copy left there is built from the FIRST editor a plugin adds for it. So anything that is not the field
+## itself must be neither an EditorProperty nor added ahead of the field's editor.
+const FAVOURITES_ARE_COPIED_FROM: int = 0x040800
+
+
+## True on an engine that builds that second copy.
+static func favourites_are_copied(engine_hex: int = Engine.get_version_info()["hex"]) -> bool:
+	return engine_hex >= FAVOURITES_ARE_COPIED_FROM
+
+
+## The row a note takes in the Inspector: see NoteRow, and NoteLine for Godot 4.8 and later.
+static func note_row(content: Control, row_label: String = "", full_width: bool = false,
+		engine_hex: int = Engine.get_version_info()["hex"]) -> Control:
+	if favourites_are_copied(engine_hex):
+		return NoteLine.new(content, row_label, full_width)
+	return NoteRow.new(content, row_label, full_width)
+
+
+## Moves `control`, added after a property's own editor, up above that editor once the Inspector has
+## placed both. Used for the header and the rows that belong over a field drawn by a look.
+static func keep_above(control: Control, property: String) -> void:
+	control.ready.connect(func() -> void: move_above.call_deferred(control, property), CONNECT_ONE_SHOT)
+
+
+static func move_above(control: Control, property: String) -> void:
+	if not is_instance_valid(control) or control.get_parent() == null:
+		return
+	var parent: Node = control.get_parent()
+	for index: int in control.get_index():
+		var editor: EditorProperty = parent.get_child(index) as EditorProperty
+		if editor != null and str(editor.get_edited_property()) == property:
+			parent.move_child(control, index)
+			return
+
+
+## The note's row where a plugin's EditorProperty would be copied: a plain line split at the middle
+## like Godot's own rows, the words in the second half. It stays in the field's own place.
+class NoteLine:
+	extends HBoxContainer
+	var _content: Control = null
+
+	func _init(content: Control = null, row_label: String = "", full_width: bool = false) -> void:
+		_content = content
+		add_theme_constant_override("separation", 0)
+		if not full_width:
+			var words: Label = Label.new()
+			words.text = row_label
+			words.clip_text = true
+			words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			add_child(words)
+		if _content != null:
+			_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			add_child(_content)
+			_content.visibility_changed.connect(_follow_content)
+			_follow_content()
+
+	func _follow_content() -> void:
+		visible = _content == null or _content.visible
+
+
 ## A line for a row of the Inspector that holds only a note: an EditorProperty with no label, so its
 ## content lands in the value column at the Inspector's own split, directly under the field it is about.
 ## The row hides when its content hides (a required note vanishes once the value is set).

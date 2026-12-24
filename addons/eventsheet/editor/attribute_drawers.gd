@@ -75,6 +75,8 @@ const DRAWER_WIDGETS_PATH: String = "res://addons/eventsheet/editor/drawer_widge
 var open_table: Callable = Callable()
 ## Whether the tab strip has been drawn for the object being read now.
 var _tabs_drawn: bool = false
+## The controls of the property being drawn that go over its field (see _add_above_field).
+var _above_field: Array[Control] = []
 
 
 ## The drawer widgets module, compiled the first time a drawer or a decor line is drawn.
@@ -135,11 +137,24 @@ func _parse_property(_object: Object, type: Variant.Type, name: String, _hint_ty
 	# field, in the value column, so they read as belonging to it. They are collected while the decor
 	# is read and added after whatever draws the field itself - Godot's plain one or one of ours.
 	var under_field: Array[Control] = []
+	_above_field.clear()
 	var handled: bool = _parse_field(_object, type, name, hint_string, under_field, _hint_type)
+	_add_above_field(name, handled)
 	var spans: bool = notes_span_row(hint_string) or not old_moment_marker(_object, type, name).is_empty()
 	for note: Control in under_field:
-		add_property_editor(name, widgets().NoteRow.new(note, "", spans or bool(note.get_meta("spans_row", false))), true)
+		add_property_editor(name, widgets().note_row(note, "", spans or bool(note.get_meta("spans_row", false))), true)
 	return handled
+
+
+## What goes over a field (its header, a link button, a look's own rows above). Where favourites are
+## copied it is added after the field's editor and then lifted over it, so that editor stays first; a
+## field Godot draws itself takes them straight away, as everywhere else.
+func _add_above_field(name: String, drawn_here: bool) -> void:
+	for control: Control in _above_field:
+		add_custom_control(control)
+		if drawn_here and widgets().favourites_are_copied():
+			widgets().keep_above(control, name)
+	_above_field.clear()
 
 
 ## The card marker for the steps of an old moment file, or "" for anything else. Needs the Juice list's script in the
@@ -174,7 +189,7 @@ func _parse_field(_object: Object, type: Variant.Type, name: String, hint_string
 		var decor_entry: Dictionary = entry as Dictionary
 		match str(decor_entry.get("kind", "")):
 			"header":
-				add_custom_control(widgets().build_header_label(str(decor_entry.get("text", "")), str(decor_entry.get("color", ""))))
+				_above_field.append(widgets().build_header_label(str(decor_entry.get("text", "")), str(decor_entry.get("color", ""))))
 			"required":
 				under_field.append(widgets().RequiredBadge.new(_object, name))
 			"validate":
@@ -183,7 +198,7 @@ func _parse_field(_object: Object, type: Variant.Type, name: String, hint_string
 				under_field.append(widgets().ActionButton.new(_object, str(decor_entry.get("function", "")), str(decor_entry.get("label", ""))))
 			"link":
 				if not bool(pair.get("linked", false)):
-					add_custom_control(widgets().LinkToggle.new(_object, str(decor_entry.get("first", "")), str(decor_entry.get("second", ""))))
+					_above_field.append(widgets().LinkToggle.new(_object, str(decor_entry.get("first", "")), str(decor_entry.get("second", ""))))
 			"group_show_if":
 				# Nothing to draw: hiding the group is the ordinary _validate_property the compiler
 				# emits once per member, exactly as the per-field Show If compiles. The entry is here
@@ -269,10 +284,13 @@ func _parse_look(object: Object, type: int, name: String, word: String, args: Ar
 	# A look may hand back rows above its field (a labelled one, like Godot's own rows) and rows under it.
 	for row: Variant in control.call("_rows_above_field"):
 		var row_label: String = str((row as Control).get_meta("row_label", ""))
-		add_property_editor(name, widgets().NoteRow.new(row as Control, row_label), false, row_label)
+		if widgets().favourites_are_copied():
+			_above_field.append(widgets().note_row(row as Control, row_label))
+		else:
+			add_property_editor(name, widgets().NoteRow.new(row as Control, row_label), false, row_label)
 	add_property_editor(name, control)
 	for row: Variant in control.call("_rows_under_field"):
-		add_property_editor(name, widgets().NoteRow.new(row as Control, "", bool((row as Control).get_meta("spans_row", false))), true)
+		add_property_editor(name, widgets().note_row(row as Control, "", bool((row as Control).get_meta("spans_row", false))), true)
 	return true
 
 
