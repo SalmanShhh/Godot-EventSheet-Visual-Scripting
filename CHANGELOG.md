@@ -4,6 +4,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Added: a signal connected in the scene reads as a trigger wherever the script sits
+
+- A script on a child node, such as a player inside a level, whose signal is connected in Godot's Signals dock now opens with that handler as an event of the node that raises it (**Coin**, **On body entered**) instead of a loose function. The file is read as before and saves byte for byte the same, with no `connect` line added. It stays a function when two nodes raise it, when two handlers share one signal of one node, when the scenes or nodes wearing the script disagree, or when it is one of the script's published verbs.
+- A trigger placed from the picker now writes its connect line the way a person types the node: `$Coin`, `$"../Coin"` or `%Coin`. `$"..."` and `%"..."` connect lines are read back as triggers. Lines already saved keep their spelling.
+
 ### Fixed: a signal connected in the scene is connected once, and a changed trigger is connected
 
 - A row added above a handler your scene already connects renamed the handler and wrote a second `connect` in `_ready`: Godot then printed "Signal is already connected", or, where the scene's method had a name of its own, was left calling a function that no longer existed. The added row now joins that handler under its own name, and no connect line is written. The same holds for a trigger picked on a sheet whose every scene already makes that connection.

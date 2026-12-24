@@ -6,6 +6,17 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Added: a signal connected in the scene reads as a trigger wherever the script sits
+
+- A script on a child node, such as a player inside a level, whose signal is connected in Godot's Signals dock now opens with that handler as an event of the node that raises it (**Coin**, **On body entered**) instead of a loose function. The file is read as before and saves byte for byte the same, with no `connect` line added. It stays a function when two nodes raise it, when two handlers share one signal of one node, when the scenes or nodes wearing the script disagree, or when it is one of the script's published verbs.
+- A trigger placed from the picker now writes its connect line the way a person types the node: `$Coin`, `$\"../Coin\"` or `%Coin`. `$\"...\"` and `%\"...\"` connect lines are read back as triggers. Lines already saved keep their spelling.
+
+### Fixed: a signal connected in the scene is connected once, and a changed trigger is connected
+
+- A row added above a handler your scene already connects renamed the handler and wrote a second `connect` in `_ready`: Godot then printed \"Signal is already connected\", or, where the scene's method had a name of its own, was left calling a function that no longer existed. The added row now joins that handler under its own name, and no connect line is written. The same holds for a trigger picked on a sheet whose every scene already makes that connection.
+- Giving such a handler another trigger wrote no `connect` at all, so it never ran. It is now written like any new trigger, with its connect line.
+- A row added for the same trigger as a handler in the middle of an opened file wrote a second function of that name, which Godot cannot load. It now joins the handler.
+
 ### Added: your scene's own nodes in Add Event, Add Condition and Add Action
 
 - The first page leads with the sheet's own node, then System, then the nodes of the scene the sheet runs in, listed as the Scene dock lists them. Pick a node and only its rows are listed (what can happen to it, what you can ask it, what it can do), each already written on it: a trigger connects that node's signal and an action is written `$\"../Coin\".hide()` or `%HealthBar.value = 80`, with no path to type. Typing a node's name finds it, and opening it adds nothing by itself.

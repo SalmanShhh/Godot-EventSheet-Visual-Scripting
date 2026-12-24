@@ -44,7 +44,7 @@ func _on_hitbox_body_entered(body: Node2D) -> void:
 		health -= 10
 ```
 
-The hit is wired in the scene, not in code: `player.tscn` has an `Area2D` child named `Hitbox` whose `body_entered` signal is connected to `_on_hitbox_body_entered`, so the sheet reads it as a real *On collision with* trigger on the `Hitbox`. The example lives in `demo/readme_example/`.
+The hit is wired in the scene, not in code: `player.tscn` has an `Area2D` child named `Hitbox` whose `body_entered` signal is connected to `_on_hitbox_body_entered`, so the sheet reads it as a real *On collision with* trigger on the `Hitbox`. The script does not have to sit on the scene's first node for that. The example lives in `demo/readme_example/`.
 
 Delete the plugin and this script still runs. The reverse works too: **open *any* `.gd` as a sheet** - the round-trip is lossless and byte-identical, so you edit visually or in Godot's script editor with the two in sync. Measured with the project's own verify command over 2,085 of this repo's sheet and script files (the deliberately broken test fixtures left out), every one reopens and re-saves byte-for-byte with no answer owed; of the 387,928 rows drawn when this repository's 1,683 scripts (its showcases, behaviour packs, tools and plugin scripts) are opened, none is plain code, and no function is drawn as a card holding its code (measured by `tests/code_rows_test.gd`, which fails and names the file and line of any row or function left as code); anything the vocabulary cannot match stays an honest, editable row rather than being reformatted behind your back.
 

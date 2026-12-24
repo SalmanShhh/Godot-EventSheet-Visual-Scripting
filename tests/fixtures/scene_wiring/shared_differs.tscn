@@ -1,0 +1,18 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/fixtures/scene_wiring/shared_differs.gd" id="1"]
+
+[node name="Level" type="Node2D"]
+
+[node name="A" type="Node2D" parent="."]
+script = ExtResource("1")
+
+[node name="B" type="Node2D" parent="."]
+script = ExtResource("1")
+
+[node name="Coin" type="Area2D" parent="."]
+
+[node name="Gem" type="Area2D" parent="."]
+
+[connection signal="body_entered" from="Coin" to="A" method="_on_coin_body_entered"]
+[connection signal="body_entered" from="Gem" to="B" method="_on_coin_body_entered"]

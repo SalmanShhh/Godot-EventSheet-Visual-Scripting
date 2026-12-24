@@ -2220,8 +2220,11 @@ whole scene at once: the scene's own bar
 (`⇥ Level1.tscn  a  Node2D  4 scripts`), then every script the scene uses, in tree order, each under
 its own object bar (`⇥ HUD  a  CanvasLayer  · hud.gd`, with `(x3)` when the same script sits on three
 nodes) and the rows that script reads as beneath it. Signals the Godot editor wired in the scene file
-read as triggers here too - including on a script sitting on a CHILD node, which on its own has no way
-of knowing what wired it.
+read as triggers here too, whichever node the script sits on. A script opened on its own reads them
+the same way: `func _on_coin_body_entered` on the Player, connected in the Signals dock, is an **On
+body entered** event of the Coin, and saving writes no `connect` line because the scene already has
+it. It stays a plain function when the answer is not one answer: two nodes raise it, two scenes wire
+the script differently, or one of the nodes wearing the script is not wired at all.
 
 <img src="images/scene-as-a-sheet.png" alt="A scene opened as one sheet: a scene bar reading opened_scene_level.tscn a Node2D 3 scripts, then the Level object bar with the root script's rows under it, then the Player and HUD object bars with their own rows." width="720">
 

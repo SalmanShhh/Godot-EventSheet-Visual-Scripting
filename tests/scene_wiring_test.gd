@@ -42,7 +42,52 @@ static func run() -> bool:
 	twice.events.append(_picked())
 	rows.append(["a connection only one of two scenes makes is written",
 		str(EventSheetCompiler.echo(twice).get("output", "")).contains("body_entered.connect(_on_coin_body_entered)"), true])
+	# A script below the scene's first node, read from the scene's connections.
+	var child: EventSheetResource = _open("child_player")
+	var read: Dictionary = {}
+	for entry: Variant in child.events:
+		if entry is EventRow:
+			read[(entry as EventRow).trigger_source_path] = (entry as EventRow).trigger_id
+	rows.append(["a node beside, below, unique, above, itself and placed from its own scene", read, {
+		"../Coin": "OnBodyEntered", "Area": "OnAreaEntered", "%Bell": "signal:pressed", "..": "signal:ready",
+		"": "OnTreeExited", "../Pot": "OnBodyEntered"}])
+	rows.append(["the placed node's class comes from its own scene", _meta_of(child, "../Pot", "__scene_source_class"), "Area2D"])
+	var left_alone: Array = []
+	for function: Variant in child.functions:
+		left_alone.append((function as EventFunction).function_name)
+	rows.append(["two nodes on one handler, two handlers on one signal, a published verb and an untyped head stay functions",
+		["_on_either_pressed", "_on_first_timeout", "_on_second_timeout", "ring"].all(
+			func(name: String) -> bool: return left_alone.has(name)), true])
+	rows.append(["and the file comes back byte for byte, with no connection written",
+		str(EventSheetCompiler.echo(child).get("output", "")), FileAccess.get_file_as_string(FOLDER + "child_player.gd")])
+	rows.append(["two nodes wired alike read as the trigger", _lifted(_open("shared_same")) != null, true])
+	rows.append(["two nodes wired differently stay a function", _lifted(_open("shared_differs")) != null, false])
+	# The spellings the compiler now writes are read back.
+	var dollar: EventSheetResource = _open("dollar_connect")
+	var sources: Array = []
+	for entry: Variant in dollar.events:
+		if entry is EventRow:
+			sources.append((entry as EventRow).trigger_source_path)
+	rows.append(["a quoted path and a unique name in a connect line read as triggers", sources, ["../Coin", "%Bell", "%My Bell"]])
+	rows.append(["and are written back as they were", str(EventSheetCompiler.echo(dollar).get("output", "")),
+		FileAccess.get_file_as_string(FOLDER + "dollar_connect.gd")])
+	var placed: EventRow = _picked()
+	placed.connect_short = true
+	for case: Array in [["../Coin", "$\"../Coin\""], ["Coin", "$Coin"], ["%Coin", "%Coin"], ["%My Coin", "%\"My Coin\""]]:
+		placed.trigger_source_path = case[0]
+		var sheet: EventSheetResource = EventSheetResource.new()
+		sheet.host_class = "Node2D"
+		sheet.events.append(placed)
+		rows.append(["a placed trigger on %s connects as typed" % case[0],
+			str(EventSheetCompiler.echo(sheet).get("output", "")).contains("\t%s.body_entered.connect(" % case[1]), true])
 	return SUPPORT.pins(TEST_NAME, rows)
+
+
+static func _meta_of(sheet: EventSheetResource, source: String, meta: String) -> String:
+	for entry: Variant in sheet.events:
+		if entry is EventRow and (entry as EventRow).trigger_source_path == source:
+			return str((entry as EventRow).get_meta(meta, ""))
+	return "no such row"
 
 
 static func _open(label: String) -> EventSheetResource:

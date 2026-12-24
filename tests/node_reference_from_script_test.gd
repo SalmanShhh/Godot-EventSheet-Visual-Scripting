@@ -241,7 +241,7 @@ static func _handler_name() -> bool:
 	var path: String = SUPPORT.own_path("node_reference_signal.gd")
 	var source: String = SUPPORT.compile_output(sheet, path)
 	return _pins("signal of a sibling", [
-		["connected by its path", source.contains("get_node(\"../Coin\").ready.connect(_on_coin_ready)"), true],
+		["connected by its path", source.contains("$\"../Coin\".ready.connect(_on_coin_ready)"), true],
 		["opens and saves the same", SUPPORT.reemit(source, path), source],
 	])
 

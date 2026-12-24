@@ -37,7 +37,7 @@ extends RefCounted
 ## The receiver spellings a connect line may name, all kept verbatim. The same set the named-handler
 ## connect reader admits, for the same reason: widening it to any call chain would start claiming
 ## lines this reading has no words for.
-const _SOURCE_PATTERN: String = "get_node\\(\"[^\"]+\"\\)|\\$[A-Za-z0-9_/]+|%[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*"
+const _SOURCE_PATTERN: String = "get_node\\(\"[^\"]+\"\\)|\\$\"[^\"]+\"|%\"[^\"]+\"|\\$[A-Za-z0-9_/]+|%[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*"
 
 ## One statement, matched: the prefix through `func(…):` or `func(…) -> Type:` (group 1), the emitter
 ## (2), the signal (3), the lambda's parameters (4), and whatever follows the colon on the same line (5).
@@ -192,4 +192,4 @@ static func _bracket_delta(line: String, quote_in: String = "") -> int:
 static func _plain_source(source: String) -> String:
 	if source.begins_with("get_node("):
 		return source.trim_prefix("get_node(\"").trim_suffix("\")")
-	return source.trim_prefix("$").trim_prefix("%")
+	return source.trim_prefix("$").trim_prefix("%").trim_prefix("\"").trim_suffix("\"")

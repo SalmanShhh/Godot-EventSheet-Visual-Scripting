@@ -702,7 +702,7 @@ static func _attempt_lift_body(sheet: EventSheetResource, source: String, lift_f
 	# `_ready`. A handler sitting at the END of the file never reaches the mid-file pass below, so the
 	# scene map has to seed this one too or the commonest shape of all (a UI script whose only
 	# functions are `_on_*` handlers) still opens as a list of helpers.
-	var connections: Dictionary = EventSheetSceneConnections.for_script(_scene_source_path_of(sheet)).duplicate(true)
+	var connections: Dictionary = _scene_connections_of(sheet)
 	for index in range(first_run_index, sheet.events.size()):
 		var ready_row: RawCodeRow = sheet.events[index] as RawCodeRow
 		if ready_row != null and ready_row.code.begins_with("func _ready() -> void:"):
@@ -2752,7 +2752,7 @@ static func _parse_connect_line(line: String) -> Dictionary:
 	# rather than identifiers, so each is spelled out instead of allowed as a general `x.y()`
 	# alternative - widening the pattern to any call chain would start claiming connect lines in
 	# every project that this reading has no words for.
-	var source_pattern: String = "(?:(EditorInterface\\.get_resource_filesystem\\(\\)|EditorInterface\\.get_editor_settings\\(\\)|get_window\\(\\)|get_tree\\(\\)|get_node\\(\"[^\"]+\"\\)|\\$[A-Za-z0-9_/]+|%[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*)\\.)?"
+	var source_pattern: String = "(?:(EditorInterface\\.get_resource_filesystem\\(\\)|EditorInterface\\.get_editor_settings\\(\\)|get_window\\(\\)|get_tree\\(\\)|get_node\\(\"[^\"]+\"\\)|\\$\"[^\"]+\"|%\"[^\"]+\"|\\$[A-Za-z0-9_/]+|%[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*)\\.)?"
 	# The optional trailing CONNECT_* flags. Godot's own one-shot spelling is a second argument, and
 	# a handler wired with it is still exactly this shape - refusing the line only stranded the whole
 	# handler as a code block. The line rides along VERBATIM as before, so emission reproduces the
@@ -2786,10 +2786,13 @@ static func _parse_connect_line(line: String) -> Dictionary:
 	# separates the two readings of one signal.
 	if source == TREE_CONNECT_SOURCE and not TREE_HANDLER_TRIGGERS.has(line_match.get_string(3)):
 		return {}
+	# A unique name keeps its mark, so a row picked on the same node is the same trigger.
 	if source.begins_with("get_node("):
 		source = source.trim_prefix("get_node(\"").trim_suffix("\")")
+	elif source.begins_with("%"):
+		source = "%" + source.substr(1).trim_prefix("\"").trim_suffix("\"")
 	else:
-		source = source.trim_prefix("$").trim_prefix("%")
+		source = source.trim_prefix("$").trim_prefix("\"").trim_suffix("\"")
 	return {
 		"handler": line_match.get_string(3),
 		"signal": line_match.get_string(2),
@@ -2850,7 +2853,7 @@ static func _parse_all_connections(sheet: EventSheetResource) -> Dictionary:
 	# The wiring a project did in the Godot editor lives in the .tscn, not here. Those handlers
 	# are read FIRST so a connect actually written in the file still wins: the code is the closer
 	# authority on its own bytes, and only a code connect has a line to re-emit.
-	var connections: Dictionary = EventSheetSceneConnections.for_script(_scene_source_path_of(sheet)).duplicate(true)
+	var connections: Dictionary = _scene_connections_of(sheet)
 	var published: Dictionary = _published_verb_names(sheet)
 	for entry: Variant in sheet.events:
 		var raw_row: RawCodeRow = entry as RawCodeRow
@@ -2869,6 +2872,21 @@ static func _parse_all_connections(sheet: EventSheetResource) -> Dictionary:
 			if published.has(str(parsed["handler"])):
 				continue
 			connections[str(parsed["handler"])] = parsed
+	return connections
+
+
+## The handlers the project's scenes wire to the sheet's script. A behaviour on a child node may have one of
+## its published verbs wired to a button: it stays the verb, as one wired in code does.
+static func _scene_connections_of(sheet: EventSheetResource) -> Dictionary:
+	var connections: Dictionary = EventSheetSceneConnections.for_script(_scene_source_path_of(sheet)).duplicate(true)
+	var published: Dictionary = {}
+	for handler: String in connections.keys():
+		if not bool((connections[handler] as Dictionary).get("child", false)):
+			continue
+		if published.is_empty():
+			published = _published_verb_names(sheet)
+		if published.has(handler):
+			connections.erase(handler)
 	return connections
 
 

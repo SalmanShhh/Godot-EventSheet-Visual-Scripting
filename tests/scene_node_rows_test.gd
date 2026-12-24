@@ -186,7 +186,7 @@ static func _picking_a_node_makes_rows_on_it(sheet: EventSheetResource, root: No
 		["opening it says which node", [title, back], ["Add Event · Coin", "◂ All objects · Coin"]],
 		["its triggers lead", [groups[0], rows.has("  On Body Entered")], ["What can happen to it", true]],
 		["the trigger is heard on the node", heard[0].metadata.get(ACEPickerDialog.SIGNAL_SOURCE_META, ""), "../Coin"],
-		["the event connects the node's signal", output.contains("get_node(\"../Coin\").body_entered.connect(_on_coin_body_entered)"), true],
+		["the event connects the node's signal", output.contains("$\"../Coin\".body_entered.connect(_on_coin_body_entered)"), true],
 		["the action is written on the node", output.contains("$\"../Coin\".hide()"), true],
 		["and the file reopens to the same bytes", again, output],
 		["the own node's Queue Free names no node", own[0].metadata.has(ACEPickerDialog.SCENE_TARGET_META), false],

@@ -16,9 +16,9 @@
 # script must re-emit byte-for-byte with no connect added, which is why every connection recovered here
 # is marked `scene` and the compiler skips connection emission for it.
 #
-# Only the scene(s) whose ROOT node carries the script are read (a script on a child says nothing about
-# what the scene is), and only connections whose `to` addresses that root - a connection to some other
-# node is that other node's script's business.
+# A script on a scene's ROOT node is read here: the connections whose `to` addresses that root - a
+# connection to some other node is that other node's script's business. A script no scene wears on its
+# root is read by scene_child_connections.gd.
 @tool
 class_name EventSheetSceneConnections
 extends RefCounted
@@ -62,6 +62,9 @@ const FOLLOW_PATH := "res://addons/eventforge/importer/scene_index_follow.gd"
 ## only ever asked once something has loaded it.
 const PREP_PATH := "res://addons/eventforge/importer/scene_index_prep.gd"
 
+## The reader for a script below a scene's first node, by path for the same reason.
+const CHILD_PATH := "res://addons/eventforge/importer/scene_child_connections.gd"
+
 ## The ONE scene a read is about, while a whole scene is being opened as a sheet. Inside a scene
 ## view the question is a different one: not "what does this script's own scene say about it" but
 ## "what does THIS scene wire to this script", and the script may sit on any node rather than only on
@@ -71,7 +74,7 @@ static var scene_scope: String = ""
 
 
 ## The scene-wired signal handlers of one script, keyed by handler function name. Empty for a script no
-## scene root uses, and for a project with no scenes at all.
+## scene wires, and for a project with no scenes at all.
 static func for_script(script_path: String) -> Dictionary:
 	var path: String = script_path.strip_edges()
 	if path.is_empty() or not path.begins_with("res://"):
@@ -84,9 +87,17 @@ static func for_script(script_path: String) -> Dictionary:
 		_cache[key] = scoped
 		return scoped
 	var found: Dictionary = {}
+	var withheld: int = withheld_count
 	for scene_path: String in scenes_using_script(path):
 		found.merge(_connections_of(scene_path, FileAccess.get_file_as_string(scene_path), path), true)
-	_cache[key] = found
+	# A script no scene wears on its first node is wired to further down.
+	if found.is_empty():
+		var below: GDScript = load(CHILD_PATH)
+		if not below.worn_by_a_root(path):
+			found = below.read(path)
+	# An answer given while the read of the scenes was still running is "not yet", and is not kept.
+	if withheld == withheld_count:
+		_cache[key] = found
 	return found
 
 
