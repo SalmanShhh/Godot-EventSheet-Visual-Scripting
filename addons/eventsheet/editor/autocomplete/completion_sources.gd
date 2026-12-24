@@ -1165,7 +1165,9 @@ static func _holder_in(entries: Array, resource: Resource) -> Resource:
 	for entry: Variant in entries:
 		if entry is EventRow:
 			var event_row: EventRow = entry as EventRow
-			if event_row.trigger == resource or event_row.conditions.has(resource) or event_row.actions.has(resource):
+			# The typed condition list may only be asked about a condition: asking it about an action raises.
+			if event_row.trigger == resource or (resource is ACECondition and event_row.conditions.has(resource)) \
+					or event_row.actions.has(resource):
 				return event_row
 			var deeper: Resource = _holder_in(event_row.sub_events, resource)
 			if deeper != null:

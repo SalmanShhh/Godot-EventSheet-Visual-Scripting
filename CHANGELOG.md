@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: opening scripts as sheets
+
+- Autocomplete no longer raises a script error while looking for the event that holds an action.
+
 ### Changed: type what you mean in the add window and the quick add box
 
 - Both boxes run one search. A sentence is read for the names of your nodes, variables and keys, for other words for the same thing (**delete** is Queue Free, **make invisible** is Hide, **show text** is Set Text) and for values (**if score greater than 10**), and the row comes with them filled in. A quiet **Read as** line says what was understood.
