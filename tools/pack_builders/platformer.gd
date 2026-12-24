@@ -285,7 +285,10 @@ static func build() -> bool:
 		"\n".join(PackedStringArray([
 			"if host == null:",
 			"\treturn",
-			"if (host.is_on_floor() and not _dropped_through) or _coyote_timer > 0.0:",
+			"# A jump pressed in the tick of a drop is part of the drop: no jump of any kind, and none kept.",
+			"if _dropped_through:",
+			"\treturn",
+			"if host.is_on_floor() or _coyote_timer > 0.0:",
 			"\t_perform_jump(jump_velocity)",
 			"\tjumped.emit()",
 			"elif enable_wall_jump and host.is_on_wall():",

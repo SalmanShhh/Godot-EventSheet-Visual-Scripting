@@ -26,6 +26,17 @@ static func run() -> bool:
 	shape.shape = rectangle
 	host.add_child(shape)
 	ok = _check("the box is the body's shape", movement._body_box().size, Vector2(22, 28)) and ok
+	# A jump pressed in the tick of a drop, with an air jump left: nothing fires and nothing is kept.
+	var jumps: Array = [0]
+	movement.jumped.connect(func() -> void: jumps[0] += 1)
+	movement.double_jumped.connect(func() -> void: jumps[0] += 1)
+	movement._dropped_through = true
+	movement.max_jumps = 2
+	movement._jumps_left = 1
+	movement._coyote_timer = 0.0
+	movement._buffer_timer = 0.0
+	movement.jump()
+	ok = _check("no jump with a drop", [jumps[0], movement._jumps_left, movement._buffer_timer, host.velocity], [0, 1, 0.0, Vector2.ZERO]) and ok
 	movement.free()
 	host.free()
 	return ok

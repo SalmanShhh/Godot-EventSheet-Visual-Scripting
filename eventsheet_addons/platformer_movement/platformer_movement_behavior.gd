@@ -160,7 +160,10 @@ func _physics_process(delta: float) -> void:
 func jump() -> void:
 	if host == null:
 		return
-	if (host.is_on_floor() and not _dropped_through) or _coyote_timer > 0.0:
+	# A jump pressed in the tick of a drop is part of the drop: no jump of any kind, and none kept.
+	if _dropped_through:
+		return
+	if host.is_on_floor() or _coyote_timer > 0.0:
 		_perform_jump(jump_velocity)
 		jumped.emit()
 	elif enable_wall_jump and host.is_on_wall():
