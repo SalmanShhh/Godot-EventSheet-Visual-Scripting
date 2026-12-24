@@ -100,6 +100,15 @@ func differs(index: int) -> bool:
 	return not was.is_empty() and not now.is_empty() and was != now
 
 
+## True only when a tab's file is known to hold the bytes it was opened from or saved as, so a time that
+## moved on its own says nothing.
+func same_bytes(index: int) -> bool:
+	if index < 0 or index >= _dock._open_tabs.size():
+		return false
+	var was: String = str(_dock._open_tabs[index].get(BASELINE_KEY, ""))
+	return not was.is_empty() and was == digest(file_of(index))
+
+
 ## True when writing a tab would lose what somebody else put in its file. A script the save would leave
 ## exactly as it now is on disk loses nothing, and is taken as read.
 func would_write_over(index: int) -> bool:

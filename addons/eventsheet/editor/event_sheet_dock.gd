@@ -1394,7 +1394,7 @@ func _activate_tab(index: int) -> void:
 			_set_status("")
 		else:
 			_set_status("Loaded: %s" % label)
-	elif seating == "reloaded" and _external_watcher.differs(index):
+	elif seating == "reloaded" and not _external_watcher.same_bytes(index):
 		# The FILE moved while the reader was on another tab, so the rows were built again -
 		# from the sheet the editor is holding, which is not the same thing as reading the file
 		# back. Saying "reloaded" here told a reader their outside edits were on screen when
