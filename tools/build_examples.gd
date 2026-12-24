@@ -2939,10 +2939,12 @@ func _chase_tileset() -> TileSet:
 	tile_set.add_physics_layer()
 	var source: TileSetAtlasSource = TileSetAtlasSource.new()
 	var image: Image = Image.create(32, 32, false, Image.FORMAT_RGBA8)
-	image.fill(Color(0.42, 0.45, 0.52))
+	# Bytes, not fractions: 4.8 rounds a fraction to a byte where 4.7 cuts it off, so one picture
+	# would be two files.
+	image.fill(Color8(107, 114, 132))
 	for edge in range(32):
-		image.set_pixel(edge, 0, Color(0.55, 0.58, 0.66))
-		image.set_pixel(edge, 31, Color(0.3, 0.32, 0.38))
+		image.set_pixel(edge, 0, Color8(140, 147, 168))
+		image.set_pixel(edge, 31, Color8(76, 81, 96))
 	source.texture = ImageTexture.create_from_image(image)
 	source.texture_region_size = Vector2i(32, 32)
 	# The source must join the set before tile data is configured (physics layers live on the set).
@@ -5420,13 +5422,13 @@ func _own_tree(node: Node, owner_node: Node) -> void:
 ## for the far side of the corridor - which is the whole point the row makes.
 func _mirror_tile_set() -> TileSet:
 	var image: Image = Image.create(32, 32, false, Image.FORMAT_RGBA8)
-	image.fill(Color(0.16, 0.20, 0.28, 1.0))
+	image.fill(Color8(40, 51, 71))
 	for y: int in 32:
 		for x: int in 32:
 			if x < 4 or y < 4:
-				image.set_pixel(x, y, Color(0.62, 0.70, 0.86, 1.0))
+				image.set_pixel(x, y, Color8(158, 178, 219))
 			elif x + y < 22:
-				image.set_pixel(x, y, Color(0.42, 0.52, 0.72, 1.0))
+				image.set_pixel(x, y, Color8(107, 132, 183))
 	var atlas: TileSetAtlasSource = TileSetAtlasSource.new()
 	atlas.texture = ImageTexture.create_from_image(image)
 	atlas.texture_region_size = Vector2i(32, 32)
