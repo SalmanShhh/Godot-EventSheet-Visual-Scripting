@@ -149,10 +149,12 @@ static func run() -> bool:
 			FileAccess.get_file_as_string(packs_dir.path_join("runner/runner.gd.uid"))], [true, "uid://runner1\n"]],
 	]) and ok
 
+	ok = _pin_newer_engine_sidecar() and ok
+
 	# The real library, beside the plugin.
 	ok = SUPPORT.pins(P, [
 		["the plugin carries its library, invisible to Godot", EventSheetPackLibrary.exists(), true],
-		["the library is the shipped packs, byte for byte (run tools/build_library.gd)",
+		["the library is the shipped packs, byte for byte, an icon sidecar by what it says (run tools/build_library.gd)",
 			LIBRARY_BUILD.drift(LIBRARY_BUILD.SOURCE_ROOT, EventSheetPackLibrary.LIBRARY_ROOT, PackedStringArray(SHIPPED.FOLDERS), false),
 			PackedStringArray()],
 		["the mirror gate names a stale file", LIBRARY_BUILD.drift(lib, own_project, PackedStringArray(["painter"]), false).has("painter/painter.gd"), true],
@@ -161,6 +163,29 @@ static func run() -> bool:
 	_clear(root)
 	EventSheetPackLibrary.forget()
 	return ok
+
+
+## Godot 4.8 adds three default lines to the sidecar beside a pack's icon when it imports the pack. That is
+## the engine's doing, not a change to the pack; any other value on those lines is one.
+static func _pin_newer_engine_sidecar() -> bool:
+	var packs_dir: String = root.path_join("newer_engine/packs")
+	var lib_dir: String = root.path_join("newer_engine/library")
+	var older: String = "[params]\n\ncompress/high_quality=false\nmipmaps/limit=-1\n"
+	var newer: String = "[params]\n\ncompress/high_quality=false\ncompress/high_quality_mode=0\nmipmaps/limit=-1\nmipmaps/preserve_alpha_test_coverage=false\nmipmaps/alpha_test_threshold=0.5\n"
+	_write(packs_dir.path_join("stamp/icon.svg.import"), newer)
+	_write(lib_dir.path_join("stamp/icon.svg.import"), older)
+	_write(lib_dir.path_join(".gdignore"), "")
+	var same: PackedStringArray = LIBRARY_BUILD.drift(packs_dir, lib_dir, PackedStringArray(["stamp"]), false)
+	_write(packs_dir.path_join("stamp/icon.svg.import"), newer.replace("threshold=0.5", "threshold=0.2"))
+	var changed: PackedStringArray = LIBRARY_BUILD.drift(packs_dir, lib_dir, PackedStringArray(["stamp"]), false)
+	_write(packs_dir.path_join("fresh/icon.svg.import"), newer)
+	LIBRARY_BUILD.drift(packs_dir, lib_dir, PackedStringArray(["stamp", "fresh"]), true)
+	return SUPPORT.pins(P, [
+		["a newer engine's default import lines are not drift", same, PackedStringArray()],
+		["another value on one of them is", changed, PackedStringArray(["stamp/icon.svg.import"])],
+		["the library is written as Godot 4.7 writes it",
+			FileAccess.get_file_as_string(lib_dir.path_join("fresh/icon.svg.import")), older],
+	])
 
 
 ## A copy that fails part way leaves nothing of itself in the project: the folders it had already

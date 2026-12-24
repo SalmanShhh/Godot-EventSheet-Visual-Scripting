@@ -37,6 +37,24 @@ const GENERATED_EXTENSIONS: PackedStringArray = ["import", "translation"]
 const ICON_SIDECARS: PackedStringArray = ["icon.svg.import", "icon_3d.svg.import"]
 
 
+## The lines Godot 4.8 adds to every texture import, each holding the engine's default. Godot 4.6 and 4.7
+## write none of them, so a sidecar that differs only by these says the same thing under all three.
+const ENGINE_IMPORT_LINES: PackedStringArray = [
+	"compress/high_quality_mode=0\n",
+	"mipmaps/preserve_alpha_test_coverage=false\n",
+	"mipmaps/alpha_test_threshold=0.5\n",
+]
+
+
+## A texture import's text as Godot 4.7 writes it: the default lines a newer engine adds are taken out. A
+## line holding any other value is somebody's choice and stays.
+static func without_engine_lines(import_text: String) -> String:
+	var out: String = import_text
+	for line: String in ENGINE_IMPORT_LINES:
+		out = out.replace("\n" + line, "\n")
+	return out
+
+
 ## True for a file Godot writes itself on import and a folder copy leaves behind (the icon sidecars are
 ## shipped, so they are not generated).
 static func is_generated(file_name: String) -> bool:

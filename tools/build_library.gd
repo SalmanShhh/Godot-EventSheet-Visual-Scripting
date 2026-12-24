@@ -1,5 +1,5 @@
 # Writes the behaviour library: every shipped pack folder under eventsheet_addons/, copied byte for
-# byte into addons/eventsheet_library/, beside a `.gdignore` so Godot never imports it. Run:
+# byte (an icon sidecar aside, see _same_import) into addons/eventsheet_library/, beside a `.gdignore` so Godot never imports it. Run:
 #   godot --headless --path . --script tools/build_library.gd
 #   godot --headless --path . --script tools/build_library.gd -- --check
 #
@@ -110,10 +110,19 @@ static func _compare_tree(source: String, mirror: String, label: String, write: 
 		wanted[file_name] = true
 		var from_path: String = source.path_join(file_name)
 		var to_path: String = mirror.path_join(file_name)
-		if FileAccess.file_exists(to_path) and FileAccess.get_file_as_bytes(to_path) == FileAccess.get_file_as_bytes(from_path):
+		var sidecar: bool = LIBRARY.ICON_SIDECARS.has(file_name)
+		if FileAccess.file_exists(to_path) and (_same_import(from_path, to_path) if sidecar \
+				else FileAccess.get_file_as_bytes(to_path) == FileAccess.get_file_as_bytes(from_path)):
 			continue
 		out.append(label.path_join(file_name))
-		if write:
+		if not write:
+			continue
+		if sidecar:
+			# The library keeps the Godot 4.7 text whichever engine imported the pack.
+			var file: FileAccess = FileAccess.open(to_path, FileAccess.WRITE)
+			file.store_string(LIBRARY.without_engine_lines(FileAccess.get_file_as_string(from_path)))
+			file.close()
+		else:
 			DirAccess.copy_absolute(from_path, to_path)
 	var wanted_dirs: Dictionary = {}
 	for child: String in DirAccess.get_directories_at(source):
@@ -131,6 +140,13 @@ static func _compare_tree(source: String, mirror: String, label: String, write: 
 			out.append(label.path_join(extra_dir) + "/")
 			if write:
 				_remove_tree(mirror.path_join(extra_dir))
+
+
+## The one file compared by what it says rather than byte for byte: the sidecar beside a pack's icon,
+## which an import under a newer engine rewrites with that engine's default lines added.
+static func _same_import(source: String, mirror: String) -> bool:
+	return LIBRARY.without_engine_lines(FileAccess.get_file_as_string(source)) \
+		== LIBRARY.without_engine_lines(FileAccess.get_file_as_string(mirror))
 
 
 static func _remove_tree(path: String) -> void:

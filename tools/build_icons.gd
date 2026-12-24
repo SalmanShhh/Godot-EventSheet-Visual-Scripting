@@ -15,6 +15,7 @@
 extends SceneTree
 
 const STYLE := preload("res://tools/icon_style.gd")
+const LIBRARY := preload("res://addons/eventsheet/ace/pack_library.gd")
 
 
 func _init() -> void:
@@ -86,7 +87,7 @@ static func _put(svg_path: String, svg: String, check: bool, drifted: Array) -> 
 		var path: String = pair[0]
 		var text: String = pair[1]
 		var have: String = FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
-		if have == text:
+		if LIBRARY.without_engine_lines(have) == text:
 			continue
 		drifted.append(path)
 		if not check:
@@ -101,7 +102,7 @@ static func _put(svg_path: String, svg: String, check: bool, drifted: Array) -> 
 static func _put_import(svg_path: String, check: bool, drifted: Array) -> void:
 	var path: String = svg_path + ".import"
 	var text: String = STYLE.import_text(svg_path)
-	if FileAccess.file_exists(path) and FileAccess.get_file_as_string(path) == text:
+	if FileAccess.file_exists(path) and LIBRARY.without_engine_lines(FileAccess.get_file_as_string(path)) == text:
 		return
 	drifted.append(path)
 	if not check:
