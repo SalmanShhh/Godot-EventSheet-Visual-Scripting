@@ -855,8 +855,7 @@ static var _goal_claims: Dictionary = {}
 # Map tags: tag -> the shared graph, obstacle edits, portals, hazards and platforms.
 ## Shared graph, obstacle edits, portals, hazards and platforms for each map tag.
 static var _shared_maps: Dictionary = {}
-## Counts changes to any map (builds, rescans, links added or removed), so a follow that found no route
-## knows when it is worth searching again.
+## Counts changes to any map, so a follow that found no route knows when to search again.
 static var _map_revision: int = 0
 # Flights already worked out: the numbers they were flown with -> (columns, rows, run, hold) -> flight.
 ## Flights already worked out, kept for every agent: a table for each set of movement numbers.
