@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a signal connected in the scene is connected once, and a changed trigger is connected
+
+- A row added above a handler your scene already connects renamed the handler and wrote a second `connect` in `_ready`: Godot then printed "Signal is already connected", or, where the scene's method had a name of its own, was left calling a function that no longer existed. The added row now joins that handler under its own name, and no connect line is written. The same holds for a trigger picked on a sheet whose every scene already makes that connection.
+- Giving such a handler another trigger wrote no `connect` at all, so it never ran. It is now written like any new trigger, with its connect line.
+- A row added for the same trigger as a handler in the middle of an opened file wrote a second function of that name, which Godot cannot load. It now joins the handler.
+
 ### Added: your scene's own nodes in Add Event, Add Condition and Add Action
 
 - The first page leads with the sheet's own node, then System, then the nodes of the scene the sheet runs in, listed as the Scene dock lists them. Pick a node and only its rows are listed (what can happen to it, what you can ask it, what it can do), each already written on it: a trigger connects that node's signal and an action is written `$"../Coin".hide()` or `%HealthBar.value = 80`, with no path to type. Typing a node's name finds it, and opening it adds nothing by itself.

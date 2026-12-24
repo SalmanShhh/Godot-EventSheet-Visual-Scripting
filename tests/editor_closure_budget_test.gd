@@ -28,7 +28,9 @@ const Closure := preload("res://tools/measure_editor_closure.gd")
 const MEASURED_FILES: int = 284
 ## Raised by 3 again for the scene's nodes in the add window: one word for a trigger heard on a parent
 ## node, the reason gate letting a signal heard on a named node through, and that node as its row's object.
-const MEASURED_LINES: int = 158505
+## Raised by 27 for a connection made in the scene: the compiler asks who wires a signal before writing its connect
+## line, and a row given another trigger forgets what the file said about the old one.
+const MEASURED_LINES: int = 158532
 ## How far past the measured figure the closure may grow before the test fails. Room for
 ## ordinary growth of the files already in the set; not room for a new subtree. A flat margin, not a
 ## percentage, so the next overrun is caught while it is still small.

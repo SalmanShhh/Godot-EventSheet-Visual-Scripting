@@ -52,6 +52,8 @@ const UnusedParams := preload("res://addons/eventforge/compiler/unused_params.gd
 ## Typed variables for the nodes a sheet calls. Loaded by path, and only for a sheet that keeps them, so a sheet
 ## that does not never compiles it.
 const NODE_VARIABLES_PATH := "res://addons/eventforge/compiler/node_variables.gd"
+## Who wires a trigger's signal, the script or the scene. By path: the first open of a sheet does not compile it.
+const SCENE_WIRING_PATH := "res://addons/eventforge/compiler/scene_wiring.gd"
 const BehaviorPreviewEmit := preload("res://addons/eventforge/compiler/behavior_preview_emit.gd")
 ## Stamped by the lift on a kept handler head that was already spelled the compiler's way, so the
 ## compiler may spell it again against the body it has now.
@@ -883,7 +885,8 @@ static func _compile_body(sheet: EventSheetResource, output_path: String = "", o
 		declared_signals.append(TROUBLE_SIGNAL)  # emitted above; On Something Went Wrong connects to it
 	var connect_context: Dictionary = {
 		"self_class": "Node" if sheet.behavior_mode else (sheet.host_class if ClassDB.class_exists(sheet.host_class) else "Node"),
-		"declared_signals": declared_signals
+		"declared_signals": declared_signals,
+		"script_path": output_path,
 	}
 	var group_comment_lines: PackedStringArray = PackedStringArray()
 	_emit_grouped_trigger_functions(top_level_events, lines, source_map, result, connect_context, group_comment_lines)
@@ -1194,11 +1197,11 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 	# file has it, so a file that came from a sheet reopens and saves byte for byte.
 	var external_variables: Array = []
 	var external_raw_rows: Array = []
+	var placed: Dictionary = (load(SCENE_WIRING_PATH) as GDScript).anchored(sheet.events)
+	for wanted: Dictionary in placed.values():
+		anchored_event_uids.merge(wanted)
 	for entry: Variant in sheet.events:
-		if entry is EventAnchorRow:
-			for anchored_uid: String in (entry as EventAnchorRow).event_uids:
-				anchored_event_uids[anchored_uid] = true
-		elif entry is LocalVariable:
+		if entry is LocalVariable:
 			external_variables.append(entry)
 		elif entry is RawCodeRow:
 			external_raw_rows.append(entry)
@@ -1368,12 +1371,13 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 			# A lifted MID-FILE lifecycle handler emits its ONE function at the original slot (no
 			# added blank - the separator lives verbatim in the raw block above), so a
 			# `_unhandled_input` written below a pack's verbs keeps its place in the file.
-			_emit_anchored_trigger_function(_collect_anchored_events(sheet, entry as EventAnchorRow), lines, source_map, result)
+			_emit_anchored_trigger_function(_collect_anchored_events(sheet, placed.get((entry as EventAnchorRow).get_instance_id(), {})), lines, source_map, result)
 	# External sheets: raw rows include the original file's verbatim segments, so signals
 	# declared anywhere in the source validate self-connections.
 	var external_connect_context: Dictionary = {
 		"self_class": sheet.host_class if ClassDB.class_exists(sheet.host_class) else "Node",
 		"declared_signals": _scan_declared_signals(external_raw_rows),
+		"script_path": sheet.external_source_path,
 		# Opened-file path: honor each lifted function's source blank-line spacing (the main/generated path
 		# omits this flag, so packs keep the fixed single blank and stay byte-identical).
 		"external": true,
@@ -1506,10 +1510,7 @@ static func _emit_function_block(event_function: EventFunction, sheet: EventShee
 ## The EventRows an anchor owns, in sheet order - they follow the anchor in sheet.events and are
 ## addressed by event_uid, so an edit that reorders or removes one simply narrows the handler
 ## rather than emitting a stale copy.
-static func _collect_anchored_events(sheet: EventSheetResource, anchor: EventAnchorRow) -> Array:
-	var wanted: Dictionary = {}
-	for anchored_uid: String in anchor.event_uids:
-		wanted[anchored_uid] = true
+static func _collect_anchored_events(sheet: EventSheetResource, wanted: Dictionary) -> Array:
 	# A comment row right above one of the handler's events is written with it, in place, so the
 	# events and the comments between them come back in the order they were read.
 	var comments: Dictionary = {}
@@ -1595,7 +1596,7 @@ static func _emit_anchored_trigger_function(events: Array, lines: PackedStringAr
 			event_rows.append(entry)
 	if event_rows.is_empty():
 		return
-	var lead: EventRow = event_rows[0] as EventRow
+	var lead: EventRow = (load(SCENE_WIRING_PATH) as GDScript).speaker(event_rows)
 	var signature: Dictionary = EventSheetTriggerResolver.resolve_trigger(lead)
 	var function_name: String = str(signature.get("function_name", ""))
 	if function_name.is_empty():
@@ -2551,20 +2552,28 @@ static func _emit_grouped_trigger_functions(event_rows: Array, lines: PackedStri
 		var function_name: String = str(signature.get("function_name", ""))
 		if signal_name.is_empty() or function_name.is_empty():
 			continue
+		var wiring: GDScript = load(SCENE_WIRING_PATH)
+		var spoken: EventRow = wiring.speaker(events)
 		# A LIFTED handler carries the connect line that actually wired it in the source. Re-emit that
 		# verbatim: the canonical `get_node("X").sig.connect(fn)` spelling would rewrite a hand-written
 		# `$X.sig.connect(fn)` and fail the byte-verify, reverting the whole file to code blocks. Only
 		# ever set at lift time, so every authored sheet still gets the generated line below.
-		var lifted_connect: String = str((events[0] as EventRow).get_meta("__source_connect_line", "")) if events[0] is EventRow else ""
+		var lifted_connect: String = str(spoken.get_meta("__source_connect_line", ""))
 		if not lifted_connect.is_empty():
 			ready_connections.append(lifted_connect)
 			continue
 		# A handler the project wired in its SCENE FILE. The .tscn owns that connection; the script
 		# never held one, so emitting the canonical line here would add a second connection at runtime
 		# and put a line into a file that must come back byte-identical. Only ever set at lift time.
-		if events[0] is EventRow and bool((events[0] as EventRow).get_meta("__scene_connected", false)):
+		if bool(spoken.get_meta("__scene_connected", false)):
 			continue
 		var source_path: String = str(signature.get("source_path", ""))
+		# A connection the user made in the scene for this same handler: connecting it here too would
+		# connect it twice.
+		var header_name: String = str(spoken.get_meta("__source_trigger_header", "")).get_slice("(", 0).trim_prefix("func ")
+		if wiring.scene_connects(str(connect_context.get("script_path", "")), signal_name, source_path,
+				function_name if header_name.is_empty() else header_name):
+			continue
 		if source_path.is_empty():
 			# Self-connection: the signal must exist on the script's base class or be
 			# declared in a class-level GDScript block, or the generated script would not
@@ -2607,7 +2616,8 @@ static func _emit_grouped_trigger_functions(event_rows: Array, lines: PackedStri
 			# A handler placed now on a plain path (names and slashes only) connects the way a person types it.
 			if _all_connect_short(events) and _is_plain_node_path(source_path):
 				source_prefix = "$%s." % source_path
-		ready_connections.append("\t%s%s.connect(%s)" % [source_prefix, signal_name, function_name])
+		ready_connections.append("\t%s%s.connect(%s)" % [source_prefix, signal_name,
+			function_name if header_name.is_empty() else header_name])
 
 	var has_ready_group: bool = false
 	for key: String in trigger_order:
@@ -2664,15 +2674,16 @@ static func _emit_grouped_trigger_functions(event_rows: Array, lines: PackedStri
 		# honor the source's own inter-function spacing captured at lift time (__source_leading_blanks on the
 		# group's leading event), so a hand-written file with the idiomatic two blank lines between functions
 		# round-trips byte-for-byte instead of reverting to a raw block. Default 1 keeps packs single-blank.
+		var spoken_for: EventRow = (load(SCENE_WIRING_PATH) as GDScript).speaker(events)
 		var leading_blanks: int = 1
-		if bool(connect_context.get("external", false)) and events[0] is EventRow:
-			leading_blanks = maxi(int((events[0] as EventRow).get_meta("__source_leading_blanks", 1)), 1)
+		if bool(connect_context.get("external", false)):
+			leading_blanks = maxi(int(spoken_for.get_meta("__source_leading_blanks", 1)), 1)
 		for _blank_index: int in range(leading_blanks):
 			lines.append("")
 		# A lifted handler whose SOURCE spelled the signature differently (beginner-style
 		# `func _physics_process(delta):` - untyped param, no return arrow) re-emits that exact
 		# header. Stamped at lift time; the whole-file byte gate verifies it like everything else.
-		var source_header: String = str((events[0] as EventRow).get_meta("__source_trigger_header", "")) if events[0] is EventRow else ""
+		var source_header: String = str(spoken_for.get_meta("__source_trigger_header", ""))
 		# A sheet that is its own .gd keeps the comment written over an event ABOVE the function it
 		# becomes, where a person writes it and where the opened file reads it back as a row over the
 		# event. Written inside the body it came back as a note inside the event, so a saved starter
@@ -2689,7 +2700,7 @@ static func _emit_grouped_trigger_functions(event_rows: Array, lines: PackedStri
 				_row_comments_outer.erase(events[0])
 		var returns: String = str(signature.get("return_type", "void"))
 		if not source_header.is_empty():
-			lines.append(_source_trigger_header(events[0] as EventRow, source_header))
+			lines.append(_source_trigger_header(spoken_for, source_header))
 		elif args.is_empty():
 			lines.append("func %s() -> %s:" % [function_name, returns])
 		else:

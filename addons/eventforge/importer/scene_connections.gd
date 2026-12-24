@@ -39,6 +39,8 @@ static var _scene_paths_scanned: bool = false
 ## a 2,000-node scene costs about 12 ms a walk, so five readers meeting it cold cost five times that
 ## for one answer. Each of them still caches what it DERIVED; this is the parse underneath them all.
 static var _nodes_cache: Dictionary = {}
+## `path|mtime|size` -> that scene's `[connection]` lines as [{signal, from, to, method}].
+static var _connection_lines_cache: Dictionary = {}
 
 ## script path -> the scenes that load it, built in one pass over the project's scenes. What makes
 ## "which scenes wire signals to this script" a lookup instead of a read of every scene in the
@@ -348,6 +350,7 @@ static func clear_cache() -> void:
 static func _drop_derived() -> void:
 	_cache.clear()
 	_nodes_cache.clear()
+	_connection_lines_cache.clear()
 	_scene_paths = PackedStringArray()
 	_scene_paths_scanned = false
 	EventForgeFileStamp.forget_all()
@@ -443,6 +446,19 @@ static func nodes_of_scene(scene_path: String) -> Array:
 	var parsed: Array = _parse_nodes_of_scene(scene_path)
 	_nodes_cache[stamp] = parsed
 	return parsed
+
+
+## Every `[connection]` of one scene, held beside its node list. Read-only, like that.
+static func connections_of_scene(scene_path: String) -> Array:
+	var stamp: String = EventForgeFileStamp.of(scene_path)
+	if not _connection_lines_cache.has(stamp):
+		var parsed: Array = []
+		for line: String in FileAccess.get_file_as_string(scene_path).split("\n"):
+			if line.begins_with("[connection "):
+				parsed.append({"signal": attribute(line, "signal"), "from": attribute(line, "from"),
+					"to": attribute(line, "to"), "method": attribute(line, "method")})
+		_connection_lines_cache[stamp] = parsed
+	return _connection_lines_cache[stamp]
 
 
 ## The walk itself, off the file's own lines. Separated from the question above so the cache has

@@ -764,6 +764,7 @@ func add_blank_event(context: Dictionary) -> void:
 func _bake_trigger_signature(event_row: EventRow, definition: ACEDefinition) -> void:
 	if event_row == null or definition == null or definition.ace_type != ACEDefinition.ACEType.TRIGGER:
 		return
+	var was: String = EventSheetTriggerResolver.get_trigger_key(event_row)
 	event_row.trigger_provider_id = definition.provider_id
 	event_row.trigger_id = definition.id
 	# A handler placed now connects the way a person types it ($Name) when its source is a plain node path.
@@ -798,6 +799,9 @@ func _bake_trigger_signature(event_row: EventRow, definition: ACEDefinition) -> 
 		var param_type: int = int((parameter as Dictionary).get("type", TYPE_NIL))
 		parts.append(param_id if param_type == TYPE_NIL else "%s: %s" % [param_id, type_string(param_type)])
 	event_row.trigger_args = ", ".join(parts)
+	# Another trigger than the one the row was read with: what the file said about that one goes with it.
+	if was != EventSheetTriggerResolver.get_trigger_key(event_row):
+		(load(EventSheetCompiler.SCENE_WIRING_PATH) as GDScript).forget(event_row)
 	# The trigger's VALUES must reach the compiler too: the resolver's On Signal arm reads
 	# event.trigger_params (signal_name / args), not the trigger condition resource - without
 	# this copy a picker-authored On Signal connected to a dummy "eventforge_signal" and the
@@ -937,6 +941,7 @@ func clear_baked_trigger(event_row: EventRow) -> void:
 	event_row.trigger_args = ""
 	event_row.trigger_params = {}
 	event_row.trigger_source_path = ""
+	(load(EventSheetCompiler.SCENE_WIRING_PATH) as GDScript).forget(event_row)
 
 
 ## Routes a picked condition into the event: a LOOPING condition (@ace_looping) lands as a
