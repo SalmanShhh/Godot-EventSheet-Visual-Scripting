@@ -580,6 +580,7 @@ class NavSharedMap extends RefCounted:
 	var for_stronger: bool = false
 	## True once a second grid of another cell size has been reported.
 	var warned_cell_size: bool = false
+	var cell_width: float = 0.0
 	## Blocks of cells changed by Set Tile State and not rebuilt yet: block -> the cells changed in it.
 	var dirty: Dictionary = {}
 	## Standing cells whose links are still to be made again, and the areas they belong to.
@@ -623,6 +624,10 @@ var _custom_grid: bool = false
 var _custom_size: Vector2i = Vector2i.ZERO
 ## Where the tile grid starts, in pixels.
 var _grid_origin: Vector2 = Vector2.ZERO
+## The width of a cell of a grid without tiles when it is not square (0 = square).
+var _grid_cell_width: float = 0.0
+## True once a turned layer has been reported.
+var _warned_turned: bool = false
 ## The active path, one NavWaypoint per stop.
 var _path: Array[NavWaypoint] = []
 ## Which point of the route the host is heading for.
@@ -769,6 +774,7 @@ var _build_pass: int = 0
 var _after_build: Callable = Callable()
 ## The size of a cell in pixels while links are made.
 var _link_tile: float = 32.0
+var _link_wide: float = 32.0
 ## The jump reach in pixels while links are made (x distance, y height).
 var _link_reach_px: Vector2 = Vector2.ZERO
 ## The jump reach in cells while links are made.
@@ -975,10 +981,10 @@ static var _flight_tables: Dictionary = {}
 ## tilemap's own offset stands in for the global transform.
 func _world_to_cell(world: Vector2) -> Vector2i:
 	if _tilemap != null:
-		var local: Vector2 = _tilemap.to_local(world) if _tilemap.is_inside_tree() else world - _tilemap.position
+		var local: Vector2 = _tilemap.to_local(world) if _tilemap.is_inside_tree() else _world_transform_of(_tilemap).affine_inverse() * world
 		return _tilemap.local_to_map(local)
-	var tile: float = _tile_px()
-	return Vector2i(floori((world.x - _grid_origin.x) / tile), floori((world.y - _grid_origin.y) / tile))
+	var size: Vector2 = _cell_size()
+	return Vector2i(floori((world.x - _grid_origin.x) / size.x), floori((world.y - _grid_origin.y) / size.y))
 # @ace_hidden
 ## The tile layers the map is read from, first one first. Freed layers are dropped.
 func _read_layers() -> Array[TileMapLayer]:
@@ -989,14 +995,15 @@ func _read_layers() -> Array[TileMapLayer]:
 	if is_instance_valid(_tilemap):
 		layers.append(_tilemap)
 	layers.append_array(_extra_layers)
-	return layers
+	return layers.filter(func(layer: TileMapLayer) -> bool: return _layer_upright(layer))
 # @ace_hidden
 ## How many cells an added layer's own cell (0, 0) sits from the first layer's.
 func _layer_offset(layer: TileMapLayer) -> Vector2i:
 	if layer == _tilemap or not is_instance_valid(_tilemap):
 		return Vector2i.ZERO
 	var apart: Vector2 = _world_transform_of(layer).origin - _world_transform_of(_tilemap).origin
-	var size: Vector2 = Vector2(_tilemap.tile_set.tile_size) * _world_transform_of(_tilemap).get_scale()
+	var base: Transform2D = _world_transform_of(_tilemap)
+	var size: Vector2 = Vector2(_tilemap.tile_set.tile_size) * Vector2(base.x.x, base.y.y)
 	return Vector2i((apart / size).round())
 # @ace_hidden
 ## Every cell any of the layers has a tile in, each once.
@@ -1021,10 +1028,10 @@ func _scan_body(body: StaticBody2D) -> NavScan:
 	# Out of a scene tree (tools, tests) the body's own transform stands in for the global one.
 	var body_xform: Transform2D = _world_transform_of(body)
 	scan.at = body_xform.origin
-	var tile: float = _tile_px()
-	var half: float = tile * 0.5
+	var size: Vector2 = _cell_size()
+	var half: Vector2 = size * 0.5
 	var probe: RectangleShape2D = RectangleShape2D.new()
-	probe.size = Vector2(tile, tile) - Vector2(2.0, 2.0)
+	probe.size = size - Vector2(2.0, 2.0)
 	for owner_node in body.get_children():
 		var shape: Shape2D = null
 		var local: PackedVector2Array = PackedVector2Array()
@@ -1073,14 +1080,14 @@ func _scan_body(body: StaticBody2D) -> NavScan:
 						if not shape.collide(xform, probe, Transform2D(0.0, middle)):
 							continue
 					else:
-						var square: PackedVector2Array = Transform2D(0.0, middle) * PackedVector2Array([Vector2(-half + 1.0, -half + 1.0), Vector2(half - 1.0, -half + 1.0), Vector2(half - 1.0, half - 1.0), Vector2(-half + 1.0, half - 1.0)])
+						var square: PackedVector2Array = Transform2D(0.0, middle) * PackedVector2Array([Vector2(-half.x + 1.0, -half.y + 1.0), Vector2(half.x - 1.0, -half.y + 1.0), Vector2(half.x - 1.0, half.y - 1.0), Vector2(-half.x + 1.0, half.y - 1.0)])
 						var pieces: Array[PackedVector2Array] = Geometry2D.intersect_polygons(outline, square)
 						if pieces.is_empty():
 							continue
 						for piece: PackedVector2Array in pieces:
 							for point: Vector2 in piece:
 								covered.append(point - middle)
-					state = _shape_state(covered, half - 1.0, one_way) if not covered.is_empty() else ("jump_thru" if one_way else "solid")
+					state = _shape_state(covered, half - Vector2.ONE, one_way) if not covered.is_empty() else ("jump_thru" if one_way else "solid")
 				if not (_is_jump_thru_state(state) and str(scan.cells.get(cell, "")) != "" and not _is_jump_thru_state(str(scan.cells[cell]))):
 					scan.cells[cell] = state
 					scan.platforms = scan.platforms or _is_jump_thru_state(state)
@@ -1148,6 +1155,7 @@ func _use_shared_map() -> NavSharedMap:
 			_custom_size = shared.custom_size
 			_grid_origin = shared.origin
 			grid_cell_size = shared.cell_size
+			_grid_cell_width = shared.cell_width
 			_adopted_graph = true
 		elif is_instance_id_valid(shared.grid_id):
 			_tilemap = instance_from_id(shared.grid_id) as TileMapLayer
@@ -1286,9 +1294,9 @@ func _find_movement() -> Node:
 # @ace_hidden
 ## Jump reach in CELLS, rounded up (the graph's standing jump box).
 func _jump_reach_cells() -> Vector2i:
-	var tile: float = _tile_px()
+	var size: Vector2 = _cell_size()
 	var reach: Vector2 = _jump_reach_px()
-	return Vector2i(maxi(int(ceil(reach.x / tile)), 1), maxi(int(ceil(reach.y / tile)), 1))
+	return Vector2i(maxi(int(ceil(reach.x / size.x)), 1), maxi(int(ceil(reach.y / size.y)), 1))
 # @ace_hidden
 ## The registered portal with this id, or null.
 func _portal_by_id(portal_id: int) -> NavPortal:
@@ -1675,7 +1683,7 @@ func _physics_process(delta: float) -> void:
 	if action == "coyote_jump":
 		wants_jump = not host.is_on_floor() and _floor_grace >= _coyote_window() * 0.5
 	if not wants_jump and action == "walk":
-		wants_jump = target.y < host.global_position.y - 8.0 and absf(dx) < tile * 1.5 and not _slope_ahead(waypoint.cell, signi(int(dx)))
+		wants_jump = target.y < host.global_position.y - 8.0 and absf(dx) < _tile_wide() * 1.5 and not _slope_ahead(waypoint.cell, signi(int(dx)))
 	# A jump that needs a running start: back up along the runway, run at the takeoff, and leap as the
 	# body crosses it, so it leaves the ground with the speed the graph counted on.
 	var runs_up: bool = action == "jump" and waypoint.run_up > 0 and not _jumped_this_segment and _path_index > 0 and not _portal_traversing
@@ -1724,10 +1732,11 @@ func _physics_process(delta: float) -> void:
 	# arrival there accepts standing beside it (a body-width radius) instead of pressing
 	# into the target forever (two CharacterBody2Ds grind, and the loser gets bulldozed).
 	# An exact-spot route (patrol end, beside a node) arrives within Arrive Distance.
-	var arrive_radius: float = arrive_distance if _path_index < _path.size() - 1 or _exact_arrival else maxf(arrive_distance, tile)
+	var arrive_radius: float = arrive_distance if _path_index < _path.size() - 1 or _exact_arrival else maxf(arrive_distance, _tile_wide())
 	# Arrival is checked BEFORE the drive: the arrival tick must not also steer, or every
 	# instant-complete refind leaks one frame of drive and a parked agent creeps off ledges.
-	if absf(dx) <= arrive_radius and absf(target.y - host.global_position.y) <= tile and _may_arrive(action):
+	# A body much taller than its cells stands with its middle more than a cell above the waypoint.
+	if absf(dx) <= arrive_radius and absf(target.y - host.global_position.y) <= maxf(tile, _foot_drop()) and _may_arrive(action):
 		_advance_waypoint()
 		if debug_draw:
 			_refresh_debug()
@@ -1750,7 +1759,7 @@ func _physics_process(delta: float) -> void:
 			_awaiting_landing = true
 	elif auto_control and _awaiting_landing:
 		_awaiting_landing = false
-		if not _teleport_grace and not _riding_moving_platform() and host.global_position.distance_to(target) > tile * 1.5:
+		if not _teleport_grace and not _riding_moving_platform() and host.global_position.distance_to(target) > _tile_wide() * 1.5:
 			if _replan_missed_leg():
 				return
 	_teleport_grace = false
@@ -2286,7 +2295,7 @@ func find_path_to_node_side(target: Node, side: String, distance: float) -> void
 		_after_build = find_path_to_node_side.bind(target, side, distance)
 		return
 	var at: Vector2 = (target as Node2D).global_position
-	var gap: float = _tile_px() + maxf(distance, 0.0)
+	var gap: float = _tile_wide() + maxf(distance, 0.0)
 	var facing: int = 1
 	if side == "left":
 		facing = -1
@@ -2572,13 +2581,14 @@ func create_obstacle_map(width: int, height: int, cell_size: float) -> void:
 	var wanted: Vector2i = Vector2i(maxi(width, 1), maxi(height, 1))
 	var wanted_cell: float = cell_size if cell_size > 0.0 else grid_cell_size
 	if store != null and store.custom and store.creator_id != get_instance_id():
-		if store.custom_size == wanted and is_equal_approx(store.cell_size, wanted_cell):
+		if store.custom_size == wanted and is_equal_approx(store.cell_size, wanted_cell) and store.cell_width <= 0.0:
 			# Another agent on this map tag made this grid: share it, with what has been filled in.
 			_tilemap = null
 			_custom_grid = true
 			_custom_size = wanted
 			_grid_origin = store.origin
 			grid_cell_size = wanted_cell
+			_grid_cell_width = 0.0
 			_adopted_graph = false
 			if store.nodes.is_empty() and not store.building:
 				regenerate_nav_graph()
@@ -2592,6 +2602,7 @@ func create_obstacle_map(width: int, height: int, cell_size: float) -> void:
 	_custom_grid = true
 	_custom_size = Vector2i(maxi(width, 1), maxi(height, 1))
 	_grid_origin = Vector2.ZERO
+	_grid_cell_width = 0.0
 	if cell_size > 0.0:
 		grid_cell_size = cell_size
 	_bind_shared_map(-1)
@@ -2689,6 +2700,7 @@ func load_obstacle_map_json(json: String) -> void:
 	_tilemap = null
 	_custom_grid = true
 	grid_cell_size = maxf(float(data.get("cell_size", grid_cell_size)), 1.0)
+	_grid_cell_width = maxf(float(data.get("cell_width", 0.0)), 0.0)
 	var size: Array = data.get("size", [0, 0])
 	_custom_size = Vector2i(int(size[0]), int(size[1]))
 	var origin: Array = data.get("origin", [0.0, 0.0])
@@ -2720,9 +2732,12 @@ func obstacle_map_json() -> String:
 	keys.sort()
 	for cell in keys:
 		cells.append([cell.x, cell.y, merged[cell]])
-	var origin: Vector2 = _cell_world(Vector2i.ZERO) - Vector2(_tile_px(), _tile_px()) * 0.5
+	var origin: Vector2 = _cell_world(Vector2i.ZERO) - _cell_size() * 0.5
 	var size: Vector2i = grid_size()
-	return JSON.stringify({"version": OBSTACLE_MAP_VERSION, "cell_size": _tile_px(), "origin": [origin.x, origin.y], "size": [size.x, size.y], "cells": cells})
+	var saved: Dictionary = {"version": OBSTACLE_MAP_VERSION, "cell_size": _tile_px(), "origin": [origin.x, origin.y], "size": [size.x, size.y], "cells": cells}
+	if not is_equal_approx(_tile_wide(), _tile_px()):
+		saved["cell_width"] = _tile_wide()
+	return JSON.stringify(saved)
 
 # @ace_expression
 # @ace_name("Obstacle Map Source")
@@ -2805,7 +2820,7 @@ func grid_size() -> Vector2i:
 
 # @ace_expression
 # @ace_name("Grid Tile Size")
-# @ace_description("The map's cell size in pixels (0 with no map).")
+# @ace_description("The map's cell size in pixels (0 with no map). For tiles that are not square this is the height.")
 # @ace_codegen_template("$PlatformerPathfinding.grid_tile_size()")
 func grid_tile_size() -> float:
 	return _tile_px() if _has_grid() else 0.0
@@ -3591,7 +3606,7 @@ func set_tile_hazard(gx: int, gy: int, level: String) -> void:
 	hazard.id = _take_hazard_id()
 	hazard.kind = "tile"
 	hazard.cell = cell
-	var half: Vector2 = Vector2(_tile_px(), _tile_px()) * 0.5
+	var half: Vector2 = _cell_size() * 0.5
 	hazard.rect = Rect2(_cell_world(cell) - half, half * 2.0)
 	hazard.deadly = level == HAZARD_DEADLY
 	_hazards.append(hazard)
@@ -3825,7 +3840,7 @@ func jump_speed() -> float:
 # @ace_codegen_template("$PlatformerPathfinding.grid_origin()")
 func grid_origin() -> Vector2:
 	if _tilemap != null:
-		return _cell_world(Vector2i.ZERO) - Vector2(_tile_px(), _tile_px()) * 0.5
+		return _cell_world(Vector2i.ZERO) - _cell_size() * 0.5
 	return _grid_origin
 
 # @ace_condition
@@ -3882,9 +3897,8 @@ func path_wants_jump() -> bool:
 	if waypoint.action == "coyote_jump":
 		return not host.is_on_floor() and _floor_grace >= _coyote_window() * 0.5
 	# Step assist: a close-and-higher walk waypoint needs a hop on full-block stairs.
-	var tile: float = _tile_px()
 	var target: Vector2 = waypoint.world
-	return waypoint.action == "walk" and target.y < host.global_position.y - 8.0 and absf(target.x - host.global_position.x) < tile * 1.5 and not _slope_ahead(waypoint.cell, signi(int(target.x - host.global_position.x)))
+	return waypoint.action == "walk" and target.y < host.global_position.y - 8.0 and absf(target.x - host.global_position.x) < _tile_wide() * 1.5 and not _slope_ahead(waypoint.cell, signi(int(target.x - host.global_position.x)))
 
 # @ace_expression
 # @ace_name("Path Move Axis")
@@ -3926,17 +3940,41 @@ func current_path_action() -> String:
 ## The grid's cell size in pixels: the TileMapLayer's tile height, or Grid Cell Size for a
 ## tilemap-less map.
 func _tile_px() -> float:
+	return _cell_size().y
+
+# @ace_hidden
+## The width of a cell in pixels.
+func _tile_wide() -> float:
+	return _cell_size().x
+
+# @ace_hidden
+## A cell's width and height in the world: the tile size as the layer draws it, its scale and its
+## parents' included, or the size of a grid made without tiles.
+func _cell_size() -> Vector2:
 	if _tilemap != null and _tilemap.tile_set != null:
-		return float(_tilemap.tile_set.tile_size.y)
-	return maxf(grid_cell_size, 1.0)
+		var xform: Transform2D = _world_transform_of(_tilemap)
+		return Vector2(_tilemap.tile_set.tile_size) * Vector2(absf(xform.x.x), absf(xform.y.y))
+	var side: float = maxf(grid_cell_size, 1.0)
+	return Vector2(_grid_cell_width if _grid_cell_width > 0.0 else side, side)
+
+# @ace_hidden
+## Whether a layer stands upright: only scaled, moved or mirrored left to right. A turned or slanted
+## layer's cells are not boxes side by side, so it cannot be read.
+func _layer_upright(layer: TileMapLayer) -> bool:
+	var xform: Transform2D = _world_transform_of(layer)
+	if absf(xform.x.y) < 0.001 and absf(xform.y.x) < 0.001 and xform.y.y > 0.0:
+		return true
+	if not _warned_turned:
+		_warned_turned = true
+		push_warning("[PlatformerPathfinding] Tile layer '%s' is rotated, slanted or upside down, so it is not read." % layer.name)
+	return false
 
 # @ace_hidden
 func _cell_world(cell: Vector2i) -> Vector2:
 	if _tilemap != null:
 		var local: Vector2 = _tilemap.map_to_local(cell)
-		return _tilemap.to_global(local) if _tilemap.is_inside_tree() else local + _tilemap.position
-	var tile: float = _tile_px()
-	return _grid_origin + (Vector2(cell) + Vector2(0.5, 0.5)) * tile
+		return _tilemap.to_global(local) if _tilemap.is_inside_tree() else _world_transform_of(_tilemap) * local
+	return _grid_origin + (Vector2(cell) + Vector2(0.5, 0.5)) * _cell_size()
 
 # @ace_hidden
 ## True when a grid exists to build on (a TileMapLayer or a custom map).
@@ -3979,23 +4017,23 @@ func _tile_state_of(tile_data: TileData, layer: TileMapLayer, cell: Vector2i) ->
 		for index in range(points.size()):
 			var point: Vector2 = Vector2(points[index].y, points[index].x) if transposed else points[index]
 			points[index] = Vector2(-point.x if flip_h else point.x, -point.y if flip_v else point.y)
-	return _shape_state(points, float(tile_set.tile_size.x) * 0.5, one_way)
+	return _shape_state(points, Vector2(tile_set.tile_size) * 0.5, one_way)
 
 # @ace_hidden
 ## The state a polygon gives a cell, its points measured from the cell's middle.
-func _shape_state(points: PackedVector2Array, half: float, one_way: bool) -> String:
+func _shape_state(points: PackedVector2Array, half: Vector2, one_way: bool) -> String:
 	var left_top: float = INF
 	var right_top: float = INF
 	for point: Vector2 in points:
-		if point.x <= -half * 0.5:
+		if point.x <= -half.x * 0.5:
 			left_top = minf(left_top, point.y)
-		if point.x >= half * 0.5:
+		if point.x >= half.x * 0.5:
 			right_top = minf(right_top, point.y)
 	var slope: String = ""
 	if left_top != INF and right_top != INF:
-		if right_top < left_top - half * 0.5:
+		if right_top < left_top - half.y * 0.5:
 			slope = "slope_left"
-		elif left_top < right_top - half * 0.5:
+		elif left_top < right_top - half.y * 0.5:
 			slope = "slope_right"
 	if one_way:
 		if slope == "slope_left":
@@ -4256,6 +4294,7 @@ func _record_custom_grid() -> void:
 	shared.custom_size = _custom_size
 	shared.origin = _grid_origin
 	shared.cell_size = grid_cell_size
+	shared.cell_width = _grid_cell_width
 	shared.creator_id = get_instance_id()
 	_anchor_store(shared, host.get_parent() if host != null else null)
 
@@ -4615,8 +4654,7 @@ func _segment_hazard(from_cell: Vector2i, to_cell: Vector2i) -> int:
 	if _hazards.is_empty():
 		return 0
 	var verdict: int = 0
-	var tile: float = _tile_px()
-	var reach: Vector2 = Vector2(tile, tile) * 0.5
+	var reach: Vector2 = _cell_size() * 0.5
 	var from_world: Vector2 = _cell_world(from_cell)
 	var to_world: Vector2 = _cell_world(to_cell)
 	for sample in [from_world, to_world]:
@@ -4822,7 +4860,7 @@ func _apply_portal(portal: NavPortal) -> void:
 	if portal.type == "gradual":
 		kind = "portal_gradual"
 		var seconds: float = portal.from.distance_to(portal.to) / maxf(portal.speed, 1.0)
-		cost = maxf(seconds * _run_speed() / _tile_px(), 0.5) * scale
+		cost = maxf(seconds * _run_speed() / _tile_wide(), 0.5) * scale
 	_add_edge(from_node, to_node, kind, cost).portal_id = portal.id
 	if portal.both:
 		_add_edge(to_node, from_node, kind, cost).portal_id = portal.id
@@ -4923,7 +4961,7 @@ func _apply_moving_platform(ride: NavRide) -> void:
 			ride.warned_ends = true
 			push_warning("[PlatformerPathfinding] Moving platform '%s' has no ledge to board from at %s of its travel, so no route crosses it. A ledge has to be level with the deck (within half a tile) and at most half a tile from its edge." % [str(ride.node.name), "one end" if not ride.cells_a.is_empty() or not ride.cells_b.is_empty() else "either end"])
 		return
-	var span: float = ride.a.distance_to(ride.b) / _tile_px()
+	var span: float = ride.a.distance_to(ride.b) / _tile_wide()
 	for from_cell: Vector2i in ride.cells_a:
 		for to_cell: Vector2i in ride.cells_b:
 			if from_cell != to_cell:
@@ -5053,8 +5091,8 @@ func _foot_drop() -> float:
 ## Whether a deck is where a body can step between it and a ledge cell: at that end's height within a
 ## quarter tile, and its near edge within half a tile of the ledge.
 func _deck_meets(deck: Rect2, parked: Rect2, cell: Vector2i) -> bool:
-	var half: float = _tile_px() * 0.5
-	if absf(deck.position.y - parked.position.y) > half * 0.5:
+	var half: float = _tile_wide() * 0.5
+	if absf(deck.position.y - parked.position.y) > _tile_px() * 0.25:
 		return false
 	var centre: float = _cell_world(cell).x
 	if centre < parked.position.x:
@@ -5178,7 +5216,7 @@ func _step_ride(waypoint: NavWaypoint, delta: float) -> bool:
 			_move_axis = _axis_to(_ride_spot(deck))
 		return false
 	# Already off on the far ledge: the ordinary walk finishes the step.
-	if _boarded and on_floor and absf(feet - target_floor) <= 6.0 and absf(host.global_position.x - waypoint.world.x) <= tile:
+	if _boarded and on_floor and absf(feet - target_floor) <= 6.0 and absf(host.global_position.x - waypoint.world.x) <= _tile_wide():
 		_move_axis = _axis_to(waypoint.world.x)
 		return false
 	if not on_floor:
@@ -5296,9 +5334,9 @@ func _steer_run_up(waypoint: NavWaypoint, delta: float) -> bool:
 	_stuck_clock = 0.0
 	_best_waypoint_distance = INF
 	_run_clock += delta
-	var room: float = float(waypoint.run_up) * _tile_px()
+	var room: float = float(waypoint.run_up) * _tile_wide()
 	var behind: float = (takeoff.x - host.global_position.x) * heading
-	if behind > room + _tile_px() * 2.0 or behind < -_tile_px() * 2.0:
+	if behind > room + _tile_wide() * 2.0 or behind < -_tile_wide() * 2.0:
 		# Nowhere near the runway: get to the takeoff first, the plain way.
 		_move_axis = clampf(behind * heading / 24.0, -1.0, 1.0)
 		_run_phase = 0
@@ -5647,14 +5685,14 @@ func _route(x: float, y: float, mode: String) -> void:
 	# A route aimed at an exact spot (patrol ends, beside a node, back from a ledge) lands its
 	# last waypoint on that x while the spot is still over the goal node's own ground.
 	_exact_arrival = false
-	if not is_nan(_exact_final) and absf(_exact_final - _path.back().world.x) <= _tile_px() * 1.5:
+	if not is_nan(_exact_final) and absf(_exact_final - _path.back().world.x) <= _tile_wide() * 1.5:
 		_path.back().world = Vector2(_exact_final, _path.back().world.y)
 		_exact_arrival = true
 	_path_index = 0
 	# A fresh route starts at OUR nearest node - when we already stand on it, aim at the
 	# next waypoint instead (a repath mid-stride must never walk the agent backward, or a
 	# chaser re-finding on a timer thrashes in place at node boundaries).
-	if _path.size() > 1 and host.global_position.distance_to(_path[0].world) <= _tile_px():
+	if _path.size() > 1 and host.global_position.distance_to(_path[0].world) <= _tile_wide():
 		_path_index = 1
 	# Already on the deck the first step rides: that step is under way.
 	if deck_ride != null and _path.size() > 1 and _path[1].ride_id == deck_ride.id:
@@ -6091,7 +6129,7 @@ func _separate(delta: float) -> bool:
 		_separation_rest = separation_cooldown
 		_stop_separating()
 		return false
-	var ahead: Vector2 = host.global_position + Vector2(float(push) * _tile_px() * 0.5, 0.0)
+	var ahead: Vector2 = host.global_position + Vector2(float(push) * _tile_wide() * 0.5, 0.0)
 	_separating = true
 	_drive_axis(0.6 * float(push) if _standable_at(ahead) else 0.0, delta)
 	return true
@@ -6170,7 +6208,7 @@ func _at_patrol_marker() -> bool:
 	if not is_instance_valid(marker):
 		return false
 	var gap: Vector2 = marker.global_position - host.global_position
-	return absf(gap.x) <= _tile_px() * 1.5 and absf(gap.y) <= _tile_px() * 3.0
+	return absf(gap.x) <= _tile_wide() * 1.5 and absf(gap.y) <= _tile_px() * 3.0
 
 # @ace_hidden
 ## The wait at an end: the setting, plus or minus the variation.
@@ -6356,7 +6394,7 @@ func _patrol_blocked_by_agent(direction: int) -> bool:
 	var tile: float = _tile_px()
 	for agent in _other_agents():
 		var gap: Vector2 = agent.host.global_position - host.global_position
-		if signi(int(gap.x)) == direction and absf(gap.x) <= tile * 1.2 and absf(gap.y) <= tile * 1.5:
+		if signi(int(gap.x)) == direction and absf(gap.x) <= _tile_wide() * 1.2 and absf(gap.y) <= tile * 1.5:
 			return true
 	return false
 
@@ -6389,7 +6427,7 @@ func _check_side_reached(side: NavSideRequest) -> void:
 	if host == null or not is_instance_valid(side.node):
 		return
 	var spot: Vector2 = side.spot
-	if absf(host.global_position.x - spot.x) <= _tile_px() and absf(host.global_position.y - spot.y) <= _tile_px() * 2.0:
+	if absf(host.global_position.x - spot.x) <= _tile_wide() and absf(host.global_position.y - spot.y) <= _tile_px() * 2.0:
 		_reached_side = side.side
 		node_side_reached.emit()
 
@@ -6645,9 +6683,9 @@ func _update_cells(region: Rect2i) -> Array:
 	var tile: float = _tile_px()
 	var across: int = reach.x + 1
 	if _double_jump_ready():
-		across = maxi(across, int(_jump_reach_px().x * 1.7 / tile) + 1)
+		across = maxi(across, int(_jump_reach_px().x * 1.7 / _tile_wide()) + 1)
 	if _coyote_window() > 0.0 and not ledge_restriction:
-		across = maxi(across, int((_jump_reach_px().x + _run_speed() * _coyote_window() * 0.5) / tile) + 1)
+		across = maxi(across, int((_jump_reach_px().x + _run_speed() * _coyote_window() * 0.5) / _tile_wide()) + 1)
 	var down: int = _fall_cells()
 	var up: int = reach.y + 1
 	if _double_jump_ready():
@@ -6680,11 +6718,11 @@ func _keep_portal_links(cell: Vector2i) -> void:
 ## debug drawing and the routes that run through them.
 func _after_cells_changed(areas: Array[Rect2i]) -> void:
 	_map_revision += 1
-	var tile: float = _tile_px()
+	var size: Vector2 = _cell_size()
 	for area: Rect2i in areas:
 		# A portal with an end beside the area may now land on a different node.
-		var world_low: Vector2 = _cell_world(area.position) - Vector2(tile, tile)
-		var world_box: Rect2 = Rect2(world_low, _cell_world(area.end) - world_low + Vector2(tile, tile))
+		var world_low: Vector2 = _cell_world(area.position) - size
+		var world_box: Rect2 = Rect2(world_low, _cell_world(area.end) - world_low + size)
 		for portal in _portals:
 			if world_box.has_point(portal.from) or world_box.has_point(portal.to):
 				_relink_portal(portal)
@@ -6721,7 +6759,7 @@ func _replan_through(area: Rect2i) -> void:
 ## the ground under it too.
 func _sweeps_area(from: Vector2, to: Vector2, area: Rect2i, walking: bool) -> bool:
 	var half: Vector2 = _body_half_extents()
-	var stride: float = maxf(_tile_px() * 0.5, 1.0)
+	var stride: float = maxf(minf(_tile_wide(), _tile_px()) * 0.5, 1.0)
 	var steps: int = maxi(int(ceil(from.distance_to(to) / stride)), 1)
 	var under: float = 3.0 if walking else -1.0
 	for step in range(steps + 1):
@@ -6830,16 +6868,17 @@ func _build_links(scope: Array) -> void:
 ## which of the optional passes (double jump, coyote jump) run at all.
 func _begin_links() -> void:
 	_link_tile = _tile_px()
+	_link_wide = _tile_wide()
 	_link_reach_px = _jump_reach_px()
 	_link_reach = _jump_reach_cells()
 	_link_fall = _fall_cells()
 	_link_double = _double_jump_ready()
-	_link_double_reach = Vector2i(maxi(int(_link_reach_px.x * 1.7 / _link_tile), 1), maxi(int(_link_reach_px.y * 2.0 / _link_tile), 1))
+	_link_double_reach = Vector2i(maxi(int(_link_reach_px.x * 1.7 / _link_wide), 1), maxi(int(_link_reach_px.y * 2.0 / _link_tile), 1))
 	_link_coyote_cells = 0
 	# Run off a ledge for half the coyote window, then leap - the extra run reaches gaps a
 	# standing takeoff cannot. Never with Ledge Restriction (it never runs off).
 	if _coyote_window() > 0.0 and not ledge_restriction:
-		var cells: int = int((_link_reach_px.x + _run_speed() * _coyote_window() * 0.5) / _link_tile)
+		var cells: int = int((_link_reach_px.x + _run_speed() * _coyote_window() * 0.5) / _link_wide)
 		if cells > _link_reach.x:
 			_link_coyote_cells = cells
 	# The numbers a flown jump uses: the movement sibling's own, or the fallback driver's.
@@ -6872,9 +6911,9 @@ func _begin_links() -> void:
 	# How long a runway it takes to reach full speed; a body that gets there at once needs none.
 	_link_run_cap = 0
 	if run_up_jumps and _link_accel > 0.0:
-		_link_run_cap = clampi(int(ceil(_link_speed * _link_speed / (2.0 * _link_accel) / _link_tile)), 0, RUN_UP_CELLS)
+		_link_run_cap = clampi(int(ceil(_link_speed * _link_speed / (2.0 * _link_accel) / _link_wide)), 0, RUN_UP_CELLS)
 	# Flights depend on these numbers only, so every agent and every rebuild with the same ones shares the table.
-	var signature: String = "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [_link_tile, _link_speed, _link_accel, _link_decel, _link_gravity, _link_jump, _link_fall_cap, _link_cut, _link_variable, _link_body_half, _link_run_cap]
+	var signature: String = "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [_link_wide, _link_tile, _link_speed, _link_accel, _link_decel, _link_gravity, _link_jump, _link_fall_cap, _link_cut, _link_variable, _link_body_half, _link_run_cap]
 	_link_signature = "%s|%s|%s" % [signature, _link_double, _link_coyote_cells]
 	if not _flight_tables.has(signature):
 		if _flight_tables.size() >= FLIGHT_TABLES_KEPT:
@@ -6886,11 +6925,11 @@ func _begin_links() -> void:
 ## Half the width and height of the host body in pixels: its collision shapes, or a body a little
 ## smaller than a cell when it has none.
 func _body_half_extents() -> Vector2:
-	var tile: float = _tile_px()
+	var size: Vector2 = _cell_size()
 	if host != null and not host.find_children("*", "CollisionShape2D", true, false).is_empty():
 		var bounds: Rect2 = _node_shape_bounds(host)
 		return Vector2(maxf(bounds.size.x * 0.5, 1.0), maxf(bounds.size.y * 0.5, 1.0))
-	return Vector2(tile * 0.35, tile * 0.45)
+	return Vector2(size.x * 0.35, size.y * 0.45)
 
 # @ace_hidden
 ## Whether a link pass has anything to do with the settings read by Begin Links.
@@ -7028,12 +7067,13 @@ func _flight(dx: int, dy: int, run: int, hold: bool) -> Dictionary:
 	if _flights.has(key):
 		return _flights[key]
 	var tile: float = _link_tile
+	var wide: float = _link_wide
 	# What no flight can do, whatever the numbers: climb past the top of the jump, or cross more
 	# ground than top speed covers in the air time that climb leaves. Worked out in one line each,
 	# so a jump that is out of reach costs nothing to rule out.
 	var apex: float = _link_jump * _link_jump / (2.0 * _link_gravity)
 	var air_time: float = _link_jump / _link_gravity + sqrt(maxf(2.0 * (apex + float(dy) * tile) / _link_gravity, 0.0))
-	if float(-dy) * tile >= apex or absf(float(dx)) * tile - tile * 0.5 > _link_speed * air_time:
+	if float(-dy) * tile >= apex or absf(float(dx)) * wide - wide * 0.5 > _link_speed * air_time:
 		_flights[key] = FLIGHT_NEVER
 		return FLIGHT_NEVER
 	var half: Vector2 = _link_body_half
@@ -7041,10 +7081,10 @@ func _flight(dx: int, dy: int, run: int, hold: bool) -> Dictionary:
 	var side: float = float(signi(dx))
 	var vx: float = 0.0
 	if run > 0 and side != 0.0:
-		vx = side * (_link_speed if _link_accel <= 0.0 else minf(_link_speed, sqrt(2.0 * _link_accel * float(run) * tile)))
+		vx = side * (_link_speed if _link_accel <= 0.0 else minf(_link_speed, sqrt(2.0 * _link_accel * float(run) * wide)))
 	var vy: float = -_link_jump
 	var pos: Vector2 = Vector2(0.0, tile * 0.5 - half.y)
-	var target: Vector2 = Vector2(float(dx) * tile, float(dy) * tile)
+	var target: Vector2 = Vector2(float(dx) * wide, float(dy) * tile)
 	var land_y: float = target.y + tile * 0.5
 	# The drive lets go of the jump when the upward speed left is just what the climb still needs.
 	var release: float = 0.0
@@ -7073,7 +7113,7 @@ func _flight(dx: int, dy: int, run: int, hold: bool) -> Dictionary:
 		if vy > 0.0 and feet < land_y and new_feet >= land_y:
 			# Down through the landing line: it comes to rest here, over the landing cell or not.
 			pos.y = land_y - half.y
-			lands = absf(pos.x - target.x) <= tile * 0.5
+			lands = absf(pos.x - target.x) <= wide * 0.5
 			trace.append(pos)
 			break
 		trace.append(pos)
@@ -7088,12 +7128,12 @@ func _flight(dx: int, dy: int, run: int, hold: bool) -> Dictionary:
 	var before: float = tile * 0.5
 	for index in range(trace.size()):
 		var at: Vector2 = trace[index]
-		_flight_cells(at, half, tile, swept)
+		_flight_cells(at, half, Vector2(wide, tile), swept)
 		var after: float = at.y + half.y
 		if after > before and index < trace.size() - 1:
 			# Any cell top the feet pass on the way down is a platform it would stop on.
-			var first_column: int = floori((at.x - half.x - FLIGHT_MARGIN) / tile + 0.5)
-			var last_column: int = floori((at.x + half.x + FLIGHT_MARGIN) / tile + 0.5)
+			var first_column: int = floori((at.x - half.x - FLIGHT_MARGIN) / wide + 0.5)
+			var last_column: int = floori((at.x + half.x + FLIGHT_MARGIN) / wide + 0.5)
 			for row in range(floori(before / tile + 0.5) + 1, floori(after / tile + 0.5) + 1):
 				for column in range(first_column, last_column + 1):
 					tops[Vector2i(column, row)] = true
@@ -7104,11 +7144,11 @@ func _flight(dx: int, dy: int, run: int, hold: bool) -> Dictionary:
 
 # @ace_hidden
 ## Adds the cells the body overlaps at a position to a set (drawn in by the skin, so resting against a wall is not hitting it).
-func _flight_cells(pos: Vector2, half: Vector2, tile: float, into: Dictionary) -> void:
-	var first_column: int = floori((pos.x - half.x - FLIGHT_MARGIN) / tile + 0.5)
-	var last_column: int = floori((pos.x + half.x + FLIGHT_MARGIN) / tile + 0.5)
-	var first_row: int = floori((pos.y - half.y - FLIGHT_MARGIN) / tile + 0.5)
-	var last_row: int = floori((pos.y + half.y - FLIGHT_SKIN) / tile + 0.5)
+func _flight_cells(pos: Vector2, half: Vector2, size: Vector2, into: Dictionary) -> void:
+	var first_column: int = floori((pos.x - half.x - FLIGHT_MARGIN) / size.x + 0.5)
+	var last_column: int = floori((pos.x + half.x + FLIGHT_MARGIN) / size.x + 0.5)
+	var first_row: int = floori((pos.y - half.y - FLIGHT_MARGIN) / size.y + 0.5)
+	var last_row: int = floori((pos.y + half.y - FLIGHT_SKIN) / size.y + 0.5)
 	for row in range(first_row, last_row + 1):
 		for column in range(first_column, last_column + 1):
 			into[Vector2i(column, row)] = true

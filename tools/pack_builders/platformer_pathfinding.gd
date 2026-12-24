@@ -386,7 +386,7 @@ static func build() -> bool:
 		"The map's size in cells (a tilemap's used area, or a custom map's size).",
 		[], TYPE_VECTOR2I)
 	src.expression("grid_tile_size", "Grid Tile Size",
-		"The map's cell size in pixels (0 with no map).",
+		"The map's cell size in pixels (0 with no map). For tiles that are not square this is the height.",
 		[], TYPE_FLOAT)
 
 	# ── Graph inspection ─────────────────────────────────────────────────────────────

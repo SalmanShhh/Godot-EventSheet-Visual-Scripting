@@ -4,6 +4,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: scaled and oblong tiles
+
+- A scaled tile layer is measured as it is drawn: jumps, drops, gaps and arrival distances follow the size a tile has on screen, not the size in its TileSet.
+- Tiles that are not square keep width and height apart (32 x 16 and the like). Grid Tile Size is the height; a saved obstacle map of such tiles carries their width.
+- A rotated, slanted or upside-down tile layer is not read, with one warning.
+- A body much taller than its cells no longer waits for ever under its waypoint.
+
 ### Fixed: routes stay right after the map, the strategy or the budget changes
 
 - **Set Tile State** updates a built graph by itself over the next physics ticks (a marked block of cells a tick, then the links around it in short slices). Events that call Regenerate afterwards keep working.

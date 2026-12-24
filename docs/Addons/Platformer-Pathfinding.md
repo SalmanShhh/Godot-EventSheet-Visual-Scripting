@@ -222,6 +222,10 @@ body collides with, so a level with the ground on one layer and the platforms on
 it is. If you call Build Nav Graph From Tilemap yourself, follow it with Add Tile Layer To Nav
 Graph for each further layer. A tile is read on the physics layer the body's collision mask meets.
 
+**Scaled and oblong tiles.** A layer's cells are measured as they are drawn: its scale and its
+parents' count, and tiles may be wider than they are tall. Grid Tile Size answers with the height.
+A layer that is rotated, slanted or upside down is not read.
+
 **Maps without a TileMapLayer.** Create Obstacle Map starts an empty grid of a cell size you
 pick; Set Tile State marks cells `solid`, `clear`, `jump_thru`, `slope_left`, `slope_right`,
 `jump_thru_slope_left` or `jump_thru_slope_right`;
