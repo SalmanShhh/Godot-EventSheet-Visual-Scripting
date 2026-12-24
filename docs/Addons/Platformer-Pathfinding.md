@@ -922,6 +922,9 @@ Debug    -> Enemy | Pathfinding: Tile State  gx, gy
 - **Do not ask a route of a graph that is still building and expect a path at once.** While Is
   Building Nav Graph is true, Find Path To waits (Is Path Pending) and runs after On Nav Graph
   Built. Patrols and Find Path To Nearest Ledge wait the same way.
+- **A follow lasts until you replace it.** Stop Pathfinding, another Find Path To, a patrol, a
+  jump toward a spot or freeing the node ends it. A node that cannot be reached fails once, and is
+  tried again when it moves or the map changes.
 - **One Find Path To Node call chases forever.** It follows the node: the route auto-refreshes
   every Repath Interval once the target has moved Repath Threshold pixels. You do not need a
   timer row (though re-calling on one is harmless - each call just resets the follow).

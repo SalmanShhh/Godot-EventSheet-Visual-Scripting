@@ -33,6 +33,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Autocomplete no longer raises a script error while looking for the event that holds an action.
 - **Open as Event Sheet** and **Go to Sheet Row** in the Script editor's file list did nothing. They work now, and the Shader Editor's list no longer offers Open as Event Sheet for a shader.
 - A door that had to build the workspace (the first Open as Event Sheet of a session) could read a file of last session's into a second tab and leave another tab in front. It now ends with one tab per file and the file you asked for in front.
+### Fixed: Find Path To Node really keeps following
+
+- The follow survives arriving and failing. It ends by Stop Pathfinding, another kind of route, a patrol, Jump Toward, or the node being freed.
+- Find Path To (x, y) ends a follow. The agent was pulled back to the node after a moment.
+- An unreachable node gives one On Path Failed, and is tried again when it moves or the map changes.
+- A route asked for during a moving platform ride is run when the ride ends. It was dropped without a word. Is Path Pending is true meanwhile.
+
 ### Added: Platformer Movement drops through platforms
 
 - **Drop Through Platform** falls through the jump-through platform the body stands on, on tiles and on one-way collision shapes of any margin. It does nothing on solid ground, half on solid ground, or in the air, and a jump pressed in the same frame does not fire.

@@ -708,6 +708,20 @@ var _crusher_waiting: bool = false
 var _crusher_wait_clock: float = 0.0
 ## The node the host keeps routing toward.
 var _follow_target: Node = null
+## True from Find Path To Node until something else takes over, arrived or not.
+var _following: bool = false
+## The spot the follow last searched a route to, whether or not one was found.
+var _follow_asked: Vector2 = Vector2.ZERO
+## True after On Path Failed was fired for the follow, so it is not fired again until a route is found.
+var _follow_failed: bool = false
+## The map revision the last follow search was made on.
+var _follow_revision: int = 0
+## A route asked for during a moving platform ride, run when the ride ends.
+var _ride_goal: Vector2 = Vector2.ZERO
+## How the route held for the end of a ride treats an unreachable goal.
+var _ride_mode: String = "nearest"
+## True while a route is held for the end of a ride.
+var _ride_held: bool = false
 ## The point the current route leads to.
 var _path_goal: Vector2 = Vector2.ZERO
 ## The tile the current route leads to.
@@ -837,6 +851,9 @@ static var _goal_claims: Dictionary = {}
 # Map tags: tag -> the shared graph, obstacle edits, portals, hazards and platforms.
 ## Shared graph, obstacle edits, portals, hazards and platforms for each map tag.
 static var _shared_maps: Dictionary = {}
+## Counts changes to any map (builds, rescans, links added or removed), so a follow that found no route
+## knows when it is worth searching again.
+static var _map_revision: int = 0
 # Flights already worked out: the numbers they were flown with -> (columns, rows, run, hold) -> flight.
 ## Flights already worked out, kept for every agent: a table for each set of movement numbers.
 static var _flight_tables: Dictionary = {}
@@ -1270,14 +1287,13 @@ func _physics_process(delta: float) -> void:
 		return
 	# Budget-deferred retries and follow-mode refreshes run even without an active path.
 	_repath_clock += delta
+	# A route asked for during a ride runs once the ride is over, however it ended.
+	if _ride_held and not _riding_moving_platform():
+		_route(_ride_goal.x, _ride_goal.y, _ride_mode)
 	if _path_pending:
 		_route(_pending_goal.x, _pending_goal.y, _pending_goal_mode)
-	elif _follow_target != null and is_instance_valid(_follow_target) and _follow_target is Node2D and _repath_clock >= repath_interval:
-		_repath_clock = 0.0
-		var followed: Vector2 = (_follow_target as Node2D).global_position
-		if followed.distance_to(_path_goal) > repath_threshold:
-			_route(followed.x, followed.y, _goal_mode)
-			repathed.emit()
+	else:
+		_step_follow()
 	# Patrol dwell: wait at the end, then turn and walk to the other one.
 	if _patrolling and _patrol_dwelling:
 		_hold_still(delta)
@@ -1295,7 +1311,7 @@ func _physics_process(delta: float) -> void:
 		# No route, no deferred request, nobody being followed, no patrol, no spacing to keep
 		# and no hazard to watch means there is nothing this tick could do - a parked agent
 		# costs nothing per frame until a path verb or Add Hazard turns processing back on.
-		if not _path_pending and (_follow_target == null or not is_instance_valid(_follow_target)) and _hazards.is_empty() and not _patrolling and idle_separation <= 0.0 and not _has_followed_portals() and _patrol_memory_kind == "" and _learning.is_empty() and not watch_tile_edits and not _build_active and not _build_waiting:
+		if not _path_pending and not _ride_held and not _following and _hazards.is_empty() and not _patrolling and idle_separation <= 0.0 and not _has_followed_portals() and _patrol_memory_kind == "" and _learning.is_empty() and not watch_tile_edits and not _build_active and not _build_waiting:
 			set_physics_process(false)
 		return
 	_scan_clock += delta
@@ -1531,6 +1547,7 @@ func set_run_up_jumps(enabled: bool) -> void:
 # @ace_codegen_template("$PlatformerPathfinding.find_path_to({x}, {y}, "{mode}")")
 func find_path_to(x: float, y: float, mode: String) -> void:
 	_cancel_patrol_for_route()
+	_stop_following()
 	_side_request = null
 	_exact_final = NAN
 	_route(x, y, mode)
@@ -1542,10 +1559,18 @@ func find_path_to(x: float, y: float, mode: String) -> void:
 # @ace_codegen_template("$PlatformerPathfinding.find_path_to_node({target}, "{mode}")")
 func find_path_to_node(target: Node, mode: String) -> void:
 	if target is Node2D:
-		find_path_to((target as Node2D).global_position.x, (target as Node2D).global_position.y, mode)
+		_cancel_patrol_for_route()
+		_side_request = null
+		_exact_final = NAN
+		# The follow is set before the route, so an On Path Failed handler can still end it.
+		_stop_following()
+		_following = true
 		_follow_target = target
 		_goal_mode = mode
 		_repath_clock = 0.0
+		_follow_asked = (target as Node2D).global_position
+		_wake()
+		_route(_follow_asked.x, _follow_asked.y, mode)
 	else:
 		path_failed.emit()
 
@@ -1555,6 +1580,8 @@ func find_path_to_node(target: Node, mode: String) -> void:
 # @ace_codegen_template("$PlatformerPathfinding.stop_pathfinding()")
 func stop_pathfinding() -> void:
 	_held = false
+	_ride_held = false
+	_stop_following()
 	_patrol_memory_kind = ""
 	_after_build = Callable()
 	_end_patrol()
@@ -1665,6 +1692,7 @@ func add_hazard(x: float, y: float, width: float, height: float, deadly: bool) -
 # @ace_description("Removes every hazard of every kind (routing sees the change immediately).")
 # @ace_codegen_template("$PlatformerPathfinding.clear_hazards()")
 func clear_hazards() -> void:
+	_map_revision += 1
 	_hazards.clear()
 
 # @ace_action
@@ -1849,6 +1877,7 @@ func patrol_direction() -> int:
 # @ace_codegen_template("$PlatformerPathfinding.find_path_to_nearest_ledge("{direction}", {distance})")
 func find_path_to_nearest_ledge(direction: String, distance: float) -> void:
 	_cancel_patrol_for_route()
+	_stop_following()
 	_side_request = null
 	var facing: int = -1 if direction == "left" else 1
 	if _nodes.is_empty():
@@ -1873,6 +1902,7 @@ func find_path_to_nearest_ledge(direction: String, distance: float) -> void:
 # @ace_codegen_template("$PlatformerPathfinding.find_path_to_node_side({target}, "{side}", {distance})")
 func find_path_to_node_side(target: Node, side: String, distance: float) -> void:
 	_cancel_patrol_for_route()
+	_stop_following()
 	_reached_side = 0
 	if not (target is Node2D) or host == null:
 		_fail("no_target")
@@ -2605,6 +2635,7 @@ func add_tracked_hazard(target: Node, radius: float, deadly: bool) -> void:
 # @ace_param(hazard_id, desc: "The hazard's id.")
 # @ace_codegen_template("$PlatformerPathfinding.remove_hazard({hazard_id})")
 func remove_hazard(hazard_id: int) -> void:
+	_map_revision += 1
 	for index in range(_hazards.size() - 1, -1, -1):
 		if _hazards[index].id == hazard_id:
 			_hazards.remove_at(index)
@@ -3354,7 +3385,7 @@ func grid_origin() -> Vector2:
 # @ace_name("Is Path Pending")
 # @ace_codegen_template("$PlatformerPathfinding.is_path_pending()")
 func is_path_pending() -> bool:
-	return _path_pending
+	return _path_pending or _ride_held
 
 # @ace_condition
 # @ace_name("Is Building Nav Graph")
@@ -4212,6 +4243,7 @@ func _add_portal_record(from: Vector2, to: Vector2, both: bool, portal_kind: Str
 ## endpoints: "portal" (instant, base cost 2) or "portal_gradual" (cost from its travel time
 ## measured in walking cells). The portal's Cost scales either.
 func _apply_portal(portal: NavPortal) -> void:
+	_map_revision += 1
 	# A graph still being built gets its portals when it is done (Finish Build applies every one).
 	if _graph_building():
 		return
@@ -4235,6 +4267,7 @@ func _apply_portal(portal: NavPortal) -> void:
 # @ace_hidden
 ## Removes every link a portal put into the graph.
 func _unlink_portal(portal_id: int) -> void:
+	_map_revision += 1
 	for cell in _edges:
 		var kept: Array[NavEdge] = []
 		for edge: NavEdge in (_edges[cell] as Array):
@@ -4310,6 +4343,7 @@ func _follow_portal_nodes() -> void:
 ## Injects one moving platform as a slow bidirectional "platform" link between the
 ## standable nodes nearest its two travel endpoints.
 func _apply_moving_platform(ride: NavRide) -> void:
+	_map_revision += 1
 	if _graph_building():
 		return
 	var from_node: Vector2i = _nearest_node(ride.a, 3)
@@ -4539,7 +4573,6 @@ func _finish_path() -> void:
 	_run_clock = 0.0
 	_run_jump_due = false
 	_crusher_wait_clock = 0.0
-	_follow_target = null
 	_path_pending = false
 	_stuck_clock = 0.0
 	_best_waypoint_distance = INF
@@ -4549,6 +4582,34 @@ func _finish_path() -> void:
 		movement.set("ai_controlled", false)
 	if _debug_line != null and is_instance_valid(_debug_line):
 		_debug_line.clear_points()
+
+# @ace_hidden
+## Ends a follow: Stop Pathfinding, another kind of route, or the followed node being freed.
+func _stop_following() -> void:
+	_following = false
+	_follow_target = null
+	_follow_failed = false
+
+# @ace_hidden
+## The follow's share of a physics tick: the node freed ends it; otherwise, once per Repath Interval, a
+## new route when the node has moved from the spot last searched, or when the last search found
+## nothing and the map has changed since.
+func _step_follow() -> void:
+	if not _following:
+		return
+	if not is_instance_valid(_follow_target):
+		_stop_following()
+		_ride_held = false
+		_finish_path()
+		return
+	if _repath_clock < repath_interval:
+		return
+	_repath_clock = 0.0
+	var followed: Vector2 = (_follow_target as Node2D).global_position
+	if followed.distance_to(_follow_asked) > repath_threshold or (_follow_failed and _follow_revision != _map_revision):
+		_route(followed.x, followed.y, _goal_mode)
+		if not _follow_failed:
+			repathed.emit()
 
 # @ace_hidden
 ## Turns physics processing back on for a parked agent (the coyote window starts closed).
@@ -4561,6 +4622,11 @@ func _wake() -> void:
 ## Records why a route failed and fires On Path Failed.
 func _fail(reason: String) -> void:
 	_fail_reason = reason
+	# A follow says it once: its retries stay quiet until one of them finds a route.
+	if _following:
+		if _follow_failed:
+			return
+		_follow_failed = true
 	if debug_log:
 		print("[PlatformerPathfinding] %s: no route (%s)" % [str(host.name) if host != null else "?", reason])
 	path_failed.emit()
@@ -4580,7 +4646,11 @@ func _route(x: float, y: float, mode: String) -> void:
 	# keeps driving): a fresh route would start from a ground node and steer the rider
 	# off the shaft in mid-air.
 	if _riding_moving_platform():
+		_ride_goal = Vector2(x, y)
+		_ride_mode = mode
+		_ride_held = true
 		return
+	_ride_held = false
 	# A route asked for while a gradual portal carries the host waits for the portal to finish.
 	if _portal_traversing:
 		_held_goal = Vector2(x, y)
@@ -4624,6 +4694,9 @@ func _route(x: float, y: float, mode: String) -> void:
 		_fail("no_host")
 		return
 	_check_scans()
+	if _following:
+		_follow_asked = Vector2(x, y)
+		_follow_revision = _map_revision
 	var start: Vector2i = _standing_node()
 	var goal: Vector2i = _nearest_node(Vector2(x, y), 2 if mode == "reach" else 1000000)
 	if start == Vector2i.MAX or goal == Vector2i.MAX:
@@ -4639,6 +4712,7 @@ func _route(x: float, y: float, mode: String) -> void:
 		_fail(_last_search_fail)
 		return
 	_route_serial += 1
+	_follow_failed = false
 	_path_goal = Vector2(x, y)
 	_path_goal_cell = cells.back()
 	_goal_mode = mode
@@ -5606,6 +5680,7 @@ func _draw_graph_overlay() -> void:
 ## portals and the routes of agents elsewhere stay as they are; agents whose route runs through
 ## the changed area plan again. The rebuilt links equal what a full Regenerate Nav Graph makes.
 func _regenerate_cells(region: Rect2i) -> void:
+	_map_revision += 1
 	for column in range(region.position.x, region.end.x):
 		for row in range(region.position.y, region.end.y):
 			var cell: Vector2i = Vector2i(column, row)
@@ -6187,6 +6262,7 @@ func _abandon_build() -> void:
 ## The graph is made: put back the portals and moving platforms, draw it, tell the sheet, and run
 ## the request that was waiting for it.
 func _finish_build() -> void:
+	_map_revision += 1
 	_build_active = false
 	_build_keys = []
 	_build_nodes = []
