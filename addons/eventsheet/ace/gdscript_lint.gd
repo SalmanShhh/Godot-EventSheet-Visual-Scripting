@@ -546,7 +546,7 @@ static func completion_candidates(sheet: EventSheetResource) -> Array[Dictionary
 		for child: Node in near:
 			if child == host and host != scene_root:
 				continue
-			var away: String = EventSheetNodeReference.reference_from_script(scene_root, sheet, child)
+			var away: String = EventSheetNodeReference.reference_from_host(scene_root, host, child)
 			_add_candidate(candidates, seen, CodeEdit.KIND_NODE_PATH, away if not away.is_empty() else EventSheetNodeReference.dollar(str(child.name)))
 	if sheet != null:
 		for entry in sheet.events:

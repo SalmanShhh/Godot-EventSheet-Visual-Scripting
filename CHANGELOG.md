@@ -8,6 +8,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - A value such as `"%d%%" % hp + str($Coin.rotation)` or `"100%" + str($Coin.hp)` made Replace Object References list a junk entry instead of `$Coin`, kept the renamed-node check silent and could warn about a node that was never named. References are now read only outside strings and comments. The name in `get_node("%Name")` is still read.
 
+### Fixed: typing in a value box on a large scene
+
+- The scene is searched once for the node that runs the sheet, not once for every node in it, so a key in a value box no longer stalls for seconds on a scene of a thousand nodes whether or not the sheet is in it.
+
 ### Fixed: angle sentences, live checks on rows with optional parts, and the picker while it is still reading
 
 - "The angle from A to B" and "the direction from A to B" name an end that is not a position as what it is (a variable, a sum, another member) instead of the object that happens to hold it.

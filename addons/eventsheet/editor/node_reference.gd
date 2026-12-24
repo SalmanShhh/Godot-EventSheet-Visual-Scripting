@@ -14,6 +14,8 @@ const OUTPUT_PATH_HELPER: String = "res://addons/eventsheet/editor/dock/runtime_
 
 static var _bare_path_regex: RegEx = null
 static var _plain_path_regex: RegEx = null
+## Searches of a scene for the node that runs a sheet: a test holds a list of every node to one of them.
+static var host_searches: int = 0
 
 
 ## The script a scene's node wears to run this sheet: the file the sheet was opened from, or for a
@@ -34,18 +36,25 @@ static func script_node(scene_root: Node, sheet: EventSheetResource) -> Node:
 	var script_path: String = script_path_of(sheet)
 	if script_path.is_empty():
 		return null
-	var exact: Node = _node_running(scene_root, script_path, false)
-	return exact if exact != null else _node_running(scene_root, script_path, true)
+	host_searches += 1
+	var extending: Array[Node] = []
+	var exact: Node = _node_running(scene_root, script_path, extending)
+	return exact if exact != null or extending.is_empty() else extending[0]
 
 
-static func _node_running(node: Node, script_path: String, or_extending: bool) -> Node:
+## The first node wearing the script itself. The first one met on the way that only extends it is left in
+## `extending`, for a scene where no node wears the script itself.
+static func _node_running(node: Node, script_path: String, extending: Array[Node]) -> Node:
 	var script: Script = node.get_script() as Script
 	while script != null:
 		if script.resource_path == script_path:
-			return node
-		script = script.get_base_script() if or_extending else null
+			if script == node.get_script():
+				return node
+			if extending.is_empty():
+				extending.append(node)
+		script = script.get_base_script()
 	for child: Node in node.get_children():
-		var found: Node = _node_running(child, script_path, or_extending)
+		var found: Node = _node_running(child, script_path, extending)
 		if found != null:
 			return found
 	return null
@@ -80,7 +89,11 @@ static func spell(relative: String, node_name: String, by_name: bool) -> String:
 ## The reference a row of this sheet writes for `node`: `self`, `%Name` where that reaches it, else
 ## `$Path` counted from the script's own node (`$"../Coin"`). "" when the script is on the scene root.
 static func reference_from_script(scene_root: Node, sheet: EventSheetResource, node: Node) -> String:
-	var host: Node = script_node(scene_root, sheet)
+	return reference_from_host(scene_root, script_node(scene_root, sheet), node)
+
+
+## The same with `script_node()` already asked, for a caller that writes many nodes of one scene.
+static func reference_from_host(scene_root: Node, host: Node, node: Node) -> String:
 	if host == null or host == scene_root or node == null:
 		return ""
 	return spell(str(host.get_path_to(node)), str(node.name), node != host and reaches_by_name(host, node))
@@ -147,7 +160,7 @@ static func references_from_script(scene_root: Node, sheet: EventSheetResource, 
 	for node: Node in nodes:
 		if node == host:
 			continue
-		var reference: String = reference_from_script(scene_root, sheet, node)
+		var reference: String = reference_from_host(scene_root, host, node)
 		if reference.begins_with(EventSheetSceneUniqueNames.SIGIL):
 			unique.append(reference)
 		else:

@@ -160,12 +160,12 @@ func _populate_node_picker_from_root(scene_root: Node) -> void:
 		var sheet: EventSheetResource = null
 		if _host._lint_context_provider.is_valid():
 			sheet = _host._lint_context_provider.call() as EventSheetResource
+		# A line of the sheet counts from the node that runs it; the picker's own paths count from the root.
+		var from: Node = EventSheetNodeReference.script_node(scene_root, sheet)
+		if from == null:
+			from = scene_root
 		for reference: String in extract_sheet_node_references(sheet):
 			var item: TreeItem = _node_picker_tree.create_item(root_item)
-			# A line of the sheet counts from the node that runs it; the picker's own paths count from the root.
-			var from: Node = EventSheetNodeReference.script_node(scene_root, sheet)
-			if from == null:
-				from = scene_root
 			var found: Node = from.get_node_or_null(NodePath(reference)) if from != null else null
 			item.set_text(0, reference)
 			item.set_metadata(0, reference if found == null else str(scene_root.get_path_to(found)))

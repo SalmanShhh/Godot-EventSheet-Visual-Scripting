@@ -71,6 +71,7 @@ static func run() -> bool:
 	all_passed = _handler_name() and all_passed
 	all_passed = _read_back(load(player_path)) and all_passed
 	all_passed = _who_runs_the_sheet(player_path) and all_passed
+	all_passed = _one_search(player_path) and all_passed
 	all_passed = _offered_triggers() and all_passed
 	all_passed = _reopened_on_a_child() and all_passed
 	return all_passed
@@ -146,6 +147,38 @@ static func _who_runs_the_sheet(player_path: String) -> bool:
 	saved.resource_path = ""
 	compiled.free()
 	derived.free()
+	return held
+
+
+## The list of every node's reference, read on each key typed in a value box, searches a large scene once,
+## whether the scene wears the sheet's script, does not, or the sheet is a resource.
+static func _one_search(player_path: String) -> bool:
+	var level: Node = Node.new()
+	level.name = "Level"
+	for index: int in 200:
+		var group: Node = _child(level, level, "G%d" % index)
+		for leaf: int in 9:
+			_child(group, level, "N%d_%d" % [index, leaf])
+	var last: Node = _child(level, level, "Player")
+	var written: EventSheetResource = EventSheetResource.new()
+	written.external_source_path = player_path
+	var saved: EventSheetResource = EventSheetResource.new()
+	saved.resource_path = SUPPORT.own_path("node_reference_unworn.tres")
+	var held: bool = true
+	for case: Array in [["unworn", written, null], ["worn", written, load(player_path)], ["a resource sheet", saved, null]]:
+		last.set_script(case[2])
+		var dialog: ACEParamsDialog = ACEParamsDialog.new()
+		dialog.node_validation_scene_override = level
+		var sheet: EventSheetResource = case[1]
+		dialog.set_lint_context_provider(func() -> EventSheetResource: return sheet)
+		var before: int = EventSheetNodeReference.host_searches
+		var listed: int = dialog._scene_object_paths().size()
+		held = _pins(str(case[0]), [
+			["every node listed", listed, 2001],
+			["searches of the scene", EventSheetNodeReference.host_searches - before, 1],
+		]) and held
+	saved.resource_path = ""
+	level.free()
 	return held
 
 

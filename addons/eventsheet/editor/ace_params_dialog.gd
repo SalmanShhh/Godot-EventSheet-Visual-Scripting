@@ -3827,10 +3827,10 @@ func _scene_object_paths() -> Dictionary:
 	var root: Node = _validation_scene_root()
 	if root == null:
 		return paths
-	var sheet: EventSheetResource = _lint_sheet()
+	var host: Node = EventSheetNodeReference.script_node(root, _lint_sheet())
 	for node: Node in root.find_children("*", "", true, false):
 		if not paths.has(str(node.name)):
-			var away: String = EventSheetNodeReference.reference_from_script(root, sheet, node)
+			var away: String = EventSheetNodeReference.reference_from_host(root, host, node)
 			paths[str(node.name)] = away if not away.is_empty() else EventSheetNodeReference.dollar(str(root.get_path_to(node)))
 	return paths
 
