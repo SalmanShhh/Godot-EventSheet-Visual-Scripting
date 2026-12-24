@@ -58,6 +58,12 @@ static func input_pages() -> Array:
 	]
 
 
+static func _plain(sheet: EventSheetResource, output: String) -> String:
+	if sheet.file_layout.is_empty():
+		return output
+	return load("res://addons/eventforge/file_layout.gd").plain_text(sheet.file_layout, output)
+
+
 ## What `event` writes: the lines of its own block, taken out to the margin, and the function header
 ## they sit under. An event inside another event writes its lines deeper in the same function, so the
 ## answer also says how far in they were (`indent`, 1 for an event at the top of its function).
@@ -66,7 +72,8 @@ static func event_code(sheet: EventSheetResource, event: EventRow) -> Dictionary
 	if sheet == null or event == null:
 		return {"ok": false}
 	var compiled: Dictionary = ReadingDoors.compiler().echo(sheet, true)
-	var output: String = str(compiled.get("output", ""))
+	# Read with tabs and plain newlines, whatever the file it is written to uses.
+	var output: String = _plain(sheet, str(compiled.get("output", "")))
 	var range_lines: Vector2i = EventSheetLineRowMapper.range_for_resource(compiled.get("source_map", []), event)
 	if range_lines.x <= 0:
 		return {"ok": false}

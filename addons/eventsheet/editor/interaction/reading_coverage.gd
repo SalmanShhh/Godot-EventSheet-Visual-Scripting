@@ -167,6 +167,22 @@ static func parse_errors(sheet: EventSheetResource) -> Array:
 	return recorded if recorded is Array else []
 
 
+## Why a file's functions are shown as code, when the way its lines are written is the reason:
+## [the chip's words, what its hover says], or [] when that is not why.
+static func layout_reason(sheet: EventSheetResource) -> PackedStringArray:
+	if sheet == null or not (sheet.file_layout.has("mixed") or sheet.file_layout.has("unread")):
+		return PackedStringArray()
+	var held: bool = sheet.events.any(func(row: Variant) -> bool:
+		return row is RawCodeRow and ("\n" + (row as RawCodeRow).code).contains("\nfunc "))
+	if not held:
+		return PackedStringArray()
+	if sheet.file_layout.has("mixed"):
+		return PackedStringArray([EventSheetL10n.translate("Shown as code: two kinds of line ending"),
+			EventSheetL10n.translate("Some lines of this file end the Windows way and some do not, so its functions are shown as code. Give every line the same ending and open it again.")])
+	return PackedStringArray([EventSheetL10n.translate("Shown as code: unusual line layout"),
+		EventSheetL10n.translate("The sheet could not read this file's line endings or indentation and write them back unchanged, so its functions are shown as code.")])
+
+
 ## The red line the Include bar wears when the file does not compile: how many errors, and what that
 ## costs. "" when there are none.
 static func parse_error_text(sheet: EventSheetResource) -> String:

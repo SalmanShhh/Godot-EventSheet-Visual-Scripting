@@ -1593,6 +1593,7 @@ func build_sheet_head_bar_row(sheet: EventSheetResource, head_facts: Dictionary 
 		spans.append(_runs_in_editor_chip_span(meta, editable))
 	# What the file is as a piece of TOOLING, and the buttons that run it - the chips the class head
 	# has always carried, beside the name they are about.
+	spans.append_array(_line_layout_spans(sheet))
 	spans.append_array(_tool_file_chip_spans(sheet, str(sheet.external_source_path)))
 	spans.append_array(_editor_tool_bar_spans(sheet))
 	spans.append_array(_this_editor_bar_spans(sheet))
@@ -2465,6 +2466,7 @@ func _reading_coverage_spans(sheet: EventSheetResource) -> Array[EventSheetSeman
 			"editable": false, "kind": "pack_include", "line_index": 0,
 			"text_color": _viewport._get_reading_style().error_text_color
 		}))
+	spans.append_array(_line_layout_spans(sheet))
 	var coverage: String = EventSheetReadingCoverage.chip_text(sheet)
 	if coverage.is_empty():
 		return spans
@@ -2477,6 +2479,21 @@ func _reading_coverage_spans(sheet: EventSheetResource) -> Array[EventSheetSeman
 		"kind": "reading_coverage",
 		"line_index": 0
 	}))
+	return spans
+
+
+## Why the file's functions are shown as code, when its line endings or indentation are the reason:
+## one chip with the sentence behind it. Empty for every other file.
+func _line_layout_spans(sheet: EventSheetResource) -> Array[EventSheetSemanticSpan]:
+	var spans: Array[EventSheetSemanticSpan] = []
+	var layout: PackedStringArray = EventSheetReadingCoverage.layout_reason(sheet)
+	if not layout.is_empty():
+		spans.append(_make_span(layout[0], EventSheetSemanticSpan.SpanType.KEYWORD, {
+			"editable": false, "badge": true, "badge_style": "scope", "badge_natural_width": true,
+			"badge_bg": _viewport._get_reading_style().plain_chip_background_color,
+			"badge_fg": _viewport._get_reading_style().plain_chip_foreground_color,
+			"hover_note": layout[1], "kind": "line_layout", "line_index": 0
+		}))
 	return spans
 
 

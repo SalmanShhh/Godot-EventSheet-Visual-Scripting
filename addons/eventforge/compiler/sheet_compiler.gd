@@ -1130,8 +1130,9 @@ static func _compile_body(sheet: EventSheetResource, output_path: String = "", o
 ## Rewriting a byte-identical file bumps its mtime, which makes the Godot editor prompt
 ## "Files have been modified outside Godot" on the next scene open/close - even though the
 ## generated code is byte-stable (the drift audit proves it) and nothing actually changed.
-static func _output_is_current(path: String, output: String) -> bool:
-	return FileAccess.file_exists(path) and FileAccess.get_file_as_string(path) == output
+static func _output_is_current(path: String, output: String, bom: bool = false) -> bool:
+	return FileAccess.file_exists(path) and FileAccess.get_file_as_string(path) == output \
+		and (not bom or load("res://addons/eventforge/file_layout.gd").starts_with_bom(path))
 
 
 ## Writes `output` to `path` only when it differs from what is already on disk, so an unchanged
@@ -1142,13 +1143,16 @@ static func _output_is_current(path: String, output: String) -> bool:
 ## it FIRST, so a crash / disk-full / OneDrive lock mid-write used to leave the user's sheet as a
 ## zero-byte or half-written .gd with no way back. The rename either fully lands or leaves the
 ## original untouched.
-static func _write_output_if_changed(path: String, output: String) -> bool:
-	if _output_is_current(path, output):
+static func _write_output_if_changed(path: String, output: String, bom: bool = false) -> bool:
+	if _output_is_current(path, output, bom):
 		return true
 	var temp_path: String = path + ".efwrite.tmp"
 	var file: FileAccess = FileAccess.open(temp_path, FileAccess.WRITE)
 	if file == null:
 		return false
+	# A byte order mark is never part of the text: reading a file as a string takes it off.
+	if bom:
+		file.store_buffer(PackedByteArray([0xEF, 0xBB, 0xBF]))
 	file.store_string(output)
 	file.flush()
 	file.close()
@@ -1442,7 +1446,8 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 	var output: String = _spelled(sheet, "\n".join(lines) + "\n")
 	result["output"] = output
 	var final_output_path: String = output_path if not output_path.is_empty() else sheet.external_source_path
-	if _writes_output and result["success"] and not _write_output_if_changed(final_output_path, output):
+	if _writes_output and result["success"] \
+			and not _write_output_if_changed(final_output_path, output, sheet.file_layout.has("bom")):
 		result["success"] = false
 		(result["errors"] as Array[String]).append(load("res://addons/eventforge/failure_words.gd").write_blocked(final_output_path))
 		return result
@@ -1462,9 +1467,13 @@ static func _write_node_variables(lines: PackedStringArray, sheet: EventSheetRes
 ## two internally; only a line that reads as an annotation either way is changed, so an ordinary comment or
 ## a mistyped word is never touched.
 static func _spelled(sheet: EventSheetResource, text: String) -> String:
+	var spelled: String = text
 	if EventSheetAnnotationLine.writes_hash(sheet):
-		return EventSheetAnnotationLine.hashed_text(text, sheet.external_source_path.is_empty() or sheet.annotation_words_first)
-	return text
+		spelled = EventSheetAnnotationLine.hashed_text(text, sheet.external_source_path.is_empty() or sheet.annotation_words_first)
+	# Then in the line layout of the file it was read from, when that is not the usual one.
+	if not sheet.file_layout.is_empty():
+		spelled = load("res://addons/eventforge/file_layout.gd").write(sheet.file_layout, spelled)
+	return spelled
 
 
 ## The variables' Save choices (compiler/save_choices.gd says what each one writes): one block at the
@@ -2457,6 +2466,7 @@ static func _emit_lambda_in_place(event_row: EventRow, depth: int, lines: Packed
 
 ## The names of the functions the sheet writes twice: a function row and the handler of a trigger row
 ## (or of a row with no trigger, which is the every-frame one) that both come out as `func <name>(`.
+## A function still held as GDScript counts as one written.
 ## Godot does not load a script that declares one name twice, so the editor refuses an edit that makes
 ## one. Asked by the editor between edits, never from inside a compile: asked there it held the editor
 ## on a large project. Reads the rows only: nothing is emitted, nothing on a row changes.
@@ -2470,6 +2480,18 @@ static func handler_name_clashes(sheet: EventSheetResource) -> PackedStringArray
 			var written: String = (function_entry as EventFunction).function_name.strip_edges()
 			if not written.is_empty():
 				function_names[written] = true
+	# Functions written as code in a top-level block: their `func` line starts at the margin.
+	var blocks: Array = [sheet.events]
+	while not blocks.is_empty():
+		for row: Variant in (blocks.pop_back() as Array):
+			if row is EventGroup and (row as EventGroup).enabled:
+				blocks.append((row as EventGroup).child_rows())
+			if not (row is RawCodeRow) or not (row as RawCodeRow).enabled:
+				continue
+			for line: String in (row as RawCodeRow).code.split("\n"):
+				var from: int = 7 if line.begins_with("static ") else 0
+				if line.substr(from).begins_with("func ") and line.contains("("):
+					function_names[line.substr(from + 5, line.find("(") - from - 5).strip_edges()] = true
 	if function_names.is_empty():
 		return clashes
 	var seen_keys: Dictionary = {}

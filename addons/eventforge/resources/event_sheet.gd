@@ -58,6 +58,10 @@ extends Resource
 ## description. A file read from disk never sets it, because its lines already stand in the order it was
 ## written in.
 @export var annotation_words_first: bool = false
+## How the opened file's lines are written where a sheet writes them otherwise: Windows endings, spaces for
+## indentation, no last newline and so on (file_layout.gd says what each key is). Empty for a file written
+## the usual way and for a sheet built from rows.
+@export var file_layout: Dictionary = {}
 ## True only while the importer reads a one-hash file: the sheet is then asked what it writes in the two-hash
 ## form every reader is written for, so the byte gates compare like with like. Never saved.
 var annotation_gate_canonical: bool = false

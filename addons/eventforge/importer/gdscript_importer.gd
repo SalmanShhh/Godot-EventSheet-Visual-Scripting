@@ -27,6 +27,8 @@ const SAVE_CHOICE_LIFT_PATH := "res://addons/eventforge/importer/save_choice_lif
 ## line that names one.
 const LOOK_LINES_PATH := "res://addons/eventforge/look_lines.gd"
 const LOOK_COMMENT_HEAD := "# @inspector_look "
+## How a file's lines are written where a sheet writes them otherwise (file_layout.gd, loaded by path).
+const FILE_LAYOUT_PATH := "res://addons/eventforge/file_layout.gd"
 ## The marker words the compiler writes from structured attributes of their own (`drawer` and the keys
 ## beside it). Any other `eventsheet:` word is a look that is a file, kept as `look` and `look_args`.
 const LEGACY_MARKER_WORDS: PackedStringArray = ["progress_bar", "min_max", "vector_dial", "toggle_row", "unit", "corners",
@@ -113,6 +115,29 @@ static func _autoload_target_matches(target: String, script_path: String) -> boo
 ## the spelling, so saving it writes the one hash back. A file that mixes the two spellings is read as it
 ## stands: its two-hash lines are annotations and its one-hash lines stay comments, which cannot move a byte.
 func import_external_source(source: String, lift: bool = true, script_path: String = "") -> EventSheetResource:
+	# Windows endings, spaces, a missing last newline: read past them when the sheet can write them back,
+	# else keep only the last-newline part and read the text as it stands.
+	var layouts: GDScript = load(FILE_LAYOUT_PATH)
+	var read: Dictionary = layouts.read(source)
+	var sheet: EventSheetResource = null
+	if not (read["layout"] as Dictionary).is_empty():
+		sheet = _import_typed(read["text"], lift, script_path)
+		sheet.file_layout = read["layout"]
+		if not _writes_back(sheet, source):
+			var unread: bool = (read["layout"] as Dictionary).has("crlf") or (read["layout"] as Dictionary).has("indent")
+			read = layouts.read_frame(source)
+			if unread:
+				read["layout"]["unread"] = true
+			sheet = null
+	if sheet == null:
+		sheet = _import_typed(read["text"], lift, script_path)
+		sheet.file_layout = read["layout"]
+	if not script_path.is_empty() and layouts.starts_with_bom(script_path):
+		sheet.file_layout["bom"] = true
+	return sheet
+
+
+func _import_typed(source: String, lift: bool, script_path: String) -> EventSheetResource:
 	var typed: Dictionary = {}
 	if source.contains("
 @onready var "):

@@ -374,6 +374,14 @@ static var lift_lock: Mutex = null
 
 
 static func attempt_lift(sheet: EventSheetResource, source: String, lift_functions: bool = true) -> bool:
+	# A sheet that keeps the file's line layout is lifted against the plain text it was read from.
+	if not sheet.file_layout.is_empty():
+		var layout: Dictionary = sheet.file_layout
+		var plain: String = load(EventSheetGDScriptImporter.FILE_LAYOUT_PATH).plain_text(layout, source)
+		sheet.file_layout = {}
+		var lifted: bool = attempt_lift(sheet, plain, lift_functions)
+		sheet.file_layout = layout
+		return lifted
 	var lock: Mutex = lift_lock
 	if lock == null:
 		return _attempt_lift_locked(sheet, source, lift_functions)

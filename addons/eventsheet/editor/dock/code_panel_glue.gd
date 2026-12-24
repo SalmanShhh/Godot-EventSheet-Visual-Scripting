@@ -116,6 +116,10 @@ func refresh_code_panel() -> void:
 ## does not take the new text for an edit of its own.
 func _set_panel_text(text: String) -> void:
 	_dock._panel_edit.begin_replace()
+	# Shown and edited with tabs and plain newlines; the save writes the file's own layout.
+	var sheet: EventSheetResource = _dock._current_sheet
+	if sheet != null and not sheet.file_layout.is_empty():
+		text = load("res://addons/eventforge/file_layout.gd").plain_text(sheet.file_layout, text)
 	_dock._code_edit.text = text
 	_dock._panel_edit.end_replace()
 

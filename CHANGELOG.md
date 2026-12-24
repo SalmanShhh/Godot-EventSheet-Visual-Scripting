@@ -100,6 +100,9 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - **Replace Object References** is From, To, Cancel and Replace, with a node button beside To. Replace is off until To holds a different reference.
 - **Parameters** says what the row does in one sentence, then the fields and the line of code. A field's help is its tooltip, a problem is said under its field with Done off, an empty **On node** says it means this node, and Expressions is one search box over a full-height list. The window is titled for the object and the row. Apply and add another is Shift+click on **Done**, or Shift+Enter in a value box.
 
+### Fixed: scripts with Windows line endings, spaces or no last newline open as events
+
+- They read like the same script with Unix endings and tabs, an untouched save keeps every byte, byte order mark included, and new lines are written the file's way. Adding On Ready to a function shown as code is refused instead of writing it twice. A file that mixes the two kinds of line ending still shows its functions as code, and the top bar says why.
 
 ### Fixed: unsaved sheets are no longer lost when Godot closes or the plugin is switched off
 

@@ -1,15 +1,13 @@
 # Godot EventSheets - the advisory note about how this checkout stores its sheets.
 #
-# Sheets are written with Unix endings on every platform. That is Godot's own convention (the engine
-# writes `\n` into every file it saves, on Windows as much as anywhere else), it is what the
-# compiler emits, and it is what the byte-exact round-trip this whole plugin stands on assumes: open
-# a `.gd`, save it untouched, get the same bytes.
+# A new sheet is written with Unix endings on every platform, which is Godot's own convention. An
+# opened `.gd` keeps the endings it has: every line of it the same way is read and written back that
+# way, and a file that mixes the two shows its functions as code.
 #
 # GIT CAN QUIETLY UNDO THAT. With `core.autocrlf = true` - which is what the Windows installer offers
 # by default - git rewrites text files to CRLF as it writes them into the working tree. Every sheet
-# in the checkout then has a `\r` on the end of every line that the plugin did not put there, the
-# next save takes them all back out, and a one-row change arrives in review as a diff touching every
-# line of the file. Worse, and the reason this is worth a note at all: two people whose git is set
+# in the checkout then has a `\r` on the end of every line that the repository does not hold, so what
+# is on one person's disk is not what is on another's. Worse, and the reason this is worth a note at all: two people whose git is set
 # differently produce different bytes from the same edit, so the merge conflicts this pass's other
 # half guards against become routine instead of rare.
 #
@@ -102,8 +100,8 @@ static func note(gitattributes_text: String, git_config_text: String) -> String:
 		return ""
 	var autocrlf: String = autocrlf_of(git_config_text)
 	if autocrlf == "true":
-		return "This checkout has core.autocrlf=true, so git rewrites every .gd to CRLF as it writes it into your working tree. Sheets are written with Unix endings on every platform, so each save takes those endings back out and a one-row change arrives in review as a diff touching every line. Commit this one line to .gitattributes and the setting stops mattering:  %s" % SHEET_ATTRIBUTE
-	return "Nothing in .gitattributes says how .gd files are stored, so each contributor's own git setting decides - and core.autocrlf=true (the Windows default) rewrites every sheet to CRLF on checkout, which turns a one-row change into a diff touching every line. Commit this one line and the answer stops depending on the machine:  %s" % SHEET_ATTRIBUTE
+		return "This checkout has core.autocrlf=true, so git rewrites every .gd to CRLF as it writes it into your working tree. A save keeps the endings a file has, but new sheets are written with Unix endings, so files in this project can end their lines differently from one machine to the next. Commit this one line to .gitattributes and the setting stops mattering:  %s" % SHEET_ATTRIBUTE
+	return "Nothing in .gitattributes says how .gd files are stored, so each contributor's own git setting decides - and core.autocrlf=true (the Windows default) rewrites every sheet to CRLF on checkout, so files end their lines differently from one machine to the next. Commit this one line and the answer stops depending on the machine:  %s" % SHEET_ATTRIBUTE
 
 
 ## The same reading, taken off the project itself. "" when this is not a git checkout, because a

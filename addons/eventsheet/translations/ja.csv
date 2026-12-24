@@ -12033,3 +12033,7 @@ One at a time,一つずつ
 No node called %s in this scene.,このシーンに %s というノードはありません。
 System: Match,システム: 一致
 This event,このイベント
+Shown as code: two kinds of line ending,コード表示: 改行コードが2種類あります
+"Some lines of this file end the Windows way and some do not, so its functions are shown as code. Give every line the same ending and open it again.",このファイルは Windows 形式の改行とそうでない改行が混ざっているため、関数はコードとして表示されます。すべての行の改行をそろえて開き直してください。
+Shown as code: unusual line layout,コード表示: 行の書き方が特殊です
+"The sheet could not read this file's line endings or indentation and write them back unchanged, so its functions are shown as code.",このファイルの改行やインデントを読み取って変更なしで書き戻すことができないため、関数はコードとして表示されます。

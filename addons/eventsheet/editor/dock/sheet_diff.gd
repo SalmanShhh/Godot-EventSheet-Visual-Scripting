@@ -147,7 +147,7 @@ static func changed_lines(disk_lines: PackedStringArray, your_lines: PackedStrin
 ## label from its first emitted line) plus the disk-only lines a save would remove. Static + pure over
 ## the compile artifacts. {identical: true} when a save would be byte-identical.
 static func summarize(output: String, source_map: Array, disk_text: String) -> Dictionary:
-	var new_lines: PackedStringArray = output.split("\n")
+	var new_lines: PackedStringArray = output.replace("\r\n", "\n").split("\n")
 	var old_lines: PackedStringArray = disk_text.replace("\r\n", "\n").split("\n")
 	var hunks: Array[Dictionary] = line_hunks(old_lines, new_lines)
 	if hunks.is_empty():
@@ -239,7 +239,7 @@ func _show_outside(output: String, source_map: Array, saved_path: String) -> voi
 	_entries = []
 	_list.clear()
 	var disk_lines: PackedStringArray = FileAccess.get_file_as_string(saved_path).replace("\r\n", "\n").split("\n")
-	for change: Dictionary in changed_lines(disk_lines, output.split("\n")):
+	for change: Dictionary in changed_lines(disk_lines, output.replace("\r\n", "\n").split("\n")):
 		var at: int = int(change["line"])
 		var rows: Array = EventSheetLineRowMapper.entries_for_line(source_map, at) if at > 0 else []
 		change["resource"] = instance_from_id(int((rows[0] as Dictionary).get("uid", ""))) as Resource if not rows.is_empty() else null
