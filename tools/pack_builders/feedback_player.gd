@@ -3075,6 +3075,10 @@ func play_sound(stream: AudioStream, volume_db: float = 0.0, pitch: float = 1.0,
 	voice.set("bus", bus)
 	if kind != "AudioStreamPlayer":
 		voice.set("global_position", host.get("global_position"))
+	# A sound asked for during a pause is still heard: from Godot 4.8 a player that cannot process starts
+	# paused. Set on every play, because a kept voice would otherwise stay on Always for good.
+	if kind == "AudioStreamPlayer" and is_inside_tree():
+		voice.process_mode = Node.PROCESS_MODE_INHERIT if can_process() else Node.PROCESS_MODE_ALWAYS
 	voice.call("play")
 	_sounding[label] = voice
 

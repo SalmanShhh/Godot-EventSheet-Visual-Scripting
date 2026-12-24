@@ -28,6 +28,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - With **Open Scripts As Event Sheets** on, Godot 4.8 also lists a clicked script in the Script editor, with the sheet in front.
 - Editor tool rows name the store screen **Asset Store** (Godot 4.7 and later) and keep **AssetLib** for Godot 4.6.
 - The Doctor no longer says an `@abstract` script cannot load, and Run Tests says why an abstract test cannot run by itself.
+- A Juice sound, or a Juice Player sound card, asked for while the game is paused is heard at once again; Godot 4.8 held it until the game resumed. It then also plays on through a later pause. The **Play Sound** row and the sound guide say that a node which is paused now waits, unless it keeps running while paused.
 
 ### Fixed: opening scripts as sheets
 

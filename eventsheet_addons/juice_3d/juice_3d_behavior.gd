@@ -1098,6 +1098,9 @@ func _spawn_one_shot(path: String, pitch: float, volume_db: float) -> void:
 	player.pitch_scale = maxf(pitch, 0.05)
 	player.volume_db = volume_db
 	add_child(player)
+	# A sound asked for during a pause is still heard: from Godot 4.8 a player that cannot process starts paused.
+	if is_inside_tree() and not can_process():
+		player.process_mode = Node.PROCESS_MODE_ALWAYS
 	player.finished.connect(player.queue_free)
 	player.play()
 

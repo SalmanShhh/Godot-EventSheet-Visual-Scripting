@@ -44,6 +44,9 @@ plugin runtime behind it.
 - **A one-shot is a node that deletes itself.** **Play Sound** creates an `AudioStreamPlayer`, adds it
   as a child, connects `finished` to `queue_free`, and plays. Nothing to clean up, and nothing to
   reuse either - once it finishes it is gone.
+- **A pause holds new sounds from Godot 4.8.** A sound started by a node that is paused is heard when
+  the game resumes. To hear it during the pause (a menu click, say), turn on **Keep Node Running While
+  Paused** for that node.
 - **"Last sound" means the last one THIS node played.** The one-shot is remembered as a meta value on
   the emitting node, so **Set Last Sound Playback Rate**, **Set Last Sound Volume** and
   **Stop Last Sound** always talk about the shot this sheet fired, never another node's.

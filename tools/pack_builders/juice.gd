@@ -623,6 +623,9 @@ static func build() -> bool:
 		"\tplayer.pitch_scale = maxf(pitch, 0.05)",
 		"\tplayer.volume_db = volume_db",
 		"\tadd_child(player)",
+		"\t# A sound asked for during a pause is still heard: from Godot 4.8 a player that cannot process starts paused.",
+		"\tif is_inside_tree() and not can_process():",
+		"\t\tplayer.process_mode = Node.PROCESS_MODE_ALWAYS",
 		"\tplayer.finished.connect(player.queue_free)",
 		"\tplayer.play()"
 	]))
