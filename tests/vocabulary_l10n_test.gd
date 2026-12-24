@@ -534,7 +534,8 @@ const ENGLISH_EQUAL_CEILING: Dictionary = {
 	# The menu labels Enum…, Signal… and Collection… are the same word in several languages.
 	# "Variable…" is spelled the same in German, Spanish and French, and "%s - variables" in Spanish and French.
 	# The shape name Arc (a Drawing Prefab shape) is the same word in French.
-	"de": 156, "es": 117, "fr": 212, "it": 128, "ja": 56, "ko": 60, "ru": 56, "zh_CN": 53,
+	# The row caption "Code:" is spelled the same in German, and the tab name "General" in Spanish.
+	"de": 157, "es": 118, "fr": 212, "it": 128, "ja": 56, "ko": 60, "ru": 56, "zh_CN": 53,
 }
 
 

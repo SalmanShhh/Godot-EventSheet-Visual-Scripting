@@ -65,7 +65,7 @@ static func _test_strip_opens_on_the_sheets_kind() -> bool:
 	dialog.open()
 	var ok: bool = _check("the strip opens on the kind the sheet is",
 		[dialog._sheet_type_option.get_item_text(dialog._sheet_type_option.selected), dialog._help_strip.heading_label.text],
-		["Custom Node", "KIND · CUSTOM NODE"])
+		["Custom Node", "Kind · Custom Node"])
 	editor.free()
 	return ok
 
