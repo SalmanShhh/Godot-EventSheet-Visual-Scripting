@@ -95,6 +95,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - With Physics > 2D or 3D > Run On Separate Thread on, Bullet, Bullet 3D, Follow, Move To and Move To 3D with **Stepping** on did not move at all, and Targeting and Targeting 3D with sight checking on dropped a lock on the first frame. With Stepping on, those five now move and ask on the physics tick; the two Targeting behaviours check their lock there. With Stepping off nothing changes.
 - A row that casts a ray on every frame is marked in a project that runs that physics on its own thread, where Godot cannot answer it.
 
+### Changed: the showcases and the shooter tutorial no longer do what the plugin warns about
+
+- The top-down shooter keeps its scenes in exported variables and writes its score only when the score changes. The guide's steps show the shipped code, and a closing step does the same thing with a signal, in the guide and in the tour. The tour's picking step now ticks for a row made from the Ghost Row's words.
+- Starfall's state is its own enum and its label is written when something on it changes. The Boomer Level's grunts send `died` instead of calling their parent, and the Skill Tree's runner has an exported reference to its Upgrades node.
+- The Boomer Level's rocket asks the physics space on the physics step, so it works with physics on a separate thread.
+- The Recipes guide no longer promises a Doctor check on a `.gd` script's doubled global.
+
 ### Fixed: folding a group or event could leave another row one line too tall
 
 - When a fold hides the longest object name of a lane, the object column narrows; every row's height is now measured again in that case.

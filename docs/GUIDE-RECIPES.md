@@ -421,8 +421,8 @@ func _ready() -> void:
 
 **2. The score lives in one place - an autoload.** Don't declare `score` in five sheets. New Sheet →
 **Game State (Autoload)**, add `score`, register it (Project > Project Settings > Globals > Autoload). If you *do* sprinkle it
-around, the **Project Doctor** (Tools → Project Doctor…) flags it: *"Global 'score' is declared in 3
-sheets - promote it to an autoload (one source of truth)."*
+around, keep an eye on it yourself: the **Project Doctor** notes a global declared in more than one `.tres` sheet,
+and it does not look for this in `.gd` scripts, which is what a new sheet is.
 
 **3. Internal state vs designer knobs.** When you add a variable, the **"Editable in the Inspector
 (a designer property)"** box is *off* by default - so an internal `_combo_count` stays a private `var`,

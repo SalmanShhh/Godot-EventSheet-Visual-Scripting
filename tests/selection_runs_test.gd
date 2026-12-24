@@ -9,7 +9,7 @@ extends RefCounted
 # and a gap splits them; a cell picked on its own keeps its own outline and is in no run at all.
 # Pinned as values:
 #   1. EventSheetViewportSelectionHelper.selection_runs over plain rows, case by case;
-#   2. on the real BoomerLevel showcase: event 5 selected (its subtree with it) is one framed run,
+#   2. on the real BoomerLevel showcase: event 6 selected (its subtree with it) is one framed run,
 #      its rect is the rows' own band, and every row of it is stamped to take the run's fill;
 #   3. four neighbouring variables are one frame; taking the second out splits them, and the line
 #      left alone above the gap is in no run (it draws its own outline).
@@ -57,27 +57,27 @@ static func _test_branch_on_showcase() -> bool:
 	var viewport: EventSheetViewport = EventSheetViewport.new()
 	viewport.set_ace_registry(EventSheetACERegistry.new())
 	viewport.set_sheet(sheet)
-	var five: int = _row_of_event(viewport, 5)
-	var eight: int = _row_of_event(viewport, 8)
+	var six: int = _row_of_event(viewport, 6)
 	var nine: int = _row_of_event(viewport, 9)
-	viewport._select_row(five)
+	var ten: int = _row_of_event(viewport, 10)
+	viewport._select_row(six)
 	var frames: Array = viewport.selection_run_frames()
-	var band_top: float = viewport._row_metrics_helper.row_top(five)
-	var band_bottom: float = viewport._row_metrics_helper.row_top(nine - 1) + viewport._row_metrics_helper.row_height(nine - 1)
+	var band_top: float = viewport._row_metrics_helper.row_top(six)
+	var band_bottom: float = viewport._row_metrics_helper.row_top(ten - 1) + viewport._row_metrics_helper.row_height(ten - 1)
 	viewport._stamp_selection_runs(Vector2i(0, viewport._flat_rows.size() - 1))
 	var stamped: Array = []
-	for index: int in range(five, nine):
+	for index: int in range(six, ten):
 		stamped.append(viewport._row_at(index).in_selection_run)
 	var all_true: Array = []
-	all_true.resize(nine - five)
+	all_true.resize(ten - six)
 	all_true.fill(true)
 	var first_frame: Dictionary = frames[0] if frames.size() == 1 else {}
 	var rect: Rect2 = first_frame.get("rect", Rect2())
 	var ok: bool = SUPPORT.pins(TEST_NAME, [
-		["event 5 is followed by its subtree down to event 8", [five >= 0, eight > five, nine > eight], [true, true, true]],
-		["selecting event 5 draws ONE frame", frames.size(), 1],
-		["the frame runs from event 5 to the last row before event 9",
-			[int(first_frame.get("first", -1)), int(first_frame.get("last", -1))], [five, nine - 1]],
+		["event 6 is followed by its subtree down to event 9", [six >= 0, nine > six, ten > nine], [true, true, true]],
+		["selecting event 6 draws ONE frame", frames.size(), 1],
+		["the frame runs from event 6 to the last row before event 10",
+			[int(first_frame.get("first", -1)), int(first_frame.get("last", -1))], [six, ten - 1]],
 		["the frame's rect is the rows' own band", [rect.position.y, rect.end.y], [band_top, band_bottom]],
 		["every row of the branch takes the run's one fill", stamped, all_true],
 	])

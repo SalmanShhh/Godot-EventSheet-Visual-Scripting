@@ -14,8 +14,8 @@ enum State {
 @export_range(0, 999, 1) var score: int = 0
 ## Misses remaining.
 @export var lives: int = 3
-## 0=PLAYING, 1=GAME_OVER.
-@export var state: int = 0
+## Whether the round is running or over.
+@export var state: State = State.PLAYING
 ## Ship move speed (px/s).
 @export var ship_speed: float = 320.0
 ## The scene a falling star is made from.
@@ -24,6 +24,7 @@ enum State {
 func _ready() -> void:
 	$SpawnTimer.timeout.connect(_on_spawntimer_timeout)
 	$Ship.position = Vector2(576, 590)
+	update_hud()
 
 func _physics_process(delta: float) -> void:
 	match state:
@@ -36,6 +37,7 @@ func _physics_process(delta: float) -> void:
 				state = State.PLAYING
 				for s: Node in get_tree().get_nodes_in_group("stars"):
 					s.queue_free()
+				update_hud()
 		_:
 			pass
 	if state == State.PLAYING and Input.is_action_pressed(&"ui_left"):
@@ -52,8 +54,10 @@ func _physics_process(delta: float) -> void:
 			else:
 				lives -= 1
 			star.queue_free()
+			update_hud()
 	if lives <= 0 and state == State.PLAYING:
 		state = State.GAME_OVER
+		update_hud()
 
 func _on_spawntimer_timeout() -> void:
 	if state == State.PLAYING:
@@ -62,5 +66,6 @@ func _on_spawntimer_timeout() -> void:
 		new_star.rotation_degrees = 90.0
 		add_child(new_star)
 
-func _process(_delta: float) -> void:
+# @ace_hidden
+func update_hud() -> void:
 	$ScoreLabel.text = "Score %d    Lives %d    %s" % [score, lives, ("GAME OVER - press Enter" if state == State.GAME_OVER else "PLAYING")]

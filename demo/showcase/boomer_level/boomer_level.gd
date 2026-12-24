@@ -5,8 +5,8 @@ extends Node3D
 ## [b]Boomer Level[/b] - A keycard, a locked door and two grunts that turn on each other, ending in an exit tally. WASD moves, the mouse looks, Tab throws a rocket at the grunts. Find the red keycard, open the door, take the exit.
 
 # Nodes this sheet calls, declared once with their type.
-@onready var fps_controller: FPSController = $Player/FPSController
 @onready var grunt_1: BoomerLevelGrunt = $Grunt1
+@onready var fps_controller: FPSController = $Player/FPSController
 @onready var red_door: BoomerLevelDoor = $RedDoor
 
 var keys: Array = []
@@ -27,14 +27,13 @@ func _ready() -> void:
 	$SecretRoom.body_entered.connect(_on_secretroom_body_entered)
 	$Exit.body_entered.connect(_on_exit_body_entered)
 	print("Boomer Level - WASD/arrows move, mouse looks, Space jumps (hold it on landing to bunny hop), Tab throws a rocket, Esc frees the mouse.")
+	for __emitter_grunt: Node in get_tree().get_nodes_in_group("enemies"):
+		if not __emitter_grunt.died.is_connected(count_kill):
+			__emitter_grunt.died.connect(count_kill)
 
 func _physics_process(delta: float) -> void:
 	if not level_over:
 		level_seconds += delta
-
-func _process(_delta: float) -> void:
-	fps_controller.bob_with_movement($Player/Head/Weapon)
-	fps_controller.sway_with_mouse($Player/Head/Weapon)
 	if Input.is_action_just_pressed(&"ui_focus_next"):
 		var __blast_rocket = PhysicsShapeQueryParameters3D.new()
 		var __ball_rocket = SphereShape3D.new()
@@ -52,6 +51,10 @@ func _process(_delta: float) -> void:
 				__body_rocket.velocity += __away_rocket.normalized() * 10.0 * __falloff_rocket
 			elif __body_rocket is RigidBody3D:
 				__body_rocket.apply_impulse(__away_rocket.normalized() * 10.0 * __falloff_rocket)
+
+func _process(_delta: float) -> void:
+	fps_controller.bob_with_movement($Player/Head/Weapon)
+	fps_controller.sway_with_mouse($Player/Head/Weapon)
 	$HudLayer/Hud.text = "Keys %d   Secrets %d of %d   %s" % [keys.size(), secrets_found.size(), secrets_total, red_door.locked_hint]
 
 func _on_redcard_body_entered(_body: Node) -> void:

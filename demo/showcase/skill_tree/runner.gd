@@ -6,11 +6,11 @@ extends CharacterBody2D
 @export var base_speed: float = 120.0
 var jumps_left: int = 1
 var stats: Node = null
-var upgrades: Node = null
+## The Upgrades node that answers which skills are unlocked.
+@export var upgrades: UpgradesAddon = null
 
 func _ready() -> void:
 	stats = $Stats
-	upgrades = get_parent().get_node("Upgrades")
 	stats.set_stat_base("speed", base_speed)
 
 func _physics_process(delta: float) -> void:

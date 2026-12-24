@@ -902,17 +902,27 @@ func _build_starfall() -> bool:
 			"attributes": {"tooltip": "Stars caught.", "range": {"min": "0", "max": "999", "step": "1"}}},
 		"lives": {"type": "int", "default": 3, "exported": true,
 			"attributes": {"tooltip": "Misses remaining."}},
-		"state": {"type": "int", "default": 0, "exported": true,
-			"attributes": {"tooltip": "0=PLAYING, 1=GAME_OVER."}},
+		"state": {"type": "State", "default": "State.PLAYING", "expression": true, "exported": true,
+			"attributes": {"tooltip": "Whether the round is running or over."}},
 		"ship_speed": {"type": "float", "default": 320.0, "exported": true,
 			"attributes": {"tooltip": "Ship move speed (px/s)."}},
 		"star_scene": _scene_slot("res://demo/showcase/starfall/star.tscn", "The scene a falling star is made from.")
 	}
 
+	# The label is written when one of its numbers or the state changes, not on every frame.
+	var hud_body: EventRow = EventRow.new()
+	hud_body.actions.append(_action("Core", "SetTextFormatted", "{target}.text = {template} % [{args}]", {"target": "$ScoreLabel", "template": "\"Score %d    Lives %d    %s\"", "args": "score, lives, (\"GAME OVER - press Enter\" if state == State.GAME_OVER else \"PLAYING\")"}))
+	var show_hud: EventFunction = EventFunction.new()
+	show_hud.function_name = "update_hud"
+	show_hud.description = "Writes the score, the lives and the round's state on the label."
+	show_hud.events = [hud_body]
+	sheet.functions.append(show_hud)
+
 	# Place the ship + a clamp helper.
 	var place: EventRow = EventRow.new()
 	place.trigger_provider_id = "Core"; place.trigger_id = "OnReady"
 	place.actions.append(_action("Core", "SetProperty", "{target}.{property} = {value}", {"target": "$Ship", "property": "position", "value": "Vector2(576, 590)"}))
+	place.actions.append(_raw("update_hud()"))
 	sheet.events.append(place)
 
 	# FSM tick (enum + match), restart on ui_accept when GAME_OVER.
@@ -920,7 +930,7 @@ func _build_starfall() -> bool:
 	fsm.trigger_provider_id = "Core"; fsm.trigger_id = "OnPhysicsProcess"
 	var fsm_match: MatchRow = MatchRow.new()
 	fsm_match.match_expression = "state"
-	fsm_match.branches_text = "State.PLAYING:\n\tpass\nState.GAME_OVER:\n\tif Input.is_action_just_pressed(&\"ui_accept\"):\n\t\tscore = 0\n\t\tlives = 3\n\t\tstate = State.PLAYING\n\t\tfor s: Node in get_tree().get_nodes_in_group(\"stars\"):\n\t\t\ts.queue_free()\n_:\n\tpass"
+	fsm_match.branches_text = "State.PLAYING:\n\tpass\nState.GAME_OVER:\n\tif Input.is_action_just_pressed(&\"ui_accept\"):\n\t\tscore = 0\n\t\tlives = 3\n\t\tstate = State.PLAYING\n\t\tfor s: Node in get_tree().get_nodes_in_group(\"stars\"):\n\t\t\ts.queue_free()\n\t\tupdate_hud()\n_:\n\tpass"
 	fsm.actions.append(fsm_match)
 	sheet.events.append(fsm)
 
@@ -965,7 +975,7 @@ func _build_starfall() -> bool:
 	pf.iterator_name = "star"
 	pf.predicate_expression = "star.position.y > 560.0"
 	collect.pick_filters.append(pf)
-	collect.actions.append(_raw("if absf(star.position.x - $Ship.position.x) < 64.0:\n\tscore += 1\nelse:\n\tlives -= 1\nstar.queue_free()"))
+	collect.actions.append(_raw("if absf(star.position.x - $Ship.position.x) < 64.0:\n\tscore += 1\nelse:\n\tlives -= 1\nstar.queue_free()\nupdate_hud()"))
 	sheet.events.append(collect)
 
 	# Lose condition.
@@ -974,13 +984,8 @@ func _build_starfall() -> bool:
 	lose.conditions.append(_condition("Core", "CompareVar", "{var_name} {op} {value}", {"var_name": "lives", "op": "<=", "value": "0"}))
 	lose.conditions.append(_condition("Core", "CompareVar", "{var_name} {op} {value}", {"var_name": "state", "op": "==", "value": "State.PLAYING"}))
 	lose.actions.append(_action("Core", "SetVar", "{var_name} = {value}", {"var_name": "state", "value": "State.GAME_OVER"}))
+	lose.actions.append(_raw("update_hud()"))
 	sheet.events.append(lose)
-
-	# HUD (render-only).
-	var hud: EventRow = EventRow.new()
-	hud.trigger_provider_id = "Core"; hud.trigger_id = "OnProcess"
-	hud.actions.append(_action("Core", "SetTextFormatted", "{target}.text = {template} % [{args}]", {"target": "$ScoreLabel", "template": "\"Score %d    Lives %d    %s\"", "args": "score, lives, (\"GAME OVER - press Enter\" if state == State.GAME_OVER else \"PLAYING\")"}))
-	sheet.events.append(hud)
 
 	if not _compile(sheet, "res://demo/showcase/starfall/starfall.tres", "res://demo/showcase/starfall/starfall.gd"):
 		return false
@@ -3228,7 +3233,10 @@ func _build_top_down_shooter() -> bool:
 	sheet.emit_live_values = false
 	sheet.variables = {
 		"score": {"type": "int", "default": 0, "exported": true,
-			"attributes": {"tooltip": "Monsters blown up."}}
+			"attributes": {"tooltip": "Monsters blown up."}},
+		"bullet_scene": _scene_slot(SHOOTER_DIR + "/bullet.tscn", "The scene a bullet is made from."),
+		"monster_scene": _scene_slot(SHOOTER_DIR + "/monster.tscn", "The scene a monster is made from."),
+		"explosion_scene": _scene_slot(SHOOTER_DIR + "/explosion.tscn", "The scene an explosion is made from.")
 	}
 	# What the showcase is, as the class description: Godot shows it on the class and the script doc.
 	sheet.class_description = "[b]Top-Down Shooter[/b] - the first game most event-sheet users make, built here in four small sheets: the player faces the mouse and fires where it points, monsters walk in from the edges, and one picking row - For each Monster where health <= 0 - blows up every monster that has run out of health."
@@ -3243,18 +3251,14 @@ func _build_top_down_shooter() -> bool:
 	fire.trigger_provider_id = "Core"; fire.trigger_id = "OnInput"
 	fire.conditions.append(_condition("Core", "MouseButtonEventPressed",
 		"(event is InputEventMouseButton and event.pressed and event.button_index == {button})", {"button": "MOUSE_BUTTON_LEFT"}))
-	fire.actions.append(_action("Core", "SpawnSceneAt",
-		"var __spawn_{uid} = load({path}).instantiate()\n__spawn_{uid}.position = {position}\nadd_child(__spawn_{uid})".replace("{uid}", "bullet"),
-		{"path": "\"%s/bullet.tscn\"" % SHOOTER_DIR, "position": "$Player.position"}))
+	fire.actions.append_array(_spawn_rows("bullet_scene", "bullet", {"position": "$Player.position"}))
 	sheet.events.append(fire)
 
 	var arrive: EventRow = EventRow.new()
 	arrive.trigger_provider_id = "Core"; arrive.trigger_id = "OnProcess"
 	arrive.conditions.append(_every("monster_arrives", "1.2"))
-	arrive.actions.append(_action("Core", "SpawnSceneAt",
-		"var __spawn_{uid} = load({path}).instantiate()\n__spawn_{uid}.position = {position}\nadd_child(__spawn_{uid})".replace("{uid}", "monster"),
-		{"path": "\"%s/monster.tscn\"" % SHOOTER_DIR,
-			"position": "[Vector2(randf_range(0.0, 1152.0), -30.0), Vector2(randf_range(0.0, 1152.0), 680.0)].pick_random()"}))
+	arrive.actions.append_array(_spawn_rows("monster_scene", "monster",
+		{"position": "[Vector2(randf_range(0.0, 1152.0), -30.0), Vector2(randf_range(0.0, 1152.0), 680.0)].pick_random()"}))
 	sheet.events.append(arrive)
 
 	# The picking row: every monster that has run out of health, at once.
@@ -3266,18 +3270,13 @@ func _build_top_down_shooter() -> bool:
 	picked.iterator_name = "shooter_monster"
 	picked.predicate_expression = "shooter_monster.health <= 0"
 	explode.pick_filters.append(picked)
-	explode.actions.append(_action("Core", "SpawnSceneAt",
-		"var __spawn_{uid} = load({path}).instantiate()\n__spawn_{uid}.position = {position}\nadd_child(__spawn_{uid})".replace("{uid}", "boom"),
-		{"path": "\"%s/explosion.tscn\"" % SHOOTER_DIR, "position": "shooter_monster.position"}))
+	explode.actions.append_array(_spawn_rows("explosion_scene", "explosion", {"position": "shooter_monster.position"}))
 	explode.actions.append(_action("Core", "AddVar", "{var_name} += {amount}", {"var_name": "score", "amount": "1"}))
 	explode.actions.append(_action("Core", "QueueFreeNode", "{target}.queue_free()", {"target": "shooter_monster"}))
-	sheet.events.append(explode)
-
-	var hud: EventRow = EventRow.new()
-	hud.trigger_provider_id = "Core"; hud.trigger_id = "OnProcess"
-	hud.actions.append(_action("Core", "SetTextFormatted", "{target}.text = {template} % [{args}]",
+	# The score's label is written where the score changes, not on every frame.
+	explode.actions.append(_action("Core", "SetTextFormatted", "{target}.text = {template} % [{args}]",
 		{"target": "$Hud", "template": "\"Score %d    arrows move, click to fire\"", "args": "score"}))
-	sheet.events.append(hud)
+	sheet.events.append(explode)
 
 	if not _compile(sheet, SHOOTER_DIR + "/top_down_shooter.tres", SHOOTER_DIR + "/top_down_shooter.gd"):
 		return false
@@ -4742,6 +4741,9 @@ func _build_boomer_grunt_sheet() -> bool:
 		{"attacker": "who", "group": "\"enemies\"", "target": "target"}))
 	sheet.events.append(alerted)
 	# Walking at it. One tick row, so the whole of what a grunt does is three events.
+	var died: SignalRow = SignalRow.new()
+	died.signal_name = "died"
+	sheet.events.append(died)
 	var walk: EventRow = EventRow.new()
 	walk.trigger_provider_id = "Core"
 	walk.trigger_id = "OnPhysicsProcess"
@@ -4765,7 +4767,7 @@ func _build_boomer_grunt_sheet() -> bool:
 		{"at": "global_position", "radius": "shout_radius", "target": "self", "group": "\"enemies\""})))
 	take_damage.events.append(_raw("\n".join(PackedStringArray([
 		"if hp <= 0.0:",
-		"\tget_parent().count_kill()",
+		"\tdied.emit()",
 		"\tqueue_free()"
 	]))))
 	sheet.functions.append(take_damage)
@@ -4825,6 +4827,9 @@ func _build_boomer_level_sheet() -> bool:
 	ready_event.trigger_id = "OnReady"
 	ready_event.actions.append(_action("Core", "PrintLog", "print({message})", {
 		"message": "\"Boomer Level - WASD/arrows move, mouse looks, Space jumps (hold it on landing to bunny hop), Tab throws a rocket, Esc frees the mouse.\""}))
+	# Each grunt says when it falls; the level listens and counts.
+	ready_event.actions.append(_action("Core", "ConnectGroupSignal", _ace_template("ConnectGroupSignal", "grunt"),
+		{"group": "\"enemies\"", "signal": "died", "callable": "count_kill"}))
 	sheet.events.append(ready_event)
 
 	# The clock, which runs while the level is not over.
@@ -4852,7 +4857,8 @@ func _build_boomer_level_sheet() -> bool:
 	# you - which is the whole of rocket jumping, and is why the grunts start shouting at each other.
 	var rocket: EventRow = EventRow.new()
 	rocket.trigger_provider_id = "Core"
-	rocket.trigger_id = "OnProcess"
+	# It asks the physics space what is inside the blast, which is only safe on the physics step.
+	rocket.trigger_id = "OnPhysicsProcess"
 	rocket.conditions.append(_condition("Core", "IsActionJustPressed",
 		_ace_template("IsActionJustPressed"), {"action": "\"ui_focus_next\""}))
 	rocket.actions.append(_action("Core", "ExplodeAt", _ace_template("ExplodeAt", "rocket"), {
@@ -4919,7 +4925,7 @@ func _build_boomer_level_sheet() -> bool:
 
 	var count_kill: EventFunction = EventFunction.new()
 	count_kill.function_name = "count_kill"
-	count_kill.description = "Counts a grunt that fell. Each grunt calls this by name as it goes."
+	count_kill.description = "Counts a grunt that fell. Every grunt's died signal is connected to it."
 	count_kill.events.append(_raw(_ace_line("AddVar", "", {"var_name": "kills", "amount": "1"})))
 	sheet.functions.append(count_kill)
 	return _compile(sheet, "%s/boomer_level.tres" % BOOMER_DIR, "%s/boomer_level.gd" % BOOMER_DIR)
@@ -5803,7 +5809,7 @@ func _build_skill_tree() -> bool:
 			"attributes": {"tooltip": "How many jumps are left before the ground is needed again."}},
 		"stats": {"type": "Node", "default": null, "exported": false,
 			"attributes": {"tooltip": "The StatForge stack the tree's grants are applied to."}},
-		"upgrades": {"type": "Node", "default": null, "exported": false,
+		"upgrades": {"type": "UpgradesAddon", "default": null, "exported": true,
 			"attributes": {"tooltip": "The Upgrades node that answers which skills are unlocked."}}
 	}
 	var player_ready: EventRow = EventRow.new()
@@ -5811,7 +5817,6 @@ func _build_skill_tree() -> bool:
 	player_ready.trigger_id = "OnReady"
 	player_ready.actions.append(_raw("\n".join(PackedStringArray([
 		"stats = $Stats",
-		"upgrades = get_parent().get_node(\"Upgrades\")",
 		"stats.set_stat_base(\"speed\", base_speed)"
 	]))))
 	player_sheet.events.append(player_ready)
@@ -5953,6 +5958,7 @@ func _build_skill_tree() -> bool:
 	runner.name = "Runner"
 	runner.position = Vector2(120.0, 420.0)
 	runner.set_script(load("res://demo/showcase/skill_tree/runner.gd"))
+	runner.set("upgrades", root.get_node("Upgrades"))
 	var body: CollisionShape2D = CollisionShape2D.new()
 	body.name = "Body"
 	var shape: RectangleShape2D = RectangleShape2D.new()

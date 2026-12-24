@@ -4,6 +4,8 @@ extends CharacterBody3D
 ##
 ## A grunt: told who to go for by Alert Enemies Within, and shouting to the room when it is hurt.
 
+signal died
+
 ## How much damage this grunt takes before it falls.
 @export var hp: float = 40.0
 ## How fast it walks at whatever it is going for.
@@ -32,5 +34,5 @@ func take_damage(amount: float) -> void:
 		if __alerted_hurt != self and __alerted_hurt.global_position.distance_to(global_position) < shout_radius:
 			__alerted_hurt.alerted(self)
 	if hp <= 0.0:
-		get_parent().count_kill()
+		died.emit()
 		queue_free()

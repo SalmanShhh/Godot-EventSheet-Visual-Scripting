@@ -67,9 +67,10 @@ offset_right = 40.0
 offset_bottom = 248.0
 text = "SpeedValue"
 
-[node name="Runner" type="CharacterBody2D" parent="."]
+[node name="Runner" type="CharacterBody2D" parent="." node_paths=PackedStringArray("upgrades")]
 position = Vector2(120, 420)
 script = ExtResource("5_cfgvy")
+upgrades = NodePath("../Upgrades")
 
 [node name="Body" type="CollisionShape2D" parent="Runner"]
 shape = SubResource("RectangleShape2D_o41sf")

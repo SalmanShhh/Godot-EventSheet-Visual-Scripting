@@ -34,9 +34,9 @@ static func run() -> bool:
 			trigger_words.append(text)
 	ok = SUPPORT.check(P, "the sheet head and the status bar say the same number of events",
 		head_words.contains(EventSheetDock.event_count_text(counted)), true) and ok
-	# Events 3, 4 and 9 of the level run on the process tick. 4 reads as its key press (the keyboard is its trigger);
-	# 3 and 9 have no condition, and each draws its trigger.
-	ok = SUPPORT.check(P, "an on-process event with no condition draws its trigger", trigger_words.size(), 2) and ok
+	# The level's one process-tick event (the weapon's feel and the HUD line, which follow each other in
+	# `_process`) has no condition, and draws its trigger. The rocket runs on the physics step.
+	ok = SUPPORT.check(P, "an on-process event with no condition draws its trigger", trigger_words.size(), 1) and ok
 	var carousel: EventSheetResource = _sheet_of(CAROUSEL)
 	var drawn_as_code: int = 0
 	for reading: Variant in LINES.readings_of_sheet(carousel, CAROUSEL):
