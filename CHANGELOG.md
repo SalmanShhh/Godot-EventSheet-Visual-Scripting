@@ -33,6 +33,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Autocomplete no longer raises a script error while looking for the event that holds an action.
 - **Open as Event Sheet** and **Go to Sheet Row** in the Script editor's file list did nothing. They work now, and the Shader Editor's list no longer offers Open as Event Sheet for a shader.
 - A door that had to build the workspace (the first Open as Event Sheet of a session) could read a file of last session's into a second tab and leave another tab in front. It now ends with one tab per file and the file you asked for in front.
+
 ### Fixed: Find Path To Node really keeps following
 
 - The follow survives arriving and failing. It ends by Stop Pathfinding, another kind of route, a patrol, Jump Toward, or the node being freed. A freed node leaves the route under way running to its last spot.

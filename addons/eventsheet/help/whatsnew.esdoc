@@ -6,6 +6,19 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Fixed: Godot 4.8
+
+- A favourited Inspector field with a note, a header or a look's rows over it is the real field again in Favorites, and is no longer doubled or missing.
+- The EventSheet tab is there again. From Godot 4.8 a main screen is a dock, so the plugin gives it one of its own; the workspace is still built only when first shown. Attach Event Sheet, the FileSystem menus, the Inspector button, the Juice Player door and Open in Godot (also with the Script tab floating) bring the right screen forward, and editing another resource leaves the sheet where it is. The tab cannot be floated, as before. Godot 4.6 and 4.7 keep their main screen as it was.
+- With **Open Scripts As Event Sheets** on, Godot 4.8 also lists a clicked script in the Script editor, with the sheet in front.
+- Editor tool rows name the store screen **Asset Store** (Godot 4.7 and later) and keep **AssetLib** for Godot 4.6.
+
+### Fixed: opening scripts as sheets
+
+- Autocomplete no longer raises a script error while looking for the event that holds an action.
+- **Open as Event Sheet** and **Go to Sheet Row** in the Script editor's file list did nothing. They work now, and the Shader Editor's list no longer offers Open as Event Sheet for a shader.
+- A door that had to build the workspace (the first Open as Event Sheet of a session) could read a file of last session's into a second tab and leave another tab in front. It now ends with one tab per file and the file you asked for in front.
+
 ### Fixed: Find Path To Node really keeps following
 
 - The follow survives arriving and failing. It ends by Stop Pathfinding, another kind of route, a patrol, Jump Toward, or the node being freed. A freed node leaves the route under way running to its last spot.
