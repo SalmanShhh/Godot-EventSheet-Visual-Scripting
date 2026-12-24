@@ -165,7 +165,7 @@ func _take(candidate: Node2D) -> void:
 		return
 	_target = candidate
 	_holding = true
-	set_process(true)
+	set_physics_process(true)
 	target_locked.emit(candidate)
 
 ## Lets the held target go and says why. Every ending goes through here - a death, a target that
@@ -177,18 +177,18 @@ func _drop(why: StringName) -> void:
 		return
 	_target = null
 	_holding = false
-	set_process(false)
+	set_physics_process(false)
 	target_lost.emit(why)
 #endregion
 
 func _ready() -> void:
 	# Nothing to watch until something is held: the per-frame loss check starts with the first
 	# lock and stops with the last, so an unlocked node costs nothing per frame.
-	set_process(false)
+	set_physics_process(false)
 
-func _process(_delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	if not _holding:
-		set_process(false)
+		set_physics_process(false)
 		return
 	# A freed target is lost the frame it dies, which is why this check comes before every other
 	# one: reading a position off a freed node is the crash this row exists to prevent.

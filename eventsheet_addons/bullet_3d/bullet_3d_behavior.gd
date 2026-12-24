@@ -62,6 +62,7 @@ var launched: bool = false
 		set_process(value)
 
 func _ready() -> void:
+	set_physics_process(stepping)
 	if host == null:
 		# Nothing to move means no frame will ever have work; stop paying for the tick at all.
 		set_process(false)
@@ -74,6 +75,11 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if host == null or not enabled_movement:
+		return
+	# Stepping asks the physics space, which can only be read during the physics tick, so the whole
+	# step (motion and question together) runs there.
+	if stepping and is_inside_tree() and not Engine.is_in_physics_frame():
+		set_physics_process(true)
 		return
 	if not launched:
 		launch_forward()
@@ -106,6 +112,12 @@ func _process(delta: float) -> void:
 			return
 	host.position += motion
 	distance_travelled += motion.length()
+
+func _physics_process(delta: float) -> void:
+	if not stepping or not is_processing():
+		set_physics_process(false)
+		return
+	_process(delta)
 
 # @ace_action
 # @ace_name("Launch Forward")

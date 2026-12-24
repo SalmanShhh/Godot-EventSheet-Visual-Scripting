@@ -70,6 +70,8 @@ const KIND_STRANDED_ELSE := "else-with-nothing-above"
 const KIND_CONTROL_IN_CONTAINER := "control-inside-a-container"
 const KIND_TWEEN_ON_BODY := "tween-fights-physics-body"
 const KIND_BEHAVIOUR_ON_BODY := "behaviour-fights-physics-body"
+## A ray or a shape query on every frame, in a project whose physics runs on its own thread (see classic_findings.gd).
+const KIND_SPACE_FROM_PROCESS := "physics-space-from-process"
 
 ## The one-click repairs a finding offers. "" on a finding whose repair is a decision.
 const FIX_USE_NAME := "use_the_name"
@@ -251,6 +253,7 @@ static func _stages_for(sheet: EventSheetResource, own_path: String, walk: Dicti
 	stages.append(func() -> void: found.append_array(EventSheetListFindings.findings(sheet, rows)))
 	# Loaded by path: the first open of the editor does not compile what only a judged sheet needs.
 	stages.append(func() -> void: found.append_array(load("res://addons/eventsheet/editor/interaction/classic_findings.gd").findings(rows, walk, scene, own_path)))
+	stages.append(func() -> void: found.append_array(load("res://addons/eventsheet/editor/interaction/classic_findings.gd").space_from_process(sheet, rows)))
 	return stages
 
 

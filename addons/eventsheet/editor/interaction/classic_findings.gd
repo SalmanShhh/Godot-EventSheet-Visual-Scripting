@@ -223,6 +223,51 @@ static func _behaviour_on_a_body(context: Dictionary, line: String, placements: 
 	return false
 
 
+# -- A ray on every frame, with physics on its own thread -----------------------------------------------------
+
+
+## The rows that ask the physics space from an Every Frame event, in a project that runs that physics on
+## its own thread: Godot refuses the question outside the physics tick there. With the setting off the
+## question works and nothing is said. Needs no scene: the project setting is the evidence. A sheet whose
+## every-frame rows ask Engine.is_in_physics_frame() sends that work to the physics tick, and is left alone.
+static func space_from_process(sheet: EventSheetResource, rows: Array[Dictionary]) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var threaded_2d: bool = bool(ProjectSettings.get_setting("physics/2d/run_on_separate_thread", false))
+	var threaded_3d: bool = bool(ProjectSettings.get_setting("physics/3d/run_on_separate_thread", false))
+	if not threaded_2d and not threaded_3d:
+		return found
+	var every_frame: Array = []
+	_every_frame_events(sheet.events, false, every_frame)
+	for context: Dictionary in rows:
+		if every_frame.has(context["event"]) and str(context.get("line", "")).contains("is_in_physics_frame"):
+			return found
+	for context: Dictionary in rows:
+		if not every_frame.has(context["event"]):
+			continue
+		var line: String = EventSheetMistakeFindings.strip_comments(str(context.get("line", "")))
+		if not line.contains("direct_space_state"):
+			continue
+		var is_3d: bool = line.contains("get_world_3d")
+		if (is_3d and not threaded_3d) or (not is_3d and not threaded_2d):
+			continue
+		found.append(_finding(EventSheetMistakeFindings.KIND_SPACE_FROM_PROCESS, context, "direct_space_state",
+			EventSheetL10n.translate("This row asks the physics world on every frame. Project Settings > Physics > %s > Run On Separate Thread is on, so Godot only answers during the physics tick: this row stops with an error. Move the event to On Physics Process.") % [
+				"3D" if is_3d else "2D"]))
+	return found
+
+
+static func _every_frame_events(items: Array, inside: bool, into: Array) -> void:
+	for item: Variant in items:
+		if item is EventGroup:
+			_every_frame_events(EventSheetGroupFacts.children(item as EventGroup), inside, into)
+		elif item is EventRow:
+			var event_row: EventRow = item as EventRow
+			var here: bool = inside or event_row.trigger_id == "OnProcess"
+			if here:
+				into.append(event_row)
+			_every_frame_events(event_row.sub_events, here, into)
+
+
 # -- The shape every family speaks ------------------------------------------------------------------------
 
 

@@ -33,6 +33,7 @@ const ACTS := FIX + "acts.gd"
 const CONTAINER := "control-inside-a-container"
 const TWEEN := "tween-fights-physics-body"
 const BEHAVIOUR := "behaviour-fights-physics-body"
+const SPACE := "physics-space-from-process"
 
 ## A behaviour the way a pack is written: it finds its host from its parent and moves it every frame.
 const MOVER := "class_name ClassicMover\nextends Node\n\nvar host: Node2D = null\n\n\nfunc _enter_tree() -> void:\n\thost = get_parent() as Node2D\n\n\nfunc _process(delta: float) -> void:\n\thost.position.x += 40.0 * delta\n"
@@ -47,6 +48,7 @@ static func run() -> bool:
 	ok = _tween_pins() and ok
 	ok = _behaviour_pins() and ok
 	ok = _word_pins() and ok
+	ok = _space_pins() and ok
 	EventSheetMistakeFindings.clear_cache()
 	return ok
 
@@ -55,6 +57,36 @@ static func run() -> bool:
 static func _rows(source: String, script_path: String) -> Array:
 	var sheet: EventSheetResource = SUPPORT.reopen(source, true, script_path)
 	return _brief(EventSheetMistakeFindings.findings(sheet, script_path))
+
+
+## A ray asked on every frame is said only where Godot refuses it: with that physics on its own thread.
+static func _space_pins() -> bool:
+	var ray: String = "get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(Vector2.ZERO, Vector2.RIGHT))"
+	var every_frame: String = "extends Node2D\n\n\nfunc _process(_delta: float) -> void:\n\t%s\n" % ray
+	var physics: String = every_frame.replace("func _process(", "func _physics_process(")
+	var handed: String = every_frame.replace("\t" + ray, "\tif not Engine.is_in_physics_frame():\n\t\treturn\n\t" + ray)
+	var setting: String = "physics/2d/run_on_separate_thread"
+	var held: Variant = ProjectSettings.get_setting(setting, false)
+	ProjectSettings.set_setting(setting, false)
+	var off: Array = _space_rows(every_frame)
+	ProjectSettings.set_setting(setting, true)
+	var rows: Array = [
+		["a ray on every frame, with 2D physics on the main thread, is quiet", off, []],
+		["the same ray with 2D physics on its own thread is a finding", _space_rows(every_frame), [SPACE]],
+		["on the physics tick it is quiet", _space_rows(physics), []],
+		["a tick that asks which frame it is in is quiet", _space_rows(handed), []],
+		["a 3D ray is judged by the 3D setting", _space_rows(every_frame.replace("get_world_2d", "get_world_3d")), []],
+	]
+	ProjectSettings.set_setting(setting, held)
+	return SUPPORT.pins(TEST_NAME, rows)
+
+
+static func _space_rows(source: String) -> Array:
+	var kinds: Array = []
+	for finding: Dictionary in EventSheetMistakeFindings.findings(SUPPORT.reopen(source, true, ""), ""):
+		if str(finding["kind"]) == SPACE:
+			kinds.append(SPACE)
+	return kinds
 
 
 static func _brief(found: Array[Dictionary]) -> Array:

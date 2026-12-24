@@ -12039,3 +12039,4 @@ Shown as code: two kinds of line ending,코드로 표시: 줄 끝 방식이 두 
 "Some lines of this file end the Windows way and some do not, so its functions are shown as code. Give every line the same ending and open it again.",이 파일은 Windows 방식으로 끝나는 줄과 그렇지 않은 줄이 섞여 있어 함수가 코드로 표시됩니다. 모든 줄의 끝을 같게 한 뒤 다시 여세요.
 Shown as code: unusual line endings or indentation,코드로 표시: 특이한 줄 구성
 "The sheet could not read this file's line endings or indentation and write them back unchanged, so its functions are shown as code.",시트가 이 파일의 줄 끝이나 들여쓰기를 읽어 그대로 다시 쓸 수 없어 함수가 코드로 표시됩니다.
+"This row asks the physics world on every frame. Project Settings > Physics > %s > Run On Separate Thread is on, so Godot only answers during the physics tick: this row stops with an error. Move the event to On Physics Process.",이 행은 매 프레임 물리 월드에 질의합니다. Project Settings > Physics > %s > Run On Separate Thread가 켜져 있어 Godot은 물리 틱 중에만 응답하므로 이 행은 오류로 멈춥니다. 이벤트를 On Physics Process로 옮기세요.

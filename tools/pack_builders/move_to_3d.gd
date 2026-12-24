@@ -76,7 +76,8 @@ static func build() -> bool:
 		"# A host that has not been sent anywhere yet has nothing to glide toward, so the tick starts",
 		"# off and every verb that hands it a destination turns it back on. `moving` is what the whole",
 		"# tick is gated on, so reading it here keeps the two in step with no second flag.",
-		"set_process(moving)"
+		"set_process(moving)",
+		"set_physics_process(stepping)"
 	]))
 	ready_row.actions.append(ready_body)
 	sheet.events.append(ready_row)
@@ -87,6 +88,7 @@ static func build() -> bool:
 	tick_body.code = "\n".join(PackedStringArray([
 		"if not moving or host == null or waypoints.is_empty():",
 		"\treturn",
+	] + Array(Lib.STEPPING_HANDOVER) + [
 		"var target: Vector3 = waypoints[0]",
 		"host.position = step_toward(host.position, host.position.move_toward(target, max_speed * delta))",
 		"if host.position.distance_to(target) < 0.05:",
@@ -101,6 +103,7 @@ static func build() -> bool:
 	]))
 	tick.actions.append(tick_body)
 	sheet.events.append(tick)
+	sheet.events.append(Lib.stepping_physics_tick())
 
 	var move_to_position_3d_fn: EventFunction = EventFunction.new()
 	move_to_position_3d_fn.function_name = "move_to_position_3d"

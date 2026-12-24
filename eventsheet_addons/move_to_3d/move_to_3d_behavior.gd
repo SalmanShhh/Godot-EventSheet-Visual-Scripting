@@ -266,6 +266,7 @@ func _ready() -> void:
 	# off and every verb that hands it a destination turns it back on. `moving` is what the whole
 	# tick is gated on, so reading it here keeps the two in step with no second flag.
 	set_process(moving)
+	set_physics_process(stepping)
 	if host is RigidBody3D:
 		push_warning("Move To 3D on %s: this behaviour moves a RigidBody3D by changing its position, but the physics engine moves that body too, so the two will fight (jitter, snapping back, passing through walls). Put the behaviour under a node that is not a physics body, such as the MeshInstance3D inside it, or move the body with apply_central_impulse() or its linear_velocity instead." % (str(get_path()) if is_inside_tree() else str(name)))
 
@@ -273,6 +274,11 @@ func _process(delta: float) -> void:
 	if Engine.is_editor_hint() and not _previewing:
 		return
 	if not moving or host == null or waypoints.is_empty():
+		return
+	# Stepping asks the physics space, which can only be read during the physics tick, so the whole
+	# step (motion and question together) runs there.
+	if stepping and is_inside_tree() and not Engine.is_in_physics_frame():
+		set_physics_process(true)
 		return
 	var target: Vector3 = waypoints[0]
 	host.position = step_toward(host.position, host.position.move_toward(target, max_speed * delta))
@@ -285,6 +291,14 @@ func _process(delta: float) -> void:
 			# turns it straight back on.
 			set_process(false)
 			arrived.emit()
+
+func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint() and not _previewing:
+		return
+	if not stepping or not is_processing():
+		set_physics_process(false)
+		return
+	_process(delta)
 
 # @ace_action
 # @ace_name("Move To Position (3D)")

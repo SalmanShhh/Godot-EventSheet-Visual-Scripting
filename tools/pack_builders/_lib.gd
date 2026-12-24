@@ -1166,6 +1166,36 @@ class PackManifest extends RefCounted:
 		return self
 
 
+## A mover whose Stepping sweep asks the physics space: with Stepping on, the frame tick hands the
+## whole step over to the physics tick. The space can only be read there once a project runs physics
+## on its own thread, and the motion goes with the question, or a shot could cross a wall between the
+## two. With Stepping off nothing changes. Set Processing stays the one on/off switch of the mover:
+## the physics tick parks itself when the mover is stopped or Stepping is off.
+const STEPPING_HANDOVER: PackedStringArray = [
+	"# Stepping asks the physics space, which can only be read during the physics tick, so the whole",
+	"# step (motion and question together) runs there.",
+	"if stepping and is_inside_tree() and not Engine.is_in_physics_frame():",
+	"\tset_physics_process(true)",
+	"\treturn",
+]
+
+
+## The physics tick of a mover whose frame tick starts with STEPPING_HANDOVER.
+static func stepping_physics_tick() -> EventRow:
+	var tick: EventRow = EventRow.new()
+	tick.trigger_provider_id = "Core"
+	tick.trigger_id = "OnPhysicsProcess"
+	var body: RawCodeRow = RawCodeRow.new()
+	body.code = "\n".join(PackedStringArray([
+		"if not stepping or not is_processing():",
+		"\tset_physics_process(false)",
+		"\treturn",
+		"_process(delta)"
+	]))
+	tick.actions.append(body)
+	return tick
+
+
 ## One pack's source folder, read once, plus the sheet being assembled from it. A builder gets one
 ## from `Lib.pack_from_source(...)`, names the pieces it wants in the order the pack declares them,
 ## and finishes with `Lib.publish(...)`.

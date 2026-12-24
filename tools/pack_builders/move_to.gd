@@ -102,7 +102,19 @@ static func build() -> bool:
 	ready_row.trigger_provider_id = "Core"
 	ready_row.trigger_id = "OnReady"
 	ready_row.actions.append(_action("CallMethod", {"target": "self", "method": "set_process", "args": "moving"}))
+	ready_row.actions.append(_action("CallMethod", {"target": "self", "method": "set_physics_process", "args": "stepping"}))
 	sheet.events.append(ready_row)
+
+	# Stepping asks the physics space, which can only be read during the physics tick, so with
+	# Stepping on the whole glide (motion and question together) runs there: the frame tick hands
+	# over, and the physics tick runs it and parks itself when there is nothing to do.
+	var handover: EventRow = EventRow.new()
+	handover.trigger_provider_id = "Core"
+	handover.trigger_id = "OnProcess"
+	handover.conditions.append(_cond("ExpressionIsTrue", {"expr": "stepping and is_inside_tree() and not Engine.is_in_physics_frame()"}))
+	handover.actions.append(_action("CallMethod", {"target": "self", "method": "set_physics_process", "args": "true"}))
+	handover.actions.append(_action("ReturnEarly", {}))
+	sheet.events.append(handover)
 
 	# On Process: while moving with a live host and queued waypoints, glide toward the head waypoint;
 	# pop it on arrival and fire On Arrived when the queue empties.
@@ -134,6 +146,20 @@ static func build() -> bool:
 	reached.sub_events.append(finished)
 	tick.sub_events.append(reached)
 	sheet.events.append(tick)
+
+	var physics_park: EventRow = EventRow.new()
+	physics_park.trigger_provider_id = "Core"
+	physics_park.trigger_id = "OnPhysicsProcess"
+	physics_park.conditions.append(_cond("ExpressionIsTrue", {"expr": "not stepping or not is_processing()"}))
+	physics_park.actions.append(_action("CallMethod", {"target": "self", "method": "set_physics_process", "args": "false"}))
+	physics_park.actions.append(_action("ReturnEarly", {}))
+	sheet.events.append(physics_park)
+
+	var physics_step: EventRow = EventRow.new()
+	physics_step.trigger_provider_id = "Core"
+	physics_step.trigger_id = "OnPhysicsProcess"
+	physics_step.actions.append(_action("CallMethod", {"target": "self", "method": "_process", "args": "delta"}))
+	sheet.events.append(physics_step)
 
 	# Move To Position(x, y): replace the queue and glide toward the point.
 	var move_to_position: EventFunction = _exposed("move_to_position", "Move To Position", "Replaces the queue and glides toward the point.", [["x", "float"], ["y", "float"]])

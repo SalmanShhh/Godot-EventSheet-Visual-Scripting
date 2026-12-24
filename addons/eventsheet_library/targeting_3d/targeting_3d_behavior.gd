@@ -141,11 +141,11 @@ func _nearest_under(aim: Vector3) -> Node3D:
 func _ready() -> void:
 	# Nothing to watch until something is held: the per-frame loss check starts with the first
 	# lock and stops with the last, so an unlocked node costs nothing per frame.
-	set_process(false)
+	set_physics_process(false)
 
-func _process(_delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	if not _holding:
-		set_process(false)
+		set_physics_process(false)
 		return
 	# A freed target is lost the frame it dies, which is why this check comes before every other
 	# one: reading a position off a freed node is the crash this row exists to prevent.
@@ -382,7 +382,7 @@ func _take(candidate: Node3D) -> void:
 		return
 	_target = candidate
 	_holding = true
-	set_process(true)
+	set_physics_process(true)
 	target_locked.emit(candidate)
 
 # @ace_hidden
@@ -394,7 +394,7 @@ func _drop(why: StringName) -> void:
 		return
 	_target = null
 	_holding = false
-	set_process(false)
+	set_physics_process(false)
 	target_lost.emit(why)
 
 # Targeting 3D behavior: attach it under the node that aims. Lock On To Nearest searches a cone around the CAMERA's forward - what is on screen is what can be locked - for the closest member of a group; Cycle Target steps along that same cone, left to right, and wraps. A lock ends when the target dies, leaves the range, steps behind a wall (with sight checking on) or is released, and On Target Lost says which. Assisted Aim, Magnetism and Snap On Aim Down Sights read the shipped Aim Assist Radius setting, so a zero radius is the off switch the options screen already has. This pack is an event sheet - extend it by editing it.

@@ -12039,3 +12039,4 @@ Shown as code: two kinds of line ending,按代码显示：有两种换行符
 "Some lines of this file end the Windows way and some do not, so its functions are shown as code. Give every line the same ending and open it again.",此文件中有些行按 Windows 方式结尾，有些不是，因此其函数按代码显示。请让每一行使用相同的换行符后重新打开。
 Shown as code: unusual line endings or indentation,按代码显示：行格式不常见
 "The sheet could not read this file's line endings or indentation and write them back unchanged, so its functions are shown as code.",工作表无法读取此文件的换行符或缩进并原样写回，因此其函数按代码显示。
+"This row asks the physics world on every frame. Project Settings > Physics > %s > Run On Separate Thread is on, so Godot only answers during the physics tick: this row stops with an error. Move the event to On Physics Process.",此行在每一帧查询物理世界。Project Settings > Physics > %s > Run On Separate Thread 已开启，Godot 只在物理帧内响应：此行会报错中止。请把事件移到 On Physics Process。

@@ -81,7 +81,8 @@ static func build() -> bool:
 		"# A chase has to watch its target every frame while it is on, so processing tracks the one",
 		"# state that turns it off: Stop Following. A follow authored as stopped costs nothing until",
 		"# Start Following or Follow Group.",
-		"set_process(following)"
+		"set_process(following)",
+		"set_physics_process(stepping)"
 	]))
 	ready_row.actions.append(ready_body)
 	sheet.events.append(ready_row)
@@ -92,6 +93,7 @@ static func build() -> bool:
 	tick_body.code = "\n".join(PackedStringArray([
 		"if host == null:",
 		"	return",
+	] + Array(Lib.STEPPING_HANDOVER) + [
 		"# Resolve by GROUP first (no tree path, so it survives the target being moved or renamed),",
 		"# otherwise fall back to the explicit path.",
 		"var target: Node = null",
@@ -125,6 +127,7 @@ static func build() -> bool:
 	]))
 	tick.actions.append(tick_body)
 	sheet.events.append(tick)
+	sheet.events.append(Lib.stepping_physics_tick())
 
 	var start_following_fn: EventFunction = EventFunction.new()
 	start_following_fn.function_name = "start_following"

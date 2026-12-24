@@ -79,6 +79,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - One and two typed letters answer sooner, and so does every key after the first in Add event: what a listed row says is written once while the window is open. The rows and their order are unchanged.
 
+### Fixed: behaviours that ask the physics world, with physics on its own thread
+
+- With Physics > 2D or 3D > Run On Separate Thread on, Bullet, Bullet 3D, Follow, Move To and Move To 3D with **Stepping** on did not move at all, and Targeting and Targeting 3D with sight checking on dropped a lock on the first frame. With Stepping on, those five now move and ask on the physics tick; the two Targeting behaviours check their lock there. With Stepping off nothing changes.
+- A row that casts a ray on every frame is marked in a project that runs that physics on its own thread, where Godot cannot answer it.
+
 ### Fixed: scaled and oblong tiles
 
 - A scaled tile layer is measured as it is drawn: jumps, drops, gaps and arrival distances follow the size a tile has on screen, not the size in its TileSet.

@@ -61,11 +61,17 @@ func _ready() -> void:
 	# state that turns it off: Stop Following. A follow authored as stopped costs nothing until
 	# Start Following or Follow Group.
 	set_process(following)
+	set_physics_process(stepping)
 	if host is RigidBody2D:
 		push_warning("Follow on %s: this behaviour moves a RigidBody2D by changing its position, but the physics engine moves that body too, so the two will fight (jitter, snapping back, passing through walls). Put the behaviour under a node that is not a physics body, such as the Sprite2D inside it, or move the body with apply_central_impulse() or its linear_velocity instead." % (str(get_path()) if is_inside_tree() else str(name)))
 
 func _process(delta: float) -> void:
 	if host == null:
+		return
+	# Stepping asks the physics space, which can only be read during the physics tick, so the whole
+	# step (motion and question together) runs there.
+	if stepping and is_inside_tree() and not Engine.is_in_physics_frame():
+		set_physics_process(true)
 		return
 	# Resolve by GROUP first (no tree path, so it survives the target being moved or renamed),
 	# otherwise fall back to the explicit path.
@@ -97,6 +103,12 @@ func _process(delta: float) -> void:
 		return
 	_reached = false
 	host.position = step_toward(host.position, host.position.lerp(target_2d.position, clampf(follow_speed * delta, 0.0, 1.0)))
+
+func _physics_process(delta: float) -> void:
+	if not stepping or not is_processing():
+		set_physics_process(false)
+		return
+	_process(delta)
 
 # @ace_action
 # @ace_name("Start Following")

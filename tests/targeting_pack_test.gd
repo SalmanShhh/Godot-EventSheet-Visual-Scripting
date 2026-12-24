@@ -196,18 +196,18 @@ static func _test_how_a_lock_ends() -> bool:
 		all_passed = _check("[%s] the target is held to begin with" % why,
 			lock.is_locked_on(), true) and all_passed
 		all_passed = _check("[%s] and the loss check is running" % why,
-			lock.is_processing(), true) and all_passed
+			lock.is_physics_processing(), true) and all_passed
 		match ending[1]:
 			0:
 				target.free()
-				lock._process(0.016)
+				lock._physics_process(0.016)
 			1:
 				target.global_position = Vector2(900.0, 0.0)
-				lock._process(0.016)
+				lock._physics_process(0.016)
 			2:
 				lock.set("require_line_of_sight", true)
 				lock.set("clear_view", false)
-				lock._process(0.016)
+				lock._physics_process(0.016)
 			_:
 				lock.release_lock()
 		all_passed = _check("[%s] the lock ended for that reason" % why,
@@ -215,8 +215,8 @@ static func _test_how_a_lock_ends() -> bool:
 		all_passed = _check("[%s] nothing is held afterwards" % why,
 			lock.is_locked_on(), false) and all_passed
 		all_passed = _check("[%s] and the per-frame check parked itself" % why,
-			lock.is_processing(), false) and all_passed
-		lock._process(0.016)
+			lock.is_physics_processing(), false) and all_passed
+		lock._physics_process(0.016)
 		all_passed = _check("[%s] a tick after the ending says nothing more" % why,
 			lost.size(), 1) and all_passed
 		if ending[1] != 0:
@@ -246,14 +246,14 @@ static func _test_a_named_lock_ignores_the_range() -> bool:
 	lock.lock_on_to(far_away)
 	all_passed = _check("a named lock holds a node past the lock range",
 		lock.is_locked_on(), true) and all_passed
-	lock._process(0.016)
+	lock._physics_process(0.016)
 	all_passed = _check("and the next frame does not take it away",
 		lock.is_locked_on(), true) and all_passed
 	all_passed = _check("nothing was lost", ",".join(PackedStringArray(lost)), "") and all_passed
 	# A wall is not a distance: sight still ends a named lock.
 	lock.set("require_line_of_sight", true)
 	lock.set("clear_view", false)
-	lock._process(0.016)
+	lock._physics_process(0.016)
 	all_passed = _check("a wall still ends it",
 		",".join(PackedStringArray(lost)), "blocked") and all_passed
 	far_away.free()

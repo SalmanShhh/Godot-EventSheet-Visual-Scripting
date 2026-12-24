@@ -18,7 +18,7 @@ static func build() -> bool:
 	src.note("Targeting 3D behavior: attach it under the node that aims. Lock On To Nearest searches a cone around the CAMERA's forward - what is on screen is what can be locked - for the closest member of a group; Cycle Target steps along that same cone, left to right, and wraps. A lock ends when the target dies, leaves the range, steps behind a wall (with sight checking on) or is released, and On Target Lost says which. Assisted Aim, Magnetism and Snap On Aim Down Sights read the shipped Aim Assist Radius setting, so a zero radius is the off switch the options screen already has. This pack is an event sheet - extend it by editing it.")
 	src.block("block_1")
 	src.on_ready()
-	src.on_process()
+	src.on_physics_process()
 	src.verb("lock_nearest", "Lock On To Nearest",
 		"Searches a cone around the camera's forward for the closest member of a group inside a range, and holds it. On Target Locked fires when the held target changes; a search that finds nothing leaves the current lock alone, so a row polled every frame does not drop the target on the first frame it goes behind cover. Leave the group empty for the behaviour's own Target Group, and write 0 for the cone or the range to use its own defaults. With no camera in the scene the cone falls back to the host's own forward axis, which is what a turret has.",
 		[["group", "StringName"], ["cone_degrees", "float"], ["max_range", "float"]])

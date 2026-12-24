@@ -52,6 +52,7 @@ static func build() -> bool:
 	ready_row.trigger_id = "OnReady"
 	var ready_body: RawCodeRow = RawCodeRow.new()
 	ready_body.code = "\n".join(PackedStringArray([
+		"set_physics_process(stepping)",
 		"if host == null:",
 		"\t# Nothing to move means no frame will ever have work; stop paying for the tick at all.",
 		"\tset_process(false)",
@@ -70,6 +71,7 @@ static func build() -> bool:
 	tick_body.code = "\n".join(PackedStringArray([
 		"if host == null or not enabled_movement:",
 		"\treturn",
+	] + Array(Lib.STEPPING_HANDOVER) + [
 		"if not launched:",
 		"\tvel_x = cos(host.rotation) * speed",
 		"\tvel_y = sin(host.rotation) * speed",
@@ -112,6 +114,7 @@ static func build() -> bool:
 	]))
 	tick.actions.append(tick_body)
 	sheet.events.append(tick)
+	sheet.events.append(Lib.stepping_physics_tick())
 
 	# The trigger Stepping fires. Declared with its arguments so a sheet row receives what was hit,
 	# where, and which way that surface faces - everything an impact effect needs.
