@@ -22,7 +22,7 @@ static func run() -> bool:
 	])
 	var platformer: String = FileAccess.get_file_as_string("res://eventsheet_addons/platformer_movement/platformer_movement_behavior.gd")
 	ok = SUPPORT.check(TEST_NAME, "the shipped Platformer Movement carries its contract",
-		platformer.contains("## Changes on its parent: up_direction, velocity, move_and_slide().\n"), true) and ok
+		platformer.contains("## Changes on its parent: up_direction, velocity, global_position, move_and_slide().\n"), true) and ok
 	return ok
 
 
