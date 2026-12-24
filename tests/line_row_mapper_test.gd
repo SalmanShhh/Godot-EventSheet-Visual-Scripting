@@ -95,7 +95,9 @@ static func run() -> bool:
 	dock._ghost_row._refresh("heal 25")
 	var wanted: Array = []
 	for candidate: Variant in dock._ghost_row._candidates:
-		if ((candidate as Dictionary).get("definition") as ACEDefinition).provider_id == "EventSheetDemoGameplayActor":
+		var offered: ACEDefinition = (candidate as Dictionary).get("definition") as ACEDefinition
+		# The same provider's health rows are offered below it; the Heal is the one this needs.
+		if offered.provider_id == "EventSheetDemoGameplayActor" and offered.id == "method:heal":
 			wanted.append(candidate)
 	ok = _check("the provider-instance Heal is among the matches", wanted.size(), 1) and ok
 	# Headless there is no list widget to highlight a row, so the apply takes candidate 0.
