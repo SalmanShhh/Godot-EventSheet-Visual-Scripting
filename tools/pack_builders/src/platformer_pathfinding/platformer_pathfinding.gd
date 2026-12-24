@@ -550,9 +550,9 @@ var _jump_checks: Dictionary = {}
 var _jump_checks_revision: int = -1
 ## Blocks of cells changed by Set Tile State and not rebuilt yet: block -> the cells changed in it.
 var _dirty_blocks: Dictionary = {}
-## Standing cells whose links are still to be made again after Set Tile State, and the areas the
-## routes are checked against once they are.
+## Standing cells whose links are still to be made again after Set Tile State.
 var _relink: Dictionary = {}
+## The changed areas routes are checked against once those links are made.
 var _relink_areas: Array[Rect2i] = []
 ## Width and height in cells of a block Set Tile State marks.
 const DIRTY_BLOCK: int = 16
@@ -560,8 +560,7 @@ const DIRTY_BLOCK: int = 16
 const RELINK_MS: float = 1.0
 ## The last physics frame a marked block was worked on, so agents sharing maps do it once a tick.
 static var _dirty_frame: int = -1
-## Counts the standing cells as they are made, so a tie between two equally near ones goes to the
-## one that has been there longest.
+## Numbers standing cells as they are made, so of two equally near ones the older is picked.
 static var _node_order: int = 0
 ## How many rings of cells a nearest-node search looks at before it walks every node instead.
 const NEAREST_RINGS: int = 24
@@ -598,6 +597,7 @@ var _build_pass: int = 0
 var _after_build: Callable = Callable()
 ## The size of a cell in pixels while links are made.
 var _link_tile: float = 32.0
+## The width of a cell while links are being made.
 var _link_wide: float = 32.0
 ## The jump reach in pixels while links are made (x distance, y height).
 var _link_reach_px: Vector2 = Vector2.ZERO
