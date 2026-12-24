@@ -65,8 +65,8 @@ X/Y pairs, Nodes and groups for picked objects, and StaticBody2D / TileMapLayer 
   lava) are NEVER routed through, danger zones (fire, mud) cost 4x so they are crossed only
   when no clean way exists. Applies to routing instantly - no graph rebuild.
 - **Moving platforms carry the agent.** Add Moving Platform registers an AnimatableBody2D you
-  animate between two endpoints; a routed agent walks to the track, WAITS beside it standing
-  still until the platform parks, boards, rides centered, and walks off at the far side.
+  animate between two endpoints; a routed agent waits on the ledge, boards when the deck is beside
+  it, rides, and walks off at the far side.
 - **See it think.** Set Nav Debug Draw paints the live route as a line in the world, and Set
   Debug Draw Graph paints EVERY node and link, coloured by kind.
 - **Every way a platformer character gets around.** Walk, jump, fall, plus DOUBLE JUMP links
@@ -169,12 +169,16 @@ for it.
 
 **Moving platforms are choreography.** Add Moving Platform registers a platform you animate
 (an AnimatableBody2D with `sync_to_physics`, ping-ponged between exactly the two registered
-endpoints) and adds a PLATFORM edge between the nearest standable nodes. The drive then runs a
-boarding discipline: the agent stops BESIDE the track (never under it - a descending platform
-crushes whatever it lands on), stands still until the platform parks at the boarding side,
-walks on, rides centered, and walks off at the far side. Waiting and riding legitimately stall
-waypoint progress, so the stuck watchdog holds off, and route refreshes are deferred mid-ride
-(a fresh route would start from a ground node and steer the rider off the shaft).
+endpoints). The deck is measured from the node's collision shapes, and the cells beside it at one
+end are linked to the cells beside it at the other. A cell counts when its floor is level with the
+deck top within half a tile and it starts at most half a tile from the deck's edge; an end with no
+such cell gets no link and a warning. The agent waits on the ledge it comes from (outside the shaft
+when a lift rises past it), walks on once the deck is beside it and standing, stands in the middle
+(or the nearest free spot) while it travels, and walks off at the far ledge. After watching one
+stop it only boards when there is time left to get aboard. Waiting and riding are not counted by
+the stuck watchdog, and a route asked for mid-ride is run at the end of the ride. After 15 seconds
+of waiting, or three of the platform's own cycles, On Waypoint Stuck fires once and another way is
+taken when there is one.
 
 **Link kinds.** Every route is a list of waypoints, and each says how it is reached (Waypoint
 Action): `walk`; `jump`; `double_jump` (only built when the movement sibling has `max_jumps` of 2
@@ -291,7 +295,8 @@ they are placed on.
 | Clear Portals | (none) | Removes every registered portal. |
 | Add Hazard | `x`, `y`, `width`, `height` (float), `deadly` (bool) | Marks a world rectangle as hazardous. Deadly: routes never pass through it. Not deadly: routes pay 4x to cross. Applies to routing instantly - no rebuild. |
 | Clear Hazards | (none) | Removes every registered hazard. |
-| Add Moving Platform | `platform` (Node), `from_x`, `from_y`, `to_x`, `to_y` (float) | Registers a moving platform (an AnimatableBody2D your sheet animates between exactly these endpoints): the graph gains a PLATFORM edge, and a routed agent waits beside the track, boards when it parks, rides, and walks off. Survives Regenerate. |
+| Add Moving Platform | `platform` (Node), `from_x`, `from_y`, `to_x`, `to_y` (float) | Registers a moving platform (an AnimatableBody2D your sheet animates between exactly these endpoints): the graph gains PLATFORM links between the ledges beside the deck at each end, and a routed agent waits, boards, rides, and walks off. Survives Regenerate. |
+| Remove Moving Platform | `platform` (Node) | Unregisters one platform: its links go at once and agents routed over it plan again. |
 | Add Tile Layer To Nav Graph | `layer` (TileMapLayer) | Reads one more tile layer into the same graph and rebuilds that area. Same tile size and scale as the first layer, a whole number of tiles away. |
 | Clear Moving Platforms | (none) | Removes every registered platform (their edges leave on the next Regenerate). |
 | Set Auto Control | `enabled` (bool) | On (default): drive the sibling movement pack. Off: paths compute, you drive. |
@@ -943,10 +948,10 @@ Debug    -> Enemy | Pathfinding: Tile State  gx, gy
   Timeout restarts that clock every time, and will not get the event.
 - **`nearest` for chasing, `reach` for scripted moves.** A chaser should get as close as it
   can; a cutscene walk-to-mark should fail loudly if the mark is unreachable.
-- **Give moving platforms a DWELL.** Pause the platform for a second or two at each endpoint -
-  the agent only boards a platform that is parked at the boarding side (stepping under a
-  still-moving one is how walkers get crushed), so a pause-free ping-pong never offers a
-  boarding window. Animate the platform between exactly the endpoints you registered.
+- **Give moving platforms a DWELL.** Pause the platform for a second or so at each endpoint: the
+  agent boards only a deck that is standing beside its ledge, so a pause-free ping-pong never
+  offers a boarding window (a warning says how long the stop has to be). Animate the platform
+  between exactly the endpoints you registered, and let the ledges come within half a tile of it.
 - **Size the shaft with clearance.** An AnimatableBody2D's push is effectively infinite-mass -
   a CharacterBody2D it lands on gets ejected violently. Keep the platform's collider a little
   narrower than its travel corridor so a body standing at either lip is never clipped.

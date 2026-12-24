@@ -4,6 +4,15 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: moving platforms no longer drop agents into the gap
+
+- The deck is measured from the platform's collision shapes, so a narrow or a wide platform is ridden like any other, and two platforms close together are not mixed up.
+- An agent waits on the ledge it comes from, walks on only when the deck is beside it and standing (and, once a stop has been watched, only when there is time left to get aboard), rides, and walks off. It never stands in a lift shaft to wait.
+- A link is made only where there is a ledge level with the deck (within half a tile) and at most half a tile from its edge. Without one, and for a platform that stops too briefly to board, a warning names the platform once.
+- A freed platform is forgotten, and **Remove Moving Platform** is new. Routes over it are planned again.
+- A wait of 15 seconds (or three of the platform's own cycles) fires **On Waypoint Stuck**; another way is taken when there is one, else the agent keeps waiting.
+- Registering the same platform with the same two ends again adds nothing.
+
 ### Changed: plainer windows
 
 - Windows no longer draw accent-coloured headings or a box round each group. A heading is a plain label, groups are set apart by space, and boxes are kept for lists, trees and code.
@@ -11,6 +20,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - A new **EventSheets Settings** window (**Tools > Settings**; **Tools > Words** opens its second page) holds Simple mode, the code beside each sheet, how expressions reach behaviours, and the rows extensions add with `EventSheets.register_preference`.
 - **Replace Object References** is From, To, Cancel and Replace, with a node button beside To. Replace is off until To holds a different reference.
 - **Parameters** says what the row does in one sentence, then the fields and the line of code. A field's help is its tooltip, a problem is said under its field with Done off, an empty **On node** says it means this node, and Expressions is one search box over a full-height list. The window is titled for the object and the row. Apply and add another is Shift+click on **Done**, or Shift+Enter in a value box.
+
 
 ### Fixed: unsaved sheets are no longer lost when Godot closes or the plugin is switched off
 

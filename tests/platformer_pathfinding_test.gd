@@ -75,7 +75,7 @@ static func run() -> bool:
 	var through_portal: Array = behavior._astar(Vector2i(0, 4), Vector2i(13, 2))
 	all_passed = _check("A* takes the portal shortcut (start straight to goal)", through_portal, [Vector2i(0, 4), Vector2i(13, 2)]) and all_passed
 	behavior.clear_portals()
-	all_passed = _check("Clear Portals removes the link", _edge_kind(behavior, Vector2i(0, 4), Vector2i(13, 2)), "") and all_passed
+	all_passed = _check("Clear Portals removes the link", _edge_kind(behavior, Vector2i(2, 4), Vector2i(13, 2)), "") and all_passed
 
 	# ── Ledge restriction: walk-only routing, drops gated by leniency ─────────
 	behavior.set("ledge_restriction", true)
@@ -123,15 +123,16 @@ static func run() -> bool:
 
 	# ── Moving platforms: a slow platform edge that survives regenerate ───────
 	var ferry: Node2D = Node2D.new()
-	behavior.add_moving_platform(ferry, 16.0, 144.0, 432.0, 80.0)
-	all_passed = _check("a platform links its endpoints' nearest nodes", _edge_kind(behavior, Vector2i(0, 4), Vector2i(13, 2)), "platform") and all_passed
-	all_passed = _check("the platform edge works both ways", _edge_kind(behavior, Vector2i(13, 2), Vector2i(0, 4)), "platform") and all_passed
+	# The ends are where the node is: a 96 x 16 deck (no shapes) whose top is level with each floor.
+	behavior.add_moving_platform(ferry, 16.0, 168.0, 432.0, 104.0)
+	all_passed = _check("a platform links the ledges beside its deck", _edge_kind(behavior, Vector2i(2, 4), Vector2i(13, 2)), "platform") and all_passed
+	all_passed = _check("the platform edge works both ways", _edge_kind(behavior, Vector2i(13, 2), Vector2i(2, 4)), "platform") and all_passed
 	behavior.regenerate_nav_graph()
-	all_passed = _check("platforms survive Regenerate Nav Graph", _edge_kind(behavior, Vector2i(0, 4), Vector2i(13, 2)), "platform") and all_passed
-	var ride: RefCounted = behavior._platform_for_waypoint(behavior._cell_world(Vector2i(13, 2)))
-	all_passed = _check("the drive can find the platform serving a waypoint", ride.get("node") == ferry, true) and all_passed
+	all_passed = _check("platforms survive Regenerate Nav Graph", _edge_kind(behavior, Vector2i(2, 4), Vector2i(13, 2)), "platform") and all_passed
+	var ride: RefCounted = behavior._ride_by_id(behavior._moving_platforms[0].id)
+	all_passed = _check("the drive can find the platform a link names", ride.get("node") == ferry, true) and all_passed
 	behavior.clear_moving_platforms()
-	all_passed = _check("Clear Moving Platforms removes the edge", _edge_kind(behavior, Vector2i(0, 4), Vector2i(13, 2)), "") and all_passed
+	all_passed = _check("Clear Moving Platforms removes the edge", _edge_kind(behavior, Vector2i(2, 4), Vector2i(13, 2)), "") and all_passed
 	ferry.free()
 	for p4_method: String in ["add_hazard", "clear_hazards", "add_moving_platform", "clear_moving_platforms", "is_in_hazard"]:
 		all_passed = _check("hazard method %s exists" % p4_method, behavior.has_method(p4_method), true) and all_passed

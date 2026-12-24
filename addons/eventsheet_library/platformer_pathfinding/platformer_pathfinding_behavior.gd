@@ -322,6 +322,8 @@ class NavEdge extends RefCounted:
 	var cost: float = 1.0
 	## The id of the portal that made this link; -1 when it is not a portal link.
 	var portal_id: int = -1
+	## The moving platform that carries this link; -1 when it is not a platform link.
+	var ride_id: int = -1
 	## How many cells of running start the jump needs behind its takeoff cell; 0 for a jump from a standstill and for every other kind.
 	var run_up: int = 0
 	## True when the jump is flown holding the button the whole way (letting go early would shorten it too much to land).
@@ -337,6 +339,8 @@ class NavWaypoint extends RefCounted:
 	var cell: Vector2i = Vector2i.ZERO
 	## The id of the portal this stop enters; -1 when it is not a portal stop.
 	var portal_id: int = -1
+	## The moving platform that carries the host to this stop; -1 when it is not a platform stop.
+	var ride_id: int = -1
 	## How many cells of running start the jump to this stop needs (0 for none).
 	var run_up: int = 0
 	## True when the jump to this stop is flown holding the button the whole way.
@@ -460,6 +464,36 @@ class NavRide extends RefCounted:
 	var a: Vector2 = Vector2.ZERO
 	## The other end of the platform's travel, in pixels.
 	var b: Vector2 = Vector2.ZERO
+	## The number its links and the stops of a route carry.
+	var id: int = 0
+	## Where the deck's top left corner is, measured from the node's origin.
+	var offset: Vector2 = Vector2.ZERO
+	## The deck's width and height in pixels.
+	var size: Vector2 = Vector2.ZERO
+	## The cells a body boards and leaves from while the deck is at end a.
+	var cells_a: Array[Vector2i] = []
+	## The cells a body boards and leaves from while the deck is at end b.
+	var cells_b: Array[Vector2i] = []
+	## True once a missing boarding cell has been reported.
+	var warned_ends: bool = false
+	## True once a stop too short to board has been reported.
+	var warned_time: bool = false
+	## The physics frame the deck was last looked at, so several agents count one tick once.
+	var seen_frame: int = -1
+	## Where the deck was at that look.
+	var seen_at: Vector2 = Vector2.ZERO
+	## Seconds of watching so far.
+	var watched: float = 0.0
+	## How long the deck has stood where it is, in seconds.
+	var still: float = 0.0
+	## True once the deck has been seen moving, so the next stop is seen from its start.
+	var moved: bool = false
+	## How long the deck stands at an end, in seconds, from a stop watched start to end; -1 until then.
+	var dwell: float = -1.0
+	## Where and when each stop was seen to begin, to time one whole cycle.
+	var arrivals: Array[Vector3] = []
+	## Seconds from one stop to the next one at the same spot; 0 until seen.
+	var cycle: float = 0.0
 
 ## A pending request to stand on one side of a node.
 class NavSideRequest extends RefCounted:
@@ -627,6 +661,22 @@ var _last_hazard_id: int = 0
 var _was_in_hazard: bool = false
 ## Registered moving platforms, each a link the agent waits for, boards and rides.
 var _moving_platforms: Array[NavRide] = []
+## The number the next registered platform gets, shared so two maps never repeat one.
+static var _next_ride_id: int = 1
+## The platform this agent is waiting for or riding; -1 when none.
+var _wait_ride: int = -1
+## Seconds spent waiting for that platform.
+var _wait_clock: float = 0.0
+## True once the host has stood on that platform.
+var _boarded: bool = false
+## True once the long wait for that platform has been reported.
+var _wait_reported: bool = false
+## Seconds this agent has been processing, the clock a platform being avoided is timed by.
+var _nav_clock: float = 0.0
+## Platforms left out of route searches for a while: platform id -> the clock time it ends.
+var _avoided_rides: Dictionary = {}
+## True when the platform step under way needs a hop this tick.
+var _ride_jump: bool = false
 # Follow mode (Find Path To Node): the tracked node + where the current path was aimed.
 ## Platforms watched by Learn Moving Platform until they have made one full trip.
 var _learning: Array[NavLearn] = []
@@ -1104,12 +1154,89 @@ func _portal_by_id(portal_id: int) -> NavPortal:
 			return portal
 	return null
 # @ace_hidden
-## The registered platform serving this waypoint (one of its endpoints is near it).
-func _platform_for_waypoint(target: Vector2) -> NavRide:
+## The box around a platform's enabled collision shapes while its origin is at `at`; a 96 by 16 box
+## around the origin when it has none.
+func _deck_at(ride: NavRide, at: Vector2) -> Rect2:
+	return Rect2(at + ride.offset, ride.size)
+# @ace_hidden
+## Where the deck is now.
+func _deck_now(ride: NavRide) -> Rect2:
+	return _deck_at(ride, _world_transform_of(ride.node).origin)
+# @ace_hidden
+## The standable cells a body boards a deck from: the nearest one on each side of it, level with its
+## top within half a tile and no further than half a tile from its edge. A deck with neither (a lift
+## resting in the middle of a floor) is boarded from the cells under it.
+func _boarding_cells(deck: Rect2) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	var tile: float = _tile_px()
+	var half: float = tile * 0.5
+	var low: Vector2i = _world_to_cell(deck.position - Vector2(tile * 2.0, tile * 2.0))
+	var high: Vector2i = _world_to_cell(Vector2(deck.end.x + tile * 2.0, deck.position.y + tile * 2.0))
+	var best_left: Vector2i = Vector2i.MAX
+	var best_right: Vector2i = Vector2i.MAX
+	var under: Vector2i = Vector2i.MAX
+	var left_score: float = INF
+	var right_score: float = INF
+	var under_score: float = INF
+	for column in range(mini(low.x, high.x), maxi(low.x, high.x) + 1):
+		for row in range(mini(low.y, high.y), maxi(low.y, high.y) + 1):
+			var cell: Vector2i = Vector2i(column, row)
+			if not _nodes.has(cell):
+				continue
+			var centre: Vector2 = _cell_world(cell)
+			var level: float = absf(centre.y + half - deck.position.y)
+			if level > half + 0.5:
+				continue
+			if centre.x < deck.position.x:
+				var gap: float = deck.position.x - (centre.x + half)
+				if gap <= half + 0.5 and gap + level * 0.001 < left_score:
+					left_score = gap + level * 0.001
+					best_left = cell
+			elif centre.x > deck.end.x:
+				var gap: float = (centre.x - half) - deck.end.x
+				if gap <= half + 0.5 and gap + level * 0.001 < right_score:
+					right_score = gap + level * 0.001
+					best_right = cell
+			else:
+				var away: float = absf(centre.x - deck.get_center().x) + level * 0.001
+				if away < under_score:
+					under_score = away
+					under = cell
+	if best_left != Vector2i.MAX:
+		found.append(best_left)
+	if best_right != Vector2i.MAX:
+		found.append(best_right)
+	if found.is_empty() and under != Vector2i.MAX:
+		found.append(under)
+	return found
+# @ace_hidden
+## The registered platform with this number, or null when it is gone.
+func _ride_by_id(ride_id: int) -> NavRide:
 	for ride in _moving_platforms:
-		if not is_instance_valid(ride.node):
-			continue
-		if ride.a.distance_to(target) < 96.0 or ride.b.distance_to(target) < 96.0:
+		if ride.id == ride_id and is_instance_valid(ride.node) and not ride.node.is_queued_for_deletion():
+			return ride
+	return null
+# @ace_hidden
+## Where to wait for a deck: the boarding cell, or the nearest cell along the same floor that the deck
+## never passes through.
+func _wait_cell(ride: NavRide, cell: Vector2i) -> Vector2i:
+	if not _in_sweep(ride, cell):
+		return cell
+	var away: int = 1 if _cell_world(cell).x >= host.global_position.x else -1
+	for direction: int in [-away, away]:
+		var at: Vector2i = cell
+		for step in range(8):
+			at += Vector2i(direction, 0)
+			if not _nodes.has(at):
+				break
+			if not _in_sweep(ride, at):
+				return at
+	return cell
+# @ace_hidden
+## The platform whose deck the host stands on while it rests at one of its ends, or null.
+func _parked_under_host() -> NavRide:
+	for ride in _moving_platforms:
+		if is_instance_valid(ride.node) and _on_deck(_deck_now(ride)):
 			return ride
 	return null
 # @ace_hidden
@@ -1298,6 +1425,8 @@ func _physics_process(delta: float) -> void:
 		_floor_grace += delta
 	# Hazard presence (any kind) fires On Hazard Entered on the way in - the damage hook.
 	_prune_tracked_hazards()
+	_nav_clock += delta
+	_prune_rides()
 	_follow_portal_nodes()
 	if not _learning.is_empty():
 		_learn_platforms()
@@ -1400,18 +1529,22 @@ func _physics_process(delta: float) -> void:
 		# The body has to end up past the platform's one-way margin, or it is pushed back on top.
 		host.global_position.y += maxf(6.0, _one_way_margin_below() + 2.0)
 		host.velocity.y = maxf(host.velocity.y, 60.0)
-	# Moving-platform leg: wait beside the track, board, ride, walk off - the platform carries.
+	# Moving-platform leg: wait on the ledge, board, ride, walk off - the platform carries.
 	if action == "platform":
-		_move_axis = _platform_move_axis(target, _move_axis)
-		wants_jump = false
-	# A platform leg coming up within the next few waypoints: its boarding nodes sit under
-	# the track, so the wait-beside steering engages EARLY - the agent stands clear until
-	# the platform parks instead of idling beneath a descending one.
+		if _step_ride(waypoint, delta):
+			return
+		wants_jump = _ride_jump
+		if not wants_jump and host.is_on_floor():
+			_jumped_this_segment = false
+	# A platform leg coming up within the next few waypoints: a boarding cell the deck passes through
+	# is waited for from outside, not stood in while the deck comes down.
 	else:
 		for ahead in range(_path_index + 1, mini(_path_index + 4, _path.size())):
 			if _path[ahead].action == "platform":
-				_move_axis = _platform_approach_axis(_path[ahead].world, _move_axis)
-				wants_jump = false
+				var serial: int = _route_serial
+				_move_axis = _platform_approach_axis(ahead, _move_axis, delta)
+				if _path.is_empty() or serial != _route_serial:
+					return
 				break
 	# The final waypoint is the chase goal, and a chased body physically OCCUPIES its node -
 	# arrival there accepts standing beside it (a body-width radius) instead of pressing
@@ -1427,7 +1560,7 @@ func _physics_process(delta: float) -> void:
 		return
 	# Drift re-route: knocked well off the leg it is walking (and on the ground again), the
 	# agent re-plans from where it actually is - once per Repath Interval at most.
-	if drift_repath_distance > 0.0 and not _teleport_grace and host.is_on_floor() and _repath_clock >= repath_interval and _path_index > 0:
+	if drift_repath_distance > 0.0 and action != "platform" and not _teleport_grace and host.is_on_floor() and _repath_clock >= repath_interval and _path_index > 0:
 		var leg_start: Vector2 = _path[_path_index - 1].world
 		if _distance_to_segment(host.global_position, leg_start, target) > drift_repath_distance:
 			_repath_clock = 0.0
@@ -1473,7 +1606,7 @@ func _physics_process(delta: float) -> void:
 			# when there is clear headroom, and never on a double or coyote jump (both need
 			# every bit of air time the jump has).
 			var full_rise: float = absf(float(movement.get("jump_velocity"))) if movement != null else absf(fallback_jump_velocity)
-			if _jump_release_velocity >= full_rise * 0.85 or action == "double_jump" or action == "coyote_jump" or waypoint.hold_jump:
+			if _jump_release_velocity >= full_rise * 0.85 or action == "double_jump" or action == "coyote_jump" or action == "platform" or waypoint.hold_jump:
 				_jump_release_velocity = 0.0
 		# Double jump: the second leap fires at the top of the first.
 		var second_jump: bool = action == "double_jump" and _jumped_this_segment and not _second_jump_done and not host.is_on_floor() and host.velocity.y >= -40.0
@@ -1731,18 +1864,39 @@ func clear_hazards() -> void:
 
 # @ace_action
 # @ace_name("Add Moving Platform")
-# @ace_description("Registers a moving platform (an AnimatableBody2D you animate) by its two travel endpoints: the graph gains a PLATFORM link between them, and an agent routed across it walks to the track, WAITS for the platform, boards, rides, and walks off at the far side. Survives Regenerate. The pack never moves the platform - your sheet animates it between exactly these endpoints.")
+# @ace_description("Registers a moving platform (an AnimatableBody2D you animate) by its two travel endpoints: the graph gains a PLATFORM link between the ledges beside the deck at each end, and an agent routed across it WAITS on the ledge, boards, rides, and walks off at the far side. The deck is measured from the node's collision shapes. A ledge must be level with the deck top (within half a tile) and at most half a tile from its edge, and each stop should last about a second. Survives Regenerate. The pack never moves the platform - your sheet animates it between exactly these endpoints.")
 # @ace_codegen_template("$PlatformerPathfinding.add_moving_platform({platform}, {from_x}, {from_y}, {to_x}, {to_y})")
 func add_moving_platform(platform: Node, from_x: float, from_y: float, to_x: float, to_y: float) -> void:
 	if not (platform is Node2D):
 		return
+	var from: Vector2 = Vector2(from_x, from_y)
+	var to: Vector2 = Vector2(to_x, to_y)
+	# Every agent of a shared map may register the same platform; one copy is kept.
+	for existing in _moving_platforms:
+		if is_instance_valid(existing.node) and existing.node == platform and ((existing.a.distance_to(from) < 1.0 and existing.b.distance_to(to) < 1.0) or (existing.a.distance_to(to) < 1.0 and existing.b.distance_to(from) < 1.0)):
+			return
 	var ride: NavRide = NavRide.new()
 	ride.node = platform as Node2D
-	ride.a = Vector2(from_x, from_y)
-	ride.b = Vector2(to_x, to_y)
+	ride.a = from
+	ride.b = to
+	ride.id = _next_ride_id
+	_next_ride_id += 1
+	_measure_deck(ride)
 	_moving_platforms.append(ride)
 	if not _nodes.is_empty():
 		_apply_moving_platform(ride)
+
+# @ace_action
+# @ace_name("Remove Moving Platform")
+# @ace_description("Unregisters one moving platform: its links go at once and agents routed over it plan again. A platform that is not registered does nothing.")
+# @ace_codegen_template("$PlatformerPathfinding.remove_moving_platform({platform})")
+func remove_moving_platform(platform: Node) -> void:
+	for index in range(_learning.size() - 1, -1, -1):
+		if _learning[index].node == platform:
+			_learning.remove_at(index)
+	for index in range(_moving_platforms.size() - 1, -1, -1):
+		if is_instance_valid(_moving_platforms[index].node) and _moving_platforms[index].node == platform:
+			_drop_ride(index)
 
 # @ace_action
 # @ace_name("Clear Moving Platforms")
@@ -4377,70 +4531,350 @@ func _follow_portal_nodes() -> void:
 			_relink_portal(portal)
 
 # @ace_hidden
-## Injects one moving platform as a slow bidirectional "platform" link between the
-## standable nodes nearest its two travel endpoints.
+## Links a moving platform into the graph: every cell a body can board from while the deck is at one
+## end gets a "platform" link to every such cell at the other end.
 func _apply_moving_platform(ride: NavRide) -> void:
 	_map_revision += 1
-	if _graph_building():
+	if _graph_building() or not is_instance_valid(ride.node):
 		return
-	var from_node: Vector2i = _nearest_node(ride.a, 3)
-	var to_node: Vector2i = _nearest_node(ride.b, 3)
-	if from_node == Vector2i.MAX or to_node == Vector2i.MAX:
+	_unlink_ride(ride.id)
+	ride.cells_a = _boarding_cells(_deck_at(ride, ride.a))
+	ride.cells_b = _boarding_cells(_deck_at(ride, ride.b))
+	if ride.cells_a.is_empty() or ride.cells_b.is_empty():
+		if not ride.warned_ends:
+			ride.warned_ends = true
+			push_warning("[PlatformerPathfinding] Moving platform '%s' has no ledge to board from at %s of its travel, so no route crosses it. A ledge has to be level with the deck (within half a tile) and at most half a tile from its edge." % [str(ride.node.name), "one end" if not ride.cells_a.is_empty() or not ride.cells_b.is_empty() else "either end"])
 		return
 	var span: float = ride.a.distance_to(ride.b) / _tile_px()
-	_add_edge(from_node, to_node, "platform", span * 1.3)
-	_add_edge(to_node, from_node, "platform", span * 1.3)
+	for from_cell: Vector2i in ride.cells_a:
+		for to_cell: Vector2i in ride.cells_b:
+			if from_cell != to_cell:
+				_add_edge(from_cell, to_cell, "platform", span * 1.3).ride_id = ride.id
+				_add_edge(to_cell, from_cell, "platform", span * 1.3).ride_id = ride.id
 
 # @ace_hidden
-## Steering for a platform leg: wait BESIDE the track (a descending platform must land on
-## empty space), board when it arrives at the near side, stand centered while it travels,
-## and walk off once it reaches the far side. Waiting and riding legitimately stall
-## progress, so the stuck watchdog is held off for the leg.
-func _platform_move_axis(target: Vector2, default_axis: float) -> float:
-	var ride: NavRide = _platform_for_waypoint(target)
-	if ride == null:
-		return default_axis
-	_stuck_clock = 0.0
-	_best_waypoint_distance = INF
-	var platform: Node2D = ride.node
-	var plat: Vector2 = platform.global_position
-	var dest_side: Vector2 = ride.a if ride.a.distance_to(target) <= ride.b.distance_to(target) else ride.b
-	var board_side: Vector2 = ride.b if dest_side == ride.a else ride.a
-	var riding: bool = host.is_on_floor() and absf(host.global_position.x - plat.x) < 64.0 and host.global_position.y < plat.y + 8.0 and absf(host.global_position.y - plat.y) < 48.0
-	if riding:
-		if plat.distance_to(dest_side) < 40.0:
-			return default_axis
-		var center_dx: float = plat.x - host.global_position.x
-		return clampf(center_dx / 24.0, -1.0, 1.0) if absf(center_dx) > 6.0 else 0.0
-	# Board only a PARKED platform (a still-moving one can crush the walker) - give your
-	# platform a dwell at each endpoint so there is a boarding window.
-	if plat.distance_to(board_side) < 12.0:
-		var board_dx: float = plat.x - host.global_position.x
-		return clampf(board_dx / 24.0, -1.0, 1.0) if absf(board_dx) > 4.0 else 0.0
-	# Wait on the DESTINATION's side of the track - clear of the descending platform.
-	var wait_x: float = board_side.x - 56.0 if target.x <= board_side.x else board_side.x + 56.0
-	var wait_dx: float = wait_x - host.global_position.x
-	return clampf(wait_dx / 24.0, -1.0, 1.0) if absf(wait_dx) > 6.0 else 0.0
+## Removes every link a moving platform put into the graph.
+func _unlink_ride(ride_id: int) -> void:
+	for cell in _edges:
+		var links: Array = _edges[cell]
+		for index in range(links.size() - 1, -1, -1):
+			if (links[index] as NavEdge).ride_id == ride_id:
+				links.remove_at(index)
 
 # @ace_hidden
-## Steering while a platform leg is still AHEAD in the path: the walk nodes feeding a
-## boarding point sit inside the track's crush zone, so the agent holds STILL at the wait
-## spot beside the track and only walks in once the platform is parked at the boarding
-## side (never strolls under a platform that is about to land on it).
-func _platform_approach_axis(leg_target: Vector2, default_axis: float) -> float:
-	var ride: NavRide = _platform_for_waypoint(leg_target)
-	if ride == null:
-		return default_axis
-	var plat: Vector2 = ride.node.global_position
-	var dest_side: Vector2 = ride.a if ride.a.distance_to(leg_target) <= ride.b.distance_to(leg_target) else ride.b
-	var board_side: Vector2 = ride.b if dest_side == ride.a else ride.a
-	if plat.distance_to(board_side) < 12.0:
-		return default_axis
+## Reads the deck's box off the platform node.
+func _measure_deck(ride: NavRide) -> void:
+	var box: Rect2 = Rect2()
+	# The node's own shapes; or, when it only carries a body, that body's.
+	var holders: Array[Node] = [ride.node]
+	if not ride.node.get_children().any(func(child: Node) -> bool: return child is CollisionShape2D or child is CollisionPolygon2D):
+		holders.assign(ride.node.get_children().filter(func(child: Node) -> bool: return child is PhysicsBody2D))
+	for holder: Node in holders:
+		for child in holder.get_children():
+			var shaped: bool = child is CollisionShape2D and child.shape != null and not child.disabled
+			if shaped or (child is CollisionPolygon2D and not child.disabled and not child.polygon.is_empty()):
+				var one: Rect2 = _node_shape_bounds(child)
+				box = one if box.size == Vector2.ZERO else box.merge(one)
+	if box.size == Vector2.ZERO:
+		ride.offset = Vector2(-48.0, -8.0)
+		ride.size = Vector2(96.0, 16.0)
+		return
+	ride.offset = box.position - _world_transform_of(ride.node).origin
+	ride.size = box.size
+
+# @ace_hidden
+## Forgets platforms whose node has been freed: their links go, and whoever was routed over one plans again.
+func _prune_rides() -> void:
+	for index in range(_moving_platforms.size() - 1, -1, -1):
+		var ride: NavRide = _moving_platforms[index]
+		if not is_instance_valid(ride.node) or ride.node.is_queued_for_deletion():
+			_drop_ride(index)
+
+# @ace_hidden
+## Takes one registered platform out of the map and re-plans the routes that used it.
+func _drop_ride(index: int) -> void:
+	var ride_id: int = _moving_platforms[index].id
+	_moving_platforms.remove_at(index)
+	_unlink_ride(ride_id)
+	_map_revision += 1
+	_refresh_graph_overlay()
+	var agents: Array[PlatformerPathfinding] = _other_agents()
+	agents.append(self)
+	for agent in agents:
+		for step in range(agent._path_index, agent._path.size()):
+			if agent._path[step].ride_id == ride_id:
+				agent._pending_goal = agent._path_goal
+				agent._pending_goal_mode = agent._goal_mode
+				agent._path_pending = true
+				agent._finish_step_for_replan()
+				break
+
+# @ace_hidden
+## Lets go of a route that lost its platform; the pending request plans the next one.
+func _finish_step_for_replan() -> void:
+	_path = []
+	_path_index = 0
+	_move_axis = 0.0
+	_ride_jump = false
+	var movement: Node = _find_movement()
+	if movement != null:
+		movement.set("ai_move_axis", 0.0)
+
+# @ace_hidden
+## One physics tick of watching a deck: how long it has stood, how long a stop lasts and how long a
+## whole cycle takes.
+func _watch_deck(ride: NavRide, delta: float) -> void:
+	var frame: int = Engine.get_physics_frames()
+	if ride.seen_frame == frame:
+		return
+	var at: Vector2 = _world_transform_of(ride.node).origin
+	var first: bool = ride.seen_frame < 0
+	# A gap in the watching leaves nothing to be said about the stop under way.
+	if first or frame - ride.seen_frame > 1:
+		ride.seen_frame = frame
+		ride.seen_at = at
+		ride.still = 0.0
+		ride.moved = false
+		ride.arrivals.clear()
+		return
+	ride.seen_frame = frame
+	ride.watched += delta
+	if at.distance_to(ride.seen_at) < 0.25:
+		ride.still += delta
+		if ride.moved and ride.still >= delta * 1.5 and (ride.arrivals.is_empty() or ride.watched - ride.arrivals.back().z > ride.still + delta):
+			var began: float = ride.watched - ride.still
+			for index in range(ride.arrivals.size() - 1, -1, -1):
+				if Vector2(ride.arrivals[index].x, ride.arrivals[index].y).distance_to(at) < 8.0:
+					ride.cycle = began - ride.arrivals[index].z
+					break
+			ride.arrivals.append(Vector3(at.x, at.y, began))
+			if ride.arrivals.size() > 4:
+				ride.arrivals.remove_at(0)
+	else:
+		if ride.moved and ride.still >= delta * 1.5:
+			ride.dwell = ride.still
+		ride.still = 0.0
+		ride.moved = true
+	ride.seen_at = at
+
+# @ace_hidden
+## Whether the host stands on a deck.
+func _on_deck(deck: Rect2) -> bool:
+	if host == null or not host.is_on_floor():
+		return false
+	var feet: float = host.global_position.y + _foot_drop()
+	return host.global_position.x >= deck.position.x and host.global_position.x <= deck.end.x and absf(feet - deck.position.y) <= 6.0
+
+# @ace_hidden
+## How far below the host's origin its feet are.
+func _foot_drop() -> float:
+	var box: Rect2 = _body_box()
+	return box.end.y - host.global_position.y if box.size != Vector2.ZERO else _tile_px() * 0.45
+
+# @ace_hidden
+## Whether a deck is where a body can step between it and a ledge cell: at that end's height within a
+## quarter tile, and its near edge within half a tile of the ledge.
+func _deck_meets(deck: Rect2, parked: Rect2, cell: Vector2i) -> bool:
+	var half: float = _tile_px() * 0.5
+	if absf(deck.position.y - parked.position.y) > half * 0.5:
+		return false
+	var centre: float = _cell_world(cell).x
+	if centre < parked.position.x:
+		return deck.position.x - (centre + half) <= half + 0.5 and deck.end.x > centre + half
+	if centre > parked.end.x:
+		return (centre - half) - deck.end.x <= half + 0.5 and deck.position.x < centre - half
+	return centre >= deck.position.x and centre <= deck.end.x
+
+# @ace_hidden
+## Whether a body standing in a cell is anywhere a deck passes on its way.
+func _in_sweep(ride: NavRide, cell: Vector2i) -> bool:
+	var half: Vector2 = _body_half_extents()
+	var floor_y: float = _cell_world(cell).y + _tile_px() * 0.5
+	var body: Rect2 = Rect2(_cell_world(cell).x - half.x, floor_y - half.y * 2.0, half.x * 2.0, half.y * 2.0).grow(-1.0)
+	var from: Vector2 = _deck_at(ride, ride.a).position
+	var to: Vector2 = _deck_at(ride, ride.b).position
+	var steps: int = maxi(int(ceil(from.distance_to(to) / 8.0)), 1)
+	for step in range(steps + 1):
+		if body.intersects(Rect2(from.lerp(to, float(step) / float(steps)), ride.size)):
+			return true
+	return false
+
+# @ace_hidden
+## Steering toward a spot, easing off over the last 24 px.
+func _axis_to(x: float) -> float:
+	var gap: float = x - host.global_position.x
+	return clampf(gap / 24.0, -1.0, 1.0) if absf(gap) > 3.0 else 0.0
+
+# @ace_hidden
+## Where a rider stands on a deck: the middle, or the nearest spot to it that no other rider has.
+func _ride_spot(deck: Rect2) -> float:
+	var width: float = _body_half_extents().x * 2.0 + 2.0
+	var middle: float = deck.get_center().x
+	var taken: Array[float] = []
+	for agent in _other_agents():
+		if agent._wait_ride == _wait_ride and agent._boarded and agent.get_instance_id() < get_instance_id():
+			taken.append(agent.host.global_position.x)
+	for step: float in [0.0, 1.0, -1.0, 2.0, -2.0, 3.0, -3.0]:
+		var spot: float = middle + step * width
+		if spot - width * 0.5 < deck.position.x or spot + width * 0.5 > deck.end.x:
+			continue
+		if not taken.any(func(x: float) -> bool: return absf(x - spot) < width):
+			return spot
+	return middle
+
+# @ace_hidden
+## Starts or keeps the books for the platform of the step ahead.
+func _watch_ride(ride: NavRide, delta: float) -> void:
+	if _wait_ride != ride.id:
+		_wait_ride = ride.id
+		_wait_clock = 0.0
+		_boarded = false
+		_wait_reported = false
+	_watch_deck(ride, delta)
+	# The wait and the ride are not being stuck.
 	_stuck_clock = 0.0
 	_best_waypoint_distance = INF
-	var wait_x: float = board_side.x - 56.0 if leg_target.x <= board_side.x else board_side.x + 56.0
-	var wait_dx: float = wait_x - host.global_position.x
-	return clampf(wait_dx / 24.0, -1.0, 1.0) if absf(wait_dx) > 6.0 else 0.0
+
+# @ace_hidden
+## Gives up on a platform after a long wait: says so once, and takes another way when there is one.
+## Returns true when the route was planned again.
+func _count_wait(ride: NavRide, delta: float) -> bool:
+	_wait_clock += delta
+	var limit: float = maxf(15.0, ride.cycle * 3.0)
+	if _wait_clock < limit:
+		return false
+	_wait_clock = 0.0
+	var first: bool = not _wait_reported
+	_wait_reported = true
+	_avoided_rides[ride.id] = _nav_clock + limit
+	var serial: int = _route_serial
+	if first:
+		waypoint_stuck.emit()
+		# The handler may have asked for something else.
+		if serial != _route_serial or _path.is_empty():
+			return true
+	if not _riding_moving_platform() and not _astar(_standing_node(), _path_goal_cell, false).is_empty():
+		_route(_path_goal.x, _path_goal.y, _goal_mode)
+		repathed.emit()
+		return true
+	# No other way: keep waiting for this one.
+	_avoided_rides.erase(ride.id)
+	return false
+
+# @ace_hidden
+## Steering for a platform step: wait on the ledge, walk on when the deck is there and will stay long
+## enough, stand in its middle while it travels, and walk off at the far ledge. Returns true when the
+## route was planned again and this step is over.
+func _step_ride(waypoint: NavWaypoint, delta: float) -> bool:
+	_ride_jump = false
+	var ride: NavRide = _ride_by_id(waypoint.ride_id)
+	if ride == null or _path_index <= 0:
+		_prune_rides()
+		_route(_path_goal.x, _path_goal.y, _goal_mode)
+		return true
+	_watch_ride(ride, delta)
+	var source: Vector2i = _path[_path_index - 1].cell
+	var deck: Rect2 = _deck_now(ride)
+	var parked_a: Rect2 = _deck_at(ride, ride.a)
+	var parked_b: Rect2 = _deck_at(ride, ride.b)
+	var to_b: bool = ride.cells_b.has(waypoint.cell)
+	var from_parked: Rect2 = parked_a if to_b else parked_b
+	var to_parked: Rect2 = parked_b if to_b else parked_a
+	var tile: float = _tile_px()
+	var feet: float = host.global_position.y + _foot_drop()
+	var on_floor: bool = host.is_on_floor()
+	var arrived: bool = _deck_meets(deck, to_parked, waypoint.cell)
+	var on_deck: bool = _on_deck(deck)
+	if on_deck and not _boarded:
+		_boarded = true
+		_wait_clock = 0.0
+	var moving: bool = ride.still <= 0.0
+	if not (on_deck and moving) and _count_wait(ride, delta):
+		return true
+	var target_floor: float = _cell_world(waypoint.cell).y + tile * 0.5
+	if on_deck:
+		if arrived:
+			_move_axis = _axis_to(waypoint.world.x)
+			_hop_up(deck, target_floor, feet, waypoint.world.x)
+		else:
+			_move_axis = _axis_to(_ride_spot(deck))
+		return false
+	# Already off on the far ledge: the ordinary walk finishes the step.
+	if _boarded and on_floor and absf(feet - target_floor) <= 6.0 and absf(host.global_position.x - waypoint.world.x) <= tile:
+		_move_axis = _axis_to(waypoint.world.x)
+		return false
+	if not on_floor:
+		_move_axis = _axis_to(waypoint.world.x if _boarded and arrived else deck.get_center().x)
+		return false
+	if _boarded and arrived:
+		_move_axis = _axis_to(waypoint.world.x)
+		return false
+	if _can_board(ride, deck, from_parked, source):
+		_move_axis = _axis_to(deck.get_center().x)
+		_hop_up(deck, deck.position.y, feet, deck.get_center().x)
+		return false
+	_move_axis = _axis_to(_cell_world(_wait_cell(ride, source)).x)
+	return false
+
+# @ace_hidden
+## A hop for a step up between a deck and a ledge, pressed just short of the edge.
+func _hop_up(deck: Rect2, top: float, feet: float, toward: float) -> void:
+	if top > feet - 4.0 or not host.is_on_floor():
+		return
+	var reach: float = _body_half_extents().x + 12.0
+	var x: float = host.global_position.x
+	var edge: float = deck.position.x if toward > x else deck.end.x
+	if absf(x - edge) <= reach or (x > deck.position.x and x < deck.end.x):
+		_ride_jump = true
+
+# @ace_hidden
+## Whether to walk on now: the deck is beside the ledge and standing, and by what has been seen of its
+## stops there is time to reach its middle before it leaves.
+func _can_board(ride: NavRide, deck: Rect2, parked: Rect2, source: Vector2i) -> bool:
+	if not _deck_meets(deck, parked, source):
+		return false
+	# Aboard once the host's middle is over the deck; it walks on to the deck's middle while riding.
+	var aboard: float = clampf(host.global_position.x, deck.position.x + minf(6.0, deck.size.x * 0.5), deck.end.x - minf(6.0, deck.size.x * 0.5))
+	var need: float = absf(aboard - host.global_position.x) / maxf(_run_speed(), 1.0) + 0.15
+	var standing: bool = ride.still > 0.0
+	var short_stop: float = -1.0
+	if ride.dwell >= 0.0 and ride.dwell < need:
+		short_stop = ride.dwell
+	elif not standing and ride.moved and ride.dwell < 0.0 and ride.watched > 8.0 and ride.arrivals.is_empty():
+		short_stop = 0.0
+	if short_stop >= 0.0 and not ride.warned_time:
+		ride.warned_time = true
+		push_warning("[PlatformerPathfinding] Moving platform '%s' stops for %.1f s and boarding it takes %.1f s, so agents keep waiting. Let it pause longer at each end." % [str(ride.node.name), short_stop, need])
+	if not standing:
+		return false
+	# A stop seen from its start says how much of it is left.
+	if ride.dwell >= 0.0 and ride.moved:
+		return need <= ride.dwell - ride.still + 0.05
+	return true
+
+# @ace_hidden
+## Steering while a platform step is still ahead: a boarding cell the deck passes through is not walked
+## into until the deck is there.
+func _platform_approach_axis(index: int, default_axis: float, delta: float) -> float:
+	var ride: NavRide = _ride_by_id(_path[index].ride_id)
+	if ride == null or index <= 0:
+		return default_axis
+	_watch_deck(ride, delta)
+	var source: Vector2i = _path[index - 1].cell
+	var wait: Vector2i = _wait_cell(ride, source)
+	if wait == source:
+		return default_axis
+	var parked: Rect2 = _deck_at(ride, ride.a) if ride.cells_a.has(source) else _deck_at(ride, ride.b)
+	if _on_deck(_deck_now(ride)) or _can_board(ride, _deck_now(ride), parked, source):
+		return default_axis
+	# Only the last stretch, into the deck's way, is held back.
+	var hold: float = _cell_world(wait).x
+	var into: float = signf(_cell_world(source).x - hold)
+	if (host.global_position.x - hold) * into < -3.0:
+		return default_axis
+	_watch_ride(ride, delta)
+	_count_wait(ride, delta)
+	return _axis_to(hold)
 
 # @ace_hidden
 ## True while standing on a registered platform that is BETWEEN its endpoints - the
@@ -4452,10 +4886,10 @@ func _riding_moving_platform() -> bool:
 	for ride in _moving_platforms:
 		if not is_instance_valid(ride.node):
 			continue
-		var plat: Vector2 = ride.node.global_position
-		if absf(host.global_position.x - plat.x) >= 40.0 or host.global_position.y > plat.y or plat.y - host.global_position.y >= 48.0:
+		var deck: Rect2 = _deck_now(ride)
+		if not _on_deck(deck):
 			continue
-		if plat.distance_to(ride.a) > 12.0 and plat.distance_to(ride.b) > 12.0:
+		if deck.position.distance_to(_deck_at(ride, ride.a).position) > 12.0 and deck.position.distance_to(_deck_at(ride, ride.b).position) > 12.0:
 			return true
 	return false
 
@@ -4516,14 +4950,26 @@ func _may_arrive(action: String) -> bool:
 	if action == "fall_through" and not (_dropped_this_segment and _awaiting_landing):
 		return false
 	if host.is_on_floor():
-		return true
+		return action != "platform" or _off_the_deck(_path[_path_index])
 	if _path_index >= _path.size() - 1:
 		return false
-	if action == "jump" or action == "double_jump" or action == "coyote_jump" or action == "fall_through":
+	if action == "platform" or action == "jump" or action == "double_jump" or action == "coyote_jump" or action == "fall_through":
 		return false
 	# Passing over a walk, platform or portal point in the air is fine: nothing there needs a landing.
 	var next_action: String = _path[_path_index + 1].action
 	return next_action == "walk" or next_action == "platform" or next_action.begins_with("portal")
+
+# @ace_hidden
+## Whether the host has left the deck for the ledge a platform step ends on (a ledge under the deck
+## itself counts once the deck is no longer travelling).
+func _off_the_deck(waypoint: NavWaypoint) -> bool:
+	var ride: NavRide = _ride_by_id(waypoint.ride_id)
+	if ride == null:
+		return true
+	if _riding_moving_platform():
+		return false
+	var deck: Rect2 = _deck_now(ride)
+	return not _on_deck(deck) or (waypoint.world.x >= deck.position.x and waypoint.world.x <= deck.end.x)
 
 # @ace_hidden
 ## True when the ground under a cell is a slope climbing the way the body is heading (-1 left, 1 right):
@@ -4760,7 +5206,19 @@ func _route(x: float, y: float, mode: String) -> void:
 	if _following:
 		_follow_asked = Vector2(x, y)
 		_follow_revision = _map_revision
+	_prune_rides()
 	var start: Vector2i = _standing_node()
+	# Standing on a deck at one of its ends: the route starts from a ledge of that end.
+	var deck_ride: NavRide = _parked_under_host()
+	if deck_ride != null:
+		var here: Rect2 = _deck_now(deck_ride)
+		var at_a: bool = here.position.distance_to(_deck_at(deck_ride, deck_ride.a).position) < here.position.distance_to(_deck_at(deck_ride, deck_ride.b).position)
+		var nearest: float = INF
+		for cell: Vector2i in (deck_ride.cells_a if at_a else deck_ride.cells_b):
+			var away: float = _cell_world(cell).distance_to(Vector2(x, y))
+			if _nodes.has(cell) and away < nearest:
+				nearest = away
+				start = cell
 	var goal: Vector2i = _nearest_node(Vector2(x, y), 2 if mode == "reach" else 1000000)
 	if start == Vector2i.MAX or goal == Vector2i.MAX:
 		_finish_path()
@@ -4790,6 +5248,7 @@ func _route(x: float, y: float, mode: String) -> void:
 		waypoint.cell = cells[index]
 		if index > 0:
 			waypoint.portal_id = edge.portal_id
+			waypoint.ride_id = edge.ride_id
 			waypoint.run_up = edge.run_up
 			waypoint.hold_jump = edge.hold_jump
 		if index > 0:
@@ -4808,6 +5267,9 @@ func _route(x: float, y: float, mode: String) -> void:
 	# next waypoint instead (a repath mid-stride must never walk the agent backward, or a
 	# chaser re-finding on a timer thrashes in place at node boundaries).
 	if _path.size() > 1 and host.global_position.distance_to(_path[0].world) <= _tile_px():
+		_path_index = 1
+	# Already on the deck the first step rides: that step is under way.
+	if deck_ride != null and _path.size() > 1 and _path[1].ride_id == deck_ride.id:
 		_path_index = 1
 	_jumped_this_segment = false
 	_second_jump_done = false
@@ -5092,6 +5554,8 @@ func _edge_cost(from_cell: Vector2i, edge: NavEdge) -> float:
 ## least 0) removes airborne links that land too far down.
 func _edge_allowed(from_cell: Vector2i, edge: NavEdge) -> bool:
 	if not _ignores_hazards(edge) and _segment_hazard(from_cell, edge.to) == 2:
+		return false
+	if edge.ride_id >= 0 and float(_avoided_rides.get(edge.ride_id, 0.0)) > _nav_clock:
 		return false
 	var kind: String = edge.kind
 	if _platform_patrolling() and kind != "walk":
@@ -5795,10 +6259,10 @@ func _regenerate_cells(region: Rect2i) -> void:
 				scope.append(cell)
 	for cell: Vector2i in scope:
 		kept_scope[cell] = true
-		# Portal and moving-platform links stay (while their far end is still a node).
+		# Portal links stay (while their far end is still a node); platform links are made again below.
 		var kept: Array[NavEdge] = []
 		for edge: NavEdge in (_edges.get(cell, []) as Array):
-			if (edge.portal_id >= 0 or edge.kind == "platform") and _nodes.has(edge.to):
+			if edge.portal_id >= 0 and _nodes.has(edge.to):
 				kept.append(edge)
 		_edges[cell] = kept
 	_build_links(scope)
@@ -5808,6 +6272,9 @@ func _regenerate_cells(region: Rect2i) -> void:
 	for portal in _portals:
 		if world_box.has_point(portal.from) or world_box.has_point(portal.to):
 			_relink_portal(portal)
+	# The ledges a platform is boarded from may have changed with the cells.
+	for ride in _moving_platforms:
+		_apply_moving_platform(ride)
 	_refresh_graph_overlay()
 	# Agents whose route runs through the changed area plan it again.
 	var agents: Array[PlatformerPathfinding] = _other_agents()

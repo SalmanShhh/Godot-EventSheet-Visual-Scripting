@@ -192,8 +192,11 @@ static func build() -> bool:
 		"Removes every hazard of every kind (routing sees the change immediately).",
 		[])
 	src.verb("add_moving_platform", "Add Moving Platform",
-		"Registers a moving platform (an AnimatableBody2D you animate) by its two travel endpoints: the graph gains a PLATFORM link between them, and an agent routed across it walks to the track, WAITS for the platform, boards, rides, and walks off at the far side. Survives Regenerate. The pack never moves the platform - your sheet animates it between exactly these endpoints.",
+		"Registers a moving platform (an AnimatableBody2D you animate) by its two travel endpoints: the graph gains a PLATFORM link between the ledges beside the deck at each end, and an agent routed across it WAITS on the ledge, boards, rides, and walks off at the far side. The deck is measured from the node's collision shapes. A ledge must be level with the deck top (within half a tile) and at most half a tile from its edge, and each stop should last about a second. Survives Regenerate. The pack never moves the platform - your sheet animates it between exactly these endpoints.",
 		[["platform", "Node"], ["from_x", "float"], ["from_y", "float"], ["to_x", "float"], ["to_y", "float"]])
+	src.verb("remove_moving_platform", "Remove Moving Platform",
+		"Unregisters one moving platform: its links go at once and agents routed over it plan again. A platform that is not registered does nothing.",
+		[["platform", "Node"]])
 	src.verb("clear_moving_platforms", "Clear Moving Platforms",
 		"Unregisters every moving platform (takes effect on the next Regenerate Nav Graph).",
 		[])
