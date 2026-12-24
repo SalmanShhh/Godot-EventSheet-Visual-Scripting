@@ -22,7 +22,7 @@ const DEFAULT_EXTRA_PATHS: PackedStringArray = []
 ## `auto_preview_gd_on_select`, from the days it opened a read-only preview; [constant RENAMED_SETTINGS]
 ## carries a project that ticked the old key over to this one.
 const OPEN_SCRIPTS_SETTING: String = "eventsheets/editor/open_scripts_as_event_sheets"
-const OPEN_SCRIPTS_DOC: String = "When on, clicking a script in the FileSystem or the Inspector opens it as an event sheet you can edit, instead of in the Script editor (Godot 4.8 and later lists it there too, with the sheet in front). A script the sheet cannot read still opens in the Script editor. Off by default; right-click a script, then Open as Event Sheet, works either way."
+const OPEN_SCRIPTS_DOC: String = "When on, clicking a script in the FileSystem or the Inspector opens it as an event sheet you can edit, instead of in the Script editor. A script the sheet cannot read still opens in the Script editor. Off by default; right-click a script, then Open as Event Sheet, works either way."
 
 ## Old key -> new key. A project that set the old key keeps its choice: the value is read once,
 ## written under the new key, and the old key is dropped.
@@ -123,7 +123,7 @@ const DEFINITIONS: Array[Dictionary] = [
 # documentation, and a plugin's setting has none, so the settings hover plugin points the row at this
 # member's doc comment instead - which must say exactly what OPEN_SCRIPTS_DOC says (a test holds the
 # two together). Nothing reads or writes the member; the setting itself lives in ProjectSettings.
-## When on, clicking a script in the FileSystem or the Inspector opens it as an event sheet you can edit, instead of in the Script editor (Godot 4.8 and later lists it there too, with the sheet in front). A script the sheet cannot read still opens in the Script editor. Off by default; right-click a script, then Open as Event Sheet, works either way.
+## When on, clicking a script in the FileSystem or the Inspector opens it as an event sheet you can edit, instead of in the Script editor. A script the sheet cannot read still opens in the Script editor. Off by default; right-click a script, then Open as Event Sheet, works either way.
 ## [code]eventsheets/editor/open_scripts_as_event_sheets[/code]
 var open_scripts_as_event_sheets: bool = false
 
