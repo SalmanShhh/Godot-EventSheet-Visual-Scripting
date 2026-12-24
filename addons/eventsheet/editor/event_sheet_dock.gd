@@ -103,6 +103,7 @@ const PROJECT_VIEW_PANEL_PATH := "res://addons/eventsheet/editor/self_doc/projec
 const QUICK_PROMPT_DIALOGS_PATH := "res://addons/eventsheet/editor/dock/quick_prompt_dialogs.gd"
 const REFACTOR_PATH := "res://addons/eventforge/sheet_refactor.gd"
 const REPLACE_OBJECT_PATH := "res://addons/eventsheet/editor/dock/replace_object.gd"
+const REPLACE_DIALOG_PATH := "res://addons/eventsheet/editor/dock/replace_object_dialog.gd"
 const RESCUE_TIPS_PATH := "res://addons/eventsheet/editor/rescue_tips.gd"
 const RUNTIME_ERROR_WORDS_PATH := "res://addons/eventsheet/editor/dock/runtime_error_words.gd"
 const RUNTIME_ERROR_LOCATOR_PATH := "res://addons/eventsheet/editor/dock/runtime_error_locator.gd"
@@ -967,8 +968,8 @@ var _context_hit: Dictionary = {}
 var _simple_mode: bool = false
 # The surface Simple Mode gates live: the Add menu's code item disables while Simple Mode is on
 # (set by menu_bar.gd at build). Simple Mode no longer touches the toolbar strip at all - the strip
-# rests by itself, and the audience flag reads and flips from View ▸ Simple Mode and the Welcome
-# window. The Add Code button is kept as a reference for anything that wants to address it by name.
+# rests by itself, and the audience flag reads and flips from View ▸ Simple Mode and Tools ▸ Settings.
+# The Add Code button is kept as a reference for anything that wants to address it by name.
 var _add_code_button: Button = null
 var _add_menu_popup: PopupMenu = null
 # Fades informational status messages to muted after a few seconds (errors never fade).
@@ -3463,36 +3464,18 @@ func _open_replace_object_dialog() -> void:
 		return
 	if _replace_object_dialog != null and is_instance_valid(_replace_object_dialog):
 		_replace_object_dialog.queue_free()
-	_replace_object_dialog = AcceptDialog.new()
-	_replace_object_dialog.title = "Replace Object References"
-	_replace_object_dialog.ok_button_text = "Replace"
-	var content: VBoxContainer = VBoxContainer.new()
-	content.add_theme_constant_override("separation", 8)
-	content.add_child(EventSheetPopupUI.hint_label("Every matching reference across the %d selected row(s) rewrites - params, With-Node scopes, pick filters, and script blocks. Token-safe: $Enemy never touches $EnemySpawner." % targets.size(), 420.0))
-	var from_options: OptionButton = OptionButton.new()
-	for reference: String in references:
-		from_options.add_item(reference)
-	content.add_child(EventSheetPopupUI.form_row("From", from_options))
-	var to_edit: LineEdit = LineEdit.new()
-	to_edit.placeholder_text = "$NewNode, %UniqueName, or self"
-	to_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_replace_object_dialog.register_text_enter(to_edit)
-	# Autocomplete for the target: every reference the whole sheet uses + the edited
-	# scene's own nodes ($children, %uniques) + self - typed text filters, free text wins.
-	# Objects that have the SAME conditions and actions come first: those are the swaps that will
-	# still read the same afterwards.
+	# Suggestions for the target: every reference the whole sheet uses, the edited scene's own nodes
+	# ($children, %uniques) and self. Objects that have the SAME conditions and actions come first:
+	# those are the swaps that will still read the same afterwards.
 	var scene_root: Node = EditorInterface.get_edited_scene_root() if Engine.is_editor_hint() else null
 	var to_suggestions: PackedStringArray = load(REPLACE_OBJECT_PATH).rank_suggestions(
 		PackedStringArray(load(REFACTOR_PATH).reference_suggestions(_current_sheet.events if _current_sheet != null else [], scene_root, _current_sheet)),
 		references[0] if not references.is_empty() else "", scene_root, _current_sheet)
-	var to_row: HBoxContainer = HBoxContainer.new()
-	to_row.add_theme_constant_override("separation", 4)
-	to_row.add_child(to_edit)
-	var to_picker: MenuButton = EventSheetPopupUI.autocomplete_combo(to_edit, func() -> PackedStringArray: return to_suggestions)
-	to_picker.tooltip_text = "Suggestions: references this sheet uses + the open scene's nodes. You can still type any value."
-	to_row.add_child(to_picker)
-	content.add_child(EventSheetPopupUI.form_row("To", to_row))
-	_replace_object_dialog.add_child(EventSheetPopupUI.titled_card("Retarget the selection", content))
+	var parts: Dictionary = load(REPLACE_DIALOG_PATH).build(PackedStringArray(references), to_suggestions,
+		EventSheetNodeReference.host_node(scene_root, _current_sheet) if scene_root != null else null)
+	_replace_object_dialog = parts["dialog"]
+	var from_options: OptionButton = parts["from"]
+	var to_edit: LineEdit = parts["to"]
 	_replace_object_dialog.confirmed.connect(func() -> void:
 		var from_ref: String = from_options.get_item_text(from_options.selected) if from_options.selected >= 0 else ""
 		var to_ref: String = to_edit.text.strip_edges()
@@ -3522,7 +3505,7 @@ func _open_replace_object_dialog() -> void:
 			_set_status("Nothing matched %s in the selection." % from_ref, true))
 	EventSheetL10n.apply_to(_replace_object_dialog)
 	add_child(_replace_object_dialog)
-	EventSheetWindowPlacement.popup_centered(_replace_object_dialog, Vector2i(480, 260))
+	EventSheetPopupUI.popup_fitted(_replace_object_dialog)
 	to_edit.grab_focus()
 
 
@@ -5286,7 +5269,7 @@ static func issue_report_body() -> String:
 	])
 
 
-## Tools ▾ "Report an Issue…" (and the Welcome window's footer): opens the tracker's bug form in the
+## Tools ▾ "Report an Issue…" : opens the tracker's bug form in the
 ## browser with the plugin version, the Godot version and the platform filled in. The browser shows the
 ## whole report before anything is sent, so nothing leaves the machine without the user reading it and
 ## pressing submit.
@@ -7347,7 +7330,7 @@ func show_welcome() -> void:  # Tools menu (id 13) + command palette ("Open Welc
 	_welcome.show()
 
 
-func start_tour() -> void:  # Tools menu (id 17) + the Welcome window's tour button
+func start_tour() -> void:  # Tools menu (id 17) and the Welcome.s first answer
 	_tour.start()
 
 
@@ -7557,7 +7540,7 @@ func _on_ace_comment_confirmed(new_comment: String, target: Resource) -> void:
 
 
 # ── Starter templates ("new from template") - menu + sheet construction in dock/starter_templates.gd ──
-func _open_template_menu() -> void:  # New-Sheet shortcut (id 0) + command palette + Welcome button
+func _open_template_menu() -> void:  # New-Sheet shortcut (id 0) + command palette
 	_starter.open_menu()
 
 
