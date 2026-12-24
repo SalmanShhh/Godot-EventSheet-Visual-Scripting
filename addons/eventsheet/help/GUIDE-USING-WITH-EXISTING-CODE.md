@@ -64,9 +64,13 @@ Each row is covered below with the exact code it compiles to.
 Open the picker's object page and, under **Your classes**, you will find the classes and
 autoloads your game declares.
 
-<img src="images/picker-functions-page.png" alt="The Add Event picker's object page: Browse every row, then a Your classes section listing the project's own classes, then its other objects and behaviors." width="620">
+<img src="images/picker-functions-page.png" alt="The Add Event window: Browse every row, then a Your classes section listing the classes of the project." width="620">
 
-The toolbar's Add Event opens on this page, the same one a double click on empty canvas opens. Pick a card to see what that object offers, or just start typing: the search box looks across every object at once, and the "All objects" button above a card's list brings the cards back.
+Add Event, Add Condition and Add Action open on this page. It leads with the sheet's own node, then System, then **the nodes of the scene** under "In level.tscn", in the Scene dock's order, with its icons and folding. The scene is the open one when a node of it runs this script, else the one saved scene that does; when several do, the page asks which.
+
+Pick a node and the list holds only what that node has: **What can happen to it** (its signals), **What you can ask it** and **What it can do**, then the rows of the classes it is built on. A row added there is already written on the node - `$"../Coin".hide()`, or `%HealthBar.value = 80` for a node marked *Access as Unique Name* - and a trigger connects that node's signal, so there is no path to type. In a placed scene (a `player.tscn` inside a level) only that scene's own nodes are listed; reach the rest of the game with a signal or a group. A sheet on no node says "This sheet is not on a node yet".
+
+Arrowing over an entry only says what it is; a click, Enter or **Next** opens it. Typing searches every row at once and lists the nodes the words name at the top, the "All objects" button (or Backspace in an empty search box) brings this page back, and **Browse every row** opens the whole list with no typing.
 
 Pick one and the tree scopes to what it publishes: methods that return
 nothing are Actions, methods returning `bool` are Conditions, anything else is an Expression,
@@ -951,12 +955,12 @@ pivot turns.
   ![Godot's Inspector editing one published function of the FPS Controller pack: its name, description, what it returns, whether it is listed in Add Action, its category and its parameters](images/ace-properties-popup.png)
 
   The picker knows about them too. Open **Add Event** on a `.gd` you opened as a sheet and its first
-  page is **ƒ Functions - this script**, listing the file's own functions with the kind each one
+  page holds **ƒ Functions - this script** under the scene's nodes, listing the file's own functions with the kind each one
   publishes as and the inputs it takes, its unpublished helpers behind a `+ Helpers (N)` fold, and
   **Your classes** under that with every class the project declares. Picking one inserts an ordinary
   Call Function row.
 
-  ![The Add Event picker's object page: Browse every row, then a Your classes section listing the project's own classes, then its other objects and behaviors.](images/picker-functions-page.png)
+  ![The Add Event window: the functions of this script, Browse every row, then a Your classes section](images/picker-functions-page.png)
 
   ![The Change Type Everywhere dialog listing each row it will rewrite before the retype is committed](images/seam-change-type.png)
 
@@ -1421,10 +1425,8 @@ to the function it names, the same jump the Outline panel makes.
 
 - **A `%Name` is an object, not a piece of typing.** Ticking *Access as Unique Name* in Godot's Scene
   dock is the engine's own way of saying "this one node, wherever I move it to". The sheet now speaks
-  that word both ways. The object step of the Add picker opens with a **%names** section listing the
-  marked nodes of the scene this file runs in, first, each with the class the `.tscn` says it is - so
-  picking `%HealthBar` scopes the picker to a ProgressBar's vocabulary rather than a bare Node's, and
-  every row you add under it is written on that node by name (`%HealthBar.value = 80`). Read the
+  that word both ways. The Add window lists the scene's nodes, so picking a marked ProgressBar shows a
+  ProgressBar's rows and every row you add on it is written by name (`%HealthBar.value = 80`). Read the
   other way, a line somebody already wrote on a `%Name` reads as a row on that object, with its
   class's own words and its icon, instead of as an anonymous call. Nothing is registered anywhere and
   no second list of names exists: the mark lives in the scene file, and a name the scene stops
@@ -1432,7 +1434,7 @@ to the function it names, the same jump the Outline panel makes.
   `%token` check is the one place that says so. Naming a whole *scene* rather than a node is a
   different job, and the Named Scenes pack owns it.
 
-  ![The Add picker's %names section, listing the scene's two marked nodes with their classes](images/unique-names-picker-section.png)
+  ![The Add window listing the scene's nodes, the marked ones among them](images/unique-names-picker-section.png)
 
   ![Four hand-written lines on two %name nodes, and the one event they read as](images/unique-name-rows.png)
 

@@ -265,6 +265,7 @@ const PROJECT_HEADER_META := "__your_project__"
 const CLASSES_HEADER_META := "__your_classes__"
 const CLASS_KINDS_PATH := "res://addons/eventsheet/editor/dock/class_kinds.gd"
 const SENTENCE_BOX_PATH := "res://addons/eventsheet/editor/dock/sentence_box.gd"
+const SCENE_PAGE_PATH := "res://addons/eventsheet/editor/dock/picker_scene_page.gd"
 const SCRIPT_READER_PATH := "res://addons/eventsheet/ace/script_reader.gd"
 const GROUP_COLOR_CUSTOM := Color("#c79bf0")      # purple - custom / runtime providers
 const GROUP_COLOR_NEUTRAL := Color("#9aa1ad")     # neutral muted - other categories
@@ -287,6 +288,10 @@ var _object_filter_provider: String = ""
 ## at, which is what the picked entry's `%Name` becomes on the row.
 var _unique_scope: Dictionary = {}
 var _tree: Tree = null
+## The open scene's nodes: the first page's section, one picked node's rows, and what a search finds.
+var _scene_page: RefCounted = null
+## Favorites and Recent beside the list, stood down while one node's rows are listed.
+var _side: Control = null
 ## The one explanatory foot: what the highlighted entry is (or, with nothing highlighted, what this
 ## window is for), the line it ships as, and the other engine's name a search found it by.
 var _help_strip: EventSheetPopupUI.HelpStrip = null
@@ -353,6 +358,9 @@ func init_dialog(parent_node: Node, registry: EventSheetACERegistry) -> void:
 	_window.visible = false
 	_window.min_size = Vector2i(640, 420)
 	_window.ok_button_text = EventSheetL10n.translate("Add")
+	# Pressing Next on the object page keeps the window: every door that adds a row closes it itself.
+	_window.dialog_hide_on_ok = false
+	_scene_page = load(SCENE_PAGE_PATH).new(self)
 	_window.close_requested.connect(close)
 	_window.canceled.connect(close)
 	_window.confirmed.connect(_on_add_button_pressed)
@@ -432,7 +440,12 @@ func init_dialog(parent_node: Node, registry: EventSheetACERegistry) -> void:
 	_objects_tree = Tree.new()
 	_objects_tree.hide_root = true
 	_objects_tree.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_objects_tree.item_selected.connect(_on_object_tree_selected)
+	# Arrowing over an entry only says what it is; a click, Enter or Next opens it.
+	_objects_tree.item_selected.connect(_describe_object)
+	_objects_tree.item_activated.connect(_on_object_tree_selected)
+	_objects_tree.item_mouse_selected.connect(func(_position: Vector2, button: int) -> void:
+		if button == MOUSE_BUTTON_LEFT:
+			_on_object_tree_selected.call_deferred())
 	_objects_tree.gui_input.connect(_on_objects_tree_gui_input)
 	_objects_page.add_child(_objects_tree)
 	content.add_child(_objects_page)
@@ -441,9 +454,7 @@ func init_dialog(parent_node: Node, registry: EventSheetACERegistry) -> void:
 	_objects_back.visible = false
 	_objects_back.focus_mode = Control.FOCUS_NONE
 	_objects_back.pressed.connect(func() -> void:
-		_object_filter_provider = ""
-		_unique_scope = {}
-		_show_objects_page())
+		_back_to_objects())
 	content.add_child(_objects_back)
 	body_holder.custom_minimum_size = Vector2(0.0, 340.0)
 	body_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -458,6 +469,7 @@ func init_dialog(parent_node: Node, registry: EventSheetACERegistry) -> void:
 	side.custom_minimum_size = Vector2(190.0, 0.0)
 	side.add_theme_constant_override("separation", 8)
 	split.add_child(side)
+	_side = side
 	var favorites_label: Label = Label.new()
 	favorites_label.text = EventSheetL10n.translate("Favorites")
 	favorites_label.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
@@ -991,6 +1003,9 @@ func open(mode: String, signals_only: bool, selected_resource: Resource, extra_c
 	_usage_counts_derived = false
 	_object_filter_provider = ""
 	_unique_scope = {}
+	_scene_page.reset()
+	_stand_side_panes(true)
+	_search.placeholder_text = EventSheetL10n.translate("Search actions, conditions, triggers...")
 	# "Add condition on Player" opens the picker ALREADY on Player: the object step of the
 	# two-step pick is answered, so the dialog opens at the verbs for that object rather than at the
 	# object cards the caller has just chosen from.
@@ -1002,7 +1017,9 @@ func open(mode: String, signals_only: bool, selected_resource: Resource, extra_c
 				EventSheetL10n.translate("All objects"), str(_context.get("object_label", scoped_object))
 			]
 		_show_classic(true)
-	elif bool(_context.get("object_first", false)) and not signals_only and mode in ["new_event", "new_condition_event", "new_sub_condition_event"]:
+	elif bool(_context.get("object_first", false)) and not signals_only and not mode.begins_with("replace") \
+			and str(_context.get("search_seed", "")).is_empty() and not _context.has("preselect_ace_id") \
+			and not _context.has("wrap_actions") and not _context.has("scene_object"):
 		_reveal_objects_page()
 	elif mode == "append_action" and not signals_only and (event_narrows_a_class(selected_resource as Resource)
 			or not EventSheetPickScope.offered_objects(_open_sheet(), selected_resource).is_empty()):
@@ -1092,12 +1109,24 @@ func _fill_after_popup(token: int) -> void:
 	_update_info_panel(null)
 	if _objects_page != null and _objects_page.visible:
 		_populate_object_cards()
+	# Back from a row's parameters: the list opens on the node that row was picked from.
+	elif _context.has("scene_object") and _enter_scene_node(str(_context["scene_object"])):
+		_refresh_side_panes()
+		if _context.has("preselect_ace_id"):
+			preselect(str(_context.get("preselect_ace_id")))
+		return
 	_refresh_tree()
 	_refresh_side_panes()
 	_select_first_match()
 	# The object cards are in front: the strip speaks for them, not for the list behind them.
 	if _objects_page != null and _objects_page.visible:
+		_blank_event_highlighted = false
+		_selected_definition = null
+		if _add_button != null:
+			_add_button.disabled = true
 		_update_info_panel(null)
+		if _add_button != null:
+			_add_button.text = EventSheetL10n.translate("Next")
 	# Lands AFTER the fill, which is the whole reason it was deferred in the first place - callers
 	# preselect via context instead of racing the open sequence.
 	if _context.has("preselect_ace_id"):
@@ -1668,6 +1697,8 @@ func _reveal_objects_page() -> void:
 	_objects_back.visible = false
 	if _body_holder != null:
 		_body_holder.visible = false
+	if _add_button != null:
+		_add_button.text = EventSheetL10n.translate("Next")
 
 
 ## Shows the classic search + tree; with a provider scope active the breadcrumb offers
@@ -1679,6 +1710,72 @@ func _show_classic(show_breadcrumb: bool) -> void:
 		_objects_back.visible = show_breadcrumb
 	if _body_holder != null:
 		_body_holder.visible = true
+	if _add_button != null:
+		_add_button.text = EventSheetL10n.translate(_add_default_label)
+
+
+## Back to the first page: no object, no node, and the window says what it is adding again.
+func _back_to_objects() -> void:
+	_object_filter_provider = ""
+	_unique_scope = {}
+	if not _scene_page.scope.is_empty():
+		_scene_page.scope = {}
+		_window.title = title_naming_object(str(_context.get("mode", "new_event")),
+			_title_for_mode(str(_context.get("mode", "new_event")), bool(_context.get("signals_only", false))),
+			EventSheetViewportReadingRows.script_object_name(_open_sheet()))
+		_search.placeholder_text = EventSheetL10n.translate("Search actions, conditions, triggers...")
+		_search.text = ""
+		_stand_side_panes(true)
+	_show_objects_page()
+	if _add_button != null:
+		_add_button.disabled = true
+	if _search.is_inside_tree():
+		_search.grab_focus()
+
+
+func _stand_side_panes(shown: bool) -> void:
+	if _side != null:
+		_side.visible = shown
+
+
+## Opens the page of the scene's node at `path`: only its rows, each already aimed at it.
+func _enter_scene_node(path: String) -> bool:
+	if not _scene_page.enter(path):
+		return false
+	var node_name: String = str(_scene_page.scope.get("name", ""))
+	_object_filter_provider = ""
+	_unique_scope = {}
+	_objects_back.text = "◂ %s · %s" % [EventSheetL10n.translate("All objects"), node_name]
+	_show_classic(true)
+	_stand_side_panes(false)
+	var mode: String = str(_context.get("mode", "new_event"))
+	_window.title = "%s · %s" % [_title_for_mode(mode, false), node_name]
+	_search.text = ""
+	_search.placeholder_text = EventSheetL10n.translate("Search %s's rows") % node_name
+	_refresh_tree()
+	_select_first_match()
+	if _tree.get_selected() == null:
+		_selected_definition = null
+		_add_button.disabled = true
+		_say("%s · %s" % [node_name, str(_scene_page.scope.get("class", ""))], EventSheetL10n.translate(
+			"Pick what to add. Each row is written on %s, so there is no path to type.") % node_name)
+	if _search.is_inside_tree():
+		_search.grab_focus()
+	return true
+
+
+## What the highlighted entry of the first page is. Highlighting never opens it.
+func _describe_object() -> void:
+	var selected: TreeItem = _objects_tree.get_selected()
+	if selected == null or not (selected.get_metadata(0) is String):
+		return
+	var said: Array = _scene_page.describe(str(selected.get_metadata(0)))
+	if said.is_empty() and not selected.get_tooltip_text(0).is_empty():
+		said = [selected.get_text(0), selected.get_tooltip_text(0)]
+	if not said.is_empty():
+		_say(said[0], said[1])
+	if _add_button != null:
+		_add_button.disabled = false
 
 
 ## The distinct "objects" the front page offers, from an assembled definitions list:
@@ -1977,7 +2074,7 @@ func _populate_narrowed_cards(root: TreeItem) -> void:
 		if not classes.has(kind_text) or seen.has(value_text):
 			continue
 		seen[value_text] = true
-		var item: TreeItem = _objects_tree.create_item(root, 0)
+		var item: TreeItem = _objects_tree.create_item(root)
 		item.set_text(0, "%s · %s" % [value_text, kind_text])
 		item.set_tooltip_text(0, EventSheetL10n.translate(
 			"Browse what %s can do. Rows you add here are written on it by name.") % value_text)
@@ -1995,7 +2092,7 @@ func _populate_narrowed_cards(root: TreeItem) -> void:
 func _populate_picked_cards(root: TreeItem) -> void:
 	var selected: Resource = _context.get("selected_resource") as Resource
 	for entry: Dictionary in EventSheetPickScope.offered_objects(_open_sheet(), selected):
-		var item: TreeItem = _objects_tree.create_item(root, 0)
+		var item: TreeItem = _objects_tree.create_item(root)
 		item.set_text(0, str(entry["word"]))
 		item.set_tooltip_text(0, EventSheetL10n.translate(
 			"The %s this event picked, written as %s. Rows you add here act on it.") % [str(entry["type"]), str(entry["name"])])
@@ -2140,10 +2237,14 @@ func _populate_object_cards() -> void:
 	if _objects_tree == null or _registry == null:
 		return
 	_objects_tree.clear()
+	_objects_tree.columns = 1
 	var root: TreeItem = _objects_tree.create_item()
-	_populate_unique_name_cards(root)
+	# What this event picked is what the next row is about, so it leads; then the sheet's own node, System,
+	# the scene's nodes, this script's functions, and the way to the whole list with no typing.
+	_populate_picked_cards(root)
 	_populate_narrowed_cards(root)
-	_populate_function_cards(root)
+	if _scene_page != null:
+		_scene_page.add_sheet_card(_objects_tree, root)
 	var definitions: Array[ACEDefinition] = _registry.get_all_definitions()
 	# One pass for every card's icon rather than a scan of the whole vocabulary per card: the cards
 	# are the project's providers and the vocabulary is thousands of rows, so the nested form was
@@ -2156,52 +2257,33 @@ func _populate_object_cards() -> void:
 		var resolved: Texture2D = resolve_definition_icon(definition)
 		if resolved != null:
 			provider_icons[icon_provider] = resolved
-	# System is one selectable row at the top (colored like a node-type header, it IS the
-	# whole Core vocabulary); every other object sits under one section header.
+	var cards: Array[Dictionary] = object_cards_for(definitions)
+	for card: Dictionary in cards:
+		if str(card.get("provider")) == "Core":
+			_add_object_card(root, card, provider_icons)
+	if _scene_page == null or not _scene_page.add_scene_section(_objects_tree, root):
+		_populate_unique_name_cards(root)
+	_populate_function_cards(root)
+	var door: TreeItem = _objects_tree.create_item(root)
+	door.set_text(0, EventSheetL10n.translate("Browse every row"))
+	door.set_metadata(0, BROWSE_ALL_META)
+	_populate_project_cards(root)
+	# Every other object sits under one section header, the project's globals under Your Project.
 	var objects_header: TreeItem = null
-	for card: Dictionary in object_cards_for(definitions):
-		var provider: String = str(card.get("provider"))
-		var label: String = str(card.get("label"))
-		var parent_item: TreeItem = root
-		var global: bool = bool(card.get("global"))
-		if global:
-			# A global is the project's own object: it sits under Your Project, said to be one.
+	for card: Dictionary in cards:
+		if str(card.get("provider")) == "Core":
+			continue
+		var parent_item: TreeItem = null
+		if bool(card.get("global")):
 			parent_item = _project_header(root)
-			label = EventSheetL10n.translate("%s (autoload)") % label
-		elif provider != "Core":
+		else:
 			if objects_header == null:
 				objects_header = _objects_tree.create_item(root)
 				objects_header.set_text(0, "Objects & Behaviors")
 				objects_header.set_custom_color(0, EventSheetPopupUI.readable_on_panel(GROUP_COLOR_CUSTOM))
 				objects_header.set_selectable(0, false)
 			parent_item = objects_header
-		var item: TreeItem = _objects_tree.create_item(parent_item)
-		if provider == "Core":
-			item.set_custom_color(0, EventSheetPopupUI.readable_on_panel(GROUP_COLOR_NODE_TYPE))
-		item.set_text(0, label)
-		var tooltip: String = "Browse %s's conditions, actions, and triggers." % str(card.get("label"))
-		# A pack can ship editor tooling as well as gameplay verbs, and until you installed it
-		# nothing said so. The census reads the pack's own emitted scripts, so the card cannot claim a
-		# dock the pack stopped hanging.
-		var adds: String = EventSheetEditorToolCensus.summary(
-			EventSheetEditorToolCensus.from_pack(PACK_DIRECTORIES.addon_pack_directory(provider)))
-		if not adds.is_empty():
-			item.set_text(0, "%s  ·  %s" % [label, adds])
-			tooltip += "\n%s" % adds
-		item.set_tooltip_text(0, tooltip)
-		item.set_metadata(0, provider)
-		# Same icon discipline as the classic tree: the provider's own icon at 16px, never
-		# scaled up; System gets the Node glyph from the editor theme.
-		var item_icon: Texture2D = provider_icons.get(provider, null) as Texture2D
-		if provider == "Core":
-			# System is the gear on every sheet row, so it is the gear here too - not the Node ring,
-			# which says "a node" about the one object that is not one.
-			item_icon = system_gear_icon(EventSheetPalette.scaled(16), EventSheetPopupUI.secondary_text_color())
-		if item_icon == null:
-			item_icon = editor_icon("Script")
-		if item_icon != null:
-			item.set_icon(0, item_icon)
-			item.set_icon_max_width(0, 16)
+		_add_object_card(parent_item, card, provider_icons)
 	# A global the vocabulary does not publish (an autoload outside the packs folder, with no annotations)
 	# is still the project's own object, reflected the way Your Project reflects a class.
 	for entry: Dictionary in EventSheetProjectScanner.list_autoloads():
@@ -2214,13 +2296,42 @@ func _populate_object_cards() -> void:
 		global_item.set_metadata(0, str(entry.get("name", "")))
 		global_item.set_icon(0, editor_icon("Node"))
 		global_item.set_icon_max_width(0, 16)
-	_populate_project_cards(root)
-	# Last, at the very top: what this event picked is the first thing the next row is about.
-	_populate_picked_cards(root)
-	# And first of all, the way to the whole list with no typing: under a long page nobody finds it.
-	var door: TreeItem = _objects_tree.create_item(root, 0)
-	door.set_text(0, EventSheetL10n.translate("Browse every row"))
-	door.set_metadata(0, BROWSE_ALL_META)
+
+
+## One object's card under `parent_item`: System, a behaviour, a pack or a global.
+func _add_object_card(parent_item: TreeItem, card: Dictionary, provider_icons: Dictionary) -> void:
+	var provider: String = str(card.get("provider"))
+	var label: String = str(card.get("label"))
+	# A global is the project's own object, said to be one.
+	if bool(card.get("global")):
+		label = EventSheetL10n.translate("%s (autoload)") % label
+	var item: TreeItem = _objects_tree.create_item(parent_item)
+	if provider == "Core":
+		item.set_custom_color(0, EventSheetPopupUI.readable_on_panel(GROUP_COLOR_NODE_TYPE))
+	item.set_text(0, label)
+	var tooltip: String = "Browse %s's conditions, actions, and triggers." % str(card.get("label"))
+	# A pack can ship editor tooling as well as gameplay verbs, and until you installed it
+	# nothing said so. The census reads the pack's own emitted scripts, so the card cannot claim a
+	# dock the pack stopped hanging.
+	var adds: String = EventSheetEditorToolCensus.summary(
+		EventSheetEditorToolCensus.from_pack(PACK_DIRECTORIES.addon_pack_directory(provider)))
+	if not adds.is_empty():
+		item.set_text(0, "%s  ·  %s" % [label, adds])
+		tooltip += "\n%s" % adds
+	item.set_tooltip_text(0, tooltip)
+	item.set_metadata(0, provider)
+	# Same icon discipline as the classic tree: the provider's own icon at 16px, never
+	# scaled up; System gets the Node glyph from the editor theme.
+	var item_icon: Texture2D = provider_icons.get(provider, null) as Texture2D
+	if provider == "Core":
+		# System is the gear on every sheet row, so it is the gear here too - not the Node ring,
+		# which says "a node" about the one object that is not one.
+		item_icon = system_gear_icon(EventSheetPalette.scaled(16), EventSheetPopupUI.secondary_text_color())
+	if item_icon == null:
+		item_icon = editor_icon("Script")
+	if item_icon != null:
+		item.set_icon(0, item_icon)
+		item.set_icon_max_width(0, 16)
 
 
 ## The Your Project section's head, made the first time a card needs it: the project's own globals
@@ -2301,7 +2412,7 @@ func _classes_header(root: TreeItem) -> TreeItem:
 	for child: TreeItem in root.get_children():
 		if str(child.get_metadata(0)) == CLASSES_HEADER_META:
 			return child
-	var header: TreeItem = _objects_tree.create_item(root, 0)
+	var header: TreeItem = _objects_tree.create_item(root)
 	header.set_text(0, EventSheetL10n.translate("Your classes"))
 	header.set_metadata(0, CLASSES_HEADER_META)
 	header.set_custom_color(0, EventSheetPopupUI.readable_on_panel(GROUP_COLOR_CUSTOM))
@@ -2390,6 +2501,14 @@ func _on_objects_tree_gui_input(input_event: InputEvent) -> void:
 		var clicked: TreeItem = _objects_tree.get_item_at_position(click.position)
 		open_global_menu(global_script_for(str(clicked.get_metadata(0)) if clicked != null else ""))
 		return
+	var key: InputEventKey = input_event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.keycode in [KEY_ESCAPE, KEY_F1]:
+		if key.keycode == KEY_ESCAPE:
+			close()
+		else:
+			_request_help()
+		_objects_tree.accept_event()
+		return
 	if not (input_event is InputEventMouseMotion):
 		return
 	var hovered: TreeItem = _objects_tree.get_item_at_position((input_event as InputEventMouseMotion).position)
@@ -2424,12 +2543,22 @@ func open_global_menu(script_path: String) -> void:
 	EventSheetWindowPlacement.popup_at(menu, EventSheetWindowPlacement.pointer_for(menu))
 
 
+## Opens the highlighted entry of the first page.
 func _on_object_tree_selected() -> void:
 	var selected: TreeItem = _objects_tree.get_selected()
-	if selected == null or not (selected.get_metadata(0) is String):
+	if _objects_page == null or not _objects_page.visible or selected == null or not (selected.get_metadata(0) is String):
 		return
 	# The way back from "Hide everything from X": selecting the greyed card restores it.
 	var chosen: String = str(selected.get_metadata(0))
+	if chosen.begins_with(_scene_page.NODE_PREFIX):
+		_enter_scene_node(chosen.trim_prefix(_scene_page.NODE_PREFIX))
+		return
+	if chosen.begins_with(_scene_page.SCENE_PREFIX):
+		load("res://addons/eventsheet/editor/dock/scene_objects.gd").choose(
+			str(_scene_page.outline().get("script_path", "")), chosen.trim_prefix(_scene_page.SCENE_PREFIX))
+		_scene_page.reset()
+		_populate_object_cards()
+		return
 	if chosen == BROWSE_ALL_META:
 		_object_filter_provider = ""
 		_unique_scope = {}
@@ -2494,6 +2623,11 @@ func _refresh_tree() -> void:
 	var filtering: bool = not query.is_empty()
 
 	_blank_event_highlighted = false
+	# One node of the scene is picked: the list is its rows and nothing else.
+	if _scene_page != null and not _scene_page.scope.is_empty():
+		_gate_context = {}
+		_scene_page.fill_scope(_tree, root, query, mode)
+		return
 	# ─────────────────────────────────────────────────────────────────────────────────────────────
 	# A blank event is an event: it runs every tick. So the Add event dialog offers it FIRST, already
 	# highlighted, and Enter makes it - the reader who just wants "do this every frame" never has to
@@ -2808,6 +2942,12 @@ func _refresh_tree() -> void:
 		empty_item.set_text(0, "No matches for \"%s\" - try a plainer word like \"move\", \"spawn\", or \"hide\"." % query)
 		empty_item.set_selectable(0, false)
 		empty_item.set_custom_color(0, EventSheetPopupUI.readable_on_panel(GROUP_COLOR_NEUTRAL))
+
+	# A node of the scene that the words name, above the rows.
+	if _scene_page != null:
+		_scene_page.named_item = null
+		if filtering and not signals_only and not mode.begins_with("replace") and _object_filter_provider.is_empty():
+			_scene_page.add_search_matches(_tree, root, query)
 
 	# First-open calm: with no query the tree reads as a table of contents - every section starts
 	# collapsed (the event-sheet reflex: pick the object first, then browse its verbs) instead of
@@ -3467,6 +3607,9 @@ func _on_item_selected_for_info() -> void:
 	# A section header carries a {"section": name} marker (not an ACE): show the group's description.
 	if selected != null:
 		var meta: Variant = selected.get_metadata(0)
+		if meta is Dictionary and (meta as Dictionary).has("scene_node"):
+			_show_scene_node_info(str((meta as Dictionary)["scene_node"]))
+			return
 		if meta is Dictionary and (meta as Dictionary).has("blank_event"):
 			_on_blank_event_highlighted()
 			return
@@ -3506,7 +3649,21 @@ func _on_search_gui_input(input_event: InputEvent) -> void:
 	var key_event: InputEventKey = input_event
 	if not key_event.pressed or key_event.echo:
 		return
-	if key_event.keycode == KEY_DOWN:
+	if key_event.keycode == KEY_DOWN and _objects_page != null and _objects_page.visible:
+		var first: TreeItem = _objects_tree.get_root().get_first_child() if _objects_tree.get_root() != null else null
+		while first != null and not first.is_selectable(0):
+			first = first.get_next_in_tree()
+		if first != null:
+			if _objects_tree.get_selected() == null:
+				first.select(0)
+			_objects_tree.grab_focus()
+			_search.accept_event()
+	elif (key_event.keycode == KEY_LEFT and key_event.alt_pressed \
+			or key_event.keycode == KEY_BACKSPACE and _search.text.is_empty()) \
+			and _objects_back != null and _objects_back.visible:
+		_back_to_objects()
+		_search.accept_event()
+	elif key_event.keycode == KEY_DOWN:
 		if _tree != null and _tree.get_root() != null:
 			# Ensure a row is selected (the first match) before handing over, so the tree gains
 			# focus on a real item and subsequent arrows navigate predictably.
@@ -3691,6 +3848,9 @@ func _change_how_it_reads(definition: ACEDefinition) -> void:
 func _select_first_match() -> void:
 	if _tree == null:
 		return
+	if _scene_page != null and _scene_page.named_item != null:
+		_scene_page.named_item.select(0)
+		return
 	var best: TreeItem = _best_match_item()
 	if best != null:
 		best.select(0)
@@ -3703,7 +3863,11 @@ func _select_first_match() -> void:
 
 
 func _activate_first_match() -> void:
-	var best: TreeItem = _best_match_item()
+	if _objects_page != null and _objects_page.visible:
+		_on_object_tree_selected()
+		return
+	var best: TreeItem = _scene_page.named_item if _scene_page != null and _scene_page.named_item != null \
+		else _best_match_item()
 	if best != null:
 		best.select(0)
 		_on_item_activated()
@@ -3853,6 +4017,9 @@ func _on_item_activated() -> void:
 	var item_meta: Variant = item.get_metadata(0) if item != null else null
 	if item_meta is Dictionary and (item_meta as Dictionary).has("keep_line"):
 		_commit_keep_line(str((item_meta as Dictionary)["keep_line"]))
+		return
+	if item_meta is Dictionary and (item_meta as Dictionary).has("scene_node"):
+		_enter_scene_node(str((item_meta as Dictionary)["scene_node"]))
 		return
 	if item_meta is Dictionary and (item_meta as Dictionary).has("blank_event"):
 		_commit_blank_event()
@@ -4291,7 +4458,30 @@ func _on_favorite_button_pressed() -> void:
 	_refresh_side_panes()
 
 
+## A search found a node: the strip says what opening it does, and Add becomes Next.
+func _show_scene_node_info(path: String) -> void:
+	_selected_definition = null
+	_selected_recipe = {}
+	_selected_library_pack = {}
+	_selected_keep_line = ""
+	_blank_event_highlighted = false
+	var said: Array = _scene_page.describe(_scene_page.NODE_PREFIX + path)
+	if not said.is_empty():
+		_say(said[0], said[1])
+	if _add_button != null:
+		_add_button.disabled = false
+		_add_button.text = EventSheetL10n.translate("Next")
+
+
 func _on_add_button_pressed() -> void:
+	if _objects_page != null and _objects_page.visible:
+		_on_object_tree_selected()
+		return
+	var highlighted: TreeItem = _tree.get_selected() if _tree != null else null
+	var held: Variant = highlighted.get_metadata(0) if highlighted != null else null
+	if held is Dictionary and (held as Dictionary).has("scene_node"):
+		_enter_scene_node(str((held as Dictionary)["scene_node"]))
+		return
 	if _selected_definition == null and not _selected_keep_line.is_empty():
 		_commit_keep_line(_selected_keep_line)
 		return
@@ -4322,6 +4512,8 @@ func _commit_function_call(function_name: String) -> void:
 func _commit_definition(definition: ACEDefinition) -> void:
 	if definition == null:
 		return
+	if _scene_page != null and not _scene_page.scope.is_empty():
+		_context["scene_object"] = str(_scene_page.scope.get("path", ""))
 	# A gated entry commits its FIX first: the dock performs it (adding the missing node, switching
 	# Tool on) and then carries on to this same row, so the wall and its answer are one gesture.
 	var gate: Dictionary = EventSheetPickerGates.gate_for(definition, _gate_context)

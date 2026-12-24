@@ -26,7 +26,9 @@ const Closure := preload("res://tools/measure_editor_closure.gd")
 ## once the files already in the set had grown to the edge of the margin; the file count was not touched.
 ## Raised by 16 again for the quoted node paths a row reads and the offers write, both in files of the set.
 const MEASURED_FILES: int = 284
-const MEASURED_LINES: int = 158502
+## Raised by 3 again for the scene's nodes in the add window: one word for a trigger heard on a parent
+## node, the reason gate letting a signal heard on a named node through, and that node as its row's object.
+const MEASURED_LINES: int = 158505
 ## How far past the measured figure the closure may grow before the test fails. Room for
 ## ordinary growth of the files already in the set; not room for a new subtree. A flat margin, not a
 ## percentage, so the next overrun is caught while it is still small.

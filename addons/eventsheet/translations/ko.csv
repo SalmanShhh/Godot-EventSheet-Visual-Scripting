@@ -11929,3 +11929,17 @@ Remove thumbnail maker {plugin},썸네일 메이커 {plugin} 제거
 Add control,컨트롤 추가
 Take this control out of the list.,이 컨트롤을 목록에서 뺍니다.
 No controls in the Input Map yet,입력 맵에 아직 컨트롤이 없습니다
+Search %s's rows,%s의 행 검색
+"Pick what to add. Each row is written on %s, so there is no path to type.",추가할 것을 고르세요. 각 행은 %s에 대해 작성되므로 경로를 입력할 필요가 없습니다.
+this sheet's node,이 시트의 노드
+This sheet is not on a node yet,이 시트는 아직 노드에 붙어 있지 않습니다
+Which scene?,어느 씬인가요?
+Lists the nodes of this scene.,이 씬의 노드를 나열합니다.
+In %s,%s 안
+Only its own nodes: reach the rest of the game with a signal or a group.,이 씬의 자체 노드만 표시합니다. 게임의 나머지는 시그널이나 그룹으로 연결하세요.
+Nothing of %s matches that.,%s에서 일치하는 것이 없습니다.
+What can happen to it,일어날 수 있는 일
+What you can ask it,물어볼 수 있는 것
+What it can do,할 수 있는 일
+"Press Enter to see what it can do. Rows you add are written on it, so there is no path to type.",Enter를 누르면 할 수 있는 일이 표시됩니다. 추가한 행은 이 노드에 작성되므로 경로를 입력할 필요가 없습니다.
+The node this row acts on. It opens on the node you picked; clear it to act on this node instead.,"이 행이 작용하는 노드입니다. 고른 노드가 채워져 있으며, 비우면 이 노드에 작용합니다."

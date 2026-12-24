@@ -220,7 +220,8 @@ static func gate_for(definition: ACEDefinition, context: Dictionary) -> Dictiona
 		return {}
 	# An entry the picker built FROM the scene already names its node - the scene has it by
 	# construction, so no gate may second-guess it.
-	if not str(definition.metadata.get("eventsheet_light_target", "")).is_empty():
+	if not str(definition.metadata.get("eventsheet_light_target", "")).is_empty() \
+			or not str(definition.metadata.get("eventsheet_signal_source", "")).is_empty():
 		return {}
 	if not bool(context.get("has_scene", false)):
 		# The sheet drives no scene at all. Said on the triggers - a trigger without a source can

@@ -5,8 +5,8 @@ extends RefCounted
 # Godot EventSheets - the toolbar's Add Event keeps a door to the full list.
 #
 # Add Event opens on the short object page (the same page a double click on empty canvas opens), and that
-# page starts with one plain entry, "Browse every row", that opens the full list with Favourites and Recent
-# exactly as the toolbar used to. Picking it needs no typing. Beside it, the live-dock pin that a row
+# page holds one plain entry, "Browse every row", that opens the full list with Favourites and Recent.
+# Opening it needs no typing. Beside it, the live-dock pin that a row
 # on the open sheet follows its sentence at once after the sentence is changed.
 
 const SUPPORT := preload("res://tests/support.gd")
@@ -33,7 +33,10 @@ static func _picker_open_on_the_objects(host: Node) -> ACEPickerDialog:
 
 
 static func _door_item(picker: ACEPickerDialog) -> TreeItem:
-	return picker._objects_tree.get_root().get_first_child()
+	var item: TreeItem = picker._objects_tree.get_root().get_first_child()
+	while item != null and str(item.get_metadata(0)) != ACEPickerDialog.BROWSE_ALL_META:
+		item = item.get_next()
+	return item
 
 
 ## A list drawn again because a background read arrived keeps the row the reader had moved to.
@@ -41,6 +44,7 @@ static func _a_redraw_keeps_the_chosen_row() -> bool:
 	var host: Node = Node.new()
 	var picker: ACEPickerDialog = _picker_open_on_the_objects(host)
 	_door_item(picker).select(0)
+	picker._on_object_tree_selected()
 	picker._search.text = "wait"
 	picker._refresh_tree()
 	var rows: Array[TreeItem] = []
@@ -64,12 +68,14 @@ static func _the_door_opens_the_full_list() -> bool:
 	var door: TreeItem = _door_item(picker)
 	var on_objects: bool = picker._objects_page.visible and not picker._body_holder.visible
 	var door_text: String = door.get_text(0) if door != null else "<none>"
-	# The door is first, above every object and class the page lists, so it is on screen without a scroll.
 	door.select(0)
+	var still_objects: bool = picker._objects_page.visible
+	picker._on_object_tree_selected()
 	var rows: Array = [
 		["Add Event still opens on the short object page", on_objects, true],
-		["its first entry is the door", door_text, "Browse every row"],
-		["the door is picked with no typing, and the object page steps aside", picker._objects_page.visible, false],
+		["the door to the full list is on it", door_text, "Browse every row"],
+		["highlighting the door only says what it is", still_objects, true],
+		["the door is opened with no typing, and the object page steps aside", picker._objects_page.visible, false],
 		["the full list takes its place, with Favourites and Recent beside it", picker._body_holder.visible, true],
 		["no object is left chosen", picker._object_filter_provider, ""],
 		["nothing was typed", picker._search.text, ""],

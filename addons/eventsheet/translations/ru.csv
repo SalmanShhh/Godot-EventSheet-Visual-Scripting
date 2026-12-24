@@ -11929,3 +11929,17 @@ Remove thumbnail maker {plugin},Убрать создателя миниатюр
 Add control,Добавить элемент управления
 Take this control out of the list.,Убрать этот элемент управления из списка.
 No controls in the Input Map yet,В Карте ввода пока нет элементов управления
+Search %s's rows,Поиск по строкам %s
+"Pick what to add. Each row is written on %s, so there is no path to type.","Выберите, что добавить. Каждая строка пишется для %s, поэтому путь вводить не нужно."
+this sheet's node,узел этого листа
+This sheet is not on a node yet,Этот лист ещё не назначен ни одному узлу
+Which scene?,Какая сцена?
+Lists the nodes of this scene.,Показывает узлы этой сцены.
+In %s,В %s
+Only its own nodes: reach the rest of the game with a signal or a group.,Только её собственные узлы: с остальной игрой связывайтесь через сигнал или группу.
+Nothing of %s matches that.,У %s ничего не подходит.
+What can happen to it,Что с ним может случиться
+What you can ask it,Что у него можно спросить
+What it can do,Что он умеет
+"Press Enter to see what it can do. Rows you add are written on it, so there is no path to type.","Нажмите Enter, чтобы увидеть, что он умеет. Добавленные строки пишутся для него, поэтому путь вводить не нужно."
+The node this row acts on. It opens on the node you picked; clear it to act on this node instead.,"Узел, на который действует эта строка. Подставлен выбранный узел; очистите поле, чтобы действовать на этот узел."

@@ -14944,8 +14944,9 @@ func _build_event_spans(event_row: EventRow, in_verb_body: bool = false, slice_f
 					"ace_enabled": event_row.trigger.enabled,
 					"chip": true,
 					"line_index": condition_line_index,
-					"object_label": _object_label_for(event_row.trigger.provider_id, event_row.trigger.ace_id,
-						_row_params(event_row.trigger)),
+					# A trigger heard on another node belongs to that node, as it does once the file is reopened.
+					"object_label": _handler_object_label(event_row) if event_row.trigger_source_path.contains("/") else
+						_object_label_for(event_row.trigger.provider_id, event_row.trigger.ace_id, _row_params(event_row.trigger)),
 					"object_icon": _object_icon_for(event_row.trigger.provider_id, event_row.trigger.ace_id)
 				}.merged(condition_style_meta, true)
 			)

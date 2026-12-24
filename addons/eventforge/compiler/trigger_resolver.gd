@@ -725,6 +725,8 @@ static func _identifier_for_source(source_path: String, readable: bool = false) 
 		source_path = source_path.trim_prefix("autoload:").to_snake_case()
 	# A handler placed now is named after the node alone, without the steps up to it or its %mark.
 	source_path = source_path.replace("../", "").trim_prefix("%") if readable else source_path
+	# A node above the script's own has only steps up in its path.
+	source_path = "parent" if readable and source_path == ".." else source_path
 	var token: String = ""
 	var normalized: bool = false
 	for character in source_path.to_lower():

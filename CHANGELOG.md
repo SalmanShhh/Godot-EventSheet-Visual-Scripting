@@ -4,6 +4,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Added: your scene's own nodes in Add Event, Add Condition and Add Action
+
+- The first page leads with the sheet's own node, then System, then the nodes of the scene the sheet runs in, listed as the Scene dock lists them. Pick a node and only its rows are listed (what can happen to it, what you can ask it, what it can do), each already written on it: a trigger connects that node's signal and an action is written `$"../Coin".hide()` or `%HealthBar.value = 80`, with no path to type. Typing a node's name finds it, and opening it adds nothing by itself.
+- Arrowing over an entry of the first page now only says what it is; a click, Enter or **Next** opens it.
+
 ### Fixed: the door, secret and water offers on a script at the top of the scene find a node placed deeper
 
 - Dropping a door from under another node onto a sheet whose script sits on the scene's first node wrote `$Door`, which the game cannot find. The offered rows now write the path from the script's node (`$HUD/Exit/Door`). A direct child keeps the spelling it had.

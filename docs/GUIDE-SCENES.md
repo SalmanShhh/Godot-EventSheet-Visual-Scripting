@@ -42,12 +42,11 @@ Godot already solved this, and the answer is a habit rather than a feature. Tick
 Name** on a node in the Scene dock and it gains a `%` mark: from then on `%HealthBar` finds it
 anywhere under the scene root, at any depth, whatever anybody reparents it to.
 
-**The sheet speaks that word in both directions.** The object step of the Add picker opens with a
-**%names** section listing the marked nodes of the scene this file runs in, each beside the class
-the `.tscn` says it is. Picking `%HealthBar` scopes the picker to a ProgressBar's own vocabulary
-rather than a bare Node's, and the row that lands is written on that node by name.
+**The sheet speaks that word in both directions.** The Add window lists the scene's nodes, a marked
+one among them, and a row you add on it is written by name (`%HealthBar.value = 80`) instead of by
+path.
 
-![The Add picker with its first section headed %names in this scene - the nodes this scene marked scene-unique - listing %HealthBar as a ProgressBar and %ScoreLabel as a Label, above the System group and the project's own classes](images/unique-names-picker-section.png)
+![The Add Event window on a sheet of a HUD scene: the sheet's own node, System, then HealthBar and ScoreLabel under In status_hud.tscn](images/unique-names-picker-section.png)
 
 Read the other way, a line somebody already wrote on a `%Name` reads as a row on that object, with
 that class's own words and its icon, rather than as an anonymous call:

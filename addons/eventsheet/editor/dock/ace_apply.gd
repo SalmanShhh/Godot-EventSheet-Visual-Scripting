@@ -179,6 +179,9 @@ func _on_ace_params_back_requested(definition: ACEDefinition, context: Dictionar
 	# same one to tweak params) - matching the edit-and-swap.
 	if definition != null:
 		context["preselect_ace_id"] = definition.id
+	# The values of a row not yet added belong to the pick being undone, not to the next one.
+	if not mode.begins_with("replace"):
+		context.erase("existing_params")
 	_dock._ace_picker.open(mode, signals_only, selected_resource, context)
 
 
@@ -205,7 +208,7 @@ func _on_viewport_ace_picker_requested(row_data: EventRowData, lane: String) -> 
 		return
 	# A branch of a switch: its Add action fills that branch, the way any event's does.
 	if row_data != null and row_data.match_case is MatchCase and lane == "action":
-		_dock._ace_picker.open("append_action", false, row_data.match_case)
+		_dock._ace_picker.open("append_action", false, row_data.match_case, {"object_first": true})
 		return
 	# A function's head draws its own actions, so its Add action fills the step they belong to.
 	var event_row: EventRow = _dock._active_view().ace_owner(row_data.source_resource) if row_data != null else null
@@ -215,15 +218,16 @@ func _on_viewport_ace_picker_requested(row_data: EventRowData, lane: String) -> 
 		var head_function: EventFunction = row_data.source_resource as EventFunction
 		var view: EventSheetViewport = _dock._active_view()
 		if view != null and view._row_builder._function_body_editable(head_function):
-			_dock._ace_picker.open("append_action", false, head_function, {"head_function": head_function.function_name})
+			_dock._ace_picker.open("append_action", false, head_function,
+				{"head_function": head_function.function_name, "object_first": true})
 		return
 	if event_row == null:
 		return
 	match lane:
 		"action":
-			_dock._ace_picker.open("append_action", false, event_row)
+			_dock._ace_picker.open("append_action", false, event_row, {"object_first": true})
 		_:
-			_dock._ace_picker.open("append_condition", false, event_row)
+			_dock._ace_picker.open("append_condition", false, event_row, {"object_first": true})
 
 
 ## The step a function head's "+ Add action" fills when the function has no step of its own to show
@@ -326,7 +330,7 @@ func _on_ace_params_confirmed(definition: ACEDefinition, values: Dictionary, con
 		var mode: String = str(context.get("mode", ""))
 		var selected_resource: Resource = context.get("selected_resource", null)
 		if mode in ["append_condition", "append_action"] and (selected_resource is EventRow or selected_resource is MatchCase):
-			_dock._ace_picker.open(mode, false, selected_resource, {})
+			_dock._ace_picker.open(mode, false, selected_resource, {"object_first": true})
 
 
 ## An Is On Screen row asks a VisibleOnScreenNotifier2D, so adding the row adds one under the node it asks

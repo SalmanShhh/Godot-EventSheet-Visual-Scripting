@@ -11929,3 +11929,17 @@ Remove thumbnail maker {plugin},Quitar el creador de miniaturas {plugin}
 Add control,Añadir control
 Take this control out of the list.,Quita este control de la lista.
 No controls in the Input Map yet,Aún no hay controles en el Mapa de entrada
+Search %s's rows,Buscar en las filas de %s
+"Pick what to add. Each row is written on %s, so there is no path to type.","Elige qué añadir. Cada fila se escribe sobre %s, así que no hay ruta que escribir."
+this sheet's node,el nodo de esta hoja
+This sheet is not on a node yet,Esta hoja aún no está en ningún nodo
+Which scene?,¿Qué escena?
+Lists the nodes of this scene.,Muestra los nodos de esta escena.
+In %s,En %s
+Only its own nodes: reach the rest of the game with a signal or a group.,Solo sus propios nodos: llega al resto del juego con una señal o un grupo.
+Nothing of %s matches that.,Nada de %s coincide con eso.
+What can happen to it,Lo que le puede pasar
+What you can ask it,Lo que puedes preguntarle
+What it can do,Lo que puede hacer
+"Press Enter to see what it can do. Rows you add are written on it, so there is no path to type.","Pulsa Enter para ver lo que puede hacer. Las filas que añadas se escriben sobre él, así que no hay ruta que escribir."
+The node this row acts on. It opens on the node you picked; clear it to act on this node instead.,El nodo sobre el que actúa esta fila. Empieza con el nodo que elegiste; bórralo para actuar sobre este nodo.

@@ -6141,7 +6141,7 @@ func _on_condition_context_menu_id_pressed(id: int) -> void:
 		CONDITION_MENU_EDIT:
 			_ace_apply._on_viewport_ace_edit_requested(_context_row, int(_context_hit.get("span_index", -1)), _context_hit.get("span_metadata", {}))
 		CONDITION_MENU_ADD:
-			_ace_picker.open("append_condition", false, _context_row.source_resource)
+			_ace_picker.open("append_condition", false, _context_row.source_resource, {"object_first": true})
 		CONDITION_MENU_REPLACE:
 			var replace_context: Dictionary = _queries.build_ace_edit_context(_context_row.source_resource as EventRow, int(_context_hit.get("span_index", -1)), _context_hit.get("span_metadata", {}))
 			if not replace_context.is_empty():
@@ -6344,7 +6344,7 @@ func _on_action_context_menu_id_pressed(id: int) -> void:
 		ACTION_MENU_EDIT:
 			_ace_apply._on_viewport_ace_edit_requested(_context_row, int(_context_hit.get("span_index", -1)), _context_hit.get("span_metadata", {}))
 		ACTION_MENU_ADD:
-			_ace_picker.open("append_action", false, _context_row.source_resource)
+			_ace_picker.open("append_action", false, _context_row.source_resource, {"object_first": true})
 		ACTION_MENU_REPLACE:
 			var replace_context: Dictionary = _queries.build_ace_edit_context(_context_row.source_resource as EventRow, int(_context_hit.get("span_index", -1)), _context_hit.get("span_metadata", {}))
 			if not replace_context.is_empty():

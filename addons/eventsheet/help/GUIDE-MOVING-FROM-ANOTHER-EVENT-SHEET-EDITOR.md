@@ -422,13 +422,13 @@ i18n (Godot translations).
   streams from a running game it reads the RUNNING instance, behaviours attached at runtime
   included.
 - **Double-click empty space and you get C3's two-step add**: page one is *object cards* -
-  System first, then every behavior pack, autoload, and addon with its icon - and picking
-  one scopes the picker to that object's own vocabulary, exactly like choosing an object then a
+  the sheet's own node, System, the nodes of your scene, then every behavior pack, autoload, and
+  addon with its icon - and opening one scopes the picker to that object's own vocabulary, exactly like choosing an object then a
   condition in C3. Typing at any point drops into full search, so the fast path stays fast.
   The important difference to notice: what C3 calls an *object type* is here a **node with
   a behavior attached, or an autoload** - the dialog is quietly teaching you Godot's own API.
 
-  ![The picker's front page: the project's classes folded away, the functions of this script, System, then every pack and autoload as its own card with its icon](images/object-first-add.png)
+  ![The picker's front page: the sheet's own node, System, the nodes of the scene, the functions of this script, Browse every row, the project's classes folded away, then the packs](images/object-first-add.png)
 - **Event numbers live in the margin**, flat and sequential through groups and sub-events,
   computed from the sheet - collapsing or filtering never renumbers, so "check event 34" in a
   forum reply stays meaningful. Jump to one with **Go to event** (Ctrl+G) or Godot's Command Palette (Ctrl+Shift+P).

@@ -279,6 +279,11 @@ static func window_title(definition: ACEDefinition, object_name: String = "") ->
 ## The object this window's action belongs to: the sheet's own object, or the node class a native
 ## action acts on when there is no sheet to ask.
 func _object_name() -> String:
+	# A row picked from a node of the scene belongs to that node.
+	var picked: String = str(_context.get("scene_object", ""))
+	if not picked.is_empty() and picked != "." and _definition != null \
+			and (_definition.metadata.has(ACEPickerDialog.SCENE_TARGET_META) or _definition.metadata.has(ACEPickerDialog.SIGNAL_SOURCE_META)):
+		return picked.get_file()
 	# A row of one of your classes belongs to that class, whatever object the open sheet is.
 	var reflected_class: String = str(_definition.metadata.get("reflect_class", "")).strip_edges() if _definition != null else ""
 	if not reflected_class.is_empty():

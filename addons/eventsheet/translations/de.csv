@@ -11929,3 +11929,17 @@ Remove thumbnail maker {plugin},Vorschaubild-Maker {plugin} entfernen
 Add control,Bedienelement hinzufügen
 Take this control out of the list.,Dieses Bedienelement aus der Liste nehmen.
 No controls in the Input Map yet,Noch keine Bedienelemente in der Eingabezuordnung
+Search %s's rows,Zeilen von %s durchsuchen
+"Pick what to add. Each row is written on %s, so there is no path to type.","Wähle, was hinzukommen soll. Jede Zeile wird auf %s geschrieben, du musst keinen Pfad tippen."
+this sheet's node,Node dieses Blatts
+This sheet is not on a node yet,Dieses Blatt liegt noch auf keinem Node
+Which scene?,Welche Szene?
+Lists the nodes of this scene.,Listet die Nodes dieser Szene auf.
+In %s,In der Szene %s
+Only its own nodes: reach the rest of the game with a signal or a group.,Nur ihre eigenen Nodes: den Rest des Spiels erreichst du über ein Signal oder eine Gruppe.
+Nothing of %s matches that.,Nichts von %s passt dazu.
+What can happen to it,Was ihm passieren kann
+What you can ask it,Was du es fragen kannst
+What it can do,Was es tun kann
+"Press Enter to see what it can do. Rows you add are written on it, so there is no path to type.","Drücke Enter, um zu sehen, was es tun kann. Hinzugefügte Zeilen werden darauf geschrieben, du musst keinen Pfad tippen."
+The node this row acts on. It opens on the node you picked; clear it to act on this node instead.,"Der Node, auf den diese Zeile wirkt. Er ist mit dem gewählten Node vorbelegt; leere das Feld, um stattdessen auf diesen Node zu wirken."

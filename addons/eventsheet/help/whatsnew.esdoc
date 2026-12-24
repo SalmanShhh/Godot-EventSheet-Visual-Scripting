@@ -6,6 +6,51 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Added: your scene's own nodes in Add Event, Add Condition and Add Action
+
+- The first page leads with the sheet's own node, then System, then the nodes of the scene the sheet runs in, listed as the Scene dock lists them. Pick a node and only its rows are listed (what can happen to it, what you can ask it, what it can do), each already written on it: a trigger connects that node's signal and an action is written `$\"../Coin\".hide()` or `%HealthBar.value = 80`, with no path to type. Typing a node's name finds it, and opening it adds nothing by itself.
+- Arrowing over an entry of the first page now only says what it is; a click, Enter or **Next** opens it.
+
+### Fixed: the door, secret and water offers on a script at the top of the scene find a node placed deeper
+
+- Dropping a door from under another node onto a sheet whose script sits on the scene's first node wrote `$Door`, which the game cannot find. The offered rows now write the path from the script's node (`$HUD/Exit/Door`). A direct child keeps the spelling it had.
+
+### Fixed: a property written on a quoted node path reads as that node's property
+
+- A reopened line such as `$\"../HUD\".editor_description = \"a.b\"` showed `$\"` as the object and `./HUD\".editor_description` as the property, because the row was split at the first dot inside the quotes. It now reads **HUD**, **Set editor_description to \"a.b\"**, and `get_node(\"../HUD\")` reads the same way. Editing such a row keeps its target in the **Variable** box instead of refusing with \"No variables available\" or swapping in another variable. The file is unchanged until you edit it.
+
+### Fixed: a percent or a dollar inside text no longer hides the node references after it
+
+- A value such as `\"%d%%\" % hp + str($Coin.rotation)` or `\"100%\" + str($Coin.hp)` made Replace Object References list a junk entry instead of `$Coin`, kept the renamed-node check silent and could warn about a node that was never named. References are now read only outside strings and comments. The name in `get_node(\"%Name\")` is still read.
+
+### Fixed: typing in a value box on a large scene
+
+- The scene is searched once for the node that runs the sheet, not once for every node in it, so a key in a value box no longer stalls for seconds on a scene of a thousand nodes whether or not the sheet is in it.
+
+### Fixed: an angle between two values that are not positions
+
+- `start.direction_to(goal).angle()` reads \"the angle from start to goal\" instead of \"direction from start to goal.angle()\".
+
+### Fixed: angle sentences, live checks on rows with optional parts, and the picker while it is still reading
+
+- \"The angle from A to B\" and \"the direction from A to B\" name an end that is not a position as what it is (a variable, a sum, another member) instead of the object that happens to hold it.
+- A row whose template has optional parts is checked as the row would write it, so it no longer prints parse errors and a value of the wrong kind is caught. A blank field standing against another value writes nothing. The picker's help shows no optional-part marks either.
+- When the behaviour library's list and the guides' recipes arrive, the picker redraws only a search still waiting for them, and keeps the chosen row and the scroll where they were.
+- A known phrase is found with its ending too (\"flashes\", \"spawning\", \"destroyed\"), and \"spawner\" finds spawning. \"player\" is still not \"play\".
+- `tools/doc_shots.ps1 -Fingerprint` writes the fingerprints again, and says so when it cannot.
+
+### Fixed: closing the editor after using the sheet no longer crashes it
+
+- Godot could crash on the way out once the workspace had been opened: the \"Show its cards\" row-menu entry and the Command Palette entries were still held when the editor tore itself down. The plugin takes them back now.
+- The two background reads behind an empty picker search are told to stop and waited for as the workspace closes, their results thrown away, and the timer that starts them goes with the workspace, so disabling the plugin in the first seconds starts nothing that nobody will join.
+
+### Fixed: the rest of the sheet now reads and writes node references from the script's own node
+
+- A sheet on a child node had places that still counted from the scene's root: the light, darkness and effect shelves, Pick in the variable window, Replace Object References, Paste Special, autocomplete after `$\"../Coin\".`, selecting a row's node, the spawner check, the list of methods for a row aimed at a parent, and the collision check. They all go through one helper now. A sheet saved as `.tres` and a script worn through one that extends it are covered too. A script on the scene's root writes what it always wrote.
+- A light, effect, camera or animation row on `$\"../Torch\"` or `%\"My Torch\"` opens as that row again instead of a plain line or a Script block. The saved file is unchanged.
+- A unique node whose name has a space is written `%\"My Coin\"`, which compiles, and the parameter window no longer says that a `%Name` it just wrote does not exist. A `%Name` is only written where it reaches the node you picked.
+- The secret, door and water offers made for the sheet's own node connect that node instead of looking for a child of the same name, which stopped the game. The door row they add now compiles.
+
 ### Fixed: picker help shows a line of code, not slot marks
 
 - The help strip and the tooltips showed templates such as `{target.}test_move(transform, {offset})`. They now show the line with its starting values, and a slot with none is written as its name: `test_move(transform, offset)`. In Simple Mode the expression panel no longer shows the \"Robust behaviour lookups\" tick.

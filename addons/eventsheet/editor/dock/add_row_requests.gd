@@ -7,8 +7,8 @@ extends RefCounted
 # uids) and the group rename/edit prompts. Each is thin glue into the undo
 # funnel; bodies moved verbatim behind the `_dock.` back-reference.
 
-## What the toolbar's Add Event asks the picker for: the objects first, the same page a double click on
-## empty canvas opens, so the project's own classes are on it.
+## What Add Event, Add Condition and Add Action ask the picker for: the objects first, the sheet's own
+## node and the open scene's nodes among them.
 const ADD_EVENT_CONTEXT: Dictionary = {"object_first": true}
 
 var _dock: Control = null
@@ -39,15 +39,15 @@ func on_add_condition_requested() -> void:
 		return
 	var selected_resource: Resource = _dock._active_view().get_selected_context().get("source_resource", null)
 	if selected_resource is EventRow:
-		_dock._ace_picker.open("append_condition", false, selected_resource)
+		_dock._ace_picker.open("append_condition", false, selected_resource, ADD_EVENT_CONTEXT)
 		return
-	_dock._ace_picker.open("new_condition_event", false, selected_resource)
+	_dock._ace_picker.open("new_condition_event", false, selected_resource, ADD_EVENT_CONTEXT)
 
 
 func on_add_action_requested() -> void:
 	if not _dock._ensure_selected_event():
 		return
-	_dock._ace_picker.open("append_action", false, _dock._active_view().get_selected_context().get("source_resource", null))
+	_dock._ace_picker.open("append_action", false, _dock._active_view().get_selected_context().get("source_resource", null), ADD_EVENT_CONTEXT)
 
 
 # ── The Declare group (Add ▸ Declare) ────────────────────────────────────────────────────────

@@ -11929,3 +11929,17 @@ Remove thumbnail maker {plugin},移除缩略图制作器 {plugin}
 Add control,添加控件
 Take this control out of the list.,把这个控件从列表中移除。
 No controls in the Input Map yet,输入映射中还没有控件
+Search %s's rows,搜索 %s 的行
+"Pick what to add. Each row is written on %s, so there is no path to type.",选择要添加的内容。每一行都写在 %s 上，无需输入路径。
+this sheet's node,本事件表的节点
+This sheet is not on a node yet,本事件表尚未挂到任何节点上
+Which scene?,哪个场景？
+Lists the nodes of this scene.,列出此场景的节点。
+In %s,在 %s 中
+Only its own nodes: reach the rest of the game with a signal or a group.,仅列出它自己的节点：用信号或组访问游戏的其余部分。
+Nothing of %s matches that.,%s 中没有匹配项。
+What can happen to it,它会遇到什么
+What you can ask it,可以问它什么
+What it can do,它能做什么
+"Press Enter to see what it can do. Rows you add are written on it, so there is no path to type.",按回车查看它能做什么。添加的行写在它上面，无需输入路径。
+The node this row acts on. It opens on the node you picked; clear it to act on this node instead.,此行作用的节点。默认为你选的节点；清空则作用于本节点。
