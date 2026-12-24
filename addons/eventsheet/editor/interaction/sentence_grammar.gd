@@ -1656,9 +1656,11 @@ static func node_lookup_text(text: String) -> String:
 			if not _is_string_literal(path_value):
 				break
 			var path: String = unquote(path_value.strip_edges().trim_prefix("&"))
-			if path.is_empty() or path.contains(" "):
+			if path.is_empty():
 				break
-			out = "%s$%s%s" % [out.substr(0, at), path, out.substr(close_at + 1)]
+			# A path GDScript cannot read bare keeps its quotes, so the dots in `../HUD` stay the path's.
+			var bare: bool = path.replace("/", "_").is_valid_unicode_identifier()
+			out = "%s$%s%s" % [out.substr(0, at), path if bare else "\"%s\"" % path.c_escape(), out.substr(close_at + 1)]
 	return out
 
 
@@ -5191,7 +5193,11 @@ static func is_identifier(text: String) -> bool:
 ## A space or a `(` means something is being called, and no "Set X to Y" can honestly describe
 ## assigning through a call.
 static func is_simple_target(text: String) -> bool:
-	return not text.is_empty() and not text.contains(" ") and not text.contains("(")
+	var rest: String = text
+	# A quoted node path is one name, whatever it holds: `$"../My HUD".visible` is a simple target.
+	if rest.begins_with("$\"") or rest.begins_with("%\""):
+		rest = "_" + rest.substr(_string_end(rest, 1) + 1)
+	return not rest.is_empty() and not rest.contains(" ") and not rest.contains("(")
 
 
 ## The index of the first `operator` at bracket/quote depth 0, or -1. A plain find() would split on
@@ -5350,7 +5356,8 @@ static func _split_object(target: String, context: Dictionary) -> Array:
 	# `self.` is never a word a reader sees: the script's own object has a name.
 	if text.begins_with("self."):
 		text = text.substr(5)
-	var dot_at: int = text.find(".")
+	# The first dot outside quotes: `$"../HUD".position` belongs to the whole quoted path.
+	var dot_at: int = top_level_index(text, ".")
 	var head: String = text if dot_at <= 0 else text.substr(0, dot_at)
 	# An ENGINE property of the script's own object belongs to that object, exactly as an event
 	# sheet draws Sprite > Set X. A plain script variable is not one of these, and stays with System.

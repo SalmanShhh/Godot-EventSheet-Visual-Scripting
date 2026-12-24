@@ -2019,12 +2019,13 @@ func _create_variable_reference_field(key: String, default_value: Variant, hint:
 			var other_expression: String = str(other.get("expression", ""))
 			if not other_expression.is_empty() and not offered_names.has(other_expression):
 				offered_names.append(other_expression)
-		# A row that already names another object's array keeps it, even when the scene that proves it
-		# is not open: editing the row must not swap its list for the first one in the dropdown.
-		var current_list: String = str(default_value).strip_edges()
-		if (current_list.contains(".") or current_list.begins_with("$") or current_list.begins_with("%")) \
-				and not offered_names.has(current_list):
-			offered_names.append(current_list)
+	# A row that already writes a member of something else (`$"../HUD".position.x`, another object's
+	# array) keeps it, even when the scene that proves it is not open: editing the row must neither
+	# swap its target for the first name in the dropdown nor refuse to apply.
+	var current: String = str(default_value).strip_edges()
+	if (current.contains(".") or current.begins_with("$") or current.begins_with("%")) \
+			and not offered_names.has(current):
+		offered_names.append(current)
 	if offered_names.is_empty():
 		# No (matching) variables exist: surface a disabled placeholder and block apply.
 		_apply_blocked = true

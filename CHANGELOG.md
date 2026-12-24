@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a property written on a quoted node path reads as that node's property
+
+- A reopened line such as `$"../HUD".editor_description = "a.b"` showed `$"` as the object and `./HUD".editor_description` as the property, because the row was split at the first dot inside the quotes. It now reads **HUD**, **Set editor_description to "a.b"**, and `get_node("../HUD")` reads the same way. Editing such a row keeps its target in the **Variable** box instead of refusing with "No variables available" or swapping in another variable. The file is unchanged until you edit it.
+
 ### Fixed: a percent or a dollar inside text no longer hides the node references after it
 
 - A value such as `"%d%%" % hp + str($Coin.rotation)` or `"100%" + str($Coin.hp)` made Replace Object References list a junk entry instead of `$Coin`, kept the renamed-node check silent and could warn about a node that was never named. References are now read only outside strings and comments. The name in `get_node("%Name")` is still read.

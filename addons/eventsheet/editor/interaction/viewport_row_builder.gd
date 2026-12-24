@@ -22175,7 +22175,7 @@ func _reading_sentence_icon(sentence: Dictionary, code: String) -> Texture2D:
 	subject = subject.strip_edges()
 	if subject.is_empty():
 		return null
-	var dot_at: int = subject.find(".")
+	var dot_at: int = EventSheetSentence.top_level_index(subject, ".")
 	if dot_at > 0:
 		subject = subject.substr(0, dot_at)
 	return _reading_class_icon_for(subject)
