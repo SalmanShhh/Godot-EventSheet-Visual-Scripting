@@ -88,7 +88,9 @@ static func run() -> bool:
 	behavior.set("ledge_leniency", 0.0)
 
 	# ── The shared path budget: over-budget requests defer, never crash ──────
-	behavior.set_max_paths_per_tick(0)
+	behavior.set_max_paths_per_tick(1)
+	behavior.find_path_to(100.0, 100.0, "nearest")
+	behavior.stop_pathfinding()
 	behavior.find_path_to(100.0, 100.0, "nearest")
 	all_passed = _check("over budget: the request defers (Is Path Pending)", behavior.is_path_pending(), true) and all_passed
 	all_passed = _check("over budget: no path was computed", behavior.has_path(), false) and all_passed

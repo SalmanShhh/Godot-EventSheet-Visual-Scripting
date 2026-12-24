@@ -4,6 +4,15 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: routes stay right after the map, the strategy or the budget changes
+
+- **Set Tile State** updates a built graph by itself over the next physics ticks (a marked block of cells a tick, then the links around it in short slices). Events that call Regenerate afterwards keep working.
+- A change to the map re-plans an agent whose body would cross it, also in the middle of a long walk; a full rebuild re-plans the routes whose links are gone, within Max Paths Per Tick.
+- Regenerate Region links moving platforms again.
+- **Set Path Strategy** and **Set Max Traversal Drop** change the route under way, not only the next one.
+- **Set Max Paths Per Tick** 0 or less means no limit. It used to hold every route back.
+- Finding the nearest standing cell looks around the spot first instead of walking the whole map.
+
 ### Fixed: a shared Map Tag belongs to its level
 
 - A new level on the same tag no longer gets the old one's doors, hazards, lifts and tile edits. The shared map ends with its first tile layer (without tiles, with the node the agent is under), not when its agents die.

@@ -404,6 +404,11 @@ class NavSharedMap extends RefCounted:
 	var for_stronger: bool = false
 	## True once a second grid of another cell size has been reported.
 	var warned_cell_size: bool = false
+	## Blocks of cells changed by Set Tile State and not rebuilt yet: block -> the cells changed in it.
+	var dirty: Dictionary = {}
+	## Standing cells whose links are still to be made again, and the areas they belong to.
+	var relink: Dictionary = {}
+	var relink_areas: Array[Rect2i] = []
 
 # --- Internal state (the graph lives per agent, or per map tag when one is set) ---
 ## The tile map the route is searched over.
@@ -538,6 +543,23 @@ var _check_jumps: bool = false
 var _jump_checks: Dictionary = {}
 ## The map revision those answers were worked out on.
 var _jump_checks_revision: int = -1
+## Blocks of cells changed by Set Tile State and not rebuilt yet: block -> the cells changed in it.
+var _dirty_blocks: Dictionary = {}
+## Standing cells whose links are still to be made again after Set Tile State, and the areas the
+## routes are checked against once they are.
+var _relink: Dictionary = {}
+var _relink_areas: Array[Rect2i] = []
+## Width and height in cells of a block Set Tile State marks.
+const DIRTY_BLOCK: int = 16
+## The longest one physics tick spends making those links again, in milliseconds.
+const RELINK_MS: float = 1.0
+## The last physics frame a marked block was worked on, so agents sharing maps do it once a tick.
+static var _dirty_frame: int = -1
+## Counts the standing cells as they are made, so a tie between two equally near ones goes to the
+## one that has been there longest.
+static var _node_order: int = 0
+## How many rings of cells a nearest-node search looks at before it walks every node instead.
+const NEAREST_RINGS: int = 24
 # Follow mode (Find Path To Node): the tracked node + where the current path was aimed.
 ## Platforms watched by Learn Moving Platform until they have made one full trip.
 var _learning: Array[NavLearn] = []
@@ -1335,6 +1357,9 @@ func _use_shared_map() -> NavSharedMap:
 		_hazards = shared.hazards
 		_moving_platforms = shared.platforms
 		_elevator_stops = shared.elevators
+		_dirty_blocks = shared.dirty
+		_relink = shared.relink
+		_relink_areas = shared.relink_areas
 	if not is_instance_valid(_tilemap):
 		_tilemap = null
 	# A map that is already there is used as it is: its grid comes with it.
@@ -1363,6 +1388,9 @@ func _leave_shared_map() -> void:
 	_tile_overrides = {}
 	_body_states = {}
 	_scans = {}
+	_dirty_blocks = {}
+	_relink = {}
+	_relink_areas = []
 	var no_layers: Array[TileMapLayer] = []
 	var no_portals: Array[NavPortal] = []
 	var no_hazards: Array[NavHazard] = []
@@ -3038,7 +3066,7 @@ func _route(x: float, y: float, mode: String) -> void:
 	if frame != _shared_tick_id:
 		_shared_tick_id = frame
 		_shared_paths_this_tick = 0
-	if _shared_paths_this_tick >= maxi(_shared_max_paths_per_tick, 0):
+	if _shared_max_paths_per_tick > 0 and _shared_paths_this_tick >= _shared_max_paths_per_tick:
 		_pending_goal = Vector2(x, y)
 		_pending_goal_mode = mode
 		_path_pending = true
@@ -3198,16 +3226,53 @@ func _has_edge(from_cell: Vector2i, to_cell: Vector2i) -> bool:
 			return true
 	return false
 
-## The standable node nearest a world position (within max_cells), or Vector2i.MAX.
+## Makes a cell a standing cell, remembering when it became one.
+## @ace_hidden
+func _add_node(cell: Vector2i) -> void:
+	if not _nodes.has(cell):
+		_node_order += 1
+		_nodes[cell] = _node_order
+
+## The standable node nearest a world position (within max_cells), or Vector2i.MAX. Rings of cells
+## are searched outward from the position's own cell; only a position with nothing near it walks
+## every node.
 ## @ace_hidden
 func _nearest_node(world: Vector2, max_cells: int) -> Vector2i:
 	if not _has_grid():
 		return Vector2i.MAX
 	var around: Vector2i = _world_to_cell(world)
+	var limit: float = float(max_cells) + 0.51
+	var rings: int = mini(max_cells + 1, NEAREST_RINGS)
 	var best: Vector2i = Vector2i.MAX
-	var best_distance: float = float(max_cells) + 0.51
+	var best_distance: float = limit
+	var best_order: int = 0
+	for ring in range(rings + 1):
+		if float(ring) > best_distance:
+			break
+		for column in range(-ring, ring + 1):
+			# The two sides of the ring take every row, the columns between only its top and bottom.
+			var rows: int = 1 if absi(column) == ring else maxi(ring * 2, 1)
+			for row in range(-ring, ring + 1, rows):
+				var cell: Vector2i = around + Vector2i(column, row)
+				var order: int = _nodes.get(cell, 0)
+				if order == 0:
+					continue
+				var distance: float = Vector2(float(column), float(row)).length()
+				if distance > best_distance or (distance == best_distance and (best == Vector2i.MAX or order > best_order)):
+					continue
+				# A node inside a deadly hazard is never a start or goal.
+				if _point_in_hazard(_cell_world(cell), true):
+					continue
+				best = cell
+				best_distance = distance
+				best_order = order
+	# Nothing beyond the rings can be nearer than what was found inside them, and a limit they cover
+	# has been searched whole.
+	if (best != Vector2i.MAX and best_distance <= float(rings)) or max_cells < rings:
+		return best
+	best = Vector2i.MAX
+	best_distance = limit
 	for cell in _nodes:
-		# A node inside a deadly hazard is never a start or goal.
 		if _point_in_hazard(_cell_world(cell), true):
 			continue
 		var cell_distance: float = Vector2(cell - around).length()
@@ -4170,6 +4235,16 @@ func _draw_graph_overlay() -> void:
 ## the changed area plan again. The rebuilt links equal what a full Regenerate Nav Graph makes.
 ## @ace_hidden
 func _regenerate_cells(region: Rect2i) -> void:
+	var scope: Array = _update_cells(region)
+	for cell: Vector2i in scope:
+		_keep_portal_links(cell)
+	_build_links(scope)
+	var areas: Array[Rect2i] = [region.grow(1)]
+	_after_cells_changed(areas)
+
+## Reads the cells of a region again and returns the standing cells whose links may have changed.
+## @ace_hidden
+func _update_cells(region: Rect2i) -> Array:
 	_map_revision += 1
 	for column in range(region.position.x, region.end.x):
 		for row in range(region.position.y, region.end.y):
@@ -4192,7 +4267,7 @@ func _regenerate_cells(region: Rect2i) -> void:
 		for row in range(nodes_area.position.y, nodes_area.end.y):
 			var stand: Vector2i = Vector2i(column, row)
 			if _states.has(stand + Vector2i(0, 1)) and not _blocking.has(stand) and not _blocking.has(stand + Vector2i(0, -1)):
-				_nodes[stand] = true
+				_add_node(stand)
 			else:
 				_nodes.erase(stand)
 				_edges.erase(stand)
@@ -4210,7 +4285,6 @@ func _regenerate_cells(region: Rect2i) -> void:
 		up = maxi(up, int(_jump_reach_px().y * 2.0 / tile) + 1)
 	var scope_area: Rect2i = Rect2i(nodes_area.position - Vector2i(across, down + 1), nodes_area.size + Vector2i(across * 2, down + up + 2))
 	var scope: Array = []
-	var kept_scope: Dictionary = {}
 	if scope_area.get_area() <= _nodes.size() * 4:
 		for column in range(scope_area.position.x, scope_area.end.x):
 			for row in range(scope_area.position.y, scope_area.end.y):
@@ -4220,49 +4294,143 @@ func _regenerate_cells(region: Rect2i) -> void:
 		for cell in _nodes:
 			if scope_area.has_point(cell):
 				scope.append(cell)
-	for cell: Vector2i in scope:
-		kept_scope[cell] = true
-		# Portal links stay (while their far end is still a node); platform links are made again below.
-		var kept: Array[NavEdge] = []
-		for edge: NavEdge in (_edges.get(cell, []) as Array):
-			if edge.portal_id >= 0 and _nodes.has(edge.to):
-				kept.append(edge)
-		_edges[cell] = kept
-	_build_links(scope)
-	# A portal with an end beside the area may now land on a different node.
-	var world_low: Vector2 = _cell_world(nodes_area.position) - Vector2(tile, tile)
-	var world_box: Rect2 = Rect2(world_low, _cell_world(nodes_area.end) - world_low + Vector2(tile, tile))
-	for portal in _portals:
-		if world_box.has_point(portal.from) or world_box.has_point(portal.to):
-			_relink_portal(portal)
+	return scope
+
+## Takes a node's links away ahead of making them again; portal links stay while their far end is
+## still a node, and platform links are made again afterwards.
+## @ace_hidden
+func _keep_portal_links(cell: Vector2i) -> void:
+	var kept: Array[NavEdge] = []
+	for edge: NavEdge in (_edges.get(cell, []) as Array):
+		if edge.portal_id >= 0 and _nodes.has(edge.to):
+			kept.append(edge)
+	_edges[cell] = kept
+
+## What follows once the links of changed areas are made: portals and platforms beside them, the
+## debug drawing and the routes that run through them.
+## @ace_hidden
+func _after_cells_changed(areas: Array[Rect2i]) -> void:
+	_map_revision += 1
+	var tile: float = _tile_px()
+	for area: Rect2i in areas:
+		# A portal with an end beside the area may now land on a different node.
+		var world_low: Vector2 = _cell_world(area.position) - Vector2(tile, tile)
+		var world_box: Rect2 = Rect2(world_low, _cell_world(area.end) - world_low + Vector2(tile, tile))
+		for portal in _portals:
+			if world_box.has_point(portal.from) or world_box.has_point(portal.to):
+				_relink_portal(portal)
 	# The ledges a platform is boarded from may have changed with the cells.
 	for ride in _moving_platforms:
 		_apply_moving_platform(ride)
 	_refresh_graph_overlay()
-	# Agents whose route runs through the changed area plan it again.
 	var agents: Array[PlatformerPathfinding] = _other_agents()
 	agents.append(self)
 	for agent in agents:
-		agent._replan_through(nodes_area)
+		for area: Rect2i in areas:
+			var serial: int = agent._route_serial
+			agent._replan_through(area)
+			if serial != agent._route_serial:
+				break
 
-## Plans the current route again when any of its steps lies in an area of the grid, including the
-## cells a long walk passes over between its two points.
+## Plans the current route again when the body, on its way along the steps still ahead, crosses an
+## area of the grid.
 ## @ace_hidden
 func _replan_through(area: Rect2i) -> void:
-	if _path.is_empty():
+	if _path.is_empty() or host == null:
 		return
-	var from: Vector2i = _world_to_cell(host.global_position) if host != null else _path[_path_index].cell
+	var from: Vector2 = host.global_position
 	for index in range(_path_index, _path.size()):
-		var to: Vector2i = _path[index].cell
-		var touched: bool = area.has_point(to)
-		if _path[index].action == "walk":
-			for step in range(1, absi(to.x - from.x)):
-				var passed: Vector2i = Vector2i(from.x + step * signi(to.x - from.x), to.y)
-				touched = touched or area.has_point(passed) or area.has_point(passed + Vector2i(0, 1))
-		if touched:
+		var step: NavWaypoint = _path[index]
+		var portal: bool = step.action == "portal" or step.action == "portal_gradual"
+		if area.has_point(step.cell) or (not portal and _sweeps_area(from, step.world, area, step.action == "walk")):
 			_route(_path_goal.x, _path_goal.y, _goal_mode)
 			return
-		from = to
+		from = step.world
+
+## Whether the body's box, moved from one point to another, covers a cell of the area; a walk counts
+## the ground under it too.
+## @ace_hidden
+func _sweeps_area(from: Vector2, to: Vector2, area: Rect2i, walking: bool) -> bool:
+	var half: Vector2 = _body_half_extents()
+	var stride: float = maxf(_tile_px() * 0.5, 1.0)
+	var steps: int = maxi(int(ceil(from.distance_to(to) / stride)), 1)
+	var under: float = 3.0 if walking else -1.0
+	for step in range(steps + 1):
+		var at: Vector2 = from.lerp(to, float(step) / float(steps))
+		var low: Vector2i = _world_to_cell(at - half + Vector2(1.0, 1.0))
+		var high: Vector2i = _world_to_cell(at + Vector2(half.x - 1.0, half.y + under))
+		if area.intersects(Rect2i(low, high - low + Vector2i.ONE)):
+			return true
+	return false
+
+## A new strategy or drop limit applies to the route under way too, not only to the next one. A
+## patrol keeps its own rules.
+## @ace_hidden
+func _replan_for_new_rules() -> void:
+	if not _path.is_empty() and not _patrolling:
+		_route(_path_goal.x, _path_goal.y, _goal_mode)
+
+## Whether a step still ahead has lost its link, as after a rebuild of the whole graph.
+## @ace_hidden
+func _route_is_broken() -> bool:
+	if _path.is_empty():
+		return false
+	if _path_index == 0 and not _nodes.has(_path[0].cell):
+		return true
+	for index in range(maxi(_path_index, 1), _path.size()):
+		var step: NavWaypoint = _path[index]
+		var from: Vector2i = _path[index - 1].cell
+		# A long walk was shortened to its two ends: every cell between them must still be joined.
+		if step.action == "walk" and from.y == step.cell.y and absi(step.cell.x - from.x) > 1:
+			while from.x != step.cell.x:
+				var next: Vector2i = from + Vector2i(signi(step.cell.x - from.x), 0)
+				if not _has_edge(from, next):
+					return true
+				from = next
+		elif not (_edges.get(from, []) as Array).any(func(edge: NavEdge) -> bool: return edge.to == step.cell and edge.kind == step.action and edge.portal_id == step.portal_id and edge.ride_id == step.ride_id):
+			return true
+	return false
+
+## Marks one cell changed by Set Tile State, for the graph to be rebuilt around it.
+## @ace_hidden
+func _mark_dirty(cell: Vector2i) -> void:
+	var block: Vector2i = Vector2i(floori(float(cell.x) / DIRTY_BLOCK), floori(float(cell.y) / DIRTY_BLOCK))
+	var one: Rect2i = Rect2i(cell, Vector2i.ONE)
+	_dirty_blocks[block] = (_dirty_blocks[block] as Rect2i).merge(one) if _dirty_blocks.has(block) else one
+	set_physics_process(true)
+
+## Carries on after Set Tile State: the cells of one marked block are read, then the links around
+## them are made again a standing cell at a time until this tick's share of time is used. A node's
+## links are swapped whole, and routes are checked once everything marked is done.
+## @ace_hidden
+func _step_dirty_blocks() -> void:
+	if (_dirty_blocks.is_empty() and _relink.is_empty()) or _nodes.is_empty() or _graph_building() or _dirty_frame == Engine.get_physics_frames():
+		return
+	_dirty_frame = Engine.get_physics_frames()
+	var deadline: int = Time.get_ticks_usec() + int(RELINK_MS * 1000.0) if build_budget_ms > 0.0 else 0
+	if not _dirty_blocks.is_empty():
+		var block: Vector2i = _dirty_blocks.keys()[0]
+		var area: Rect2i = _dirty_blocks[block]
+		_dirty_blocks.erase(block)
+		for cell: Vector2i in _update_cells(area):
+			_relink[cell] = true
+		_relink_areas.append(area.grow(1))
+	if not _relink.is_empty():
+		_begin_links()
+		while not _relink.is_empty() and not _build_timeup(deadline):
+			var cell: Vector2i = _relink.keys().back()
+			_relink.erase(cell)
+			if not _nodes.has(cell):
+				continue
+			_keep_portal_links(cell)
+			for link_pass in range(LINK_PASS_COUNT):
+				if _link_pass_runs(link_pass):
+					_link_cell(link_pass, cell)
+	if _dirty_blocks.is_empty() and _relink.is_empty():
+		var areas: Array[Rect2i] = []
+		areas.assign(_relink_areas)
+		_relink_areas.clear()
+		_after_cells_changed(areas)
 
 ## How many cells deep a fall may go: the Max Fall Distance in cells, or the whole map for no limit.
 ## @ace_hidden
@@ -4707,7 +4875,7 @@ func _run_build_phase(deadline: int) -> bool:
 			if _states.has(cell):
 				var stand: Vector2i = cell + Vector2i(0, -1)
 				if not _blocking.has(stand) and not _blocking.has(stand + Vector2i(0, -1)):
-					_nodes[stand] = true
+					_add_node(stand)
 					_build_nodes.append(stand)
 		handled += 1
 		if handled % 64 == 0 and _build_timeup(deadline):
@@ -4759,6 +4927,9 @@ func _begin_build() -> void:
 	_states.clear()
 	_blocking.clear()
 	_blocking_down.clear()
+	_dirty_blocks.clear()
+	_relink.clear()
+	_relink_areas.clear()
 	_watch_ready = false
 	_build_keys = []
 	_build_nodes = []
@@ -4823,6 +4994,14 @@ func _finish_build() -> void:
 	for ride in _moving_platforms:
 		_apply_moving_platform(ride)
 	_refresh_graph_overlay()
+	# Routes whose links are gone are planned again, within Max Paths Per Tick.
+	var agents: Array[PlatformerPathfinding] = _other_agents()
+	agents.append(self)
+	for agent in agents:
+		if not agent._path_pending and agent._route_is_broken():
+			agent._pending_goal = agent._path_goal
+			agent._pending_goal_mode = agent._goal_mode
+			agent._path_pending = true
 	nav_graph_built.emit()
 	var waiting: Callable = _after_build
 	_after_build = Callable()
@@ -4883,6 +5062,7 @@ func _step_graph_build() -> void:
 
 func _physics_process(delta: float) -> void:
 	_step_graph_build()
+	_step_dirty_blocks()
 	if host == null:
 		return
 	_register_agent()
@@ -4943,7 +5123,7 @@ func _physics_process(delta: float) -> void:
 		# No route, no deferred request, nobody being followed, no patrol, no spacing to keep
 		# and no hazard to watch means there is nothing this tick could do - a parked agent
 		# costs nothing per frame until a path verb or Add Hazard turns processing back on.
-		if not _path_pending and not _ride_held and not _following and _hazards.is_empty() and not _patrolling and idle_separation <= 0.0 and not _has_followed_portals() and _patrol_memory_kind == "" and _learning.is_empty() and not watch_tile_edits and not _build_active and not _build_waiting:
+		if not _path_pending and not _ride_held and not _following and _hazards.is_empty() and not _patrolling and idle_separation <= 0.0 and not _has_followed_portals() and _patrol_memory_kind == "" and _learning.is_empty() and not watch_tile_edits and not _build_active and not _build_waiting and _dirty_blocks.is_empty() and _relink.is_empty():
 			set_physics_process(false)
 		return
 	_scan_clock += delta
@@ -5340,10 +5520,16 @@ func is_enabled() -> bool:
 	return nav_enabled
 
 func set_path_strategy(strategy: String) -> void:
+	if path_strategy == strategy:
+		return
 	path_strategy = strategy
+	_replan_for_new_rules()
 
 func set_max_traversal_drop(pixels: float) -> void:
+	if max_traversal_drop == pixels:
+		return
 	max_traversal_drop = pixels
+	_replan_for_new_rules()
 
 func set_drift_repath_distance(pixels: float) -> void:
 	drift_repath_distance = pixels
@@ -5575,6 +5761,9 @@ func set_tile_state(gx: int, gy: int, state: String) -> void:
 		push_warning("[PlatformerPathfinding] Set Tile State: unknown state '%s'." % state)
 		return
 	_tile_overrides[Vector2i(gx, gy)] = state
+	# A graph that is already there follows by itself, a block of cells a tick.
+	if is_inside_tree() and _has_grid() and not _nodes.is_empty():
+		_mark_dirty(Vector2i(gx, gy))
 
 func set_tile_state_at(x: float, y: float, state: String) -> void:
 	var cell: Vector2i = _world_to_cell(Vector2(x, y))

@@ -177,7 +177,7 @@ static func build() -> bool:
 		"The route only refreshes when the followed node has moved at least this many pixels.",
 		[["pixels", "float"]])
 	src.verb("set_max_paths_per_tick", "Set Max Paths Per Tick",
-		"The SHARED budget across every agent: at most this many route computations per physics tick - extras defer a tick (Is Path Pending) instead of spiking the frame. The difference between 20 chasers working and not.",
+		"The SHARED budget across every agent: at most this many route computations per physics tick - extras defer a tick (Is Path Pending) instead of spiking the frame. 0 or less means no limit. The difference between 20 chasers working and not.",
 		[["count", "int"]])
 	src.verb("add_portal", "Add Portal",
 		"Links two world positions as an instant PORTAL: an agent whose route uses it walks to the entrance and blinks to the exit (fires On Portal Entered, then On Portal Taken). Bidirectional works both ways. Portals join the graph immediately and survive Regenerate; adding one with the same two ends again keeps one. Add Instant Portal adds a cost and a tag; Add Gradual Portal moves the agent instead of blinking it.",
@@ -212,11 +212,11 @@ static func build() -> bool:
 		"True while the behavior is enabled (Set Enabled, or the Nav Enabled property).",
 		[])
 	src.verb("set_path_strategy", "Set Path Strategy",
-		"How routes are picked from now on: balanced, shortest (fewest pixels, long jumps welcome), safest (short hops over long leaps and deep drops), ground_hugging (walks whenever it can), no_falling (never descends by air) or walk_only (never leaves its platform except by portal or moving platform).",
+		"How routes are picked from now on: balanced, shortest (fewest pixels, long jumps welcome), safest (short hops over long leaps and deep drops), ground_hugging (walks whenever it can), no_falling (never descends by air) or walk_only (never leaves its platform except by portal or moving platform). The route under way is planned again at once (after the jump or ride under way); a patrol keeps its own rules.",
 		[["strategy", "String", "The strategy routes are priced by."]])
 	_word(sheet, "strategy", _STRATEGIES, "set_path_strategy(\"{strategy}\")")
 	src.verb("set_max_traversal_drop", "Set Max Traversal Drop",
-		"Jumps and falls landing more than this many pixels lower are left out of this agent's routes, so it goes down by slopes, portals and short hops instead (fall damage, heavy units). -1 = no limit.",
+		"Jumps and falls landing more than this many pixels lower are left out of this agent's routes, so it goes down by slopes, portals and short hops instead (fall damage, heavy units). -1 = no limit. The route under way is planned again.",
 		[["pixels", "float", "The deepest drop allowed, in pixels (-1 = no limit)."]])
 	src.verb("set_drift_repath_distance", "Set Drift Repath Distance",
 		"Knocked more than this many pixels off the leg it is walking, the agent re-plans from where it is (fires On Repath), at most once per Repath Interval. 0 = off.",
@@ -342,7 +342,7 @@ static func build() -> bool:
 		"Starts an empty map with no TileMapLayer: Width x Height cells of Cell Size pixels from the world origin, every cell clear. Fill it with Set Tile State or Scan Collision Bodies, then Regenerate Nav Graph.",
 		[["width", "int", "Width in cells."], ["height", "int", "Height in cells."], ["cell_size", "float", "Cell size in pixels (0 keeps Grid Cell Size)."]])
 	src.verb("set_tile_state", "Set Tile State",
-		"Overrides one cell of the map: solid, clear, jump_thru (a one-way platform), slope_left (rises to the right), slope_right (rises to the left), or jump_thru_slope_left / jump_thru_slope_right (the same slopes, one-way: walked from above, passed from below, dropped through). Overrides survive Regenerate; call Regenerate Nav Graph after a batch of them.",
+		"Overrides one cell of the map: solid, clear, jump_thru (a one-way platform), slope_left (rises to the right), slope_right (rises to the left), or jump_thru_slope_left / jump_thru_slope_right (the same slopes, one-way: walked from above, passed from below, dropped through). Overrides survive Regenerate. A graph that is already built follows by itself over the next physics ticks.",
 		[["gx", "int", "Grid X."], ["gy", "int", "Grid Y."], ["state", "String", "The cell's new state."]])
 	_word(sheet, "state", _TILE_STATES, "set_tile_state({gx}, {gy}, \"{state}\")")
 	src.verb("set_tile_state_at", "Set Tile State At",
