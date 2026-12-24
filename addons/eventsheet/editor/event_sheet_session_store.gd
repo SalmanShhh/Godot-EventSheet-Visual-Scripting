@@ -19,6 +19,10 @@ var _dock: Control = null
 # Persisting starts only after restore() has run: the dock's own startup (demo tab activation) would
 # otherwise clobber the saved session before it's read.
 var _session_tracking: bool = false
+## Where the session is kept. A test points it at a file of its own.
+var session_path: String = SESSION_PATH
+## The file a door last asked for while a restore was still running: it ends up in front.
+var asked: String = ""
 
 
 func init(dock: Control) -> void:
@@ -58,8 +62,8 @@ func persist() -> void:
 	session.set_value("session", "paths", paths)
 	session.set_value("session", "editable", editable_paths)
 	session.set_value("session", "active", active_in_saved)
-	if session.save(SESSION_PATH) != OK:
-		push_warning("EventSheets: couldn't save the tab session to %s - open tabs won't restore next launch." % SESSION_PATH)
+	if session.save(session_path) != OK:
+		push_warning("EventSheets: couldn't save the tab session to %s - open tabs won't restore next launch." % session_path)
 
 
 ## What two spellings of one file have in common: the path with its `./` and `..` folded away.
@@ -73,7 +77,33 @@ func _front_path() -> String:
 	if index < 0 or index >= _dock._open_tabs.size():
 		return ""
 	var tab_path: String = str(_dock._open_tabs[index].get("path", ""))
+	# A tab opened a moment ago has its path on the dock and not yet on the tab.
+	if tab_path.is_empty():
+		tab_path = str(_dock._current_sheet_path)
 	return same_file_key(tab_path) if not tab_path.is_empty() else ""
+
+
+## Gives a tab a door opened the "Edit Events" unlock its file had last session.
+func _unlock(index: int) -> void:
+	var held: EventSheetResource = _dock._open_tabs[index].get("sheet")
+	if held == null or not held.read_only or held.blocked_by_conflict():
+		return
+	held.read_only = false
+	if index == _dock._active_tab_index:
+		_dock._preview_glue._refresh_preview_banner()
+
+
+## The tab already holding the file `key` names (see same_file_key), or -1.
+func _tab_of(key: String) -> int:
+	for index: int in _dock._open_tabs.size():
+		var tab: Dictionary = _dock._open_tabs[index]
+		var tab_sheet: EventSheetResource = tab.get("sheet")
+		var tab_path: String = str(tab.get("path", ""))
+		if tab_path.is_empty() and tab_sheet != null:
+			tab_path = tab_sheet.external_source_path
+		if not tab_path.is_empty() and same_file_key(tab_path) == key:
+			return index
+	return -1
 
 
 ## `paths` with each file once, in the order first seen, and the place `active` (an index into `paths`, or
@@ -122,7 +152,7 @@ func restore() -> void:
 	if not bool(ProjectSettings.get_setting("eventsheets/editor/restore_session", true)):
 		return
 	var session: ConfigFile = ConfigFile.new()
-	if session.load(SESSION_PATH) == OK:
+	if session.load(session_path) == OK:
 		var saved_paths: PackedStringArray = PackedStringArray(session.get_value("session", "paths", PackedStringArray()))
 		var editable_paths: PackedStringArray = PackedStringArray(session.get_value("session", "editable", PackedStringArray()))
 		# A session written by an older version may name one file many times: each file opens once, and a
@@ -136,12 +166,21 @@ func restore() -> void:
 		# Whatever was in front when the restore began, and each tab it opens in turn: when the sheet in
 		# front is none of those, the person opened something themselves while this was still working, and
 		# the tab they chose is not taken away at the end.
+		asked = ""
 		var in_front: String = _front_path()
-		var person_chose: bool = false
+		var chosen: String = in_front
 		for sheet_path: String in paths:
 			if FileAccess.file_exists(sheet_path):
 				if _front_path() != in_front:
-					person_chose = true
+					chosen = _front_path()
+				# A door that built the workspace may already have opened this file: read again, it
+				# would be a second tab of one file.
+				var taken: int = _tab_of(same_file_key(sheet_path))
+				if taken >= 0:
+					opened += 1
+					if sheet_path in editable_paths:
+						_unlock(taken)
+					continue
 				_dock._load_sheet_from_path(sheet_path)
 				in_front = _front_path()
 				opened += 1
@@ -161,13 +200,15 @@ func restore() -> void:
 		if not is_instance_valid(_dock):
 			return
 		if _front_path() != in_front:
-			person_chose = true
-		if not person_chose and active >= 0 and active < paths.size():
-			var active_path: String = paths[active]
-			for index in _dock._open_tabs.size():
-				if str(_dock._open_tabs[index].get("path", "")) == active_path:
-					_dock._activate_tab(index)
-					break
+			chosen = _front_path()
+		if not asked.is_empty():
+			chosen = same_file_key(asked)
+		# The tab the person opened meanwhile wins over the one that was in front last time.
+		if chosen.is_empty() and active >= 0 and active < paths.size():
+			chosen = same_file_key(paths[active])
+		var front_index: int = _tab_of(chosen) if not chosen.is_empty() else -1
+		if front_index >= 0:
+			_dock._activate_tab(front_index)
 		if opened > 0:
 			_dock._set_status("Session restored: %d sheet(s)." % opened if dropped <= 0 \
 				else "Session restored: %d sheet(s); %d more were open last time and are not reopened." % [opened, dropped])

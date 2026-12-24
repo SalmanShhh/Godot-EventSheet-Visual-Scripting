@@ -2147,6 +2147,7 @@ func _load_sheet_from_path(path: String) -> void:
 ## Opens a sheet by path, or brings its tab forward when that file is already open - the plugin's
 ## Open as Event Sheet doors land here, so asking twice never makes a second tab of one file.
 func open_or_focus_sheet(path: String) -> void:
+	_session.asked = path
 	_navigate.open_or_focus(path)
 
 
