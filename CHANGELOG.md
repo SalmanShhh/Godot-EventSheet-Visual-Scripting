@@ -8,6 +8,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - A favourited Inspector field with a note, a header or a look's rows over it is the real field again in Favorites, and is no longer doubled or missing.
 - The EventSheet tab is there again. From Godot 4.8 a main screen is a dock, so the plugin gives it one of its own; the workspace is still built only when first shown. Attach Event Sheet, the FileSystem menus, the Inspector button, the Juice Player door and Open in Godot (also with the Script tab floating) bring the right screen forward, and editing another resource leaves the sheet where it is. The tab cannot be floated, as before. Godot 4.6 and 4.7 keep their main screen as it was.
+- Editor tool rows name the store screen **Asset Store** (Godot 4.7 and later) and keep **AssetLib** for Godot 4.6.
 
 ### Fixed: opening scripts as sheets
 

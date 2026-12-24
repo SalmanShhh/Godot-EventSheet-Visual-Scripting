@@ -11948,3 +11948,6 @@ In the behaviour library · not in this project yet,In der Verhaltensbibliothek 
 adds the behaviour first,fügt zuerst das Verhalten hinzu
 Read as: %s,Gelesen als: %s
 "Quick add: %s is in the behaviour library, not in this project yet. Add behaviour… adds it.","Schnell hinzufügen: %s ist in der Verhaltensbibliothek, noch nicht in diesem Projekt. Verhalten hinzufügen… fügt es hinzu."
+"The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled; Godot 4.8 and later prefer a dock.","Die große Fläche, die sich die Tabs 2D, 3D und Script teilen. Ein Arbeitsbereichs-Plugin hängt seinen eigenen Bildschirm in On plugin enabled als Kind daran; Godot 4.8 und neuer zieht ein Dock vor."
+Asset Store (Godot 4.7 and later),Asset Store (Godot 4.7 und neuer)
+AssetLib (Godot 4.6),AssetLib (bei Godot 4.6)

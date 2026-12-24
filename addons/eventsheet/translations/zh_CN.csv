@@ -11948,3 +11948,6 @@ In the behaviour library · not in this project yet,行为库中 · 本项目尚
 adds the behaviour first,先添加该行为
 Read as: %s,理解为：%s
 "Quick add: %s is in the behaviour library, not in this project yet. Add behaviour… adds it.",快速添加：%s 位于行为库中，本项目尚未添加。用“添加行为…”即可添加。
+"The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled; Godot 4.8 and later prefer a dock.",2D、3D 和 Script 标签页共用的大区域。工作区插件在 On plugin enabled 中把自己的界面作为它的子节点添加；Godot 4.8 及以上版本更推荐使用停靠面板。
+Asset Store (Godot 4.7 and later),Asset Store（Godot 4.7 及以上）
+AssetLib (Godot 4.6),AssetLib（Godot 4.6）

@@ -11948,3 +11948,6 @@ In the behaviour library · not in this project yet,ビヘイビアライブラ�
 adds the behaviour first,先にビヘイビアを追加します
 Read as: %s,読み取り: %s
 "Quick add: %s is in the behaviour library, not in this project yet. Add behaviour… adds it.",クイック追加: %s はビヘイビアライブラリにあり、このプロジェクトにはまだありません。「ビヘイビアを追加…」で追加できます。
+"The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled; Godot 4.8 and later prefer a dock.",2D、3D、Script の各タブが共有する大きな領域です。ワークスペースプラグインは On plugin enabled で自分の画面をこの子として追加します。Godot 4.8 以降はドックが推奨されます。
+Asset Store (Godot 4.7 and later),Asset Store (Godot 4.7 以降)
+AssetLib (Godot 4.6),AssetLib（Godot 4.6）

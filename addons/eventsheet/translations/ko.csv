@@ -11948,3 +11948,6 @@ In the behaviour library · not in this project yet,비헤이비어 라이브러
 adds the behaviour first,먼저 비헤이비어를 추가합니다
 Read as: %s,다음으로 읽음: %s
 "Quick add: %s is in the behaviour library, not in this project yet. Add behaviour… adds it.",빠른 추가: %s은(는) 비헤이비어 라이브러리에 있으며 아직 이 프로젝트에 없습니다. 비헤이비어 추가…로 추가하세요.
+"The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled; Godot 4.8 and later prefer a dock.","2D, 3D, Script 탭이 함께 쓰는 큰 영역입니다. 작업 공간 플러그인은 On plugin enabled에서 자기 화면을 이 영역의 자식으로 추가합니다. Godot 4.8 이상에서는 독을 권장합니다."
+Asset Store (Godot 4.7 and later),Asset Store (Godot 4.7 이상)
+AssetLib (Godot 4.6),AssetLib(Godot 4.6용)
