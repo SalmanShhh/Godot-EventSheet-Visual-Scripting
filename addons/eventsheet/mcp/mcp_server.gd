@@ -454,7 +454,7 @@ func _tool_explain(arguments: Dictionary) -> Dictionary:
 	return answer
 
 
-## The standing contracts over files, the way tools/verify_sheets.gd checks them: each file parses,
+## The standing contracts over files, the way addons/eventforge/cli/verify_sheets.gd checks them: each file parses,
 ## opens as a sheet and saves back byte for byte, holds no doubled baked local, and has no migration
 ## row waiting on a person. No paths = the whole project, which reads every script and is slow; name
 ## the files changed. Read-only.

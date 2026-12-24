@@ -49,10 +49,21 @@ configuration - not `.git/config`, not `.gitattributes` - so this is a line you 
 `git diff` can render a `.tres` sheet as legible event text instead of resource soup.
 
 ```sh
-git config diff.eventsheet.textconv "tools/sheet_diff.sh"
+git config diff.eventsheet.textconv "sh addons/eventforge/cli/sheet_diff.sh"
 ```
 
-`.gitattributes` already maps `*.tres diff=eventsheet`. Now `git diff`, `git log -p`, and PR views show `EVENT … / IF … / DO …` lines via `EventSheetTextDump`.
+Then tell git which files it is for, with one line in your project's `.gitattributes`:
+
+```gitattributes
+*.tres diff=eventsheet
+```
+
+The scripts ship inside the plugin, in `addons/eventforge/cli/`. They run Godot themselves, so it
+has to be on your `PATH` as `godot`, or named by the `GODOT` environment variable. Open the project
+once, or run `godot --headless --path . --import`, before the first use of a fresh clone. The project
+folder is taken to be the folder git runs in, so keep `project.godot` at the top of the repository.
+
+Now `git diff`, `git log -p`, and PR views show `EVENT … / IF … / DO …` lines via `EventSheetTextDump`.
 
 ---
 
@@ -64,10 +75,10 @@ A custom **merge driver** merges sheets at the **row level**, keyed on the stabl
 
 ```sh
 git config merge.eventsheet.name   "EventSheets semantic merge"
-git config merge.eventsheet.driver "tools/sheet_merge.sh %O %A %B %P"
+git config merge.eventsheet.driver "sh addons/eventforge/cli/sheet_merge.sh %O %A %B %P"
 ```
 
-`.gitattributes` maps the sheet folders to `merge=eventsheet`. Add your own project's sheet folder the same way, e.g.:
+Then name your sheet folder in your project's `.gitattributes`, so that other `.tres` files keep git's own merge:
 
 ```gitattributes
 my_game/sheets/**.tres merge=eventsheet
@@ -174,7 +185,7 @@ The promises this plugin makes are not documentation. They are properties of the
 your repository, and every one of them can be checked without opening Godot:
 
 ```sh
-godot --headless --path . --script tools/verify_sheets.gd
+godot --headless --path . --script addons/eventforge/cli/verify_sheets.gd
 ```
 
 It reads your project without writing a byte of it, and it exits 0 or 1. Four checks, each one
@@ -201,7 +212,7 @@ made there and not here.
 **Hand it paths and it reads exactly those** - which is what makes it usable from a hook:
 
 ```sh
-godot --headless --path . --script tools/verify_sheets.gd -- player.gd sheets/enemy.gd
+godot --headless --path . --script addons/eventforge/cli/verify_sheets.gd -- player.gd sheets/enemy.gd
 ```
 
 Paths are accepted the way git prints them (relative to the repository root) or the way Godot writes
@@ -226,7 +237,7 @@ worth of files is a pause and not a coffee break:
 GODOT=${GODOT:-godot}
 staged=$(git diff --cached --name-only --diff-filter=ACM -- '*.gd' '*.tres')
 [ -z "$staged" ] && exit 0
-"$GODOT" --headless --path . --script tools/verify_sheets.gd -- $staged
+"$GODOT" --headless --path . --script addons/eventforge/cli/verify_sheets.gd -- $staged
 ```
 
 **`.git/hooks/pre-push`** - the whole project, which is the last moment before your work is somebody
@@ -236,7 +247,7 @@ it belongs here rather than on every commit:
 ```sh
 #!/bin/sh
 GODOT=${GODOT:-godot}
-"$GODOT" --headless --path . --script tools/verify_sheets.gd
+"$GODOT" --headless --path . --script addons/eventforge/cli/verify_sheets.gd
 ```
 
 Both need `chmod +x`. Hooks live in `.git/hooks`, which is not committed, so this is a per-clone
@@ -252,7 +263,7 @@ checkout has no import cache and a project that has not been imported cannot res
 
 - name: The standing contracts
   run: |
-    godot --headless --path . --script tools/verify_sheets.gd -- \
+    godot --headless --path . --script addons/eventforge/cli/verify_sheets.gd -- \
       --skip res://tests/fixtures/ --skip res://tests/corpus/
 ```
 
@@ -296,11 +307,11 @@ remember to commit.
 
 ### The branch gate is two questions
 
-**Does it hold the contracts?** `tools/verify_sheets.gd`, above. Run it in CI and a branch cannot
+**Does it hold the contracts?** `addons/eventforge/cli/verify_sheets.gd`, above. Run it in CI and a branch cannot
 merge a file that does not parse, will not come back byte for byte, or declares one local twice.
 
 **Is it leaving a decision for somebody else?** The same command's fourth check. **There is no second
-command**: `tools/verify_sheets.gd` is the whole gate, and the fourth check is the migration half of
+command**: `addons/eventforge/cli/verify_sheets.gd` is the whole gate, and the fourth check is the migration half of
 it. The same answer is public inside the editor, as the twin a Tool sheet or an editor plugin reads -
 never as the thing CI calls:
 
@@ -311,7 +322,7 @@ for row: Dictionary in EventSheets.migration_report():
 ```
 
 That report samples the `.gd` half of the project and says so in the Doctor's summary line;
-`EventSheets.migration_report(true)`, or `tools/verify_sheets.gd -- --whole` on a command line, reads
+`EventSheets.migration_report(true)`, or `addons/eventforge/cli/verify_sheets.gd -- --whole` on a command line, reads
 every script instead - the mode for a release check rather than for a hook, because reading a script
 means lifting it.
 
@@ -354,7 +365,7 @@ so the old file is in the sheet backups, and a second Tidy says `Nothing to tidy
 only when the result opens again as the same sheet, saves back byte for byte and parses; a line that
 cannot be read back is left as it is and counted in the window. The result is an ordinary diff in
 review, the lines the window listed and nothing else. For scripts nobody has open, the same engine runs
-from a command line: `tools/tidy_scripts.gd -- <file or folder> [--write]`.
+from a command line: `addons/eventforge/cli/tidy_scripts.gd -- <file or folder> [--write]`.
 
 ![The Tidy this script window over a small provider script: a line saying 8 lines would be rewritten in one step you can undo, and under What will be rewritten the list of before => after lines, each two-hash annotation such as ## @ace_action turning into one hash, with Apply and Cancel below](images/tidy-this-script.png)
 

@@ -283,8 +283,16 @@ static func marker_failures(path: String, source: String) -> Array[Dictionary]:
 ## that is executing half replaced, and the next file's load takes the process down. So it is
 ## answered the same way as the main script.
 static func parse_failures(path: String, running_script: String = "") -> Array[Dictionary]:
-	if not running_script.is_empty() and path == in_project(running_script):
-		return []
+	if not running_script.is_empty():
+		if path == in_project(running_script):
+			return []
+		# A command run under another path is a script that only extends the one here, and the one it
+		# extends is running too.
+		var running: Script = load(in_project(running_script)) as Script
+		while running != null:
+			if path == running.resource_path:
+				return []
+			running = running.get_base_script()
 	if path == (EventSheetVerify as Script).resource_path:
 		return []
 	var loaded: Variant = ResourceLoader.load(path, "GDScript", ResourceLoader.CACHE_MODE_IGNORE)

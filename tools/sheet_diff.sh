@@ -1,5 +1,3 @@
 #!/bin/sh
-# git textconv wrapper (see CONTRIBUTING "Reviewable sheet diffs").
-# Requires the Godot binary on PATH or in $GODOT.
-DIR="$(cd "$(dirname "$0")/.." && pwd)"
-exec "${GODOT:-godot}" --headless --quiet --path "$DIR" --script tools/sheet_to_text.gd -- "$1" 2>/dev/null
+# This script lives inside the plugin, so that a project made from the plugin zip has it.
+exec sh "$(dirname "$0")/../addons/eventforge/cli/sheet_diff.sh" "$@"

@@ -95,6 +95,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - With Physics > 2D or 3D > Run On Separate Thread on, Bullet, Bullet 3D, Follow, Move To and Move To 3D with **Stepping** on did not move at all, and Targeting and Targeting 3D with sight checking on dropped a lock on the first frame. With Stepping on, those five now move and ask on the physics tick; the two Targeting behaviours check their lock there. With Stepping off nothing changes.
 - A row that casts a ray on every frame is marked in a project that runs that physics on its own thread, where Godot cannot answer it.
 
+### Fixed: the version control guide can be followed from the plugin zip
+
+- The diff and merge scripts, the sheet check and the tidy command now ship inside the plugin, in `addons/eventforge/cli/`. The `tools/` names keep working in this repository.
+- The `.tres` diff filter printed nothing and the merge driver never merged: the engine was told to be quiet, and could not read git's extensionless temporary files. Both work now.
+- The guide says which lines a project's `.gitattributes` needs.
+
 ### Fixed: the guide for event sheet users and the glossary
 
 - An object type is a scene you save, an instance is that scene placed again and a family is a group, in the guide, the glossary page and the in-editor glossary. They used to call an object type a node class.

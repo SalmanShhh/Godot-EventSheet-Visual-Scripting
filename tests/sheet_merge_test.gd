@@ -1,5 +1,5 @@
 # Godot EventSheets - semantic 3-way merge driver test.
-# Exercises the pure merge core (tools/sheet_merge.gd merge_sheets): non-overlapping edits
+# Exercises the pure merge core (sheet_merge.gd merge_sheets): non-overlapping edits
 # merge cleanly keyed on row UIDs, identical edits don't conflict, genuine same-row edits
 # are flagged (keeping both versions), and adds/deletes/variables 3-way merge correctly.
 @tool
@@ -63,6 +63,16 @@ static func run() -> bool:
 	var out7: Dictionary = Merge.merge_sheets(
 		_var_sheet({"hp": 100}), _var_sheet({"hp": 120}), _var_sheet({"hp": 80}))
 	passed = _check("conflicting variable edit is flagged", (out7["conflicts"] as Array).size(), 1) and passed
+
+	# 8. Git hands the driver files with no extension: a sheet is read from one and written back to it.
+	var handed: String = SUPPORT.own_path("merge_file_handed")
+	var written: int = Merge._save_sheet(_var_sheet({"hp": 7}), handed)
+	var read: EventSheetResource = Merge._load_sheet(handed)
+	passed = _check("a sheet goes to a file with no extension and back",
+		[written, read.variables["hp"]["default"] if read != null else null], [OK, 7]) and passed
+	for script: String in ["sheet_diff.sh", "sheet_merge.sh"]:
+		var text: String = FileAccess.get_file_as_string("res://addons/eventforge/cli/" + script)
+		passed = _check("%s lets Godot print its answer" % script, [text.contains("--headless"), text.contains("--quiet")], [true, false]) and passed
 
 	return passed
 

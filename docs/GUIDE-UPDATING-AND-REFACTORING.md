@@ -304,7 +304,7 @@ would be the fatal version of this feature, so the report's only power is to ope
 
 **`EventSheets.migration_report()`** is the same answer as data - the in-editor twin of the branch
 gate, for a Tool sheet, an editor plugin or a script you run from the Godot editor. **It is not what
-CI runs.** The command a branch gate runs is `tools/verify_sheets.gd`, whose fourth check reads this
+CI runs.** The command a branch gate runs is `addons/eventforge/cli/verify_sheets.gd`, whose fourth check reads this
 exact report and fails on the rows that ask; the recipe is under *The branch gate is two questions*
 below.
 
@@ -317,7 +317,7 @@ for row: Dictionary in EventSheets.migration_report():
 
 The report reads every stored `.tres` sheet and a capped sample of the `.gd` ones, and the Doctor's
 summary line says which. Pass `true` - `EventSheets.migration_report(true)` - to read every script
-instead; on a command line that is `tools/verify_sheets.gd -- --whole`. It is opt-in because reading
+instead; on a command line that is `addons/eventforge/cli/verify_sheets.gd -- --whole`. It is opt-in because reading
 a script means LIFTING it, so a thousand of them is minutes rather than seconds - too slow for a
 commit hook, and more than an ordinary branch needs. It IS the right trade twice: on a **release
 branch**, where the answer has to be about every file rather than a sample of them, and after a
@@ -629,7 +629,7 @@ The three promises at the top are properties of the files sitting in your reposi
 them can be checked without opening Godot:
 
 ```
-godot --headless --path . --script tools/verify_sheets.gd
+godot --headless --path . --script addons/eventforge/cli/verify_sheets.gd
 ```
 
 It reads your project without writing a byte of it, and it exits 0 or 1. Four checks, each one
