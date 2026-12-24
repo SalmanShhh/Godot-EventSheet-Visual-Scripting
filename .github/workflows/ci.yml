@@ -11,22 +11,31 @@
 # What the split gives up is one serial process running all 800 tests, which is what once exposed a
 # test leaking state into a later one; serial-suite.yml keeps that run, nightly and on demand.
 name: CI
+run-name: ${{ inputs.godot_version && format('CI on Godot {0}', inputs.godot_version) || '' }}
 
 on:
   push:
     branches: ["**"]
   pull_request:
+  # The same jobs on another Godot version, by hand from the Actions tab: how a new engine release is
+  # tried before anything here depends on it.
+  workflow_dispatch:
+    inputs:
+      godot_version:
+        description: "Godot version to test, as the releases page spells it before -stable (4.8, 4.7.2)"
+        required: true
+        default: "4.8"
 
 # A newer push to the same branch supersedes a run still going, except on main, where every commit
 # keeps its own verdict so a red one can be named.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ inputs.godot_version || 'push' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   # Match the version the plugin is developed + tested on (the "current iteration"). 4.7 Linux build:
   # github.com/godotengine/godot-builds/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
-  GODOT_VERSION: "4.7"
+  GODOT_VERSION: ${{ inputs.godot_version || '4.7' }}
   # How many ways the suite and the contracts walk are split. The matrix below lists 0..SHARDS-1.
   SHARDS: "6"
 
