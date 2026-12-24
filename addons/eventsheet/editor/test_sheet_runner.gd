@@ -49,6 +49,8 @@ const SKIPPED_DIRS: Array[String] = ["res://addons", "res://.godot"]
 static func run_script(tree: SceneTree, path: String, timeout: float = DEFAULT_TIMEOUT) -> Dictionary:
 	var test_name: String = path.get_file().get_basename()
 	var script: GDScript = load(path) as GDScript
+	if script != null and script.is_abstract():
+		return _lone_failure(test_name, path, "an abstract script cannot be run as a test - run a script that extends it")
 	if script == null or not script.can_instantiate():
 		return _lone_failure(test_name, path, "the script failed to load - see the parse error above")
 	var instance: Variant = script.new()

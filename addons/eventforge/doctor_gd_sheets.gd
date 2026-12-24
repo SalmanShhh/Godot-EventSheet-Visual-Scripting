@@ -244,8 +244,9 @@ static func _note_local_names(entries: Variant, names: Dictionary, walked: Dicti
 			_note_local_names((entry as Resource).get(key), names, walked)
 
 
-## Whether the engine accepts this script: it loads and can make an instance. Asked only about a script
+## Whether the engine accepts this script: it loads and can make an instance, or it is abstract (Godot
+## 4.8 answers that an abstract script cannot make one, though nothing is wrong with it). Asked only about a script
 ## the checks already suspect, because a script Godot rejects prints its own parse errors as it loads.
 static func script_loads(script_path: String) -> bool:
 	var script: GDScript = ResourceLoader.load(script_path, "GDScript", ResourceLoader.CACHE_MODE_REUSE) as GDScript
-	return script != null and script.can_instantiate()
+	return script != null and (script.can_instantiate() or script.is_abstract())

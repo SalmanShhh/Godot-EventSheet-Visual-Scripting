@@ -27,6 +27,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - The EventSheet tab is there again. From Godot 4.8 a main screen is a dock, so the plugin gives it one of its own; the workspace is still built only when first shown. Attach Event Sheet, the FileSystem menus, the Inspector button, the Juice Player door and Open in Godot (also with the Script tab floating) bring the right screen forward, and editing another resource leaves the sheet where it is. The tab cannot be floated, as before. Godot 4.6 and 4.7 keep their main screen as it was.
 - With **Open Scripts As Event Sheets** on, Godot 4.8 also lists a clicked script in the Script editor, with the sheet in front.
 - Editor tool rows name the store screen **Asset Store** (Godot 4.7 and later) and keep **AssetLib** for Godot 4.6.
+- The Doctor no longer says an `@abstract` script cannot load, and Run Tests says why an abstract test cannot run by itself.
 
 ### Fixed: opening scripts as sheets
 

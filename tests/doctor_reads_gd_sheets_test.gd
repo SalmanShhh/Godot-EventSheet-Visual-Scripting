@@ -83,6 +83,11 @@ static func run() -> bool:
 
 @export var set_name: String = \"\"
 ")), []])
+	# Godot 4.8 says an abstract script cannot make an instance. That is not a script that fails to load.
+	rows.append(["an abstract script with a set_name variable is not accused", _checks_of("check_shadowed_variables", _write("abstractname",
+		"@abstract\nextends Resource\n\n@export var set_name: String = \"\"\n")), []])
+	rows.append(["an abstract script that shadows a Node2D member is still accused", _checks_of("check_shadowed_variables", _write("abstractshadow",
+		"@abstract\nextends Node2D\n\nvar position: Vector2 = Vector2.ZERO\n")), ["shadowed-variable"]])
 	rows.append(["an unused constant in a script is a public offer, not dead", _checks_of("check_unused_variables", _write("const",
 		"extends Node
 

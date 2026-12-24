@@ -43,6 +43,7 @@ static func run() -> bool:
 	passed = _test_the_report_panel_counts_a_silent_test_as_failed() and passed
 	passed = _test_the_report_panel_does_not_start_a_second_run() and passed
 	passed = _test_a_second_process_runs_every_test_and_writes_what_each_claimed() and passed
+	passed = _test_an_abstract_test_says_so() and passed
 	return passed
 
 
@@ -330,6 +331,20 @@ static func _test_the_report_panel_does_not_start_a_second_run() -> bool:
 		shown, "RunInProgress")
 	dock.free()
 	return ok
+
+
+## An abstract test script loads and cannot be constructed, so the reason must not be a parse error that
+## was never printed. The runner answers before it needs a tree, which is why none is handed over.
+static func _test_an_abstract_test_says_so() -> bool:
+	var path: String = SUPPORT.own_path("ef_abstract_test.gd")
+	_write(path, "@abstract\nextends Node\n")
+	var runner: GDScript = load("res://addons/eventsheet/editor/test_sheet_runner.gd")
+	var answer: Dictionary = runner.call("run_script", null, path)
+	var entries: Array = answer.get("entries", [])
+	return SUPPORT.check("test_sheets_test", "an abstract test says it cannot be run by itself",
+		str(entries[0]) if not entries.is_empty() else "",
+		str(runner.call("_lone_failure", "ef_abstract_test", path,
+			"an abstract script cannot be run as a test - run a script that extends it").get("entries", [])[0]))
 
 
 ## What the Run Tests window starts: a second process of the project. A compiled test sheet is a plain
