@@ -99,6 +99,9 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - A new **EventSheets Settings** window (**Tools > Settings**; **Tools > Words** opens its second page) holds Simple mode, the code beside each sheet, how expressions reach behaviours, and the rows extensions add with `EventSheets.register_preference`.
 - **Replace Object References** is From, To, Cancel and Replace, with a node button beside To. Replace is off until To holds a different reference.
 - **Parameters** says what the row does in one sentence, then the fields and the line of code. A field's help is its tooltip, a problem is said under its field with Done off, an empty **On node** says it means this node, and Expressions is one search box over a full-height list. The window is titled for the object and the row. Apply and add another is Shift+click on **Done**, or Shift+Enter in a value box.
+### Fixed: an old Emit Signal row writes a script Godot can load
+
+- Sheets saved when the signal's name was kept in quotes write `emit_signal(&"damage_taken", 10)` again, as they did.
 
 ### Fixed: scripts with Windows line endings, spaces or no last newline open as events
 
