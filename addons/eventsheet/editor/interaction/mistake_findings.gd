@@ -63,6 +63,8 @@ const KIND_LOCAL_HIDES_VARIABLE := "local-hides-variable"
 const KIND_LOCAL_HIDES_PARAMETER := "local-hides-parameter"
 const KIND_DIVIDE_BY_ZERO := "divide-by-literal-zero"
 const KIND_WRONG_KIND := "value-of-the-wrong-kind"
+## An Else or Else If with no conditioned event right above it: it is written as an event on its own.
+const KIND_STRANDED_ELSE := "else-with-nothing-above"
 ## The three classic mistakes (see classic_findings.gd): a Control moved inside a Container, a Tween on a
 ## rigid body, a behaviour that moves its parent when its parent is a rigid body.
 const KIND_CONTROL_IN_CONTAINER := "control-inside-a-container"
@@ -235,6 +237,7 @@ static func _stages_for(sheet: EventSheetResource, own_path: String, walk: Dicti
 		return stages
 	var remembered: PackedStringArray = held_memory as PackedStringArray if held_memory != null else remembered_for(own_path)
 	var scene: Dictionary = held_scene as Dictionary if held_scene != null else scene_facts(own_path)
+	stages.append(func() -> void: _stranded_elses(sheet, found))
 	stages.append(func() -> void: _wrong_node_types(rows, scene, walk, found))
 	stages.append(func() -> void: _missing_paths(rows, walk["variable_rows"], found))
 	stages.append(func() -> void: _empty_groups(rows, sheet, own_path, remembered, found))
@@ -249,6 +252,43 @@ static func _stages_for(sheet: EventSheetResource, own_path: String, walk: Dicti
 	# Loaded by path: the first open of the editor does not compile what only a judged sheet needs.
 	stages.append(func() -> void: found.append_array(load("res://addons/eventsheet/editor/interaction/classic_findings.gd").findings(rows, walk, scene, own_path)))
 	return stages
+
+
+## Else events the compiler cannot chain, found by the rule it writes by: a chain is opened by an event
+## written under an `if` or `elif`, held open over comments, and closed by an `else`, a GDScript block or a
+## local variable. At the top of the sheet each trigger is its own function, so its own chain.
+static func _stranded_elses(sheet: EventSheetResource, found: Array[Dictionary]) -> void:
+	_stranded_in(sheet.events, found, {})
+	for function_entry: Variant in sheet.functions:
+		if function_entry is EventFunction:
+			_stranded_in((function_entry as EventFunction).events, found, {})
+
+
+static func _stranded_in(items: Array, found: Array[Dictionary], open: Dictionary) -> void:
+	for item: Variant in items:
+		if item is EventGroup:
+			_stranded_in(EventSheetGroupFacts.children(item as EventGroup), found, open)
+			continue
+		if item is RawCodeRow or item is LocalVariable:
+			open.clear()
+			continue
+		var event_row: EventRow = item as EventRow
+		if event_row == null or not event_row.enabled:
+			continue
+		var key: String = EventSheetTriggerResolver.get_trigger_key(event_row)
+		var conditions: Array = event_row.conditions.filter(func(condition: Variant) -> bool:
+			return condition != null and (condition as ACECondition).enabled)
+		# A condition that keeps state of its own is written as an event on its own, Else or not.
+		var chains: bool = event_row.else_mode != EventRow.ElseMode.NONE and not conditions.any(
+			func(condition: Variant) -> bool: return not (condition as ACECondition).codegen_prelude.is_empty())
+		if chains and not bool(open.get(key, false)):
+			chains = false
+			var message: String = EventSheetL10n.translate("Else with nothing above this, so it always runs.") if conditions.is_empty() \
+				else EventSheetL10n.translate("Else If with nothing above it, so it is checked on its own.")
+			found.append(_finding(KIND_STRANDED_ELSE, "warning", event_row, "", message, "", "", {}, {}))
+		open[key] = not conditions.is_empty() and not (chains and conditions.is_empty()) \
+			and not (event_row.else_mode != EventRow.ElseMode.NONE and conditions.is_empty())
+		_stranded_in(event_row.sub_events, found, {})
 
 
 ## The words after a save: how many rows cannot run or do not do what they say, and the first. ""

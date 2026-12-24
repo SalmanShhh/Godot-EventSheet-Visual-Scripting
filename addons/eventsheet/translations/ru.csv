@@ -12033,6 +12033,8 @@ One at a time,По одному
 No node called %s in this scene.,В этой сцене нет узла %s.
 System: Match,Система: сопоставление
 This event,Это событие
+"Else with nothing above this, so it always runs.","«Иначе», над которым ничего нет, поэтому выполняется всегда."
+"Else If with nothing above it, so it is checked on its own.","«Иначе если», над которым ничего нет, поэтому проверяется само по себе."
 Shown as code: two kinds of line ending,Показано кодом: два вида концов строк
 "Some lines of this file end the Windows way and some do not, so its functions are shown as code. Give every line the same ending and open it again.","Часть строк этого файла заканчивается как в Windows, а часть нет, поэтому его функции показаны кодом. Сделайте концы всех строк одинаковыми и откройте его снова."
 Shown as code: unusual line layout,Показано кодом: необычное оформление строк

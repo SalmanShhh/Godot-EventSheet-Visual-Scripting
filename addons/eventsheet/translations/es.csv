@@ -12033,6 +12033,8 @@ One at a time,De uno en uno
 No node called %s in this scene.,No hay ningún nodo llamado %s en esta escena.
 System: Match,Sistema: Coincidir
 This event,Este evento
+"Else with nothing above this, so it always runs.","Si no, sin nada encima, así que se ejecuta siempre."
+"Else If with nothing above it, so it is checked on its own.","Si no, si, sin nada encima, así que se comprueba por sí solo."
 Shown as code: two kinds of line ending,Mostrado como código: dos tipos de fin de línea
 "Some lines of this file end the Windows way and some do not, so its functions are shown as code. Give every line the same ending and open it again.","Algunas líneas de este archivo terminan como en Windows y otras no, así que sus funciones se muestran como código. Pon el mismo final en todas las líneas y ábrelo otra vez."
 Shown as code: unusual line layout,Mostrado como código: disposición de líneas poco común

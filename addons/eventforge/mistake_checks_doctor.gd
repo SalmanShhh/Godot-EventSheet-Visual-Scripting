@@ -42,6 +42,7 @@ const CHECK_FOR_KIND: Dictionary = {
 	EventSheetMistakeFindings.KIND_LOCAL_HIDES_PARAMETER: "local-hides-parameter",
 	EventSheetMistakeFindings.KIND_DIVIDE_BY_ZERO: "divide-by-literal-zero",
 	EventSheetMistakeFindings.KIND_WRONG_KIND: "value-of-the-wrong-kind",
+	EventSheetMistakeFindings.KIND_STRANDED_ELSE: "else-with-nothing-above",
 	EventSheetMistakeFindings.KIND_CONTROL_IN_CONTAINER: "control-inside-a-container",
 	EventSheetMistakeFindings.KIND_TWEEN_ON_BODY: "tween-fights-physics-body",
 	EventSheetMistakeFindings.KIND_BEHAVIOUR_ON_BODY: "behaviour-fights-physics-body",
