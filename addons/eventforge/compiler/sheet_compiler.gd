@@ -2612,11 +2612,14 @@ static func _emit_grouped_trigger_functions(event_rows: Array, lines: PackedStri
 			source_prefix = "%s." % source_path.trim_prefix("autoload:")
 		elif not source_path.is_empty():
 			source_prefix = "get_node(\"%s\")." % source_path
-			# A handler placed now connects the way a person types the node: $Name, $"../Name" or %Name.
+			# A handler placed now connects the way a person types the node: $Name, $"../Name" or %Name. A path
+			# `$` would have to quote for another reason (a space in a name) keeps get_node.
 			if _all_connect_short(events):
 				var paths: GDScript = load("res://addons/eventsheet/editor/node_reference.gd")
-				source_prefix = "%s." % (paths.percent(source_path.substr(1)) \
-					if source_path.begins_with("%") else paths.dollar(source_path))
+				var typed: String = paths.percent(source_path.substr(1)) if source_path.begins_with("%") \
+					else paths.dollar(source_path)
+				if source_path.begins_with("%") or source_path.begins_with("../") or typed == "$" + source_path:
+					source_prefix = "%s." % typed
 		ready_connections.append("\t%s%s.connect(%s)" % [source_prefix, signal_name,
 			function_name if header_name.is_empty() else header_name])
 

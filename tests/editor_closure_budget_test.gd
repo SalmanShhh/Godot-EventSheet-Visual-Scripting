@@ -30,7 +30,8 @@ const MEASURED_FILES: int = 284
 ## node, the reason gate letting a signal heard on a named node through, and that node as its row's object.
 ## Raised by 27 for a connection made in the scene: the compiler asks who wires a signal before writing its connect
 ## line, and a row given another trigger forgets what the file said about the old one.
-const MEASURED_LINES: int = 158532
+## Raised by 8 for the connect line written the way the node is typed, and a script below the first node being read.
+const MEASURED_LINES: int = 158540
 ## How far past the measured figure the closure may grow before the test fails. Room for
 ## ordinary growth of the files already in the set; not room for a new subtree. A flat margin, not a
 ## percentage, so the next overrun is caught while it is still small.

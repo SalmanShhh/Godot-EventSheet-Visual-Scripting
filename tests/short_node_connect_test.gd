@@ -1,8 +1,8 @@
 # Godot EventSheets - a handler placed now on a plain node path connects the way a person types it.
 #
 # `get_node("RedCard").body_entered.connect(...)` becomes `$RedCard.body_entered.connect(...)` for a
-# handler placed now (`connect_short`). A handler saved before keeps `get_node("...")`, a path that is not
-# plain names joined by slashes keeps it too, and a handler read from a file keeps the connect line it was
+# handler placed now (`connect_short`), a node above the script's own `$"../Name"` and a unique one `%Name`.
+# A handler saved before keeps `get_node("...")`, a path with another reason to be quoted keeps it too, and a handler read from a file keeps the connect line it was
 # written with. Every spelling opens and saves back byte for byte.
 @tool
 extends RefCounted
@@ -30,7 +30,10 @@ static func run() -> bool:
 	ok = SUPPORT.check(P, "a new handler connects with $Name", _text(sheet).contains("\t$RedCard.body_entered.connect("), true) and ok
 	handler.trigger_source_path = "Hud/Tally"
 	ok = SUPPORT.check(P, "a path of names and slashes is spelled with $", _text(sheet).contains("\t$Hud/Tally.body_entered.connect("), true) and ok
-	for path: String in ["Hud Tally", "../Door", "%Door", "Hud/Tally 2", "1Door"]:
+	for case: Array in [["../Door", "$\"../Door\""], ["%Door", "%Door"]]:
+		handler.trigger_source_path = case[0]
+		ok = SUPPORT.check(P, "%s connects as typed" % case[0], _text(sheet).contains("\t%s.body_entered.connect(" % case[1]), true) and ok
+	for path: String in ["Hud Tally", "Hud/Tally 2", "1Door"]:
 		handler.trigger_source_path = path
 		ok = SUPPORT.check(P, "%s keeps get_node" % path, _text(sheet).contains("get_node(\"%s\").body_entered.connect(" % path), true) and ok
 	# Two events sharing one handler: one of them without the flag keeps the long spelling for both.
