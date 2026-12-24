@@ -73,6 +73,25 @@ An important difference between the two kinds of field, which the popup handles 
 - In a **name**, **type** or **file** field, accepting replaces the field, because the field holds
   one value and you have just chosen which.
 
+## Type what you mean
+
+The Add window and the Quick add box run one search, so the same words give the same row in both.
+
+- **Your own names.** A node of the open scene, a variable or a key named in the sentence is filled
+  in already: `player touches coin` is Coin's On Body Entered, `add 1 to score` adds to your
+  variable, `space pressed` is the key condition on Space.
+- **Other words for one thing.** `delete` and `destroy` are Queue Free, `make invisible` is Hide,
+  `show text` is Set Text. A quiet **Read as** line under the box names what was understood when a
+  name of yours or another word was used.
+- **The order.** A row's exact name first, then rows that fit the window, then the thing you named,
+  then this sheet's node. A word found only in a row's help text can list it and never put it first.
+- **Nothing highlighted** means no row says what you typed. Enter adds nothing until you pick one.
+- **Behaviours you do not have yet** are listed beside your own rows, three at most. Picking one
+  opens Add behaviour on it; nothing is added from the Add window.
+- A condition that reads the input event, such as a key press, is added together with On Input.
+
+The word lists are English. The order and your own names work in every language.
+
 ## Quick add: type the sentence, get the row
 
 Open Add action and type what you want to happen:
@@ -88,9 +107,9 @@ parameters and change one.
 
 The rules, so it never surprises you:
 
-- Words match in **any order**, and against any part of the row: its name, the node it is aimed at
-  (a picker shelf entry's `$Boss`), its category and its keywords. Every word has to hit something,
-  so a word you did not mean narrows the list rather than widening it.
+- Words match in **any order**, as whole words, against any part of the row: its name, the node it is
+  aimed at (a picker shelf entry's `$Boss`), its category and its keywords. Small words such as
+  `the` and `my` are not asked of a row.
 - A **value** is a number (`0.4`, `12`) or text in quotes (`"hello"`). Nothing else - a bare word is
   always a word, because typing `red` means you are looking for a row about red, not filling a field
   with it.
