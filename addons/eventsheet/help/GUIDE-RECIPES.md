@@ -64,16 +64,19 @@ with a few lines of getting-started words under them; they go away with your fir
 The fast path is the bundled **Platformer** behavior pack (coyote time, jump buffering, variable
 jump height, wall jump - all the juice).
 
-1. Make a `CharacterBody2D` scene with a sprite + a collision shape.
-2. New sheet → **Sheet Type** → host class `CharacterBody2D`.
-3. Attach the **Platformer** pack as a child node (open the pack sheet and use Tools ▸ Attach to Selected Node, or drop the pack node in);
+1. Make a `CharacterBody2D` scene with a sprite + a collision shape, and give it a floor to stand on.
+2. Attach the **Platformer** pack as a child node (open the pack sheet and use Tools ▸ Attach to Selected Node, or drop the pack node in);
    set its speed/jump in the Inspector.
-4. One event: trigger **On Process** → action **Move And Slide**. The pack reads input and drives
-   `velocity`; Move And Slide applies it.
-5. **Save** - the sheet *is* the `.gd`; set it as the node's script and press Play.
+3. Press Play. The pack moves the body and needs no sheet: every physics step it reads left and right
+   (`ui_left` / `ui_right`), applies gravity and calls `move_and_slide`. Do not add a **Move And Slide** of your
+   own, which would move the body a second time.
+4. Jumping is the one thing you ask for. New sheet → **Sheet Type** → host class `CharacterBody2D`, then one
+   event: **On Physics Process** with the condition **Is Action Just Pressed** (`ui_accept`) → the pack's **Jump**
+   action. **Save** - the sheet *is* the `.gd`; set it as the body's script.
 
-Want it from the ground up instead of the pack? Three events: *On Process* → set horizontal velocity
-from input; *Is on floor* + *jump pressed* → set `velocity.y`; *On Process* → Move And Slide.
+Want it from the ground up instead of the pack? Three events, all **On Physics Process** (the step a moving
+body belongs in): set horizontal velocity from input; *Is on floor* + *jump pressed* → set `velocity.y`;
+then Move And Slide.
 
 ---
 
@@ -418,8 +421,8 @@ func _ready() -> void:
 
 **2. The score lives in one place - an autoload.** Don't declare `score` in five sheets. New Sheet →
 **Game State (Autoload)**, add `score`, register it (Project > Project Settings > Globals > Autoload). If you *do* sprinkle it
-around, the **Project Doctor** (Tools → Project Doctor…) flags it: *"Global 'score' is declared in 3
-sheets - promote it to an autoload (one source of truth)."*
+around, keep an eye on it yourself: the **Project Doctor** notes a global declared in more than one `.tres` sheet,
+and it does not look for this in `.gd` scripts, which is what a new sheet is.
 
 **3. Internal state vs designer knobs.** When you add a variable, the **"Editable in the Inspector
 (a designer property)"** box is *off* by default - so an internal `_combo_count` stays a private `var`,

@@ -1,6 +1,6 @@
 # Top-Down Shooter Tutorial
 
-Many people who made games in Construct 3 started with the same one: a player that faces the mouse, bullets, monsters that take a few hits, an explosion and a score. This page builds that game in Godot EventSheets, one row at a time, with the GDScript each row becomes written beside it. The finished game ships as the **Top-Down Shooter** showcase (`demo/showcase/top_down_shooter/`), and the Start window's **Build a top-down shooter** entry walks the same ten steps beside your sheet, ticking each one off when the row lands.
+Many people who made games in Construct 3 started with the same one: a player that faces the mouse, bullets, monsters that take a few hits, an explosion and a score. This page builds that game in Godot EventSheets, one row at a time, with the GDScript each row becomes written beside it. The finished game ships as the **Top-Down Shooter** showcase (`demo/showcase/top_down_shooter/`), and the Start window's **Build a top-down shooter** entry walks the same ten steps beside your sheet, ticking each one off when the row lands, and then shows the same thing done with a signal.
 
 The only new idea is step 6. Everything else is a habit you already have.
 
@@ -43,26 +43,34 @@ Event: On Input
   Condition: On Mouse Button Pressed (event) -> MOUSE_BUTTON_LEFT
 ```
 
-**3. A bullet appears at the player.** Instantiate makes a copy of a scene: the scene is the object type.
+**3. A bullet appears at the player.** Make A Copy makes one more of a scene: the scene is the object type. Keep the scene in a variable you can see in the Inspector, then copy it, place it and add it.
+
+```gdscript
+@export var bullet_scene: PackedScene = preload("res://demo/showcase/top_down_shooter/bullet.tscn")
+```
 
 ```
-  Action: System -> Instantiate Scene At "bullet.tscn" at Player.position
+  Action: System -> Make A Copy of bullet_scene, called bullet
+  Action: bullet -> Set position to the Player's position
+  Action: System -> Add Child bullet
 ```
 
 ```gdscript
 func _input(event: InputEvent) -> void:
 	if (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
-		var __spawn_bullet = load("res://demo/showcase/top_down_shooter/bullet.tscn").instantiate()
-		__spawn_bullet.position = $Player.position
-		add_child(__spawn_bullet)
+		var bullet = bullet_scene.instantiate()
+		bullet.position = $Player.position
+		add_child(bullet)
 ```
 
-**4. Monsters keep coming.** Every X seconds keeps its own clock.
+**4. Monsters keep coming.** Every X seconds keeps its own clock. `monster_scene` is a second scene variable, like the bullet's.
 
 ```
 Event: (every tick)
   Condition: Every 1.2 seconds
-  Action: System -> Instantiate Scene At "monster.tscn" at a random point on the top or bottom edge
+  Action: System -> Make A Copy of monster_scene, called monster
+  Action: monster -> Set position to a random point on the top or bottom edge
+  Action: System -> Add Child monster
 ```
 
 **5. Keep a score.** A sheet variable belongs to the object the sheet is on - here, the game.
@@ -78,30 +86,67 @@ Event: (every tick)
   Condition: Shooter Monster -> Pick where shooter_monster's health ≤ 0
 ```
 
+The script says it the other way round, and skips every monster that still has health:
+
 ```gdscript
 	for shooter_monster in get_tree().get_nodes_in_group("family_shooter_monster"):
-		if not (shooter_monster.health <= 0):
+		if shooter_monster.health > 0:
 			continue
 ```
 
-**7. Boom, and a point.** The actions under the For each run once per monster it picked.
+**7. Boom, and a point.** The actions under the For each run once per monster it picked. `explosion_scene` is the third scene variable.
 
 ```
-  Action: System -> Instantiate Scene At "explosion.tscn" at shooter_monster.position
+  Action: System -> Make A Copy of explosion_scene, called explosion
+  Action: explosion -> Set position to shooter_monster's position
+  Action: System -> Add Child explosion
   Action: System -> Add 1 to score
   Action: shooter_monster -> Free Node
 ```
 
-**8. Show the score.**
+**8. Show the score.** The number changes only here, so the label is written here, under the same For each, and not on every tick.
 
 ```
-Event: (every tick)
   Action: Hud -> Set Text (formatted) "Score %d" with score
+```
+
+```gdscript
+		var explosion = explosion_scene.instantiate()
+		explosion.position = shooter_monster.position
+		add_child(explosion)
+		score += 1
+		shooter_monster.queue_free()
+		$Hud.text = "Score %d    arrows move, click to fire" % [score]
 ```
 
 **9. Read what you wrote.** Menu ▸ View ▸ GDScript Panel shows every line above; clicking a line jumps to its row.
 
 **10. Play the finished game.** Open the Start page's **Top-Down Shooter** and press the play button. Arrows move, clicking fires.
+
+**One more: the same thing with a signal.** The For each asks every monster on every frame. The other way round, a monster says when it has died and the game listens, so nothing is asked until something happens. The showcase keeps the For each, because picking is what it teaches; try this on your own copy.
+
+The monster gets a signal and a function of its own (the bullet calls `area.hurt()` where it took a point of health away):
+
+```gdscript
+signal died(monster: Area2D)
+
+func hurt() -> void:
+	health -= 1
+	if health <= 0:
+		died.emit(self)
+		queue_free()
+```
+
+The game connects each monster as it makes it, with `monster.died.connect(_on_monster_died)` after `add_child(monster)`, and its For each event goes:
+
+```gdscript
+func _on_monster_died(monster: Area2D) -> void:
+	var explosion = explosion_scene.instantiate()
+	explosion.position = monster.position
+	add_child(explosion)
+	score += 1
+	$Hud.text = "Score %d    arrows move, click to fire" % [score]
+```
 
 ## The two small sheets that go with it
 

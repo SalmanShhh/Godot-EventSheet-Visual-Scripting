@@ -25,7 +25,7 @@ A working map from C3 concepts and vocabulary to their Godot EventSheets equival
 
 - **You're porting a C3 game by hand.** Migration is a sheet-by-sheet rebuild (faster than it sounds, because the grammar is the same), and every table here is a lookup for "what is X called now?"
 - **You keep typing C3 words into the picker.** Good - keep doing that. The picker's search understands C3 phrasing ("every tick", "on created", "spawn") via synonym aliases, so type what you know and the Godot equivalent surfaces.
-- **You leaned on a C3 behavior and want its twin.** 136 packs are bundled, including faithful ports of custom C3 addons (Drag & Drop, Virtual Cursor, Health, Platform Info, the UHTN planner and more) - see [the three lanes](#7-behaviors-and-plugins---the-three-lanes).
+- **You leaned on a C3 behavior and want its twin.** 140 behavior packs are bundled, including faithful ports of custom C3 addons (Drag & Drop, Virtual Cursor, Health, Platform Info, the UHTN planner and more) - see [the three lanes](#7-behaviors-and-plugins---the-three-lanes).
 - **Your events all start with "Every tick".** The single biggest mental shift from C3 is reacting to signals instead of polling; [section 4](#4-polling-vs-reacting---the-biggest-shift-from-c3) gives you the rule of thumb.
 - **You expect events to run top to bottom, and includes to run where the include line sits.** Inside a sheet you get exactly that; between triggers, between nodes, and for includes the answer changes - [section 5](#5-when-does-my-code-run---top-to-bottom-and-where-that-stops) draws the three boundaries.
 - **You relied on the Dictionary / Array / JSON data plugins.** They're first-class variable types here, with their own picker groups - no addon needed.
@@ -38,7 +38,8 @@ A working map from C3 concepts and vocabulary to their Godot EventSheets equival
 | Construct 3 | Godot EventSheets |
 |---|---|
 | Event sheet | **A `.gd` file** bound to a host node class - the sheet *is* GDScript (lossless, editable round-trip). `.tres` still works but isn't required or the default |
-| Object type | Godot node class (CharacterBody2D, Area2D, Timer…) - ACEs group under it |
+| Object type | **A scene you save.** Make the coin once, then right-click it in the Scene dock and choose **Save Branch as Scene**. Its sheet is the script every coin runs, and the node's class (Area2D, CharacterBody2D, Timer…) decides which actions and conditions it offers |
+| Instance | **That scene placed again:** drag the coin's `.tscn` into the level once more, or make a copy from a row. Coins that are only duplicated nodes, never saved as a scene, share nothing: one event on one of them answers for that one |
 | Behavior (Platform, 8Direction…) | **Behavior sheet** → attachable Node component with a typed `host` accessor (samples: PlatformerMovement, EightDirectionMovement) |
 | Plugin / addon (JSON manifests) | **Zero-config addon**: a script in `res://eventsheet_addons/` with `@ace_*` annotations - no manifests |
 | Instance variables | Sheet variables, each row reading as one sentence - `Instance number speed = 200` - with the declaration the compiler writes echoed at its right edge. `@export` ones appear in the Inspector per instance and wear a **sliders mark** on the row (hover: "Editable in the Inspector"). Group with `@export_group`/`@export_subgroup` (a labelled folder strip over the rows); typed vars (Vector2/Color/Texture2D/Curve…) get live Inspector **drawers** - a direction dial, colour swatch, texture preview, progress bar, or curve (see the **Inspector Playground** showcase) |
@@ -48,7 +49,7 @@ A working map from C3 concepts and vocabulary to their Godot EventSheets equival
 | Comments (colored) | Comments - multiline, per-comment colors, attachable into an event's actions |
 | Sub-events | Sub-events (compile nested under the parent's conditions) |
 | Else | Else / Else-If events (compile to `elif` / `else`) |
-| Families | **Families** - declare a sheet as a Family (Sheet Type → Family) for family-scoped iteration; see the **Family Arena** showcase. Godot node groups / a behavior shared across nodes remain the lower-level path |
+| Families | **A group.** Put the scenes in one group (the Node dock's Groups tab) and ask the group. A sheet can also be declared as a Family (Sheet Type → Family) for family-scoped iteration; see the **Family Arena** showcase |
 | Layouts | **Scenes.** Everything here says scene: a place the player travels to (Change Scene, Reload Scene, Add Scene On Top) and a file holding a branch of nodes (Instantiate Scene File, Save Node As Scene, Scene File Is Data-Only) are both a scene. The word layout appears only in the picker's search, and in the opt-in Familiar words (Tools > Words) |
 | A pause menu, an inventory or a dialogue box over the scene (a layout, there) | **Add Scene On Top**, **Remove Scene On Top** and **Scene Is On Top** - three lines that load the scene, name the copy, and add it under the TREE ROOT rather than under this node, which is what lets it outlive a change of scene beneath it. The name is the node's own name under the root, not a second registry, so all three rows have to say the same one and a close row is safe to run twice. **Set Game Paused** is the row they pair with, and the menu scene's own root node needs Process Mode **Always** or **When Paused** or it is frozen along with the game underneath it |
 | Referring to one instance from anywhere, without a path that breaks when you move it | **Godot's own `%name` mark**, spoken both ways. Tick *Access as Unique Name* on a node and the Add picker's object step lists it in a **%names** section with the class the `.tscn` says it is, so the picker scopes to that class's vocabulary; a line somebody already wrote on a `%Name` reads back as a row on that object. Nothing is registered - the mark lives in the scene file, and a field holding `$UI/Bars/HealthBar` offers **Make %HealthBar unique** on its help strip, which is a scene edit through the editor's own undo. Naming a whole SCENE by a short word is the Named Scenes pack's job instead |
@@ -85,7 +86,7 @@ A working map from C3 concepts and vocabulary to their Godot EventSheets equival
 | "Do not update, it broke my project last time" | **A pack is a folder, so an update is a diff you can read.** Every pack is a folder of ordinary scripts under `eventsheet_addons/`: commit, replace the folder's files with the new version's, and version control shows exactly which lines moved, including any you had changed yourself - keep or drop each one like any other change, or revert the whole update in one step. A verb the new version retires keeps its id, its template and its place in the picker, so rows written on it still compile exactly as before, and what the version retires and adds is a diff of two registry dumps, never read off a release note |
 | An event using a plugin you removed | **The quiet amber row, and two honest doors.** The row is not broken: its generated line and its reading were both baked onto it when it was added, so it compiles to the same line and says the same sentence. What it lost is the ability to be edited or explained. It wears the quiet amber state and nothing else - no block, no icon, no inline sentence - and the words live in the selected row's help strip and the Doctor. **See what replaced it** opens the picker at the forwarding address; **Keep as code** writes the line the compiler would have written, as a verbatim block that re-lifts by itself if the vocabulary ever has the verb again |
 | Renaming a function, and finding every event that used it | **The list comes before the text field.** A function's head row offers **Rename…**, and the dialog draws every row of this sheet that says the name - the words it says now beside the words it would say - plus every other file that calls it, named, counted, and left exactly as it is under a heading saying why (the callers index answers BY NAME, so it cannot tell a same-spelled function apart, and being plainly approximate beats being quietly wrong). It is one undo step. The other direction is covered too: a name renamed out from under a row makes that row quiet-amber, and a "did you mean" is only offered when the file's own last save shows the old name vanishing and exactly one near name arriving - evidence, never a guess |
-| "Is this project OK?" before you hand it to somebody | **`tools/verify_sheets.gd` - four contracts, one read-only command.** Every file parses as valid GDScript; every file round-trips byte for byte; no scope declares one baked local twice (which is what a merge of two branches that minted the same token leaves behind); and the migration report holds no row waiting on a human. It writes nothing anywhere and exits 0 or 1, so it is a pre-commit hook, a branch gate and a CI job without being any of them itself. Hand it paths and it reads exactly those; hand it nothing and it reads the project. A failure prints `res://player.gd:41 [duplicate-local-token] …` - the shape a terminal turns into a link - and ends by naming the door in the editor that fixes it, because the gate deliberately fixes nothing |
+| "Is this project OK?" before you hand it to somebody | **`addons/eventforge/cli/verify_sheets.gd` - four contracts, one read-only command.** Every file parses as valid GDScript; every file round-trips byte for byte; no scope declares one baked local twice (which is what a merge of two branches that minted the same token leaves behind); and the migration report holds no row waiting on a human. It writes nothing anywhere and exits 0 or 1, so it is a pre-commit hook, a branch gate and a CI job without being any of them itself. Hand it paths and it reads exactly those; hand it nothing and it reads the project. A failure prints `res://player.gd:41 [duplicate-local-token] …` - the shape a terminal turns into a link - and ends by naming the door in the editor that fixes it, because the gate deliberately fixes nothing |
 
 ---
 
@@ -132,7 +133,7 @@ synonym aliases, so type what you know and the Godot equivalent surfaces.
 ## 4. Polling vs Reacting - The Biggest Shift from C3
 
 In Construct 3 the bread-and-butter pattern is **"every tick, check if X"** - one big event sheet
-asking questions 60 times a second. Godot can do exactly that (**Every Frame** + a condition), but its
+asking questions 60 times a second. Godot can do exactly that (**On Process** + a condition), but its
 *native* habit is the opposite: **react to a signal** - the engine tells you the moment something
 happens, so you don't have to keep asking. For a migrating C3 user this is the single biggest mental
 adjustment, and it's the one that makes a Godot project feel clean instead of like a polling soup.
@@ -145,7 +146,7 @@ adjustment, and it's the one that makes a Godot project feel clean instead of li
   re-checking every frame.
 
   ```text
-  C3 reflex (polling):    Every Frame  →  if Player overlaps Coin  →  collect    (runs 60×/sec)
+  C3 reflex (polling):    On Process   →  if Player overlaps Coin  →  collect    (runs 60×/sec)
   Godot idiom (reacting):  On Body Entered (Coin's Area2D)        →  collect    (fires once, on contact)
   ```
 
@@ -153,13 +154,13 @@ adjustment, and it's the one that makes a Godot project feel clean instead of li
   The picker increasingly nudges you here - when you reach for a polling condition that has a signal
   twin, it surfaces the reactive trigger first.
 
-- **Continuous value → polling in **Every Frame** is correct - don't contort it into a signal.** Camera
+- **Continuous value → polling in **On Process** is correct - don't contort it into a signal.** Camera
   follow, smoothing a position toward a target, reading the movement axis each frame, or
   `is_on_floor()` (Godot deliberately has *no* "landed" signal) are all genuinely per-frame work.
-  **Every Frame** is the right, idiomatic home for them. Per-frame is not a smell; *re-checking for an
+  **On Process** is the right, idiomatic home for them. Per-frame is not a smell; *re-checking for an
   event that already has a signal* is.
 
-****Every Frame** vs `On Physics Process` (`_process` vs `_physics_process`):** if the logic moves a body
+**On Process or On Physics Process** (`_process` or `_physics_process`): if the logic moves a body
 or touches physics (velocity, `move_and_slide`, raycasts), put it in **On Physics Process** - it runs
 on a fixed timestep so physics stays stable. Visual-only, UI, and non-physics logic belong in **On
 Process** (every rendered frame). When in doubt for *movement*, choose Physics Process.
@@ -174,18 +175,18 @@ INSIDE a sheet - it is guaranteed here, by the compiler rather than by conventio
 it at exactly three boundaries.
 
 **Inside one sheet: top to bottom, exactly as in C3.** Your rows compile to plain GDScript in
-the order you wrote them, into the handler their trigger names. Every **Every Frame** row lands
+the order you wrote them, into the handler their trigger names. Every **On Process** row lands
 in `_process` in row order, every **Every Physics Tick** row in `_physics_process`, every
 **On Ready** row in `_ready`; nested rows are nested blocks; a row's conditions run before its
 actions. This is the "structure mirrors code" contract and the lossless round-trip depends on
 it, so it cannot drift. Read the GDScript panel beside any sheet and the order you see is the
 order that runs.
 
-**Boundary 1 - between triggers, the clock decides, not the row position.** An Every Frame row
+**Boundary 1 - between triggers, the clock decides, not the row position.** An On Process row
 and an Every Physics Tick row in the same sheet are not "above" and "below" each other at run
 time: one runs when the frame ticks, the other when the fixed physics clock ticks, and Godot
 never interleaves them by your row order. Put movement under **Every Physics Tick** and
-presentation under **Every Frame**; do not sequence between them.
+presentation under **On Process**; do not sequence between them.
 
 **Boundary 2 - between sheets on different nodes, the scene tree decides.** Godot calls
 `_process` on nodes in scene-tree order (depth first, parent before child), so two behavior
@@ -310,8 +311,8 @@ The picker wraps the native feature:
 
 ### Lane 2 - portable behaviors ship as event-sheet packs
 
-**112 are bundled** (93 with a guide of their own, the other 19 companion data assets and loaders
-documented inside their partner's guide):
+**140 behavior packs are bundled** (most with a guide of their own; the companion data assets and
+loaders are documented inside their partner's guide):
 Platformer, 8-Direction, Timer, Flash, State Machine, **Sine, Orbit, Bullet, Move To,
 Follow, Car, Tile Movement, Line of Sight (2D & 3D), Rotate, Fade, Bound To, Wrap** (Follow now
 emits On Reached Target, Car On Drift Started / Recovered; Bound To is C3's "Bound to layout",
@@ -425,8 +426,8 @@ i18n (Godot translations).
   the sheet's own node, System, the nodes of your scene, then every behavior pack, autoload, and
   addon with its icon - and opening one scopes the picker to that object's own vocabulary, exactly like choosing an object then a
   condition in C3. Typing at any point drops into full search, so the fast path stays fast.
-  The important difference to notice: what C3 calls an *object type* is here a **node with
-  a behavior attached, or an autoload** - the dialog is quietly teaching you Godot's own API.
+  The important difference to notice: what C3 calls an *object type* is here **a scene
+  you save**, and the dialog lists the nodes of the scene you are in - quietly teaching you Godot's own words.
 
   ![The picker's front page: the sheet's own node, System, the nodes of the scene, the functions of this script, Browse every row, the project's classes folded away, then the packs](images/object-first-add.png)
 - **Event numbers live in the margin**, flat and sequential through groups and sub-events,
@@ -790,9 +791,9 @@ Mid-port you need a coworker to reuse the reload sequence you just rebuilt from 
 
 ## 12. Tips and Common Mistakes
 
-- **The polling reflex is the #1 imported habit.** Reaching for **Every Frame** to check for something that *happens at a moment* (a collision, a timer ending, a key press) re-checks 60 times a second for an event Godot already signals. Use the signal trigger; the picker surfaces it first when a polling condition has a signal twin.
-- **But don't contort continuous values into signals.** Camera follow, per-frame smoothing, reading the movement axis, `is_on_floor()` (Godot deliberately has no "landed" signal) are genuinely per-frame work - **Every Frame** is their correct, idiomatic home.
-- **Movement goes in On Physics Process, not Every Frame.** Anything touching velocity, `move_and_slide`, or raycasts belongs on the fixed timestep so physics stays stable. When in doubt for movement, choose Physics Process.
+- **The polling reflex is the #1 imported habit.** Reaching for **On Process** to check for something that *happens at a moment* (a collision, a timer ending, a key press) re-checks 60 times a second for an event Godot already signals. Use the signal trigger; the picker surfaces it first when a polling condition has a signal twin.
+- **But don't contort continuous values into signals.** Camera follow, per-frame smoothing, reading the movement axis, `is_on_floor()` (Godot deliberately has no "landed" signal) are genuinely per-frame work - **On Process** is their correct, idiomatic home.
+- **Movement goes in On Physics Process, not On Process.** Anything touching velocity, `move_and_slide`, or raycasts belongs on the fixed timestep so physics stays stable. When in doubt for movement, choose Physics Process.
 - **There is no separate expression language.** Every ƒx field is plain GDScript - don't hunt for a C3-style expression dictionary; if you can write it in GDScript, it works in the field.
 - **Solid / Jump-thru are scene setup, not events.** They map to Godot collision layers and one-way collision shapes configured on the scene, so don't look for them in the picker.
 - **XML is intentionally unsupported.** Godot has no XML writer/XPath; migrate that data to JSON (the **JSON** group covers parse, stringify, and file save/load).
