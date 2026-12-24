@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: What Changed shows the lines that changed
+
+- The comparison is line by line, so three changed lines read as three, not as everything between the first and the last. When the file was changed outside the editor the window says so and shows each line as yours and as on disk.
+
 ### Fixed: a save no longer writes over changes made outside the editor
 
 - Every way a sheet gets written (Ctrl+S, Save All, playing, quitting, saving the scene, edits from a panel, project-wide renames) first compares the file's bytes with what was opened. Where they differ, a save you asked for stops and asks which version you want, and a save that cannot ask leaves that sheet unsaved and names it. A file whose time changed and whose text did not stays quiet. A tab whose file changed asks when you come back to it.

@@ -11959,3 +11959,9 @@ Nothing was saved: the file on disk changed since it was opened.,没有保存任
 "Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.",“重新加载”读取磁盘上的文件。“保留此版本”让这里的内容保持不变，下次保存会用它覆盖文件，原文件内容保存在事件表备份中。
 Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,没有保存任何内容：你在这里编辑时，磁盘上的文件已改变。要用哪个版本？
 "Keep mine leaves your version here, and the next Save writes it over the file, whose text is kept in Sheet Backups. Using the file on disk keeps your edits in Sheet Backups first.",“保留我的”让你的版本留在这里，下次保存会用它覆盖文件，原文件内容保存在事件表备份中。使用磁盘上的文件会先把你的编辑保存到事件表备份。
+%s changed outside the editor: yours and on disk,%s 在编辑器之外被修改：你的版本与磁盘版本
+Lines that differ,不同的行
+%d line(s) differ between yours and the file on disk.,你的版本与磁盘文件有 %d 行不同。
+"Line %d, only in yours: %s",第 %d 行，仅在你的版本中：%s
+"Line %d, only on disk: %s",第 %d 行，仅在磁盘上：%s
+"Line %d, yours: %s | on disk: %s",第 %d 行，你的：%s | 磁盘上：%s

@@ -11959,3 +11959,9 @@ Nothing was saved: the file on disk changed since it was opened.,何も保存し
 "Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.",「再読み込み」はディスク上のファイルを読みます。「この版を残す」はここの内容をそのままにし、次の保存でファイルに上書きします。上書きされる内容はシートのバックアップに残ります。
 Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,何も保存していません。ここで編集している間にディスク上のファイルが変更されました。どちらの版にしますか？
 "Keep mine leaves your version here, and the next Save writes it over the file, whose text is kept in Sheet Backups. Using the file on disk keeps your edits in Sheet Backups first.",「自分の版を残す」はここの版をそのままにし、次の保存でファイルに上書きします。上書きされる内容はシートのバックアップに残ります。ディスクのファイルを使う場合は、先にあなたの編集をバックアップに残します。
+%s changed outside the editor: yours and on disk,%s がエディターの外で変更されました: 自分の版とディスクの版
+Lines that differ,異なる行
+%d line(s) differ between yours and the file on disk.,自分の版とディスクのファイルで %d 行が異なります。
+"Line %d, only in yours: %s",%d 行目、自分の版のみ: %s
+"Line %d, only on disk: %s",%d 行目、ディスクのみ: %s
+"Line %d, yours: %s | on disk: %s",%d 行目、自分の版: %s | ディスク: %s

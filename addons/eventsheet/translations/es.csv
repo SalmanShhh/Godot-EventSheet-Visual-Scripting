@@ -11959,3 +11959,9 @@ Nothing was saved: the file on disk changed since it was opened.,No se guardó n
 "Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.","Recargar lee el archivo en disco. Conservar esta versión deja lo que hay aquí, y el próximo Guardar lo escribe sobre el archivo, cuyo texto queda en las copias de seguridad de la hoja."
 Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,No se guardó nada: el archivo en disco cambió mientras lo editabas aquí. ¿Qué versión quieres?
 "Keep mine leaves your version here, and the next Save writes it over the file, whose text is kept in Sheet Backups. Using the file on disk keeps your edits in Sheet Backups first.","Conservar la mía deja tu versión aquí, y el próximo Guardar la escribe sobre el archivo, cuyo texto queda en las copias de seguridad de la hoja. Usar el archivo en disco guarda antes tus cambios en esas copias."
+%s changed outside the editor: yours and on disk,%s cambió fuera del editor: la tuya y la del disco
+Lines that differ,Líneas distintas
+%d line(s) differ between yours and the file on disk.,%d línea(s) difieren entre la tuya y el archivo en disco.
+"Line %d, only in yours: %s","Línea %d, solo en la tuya: %s"
+"Line %d, only on disk: %s","Línea %d, solo en disco: %s"
+"Line %d, yours: %s | on disk: %s","Línea %d, la tuya: %s | en disco: %s"

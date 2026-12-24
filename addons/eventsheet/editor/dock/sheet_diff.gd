@@ -9,9 +9,9 @@ extends RefCounted
 # change when you save", each clickable to jump to its row, with any disk-only lines listed as what
 # a save would remove. The diff core is static + pure (testable headless); the dialog is the shell.
 #
-# The line diff itself is deliberately simple: trim the common prefix and suffix, and everything
-# between is THE changed region. Sheets are edited a few rows at a time, so one honest region that
-# names every touched row beats a clever hunk algorithm that costs O(n·m) on every open.
+# The line diff is a real comparison (Myers, over what is left after the equal ends are trimmed), so
+# three changed lines read as three, however far apart they are. When the file was changed outside the
+# editor the window lines the two sides up as "yours" and "on disk".
 
 var _dock: Control = null
 var _dialog: AcceptDialog = null
@@ -20,6 +20,13 @@ var _summary_label: Label = null
 ## The foot: what the picked line is, and the line itself as the file will hold it.
 var _strip: EventSheetPopupUI.HelpStrip = null
 var _entries: Array = []
+## The window shows a file changed outside, line against line, rather than what a save would change.
+var _outside: bool = false
+var _card_title: Label = null
+
+## Past this many differing lines the middle is reported as one block: the comparison's memory grows
+## with the square of the number of differences.
+const MAX_DIFFERENCES := 3000
 
 
 func init(dock: Control) -> void:
@@ -48,18 +55,113 @@ static func changed_region(old_lines: PackedStringArray, new_lines: PackedString
 	}
 
 
+## Where two line arrays differ, as blocks in file order: {old_start, old_count, new_start, new_count},
+## 0-based. A block with one side empty is lines only the other side has.
+static func line_hunks(old_lines: PackedStringArray, new_lines: PackedStringArray) -> Array[Dictionary]:
+	var hunks: Array[Dictionary] = []
+	var region: Dictionary = changed_region(old_lines, new_lines)
+	if region.is_empty():
+		return hunks
+	var first: int = int(region["old_start"]) - 1
+	var old_size: int = int(region["old_end"]) - first
+	var new_size: int = int(region["new_end"]) - first
+	var whole: Dictionary = {"old_start": first, "old_count": old_size, "new_start": first, "new_count": new_size}
+	if old_size == 0 or new_size == 0:
+		hunks.append(whole)
+		return hunks
+	# Myers: the furthest point reached on each diagonal, kept per step so the path can be walked back.
+	var limit: int = mini(old_size + new_size, MAX_DIFFERENCES)
+	var reached: PackedInt32Array = PackedInt32Array()
+	reached.resize(2 * limit + 3)
+	var offset: int = limit + 1
+	var steps: Array[PackedInt32Array] = []
+	var found: bool = false
+	for differences: int in range(limit + 1):
+		steps.append(reached.slice(offset - differences - 1, offset + differences + 2))
+		for diagonal: int in range(-differences, differences + 1, 2):
+			var down: bool = diagonal == -differences or (diagonal != differences and reached[offset + diagonal - 1] < reached[offset + diagonal + 1])
+			var old_at: int = reached[offset + diagonal + 1] if down else reached[offset + diagonal - 1] + 1
+			var new_at: int = old_at - diagonal
+			while old_at < old_size and new_at < new_size and old_lines[first + old_at] == new_lines[first + new_at]:
+				old_at += 1
+				new_at += 1
+			reached[offset + diagonal] = old_at
+			if old_at >= old_size and new_at >= new_size:
+				found = true
+				break
+		if found:
+			break
+	if not found:
+		hunks.append(whole)
+		return hunks
+	var matched: Array[Vector2i] = []
+	var old_end: int = old_size
+	var new_end: int = new_size
+	for differences: int in range(steps.size() - 1, -1, -1):
+		var kept: PackedInt32Array = steps[differences]
+		var diagonal: int = old_end - new_end
+		var centre: int = differences + 1
+		var down: bool = diagonal == -differences or (diagonal != differences and kept[centre + diagonal - 1] < kept[centre + diagonal + 1])
+		var before_diagonal: int = diagonal + 1 if down else diagonal - 1
+		var before_old: int = 0 if differences == 0 else kept[centre + before_diagonal]
+		var before_new: int = 0 if differences == 0 else before_old - before_diagonal
+		var run_old: int = 0 if differences == 0 else (before_old if down else before_old + 1)
+		while old_end > run_old and new_end > run_old - diagonal:
+			old_end -= 1
+			new_end -= 1
+			matched.append(Vector2i(old_end, new_end))
+		old_end = before_old
+		new_end = before_new
+	matched.reverse()
+	matched.append(Vector2i(old_size, new_size))
+	var old_from: int = 0
+	var new_from: int = 0
+	for pair: Vector2i in matched:
+		if pair.x > old_from or pair.y > new_from:
+			hunks.append({"old_start": first + old_from, "old_count": pair.x - old_from,
+				"new_start": first + new_from, "new_count": pair.y - new_from})
+		old_from = pair.x + 1
+		new_from = pair.y + 1
+	return hunks
+
+
+## The lines of two sides that differ, paired block by block: [{yours, disk, line, disk_line}], line
+## numbers 1-based and 0 for a side that has no such line. Empty lines alone are not a difference to read.
+static func changed_lines(disk_lines: PackedStringArray, your_lines: PackedStringArray) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	for hunk: Dictionary in line_hunks(disk_lines, your_lines):
+		var old_count: int = int(hunk["old_count"])
+		var new_count: int = int(hunk["new_count"])
+		for at: int in range(maxi(old_count, new_count)):
+			var disk: String = disk_lines[int(hunk["old_start"]) + at] if at < old_count else ""
+			var yours: String = your_lines[int(hunk["new_start"]) + at] if at < new_count else ""
+			if disk.strip_edges().is_empty() and yours.strip_edges().is_empty():
+				continue
+			found.append({"yours": yours.strip_edges(), "disk": disk.strip_edges(),
+				"line": int(hunk["new_start"]) + at + 1 if at < new_count else 0,
+				"disk_line": int(hunk["old_start"]) + at + 1 if at < old_count else 0})
+	return found
+
+
 ## The event-language summary: which rows the changed region touches (deduped, in order, each with a
 ## label from its first emitted line) plus the disk-only lines a save would remove. Static + pure over
 ## the compile artifacts. {identical: true} when a save would be byte-identical.
 static func summarize(output: String, source_map: Array, disk_text: String) -> Dictionary:
 	var new_lines: PackedStringArray = output.split("\n")
-	var old_lines: PackedStringArray = disk_text.split("\n")
-	var region: Dictionary = changed_region(old_lines, new_lines)
-	if region.is_empty():
+	var old_lines: PackedStringArray = disk_text.replace("\r\n", "\n").split("\n")
+	var hunks: Array[Dictionary] = line_hunks(old_lines, new_lines)
+	if hunks.is_empty():
 		return {"identical": true, "rows": [], "removed_lines": PackedStringArray()}
 	var rows: Array = []
 	var seen_uids: Dictionary = {}
-	for line: int in range(int(region.get("new_start")), int(region.get("new_end")) + 1):
+	var touched: PackedInt32Array = PackedInt32Array()
+	var gone: PackedInt32Array = PackedInt32Array()
+	for hunk: Dictionary in hunks:
+		for at: int in range(int(hunk["new_count"])):
+			touched.append(int(hunk["new_start"]) + at + 1)
+		for at: int in range(int(hunk["old_count"])):
+			gone.append(int(hunk["old_start"]) + at)
+	for line: int in touched:
 		var entries: Array = EventSheetLineRowMapper.entries_for_line(source_map, line)
 		if entries.is_empty():
 			continue
@@ -77,9 +179,9 @@ static func summarize(output: String, source_map: Array, disk_text: String) -> D
 			"resource": instance_from_id(int(uid)) as Resource,
 		})
 	var removed: PackedStringArray = PackedStringArray()
-	for line: int in range(int(region.get("old_start")), int(region.get("old_end")) + 1):
-		var text: String = old_lines[line - 1].strip_edges()
-		if not text.is_empty() and not output.contains(old_lines[line - 1]):
+	for line: int in gone:
+		var text: String = old_lines[line].strip_edges()
+		if not text.is_empty() and not output.contains(old_lines[line]):
 			removed.append(text)
 	return {"identical": false, "rows": rows, "removed_lines": removed}
 
@@ -113,6 +215,11 @@ func open(host: Node = null) -> void:
 		_dock._set_status(EventSheetL10n.translate("What Changed: nothing - saving would be byte-identical to %s.") % saved_path.get_file())
 		return
 	_ensure_dialog(host if host != null else _dock)
+	_outside = _dock._external_watcher.differs(_dock._active_tab_index)
+	if _outside:
+		_show_outside(str(result.get("output", "")), result.get("source_map", []), saved_path)
+		return
+	_card_title.text = EventSheetL10n.translate("Changes on save")
 	_dialog.title = EventSheetL10n.translate("What changed since you saved %s") % saved_path.get_file()
 	_entries = summary.get("rows", [])
 	var removed: PackedStringArray = summary.get("removed_lines", PackedStringArray())
@@ -122,6 +229,36 @@ func open(host: Node = null) -> void:
 	for removed_line: String in removed:
 		_list.add_item("− %s" % removed_line)
 	_summary_label.text = summary_text(_entries.size(), removed.size())
+	_show()
+
+
+## A file changed outside: every differing line once, with what each side holds.
+func _show_outside(output: String, source_map: Array, saved_path: String) -> void:
+	_dialog.title = EventSheetL10n.translate("%s changed outside the editor: yours and on disk") % saved_path.get_file()
+	_card_title.text = EventSheetL10n.translate("Lines that differ")
+	_entries = []
+	_list.clear()
+	var disk_lines: PackedStringArray = FileAccess.get_file_as_string(saved_path).replace("\r\n", "\n").split("\n")
+	for change: Dictionary in changed_lines(disk_lines, output.split("\n")):
+		var at: int = int(change["line"])
+		var rows: Array = EventSheetLineRowMapper.entries_for_line(source_map, at) if at > 0 else []
+		change["resource"] = instance_from_id(int((rows[0] as Dictionary).get("uid", ""))) as Resource if not rows.is_empty() else null
+		_entries.append(change)
+		_list.add_item(change_text(change))
+	_summary_label.text = EventSheetL10n.translate("%d line(s) differ between yours and the file on disk.") % _entries.size()
+	_show()
+
+
+## One differing line, both sides named.
+static func change_text(change: Dictionary) -> String:
+	if int(change.get("disk_line", 0)) == 0:
+		return EventSheetL10n.translate("Line %d, only in yours: %s") % [int(change["line"]), str(change["yours"])]
+	if int(change.get("line", 0)) == 0:
+		return EventSheetL10n.translate("Line %d, only on disk: %s") % [int(change["disk_line"]), str(change["disk"])]
+	return EventSheetL10n.translate("Line %d, yours: %s | on disk: %s") % [int(change["line"]), str(change["yours"]), str(change["disk"])]
+
+
+func _show() -> void:
 	if _list.item_count > 0:
 		_list.select(0)
 		_describe(0)
@@ -138,6 +275,12 @@ static func summary_text(rows: int, removed: int) -> String:
 
 ## Says what the line at `index` is at the foot: a row a save rewrites, or a saved line it removes.
 func _describe(index: int) -> void:
+	if _outside:
+		var text: String = _list.get_item_text(index)
+		_strip.show_note(EventSheetL10n.translate("This line"), text)
+		_strip.set_reading("", str(_entries[index].get("yours", "")))
+		_dialog.get_ok_button().disabled = _entries[index].get("resource") == null
+		return
 	var is_row: bool = index < _entries.size()
 	_strip.show_note(EventSheetL10n.translate("This row") if is_row else EventSheetL10n.translate("This line"),
 		EventSheetL10n.translate("Changed: this event writes different lines from the saved file.") if is_row
@@ -341,6 +484,8 @@ func _ensure_dialog(host: Node) -> void:
 	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list.item_selected.connect(_describe)
 	_list.item_activated.connect(func(_index: int) -> void: _go_to_row())
-	content.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("Changes on save"), _list))
+	var card: Control = EventSheetPopupUI.titled_card(EventSheetL10n.translate("Changes on save"), _list)
+	_card_title = card.find_children("*", "Label", true, false)[0] as Label
+	content.add_child(card)
 	_strip = EventSheetPopupUI.help_strip()
 	content.add_child(_strip)

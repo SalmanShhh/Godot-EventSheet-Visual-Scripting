@@ -28,6 +28,28 @@ static func run() -> bool:
 	ok = _check("…and the inserted line on the new side",
 		Vector2i(int(inserted.get("new_start")), int(inserted.get("new_end"))), Vector2i(2, 2)) and ok
 
+	# ── A real comparison: lines far apart are told apart, and nothing between them is a change ──
+	var disk: PackedStringArray = PackedStringArray()
+	for number: int in range(20):
+		disk.append("line %d" % number)
+	var mine: PackedStringArray = disk.duplicate()
+	mine[2] = "mine a"
+	mine[9] = "mine b"
+	mine[17] = "mine c"
+	var changes: Array[Dictionary] = EventSheetSheetDiff.changed_lines(disk, mine)
+	ok = _check("three changed lines show as three", changes.map(func(change: Dictionary) -> Array:
+		return [change["line"], change["yours"], change["disk"]]),
+		[[3, "mine a", "line 2"], [10, "mine b", "line 9"], [18, "mine c", "line 17"]]) and ok
+	ok = _check("each names both sides", EventSheetSheetDiff.change_text(changes[0]), "Line 3, yours: mine a | on disk: line 2") and ok
+	mine = disk.duplicate()
+	mine.remove_at(4)
+	mine.insert(12, "added")
+	ok = _check("a line only one side has says which", EventSheetSheetDiff.changed_lines(disk, mine).map(EventSheetSheetDiff.change_text),
+		["Line 5, only on disk: line 4", "Line 13, only in yours: added"]) and ok
+	ok = _check("two sides with nothing in common are one block",
+		EventSheetSheetDiff.line_hunks(PackedStringArray(["a", "b"]), PackedStringArray(["c"])),
+		[{"old_start": 0, "old_count": 2, "new_start": 0, "new_count": 1}]) and ok
+
 	# ── saved_path_for ──
 	ok = _check("an unsaved sheet has no saved file", EventSheetSheetDiff.saved_path_for(EventSheetResource.new()), "") and ok
 

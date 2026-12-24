@@ -11959,3 +11959,9 @@ Nothing was saved: the file on disk changed since it was opened.,Ничего н
 "Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.","«Перезагрузить» читает файл на диске. «Оставить эту версию» сохраняет здесь то, что есть, и следующее сохранение запишет это поверх файла; его текст останется в резервных копиях листа."
 Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,"Ничего не сохранено: файл на диске изменился, пока вы редактировали его здесь. Какую версию оставить?"
 "Keep mine leaves your version here, and the next Save writes it over the file, whose text is kept in Sheet Backups. Using the file on disk keeps your edits in Sheet Backups first.","«Оставить мою» сохраняет здесь вашу версию, и следующее сохранение запишет её поверх файла; его текст останется в резервных копиях листа. Если взять файл с диска, ваши правки сначала попадут в эти копии."
+%s changed outside the editor: yours and on disk,%s изменён вне редактора: ваша версия и версия на диске
+Lines that differ,Различающиеся строки
+%d line(s) differ between yours and the file on disk.,Различается строк между вашей версией и файлом на диске: %d.
+"Line %d, only in yours: %s","Строка %d, только у вас: %s"
+"Line %d, only on disk: %s","Строка %d, только на диске: %s"
+"Line %d, yours: %s | on disk: %s","Строка %d, у вас: %s | на диске: %s"
