@@ -13,18 +13,23 @@ extends RefCounted
 ## one trigger: a row given another trigger keeps none of it.
 const SOURCE_METAS: Array[String] = ["__scene_connected", "__scene_source_class", "__source_trigger_header",
 	"__source_trigger_header_spelled", "__source_connect_line"]
-## The metas that speak for a whole handler: the event carrying one speaks for every event merged into it.
-const SPEAKING_METAS: Array[String] = ["__scene_connected", "__source_trigger_header", "__source_connect_line"]
+## The metas that say how a signal handler was wired: the event carrying one speaks for every event merged into it.
+const WIRING_METAS: Array[String] = ["__scene_connected", "__source_connect_line"]
 
 
 ## The event of one handler's group that carries what the file said about the handler, else the first. A row
-## added above the one read from the file must not take the handler's name, header or wiring from it.
+## added above the one read from the file must not take the handler's name, header or wiring from it. A row
+## that was itself read from the file keeps speaking where it leads: rows edited as text carry a header of
+## their own, which is not the file's.
 static func speaker(events: Array) -> EventRow:
+	var first: EventRow = events[0]
+	if first.has_meta("__source_leading_blanks") or SOURCE_METAS.any(func(meta: String) -> bool: return first.has_meta(meta)):
+		return first
 	for entry: Variant in events:
-		for meta: String in SPEAKING_METAS:
+		for meta: String in WIRING_METAS:
 			if (entry as EventRow).has_meta(meta):
 				return entry
-	return events[0]
+	return first
 
 
 ## Forgets what the file said, for a row whose trigger is being changed or taken off.
