@@ -5,6 +5,8 @@
 # static cache, a registration, a file under user://) gets caught failing a LATER test - the pairing a
 # six-way split mostly never makes. So it runs here instead: nightly on main, and by hand from the
 # Actions tab whenever a green split run looks suspicious.
+#
+# It runs once on each Godot: the pushes test 4.7, so this is what says a later commit broke 4.8.
 name: Serial suite
 
 on:
@@ -12,12 +14,16 @@ on:
     - cron: "17 3 * * *"
   workflow_dispatch:
 
-env:
-  GODOT_VERSION: "4.7"
-
 jobs:
   serial:
+    name: serial on Godot ${{ matrix.godot }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        godot: ["4.7", "4.8"]
+    env:
+      GODOT_VERSION: ${{ matrix.godot }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-godot
