@@ -335,7 +335,7 @@ static func replace_in_closed_sheets(needle: String, replacement: String,
 			else:
 				failed.append(sheet_path.get_file())
 			continue
-		var sheet: EventSheetResource = load(sheet_path) as EventSheetResource
+		var sheet: EventSheetResource = ResourceLoader.load(sheet_path, "", ResourceLoader.CACHE_MODE_REPLACE) as EventSheetResource
 		if sheet == null:
 			continue
 		var counter: Dictionary = {"count": 0}

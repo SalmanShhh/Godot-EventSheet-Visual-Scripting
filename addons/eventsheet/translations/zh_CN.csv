@@ -11951,3 +11951,11 @@ Read as: %s,理解为：%s
 "The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled; Godot 4.8 and later prefer a dock.",2D、3D 和 Script 标签页共用的大区域。工作区插件在 On plugin enabled 中把自己的界面作为它的子节点添加；Godot 4.8 及以上版本更推荐使用停靠面板。
 Asset Store (Godot 4.7 and later),Asset Store（Godot 4.7 及以上）
 AssetLib (Godot 4.6),AssetLib（Godot 4.6）
+"%s has changes that are not saved, so it was left as it is and still uses %s.",%s 有未保存的更改，因此保持原样，仍在使用 %s。
+its file changed on disk since it was opened - open its tab and press Save to choose,打开之后磁盘上的文件已改变 - 打开它的标签页并按保存来选择
+%s was not saved: the file changed on disk since it was opened.,%s 未保存：打开之后磁盘上的文件已改变。
+Kept the version here. Save again to write it over %s.,已保留这里的版本。再次保存即可用它覆盖 %s。
+Nothing was saved: the file on disk changed since it was opened.,没有保存任何内容：打开之后磁盘上的文件已改变。
+"Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.",“重新加载”读取磁盘上的文件。“保留此版本”让这里的内容保持不变，下次保存会用它覆盖文件，原文件内容保存在事件表备份中。
+Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,没有保存任何内容：你在这里编辑时，磁盘上的文件已改变。要用哪个版本？
+"Keep mine leaves your version here, and the next Save writes it over the file, whose text is kept in Sheet Backups. Using the file on disk keeps your edits in Sheet Backups first.",“保留我的”让你的版本留在这里，下次保存会用它覆盖文件，原文件内容保存在事件表备份中。使用磁盘上的文件会先把你的编辑保存到事件表备份。

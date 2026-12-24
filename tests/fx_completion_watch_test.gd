@@ -76,10 +76,12 @@ static func run() -> bool:
 	# Reload is the safe blue answer; with unsaved edits, keeping them is, and the disk is the red one.
 	editor._current_sheet.read_only = false
 	editor._dirty = false
-	editor._external_mtime = 1
+	var newer: FileAccess = FileAccess.open(sample_path, FileAccess.WRITE)
+	newer.store_string("extends Node\n\nvar hp: int = 5\n")
+	newer.close()
 	editor._external_watcher.prompt_external_reload_if_changed()
 	var clean: ConfirmationDialog = editor._external_watcher._external_reload_dialog
-	var clean_read: Array = [clean.title, clean.ok_button_text, clean.get_cancel_button().visible,
+	var clean_read: Array = [clean.title, clean.ok_button_text, clean.find_child("Also", true, false) != null,
 		clean.find_child("Danger", true, false) == null]
 	editor._dirty = true
 	editor._external_watcher.prompt_external_reload_if_changed()
@@ -101,9 +103,13 @@ static func run() -> bool:
 			look.size(), [danger.get_index() < (look[0] as Button).get_index(),
 				(look[0] as Button).get_index() < dirty.get_ok_button().get_index()] if not look.is_empty() else []],
 		["This tab - unsaved edits", "yours", "This tab - nothing unsaved", "the file", true, 1, [true, true]]) and all_passed
-	# Esc keeps the edits and remembers the change, so the question is not asked again.
+	# Esc chooses nothing: the edits stay, the question is not raised again by itself, and the file is still
+	# "changed", so a save asks.
 	dirty.canceled.emit()
-	all_passed = _check("Esc keeps the edits and stops asking", [editor._dirty, editor._external_watcher.sheet_changed_on_disk()], [true, false]) and all_passed
+	editor._external_watcher._external_reload_dialog = null
+	editor._external_watcher.prompt_external_reload_if_changed()
+	all_passed = _check("Esc keeps the edits and stops asking by itself", [editor._dirty, editor._external_watcher.sheet_changed_on_disk(),
+		editor._external_watcher._external_reload_dialog == null], [true, true, true]) and all_passed
 	# Taking the file on disk first keeps the version in the editor as a backup, and says so.
 	for old_backup: String in EventSheetBackups.list_backups(sample_path):
 		DirAccess.remove_absolute(old_backup)

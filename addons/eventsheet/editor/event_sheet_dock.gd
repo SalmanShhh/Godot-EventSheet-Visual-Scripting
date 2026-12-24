@@ -989,6 +989,7 @@ func _init() -> void:
 	# fresh .new() editor BEFORE _ready/setup run the rest of the lazy init cluster. The helper's
 	# _dock.setup() then triggers _ui_builder.ensure_editor_dialogs_initialized() exactly as the inline body did.
 	_sheet_io.init(self)
+	_external_watcher.init(self)
 	# What each open tab keeps while another is on screen (its reading, its scroll and selection,
 	# its edit log, its compiled output) and the stamp that says whether any of it is still true.
 	# Init-only like the helpers around it, so a test can switch tabs on a fresh .new() editor.
@@ -1319,6 +1320,7 @@ func _open_sheet_in_tab(sheet: EventSheetResource, path: String) -> void:
 			return
 	_sync_active_tab_state()
 	_open_tabs.append({"sheet": sheet, "path": path, "dirty": false})
+	_external_watcher.remember_tab(_open_tabs.size() - 1)
 	_activate_tab(_open_tabs.size() - 1)
 
 
@@ -1326,7 +1328,8 @@ func _open_sheet_in_tab(sheet: EventSheetResource, path: String) -> void:
 func _activate_tab(index: int) -> void:
 	if index < 0 or index >= _open_tabs.size():
 		return
-	if index != _active_tab_index:
+	var came_forward: bool = index != _active_tab_index
+	if came_forward:
 		_let_function_go()
 		_sync_active_tab_state()
 		# The tab being left keeps its reading - its rows, their layout, the scroll, the selection
@@ -1391,7 +1394,7 @@ func _activate_tab(index: int) -> void:
 			_set_status("")
 		else:
 			_set_status("Loaded: %s" % label)
-	elif seating == "reloaded":
+	elif seating == "reloaded" and _external_watcher.differs(index):
 		# The FILE moved while the reader was on another tab, so the rows were built again -
 		# from the sheet the editor is holding, which is not the same thing as reading the file
 		# back. Saying "reloaded" here told a reader their outside edits were on screen when
@@ -1405,6 +1408,9 @@ func _activate_tab(index: int) -> void:
 	if _menu_bar != null:
 		_menu_bar.announce_resting_strip(not _current_sheet_path.is_empty())
 	_persist_session()
+	# A tab brought to the front whose file changed behind it is asked about now, not at its next save.
+	if came_forward and is_visible_in_tree() and not _external_watcher.quiet:
+		_external_watcher.prompt_external_reload_if_changed.call_deferred()
 
 
 ## Makes a real toolbar control pulse, so a tutorial step that says "click Add Action" points at the
@@ -7358,6 +7364,9 @@ func _attach_behavior_to_selection() -> void:
 		return
 	if _current_sheet != null and _current_sheet.behavior_mode and not load("res://addons/eventsheet/editor/dock/unsaved_sheets.gd").save_current_first(self):
 		return
+	# Attaching writes a script sheet's own file, clean tab or not.
+	if _external_watcher.refuse_save():
+		return
 	var selected: Array[Node] = EditorInterface.get_selection().get_selected_nodes()
 	var result: Dictionary = load(AUTHOR_LOOP_PATH).attach_behavior(_current_sheet, selected[0] if not selected.is_empty() else null)
 	if bool(result.get("ok", false)):
@@ -8541,6 +8550,9 @@ func _write_project_texts(texts: Dictionary) -> void:
 	var failed: String = load("res://addons/eventsheet/editor/dock/scene_values.gd").write_all(texts)
 	if not failed.is_empty():
 		_set_status(EventSheetL10n.translate("%s could not be written, so no file was changed.") % failed.get_file(), true)
+		return
+	if _current_sheet != null and texts.has(_external_watcher.watched_path()):
+		_external_watcher.remember()
 
 
 ## The files of `expected` ({path: text}) that no longer hold that text: changed on disk since the step,

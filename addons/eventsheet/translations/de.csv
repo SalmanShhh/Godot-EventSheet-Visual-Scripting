@@ -11951,3 +11951,11 @@ Read as: %s,Gelesen als: %s
 "The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled; Godot 4.8 and later prefer a dock.","Die große Fläche, die sich die Tabs 2D, 3D und Script teilen. Ein Arbeitsbereichs-Plugin hängt seinen eigenen Bildschirm in On plugin enabled als Kind daran; Godot 4.8 und neuer zieht ein Dock vor."
 Asset Store (Godot 4.7 and later),Asset Store (Godot 4.7 und neuer)
 AssetLib (Godot 4.6),AssetLib (bei Godot 4.6)
+"%s has changes that are not saved, so it was left as it is and still uses %s.","%s hat nicht gespeicherte Änderungen, wurde daher so gelassen und verwendet weiter %s."
+its file changed on disk since it was opened - open its tab and press Save to choose,"seine Datei wurde seit dem Öffnen auf der Festplatte geändert - öffne seinen Tab und drücke Speichern, um zu wählen"
+%s was not saved: the file changed on disk since it was opened.,%s wurde nicht gespeichert: Die Datei wurde seit dem Öffnen auf der Festplatte geändert.
+Kept the version here. Save again to write it over %s.,"Die Version hier bleibt. Speichere erneut, um %s damit zu überschreiben."
+Nothing was saved: the file on disk changed since it was opened.,Nichts wurde gespeichert: Die Datei auf der Festplatte wurde seit dem Öffnen geändert.
+"Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.","„Neu laden“ liest die Datei von der Festplatte. „Diese Version behalten“ lässt stehen, was hier ist, und das nächste Speichern überschreibt die Datei; ihr Text bleibt in den Blattsicherungen."
+Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,"Nichts wurde gespeichert: Die Datei auf der Festplatte wurde geändert, während du sie hier bearbeitet hast. Welche Version möchtest du?"
+"Keep mine leaves your version here, and the next Save writes it over the file, whose text is kept in Sheet Backups. Using the file on disk keeps your edits in Sheet Backups first.","„Meine behalten“ lässt deine Version hier, und das nächste Speichern überschreibt die Datei; ihr Text bleibt in den Blattsicherungen. Wenn du die Datei von der Festplatte verwendest, werden deine Änderungen zuvor in den Blattsicherungen aufbewahrt."

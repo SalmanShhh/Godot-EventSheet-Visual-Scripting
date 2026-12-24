@@ -43,10 +43,35 @@ var _open_polling: bool = false
 ## The scene being read one script per frame, and whether that read is still running.
 var _scene_sheet: EventSheetResource = null
 var _scene_polling: bool = false
+## The tab the next script opened goes into, in place of a new one; -1 for a new tab.
+var _reload_into: int = -1
 
 
 func init(dock: Control) -> void:
 	_dock = dock
+
+
+## Reads a script sheet's file again into the tab it is in. The unsaved mark goes with the old sheet, at
+## once, not when the background read ends. A preview stays a preview and an unlocked sheet stays unlocked.
+func reload_in_place(index: int, path: String) -> void:
+	_reload_into = index
+	_load_sheet_from_path(path)
+	_reload_into = -1
+
+
+## Seats a sheet just read from `path`: into the tab being reloaded, else into a tab of its own.
+func _seat_opened(sheet: EventSheetResource, path: String) -> void:
+	var index: int = _reload_into
+	_reload_into = -1
+	if index < 0 or index >= _dock._open_tabs.size():
+		_dock.setup(sheet)
+		return
+	var old: Dictionary = _dock._open_tabs[index]
+	var held: EventSheetResource = old.get("sheet") as EventSheetResource
+	if held != null and not held.blocked_by_conflict() and not sheet.blocked_by_conflict():
+		sheet.read_only = held.read_only
+	_dock._open_tabs[index] = {"sheet": sheet, "path": path, "dirty": false, "group": old.get("group", "")}
+	_dock._activate_tab(index)
 
 
 func _load_sheet_from_path(path: String) -> void:
@@ -68,12 +93,23 @@ func _load_sheet_from_path(path: String) -> void:
 	if resolved_path.get_extension() == "tscn":
 		_open_scene_as_sheet(resolved_path)
 		return
-	var loaded: Resource = ResourceLoader.load(resolved_path)
+	# A .tres already in a tab is shown as that tab holds it, edits and all. One that is not is read from
+	# the file, never from the loader's cache, which may be older than what is on disk now.
+	_dock._sync_active_tab_state()
+	for index: int in range(_dock._open_tabs.size()):
+		if str(_dock._open_tabs[index].get("path", "")) != resolved_path:
+			continue
+		_dock._activate_tab(index)
+		if not _dock._dirty and _dock._external_watcher.differs(index):
+			load(_dock._external_watcher.RELOAD_FROM_DISK_PATH).reload(_dock, resolved_path)
+		return
+	var read: String = EventSheetExternalWatcher.digest(resolved_path)
+	var loaded: Resource = ResourceLoader.load(resolved_path, "", ResourceLoader.CACHE_MODE_REPLACE)
 	if loaded is EventSheetResource:
 		_dock.setup(loaded as EventSheetResource)
 		_dock._current_sheet_path = resolved_path
 		_dock._dirty = false
-		_dock._external_mtime = FileAccess.get_modified_time(resolved_path)
+		_dock._external_watcher.remember(read)
 		_dock._refresh_title_strip()
 		DOCK_REGISTRY.notify_lifecycle("opened", {"sheet": loaded, "path": resolved_path})
 		return
@@ -106,17 +142,18 @@ func _open_blocked_by_conflict(path: String) -> bool:
 	var markers: PackedInt32Array = EventSheetConflictGuard.marker_line_numbers(source)
 	if markers.is_empty():
 		return false
+	var read: String = EventSheetExternalWatcher.digest(path)
 	var raw: EventSheetResource = load(GDSCRIPT_IMPORTER_PATH).new().import_external(path, false)
 	if raw == null:
 		# Unreadable as anything at all: say the one true thing rather than opening an empty sheet.
 		_dock._set_status(EventSheetConflictGuard.banner_text(path.get_file(), markers), true)
 		return true
 	EventSheetConflictGuard.block(raw, markers)
-	_dock.setup(raw)
+	_seat_opened(raw, path)
 	_dock._current_sheet_path = path
 	_dock._dirty = false
 	_dock._refresh_title_strip()
-	_dock._external_mtime = FileAccess.get_modified_time(path)
+	_dock._external_watcher.remember(read)
 	_dock._preview_glue._refresh_preview_banner()
 	_dock._set_status(EventSheetConflictGuard.banner_text(path.get_file(), markers), true)
 	return true
@@ -153,6 +190,7 @@ func _begin_async_gd_open(resolved_path: String) -> void:
 	# One open at a time: an in-flight lift is abandoned (its result is discarded) so the newer
 	# request wins. Cancel makes the worker bail at its next function, so the join is short.
 	_abandon_open_job()
+	var read: String = EventSheetExternalWatcher.digest(resolved_path)
 	var raw: EventSheetResource = load(GDSCRIPT_IMPORTER_PATH).new().import_external(resolved_path, false)
 	if raw == null:
 		_dock._set_status("Open failed: could not read %s." % resolved_path.get_file(), true)
@@ -160,11 +198,11 @@ func _begin_async_gd_open(resolved_path: String) -> void:
 	# Open a .gd as a SAFE read-only PREVIEW by default - a casual look can never
 	# overwrite the hand-written script. "Edit Events" in the banner unlocks editing.
 	raw.read_only = true
-	_dock.setup(raw)
+	_seat_opened(raw, resolved_path)
 	_dock._current_sheet_path = resolved_path
 	_dock._dirty = false
 	_dock._refresh_title_strip()
-	_dock._external_mtime = FileAccess.get_modified_time(resolved_path)
+	_dock._external_watcher.remember(read)
 	_dock._preview_glue._refresh_preview_banner()
 	# A script its owner marked to stay code is shown and never worked on: no lift, no offers, and
 	# the read-only open above is the whole of it. The mark is a comment line in the file, so this is
@@ -337,7 +375,9 @@ func _finish_gd_open(sheet: EventSheetResource, raw_sheet: EventSheetResource, r
 	# rather than snapping the sheet back to read-only under the user.
 	sheet.read_only = raw_sheet.read_only if raw_sheet != null else true
 	sheet.external_source_path = resolved_path
-	_dock._open_tabs[tab_index] = {"sheet": sheet, "path": resolved_path, "dirty": false}
+	var read: String = str(_dock._open_tabs[tab_index].get(EventSheetExternalWatcher.BASELINE_KEY, ""))
+	_dock._open_tabs[tab_index] = {"sheet": sheet, "path": resolved_path, "dirty": false,
+		EventSheetExternalWatcher.BASELINE_KEY: read}
 	if is_active:
 		# Re-activating the tab reloads the viewport and re-points _current_sheet/_path/_dirty +
 		# clears undo. setup() cannot be used: it dedups by object identity, and this is a fresh
@@ -415,7 +455,7 @@ func _open_new_sheet(path: String) -> void:
 	_dock._current_sheet_path = resolved_path
 	_dock._dirty = false
 	_dock._refresh_title_strip()
-	_dock._external_mtime = FileAccess.get_modified_time(resolved_path)
+	_dock._external_watcher.remember()
 	_dock._preview_glue._refresh_preview_banner()
 	_dock._set_status("Created %s - start adding events, then Save." % resolved_path.get_file())
 
@@ -425,6 +465,8 @@ func _open_new_sheet(path: String) -> void:
 ## refuse to open a stale source when the sheet doesn't currently compile.
 func _save_backed_sheet() -> bool:
 	_last_warning_summary = ""
+	if _dock._external_watcher.refuse_save():
+		return false
 	# The .gd IS the sheet on this path - it deserves the same backup ring a .tres save
 	# gets (pre-save bytes first; the ring dedups no-op saves so it doesn't churn).
 	EventSheetBackups.backup_sheet(_dock._current_sheet.external_source_path)
@@ -438,7 +480,7 @@ func _save_backed_sheet() -> bool:
 	# row by row without reading every hand-written script of a big project that way.
 	load(KNOWN_SHEETS_PATH).note_saved(_dock._current_sheet.external_source_path)
 	_dock._dirty = false
-	_dock._external_mtime = FileAccess.get_modified_time(_dock._current_sheet.external_source_path)
+	_dock._external_watcher.remember()
 	_dock._refresh_title_strip()
 	# The file is written: record the compiler's warnings and ask the engine (on a worker thread, so
 	# the save is not slowed) whether it still parses - the check that used to run only on open.
@@ -560,13 +602,15 @@ func _on_save_requested(after_save_as: Callable = Callable()) -> void:
 	# Backup ring: the file's pre-save bytes go to user://eventsheet_backups first
 	# (eventsheets/editor/backup_count, 0 disables) - a bad save costs one save, not
 	# the sheet. Restore lives in Tools → Sheet Backups….
+	if _dock._external_watcher.refuse_save():
+		return
 	EventSheetBackups.backup_sheet(save_path)
 	var err: Error = ResourceSaver.save(_dock._current_sheet, save_path)
 	if err == OK:
 		_dock._current_sheet.take_over_path(save_path)
 		_dock._current_sheet_path = save_path
 		_dock._dirty = false
-		_dock._external_mtime = FileAccess.get_modified_time(save_path)
+		_dock._external_watcher.remember()
 		_refresh_documentation_for(save_path)
 		# Save As can change the path - keep the saved session pointing at it
 		# (sweep catch: sessions otherwise lag until the next tab switch).
@@ -723,7 +767,7 @@ func _save_sheet_to_path(path: String) -> void:
 		_dock._current_sheet.take_over_path(resolved_path)
 		_dock._current_sheet_path = resolved_path
 		_dock._dirty = false
-		_dock._external_mtime = FileAccess.get_modified_time(resolved_path)
+		_dock._external_watcher.remember()
 		_dock._refresh_title_strip()
 		if was_backed:
 			# Don't silently change the format under an expert: name the consequence. Every scene that
@@ -773,7 +817,7 @@ func _save_sheet_as_gdscript(path: String) -> bool:
 		_dock.setup(backed)
 		_dock._current_sheet_path = path
 		_dock._dirty = false
-	_dock._external_mtime = FileAccess.get_modified_time(path)
+	_dock._external_watcher.remember()
 	_dock._preview_glue._refresh_preview_banner()
 	_dock._set_status("Saved as GDScript: %s - the .gd is now the source of truth." % path.get_file())
 	return true

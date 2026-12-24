@@ -11951,3 +11951,11 @@ Read as: %s,Lu comme : %s
 "The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled; Godot 4.8 and later prefer a dock.","La grande zone partagée par les onglets 2D, 3D et Script. Un plugin d'espace de travail y ajoute son propre écran comme enfant dans On plugin enabled ; Godot 4.8 et les versions suivantes préfèrent un dock."
 Asset Store (Godot 4.7 and later),Asset Store (Godot 4.7 et versions suivantes)
 AssetLib (Godot 4.6),AssetLib (sous Godot 4.6)
+"%s has changes that are not saved, so it was left as it is and still uses %s.","%s a des modifications non enregistrées, il a donc été laissé tel quel et utilise toujours %s."
+its file changed on disk since it was opened - open its tab and press Save to choose,son fichier a changé sur le disque depuis son ouverture - ouvrez son onglet et appuyez sur Enregistrer pour choisir
+%s was not saved: the file changed on disk since it was opened.,%s n'a pas été enregistré : le fichier a changé sur le disque depuis son ouverture.
+Kept the version here. Save again to write it over %s.,La version d'ici est conservée. Enregistrez de nouveau pour l'écrire par-dessus %s.
+Nothing was saved: the file on disk changed since it was opened.,Rien n'a été enregistré : le fichier sur le disque a changé depuis son ouverture.
+"Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.","Recharger lit le fichier sur le disque. Garder cette version laisse ce qui est ici, et le prochain Enregistrer l'écrit par-dessus le fichier, dont le texte reste dans les sauvegardes de la feuille."
+Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,Rien n'a été enregistré : le fichier sur le disque a changé pendant que vous le modifiiez ici. Quelle version voulez-vous ?
+"Keep mine leaves your version here, and the next Save writes it over the file, whose text is kept in Sheet Backups. Using the file on disk keeps your edits in Sheet Backups first.","Garder la mienne laisse votre version ici, et le prochain Enregistrer l'écrit par-dessus le fichier, dont le texte reste dans les sauvegardes de la feuille. Utiliser le fichier du disque garde d'abord vos modifications dans ces sauvegardes."

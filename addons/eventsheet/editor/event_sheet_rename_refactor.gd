@@ -276,8 +276,16 @@ func rename_in_includers(old_name: String, new_name: String, candidate_paths: Pa
 	for sheet_path: String in candidate_paths:
 		if sheet_path == _dock._current_sheet_path:
 			continue
-		var other: EventSheetResource = load(sheet_path) as EventSheetResource
+		var held: bool = _dock._external_watcher.held_unsaved(sheet_path)
+		# Read from the file, not from the loader's cache, which may be older than what is on disk now.
+		var other: EventSheetResource = ResourceLoader.load(sheet_path, "",
+			ResourceLoader.CACHE_MODE_REUSE if held else ResourceLoader.CACHE_MODE_REPLACE) as EventSheetResource
 		if other == null or not other.includes.has(_dock._current_sheet_path):
+			continue
+		if held:
+			var left: String = EventSheetL10n.translate("%s has changes that are not saved, so it was left as it is and still uses %s.") % [sheet_path.get_file(), old_name]
+			push_warning(left)
+			_dock._set_status_notice.call_deferred(left)
 			continue
 		if EventSheetRefactor.rename_symbol(other, old_name, new_name) > 0:
 			# Claim the rename only when the save landed - an unchecked save reported the
@@ -286,6 +294,7 @@ func rename_in_includers(old_name: String, new_name: String, candidate_paths: Pa
 			EventSheetBackups.backup_sheet(sheet_path)
 			if ResourceSaver.save(other, sheet_path) == OK:
 				touched.append(sheet_path.get_file())
+				_dock._external_watcher.wrote(sheet_path, other)
 			else:
 				push_warning("EventSheets: rename could not save %s - it still uses '%s'." % [sheet_path, old_name])
 	return touched

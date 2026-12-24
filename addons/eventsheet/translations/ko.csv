@@ -11951,3 +11951,11 @@ Read as: %s,다음으로 읽음: %s
 "The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled; Godot 4.8 and later prefer a dock.","2D, 3D, Script 탭이 함께 쓰는 큰 영역입니다. 작업 공간 플러그인은 On plugin enabled에서 자기 화면을 이 영역의 자식으로 추가합니다. Godot 4.8 이상에서는 독을 권장합니다."
 Asset Store (Godot 4.7 and later),Asset Store (Godot 4.7 이상)
 AssetLib (Godot 4.6),AssetLib(Godot 4.6용)
+"%s has changes that are not saved, so it was left as it is and still uses %s.",%s에 저장하지 않은 변경이 있어 그대로 두었으며 아직 %s을(를) 사용합니다.
+its file changed on disk since it was opened - open its tab and press Save to choose,연 뒤로 디스크의 파일이 바뀌었습니다 - 해당 탭을 열고 저장을 눌러 선택하세요
+%s was not saved: the file changed on disk since it was opened.,%s이(가) 저장되지 않았습니다. 연 뒤로 디스크의 파일이 바뀌었습니다.
+Kept the version here. Save again to write it over %s.,여기 버전을 유지했습니다. 다시 저장하면 %s에 덮어씁니다.
+Nothing was saved: the file on disk changed since it was opened.,아무것도 저장하지 않았습니다. 연 뒤로 디스크의 파일이 바뀌었습니다.
+"Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.","'다시 불러오기'는 디스크의 파일을 읽습니다. '이 버전 유지'는 여기 내용을 그대로 두며, 다음 저장 때 파일에 덮어씁니다. 덮어쓰이는 내용은 시트 백업에 남습니다."
+Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,아무것도 저장하지 않았습니다. 여기서 편집하는 동안 디스크의 파일이 바뀌었습니다. 어느 버전을 쓸까요?
+"Keep mine leaves your version here, and the next Save writes it over the file, whose text is kept in Sheet Backups. Using the file on disk keeps your edits in Sheet Backups first.","'내 것 유지'는 내 버전을 여기 그대로 두며, 다음 저장 때 파일에 덮어씁니다. 덮어쓰이는 내용은 시트 백업에 남습니다. 디스크의 파일을 사용하면 먼저 내 편집을 시트 백업에 남깁니다."

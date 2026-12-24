@@ -11951,3 +11951,11 @@ Read as: %s,Leído como: %s
 "The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled; Godot 4.8 and later prefer a dock.","La zona grande que comparten las pestañas 2D, 3D y Script. Un plugin de espacio de trabajo añade su propia pantalla como hijo de ella en On plugin enabled; Godot 4.8 y posteriores prefieren un dock."
 Asset Store (Godot 4.7 and later),Asset Store (Godot 4.7 y posteriores)
 AssetLib (Godot 4.6),AssetLib (en Godot 4.6)
+"%s has changes that are not saved, so it was left as it is and still uses %s.","%s tiene cambios sin guardar, así que se dejó como está y sigue usando %s."
+its file changed on disk since it was opened - open its tab and press Save to choose,su archivo cambió en disco desde que se abrió - abre su pestaña y pulsa Guardar para elegir
+%s was not saved: the file changed on disk since it was opened.,%s no se guardó: el archivo cambió en disco desde que se abrió.
+Kept the version here. Save again to write it over %s.,Se conserva la versión de aquí. Guarda de nuevo para escribirla sobre %s.
+Nothing was saved: the file on disk changed since it was opened.,No se guardó nada: el archivo en disco cambió desde que se abrió.
+"Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.","Recargar lee el archivo en disco. Conservar esta versión deja lo que hay aquí, y el próximo Guardar lo escribe sobre el archivo, cuyo texto queda en las copias de seguridad de la hoja."
+Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,No se guardó nada: el archivo en disco cambió mientras lo editabas aquí. ¿Qué versión quieres?
+"Keep mine leaves your version here, and the next Save writes it over the file, whose text is kept in Sheet Backups. Using the file on disk keeps your edits in Sheet Backups first.","Conservar la mía deja tu versión aquí, y el próximo Guardar la escribe sobre el archivo, cuyo texto queda en las copias de seguridad de la hoja. Usar el archivo en disco guarda antes tus cambios en esas copias."

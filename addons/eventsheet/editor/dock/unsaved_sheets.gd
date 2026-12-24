@@ -27,6 +27,8 @@ static func status_text(dock: Control, for_scene: String = "") -> String:
 		var tab: Dictionary = dock._open_tabs[index]
 		var reason: String = refusal_reason(tab.get("sheet"), str(tab.get("path", "")))
 		if reason.is_empty():
+			reason = dock._external_watcher.skip_reason(index)
+		if reason.is_empty():
 			lines.append("- %s" % file_name(tab))
 		else:
 			lines.append("- %s (%s)" % [file_name(tab), reason])
@@ -43,11 +45,15 @@ static func save_dirty_tabs(dock: Control) -> PackedStringArray:
 	if indexes.is_empty():
 		return failed
 	var started_on: Variant = dock._current_sheet
+	# Nothing on this path can ask a question: a sheet whose file changed outside is left and named.
+	dock._external_watcher.quiet = true
 	for index: int in indexes:
 		if index >= dock._open_tabs.size():
 			continue
 		var tab: Dictionary = dock._open_tabs[index]
 		var reason: String = refusal_reason(tab.get("sheet"), str(tab.get("path", "")))
+		if reason.is_empty():
+			reason = dock._external_watcher.skip_reason(index)
 		if not reason.is_empty():
 			failed.append("%s: %s" % [file_name(tab), reason])
 			continue
@@ -63,6 +69,7 @@ static func save_dirty_tabs(dock: Control) -> PackedStringArray:
 		if dock._open_tabs[index].get("sheet") == started_on and index != dock._active_tab_index:
 			dock._activate_tab(index)
 			break
+	dock._external_watcher.quiet = false
 	if not failed.is_empty():
 		var report: String = EventSheetL10n.translate("These event sheets were not saved: %s") % " | ".join(failed)
 		push_warning(report)

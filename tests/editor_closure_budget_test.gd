@@ -39,7 +39,9 @@ const MEASURED_FILES: int = 284
 ## Raised by 8 for the vocabulary keeping each row's lower-cased search text, so a key pressed does not build it again.
 ## Raised by 200 for the Godot 4.8 Inspector note row and the session restore keeping one tab per file,
 ## both in files of the set.
-const MEASURED_LINES: int = 158937
+## Raised by 240 for a save comparing the file with what was opened before it writes, and asking where they differ,
+## all in files of the set.
+const MEASURED_LINES: int = 159177
 ## How far past the measured figure the closure may grow before the test fails. Room for
 ## ordinary growth of the files already in the set; not room for a new subtree. A flat margin, not a
 ## percentage, so the next overrun is caught while it is still small.

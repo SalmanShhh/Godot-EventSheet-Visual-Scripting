@@ -2,9 +2,14 @@
 class_name EventSheetExternalWatcher
 extends RefCounted
 
-# Watches the active sheet's file on disk (a script sheet's .gd, or a .tres) and offers to reload when
-# it diverges from what the editor last opened or saved. The reload dialog lives here; the mtime
-# baseline (_external_mtime) stays on the dock, written from its load and save sites.
+# Watches each tab's file on disk (a script sheet's .gd, or a .tres) against the BYTES that tab was
+# opened from or last saved as. Every save asks here first, so a file changed outside is never written
+# over without a word: a save by hand asks which version to keep, a save that cannot ask (Save All,
+# before a run, on quit) skips the sheet and names it. Times are not compared: a checkout that only
+# touches the time is not a change, and two writes inside one second are two.
+#
+# The digest is kept in the tab's own entry (BASELINE_KEY), so a background tab answers for itself.
+# `_external_mtime` stays on the dock and says only that the file existed, for the deleted-file path.
 
 const SHEET_COMPILER_PATH := "res://addons/eventforge/compiler/sheet_compiler.gd"
 const RELOAD_FROM_DISK_PATH := "res://addons/eventsheet/editor/dock/reload_from_disk.gd"
@@ -12,6 +17,14 @@ const RELOAD_FROM_DISK_PATH := "res://addons/eventsheet/editor/dock/reload_from_
 const UNSAVED_COPY := "user://eventsheet_unsaved_before_reload.gd"
 ## The custom action of the question's What Changed… button.
 const WHAT_CHANGED_ACTION: StringName = &"what_changed"
+## Tab entry: the digest of the file as this tab last read or wrote it.
+const BASELINE_KEY := "disk_md5"
+## Tab entry: the digest whose question was closed without an answer, so it is not asked again by itself.
+## A save still asks.
+const DISMISSED_KEY := "disk_dismissed"
+
+## True while something that cannot ask is saving (Save All, play, quit), so no question is raised.
+var quiet: bool = false
 
 var _dock: Control = null
 var _external_reload_dialog: ConfirmationDialog = null
@@ -33,27 +46,113 @@ func watched_path() -> String:
 	return path if path.get_extension() == "tres" else ""
 
 
+## The file a tab stands on, spelled as `watched_path` spells the front one.
+func file_of(index: int) -> String:
+	if index < 0 or index >= _dock._open_tabs.size():
+		return ""
+	if index == _dock._active_tab_index:
+		return watched_path()
+	var sheet: EventSheetResource = _dock._open_tabs[index].get("sheet") as EventSheetResource
+	if sheet == null:
+		return ""
+	if not sheet.external_source_path.is_empty():
+		return sheet.external_source_path
+	var path: String = str(_dock._open_tabs[index].get("path", ""))
+	if path.is_empty():
+		path = sheet.resource_path
+	return path if path.get_extension() in ["tres", "res"] else ""
+
+
+## The digest of a file as it is now, "" when there is none.
+static func digest(path: String) -> String:
+	return FileAccess.get_md5(path) if not path.is_empty() and FileAccess.file_exists(path) else ""
+
+
+## The front tab has just read or written its file: this is what it stands on from now. `read` is the
+## digest taken before a read, when the file could have changed while it was being read.
+func remember(read: String = "") -> void:
+	var path: String = watched_path()
+	if path.is_empty():
+		var sheet: EventSheetResource = _dock._current_sheet
+		path = sheet.resource_path if sheet != null else ""
+	_dock._external_mtime = FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else 0
+	remember_tab(_dock._active_tab_index, read)
+
+
+func remember_tab(index: int, read: String = "") -> void:
+	if index < 0 or index >= _dock._open_tabs.size():
+		return
+	var tab: Dictionary = _dock._open_tabs[index]
+	var path: String = file_of(index) if index != _dock._active_tab_index else watched_path()
+	if path.is_empty():
+		path = str(tab.get("path", ""))
+	tab[BASELINE_KEY] = read if not read.is_empty() else digest(path)
+	tab.erase(DISMISSED_KEY)
+
+
+## True when a tab's file holds other bytes than the tab was opened from or saved as. A file that is gone
+## is not "changed": the dock has its own answer for that.
+func differs(index: int) -> bool:
+	if index < 0 or index >= _dock._open_tabs.size():
+		return false
+	var was: String = str(_dock._open_tabs[index].get(BASELINE_KEY, ""))
+	var now: String = digest(file_of(index))
+	return not was.is_empty() and not now.is_empty() and was != now
+
+
+## True when writing a tab would lose what somebody else put in its file. A script the save would leave
+## exactly as it now is on disk loses nothing, and is taken as read.
+func would_write_over(index: int) -> bool:
+	if not differs(index):
+		return false
+	var sheet: EventSheetResource = _dock._current_sheet if index == _dock._active_tab_index \
+		else _dock._open_tabs[index].get("sheet") as EventSheetResource
+	if sheet != null and not sheet.external_source_path.is_empty() and str(load(SHEET_COMPILER_PATH).echo(sheet).get("output", "")) \
+			== FileAccess.get_file_as_string(sheet.external_source_path):
+		remember_tab(index)
+		return false
+	return true
+
+
+## Why a save that cannot ask leaves a tab unwritten, "" when it may write it.
+func skip_reason(index: int) -> String:
+	if not would_write_over(index):
+		return ""
+	return EventSheetL10n.translate("its file changed on disk since it was opened - open its tab and press Save to choose")
+
+
+## The gate in front of every write of the front tab's file. True when the write must not happen; a save
+## by hand is asked which version to keep.
+func refuse_save() -> bool:
+	if not would_write_over(_dock._active_tab_index):
+		return false
+	if not quiet:
+		ask(true)
+	_dock._set_status(EventSheetL10n.translate("%s was not saved: the file changed on disk since it was opened.") % watched_path().get_file(), true)
+	return true
+
+
 ## True when the active sheet's file changed on disk since open/save.
 func sheet_changed_on_disk() -> bool:
-	if watched_path().is_empty():
-		return false
-	var disk_mtime: int = FileAccess.get_modified_time(watched_path())
-	return disk_mtime != 0 and _dock._external_mtime != 0 and disk_mtime != _dock._external_mtime
+	return differs(_dock._active_tab_index)
 
 
-## Re-reads the active sheet from disk (a script: fresh lossless import + ACE lift; a .tres: a fresh load).
+## Re-reads the active sheet from disk (a script: fresh lossless import + ACE lift; a .tres: a fresh load),
+## into the tab it is in.
 func reload_external_sheet() -> void:
 	if watched_path().is_empty():
 		return
+	var name: String = watched_path().get_file()
 	if _dock._current_sheet.external_source_path.is_empty():
 		load(RELOAD_FROM_DISK_PATH).reload(_dock, watched_path())
 	else:
-		_dock._load_sheet_from_path(_dock._current_sheet.external_source_path)
-	_dock._set_status("Reloaded from disk: %s" % watched_path().get_file())
+		_dock._sheet_io.reload_in_place(_dock._active_tab_index, _dock._current_sheet.external_source_path)
+	_dock._set_status("Reloaded from disk: %s" % name)
 
 
+## Asked when the editor is focused again and when a tab comes to the front.
 func prompt_external_reload_if_changed() -> void:
-	if not sheet_changed_on_disk():
+	if quiet or not sheet_changed_on_disk():
 		return
 	# A read-only PREVIEW has no editor changes to lose, so it re-renders LIVE: silently re-import the
 	# file the moment it changes on disk (edit the .gd in the script editor, refocus the Event Sheets
@@ -61,19 +160,39 @@ func prompt_external_reload_if_changed() -> void:
 	if _dock._current_sheet != null and _dock._current_sheet.read_only:
 		reload_external_sheet()
 		return
+	if str(_dock._open_tabs[_dock._active_tab_index].get(DISMISSED_KEY, "")) == digest(watched_path()):
+		return
+	ask(false)
+
+
+## The question. `saving` says it was raised by a save, which then has not happened.
+func ask(saving: bool) -> void:
 	# Focus comes back to the editor while the question is still open; asking twice helps nobody.
 	if is_instance_valid(_external_reload_dialog) and _external_reload_dialog.visible:
 		return
 	var dirty: bool = bool(_dock._dirty)
-	var ask: Dictionary = load(RELOAD_FROM_DISK_PATH).reload_prompt(watched_path().get_file(), dirty, FileAccess.get_modified_time(watched_path()))
-	# Keeping the editor version remembers the new mtime, so the question is asked once per change.
+	var index: int = _dock._active_tab_index
+	var tab_id: String = _dock._tab_state.tab_id(index)
+	var path: String = watched_path()
+	var asked_about: String = digest(path)
+	var question: Dictionary = load(RELOAD_FROM_DISK_PATH).reload_prompt(path.get_file(), dirty, FileAccess.get_modified_time(path), saving)
+	# Keeping the editor version takes the file as it was when asked: a later change is asked about again.
 	var keep: Callable = func() -> void:
-		if _dock._current_sheet != null:
-			_dock._external_mtime = FileAccess.get_modified_time(watched_path())
-	ask["on_cancel"] = keep
-	ask["on_main"] = keep if dirty else reload_external_sheet
-	ask["on_danger"] = use_file_on_disk
-	_external_reload_dialog = load(_dock.SMALL_PROMPT_PATH).open(_dock, ask)
+		var at: int = _dock._tab_state.index_of_tab_id(tab_id)
+		if at < 0:
+			return
+		_dock._open_tabs[at][BASELINE_KEY] = asked_about
+		if saving:
+			_dock._set_status(EventSheetL10n.translate("Kept the version here. Save again to write it over %s.") % path.get_file())
+	# Closing the question chooses nothing: a save still asks.
+	question["on_cancel"] = func() -> void:
+		var at: int = _dock._tab_state.index_of_tab_id(tab_id)
+		if at >= 0:
+			_dock._open_tabs[at][DISMISSED_KEY] = asked_about
+	question["on_also"] = keep
+	question["on_main"] = keep if dirty else reload_external_sheet
+	question["on_danger"] = use_file_on_disk
+	_external_reload_dialog = load(_dock.SMALL_PROMPT_PATH).open(_dock, question)
 	if _dock._current_sheet.external_source_path.is_empty():
 		return  # What Changed reads a script sheet's file; a .tres has no such diff
 	# What Changed… opens the row-language diff OVER the question, so it is read before choosing; it
@@ -84,6 +203,32 @@ func prompt_external_reload_if_changed() -> void:
 	dialog.custom_action.connect(func(action: StringName) -> void:
 		if action == WHAT_CHANGED_ACTION:
 			_dock._sheet_diff.open(dialog))
+
+
+# ── Writes this editor makes to other sheets' files (project-wide renames) ──────────────────────
+
+
+## A project-wide write landed in `path` as `sheet`: a clean tab holding that file now shows what was
+## written, so its next save neither asks nor puts the old text back.
+func wrote(path: String, sheet: EventSheetResource) -> void:
+	_dock._sync_active_tab_state()
+	for index: int in range(_dock._open_tabs.size()):
+		if file_of(index) != path:
+			continue
+		_dock._open_tabs[index]["sheet"] = sheet
+		_dock._tab_state.invalidate(index)
+		remember_tab(index)
+		if index == _dock._active_tab_index:
+			_dock._activate_tab(index)
+
+
+## True when a tab holds edits of `path` that are not saved: a project-wide write leaves that file alone.
+func held_unsaved(path: String) -> bool:
+	_dock._sync_active_tab_state()
+	for index: int in range(_dock._open_tabs.size()):
+		if bool(_dock._open_tabs[index].get("dirty", false)) and file_of(index) == path:
+			return true
+	return false
 
 
 ## "Use the file on disk": the version in the editor goes into the backup ring first, as the question

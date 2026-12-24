@@ -11951,3 +11951,11 @@ Read as: %s,Понято как: %s
 "The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled; Godot 4.8 and later prefer a dock.","Большая область, общая для вкладок 2D, 3D и Script. Плагин рабочей области добавляет свой экран дочерним узлом этой области в On plugin enabled; в Godot 4.8 и новее предпочтителен док."
 Asset Store (Godot 4.7 and later),Asset Store (Godot 4.7 и новее)
 AssetLib (Godot 4.6),AssetLib (в Godot 4.6)
+"%s has changes that are not saved, so it was left as it is and still uses %s.","В %s есть несохранённые изменения, поэтому он оставлен как есть и по-прежнему использует %s."
+its file changed on disk since it was opened - open its tab and press Save to choose,"его файл изменился на диске после открытия - откройте вкладку и нажмите «Сохранить», чтобы выбрать"
+%s was not saved: the file changed on disk since it was opened.,%s не сохранён: файл изменился на диске после открытия.
+Kept the version here. Save again to write it over %s.,"Оставлена версия отсюда. Сохраните ещё раз, чтобы записать её поверх %s."
+Nothing was saved: the file on disk changed since it was opened.,Ничего не сохранено: файл на диске изменился после открытия.
+"Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.","«Перезагрузить» читает файл на диске. «Оставить эту версию» сохраняет здесь то, что есть, и следующее сохранение запишет это поверх файла; его текст останется в резервных копиях листа."
+Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,"Ничего не сохранено: файл на диске изменился, пока вы редактировали его здесь. Какую версию оставить?"
+"Keep mine leaves your version here, and the next Save writes it over the file, whose text is kept in Sheet Backups. Using the file on disk keeps your edits in Sheet Backups first.","«Оставить мою» сохраняет здесь вашу версию, и следующее сохранение запишет её поверх файла; его текст останется в резервных копиях листа. Если взять файл с диска, ваши правки сначала попадут в эти копии."

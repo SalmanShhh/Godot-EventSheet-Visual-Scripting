@@ -11951,3 +11951,11 @@ Read as: %s,読み取り: %s
 "The big area the 2D, 3D and Script tabs share. A workspace plugin adds its own screen as a child of this in On plugin enabled; Godot 4.8 and later prefer a dock.",2D、3D、Script の各タブが共有する大きな領域です。ワークスペースプラグインは On plugin enabled で自分の画面をこの子として追加します。Godot 4.8 以降はドックが推奨されます。
 Asset Store (Godot 4.7 and later),Asset Store (Godot 4.7 以降)
 AssetLib (Godot 4.6),AssetLib（Godot 4.6）
+"%s has changes that are not saved, so it was left as it is and still uses %s.",%s には未保存の変更があるため、そのまま残しました。まだ %s を使っています。
+its file changed on disk since it was opened - open its tab and press Save to choose,開いてからファイルがディスク上で変更されました - タブを開いて保存を押し、選んでください
+%s was not saved: the file changed on disk since it was opened.,%s は保存されませんでした。開いてからファイルがディスク上で変更されています。
+Kept the version here. Save again to write it over %s.,ここの版を残しました。もう一度保存すると %s に上書きします。
+Nothing was saved: the file on disk changed since it was opened.,何も保存していません。開いてからディスク上のファイルが変更されました。
+"Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.",「再読み込み」はディスク上のファイルを読みます。「この版を残す」はここの内容をそのままにし、次の保存でファイルに上書きします。上書きされる内容はシートのバックアップに残ります。
+Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?,何も保存していません。ここで編集している間にディスク上のファイルが変更されました。どちらの版にしますか？
+"Keep mine leaves your version here, and the next Save writes it over the file, whose text is kept in Sheet Backups. Using the file on disk keeps your edits in Sheet Backups first.",「自分の版を残す」はここの版をそのままにし、次の保存でファイルに上書きします。上書きされる内容はシートのバックアップに残ります。ディスクのファイルを使う場合は、先にあなたの編集をバックアップに残します。

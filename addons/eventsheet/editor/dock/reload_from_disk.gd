@@ -30,15 +30,16 @@ static func reload(dock: Control, path: String) -> void:
 	var index: int = dock._active_tab_index
 	dock._open_tabs[index] = {"sheet": fresh, "path": path, "dirty": false}
 	dock._activate_tab(index)
-	dock._external_mtime = FileAccess.get_modified_time(path)
+	dock._external_watcher.remember()
 
 
 ## What the reload question says, and which answer is the safe one. With unsaved edits here, keeping
 ## them is the blue answer and the file on disk is the risky one; on a clean tab a reload loses
 ## nothing, so Reload is the blue answer and nothing is painted as dangerous. The list above the
 ## answers says, before anyone chooses, whether this tab has edits to lose and when the file changed
-## (`changed_at` is its modification time, 0 when unknown).
-static func reload_prompt(file_name: String, dirty: bool, changed_at: int = 0) -> Dictionary:
+## (`changed_at` is its modification time, 0 when unknown). `saving` says a save raised the question and
+## has not happened. Closing the question (Esc, the close box) is neither answer.
+static func reload_prompt(file_name: String, dirty: bool, changed_at: int = 0, saving: bool = false) -> Dictionary:
 	var at: String = "" if changed_at <= 0 else Time.get_time_string_from_unix_time(
 		changed_at + int(Time.get_time_zone_from_system().get("bias", 0)) * 60).left(5)
 	var ask: Dictionary = {
@@ -51,14 +52,21 @@ static func reload_prompt(file_name: String, dirty: bool, changed_at: int = 0) -
 		"note": EventSheetL10n.translate("Reloading reads its events again; there is nothing for Ctrl+Z to take back."),
 		"glyph": "!",
 		"main": EventSheetL10n.translate("Reload"),
-		"cancel": EventSheetL10n.translate("Keep this version"),
+		"cancel": "",
+		"also": EventSheetL10n.translate("Keep this version"),
 	}
+	if saving and not dirty:
+		ask["say"] = EventSheetL10n.translate("Nothing was saved: the file on disk changed since it was opened.")
+		ask["note"] = EventSheetL10n.translate("Reload reads the file on disk. Keep this version leaves what is here, and the next Save writes it over the file, whose text is kept in Sheet Backups.")
 	if dirty:
 		ask.merge({
 			"say": EventSheetL10n.translate("The file on disk changed while you were editing it here. Which version do you want?"),
 			"note": EventSheetL10n.translate("Using the file on disk keeps your unsaved edits as a backup in Sheet Backups first; Ctrl+Z cannot bring them back."),
 			"main": EventSheetL10n.translate("Keep mine"),
-			"cancel": "",
+			"also": "",
 			"danger": EventSheetL10n.translate("Use the file on disk"),
 		}, true)
+		if saving:
+			ask["say"] = EventSheetL10n.translate("Nothing was saved: the file on disk changed while you were editing it here. Which version do you want?")
+			ask["note"] = EventSheetL10n.translate("Keep mine leaves your version here, and the next Save writes it over the file, whose text is kept in Sheet Backups. Using the file on disk keeps your edits in Sheet Backups first.")
 	return ask

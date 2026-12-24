@@ -421,7 +421,7 @@ func apply_group_edit(group: EventGroup, new_name: String, new_desc: String, ext
 	var touched: PackedStringArray = PackedStringArray()
 	if new_value[0] != old_value and not _dock._current_sheet_path.is_empty():
 		touched = switch_rows_in_includers(_dock._current_sheet_path, old_value, new_value[0],
-			EventSheetProjectFind.list_project_sheets())
+			EventSheetProjectFind.list_project_sheets(), _dock._external_watcher)
 	if moved[0] == 0 and touched.is_empty():
 		_dock._mark_dirty("Updated group: %s" % group.display_name())
 		return true
@@ -436,19 +436,27 @@ func apply_group_edit(group: EventGroup, new_name: String, new_desc: String, ext
 ## name the same switch. Closed sheets have no undo, so each is backed up first, and a sheet is only
 ## reported once its save landed. Returns the file names written.
 static func switch_rows_in_includers(own_path: String, old_value: String, new_value: String,
-		candidate_paths: PackedStringArray) -> PackedStringArray:
+		candidate_paths: PackedStringArray, watcher: RefCounted = null) -> PackedStringArray:
 	var touched: PackedStringArray = PackedStringArray()
 	for sheet_path: String in candidate_paths:
 		if sheet_path == own_path:
 			continue
-		var other: EventSheetResource = load(sheet_path) as EventSheetResource
+		var held: bool = watcher != null and watcher.held_unsaved(sheet_path)
+		# Read from the file, not from the loader's cache, which may be older than what is on disk now.
+		var other: EventSheetResource = ResourceLoader.load(sheet_path, "",
+			ResourceLoader.CACHE_MODE_REUSE if held else ResourceLoader.CACHE_MODE_REPLACE) as EventSheetResource
 		if other == null or not other.includes.has(own_path):
+			continue
+		if held:
+			push_warning(EventSheetL10n.translate("%s has changes that are not saved, so it was left as it is and still uses %s.") % [sheet_path.get_file(), old_value])
 			continue
 		if EventSheetGroupFacts.rewrite_switch_rows(other, old_value, new_value) == 0:
 			continue
 		EventSheetBackups.backup_sheet(sheet_path)
 		if ResourceSaver.save(other, sheet_path) == OK:
 			touched.append(sheet_path.get_file())
+			if watcher != null:
+				watcher.wrote(sheet_path, other)
 		else:
 			push_warning("EventSheets: a group rename could not save %s - it still switches %s." % [sheet_path, old_value])
 	return touched
