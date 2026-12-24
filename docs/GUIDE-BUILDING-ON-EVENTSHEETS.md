@@ -917,7 +917,7 @@ EventSheets.register_preference(func() -> Control:
 	return toggle)
 ```
 
-The row joins the Welcome window's Preferences card, built fresh each time it opens.
+The row joins the General page of **Tools > Settings**, built fresh each time the window opens.
 
 ### 27. One action, no provider file
 

@@ -5,10 +5,10 @@ extends RefCounted
 # EventForge - the Welcome window's one question: how do you usually make games?
 #
 # Each answer sets settings the editor already owns - the words preset, the sheet theme, the
-# GDScript panel - and says so in one line. These pins hold the table and the line
-# to each other, by value, so the card can never promise one thing and set another:
+# GDScript panel - and says in one line what it does. These pins hold the table and the lines
+# to each other, by value, so the window can never promise one thing and set another:
 #   1. what each answer sets;
-#   2. the sentence under the answers, word for word;
+#   2. each answer and the line under it, word for word;
 #   3. the theme an answer names is a file that ships, and the guide it opens is a page that ships.
 
 const SUPPORT := preload("res://tests/support.gd")
@@ -21,27 +21,18 @@ static func run() -> bool:
 	return SUPPORT.pins("welcome_came_from_test", [
 		["from another event-sheet editor: still Godot's words, nobody is switched", sheets["words"], EventSheetWords.PRESET_GODOT],
 		["and the Classic sheet look", sheets["theme"], "res://addons/eventsheet/themes/classic_sheet_theme.tres"],
-		["and the migration guide", sheets["guide"], "GUIDE-MOVING-FROM-ANOTHER-EVENT-SHEET-EDITOR"],
+		["and the migration guide", sheets["guide"], "guide:GUIDE-MOVING-FROM-ANOTHER-EVENT-SHEET-EDITOR"],
 		["from GDScript: Godot's words and the code beside the sheet", [godot["words"], godot["code_panel"]],
 			[EventSheetWords.PRESET_GODOT, true]],
 		["new: Godot's words and the tour", [fresh["words"], fresh["tour"]],
 			[EventSheetWords.PRESET_GODOT, true]],
-		["the sentence for another event-sheet editor",
-			EventSheetWelcomeWindow.choice_summary(EventSheetWelcomeWindow.CAME_FROM_SHEETS),
-			"Sets: Godot words, Classic sheet theme, the migration guide open in the Manual. Change any of it later in Tools ▸ Words and the View menu."],
-		["the sentence for GDScript",
-			EventSheetWelcomeWindow.choice_summary(EventSheetWelcomeWindow.CAME_FROM_GDSCRIPT),
-			"Sets: Godot words, the editor-matching theme, the GDScript panel beside every sheet. Change any of it later in Tools ▸ Words and the View menu."],
-		["the sentence for someone new",
-			EventSheetWelcomeWindow.choice_summary(EventSheetWelcomeWindow.CAME_FROM_NEW),
-			"Sets: Godot words, the editor-matching theme, the tour. Change any of it later in Tools ▸ Words and the View menu."],
-		["the SETS line names every setting and its value",
-			EventSheetWelcomeWindow.choice_sets(EventSheetWelcomeWindow.CAME_FROM_SHEETS),
-			"words = Godot words · theme = Classic sheet · GDScript panel = off · tour = off"],
+		["the answer for someone new", [fresh["label"], fresh["says"]],
+			["I'm new to event sheets", "Starts the two-minute tour"]],
+		["the answer for another event-sheet editor", [sheets["label"], sheets["says"]],
+			["I use another event sheet editor", "Familiar look, and a guide to what's different"]],
+		["the answer for GDScript", [godot["label"], godot["says"]],
+			["I write GDScript", "Shows the code beside each sheet"]],
 		["the theme it names ships", ResourceLoader.exists(str(sheets["theme"])), true],
-		["the guide it opens ships in the Manual", EventSheetDocLibrary.has_page(str(sheets["guide"])), true],
-		["a project with no showcase scene is not offered the showcase door",
-			EventSheetWelcomeWindow.offers_door("Open the playable showcase scene", false), false],
-		["...but still every other door", EventSheetWelcomeWindow.offers_door("Take the 2-minute tour", false), true],
-		["...and a project holding one is offered it", EventSheetWelcomeWindow.offers_door("Open the playable showcase scene", true), true],
+		["the guide it opens ships in the Manual", EventSheetDocLibrary.has_page(str(sheets["guide"]).trim_prefix("guide:")), true],
+		["and is an id the Manual opens", EventSheetDocExplain.resolve(str(sheets["guide"]))["valid"], true],
 	])

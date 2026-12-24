@@ -911,6 +911,8 @@ func build(root: Node) -> void:
 	# are "how the editor answers to me". It is the whole of what the retired Settings menu carried;
 	# id 63 is the next number the Tools menu has never used, because an id belongs to its menu and a
 	# moved item cannot bring its old number into a menu that already spent it.
+	tools_popup.add_item("Settings…", 64)
+	tools_popup.set_item_tooltip(tools_popup.get_item_index(64), "Simple mode, the code beside each sheet, and the settings extensions add.")
 	tools_popup.add_item("Words…", 63)
 	tools_popup.set_item_tooltip(tools_popup.get_item_index(63), "Every word the sheet lets you choose, on one page, with a live preview of an event in them.")
 	tools_popup.add_item("Report an Issue…", 20)
@@ -939,6 +941,7 @@ func build(root: Node) -> void:
 			21: _dock._translation_studio.open()
 			14: _dock._run_diagnostics_action()
 			63: _dock.open_words_settings()
+			64: _dock.open_settings()
 	)
 	tools_popup.set_item_tooltip(tools_popup.get_item_index(24), "Every open sheet on one page - how big each is, how much of it is described, what the Doctor said about it - plus a search that reaches all of them and the page each sheet writes about itself.")
 	tools_popup.set_item_tooltip(tools_popup.get_item_index(25), "The documentation chores in one window: rewrite the page each sheet writes about itself, check what the guides do not answer, export the Manual as a browsable site, write out a translator's missing keys. Nothing is published - drafts stay drafts.")
@@ -965,7 +968,7 @@ func build(root: Node) -> void:
 	)
 	_add_toolbar_separator(_toolbar)
 	# Simple Mode is no longer a pill on the strip: the strip is already calm, so the audience flag
-	# reads and flips from View ▸ Simple Mode (id 11) and from the Welcome window, where a reader
+	# reads and flips from View ▸ Simple Mode (id 11) and from Tools > Settings, where a reader
 	# meets it first. Every one of its other powers is untouched.
 	# GDScript stays a one-click toggle on the EXPANDED strip (the pairing thesis: honest output,
 	# always one click away), beside its twin in View ▸ GDScript Panel - the same toggle, the same

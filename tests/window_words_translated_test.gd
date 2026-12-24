@@ -31,14 +31,15 @@ static func run() -> bool:
 	var rows: Array = [
 		["the tour's first step", str(TOUR.steps()[0]["task"]),
 			"Sieh dir das Blatt an: Bedingungen stehen in der linken Spur, Aktionen in der rechten."],
-		["a Welcome answer's summary", WELCOME.choice_summary(WELCOME.CAME_FROM_NEW).begins_with("Setzt: "), true],
+		["a Welcome answer's line", str(WELCOME.choice_settings(WELCOME.CAME_FROM_NEW)["says"]),
+			"Startet die zweiminütige Tour"],
 		["a turned-off event in Loose Ends", str((loose[0] as Dictionary).get("label", "")) if not loose.is_empty() else "",
 			"Ereignis 1 ist ausgeschaltet"],
 		["a Sheet Type kind's sentence", EventSheetL10n.translate(SHEET_TYPE_DIALOG.TYPE_HINTS[0]),
 			"Einfache Ereignisse auf dem Node, an den dieses Blatt angehängt ist."],
 		["a shortcut's name", EventSheetL10n.translate(EventSheetShortcuts.label_for("add_comment")), "Kommentar hinzufügen"],
 		["what a word names", EventSheetL10n.translate(EventSheetWords.names_what("group")), "eine Godot-Gruppe"],
-		["the Words page's title", words_title, "Wörter: wähle, wie das Blatt Dinge nennt"],
+		["the settings window's title", words_title, "EventSheets-Einstellungen"],
 		["a preset's name", EventSheetWords.preset_label(EventSheetWords.PRESET_FAMILIAR), "Vertraute Wörter"],
 	]
 	EventSheetL10n.set_locale(before)

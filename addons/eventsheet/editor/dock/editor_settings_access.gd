@@ -58,3 +58,18 @@ static func stored_flag(key: String) -> Variant:
 ## first-run moments (the Welcome and its Simple Mode, a one-time note) on nobody.
 static func is_scripted_run(arguments: PackedStringArray = OS.get_cmdline_args()) -> bool:
 	return arguments.has("--script") or arguments.has("-s")
+
+
+## How the Expressions list writes a behaviour it reaches: "" picks by the sheet (the guarded form on
+## a sheet that spawns a lot), "path" always writes $Name, "guarded" always get_node_or_null.
+static func behaviour_lookups() -> String:
+	var settings: Object = current()
+	if settings == null:
+		return ""
+	return str(settings.call("get_project_metadata", "eventsheets", "behaviour_lookups", ""))
+
+
+static func set_behaviour_lookups(mode: String) -> void:
+	var settings: Object = current()
+	if settings != null:
+		settings.call("set_project_metadata", "eventsheets", "behaviour_lookups", mode)

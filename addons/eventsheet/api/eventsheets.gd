@@ -1393,7 +1393,7 @@ const PACK_DIRECTORIES := preload("res://addons/eventsheet/api/pack_directories.
 
 ## Extension starters: [{label, build: Callable()->EventSheetResource}] - ids 1000+ in the dialog.
 static var _starters: Array[Dictionary] = []
-## Welcome Preferences rows: Array[Callable() -> Control].
+## Settings window rows: Array[Callable() -> Control].
 static var _preference_builders: Array[Callable] = []
 ## Dictionary-defined ACEs live in the registry's extras (see register_simple_ace).
 static var _simple_aces: Array[ACEDefinition] = []
@@ -1725,9 +1725,9 @@ static func param_commit_validator_for(hint: String) -> Callable:
 	return EXTENSION_REGISTRIES.param_commit_validator_for(hint)
 
 
-## Adds a row to the Welcome window's Preferences card: `builder()` returns the Control (built
-## fresh each time the Welcome first builds). Give your extension's setting a home without
-## inventing a settings dialog.
+## Adds a row to the General page of the plugin's settings window (Tools > Settings): `builder()`
+## returns the Control, built fresh each time the window opens. Give your extension's setting a home
+## without inventing a settings dialog.
 static func register_preference(builder: Callable) -> void:
 	_preference_builders.append(builder)
 

@@ -2,7 +2,10 @@
 class_name EventSheetWordsSettingsDialog
 extends AcceptDialog
 
-# Settings > Words: every word the sheet lets you choose, on one page, with a live preview.
+# The plugin's settings window: a General page (how the editor behaves, plus the rows extensions
+# register) and a Words page with every word the sheet lets you choose and a live preview.
+#
+# On the Words page:
 #
 # One row per choosable word: what it names on the left ("an inheritance set"), then the word it
 # reads as with Familiar Words ON and the word it reads as with Familiar Words OFF - a dropdown
@@ -24,16 +27,48 @@ var _preview_action: Label = null
 var _preset_option: OptionButton = null
 var _preview_verbs: Label = null
 var _strip: EventSheetPopupUI.HelpStrip = null
+var _tabs: TabContainer = null
+var _general: VBoxContainer = null
+var _reset: Button = null
+## The dock, whose Simple Mode the General page switches; null leaves that row out.
+var dock: Object = null
+
+const GENERAL_TAB := 0
+const WORDS_TAB := 1
+const GENERAL_PATH := "res://addons/eventsheet/editor/dock/general_settings_tab.gd"
 
 
 func _init() -> void:
-	title = EventSheetL10n.translate("Words: choose what the sheet calls things")
+	title = EventSheetL10n.translate("EventSheets Settings")
 	ok_button_text = EventSheetL10n.translate("Close")
 	EventSheetPopupUI.main_button(get_ok_button())
 	var reset: Button = add_button("Reset to defaults", false)
+	_reset = reset
 	reset.tooltip_text = EventSheetL10n.translate("Drops every word you chose and goes back to the two defaults. The Familiar Words toggle itself is left alone.")
 	reset.pressed.connect(_on_reset_pressed)
-	add_child(EventSheetPopupUI.margined(_build_body()))
+	_tabs = TabContainer.new()
+	_general = VBoxContainer.new()
+	_general.name = "General"
+	_tabs.add_child(_general)
+	var words: Control = _build_body()
+	words.name = "Words"
+	_tabs.add_child(words)
+	_tabs.set_tab_title(GENERAL_TAB, EventSheetL10n.translate("General"))
+	_tabs.set_tab_title(WORDS_TAB, EventSheetL10n.translate("Words"))
+	_tabs.current_tab = WORDS_TAB
+	_tabs.tab_changed.connect(func(tab: int) -> void: _reset.visible = tab == WORDS_TAB)
+	add_child(EventSheetPopupUI.margined(_tabs))
+
+
+## Turns to a page. The General page is rebuilt each time, so it reads the stored choices as they
+## are now and shows the rows registered since it was last open.
+func show_tab(tab: int) -> void:
+	for child: Node in _general.get_children():
+		_general.remove_child(child)
+		child.queue_free()
+	_general.add_child(load(GENERAL_PATH).build(dock))
+	_tabs.current_tab = tab
+	_reset.visible = tab == WORDS_TAB
 
 
 func _build_body() -> Control:
@@ -55,7 +90,7 @@ func _build_body() -> Control:
 	page.add_child(table_card)
 	page.add_child(EventSheetPopupUI.titled_card("live preview", _build_preview()))
 	# The choices are the reader's alone, which is worth saying wherever the pointer is.
-	var stored: Label = _strip.add_line(EventSheetL10n.translate("STORED"))
+	var stored: Label = _strip.add_line(EventSheetL10n.translate("Stored"))
 	_strip.set_line(stored, EventSheetL10n.translate("with your editor settings, not the project - two people can read one sheet in different words"))
 	page.add_child(_strip)
 	return page

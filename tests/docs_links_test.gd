@@ -77,7 +77,7 @@ static func _test_hardwired_doc_paths() -> bool:
 	# The Welcome window no longer names a file: it opens the migration guide by its Manual id, and
 	# the page that id names has to ship inside the plugin for the in-editor Manual to draw it.
 	all_passed = _check("the migration guide the Welcome window opens ships in the Manual",
-		EventSheetDocLibrary.has_page(EventSheetWelcomeWindow.MIGRATION_GUIDE_ID), true) and all_passed
+		EventSheetDocLibrary.has_page(EventSheetWelcomeWindow.MIGRATION_GUIDE_ID.trim_prefix("guide:")), true) and all_passed
 	all_passed = _check("the guide index the docs window opens is swept",
 		seen.has("docs/README.md"), true) and all_passed
 	# And the detector must be able to FAIL: the same regex on a call site naming a guide that is

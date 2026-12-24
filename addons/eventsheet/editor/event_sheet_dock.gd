@@ -8804,15 +8804,26 @@ var _behaviour_library_window: ConfirmationDialog = null
 var _docs_housekeeping_dialog: AcceptDialog = null
 
 
-## Tools ▸ Words: every choosable word on one page. A change is baked into row TEXT at build
-## time, so every open view is rebuilt rather than redrawn.
+## Tools ▸ Words: the settings window on its Words page. A word change is baked into row TEXT at
+## build time, so every open view is rebuilt rather than redrawn.
 func open_words_settings() -> void:
+	open_settings(1)
+
+
+## Tools ▸ Settings: the plugin's settings window, on the page asked for.
+func open_settings(tab: int = 0) -> void:
 	if _words_settings_dialog == null:
 		_words_settings_dialog = load(WORDS_SETTINGS_DIALOG_PATH).new()
 		_words_settings_dialog.words_changed.connect(_on_words_changed)
 		add_child(_words_settings_dialog)
+	_words_settings_dialog.dock = self
 	_words_settings_dialog.refresh()
-	EventSheetWindowPlacement.popup_centered(_words_settings_dialog, Vector2i(680, 560))
+	_words_settings_dialog.show_tab(tab)
+	# The Words page holds a long table; the General page is as tall as its few choices.
+	if tab == 0:
+		EventSheetPopupUI.popup_fitted(_words_settings_dialog, Vector2i(420, 0))
+	else:
+		EventSheetWindowPlacement.popup_centered(_words_settings_dialog, Vector2i(680, 560))
 
 
 func _on_words_changed() -> void:

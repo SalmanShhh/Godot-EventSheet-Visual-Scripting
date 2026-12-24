@@ -458,26 +458,15 @@ static func run() -> bool:
 	toolbar_editor._welcome._build()
 	all_passed = _check("welcome self-sizes to its content (AcceptDialog)",
 		toolbar_editor._welcome._welcome_window is AcceptDialog, true) and all_passed
-	# The body is wrapped in the shared EventSheetPopupUI.margined() helper now (a MarginContainer
-	# child of the dialog) rather than a hand-named "WelcomeMargin" - assert real margins remain.
-	var welcome_margin: MarginContainer = null
-	for child: Node in toolbar_editor._welcome._welcome_window.get_children():
-		if child is MarginContainer:
-			welcome_margin = child as MarginContainer
-			break
-	all_passed = _check("welcome content sits inside real margins",
-		welcome_margin != null and welcome_margin.get_theme_constant("margin_left") >= 8, true) and all_passed
-	all_passed = _check("welcome exposes the native-default checkbox for reopen sync",
-		toolbar_editor._welcome._native_check is CheckBox, true) and all_passed
-	# An answer is CHOSEN by a click and applied by Apply: the click only says what it would set.
 	var welcome: EventSheetWelcomeWindow = toolbar_editor._welcome
+	var start_button: Button = (welcome._welcome_window as ConfirmationDialog).get_ok_button()
 	var words_before: Dictionary = EventSheetWords.snapshot()
-	(welcome._answers[EventSheetWelcomeWindow.CAME_FROM_GDSCRIPT] as Button).pressed.emit()
-	all_passed = SUPPORT.pins("welcome_answer_waits_for_apply", [
-		["a click chooses the answer", welcome._picked, EventSheetWelcomeWindow.CAME_FROM_GDSCRIPT],
-		["and the strip says what Apply would set", welcome._sets_value.text,
-			EventSheetWelcomeWindow.choice_sets(EventSheetWelcomeWindow.CAME_FROM_GDSCRIPT)],
-		["but nothing is set until Apply", EventSheetWords.snapshot(), words_before],
+	(welcome._answers[EventSheetWelcomeWindow.CAME_FROM_GDSCRIPT] as CheckBox).button_pressed = true
+	all_passed = SUPPORT.pins("welcome_answer_waits_for_start", [
+		["the buttons say Start and Skip", [start_button.text,
+			(welcome._welcome_window as ConfirmationDialog).get_cancel_button().text], ["Start", "Skip"]],
+		["one answer is chosen at a time", welcome.picked(), EventSheetWelcomeWindow.CAME_FROM_GDSCRIPT],
+		["and nothing is set until Start", EventSheetWords.snapshot(), words_before],
 	]) and all_passed
 	toolbar_editor.free()
 

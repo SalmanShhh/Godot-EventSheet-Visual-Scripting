@@ -188,6 +188,7 @@ const MAKERS: Dictionary = {
 ##   kind "recent"       target = the file path
 ##   kind "learn"        target = the Manual doc id
 ##   kind "practice_tours" target = "" (the list of the eight tours to pick from)
+##   kind "shooter_tour" target = "" (the ten-step walk that builds a top-down shooter)
 ##   kind "this_editor"  target = "" (only in the plugin's own repo)
 static func columns(showcases: PackedStringArray, recents: Array,
 		is_editor_project: bool = false, abouts: Dictionary = {}) -> Array:
@@ -226,6 +227,10 @@ static func columns(showcases: PackedStringArray, recents: Array,
 		learn.append({"kind": "learn", "label": str(tutorial.get("title", "")),
 			"tag": EventSheetDocTutorials.minutes_label(int(tutorial.get("minutes", 0))), "pitch": str(tutorial.get("lead", "")),
 			"target": EventSheetDocTutorials.doc_id(str(tutorial.get("id", "")))})
+	learn.append({"kind": "shooter_tour", "label": EventSheetL10n.translate("Build a top-down shooter"),
+		"tag": EventSheetL10n.translate("10 steps"),
+		"pitch": EventSheetL10n.translate("Ten steps beside your sheet, each ticked off when its row lands."),
+		"target": ""})
 	learn.append({"kind": "practice_tours", "label": EventSheetL10n.translate("Learn GDScript by building"),
 		"tag": EventSheetL10n.translate("8 short tours"),
 		"pitch": EventSheetL10n.translate("One idea per tour - variables, if, loops, functions, signals, waiting, match, your own class - each done by typing a line and checked on a small practice game."),
@@ -298,7 +303,7 @@ static func row_icon(entry: Dictionary) -> String:
 			return "PackedScene"
 		"recent":
 			return "File"
-		"learn", "practice_tours":
+		"learn", "practice_tours", "shooter_tour":
 			return "Help"
 	return "Folder"
 
@@ -334,6 +339,8 @@ static func opens_line(entry: Dictionary) -> String:
 			return EventSheetL10n.translate("%s in the sheet editor.") % target
 		"learn":
 			return EventSheetL10n.translate("This lesson in the Manual, beside the sheet.")
+		"shooter_tour":
+			return EventSheetL10n.translate("The tour window opens beside your sheet.")
 		"practice_tours":
 			return EventSheetL10n.translate("A list of the eight tours; the one you pick opens a practice sheet and the tour window beside it.")
 	return EventSheetL10n.translate("The editor's own source.")
@@ -505,7 +512,7 @@ func _build() -> void:
 	_columns_scroll.resized.connect(_arrange)
 	outer.add_child(_columns_scroll)
 	_strip = EventSheetPopupUI.help_strip("", "", "", "", EventSheetPalette.scaled_f(640.0))
-	_opens_value = _strip.add_line(EventSheetL10n.translate("OPENS"))
+	_opens_value = _strip.add_line(EventSheetL10n.translate("Opens"))
 	outer.add_child(_strip)
 	var foot: HBoxContainer = HBoxContainer.new()
 	foot.add_theme_constant_override("separation", EventSheetPopupUI.ROW_SEPARATION)
@@ -850,6 +857,8 @@ func activate(entry: Dictionary) -> void:
 			_dock.reopen_sheet_path(target)
 		"learn":
 			_dock.open_documentation(target)
+		"shooter_tour":
+			load("res://addons/eventsheet/api/eventsheets.gd").start_tour(load("res://addons/eventsheet/editor/dock/shooter_tour.gd").steps())
 		"practice_tours":
 			_pick_practice_tour()
 			return

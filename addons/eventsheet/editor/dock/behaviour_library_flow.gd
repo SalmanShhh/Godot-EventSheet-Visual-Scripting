@@ -3,8 +3,8 @@ class_name EventSheetBehaviourLibraryFlow
 extends RefCounted
 
 # The editor's half of the behaviour library: copying a pack in and attaching it, taking one out,
-# tidying away the ones nothing uses, and the Welcome's kits. EventSheetPackLibrary answers the
-# questions (what a pack needs, who uses it, which folders a kit brings); this file does the work in
+# tidying away the ones nothing uses. EventSheetPackLibrary answers the
+# questions (what a pack needs, who uses it); this file does the work in
 # the open editor - the copy, Godot's import of what was copied, the node, the undo step, the trash -
 # and says what it did in the dock's status line.
 #
@@ -221,24 +221,6 @@ func _after_change() -> void:
 		_dock._refresh_ace_registry()
 	if on_changed.is_valid():
 		on_changed.call()
-
-
-# --- the Welcome's kits ------------------------------------------------------------------------
-
-
-## Copies in every folder the chosen kits bring and imports them. Returns {"ok", "message", "copied"}.
-## A coroutine: await it.
-func add_kits(chosen: Array[Dictionary]) -> Dictionary:
-	var wanted: PackedStringArray = EventSheetPackLibrary.kit_folders(chosen)
-	var copied: Dictionary = await copy_and_import(wanted)
-	var added: PackedStringArray = copied.get("copied", PackedStringArray())
-	if not added.is_empty():
-		_after_change()
-	var message: String = str(copied.get("message", "")) if not bool(copied.get("ok", false)) \
-		else (EventSheetL10n.translate("Nothing was added.") if added.is_empty()
-			else EventSheetL10n.translate("Added %d behaviours to eventsheet_addons/. Add each to a node with Add Child Node (Ctrl+A), and set its values in the Inspector.") % added.size())
-	_dock._set_status(message, not bool(copied.get("ok", false)))
-	return {"ok": bool(copied.get("ok", false)), "message": message, "copied": added}
 
 
 # --- removing ----------------------------------------------------------------------------------

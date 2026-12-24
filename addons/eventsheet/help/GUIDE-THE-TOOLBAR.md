@@ -93,7 +93,7 @@ One button, five groups, then two doors at its foot:
 | **Add** | The whole authoring vocabulary: Event, Condition, Action, Section, Comment (each printing its key), signals, the three kinds of variable, the Declare submenu, functions, shared sheets, sub-events, Or, Else, Pattern, a code block, and one entry per registered custom block kind |
 | **Edit** | Copy, Paste, Undo, Redo, Extract Selection to Shared Sheet, Find References, Generate from Description |
 | **View** | Everything about what is on screen: the panels and lenses, zoom, split and detached views, Sheet theme, Load / Reload Theme, the Theme Editor, Preview In Language, Simple Mode, Familiar Words, the Outline, the Sheet Map, the Debugger, Saved Views, Arrange by, the collapse sweeps, Add toolbar, Full toolbar, Text labels |
-| **Tools** | Debug and project work: breakpoints, Live Values, Event Trace, Bookmarks, Find in Project, Project View, Project Doctor, Check Sheet for Errors, the Studios, Lift Report and Workbench, Compare With, Loose Ends, Find Repeated Rows, Run Tests, the Replay Recorder, Welcome, the Tour, Words |
+| **Tools** | Debug and project work: breakpoints, Live Values, Event Trace, Bookmarks, Find in Project, Project View, Project Doctor, Check Sheet for Errors, the Studios, Lift Report and Workbench, Compare With, Loose Ends, Find Repeated Rows, Run Tests, the Replay Recorder, Welcome, the Tour, Settings, Words |
 | _(foot)_ | **Manual...** and **What's new...**, the two doors a reader looks for by name rather than by group |
 
 That is a long list behind one button, which is exactly why it is behind one button.
@@ -249,7 +249,7 @@ the door inside the sheet that reaches the same thing without a menu at all.
 | **View** (menu) | Menu > View |  |  |
 | **Tools** (menu) | Menu > Tools |  |  |
 | **Settings** (menu) | Retired. Its one item, **Words...**, is Menu > Tools > Words... |  |  |
-| **Simple Mode** (pill) | Menu > View > Simple Mode, and the Welcome window |  |  |
+| **Simple Mode** (pill) | Menu > View > Simple Mode, and Tools > Settings |  |  |
 | **GDScript** (panel toggle) | The expanded strip, and Menu > View > GDScript Panel: one toggle, two doors |  |  |
 | **Theme picker** (dropdown) | Menu > View > Sheet theme, a submenu built from the very same preset list with this sheet's theme ticked |  |  |
 | **Quick add or find** | Still on the strip |  |  |
@@ -260,7 +260,7 @@ Two additions came with the rest, and they are additions of *surface*, not of po
 ## What Simple Mode actually does
 
 Simple Mode is the audience flag. It is offered on first run, it lives at **Menu > View > Simple
-Mode** and in the Welcome window, and it is remembered per project. It used to be a pill on the
+Mode** and in **Tools > Settings**, and it is remembered per project. It used to be a pill on the
 strip; it stopped being one when the strip stopped needing calming.
 
 **Simple Mode does not touch the toolbar at all.** The strip is already at rest, and two calm strips

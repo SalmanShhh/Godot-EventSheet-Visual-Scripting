@@ -1,6 +1,6 @@
 # Top-Down Shooter Tutorial
 
-Many people who made games in Construct 3 started with the same one: a player that faces the mouse, bullets, monsters that take a few hits, an explosion and a score. This page builds that game in Godot EventSheets, one row at a time, with the GDScript each row becomes written beside it. The finished game ships as the **Top-Down Shooter** showcase (`demo/showcase/top_down_shooter/`), and the Welcome window's **Build a top-down shooter (10 steps)** button walks the same ten steps beside your sheet, ticking each one off when the row lands.
+Many people who made games in Construct 3 started with the same one: a player that faces the mouse, bullets, monsters that take a few hits, an explosion and a score. This page builds that game in Godot EventSheets, one row at a time, with the GDScript each row becomes written beside it. The finished game ships as the **Top-Down Shooter** showcase (`demo/showcase/top_down_shooter/`), and the Start window's **Build a top-down shooter** entry walks the same ten steps beside your sheet, ticking each one off when the row lands.
 
 The only new idea is step 6. Everything else is a habit you already have.
 
