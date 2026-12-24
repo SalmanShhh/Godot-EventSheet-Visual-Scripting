@@ -116,6 +116,7 @@ All ACEs live in the **Platformer** category and target the `PlatformerMovement`
 | Jump | (none) | Jumps from the floor or within coyote time, off a wall (if wall jump is enabled), or as a mid-air (double) jump if any remain. If none is available right now, the press is buffered and fires the instant a jump becomes possible. Call it on the raw jump-button press. |
 | Jump Released | (none) | Call when the jump button is released - cuts the rise short for variable jump height (hold to go higher). Only has an effect while variable jump height is on and the body is still rising. |
 | Set Move Speed | `speed` (float) | Changes the horizontal run speed live (for a sprint, a slow patch, a haste power-up). The Inspector `move_speed` is the starting value; set it back when the effect ends. |
+| Drop Through Platform | (none) | Falls through the jump-through platform the body stands on. Does nothing on solid ground or in the air, and only with gravity pointing down. |
 | Set Gravity Angle | `angle` (float) | Points gravity in a new direction in degrees (90 = down, 270 = up, 0 = right) and rotates the whole movement frame with it: floors, runs, and jumps follow. Flip a level upside down or walk on walls with one action. |
 | Reset Jumps | (none) | Refills the air-jump count, for example after grabbing a power-up or hitting a bounce pad. |
 
@@ -212,6 +213,10 @@ On "jump" released
 ```
 
 Coyote time and buffering are already inside Jump, so a press just after a ledge or just before landing still counts.
+
+**Dropping through a platform.** Drop Through Platform reads no input of its own. The usual event is
+"Down is held and Jump is pressed -> Drop Through Platform", placed above the normal jump event,
+with Else on the jump event so one press never does both.
 
 ### 2. Double jump with a flair
 

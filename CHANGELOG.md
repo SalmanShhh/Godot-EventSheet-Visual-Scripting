@@ -33,6 +33,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Autocomplete no longer raises a script error while looking for the event that holds an action.
 - **Open as Event Sheet** and **Go to Sheet Row** in the Script editor's file list did nothing. They work now, and the Shader Editor's list no longer offers Open as Event Sheet for a shader.
 - A door that had to build the workspace (the first Open as Event Sheet of a session) could read a file of last session's into a second tab and leave another tab in front. It now ends with one tab per file and the file you asked for in front.
+### Added: Platformer Movement drops through platforms
+
+- **Drop Through Platform** falls through the jump-through platform the body stands on, on tiles and on one-way collision shapes of any margin. It does nothing on solid ground, half on solid ground, or in the air, and a jump pressed in the same frame does not fire.
+
 ### Added: Platformer Pathfinding sees every jump-through platform
 
 - **Add Tile Layer To Nav Graph** reads one more TileMapLayer into the same graph, such as a layer that holds only the platforms. Auto Build takes every enabled layer the body collides with whose tile size, scale and position line up, and warns once about one that does not. Regenerate, Regenerate Region and Watch Tile Edits read them all.

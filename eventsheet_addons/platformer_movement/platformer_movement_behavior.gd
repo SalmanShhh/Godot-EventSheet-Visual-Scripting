@@ -7,7 +7,7 @@ class_name PlatformerMovement
 extends Node
 ## Full jump-and-run movement for a CharacterBody2D in one drop: acceleration and friction, gravity with a terminal velocity, coyote time, jump buffering, variable jump height, multi-jump, wall slide, and wall jump. You only fire Jump on the button press, tune the feel in the Inspector, and react to triggers like On Jumped and On Landed.
 ##
-## Changes on its parent: up_direction, velocity, move_and_slide().
+## Changes on its parent: up_direction, velocity, global_position, move_and_slide().
 
 # @ace_hidden
 ## The node this behavior acts on. Empty: its parent.
@@ -38,6 +38,8 @@ signal wall_jumped
 var _air_time: float = 0.0
 ## Seconds left in which a jump pressed early is still remembered.
 var _buffer_timer: float = 0.0
+## True from a drop through a platform until the next physics frame, while the floor flag is out of date.
+var _dropped_through: bool = false
 ## Seconds left in which a jump still works after walking off a ledge.
 var _coyote_timer: float = 0.0
 ## Which way the host faces: 1 right, -1 left.
@@ -87,6 +89,23 @@ var ai_move_axis: float = 0.0
 ## Max fall speed while wall sliding (px/s).
 @export var wall_slide_speed: float = 80.0
 
+# The world box around the host's enabled collision shapes; an empty box when it has none.
+func _body_box() -> Rect2:
+	var box := Rect2()
+	for child in host.get_children():
+		var one := Rect2()
+		if child is CollisionShape2D and child.shape != null and not child.disabled:
+			one = child.global_transform * child.shape.get_rect()
+		elif child is CollisionPolygon2D and not child.disabled and not child.polygon.is_empty():
+			var points: PackedVector2Array = child.global_transform * child.polygon
+			one = Rect2(points[0], Vector2.ZERO)
+			for point in points:
+				one = one.expand(point)
+		else:
+			continue
+		box = one if box.size == Vector2.ZERO else box.merge(one)
+	return box
+
 func _physics_process(delta: float) -> void:
 	if host == null:
 		return
@@ -99,7 +118,8 @@ func _physics_process(delta: float) -> void:
 	var v_down := host.velocity.dot(down)
 	var v_right := host.velocity.dot(right)
 	var was_on_floor := _was_on_floor
-	var on_floor := host.is_on_floor()
+	var on_floor := host.is_on_floor() and not _dropped_through
+	_dropped_through = false
 	if not on_floor:
 		v_down = minf(v_down + gravity * delta, max_fall_speed)
 		_air_time += delta
@@ -140,7 +160,7 @@ func _physics_process(delta: float) -> void:
 func jump() -> void:
 	if host == null:
 		return
-	if host.is_on_floor() or _coyote_timer > 0.0:
+	if (host.is_on_floor() and not _dropped_through) or _coyote_timer > 0.0:
 		_perform_jump(jump_velocity)
 		jumped.emit()
 	elif enable_wall_jump and host.is_on_wall():
@@ -165,6 +185,26 @@ func jump_released() -> void:
 		var rise := host.velocity.dot(_gravity_down())
 		if rise < 0.0:
 			_set_down_velocity(rise * jump_cut_factor)
+
+# @ace_action
+# @ace_name("Drop Through Platform")
+# @ace_description("Falls through the jump-through platform the body stands on. Does nothing on solid ground or in the air.")
+# @ace_display_template("Drop through the platform underfoot")
+# @ace_codegen_template("$PlatformerMovement.drop_through_platform()")
+func drop_through_platform() -> void:
+	if host == null or not host.is_on_floor() or not _gravity_down().is_equal_approx(Vector2.DOWN):
+		return
+	var margin := _one_way_margin_underfoot()
+	if margin < 0.0:
+		return
+	var distance := maxf(margin + 2.0, 3.0)
+	if host.floor_snap_length > 0.0:
+		distance = maxf(distance, host.floor_snap_length + margin)
+	host.global_position.y += distance
+	host.velocity.y = 0.0
+	_coyote_timer = 0.0
+	_buffer_timer = 0.0
+	_dropped_through = true
 
 # @ace_action
 # @ace_name("Set Gravity Angle")
@@ -271,5 +311,40 @@ func _perform_jump(velocity_y: float) -> void:
 		return
 	_set_down_velocity(velocity_y)
 	_coyote_timer = 0.0
+
+func _one_way_margin_underfoot() -> float:
+	# How far the body has to move down to pass the one-way ground under its feet: the largest
+	# margin of what it stands on, or -1 when any of it is solid or nothing can be read.
+	var box := _body_box()
+	if box.size == Vector2.ZERO:
+		return -1.0
+	var query := PhysicsPointQueryParameters2D.new()
+	query.collision_mask = host.collision_mask
+	query.exclude = [host.get_rid()]
+	var space := host.get_world_2d().direct_space_state
+	var margin := -1.0
+	for x in [box.get_center().x, box.position.x + 1.0, box.end.x - 1.0]:
+		query.position = Vector2(x, box.end.y + 2.0)
+		for hit in space.intersect_point(query):
+			var under: Object = hit.get("collider")
+			if under is TileMapLayer:
+				var layer: TileMapLayer = under
+				var data := layer.get_cell_tile_data(layer.local_to_map(layer.to_local(query.position)))
+				if data == null:
+					continue
+				for physics_layer in range(layer.tile_set.get_physics_layers_count()):
+					if (layer.tile_set.get_physics_layer_collision_layer(physics_layer) & host.collision_mask) == 0:
+						continue
+					for index in range(data.get_collision_polygons_count(physics_layer)):
+						if not data.is_collision_polygon_one_way(physics_layer, index):
+							return -1.0
+						margin = maxf(margin, data.get_collision_polygon_one_way_margin(physics_layer, index))
+			elif under is CollisionObject2D:
+				var body: CollisionObject2D = under
+				var owner_id := body.shape_find_owner(int(hit.get("shape", 0)))
+				if not body.is_shape_owner_one_way_collision_enabled(owner_id):
+					return -1.0
+				margin = maxf(margin, body.get_shape_owner_one_way_collision_margin(owner_id))
+	return margin
 
 # Platformer movement: attach under a CharacterBody2D. Run with ui_left/ui_right, call Jump (with coyote time + buffering), and turn on wall slide / wall jump / double jump in the Inspector. Call Jump Released when the player lets go of the jump button for variable jump height.

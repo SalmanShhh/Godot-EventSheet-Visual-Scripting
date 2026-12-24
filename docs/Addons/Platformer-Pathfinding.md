@@ -187,6 +187,9 @@ slopes is a jump-through SLOPE, below); `portal` (an instant blink);
 `portal_gradual` (a straight-line move at a speed, with the movement sibling paused - ladders,
 lifts, ziplines); and `platform` (a moving platform ride).
 
+Agents drop by themselves wherever their route says so. For the player, use Drop Through Platform
+on Platformer Movement.
+
 **One-way slopes.** A tile whose collision polygons are all one-way and whose top edge rises by more
 than a quarter tile across the cell reads as `jump_thru_slope_left` (rises to the right, "/") or
 `jump_thru_slope_right` (rises to the left); before, it read as a flat `jump_thru`. An agent walks

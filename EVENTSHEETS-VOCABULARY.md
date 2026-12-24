@@ -2036,6 +2036,7 @@ Demo EventSheet ACE addon. Drop scripts like this into res://eventsheet_addons/ 
 #### Actions
 - **Jump** - Jumps: from the floor or within coyote time, off a wall (if enabled), or a mid-air (double) jump if any remain. If none are available right now, the press is buffered.
 - **Jump Released** - Call when the jump button is released - cuts the rise short for variable jump height (hold = higher).
+- **Drop Through Platform** - Falls through the jump-through platform the body stands on. Does nothing on solid ground or in the air.
 - **Set Gravity Angle** (`angle: float`) - Points gravity in a new direction, in degrees (90 = down, 270 = up, 0 = right) - the whole movement frame rotates with it: floor detection, running, and jumps follow. Flip a level upside down or run on walls with one action.
 - **Set Move Speed** (`speed: float`) - Changes the horizontal move speed.
 - **Reset Jumps** - Refills the air-jump count (e.g. after grabbing a power-up).
