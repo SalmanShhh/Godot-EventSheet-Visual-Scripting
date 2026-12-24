@@ -3692,7 +3692,7 @@ func add_portal_from_nodes(entrance: Node, exit: Node, bidirectional: bool, kind
 	if not (entrance is Node2D) or not (exit is Node2D):
 		return
 	_use_shared_map()
-	var existing: int = _same_portal(Vector2.ZERO, Vector2.ZERO, bidirectional, kind, cost, speed, tag, entrance as Node2D, exit as Node2D)
+	var existing: int = _same_portal(Vector2.ZERO, Vector2.ZERO, bidirectional, kind, cost, speed, tag, [entrance, exit])
 	if existing >= 0:
 		_last_portal_id = existing
 		return
@@ -4796,14 +4796,14 @@ func _same_spot(one: Vector2, other: Vector2) -> bool:
 # @ace_hidden
 ## The id of a registered portal that already does exactly this, or -1. Every agent of a level may
 ## run the same Add row; one portal is kept. Ends that follow nodes are compared by the nodes.
-func _same_portal(from: Vector2, to: Vector2, both: bool, portal_kind: String, cost: float, speed: float, tag: String, entrance: Node2D, exit: Node2D) -> int:
+func _same_portal(from: Vector2, to: Vector2, both: bool, portal_kind: String, cost: float, speed: float, tag: String, nodes: Array) -> int:
 	for portal in _portals:
 		if portal.both != both or portal.type != portal_kind or portal.tag != tag or not is_equal_approx(portal.cost, cost):
 			continue
 		if portal_kind == "gradual" and not is_equal_approx(portal.speed, speed):
 			continue
-		if entrance != null:
-			if portal.from_follows and portal.to_follows and portal.from_node == entrance and portal.to_node == exit:
+		if not nodes.is_empty():
+			if portal.from_follows and portal.to_follows and portal.from_node == nodes[0] and portal.to_node == nodes[1]:
 				return portal.id
 		elif not portal.from_follows and not portal.to_follows:
 			if (_same_spot(portal.from, from) and _same_spot(portal.to, to)) or (both and _same_spot(portal.from, to) and _same_spot(portal.to, from)):
@@ -4814,7 +4814,7 @@ func _same_portal(from: Vector2, to: Vector2, both: bool, portal_kind: String, c
 ## Registers a portal unless one like it is there; either way Last Portal Id names it.
 func _add_portal_once(from: Vector2, to: Vector2, both: bool, portal_kind: String, cost: float, speed: float, tag: String) -> void:
 	_use_shared_map()
-	var existing: int = _same_portal(from, to, both, portal_kind, cost, speed, tag, null, null)
+	var existing: int = _same_portal(from, to, both, portal_kind, cost, speed, tag, [])
 	if existing >= 0:
 		_last_portal_id = existing
 		return

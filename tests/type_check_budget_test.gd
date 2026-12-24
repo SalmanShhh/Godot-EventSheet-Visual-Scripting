@@ -18,9 +18,8 @@ const CHECK_BUDGET_MS: float = 100.0
 ## What the row sweep adds to the biggest sheet, in milliseconds: every line compiled at once the first time
 ## the sheet's types are seen (210 to 234 ms idle, 318 to 480 ms under the parallel suite), and with every line
 ## known, what an edit costs on top of the walk (10 to 13 ms idle, 22 to 25 ms loaded). Both a little over twice
-## the loaded worst, rounded up. The pack has since grown by a fifth in lines to compile, and the first
-## sweep's budget by half.
-const SWEEP_COLD_BUDGET_MS: float = 1500.0
+## the loaded worst, rounded up.
+const SWEEP_COLD_BUDGET_MS: float = 1000.0
 const SWEEP_WARM_BUDGET_MS: float = 60.0
 
 
