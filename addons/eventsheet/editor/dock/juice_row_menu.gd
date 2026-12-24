@@ -22,8 +22,8 @@ const MENU_ID: int = 9702
 ## The providers a Juice Player's rows come from: the pack's own name and the old one.
 const PROVIDERS: PackedStringArray = ["JuicePlayer", "FeedbackPlayer"]
 
-## The name the workspace goes by in the editor's row of main screens.
-const MAIN_SCREEN: String = "EventSheet"
+## The way to the workspace, which also builds it the first time.
+const WORKSPACE_DOOR_PATH: String = "res://addons/eventforge/editor/workspace_door.gd"
 
 ## The rows that play the list on the node the row names.
 const PLAY_IDS: PackedStringArray = ["play", "play_and_wait", "play_backwards"]
@@ -192,5 +192,5 @@ static func sheets_in(corpus: PackedStringArray, player_name: String) -> PackedS
 ## the first time, so the sheet is taken whether or not the workspace was ever opened. True when the editor
 ## took the sheet.
 static func open_sheet(path: String) -> bool:
-	EditorInterface.set_main_screen_editor(MAIN_SCREEN)
+	load(WORKSPACE_DOOR_PATH).bring_workspace_forward()
 	return bool(load("res://addons/eventsheet/api/eventsheets.gd").call("open_sheet", path))

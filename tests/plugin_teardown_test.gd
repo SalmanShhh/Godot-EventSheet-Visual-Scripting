@@ -34,6 +34,11 @@ static func run() -> bool:
 	# workspace tab disappears on disable.
 	passed = _check("the main-screen editor is freed in _exit_tree",
 		source.contains("get_editor_main_screen") and (source.contains("queue_free()") or source.contains(".free()")), true) and passed
+	# From Godot 4.8 the workspace sits in a dock of the plugin's own, which has to be taken out again.
+	var exit_tree: String = source.get_slice("func _exit_tree()", 1).get_slice("\nfunc ", 0)
+	passed = _check("the workspace dock is removed and freed in _exit_tree",
+		[exit_tree.contains("\"remove_dock\", _workspace_dock"), exit_tree.contains("_workspace_dock.queue_free()"),
+		exit_tree.contains("show_workspace = Callable()")], [true, true, true]) and passed
 	return passed
 
 

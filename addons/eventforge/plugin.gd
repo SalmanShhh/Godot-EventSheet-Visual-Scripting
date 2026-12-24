@@ -14,6 +14,8 @@ const PLUGIN_ICON_PATH: String = "res://addons/eventsheet/icons/eventsheet.svg"
 const KNOWN_SHEETS_PATH: String = "res://addons/eventforge/known_sheets.gd"
 ## Keeps the pack icons and the picker's section icons in the editor's icon colours (loaded by path).
 const PACK_ICON_IMPORTS_PATH: String = "res://addons/eventforge/editor/pack_icon_imports.gd"
+## The way to the EventSheet and Script screens, which differs from Godot 4.8 (loaded by path).
+const WORKSPACE_DOOR_PATH: String = "res://addons/eventforge/editor/workspace_door.gd"
 ## The one ink the plugin icon is drawn in: the light grey Godot draws its own plain icons in on the
 ## dark theme. At load it is swapped for the editor's own icon colour, so the icon turns dark grey on
 ## a light theme the way its neighbours do.
@@ -79,6 +81,9 @@ const DOC_DOCK_PATH: String = "res://addons/eventsheet/editor/docs/doc_dock.gd"
 const UNSAVED_SHEETS_PATH: String = "res://addons/eventsheet/editor/dock/unsaved_sheets.gd"
 
 var _event_sheet_editor: Control = null
+## Godot 4.8 and later only: the main-screen dock the workspace lives in. Added empty at boot, so the tab
+## is there while the workspace itself is still built on first use. Null on the older versions.
+var _workspace_dock: EditorDock = null
 ## A plugin icon check is waiting on its timer (see _schedule_plugin_icon_refresh).
 var _plugin_icon_refresh_pending: bool = false
 ## A start of the idle read of the scene indexes is waiting on its timer (see _schedule_scene_index_read).
@@ -140,9 +145,11 @@ func _get_plugin_name() -> String:
 	return "EventSheet"
 
 
-## EventSheet is exposed as a dedicated main editor workspace.
+## EventSheet is exposed as a dedicated main editor workspace. From Godot 4.8 the editor makes a tab for
+## this only when the screen is added while the plugin enters the tree, which a workspace built on first
+## use never is, so there the plugin adds a dock of its own instead (see _add_workspace_dock).
 func _has_main_screen() -> bool:
-	return true
+	return not load(WORKSPACE_DOOR_PATH).main_screens_are_docks()
 
 
 ## Returns the icon shown in the top editor workspace strip: one event (a frame cut in two, a
@@ -228,6 +235,18 @@ func _on_editor_theme_changed() -> void:
 	_schedule_plugin_icon_refresh()
 
 
+## The dock keeps the icon it was given, where the older editors asked for it again after a theme change.
+## The texture it holds is redrawn where it is: handing the dock another one while the editor is still
+## repainting itself in the new theme closed Godot 4.8 outright.
+func _refresh_workspace_dock_icon() -> void:
+	if _workspace_dock == null:
+		return
+	var held: ImageTexture = _workspace_dock.dock_icon as ImageTexture
+	var current: Texture2D = _get_plugin_icon()
+	if held != null and current != null and held != current:
+		held.set_image(current.get_image())
+
+
 ## A change to the project's files: what the idle read holds (or is reading) may be from before it, so it is
 ## dropped, and read again once the files settle.
 func _on_files_changed_for_scene_index() -> void:
@@ -278,6 +297,7 @@ func _schedule_plugin_icon_refresh() -> void:
 func _on_plugin_icon_refresh_due() -> void:
 	if is_inside_tree():
 		_refresh_plugin_icon_import()
+		_refresh_workspace_dock_icon()
 	_plugin_icon_refresh_pending = false
 
 
@@ -316,9 +336,56 @@ static func editor_icon_ink(theme: Theme) -> Color:
 	return ink if image == null else most_opaque_colour(image)
 
 
+## Godot 4.8 and later: the EventSheet tab. One bare dock, holding nothing until it is first shown; the
+## slot and layout numbers and the two properties are asked for by name, which older parsers allow.
+func _add_workspace_dock() -> void:
+	_workspace_dock = EditorDock.new()
+	_workspace_dock.title = _get_plugin_name()
+	_workspace_dock.layout_key = _get_plugin_name()
+	_workspace_dock.dock_icon = _get_plugin_icon()
+	_workspace_dock.set("default_slot", ClassDB.class_get_integer_constant("EditorDock", "DOCK_SLOT_MAIN_SCREEN"))
+	_workspace_dock.set("available_layouts", ClassDB.class_get_integer_constant("EditorDock", "DOCK_LAYOUT_MAIN_SCREEN"))
+	_workspace_dock.visibility_changed.connect(_on_workspace_dock_visibility_changed)
+	call("add_dock", _workspace_dock)
+
+
+## The tab was chosen (or a saved layout chose it at start). The build waits for the frame to end, since
+## the layout is still loading at that point; the guard is asked again when it runs.
+func _on_workspace_dock_visibility_changed() -> void:
+	if _event_sheet_editor == null and _workspace_dock.is_visible_in_tree():
+		_build_workspace_if_shown.call_deferred()
+
+
+func _build_workspace_if_shown() -> void:
+	if _workspace_dock != null and _workspace_dock.is_visible_in_tree():
+		_ensure_editor()
+
+
+## Builds the workspace if nothing has yet, then brings its screen forward.
+func _show_workspace() -> void:
+	_ensure_editor()
+	load(WORKSPACE_DOOR_PATH).show_screen(_get_plugin_name())
+	# Bringing a dock forward leaves the keys on the strip of main screen tabs, where an arrow key would
+	# move along the tabs instead of the sheet's rows.
+	if _workspace_dock != null:
+		_give_the_sheet_the_keys.call_deferred()
+
+
+func _give_the_sheet_the_keys() -> void:
+	if _event_sheet_editor == null:
+		return
+	var view: Control = _event_sheet_editor.get("_viewport") as Control
+	if view != null and view.is_visible_in_tree():
+		view.grab_focus()
+
+
 ## Controls visibility for the workspace surface when selected in top tabs. Selecting the tab is
-## the primary lazy trigger: build the editor on first show, then reveal it.
+## the primary lazy trigger: build the editor on first show, then reveal it. With a dock the tab owns
+## the workspace's visibility: Godot 4.8 calls this for the object being edited, not for the tab, and
+## hiding here would blank the open tab as soon as another resource was inspected.
 func _make_visible(visible: bool) -> void:
+	if _workspace_dock != null:
+		return
 	if visible:
 		_ensure_editor()
 	if _event_sheet_editor != null:
@@ -441,13 +508,21 @@ func _handles(object: Object) -> bool:
 	if is_event_sheet_resource(object):
 		return true
 	# Open scripts as event sheets (off by default): when on, clicking a script the sheet can read routes
-	# here, so it opens as an editable sheet instead of in the Script editor. A script the sheet cannot
-	# read is not claimed, so Godot still opens it in the Script editor.
+	# here, so it opens as an editable sheet instead of in the Script editor. From Godot 4.8 every plugin
+	# that handles an object is given it, so the Script editor lists the file too and the sheet is raised
+	# in front of it. A script the sheet cannot read is not claimed, so Godot alone opens it.
 	return object is Script and opens_on_click((object as Script).resource_path, _open_scripts_as_sheets_enabled())
 
 
 ## Loads the selected EventSheet (or, with the setting on, a .gd) into the workspace editor.
 func _edit(object: Object) -> void:
+	if object == null:
+		return
+	# Godot 4.8 also calls this when a sheet held by another resource is unfolded in the Inspector, and no
+	# longer brings the screen forward itself.
+	if _workspace_dock != null and is_event_sheet_resource(object) \
+			and get_editor_interface().get_inspector().get_edited_object() != object:
+		return
 	# Selecting a sheet resource can precede the user ever opening the workspace tab - build on demand.
 	_ensure_editor()
 	if _event_sheet_editor == null:
@@ -458,9 +533,15 @@ func _edit(object: Object) -> void:
 			var exposed_node: Variant = _event_sheet_editor.call("get_exposed_node")
 			if exposed_node is Object:
 				get_editor_interface().inspect_object(exposed_node)
+		if _workspace_dock != null:
+			_show_workspace()
 	elif object is Script:
-		# Open-scripts path: open the clicked script's file as a sheet.
-		_open_sheet_in_workspace((object as Script).resource_path)
+		# Open-scripts path: open the clicked script's file as a sheet. With a dock the Script editor is
+		# given the file as well, in either order, so the sheet is opened once both have had it.
+		if _workspace_dock != null:
+			_open_sheet_in_workspace.call_deferred((object as Script).resource_path)
+		else:
+			_open_sheet_in_workspace((object as Script).resource_path)
 
 
 ## True when the "open scripts as event sheets" project setting is ticked.
@@ -477,11 +558,11 @@ static func is_event_sheet_resource(object: Object) -> bool:
 ## .gd) - the landing point for every native entry (context menus, Inspector button).
 func _open_sheet_in_workspace(path: String) -> void:
 	# Context menus / Inspector button / Attach can fire before the workspace was ever opened;
-	# force-build the editor first (set_main_screen_editor only flips visibility, it never builds).
+	# force-build the editor first (showing a screen only flips visibility, it never builds).
 	_ensure_editor()
 	if _event_sheet_editor == null or not _event_sheet_editor.has_method("_load_sheet_from_path"):
 		return
-	get_editor_interface().set_main_screen_editor(_get_plugin_name())
+	_show_workspace()
 	# A file already open in a tab is brought forward rather than read again into a second tab: every
 	# door here (the FileSystem's Open as Event Sheet, the Inspector button, a double-click) is asked
 	# again and again for the same few scripts, and each ask used to add another tab of the same file.
@@ -497,7 +578,7 @@ func _open_scene_workspace(scene_path: String) -> void:
 	_ensure_editor()
 	if _event_sheet_editor == null or not _event_sheet_editor.has_method("open_scene_workspace"):
 		return
-	get_editor_interface().set_main_screen_editor(_get_plugin_name())
+	_show_workspace()
 	_event_sheet_editor.call("open_scene_workspace", scene_path)
 
 
@@ -570,7 +651,7 @@ func _use_script_in_sheets(script_path: String) -> void:
 	_ensure_editor()
 	if _event_sheet_editor == null:
 		return
-	get_editor_interface().set_main_screen_editor(_get_plugin_name())
+	_show_workspace()
 	load(SCRIPT_ROWS_FLOW_PATH).use(script_path, _event_sheet_editor)
 
 
@@ -635,7 +716,7 @@ func _finish_create_sheet(directory: String, sheet_name: String, starter_id: int
 	_ensure_editor()
 	if _event_sheet_editor == null or not _event_sheet_editor.has_method("open_new_sheet"):
 		return
-	get_editor_interface().set_main_screen_editor(_get_plugin_name())
+	_show_workspace()
 	_event_sheet_editor.call("open_new_sheet", sheet_path)
 
 
@@ -852,10 +933,15 @@ func _enter_tree() -> void:
 	# first reveal, so a session that never opens the dock pays for one bare node.
 	_doc_dock = load(DOC_DOCK_PATH).new()
 	add_dock(_doc_dock)
+	var workspace_door: Script = load(WORKSPACE_DOOR_PATH)
+	workspace_door.show_workspace = _show_workspace
+	if workspace_door.main_screens_are_docks():
+		_add_workspace_dock()
 	# The workspace editor (the ~3400-line dock, its ~45 delegates, every dialog, and the addon-folder
 	# vocabulary scans) is built LAZILY on first use - see _ensure_editor. Enabling the plugin, or
 	# opening a project that never touches event sheets, pays none of it. The top-strip tab still
-	# appears immediately (driven by _has_main_screen / _get_plugin_name, which don't need the editor).
+	# appears immediately: from _has_main_screen / _get_plugin_name up to Godot 4.7, and from the empty
+	# dock added above from 4.8, neither of which needs the editor.
 	print("[Godot EventSheets] plugin loaded")
 
 
@@ -921,12 +1007,16 @@ func _ensure_editor() -> void:
 	if editor.has_signal("new_kind_requested"):
 		editor.connect("new_kind_requested", _create_sheet_in_directory)
 	editor.name = MAIN_SCREEN_ROOT_NAME
-	get_editor_interface().get_editor_main_screen().add_child(editor)
+	if _workspace_dock != null:
+		_workspace_dock.add_child(editor)
+	else:
+		get_editor_interface().get_editor_main_screen().add_child(editor)
 	# A main-screen Control defaults to visible and Godot never auto-hides unselected ones, so it
 	# must start hidden - otherwise the _edit-first path (selecting a sheet .tres before ever opening
 	# the tab) would overlay it on the active screen. The reveal happens via _make_visible(true) when
-	# the workspace tab is actually selected (directly, or through set_main_screen_editor).
-	editor.visible = false
+	# the workspace tab is actually selected (directly, or through set_main_screen_editor). Inside a dock
+	# the tab hides and shows the whole dock, so the workspace stays visible in it.
+	editor.visible = _workspace_dock != null
 	# Contract: EventSheetEditor can expose setup(sheet := null) for safe initial state.
 	if editor.has_method("setup"):
 		editor.call("setup")
@@ -958,7 +1048,7 @@ func _register_shape_link() -> void:
 		_ensure_editor()
 		if _event_sheet_editor == null or not _event_sheet_editor.has_method("open_designer_for"):
 			return
-		get_editor_interface().set_main_screen_editor(_get_plugin_name())
+		_show_workspace()
 		_event_sheet_editor.call("open_designer_for", sheet_path))
 	add_inspector_plugin(_shape_link_plugin)
 
@@ -1080,4 +1170,10 @@ func _exit_tree() -> void:
 		# workspace, and the frame's end is the first moment nothing of it is on the stack.
 		_event_sheet_editor.queue_free()
 		_event_sheet_editor = null
+	load(WORKSPACE_DOOR_PATH).show_workspace = Callable()
+	if _workspace_dock != null:
+		_workspace_dock.visibility_changed.disconnect(_on_workspace_dock_visibility_changed)
+		call("remove_dock", _workspace_dock)
+		_workspace_dock.queue_free()
+		_workspace_dock = null
 	print("[Godot EventSheets] unloaded")

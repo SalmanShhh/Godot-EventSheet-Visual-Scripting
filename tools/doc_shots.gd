@@ -63,6 +63,8 @@ extends SceneTree
 const WATCHDOG_SECONDS: float = 1500.0
 
 var _args: Dictionary = {}
+## The main screen last switched to; a picture cut to the main screen is cut to this one.
+var _main_screen: String = "EventSheet"
 var _list: Dictionary = {}
 var _out: String = ""
 var _report: PackedStringArray = PackedStringArray()
@@ -296,13 +298,23 @@ func _steps_of(shot: Dictionary) -> Array:
 	return steps
 
 
+## Where the main screen is drawn. From Godot 4.8 it is a dock, and the old container is a hidden box.
+func _main_screen_rect() -> Rect2i:
+	if EditorInterface.has_method("get_dock_by_name"):
+		var dock: Control = EditorInterface.call("get_dock_by_name", _main_screen) as Control
+		if dock != null:
+			return Rect2i(dock.get_global_rect())
+	return Rect2i(EditorInterface.get_editor_main_screen().get_global_rect())
+
+
 func _step(step: Dictionary) -> bool:
 	var dock: Object = EventSheets._dock
 	match str(step["do"]):
 		"wait":
 			await _w(int(step["frames"]))
 		"main_screen":
-			EditorInterface.set_main_screen_editor(str(step["value"]))
+			_main_screen = str(step["value"])
+			load("res://addons/eventforge/editor/workspace_door.gd").show_screen(_main_screen)
 			await _w(20)
 		"open_sheet":
 			for attempt: int in 40:
@@ -1183,7 +1195,7 @@ func _grab(shot: Dictionary, shot_name: String) -> Image:
 	var crop: String = str(shot.get("crop", "rows" if shot.has("rows") else ("sheet" if shot.has("source") else "window")))
 	match crop:
 		"main_screen":
-			rect = Rect2i(EditorInterface.get_editor_main_screen().get_global_rect())
+			rect = _main_screen_rect()
 		"sheet":
 			rect = Rect2i(EventSheets._dock._scroll.get_global_rect())
 			rect.size.x = mini(rect.size.x, 1200)
@@ -1229,7 +1241,7 @@ func _grab(shot: Dictionary, shot_name: String) -> Image:
 		"manual_dock":
 			rect = Rect2i(load("res://addons/eventsheet/editor/docs/doc_dock.gd").active_dock().get_global_rect())
 		"manual_beside":
-			rect = Rect2i(load("res://addons/eventsheet/editor/docs/doc_dock.gd").active_dock().get_global_rect()).merge(Rect2i(EditorInterface.get_editor_main_screen().get_global_rect()))
+			rect = Rect2i(load("res://addons/eventsheet/editor/docs/doc_dock.gd").active_dock().get_global_rect()).merge(_main_screen_rect())
 		"figure":
 			for fig_node: Node in root.find_children("*", "Control", true, false):
 				if fig_node.get_script() != null and fig_node.get_script().get_global_name() == &"EventSheetDocFigure" and (fig_node as Control).is_visible_in_tree():
@@ -1277,7 +1289,7 @@ func _grab(shot: Dictionary, shot_name: String) -> Image:
 			if int(shot.get("height", 0)) > 0:
 				rect.size.y = mini(rect.size.y, int(shot["height"]))
 		"top":
-			rect = Rect2i(EditorInterface.get_editor_main_screen().get_global_rect())
+			rect = _main_screen_rect()
 			rect.size.y = mini(rect.size.y, int(shot.get("height", 120)))
 	rect = rect.intersection(whole)
 	if rect.size.x < 8 or rect.size.y < 8:

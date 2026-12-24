@@ -211,8 +211,7 @@ func _edit_script_in_godot(script: Script, line: int = -1) -> bool:
 		_dock._set_status("Could not open the script in Godot's editor.", true)
 		return false
 	editor_interface.call("edit_script", script, line)
-	if editor_interface.has_method("set_main_screen_editor"):
-		editor_interface.call("set_main_screen_editor", "Script")
+	load("res://addons/eventforge/editor/workspace_door.gd").show_screen("Script")
 	return true
 
 
