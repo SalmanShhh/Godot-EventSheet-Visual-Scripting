@@ -98,6 +98,18 @@ static func _layer_pins(script: GDScript) -> bool:
 	scaled.set_cell(Vector2i(0, 0), 0, SOLID)
 	nav.add_tile_layer_to_nav_graph(scaled)
 	ok = _check("a layer at another scale is left out", nav.get("_extra_layers").size(), 1) and ok
+	var emptied: Node = script.new()
+	emptied.build_nav_graph(ground)
+	emptied.add_tile_layer_to_nav_graph(platforms)
+	emptied.create_obstacle_map(20, 10, 32)
+	ok = _check("an empty obstacle map keeps no tile layer of the old one", [emptied.graph_node_count(), emptied.tile_state(2, 3), emptied.get("_extra_layers").size()], [0, "clear", 0]) and ok
+	emptied.free()
+	var loaded: Node = script.new()
+	loaded.build_nav_graph(ground)
+	loaded.add_tile_layer_to_nav_graph(platforms)
+	loaded.load_obstacle_map_json('{"cell_size": 32, "size": [20, 10], "cells": [[0, 5, "solid"], [1, 5, "solid"]]}')
+	ok = _check("nor does a loaded one", [loaded.graph_node_count(), loaded.get("_extra_layers").size()], [2, 0]) and ok
+	loaded.free()
 	platforms.free()
 	nav.regenerate_nav_graph()
 	ok = _check("a freed layer is dropped", [nav.get("_extra_layers").size(), nav.tile_state(2, 3)], [0, "clear"]) and ok

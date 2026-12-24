@@ -2208,6 +2208,7 @@ func create_obstacle_map(width: int, height: int, cell_size: float) -> void:
 	if cell_size > 0.0:
 		grid_cell_size = cell_size
 	_bind_shared_map(-1)
+	_extra_layers.clear()
 	_tile_overrides.clear()
 	_body_states.clear()
 	_scans.clear()
@@ -2299,6 +2300,7 @@ func load_obstacle_map_json(json: String) -> void:
 	var origin: Array = data.get("origin", [0.0, 0.0])
 	_grid_origin = Vector2(float(origin[0]), float(origin[1]))
 	_bind_shared_map(-1)
+	_extra_layers.clear()
 	_tile_overrides.clear()
 	_body_states.clear()
 	_scans.clear()
@@ -3658,6 +3660,7 @@ func _build_from_bodies(scene_root: Node) -> bool:
 	_custom_size = Vector2i(high - low)
 	_grid_origin = low * cell
 	_bind_shared_map(-1)
+	_extra_layers.clear()
 	scan_collision_bodies(scene_root)
 	regenerate_nav_graph()
 	return true
