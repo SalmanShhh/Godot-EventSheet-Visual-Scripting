@@ -187,6 +187,9 @@ slopes is a jump-through SLOPE, below); `portal` (an instant blink);
 `portal_gradual` (a straight-line move at a speed, with the movement sibling paused - ladders,
 lifts, ziplines); and `platform` (a moving platform ride).
 
+Agents drop by themselves wherever their route says so. For the player, use Drop Through Platform
+on Platformer Movement.
+
 **One-way slopes.** A tile whose collision polygons are all one-way and whose top edge rises by more
 than a quarter tile across the cell reads as `jump_thru_slope_left` (rises to the right, "/") or
 `jump_thru_slope_right` (rises to the left); before, it read as a flat `jump_thru`. An agent walks
@@ -210,10 +213,17 @@ failure: the route goes to the closest node the search could reach. `reach` mode
 and Path Fail Reason says why (`no_graph`, `no_start_node`, `no_goal_node`, `no_path`,
 `max_nodes_reached`, `no_ledge`, `no_target`).
 
+**Jump-through platforms on their own layer.** Auto Build reads every enabled TileMapLayer the
+body collides with, so a level with the ground on one layer and the platforms on another works as
+it is. If you call Build Nav Graph From Tilemap yourself, follow it with Add Tile Layer To Nav
+Graph for each further layer. A tile is read on the physics layer the body's collision mask meets.
+
 **Maps without a TileMapLayer.** Create Obstacle Map starts an empty grid of a cell size you
 pick; Set Tile State marks cells `solid`, `clear`, `jump_thru`, `slope_left`, `slope_right`,
 `jump_thru_slope_left` or `jump_thru_slope_right`;
-Scan Collision Bodies marks the cells StaticBody2D shapes cover (one-way shapes as jump-through).
+Scan Collision Bodies marks the cells StaticBody2D shapes really cover, ramps as slopes, and a
+one-way shape that faces up as jump-through. A body that moves away afterwards, such as a door,
+leaves the map until Regenerate Region By Node reads it again.
 Overrides and scans layer over a tilemap too, and survive Regenerate. Obstacle Map JSON hands
 back the merged map as text and Load Obstacle Map JSON rebuilds from it - a pre-baked level.
 
@@ -282,6 +292,7 @@ they are placed on.
 | Add Hazard | `x`, `y`, `width`, `height` (float), `deadly` (bool) | Marks a world rectangle as hazardous. Deadly: routes never pass through it. Not deadly: routes pay 4x to cross. Applies to routing instantly - no rebuild. |
 | Clear Hazards | (none) | Removes every registered hazard. |
 | Add Moving Platform | `platform` (Node), `from_x`, `from_y`, `to_x`, `to_y` (float) | Registers a moving platform (an AnimatableBody2D your sheet animates between exactly these endpoints): the graph gains a PLATFORM edge, and a routed agent waits beside the track, boards when it parks, rides, and walks off. Survives Regenerate. |
+| Add Tile Layer To Nav Graph | `layer` (TileMapLayer) | Reads one more tile layer into the same graph and rebuilds that area. Same tile size and scale as the first layer, a whole number of tiles away. |
 | Clear Moving Platforms | (none) | Removes every registered platform (their edges leave on the next Regenerate). |
 | Set Auto Control | `enabled` (bool) | On (default): drive the sibling movement pack. Off: paths compute, you drive. |
 | Set Nav Debug Draw | `enabled` (bool) | Draw the active path as a line in the world. |
@@ -911,6 +922,9 @@ Debug    -> Enemy | Pathfinding: Tile State  gx, gy
 - **Do not ask a route of a graph that is still building and expect a path at once.** While Is
   Building Nav Graph is true, Find Path To waits (Is Path Pending) and runs after On Nav Graph
   Built. Patrols and Find Path To Nearest Ledge wait the same way.
+- **A follow lasts until you replace it.** Stop Pathfinding, another Find Path To, a patrol, a
+  jump toward a spot or freeing the node ends it. A node that cannot be reached fails once, and is
+  tried again when it moves or the map changes.
 - **One Find Path To Node call chases forever.** It follows the node: the route auto-refreshes
   every Repath Interval once the target has moved Repath Threshold pixels. You do not need a
   timer row (though re-calling on one is harmless - each call just resets the follow).
