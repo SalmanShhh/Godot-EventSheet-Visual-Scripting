@@ -84,7 +84,7 @@ static func build() -> bool:
 		"auto_build": {"type": "bool", "default": true, "exported": true,
 			"attributes": {"tooltip": "A route asked for before any graph exists builds one from the first TileMapLayer with physics in the running scene."}},
 		"map_tag": {"type": "String", "default": "", "exported": true,
-			"attributes": {"tooltip": "Agents with the same tag share one map; empty keeps this agent's own."}},
+			"attributes": {"tooltip": "Agents with the same tag share one map, which ends with its level; empty keeps this agent's own."}},
 		"grid_cell_size": {"type": "float", "default": 32.0, "exported": true,
 			"attributes": {"tooltip": "Cell size in pixels for a map with no TileMapLayer (Create Obstacle Map, Load Obstacle Map JSON). A tilemap's own tile size always wins."}},
 		"crowd_arrivals": {"type": "bool", "default": false, "exported": true,
@@ -180,7 +180,7 @@ static func build() -> bool:
 		"The SHARED budget across every agent: at most this many route computations per physics tick - extras defer a tick (Is Path Pending) instead of spiking the frame. The difference between 20 chasers working and not.",
 		[["count", "int"]])
 	src.verb("add_portal", "Add Portal",
-		"Links two world positions as an instant PORTAL: an agent whose route uses it walks to the entrance and blinks to the exit (fires On Portal Entered, then On Portal Taken). Bidirectional works both ways. Portals join the graph immediately and survive Regenerate. Add Instant Portal adds a cost and a tag; Add Gradual Portal moves the agent instead of blinking it.",
+		"Links two world positions as an instant PORTAL: an agent whose route uses it walks to the entrance and blinks to the exit (fires On Portal Entered, then On Portal Taken). Bidirectional works both ways. Portals join the graph immediately and survive Regenerate; adding one with the same two ends again keeps one. Add Instant Portal adds a cost and a tag; Add Gradual Portal moves the agent instead of blinking it.",
 		[["from_x", "float"], ["from_y", "float"], ["to_x", "float"], ["to_y", "float"], ["bidirectional", "bool"]])
 	src.verb("clear_portals", "Clear Portals",
 		"Removes every registered portal and elevator stop (takes effect on the next Regenerate Nav Graph).",

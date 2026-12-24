@@ -209,6 +209,8 @@ class NavStop extends RefCounted:
 	var at: Vector2 = Vector2.ZERO
 	## The node the stop follows, or null for a fixed stop.
 	var node: Node2D = null
+	## The portals that lead to or from this stop.
+	var portal_ids: Array[int] = []
 
 ## One registered hazard: a rectangle, a circle, a circle that follows a node, the collision
 ## shape of a node, or one painted cell.
@@ -379,6 +381,29 @@ class NavSharedMap extends RefCounted:
 	var building: bool = false
 	## The instance id of the agent building it.
 	var builder_id: int = 0
+	## The instance id of the node the store belongs to (its first tile layer, or the parent of the
+	## agent that made it); 0 when there is none. The store ends with that node.
+	var anchor_id: int = 0
+	## True once the anchor has been in the scene tree, so leaving it means the level is gone.
+	var anchor_in_tree: bool = false
+	## True when the map is a grid without tiles; the next fields then say which.
+	var custom: bool = false
+	## Width and height of that grid in cells.
+	var custom_size: Vector2i = Vector2i.ZERO
+	## Where it starts, in pixels.
+	var origin: Vector2 = Vector2.ZERO
+	## The size of its cells in pixels.
+	var cell_size: float = 32.0
+	## The instance id of the agent that made it.
+	var creator_id: int = 0
+	## The movement numbers the links were built with.
+	var moves: String = ""
+	## The furthest any builder of these links could jump, across and up, in pixels.
+	var reach: Vector2 = Vector2.ZERO
+	## True while the running build was started for a stronger jumper.
+	var for_stronger: bool = false
+	## True once a second grid of another cell size has been reported.
+	var warned_cell_size: bool = false
 
 # --- Internal state (the graph lives per agent, or per map tag when one is set) ---
 ## The tile map the route is searched over.
@@ -501,6 +526,18 @@ var _nav_clock: float = 0.0
 var _avoided_rides: Dictionary = {}
 ## True when the platform step under way needs a hop this tick.
 var _ride_jump: bool = false
+## The map tag whose store the containers below belong to; empty while they are the agent's own.
+var _bound_tag: String = ""
+## True when a store's grid was taken over without a build, until the sheet has been told.
+var _adopted_graph: bool = false
+## The movement numbers the last link pass was set up with.
+var _link_signature: String = ""
+## True while route searches check each jump link against this agent's own movement.
+var _check_jumps: bool = false
+## The answers to that check: [from cell, to cell] -> the jump plan, x below 0 when it cannot be made.
+var _jump_checks: Dictionary = {}
+## The map revision those answers were worked out on.
+var _jump_checks_revision: int = -1
 # Follow mode (Find Path To Node): the tracked node + where the current path was aimed.
 ## Platforms watched by Learn Moving Platform until they have made one full trip.
 var _learning: Array[NavLearn] = []
@@ -1255,33 +1292,192 @@ func _merged_states() -> Dictionary:
 			merged[cell] = _tile_overrides[cell]
 	return merged
 
+## Puts this agent on its map tag's store, so that whatever a row registers lands there, whether or
+## not anything has been built yet. A store whose level is gone is started afresh. Returns null with
+## no tag, leaving the agent its own containers.
+## @ace_hidden
+func _use_shared_map() -> NavSharedMap:
+	if map_tag == "":
+		if _bound_tag != "":
+			_leave_shared_map()
+		return null
+	var shared: NavSharedMap = _shared_maps.get(map_tag, null) as NavSharedMap
+	if shared != null and _store_is_stale(shared):
+		_shared_maps.erase(map_tag)
+		shared = null
+	if shared == null:
+		shared = NavSharedMap.new()
+		_anchor_store(shared, host.get_parent() if host != null else null)
+		_shared_maps[map_tag] = shared
+	if not is_same(_portals, shared.portals):
+		# What was registered before there was a tag goes along when the store has nothing of its own.
+		if _bound_tag == "" and shared.portals.is_empty() and shared.hazards.is_empty() and shared.platforms.is_empty() and shared.elevators.is_empty() and shared.overrides.is_empty():
+			shared.portals.append_array(_portals)
+			shared.hazards.append_array(_hazards)
+			shared.platforms.append_array(_moving_platforms)
+			shared.elevators.merge(_elevator_stops)
+			shared.overrides.merge(_tile_overrides)
+			shared.next_portal_id = maxi(shared.next_portal_id, _next_portal_id)
+			shared.next_hazard_id = maxi(shared.next_hazard_id, _next_hazard_id)
+		if _bound_tag != "":
+			_finish_path()
+		_bound_tag = map_tag
+		_nodes = shared.nodes
+		_edges = shared.edges
+		_states = shared.states
+		_blocking = shared.blocking
+		_blocking_down = shared.blocking_down
+		_tile_overrides = shared.overrides
+		_body_states = shared.bodies
+		_scans = shared.scans
+		_extra_layers = shared.layers
+		_portals = shared.portals
+		_hazards = shared.hazards
+		_moving_platforms = shared.platforms
+		_elevator_stops = shared.elevators
+	if not is_instance_valid(_tilemap):
+		_tilemap = null
+	# A map that is already there is used as it is: its grid comes with it.
+	if not _has_grid() and (shared.building or not shared.nodes.is_empty()):
+		if shared.custom:
+			_custom_grid = true
+			_custom_size = shared.custom_size
+			_grid_origin = shared.origin
+			grid_cell_size = shared.cell_size
+			_adopted_graph = true
+		elif is_instance_id_valid(shared.grid_id):
+			_tilemap = instance_from_id(shared.grid_id) as TileMapLayer
+			_adopted_graph = _tilemap != null
+	return shared
+
+## Gives the agent containers of its own again, after its tag was cleared.
+## @ace_hidden
+func _leave_shared_map() -> void:
+	_finish_path()
+	_bound_tag = ""
+	_nodes = {}
+	_edges = {}
+	_states = {}
+	_blocking = {}
+	_blocking_down = {}
+	_tile_overrides = {}
+	_body_states = {}
+	_scans = {}
+	var no_layers: Array[TileMapLayer] = []
+	var no_portals: Array[NavPortal] = []
+	var no_hazards: Array[NavHazard] = []
+	var no_platforms: Array[NavRide] = []
+	_extra_layers = no_layers
+	_portals = no_portals
+	_hazards = no_hazards
+	_moving_platforms = no_platforms
+	_elevator_stops = {}
+
+## Records which node a store belongs to.
+## @ace_hidden
+func _anchor_store(shared: NavSharedMap, anchor: Node) -> void:
+	shared.anchor_id = anchor.get_instance_id() if anchor != null else 0
+	shared.anchor_in_tree = anchor != null and anchor.is_inside_tree()
+
+## Whether the level a store belongs to is gone: its anchor freed, about to be, or out of the tree.
+## @ace_hidden
+func _store_is_stale(shared: NavSharedMap) -> bool:
+	if shared.anchor_id == 0:
+		return false
+	if not is_instance_id_valid(shared.anchor_id):
+		return true
+	var anchor: Node = instance_from_id(shared.anchor_id) as Node
+	if anchor == null:
+		return true
+	var above: Node = anchor
+	while above != null:
+		if above.is_queued_for_deletion():
+			return true
+		above = above.get_parent()
+	if anchor.is_inside_tree():
+		shared.anchor_in_tree = true
+		return false
+	return shared.anchor_in_tree
+
 ## Joins a map tag's shared map (or leaves the agent its own when the tag is empty): every
-## container below is the SAME object for every agent on the tag, so one build serves them all.
+## container is the SAME object for every agent on the tag, so one build serves them all.
 ## Returns true when the shared map is already built over this grid.
 ## @ace_hidden
 func _bind_shared_map(grid_id: int) -> bool:
-	if map_tag == "":
-		return false
-	var shared: NavSharedMap = _shared_maps.get(map_tag, null) as NavSharedMap
+	var shared: NavSharedMap = _use_shared_map()
 	if shared == null:
-		shared = NavSharedMap.new()
-		_shared_maps[map_tag] = shared
+		return false
 	var built: bool = shared.grid_id == grid_id and not shared.nodes.is_empty() and not shared.building
 	shared.grid_id = grid_id
-	_nodes = shared.nodes
-	_edges = shared.edges
-	_states = shared.states
-	_blocking = shared.blocking
-	_blocking_down = shared.blocking_down
-	_tile_overrides = shared.overrides
-	_body_states = shared.bodies
-	_scans = shared.scans
-	_extra_layers = shared.layers
-	_portals = shared.portals
-	_hazards = shared.hazards
-	_moving_platforms = shared.platforms
-	_elevator_stops = shared.elevators
+	if _tilemap != null:
+		shared.custom = false
+		_anchor_store(shared, _tilemap)
 	return built
+
+## How far this agent's jumps go, across and up, double jump included.
+## @ace_hidden
+func _jumper_reach() -> Vector2:
+	var reach: Vector2 = _jump_reach_px()
+	return Vector2(reach.x * 1.7, reach.y * 2.0) if _double_jump_ready() else reach
+
+## Before a route on a shared map: links are made for the strongest jumper, so a stronger one builds
+## them again, once; an agent whose movement differs from theirs checks each jump link for itself.
+## @ace_hidden
+func _fit_shared_links() -> void:
+	_check_jumps = false
+	var shared: NavSharedMap = _shared_maps.get(map_tag, null) as NavSharedMap if map_tag != "" else null
+	if shared == null or _nodes.is_empty() or _graph_building() or not _has_grid():
+		return
+	var reach: Vector2 = _jumper_reach()
+	if shared.moves != "" and (reach.x > shared.reach.x + 0.5 or reach.y > shared.reach.y + 0.5):
+		shared.for_stronger = true
+		shared.reach = shared.reach.max(reach)
+		regenerate_nav_graph()
+		if _graph_building():
+			return
+	_begin_links()
+	_check_jumps = shared.moves != "" and shared.moves != _link_signature
+	if _jump_checks_revision != _map_revision:
+		_jump_checks_revision = _map_revision
+		_jump_checks.clear()
+
+## Whether this agent can make a jump link built for another: the jump itself as (run-up cells, 1 to
+## hold the button, 0), or x below 0.
+## @ace_hidden
+func _own_jump(from_cell: Vector2i, edge: NavEdge) -> Vector3i:
+	var key: Array = [from_cell, edge.to, edge.kind]
+	if _jump_checks.has(key):
+		return _jump_checks[key]
+	var dx: int = edge.to.x - from_cell.x
+	var dy: int = edge.to.y - from_cell.y
+	var never: Vector3i = Vector3i(-1, 0, 0)
+	var plan: Vector3i = never
+	if edge.kind == "jump":
+		if absi(dx) <= _link_reach.x and dy >= -_link_reach.y and dy <= _link_fall:
+			if _link_fly:
+				plan = _jump_plan(from_cell, dx, dy)
+			elif _arc_clear(from_cell, edge.to, _blocking_down if dy > 0 else _blocking):
+				plan = Vector3i.ZERO
+	elif edge.kind == "double_jump":
+		if _link_double and absi(dx) <= _link_double_reach.x and dy >= -_link_double_reach.y:
+			plan = Vector3i.ZERO
+	elif absi(dx) <= _link_coyote_cells and dy >= -(_link_reach.y - 1):
+		plan = Vector3i.ZERO
+	_jump_checks[key] = plan
+	return plan
+
+## Puts this agent's grid without tiles on its map tag's store, for the agents that join.
+## @ace_hidden
+func _record_custom_grid() -> void:
+	var shared: NavSharedMap = _use_shared_map()
+	if shared == null:
+		return
+	shared.custom = true
+	shared.custom_size = _custom_size
+	shared.origin = _grid_origin
+	shared.cell_size = grid_cell_size
+	shared.creator_id = get_instance_id()
+	_anchor_store(shared, host.get_parent() if host != null else null)
 
 ## True when another live agent on this map tag is still building the graph over this grid, so a
 ## second build would only repeat it.
@@ -1326,6 +1522,7 @@ func _auto_build() -> void:
 func _build_layers(tilemap: TileMapLayer, extras: Array[TileMapLayer]) -> void:
 	_tilemap = tilemap
 	_custom_grid = false
+	_adopted_graph = false
 	if _tilemap != null and _bind_shared_map(_tilemap.get_instance_id()):
 		# Another agent on this map tag already built this exact map: share it.
 		nav_graph_built.emit()
@@ -1880,7 +2077,7 @@ func _portal_by_id(portal_id: int) -> NavPortal:
 ## The next portal id: one counter per shared map, so two agents on a map tag never hand out the same id.
 ## @ace_hidden
 func _take_portal_id() -> int:
-	var shared: NavSharedMap = _shared_maps.get(map_tag, null) as NavSharedMap if map_tag != "" else null
+	var shared: NavSharedMap = _use_shared_map()
 	if shared != null:
 		shared.next_portal_id += 1
 		return shared.next_portal_id - 1
@@ -1890,12 +2087,47 @@ func _take_portal_id() -> int:
 ## The next hazard id, counted the same way.
 ## @ace_hidden
 func _take_hazard_id() -> int:
-	var shared: NavSharedMap = _shared_maps.get(map_tag, null) as NavSharedMap if map_tag != "" else null
+	var shared: NavSharedMap = _use_shared_map()
 	if shared != null:
 		shared.next_hazard_id += 1
 		return shared.next_hazard_id - 1
 	_next_hazard_id += 1
 	return _next_hazard_id - 1
+
+## Whether two spots are the same end of a portal or stop: the same cell, or within a pixel while
+## there is no grid.
+## @ace_hidden
+func _same_spot(one: Vector2, other: Vector2) -> bool:
+	if _has_grid():
+		return _world_to_cell(one) == _world_to_cell(other)
+	return one.distance_to(other) < 1.0
+
+## The id of a registered portal that already does exactly this, or -1. Every agent of a level may
+## run the same Add row; one portal is kept. Ends that follow nodes are compared by the nodes.
+## @ace_hidden
+func _same_portal(from: Vector2, to: Vector2, both: bool, portal_kind: String, cost: float, speed: float, tag: String, entrance: Node2D, exit: Node2D) -> int:
+	for portal in _portals:
+		if portal.both != both or portal.type != portal_kind or portal.tag != tag or not is_equal_approx(portal.cost, cost):
+			continue
+		if portal_kind == "gradual" and not is_equal_approx(portal.speed, speed):
+			continue
+		if entrance != null:
+			if portal.from_follows and portal.to_follows and portal.from_node == entrance and portal.to_node == exit:
+				return portal.id
+		elif not portal.from_follows and not portal.to_follows:
+			if (_same_spot(portal.from, from) and _same_spot(portal.to, to)) or (both and _same_spot(portal.from, to) and _same_spot(portal.to, from)):
+				return portal.id
+	return -1
+
+## Registers a portal unless one like it is there; either way Last Portal Id names it.
+## @ace_hidden
+func _add_portal_once(from: Vector2, to: Vector2, both: bool, portal_kind: String, cost: float, speed: float, tag: String) -> void:
+	_use_shared_map()
+	var existing: int = _same_portal(from, to, both, portal_kind, cost, speed, tag, null, null)
+	if existing >= 0:
+		_last_portal_id = existing
+		return
+	_add_portal_record(from, to, both, portal_kind, cost, speed, tag)
 
 ## Registers a portal and links it into the built graph; returns its id.
 ## @ace_hidden
@@ -1974,10 +2206,14 @@ func _portal_has_tag(portal: NavPortal, tag: String) -> bool:
 ## Adds a stop to an elevator group: a two-way gradual portal to every stop already in it.
 ## @ace_hidden
 func _add_elevator_stop(group: String, at: Vector2, node: Node2D, speed: float, tag: String) -> void:
+	_use_shared_map()
+	var stops: Array = _elevator_stops.get(group, [])
+	for other: NavStop in stops:
+		if other.node == node and (node != null or _same_spot(other.at, at)):
+			return
 	var stop: NavStop = NavStop.new()
 	stop.at = at
 	stop.node = node
-	var stops: Array = _elevator_stops.get(group, [])
 	for other: NavStop in stops:
 		var portal_id: int = _add_portal_record(other.at, at, true, "gradual", 1.0, speed, tag)
 		var portal: NavPortal = _portal_by_id(portal_id)
@@ -1985,6 +2221,8 @@ func _add_elevator_stop(group: String, at: Vector2, node: Node2D, speed: float, 
 		portal.from_follows = other.node != null
 		portal.to_node = node
 		portal.to_follows = node != null
+		other.portal_ids.append(portal_id)
+		stop.portal_ids.append(portal_id)
 	stops.append(stop)
 	_elevator_stops[group] = stops
 	if node != null:
@@ -2763,6 +3001,7 @@ func _route(x: float, y: float, mode: String) -> void:
 	if not nav_enabled:
 		return
 	_register_agent()
+	_use_shared_map()
 	# A route to walk is work every frame again. Coming back from parked the floor
 	# bookkeeping was not being kept, so the coyote window starts closed rather than
 	# handing out a takeoff the agent did not earn while it stood still.
@@ -2806,14 +3045,19 @@ func _route(x: float, y: float, mode: String) -> void:
 		return
 	_shared_paths_this_tick += 1
 	_path_pending = false
-	if _nodes.is_empty():
+	if _nodes.is_empty() or not _has_grid():
 		_auto_build()
+	# A graph taken over from the map tag is announced as one this agent built would be.
+	if _adopted_graph and not _graph_building():
+		_adopted_graph = false
+		nav_graph_built.emit()
+	_fit_shared_links()
 	if _graph_building():
 		_pending_goal = Vector2(x, y)
 		_pending_goal_mode = mode
 		_path_pending = true
 		return
-	if _nodes.is_empty():
+	if _nodes.is_empty() or not _has_grid():
 		push_warning("[PlatformerPathfinding] Find Path To called before the nav graph exists - call Build Nav Graph From Tilemap (usually On Ready) first.")
 		_fail("no_graph")
 		return
@@ -2869,6 +3113,10 @@ func _route(x: float, y: float, mode: String) -> void:
 			waypoint.ride_id = edge.ride_id
 			waypoint.run_up = edge.run_up
 			waypoint.hold_jump = edge.hold_jump
+			if _check_jumps and edge.kind == "jump":
+				var own: Vector3i = _own_jump(cells[index - 1], edge)
+				waypoint.run_up = own.x
+				waypoint.hold_jump = own.y == 1
 		if index > 0:
 			_path_cost += _edge_cost(cells[index - 1], edge)
 		_path.append(waypoint)
@@ -3221,6 +3469,8 @@ func _edge_allowed(from_cell: Vector2i, edge: NavEdge) -> bool:
 	if not _ignores_hazards(edge) and _segment_hazard(from_cell, edge.to) == 2:
 		return false
 	if edge.ride_id >= 0 and float(_avoided_rides.get(edge.ride_id, 0.0)) > _nav_clock:
+		return false
+	if _check_jumps and (edge.kind == "jump" or edge.kind == "double_jump" or edge.kind == "coyote_jump") and _own_jump(from_cell, edge).x < 0:
 		return false
 	var kind: String = edge.kind
 	if _platform_patrolling() and kind != "walk":
@@ -4088,6 +4338,7 @@ func _begin_links() -> void:
 		_link_run_cap = clampi(int(ceil(_link_speed * _link_speed / (2.0 * _link_accel) / _link_tile)), 0, RUN_UP_CELLS)
 	# Flights depend on these numbers only, so every agent and every rebuild with the same ones shares the table.
 	var signature: String = "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [_link_tile, _link_speed, _link_accel, _link_decel, _link_gravity, _link_jump, _link_fall_cap, _link_cut, _link_variable, _link_body_half, _link_run_cap]
+	_link_signature = "%s|%s|%s" % [signature, _link_double, _link_coyote_cells]
 	if not _flight_tables.has(signature):
 		if _flight_tables.size() >= FLIGHT_TABLES_KEPT:
 			_flight_tables.clear()
@@ -4561,6 +4812,11 @@ func _finish_build() -> void:
 	var shared: NavSharedMap = _shared_maps.get(map_tag, null) as NavSharedMap if map_tag != "" else null
 	if shared != null and shared.builder_id == get_instance_id():
 		shared.building = false
+	if shared != null:
+		# What these links were made with, for the agents that jump differently.
+		shared.moves = _link_signature
+		shared.reach = shared.reach.max(_jumper_reach()) if shared.for_stronger else _jumper_reach()
+		shared.for_stronger = false
 	# Registered portals and moving platforms survive every rebuild.
 	for portal in _portals:
 		_apply_portal(portal)
@@ -4857,6 +5113,7 @@ func build_nav_graph(tilemap: Node) -> void:
 	_build_layers(tilemap as TileMapLayer, none)
 
 func add_tile_layer_to_nav_graph(layer: Node) -> void:
+	_use_shared_map()
 	var added: TileMapLayer = layer as TileMapLayer
 	if added == null or added.tile_set == null:
 		return
@@ -4985,14 +5242,16 @@ func set_max_paths_per_tick(count: int) -> void:
 	_shared_max_paths_per_tick = count
 
 func add_portal(from_x: float, from_y: float, to_x: float, to_y: float, bidirectional: bool) -> void:
-	_add_portal_record(Vector2(from_x, from_y), Vector2(to_x, to_y), bidirectional, "instant", 1.0, 0.0, "")
+	_add_portal_once(Vector2(from_x, from_y), Vector2(to_x, to_y), bidirectional, "instant", 1.0, 0.0, "")
 
 func clear_portals() -> void:
+	_use_shared_map()
 	_portals.clear()
 	_elevator_stops.clear()
 	regenerate_nav_graph()
 
 func add_hazard(x: float, y: float, width: float, height: float, deadly: bool) -> void:
+	_use_shared_map()
 	var hazard: NavHazard = NavHazard.new()
 	hazard.id = _take_hazard_id()
 	hazard.kind = "rect"
@@ -5005,10 +5264,12 @@ func add_hazard(x: float, y: float, width: float, height: float, deadly: bool) -
 	set_physics_process(true)
 
 func clear_hazards() -> void:
+	_use_shared_map()
 	_map_revision += 1
 	_hazards.clear()
 
 func add_moving_platform(platform: Node, from_x: float, from_y: float, to_x: float, to_y: float) -> void:
+	_use_shared_map()
 	if not (platform is Node2D):
 		return
 	var from: Vector2 = Vector2(from_x, from_y)
@@ -5029,6 +5290,7 @@ func add_moving_platform(platform: Node, from_x: float, from_y: float, to_x: flo
 		_apply_moving_platform(ride)
 
 func learn_moving_platform(platform: Node) -> void:
+	_use_shared_map()
 	if not (platform is Node2D):
 		return
 	for ride in _moving_platforms:
@@ -5046,6 +5308,7 @@ func learn_moving_platform(platform: Node) -> void:
 	set_physics_process(true)
 
 func remove_moving_platform(platform: Node) -> void:
+	_use_shared_map()
 	for index in range(_learning.size() - 1, -1, -1):
 		if _learning[index].node == platform:
 			_learning.remove_at(index)
@@ -5054,6 +5317,7 @@ func remove_moving_platform(platform: Node) -> void:
 			_drop_ride(index)
 
 func clear_moving_platforms() -> void:
+	_use_shared_map()
 	_learning.clear()
 	_moving_platforms.clear()
 	regenerate_nav_graph()
@@ -5271,6 +5535,26 @@ func log_graph_stats() -> void:
 		print("[PlatformerPathfinding] %d separate regions (nodes that cannot reach each other, by any link): %s" % [regions.size(), ", ".join(sizes)])
 
 func create_obstacle_map(width: int, height: int, cell_size: float) -> void:
+	var store: NavSharedMap = _use_shared_map()
+	var wanted: Vector2i = Vector2i(maxi(width, 1), maxi(height, 1))
+	var wanted_cell: float = cell_size if cell_size > 0.0 else grid_cell_size
+	if store != null and store.custom and store.creator_id != get_instance_id():
+		if store.custom_size == wanted and is_equal_approx(store.cell_size, wanted_cell):
+			# Another agent on this map tag made this grid: share it, with what has been filled in.
+			_tilemap = null
+			_custom_grid = true
+			_custom_size = wanted
+			_grid_origin = store.origin
+			grid_cell_size = wanted_cell
+			_adopted_graph = false
+			if store.nodes.is_empty() and not store.building:
+				regenerate_nav_graph()
+			else:
+				nav_graph_built.emit()
+			return
+		if not store.warned_cell_size:
+			store.warned_cell_size = true
+			push_warning("[PlatformerPathfinding] Create Obstacle Map: map tag '%s' already holds a grid of another size, which starts over." % map_tag)
 	_tilemap = null
 	_custom_grid = true
 	_custom_size = Vector2i(maxi(width, 1), maxi(height, 1))
@@ -5278,6 +5562,7 @@ func create_obstacle_map(width: int, height: int, cell_size: float) -> void:
 	if cell_size > 0.0:
 		grid_cell_size = cell_size
 	_bind_shared_map(-1)
+	_record_custom_grid()
 	_extra_layers.clear()
 	_tile_overrides.clear()
 	_body_states.clear()
@@ -5285,6 +5570,7 @@ func create_obstacle_map(width: int, height: int, cell_size: float) -> void:
 	regenerate_nav_graph()
 
 func set_tile_state(gx: int, gy: int, state: String) -> void:
+	_use_shared_map()
 	if not ["solid", "clear", "jump_thru", "slope_left", "slope_right", TILE_JUMP_THRU_SLOPE_LEFT, TILE_JUMP_THRU_SLOPE_RIGHT].has(state):
 		push_warning("[PlatformerPathfinding] Set Tile State: unknown state '%s'." % state)
 		return
@@ -5295,6 +5581,7 @@ func set_tile_state_at(x: float, y: float, state: String) -> void:
 	set_tile_state(cell.x, cell.y, state)
 
 func scan_collision_bodies(root: Node) -> void:
+	_use_shared_map()
 	if not _has_grid():
 		push_warning("[PlatformerPathfinding] Scan Collision Bodies needs a grid first - Build Nav Graph From Tilemap or Create Obstacle Map.")
 		return
@@ -5308,6 +5595,7 @@ func scan_collision_bodies(root: Node) -> void:
 	_apply_scans()
 
 func clear_nav_graph() -> void:
+	_use_shared_map()
 	stop_pathfinding()
 	_abandon_build()
 	_nodes.clear()
@@ -5342,6 +5630,7 @@ func load_obstacle_map_json(json: String) -> void:
 	var origin: Array = data.get("origin", [0.0, 0.0])
 	_grid_origin = Vector2(float(origin[0]), float(origin[1]))
 	_bind_shared_map(-1)
+	_record_custom_grid()
 	_extra_layers.clear()
 	_tile_overrides.clear()
 	_body_states.clear()
@@ -5351,10 +5640,10 @@ func load_obstacle_map_json(json: String) -> void:
 	regenerate_nav_graph()
 
 func add_instant_portal(from_x: float, from_y: float, to_x: float, to_y: float, bidirectional: bool, cost: float, tag: String) -> void:
-	_add_portal_record(Vector2(from_x, from_y), Vector2(to_x, to_y), bidirectional, "instant", cost, 0.0, tag)
+	_add_portal_once(Vector2(from_x, from_y), Vector2(to_x, to_y), bidirectional, "instant", cost, 0.0, tag)
 
 func add_gradual_portal(from_x: float, from_y: float, to_x: float, to_y: float, bidirectional: bool, speed: float, cost: float, tag: String) -> void:
-	_add_portal_record(Vector2(from_x, from_y), Vector2(to_x, to_y), bidirectional, "gradual", cost, speed, tag)
+	_add_portal_once(Vector2(from_x, from_y), Vector2(to_x, to_y), bidirectional, "gradual", cost, speed, tag)
 
 func add_elevator_stop(group: String, x: float, y: float, speed: float, tag: String) -> void:
 	_add_elevator_stop(group, Vector2(x, y), null, speed, tag)
@@ -5366,6 +5655,11 @@ func add_elevator_stop_from_node(group: String, stop: Node, speed: float, tag: S
 func add_portal_from_nodes(entrance: Node, exit: Node, bidirectional: bool, kind: String, cost: float, speed: float, tag: String) -> void:
 	if not (entrance is Node2D) or not (exit is Node2D):
 		return
+	_use_shared_map()
+	var existing: int = _same_portal(Vector2.ZERO, Vector2.ZERO, bidirectional, kind, cost, speed, tag, entrance as Node2D, exit as Node2D)
+	if existing >= 0:
+		_last_portal_id = existing
+		return
 	var portal_id: int = _add_portal_record(_world_transform_of(entrance as Node2D).origin, _world_transform_of(exit as Node2D).origin, bidirectional, kind, cost, speed, tag)
 	var portal: NavPortal = _portal_by_id(portal_id)
 	portal.from_node = entrance as Node2D
@@ -5375,6 +5669,7 @@ func add_portal_from_nodes(entrance: Node, exit: Node, bidirectional: bool, kind
 	set_physics_process(true)
 
 func set_portal_position_from_nodes(portal_id: int, entrance: Node, exit: Node) -> void:
+	_use_shared_map()
 	var portal: NavPortal = _portal_by_id(portal_id)
 	if portal == null or not (entrance is Node2D) or not (exit is Node2D):
 		return
@@ -5388,6 +5683,7 @@ func set_portal_position_from_nodes(portal_id: int, entrance: Node, exit: Node) 
 	set_physics_process(true)
 
 func remove_portal_at_node(target: Node) -> void:
+	_use_shared_map()
 	var doomed: Array = []
 	for portal in _portals:
 		if portal.from_node == target or portal.to_node == target:
@@ -5402,13 +5698,25 @@ func remove_portal_at_node(target: Node) -> void:
 		_elevator_stops[group] = kept
 
 func remove_portal(portal_id: int) -> void:
+	_use_shared_map()
 	for index in range(_portals.size() - 1, -1, -1):
 		if _portals[index].id == portal_id:
 			_portals.remove_at(index)
+	# A stop whose last portal goes is forgotten with it, so adding the lift again starts clean.
+	for group in _elevator_stops.keys():
+		var kept: Array = []
+		for stop: NavStop in (_elevator_stops[group] as Array):
+			if stop.portal_ids.has(portal_id):
+				stop.portal_ids.erase(portal_id)
+				if stop.portal_ids.is_empty():
+					continue
+			kept.append(stop)
+		_elevator_stops[group] = kept
 	_unlink_portal(portal_id)
 	_refresh_graph_overlay()
 
 func remove_portal_near(x: float, y: float) -> void:
+	_use_shared_map()
 	var best_id: int = -1
 	var best_gap: float = INF
 	for portal in _portals:
@@ -5420,6 +5728,7 @@ func remove_portal_near(x: float, y: float) -> void:
 		remove_portal(best_id)
 
 func remove_portals_by_tag(tag: String) -> void:
+	_use_shared_map()
 	var doomed: Array = []
 	for portal in _portals:
 		if _portal_has_tag(portal, tag):
@@ -5428,28 +5737,33 @@ func remove_portals_by_tag(tag: String) -> void:
 		remove_portal(portal_id)
 
 func set_portal_cost(portal_id: int, cost: float) -> void:
+	_use_shared_map()
 	var portal: NavPortal = _portal_by_id(portal_id)
 	if portal != null:
 		portal.cost = cost
 		_relink_portal(portal)
 
 func set_portal_speed(portal_id: int, speed: float) -> void:
+	_use_shared_map()
 	var portal: NavPortal = _portal_by_id(portal_id)
 	if portal != null:
 		portal.speed = speed
 		_relink_portal(portal)
 
 func set_portal_tag(portal_id: int, tag: String) -> void:
+	_use_shared_map()
 	var portal: NavPortal = _portal_by_id(portal_id)
 	if portal != null:
 		portal.tag = tag
 
 func set_portal_ignore_hazards(portal_id: int, ignore: bool) -> void:
+	_use_shared_map()
 	var portal: NavPortal = _portal_by_id(portal_id)
 	if portal != null:
 		portal.ignore_hazards = ignore
 
 func set_portal_position(portal_id: int, from_x: float, from_y: float, to_x: float, to_y: float) -> void:
+	_use_shared_map()
 	var portal: NavPortal = _portal_by_id(portal_id)
 	if portal != null:
 		portal.from = Vector2(from_x, from_y)
@@ -5473,6 +5787,7 @@ func complete_portal() -> void:
 	_finish_portal()
 
 func add_circle_hazard(x: float, y: float, radius: float, deadly: bool) -> void:
+	_use_shared_map()
 	var hazard: NavHazard = NavHazard.new()
 	hazard.id = _take_hazard_id()
 	hazard.kind = "circle"
@@ -5484,6 +5799,7 @@ func add_circle_hazard(x: float, y: float, radius: float, deadly: bool) -> void:
 	set_physics_process(true)
 
 func add_tracked_hazard(target: Node, radius: float, deadly: bool) -> void:
+	_use_shared_map()
 	if not (target is Node2D):
 		return
 	var hazard: NavHazard = NavHazard.new()
@@ -5500,6 +5816,7 @@ func add_tracked_hazard(target: Node, radius: float, deadly: bool) -> void:
 	set_physics_process(true)
 
 func add_hazard_from_node(target: Node, deadly: bool) -> void:
+	_use_shared_map()
 	if not (target is Node2D):
 		return
 	# One hazard per node: asking again changes its deadly flag instead of stacking a copy.
@@ -5520,6 +5837,7 @@ func add_hazard_from_node(target: Node, deadly: bool) -> void:
 	set_physics_process(true)
 
 func remove_hazard_from_node(target: Node) -> void:
+	_use_shared_map()
 	for index in range(_hazards.size() - 1, -1, -1):
 		var hazard: NavHazard = _hazards[index]
 		if (hazard.kind == "shape" or hazard.kind == "tracked") and hazard.node == target:
@@ -5529,6 +5847,7 @@ func set_hazards_cover_travel(enabled: bool) -> void:
 	hazards_cover_travel = enabled
 
 func set_hazard_travel(target: Node, from_x: float, from_y: float, to_x: float, to_y: float) -> void:
+	_use_shared_map()
 	if not (target is Node2D):
 		return
 	for hazard in _hazards:
@@ -5551,6 +5870,7 @@ func set_hazard_travel(target: Node, from_x: float, from_y: float, to_x: float, 
 	push_warning("[PlatformerPathfinding] Set Hazard Travel: the node has no hazard yet - add one with Add Hazard From Node first.")
 
 func add_crusher_from_node(target: Node) -> void:
+	_use_shared_map()
 	if not (target is Node2D):
 		return
 	# A node that is already a hazard becomes a crusher and keeps its deadly flag.
@@ -5589,6 +5909,7 @@ func hazard_area(hazard_id: int) -> Rect2:
 	return Rect2()
 
 func set_tile_hazard(gx: int, gy: int, level: String) -> void:
+	_use_shared_map()
 	var cell: Vector2i = Vector2i(gx, gy)
 	for index in range(_hazards.size() - 1, -1, -1):
 		if _hazards[index].kind == "tile" and _hazards[index].cell == cell:
@@ -5607,6 +5928,7 @@ func set_tile_hazard(gx: int, gy: int, level: String) -> void:
 	set_physics_process(true)
 
 func remove_hazard(hazard_id: int) -> void:
+	_use_shared_map()
 	_map_revision += 1
 	for index in range(_hazards.size() - 1, -1, -1):
 		if _hazards[index].id == hazard_id:
@@ -5673,6 +5995,7 @@ func tile_has_state_at(x: float, y: float, state: String) -> bool:
 	return tile_state(cell.x, cell.y) == state
 
 func tile_state(gx: int, gy: int) -> String:
+	_use_shared_map()
 	if not _has_grid():
 		return ""
 	var cell: Vector2i = Vector2i(gx, gy)
@@ -5880,9 +6203,11 @@ func patrol_direction() -> int:
 	return _patrol_dir if _patrolling and not _patrol_dwelling else 0
 
 func hazard_count() -> int:
+	_use_shared_map()
 	return _hazards.size()
 
 func tracked_hazard_count() -> int:
+	_use_shared_map()
 	var count: int = 0
 	for hazard in _hazards:
 		if hazard.kind == "tracked" or hazard.kind == "shape":
@@ -5911,9 +6236,11 @@ func last_portal_id() -> int:
 	return _last_portal_id
 
 func portal_count() -> int:
+	_use_shared_map()
 	return _portals.size()
 
 func nearest_portal_id(x: float, y: float, tag: String) -> int:
+	_use_shared_map()
 	var best_id: int = -1
 	var best_gap: float = INF
 	for portal in _portals:
@@ -5924,6 +6251,7 @@ func nearest_portal_id(x: float, y: float, tag: String) -> int:
 	return best_id
 
 func furthest_portal_id(x: float, y: float, tag: String) -> int:
+	_use_shared_map()
 	var best_id: int = -1
 	var best_gap: float = -1.0
 	for portal in _portals:
@@ -5934,6 +6262,7 @@ func furthest_portal_id(x: float, y: float, tag: String) -> int:
 	return best_id
 
 func portal_count_by_tag(tag: String) -> int:
+	_use_shared_map()
 	var count: int = 0
 	for portal in _portals:
 		if _portal_has_tag(portal, tag):
@@ -5941,6 +6270,7 @@ func portal_count_by_tag(tag: String) -> int:
 	return count
 
 func portal_id_by_tag(tag: String, index: int) -> int:
+	_use_shared_map()
 	var seen: int = 0
 	for portal in _portals:
 		if _portal_has_tag(portal, tag):

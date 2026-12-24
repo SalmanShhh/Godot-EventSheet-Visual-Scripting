@@ -86,7 +86,7 @@ static func run() -> bool:
 	second.add_hazard(40.0, 0.0, 10.0, 10.0, false)
 	all_passed = _check("two agents on one map never hand out the same hazard id", first.last_hazard_id() != second.last_hazard_id(), true) and all_passed
 	first.add_instant_portal(16.0, 144.0, 432.0, 144.0, true, 1.0, "")
-	second.add_instant_portal(16.0, 144.0, 432.0, 144.0, true, 1.0, "")
+	second.add_instant_portal(16.0, 144.0, 464.0, 144.0, true, 1.0, "")
 	all_passed = _check("two agents on one map never hand out the same portal id", first.last_portal_id() != second.last_portal_id(), true) and all_passed
 	first.free()
 	second.free()

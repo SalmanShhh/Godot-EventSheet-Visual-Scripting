@@ -233,8 +233,13 @@ back the merged map as text and Load Obstacle Map JSON rebuilds from it - a pre-
 
 **Map tags share one graph.** Agents whose Map Tag is the same non-empty word share ONE graph,
 obstacle edits, portals, hazards and moving platforms: the first Build Nav Graph builds, every
-later one on the same TileMapLayer just joins. Give agents with different jump physics
-different tags. An empty tag (the default) keeps the graph per agent.
+later one on the same TileMapLayer just joins. Rows may register things before the graph is
+built, and every agent may register the same door, lift or platform: one copy is kept. The shared
+map belongs to its level (its first tile layer, or without tiles the node the agent is under), so
+the next level starts empty while the doors survive every agent dying. Links are made for the
+agent that jumps furthest, and each other agent leaves out the jumps it cannot make; separate
+tags are still the faster way for very different jumpers. An empty tag (the default) keeps the
+graph per agent.
 
 **Pathfinding plans with straight-down gravity.** The graph, jump arcs, and steering all
 reason in screen x/y with gravity pulling down. PlatformerMovement's `gravity_angle` knob

@@ -4,6 +4,15 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a shared Map Tag belongs to its level
+
+- A new level on the same tag no longer gets the old one's doors, hazards, lifts and tile edits. The shared map ends with its first tile layer (without tiles, with the node the agent is under), not when its agents die.
+- What a row registers before the graph is built now stays.
+- Registering the same portal (same two ends, kind, cost and tag), elevator stop or moving platform again keeps one copy and names it. Two agents adding one identical portal now get the same id, where they got two.
+- Removing a lift's last portal forgets its stops, so switching a lift off and on no longer piles up links.
+- Create Obstacle Map by a second agent with the same size and cell size joins the grid instead of wiping it; another size warns and starts over.
+- Links are built for the agent that jumps furthest (built again once when a stronger one joins), and every other agent leaves out the jumps it cannot make, so agents with different jumps may share one tag.
+
 ### Fixed: moving platforms no longer drop agents into the gap
 
 - The deck is measured from the platform's collision shapes, so a narrow or a wide platform is ridden like any other, and two platforms close together are not mixed up.
