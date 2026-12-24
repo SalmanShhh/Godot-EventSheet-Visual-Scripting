@@ -172,8 +172,8 @@ static func _enter_adds_the_top_row() -> bool:
 	picker.init_dialog(parent, registry)
 	var rows: Array = []
 	var expected: Dictionary = {
-		"profiler": "DebugOverlayAddon::method:watch_value", "fps": "Core::SetMaxFps", "slow": "TimeSlicerBehavior::method:enqueue_items",
-		"lag": "TimeSlicerBehavior::method:enqueue_items", "hide": "Core::HideNode", "wait": "Core::Wait",
+		"profiler": "Core::StartMeasuring", "fps": "Core::SetMaxFps", "slow": "Core::StartMeasuring",
+		"lag": "Core::StartMeasuring", "hide": "Core::HideNode", "wait": "Core::Wait",
 	}
 	for word: Variant in expected:
 		picker._context = {"mode": "append_action", "signals_only": false, "selected_resource": null}

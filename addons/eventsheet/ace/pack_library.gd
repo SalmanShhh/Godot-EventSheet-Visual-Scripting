@@ -649,6 +649,18 @@ static func search(query: String, root: String = LIBRARY_ROOT, project_root: Str
 	return out
 
 
+## The library's packs the project does not hold, each with its members' names and kinds, for a search that
+## ranks them itself: {"dir", "name", "pitch", "members": [[name, kind]], "is_3d" (it acts on a 3D node)}.
+static func search_members(root: String = LIBRARY_ROOT, project_root: String = PROJECT_ROOT) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not exists(root):
+		return out
+	for entry: Dictionary in _search_index(root):
+		if not in_project(str(entry.get("dir", "")), project_root):
+			out.append(entry)
+	return out
+
+
 ## Reading the search list opens every script of the library, which takes seconds, so it is read on a worker
 ## thread. This starts that read once; `search_ready` says when a search will no longer stop for it.
 static func warm_search(root: String = LIBRARY_ROOT) -> void:
@@ -700,6 +712,10 @@ static func _search_index(root: String) -> Array:
 static func _read_search_index(root: String) -> Array:
 	var index: Array = []
 	var name_pattern: RegEx = RegEx.create_from_string("(?m)^\\s*#{1,2}\\s*@ace_name\\(\"([^\"]+)\"\\)")
+	var host_pattern: RegEx = RegEx.create_from_string("(?m)^var host: \\w+3D\\b")
+	# A member's kind is written in the same run of annotation lines, above its name.
+	var kind_pattern: RegEx = RegEx.create_from_string(
+		"(?m)^\\s*#{1,2}\\s*@ace_(action|condition|trigger|expression)\\b[^\\n]*\\n(?:\\s*#[^\\n]*\\n)*?\\s*#{1,2}\\s*@ace_name\\(\"([^\"]+)\"\\)")
 	for pack_folder: String in folders(root):
 		if _stop:
 			break
@@ -707,14 +723,19 @@ static func _read_search_index(root: String) -> Array:
 		if pack.is_empty():
 			continue
 		var verbs: PackedStringArray = PackedStringArray()
+		var members: Array = []
+		var is_3d: bool = str(pack.get("dir", "")).ends_with("_3d")
 		for script_path: String in _scripts_in(root.path_join(str(pack.get("dir", "")))):
 			var source: String = FileAccess.get_file_as_string(script_path)
 			var body: String = source.substr(EventSheetPackCatalog._class_header(source).length())
 			for found: RegExMatch in name_pattern.search_all(body):
 				if not verbs.has(found.get_string(1)):
 					verbs.append(found.get_string(1))
+			for found: RegExMatch in kind_pattern.search_all(body):
+				members.append([found.get_string(2), found.get_string(1)])
+			is_3d = is_3d or host_pattern.search(body) != null
 		index.append({"dir": str(pack.get("dir", "")), "name": str(pack.get("name", "")),
-			"pitch": str(pack.get("pitch", "")), "verbs": verbs})
+			"pitch": str(pack.get("pitch", "")), "verbs": verbs, "members": members, "is_3d": is_3d})
 	return index
 
 

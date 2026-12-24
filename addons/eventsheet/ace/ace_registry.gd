@@ -23,6 +23,8 @@ static var _builtin_definition_cache: Array[ACEDefinition] = []
 ## and the adapter allocations on every tab activation.
 static var _builtin_definitions_derived: bool = false
 static var _source_definition_cache: Dictionary = {}
+## The lower-cased text each row is searched by, {definition instance id: text}, until the next refresh.
+var _search_texts: Dictionary = {}
 
 
 ## Rebuilds the vocabulary: the session's simple verbs, the builtins, then each source in order,
@@ -32,6 +34,7 @@ func refresh_from_sources(sources: Array[Object], include_builtin: bool = true,
 		trailing_definitions: Array[ACEDefinition] = []) -> void:
 	_definitions.clear()
 	_definitions_by_key.clear()
+	_search_texts.clear()
 	# Extension seam: dictionary-defined ACEs (EventSheets.register_simple_ace) join every
 	# refresh - session-scoped verbs with no provider script file.
 	for simple_definition: ACEDefinition in DOCK_REGISTRY.simple_aces():
@@ -104,7 +107,12 @@ func search(query: String, category: String = "", ace_type: int = -1) -> Array[A
 		if normalized_query.is_empty():
 			output.append(definition)
 			continue
-		var haystack: String = definition.get_search_text().to_lower()
+		# A row's text is put together once: every key pressed asks every row, more than once.
+		var key: int = definition.get_instance_id()
+		var haystack: String = _search_texts.get(key, "")
+		if haystack.is_empty():
+			haystack = definition.get_search_text().to_lower()
+			_search_texts[key] = haystack
 		var matches: bool = true
 		for token in normalized_query.split(" ", false):
 			if haystack.find(token) == -1:

@@ -11944,3 +11944,7 @@ What it can do,它能做什么
 "Press Enter to see what it can do. Rows you add are written on it, so there is no path to type.",按回车查看它能做什么。添加的行写在它上面，无需输入路径。
 The node this row acts on. It opens on the node you picked; clear it to act on this node instead.,此行作用的节点。默认为你选的节点；清空则作用于本节点。
 "Write each argument as a name, or a name and a type: amount: int, who: Node.","每个参数写成名称，或名称加类型：amount: int, who: Node。"
+In the behaviour library · not in this project yet,行为库中 · 本项目尚未添加
+adds the behaviour first,先添加该行为
+Read as: %s,理解为：%s
+"Quick add: %s is in the behaviour library, not in this project yet. Add behaviour… adds it.",快速添加：%s 位于行为库中，本项目尚未添加。用“添加行为…”即可添加。

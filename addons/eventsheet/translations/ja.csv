@@ -11944,3 +11944,7 @@ What it can do,できること
 "Press Enter to see what it can do. Rows you add are written on it, so there is no path to type.",Enter を押すと、できることが表示されます。追加した行はこのノードに対して書かれるので、パスを入力する必要はありません。
 The node this row acts on. It opens on the node you picked; clear it to act on this node instead.,この行が作用するノードです。選んだノードが入っています。空にするとこのノード自身に作用します。
 "Write each argument as a name, or a name and a type: amount: int, who: Node.","引数はそれぞれ名前、または名前と型で書きます: amount: int, who: Node。"
+In the behaviour library · not in this project yet,ビヘイビアライブラリ内 · このプロジェクトにはまだありません
+adds the behaviour first,先にビヘイビアを追加します
+Read as: %s,読み取り: %s
+"Quick add: %s is in the behaviour library, not in this project yet. Add behaviour… adds it.",クイック追加: %s はビヘイビアライブラリにあり、このプロジェクトにはまだありません。「ビヘイビアを追加…」で追加できます。

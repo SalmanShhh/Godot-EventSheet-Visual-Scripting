@@ -36,7 +36,8 @@ const MEASURED_FILES: int = 284
 ## Raised by 95 for what a row on a picked node must get right: the gate under an animation trigger written on
 ## the node, a signal's arguments checked as a list, names read again after a scene is saved, and the objects
 ## listed under the names the rows wear.
-const MEASURED_LINES: int = 158729
+## Raised by 8 for the vocabulary keeping each row's lower-cased search text, so a key pressed does not build it again.
+const MEASURED_LINES: int = 158737
 ## How far past the measured figure the closure may grow before the test fails. Room for
 ## ordinary growth of the files already in the set; not room for a new subtree. A flat margin, not a
 ## percentage, so the next overrun is caught while it is still small.

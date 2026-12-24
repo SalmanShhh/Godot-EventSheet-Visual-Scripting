@@ -11944,3 +11944,7 @@ What it can do,Lo que puede hacer
 "Press Enter to see what it can do. Rows you add are written on it, so there is no path to type.","Pulsa Enter para ver lo que puede hacer. Las filas que añadas se escriben sobre él, así que no hay ruta que escribir."
 The node this row acts on. It opens on the node you picked; clear it to act on this node instead.,El nodo sobre el que actúa esta fila. Empieza con el nodo que elegiste; bórralo para actuar sobre este nodo.
 "Write each argument as a name, or a name and a type: amount: int, who: Node.","Escribe cada argumento como un nombre, o un nombre y un tipo: amount: int, who: Node."
+In the behaviour library · not in this project yet,En la biblioteca de comportamientos · aún no está en este proyecto
+adds the behaviour first,añade primero el comportamiento
+Read as: %s,Leído como: %s
+"Quick add: %s is in the behaviour library, not in this project yet. Add behaviour… adds it.","Añadir rápido: %s está en la biblioteca de comportamientos, aún no en este proyecto. Añadir comportamiento… lo añade."

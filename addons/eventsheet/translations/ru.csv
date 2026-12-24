@@ -11944,3 +11944,7 @@ What it can do,Что он умеет
 "Press Enter to see what it can do. Rows you add are written on it, so there is no path to type.","Нажмите Enter, чтобы увидеть, что он умеет. Добавленные строки пишутся для него, поэтому путь вводить не нужно."
 The node this row acts on. It opens on the node you picked; clear it to act on this node instead.,"Узел, на который действует эта строка. Подставлен выбранный узел; очистите поле, чтобы действовать на этот узел."
 "Write each argument as a name, or a name and a type: amount: int, who: Node.","Пишите каждый аргумент как имя или как имя и тип: amount: int, who: Node."
+In the behaviour library · not in this project yet,В библиотеке поведений · в этом проекте ещё нет
+adds the behaviour first,сначала добавит поведение
+Read as: %s,Понято как: %s
+"Quick add: %s is in the behaviour library, not in this project yet. Add behaviour… adds it.","Быстрое добавление: %s есть в библиотеке поведений, в этом проекте его ещё нет. «Добавить поведение…» добавит его."

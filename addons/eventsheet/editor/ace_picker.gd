@@ -18,6 +18,8 @@ extends RefCounted
 
 ## The pack map on its own, not through the public API: naming `EventSheets` from this file compiled
 ## about 78 more scripts, the Doctor among them, into the first click on Add.
+const SceneObjects := preload("res://addons/eventsheet/editor/dock/scene_objects.gd")
+const RowSearch := preload("res://addons/eventsheet/editor/row_search.gd")
 const PACK_DIRECTORIES := preload("res://addons/eventsheet/api/pack_directories.gd")
 
 ## Emitted when the user double-clicks or activates a definition in the picker.
@@ -281,6 +283,8 @@ var _objects_page: Control = null
 var _objects_tree: Tree = null
 var _objects_back: Button = null
 var _body_holder: Control = null
+## The least height of the panes and the list, less the "Read as" line while that is shown.
+const BODY_HEIGHT := 340.0
 var _object_filter_provider: String = ""
 ## The scene-unique node the object step picked, as {"name", "class"}, or {} when the scope is an
 ## ordinary object card. It is kept beside the provider scope rather than folded into it because it
@@ -306,6 +310,15 @@ var _recent_list: Tree = null
 var _favorite_button: Button = null
 var _add_button: Button = null
 var _selected_definition: ACEDefinition = null
+## The search's answer for what is typed: the row Enter adds (null for none), and the quiet line naming the
+## words that were read as something of yours or as another word.
+var _lead_item: TreeItem = null
+var _lead_ruled: bool = false
+var _read_as: Label = null
+## Where a behaviour library row is checked against: a pack the project holds is never offered. A test's seam.
+var library_project_root: String = EventSheetPackLibrary.PROJECT_ROOT
+## What one open of the window worked out once for its searches.
+var _search_cache: Dictionary = {}
 ## True while the highlighted entry is the Add event dialog's "(none - runs every frame)" row,
 ## which carries no definition of its own. Add / Enter commit a blank event while it is set.
 var _blank_event_highlighted: bool = false
@@ -407,6 +420,12 @@ func init_dialog(parent_node: Node, registry: EventSheetACERegistry) -> void:
 	_search.text_submitted.connect(func(_text: String) -> void: _activate_first_match())
 	_search.gui_input.connect(_on_search_gui_input)
 	search_row.add_child(_search)
+	_read_as = Label.new()
+	_read_as.name = "ACEPickerReadAs"
+	_read_as.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
+	_read_as.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_read_as.visible = false
+	content.add_child(_read_as)
 	_favorite_button = Button.new()
 	_favorite_button.toggle_mode = true
 	# The editor's own Favorites star, as the FileSystem dock shows it; where there is no editor theme
@@ -456,7 +475,7 @@ func init_dialog(parent_node: Node, registry: EventSheetACERegistry) -> void:
 	_objects_back.pressed.connect(func() -> void:
 		_back_to_objects())
 	content.add_child(_objects_back)
-	body_holder.custom_minimum_size = Vector2(0.0, 340.0)
+	body_holder.custom_minimum_size = Vector2(0.0, BODY_HEIGHT)
 	body_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_child(body_holder)
@@ -1004,6 +1023,8 @@ func open(mode: String, signals_only: bool, selected_resource: Resource, extra_c
 	_object_filter_provider = ""
 	_unique_scope = {}
 	_scene_page.reset()
+	_search_cache = {}
+	_say_read_as(PackedStringArray())
 	_stand_side_panes(true)
 	_search.placeholder_text = EventSheetL10n.translate("Search actions, conditions, triggers...")
 	# "Add condition on Player" opens the picker ALREADY on Player: the object step of the
@@ -1097,6 +1118,51 @@ func _schedule_fill(token: int) -> void:
 	call_deferred("_fill_after_popup", token)
 
 
+## The rows' words are read a few milliseconds a frame once the window is up, ahead of the first key.
+func _read_rows_for_search(token: int, from: int) -> void:
+	if token != _fill_token or _window == null or _registry == null or not _window.is_inside_tree():
+		return
+	if not _search_cache.has("every"):
+		var every: Array[ACEDefinition] = _registry.get_all_definitions()
+		_search_cache["every"] = every
+		_search_cache["shipped"] = {}
+		for definition: ACEDefinition in every:
+			(_search_cache["shipped"] as Dictionary)[definition.get_instance_id()] = true
+	if from >= 0:
+		var next: int = RowSearch.warm(_search_cache["every"], from, 8)
+		_window.get_tree().process_frame.connect(_read_rows_for_search.bind(token, next), CONNECT_ONE_SHOT)
+		return
+	# Then the rows aimed at each node of the scene, one node a frame, and the library's list.
+	var outline: Dictionary = _scene_page.outline()
+	var entries: Array = outline.get("entries", [])
+	RowSearch.tell_apart(entries)
+	var at: int = -from - 1
+	if at < entries.size():
+		var node: Dictionary = SceneObjects.reached(entries[at], str(outline.get("host_path", ".")))
+		if str(node.get("path", "")) != str(outline.get("host_path", ".")):
+			RowSearch.node_rows(node, _registry, _search_cache)
+		_window.get_tree().process_frame.connect(_read_rows_for_search.bind(token, from - 1), CONNECT_ONE_SHOT)
+		return
+	if not _search_cache.has("library") and EventSheetPackLibrary.search_ready():
+		_search_cache["library"] = EventSheetPackLibrary.search_members(
+			EventSheetPackLibrary.LIBRARY_ROOT, library_project_root)
+	_warm_shelves(token, 0)
+
+
+## And last, the rows built from the open scene, one kind a frame, then the text every row is matched by.
+func _warm_shelves(token: int, step: int) -> void:
+	if token != _fill_token or _window == null or _registry == null or not _window.is_inside_tree():
+		return
+	var shelves: Array = [["dials", effect_dial_definitions], ["lights", scene_lighting_definitions],
+		["signals", scene_signal_definitions], ["methods", scene_method_definitions]]
+	if step >= shelves.size():
+		# No row's text holds this, so nothing is collected.
+		_registry.search("\u0001")
+		return
+	_shelf(str(shelves[step][0]), true, shelves[step][1])
+	_window.get_tree().process_frame.connect(_warm_shelves.bind(token, step + 1), CONNECT_ONE_SHOT)
+
+
 ## The expensive half of an open, one frame after the window came up. `token` is the open this
 ## fill belongs to: anything else means the dialog was closed or reopened in between and there is
 ## nothing left to fill.
@@ -1118,6 +1184,7 @@ func _fill_after_popup(token: int) -> void:
 	_refresh_tree()
 	_refresh_side_panes()
 	_select_first_match()
+	_read_rows_for_search(token, 0)
 	# The object cards are in front: the strip speaks for them, not for the list behind them.
 	if _objects_page != null and _objects_page.visible:
 		_blank_event_highlighted = false
@@ -1304,179 +1371,7 @@ const VARIABLE_ALIASES: Array[Dictionary] = [
 ## leave a value stuck on the ordinary row that shares its descriptor.
 var _pending_alias_prefill: Dictionary = {}
 
-const SEARCH_SYNONYMS := {
-	"on start of layout": "ready",
-	"start of layout": "ready",
-	"start of scene": "ready",
-	"every tick": "process",
-	"every frame": "process",
-	"every physics tick": "physics process",
-	"on end of layout": "exit tree",
-	"end of layout": "exit tree",
-	"on destroyed": "exit tree",
-	"change scene": "scene",
-	"reload scene": "reload",
-	# Familiar Self.* property names whose Godot spelling genuinely differs (the Self expression
-	# section's alias table carries the full list; these bridge the MAIN picker's search too).
-	"angle": "rotation",
-	"opacity": "modulate",
-	"on created": "enter tree",
-	"pick": "for each",
-	"for each": "pick",
-	"spawn": "instantiate",
-	"spawner": "instantiate",
-	"create object": "instantiate",
-	# The sheet's own spelling of a copy of a node already in the scene, which Godot calls Duplicate.
-	"clone object": "duplicate",
-	# The board words for making and keeping nodes at run time, which land on Godot's own rows. A prefab
-	# is a PackedScene: made with Keep As Prefab, made into a copy with Instantiate, written with Save
-	# Data Asset. Changing a node's behaviour is adding one and taking one away.
-	"spawn from a prefab": "instantiate",
-	"save a prefab": "save data asset",
-	"has behavior": "child of type",
-	"has behaviour": "child of type",
-	# Several rows are called Turn Off (a light, a glow), so the phrase keeps them and also reaches the one
-	# that switches a node or a behaviour off.
-	"turn off": "pause node",
-	"turn on": "unpause node",
-	"disable behavior": "pause node",
-	"disable behaviour": "pause node",
-	"enable behavior": "unpause node",
-	"enable behaviour": "unpause node",
-	"change behavior": "behaviour",
-	"change behaviour": "behaviour",
-	"switch behavior": "behaviour",
-	"give behavior": "behaviour",
-	"destroy": "queue_free",
-	"on collision": "body_entered",
-	"is overlapping": "overlap",
-	"set position": "position",
-	"compare variable": "variable",
-	# The two alias names, so the quick-add bar finds the descriptor they stand for even
-	# though neither is a descriptor of its own.
-	"set boolean": "set value",
-	"boolean is true": "compare variable",
-	"boolean is false": "compare variable",
-	"wait": "timer",
-	"go to layout": "scene",
-	"goto layout": "scene",
-	"restart layout": "reload",
-	"queue free": "queue_free",
-	"choose": "choose",
-	"pick random": "random",
-	"set text": "text",
-	"play sound": "play",
-	"play audio": "play",
-	"flash": "flash",
-	"fade": "tween",
-	"animate": "tween",
-	"pathfinding": "path",
-	"find path": "path",
-	"set invisible": "hide",
-	"set visible": "show",
-	"set opacity": "tint",
-	"time scale": "time scale",
-	"tokenat": "token",
-	"zeropad": "zero pad",
-	"fullscreen": "fullscreen",
-	"compare two values": "compare values",
-	"is between": "between",
-	"key is down": "key",
-	"on key pressed": "key pressed",
-	"mouse button is down": "mouse button",
-	"cursor": "mouse",
-	"gamepad": "gamepad",
-	"is in touch": "touch",
-	"on any touch start": "on touch",
-	"vibrate": "vibrate",
-	"play music": "play file",
-	"set master volume": "bus volume",
-	"audio": "audio",
-	"playback time": "playback position",
-	# HOW TWO PICTURES MEET. Almost nobody searches for "blend mode": they search for the look they
-	# want (a glow, a stain, a tint) or for the word the drawing tool they already use calls it
-	# (additive, screen, multiply). All of those land on Blend As, and the strip in its own field
-	# then shows what each one does - so the search only has to get the reader to the row.
-	"blend mode": "blend",
-	"additive": "blend",
-	"glow": "blend",
-	"screen": "blend",
-	"multiply": "blend",
-	"overlay": "blend",
-	"darken": "blend",
-	"lighten": "blend",
-	"stain": "blend",
-	# A mask is the other half of the same question, and the two words people reach for first are
-	# neither of them "mask".
-	"cut out": "mask",
-	"cutout": "mask",
-	"stencil": "mask",
-	# And clipping is the one that needs no shader at all, which is why it is worth finding.
-	"crop": "clip",
-	"clip to shape": "clip",
-	# WHAT HAPPENS TO THE WHOLE SCREEN. Nobody searches for "post effect" either: they search for the
-	# thing they saw somewhere and want - a vignette, grain, scanlines, a glitch, a letterbox - and
-	# every one of those is one row on the same stack. The row's own field then shows the rest of the
-	# list, so the search only has to get the reader there.
-	"vignette": "post effect",
-	"grain": "post effect",
-	"film grain": "post effect",
-	"scanlines": "post effect",
-	"crt": "post effect",
-	"pixelate": "post effect",
-	"pixellate": "post effect",
-	"dither": "post effect",
-	"fisheye": "post effect",
-	"glitch": "post effect",
-	"letterbox": "post effect",
-	"colour grade": "post effect",
-	"color grade": "post effect",
-	"post processing": "post effect",
-	"screen effect": "post effect",
-	"pulse": "pulse post effect",
-	# SEEING SOMETHING THROUGH A WALL. Nobody searches for "compositor" and almost nobody for
-	# "outline": they search for the thing they want to happen, which is being able to see the enemy
-	# behind the crate. All of these land on the rows that draw a marked group over the frame.
-	"through walls": "through walls",
-	"x ray": "through walls",
-	"xray": "through walls",
-	"see through": "through walls",
-	"highlight": "outline",
-	"occluded": "hidden from view",
-	# A whole screen saved as one file, which people call a look, a filter or a grade.
-	"looks": "look",
-	"screen look": "look",
-	"filter": "look",
-	# The two accessibility questions, which have shipped rows already: the flashing one is the
-	# built-in No Flashing pair, and the colour one is the pack's own correction.
-	"reduce flashing": "no flashing",
-	"photosensitive": "no flashing",
-	"strobe": "no flashing",
-	"colour blind": "correct colours",
-	"color blind": "correct colours",
-	"colourblind": "correct colours",
-	"colorblind": "correct colours",
-	"daltonism": "correct colours",
-	# A WHOLE BEAT OF FEEDBACK. Nobody searches for "moment" either - they search for the thing that
-	# just happened in their game. Each of these lands on the Moment row, whose own field then offers
-	# the moments the project holds, so the search only has to get the reader there.
-	"hit": "moment",
-	"impact": "moment",
-	"boom": "moment",
-	"win": "moment",
-	"danger": "moment",
-	"calm": "moment",
-	# AND THE SCENE CHANGE WITH SOMETHING OVER IT. People name one by the shape it makes rather than
-	# by the word "transition", and all of them are the same two rows - Go To Scene With and Reload
-	# Scene With - whose own field then shows the whole list of shapes.
-	"transition": "scene with",
-	"wipe": "scene with",
-	"dissolve": "scene with",
-	"iris": "scene with",
-	"blinds": "scene with",
-	"page curl": "scene with",
-	"crossfade": "scene with",
-}
+const SEARCH_SYNONYMS := RowSearch.Words.SEARCH_SYNONYMS
 
 
 ## Extension synonyms (EventSheets.register_quick_add_synonyms): packs teach their own phrases
@@ -1514,36 +1409,7 @@ static func _c3_synonym_queries(query: String) -> Array[String]:
 ## another event-sheet editor or types as Godot's own name. A whole-phrase hit outranks every row that
 ## only shares a word with the query: without it "go to layout" listed Change scene behind every row
 ## that merely held "to". Data, so the pin in the vocabulary test and the ranking read one table.
-const PHRASE_FIRST := {
-	"on ready": "Core::OnReady", "on start of layout": "Core::OnReady", "start of scene": "Core::OnReady",
-	"on process": "Core::OnProcess", "every tick": "Core::OnProcess", "every frame": "Core::OnProcess",
-	"on physics process": "Core::OnPhysicsProcess", "every physics tick": "Core::OnPhysicsProcess",
-	"on enter tree": "Core::OnEnterTree", "on created": "Core::OnEnterTree",
-	"on exit tree": "Core::OnExitTree", "on destroyed": "Core::OnExitTree", "on end of layout": "Core::OnExitTree",
-	"change scene": "Core::ChangeScene", "go to layout": "Core::ChangeScene", "goto layout": "Core::ChangeScene",
-	"reload scene": "Core::ReloadScene", "restart layout": "Core::ReloadScene",
-	"queue free": "Core::QueueFree", "destroy": "Core::QueueFree",
-	"instantiate": "Core::SpawnNewCopy", "spawn": "Core::SpawnNewCopy", "create object": "Core::SpawnNewCopy",
-	"spawn a copy": "Core::SpawnNewCopy",
-	"clone object": "Core::CloneInto",
-	"set rotation": "Core::SetRotationDeg", "set angle": "Core::SetRotationDeg",
-	"overlaps": "Core::OverlapsBody", "is overlapping": "Core::OverlapsBody",
-	"on body entered": "Core::OnBodyEntered", "on collision with": "Core::OnCollisionWithGroup",
-	"on collision": "Core::OnCollisionWithGroup",
-	"pick": "Core::PickWhere",
-	# Making a node from a type, and the behaviour rows: Godot's own words for it are the row names,
-	# these are the other ways a reader says the same thing.
-	"add node": "Core::AddNewNodeInto", "new node": "Core::AddNewNodeInto", "create node": "Core::AddNewNodeInto",
-	"add object": "Core::AddNewNodeInto",
-	"add behaviour": "Core::AddBehaviourInto", "add behavior": "Core::AddBehaviourInto",
-	"give behavior": "Core::AddBehaviourInto", "attach behavior": "Core::AddBehaviourInto",
-	"remove behaviour": "Core::RemoveBehaviour", "remove behavior": "Core::RemoveBehaviour",
-	"detach behavior": "Core::RemoveBehaviour",
-	"prefab": "Core::KeepAsPrefab", "make prefab": "Core::KeepAsPrefab",
-	# Switching a behaviour off and on is Pause Node and Unpause Node: the process mode.
-	"disable behavior": "Core::NodePause", "disable behaviour": "Core::NodePause",
-	"enable behavior": "Core::NodeResume", "enable behaviour": "Core::NodeResume",
-}
+const PHRASE_FIRST := RowSearch.Words.PHRASE_FIRST
 
 
 ## The "<provider>::<ace id>" keys a whole typed phrase names, best first: the table above, then any
@@ -2606,6 +2472,9 @@ func _refresh_tree() -> void:
 		return
 	_tree.clear()
 	_shelf_awaits_reads = false
+	_lead_item = null
+	_lead_ruled = false
+	_say_read_as(PackedStringArray())
 	_readers_hidden = EventSheetVocabularyCatalog.hidden_keys()
 	var root: TreeItem = _tree.create_item()
 	# The whole sentence a reader typed - object, verb and value - filtered by its WORDS. A value
@@ -2712,10 +2581,13 @@ func _refresh_tree() -> void:
 	# join AFTER exact + synonym hits, capped so noise never buries real matches.
 	if filtering and query.length() >= 2:
 		var fuzzy_added: int = 0
+		var already: Dictionary = {}
+		for definition: ACEDefinition in definitions:
+			already[definition] = true
 		for candidate: ACEDefinition in _registry.get_all_definitions():
 			if fuzzy_added >= 12:
 				break
-			if definitions.has(candidate):
+			if already.has(candidate):
 				continue
 			if fuzzy_match(query, candidate.display_name):
 				definitions.append(candidate)
@@ -2735,17 +2607,17 @@ func _refresh_tree() -> void:
 	# to give. A sheet whose scene wears no shader material grows no shelves and no general shelf.
 	var dial_shelves: Array[ACEDefinition] = [] as Array[ACEDefinition]
 	if not signals_only:
-		dial_shelves = effect_dial_definitions(_open_sheet(), _registry)
+		dial_shelves = _shelf("dials", filtering, effect_dial_definitions)
 		for dial_definition: ACEDefinition in dial_shelves:
 			if not filtering or shelf_matches_query(dial_definition, query):
 				definitions.append(dial_definition)
-		for light_definition: ACEDefinition in scene_lighting_definitions(_open_sheet(), _registry):
+		for light_definition: ACEDefinition in _shelf("lights", filtering, scene_lighting_definitions):
 			if not filtering or shelf_matches_query(light_definition, query):
 				definitions.append(light_definition)
 	# And the SIGNALS the project's own scripts declare, off the node or the Autoload that emits
 	# them. Offered whether or not the picker is signals-only, because "react to something my code
 	# already announces" is the whole question here and it is asked from both doors.
-	for signal_definition: ACEDefinition in scene_signal_definitions(_open_sheet(), _registry):
+	for signal_definition: ACEDefinition in _shelf("signals", filtering, scene_signal_definitions):
 		if not filtering or shelf_matches_query(signal_definition, query):
 			definitions.append(signal_definition)
 	# And the METHODS those same scripts declare, on the same shelves and for the same reason: "tell
@@ -2753,7 +2625,7 @@ func _refresh_tree() -> void:
 	# that had no entry at all - only a Call Method row with a typed string in it. Never in the
 	# signals-only door, where a method is not an answer to anything being asked.
 	if not signals_only:
-		for method_definition: ACEDefinition in scene_method_definitions(_open_sheet(), _registry):
+		for method_definition: ACEDefinition in _shelf("methods", filtering, scene_method_definitions):
 			if not filtering or shelf_matches_query(method_definition, query):
 				definitions.append(method_definition)
 	# Fixable preconditions never HIDE an entry any more: the behaviour-only host verbs off a plain
@@ -2802,8 +2674,15 @@ func _refresh_tree() -> void:
 			if twin_def != null and not definitions.has(twin_def) and not reactive_twins.has(twin_def):
 				reactive_twins.append(twin_def)
 		definitions.append_array(reactive_twins)
+	# A typed search is read and put in order by the one search; an untyped list keeps its browsing order.
+	var found: Dictionary = {}
+	if filtering:
+		found = RowSearch.find(typed, definitions, _search_context(query, mode, signals_only))
+		definitions = found["rows"]
+		_lead_ruled = true
+		_say_read_as(found["read_as"])
 	# Featured ACEs (the everyday verbs) float to the top of their group + render bold below - the "highlight".
-	if not definitions.is_empty():
+	elif not definitions.is_empty():
 		var __featured: Array[ACEDefinition] = []
 		var __rest: Array[ACEDefinition] = []
 		for __d: ACEDefinition in definitions:
@@ -2813,12 +2692,20 @@ func _refresh_tree() -> void:
 				__rest.append(__d)
 		definitions = __featured
 		definitions.append_array(__rest)
-	definitions = ordered_variable_verbs(definitions)
-	if filtering:
-		definitions = EventSheetACERegistry.rank_for_query(definitions, query)
-	if filtering:
-		definitions = _foreign_named_first(definitions, query)
-	definitions = with_phrase_hits_first(definitions, query)
+	if not filtering:
+		definitions = ordered_variable_verbs(definitions)
+	var lead: ACEDefinition = found.get("lead")
+	# Add event asks what happens: its conditions and triggers are listed first, and the actions after them.
+	var later: Array[ACEDefinition] = [] as Array[ACEDefinition]
+	if filtering and mode == "new_event" and not signals_only:
+		var sooner: Array[ACEDefinition] = [] as Array[ACEDefinition]
+		for definition: ACEDefinition in definitions:
+			if definition.ace_type == ACEDefinition.ACEType.ACTION and definition != lead:
+				later.append(definition)
+			else:
+				sooner.append(definition)
+		definitions = sooner
+		definitions.append_array(later)
 	for definition: ACEDefinition in definitions:
 		if not _is_allowed_for_mode(definition, mode, signals_only):
 			continue
@@ -2861,8 +2748,18 @@ func _refresh_tree() -> void:
 		if not effect_key.is_empty():
 			group_key = effect_key
 			is_node_type_group = false
+		# A row about a node the sentence named stands under that node; the actions of Add event under one head.
+		var named_group: String = str(definition.metadata.get(RowSearch.GROUP_META, ""))
+		if not named_group.is_empty():
+			group_key = named_group
+			is_node_type_group = false
+		if not later.is_empty() and later.has(definition):
+			group_key = EventSheetL10n.translate("Actions")
+			is_node_type_group = false
 		var group_item: TreeItem = _resolve_group_item(root, group_nodes, group_key, is_node_type_group)
 		var item: TreeItem = _tree.create_item(group_item)
+		if definition == lead:
+			_lead_item = item
 		var featured: bool = _is_featured(definition)
 		# Featured rows lead with a star so the highlight is legible even where bold barely
 		# differs from regular (small font sizes / some system fonts).
@@ -2894,16 +2791,15 @@ func _refresh_tree() -> void:
 
 	_add_stack_queue_rows(root, group_nodes, mode, signals_only, query)
 	_add_alias_rows(root, group_nodes, mode, signals_only, query)
+	var matched_here: bool = root.get_child_count() > 0
+	if filtering and not signals_only and not mode.begins_with("replace") and _object_filter_provider.is_empty():
+		_add_library_rows(root, query, found, mode, matched_here)
 
 	# The picker never renders an EMPTY list: a query that matched nothing gets the NEAREST entries
 	# (the same ranker, relaxed - a word that missed no longer disqualifies) and then RECIPES, whole
 	# worked examples out of the guides' own self-drawing figures, inserted as real rows. The plain
 	# advice line survives only for the query nothing at all is near.
-	if filtering and root.get_child_count() == 0:
-		# Nothing in the project answers, so the behaviour library is asked: the packs whose actions,
-		# conditions or expressions carry the word, each a door to Add behaviour… on that pack. Only
-		# here, on an empty result, so the library never crowds a search the project answers.
-		_add_library_rows(root, query)
+	if filtering and not matched_here:
 		var candidates: Array[ACEDefinition] = []
 		for near_candidate: ACEDefinition in _registry.get_all_definitions():
 			if _is_allowed_for_mode(near_candidate, mode, signals_only):
@@ -2966,9 +2862,9 @@ func _refresh_tree() -> void:
 		_on_blank_event_highlighted()
 
 
-## The empty-search shelf's library rows: a line saying nothing in the project matches, then
-## "In the library" with one row per pack, "<pack> · <the action that matched>".
-func _add_library_rows(root: TreeItem, query: String) -> void:
+## The behaviour library's rows beside the project's own, at most three: "<pack> · <the row that says it>".
+## One is highlighted only when it names what was typed better than any row of the project.
+func _add_library_rows(root: TreeItem, query: String, found: Dictionary, mode: String, matched_here: bool) -> void:
 	# The list is read on a worker thread: a search that gets here first shows the project's rows now, and
 	# the library's join them when it is ready.
 	if not EventSheetPackLibrary.search_ready():
@@ -2976,23 +2872,149 @@ func _add_library_rows(root: TreeItem, query: String) -> void:
 		_shelf_awaits_reads = true
 		_draw_again_when_read()
 		return
-	var hits: Array[Dictionary] = EventSheetPackLibrary.search(query)
+	if not _search_cache.has("library"):
+		_search_cache["library"] = EventSheetPackLibrary.search_members(
+			EventSheetPackLibrary.LIBRARY_ROOT, library_project_root)
+	var hits: Array[Dictionary] = RowSearch.library_hits(found["reading"], _search_cache["library"],
+		{"mode": mode, "host_class": str(_open_sheet().host_class) if _open_sheet() != null else "Node"})
 	if hits.is_empty():
 		return
-	var said: TreeItem = _tree.create_item(root)
-	said.set_text(0, EventSheetL10n.translate("Nothing in this project matches \"%s\".") % query.strip_edges())
-	said.set_selectable(0, false)
-	said.set_custom_color(0, EventSheetPopupUI.readable_on_panel(GROUP_COLOR_NEUTRAL))
-	var header: TreeItem = _make_group_item(root, EventSheetL10n.translate("In the library"), false)
+	if not matched_here:
+		var said: TreeItem = _tree.create_item(root)
+		said.set_text(0, EventSheetL10n.translate("Nothing in this project matches \"%s\".") % query.strip_edges())
+		said.set_selectable(0, false)
+		said.set_custom_color(0, EventSheetPopupUI.readable_on_panel(GROUP_COLOR_NEUTRAL))
+	var header: TreeItem = _make_group_item(root,
+		EventSheetL10n.translate("In the behaviour library · not in this project yet"), false)
 	header.collapsed = false
+	var leads: bool = RowSearch.library_leads(hits, found) \
+		and not is_instance_valid(_from_code_item)
 	for hit: Dictionary in hits:
 		var row: TreeItem = _tree.create_item(header)
-		var line: String = str(hit.get("name", ""))
-		if not str(hit.get("said", "")).is_empty():
-			line += " · " + str(hit.get("said", ""))
-		row.set_text(0, line)
+		row.set_text(0, "%s · %s  ·  %s" % [str(hit["name"]), str(hit["said"]),
+			EventSheetL10n.translate("adds the behaviour first")])
 		row.set_tooltip_text(0, EventSheetL10n.translate("In the behaviour library, not in this project yet. Add behaviour… opens the Behaviour library on it; nothing is added from here."))
 		row.set_metadata(0, {"library_pack": hit})
+		if leads:
+			leads = false
+			_lead_item = row
+
+
+## Rows built from the open scene. While words are being typed the scene cannot change, so they are built
+## once for the open and read again on every key.
+func _shelf(name: String, typing: bool, build: Callable) -> Array[ACEDefinition]:
+	if typing and _search_cache.has(name):
+		return _search_cache[name]
+	var built: Array[ACEDefinition] = build.call(_open_sheet(), _registry)
+	if typing:
+		_search_cache[name] = built
+	return built
+
+
+## What one search needs to know about where the window was opened.
+func _search_context(query: String, mode: String, signals_only: bool) -> Dictionary:
+	var sheet: EventSheetResource = _open_sheet()
+	# The scene and the sheet's variables cannot change while the window is up, so they are walked once.
+	if not _search_cache.has("entries"):
+		var reached: Array = []
+		var outline: Dictionary = _scene_page.outline()
+		for entry: Dictionary in outline.get("entries", []):
+			reached.append(SceneObjects.reached(entry, str(outline.get("host_path", "."))))
+		RowSearch.tell_apart(reached)
+		_search_cache["entries"] = reached
+		_search_cache["variables"] = _variables_in_scope()
+	var entries: Array = [] if signals_only or mode.begins_with("replace") else _search_cache["entries"]
+	var event: EventRow = _context.get("selected_resource") as EventRow
+	return search_context(_registry, sheet, query, {
+		"mode": mode,
+		"entries": entries,
+		"variables": _search_cache["variables"],
+		"gate_context": _gate_context,
+		"cache": _search_cache,
+		"narrowed": signals_only or not _object_filter_provider.is_empty(),
+		"other_trigger": event != null and event.trigger != null and not str(event.trigger_id) in ["OnInput", "OnUnhandledInput"],
+		"named_by_code": _rows_named_by_code(query),
+		"allowed": _is_allowed_for_mode.bind(mode, signals_only),
+	})
+
+
+## The rows a line of code or another engine's whole name found: typed exactly, so they lead.
+func _rows_named_by_code(query: String) -> Dictionary:
+	var named: Dictionary = {}
+	if _registry == null:
+		return named
+	var whole: bool = _foreign_phrase_by_id.values().any(
+		func(phrase: Variant) -> bool: return str(phrase).to_lower() == query.to_lower())
+	for definition: ACEDefinition in _registry.get_all_definitions() if whole else [] as Array[ACEDefinition]:
+		if str(_foreign_phrase_by_id.get(str(definition.id), "")).to_lower() == query.to_lower():
+			named[RowSearch.row_key(definition)] = true
+	if not _code_query.is_empty() and _code_query.contains("_"):
+		for definition: ACEDefinition in EventSheetCodeSearch.matching_definitions(
+				_registry.get_all_definitions(), _code_query):
+			named[RowSearch.row_key(definition)] = true
+	return named
+
+
+## The same search for the quick add box, which has no window: {rows, lead, library} for what was typed, the
+## behaviour library's row given only when it answers better than the project's own.
+func quick_find(typed: String, candidates: Array[ACEDefinition], prefer_action: bool) -> Dictionary:
+	_search_cache = {}
+	_variable_catalog_derived = false
+	_scene_page.reset()
+	var words: String = EventSheetQuickAdd.words_query(typed)
+	var context: Dictionary = _search_context(words, "quick", false)
+	context["prefer_action"] = prefer_action
+	context["narrowed"] = false
+	context.erase("allowed")
+	var found: Dictionary = RowSearch.find(typed, candidates, context)
+	found["library"] = {}
+	if EventSheetPackLibrary.search_ready() and found.has("reading"):
+		var hits: Array[Dictionary] = RowSearch.library_hits(found["reading"],
+			EventSheetPackLibrary.search_members(EventSheetPackLibrary.LIBRARY_ROOT, library_project_root),
+			{"mode": "quick", "host_class": context["host_class"]})
+		if RowSearch.library_leads(hits, found):
+			found["library"] = hits[0]
+	return found
+
+
+## What a row about a thing of yours already answers: the node it is aimed at and the values it names.
+static func answered_by_row(definition: ACEDefinition) -> Dictionary:
+	var values: Dictionary = (definition.metadata.get(SCENE_PREFILL_META, {}) as Dictionary).duplicate()
+	var target: String = str(definition.metadata.get(SCENE_TARGET_META, ""))
+	if not target.is_empty():
+		values["target"] = target
+	return values
+
+
+## The parts of a search's context the picker and quick add share: the phrase tables of this window.
+static func search_context(registry: EventSheetACERegistry, sheet: EventSheetResource, query: String,
+		more: Dictionary) -> Dictionary:
+	var taught: Dictionary = {}
+	for table: Dictionary in [SEARCH_SYNONYMS, _extra_synonyms]:
+		for phrase: String in table:
+			if query.length() >= 3 and phrase == query.to_lower():
+				for definition: ACEDefinition in registry.search(str(table[phrase])):
+					taught[RowSearch.row_key(definition)] = true
+	var context: Dictionary = {
+		"registry": registry,
+		"host_class": str(sheet.host_class) if sheet != null else "Node",
+		"phrases": PHRASE_FIRST,
+		"taught": taught,
+	}
+	context.merge(more, true)
+	return context
+
+
+func _say_read_as(words: PackedStringArray) -> void:
+	if _read_as == null:
+		return
+	_read_as.visible = not words.is_empty()
+	_read_as.text = EventSheetL10n.translate("Read as: %s") % ", ".join(words) if not words.is_empty() else ""
+	# The line takes its height from the list, so the window never needs to be taller for having it.
+	if _body_holder != null:
+		var taken: float = _read_as.get_combined_minimum_size().y \
+			+ float(_read_as.get_parent().get_theme_constant("separation")) if _read_as.visible else 0.0
+		_body_holder.custom_minimum_size.y = BODY_HEIGHT - taken
 
 
 ## Draws the search again once what a worker thread is reading for it has arrived (the behaviour library's
@@ -3371,7 +3393,9 @@ func _item_label(definition: ACEDefinition) -> String:
 			display_name = "%s  ·  %s" % [display_name, hint]
 	# A variable verb says which variables it can take, so "Add to" with no numbers in scope
 	# reads as empty before it is clicked rather than after.
-	var takes: String = variable_verb_note(_variables_in_scope(), definition)
+	var takes: String = str(definition.metadata.get(RowSearch.LABEL_META, ""))
+	if takes.is_empty():
+		takes = variable_verb_note(_variables_in_scope(), definition)
 	if not takes.is_empty():
 		display_name = "%s  ·  %s" % [display_name, takes]
 	if definition.provider_id.is_empty() or definition.provider_id == "Core":
@@ -3669,6 +3693,11 @@ func _on_search_gui_input(input_event: InputEvent) -> void:
 			# focus on a real item and subsequent arrows navigate predictably.
 			if _tree.get_selected() == null:
 				_select_first_match()
+			# Moving into the list is choosing: with no row highlighted it starts at the first one.
+			if _tree.get_selected() == null:
+				var first_row: TreeItem = _first_definition_item(_tree.get_root())
+				if first_row != null:
+					first_row.select(0)
 			_tree.grab_focus()
 			_search.accept_event()
 	elif key_event.keycode == KEY_TAB and not _search.text.strip_edges().is_empty():
@@ -3852,6 +3881,8 @@ func _select_first_match() -> void:
 		_scene_page.named_item.select(0)
 		return
 	var best: TreeItem = _best_match_item()
+	if best == null and _lead_ruled and not _search.text.strip_edges().is_empty():
+		_highlight_nothing()
 	if best != null:
 		best.select(0)
 		# The best row is the first one drawn, so show the list from its very top (the heading
@@ -3871,6 +3902,21 @@ func _activate_first_match() -> void:
 	if best != null:
 		best.select(0)
 		_on_item_activated()
+
+
+## No row says what was typed, so none is highlighted and Enter adds nothing: a wrong row added by accident
+## costs more than one more key.
+func _highlight_nothing() -> void:
+	_tree.deselect_all()
+	_selected_definition = null
+	_selected_recipe = {}
+	_selected_library_pack = {}
+	_selected_keep_line = ""
+	_blank_event_highlighted = false
+	if _add_button != null:
+		_add_button.disabled = true
+		_add_button.text = EventSheetL10n.translate(_add_default_label)
+	_update_info_panel(null)
 
 
 ## Depth-first search for the first tree item carrying an ACEDefinition (a real ACE row),
@@ -3903,6 +3949,16 @@ func _best_match_item() -> TreeItem:
 	var query: String = _search.text.strip_edges() if _search != null else ""
 	if query.is_empty():
 		return null
+	# The search decides which row Enter adds; a line of code read as a row stands above it.
+	if _lead_ruled and not is_instance_valid(_from_code_item):
+		if not is_instance_valid(_lead_item):
+			return null
+		var held: Variant = _lead_item.get_metadata(0)
+		if held is ACEDefinition and _prefer_reactive_twin(query, held):
+			var twin: TreeItem = _find_definition_item(held.provider_id, _reactive_twin_id(held))
+			if twin != null:
+				return twin
+		return _lead_item
 	var first: TreeItem = _first_definition_item(_tree.get_root())
 	if first != null:
 		var first_meta: Variant = first.get_metadata(0)
@@ -4298,6 +4354,8 @@ static func filled_example(definition: ACEDefinition, template: String) -> Strin
 	for parameter: Variant in definition.parameters:
 		if parameter is Dictionary:
 			values[str((parameter as Dictionary).get("id", ""))] = str((parameter as Dictionary).get("default_value", ""))
+	# A row built from the scene already knows its node and method, and the line says those.
+	values.merge(answered_by_row(definition), true)
 	template = EventSheetActionCodegen.collapse_optional_segments(template, values)
 	var out: String = ""
 	var at: int = 0

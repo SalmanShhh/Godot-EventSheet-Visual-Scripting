@@ -42,6 +42,8 @@ extends RefCounted
 #     and call the moved `_insert_snippet_path`.
 #   Inside them only dock STATE / STAY-methods (`_current_sheet`, `add_child`, …) reach through `_dock.`.
 
+const RowSearch := preload("res://addons/eventsheet/editor/row_search.gd")
+
 var _dock: Control = null
 
 
@@ -62,27 +64,32 @@ func _quick_match(query: String) -> Dictionary:
 
 
 ## The ranked quick-add candidates for a query - the same scoring _quick_match uses, kept as a LIST so
-## the Ghost Row can offer the top matches while the quick-add bar takes the best. Each entry is
-## {definition, params, score}: exact name = 100, name + trailing params = 90, name-prefix = 60,
-## substring = 40; a candidate whose kind matches `prefer_type` (the add key that summoned the ghost
-## row: A prefers actions, C conditions, E triggers) earns +5 - a nudge WITHIN a quality band, never
-## across one. Higher scores first; at equal score the verb the user has applied more often wins
-## (learn-as-you-type), then shorter matched names (the query "process" should rank OnProcess above
-## OnPhysicsProcess). Trailing words fill each candidate's own parameters positionally (quote-aware).
-## Empty when nothing matches.
+## the Ghost Row can offer the top matches while the quick-add bar takes the best. The rows are the add
+## window's own search, so both boxes answer alike. Each entry is {definition, params, score}: a row named
+## in full = 100 (101 for the add window's own choice when the words are no part of its name), its name and
+## then values = 90, a row the search says is meant = 70, a name starting with
+## the words = 60, a name holding them = 40; a candidate whose kind matches `prefer_type` (the add key that
+## summoned the ghost row: A prefers actions, C conditions, E triggers) earns +5 - a nudge WITHIN a quality
+## band, never across one. Higher scores first; at equal score the verb the user has applied more often
+## wins (learn-as-you-type), then, between rows named in full, the one with the shorter name or id, then
+## fewer parameters and then the provider and id, and otherwise the search's own order. Trailing words fill each candidate's own
+## parameters positionally (quote-aware). Empty when nothing matches.
 func _quick_match_ranked(query: String, limit: int = 5, prefer_type: int = -1) -> Array:
 	var text: String = query.strip_edges().to_lower()
 	if text.is_empty() or _dock._ace_registry == null:
 		return []
+	return _ranked(query, text, limit, prefer_type)["rows"]
+
+
+## {rows, library}: the ranked candidates, and the behaviour library's row when it answers better.
+func _ranked(query: String, text: String, limit: int, prefer_type: int) -> Dictionary:
+	# Only what was typed names a row; other words for it are the search's business.
 	var queries: Array[String] = [text]
-	for synonym_query: String in ACEPickerDialog._c3_synonym_queries(text):
-		queries.append(synonym_query.to_lower())
 	# The importer's names answer here too, by verb id - the quick-add bar compares ids as well as
 	# names, so "go to layout" lands on ChangeScene exactly as it does in the picker. The phrase is
 	# REPLACED by the id inside what was typed rather than added bare: "set value greeting 5" must
 	# still carry "greeting 5" into the parameters, and a bare id would win as an exact match with
-	# nothing to fill them. A phrase only held inside a longer one ("go to" of "go to layout") adds
-	# nothing here, so a half-typed name never outranks what the reader actually wrote.
+	# nothing to fill them.
 	var foreign: Dictionary = ACEPickerDialog.foreign_query_matches(text)
 	for ace_id: String in foreign:
 		var phrase: String = str(foreign[ace_id]).to_lower()
@@ -90,65 +97,104 @@ func _quick_match_ranked(query: String, limit: int = 5, prefer_type: int = -1) -
 			var swapped: String = text.replace(phrase, ace_id.to_lower())
 			if not queries.has(swapped):
 				queries.append(swapped)
-	var candidates: Array = []
+	var named: Dictionary = {}
+	var candidates: Array[ACEDefinition] = []
 	for definition: ACEDefinition in _dock._ace_registry.get_all_definitions():
-		if bool(definition.metadata.get("hidden", false)):
+		if not _offered(definition):
 			continue
-		var best_score: int = 0
-		var best_rest: String = ""
-		var best_name_length: int = 1 << 30
-		for candidate_name: String in [definition.display_name.to_lower(), definition.id.to_lower()]:
-			if candidate_name.is_empty():
-				continue
-			for candidate_query: String in queries:
-				var score: int = 0
-				var rest: String = ""
-				if candidate_query == candidate_name:
-					score = 100
-				elif candidate_query.begins_with(candidate_name + " "):
-					score = 90
-					rest = candidate_query.substr(candidate_name.length() + 1)
-				elif candidate_name.begins_with(candidate_query):
-					score = 60
-				elif candidate_name.contains(candidate_query):
-					score = 40
-				if score > best_score or (score == best_score and candidate_name.length() < best_name_length):
-					best_score = score
-					best_rest = rest
-					best_name_length = candidate_name.length()
-		if best_score == 0:
+		var form: Dictionary = _name_form(definition, queries)
+		if not form.is_empty():
+			named[RowSearch.row_key(definition)] = form
+			candidates.append(definition)
+	var found: Dictionary = _dock._ace_picker.quick_find(query, candidates,
+		prefer_type == ACEDefinition.ACEType.ACTION)
+	var lead: ACEDefinition = found.get("lead")
+	var reading: Dictionary = found.get("reading", {})
+	var has_values: bool = not (reading.get("values", PackedStringArray()) as PackedStringArray).is_empty()
+	var said: Dictionary = found.get("said", {})
+	var rows: Array = []
+	var order: int = 0
+	for definition: ACEDefinition in found.get("rows", [] as Array[ACEDefinition]):
+		if not _offered(definition):
+			continue
+		var key: String = RowSearch.row_key(definition)
+		var form: Dictionary = named.get(key, {})
+		var score: int = int(form.get("score", 0))
+		# A row's name followed by more words is a command only when those words are values, or when the
+		# search has no better idea of what the sentence means.
+		if score == 90 and lead != null and definition != lead and not has_values:
+			score = 70
+		if said.has(definition.get_instance_id()):
+			score = maxi(score, 70)
+		# The row the add window would highlight comes first when what was typed is no part of its name
+		# ("destroy" is Queue Free): there is then no name to rank it by.
+		if definition == lead and not has_values and _name_form(definition, [text] as Array[String]).is_empty():
+			score = 101
+		if score == 0:
 			continue
 		if prefer_type >= 0 and definition.ace_type == prefer_type:
-			best_score += 5
+			score += 5
 		var params: Dictionary = {}
-		var values: PackedStringArray = tokenize_quick_params(best_rest)
+		var values: PackedStringArray = tokenize_quick_params(str(form.get("rest", "")))
 		for index in range(mini(values.size(), definition.parameters.size())):
 			var parameter: Variant = definition.parameters[index]
 			if parameter is Dictionary:
 				params[str((parameter as Dictionary).get("id", ""))] = values[index]
-		candidates.append({"definition": definition, "params": params, "score": best_score,
-			"name_length": best_name_length,
+		var answered: Dictionary = ACEPickerDialog.answered_by_row(definition)
+		params.merge(answered, true)
+		if values.is_empty():
+			params.merge(EventSheetQuickAdd.prefill(query, definition.parameters, params), true)
+		order += 1
+		rows.append({"definition": definition, "params": params, "score": score, "order": order,
 			"usage": EventSheetAceUsageStats.count_for(definition.provider_id, definition.id)})
-	# Ties are broken EXPLICITLY, because several packs can publish the same verb name (three of the
-	# bundled packs ship a `Heal`) and sort_custom is not stable - without this the top suggestion for
-	# such a word could differ between sessions, and adding an unrelated ACE elsewhere could silently
-	# change it. Fewest parameters wins first: a verb the typed sentence can fill on its own beats one
-	# that also needs a target. Provider + id settle anything still level, so the list is reproducible.
-	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+	# sort_custom is not stable, so the search's own order is the last word and no two rows are level.
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a["score"]) != int(b["score"]):
 			return int(a["score"]) > int(b["score"])
-		# Learn-as-you-type: at equal match quality the verb the user actually applies wins.
-		# Deterministic for a given usage store, exactly like the provider|id tail below.
 		if int(a["usage"]) != int(b["usage"]):
 			return int(a["usage"]) > int(b["usage"])
-		if int(a["name_length"]) != int(b["name_length"]):
-			return int(a["name_length"]) < int(b["name_length"])
-		var a_definition: ACEDefinition = a["definition"]
-		var b_definition: ACEDefinition = b["definition"]
-		if a_definition.parameters.size() != b_definition.parameters.size():
-			return a_definition.parameters.size() < b_definition.parameters.size()
-		return "%s|%s" % [a_definition.provider_id, a_definition.id] < "%s|%s" % [b_definition.provider_id, b_definition.id])
-	return candidates.slice(0, limit)
+		# A row named in full: of several of one name (several packs publish a `Heal`), the one the sentence
+		# can fill on its own, so the one with fewest parameters.
+		var first: ACEDefinition = a["definition"]
+		var second: ACEDefinition = b["definition"]
+		if int(a["score"]) >= 90:
+			var shorter_a: int = mini(first.display_name.length(), first.id.length())
+			var shorter_b: int = mini(second.display_name.length(), second.id.length())
+			if shorter_a != shorter_b:
+				return shorter_a < shorter_b
+			if first.parameters.size() != second.parameters.size():
+				return first.parameters.size() < second.parameters.size()
+			return RowSearch.row_key(first) < RowSearch.row_key(second)
+		return int(a["order"]) < int(b["order"]))
+	return {"rows": rows.slice(0, limit), "library": found.get("library", {})}
+
+
+static func _offered(definition: ACEDefinition) -> bool:
+	return not bool(definition.metadata.get("hidden", false)) \
+		and EventSheetPickerGates.hidden_reason(definition, {}).is_empty()
+
+
+## {score, rest} when what was typed is (part of) the row's name or id, {} otherwise.
+static func _name_form(definition: ACEDefinition, queries: Array[String]) -> Dictionary:
+	var best: Dictionary = {}
+	for candidate_name: String in [definition.display_name.to_lower(), definition.id.to_lower()]:
+		if candidate_name.is_empty():
+			continue
+		for candidate_query: String in queries:
+			var score: int = 0
+			var rest: String = ""
+			if candidate_query == candidate_name:
+				score = 100
+			elif candidate_query.begins_with(candidate_name + " "):
+				score = 90
+				rest = candidate_query.substr(candidate_name.length() + 1)
+			elif candidate_name.begins_with(candidate_query):
+				score = 60
+			elif candidate_name.contains(candidate_query):
+				score = 40
+			if score > int(best.get("score", 0)):
+				best = {"score": score, "rest": rest}
+	return best
 
 
 ## Splits a quick-add query's trailing parameter text into positional values, QUOTE-AWARE: a
@@ -224,7 +270,14 @@ func _quick_add(query: String) -> bool:
 		if str(read.get("kind", "")) == EventSheetCodeLine.KIND_NONE and target is EventRow:
 			_dock._ace_apply._on_gdscript_line_kept(str(read["line"]), {"mode": "append_action", "selected_resource": target})
 			return true
-	var matched: Dictionary = _quick_match(query)
+	var answer: Dictionary = _ranked(query, query.strip_edges().to_lower(), 1, -1) \
+		if _dock._ace_registry != null and not query.strip_edges().is_empty() else {}
+	var pack: Dictionary = answer.get("library", {})
+	if not pack.is_empty():
+		_dock._set_status(EventSheetL10n.translate("Quick add: %s is in the behaviour library, not in this project yet. Add behaviour… adds it.") % ("%s · %s" % [pack["name"], pack["said"]]), true)
+		return false
+	var rows: Array = answer.get("rows", [])
+	var matched: Dictionary = rows[0] if not rows.is_empty() else {}
 	if matched.is_empty():
 		_dock._set_status("Quick add: nothing matches \"%s\"." % query.strip_edges(), true)
 		return false

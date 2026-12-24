@@ -4,6 +4,18 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: type what you mean in the add window and the quick add box
+
+- Both boxes run one search. A sentence is read for the names of your nodes, variables and keys, for other words for the same thing (**delete** is Queue Free, **make invisible** is Hide, **show text** is Set Text) and for values (**if score greater than 10**), and the row comes with them filled in. A quiet **Read as** line says what was understood.
+- Rows are ordered by exact name, then what fits the window, then the thing named and this sheet's node. A word found only in help text never puts a row first, and known phrases count as whole words only.
+- When no row says what was typed, nothing is highlighted and Enter adds nothing.
+- Behaviours from the library that the project does not hold are listed beside your own rows, at most three, and one is highlighted when it names what was typed better than any row you have.
+- In Add Event, **space pressed** and every other condition that reads the input event is added with On Input, in one undo step. It was added to an every-tick event, where the script did not parse.
+- Quick add no longer offers rows the add window hides, such as deprecated ones.
+- A name written as one word answers both ways: **raycast** and **queuefree** find RayCast and Queue Free.
+- Two nodes of one name are listed under as much of their path as tells them apart (**Left/Gun**, **Right/Gun**), as rows name them.
+- The **IN CODE** line of a method of your own shows the node and the method it will call, not the empty row's starting values.
+
 ### Fixed: rows placed on one of your scene's nodes
 
 - **On Animation Frame** and **On Animation Reached Marker** picked on a node write `$Star`, `$"../Star"` or `%Star` in their checks. A bare name was written, and Godot could not load the script.

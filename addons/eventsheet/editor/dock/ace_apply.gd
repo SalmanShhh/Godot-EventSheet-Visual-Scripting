@@ -47,6 +47,7 @@ const BUILDING_ACES_PATH := "res://addons/eventforge/registration/modules/buildi
 ## is picked, so nothing about classes loads with the dock.
 const CLASS_KINDS_PATH := "res://addons/eventsheet/editor/dock/class_kinds.gd"
 ## The start of the owned-instance call every template-less function of a script used to bake to.
+const RowSearch := preload("res://addons/eventsheet/editor/row_search.gd")
 const NODE_REFERENCE_PATH := "res://addons/eventsheet/editor/node_reference.gd"
 const LEGACY_INSTANCE_PREFIX: String = "__eventsheet_provider_"
 
@@ -487,6 +488,32 @@ func _bring_runtime_helpers(definition: ACEDefinition, params: Dictionary) -> vo
 	_dock._set_status(EventSheetL10n.translate("Added %s to eventsheet_addons/ - this row calls it.") % ", ".join(copied), false)
 
 
+## True for an event at the sheet's top, in a group or out of one: not a sub-event and not a function's row.
+static func _runs_on_its_own(event_row: EventRow, rows: Array) -> bool:
+	for row: Variant in rows:
+		if row == event_row:
+			return true
+		if row is EventGroup:
+			var group: EventGroup = row as EventGroup
+			if _runs_on_its_own(event_row, group.events) or _runs_on_its_own(event_row, group.rows):
+				return true
+	return false
+
+
+## A condition that asks the input event only compiles where there is one: an event with no trigger runs
+## every tick, so it is given On Input with the condition, in the same undo step. A sub-event and a
+## function's row keep what they stand under.
+func _give_input_trigger(event_row: EventRow, definition: ACEDefinition) -> void:
+	if event_row.trigger != null or not event_row.trigger_id.is_empty() or not RowSearch.reads_the_event(definition) \
+			or not _runs_on_its_own(event_row, _dock._current_sheet.events):
+		return
+	var on_input: ACEDefinition = _dock._ace_registry.find_definition("Core", "OnInput")
+	if on_input == null:
+		return
+	event_row.trigger = _create_condition_from_definition(on_input, {})
+	_bake_trigger_signature(event_row, on_input)
+
+
 func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, context: Dictionary) -> void:
 	if definition == null:
 		return
@@ -516,6 +543,7 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 					(insert_into as EventSheetResource).events.append(condition_event)
 				else:
 					_insert_row_below_selection(condition_event)
+				_give_input_trigger(condition_event, definition)
 				message["text"] = "Added event."
 				return true
 			"new_sub_condition_event":
@@ -564,6 +592,7 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 						_bake_trigger_signature(target_event, definition)
 					else:
 						target_event.conditions.append(condition_entry)
+					_give_input_trigger(target_event, definition)
 					message["text"] = "Added condition."
 					return true
 			"append_action":
@@ -684,6 +713,7 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 				elif definition.ace_type == ACEDefinition.ACEType.ACTION:
 					event_row.actions.append(_create_action_from_definition(definition, params))
 				_insert_row_below_selection(event_row)
+				_give_input_trigger(event_row, definition)
 				message["text"] = "Added event."
 				return true
 		return false
