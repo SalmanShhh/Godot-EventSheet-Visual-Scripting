@@ -16,6 +16,7 @@ static func run() -> bool:
 	ok = _may_arrive_pins(script) and ok
 	ok = _slope_pins(script) and ok
 	ok = _missed_leg_pins(script) and ok
+	ok = _leap_request_pins(script) and ok
 	return ok
 
 
@@ -49,6 +50,23 @@ static func _missed_leg_pins(script: GDScript) -> bool:
 	ok = _check("a leg that is made is forgotten", nav._missed_legs.size(), 0) and ok
 	nav.stop_pathfinding()
 	ok = _check("and so is everything when the route ends", nav._missed_legs.size(), 0) and ok
+	nav.host.free()
+	nav.free()
+	script._shared_max_paths_per_tick = budget
+	return ok
+
+
+## A route asked for in the middle of a jump waits for the landing, as one asked during a ride does.
+static func _leap_request_pins(script: GDScript) -> bool:
+	var budget: int = script._shared_max_paths_per_tick
+	script._shared_max_paths_per_tick = 1000000
+	var nav: Node = _walker(script)
+	nav._awaiting_landing = true
+	nav.find_path_to(nav.grid_to_world(4, 4).x, nav.grid_to_world(4, 4).y, "nearest")
+	var ok: bool = _check("held, the jump's route still driving", [nav.is_path_pending(), nav.path_goal_cell()], [true, Vector2i(9, 4)])
+	nav._awaiting_landing = false
+	nav._physics_process(0.016)
+	ok = _check("and run once it is over", [nav.is_path_pending(), nav.path_goal_cell()], [false, Vector2i(4, 4)]) and ok
 	nav.host.free()
 	nav.free()
 	script._shared_max_paths_per_tick = budget

@@ -720,11 +720,11 @@ var _follow_asked: Vector2 = Vector2.ZERO
 var _follow_failed: bool = false
 ## The map revision the last follow search was made on.
 var _follow_revision: int = 0
-## A route asked for during a moving platform ride, run when the ride ends.
+## A route asked for during a moving platform ride or in the middle of a jump or fall, run when that ends.
 var _ride_goal: Vector2 = Vector2.ZERO
-## How the route held for the end of a ride treats an unreachable goal.
+## How the route held for the end of a ride or a jump treats an unreachable goal.
 var _ride_mode: String = "nearest"
-## True while a route is held for the end of a ride.
+## True while a route is held for the end of a ride or a jump.
 var _ride_held: bool = false
 ## The point the current route leads to.
 var _path_goal: Vector2 = Vector2.ZERO
@@ -1322,8 +1322,8 @@ func _physics_process(delta: float) -> void:
 		return
 	# Budget-deferred retries and follow-mode refreshes run even without an active path.
 	_repath_clock += delta
-	# A route asked for during a ride runs once the ride is over, however it ended.
-	if _ride_held and not _riding_moving_platform():
+	# A route asked for during a ride or a jump runs once it is over, however it ended.
+	if _ride_held and not _riding_moving_platform() and not _in_leap():
 		_route(_ride_goal.x, _ride_goal.y, _ride_mode)
 	if _path_pending:
 		_route(_pending_goal.x, _pending_goal.y, _pending_goal_mode)
@@ -4461,6 +4461,16 @@ func _riding_moving_platform() -> bool:
 	return false
 
 # @ace_hidden
+## Whether the host is in the air on a jump, drop or fall of the route it is walking.
+func _in_leap() -> bool:
+	if host == null or _path.is_empty() or _teleport_grace:
+		return false
+	if not (_awaiting_landing or _jumped_this_segment or _dropped_this_segment):
+		return false
+	# The tick a jump is pressed the floor flag still says "on the floor"; the rising speed does not.
+	return not host.is_on_floor() or (_jumped_this_segment and host.velocity.y < 0.0)
+
+# @ace_hidden
 ## Steers a jump that needs a running start and says whether the jump is due this tick. The host
 ## backs up along the runway behind the takeoff until it has the room the graph counted on, then
 ## runs at the takeoff at full push and leaps as it crosses it. A wall or a ledge behind it, or a
@@ -4660,7 +4670,7 @@ func _step_follow() -> void:
 	var followed: Vector2 = (_follow_target as Node2D).global_position
 	if followed.distance_to(_follow_asked) > repath_threshold or (_follow_failed and _follow_revision != _map_revision):
 		_route(followed.x, followed.y, _goal_mode)
-		if not _follow_failed:
+		if not _follow_failed and not _ride_held:
 			repathed.emit()
 
 # @ace_hidden
@@ -4697,7 +4707,9 @@ func _route(x: float, y: float, mode: String) -> void:
 	# A repath while riding a mid-travel moving platform is DEFERRED (the current path
 	# keeps driving): a fresh route would start from a ground node and steer the rider
 	# off the shaft in mid-air.
-	if _riding_moving_platform():
+	# The same goes for the middle of a jump, drop or fall: a route planned from a body in the air starts
+	# at whatever node is nearest it, so a sheet asking often could keep one hopping on the spot.
+	if _riding_moving_platform() or _in_leap():
 		_ride_goal = Vector2(x, y)
 		_ride_mode = mode
 		_ride_held = true
