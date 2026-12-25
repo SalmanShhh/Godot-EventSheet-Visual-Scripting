@@ -213,10 +213,11 @@ static func sections(showcases: PackedStringArray, recents: Array,
 		learn.append({"kind": "learn", "label": str(tutorial.get("title", "")),
 			"tag": EventSheetDocTutorials.minutes_label(int(tutorial.get("minutes", 0))), "pitch": str(tutorial.get("lead", "")),
 			"target": EventSheetDocTutorials.doc_id(str(tutorial.get("id", "")))})
-	learn.append({"kind": "shooter_tour", "label": EventSheetL10n.translate("Build a top-down shooter"),
-		"tag": EventSheetL10n.translate("10 steps"),
-		"pitch": EventSheetL10n.translate("Ten steps beside your sheet, each ticked off when its row lands."),
-		"target": ""})
+	if load("res://addons/eventsheet/editor/dock/shooter_tour.gd").is_offered():
+		learn.append({"kind": "shooter_tour", "label": EventSheetL10n.translate("Build a top-down shooter"),
+			"tag": EventSheetL10n.translate("10 steps"),
+			"pitch": EventSheetL10n.translate("Ten steps beside your sheet, each ticked off when its row lands."),
+			"target": ""})
 	learn.append({"kind": "practice_tours", "label": EventSheetL10n.translate("Learn GDScript by building"),
 		"tag": EventSheetL10n.translate("8 short tours"),
 		"pitch": EventSheetL10n.translate("One idea per tour - variables, if, loops, functions, signals, waiting, match, your own class - each done by typing a line and checked on a small practice game."),

@@ -20,12 +20,15 @@ static func run() -> bool:
 		passed = _check("step %d has a title, body and task" % (index + 1),
 			not str(step.get("title", "")).is_empty() and not str(step.get("body", "")).is_empty() and not str(step.get("task", "")).is_empty(), true) and passed
 
-	# The live checks: steps 2-4 watch the sheet for the asked-for edit; 1, 5, 6 and 7 are read-only.
+	# The live checks: steps 2, 3, 4 and 6 watch for the asked-for action; 1, 5 and 7 are read-only.
 	var checked_steps: Array = []
 	for index: int in range(steps.size()):
 		if (steps[index]["check"] as Callable).is_valid():
 			checked_steps.append(index + 1)
-	passed = _check("steps 2, 3 and 4 carry live checks", checked_steps, [2, 3, 4]) and passed
+	passed = _check("steps 2, 3, 4 and 6 carry live checks", checked_steps, [2, 3, 4, 6]) and passed
+	passed = _check("step 6 has the reader put the sheet on a node and play", steps[5]["title"], "Put it in a scene and play") and passed
+	passed = _check("step 6 stays pending on a sheet with no file",
+		bool((steps[5]["check"] as Callable).call(EventSheetResource.new())), false) and passed
 
 	var empty_sheet: EventSheetResource = EventSheetResource.new()
 	var event_sheet: EventSheetResource = EventSheetResource.new()

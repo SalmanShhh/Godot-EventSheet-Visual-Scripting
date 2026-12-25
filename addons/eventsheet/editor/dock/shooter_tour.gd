@@ -15,7 +15,20 @@ extends RefCounted
 const SHOWCASE_SCENE := "res://demo/showcase/top_down_shooter/top_down_shooter.tscn"
 
 
+## Offered only where its scenes are: the steps name scenes that no step makes.
+static func is_offered(showcase_scene: String = SHOWCASE_SCENE) -> bool:
+	return ResourceLoader.exists(showcase_scene)
+
+
 static func steps() -> Array[Dictionary]:
+	var title: String = EventSheetL10n.translate("Build a top-down shooter")
+	var made: Array[Dictionary] = _steps()
+	for step: Dictionary in made:
+		step["tour"] = title
+	return made
+
+
+static func _steps() -> Array[Dictionary]:
 	return [
 		{
 			"title": "The player faces the mouse",

@@ -4,9 +4,9 @@ extends RefCounted
 
 # The optional first-time tour (Tools ▸ Start the Tour…, or the Welcome window's tour button).
 #
-# A small NON-MODAL window that floats beside the sheet, walking the core loop in 6 steps: read a
-# row, add an event, give it a condition, make it act, see the honest GDScript, and where to go
-# next. The editor stays fully interactive underneath - each step asks the user to DO the thing in
+# A small NON-MODAL window that floats beside the sheet, walking the core loop in 7 steps: read a
+# row, add an event, give it a condition, make it act, see the honest GDScript, put it in a scene and
+# play it, and where to go next. The editor stays fully interactive underneath - each step asks the user to DO the thing in
 # the real UI, and a light poll watches the live sheet so the step flips to "Done!" the moment the
 # action lands. Next is NEVER gated on the check (a stuck check must not trap anyone); Skip closes
 # the tour instantly. Nothing auto-opens: the tour is invited, not imposed.
@@ -59,7 +59,7 @@ static func steps() -> Array[Dictionary]:
 		{
 			"title": "Add your first event",
 			"body": EventSheetL10n.translate("An event starts with a trigger - the moment it runs. On Ready fires once when the object is ready; On Process runs every frame."),
-			"task": EventSheetL10n.translate("Click \"Add event\" in the sheet's top-left corner (or the trailing \"+ Add event…\" row) and pick a trigger - try On Ready."),
+			"task": EventSheetL10n.translate("Click \"Add event\" in the sheet's top-left corner (or the trailing \"+ Add event…\" row) and pick a trigger - try On Process."),
 			"check": func(sheet: EventSheetResource) -> bool: return _sheet_has_event(sheet),
 		},
 		{
@@ -71,7 +71,7 @@ static func steps() -> Array[Dictionary]:
 		{
 			"title": "Make it DO something",
 			"body": EventSheetL10n.translate("Actions are what happens - they run top to bottom whenever the conditions pass."),
-			"task": EventSheetL10n.translate("Double-click the right lane (or press A) and pick Print Message, then type something friendly."),
+			"task": EventSheetL10n.translate("Double-click the right lane (or press A), type print \"Hello!\" with the quotes, and press Enter."),
 			"check": func(sheet: EventSheetResource) -> bool: return _sheet_has_action(sheet),
 		},
 		{
@@ -81,18 +81,26 @@ static func steps() -> Array[Dictionary]:
 			"check": Callable(),
 		},
 		{
-			"title": "Make your own data asset",
-			"body": EventSheetL10n.translate("Sheets aren't only for gameplay: Sheet > New Data Table… is a small spreadsheet - name what one row is, give each column a kind, type the rows - and Insert writes a data asset whose Inspector is that same table, plus a .tres holding your rows - loot tables, dialogue lines, wave plans. Designers fill rows and save .tres variants; your sheets load them. And Sheet > New Editor Tool… makes one-click editor chores the same way."),
-			"task": EventSheetL10n.translate("Peek at Sheet > New Data Table… (Esc closes it without creating anything)."),
-			"check": Callable(),
+			"title": EventSheetL10n.translate("Put it in a scene and play"),
+			"body": EventSheetL10n.translate("A scene is made of nodes, and a sheet runs when a node wears its script. Run Scene saves the sheet, attaches it to a node if none has it, and plays the scene."),
+			"task": EventSheetL10n.translate("Press Ctrl+S and name the sheet, then press Run Scene and choose to attach it, or to make a scene. Close the game window when you have seen your message in Godot's Output panel."),
+			"check": func(sheet: EventSheetResource) -> bool: return _sheet_is_on_a_node(sheet),
 		},
 		{
 			"title": "You know the loop",
-			"body": EventSheetL10n.translate("Events + conditions + actions, compiled to code you can read. From here: Sheet > New From Template opens full starters, Tools > Welcome has the playable showcase, and Add > Variable gives your sheet memory. Take this tour again any time: Tools > Start the Tour. Have fun!"),
+			"body": EventSheetL10n.translate("Events + conditions + actions, compiled to code you can read. From here: the Start window has full starters, and Add > Variable gives your sheet memory. Take this tour again any time: Tools > Start the Tour. Have fun!"),
 			"task": EventSheetL10n.translate("Hit Finish and go make something."),
 			"check": Callable(),
 		},
 	]
+
+
+## True once a node of the open scene wears the saved sheet's script.
+static func _sheet_is_on_a_node(sheet: EventSheetResource) -> bool:
+	if sheet == null or sheet.external_source_path.is_empty() or not Engine.is_editor_hint():
+		return false
+	var root: Node = EditorInterface.get_edited_scene_root()
+	return root != null and load("res://addons/eventsheet/editor/attach_and_run.gd").carries(root, sheet.external_source_path)
 
 
 static func _sheet_has_event(sheet: EventSheetResource) -> bool:
