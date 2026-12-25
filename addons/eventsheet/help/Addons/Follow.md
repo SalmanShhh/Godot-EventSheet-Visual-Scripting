@@ -66,16 +66,16 @@ The model is tiny. Learn these five ideas and the whole pack is just knobs.
 | `delay` | `0.4` | Delayed mode: how many seconds behind the target the host trails (also sets how much position history is kept). |
 | `min_distance` | `0.0` | Smooth mode: the host stops and fires On Reached Target once it is within this many pixels (0 = only when overlapping). |
 | `target_group` | `""` | Follow the first node in this group instead of a path; blank uses the path. |
-| `stepping` | `false` | Smooth mode: sweep the path each frame so a fast chase cannot pass through a thin wall. Delayed mode ignores it. |
+| `stepping` | `false` | Smooth mode: move on the physics step and sweep the path there, so a fast chase cannot pass through a thin wall. Delayed mode ignores it. |
 | `step_mask` | `1` | Collision layers the swept path tests against. |
 | `step_hits_areas` | `false` | Also stop the sweep on Area2D nodes. |
 
 ### Stepping: stopping a fast chase passing through walls
 
 A smooth chase sets position outright, so a high `follow_speed` can cross a thin wall **entirely
-between two frames** and never touch it. Tick **Stepping** and the path is swept each frame instead:
+between two frames** and never touch it. Tick **Stepping** and the chase moves on the physics step and sweeps its path there:
 the host stops just short of whatever is in the way and fires **On Path Blocked** (once per blockage,
-not every frame - a chaser keeps pressing at the wall by design).
+not every frame - a chaser keeps pressing at the wall by design). On a screen faster than the physics rate, Project Settings > Physics > Common > **Physics Interpolation** keeps the motion smooth.
 
 **Delayed mode deliberately ignores Stepping.** Replaying the target's recorded path exactly is the
 whole point of that mode, so sweeping it would fight the feature.

@@ -176,16 +176,16 @@ it at exactly three boundaries.
 
 **Inside one sheet: top to bottom, exactly as in C3.** Your rows compile to plain GDScript in
 the order you wrote them, into the handler their trigger names. Every **On Process** row lands
-in `_process` in row order, every **Every Physics Tick** row in `_physics_process`, every
+in `_process` in row order, every **On Physics Process** row in `_physics_process`, every
 **On Ready** row in `_ready`; nested rows are nested blocks; a row's conditions run before its
 actions. This is the "structure mirrors code" contract and the lossless round-trip depends on
 it, so it cannot drift. Read the GDScript panel beside any sheet and the order you see is the
 order that runs.
 
 **Boundary 1 - between triggers, the clock decides, not the row position.** An On Process row
-and an Every Physics Tick row in the same sheet are not "above" and "below" each other at run
+and an On Physics Process row in the same sheet are not "above" and "below" each other at run
 time: one runs when the frame ticks, the other when the fixed physics clock ticks, and Godot
-never interleaves them by your row order. Put movement under **Every Physics Tick** and
+never interleaves them by your row order. Put movement under **On Physics Process** and
 presentation under **On Process**; do not sequence between them.
 
 **Boundary 2 - between sheets on different nodes, the scene tree decides.** Godot calls

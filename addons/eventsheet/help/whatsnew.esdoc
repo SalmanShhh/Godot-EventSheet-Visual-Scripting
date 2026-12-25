@@ -81,6 +81,55 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 - One and two typed letters answer sooner, and so does every key after the first in Add event: what a listed row says is written once while the window is open. The rows and their order are unchanged.
 
+### Fixed: the game starters do what they say
+
+- **Platformer** and **Top-down** are ordinary rows now, with an exported `speed` (and `jump_velocity` and `coyote_time`), the world's own gravity, and coyote time, which the Platformer had promised and not had.
+- **Boss Fight** starts at `max_hp`, stops at 0, says it is over once, and cannot be hurt for a moment after each hit. It no longer promises timelines.
+- **Mission Timer** has its length exported and keeps a clock that was saved or carried over. **Loot Chest** says what its numbers really do: every roll adds to the odds, the first one included.
+- **Stealth Guard** stopped with an error for any target without an `is_hidden` property, so it never saw anyone. Its state is now a named choice.
+- The values a starter keeps for itself are no longer in the Inspector, the Mission Timer takes a `Label`, and each note names the scene to make. Sheets already made from a starter do not change.
+
+### Fixed: the FPS Controller no longer promises WASD on its own
+
+- The FPS Controller and the two 3D starters said WASD moves you, but a new project binds only the arrow keys. They now say the arrow keys, and how to add W, A, S and D in Project Settings > Input Map.
+
+### Fixed: behaviours that ask the physics world, with physics on its own thread
+
+- With Physics > 2D or 3D > Run On Separate Thread on, Bullet, Bullet 3D, Follow, Move To and Move To 3D with **Stepping** on did not move at all, and Targeting and Targeting 3D with sight checking on dropped a lock on the first frame. With Stepping on, those five now move and ask on the physics tick; the two Targeting behaviours check their lock there. With Stepping off nothing changes.
+- With that setting and sight checking on, Lock On To Nearest, Assisted Aim and Magnetism still belong under On Physics Process: their guides say so.
+- A row that casts a ray on every frame, in an On Process event or one with no trigger, is marked in a project that runs that physics on its own thread, where Godot cannot answer it.
+
+### Fixed: the version control guide can be followed from the plugin zip
+
+- The diff and merge scripts, the sheet check and the tidy command now ship inside the plugin, in `addons/eventforge/cli/`. The `tools/` names keep working in this repository.
+- The `.tres` diff filter printed nothing and the merge driver never merged: the engine was told to be quiet, and could not read git's extensionless temporary files. Both work now.
+- The guide says which lines a project's `.gitattributes` needs.
+
+### Fixed: the guide for event sheet users and the glossary
+
+- An object type is a scene you save, an instance is that scene placed again and a family is a group, in the guide, the glossary page and the in-editor glossary. They used to call an object type a node class.
+- The guide uses the editor's own name, On Process, and its broken marks are repaired. The pack counts in the guides are measured by `tools/measure_packs.gd` like the README's.
+
+### Changed: the showcases and the shooter tutorial no longer do what the plugin warns about
+
+- The top-down shooter keeps its scenes in exported variables and writes its score only when the score changes. The guide's steps show the shipped code, and a closing step does the same thing with a signal, in the guide and in the tour. The tour's picking step now ticks for a row made from the Ghost Row's words.
+- Starfall's state is its own enum and its label is written when something on it changes. The Boomer Level's grunts send `died` instead of calling their parent, and the Skill Tree's runner has an exported reference to its Upgrades node.
+- The Boomer Level's rocket asks the physics space on the physics step, so it works with physics on a separate thread.
+- The Recipes guide no longer promises a Doctor check on a `.gd` script's doubled global.
+
+### Fixed: folding a group or event could leave another row one line too tall
+
+- When a fold hides the longest object name of a lane, the object column narrows; every row's height is now measured again in that case.
+
+### Fixed: the practice window accepts wrapped conditions and keeps the answer's indentation
+
+- \"Write this event in GDScript\" reads a condition wrapped over several lines, in brackets or with a backslash, as the same event as the one-line spelling, on an Else If and inside an event too.
+- The first line and the answer are shown in a read-only code box, indented as the code is.
+
+### Fixed: the Recipes platformer ran at double speed
+
+- The Platformer pack moves its body itself, so \"Hello, Jump\" no longer adds Move And Slide on top of it: the pack needs no sheet to walk, and one event calls Jump. The from-the-ground-up version moves on the physics step.
+
 ### Fixed: scaled and oblong tiles
 
 - A scaled tile layer is measured as it is drawn: jumps, drops, gaps and arrival distances follow the size a tile has on screen, not the size in its TileSet.

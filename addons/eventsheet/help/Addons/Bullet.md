@@ -157,9 +157,9 @@ frame, so a 20-pixel wall can sit **entirely between** where the bullet was and 
 never inside the wall on any frame, so nothing ever detects it. This is tunnelling, and it is why a
 fast projectile appears to fly through solid level geometry.
 
-Tick **Stepping** and the bullet sweeps its path each frame instead of teleporting along it: if
+Tick **Stepping** and the bullet moves on the physics step and sweeps its path there instead of teleporting along it: if
 anything on `step_mask` lies between the two points, it stops at the exact contact point and fires
-**On Bullet Hit** with what it struck, where, and the surface normal.
+**On Bullet Hit** with what it struck, where, and the surface normal. On a screen faster than the physics rate, Project Settings > Physics > Common > **Physics Interpolation** keeps the motion smooth.
 
 ```
 On Bullet Hit  (collider, point, normal)
