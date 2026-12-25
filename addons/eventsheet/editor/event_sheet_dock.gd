@@ -2854,18 +2854,23 @@ func set_simple_mode(enabled: bool) -> void:
 		var settings: EditorSettings = EditorInterface.get_editor_settings()
 		if settings != null:
 			settings.set_project_metadata("eventsheets", "simple_mode", enabled)
+	_show_simple_mode()
+	_set_status("Simple mode ON - advanced entries hidden." if enabled else "Expert mode - all entries shown.")
+
+
+## Brings everything built already in line with the flag: the tick, the reading lens and the gates.
+func _show_simple_mode() -> void:
 	if _view_popup != null:
 		var idx: int = _view_popup.get_item_index(11)
 		if idx >= 0:
-			_view_popup.set_item_checked(idx, enabled)
+			_view_popup.set_item_checked(idx, _simple_mode)
 	# Simple Mode doubles as the READING lens: body comments render as italic captions (intent
 	# first, mechanics under it) on every open view. View state only - toggling back restores
 	# the programmer look instantly and no row is touched.
 	for reading_view: EventSheetViewport in _multi_view.all_views():
 		if reading_view != null:
-			reading_view.set_reading_mode(enabled)
+			reading_view.set_reading_mode(_simple_mode)
 	_apply_simple_mode_gates()
-	_set_status("Simple mode ON - advanced entries hidden." if enabled else "Expert mode - all entries shown.")
 
 
 ## Applies Simple Mode to the always-visible surfaces it gates: the Add menu's code item disables
@@ -2893,12 +2898,22 @@ func _apply_simple_mode_gates() -> void:
 			_add_menu_popup.set_item_tooltip(code_index, EventSheetL10n.translate("Turn off Simple Mode (Menu ▸ View ▸ Simple Mode) to add script blocks.") if _simple_mode else "")
 
 
+## The choice kept for this project; without an editor to ask, the one this dock holds.
+func _saved_simple_mode() -> bool:
+	if not Engine.is_editor_hint() or not Engine.has_singleton("EditorInterface"):
+		return _simple_mode
+	var settings: EditorSettings = EditorInterface.get_editor_settings()
+	return settings != null and bool(settings.get_project_metadata("eventsheets", "simple_mode", false))
+
+
+## Runs once the menus and the sheet are built, so a kept Simple Mode is shown on them here.
 func _load_simple_mode_preference() -> void:
+	_simple_mode = _saved_simple_mode()
+	if _simple_mode:
+		_show_simple_mode()
+		_set_status("")
 	if not Engine.is_editor_hint() or not Engine.has_singleton("EditorInterface"):
 		return
-	var settings: EditorSettings = EditorInterface.get_editor_settings()
-	if settings != null:
-		_simple_mode = bool(settings.get_project_metadata("eventsheets", "simple_mode", false))
 	# Row density rides the same startup read: applied before the first layout, so a
 	# Compact-preferring project never flashes Comfortable.
 	_apply_compact_rows_pref()

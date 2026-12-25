@@ -13,7 +13,7 @@ const META := &"simple_menus"
 ## The full menu's name -> the item ids its short menu keeps. An id missing here is not shown.
 const KEPT: Dictionary = {
 	"EventSheetSheetMenu": [0, 1, 2, 3, 4, 26, 17],
-	"EventSheetAddMenu": [12, 13, 14, 15, 16, 0, 1, 2, 8, 3, 5, 6, 7],
+	"EventSheetAddMenu": [12, 13, 14, 15, 16, 0, 1, 2, 8, 11, 3, 5, 6, 7],
 	"EventSheetEditMenu": [0, 1, 2, 3, 5],
 	"EventSheetViewMenu": [11, EventSheetMenuBar.SHEET_THEME_VIEW_ID, EventSheetMenuBar.MANUAL_BESIDE_VIEW_ID,
 		EventSheetMenuBar.COLLAPSE_VIEW_ID, EventSheetMenuBar.ZOOM_VIEW_ID],

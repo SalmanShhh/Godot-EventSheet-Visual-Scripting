@@ -1066,7 +1066,7 @@ func build(root: Node) -> void:
 			61: open_dev_tool.call("loose_ends", func() -> Variant: return load(LOOSE_ENDS_PANEL_PATH).new())
 			62: open_dev_tool.call("repeated", func() -> Variant: return load(REPEATED_ROWS_PATH).new())
 	)
-	# The persisted Simple Mode preference loads before the toolbar builds - apply its gates now.
+	# A Simple Mode kept from another session is read, and shown on all of this, once the dock is built.
 	_dock._apply_simple_mode_gates()
 	# ── Row Hit Counts + Reset Hit Counts (appended block - keep together) ─────────────────────
 	# The Event Trace lens, made switchable. Row Hit Counts sits beside Event Numbers because it is

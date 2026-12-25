@@ -68,6 +68,10 @@ static func _start_leaves_the_tab() -> bool:
 	var given: Array = [THEMES.project_default_path(), dock._current_sheet.editor_style, dock._dirty]
 	welcome.apply_choice(EventSheetWelcomeWindow.CAME_FROM_NEW)
 	var taken_back: String = THEMES.project_default_path()
+	var shortened: Dictionary = {}
+	for choice: String in EventSheetWelcomeWindow.CAME_FROM_CHOICES:
+		welcome.apply_choice(choice)
+		shortened[choice] = dock.is_simple_mode()
 	dock.free()
 	ProjectSettings.set_setting(THEMES.DEFAULT_SETTING, before if not before.is_empty() else null)
 	ProjectSettings.set_setting("eventsheets/editor/open_code_panel_by_default", code_panel)
@@ -75,4 +79,5 @@ static func _start_leaves_the_tab() -> bool:
 		["the look goes to every sheet and the tab is left alone", given,
 			[EventSheetWelcomeWindow.CLASSIC_THEME_PATH, null, false]],
 		["another answer takes it back", taken_back, ""],
+		["only the answer that says so shortens the menus", shortened, {"new": true, "sheets": false, "gdscript": false}],
 	])

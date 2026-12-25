@@ -86,7 +86,7 @@ static func _steps() -> Array[Dictionary]:
 		{
 			"title": "Read what you wrote",
 			"body": "Every row is a line of GDScript you could have typed. Nothing runs that you cannot read.",
-			"task": "Open Menu ▸ View ▸ GDScript Panel and find the For each loop your picking row wrote.",
+			"task": "Press Both above the sheet and find the For each loop your picking row wrote.",
 			"check": Callable(),
 		},
 		{

@@ -354,9 +354,9 @@ func apply_choice(choice: String) -> void:
 	if _dock != null and _dock.get("_current_sheet") != null \
 			and _dock.is_code_panel_visible() != bool(settings["code_panel"]):
 		_dock._code_panel_glue.toggle_code_panel()
-	# A reader of GDScript is not shown the shortened menus; the other two answers are.
+	# Only the answer that says it shortens the menus does so.
 	if _dock != null and _dock.has_method("set_simple_mode"):
-		_dock.set_simple_mode(not bool(settings["code_panel"]))
+		_dock.set_simple_mode(choice == CAME_FROM_NEW)
 	if Engine.is_editor_hint() and DisplayServer.get_name() != "headless":
 		EditorInterface.get_editor_settings().set_project_metadata("eventsheets", "came_from", choice)
 	if not str(settings["guide"]).is_empty():

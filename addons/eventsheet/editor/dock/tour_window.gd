@@ -77,7 +77,7 @@ static func steps() -> Array[Dictionary]:
 		{
 			"title": "See the honest GDScript",
 			"body": EventSheetL10n.translate("Your sheet IS a plain Godot script - no runtime, no magic. Clicking a code line jumps to the row that made it, so the sheet and the script always explain each other."),
-			"task": EventSheetL10n.translate("Open Menu ▸ View ▸ GDScript Panel and find the line your action just added."),
+			"task": EventSheetL10n.translate("Press Both above the sheet and find the line your action just added."),
 			"check": Callable(),
 		},
 		{
