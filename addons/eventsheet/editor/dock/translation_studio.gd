@@ -178,6 +178,7 @@ func _label(text: String) -> Label:
 ## The language picker: every language Godot knows, searched as it is typed, and last the fake one.
 func _pick_language() -> ConfirmationDialog:
 	var box: VBoxContainer = VBoxContainer.new()
+	box.custom_minimum_size.x = EventSheetPalette.scaled_f(360.0)
 	var search: LineEdit = LineEdit.new()
 	search.placeholder_text = EventSheetL10n.translate("Search languages…")
 	box.add_child(search)

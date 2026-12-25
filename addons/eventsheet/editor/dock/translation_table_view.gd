@@ -106,12 +106,19 @@ func _init() -> void:
 		missing_toggled.emit(on))
 	tool_bar.add_child(_missing_only)
 	add_child(tool_bar)
+	# The grid sits on the ground a list has in this editor, a margin inside it.
+	var ground: MarginContainer = MarginContainer.new()
+	ground.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for side: String in ["left", "top", "right", "bottom"]:
+		ground.add_theme_constant_override("margin_%s" % side, roundi(EventSheetPalette.scaled_f(6.0)))
+	ground.draw.connect(func() -> void:
+		var variation: StringName = &"TreeSecondary" if ground.has_theme_stylebox("panel", &"TreeSecondary") else &"Tree"
+		ground.draw_style_box(ground.get_theme_stylebox("panel", variation), Rect2(Vector2.ZERO, ground.size)))
 	var body: HBoxContainer = HBoxContainer.new()
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_canvas = Control.new()
 	_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_canvas.custom_minimum_size = Vector2(0.0, EventSheetPalette.scaled_f(270.0))
+	_canvas.custom_minimum_size = Vector2(0.0, EventSheetPalette.scaled_f(260.0))
 	_canvas.clip_contents = true
 	_canvas.focus_mode = Control.FOCUS_ALL
 	_canvas.accessibility_name = EventSheetL10n.translate("Lines")
@@ -134,7 +141,8 @@ func _init() -> void:
 		finish_typing(true)
 		_redraw())
 	body.add_child(_scroll)
-	add_child(body)
+	ground.add_child(body)
+	add_child(ground)
 	_field = LineEdit.new()
 	_field.visible = false
 	_field.text_submitted.connect(func(_text: String) -> void: finish_typing(true, true))
@@ -391,7 +399,6 @@ func _draw_rows() -> void:
 	var pad: float = EventSheetPalette.scaled_f(CELL_PAD)
 	var columns: Array = _layout(_canvas.size.x)
 	var item: RID = _canvas.get_canvas_item()
-	_canvas.get_theme_stylebox("panel", "Tree").draw(item, Rect2(Vector2.ZERO, _canvas.size))
 	for column: Dictionary in columns:
 		var head: Rect2 = Rect2(float(column.x), 0.0, float(column.width) - 2.0, row_height)
 		_canvas.get_theme_stylebox("title_button_normal", "Tree").draw(item, head)
