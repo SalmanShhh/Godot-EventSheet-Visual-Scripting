@@ -11,9 +11,10 @@
 #
 # The comparison is by the parts the sheet draws: the conditions of the `if` line, then each line
 # of its body. A line wrapped over several (inside brackets, or ending in a backslash) is one line,
-# and brackets around a whole condition are set aside. A part is equal when it is the same words with the spaces collapsed; a text that
-# differs only in spacing or brackets is still the same when the importer reads it back to the very
-# lines the event writes.
+# and brackets around a whole condition are set aside, on the first line and on every `if`, `elif`
+# and `while` under it. A part is equal when it is the same words with the spaces collapsed; a text
+# that differs only in spacing or brackets is still the same when the importer reads it back to the
+# very lines the event writes.
 @tool
 class_name EventSheetPracticeCheck
 extends RefCounted
@@ -209,8 +210,27 @@ static func parts_of(wrapped: PackedStringArray) -> Dictionary:
 		var line: String = lines[index]
 		if line.strip_edges().is_empty():
 			continue
-		body.append(normal(line.substr(1) if start == 1 and line.begins_with("\t") else line))
+		body.append(_without_condition_brackets(normal(line)))
 	return {"conditions": conditions, "joiner": joiner, "body": body}
+
+
+## A body line with the brackets of its condition set aside: `elif (a and b):` is `elif a and b:`, and so
+## is `elif (a) and (b):`. A bracket that holds an `and`, an `or` or an `if` of its own decides something
+## and stays. Any other line comes back as it is.
+static func _without_condition_brackets(line: String) -> String:
+	for word: String in ["if", "elif", "while"]:
+		if not (line.begins_with(word + " ") or line.begins_with(word + "(")) or not line.ends_with(":"):
+			continue
+		var split: Dictionary = _split_joined(without_outer_brackets(line.substr(word.length(), line.length() - word.length() - 1)))
+		var terms: PackedStringArray = split["written"]
+		var bare: PackedStringArray = split["parts"]
+		var joiners: PackedStringArray = split["joiners"]
+		var condition: String = ""
+		for index: int in range(terms.size()):
+			var decides: bool = bare[index].contains(" if ") or (_split_joined(bare[index])["parts"] as PackedStringArray).size() > 1
+			condition += (" %s " % joiners[index - 1] if index > 0 else "") + (terms[index] if decides else bare[index])
+		return "%s %s:" % [word, condition]
+	return line
 
 
 ## Each statement on one line: a line that leaves a bracket open, or ends in a backslash, takes the
@@ -278,8 +298,12 @@ static func without_outer_brackets(text: String) -> String:
 	return bare
 
 
+## A condition cut where `and` / `or` sits outside brackets and quotes: `parts` without the brackets that
+## hold the whole of one, `written` with them, `joiners` between them and `joiner`, the last of those.
 static func _split_joined(test: String) -> Dictionary:
 	var parts: PackedStringArray = PackedStringArray()
+	var written: PackedStringArray = PackedStringArray()
+	var joiners: PackedStringArray = PackedStringArray()
 	var depth: int = 0
 	var quote: String = ""
 	var joiner: String = ""
@@ -303,15 +327,18 @@ static func _split_joined(test: String) -> Dictionary:
 			elif test.substr(index, 4) == " or ":
 				word = "or"
 			if word != "":
+				written.append(normal(current))
 				parts.append(without_outer_brackets(normal(current)))
+				joiners.append(word)
 				current = ""
 				joiner = word
 				index += word.length() + 2
 				continue
 		current += letter
 		index += 1
+	written.append(normal(current))
 	parts.append(without_outer_brackets(normal(current)))
-	return {"parts": parts, "joiner": joiner}
+	return {"parts": parts, "joiner": joiner, "written": written, "joiners": joiners}
 
 
 ## The whole answer to one typed attempt:

@@ -29,6 +29,7 @@ static func run() -> bool:
 	passed = _test_the_event_code(sheet, event) and passed
 	passed = _test_verdicts(sheet, event) and passed
 	passed = _test_wrapped_spellings(sheet, event) and passed
+	passed = _test_wrapped_inside() and passed
 	passed = _test_hints(sheet, event) and passed
 	passed = _test_use_my_code(sheet, event) and passed
 	return passed
@@ -95,6 +96,28 @@ static func _test_wrapped_spellings(sheet: EventSheetResource, event: EventRow) 
 		["a bracket in a comment opens nothing", EventSheetPracticeCheck.joined_lines(PackedStringArray(["x = 1  # (", "y = 2"])),
 			PackedStringArray(["x = 1", "y = 2"])],
 	])
+
+
+## The same spellings on an Else If event and on a condition inside an event's body.
+static func _test_wrapped_inside() -> bool:
+	var source: String = "extends Node\n\nvar hp: int = 3\nvar a: bool = true\nvar b: bool = true\n\n\nfunc _process(_delta: float) -> void:\n\tif b:\n\t\thp = 5\n\t\tif (hp <= 0 or a) and b:\n\t\t\tqueue_free()\n\telif a and b:\n\t\thp = 7\n"
+	var sheet: EventSheetResource = SUPPORT.reopen(source, true, "res://practice_inside.gd")
+	var events: Array = sheet.events.filter(func(row: Variant) -> bool: return row is EventRow)
+	if events.size() != 2:
+		print("[FAIL] %s: the fixture reads as %d events, not 2" % [NAME, events.size()])
+		return false
+	var rows: Array = []
+	for typed: Array in [
+		[1, "elif (a and b):\n\thp = 7", "same"],
+		[1, "elif (\n\t\ta\n\t\tand b\n):\n\thp = 7", "same"],
+		[1, "elif (a) and (b):\n\thp = 7", "same"],
+		[1, "elif (a or b):\n\thp = 7", "almost"],
+		[0, "if b:\n\thp = 5\n\tif ((hp <= 0 or a) and b):\n\t\tqueue_free()", "same"],
+		[0, "if b:\n\thp = 5\n\tif (\n\t\t\t(hp <= 0 or a)\n\t\t\tand (b)\n\t):\n\t\tqueue_free()", "same"],
+		[0, "if b:\n\thp = 5\n\tif hp <= 0 or a and b:\n\t\tqueue_free()", "almost"],
+	]:
+		rows.append(["%s is %s" % [str(typed[1]).c_escape(), typed[2]], EventSheetPracticeCheck.check(sheet, events[typed[0]], typed[1])["verdict"], typed[2]])
+	return SUPPORT.pins(NAME, rows)
 
 
 static func _test_hints(sheet: EventSheetResource, event: EventRow) -> bool:
