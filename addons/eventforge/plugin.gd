@@ -44,6 +44,7 @@ const STARTER_TEMPLATES_PATH: String = "res://addons/eventsheet/editor/dock/star
 const NEW_SHEET_DIALOG_PATH: String = "res://addons/eventsheet/editor/new_sheet_dialog.gd"
 const NEW_TOOL_DIALOG_PATH: String = "res://addons/eventsheet/editor/new_tool_dialog.gd"
 const CONNECT_SIGNAL_DIALOG_PATH: String = "res://addons/eventsheet/editor/connect_signal_dialog.gd"
+const ATTACH_AND_RUN_PATH: String = "res://addons/eventsheet/editor/attach_and_run.gd"
 const ACE_PARAM_INSPECTOR_PATH: String = "res://addons/eventsheet/editor/inspector/ace_param_inspector_plugin.gd"
 const FUNCTION_FIELDS_INSPECTOR_PATH: String = "res://addons/eventsheet/editor/inspector/function_inspector_plugin.gd"
 const SHAPE_LINK_INSPECTOR_PATH: String = "res://addons/eventsheet/editor/inspector/shape_link_inspector_plugin.gd"
@@ -622,9 +623,14 @@ func _goto_sheet_row_from_script(script_path: String) -> void:
 		_event_sheet_editor.call("goto_generated_line", line)
 
 
-## The Scene dock's "Attach Event Sheet": create beside the scene, compile, attach,
-## then drop the user straight into the sheet.
+## The Scene dock's "Attach Event Sheet": create beside the scene, compile, attach, then drop the user
+## straight into the sheet. A node that already has a script is offered that script as events instead.
 func _attach_sheet_to_node(node: Node) -> void:
+	if node == null:
+		return
+	if node.get_script() != null:
+		load(ATTACH_AND_RUN_PATH).offer_open(get_editor_interface().get_base_control(), node, _open_sheet_in_workspace)
+		return
 	var scene_root: Node = get_editor_interface().get_edited_scene_root()
 	var directory: String = "res://"
 	if scene_root != null and not scene_root.scene_file_path.is_empty():
@@ -635,34 +641,51 @@ func _attach_sheet_to_node(node: Node) -> void:
 		_index_new_file(str(result.get("sheet_path")))
 		_open_sheet_in_workspace(str(result.get("sheet_path")))
 	else:
-		push_warning("[Godot EventSheets] %s" % str(result.get("message")))
+		get_editor_interface().get_editor_toaster().push_toast(str(result.get("message")), EditorToaster.SEVERITY_WARNING)
 
 
-## Right-clicked node -> Connect Signal to Event Sheet: resolve the node's sheet and open
-## the signal picker. A node without a sheet is pointed at Attach Event Sheet instead of
-## failing silently.
+## Right-clicked node -> Connect Signal to Event Sheet: resolve the node's sheet and open the signal
+## picker. A node with no script asks which sheet answers.
 func _connect_signal_from_node(node: Node) -> void:
 	if node == null:
 		return
 	var node_script: Script = node.get_script() as Script
 	var sheet_path: String = "" if node_script == null else str(load(PROJECT_DOCTOR_PATH).sheet_for_script(node_script.resource_path))
+	# A hand-written script is a sheet too: it opens as events and takes the new one.
+	if sheet_path.is_empty() and node_script != null and node_script.resource_path.get_extension().to_lower() == "gd":
+		sheet_path = node_script.resource_path
 	if sheet_path.is_empty():
-		push_warning("[Godot EventSheets] %s has no event sheet - use Attach Event Sheet first, then connect signals." % node.name)
+		load(ATTACH_AND_RUN_PATH).offer_signal_sheet(get_editor_interface().get_base_control(), node,
+			_open_connect_signal.bind(node), _connect_signal_on_new_sheet)
 		return
+	_open_connect_signal(sheet_path, "", node)
+
+
+## The signal picker for `node`, answered in the sheet at `sheet_path`; `source` is the path from that
+## sheet's node to this one, "" when they are the same node.
+func _open_connect_signal(sheet_path: String, source: String, node: Node) -> void:
+	# The event lands in the workspace, which may never have been opened.
+	_ensure_editor()
 	if _connect_signal_dialog == null:
 		_connect_signal_dialog = load(CONNECT_SIGNAL_DIALOG_PATH).new()
-	_connect_signal_dialog.call("open", node, sheet_path, get_editor_interface().get_base_control())
+	_connect_signal_dialog.call("open", node, sheet_path, get_editor_interface().get_base_control(), source)
+
+
+func _connect_signal_on_new_sheet(node: Node) -> void:
+	_attach_sheet_to_node(node)
+	if is_instance_valid(node) and node.get_script() != null:
+		_open_connect_signal((node.get_script() as Script).resource_path, "", node)
 
 
 ## Right-clicked node -> Show events: open the node's script AS A SHEET and filter its events to
 ## that object, so the answer to "what is this node's logic?" is one gesture from the Scene dock.
-## A node with no script says so rather than opening an empty workspace.
+## A node with no script is offered a sheet rather than opening an empty workspace.
 func _show_events_for_node(node: Node) -> void:
 	if node == null:
 		return
 	var node_script: Script = node.get_script() as Script
 	if node_script == null or node_script.resource_path.is_empty():
-		push_warning("[Godot EventSheets] %s has no script - use Attach Event Sheet first." % node.name)
+		load(ATTACH_AND_RUN_PATH).offer_attach(get_editor_interface().get_base_control(), node, _attach_sheet_to_node)
 		return
 	var sheet_path: String = str(load(PROJECT_DOCTOR_PATH).sheet_for_script(node_script.resource_path))
 	_open_sheet_in_workspace(sheet_path if not sheet_path.is_empty() else node_script.resource_path)

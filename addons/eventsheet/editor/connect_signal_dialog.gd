@@ -22,11 +22,15 @@ var _handled: PackedStringArray = PackedStringArray()
 var _node: Node = null
 var _sheet_path: String = ""
 var _parent: Node = null
+## The path from the sheet's node to the one whose signal it is, "" when they are one node.
+var _source: String = ""
 
 
 ## Opens for one scene node whose script pairs with (or is) a sheet. `sheet_path` is that sheet;
-## `parent` hosts the window.
-func open(node: Node, sheet_path: String, parent: Node) -> void:
+## `parent` hosts the window. A `source` path means the sheet belongs to another node, which hears
+## this one's signal.
+func open(node: Node, sheet_path: String, parent: Node, source: String = "") -> void:
+	_source = source
 	_node = node
 	_sheet_path = sheet_path
 	_parent = parent
@@ -65,6 +69,35 @@ static func event_reading(signal_name: String) -> String:
 ## The handler line the event compiles to.
 static func handler_line(signal_name: String, args: String) -> String:
 	return "func _on_%s(%s) -> void:" % [signal_name, args]
+
+
+## The trigger for one signal of the node at `source` ("" = the sheet's own node). A named trigger is
+## kept when it connects that same signal on that node; any other rides the signal's own name.
+static func trigger_for(signal_name: String, args: String, source: String) -> EventRow:
+	var row: EventRow = EventSheets.build_signal_trigger_event(signal_name, args)
+	if source.is_empty():
+		return row
+	row.trigger_source_path = source
+	row.connect_short = true
+	row.readable_handler_name = true
+	var resolved: Dictionary = EventSheetTriggerResolver.resolve_trigger(row)
+	if str(resolved.get("signal_name", "")) != signal_name or str(resolved.get("source_path", "")) != source:
+		row.trigger_provider_id = ""
+		row.trigger_id = "signal:%s" % signal_name
+		row.trigger_args = args
+	return row
+
+
+## The handler the sheet's file would hold for this signal.
+func _handler_name(signal_name: String) -> String:
+	if _source.is_empty():
+		return "_on_%s" % signal_name
+	return str(EventSheetTriggerResolver.resolve_trigger(trigger_for(signal_name, "", _source)).get("function_name", ""))
+
+
+## True when the sheet's file already answers this signal.
+func _is_handled(signal_name: String) -> bool:
+	return _handled.has(_handler_name(signal_name).trim_prefix("_on_"))
 
 
 func _build() -> void:
@@ -119,7 +152,7 @@ func _apply_filter(query: String) -> void:
 		_filtered.append(signal_info)
 		var item: TreeItem = _list.create_item(root)
 		item.set_text(0, "%s(%s)" % [signal_name, str(signal_info.get("args", ""))])
-		if _handled.has(signal_name):
+		if _is_handled(signal_name):
 			item.set_text(1, EventSheetL10n.translate("in {file}").replace("{file}", _sheet_path.get_file()))
 			item.set_custom_color(1, EventSheetPopupUI.muted_text_color())
 	if root.get_child_count() > 0:
@@ -150,9 +183,9 @@ func _refresh() -> void:
 	_strip.describe(EventSheetL10n.translate("This signal"),
 		EventSheetL10n.translate("An {event} event is added to {file}; its actions run when the signal fires.").replace(
 			"{event}", event_reading(signal_name)).replace("{file}", _sheet_path.get_file()))
-	_strip.set_reading("", handler_line(signal_name, str(chosen.get("args", ""))))
+	_strip.set_reading("", "func %s(%s) -> void:" % [_handler_name(signal_name), str(chosen.get("args", ""))])
 	_note.say(EventSheetL10n.translate("{file} already handles {signal} - Connect adds a second event for it.").replace(
-		"{file}", _sheet_path.get_file()).replace("{signal}", signal_name) if _handled.has(signal_name) else "",
+		"{file}", _sheet_path.get_file()).replace("{signal}", signal_name) if _is_handled(signal_name) else "",
 		EventSheetPopupUI.TONE_WARNING)
 
 
@@ -163,7 +196,10 @@ func _on_confirmed() -> void:
 	# The trigger lands in the node's sheet: open it in the workspace first (a no-op when already
 	# open), then append through the one mutation funnel - undoable, refreshed.
 	EventSheets.open_sheet(_sheet_path)
-	if EventSheets.add_trigger_for_signal(str(signal_info.get("name", "")), str(signal_info.get("args", ""))):
+	var row: EventRow = trigger_for(str(signal_info.get("name", "")), str(signal_info.get("args", "")), _source)
+	if EventSheets.edit("Connect Signal: %s" % str(signal_info.get("name", "")), func(sheet: EventSheetResource) -> bool:
+			sheet.events.append(row)
+			return true):
 		EventSheets.set_status("Connected %s - add actions to the new event." % str(signal_info.get("name", "")))
 	else:
 		EventSheets.set_status("Open the EventSheet workspace to connect signals.", true)

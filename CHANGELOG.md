@@ -36,6 +36,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Run Scene on a sheet no scene carries offers the step: Attach to a node and run, a list when several nodes can take the script (its own class first), Add a node of the right type when none can, and Make a scene or Open a scene when no scene is open. Attaching is one undo step, only from the button that says so, and a node that has a script is never offered.
 - Run Scene on a script you have only opened to read no longer says it cannot be saved: there is nothing to save.
 
+### Added: Run Scene attaches, and the Scene dock answers on screen
+
+- Run Scene on a sheet no scene carries offers the step: Attach to a node and run, a list when several nodes can take the script (its own class first), Add a node of the right type when none can, and Make a scene or Open a scene when no scene is open. Attaching is one undo step, only from the button that says so, and a node that has a script is never offered.
+- Run Scene on a script you have only opened to read no longer says it cannot be saved: there is nothing to save.
+- Connect Signal on a node with no script asks which sheet answers: the sheet of the node above it (the trigger then names the node) or a new sheet on it. A hand-written script takes the signal too. Attach Event Sheet on a node with a script offers to open it as events, and Show events on a node with none offers to attach a sheet. These used to be a warning in the Output panel.
+
 ### Changed: a plain Words window and a plain Docs Housekeeping
 
 - Words is one list of meanings beside what the sheet says, in the words in use now. Use picks Godot, Familiar or Event-sheet-editor words; a cell opens the offered words or Custom; a changed row has a revert arrow; Reset All asks first. The preview is gone, the sheet behind the window changes at once.
