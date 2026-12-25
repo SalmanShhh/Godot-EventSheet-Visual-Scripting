@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: Ctrl+Z after Use the file on disk says what happened
+
+- It said the step belonged to a closed tab, though none was closed.
+
 ### Fixed: kept sheets stay offered until they are saved or closed
 
 - Opening them counted as answered, so an editor that died before a save left no way back to them. Each one is now offered until its tab is saved or closed.

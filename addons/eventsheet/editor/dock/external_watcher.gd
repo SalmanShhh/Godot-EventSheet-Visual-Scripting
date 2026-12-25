@@ -32,6 +32,8 @@ const DISMISSED_KEY := "disk_dismissed"
 var quiet: bool = false
 
 var _dock: Control = null
+## The ids of the tabs whose version was replaced by their file's, so an undo step of one can say so.
+var _replaced: Dictionary = {}
 var _external_reload_dialog: ConfirmationDialog = null
 
 
@@ -198,11 +200,19 @@ func reload_external_sheet() -> void:
 	var name: String = watched_path().get_file()
 	# The version here is being left for the file's: a recovered sheet in this tab has been decided.
 	_dock._sheet_io._settle_kept()
+	_replaced[_dock._tab_state.tab_id(_dock._active_tab_index)] = true
 	if _dock._current_sheet.external_source_path.is_empty():
 		load(RELOAD_FROM_DISK_PATH).reload(_dock, watched_path())
 	else:
 		_dock._sheet_io.reload_in_place(_dock._active_tab_index, _dock._current_sheet.external_source_path)
 	_dock._set_status("Reloaded from disk: %s" % name)
+
+
+## Why an undo step of a tab that is no longer there cannot be put back.
+func gone_step_words(tab_id: String) -> String:
+	if _replaced.has(tab_id):
+		return EventSheetL10n.translate("That step belongs to the version that the file on disk replaced - there is nothing to put it back into.")
+	return EventSheetL10n.translate("That step belongs to a tab that has been closed - there is nothing to put it back into.")
 
 
 ## Asked when the editor is focused again and when a tab comes to the front.

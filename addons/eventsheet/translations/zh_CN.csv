@@ -12050,3 +12050,4 @@ Left as they were because they are not UTF-8 text: %s.,以下文件不是 UTF-8 
 Line %d differs only in the spaces at its end: %s,第 %d 行只有行尾空格不同：%s
 "Line %d is indented differently, yours: %s | on disk: %s | the line: %s",第 %d 行缩进不同，你的：%s | 磁盘上：%s | 该行：%s
 "%s is not UTF-8 text, so it is open to read only: saving would change lines you did not edit. Convert it to UTF-8 in another editor, then open it again.",%s 不是 UTF-8 文本，因此以只读方式打开：保存会改动你没有编辑过的行。请在其他编辑器中转换为 UTF-8，然后重新打开。
+That step belongs to the version that the file on disk replaced - there is nothing to put it back into.,这一步属于已被磁盘文件替换的版本，没有可以还原的地方。

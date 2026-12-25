@@ -12050,3 +12050,4 @@ Left as they were because they are not UTF-8 text: %s.,UTF-8 のテキストで�
 Line %d differs only in the spaces at its end: %s,%d 行目は末尾の空白だけが違います: %s
 "Line %d is indented differently, yours: %s | on disk: %s | the line: %s",%d 行目はインデントが違います。あなた: %s | ディスク: %s | 行: %s
 "%s is not UTF-8 text, so it is open to read only: saving would change lines you did not edit. Convert it to UTF-8 in another editor, then open it again.",%s は UTF-8 のテキストではないため、読み取り専用で開いています。保存すると編集していない行が変わってしまいます。別のエディターで UTF-8 に変換してから開き直してください。
+That step belongs to the version that the file on disk replaced - there is nothing to put it back into.,この操作は、ディスク上のファイルに置き換えられた版のものです。戻す先がありません。

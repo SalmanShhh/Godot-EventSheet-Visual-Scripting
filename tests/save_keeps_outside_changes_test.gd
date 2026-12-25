@@ -93,6 +93,7 @@ static func run() -> bool:
 	# Taking the file on disk: one tab for it, not unsaved, and a later save run changes nothing.
 	editor._activate_tab(first_tab)
 	var tabs: int = editor._open_tabs.size()
+	var replaced_id: String = editor._tab_state.tab_id(editor._active_tab_index)
 	watcher.use_file_on_disk()
 	rows.append_array([
 		["using the file on disk adds no tab", editor._open_tabs.size(), tabs],
@@ -102,6 +103,9 @@ static func run() -> bool:
 	])
 	UNSAVED.save_dirty_tabs(editor)
 	rows.append(["a save run after it leaves the bytes alone", _read(first), THEIRS])
+
+	rows.append(["an undo step of the replaced version says what replaced it",
+		watcher.gone_step_words(replaced_id).contains("the file on disk replaced"), true])
 
 	# Only the time moved (a checkout): quiet. Two writes within one second: seen.
 	_put(first, THEIRS)

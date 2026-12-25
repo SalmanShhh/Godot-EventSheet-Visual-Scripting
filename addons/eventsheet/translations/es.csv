@@ -12050,3 +12050,4 @@ Left as they were because they are not UTF-8 text: %s.,Se han dejado como estaba
 Line %d differs only in the spaces at its end: %s,La línea %d solo difiere en los espacios del final: %s
 "Line %d is indented differently, yours: %s | on disk: %s | the line: %s","La línea %d tiene otra sangría, la tuya: %s | en disco: %s | la línea: %s"
 "%s is not UTF-8 text, so it is open to read only: saving would change lines you did not edit. Convert it to UTF-8 in another editor, then open it again.","%s no es texto UTF-8, así que está abierto solo para leer: guardar cambiaría líneas que no has editado. Conviértelo a UTF-8 en otro editor y vuelve a abrirlo."
+That step belongs to the version that the file on disk replaced - there is nothing to put it back into.,Ese paso es de la versión que sustituyó el archivo del disco: no hay dónde volver a ponerlo.

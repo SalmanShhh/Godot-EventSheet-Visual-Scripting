@@ -12050,3 +12050,4 @@ Left as they were because they are not UTF-8 text: %s.,UTF-8 텍스트가 아니
 Line %d differs only in the spaces at its end: %s,%d번째 줄은 끝의 공백만 다릅니다: %s
 "Line %d is indented differently, yours: %s | on disk: %s | the line: %s",%d번째 줄은 들여쓰기가 다릅니다. 내 것: %s | 디스크: %s | 줄: %s
 "%s is not UTF-8 text, so it is open to read only: saving would change lines you did not edit. Convert it to UTF-8 in another editor, then open it again.",%s 은(는) UTF-8 텍스트가 아니어서 읽기 전용으로 열었습니다. 저장하면 편집하지 않은 줄이 바뀝니다. 다른 편집기에서 UTF-8로 변환한 뒤 다시 여세요.
+That step belongs to the version that the file on disk replaced - there is nothing to put it back into.,이 단계는 디스크의 파일로 바뀐 이전 버전의 것입니다. 되돌릴 곳이 없습니다.

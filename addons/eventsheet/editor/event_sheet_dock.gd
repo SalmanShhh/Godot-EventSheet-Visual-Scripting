@@ -8628,8 +8628,7 @@ func _restore_sheet_snapshot(snapshot: EventSheetResource) -> void:
 			# The tab that made this edit has been closed, so there is nowhere to put the sheet
 			# back. The step is spent either way - the host stack has already handed it over - and
 			# a reader who presses Ctrl+Z and sees nothing move is owed the reason, not silence.
-			_set_status(EventSheetL10n.translate(
-				"That step belongs to a tab that has been closed - there is nothing to put it back into."), true)
+			_set_status(_external_watcher.gone_step_words(owner_tab), true)
 			return
 		_activate_tab(owner_index)
 		landed_elsewhere = true
