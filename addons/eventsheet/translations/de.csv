@@ -12313,3 +12313,13 @@ Write a CI Workflow…,CI-Workflow schreiben…
 "Every word the sheet lets you choose, in one list.","Jedes Wort, das du für das Blatt wählen kannst, in einer Liste."
 no node,kein Knoten
 This sheet's node is a %s. Choose a %s.,Der Knoten dieses Sheets ist ein %s. Wähle ein %s.
+no such file,keine solche Datei
+There is no file %s yet.,Die Datei %s gibt es noch nicht.
+Only text can be joined to text with +.,An Text lässt sich mit + nur Text anhängen.
+Wrap in str(),In str() einschließen
+"%s: the thing that arrived, use it in the rows below.","%s: das Angekommene, in den Zeilen darunter verwenden."
+"%s: filled in when this runs, use it in the rows below.","%s: wird beim Ausführen gesetzt, in den Zeilen darunter verwenden."
+%s is not used.,%s wird nicht verwendet.
+"For one group only, use %s.",Nur für eine Gruppe: %s.
+"This is for %s only. For every %s, put the event on its own sheet.","Gilt nur für %s. Soll es für jedes %s gelten, gehört das Ereignis in dessen eigenes Blatt."
+(%s is not used),(%s wird nicht verwendet)

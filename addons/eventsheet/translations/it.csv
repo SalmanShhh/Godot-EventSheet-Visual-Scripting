@@ -12313,3 +12313,13 @@ Write a CI Workflow…,Scrivi un workflow CI…
 "Every word the sheet lets you choose, in one list.","Tutte le parole che il foglio ti fa scegliere, in un elenco."
 no node,nessun nodo
 This sheet's node is a %s. Choose a %s.,Il nodo di questo foglio è un %s. Scegli un %s.
+no such file,file inesistente
+There is no file %s yet.,Il file %s non esiste ancora.
+Only text can be joined to text with +.,A un testo si può unire solo testo con +.
+Wrap in str(),Racchiudi in str()
+"%s: the thing that arrived, use it in the rows below.","%s: ciò che è arrivato, usalo nelle righe sotto."
+"%s: filled in when this runs, use it in the rows below.","%s: compilato all'esecuzione, usalo nelle righe sotto."
+%s is not used.,%s non è usato.
+"For one group only, use %s.","Per un solo gruppo, usa %s."
+"This is for %s only. For every %s, put the event on its own sheet.","Vale solo per %s. Per ogni %s, metti l'evento nel suo foglio."
+(%s is not used),(%s non è usato)

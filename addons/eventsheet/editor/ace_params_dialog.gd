@@ -31,6 +31,7 @@ const VARIABLE_REFERENCE_HINT := EventSheetVariableOwners.VARIABLE_REFERENCE_HIN
 const EXPRESSION_HINT := "expression"
 const NO_VARIABLES_PLACEHOLDER := "No variables available"
 const BACK_ACTION := "back"
+const TriggerValues := preload("res://addons/eventsheet/editor/trigger_values.gd")
 ## The one shape every quick question takes, loaded the first time a value asks one.
 const SMALL_PROMPT_PATH := "res://addons/eventsheet/editor/small_prompt.gd"
 const SCENE_SLOTS_PATH := "res://addons/eventsheet/editor/autocomplete/scene_slots.gd"
@@ -523,12 +524,32 @@ func _build_form(definition: ACEDefinition, initial_values: Dictionary) -> void:
 	for parameter: Variant in definition.parameters:
 		if not (parameter is Dictionary):
 			continue
-		_add_param_row(parameter as Dictionary, initial_values)
+		if TriggerValues.is_handed_over(definition, parameter as Dictionary):
+			_add_handed_over_row(parameter as Dictionary, initial_values)
+		else:
+			_add_param_row(parameter as Dictionary, initial_values)
 	_couple_pattern_values()
 	_align_names()
 	_say_field_tooltips()
 
 	_describe_dialog_itself()
+
+
+## A value the trigger hands over: one line saying so, and no box. What the row held is kept as it was.
+func _add_handed_over_row(param_dict: Dictionary, initial_values: Dictionary) -> void:
+	var key: String = str(param_dict.get("id", ""))
+	var saved: String = str(initial_values.get(key, ""))
+	var held: LineEdit = LineEdit.new()
+	held.text = saved
+	held.visible = false
+	_fields[key] = held
+	_form.add_child(held)
+	var said: Label = _muted_label()
+	said.name = "HandedOver"
+	said.text = TriggerValues.said_of(param_dict, saved)
+	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	said.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(FORM_WIDTH - 40.0), 0.0)
+	_form.add_child(said)
 
 
 ## A row whose template fills a pattern from a dictionary - `{pattern}.format({values})` - keeps the

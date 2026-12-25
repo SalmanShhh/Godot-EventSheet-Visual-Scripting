@@ -50,6 +50,7 @@ const CLASS_KINDS_PATH := "res://addons/eventsheet/editor/dock/class_kinds.gd"
 const RowSearch := preload("res://addons/eventsheet/editor/row_search.gd")
 const NODE_REFERENCE_PATH := "res://addons/eventsheet/editor/node_reference.gd"
 const PARSE_GUARD_PATH := "res://addons/eventsheet/editor/dock/parse_guard.gd"
+const TRIGGER_VALUES_PATH := "res://addons/eventsheet/editor/trigger_values.gd"
 const LEGACY_INSTANCE_PREFIX: String = "__eventsheet_provider_"
 
 var _dock: Control = null
@@ -59,6 +60,10 @@ func init(dock: Control) -> void:
 	_dock = dock
 
 # ── ACE picker signal handler ────────────────────────────────────────────────
+
+
+## The line said after the row just written, about what its trigger hands over or asks.
+var _trigger_note: String = ""
 
 
 func _on_ace_picker_selected(definition: ACEDefinition, context: Dictionary) -> void:
@@ -78,6 +83,11 @@ func _on_ace_picker_selected(definition: ACEDefinition, context: Dictionary) -> 
 		_apply_ace_definition(definition, {}, context)
 		return
 	var initial_values: Dictionary = context.get("existing_params", {})
+	# A trigger whose values all arrive with it has nothing to ask, so it opens no window.
+	if not context.has("existing_params") and load(TRIGGER_VALUES_PATH).asks_nothing(definition):
+		context["said_after"] = load(TRIGGER_VALUES_PATH).added_note(definition)
+		_apply_ace_definition(definition, load(TRIGGER_VALUES_PATH).untouched(definition), context)
+		return
 	# Every comparison goes to the ONE Compare dialog, whichever of the five the picker offered:
 	# what an author decides is what to compare, how, and to what, and the ACE that gets written is a
 	# consequence of the middle answer rather than a choice of its own.
@@ -529,6 +539,7 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 	var mode: String = str(context.get("mode", "new_event"))
 	var selected_resource: Resource = context.get("selected_resource", null)
 	var message := {"text": ""}
+	_trigger_note = str(context.get("said_after", ""))
 	# This lambda runs inside the dock's undo funnel and captures `self` (this helper), so every
 	# dock state reference below is written `_dock.` while calls into helper methods stay bare.
 	var write: Callable = func() -> bool:
@@ -754,7 +765,7 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 		# one outcome the author cannot act on.
 		_dock._set_status(str(message["text"]), true)
 	if changed:
-		_dock._mark_dirty(str(message.get("text", "Applied.")))
+		_dock._mark_dirty(("%s %s" % [message.get("text", "Applied."), _trigger_note]).strip_edges())
 		if must_parse:
 			_bring_runtime_helpers(definition, params)
 		# Every successful apply is the user choosing this verb - the counter feeds the ghost
@@ -857,6 +868,11 @@ func _bake_trigger_signature(event_row: EventRow, definition: ACEDefinition) -> 
 	# Another trigger than the one the row was read with: what the file said about that one goes with it.
 	if was != EventSheetTriggerResolver.get_trigger_key(event_row):
 		(load(EventSheetCompiler.SCENE_WIRING_PATH) as GDScript).forget(event_row)
+	# A touch heard on a node beside this one says whether what arrived is this one.
+	var only_self: String = load(TRIGGER_VALUES_PATH).ask_for_this_node(event_row, definition, _dock._current_sheet,
+		_dock._find_definition("Core", "CompareVar"), _create_condition_from_definition)
+	if not only_self.is_empty():
+		_trigger_note = only_self
 	# The trigger's VALUES must reach the compiler too: the resolver's On Signal arm reads
 	# event.trigger_params (signal_name / args), not the trigger condition resource - without
 	# this copy a picker-authored On Signal connected to a dummy "eventforge_signal" and the

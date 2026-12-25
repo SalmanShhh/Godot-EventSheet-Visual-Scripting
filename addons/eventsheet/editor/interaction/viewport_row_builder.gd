@@ -13753,6 +13753,9 @@ func _trigger_sentence(event_row: EventRow) -> String:
 		var filled: String = str(event_row.trigger_params.get(parameter.id, "")).strip_edges()
 		if filled.is_empty():
 			return name_words
+		# A value an older window saved for what the trigger hands over is shown as unused.
+		if parameter.hint.is_empty() and str(parameter.default_value).is_empty() and filled != parameter.id:
+			filled = EventSheetL10n.translate("(%s is not used)") % filled
 		sentence = sentence.replace(slot, _unquoted(filled))
 	return name_words if sentence.contains("{") else sentence
 

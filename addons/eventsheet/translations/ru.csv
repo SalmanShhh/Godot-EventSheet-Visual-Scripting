@@ -12313,3 +12313,13 @@ Write a CI Workflow…,Создать CI-процесс…
 "Every word the sheet lets you choose, in one list.","Все слова, которые можно выбрать для листа, в одном списке."
 no node,нет узла
 This sheet's node is a %s. Choose a %s.,Узел этого листа - %s. Выберите %s.
+no such file,нет такого файла
+There is no file %s yet.,Файла %s пока нет.
+Only text can be joined to text with +.,К тексту через + можно добавить только текст.
+Wrap in str(),Обернуть в str()
+"%s: the thing that arrived, use it in the rows below.","%s: то, что появилось, используйте в строках ниже."
+"%s: filled in when this runs, use it in the rows below.","%s: заполняется при запуске, используйте в строках ниже."
+%s is not used.,%s не используется.
+"For one group only, use %s.",Только для одной группы: %s.
+"This is for %s only. For every %s, put the event on its own sheet.","Это только для %s. Чтобы работало для каждого %s, поместите событие в его собственный лист."
+(%s is not used),(%s не используется)

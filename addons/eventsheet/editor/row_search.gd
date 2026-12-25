@@ -64,6 +64,9 @@ const INDEX_LIMIT := 20000
 static var _run_together: Dictionary = {}
 ## A class and category -> their words.
 static var _classes: Dictionary = {}
+## The words that say one thing touches another.
+const TOUCH_WORDS: PackedStringArray = ["touch", "touches", "touching", "collides", "collide", "hits", "hit", "overlaps"]
+
 static var _directions: GDScript = null
 static var _paren: RegEx = null
 static var _bbcode: RegEx = null
@@ -177,6 +180,7 @@ static func read(typed: String, context: Dictionary) -> Dictionary:
 			idea["optional"] = true
 		ideas.append(idea)
 	_game_as_when(ideas)
+	_bodies_that_arrive(ideas, str(context.get("host_class", "")))
 	ideas.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["at"]) < int(b["at"]))
 	# The last word may still be on its way, unless a space or a number is typed after it.
 	var last: PackedStringArray = EventSheetQuickAdd.tokenize(typed).slice(-1)
@@ -323,6 +327,27 @@ static func _game_as_when(ideas: Array[Dictionary]) -> void:
 		if starts and str(idea["typed"]) == "game":
 			idea["optional"] = true
 			idea["when"] = true
+
+
+static func _is_area(host_class: String) -> bool:
+	return ClassDB.is_parent_class(host_class, "Area2D") or ClassDB.is_parent_class(host_class, "Area3D")
+
+
+## "player touches coin" on the coin's own sheet: a physics body of the scene that touches the area the sheet is
+## on is not asked for by its own rows. It arrives there, and is told apart by its group, as any other word for
+## a kind of thing is.
+static func _bodies_that_arrive(ideas: Array[Dictionary], host_class: String) -> void:
+	if not _is_area(host_class) \
+			or not ideas.any(func(idea: Dictionary) -> bool: return str(idea["typed"]) in TOUCH_WORDS):
+		return
+	for idea: Dictionary in ideas:
+		var things: Array = idea.get("things", [])
+		if things.size() != 1 or str(idea["kind"]) != "node" or bool((things[0] as Dictionary)["is_host"]):
+			continue
+		var engine_class: String = str(((things[0] as Dictionary)["entry"] as Dictionary).get("engine_class", ""))
+		if ClassDB.is_parent_class(engine_class, "PhysicsBody2D") or ClassDB.is_parent_class(engine_class, "PhysicsBody3D"):
+			idea["kind"] = "thing"
+			idea.erase("things")
 
 
 ## The stems a typed run stands for: itself first, then every word that means the same, then where it leads.
@@ -1521,10 +1546,12 @@ static func _add_rows_of_things(pool: Array, reading: Dictionary, context: Dicti
 	# "collides with enemy": a thing that is no node of the scene is a group.
 	var touches: bool = false
 	for idea: Dictionary in ideas:
-		touches = touches or str(idea["typed"]) in ["touch", "touches", "touching", "collides", "collide", "hits", "hit", "overlaps"]
+		touches = touches or str(idea["typed"]) in TOUCH_WORDS
 	if touches:
 		for idea: Dictionary in ideas:
-			if str(idea["kind"]) != "thing" or str(idea["typed"]) in ["player", "object", "node", "game", "mouse"]:
+			# A "player" that is a body of the scene is a group; the word alone names no group.
+			if str(idea["kind"]) != "thing" or str(idea["typed"]) in ["object", "node", "game", "mouse"] \
+					or str(idea["typed"]) == "player" and not _is_area(str(context.get("host_class", ""))):
 				continue
 			for id: String in GROUP_TRIGGERS:
 				var trigger: ACEDefinition = registry.find_definition("Core", id)

@@ -12313,3 +12313,13 @@ Write a CI Workflow…,CIワークフローを作成…
 "Every word the sheet lets you choose, in one list.",シートで選べる言葉を一覧にまとめています。
 no node,ノードなし
 This sheet's node is a %s. Choose a %s.,このシートのノードは %s です。%s を選んでください。
+no such file,ファイルがありません
+There is no file %s yet.,ファイル %s はまだありません。
+Only text can be joined to text with +.,テキストに + でつなげられるのはテキストだけです。
+Wrap in str(),str() で囲む
+"%s: the thing that arrived, use it in the rows below.",%s: 到着したもの。下の行で使います。
+"%s: filled in when this runs, use it in the rows below.",%s: 実行時に入ります。下の行で使います。
+%s is not used.,%s は使われません。
+"For one group only, use %s.",特定のグループだけにするには %s を使います。
+"This is for %s only. For every %s, put the event on its own sheet.",これは %s だけが対象です。すべての %s を対象にするには、そのシートにイベントを置いてください。
+(%s is not used),(%s は使われません)

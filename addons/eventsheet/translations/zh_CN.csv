@@ -12313,3 +12313,13 @@ Write a CI Workflow…,编写 CI 工作流…
 "Every word the sheet lets you choose, in one list.",把表中可自选的用词集中在一个列表里。
 no node,没有节点
 This sheet's node is a %s. Choose a %s.,此表的节点是 %s。请选择一个 %s。
+no such file,没有此文件
+There is no file %s yet.,还没有文件 %s。
+Only text can be joined to text with +.,用 + 拼接文本时只能接文本。
+Wrap in str(),用 str() 包裹
+"%s: the thing that arrived, use it in the rows below.",%s：到达的对象，在下面的行中使用。
+"%s: filled in when this runs, use it in the rows below.",%s：运行时自动填入，在下面的行中使用。
+%s is not used.,%s 未被使用。
+"For one group only, use %s.",只针对某一组时，请用 %s。
+"This is for %s only. For every %s, put the event on its own sheet.",仅针对 %s。若要对每个 %s 生效，请把事件放在它自己的表上。
+(%s is not used),（%s 未被使用）
