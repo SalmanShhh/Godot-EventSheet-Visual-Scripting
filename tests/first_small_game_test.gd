@@ -151,9 +151,34 @@ static func _the_coin_asks_for_the_player_group() -> bool:
 		picker.open("new_event", false, null)
 		pins.append(["on the coin: %s" % typed, PHRASES._highlighted(picker, typed),
 			"Core::OnOverlapWithGroup group=\"player\""])
+	pins.append(["on the coin: with another row of the project saying player", _leads_beside_a_row_saying_player(
+		picker._registry, _sheet(path), root), "OnOverlapWithGroup"])
 	(made["host"] as Node).free()
 	root.free()
 	return SUPPORT.pins(NAME, pins)
+
+
+## A project has rows of its own, and one of them may say "player": the group asked for still says it.
+static func _leads_beside_a_row_saying_player(registry: EventSheetACERegistry, sheet: EventSheetResource, root: Node) -> String:
+	var every: Array[ACEDefinition] = registry.get_all_definitions().duplicate()
+	var own: ACEDefinition = registry.find_definition("Core", "IsPaused").copy()
+	own.id = "PlayerIsReady"
+	own.display_name = "Player Is Ready"
+	every.append(own)
+	var shipped: Dictionary = {}
+	for definition: ACEDefinition in every:
+		shipped[definition.get_instance_id()] = true
+	var entries: Array = []
+	for name: String in ["Player", "Coin"]:
+		var node: Node = root.get_node(name)
+		entries.append({"name": name, "path": name, "class": node.get_class(), "engine_class": node.get_class(),
+			"is_host": name == "Coin", "reference": "self" if name == "Coin" else "$\"../%s\"" % name,
+			"source": "" if name == "Coin" else "../%s" % name, "script_path": "", "icon_path": "", "unique": false,
+			"by_name": false, "folded": false, "depth": 1})
+	var found: Dictionary = RowSearch.find("player touches coin", [own] as Array[ACEDefinition],
+		ACEPickerDialog.search_context(registry, sheet, "player touches coin",
+			{"mode": "new_event", "entries": entries, "variables": [], "cache": {"every": every, "shipped": shipped}}))
+	return (found["lead"] as ACEDefinition).id if found["lead"] != null else ""
 
 
 static func _another_scene_is_change_scene(picker: ACEPickerDialog) -> bool:

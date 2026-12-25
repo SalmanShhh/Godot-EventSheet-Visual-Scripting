@@ -1156,6 +1156,9 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 			level = IN_NAME if _prefilled(definition).has(kind) else NOWHERE
 		elif str(idea["typed"]) == "mouse" and str(_prefilled(definition).get("target", "")) == MOUSE_PLACE:
 			level = IN_NAME
+		elif kind == "thing" and str(_prefilled(definition).get("group", "")) == "\"%s\"" % str(idea["typed"]):
+			# The row asks for the group of this very thing, whatever else in the project says its word.
+			level = IN_NAME
 		elif turned_for == str(idea["typed"]):
 			level = IN_NAME
 			family += 1
