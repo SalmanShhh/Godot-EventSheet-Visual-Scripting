@@ -1,8 +1,8 @@
 # Godot EventSheets - The Theme Editor window does what it says.
 #
 # A second open edits the new theme (not the first one's leftovers), Reading Comfort never writes the
-# unsaved workbench theme into the open sheet, Quick Style starts from the open theme, a row of the
-# form reads in plain words while the strip keeps the exact file line, the swatches that drive nothing
+# unsaved workbench theme into the open sheet, Recolour All starts from the open theme, a row of the
+# list reads in plain words while its tooltip keeps the exact file line, the swatches that drive nothing
 # are not shown (and are not lost from a saved file), and the descriptions say what the UI says.
 @tool
 class_name ThemeWindowTest
@@ -12,6 +12,7 @@ extends RefCounted
 const SUPPORT := preload("res://tests/support.gd")
 const CHOICES := preload("res://addons/eventsheet/theme/theme_choices.gd")
 const P := "theme_window_test"
+const FILES := preload("res://tests/theme_window_files_test.gd")
 
 ## Swatches nothing in the editor reads. They stay in saved files; the form just does not show them.
 const DEAD_TOKENS := [
@@ -27,6 +28,7 @@ static func run() -> bool:
 	var ok: bool = true
 	ok = _reopen() and ok
 	ok = _reading_comfort() and ok
+	ok = _recolour_window() and ok
 	ok = _quick_style_seed() and ok
 	ok = _plain_labels() and ok
 	ok = _dead_swatches() and ok
@@ -59,18 +61,23 @@ static func _status_words() -> bool:
 	])
 
 
-## The preview is wide enough that a condition line reads whole under the theme it shows: a theme with a
-## narrow conditions share gets a wider preview, never less than before and never past the cap.
+## The sample sheet is never wider than its pane: below the narrowest sheet width it is zoomed out.
 static func _preview_width() -> bool:
-	var narrow: EventSheetEditorStyle = EventSheetThemeEditor.duplicate_style(null)
-	narrow.event_style.condition_lane_ratio = 0.25
-	var roomy: EventSheetEditorStyle = EventSheetThemeEditor.duplicate_style(null)
-	roomy.event_style.condition_lane_ratio = 0.8
-	return SUPPORT.pins(P + ": preview", [
-		["a narrow share widens the preview", EventSheetThemeEditor.preview_min_width(narrow), EventSheetThemeEditor.PREVIEW_MAX_WIDTH],
-		["a roomy share keeps the width it always had", EventSheetThemeEditor.preview_min_width(roomy), EventSheetThemeEditor.PREVIEW_BASE_WIDTH],
-		["the open theme decides: Editor Native's share is enough", EventSheetThemeEditor.preview_min_width(EventSheetEditorThemeDeriver.native_style(Color("#292929"))) <= EventSheetThemeEditor.PREVIEW_MAX_WIDTH, true],
+	var window: EventSheetThemeEditor = EventSheetThemeEditor.new()
+	var dock: Control = _recorder_dock()
+	window._prepare(dock, null)
+	window._preview_scroll.size = Vector2(480.0, 400.0)
+	window._fit_preview_width()
+	var narrow: float = window._preview_viewport.get("_zoom_factor")
+	window._preview_scroll.size = Vector2(900.0, 400.0)
+	window._fit_preview_width()
+	var ok: bool = SUPPORT.pins(P + ": preview", [
+		["a narrow pane zooms the sample out to fit", narrow, 0.75],
+		["a wide one draws it at full size", window._preview_viewport.get("_zoom_factor"), 1.0],
 	])
+	window._dialog.free()
+	dock.free()
+	return ok
 
 
 static func _menu_tick() -> bool:
@@ -91,13 +98,6 @@ static func _recorder_dock() -> Control:
 	return recorder
 
 
-static func _picker_for(window: EventSheetThemeEditor, token_name: String) -> ColorPickerButton:
-	for row: Node in window._detail_form.find_children("*", "HBoxContainer", true, false):
-		if row.get_child_count() >= 2 and row.get_child(1) is ColorPickerButton and row.has_meta("token") and str(row.get_meta("token")) == token_name:
-			return row.get_child(1) as ColorPickerButton
-	return null
-
-
 static func _reopen() -> bool:
 	var window: EventSheetThemeEditor = EventSheetThemeEditor.new()
 	var dock: Control = _recorder_dock()
@@ -110,34 +110,56 @@ static func _reopen() -> bool:
 	window._note.say("something said in the first session", EventSheetPopupUI.TONE_OK)
 	window._prepare(dock, second)
 	var second_working: EventSheetEditorStyle = window._working_style
-	var picker: ColorPickerButton = _picker_for(window, "row_background_color")
-	var ok: bool = SUPPORT.check(P, "the second open finds the row colour swatch", picker != null, true)
-	if picker != null:
-		picker.color = Color("#303030")
-		picker.color_changed.emit(picker.color)
+	var found: TreeItem = FILES.row(window, "row_background_color")
+	var ok: bool = SUPPORT.check(P, "the second open finds the row colour", found != null, true)
+	FILES.edit(window, "row_background_color", Color("#303030"))
 	ok = SUPPORT.check(P, "an edit after the second open changes the second working theme", second_working.event_style.row_background_color, Color("#303030")) and ok
 	ok = SUPPORT.check(P, "and leaves the first session's theme alone", first_working.event_style.row_background_color, Color("#101010")) and ok
-	ok = SUPPORT.check(P, "the strip names the second theme's value", window._in_file.text.begins_with("row_background_color = Color(0.1882"), true) and ok
-	ok = SUPPORT.check(P, "the opening note is said again", window._note.text, "Apply writes this look into the open sheet only") and ok
+	ok = SUPPORT.check(P, "the row's tooltip names the second theme's value",
+		FILES.row(window, "row_background_color").get_tooltip_text(0).contains("row_background_color = Color(0.1882"), true) and ok
+	ok = SUPPORT.check(P, "Apply says what it does in its tooltip", window._dialog.get_ok_button().tooltip_text, "Apply writes this look into the open sheet only") and ok
 	window._dialog.free()
 	dock.free()
 	return ok
 
 
+## Reading Comfort is in Editor Settings: the window holds neither of its two settings.
 static func _reading_comfort() -> bool:
 	var window: EventSheetThemeEditor = EventSheetThemeEditor.new()
 	var dock: Control = _recorder_dock()
 	window._prepare(dock, null)
-	var was_on: bool = EventSheetAccessibility.dyslexia_friendly_text()
-	var ok: bool = true
-	for box: Node in window._dialog.find_children("*", "CheckBox", true, false):
-		if (box as CheckBox).text == "Dyslexia-friendly text":
-			(box as CheckBox).toggled.emit(not was_on)
-	for edit: Node in window._dialog.find_children("*", "LineEdit", true, false):
-		if (edit as LineEdit).placeholder_text.begins_with("res://"):
-			(edit as LineEdit).text_submitted.emit("")
-	ok = SUPPORT.check(P, "Reading Comfort leaves the open sheet's theme alone", dock.get("applied"), 0) and ok
-	EventSheetAccessibility.set_dyslexia_friendly_text(was_on)
+	var said: Array = []
+	for control: Node in window._dialog.find_children("*", "Control", true, false):
+		var words: String = str(control.get("text")) + " " + str(control.get("placeholder_text"))
+		if words.contains("Dyslexia") or words.contains("Reading font") or words.contains("res://"):
+			said.append(words)
+	var ok: bool = SUPPORT.check(P, "no Reading Comfort control is left in the window", said, [])
+	window._dialog.free()
+	dock.free()
+	return ok
+
+
+## Recolour All: Reset only refills the six colours; nothing changes until Recolour, which after Reset
+## restores the default look and otherwise works the palette out, one undo step either way.
+static func _recolour_window() -> bool:
+	var window: EventSheetThemeEditor = EventSheetThemeEditor.new()
+	var dock: Control = _recorder_dock()
+	var mine: EventSheetEditorStyle = EventSheetThemeEditor.duplicate_style(null)
+	mine.event_style.row_background_color = Color("#402020")
+	mine.event_style.group_accent_color = Color("#ff0000")
+	window._prepare(dock, mine)
+	var seeded: Color = window._quick_accent.color
+	window._mark_default_look()
+	var after_reset: Array = [window.is_changed(), window._working_style.event_style.row_background_color, window._quick_accent.color != seeded]
+	window._recolour()
+	var standard: Color = EventSheetThemeEditor.duplicate_style(null).event_style.row_background_color
+	var after_recolour: Array = [window._edits.size(), window._working_style.event_style.row_background_color]
+	window.undo_edit()
+	var ok: bool = SUPPORT.pins(P + ": Recolour All", [
+		["Reset refills the colours and changes nothing", after_reset, [false, Color("#402020"), true]],
+		["Recolour after Reset is the default look, in one step", after_recolour, [1, standard]],
+		["and one undo brings the theme back", window._working_style.event_style.row_background_color, Color("#402020")],
+	])
 	window._dialog.free()
 	dock.free()
 	return ok
@@ -169,19 +191,21 @@ static func _plain_labels() -> bool:
 	var window: EventSheetThemeEditor = EventSheetThemeEditor.new()
 	var dock: Control = _recorder_dock()
 	window._prepare(dock, null)
-	var labels: Array[String] = []
-	for spin_node: Node in window._detail_form.find_children("*", "SpinBox", true, false):
-		labels.append((spin_node.get_parent().get_child(0) as Label).text)
-	var ok: bool = SUPPORT.check(P, "a row reads in plain words, as Godot's Inspector spells a property",
-		labels.has("Condition Lane Ratio") and not labels.has("condition_lane_ratio"), true)
-	var spin: SpinBox = null
-	for spin_node: Node in window._detail_form.find_children("*", "SpinBox", true, false):
-		if (spin_node.get_parent().get_child(0) as Label).text == "Condition Lane Ratio":
-			spin = spin_node as SpinBox
-	if spin != null:
-		spin.focus_entered.emit()
-	ok = SUPPORT.check(P, "the strip still gives the exact field name and the file line",
-		window._in_file.text.begins_with("condition_lane_ratio = ") and window._this_field.text.begins_with("condition_lane_ratio: "), true) and ok
+	var row: TreeItem = FILES.row(window, "condition_lane_ratio")
+	var ok: bool = SUPPORT.pins(P + ": names", [
+		["a row reads in plain words", row.get_text(0), "Condition lane ratio"],
+		["a colour is named without the word color", EventSheetThemeEditor.token_label("row_background_color"), "Row background"],
+		["the tooltip still gives the exact field name and the file line",
+			[row.get_tooltip_text(0).begins_with("condition_lane_ratio: "), row.get_tooltip_text(0).contains("\ncondition_lane_ratio = ")], [true, true]],
+	])
+	var doubled: Array = []
+	for head: TreeItem in window._tree.tree.get_root().get_children():
+		var names: Dictionary = {}
+		for item: TreeItem in head.get_children():
+			if names.has(item.get_text(0)):
+				doubled.append(item.get_text(0))
+			names[item.get_text(0)] = true
+	ok = SUPPORT.check(P, "no two rows of a group share a name", doubled, []) and ok
 	window._dialog.free()
 	dock.free()
 	return ok

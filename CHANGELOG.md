@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: a plain Theme Editor, and Reading Comfort in Editor Settings
+
+- The Theme Editor is the theme picker with Save, Save As and Revert, the sample sheet, and one filterable tree of names with Dark and Light values. A row's tooltip says what it does and the line it writes. Save is greyed for a look with no file.
+- Quick Style is the Recolour All window. Reset refills its six colours; nothing changes until Recolour.
+- Dyslexia-friendly text and the reading font are in Editor Settings > Eventsheets > Interface (Advanced Settings). A value set in a project before is carried over once.
+
 ### Fixed: a silent sound, a renamed variable other scripts use, and a wrong translation note
 
 - Play Sound, Play Sound At or Play Sound With Caption with Queue Free in the same event is marked: the sound goes with the node and is never heard. The saved file is read the same way, also under a condition, in an Else and in a function. The three rows' help says so.

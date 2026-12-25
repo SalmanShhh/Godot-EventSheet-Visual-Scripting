@@ -41,17 +41,32 @@ static func theme_file(file_name: String, row_colour: Color) -> String:
 	return path
 
 
-static func swatch(window: EventSheetThemeEditor, token_name: String) -> ColorPickerButton:
-	for row: Node in window._detail_form.find_children("*", "HBoxContainer", true, false):
-		if row.get_child_count() >= 2 and row.get_child(1) is ColorPickerButton and row.has_meta("token") and str(row.get_meta("token")) == token_name:
-			return row.get_child(1) as ColorPickerButton
+## The block of the window's theme that holds `token_name`.
+static func block_of(window: EventSheetThemeEditor, token_name: String) -> Resource:
+	var style: EventSheetEditorStyle = window._working_style
+	for block: Resource in [style, style.event_style, style.condition_style, style.action_style,
+			style.reading_style, style.chrome_style, style.manual_style]:
+		if window._tree.item_of(block, token_name) != null:
+			return block
 	return null
 
 
+## The list's row for a token.
+static func row(window: EventSheetThemeEditor, token_name: String) -> TreeItem:
+	return window._tree.item_of(block_of(window, token_name), token_name)
+
+
+## The colour in the middle of a token's dark swatch.
+static func shown(window: EventSheetThemeEditor, token_name: String) -> Color:
+	var image: Image = row(window, token_name).get_icon(window._tree.DARK_COLUMN).get_image()
+	return image.get_pixel(image.get_width() / 2, image.get_height() / 2)
+
+
+## A colour picked for a token's dark cell, the way the picker over the list picks it.
 static func edit(window: EventSheetThemeEditor, token_name: String, colour: Color) -> void:
-	var picker: ColorPickerButton = swatch(window, token_name)
-	picker.color = colour
-	picker.color_changed.emit(colour)
+	window._tree.open_picker(row(window, token_name), window._tree.DARK_COLUMN)
+	window._tree.pick(colour)
+	window._tree.picker_popup.popup_hide.emit()
 
 
 static func open_window(path: String, dock: Control) -> EventSheetThemeEditor:
@@ -94,7 +109,7 @@ static func _undo_and_revert() -> bool:
 	var ok: bool = SUPPORT.check(P, "two edits are on the window's own undo list", window._edits.size(), 2)
 	window.undo_edit()
 	ok = SUPPORT.check(P, "undo steps the last swatch back", window._working_style.event_style.row_background_color, Color("#301010")) and ok
-	ok = SUPPORT.check(P, "and the swatch shows it", swatch(window, "row_background_color").color, Color("#301010")) and ok
+	ok = SUPPORT.check(P, "and the list shows it", shown(window, "row_background_color"), Color("#301010")) and ok
 	window.redo_edit()
 	ok = SUPPORT.check(P, "redo puts it forward again", window._working_style.event_style.row_background_color, Color("#103010")) and ok
 	window.undo_edit()
@@ -127,6 +142,8 @@ static func _buttons_by_kind() -> bool:
 		["Match Editor offers neither", native.save_button_text(), ""],
 		["a project theme offers Save As", project._save_as_button.visible, true],
 		["a starter does not offer Save As", starter._save_as_button.visible, false],
+		["Save is off for a look with no file", [native._save_button.visible, native._save_button.disabled], [true, true]],
+		["and on for a theme of the project's own", project._save_button.disabled, false],
 		["Match Editor offers Save As", native._save_as_button.visible, true],
 	])
 	for window: EventSheetThemeEditor in [project, starter, native]:

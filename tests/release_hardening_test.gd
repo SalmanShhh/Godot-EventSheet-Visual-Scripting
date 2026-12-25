@@ -112,43 +112,34 @@ static func run() -> bool:
 	all_passed = _check("preset round-trips with the edited token",
 		loaded.event_style.behavior_accent_color if loaded != null and loaded.event_style != null else Color.BLACK, Color.BLUE) and all_passed
 
-	# The window itself: every section folds, a token row is named as the code names it, the strip
-	# names the token under the pointer and its preset line, and a save says how it went in the foot.
+	# The window itself: one tree of groups, a number row carrying the token's own range and step, and the
+	# row's tooltip saying what the token does and the line it writes.
 	var status_dock: Control = _status_recorder()
 	theme_editor._dock = status_dock
 	theme_editor._prepare(status_dock, null)
-	var folds: Array = []
-	for fold: Node in theme_editor._dialog.find_children("*", "FoldableContainer", true, false):
-		folds.append([(fold as FoldableContainer).title, (fold as FoldableContainer).folded])
-	all_passed = _check("each section folds under its title, the everyday ones open", folds, [
-		["Quick Style - recolour everything at once", false], ["Reading Comfort", false],
-		["Editor (hover, selection, lanes)", false], ["Sheet & rows (event style)", false],
-		["Condition cells", true], ["Action cells", true], ["Reading marks - chips, badges, guides, stripes", true],
-		["Bars around the sheet - Object bar, status strip, tab title", true], ["Manual pages", true]]) and all_passed
-	var spins: Dictionary = {}
-	for spin_node: Node in theme_editor._detail_form.find_children("*", "SpinBox", true, false):
-		spins[(spin_node.get_parent().get_child(0) as Label).text] = spin_node
-	var lane_spin: SpinBox = spins.get("Condition Lane Ratio") as SpinBox
-	all_passed = _check("a token row reads in plain words", lane_spin != null, true) and all_passed
-	# Each number token's spin box takes the token's OWN range and step, so a 0.20-0.80 ratio
-	# stepping 0.01 can be set to 0.45 instead of snapping to the 0.5 grid of a -4096..4096 box.
-	all_passed = _check("the lane ratio spin box carries the token's range and step",
-		[lane_spin.min_value, lane_spin.max_value, lane_spin.step] if lane_spin != null else [], [0.2, 0.8, 0.01]) and all_passed
-	var width_spin: SpinBox = spins.get("Minimum Conditions Lane Width") as SpinBox
+	var groups: Array = []
+	for head: TreeItem in theme_editor._tree.tree.get_root().get_children():
+		groups.append([head.get_text(0), head.collapsed])
+	all_passed = _check("the list's groups, the everyday one open", groups, [
+		["Editor", true], ["Rows", false], ["Conditions", true], ["Actions", true], ["Marks and badges", true],
+		["Bars around the sheet", true], ["Manual", true]]) and all_passed
+	var block: Resource = theme_editor._working_style.event_style
+	var lane: TreeItem = theme_editor._tree.item_of(block, "condition_lane_ratio")
+	all_passed = _check("a token row reads in plain words", lane.get_text(0), "Condition lane ratio") and all_passed
+	# Each number cell takes the token's OWN range and step, so a 0.20-0.80 ratio stepping 0.01 can be
+	# set to 0.45 instead of snapping to the 0.5 grid of a -4096..4096 box.
+	all_passed = _check("the lane ratio cell carries the token's range and step", _range_of(lane), [0.2, 0.8, 0.01]) and all_passed
 	all_passed = _check("an int token keeps its own bounds too",
-		[width_spin.min_value, width_spin.max_value, width_spin.step] if width_spin != null else [], [120.0, 480.0, 1.0]) and all_passed
+		_range_of(theme_editor._tree.item_of(block, "minimum_conditions_lane_width")), [120.0, 480.0, 1.0]) and all_passed
 	all_passed = _check("a float token with no range of its own steps 0.01",
 		EventSheetThemeEditor.spin_range({"type": TYPE_FLOAT}).get("step"), 0.01) and all_passed
-	if lane_spin != null:
-		lane_spin.focus_entered.emit()
-		lane_spin.value = 0.45
-		# A Range outside the tree changes without saying so; the window's own spin box would.
-		lane_spin.value_changed.emit(lane_spin.value)
-	all_passed = _check("the strip says what the pointed token does and the line it writes",
-		[theme_editor._this_field.text, theme_editor._in_file.text],
-		["condition_lane_ratio: How much of the row width the conditions lane takes (0.2 - 0.8).", "condition_lane_ratio = 0.45"]) and all_passed
-	all_passed = _check("the foot says Apply reaches the open sheet only",
-		[theme_editor._note.text, theme_editor._note.tone], ["Apply writes this look into the open sheet only", "warning"]) and all_passed
+	lane.set_range(1, 0.45)
+	theme_editor._on_token_edited(block, "condition_lane_ratio", lane.get_range(1))
+	all_passed = _check("the row's tooltip says what the token does and the line it writes",
+		[lane.get_tooltip_text(0).get_slice("\n", 0).begins_with("condition_lane_ratio: How much of the row width"),
+			lane.get_tooltip_text(0).contains("\ncondition_lane_ratio = 0.45")], [true, true]) and all_passed
+	all_passed = _check("Apply's tooltip says it reaches the open sheet only",
+		theme_editor._dialog.get_ok_button().tooltip_text, "Apply writes this look into the open sheet only") and all_passed
 	all_passed = _check("the save dialog names the file a Save replaces, and nothing for a new one",
 		[EventSheetThemeEditor.save_note("user://eventsheets_theme_preset.tres"), EventSheetThemeEditor.save_note("user://no_such_preset.tres")],
 		["Replaces eventsheets_theme_preset.tres", ""]) and all_passed
@@ -162,7 +153,7 @@ static func run() -> bool:
 	replaces.free()
 	var failed_save: Error = theme_editor.save_preset("res://no_such_folder_for_presets/preset.tres")
 	all_passed = _check("a preset written into a missing folder fails", failed_save != OK, true) and all_passed
-	all_passed = _check("and the failure is said in the window's foot and on the status bar as an error",
+	all_passed = _check("and the failure is one red line in the window and on the status bar as an error",
 		[theme_editor._note.text.begins_with("Theme could not be saved: preset.tres"), theme_editor._note.tone,
 			str(status_dock.get("last_text")).begins_with("Theme could not be saved: preset.tres"), status_dock.get("last_is_error")],
 		[true, "error", true, true]) and all_passed
@@ -180,6 +171,11 @@ static func run() -> bool:
 		quick.event_style.sheet_background_color, quick_base.darkened(0.25)) and all_passed
 
 	return all_passed
+
+
+static func _range_of(item: TreeItem) -> Array:
+	var bounds: Dictionary = item.get_range_config(1)
+	return [snappedf(float(bounds["min"]), 0.01), snappedf(float(bounds["max"]), 0.01), snappedf(float(bounds["step"]), 0.01)]
 
 
 static func _check(label: String, actual: Variant, expected: Variant) -> bool:

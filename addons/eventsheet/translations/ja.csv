@@ -523,8 +523,6 @@ What does an entry have?,エントリーには何がありますか?
 name
 kind: coin|gem|key
 weight: float","1 行に 1 列。普通の単語はテキスト列になり、数値やトグルには "": float""、"": int""、"": bool"" を付けます。選択肢を | で並べるとドロップダウンになります。
-name
-kind: coin|gem|key
 weight: float"
 Before it works,動作させる前に
 Warn in the Inspector until the table has rows (required),表に行が入るまで Inspector で警告する (必須)
@@ -12190,3 +12188,17 @@ The event now runs On Physics Process.,このイベントは On Physics Process 
 "This sound is not heard, because Queue Free removes the node that is playing it: put a Wait as long as the sound before Queue Free.",この音は聞こえません。Queue Free が音を再生しているノードを削除するためです。Queue Free の前に、音の長さだけ Wait を置いてください。
 Check %s: hand-written code still uses %s there and was not changed.,%s を確認してください。手書きのコードがまだ %s を使っていますが、変更していません。
 The script would not load that way. Nothing was changed.,そうするとスクリプトを読み込めなくなります。何も変更していません。
+Apply to Sheet,シートに適用
+Recolour All…,すべて配色し直す…
+Recolour All,すべて配色し直す
+Recolour,配色し直す
+Theme could not be opened: %s,テーマを開けませんでした: %s
+Filter Colours and Sizes,色とサイズを絞り込む
+Same as Dark,ダークと同じ
+Worked Out From the Editor,エディターから算出
+Same in Both,両方で同じにする
+Give Light Its Own,ライトに専用の色を指定
+Work It Out From the Editor,エディターから算出する
+Marks and badges,マークとバッジ
+Bars around the sheet,シート周りのバー
+Accent,アクセント

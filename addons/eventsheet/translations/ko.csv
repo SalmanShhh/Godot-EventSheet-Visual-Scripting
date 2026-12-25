@@ -523,8 +523,6 @@ What does an entry have?,항목 하나에는 무엇이 있나요?
 name
 kind: coin|gem|key
 weight: float","한 줄에 열 하나씩. 일반 단어는 텍스트 열이 되고, 숫자와 토글에는 "": float"", "": int"", "": bool""을 붙이세요. 선택지를 | 로 나열하면 드롭다운이 됩니다.
-name
-kind: coin|gem|key
 weight: float"
 Before it works,동작하기 전에
 Warn in the Inspector until the table has rows (required),표에 행이 생길 때까지 Inspector에서 경고 (필수)
@@ -12190,3 +12188,17 @@ The event now runs On Physics Process.,이제 이 이벤트는 On Physics Proces
 "This sound is not heard, because Queue Free removes the node that is playing it: put a Wait as long as the sound before Queue Free.",이 소리는 들리지 않습니다. Queue Free가 소리를 재생하는 노드를 없애기 때문입니다. Queue Free 앞에 소리 길이만큼 Wait를 넣으세요.
 Check %s: hand-written code still uses %s there and was not changed.,"%s 파일을 확인하세요. 직접 작성한 코드가 아직 %s 이름을 사용하며, 바꾸지 않았습니다."
 The script would not load that way. Nothing was changed.,그렇게 하면 스크립트를 불러올 수 없습니다. 아무것도 바꾸지 않았습니다.
+Apply to Sheet,시트에 적용
+Recolour All…,모두 다시 칠하기…
+Recolour All,모두 다시 칠하기
+Recolour,다시 칠하기
+Theme could not be opened: %s,테마를 열 수 없습니다: %s
+Filter Colours and Sizes,색상 및 크기 필터
+Same as Dark,어두운 색과 동일
+Worked Out From the Editor,편집기에서 계산됨
+Same in Both,양쪽 동일하게
+Give Light Its Own,밝은 테마에 별도 색 지정
+Work It Out From the Editor,편집기에서 계산
+Marks and badges,표시와 배지
+Bars around the sheet,시트 주변 막대
+Accent,강조색

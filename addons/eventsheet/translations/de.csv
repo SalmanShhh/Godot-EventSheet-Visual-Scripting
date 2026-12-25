@@ -523,8 +523,6 @@ What does an entry have?,Was hat ein Eintrag?
 name
 kind: coin|gem|key
 weight: float","Eine Spalte pro Zeile. Einfache Wörter ergeben eine Textspalte; ergänzen Sie "": float"", "": int"" oder "": bool"" für Zahlen und Schalter; listen Sie Auswahlmöglichkeiten mit | für ein Dropdown auf.
-name
-kind: coin|gem|key
 weight: float"
 Before it works,Bevor es funktioniert
 Warn in the Inspector until the table has rows (required),"Im Inspector warnen, bis die Tabelle Zeilen hat (erforderlich)"
@@ -12190,3 +12188,17 @@ The event now runs On Physics Process.,Das Ereignis läuft jetzt bei On Physics 
 "This sound is not heard, because Queue Free removes the node that is playing it: put a Wait as long as the sound before Queue Free.","Dieser Ton ist nicht zu hören, weil Queue Free den Node entfernt, der ihn abspielt: Setze vor Queue Free ein Wait, das so lange dauert wie der Ton."
 Check %s: hand-written code still uses %s there and was not changed.,Prüfe %s: Dort verwendet handgeschriebener Code noch %s und wurde nicht geändert.
 The script would not load that way. Nothing was changed.,So würde das Skript nicht mehr laden. Es wurde nichts geändert.
+Apply to Sheet,Auf Blatt anwenden
+Recolour All…,Alles umfärben…
+Recolour All,Alles umfärben
+Recolour,Umfärben
+Theme could not be opened: %s,Thema konnte nicht geöffnet werden: %s
+Filter Colours and Sizes,Farben und Größen filtern
+Same as Dark,Wie Dunkel
+Worked Out From the Editor,Vom Editor abgeleitet
+Same in Both,In beiden gleich
+Give Light Its Own,Eigene Farbe für Hell
+Work It Out From the Editor,Vom Editor ableiten
+Marks and badges,Markierungen und Abzeichen
+Bars around the sheet,Leisten um das Blatt
+Accent,Akzent

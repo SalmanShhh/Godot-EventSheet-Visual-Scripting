@@ -1,20 +1,14 @@
 # Godot EventSheets - Visual theme editor (designer-facing)
-# A live theme workbench: the left pane is a REAL EventSheetViewport rendering a sample
-# sheet; the right pane is a token form generated REFLECTIVELY from the style resources'
-# exported properties (Color → color picker, float/int → spinbox, bool → checkbox), so new
-# tokens added to the style classes appear here automatically - no editor changes needed.
-# Edits write into a duplicated working style and repaint live; "Apply" assigns it to the
-# current sheet, "Save As Preset…" writes a shareable .tres. Every section folds, a token row is named
-# in plain words (the Inspector's way) and the strip at the foot says what the token under the pointer does.
+# A live theme workbench: the theme picker and Save, Save As and Revert on the first row, a REAL
+# EventSheetViewport rendering a sample sheet on the left, and on the right one filterable tree of every
+# colour and size (theme_editor_tree.gd), generated REFLECTIVELY from the style resources' exported
+# properties, so new tokens appear here automatically. Recolour All derives the whole palette from six
+# colours. Edits write into a duplicated working style and repaint live; "Apply to Sheet" assigns it to
+# the current sheet, Save and Save As write a shareable .tres.
 @tool
 class_name EventSheetThemeEditor
 extends RefCounted
 
-const PREVIEW_BASE_WIDTH: float = 720.0
-const PREVIEW_MAX_WIDTH: float = 960.0
-## What a condition line's words need beside the margin, padding and columns: the trigger's icon, its chip
-## padding and "On process" at the sheet's size.
-const PREVIEW_WORDS_ROOM: float = 220.0
 ## Reached by path, at the moment a theme file is asked about: what may be written and where a copy goes.
 const FILES_PATH := "res://addons/eventsheet/theme/theme_files.gd"
 ## The one shape a quick question takes (Save, Discard, Cancel).
@@ -22,7 +16,8 @@ const SMALL_PROMPT_PATH := "res://addons/eventsheet/editor/small_prompt.gd"
 ## The light side of the window (the light swatches, Preview as, the contrast marks), built by path when a theme is opened.
 const LIGHT_SIDE_PATH := "res://addons/eventsheet/editor/theme_editor_light.gd"
 const FIELD_WORDS_PATH := "res://addons/eventsheet/editor/theme_field_words.gd"
-## The words a token that is not a colour or a number wears in the form, where its field name would not be plain.
+const TREE_PATH := "res://addons/eventsheet/editor/theme_editor_tree.gd"
+## The words a token wears in the list, where its field name would not be plain.
 const TOKEN_LABELS := {"follow_editor_greys": "Follow the editor in light"}
 
 var _dialog: ConfirmationDialog = null
@@ -30,18 +25,17 @@ var _preview_viewport: EventSheetViewport = null
 var _preview_scroll: ScrollContainer = null
 var _working_style: EventSheetEditorStyle = null
 var _dock: Control = null
-# Quick Style: derive the whole palette from a few colours (no token-by-token tweaking).
-var _detail_form: VBoxContainer = null
+## The one line in the button row, for what could not be done.
+var _note: EventSheetPopupUI.StateNote = null
+## The list of every colour and size, built by path with the window.
+var _tree: RefCounted = null
+# Recolour All: derive the whole palette from a few colours (no token-by-token tweaking).
+var _recolour_window: ConfirmationDialog = null
+## True after Reset: Recolour then restores the default look, until a colour is picked again.
+var _reset_marked: bool = false
 var _quick_base: ColorPickerButton = null
 var _quick_accent: ColorPickerButton = null
 var _quick_font: ColorPickerButton = null
-# The foot: the strip names the token under the pointer, the note says what Apply and a save did.
-var _strip: EventSheetPopupUI.HelpStrip = null
-var _this_field: Label = null
-var _in_file: Label = null
-var _note: EventSheetPopupUI.StateNote = null
-var _focus_name: String = ""
-var _focus_resource: Resource = null
 ## The theme file the window edits ("" for Match Editor, or a look that has no file yet), whether it was
 ## opened on Match Editor, and what the window's own undo list holds. `_clean_depth` is how many steps the
 ## list held when the file was last opened or saved: the window has changes while its list is any other length.
@@ -61,8 +55,10 @@ var _quick_light_font: ColorPickerButton = null
 var _quick_light_accent: ColorPickerButton = null
 ## The dark accent the Quick Style pair last held, so a light accent still sitting on it follows the dark one.
 var _quick_accent_was: Color = Color("#569eff")
-## The words under the Theme field that say what kind of theme is open.
-var _theme_note: Label = null
+## The colour picking now open (0 for none) and how many there have been: what is picked in one of them
+## is one undo step.
+var _pick_session: int = 0
+var _pick_sessions: int = 0
 
 
 ## Opens the theme editor seeded from the dock's active style (or defaults). A window already open with
@@ -77,35 +73,33 @@ func open(dock: Control, base_style: EventSheetEditorStyle) -> void:
 
 func _open_fresh(dock: Control, base_style: EventSheetEditorStyle) -> void:
 	_prepare(dock, base_style)
-	EventSheetWindowPlacement.popup_centered(_dialog, Vector2i(EventSheetPalette.scaled(1240 + roundi(preview_min_width(_working_style) - PREVIEW_BASE_WIDTH)), EventSheetPalette.scaled(640)))
+	EventSheetWindowPlacement.popup_centered(_dialog, Vector2i(EventSheetPalette.scaled(1200), EventSheetPalette.scaled(620)))
 
 
 ## Everything an open does short of showing the window, so a second open starts the new theme
-## over: the form is rebuilt over the new working copy (a swatch left from the first open would
-## still edit the first one), the strip and the note say the new session's words, and Quick Style
-## starts from the colours of the theme now open.
+## over: the list is rebuilt over the new working copy (a row left from the first open would
+## still edit the first one), Apply says what it will do, and Recolour All starts from the colours
+## of the theme now open.
 func _prepare(dock: Control, base_style: EventSheetEditorStyle) -> void:
 	_dock = dock
 	_working_style = duplicate_style(base_style)
 	_source_path = _files().file_of(base_style)
 	_from_editor = base_style == null
-	var existed: bool = _dialog != null
 	_ensure_dialog()
-	_adopt(existed)
+	_adopt()
 
 
 ## Makes the working copy the theme now open (its file is already named in `_source_path`): a clean undo
-## list, a form and a preview over it. `rebuild` is false only when the form was just built.
-func _adopt(rebuild: bool) -> void:
+## list, a tree and a preview over it.
+func _adopt() -> void:
 	_edits.clear()
 	_redone.clear()
 	_clean_depth = 0
-	if rebuild:
-		_focus_name = ""
-		_rebuild_detail_form()
-	_note.say(opening_note(_dock), EventSheetPopupUI.TONE_WARNING)
+	_pick_session = 0
+	_tree.rebuild()
+	_note.say("")
+	_dialog.get_ok_button().tooltip_text = opening_note(_dock)
 	_seed_quick_style()
-	_fit_preview_width()
 	_repaint_preview()
 	_refresh_state()
 
@@ -123,7 +117,7 @@ func _repaint_preview() -> void:
 	_preview_viewport.set_sheet(build_sample_sheet(_working_style, _light_side != null and _light_side.preview_light))
 
 
-## What the window says about Apply when it opens. A sheet saved as a resource takes the look into itself;
+## What Apply does, said by its tooltip. A sheet saved as a resource takes the look into itself;
 ## a script cannot, so a theme kept in a file is remembered for it in the project instead.
 static func opening_note(dock: Control) -> String:
 	var path_value: Variant = dock.get("_current_sheet_path") if dock != null else null
@@ -132,26 +126,7 @@ static func opening_note(dock: Control) -> String:
 	return EventSheetL10n.translate("Apply writes this look into the open sheet only")
 
 
-## The preview's width, before the display scale, that gives a condition line the room to say "On process"
-## whole under this theme: the conditions lane (the margin, its padding, the badge and object columns and the
-## words) is only a share of the row, so the row has to be wide enough that the share holds all of that.
-## Never narrower than the 720 the preview has always had, and never wider than 960.
-static func preview_min_width(style: EventSheetEditorStyle) -> float:
-	var event_style: EventSheetEventStyle = style.event_style if style != null else null
-	if event_style == null:
-		return PREVIEW_BASE_WIDTH
-	var lane: float = float(EventSheetPalette.GUTTER_WIDTH) + event_style.condition_lane_padding * 2.0
-	lane += event_style.condition_badge_column_width + event_style.condition_object_column_width + PREVIEW_WORDS_ROOM
-	var needed: float = maxf(lane, event_style.minimum_conditions_lane_width) / clampf(event_style.condition_lane_ratio, 0.2, 0.8)
-	return clampf(needed, PREVIEW_BASE_WIDTH, PREVIEW_MAX_WIDTH)
-
-
-func _fit_preview_width() -> void:
-	if _preview_scroll != null:
-		_preview_scroll.custom_minimum_size.x = EventSheetPalette.scaled_f(preview_min_width(_working_style))
-
-
-## The three colours Quick Style opens on for a theme: its accent, its text, and its base - the row
+## The colours Recolour All opens on for a theme: its accent, its text, and its base - the row
 ## colour lifted back by the step Generate darkens it (Generate writes the row colour as the base
 ## darkened by 0.15, so dividing by 0.85 returns to within rounding of what was picked).
 static func quick_style_seed(style: EventSheetEditorStyle) -> Dictionary:
@@ -176,7 +151,7 @@ static func quick_style_seed(style: EventSheetEditorStyle) -> Dictionary:
 	return seeds
 
 
-## Puts the open theme's colours into the Quick Style pickers. A colour the theme leaves clear
+## Puts the open theme's colours into the Recolour All pickers. A colour the theme leaves clear
 ## keeps whatever the picker already holds.
 func _seed_quick_style() -> void:
 	var seeds: Dictionary = quick_style_seed(_working_style)
@@ -655,158 +630,146 @@ func _ensure_dialog() -> void:
 	if _dialog != null:
 		return
 	var parts: Dictionary = EventSheetPopupUI.action_window(EventSheetL10n.translate("Theme Editor"),
-		EventSheetL10n.translate("Apply To Current Sheet"), EventSheetL10n.translate("Close"), Vector2i(1000, 600), _dock)
+		EventSheetL10n.translate("Apply to Sheet"), EventSheetL10n.translate("Close"), Vector2i(1000, 580), _dock)
 	_dialog = parts["window"]
 	_dialog.confirmed.connect(_apply_to_sheet)
+	# The line in the button row: empty, unless a theme could not be saved or opened.
 	_note = parts["note"]
-	# Revert, Save As and Save (or Save a Copy) sit between the note and the two closing buttons, the
-	# buttons that write nothing on the left of the ones that write the file.
-	_save_button = _dialog.add_button("", false, "save")
-	_save_as_button = _dialog.add_button(EventSheetL10n.translate("Save As…"), false, "save_as")
-	_revert_button = _dialog.add_button(EventSheetL10n.translate("Revert"), false, "revert")
-	for button: Button in [_save_button, _save_as_button, _revert_button]:
-		button.get_parent().move_child(button, _note.get_index() + 1)
-		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_dialog.custom_action.connect(_on_custom_action)
+	_note.plain = true
 	_dialog.canceled.connect(_on_window_closed)
 	_dialog.window_input.connect(_on_window_input)
 	_light_side = load(LIGHT_SIDE_PATH).new(self)
+	_tree = load(TREE_PATH).new(self)
+	var box: VBoxContainer = parts["box"]
+	# The first row: which theme this window edits, and the buttons that write its file or go back to it.
+	var top: HBoxContainer = HBoxContainer.new()
+	_build_theme_field(top)
+	_save_button = _top_button(top, "Save", _save_pressed)
+	_save_button.tooltip_text = "Ctrl+S"
+	_save_as_button = _top_button(top, "Save As…", func() -> void: _open_save_dialog())
+	_revert_button = _top_button(top, "Revert", revert)
+	box.add_child(top)
 	var split: HSplitContainer = HSplitContainer.new()
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_preview_scroll = ScrollContainer.new()
-	_preview_scroll.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(preview_min_width(_working_style)), EventSheetPalette.scaled_f(440.0))
+	_preview_scroll.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(360.0), EventSheetPalette.scaled_f(300.0))
 	_preview_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_preview_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_preview_viewport = EventSheetViewport.new()
 	_preview_scroll.add_child(_preview_viewport)
-	# Above the sample sheet: which side of the theme it is drawn as.
+	_preview_scroll.resized.connect(_fit_preview_width)
 	var preview_side: VBoxContainer = VBoxContainer.new()
+	preview_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	preview_side.add_child(_light_side.build_preview_header())
 	preview_side.add_child(_preview_scroll)
 	split.add_child(preview_side)
-	var form_scroll: ScrollContainer = ScrollContainer.new()
-	form_scroll.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(460.0), 0.0)
-	form_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var form: VBoxContainer = EventSheetPopupUI.form_box()
-	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# The theme field first: which theme this window edits, and the way to another without closing it.
-	_build_theme_field(form)
-	# Quick Style (whole-palette recolour) next, then how the letters are SHAPED, then the
-	# per-token detail form below both.
-	_build_quick_style(form)
-	_build_reading_comfort(form)
-	_detail_form = EventSheetPopupUI.form_box()
-	form.add_child(_detail_form)
-	form_scroll.add_child(form)
-	split.add_child(form_scroll)
-	var box: VBoxContainer = parts["box"]
+	var list_side: VBoxContainer = VBoxContainer.new()
+	list_side.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(440.0), 0.0)
+	var recolour: Button = Button.new()
+	recolour.text = EventSheetL10n.translate("Recolour All…")
+	recolour.pressed.connect(_open_recolour_window)
+	_tree.build(list_side, recolour, _dialog)
+	split.add_child(list_side)
 	box.add_child(split)
-	# The strip says what the token under the pointer does and the line it writes into a preset.
-	_strip = EventSheetPopupUI.help_strip()
-	_this_field = _strip.add_line(EventSheetL10n.translate("This field"), true)
-	_in_file = _strip.add_line(EventSheetL10n.translate("In file"))
-	_in_file.add_theme_font_override("font", _strip.in_code_value.get_theme_font("font"))
-	# What the small signs beside the swatches mean: one line that stays in view under the scrolling form.
-	box.add_child(_light_side.build_legend())
-	box.add_child(_strip)
-	_rebuild_detail_form()
+	_build_recolour_window()
 
 
-## A section of the form that folds under its title, open or folded to start.
-static func _fold(title: String, content: Control, open: bool) -> FoldableContainer:
-	var fold: FoldableContainer = FoldableContainer.new()
-	fold.title = title
-	fold.folded = not open
-	fold.add_child(content)
-	return fold
+func _top_button(row: HBoxContainer, text: String, pressed: Callable) -> Button:
+	var button: Button = Button.new()
+	button.text = EventSheetL10n.translate(text)
+	button.pressed.connect(pressed)
+	row.add_child(button)
+	return button
 
 
-## Quick Style - three colours drive the whole palette (base tone, accent, text). One
-## button regenerates every colour token via EventSheetGodotTheme.apply, so re-skinning is
-## "pick a colour, click Generate" instead of tuning thirty fields by hand.
-func _build_quick_style(form: VBoxContainer) -> void:
-	var quick_box: VBoxContainer = EventSheetPopupUI.form_box()
-	quick_box.add_child(EventSheetPopupUI.hint_label(EventSheetL10n.translate("A base for dark and a base for light, one accent, a text colour for each. Generate fills both columns at once; anything you then change by hand stays yours.")))
-	quick_box.add_child(_light_side.column_header())
-	var base_pickers: Array[ColorPickerButton] = _quick_pair_row(quick_box, EventSheetL10n.translate("Base (background tone)"), Color("#252525"), Color("#e6e6e6"))
-	_quick_base = base_pickers[0]
-	_quick_light_base = base_pickers[1]
-	var accent_pickers: Array[ColorPickerButton] = _quick_pair_row(quick_box, EventSheetL10n.translate("Accent (Sections, selection)"), Color("#569eff"), Color("#569eff"))
-	_quick_accent = accent_pickers[0]
-	_quick_light_accent = accent_pickers[1]
+## The sample sheet is laid out to its pane's width; a pane narrower than the narrowest sheet zooms it out,
+## so neither lane is ever cut off at the side.
+func _fit_preview_width() -> void:
+	if _preview_scroll.size.x > 0.0:
+		_preview_viewport.set_zoom_factor(minf(_preview_scroll.size.x / EventSheetViewport.CANVAS_WIDTH_FLOOR, 1.0))
+
+
+## Recolour All: a base, an accent and a text colour for dark and for light. Nothing changes until
+## Recolour; Reset only refills the six colours and marks the default look.
+func _build_recolour_window() -> void:
+	_recolour_window = ConfirmationDialog.new()
+	_recolour_window.title = EventSheetL10n.translate("Recolour All")
+	_recolour_window.ok_button_text = EventSheetL10n.translate("Recolour")
+	_recolour_window.visible = false
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 3
+	for heading: String in ["", "Dark", "Light"]:
+		var head: Label = Label.new()
+		head.text = EventSheetL10n.translate(heading) if not heading.is_empty() else ""
+		grid.add_child(head)
+	var base: Array[ColorPickerButton] = _quick_pair_row(grid, "Background", Color("#252525"), Color("#e6e6e6"))
+	_quick_base = base[0]
+	_quick_light_base = base[1]
+	var accent: Array[ColorPickerButton] = _quick_pair_row(grid, "Accent", Color("#569eff"), Color("#569eff"))
+	_quick_accent = accent[0]
+	_quick_light_accent = accent[1]
 	# One accent still works: until the light one is picked on its own it moves with the dark one.
 	_quick_accent.color_changed.connect(func(value: Color) -> void:
 		if _quick_light_accent.color == _quick_accent_was:
 			_quick_light_accent.color = value
 		_quick_accent_was = value)
-	var font_pickers: Array[ColorPickerButton] = _quick_pair_row(quick_box, EventSheetL10n.translate("Text"), Color("#ced0d2"), Color("#0f0f0f"))
-	_quick_font = font_pickers[0]
-	_quick_light_font = font_pickers[1]
-	var buttons: HBoxContainer = HBoxContainer.new()
-	var reset: Button = Button.new()
-	reset.text = EventSheetL10n.translate("Reset To Default")
+	var font: Array[ColorPickerButton] = _quick_pair_row(grid, "Text", Color("#ced0d2"), Color("#0f0f0f"))
+	_quick_font = font[0]
+	_quick_light_font = font[1]
+	_recolour_window.add_child(grid)
+	var reset: Button = _recolour_window.add_button(EventSheetL10n.translate("Reset"), false)
 	reset.tooltip_text = EventSheetL10n.translate("Restore the bundled default look.")
-	reset.pressed.connect(_reset_to_default)
-	buttons.add_child(reset)
-	var generate: Button = Button.new()
-	generate.text = EventSheetL10n.translate("Generate Theme")
-	generate.tooltip_text = EventSheetL10n.translate("Rebuild every colour token, dark and light, from the colours above.")
-	generate.pressed.connect(_generate_quick_style)
-	buttons.add_child(generate)
-	quick_box.add_child(buttons)
-	form.add_child(_fold(EventSheetL10n.translate("Quick Style - recolour everything at once"), quick_box, true))
+	reset.pressed.connect(_mark_default_look)
+	_recolour_window.confirmed.connect(_recolour)
+	_dialog.add_child(_recolour_window)
 
 
-## How the letters are shaped, as opposed to what colour they are. Two settings, both personal
-## rather than part of the theme file: they follow the reader from project to project instead of
-## arriving in a teammate's checkout inside a saved preset.
-##
-## No typeface is bundled with the plugin - shipping one would put a font licence into everyone's
-## project for a preference most readers will not turn on. Left empty, the sheet keeps the
-## editor's own font and simply opens the spacing up, which is most of what helps; readers who
-## already have a dyslexia-friendly face installed (OpenDyslexic and Atkinson Hyperlegible are
-## the two usually meant) point the field at it.
-func _build_reading_comfort(form: VBoxContainer) -> void:
-	var box: VBoxContainer = EventSheetPopupUI.form_box()
-	box.add_child(EventSheetPopupUI.hint_label(EventSheetL10n.translate("Personal, not part of the theme file - these follow you, not the project.")))
-	var dyslexia_check: CheckBox = CheckBox.new()
-	dyslexia_check.text = EventSheetL10n.translate("Dyslexia-friendly text")
-	dyslexia_check.tooltip_text = EventSheetL10n.translate("Opens the letters and the word spaces up. Works with any font.")
-	dyslexia_check.button_pressed = EventSheetAccessibility.dyslexia_friendly_text()
-	dyslexia_check.toggled.connect(func(pressed: bool) -> void:
-		EventSheetAccessibility.set_dyslexia_friendly_text(pressed)
-		_repaint_personal())
-	box.add_child(dyslexia_check)
-	var font_edit: LineEdit = LineEdit.new()
-	# The field is short; the words that say what goes in it have a line of their own, whole, above it.
-	font_edit.placeholder_text = "res://…"
-	font_edit.text = EventSheetAccessibility.reading_font_path()
-	font_edit.text_submitted.connect(func(path: String) -> void:
-		EventSheetAccessibility.set_reading_font_path(path)
-		_repaint_personal())
-	box.add_child(EventSheetPopupUI.hint_label(EventSheetL10n.translate("res://… .ttf or .otf - blank keeps the editor's own font")))
-	box.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Reading font"), font_edit))
-	form.add_child(_fold(EventSheetL10n.translate("Reading Comfort"), box, true))
+## A named row of two colour pickers, the dark one and the light one, returned in that order.
+func _quick_pair_row(grid: GridContainer, name: String, dark_default: Color, light_default: Color) -> Array[ColorPickerButton]:
+	var label: Label = Label.new()
+	label.text = "%s:" % EventSheetL10n.translate(name)
+	grid.add_child(label)
+	var pair: Array[ColorPickerButton] = []
+	for side: Array in [["Dark", dark_default], ["Light", light_default]]:
+		var picker: ColorPickerButton = ColorPickerButton.new()
+		picker.color = side[1]
+		picker.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(110.0), EventSheetPalette.scaled_f(30.0))
+		picker.tooltip_text = "%s, %s" % [EventSheetL10n.translate(name), EventSheetL10n.translate(side[0])]
+		picker.accessibility_name = picker.tooltip_text
+		picker.color_changed.connect(func(_value: Color) -> void: _reset_marked = false)
+		grid.add_child(picker)
+		pair.append(picker)
+	return pair
 
 
-## A labelled row of two colour pickers, the dark one and the light one, returned in that order.
-func _quick_pair_row(form: VBoxContainer, label_text: String, dark_default: Color, light_default: Color) -> Array[ColorPickerButton]:
-	var dark_picker: ColorPickerButton = ColorPickerButton.new()
-	dark_picker.color = dark_default
-	var row: HBoxContainer = EventSheetPopupUI.form_row(label_text, dark_picker, EventSheetPalette.scaled_f(load(LIGHT_SIDE_PATH).NAME_COLUMN_WIDTH))
-	var light_picker: ColorPickerButton = ColorPickerButton.new()
-	light_picker.color = light_default
-	light_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var link_room: Control = Control.new()
-	link_room.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(28.0), 0.0)
-	row.add_child(link_room)
-	row.add_child(light_picker)
-	form.add_child(row)
-	return [dark_picker, light_picker]
+func _open_recolour_window() -> void:
+	_reset_marked = false
+	EventSheetPopupUI.popup_fitted(_recolour_window)
+
+
+## Reset in Recolour All: the six colours of the default look, and nothing else until Recolour.
+func _mark_default_look() -> void:
+	var seeds: Dictionary = quick_style_seed(duplicate_style(null))
+	for pair: Array in [[_quick_base, "base", Color("#252525")], [_quick_accent, "accent", Color("#569eff")],
+			[_quick_font, "text", Color("#ced0d2")], [_quick_light_base, "light_base", Color("#e6e6e6")],
+			[_quick_light_font, "light_text", Color("#0f0f0f")], [_quick_light_accent, "light_accent", Color("#569eff")]]:
+		var seeded: Color = seeds.get(pair[1], pair[2])
+		(pair[0] as ColorPickerButton).color = Color(seeded, 1.0) if seeded.a > 0.0 else pair[2]
+	_quick_accent_was = _quick_accent.color
+	_reset_marked = true
+
+
+func _recolour() -> void:
+	if _reset_marked:
+		_reset_to_default()
+	else:
+		_generate_quick_style()
+	_reset_marked = false
 
 
 ## Derives the two dark tones from the base, regenerates the whole sheet palette, then does the same again
-## for the light pickers and keeps what differs as the theme's light colours, and refreshes the detail
-## form + live preview.
+## for the light pickers and keeps what differs as the theme's light colours, and refreshes the list
+## and the live preview.
 func _generate_quick_style() -> void:
 	var base: Color = _quick_base.color
 	var before: EventSheetEditorStyle = _working_style.duplicate(true) as EventSheetEditorStyle
@@ -821,84 +784,11 @@ func _reset_to_default(style: EventSheetEditorStyle = duplicate_style(null), res
 	if style != _working_style:
 		_record_whole(_working_style, style)
 		restore_values(_working_style, style)
-	_rebuild_detail_form()
-	_fit_preview_width()
+	_tree.rebuild()
 	if reseed:
 		_seed_quick_style()
 	_repaint_preview()
 	_refresh_state()
-
-
-## (Re)builds the reflective per-token form into _detail_form, clearing any prior fields so
-## the spinboxes/pickers always reflect the current (possibly just-regenerated) style. The token
-## the strip was describing is described again from the rebuilt style.
-func _rebuild_detail_form() -> void:
-	_light_side.forget_rows()
-	for child: Node in _detail_form.get_children():
-		_detail_form.remove_child(child)
-		child.queue_free()
-	_focus_resource = null
-	_build_section(_detail_form, EventSheetL10n.translate("Editor (hover, selection, lanes)"), _working_style, true)
-	_build_section(_detail_form, EventSheetL10n.translate("Sheet & rows (event style)"), _working_style.event_style, true)
-	_build_section(_detail_form, EventSheetL10n.translate("Condition cells"), _working_style.condition_style, false)
-	_build_section(_detail_form, EventSheetL10n.translate("Action cells"), _working_style.action_style, false)
-	_build_section(_detail_form, EventSheetL10n.translate("Reading marks - chips, badges, guides, stripes"), _working_style.reading_style, false)
-	_build_section(_detail_form, EventSheetL10n.translate("Bars around the sheet - Object bar, status strip, tab title"), _working_style.chrome_style, false)
-	_build_section(_detail_form, EventSheetL10n.translate("Manual pages"), _working_style.manual_style, false)
-
-
-## One row per editable token, reflectively, in a section that folds. A row is named exactly as the
-## code names the token, and pointing at it puts its description and its preset line in the strip.
-func _build_section(form: VBoxContainer, title: String, style_resource: Resource, open: bool) -> void:
-	# A section with nothing to edit is not shown at all. The top-level style carries only the
-	# sub-styles themselves, so its card came up empty under a heading that promised hover and
-	# selection colours - a designer reasonably read that as "the tokens failed to load".
-	var section_tokens: Array[Dictionary] = editable_tokens(style_resource)
-	if section_tokens.is_empty():
-		return
-	var section_box: VBoxContainer = EventSheetPopupUI.form_box()
-	var has_light_side: bool = _light_side.supports(style_resource)
-	if has_light_side:
-		section_box.add_child(_light_side.column_header())
-	for token: Dictionary in section_tokens:
-		var token_name: String = str(token.get("name"))
-		var field: Control = null
-		match int(token.get("type")):
-			TYPE_COLOR:
-				var picker: ColorPickerButton = ColorPickerButton.new()
-				picker.color = style_resource.get(token_name)
-				picker.color_changed.connect(func(value: Color) -> void: _on_token_edited(style_resource, token_name, value))
-				field = picker
-			TYPE_BOOL:
-				var check: CheckBox = CheckBox.new()
-				check.button_pressed = bool(style_resource.get(token_name))
-				check.toggled.connect(func(value: bool) -> void: _on_token_edited(style_resource, token_name, value))
-				field = check
-			_:
-				var spin: SpinBox = SpinBox.new()
-				var spin_bounds: Dictionary = spin_range(token)
-				spin.step = float(spin_bounds["step"])
-				spin.min_value = float(spin_bounds["min"])
-				spin.max_value = float(spin_bounds["max"])
-				spin.value = float(style_resource.get(token_name))
-				spin.value_changed.connect(func(value: float) -> void: _on_token_edited(style_resource, token_name, value if int(token.get("type")) == TYPE_FLOAT else int(value)))
-				field = spin
-		# The label is the field's name in plain words, the way Godot's own Inspector spells a property
-		# (follow_editor_greys reads "Follow Editor Greys"); the exact field name is in the strip.
-		var row: HBoxContainer = EventSheetPopupUI.form_row(token_label(token_name), field)
-		row.get_child(0).auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		row.set_meta("token", token_name)
-		row.set_meta("style_id", style_resource.get_instance_id())
-		for part: Control in [row, row.get_child(0), field]:
-			part.mouse_entered.connect(_focus_token.bind(style_resource, token_name))
-		field.focus_entered.connect(_focus_token.bind(style_resource, token_name))
-		# A colour has a light side beside it: the chain, the light swatch and the mark of a hard-to-read pair.
-		if has_light_side and int(token.get("type")) == TYPE_COLOR:
-			_light_side.add_controls(row, style_resource, token_name, _focus_token.bind(style_resource, token_name))
-		if _focus_resource == null and (_focus_name.is_empty() or _focus_name == token_name):
-			_focus_token(style_resource, token_name)
-		section_box.add_child(row)
-	form.add_child(_fold(title, section_box, open))
 
 
 ## A description written with the word Section, said with the word the sheet uses for that block: Section
@@ -910,29 +800,13 @@ static func fit_section_word(text: String) -> String:
 	return text.replace("Section", word).replace("section", word.to_lower())
 
 
-## The name a token wears in the form: its field name in plain words, the way Godot's own Inspector spells a
-## property, unless the field name would not be plain.
+## The name a token wears in the list: its field name in plain words, a colour without the word "color",
+## unless the field name would not be plain.
 static func token_label(token_name: String) -> String:
 	if TOKEN_LABELS.has(token_name):
 		return EventSheetL10n.translate(str(TOKEN_LABELS[token_name]))
-	return token_name.capitalize()
-
-
-## Puts one token in the strip: what it does, how it reads when it is words on a ground, and the lines it
-## writes into a saved preset (the dark one and, for a colour with a light side, the light one).
-func _focus_token(style_resource: Resource, token_name: String) -> void:
-	_focus_name = token_name
-	_focus_resource = style_resource
-	if _strip != null:
-		var said: String = "%s: %s" % [token_name, fit_section_word(EventSheetL10n.translate(_token_description(token_name)))]
-		var in_file: String = file_line(style_resource, token_name)
-		if _light_side != null and _light_side.supports(style_resource) and typeof(style_resource.get(token_name)) == TYPE_COLOR:
-			var contrast: String = _light_side.contrast_sentence(style_resource, token_name)
-			if not contrast.is_empty():
-				said += " " + contrast
-			in_file += "\n" + _light_side.light_file_line(style_resource, token_name)
-		_strip.set_line(_this_field, said)
-		_strip.set_line(_in_file, in_file)
+	var words: String = token_name.capitalize().to_lower().trim_suffix(" color")
+	return words.left(1).to_upper() + words.substr(1)
 
 
 func _on_token_edited(style_resource: Resource, token_name: String, value: Variant) -> void:
@@ -940,24 +814,10 @@ func _on_token_edited(style_resource: Resource, token_name: String, value: Varia
 	if apply_token(style_resource, token_name, value) and _preview_viewport != null:
 		_record_edit({"style": style_resource, "token": token_name, "from": old_value, "to": value})
 		_light_side.invalidate()
-		_light_side.refresh_all()
+		_tree.refresh()
 		# Rebuild the sample sheet so BOTH colour and STRUCTURAL tokens (row height, corner radii, lane
 		# widths, line thickness) show live - a plain repaint keeps the old cached layout.
 		_repaint_preview()
-		_focus_token(style_resource, token_name)
-
-
-## Redraws the preview and the open sheet after a personal reading setting changed. Nothing is written
-## into the sheet: the workbench theme is still unsaved, and these settings belong to the reader.
-func _repaint_personal() -> void:
-	if _preview_viewport != null and _working_style != null:
-		_repaint_preview()
-	if _dock == null:
-		return
-	var dock_viewport: Variant = _dock.get("_viewport")
-	var dock_sheet: Variant = _dock.get("_current_sheet")
-	if dock_viewport is EventSheetViewport and dock_sheet != null:
-		(dock_viewport as EventSheetViewport).set_sheet(dock_sheet)
 
 
 func _apply_to_sheet() -> void:
@@ -1024,8 +884,9 @@ func _refresh_state() -> void:
 		return
 	_dialog.title = window_title()
 	var save_text: String = save_button_text()
-	_save_button.text = save_text
-	_save_button.visible = not save_text.is_empty()
+	# A look with no file has nothing Save could write; Save As is how it becomes one.
+	_save_button.text = save_text if not save_text.is_empty() else EventSheetL10n.translate("Save")
+	_save_button.disabled = save_text.is_empty()
 	_save_as_button.visible = not _files().is_shipped(_source_path)
 	_revert_button.disabled = not is_changed()
 	_sync_theme_field()
@@ -1035,6 +896,14 @@ func _refresh_state() -> void:
 
 
 func _record_edit(entry: Dictionary) -> void:
+	if _pick_session > 0 and not entry.has("whole"):
+		entry["session"] = _pick_session
+		var last: Dictionary = _edits.back() if _edits.size() > maxi(_clean_depth, 0) else {}
+		if last.get("session") == _pick_session and last.get("light") == entry.get("light"):
+			last["to"] = entry["to"]
+			_redone.clear()
+			_refresh_state()
+			return
 	# A new step after undoing past the saved point leaves no way back to the saved state.
 	if _clean_depth > _edits.size():
 		_clean_depth = -1
@@ -1043,7 +912,7 @@ func _record_edit(entry: Dictionary) -> void:
 	_refresh_state()
 
 
-## A change to the whole palette (Generate Theme, Reset To Default): both sides are kept as copies.
+## A change to the whole palette (Recolour All): both sides are kept as copies.
 func _record_whole(before: EventSheetEditorStyle, after: EventSheetEditorStyle) -> void:
 	_record_edit({"whole": true, "from": before.duplicate(true), "to": after.duplicate(true)})
 
@@ -1066,21 +935,18 @@ func redo_edit() -> void:
 
 ## Puts one side of an undo step on the working theme and on what the window shows.
 func _step(entry: Dictionary, side: String) -> void:
+	_pick_session = 0
 	if bool(entry.get("whole", false)):
 		restore_values(_working_style, entry[side] as Resource)
-		_rebuild_detail_form()
-		_fit_preview_width()
+		_tree.rebuild()
 	elif bool(entry.get("light", false)):
 		_light_side.step(entry, side)
 	else:
 		var style: Resource = entry["style"]
 		style.set(str(entry["token"]), entry[side])
-		_show_value(style, str(entry["token"]), entry[side])
 		_light_side.invalidate()
-		_light_side.refresh_all()
+		_tree.refresh()
 	_repaint_preview()
-	if not bool(entry.get("whole", false)):
-		_focus_token(entry["style"], str(entry["token"]))
 	_refresh_state()
 
 
@@ -1104,22 +970,6 @@ static func restore_values(target: Resource, source: Resource) -> void:
 			target.set(property_name, value)
 
 
-## Shows a token's value in its swatch without editing it again.
-func _show_value(style: Resource, token_name: String, value: Variant) -> void:
-	for row: Node in _detail_form.find_children("*", "HBoxContainer", true, false):
-		if not row.has_meta("token") or str(row.get_meta("token")) != token_name or row.get_child_count() < 2:
-			continue
-		if int(row.get_meta("style_id", 0)) != style.get_instance_id():
-			continue
-		var field: Node = row.get_child(1)
-		if field is ColorPickerButton:
-			(field as ColorPickerButton).color = value
-		elif field is CheckBox:
-			(field as CheckBox).set_pressed_no_signal(bool(value))
-		elif field is SpinBox:
-			(field as SpinBox).set_value_no_signal(float(value))
-
-
 ## Goes back to the file as it was last saved, or to the editor-matched look for Match Editor. Nothing is
 ## written.
 func revert() -> void:
@@ -1127,7 +977,7 @@ func revert() -> void:
 	if not _source_path.is_empty():
 		base = ResourceLoader.load(_source_path, "", ResourceLoader.CACHE_MODE_IGNORE) as EventSheetEditorStyle
 	_working_style = duplicate_style(base)
-	_adopt(true)
+	_adopt()
 
 
 func _on_window_input(event: InputEvent) -> void:
@@ -1151,16 +1001,6 @@ func _on_window_input(event: InputEvent) -> void:
 		_:
 			return
 	_dialog.set_input_as_handled()
-
-
-func _on_custom_action(action: StringName) -> void:
-	match action:
-		&"save":
-			_save_pressed()
-		&"save_as":
-			_open_save_dialog()
-		&"revert":
-			revert()
 
 
 # ── Saving ────────────────────────────────────────────────────────────────────────────────────────
@@ -1201,14 +1041,14 @@ func save_preset(path: String) -> Error:
 	return error
 
 
-## Says how a write went, in the window's foot and on the status bar.
+## Says how a write went: on the status bar, and a write that failed as one red line in the window too.
 func _report(error: Error, path: String) -> void:
 	var said: String = EventSheetL10n.translate("Theme saved: %s") % path.get_file() if error == OK \
 		else EventSheetL10n.translate("Theme could not be saved: %s (%s)") % [path.get_file(), error_string(error)]
 	if error == OK and _sheet_wears_a_copy():
 		said += " " + EventSheetL10n.translate("The open sheet keeps its own copy of a theme; pick the theme again to update it.")
 	if _note != null:
-		_note.say(said, EventSheetPopupUI.TONE_OK if error == OK else EventSheetPopupUI.TONE_ERROR)
+		_note.say("" if error == OK else said, EventSheetPopupUI.TONE_ERROR)
 	if _dock != null and _dock.has_method("_set_status"):
 		_dock.call("_set_status", said, error != OK)
 
@@ -1358,16 +1198,19 @@ func theme_choices() -> Array[Dictionary]:
 	return choices
 
 
-func _build_theme_field(form: VBoxContainer) -> void:
+func _build_theme_field(row: HBoxContainer) -> void:
 	_theme_field = OptionButton.new()
 	_theme_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_theme_field.item_selected.connect(func(index: int) -> void:
 		if not switch_to(str(_theme_field.get_item_metadata(index))):
 			_sync_theme_field())
-	form.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Theme"), _theme_field))
-	# One plain sentence under the field about the theme that is open.
-	_theme_note = EventSheetPopupUI.hint_label("")
-	form.add_child(_theme_note)
+	var label: Label = Label.new()
+	label.text = "%s:" % EventSheetL10n.translate("Theme")
+	row.add_child(label)
+	_theme_field.accessibility_name = EventSheetL10n.translate("Theme")
+	_theme_field.fit_to_longest_item = false
+	_theme_field.clip_text = true
+	row.add_child(_theme_field)
 	_fill_theme_field()
 
 
@@ -1390,7 +1233,8 @@ func _select_theme_field() -> bool:
 			_theme_field.select(index)
 			# The closed field names the theme; the folder is for the list.
 			_theme_field.text = load(FIELD_WORDS_PATH).name_of(_theme_field.get_item_text(index))
-			_theme_note.text = load(FIELD_WORDS_PATH).sentence(_source_path)
+			# One plain sentence about the theme that is open.
+			_theme_field.tooltip_text = EventSheetPopupUI.wrapped_tooltip(load(FIELD_WORDS_PATH).sentence(_source_path))
 			return true
 	return false
 
@@ -1412,10 +1256,10 @@ func _switch_now(path: String) -> void:
 	if not path.is_empty():
 		base = ResourceLoader.load(path) as EventSheetEditorStyle
 		if base == null:
-			_report(ERR_FILE_UNRECOGNIZED, path)
+			_note.say(EventSheetL10n.translate("Theme could not be opened: %s") % path.get_file())
 			_sync_theme_field()
 			return
 	_working_style = duplicate_style(base)
 	_source_path = path
 	_from_editor = base == null
-	_adopt(true)
+	_adopt()

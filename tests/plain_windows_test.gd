@@ -18,17 +18,18 @@ const CHROME := 90.0
 ## The most words each window may show before anything is typed.
 const WORD_LIMITS: Dictionary = {"Welcome": 45, "Replace Object References": 8, "Parameters": 30, "Start": 6,
 	"Rename receipt": 6, "Sheet Type": 30,
-	"Compare": 20, "Edit Enum": 25, "Match": 30, "Create Function": 30, "Add Variable": 60}
+	"Compare": 20, "Edit Enum": 25, "Match": 30, "Create Function": 30, "Add Variable": 60,
+	"Theme Editor": 25, "Recolour All": 12}
 
 ## Every window that did not keep the rules when they were written, and is not redone yet.
 const NOT_YET_REDONE: Array[String] = [
-	"Theme Editor", "Saving your game", "Words", "Docs Housekeeping", "Inspector Designer",
+	"Saving your game", "Words", "Docs Housekeeping", "Inspector Designer",
 	"Lift Workbench", "Project View", "Optimise this sheet",
 	"Your game in other languages", "Scripts in event sheets",
 	"States", "Tidy behaviours",
 ]
 ## How long that list was at its longest.
-const MOST_NOT_REDONE := 12
+const MOST_NOT_REDONE := 11
 
 
 static func run() -> bool:
@@ -86,6 +87,7 @@ static func run() -> bool:
 	dock.free()
 	ok = _rename_and_sheet_type() and ok
 	ok = _compare_match_and_enum() and ok
+	ok = _theme_editor() and ok
 	host.free()
 	return ok
 
@@ -129,6 +131,18 @@ static func _compare_match_and_enum() -> bool:
 		["the help is on the field", struct_rows._enum_name_edit.tooltip_text.is_empty(), false],
 	]) and ok
 	host.free()
+	return ok
+
+
+## The Theme Editor and the Recolour All window over it.
+static func _theme_editor() -> bool:
+	var dock: Control = Control.new()
+	var window: EventSheetThemeEditor = EventSheetThemeEditor.new()
+	window._prepare(dock, null)
+	var ok: bool = _measure("Theme Editor", window._dialog)
+	ok = _measure("Recolour All", window._recolour_window) and ok
+	window._dialog.free()
+	dock.free()
 	return ok
 
 
@@ -232,7 +246,8 @@ static func _scrolling(found: Array[Control]) -> Array:
 			continue
 		for child: Node in scroll.get_children():
 			var held: Control = child as Control
-			if held != null and not (held is Tree or held is ItemList) \
+			# The sheet the Theme Editor shows as its sample is a list of rows too.
+			if held != null and not (held is Tree or held is ItemList or held is EventSheetViewport) \
 					and held.get_combined_minimum_size().y > scroll.custom_minimum_size.y + 1.0:
 				scrolls.append(scroll.name)
 	return scrolls

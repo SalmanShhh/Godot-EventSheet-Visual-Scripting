@@ -1,6 +1,6 @@
-# Godot EventSheets - The Theme Editor window's legend, its light accent, its Theme field and its closing question.
+# Godot EventSheets - The Theme Editor window's light accent, its Theme field and its closing question.
 #
-# A line of quiet words says what the dashed box, the chain and the mark beside a swatch mean. Quick Style has
+# Recolour All has
 # an accent for each column and one accent still works. The Theme field lists every theme with a swatch, its
 # folder and a tooltip, and one sentence under it says what the open theme is. Closing a window with changes
 # asks over the window; Discard puts the file's colours back and closes it.
@@ -18,34 +18,9 @@ const NORD := "res://demo/themes/nord_theme.tres"
 
 static func run() -> bool:
 	var ok: bool = true
-	ok = _legend() and ok
 	ok = _light_accent() and ok
 	ok = _theme_field() and ok
 	ok = _closing() and ok
-	return ok
-
-
-static func _legend() -> bool:
-	var dock: Control = FILES.recorder_dock()
-	var window: EventSheetThemeEditor = FILES.open_window(STARTER, dock)
-	var found: Array[Node] = window._dialog.find_children("Legend", "HFlowContainer", true, false)
-	var legend: Node = found[0] if not found.is_empty() else null
-	var inside_scroll: bool = false
-	var up: Node = legend
-	while up != null and up != window._dialog:
-		inside_scroll = inside_scroll or up is ScrollContainer
-		up = up.get_parent()
-	var words: Array[String] = []
-	if legend != null:
-		for label: Node in legend.find_children("*", "Label", true, false):
-			words.append((label as Label).text)
-	var ok: bool = SUPPORT.pins(P + ": the legend", [
-		["the legend stays in view outside the scrolling form", legend != null and not inside_scroll, true],
-		["and sits just above the strip", legend != null and legend.get_parent().get_child(legend.get_index() + 1) == window._strip, true],
-		["it names the dashed box, the chain and the mark", words.filter(func(word: String) -> bool: return word.length() > 1), ["worked out from the editor", "same colour in both", "hard to read on its row"]],
-	])
-	window._dialog.free()
-	dock.free()
 	return ok
 
 
@@ -95,7 +70,7 @@ static func _theme_field() -> bool:
 		["Match Editor has no folder", field.get_item_text(int(rows[""])), "Match Editor"],
 		["a tooltip names the file", field.get_item_tooltip(starter).begins_with(STARTER), true],
 		["the closed field names only the theme", field.text, "Nord"],
-		["the sentence under it says a demo is saved as a copy", window._theme_note.text.contains("Save a Copy"), true],
+		["its tooltip says a demo is saved as a copy", window._theme_field.tooltip_text.replace("\n", " ").contains("Save a Copy"), true],
 	])
 	var stripes: Array[Color] = FIELD_WORDS.stripes(NORD)
 	var nord_theme: EventSheetEditorStyle = ResourceLoader.load(NORD) as EventSheetEditorStyle
@@ -111,7 +86,7 @@ static func _theme_field() -> bool:
 	]) and ok
 	var mine: String = FILES.theme_file("field_close_mine.tres", Color("#202020"))
 	var own: EventSheetThemeEditor = FILES.open_window(mine, dock)
-	ok = SUPPORT.check(P, "a theme of the project's own says Save writes it in place", own._theme_note.text.contains("Save writes it in place"), true) and ok
+	ok = SUPPORT.check(P, "a theme of the project's own says Save writes it in place", own._theme_field.tooltip_text.replace("\n", " ").contains("Save writes it in place"), true) and ok
 	window._dialog.free()
 	own._dialog.free()
 	dock.free()

@@ -66,7 +66,7 @@ static func _window_note() -> bool:
 	var window: EventSheetThemeEditor = EventSheetThemeEditor.new()
 	var dock: Control = preload("res://tests/theme_window_files_test.gd").recorder_dock()
 	window._prepare(dock, null)
-	var for_sheet: String = window._note.text
+	var for_sheet: String = window._dialog.get_ok_button().tooltip_text
 	window._dialog.free()
 	dock.free()
 	var script_dock: Control = Control.new()
@@ -76,13 +76,13 @@ static func _window_note() -> bool:
 	script_dock.set_script(script_source)
 	var script_window: EventSheetThemeEditor = EventSheetThemeEditor.new()
 	script_window._prepare(script_dock, null)
-	var for_script: String = script_window._note.text
+	var for_script: String = script_window._dialog.get_ok_button().tooltip_text
 	script_window._dialog.free()
 	script_dock.free()
 	return SUPPORT.pins(P + ": note", [
 		["a sheet saved as a resource keeps the old sentence", for_sheet, "Apply writes this look into the open sheet only"],
 		["a script sheet is told nothing is written into the script", for_script.contains("Nothing is written into the script"), true],
-		["and the note stays two short sentences", for_script.count(". ") <= 1, true],
+		["and the tooltip stays two short sentences", for_script.count(". ") <= 1, true],
 	])
 
 

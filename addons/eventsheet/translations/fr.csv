@@ -523,8 +523,6 @@ What does an entry have?,Que contient une entrée ?
 name
 kind: coin|gem|key
 weight: float","Une colonne par ligne. Des mots simples créent une colonne de texte ; ajoutez "": float"", "": int"" ou "": bool"" pour les nombres et les interrupteurs ; listez des choix avec | pour une liste déroulante.
-name
-kind: coin|gem|key
 weight: float"
 Before it works,Avant que ça fonctionne
 Warn in the Inspector until the table has rows (required),Avertir dans l'Inspector tant que le tableau n'a pas de lignes (requis)
@@ -12190,3 +12188,17 @@ The event now runs On Physics Process.,L'événement s'exécute maintenant sur O
 "This sound is not heard, because Queue Free removes the node that is playing it: put a Wait as long as the sound before Queue Free.","Ce son ne s'entend pas, car Queue Free retire le nœud qui le joue : placez avant Queue Free un Wait aussi long que le son."
 Check %s: hand-written code still uses %s there and was not changed.,Vérifiez %s : du code écrit à la main y utilise encore %s et n'a pas été modifié.
 The script would not load that way. Nothing was changed.,Le script ne se chargerait plus ainsi. Rien n'a été modifié.
+Apply to Sheet,Appliquer à la feuille
+Recolour All…,Tout recolorer…
+Recolour All,Tout recolorer
+Recolour,Recolorer
+Theme could not be opened: %s,Impossible d'ouvrir le thème : %s
+Filter Colours and Sizes,Filtrer les couleurs et tailles
+Same as Dark,Comme en sombre
+Worked Out From the Editor,Déduit de l'éditeur
+Same in Both,Identique dans les deux
+Give Light Its Own,Donner sa couleur au clair
+Work It Out From the Editor,Déduire de l'éditeur
+Marks and badges,Marques et badges
+Bars around the sheet,Barres autour de la feuille
+Accent,Couleur d'accent

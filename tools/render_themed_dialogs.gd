@@ -42,7 +42,7 @@ func _on_frame() -> void:
 		img.save_png("res://_themed_function_dialog.png")
 		print("[themed] function dialog %dx%d" % [img.get_width(), img.get_height()])
 		_func_dialog._dialog.hide()
-		# Theme Editor: Quick Style + the four token sections as stacked titled cards.
+		# Theme Editor: the sample sheet beside the tree of colours and sizes.
 		var holder: Control = Control.new()
 		root.add_child(holder)
 		_theme_editor = EventSheetThemeEditor.new()

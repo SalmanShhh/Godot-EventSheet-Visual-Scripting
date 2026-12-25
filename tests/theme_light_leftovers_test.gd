@@ -17,32 +17,9 @@ const NORD := "res://demo/themes/nord_theme.tres"
 
 static func run() -> bool:
 	var ok: bool = true
-	ok = _reading_font_hint() and ok
 	ok = _shared_sheets_heading() and ok
 	ok = _the_way_back_to_the_editor() and ok
 	ok = _a_copy_stays() and ok
-	return ok
-
-
-## The words that say what the Reading font field takes sit on a line of their own, whole, above the short field.
-static func _reading_font_hint() -> bool:
-	var dock: Control = FILES.recorder_dock()
-	var window: EventSheetThemeEditor = FILES.open_window(STARTER, dock)
-	var hint: Label = null
-	var field: LineEdit = null
-	for node: Node in window._dialog.find_children("*", "Label", true, false):
-		if (node as Label).text.begins_with("res://"):
-			hint = node as Label
-	for node: Node in window._dialog.find_children("*", "LineEdit", true, false):
-		if (node as LineEdit).placeholder_text.begins_with("res://"):
-			field = node as LineEdit
-	var ok: bool = SUPPORT.pins(P + ": the Reading font field", [
-		["its words are a wrapping line of their own", hint != null and hint.autowrap_mode != TextServer.AUTOWRAP_OFF, true],
-		["and say the whole of it", hint.text if hint != null else "", "res://… .ttf or .otf - blank keeps the editor's own font"],
-		["the field itself holds a short example, not the sentence", field.placeholder_text if field != null else "", "res://…"],
-	])
-	window._dialog.free()
-	dock.free()
 	return ok
 
 
@@ -79,7 +56,7 @@ static func _the_way_back_to_the_editor() -> bool:
 ## A recording dock that says which sheet is open.
 static func _dock_with_sheet(sheet: EventSheetResource) -> Control:
 	var script: GDScript = GDScript.new()
-	script.source_code = "extends Control\nvar _current_sheet = null\nvar _current_sheet_path: String = \"\"\nfunc apply_theme_style(_style) -> void:\n\tpass\nfunc _set_status(_text: String, _is_error: bool = false) -> void:\n\tpass\n"
+	script.source_code = "extends Control\nvar _current_sheet = null\nvar _current_sheet_path: String = \"\"\nvar last_text: String = \"\"\nfunc apply_theme_style(_style) -> void:\n\tpass\nfunc _set_status(text: String, _is_error: bool = false) -> void:\n\tlast_text = text\n"
 	script.reload()
 	var dock: Control = Control.new()
 	dock.set_script(script)
@@ -95,12 +72,12 @@ static func _a_copy_stays() -> bool:
 	var window: EventSheetThemeEditor = FILES.open_window(path, dock)
 	FILES.edit(window, "row_background_color", Color("#301010"))
 	window.save()
-	var said: String = window._note.text
+	var said: String = str(dock.get("last_text"))
 	sheet.editor_style = ResourceLoader.load(path) as EventSheetEditorStyle
 	window.save()
-	var said_again: String = window._note.text
+	var said_again: String = str(dock.get("last_text"))
 	var ok: bool = SUPPORT.pins(P + ": saving while the sheet carries a copy", [
-		["the foot says the copy stays", said, "Theme saved: %s The open sheet keeps its own copy of a theme; pick the theme again to update it." % path.get_file()],
+		["the status bar says the copy stays", said, "Theme saved: %s The open sheet keeps its own copy of a theme; pick the theme again to update it." % path.get_file()],
 		["a sheet that wears the file is told nothing extra", said_again, "Theme saved: %s" % path.get_file()],
 	])
 	window._dialog.free()

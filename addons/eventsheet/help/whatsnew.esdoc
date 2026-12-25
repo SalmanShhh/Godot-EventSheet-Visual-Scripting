@@ -6,6 +6,85 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Changed: a plain Theme Editor, and Reading Comfort in Editor Settings
+
+- The Theme Editor is the theme picker with Save, Save As and Revert, the sample sheet, and one filterable tree of names with Dark and Light values. A row's tooltip says what it does and the line it writes. Save is greyed for a look with no file.
+- Quick Style is the Recolour All window. Reset refills its six colours; nothing changes until Recolour.
+- Dyslexia-friendly text and the reading font are in Editor Settings > Eventsheets > Interface (Advanced Settings). A value set in a project before is carried over once.
+
+### Fixed: a rename changes only what it names
+
+- Renaming a class leaves node paths ($Player/Sprite, %Player), text over several lines and a name the script declares itself as they are. A file keeps its byte order mark, and the count in the window is the count written.
+- Renaming a function or a variable renames it on this object: bare, after self, on a variable typed as this class, and in call_deferred(\"name\") and Callable(self, \"name\"). The same name on another object stays, and the status line says how many were left. The Rename window lists them.
+- Renaming a parameter leaves a dictionary key of that name alone.
+- A class written inside the script keeps its own variables and functions of that name.
+- Names with accents or letters of another alphabet are renamed everywhere they are used, and a longer name that starts the same is left alone.
+- Renaming a function that replaces its parent's writes `super.take_damage(...)` where it said `super(...)`, and the function stays where it is in the file.
+- The class rename says which open tab Ctrl+Z will not bring back.
+
+### Fixed: a variable that belongs to This event always loads
+
+- When the event's own condition or For each uses it, it is declared above the if.
+- Two events in one function that keep the same name each get their own: the second is written as near_2. An If and its Else If do too.
+- An Else If that uses its own variable loads when the first event of the chain is switched off.
+- A copied event keeps a starting value written as code.
+
+### Fixed: Create Function leaves no gap where a warning line was
+
+### Fixed: a new variable no longer lands inside a list, dictionary or setter
+
+- A statement that goes on past a blank line, a comment at the margin or an unindented item is followed to its end, so the new variable is written after it and the script still loads.
+
+### Fixed: grouping inside a region keeps that region's comments where they are
+
+- The comments between two region openers, or between an event and a closer, stay there. A grouping that would move any line is refused.
+
+### Fixed: an empty group made with \"+ Group\" is not saved as an empty region
+
+- Events dragged into it are written as a region inside their function. A group with nothing in it is left out of the file, and the status line says so.
+
+### Fixed: an event for a function shown as code is added to that function
+
+- On ready or On process on Godot's new-script template is no longer refused, and a refused edit no longer marks the tab as unsaved.
+
+### Fixed: a new event keeps the function's own header and parameter name
+
+- Adding an event above a function's first event no longer rewrites `func _process(dt):`, and where the function calls the time step `dt` the added lines say `dt`.
+
+
+### Removed: a Settings tick that did nothing
+
+- \"Show the Start window when nothing is open\" had no effect. The Start window opens from Sheet > Start page.
+
+### Fixed: Rename and a new class name
+
+- Text inside quotes is left alone.
+- Other scripts that use the name are listed yours first, with each line shown. Uses on a variable typed as this class are ticked; the others can be ticked.
+- Changing a class name in Sheet Type is undone in the other files too, and reaches files open in other tabs.
+- Sheet Type moves up when Advanced would put its buttons off the screen.
+- Undoing a rename that wrote other scripts no longer crashes the editor.
+
+### Fixed: Create Function, Edit Function and Add Parameter
+
+- A function cannot take the name of a variable, a signal, a member Godot already has or a GDScript word.
+- Renaming a parameter or a function renames its uses in the sheet in the same step. Hand-written scripts that still call the old name are listed on the status line.
+- Add Parameter and Edit Parameter are a plain form: Name, Type, Default, Description and Code, with the same types and type search as Add Variable.
+
+### Fixed: Add Variable keeps what you typed and refuses what would break
+
+- A variable that belongs to This event is now written in the script. A new variable starts on This object.
+- The Description is written above the variable whether or not the Inspector shows it.
+- A name the script or Godot already uses, a GDScript word, or a value the type cannot hold is said under its field in red, and Add stays off.
+- On change offers only functions that can be called without arguments. Enter accepts from every one-line field.
+- Looks is a plain list, one line each. Min, Max and Step are in the main window when the look is a slider. The preview box, headings and sentence are gone; Godot's Inspector shows the result.
+- A variable's name is no longer translated in the look preview.
+
+### Fixed: a first exported variable is not written under the generated @onready lines
+
+### Fixed: deleting a signal handler's last event takes its connect line with it
+
+- The status line says which line went, or which name your code still uses.
+
 ### Changed: Add Variable and Edit Variable are one plain form
 
 - Name, Type, Value, Description, Inspector and the line of Code. Look, Group, Belongs to, Keyword, Multiplayer and On change are behind Advanced, which opens by itself on a variable that uses one of them. The window no longer scrolls, and Add waits until what you typed can be added.
@@ -45,17 +124,22 @@ What changed in the build you have installed (v0.21.0), in the words the release
 ### Fixed: what you type in the add window and the quick add box
 
 - **left mouse button pressed**, **right click** and **left button pressed** are the mouse's button. They were read as the left and right arrow keys.
-- Quick add writes nothing for a comparison with a name the sheet does not have (**health is zero**) and says so. It wrote a line that stopped the script parsing.
+- Quick add never writes a line that stops the script parsing: a name the sheet does not have (**health is zero**, **print hello**) or a row for a node of another class (**show text** on a body) adds nothing and says what is missing. So does a row the add window adds without asking for fields.
 - A comparison is answered by Compare variable only when it names a variable or no other row says the words: **distance less than 100** is Is Within Distance again.
 - **if speed is 0** and **score is 10** compare the variable in both boxes. Quick add set it.
-- **destroy enemy**, **kill enemy** and the other verbs done to a thing that is not in the scene read as the verb alone.
+- A sentence said with \"not\" keeps it: **score is not 0** compares with !=, **speed is not greater than 5** with <=, and **is not on floor** adds Is On Floor inverted. A row that cannot be inverted is not highlighted or added. It wrote the opposite of what was typed.
+- Deleting a thing the scene has no node for (**destroy zombie**, **remove health**, **delete enemies**) highlights Free Node, which asks which node, and quick add adds nothing and says so. It removed the sheet's own node. A row whose own name says the word still leads (**delete key**).
+- Another verb done to a thing that is not in the scene (**hide zombie**) reads as the verb alone, whatever the thing is called. What is made may be called anything (**spawn timer**, **spawn 5 enemies**).
+- A number after a verb for deleting is an amount: **remove 5 score** subtracts from the variable, and **remove 10 health** without one adds nothing. In Add event, **destroyed** is On Exit Tree.
+- **random chance 50%** highlights Chance and writes 50, and **flip sprite** mirrors left to right unless the sentence says upside down or vertically.
 - **set score to 10** sets your variable, **print score** prints it, and a small word like \"to\" no longer puts an engine property first.
 - Under another trigger, or in a sub-event of one, a row that reads the input event is not highlighted or added: Key Is Down or Mouse Button Is Down is offered. This covers Add condition and sub-conditions.
 - A search for a line of code in the add window no longer changes what quick add answers afterwards.
 - Quick add and the type-to-add box take the row the add window would highlight, unless a row's name is followed by its values or a row matched as closely is one you use more. They no longer offer an expression as a row.
-- A signal row the sheet's class cannot hear (**touching**, **button clicked**, **animation finished**, **timer**) is aimed at a node of the scene that can. With no such node it is not highlighted or added.
+- A signal row the sheet's class cannot hear (**touching**, **button clicked**, **animation finished**, **timer**) is aimed at a node of the scene that can. With no such node it is highlighted only when the window's button can add one first, and nothing writes a handler that would never run.
 - With an event selected, quick add adds a sentence that tests something (**space pressed**, **is on floor**, **if** and **when**) as a condition in its own event. It added an action that shared a word to the selected one.
 - The library's row no longer comes before yours when the sentence names a variable or node it says nothing about, or when your row is the verb itself (**bounce**).
+- Four translated lines in German, Korean and Russian are no longer cut at their first comma.
 - The type-to-add box keeps what it has read while it is open and makes its list when the typing pauses, so letters do not arrive late. Enter and the arrow keys make the list first.
 
 ### Fixed: a script's comment window offers only what the file keeps

@@ -523,8 +523,6 @@ What does an entry have?,Что есть у записи?
 name
 kind: coin|gem|key
 weight: float","Один столбец на строку. Обычные слова дают текстовый столбец; добавьте "": float"", "": int"" или "": bool"" для чисел и переключателей; перечислите варианты через | для выпадающего списка.
-name
-kind: coin|gem|key
 weight: float"
 Before it works,Прежде чем заработает
 Warn in the Inspector until the table has rows (required),"Предупреждать в Inspector, пока в таблице нет строк (обязательно)"
@@ -12190,3 +12188,17 @@ The event now runs On Physics Process.,Теперь событие выполн�
 "This sound is not heard, because Queue Free removes the node that is playing it: put a Wait as long as the sound before Queue Free.","Этот звук не слышен, потому что Queue Free удаляет узел, который его проигрывает: поставьте перед Queue Free Wait длиной со звук."
 Check %s: hand-written code still uses %s there and was not changed.,Проверьте %s: написанный вручную код там всё ещё использует %s и не был изменён.
 The script would not load that way. Nothing was changed.,Так скрипт не загрузится. Ничего не изменено.
+Apply to Sheet,Применить к листу
+Recolour All…,Перекрасить всё…
+Recolour All,Перекрасить всё
+Recolour,Перекрасить
+Theme could not be opened: %s,Не удалось открыть тему: %s
+Filter Colours and Sizes,Фильтр цветов и размеров
+Same as Dark,Как в тёмной
+Worked Out From the Editor,Вычислено по редактору
+Same in Both,Одинаково в обеих
+Give Light Its Own,Свой цвет для светлой
+Work It Out From the Editor,Вычислить по редактору
+Marks and badges,Метки и значки
+Bars around the sheet,Панели вокруг листа
+Accent,Акцент

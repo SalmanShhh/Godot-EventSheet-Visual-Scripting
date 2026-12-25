@@ -523,8 +523,6 @@ What does an entry have?,一条条目包含什么？
 name
 kind: coin|gem|key
 weight: float","每行一列。普通词语会成为文本列；加上 "": float""、"": int"" 或 "": bool"" 表示数字和开关；用 | 列出选项即可得到下拉框。
-name
-kind: coin|gem|key
 weight: float"
 Before it works,生效之前
 Warn in the Inspector until the table has rows (required),在表格有行之前，在 Inspector 中给出警告（必填）
@@ -12190,3 +12188,17 @@ The event now runs On Physics Process.,该事件现在在 On Physics Process 中
 "This sound is not heard, because Queue Free removes the node that is playing it: put a Wait as long as the sound before Queue Free.",这个声音听不到，因为 Queue Free 会移除正在播放它的节点：在 Queue Free 之前放一个与声音一样长的 Wait。
 Check %s: hand-written code still uses %s there and was not changed.,请检查 %s：那里的手写代码仍在使用 %s，没有改动。
 The script would not load that way. Nothing was changed.,这样脚本将无法加载。没有做任何更改。
+Apply to Sheet,应用到表格
+Recolour All…,全部重新配色…
+Recolour All,全部重新配色
+Recolour,重新配色
+Theme could not be opened: %s,无法打开主题：%s
+Filter Colours and Sizes,筛选颜色和尺寸
+Same as Dark,与深色相同
+Worked Out From the Editor,根据编辑器推算
+Same in Both,两者相同
+Give Light Its Own,为浅色单独设色
+Work It Out From the Editor,根据编辑器推算颜色
+Marks and badges,标记和徽章
+Bars around the sheet,表格周围的工具栏
+Accent,强调色

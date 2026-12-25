@@ -53,7 +53,7 @@ const DIALOG_CALLS: Array[String] = ["ConfirmationDialog.new()", "AcceptDialog.n
 ## and therefore written down rather than quietly passing.
 const NO_READING_BY_DESIGN: Array[String] = ["command_palette.gd",
 	"repeated_rows.gd", "words_settings_dialog.gd", "ask_window.gd",
-	"ai_generate_window.gd", "theme_editor_dialog.gd", "bookmarks_panel.gd", "sheet_map_panel.gd"]
+	"ai_generate_window.gd", "bookmarks_panel.gd", "sheet_map_panel.gd"]
 
 ## The result windows, whose strip describes the PICKED line of a list (a hit, a use, a run) rather
 ## than a focused field: the selection handler wires it by setting the strip's "This row" line, so
@@ -65,7 +65,7 @@ const NO_READING_BY_DESIGN: Array[String] = ["command_palette.gd",
 ## Designer's the variable under the pointer. The four sheet panels (Outline, Bookmarks, History,
 ## Sheet map) name the picked entry, mark, step or box the same way.
 const RESULT_WINDOWS: Array[String] = ["find_references_panel.gd", "project_find.gd", "repeated_rows.gd",
-	"theme_editor_dialog.gd", "inspector_designer_dialog.gd", "outline_panel.gd", "bookmarks_panel.gd",
+	"inspector_designer_dialog.gd", "outline_panel.gd", "bookmarks_panel.gd",
 	"sheet_map_panel.gd"]
 const KEY_LEGEND_BY_DESIGN: Array[String] = ["command_palette.gd"]
 
@@ -119,7 +119,6 @@ static func _test_dialogs_are_found() -> bool:
 		"res://addons/eventsheet/editor/inspector_designer_dialog.gd",
 		"res://addons/eventsheet/editor/mod_template_dialog.gd",
 		"res://addons/eventsheet/editor/new_sheet_dialog.gd",
-		"res://addons/eventsheet/editor/theme_editor_dialog.gd",
 		"res://addons/eventsheet/editor/words_settings_dialog.gd"
 	]))
 

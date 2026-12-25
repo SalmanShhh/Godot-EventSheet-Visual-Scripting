@@ -21,7 +21,7 @@ Current additions on top of the model below:
   split, an object-column width or a Density picked for a script is kept in this project instead
   (in the editor's project metadata, per script path) and put back when the script is opened again.
   A script is never marked changed for it, and **Match Editor (default)** lets go of all of it. The
-  Theme Editor's **Apply To Current Sheet** keeps a theme from a saved file for the script, in the same
+  Theme Editor's **Apply to Sheet** keeps a theme from a saved file for the script, in the same
   place; a look with no file yet is worn until the script is closed, so save it to a file to keep it. A theme switch, Apply
   included, is never an undo step: undo is for the sheet's content.
 - **The Theme Editor edits one theme file.** Its title names the file ("Theme Editor - nord_copy.tres")
@@ -50,27 +50,27 @@ Current additions on top of the model below:
   theme of its own wears it; a sheet's own theme always wins. Choose it again to take it off, or clear the
   setting in Project Settings. While a project theme is set, the first entry of the Sheet theme menu reads
   "Project theme: <name>" in place of Match Editor.
-- **Every colour has a dark swatch and a light one.** The colours a theme has always held are its dark
+- **Every colour has a Dark value and a Light one.** The colours a theme has always held are its dark
   colours, and its file keeps every line it had. A block of the theme (`event_style`, `condition_style`,
   `action_style`, `reading_style`, `chrome_style`, `manual_style`) can also hold `light_colors`, a dictionary
   of token name to colour that names only the colours given a light value of their own. The sheet wears the
-  side that matches Godot's editor theme and changes over when you switch Godot; **Preview as** at the top
-  of the Theme Editor changes only the sample sheet.
+  side that matches Godot's editor theme and changes over when you switch Godot; **Preview** above the sample
+  sheet in the Theme Editor changes only the sample sheet.
   - A theme opts in to a light look by holding at least one light colour, or by ticking **Follow the editor
     in light** (`follow_editor_greys`). A theme that does neither is drawn in a light editor exactly as it is
     in a dark one, so every theme saved before light colours existed looks as it did.
-  - A dashed **auto** swatch is a light colour that is worked out, not chosen: the greys the editor gives
-    when the theme follows the editor, otherwise the dark colour. Pick a colour on it and it becomes the
-    theme's own. The chain between the two swatches means one colour serves both sides and writes no light
-    line; click it to give light a colour of its own, and click it again to use the dark colour in both.
-  - A small amber **!** after a swatch says its words would read under the bar on their ground (4.5 to 1 for
-    sentences, 3 to 1 for marks and badge letters); the strip at the foot gives the ratio. Nothing blocks a
-    save.
-  - Under the scrolling form, always in view, one line of quiet words explains the three small signs: the dashed box, the chain and
-    the mark.
-  - **Quick Style** has a base, an accent and a text colour for dark and for light; the light accent moves with
-    the dark one until you pick it on its own, so one accent still works. **Generate Theme**
-    fills both columns at once as one undo step, and anything you change by hand afterwards stays yours.
+  - Every colour and size is one row of a tree you can filter by name. A click on a swatch, or Enter on
+    its cell, opens the colour picker. A row's tooltip says what it does and the lines it writes.
+  - **auto** in the Light column means the theme holds no light colour: its tooltip says whether it is the
+    same as Dark or worked out from the editor. Pick a colour there and it becomes the theme's own. A right
+    click on a colour (or the Menu key, or Shift+F10) offers **Same in Both**, **Give Light Its Own** and
+    **Work It Out From the Editor**.
+  - Godot's warning icon beside a value says its words would read under the bar on their ground (4.5 to 1
+    for sentences, 3 to 1 for marks and badge letters); its tooltip gives the ratio. Nothing blocks a save.
+  - **Recolour All** has a background, an accent and a text colour for dark and for light; the light accent
+    moves with the dark one until you pick it on its own, so one accent still works. **Recolour** fills both
+    columns at once as one undo step, and anything you change by hand afterwards stays yours. **Reset**
+    puts the default look's six colours back, and nothing changes until Recolour.
   - An older build that opens a theme saved with light colours reads every other value and drops the light
     ones the next time it saves, so keep a theme with light colours in a build that knows them.
 - The built-in default is **Godot-adaptive**
@@ -332,8 +332,9 @@ checkout.
   a firing event still marks itself, a pointed-at button is still pointed at - it just arrives at
   once instead of over a second. Your operating system's own "reduce animation" preference is
   honoured too, so a reader who has already asked once never has to ask again here.
-- **Theme Editor ▸ Reading Comfort** holds two more. **Dyslexia-friendly text** opens the letters
-  and the word spaces up, which works with any font. **Reading font** points the sheet at any
+- **Editor Settings ▸ Eventsheets ▸ Interface** holds two more (switch Advanced Settings on to see
+  them). They follow you, not the project. **Dyslexia Friendly Text** opens the letters
+  and the word spaces up, which works with any font. **Reading Font Path** points the sheet at any
   `.ttf` or `.otf` already on your machine - OpenDyslexic and Atkinson Hyperlegible are the two
   usually meant. **No typeface is bundled with the plugin**: shipping one would put a font licence
   into every project for a preference most readers never turn on, so left blank the sheet keeps the

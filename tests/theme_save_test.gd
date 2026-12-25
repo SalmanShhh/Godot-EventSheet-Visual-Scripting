@@ -53,7 +53,7 @@ static func _save_in_place() -> bool:
 		["the style a sheet wears is changed in place", worn.event_style.row_background_color, Color("#3a1010")],
 		["and says it changed, so every sheet wearing it repaints", repaints[0] >= 1, true],
 		["the title drops the changed mark", window._dialog.title.contains("(changed)"), false],
-		["the foot says what was saved", window._note.text, "Theme saved: %s" % path.get_file()],
+		["the status bar says what was saved, and the window says nothing", [dock.get("last_text"), window._note.text], ["Theme saved: %s" % path.get_file(), ""]],
 	])
 	window._dialog.free()
 	dock.free()
@@ -143,7 +143,7 @@ static func _failed_save_says_so() -> bool:
 	var result: Error = window.save_preset("res://no_such_folder_for_themes/theme.tres")
 	var ok: bool = SUPPORT.pins(P + ": failure", [
 		["a file that cannot be written is an error", result != OK, true],
-		["the foot says so", window._note.text.begins_with("Theme could not be saved: theme.tres"), true],
+		["one red line in the window says so", window._note.text.begins_with("Theme could not be saved: theme.tres"), true],
 		["the window still edits what it did", window._source_path, ""],
 	])
 	window._dialog.free()
