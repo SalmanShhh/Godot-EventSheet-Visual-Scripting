@@ -327,9 +327,8 @@ static func section_header(text: String) -> Label:
 const GROUP_GAP := 4.0
 
 
-## A titled group: a plain label above its content, set apart by space. No box is drawn - a box is
-## for a list, a tree or code, and panel_section draws that one. An empty title is no label at all.
-## The caller still sets the returned container's size flags if it should expand.
+## A titled group: a plain label above its content, no box (panel_section draws one for a list, a tree
+## or code). An empty title is no label. The caller still sets size flags if it should expand.
 static func titled_card(title: String, content: Control, _pad: float = PANEL_SECTION_PAD) -> PanelContainer:
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", ROW_SEPARATION)
@@ -349,10 +348,8 @@ static func plain_group(content: Control) -> PanelContainer:
 	return panel
 
 
-## The StyleBoxFlat behind panel_section() (and any card that wants the matching look): a filled inset
-## with a subtle border + 4px corners. Editor-theme-aware - the fill comes from the editor's `dark_color_2`
-## (the same tone Godot's own inset panels use) and the border from `contrast_color_1`; both fall back to
-## neutral dark values outside the editor (headless tests / non-editor runtime) so it never errors.
+## The box behind panel_section(): a filled inset, subtle border, 4px corners, in the editor theme's
+## `dark_color_2` and `contrast_color_1`, with neutral dark values where there is no editor theme.
 static func inset_panel_stylebox() -> StyleBoxFlat:
 	var box: StyleBoxFlat = StyleBoxFlat.new()
 	var border: Color = Color(1.0, 1.0, 1.0, 0.07)
