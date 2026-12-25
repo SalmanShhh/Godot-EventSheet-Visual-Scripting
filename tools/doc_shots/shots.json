@@ -5270,7 +5270,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "ca16e12c74ffae118cc5b4636a12d52863bf8f73d27fce3a04e2a8fb06cd5ad5",
-				"reading": "054a0057c1c76a628fa7dfbb9317c521ebc945b09451523293919262c44ca0c9"
+				"reading": "83a7e44b1fd5a96f2592c9880c42cdd7f0aa16cddd85318cd0aa97018f6513fb"
 			},
 			"name": "secret-object-drop-offer",
 			"prelude": [
@@ -9797,8 +9797,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "b7948643f59d7b7ff1aa8b0b266f2438879f4079452eddcf8e1b29fed75554e8",
-				"reading": "054a0057c1c76a628fa7dfbb9317c521ebc945b09451523293919262c44ca0c9"
+				"png": "2b1a45eb14c57e1ca9897a383356c08984930ff0767382b224b79211293bf451",
+				"reading": "83a7e44b1fd5a96f2592c9880c42cdd7f0aa16cddd85318cd0aa97018f6513fb"
 			},
 			"height": 520.0,
 			"name": "editor-event-sheet",
