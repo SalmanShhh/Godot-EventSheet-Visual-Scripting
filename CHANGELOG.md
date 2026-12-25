@@ -26,6 +26,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Optimise Sheet on a `.gd` still open as a preview reads the whole sheet instead of saying there is nothing in it.
 - Edit States never translates your state names in **Starts as**, and Add State, Move Up and Move Down scroll the state into sight.
 - After Save, the Scripts window names the sentence it wrote instead of saying the members are shown again.
+
 ### Added: a Sound Speed card
 
 - **Sound Speed** plays every sound of the game slower or faster for a time, music too, then gives back the speed the game had. **Match Slowmo and Hitstop** keeps the sound to the game's time scale while the card holds. From code: `sound_speed_for`.
