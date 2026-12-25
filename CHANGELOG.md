@@ -4,6 +4,17 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: Project View is one list
+
+- One tree of the open sheets: **Class**, **Events**, **Described**, **Problems** and **Time**. Notes to do and search hits sit under their sheet, and a double-click or Enter opens the sheet at the row.
+- **Problems** says Not checked until the Project Doctor has run, and a number above 0 is in the warning colour. **Time** says Not run when it was never measured.
+- A sheet's own page is in its right-click menu: **Show Its Page**.
+
+### Changed: Lift Workbench is a plain window
+
+- The code on the left, **Lines** and **Rows** as tabs on the right. Picking a line on one side picks it on the other, and the count of claims is the tooltip of the Lines tab.
+- The result is one line, green, or three lines in red that can be selected and copied: the line, what was typed and what is saved.
+
 ### Changed: Translations is a plain window
 
 - One toolbar, one table and one line: **Scan Project**, **Add Language...**, **Import...**, **Filter Text** and **Missing only**. The table shows the text in the game, then a column per language with its progress in the title. It writes the same files as before.

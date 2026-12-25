@@ -12472,3 +12472,43 @@ Nothing is missing.,没有缺失内容。
 %s (%s of %s),%s（%s / %s）
 Key: %s,键：%s
 "Not found in the game. Text built while the game runs cannot be seen, so check before you delete it.",游戏中未找到。运行时拼接的文本无法检测到，删除前请先确认。
+Stays code,保持为代码
+Saves back the same.,保存后完全一致。
+Typed,输入
+Select a line that stays code.,请选择一行保持为代码的内容。
+Lift Workbench,提升工作台
+Draft an Example…,起草示例…
+Draft an Example,起草示例
+Clear Drafts,清除草稿
+Add Draft,添加草稿
+"The line, with its value spans marked. A value span is [[name: text]], or [[name|fragment: text]] to say which fragment it is. Everything outside a span is matched literally.",标出值范围的代码行。范围写作 [[name: text]]，或用 [[name|fragment: text]] 指明片段类型。范围以外的内容按原文匹配。
+Find in Open Sheets,在打开的事件表中查找
+"A name, a node, an animation or a mode. Enter searches.",名称、节点、动画或模式。按 Enter 搜索。
+Where to look,查找范围
+"Where to look: a name written, read or compared, or used as a node, an animation or a mode.",查找范围：被写入、读取或比较的名称，或用作节点、动画、模式的名称。
+Open sheets,打开的事件表
+Only the sheets open in a tab. Right-click one for its page.,仅列出标签页中打开的事件表。右键单击可查看其页面。
+What the last Project Doctor run found.,上一次项目诊断发现的内容。
+What the last profiled run cost.,上一次性能分析运行的耗时。
+%d of %d,%d / %d
+Not checked,未检查
+Run Tools > Project Doctor to check.,运行 工具 > 项目诊断 以进行检查。
+Not run,未运行
+No sheets are open.,没有打开的事件表。
+Nothing found.,未找到任何内容。
+The class name the script declares.,脚本声明的类名。
+The autoload name.,自动加载名称。
+No class name: the node type it extends.,没有类名：显示它继承的节点类型。
+Show Its Page,显示其页面
+Open sheet,打开的事件表
+Problems,问题
+Anywhere,任意位置
+Written,写入
+Compared,比较
+Arrived as a row that no lift-table entry names.,读作一个没有任何提升表条目指名的行。
+Claimed by name: a lift family and the entry in it.,按名称认领：提升族及其中的条目。
+Nothing claims this line: it opens as code.,没有任何内容认领此行：它将以代码形式打开。
+Read as,读作
+Derives,生成
+Drafts,草稿
+As Rows,事件视图

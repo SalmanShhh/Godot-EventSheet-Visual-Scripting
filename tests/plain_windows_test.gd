@@ -23,15 +23,15 @@ const WORD_LIMITS: Dictionary = {"Welcome": 45, "Replace Object References": 8, 
 	"Saving your game": 40, "Inspector Designer": 25, "Words": 8, "Docs Housekeeping": 6,
 	"Write this file?": 6,
 	"Optimise Sheet": 6, "Edit States": 20,
-	"Scripts in Event Sheets": 30, "Translations": 24}
+	"Scripts in Event Sheets": 30, "Translations": 24,
+	"Project View": 10, "Lift Workbench": 10, "Draft an Example": 15}
 
 ## Every window that did not keep the rules when they were written, and is not redone yet.
 const NOT_YET_REDONE: Array[String] = [
-	"Lift Workbench", "Project View",
 	"Tidy behaviours",
 ]
 ## How long that list was at its longest.
-const MOST_NOT_REDONE := 3
+const MOST_NOT_REDONE := 1
 ## Redone before a code box had to let Tab pass and a tick had to have its own column.
 const KEYS_NOT_YET_REDONE: Array[String] = ["Docs Housekeeping", "Write this file?"]
 
@@ -98,6 +98,8 @@ static func run() -> bool:
 	ok = _optimise_and_states() and ok
 	ok = _scripts_in_sheets() and ok
 	ok = _translations() and ok
+	ok = _project_view() and ok
+	ok = _lift_workbench() and ok
 	host.free()
 	return ok
 
@@ -303,6 +305,76 @@ static func _translations() -> bool:
 	dock._translation_studio._build_window()
 	var ok: bool = _measure("Translations", dock._translation_studio._window)
 	dock.free()
+	return ok
+
+
+## The Project View over one sheet with a note and a fault, and over none.
+static func _project_view() -> bool:
+	var host: Control = Control.new()
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.host_class = "Node2D"
+	var note: CommentRow = CommentRow.new()
+	note.text = "TODO: tune the wait"
+	var event: EventRow = EventRow.new()
+	var action: ACEAction = ACEAction.new()
+	action.provider_id = "Core"
+	action.ace_id = "SetProperty"
+	action.params = {"target": "wait_time", "value": "1"}
+	event.actions.append(action)
+	sheet.events.append_array([note, event])
+	var panel: RefCounted = load("res://addons/eventsheet/editor/self_doc/project_view_panel.gd").new(host)
+	panel.open({"res://zz_guard.gd": sheet})
+	var ok: bool = _measure("Project View", panel._window)
+	var first: TreeItem = panel._tree.get_root().get_child(0)
+	var said: Array = [first.get_text(0), first.get_text(4), first.get_text(5), first.get_child_count(),
+		first.get_child(0).get_text(0)]
+	ok = SUPPORT.pins(NAME, [["Project View: nothing checked or timed is said so, and a note is under its sheet",
+		said, ["zz_guard.gd", "Not checked", "Not run", 1, "TODO: tune the wait"]]]) and ok
+	panel._find_edit.text = "wait_time"
+	panel._run_find()
+	first = panel._tree.get_root().get_child(0)
+	var found: Dictionary = first.get_child(1).get_metadata(0)
+	var note_meta: Dictionary = first.get_child(0).get_metadata(0)
+	ok = SUPPORT.pins(NAME, [["a hit and a note each know their row, asked of the sheet as it is now",
+		[panel.row_of(sheet, found) == event, panel.row_of(sheet, note_meta) == note], [true, true]]]) and ok
+	panel.open({"res://zz_guard.gd": sheet}, [{"path": "res://zz_guard.gd"}], {"res://zz_guard.gd": 0.5}, true)
+	first = panel._tree.get_root().get_child(0)
+	ok = SUPPORT.pins(NAME, [["once checked and timed, the numbers", [first.get_text(4), first.get_text(5)],
+		["1", "0.50 ms"]]]) and ok
+	panel.open({})
+	ok = SUPPORT.pins(NAME, [["with no sheet open the list says so",
+		panel._tree.get_root().get_child(0).get_text(0), "No sheets are open."]]) and ok
+	host.free()
+	return ok
+
+
+## The Lift Workbench over a line nothing claims, then an empty buffer, and its draft window.
+static func _lift_workbench() -> bool:
+	var bench: RefCounted = load("res://addons/eventsheet/editor/dock/lift_workbench.gd").new()
+	var window: Window = bench.build_window()
+	bench.refresh()
+	var ok: bool = _measure("Lift Workbench", window)
+	bench.set_buffer("extends Node\n\n\nclass Foo:\n\tvar x = 1\n")
+	var picked: TreeItem = bench._claims.get_selected()
+	ok = SUPPORT.pins(NAME, [["Lift Workbench: the line that stays code is picked and can be drafted",
+		[picked.get_text(0), picked.get_text(1), bench._draft_button.disabled],
+		["4", "Stays code", false]]]) and ok
+	var first: TreeItem = bench._claims.get_root().get_child(0)
+	first.select(0)
+	ok = SUPPORT.pins(NAME, [["picking a line moves the caret to it, and the draft door shuts on a claimed one",
+		[bench._buffer.get_caret_line(), bench._draft_button.disabled, bench._draft_button.tooltip_text],
+		[0, true, "Select a line that stays code."]]]) and ok
+	bench._buffer.set_caret_line(3)
+	bench._on_caret_moved()
+	ok = SUPPORT.pins(NAME, [["and moving the caret picks its line",
+		bench._claims.get_selected().get_text(0), "4"]]) and ok
+	bench._build_draft_window()
+	bench._fill_drafts_list()
+	ok = _measure("Draft an Example", bench._draft_window) and ok
+	bench.set_buffer("")
+	ok = SUPPORT.pins(NAME, [["an empty buffer lists nothing and drafts nothing",
+		[bench._claims.get_root().get_child_count(), bench._draft_button.disabled], [0, true]]]) and ok
+	window.free()
 	return ok
 
 

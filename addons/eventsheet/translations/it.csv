@@ -12472,3 +12472,43 @@ Nothing is missing.,Non manca nulla.
 %s (%s of %s),%s (%s di %s)
 Key: %s,Chiave: %s
 "Not found in the game. Text built while the game runs cannot be seen, so check before you delete it.",Non trovata nel gioco. Il testo composto durante l'esecuzione non è visibile: controlla prima di eliminare.
+Stays code,Resta codice
+Saves back the same.,Viene salvato identico.
+Typed,Scritto
+Select a line that stays code.,Seleziona una riga che resta codice.
+Lift Workbench,Banco di conversione
+Draft an Example…,Scrivi un esempio…
+Draft an Example,Scrivi un esempio
+Clear Drafts,Svuota le bozze
+Add Draft,Aggiungi bozza
+"The line, with its value spans marked. A value span is [[name: text]], or [[name|fragment: text]] to say which fragment it is. Everything outside a span is matched literally.","La riga, con i suoi valori segnati. Un valore è [[name: text]], oppure [[name|fragment: text]] per dire quale frammento è. Tutto il resto è confrontato alla lettera."
+Find in Open Sheets,Cerca nei fogli aperti
+"A name, a node, an animation or a mode. Enter searches.","Un nome, un nodo, un'animazione o una modalità. Invio cerca."
+Where to look,Dove cercare
+"Where to look: a name written, read or compared, or used as a node, an animation or a mode.","Dove cercare: un nome scritto, letto o confrontato, oppure usato come nodo, animazione o modalità."
+Open sheets,Fogli aperti
+Only the sheets open in a tab. Right-click one for its page.,Solo i fogli aperti in una scheda. Clic destro su uno per la sua pagina.
+What the last Project Doctor run found.,Ciò che ha trovato l'ultima analisi del Dottore del progetto.
+What the last profiled run cost.,Il costo dell'ultima esecuzione misurata.
+%d of %d,%d di %d
+Not checked,Non controllato
+Run Tools > Project Doctor to check.,Esegui Strumenti > Dottore del progetto per controllare.
+Not run,Non misurato
+No sheets are open.,Nessun foglio aperto.
+Nothing found.,Nessun risultato.
+The class name the script declares.,Il nome di classe dichiarato dallo script.
+The autoload name.,Il nome dell'autoload.
+No class name: the node type it extends.,Nessun nome di classe: il tipo di nodo che estende.
+Show Its Page,Mostra la sua pagina
+Open sheet,Foglio aperto
+Problems,Problemi
+Anywhere,Ovunque
+Written,Scritto
+Compared,Confrontato
+Arrived as a row that no lift-table entry names.,Letta come riga che nessuna voce delle tabelle nomina.
+Claimed by name: a lift family and the entry in it.,Riconosciuta per nome: una famiglia e la sua voce.
+Nothing claims this line: it opens as code.,Nulla riconosce questa riga: si apre come codice.
+Read as,Letta come
+Derives,Ricava
+Drafts,Bozze
+As Rows,Come eventi

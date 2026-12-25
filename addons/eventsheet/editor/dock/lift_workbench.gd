@@ -65,22 +65,33 @@ func _ready() -> void:
 	add_child(timer)
 """
 
+const PLAIN := preload("res://addons/eventsheet/editor/plain_form.gd")
+const LINE_COLUMN := 0
+const CLAIM_COLUMN := 1
+const LINES_TAB := 0
+
 var _dock: Control = null
-var _window: Window = null
+var _window: AcceptDialog = null
 var _buffer: CodeEdit = null
 var _claims: Tree = null
 var _diff: RichTextLabel = null
-var _tally: Label = null
+var _tabs: TabContainer = null
 var _preview: EventSheetViewport = null
 var _draft_button: Button = null
 var _timer: Timer = null
-var _draft_window: Window = null
+var _draft_window: AcceptDialog = null
 var _draft_example: CodeEdit = null
 var _draft_id: LineEdit = null
 var _draft_ace: LineEdit = null
 var _draft_result: RichTextLabel = null
 var _drafts_list: RichTextLabel = null
 var _drafts: Array = []
+## Set while one side of the window is moving the other, so the move is not sent back.
+var _following: bool = false
+## The line the caret was last seen on.
+var _seen_caret: int = -1
+## The text the list was last read from.
+var _read_text: String = ""
 
 
 func init(dock: Control) -> void:
@@ -91,7 +102,7 @@ func open() -> void:
 	if _window == null:
 		build_window()
 	refresh()
-	EventSheetWindowPlacement.popup_centered(_window, Vector2i(1080, 720))
+	EventSheetPopupUI.popup_fitted(_window)
 
 
 # ── the reading ─────────────────────────────────────────────────────────────────
@@ -99,11 +110,16 @@ func open() -> void:
 
 ## The whole answer for whatever is in the buffer right now. Public because the suite drives it
 ## headless through `reading_for`, which is the same call without the widgets.
-func refresh() -> void:
+## `typed` says the text was typed or pasted, so the line the caret is on stays the picked one.
+func refresh(typed: bool = false) -> void:
 	if _buffer == null:
 		return
+	_timer.stop()
+	_read_text = _buffer.text
+	# A caret the new text moved is not somebody picking a line.
+	_seen_caret = _buffer.get_caret_line()
 	var reading: Dictionary = reading_for(_buffer.text)
-	_fill_claims(reading)
+	_fill_claims(reading, typed)
 	_fill_diff(reading)
 	_fill_preview(reading)
 
@@ -141,7 +157,9 @@ func _fill_drafts_list() -> void:
 	_drafts_list.clear()
 	var said: PackedStringArray = drafts_summary()
 	if said.is_empty():
+		_drafts_list.push_color(EventSheetPopupUI.muted_text_color())
 		_drafts_list.add_text(EventSheetL10n.translate("Nothing drafted yet."))
+		_drafts_list.pop()
 		return
 	for line: String in said:
 		_drafts_list.add_text(line)
@@ -163,7 +181,7 @@ func draft_entries() -> Array:
 # ── the three panes ─────────────────────────────────────────────────────────────
 
 
-func _fill_claims(reading: Dictionary) -> void:
+func _fill_claims(reading: Dictionary, typed: bool) -> void:
 	if _claims == null:
 		return
 	_claims.clear()
@@ -173,43 +191,58 @@ func _fill_claims(reading: Dictionary) -> void:
 		if str(entry.get("layer", "")) == EventSheetLiftReading.LAYER_QUIET:
 			continue
 		var item: TreeItem = _claims.create_item(root)
-		item.set_text(0, str(entry.get("number", 0)))
-		item.set_text(1, str(entry.get("text", "")).strip_edges())
-		item.set_text(2, str(entry.get("claim", "")))
-		item.set_metadata(0, entry)
-		# The two layers are told apart by weight and colour, not by wording alone: a named entry is
-		# the strong claim, the general reading is plainer, and unclaimed code is the muted one a
-		# reader is meant to go and look at.
+		item.set_text(LINE_COLUMN, str(entry.get("number", 0)))
+		item.set_text(CLAIM_COLUMN, claim_words(entry))
+		item.set_metadata(LINE_COLUMN, entry)
+		# The layers are told apart by colour as well as wording: a named entry is the strong claim,
+		# the general reading is plainer, and unclaimed code is the one a reader goes to look at.
 		var layer: String = str(entry.get("layer", ""))
+		var tint: Color = Color(0.66, 0.74, 0.86)
+		var means: String = "Arrived as a row that no lift-table entry names."
 		if layer == EventSheetLiftReading.LAYER_ENTRY:
-			item.set_custom_color(2, Color(0.55, 0.85, 0.55))
+			tint = Color(0.55, 0.85, 0.55)
+			means = "Claimed by name: a lift family and the entry in it."
 		elif layer == EventSheetLiftReading.LAYER_CODE:
-			item.set_custom_color(2, Color(0.90, 0.72, 0.42))
-			item.set_custom_color(1, Color(0.75, 0.75, 0.75))
-		else:
-			item.set_custom_color(2, Color(0.66, 0.74, 0.86))
-	# The door opens on the first line nothing claims, without waiting to be asked: the lines a lift
-	# author came here for are exactly the ones nothing claims, and hunting for the first one by hand
-	# is a step the window can take for them. A selection they made themselves is never overridden.
-	if _claims.get_selected() == null:
-		var candidate: TreeItem = root.get_first_child()
-		while candidate != null:
-			var found: Variant = candidate.get_metadata(0)
-			if found is Dictionary and str((found as Dictionary).get("layer", "")) == EventSheetLiftReading.LAYER_CODE:
-				candidate.select(0)
-				break
-			candidate = candidate.get_next()
+			tint = Color(0.90, 0.72, 0.42)
+			means = "Nothing claims this line: it opens as code."
+		item.set_custom_color(CLAIM_COLUMN, EventSheetPopupUI.readable_on_panel(tint))
+		var tip: String = "%s\n%s" % [str(entry.get("text", "")).strip_edges(), EventSheetL10n.translate(means)]
+		item.set_tooltip_text(LINE_COLUMN, tip)
+		item.set_tooltip_text(CLAIM_COLUMN, tip)
+	# Somebody typing keeps the line they are on. Otherwise the door opens on the first line nothing
+	# claims: the lines a lift author came here for, picked without being hunted for by hand.
+	var typing: bool = typed and _buffer.has_focus()
+	var candidate: TreeItem = root.get_first_child()
+	while candidate != null:
+		var found: Dictionary = candidate.get_metadata(LINE_COLUMN)
+		if (int(found.get("number", 0)) == _buffer.get_caret_line() + 1) if typing \
+				else str(found.get("layer", "")) == EventSheetLiftReading.LAYER_CODE:
+			_following = true
+			candidate.select(LINE_COLUMN)
+			_following = false
+			_claims.scroll_to_item(candidate)
+			break
+		candidate = candidate.get_next()
+	# TWO DIFFERENT QUESTIONS, said apart so they cannot read as a contradiction. The first two numbers
+	# are about NAMING - did any vocabulary claim this line. The percentage is about DRAWING - how much
+	# of the file the canvas shows as rows, which is the number the head bar's chip shows. A file can
+	# draw entirely as rows and still have lines no vocabulary names; both are true at once.
 	var counts: Dictionary = EventSheetLiftReading.layer_counts(reading)
-	if _tally != null:
-		# TWO DIFFERENT QUESTIONS, said apart so the strip cannot read as a contradiction. The first
-		# two numbers are about NAMING - did any vocabulary claim this line. The percentage is about
-		# DRAWING - how much of the file the canvas shows as rows rather than as a wall of code, which
-		# is the number the head bar's chip shows and the number the corpus gate pins. A file can draw
-		# entirely as rows and still have lines no vocabulary names; both facts are true at once.
-		_tally.text = EventSheetL10n.translate("%d claimed by an entry · %d nothing claims · %d%% renders as rows rather than blocks") \
-			% [int(counts.get(EventSheetLiftReading.LAYER_ENTRY, 0)),
-			int(counts.get(EventSheetLiftReading.LAYER_CODE, 0)), EventSheetLiftReading.percent(reading)]
+	_tabs.set_tab_tooltip(LINES_TAB, EventSheetPopupUI.wrapped_tooltip(
+		EventSheetL10n.translate("%d claimed by an entry · %d nothing claims · %d%% renders as rows rather than blocks") \
+		% [int(counts.get(EventSheetLiftReading.LAYER_ENTRY, 0)),
+		int(counts.get(EventSheetLiftReading.LAYER_CODE, 0)), EventSheetLiftReading.percent(reading)]))
 	_update_draft_button()
+
+
+## What the Read As column says of one line of a reading.
+static func claim_words(entry: Dictionary) -> String:
+	var layer: String = str(entry.get("layer", ""))
+	if layer == EventSheetLiftReading.LAYER_ENTRY:
+		return "%s: %s" % [str(entry.get("family", "")), str(entry.get("entry_id", ""))]
+	if layer == EventSheetLiftReading.LAYER_CODE:
+		return EventSheetL10n.translate("Stays code")
+	return str(entry.get("claim", ""))
 
 
 func _fill_diff(reading: Dictionary) -> void:
@@ -217,18 +250,18 @@ func _fill_diff(reading: Dictionary) -> void:
 		return
 	_diff.clear()
 	if bool(reading.get("identical", false)):
-		_diff.push_color(Color(0.45, 0.82, 0.45))
-		_diff.add_text(EventSheetL10n.translate("Saves back byte-identical."))
+		_diff.push_color(EventSheetPopupUI.tone_color(EventSheetPopupUI.TONE_OK))
+		_diff.add_text(EventSheetL10n.translate("Saves back the same."))
 		_diff.pop()
 		return
 	var difference: Dictionary = reading.get("diff", {}) as Dictionary
-	_diff.push_color(Color(0.92, 0.45, 0.45))
+	_diff.push_color(EventSheetPopupUI.tone_color(EventSheetPopupUI.TONE_ERROR))
 	_diff.add_text(EventSheetL10n.translate("Line %d comes back different.") % int(difference.get("line", 0)))
+	_diff.newline()
+	_diff.add_text("%s: %s" % [EventSheetL10n.translate("Typed"), str(difference.get("expected", ""))])
+	_diff.newline()
+	_diff.add_text("%s: %s" % [EventSheetL10n.translate("Saved"), str(difference.get("got", ""))])
 	_diff.pop()
-	_diff.newline()
-	_diff.add_text("%s: %s" % [EventSheetL10n.translate("buffer"), str(difference.get("expected", ""))])
-	_diff.newline()
-	_diff.add_text("%s: %s" % [EventSheetL10n.translate("saved"), str(difference.get("got", ""))])
 
 
 func _fill_preview(reading: Dictionary) -> void:
@@ -245,6 +278,48 @@ func _fill_preview(reading: Dictionary) -> void:
 	_preview.set_sheet(sheet)
 
 
+# ── one line, both sides ────────────────────────────────────────────────────────
+
+
+## Picking a line in the list takes the caret to it.
+func _on_line_picked() -> void:
+	_update_draft_button()
+	if _following:
+		return
+	var item: TreeItem = _claims.get_selected()
+	if item == null:
+		return
+	var line: int = int((item.get_metadata(LINE_COLUMN) as Dictionary).get("number", 1)) - 1
+	if line >= _buffer.get_line_count() or line == _buffer.get_caret_line():
+		return
+	_following = true
+	_seen_caret = line
+	_buffer.set_caret_line(line)
+	_buffer.center_viewport_to_caret()
+	_following = false
+
+
+## Moving the caret picks that line in the list. A blank line has none, so nothing stays picked.
+func _on_caret_moved() -> void:
+	# While the text is waiting to be read again the list's numbers are the old text's.
+	if _following or _claims.get_root() == null or not _timer.is_stopped() or _buffer.get_caret_line() == _seen_caret:
+		return
+	_seen_caret = _buffer.get_caret_line()
+	var candidate: TreeItem = _claims.get_root().get_first_child()
+	while candidate != null:
+		if int((candidate.get_metadata(LINE_COLUMN) as Dictionary).get("number", 0)) == _buffer.get_caret_line() + 1:
+			break
+		candidate = candidate.get_next()
+	_following = true
+	if candidate == null:
+		_claims.deselect_all()
+	else:
+		candidate.select(LINE_COLUMN)
+		_claims.scroll_to_item(candidate)
+	_following = false
+	_update_draft_button()
+
+
 # ── the draft door ──────────────────────────────────────────────────────────────
 
 
@@ -255,6 +330,9 @@ func _update_draft_button() -> void:
 	if _draft_button == null:
 		return
 	_draft_button.disabled = _selected_unclaimed_line().is_empty()
+	_draft_button.tooltip_text = EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate(
+		"Select a line that stays code." if _draft_button.disabled \
+		else "Take the selected unclaimed line to the by-example form and derive an entry from it."))
 
 
 func _selected_unclaimed_line() -> String:
@@ -263,7 +341,7 @@ func _selected_unclaimed_line() -> String:
 	var item: TreeItem = _claims.get_selected()
 	if item == null:
 		return ""
-	var entry: Variant = item.get_metadata(0)
+	var entry: Variant = item.get_metadata(LINE_COLUMN)
 	if not (entry is Dictionary):
 		return ""
 	if str((entry as Dictionary).get("layer", "")) != EventSheetLiftReading.LAYER_CODE:
@@ -281,9 +359,11 @@ func _open_draft_form() -> void:
 	_draft_id.text = _suggested_id(line)
 	_draft_ace.text = ""
 	_draft_result.clear()
+	_draft_result.push_color(EventSheetPopupUI.muted_text_color())
 	_draft_result.add_text(EventSheetL10n.translate("Mark each value span as [[name: text]], then check it."))
+	_draft_result.pop()
 	_fill_drafts_list()
-	EventSheetWindowPlacement.popup_centered(_draft_window, Vector2i(780, 700))
+	EventSheetPopupUI.popup_fitted(_draft_window)
 
 
 ## An id suggested from the line's own words - the identifiers in it, joined, lowercased. A
@@ -306,12 +386,12 @@ func _check_draft() -> Dictionary:
 		_draft_ace.text.strip_edges(), _draft_example.text)
 	_draft_result.clear()
 	if derived.has(EventForgeLiftTable.REFUSAL_KEY):
-		_draft_result.push_color(Color(0.92, 0.45, 0.45))
+		_draft_result.push_color(EventSheetPopupUI.tone_color(EventSheetPopupUI.TONE_ERROR))
 		_draft_result.add_text(EventSheetL10n.translate("Refused: %s")
 			% str(derived[EventForgeLiftTable.REFUSAL_KEY]))
 		_draft_result.pop()
 		return derived
-	_draft_result.push_color(Color(0.45, 0.82, 0.45))
+	_draft_result.push_color(EventSheetPopupUI.tone_color(EventSheetPopupUI.TONE_OK))
 	_draft_result.add_text(EventSheetL10n.translate("This example derives an entry."))
 	_draft_result.pop()
 	_draft_result.newline()
@@ -342,24 +422,41 @@ func _append_draft() -> void:
 ## Builds the window and returns it. Public because the preview harness parents it into its own host
 ## rather than into a dock, and because a window built by hand is the only way to photograph one.
 func build_window() -> Window:
-	_window = Window.new()
-	_window.title = EventSheetL10n.translate("Lift Workbench - what claims each line")
-	_window.close_requested.connect(func() -> void: _window.hide())
+	_window = AcceptDialog.new()
+	_window.title = EventSheetL10n.translate("Lift Workbench")
+	_window.ok_button_text = EventSheetL10n.translate("Close")
+	_window.exclusive = false
+	_window.visible = false
+	_draft_button = _window.add_button(EventSheetL10n.translate("Draft an Example…"), false)
+	_draft_button.disabled = true
+	_draft_button.pressed.connect(_open_draft_form)
 	_timer = Timer.new()
 	_timer.one_shot = true
 	_timer.wait_time = REFRESH_DELAY
-	_timer.timeout.connect(refresh)
-	var body: VBoxContainer = EventSheetPopupUI.form_box()
-	body.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var top: HSplitContainer = HSplitContainer.new()
-	top.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	top.split_offset = 420
-	top.add_child(_build_buffer_card())
-	top.add_child(_build_answers_card())
-	body.add_child(top)
-	body.add_child(_build_rows_card())
-	body.add_child(_build_footer())
-	_window.add_child(EventSheetPopupUI.window_body(body))
+	_timer.timeout.connect(refresh.bind(true))
+
+	var split: HSplitContainer = HSplitContainer.new()
+	split.custom_minimum_size = EventSheetPalette.scaled_f(1.0) * Vector2(960.0, 440.0)
+	var left: VBoxContainer = EventSheetPopupUI.form_box()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_child(_build_buffer())
+	_diff = RichTextLabel.new()
+	_diff.accessibility_name = EventSheetL10n.translate("What it saves back as")
+	_diff.fit_content = true
+	_diff.scroll_active = false
+	_diff.selection_enabled = true
+	_diff.focus_mode = Control.FOCUS_ALL
+	_diff.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	left.add_child(_diff)
+	split.add_child(left)
+	_tabs = TabContainer.new()
+	_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tabs.add_child(_build_lines())
+	_tabs.add_child(_build_rows())
+	_tabs.set_tab_title(0, EventSheetL10n.translate("Lines"))
+	_tabs.set_tab_title(1, EventSheetL10n.translate("As Rows"))
+	split.add_child(_tabs)
+	_window.add_child(EventSheetPopupUI.margined(split))
 	_window.add_child(_timer)
 	_buffer.text = STARTER_BUFFER
 	if _dock != null:
@@ -376,117 +473,80 @@ func set_buffer(source: String) -> void:
 	refresh()
 
 
-func _build_buffer_card() -> Control:
+func _build_buffer() -> Control:
 	_buffer = CodeEdit.new()
 	_buffer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_buffer.custom_minimum_size = Vector2(380.0, 240.0)
+	_buffer.gutters_draw_line_numbers = true
+	_buffer.highlight_current_line = true
+	_buffer.placeholder_text = EventSheetL10n.translate("Paste code here")
+	_buffer.accessibility_name = _buffer.placeholder_text
+	var mono: Font = EventSheetPopupUI.editor_font("source")
+	if mono != null:
+		_buffer.add_theme_font_override("font", mono)
 	EventSheetPopupUI.configure_code_editor(_buffer)
-	_buffer.text_changed.connect(func() -> void: _timer.start())
-	var card: PanelContainer = EventSheetPopupUI.titled_card(
-		EventSheetL10n.translate("Paste code here"), _buffer)
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	return card
+	_buffer.text_changed.connect(func() -> void:
+		if _buffer.text != _read_text:
+			_timer.start())
+	_buffer.caret_changed.connect(_on_caret_moved)
+	return _buffer
 
 
-func _build_answers_card() -> Control:
-	var column: VBoxContainer = EventSheetPopupUI.form_box()
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_claims = Tree.new()
-	_claims.columns = 3
-	_claims.hide_root = true
-	_claims.column_titles_visible = true
-	_claims.set_column_title(0, EventSheetL10n.translate("Line"))
-	_claims.set_column_title(1, EventSheetL10n.translate("Code"))
-	_claims.set_column_title(2, EventSheetL10n.translate("Claimed by"))
-	_claims.set_column_expand(0, false)
-	_claims.set_column_custom_minimum_width(0, 48)
-	_claims.custom_minimum_size = Vector2(420.0, 240.0)
-	_claims.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_claims.item_selected.connect(_update_draft_button)
-	var claims_card: PanelContainer = EventSheetPopupUI.titled_card(
-		EventSheetL10n.translate("What claims each line"), _claims)
-	claims_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(claims_card)
-	_diff = RichTextLabel.new()
-	_diff.custom_minimum_size = Vector2(0.0, 76.0)
-	_diff.selection_enabled = true
-	column.add_child(EventSheetPopupUI.titled_card(
-		EventSheetL10n.translate("What it saves back as"), _diff))
-	return column
+func _build_lines() -> Control:
+	_claims = EventSheetPopupUI.table(PackedStringArray(["Line", "Read as"]), 240.0, {LINE_COLUMN: 56})
+	_claims.accessibility_name = EventSheetL10n.translate("What claims each line")
+	_claims.select_mode = Tree.SELECT_ROW
+	_claims.set_column_clip_content(CLAIM_COLUMN, true)
+	_claims.set_column_title_alignment(CLAIM_COLUMN, HORIZONTAL_ALIGNMENT_LEFT)
+	_claims.item_selected.connect(_on_line_picked)
+	return _claims
 
 
-func _build_rows_card() -> Control:
+func _build_rows() -> Control:
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0.0, 180.0)
 	_preview = EventSheetViewport.new()
 	_preview.set_ace_registry(_dock._ace_registry if _dock != null else EventSheetACERegistry.new())
 	_preview.set_reading_mode(true)
+	_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_preview.accessibility_name = EventSheetL10n.translate("The rows it opens as")
 	scroll.add_child(_preview)
-	return EventSheetPopupUI.titled_card(EventSheetL10n.translate("The rows it opens as"), scroll)
-
-
-func _build_footer() -> Control:
-	var row: HBoxContainer = HBoxContainer.new()
-	_tally = Label.new()
-	_tally.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(_tally)
-	_draft_button = Button.new()
-	_draft_button.text = EventSheetL10n.translate("Draft an example…")
-	_draft_button.tooltip_text = EventSheetL10n.translate("Take the selected unclaimed line to the by-example form and derive an entry from it.")
-	_draft_button.disabled = true
-	_draft_button.pressed.connect(_open_draft_form)
-	row.add_child(_draft_button)
-	return row
+	return scroll
 
 
 func _build_draft_window() -> void:
-	_draft_window = Window.new()
-	_draft_window.title = EventSheetL10n.translate("Draft an example")
-	_draft_window.close_requested.connect(func() -> void: _draft_window.hide())
+	_draft_window = AcceptDialog.new()
+	_draft_window.title = EventSheetL10n.translate("Draft an Example")
+	_draft_window.ok_button_text = EventSheetL10n.translate("Close")
+	_draft_window.exclusive = false
+	_draft_window.visible = false
+	# A button added on the left goes before the ones already there: Clear Drafts, Check, Add Draft, Close.
+	_draft_window.add_button(EventSheetL10n.translate("Add Draft"), false).pressed.connect(_append_draft)
+	_draft_window.add_button(EventSheetL10n.translate("Check"), false).pressed.connect(func() -> void: _check_draft())
+	var clear: Button = _draft_window.add_button(EventSheetL10n.translate("Clear Drafts"), false)
+	clear.tooltip_text = EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate("Empties the drafts this window keeps, so every line they were claiming goes back to whatever claimed it before."))
+	clear.pressed.connect(clear_drafts)
 	var body: VBoxContainer = EventSheetPopupUI.form_box()
+	body.custom_minimum_size.x = EventSheetPalette.scaled_f(640.0)
+	var grid: GridContainer = PLAIN.grid(body)
 	_draft_example = CodeEdit.new()
-	_draft_example.custom_minimum_size = Vector2(0.0, 72.0)
+	_draft_example.custom_minimum_size = Vector2(0.0, EventSheetPalette.scaled_f(72.0))
 	EventSheetPopupUI.configure_code_editor(_draft_example)
-	body.add_child(EventSheetPopupUI.titled_card(
-		EventSheetL10n.translate("The line, with its value spans marked"), _draft_example))
-	body.add_child(EventSheetPopupUI.hint_label(EventSheetL10n.translate("A value span is [[name: text]], or [[name|fragment: text]] to say which fragment it is. Everything outside a span is matched literally.")))
+	PLAIN.row(grid, "Line", _draft_example, EventSheetL10n.translate("The line, with its value spans marked. A value span is [[name: text]], or [[name|fragment: text]] to say which fragment it is. Everything outside a span is matched literally."))
 	_draft_id = LineEdit.new()
 	_draft_ace = LineEdit.new()
-	body.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Entry id"), _draft_id))
-	body.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Row it means"), _draft_ace))
-	_draft_result = RichTextLabel.new()
-	_draft_result.custom_minimum_size = Vector2(0.0, 96.0)
-	_draft_result.selection_enabled = true
-	body.add_child(EventSheetPopupUI.titled_card(
-		EventSheetL10n.translate("The entry this derives"), _draft_result))
-	# The drafts are a plain list, not a named thing: they are the working state of an open form, and
-	# a heading over them would promise something that outlives the window.
-	_drafts_list = RichTextLabel.new()
-	_drafts_list.custom_minimum_size = Vector2(0.0, 72.0)
-	_drafts_list.selection_enabled = true
-	body.add_child(_drafts_list)
-	body.add_child(EventSheetPopupUI.hint_label(EventSheetL10n.translate("These are asked before every shipped spelling, in this window only. They are gone when it closes, and nothing on disk is written.")))
-	var buttons: HBoxContainer = HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_END
-	buttons.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var clear: Button = Button.new()
-	clear.text = EventSheetL10n.translate("Clear drafts")
-	clear.tooltip_text = EventSheetL10n.translate("Empties the drafts this window keeps, so every line they were claiming goes back to whatever claimed it before.")
-	clear.pressed.connect(clear_drafts)
-	buttons.add_child(clear)
-	var spacer: Control = Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	buttons.add_child(spacer)
-	var check: Button = Button.new()
-	check.text = EventSheetL10n.translate("Check")
-	check.pressed.connect(func() -> void: _check_draft())
-	buttons.add_child(check)
-	var append: Button = Button.new()
-	append.text = EventSheetL10n.translate("Add draft")
-	append.pressed.connect(_append_draft)
-	buttons.add_child(append)
-	body.add_child(buttons)
-	_draft_window.add_child(EventSheetPopupUI.window_body(body))
-	if _dock != null:
-		_dock.add_child(_draft_window)
+	PLAIN.row(grid, "Entry id", _draft_id)
+	PLAIN.row(grid, "Row it means", _draft_ace)
+	_draft_result = _selectable_text(96.0)
+	PLAIN.row(grid, "Derives", _draft_result, EventSheetL10n.translate("The entry this derives"))
+	# The drafts stay in sight: they are asked first, so a claim they make has a visible cause.
+	_drafts_list = _selectable_text(72.0)
+	PLAIN.row(grid, "Drafts", _drafts_list, EventSheetL10n.translate("These are asked before every shipped spelling, in this window only. They are gone when it closes, and nothing on disk is written."))
+	_draft_window.add_child(EventSheetPopupUI.margined(body))
+	_window.add_child(_draft_window)
+
+
+static func _selectable_text(height: float) -> RichTextLabel:
+	var made: RichTextLabel = RichTextLabel.new()
+	made.custom_minimum_size = Vector2(0.0, EventSheetPalette.scaled_f(height))
+	made.selection_enabled = true
+	made.focus_mode = Control.FOCUS_ALL
+	return made

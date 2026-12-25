@@ -12472,3 +12472,43 @@ Nothing is missing.,未翻訳はありません。
 %s (%s of %s),%s（%s / %s）
 Key: %s,キー: %s
 "Not found in the game. Text built while the game runs cannot be seen, so check before you delete it.",ゲーム内に見つかりません。実行中に組み立てるテキストは検出できないため、削除前に確認してください。
+Stays code,コードのまま
+Saves back the same.,同じ内容で保存されます。
+Typed,入力
+Select a line that stays code.,コードのままの行を選択してください。
+Lift Workbench,リフト作業台
+Draft an Example…,例を下書き…
+Draft an Example,例を下書き
+Clear Drafts,下書きを消去
+Add Draft,下書きを追加
+"The line, with its value spans marked. A value span is [[name: text]], or [[name|fragment: text]] to say which fragment it is. Everything outside a span is matched literally.",値の範囲を印した行です。範囲は [[name: text]]、断片を指定するには [[name|fragment: text]] と書きます。範囲の外は文字どおりに照合されます。
+Find in Open Sheets,開いているシートを検索
+"A name, a node, an animation or a mode. Enter searches.",名前、ノード、アニメーション、モード。Enter で検索します。
+Where to look,検索対象
+"Where to look: a name written, read or compared, or used as a node, an animation or a mode.",検索対象: 書き込み、読み取り、比較される名前、またはノード、アニメーション、モードとして使う名前。
+Open sheets,開いているシート
+Only the sheets open in a tab. Right-click one for its page.,タブで開いているシートだけです。右クリックでそのページを表示します。
+What the last Project Doctor run found.,前回のプロジェクト診断で見つかった件数です。
+What the last profiled run cost.,前回計測した実行の所要時間です。
+%d of %d,%d / %d
+Not checked,未確認
+Run Tools > Project Doctor to check.,確認するには ツール > プロジェクト診断 を実行します。
+Not run,未計測
+No sheets are open.,開いているシートはありません。
+Nothing found.,見つかりませんでした。
+The class name the script declares.,スクリプトが宣言するクラス名です。
+The autoload name.,オートロード名です。
+No class name: the node type it extends.,クラス名がないため、継承するノードの型です。
+Show Its Page,ページを表示
+Open sheet,開いているシート
+Problems,問題
+Anywhere,すべて
+Written,書き込み
+Compared,比較
+Arrived as a row that no lift-table entry names.,リフト表のどの項目にも当たらない行として読み込まれました。
+Claimed by name: a lift family and the entry in it.,名前で認識: リフトのファミリーとその項目です。
+Nothing claims this line: it opens as code.,この行は何にも当たらず、コードとして開きます。
+Read as,読み取り結果
+Derives,生成結果
+Drafts,下書き
+As Rows,イベント表示

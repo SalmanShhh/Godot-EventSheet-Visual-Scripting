@@ -12472,3 +12472,43 @@ Nothing is missing.,Всё переведено.
 %s (%s of %s),%s (%s из %s)
 Key: %s,Ключ: %s
 "Not found in the game. Text built while the game runs cannot be seen, so check before you delete it.","Не найдено в игре. Текст, собираемый во время игры, не виден - проверьте перед удалением."
+Stays code,Остаётся кодом
+Saves back the same.,Сохраняется без изменений.
+Typed,Введено
+Select a line that stays code.,"Выберите строку, которая остаётся кодом."
+Lift Workbench,Стенд разбора кода
+Draft an Example…,Набросать пример…
+Draft an Example,Набросать пример
+Clear Drafts,Очистить черновики
+Add Draft,Добавить черновик
+"The line, with its value spans marked. A value span is [[name: text]], or [[name|fragment: text]] to say which fragment it is. Everything outside a span is matched literally.","Строка с отмеченными значениями. Значение пишется как [[name: text]] или [[name|fragment: text]], чтобы указать фрагмент. Всё остальное сравнивается буквально."
+Find in Open Sheets,Поиск в открытых листах
+"A name, a node, an animation or a mode. Enter searches.","Имя, узел, анимация или режим. Enter начинает поиск."
+Where to look,Где искать
+"Where to look: a name written, read or compared, or used as a node, an animation or a mode.","Где искать: имя, которое записывают, читают или сравнивают, либо узел, анимация или режим."
+Open sheets,Открытые листы
+Only the sheets open in a tab. Right-click one for its page.,"Только листы, открытые во вкладках. Правый щелчок открывает страницу листа."
+What the last Project Doctor run found.,Что нашла последняя проверка проекта.
+What the last profiled run cost.,Сколько занял последний замеренный запуск.
+%d of %d,%d из %d
+Not checked,Не проверено
+Run Tools > Project Doctor to check.,Для проверки запустите Инструменты > Доктор проекта.
+Not run,Не замерено
+No sheets are open.,Нет открытых листов.
+Nothing found.,Ничего не найдено.
+The class name the script declares.,"Имя класса, объявленное скриптом."
+The autoload name.,Имя автозагрузки.
+No class name: the node type it extends.,"Без имени класса: тип узла, который он расширяет."
+Show Its Page,Показать страницу
+Open sheet,Открытый лист
+Problems,Проблемы
+Anywhere,Везде
+Written,Запись
+Compared,Сравнение
+Arrived as a row that no lift-table entry names.,"Стало строкой, которую не называет ни одна запись таблиц."
+Claimed by name: a lift family and the entry in it.,Распознано по имени: семейство и запись в нём.
+Nothing claims this line: it opens as code.,Эту строку ничто не распознаёт: она открывается как код.
+Read as,Читается как
+Derives,Получается
+Drafts,Черновики
+As Rows,События

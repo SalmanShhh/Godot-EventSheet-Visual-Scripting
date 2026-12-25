@@ -12472,3 +12472,43 @@ Nothing is missing.,Es fehlt nichts.
 %s (%s of %s),%s (%s von %s)
 Key: %s,Schlüssel: %s
 "Not found in the game. Text built while the game runs cannot be seen, so check before you delete it.","Im Spiel nicht gefunden. Zur Laufzeit zusammengesetzter Text ist nicht sichtbar, also vor dem Löschen prüfen."
+Stays code,Bleibt Code
+Saves back the same.,Wird unverändert gespeichert.
+Typed,Getippt
+Select a line that stays code.,"Wähle eine Zeile aus, die Code bleibt."
+Lift Workbench,Lift-Werkbank
+Draft an Example…,Beispiel entwerfen…
+Draft an Example,Beispiel entwerfen
+Clear Drafts,Entwürfe leeren
+Add Draft,Entwurf hinzufügen
+"The line, with its value spans marked. A value span is [[name: text]], or [[name|fragment: text]] to say which fragment it is. Everything outside a span is matched literally.","Die Zeile mit markierten Wertbereichen. Ein Wertbereich ist [[name: text]], oder [[name|fragment: text]], um das Fragment anzugeben. Alles außerhalb wird wörtlich verglichen."
+Find in Open Sheets,In offenen Sheets suchen
+"A name, a node, an animation or a mode. Enter searches.","Ein Name, ein Node, eine Animation oder ein Modus. Enter sucht."
+Where to look,Wo suchen
+"Where to look: a name written, read or compared, or used as a node, an animation or a mode.","Wo gesucht wird: ein Name, der geschrieben, gelesen oder verglichen wird, oder als Node, Animation oder Modus dient."
+Open sheets,Offene Sheets
+Only the sheets open in a tab. Right-click one for its page.,Nur die in einem Tab geöffneten Sheets. Rechtsklick zeigt die Seite eines Sheets.
+What the last Project Doctor run found.,Was der letzte Lauf des Projekt-Doktors gefunden hat.
+What the last profiled run cost.,Was der letzte profilierte Lauf gekostet hat.
+%d of %d,%d von %d
+Not checked,Nicht geprüft
+Run Tools > Project Doctor to check.,Zum Prüfen Tools > Projekt-Doktor ausführen.
+Not run,Nicht gemessen
+No sheets are open.,Keine Sheets geöffnet.
+Nothing found.,Nichts gefunden.
+The class name the script declares.,"Der Klassenname, den das Skript deklariert."
+The autoload name.,Der Autoload-Name.
+No class name: the node type it extends.,"Kein Klassenname: der Node-Typ, den es erweitert."
+Show Its Page,Seine Seite zeigen
+Open sheet,Offenes Sheet
+Problems,Probleme
+Anywhere,Überall
+Written,Geschrieben
+Compared,Verglichen
+Arrived as a row that no lift-table entry names.,"Als Zeile angekommen, die kein Eintrag der Lift-Tabellen benennt."
+Claimed by name: a lift family and the entry in it.,Namentlich erkannt: eine Lift-Familie und ihr Eintrag.
+Nothing claims this line: it opens as code.,Nichts erkennt diese Zeile: sie öffnet sich als Code.
+Read as,Gelesen als
+Derives,Ergibt
+Drafts,Entwürfe
+As Rows,Als Ereignisse

@@ -12472,3 +12472,43 @@ Nothing is missing.,빠진 것이 없습니다.
 %s (%s of %s),%s (%s / %s)
 Key: %s,키: %s
 "Not found in the game. Text built while the game runs cannot be seen, so check before you delete it.",게임에서 찾지 못했습니다. 실행 중에 만드는 텍스트는 보이지 않으니 지우기 전에 확인하세요.
+Stays code,코드로 남음
+Saves back the same.,똑같이 저장됩니다.
+Typed,입력
+Select a line that stays code.,코드로 남는 줄을 선택하세요.
+Lift Workbench,리프트 작업대
+Draft an Example…,예제 초안 작성…
+Draft an Example,예제 초안 작성
+Clear Drafts,초안 지우기
+Add Draft,초안 추가
+"The line, with its value spans marked. A value span is [[name: text]], or [[name|fragment: text]] to say which fragment it is. Everything outside a span is matched literally.","값 범위를 표시한 줄입니다. 범위는 [[name: text]], 조각을 지정하려면 [[name|fragment: text]]로 씁니다. 범위 밖은 글자 그대로 비교합니다."
+Find in Open Sheets,열린 시트에서 찾기
+"A name, a node, an animation or a mode. Enter searches.","이름, 노드, 애니메이션 또는 모드. Enter로 검색합니다."
+Where to look,찾을 곳
+"Where to look: a name written, read or compared, or used as a node, an animation or a mode.","찾을 곳: 쓰거나 읽거나 비교하는 이름, 또는 노드, 애니메이션, 모드로 쓰는 이름."
+Open sheets,열린 시트
+Only the sheets open in a tab. Right-click one for its page.,탭에 열린 시트만 표시합니다. 오른쪽 클릭하면 해당 페이지를 봅니다.
+What the last Project Doctor run found.,마지막 프로젝트 진단에서 찾은 내용입니다.
+What the last profiled run cost.,마지막으로 측정한 실행의 비용입니다.
+%d of %d,%d / %d
+Not checked,확인 안 함
+Run Tools > Project Doctor to check.,확인하려면 도구 > 프로젝트 진단을 실행하세요.
+Not run,측정 안 함
+No sheets are open.,열린 시트가 없습니다.
+Nothing found.,찾은 항목이 없습니다.
+The class name the script declares.,스크립트가 선언한 클래스 이름입니다.
+The autoload name.,오토로드 이름입니다.
+No class name: the node type it extends.,클래스 이름이 없어 확장하는 노드 타입입니다.
+Show Its Page,페이지 보기
+Open sheet,열린 시트
+Problems,문제
+Anywhere,모든 곳
+Written,쓰기
+Compared,비교
+Arrived as a row that no lift-table entry names.,리프트 표의 어떤 항목도 지목하지 않는 행으로 읽혔습니다.
+Claimed by name: a lift family and the entry in it.,이름으로 인식됨: 리프트 패밀리와 그 항목입니다.
+Nothing claims this line: it opens as code.,이 줄은 아무것도 인식하지 못해 코드로 열립니다.
+Read as,읽힌 결과
+Derives,생성 결과
+Drafts,초안
+As Rows,이벤트 보기
