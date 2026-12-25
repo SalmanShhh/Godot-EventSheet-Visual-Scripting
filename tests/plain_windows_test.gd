@@ -23,16 +23,15 @@ const WORD_LIMITS: Dictionary = {"Welcome": 45, "Replace Object References": 8, 
 	"Saving your game": 40, "Inspector Designer": 25, "Words": 8, "Docs Housekeeping": 6,
 	"Write this file?": 6,
 	"Optimise Sheet": 6, "Edit States": 20,
-	"Scripts in Event Sheets": 30}
+	"Scripts in Event Sheets": 30, "Translations": 24}
 
 ## Every window that did not keep the rules when they were written, and is not redone yet.
 const NOT_YET_REDONE: Array[String] = [
 	"Lift Workbench", "Project View",
-	"Your game in other languages",
 	"Tidy behaviours",
 ]
 ## How long that list was at its longest.
-const MOST_NOT_REDONE := 7
+const MOST_NOT_REDONE := 3
 ## Redone before a code box had to let Tab pass and a tick had to have its own column.
 const KEYS_NOT_YET_REDONE: Array[String] = ["Docs Housekeeping", "Write this file?"]
 
@@ -98,6 +97,7 @@ static func run() -> bool:
 	ok = _words_and_chores() and ok
 	ok = _optimise_and_states() and ok
 	ok = _scripts_in_sheets() and ok
+	ok = _translations() and ok
 	host.free()
 	return ok
 
@@ -245,10 +245,13 @@ static func _optimise_and_states() -> bool:
 	looking.actions.append(writing)
 	sheet.events.append(looking)
 	dock.setup(sheet)
+	sheet.read_only = true
 	var optimise: RefCounted = load("res://addons/eventsheet/editor/dock/optimise_dialog.gd").new()
 	optimise.init(dock)
 	optimise.open_batch()
+	var unlocked: bool = not dock._current_sheet.read_only
 	var ok: bool = _measure("Optimise Sheet", optimise._dialog)
+	ok = SUPPORT.pins(NAME, [["Optimise Sheet reads the whole of a sheet still open as a preview", unlocked, true]]) and ok
 	var alone: TreeItem = optimise._tree.get_root().get_child(1).get_child(0)
 	var shown_before: bool = dock._active_view().show_costs
 	optimise._tree.button_clicked.emit(alone, 2, 0, MOUSE_BUTTON_LEFT)
@@ -259,6 +262,9 @@ static func _optimise_and_states() -> bool:
 	states.init(dock)
 	states.open()
 	ok = _measure("Edit States", states._dialog) and ok
+	ok = SUPPORT.pins(NAME, [["Edit States never translates a state's name in Starts as",
+		[states._starts.auto_translate_mode, states._starts.get_popup().auto_translate_mode],
+		[Node.AUTO_TRANSLATE_MODE_DISABLED, Node.AUTO_TRANSLATE_MODE_DISABLED]]]) and ok
 	var said: Array = [states._dialog.title, states._starts.item_count]
 	states._open_cell(1, 0)
 	states._finish_edit(true)
@@ -286,6 +292,16 @@ static func _scripts_in_sheets() -> bool:
 	scripts.open(dock, "res://tests/fixtures/untyped_provider_fixture.gd")
 	var ok: bool = _measure("Scripts in Event Sheets", scripts.window())
 	scripts.window().free()
+	dock.free()
+	return ok
+
+
+## The Translations window as it opens on a project with no catalog yet.
+static func _translations() -> bool:
+	var dock: EventSheetDock = EventSheetEditor.new() as EventSheetDock
+	dock._translation_studio.catalog_target = SUPPORT.own_path("eventforge_plain_window_catalog.csv")
+	dock._translation_studio._build_window()
+	var ok: bool = _measure("Translations", dock._translation_studio._window)
 	dock.free()
 	return ok
 

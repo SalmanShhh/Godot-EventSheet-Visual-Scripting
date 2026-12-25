@@ -1,33 +1,32 @@
 @tool
 class_name EventSheetTranslationStudio
 extends RefCounted
-# Translation Studio (Tools menu), the window "Your game in other languages": the handoff to a
-# translator read top to bottom. A strip of language cards says how far along each language is and
-# how much of it is done; three numbered steps find the text (a sweep of the scripts AND the .tres
-# data assets Godot's POT route cannot see, merged so a finished cell is never clobbered), fill each
-# language, and check what is missing (or try a fake, longer, accented language). Turning a finished
-# language on is Godot's own door, Project Settings > Localization > Translations. Each button reports in a result
-# card under itself; the table (translation_table_view.gd, which draws only the rows on screen)
-# lists every line, and a clicked line opens in its own window. The work is
-# EventSheetTranslationScan / EventSheetGameCatalog on the grid codec: this is the form around it.
+# Translation Studio (Tools menu), the window "Translations": a toolbar, one table and one line. Scan
+# Project finds the text (a sweep of the scripts AND the .tres data assets Godot's POT route cannot
+# see, merged so a finished cell is never clobbered), Add Language gives a language its column (its
+# last entry is a fake, longer, accented language to test with), Import takes a translator's file,
+# and Missing only shows what is left and greys what the game no longer says. A language cell is typed
+# into in the table, a right-clicked line opens in its own window, and each button says its result on
+# the line under the table. Turning a finished language on is Godot's own door, Project Settings >
+# Localization > Translations. The work is EventSheetTranslationScan / EventSheetGameCatalog on the
+# grid codec: this is the form around it.
 
 const TABLE_VIEW_PATH := "res://addons/eventsheet/editor/dock/translation_table_view.gd"
-## Coverage at or above this reads as nearly done on a language card.
+const PLAIN := preload("res://addons/eventsheet/editor/plain_form.gd")
+## Coverage at or above this reads as nearly done.
 const NEARLY_DONE := 80
-
-## The folder Find text sweeps; the sweep itself skips the plugin's own code and the bundled packs.
+## The folder Scan Project sweeps; the sweep itself skips the plugin's own code and the bundled packs.
 var scan_folder: String = "res://"
 ## The catalog every step works on: one .csv, or a folder of them (one per folder of the game).
 ## Empty is the project's own: its i18n/strings.csv when it has one, else the i18n folder.
 var catalog_target: String = ""
 var _dock: Control = null
 var _window: Window = null
-var _languages: HFlowContainer = null
-var _steps_scroll: ScrollContainer = null
-## Button id -> the ResultCard under that button. Only the last button pressed shows its card.
-var _results: Dictionary = {}
-## The table: one catalog file at a time, with its own picker, find and filters.
+var _add: Button = null
+## The table: one catalog file at a time, with its own picker, filter and line of text under it.
 var _table: VBoxContainer = null
+## The languages that were complete when last looked, so completing one is said only once.
+var _complete: Dictionary = {}
 var _line_window: Window = null
 var _line_box: VBoxContainer = null
 ## The catalog row the line window shows, and its key.
@@ -42,8 +41,13 @@ func init(dock: Control) -> void:
 func open() -> void:
 	if _window == null:
 		_build_window()
+	_table.unfound = {}
+	_table.say("")
 	refresh()
-	EventSheetWindowPlacement.popup_centered(_window, Vector2i(EventSheetPalette.scaled(780), EventSheetPalette.scaled(760)))
+	_complete = _complete_now()
+	EventSheetPopupUI.popup_fitted(_window, Vector2i(EventSheetPalette.scaled(780), 0))
+	if _window.is_inside_tree():
+		_table._canvas.grab_focus.call_deferred()
 
 
 ## The catalog every step works on, so the window can never find text into one file and turn on
@@ -52,15 +56,10 @@ func catalog_path() -> String:
 	return catalog_target if not catalog_target.strip_edges().is_empty() else EventSheetTranslationScan.default_catalog_target()
 
 
-## Rereads the catalog into the language strip and the table.
+## Rereads the catalog into the table.
 func refresh() -> void:
 	if _window == null:
 		return
-	_clear(_languages)
-	for entry: Variant in EventSheetTranslationScan.coverage(catalog_path()):
-		if not EventSheetGameCatalog.is_pseudo_locale(str((entry as Dictionary).get("locale", ""))):
-			_languages.add_child(_language_card(entry as Dictionary))
-	_languages.add_child(_button(EventSheetL10n.translate("+ Add a language"), _pick_language))
 	var target: String = catalog_path()
 	_table.show_catalogs(EventSheetTranslationScan.catalog_files(target),
 		"" if EventSheetTranslationScan.is_single_catalog(target) else target, _table.table.path)
@@ -82,92 +81,69 @@ func _button(text: String, action: Callable) -> Button:
 
 
 func _build_window() -> void:
-	_window = Window.new()
-	_window.title = EventSheetL10n.translate("Your game in other languages")
-	_window.close_requested.connect(_window.hide)
-	var box: VBoxContainer = EventSheetPopupUI.form_box()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_child(EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("Languages in this game"),
-		EventSheetPopupUI.muted_text_color()))
-	_languages = HFlowContainer.new()
-	box.add_child(_languages)
-	box.add_child(EventSheetPopupUI.hint_label(EventSheetL10n.translate(
-		"Turn a finished language on in Project Settings > Localization > Translations. Godot makes the translation file from the CSV when it imports it."),
-		EventSheetPalette.scaled_f(560.0)))
-	var catalog_note: EventSheetPopupUI.StateNote = EventSheetPopupUI.StateNote.new(EventSheetPalette.scaled_f(560.0))
-	catalog_note.say(EventSheetL10n.translate("The steps below write the catalog files at once. Ctrl+Z does not take them back."), EventSheetPopupUI.TONE_WARNING)
-	box.add_child(catalog_note)
-	_step(box, "1", EventSheetL10n.translate("Find the text in your game"),
-		EventSheetL10n.translate("Collects every piece of text players read (labels, dialogue, buttons) into the table."),
-		[["find", EventSheetL10n.translate("Find text"), EventSheetL10n.translate("Found the text in your game"), run_extract]])
-	_step(box, "2", EventSheetL10n.translate("Fill in each language"),
-		EventSheetL10n.translate("Type the translations into the table, or bring in a spreadsheet from a translator."),
-		[["add", EventSheetL10n.translate("Add a language"), EventSheetL10n.translate("Added a language"), _pick_language],
-		["bring", EventSheetL10n.translate("Bring in a spreadsheet…"), EventSheetL10n.translate("Brought in a spreadsheet from a translator"),
-			func() -> void: EventSheetPopupUI.browse_file(_window, PackedStringArray(["*.csv ; CSV"]), run_import)]])
-	_step(box, "3", EventSheetL10n.translate("Check what is missing"),
-		EventSheetL10n.translate("Shows how much of each language is done, and which text no longer appears in the game."),
-		[["check", EventSheetL10n.translate("Check"), EventSheetL10n.translate("Checked what is missing"), run_check],
-		["pseudo", EventSheetL10n.translate("Try a fake language"), EventSheetL10n.translate("Made a fake language to test with"), run_pseudo]])
-	# The strip and the steps scroll in the top half; the table keeps the bottom half in view.
-	_steps_scroll = ScrollContainer.new()
-	_steps_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_steps_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_steps_scroll.size_flags_stretch_ratio = 1.4
-	_steps_scroll.add_child(box)
-	var page: VBoxContainer = VBoxContainer.new()
-	page.add_child(_steps_scroll)
-	page.add_child(_build_table())
-	_window.add_child(EventSheetPopupUI.window_body(page))
+	var dialog: AcceptDialog = AcceptDialog.new()
+	dialog.title = EventSheetL10n.translate("Translations")
+	dialog.ok_button_text = EventSheetL10n.translate("Close")
+	dialog.visible = false
+	# The editor stays usable beside it: a line's "Open where it is used" shows a script there.
+	dialog.exclusive = false
+	_window = dialog
+	_table = load(TABLE_VIEW_PATH).new()
+	_table.line_opened.connect(open_line)
+	_table.cell_typed.connect(func(_row: int, _language: String) -> void: _say_complete())
+	_table.missing_toggled.connect(func(on: bool) -> void:
+		if on and not EventSheetTranslationScan.catalog_files(catalog_path()).is_empty() and FileAccess.file_exists(_first_catalog()):
+			run_check())
+	var scan: Button = _button(EventSheetL10n.translate("Scan Project"), run_extract)
+	scan.tooltip_text = EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate(
+		"Collects the text your scripts and resources mark for translation into the table. A finished cell is never overwritten."))
+	_add = _button(EventSheetL10n.translate("Add Language..."), _pick_language)
+	_add.icon = EventSheetEditorIcons.icon("Add")
+	_add.tooltip_text = EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate(
+		"Each language is one more column. Turn a language on in Project Settings > Localization > Translations."))
+	var bring: Button = _button(EventSheetL10n.translate("Import..."),
+		func() -> void: EventSheetPopupUI.browse_file(_window, PackedStringArray(["*.csv ; CSV"]), run_import))
+	bring.tooltip_text = EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate(
+		"Brings in a spreadsheet from a translator. Its blank cells leave yours alone."))
+	var at: int = 1
+	for button: Button in [scan, _add, bring]:
+		_table.tool_bar.add_child(button)
+		_table.tool_bar.move_child(button, at)
+		at += 1
+	_window.add_child(EventSheetPopupUI.margined(_table))
 	_dock.add_child(_window)
 
 
-## One numbered step: its title and one sentence with its buttons beside them, and a result card
-## under the step for each button. A button is [id, label, result card title, action].
-func _step(box: VBoxContainer, number: String, title: String, words: String, buttons: Array) -> void:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", EventSheetPopupUI.ROW_SEPARATION)
-	var badge: PanelContainer = EventSheetPopupUI.metadata_badge(number)
-	badge.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	row.add_child(badge)
-	var column: VBoxContainer = VBoxContainer.new()
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var said: VBoxContainer = VBoxContainer.new()
-	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	said.add_child(EventSheetPopupUI.section_header(title))
-	said.add_child(EventSheetPopupUI.hint_label(words, EventSheetPalette.scaled_f(340.0)))
-	var line: HBoxContainer = HBoxContainer.new()
-	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var head: HBoxContainer = HBoxContainer.new()
-	head.add_child(said)
-	head.add_child(line)
-	column.add_child(head)
-	for spec: Array in buttons:
-		var button: Button = _button(str(spec[1]), spec[3] as Callable)
-		# The step that starts the work is the window's main button.
-		line.add_child(EventSheetPopupUI.main_button(button) if spec[0] == "find" else button)
-		var card: EventSheetPopupUI.ResultCard = EventSheetPopupUI.ResultCard.new(str(spec[2]))
-		card.visible = false
-		column.add_child(card)
-		_results[spec[0]] = card
-	row.add_child(column)
-	box.add_child(row)
-
-
-func _build_table() -> Control:
-	_table = load(TABLE_VIEW_PATH).new()
-	# The cells are the GAME's text, never words of the editor to translate.
-	_table.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_table.line_opened.connect(open_line)
-	return _table
-
-
-## Shows all lines ("all"), only the lines some language still misses ("missing"), or the fake
-## column beside the English ("pseudo").
+## Shows all lines ("all") or only the lines some language still misses ("missing").
 func show_filter(filter: String) -> void:
 	_table.set_filter(filter)
 
-# ── The language strip ─────────────────────────────────────────────────────────────
+# ── Progress ────────────────────────────────────────────────────────────────────────
+
+
+## The languages with no line missing, over every catalog.
+func _complete_now() -> Dictionary:
+	var done: Dictionary = {}
+	for entry: Variant in EventSheetTranslationScan.coverage(catalog_path()):
+		var locale: String = str((entry as Dictionary).get("locale", ""))
+		if _languages_of(PackedStringArray([locale])).has(locale) and int((entry as Dictionary).get("total", 0)) > 0 \
+				and int((entry as Dictionary).get("missing", 0)) == 0:
+			done[locale] = true
+	return done
+
+
+## A language that has just reached every line is told where it is turned on, once.
+func _say_complete() -> void:
+	var lacking: Dictionary = _table.table.missing_by_language()
+	if not lacking.keys().any(func(code: String) -> bool: return int(lacking[code]) == 0 and not _complete.has(code)):
+		return
+	var names: PackedStringArray = PackedStringArray()
+	for locale: String in _complete_now():
+		if not _complete.has(locale):
+			_complete[locale] = true
+			names.append(TranslationServer.get_locale_name(locale))
+	if not names.is_empty():
+		_table.say(EventSheetL10n.translate("%s is complete. Turn it on in Project Settings > Localization > Translations.") % ", ".join(names))
 
 
 ## What one language's card says, from its coverage entry: {name, percent, state, tone, detail,
@@ -191,50 +167,22 @@ func language_state(entry: Dictionary) -> Dictionary:
 		"detail": EventSheetL10n.translate("%d of %d lines. %d missing.") % [covered, total, total - covered]}
 
 
-func _language_card(entry: Dictionary) -> Control:
-	var said: Dictionary = language_state(entry)
-	var tone: Color = EventSheetPopupUI.tone_color(str(said["tone"]))
-	var column: VBoxContainer = VBoxContainer.new()
-	var head: HBoxContainer = HBoxContainer.new()
-	head.add_child(_label(str(said["name"]), EventSheetPopupUI.text_color()))
-	head.add_child(_label(str(entry.get("locale", "")), EventSheetPopupUI.muted_text_color()))
-	var percent: Label = _label("%d%%" % int(said["percent"]), tone)
-	percent.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	head.add_child(percent)
-	column.add_child(head)
-	var bar: ProgressBar = ProgressBar.new()
-	bar.show_percentage = false
-	bar.value = float(said["percent"])
-	bar.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(110.0), EventSheetPalette.scaled_f(4.0))
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var fill: StyleBoxFlat = StyleBoxFlat.new()
-	fill.bg_color = tone
-	bar.add_theme_stylebox_override("fill", fill)
-	column.add_child(bar)
-	column.add_child(_label(str(said["state"]), EventSheetPopupUI.muted_text_color()))
-	var card: PanelContainer = EventSheetPopupUI.panel_section(column)
-	card.tooltip_text = "%s (%s)\n%s" % [said["name"], entry.get("locale", ""), said["detail"]]
-	return card
-
-
-## A label in one of the kit's text colours. Its words are already translated or are the game's own,
-## so it never auto-translates them again.
-func _label(text: String, colour: Color) -> Label:
+## A label whose words are already translated or are the game's own, so it never auto-translates them.
+func _label(text: String) -> Label:
 	var label: Label = Label.new()
 	label.text = text
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	label.add_theme_color_override("font_color", colour)
 	return label
 
 
-## The language picker: every language Godot knows, searched as it is typed.
-func _pick_language() -> void:
+## The language picker: every language Godot knows, searched as it is typed, and last the fake one.
+func _pick_language() -> ConfirmationDialog:
 	var box: VBoxContainer = VBoxContainer.new()
 	var search: LineEdit = LineEdit.new()
 	search.placeholder_text = EventSheetL10n.translate("Search languages…")
 	box.add_child(search)
 	var list: ItemList = EventSheetPopupUI.sized_list(EventSheetPalette.scaled_f(220.0))
+	list.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	box.add_child(list)
 	var fill: Callable = func(wanted: String) -> void:
 		list.clear()
@@ -243,137 +191,138 @@ func _pick_language() -> void:
 			if wanted.is_empty() or name.containsn(wanted) or code.containsn(wanted):
 				list.set_item_metadata(list.add_item("%s  (%s)" % [name, code]), code)
 		list.sort_items_by_text()
+		var fake: int = list.add_item(EventSheetL10n.translate("Fake Language (for testing)"))
+		list.set_item_metadata(fake, EventSheetGameCatalog.PSEUDO_LOCALE)
+		list.set_item_tooltip(fake, EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate(
+			"Accented and longer text, to find what gets cut off or was never marked. Players are never offered it.")))
 	search.text_changed.connect(fill)
 	fill.call("")
-	load("res://addons/eventsheet/editor/small_prompt.gd").open(_window, {"title": EventSheetL10n.translate("Add a language"),
-		"say": EventSheetL10n.translate("Each language is one more column in the table, and one more translation file Godot makes from it."),
-		"body": box, "glyph": "i", "main": EventSheetL10n.translate("Add"),
+	var prompt: ConfirmationDialog = load("res://addons/eventsheet/editor/small_prompt.gd").open(_window,
+		{"title": EventSheetL10n.translate("Add a language"), "body": box, "glyph": "i",
+		"main": EventSheetL10n.translate("Add"),
 		"on_main": func() -> void:
 			if not list.get_selected_items().is_empty():
-				run_add_language(str(list.get_item_metadata(list.get_selected_items()[0])))})
+				add_picked(str(list.get_item_metadata(list.get_selected_items()[0])))})
+	(prompt.find_child("Say", true, false) as Control).visible = false
+	list.item_activated.connect(func(_index: int) -> void: prompt.get_ok_button().pressed.emit())
+	return prompt
+
+
+## What the picker's Add does with the entry picked.
+func add_picked(locale: String) -> Dictionary:
+	return run_pseudo() if locale == EventSheetGameCatalog.PSEUDO_LOCALE else run_add_language(locale)
 
 # ── The buttons (each one is exactly what the suite drives) ─────────────────────────
 
 
-## Step 1: sweeps and writes the translator CSV.
+## Scan Project: sweeps and writes the translator CSV.
 func run_extract() -> Dictionary:
 	var outcome: Dictionary = EventSheetTranslationScan.extract(scan_folder, catalog_path())
-	if _failed("find", outcome):
+	if _failed(outcome):
 		return outcome
 	var keys: int = int(outcome.get("keys", 0))
 	var added: int = int(outcome.get("added", 0))
-	var lines: Array = [_line(EventSheetL10n.translate("%d new lines were added, each with the file and line it came from, for the translator.") % added, EventSheetPopupUI.TONE_OK, catalog_path()),
-		_line(EventSheetL10n.translate("%d lines already in the table were kept as they were: nothing is overwritten.") % (keys - added))]
-	if int(outcome.get("kept", 0)) > 0:
-		lines.append(_line(EventSheetL10n.translate("%d lines are no longer said anywhere. They stay in the table until you remove them (Check shows them).") % int(outcome["kept"]), EventSheetPopupUI.TONE_WARNING))
-	_show_result("find", _left_alone(lines, outcome), PackedStringArray([EventSheetL10n.translate("%d lines") % keys, EventSheetL10n.translate("%d new") % added]))
+	refresh()
+	_mark_unfound()
+	var said: PackedStringArray = PackedStringArray([EventSheetL10n.translate("%d new lines, %d kept as they were.") % [added, keys - added]])
+	var lost: PackedStringArray = PackedStringArray(_table.unfound.keys())
+	if not lost.is_empty():
+		said.append(EventSheetL10n.translate("%d not found in the game.") % lost.size())
+	_say(said, lost, outcome)
 	return outcome
 
 
-## Step 2: one more empty language column.
+## Add Language: one more empty language column.
 func run_add_language(locale: String) -> Dictionary:
 	var outcome: Dictionary = EventSheetTranslationScan.add_locale(catalog_path(), locale)
-	if _failed("add", outcome):
+	if _failed(outcome):
 		return outcome
-	_show_result("add", _left_alone([_line(EventSheetL10n.translate("Every line got an empty %s column. Godot makes a translation file for it, next to the others.") % locale,
-			EventSheetPopupUI.TONE_OK, "%s.%s.translation" % [_first_catalog().get_basename(), locale]),
-		_line(EventSheetL10n.translate("It shows as 0% until text is filled in. Godot makes the translation file; add it under Project Settings > Localization > Translations."), EventSheetPopupUI.TONE_WARNING)], outcome),
-		PackedStringArray([TranslationServer.get_locale_name(locale), EventSheetL10n.translate("1 new column")]))
+	refresh()
+	_say(PackedStringArray([EventSheetL10n.translate("Added %s. Turn it on in Project Settings > Localization > Translations once it is filled in.")
+		% TranslationServer.get_locale_name(locale)]), PackedStringArray(), outcome)
 	return outcome
 
 
-## Step 2: merges a file a translator sent back. A blank cell in it never overwrites anything.
+## Import: merges a file a translator sent back. A blank cell in it never overwrites anything.
 func run_import(returned: String) -> Dictionary:
 	var outcome: Dictionary = EventSheetTranslationScan.import_catalog(returned, catalog_path())
-	if _failed("bring", outcome):
+	if _failed(outcome):
 		return outcome
-	var filled: int = int(outcome.get("filled", 0))
+	refresh()
 	var unknown: PackedStringArray = outcome.get("unknown", PackedStringArray())
-	var lines: Array = [_line(EventSheetL10n.translate("%d cells were filled in from the translator's file.") % filled, EventSheetPopupUI.TONE_OK, catalog_path()),
-		_line(EventSheetL10n.translate("Blank cells in that file left yours alone."))]
+	var said: PackedStringArray = PackedStringArray([EventSheetL10n.translate("%d cells filled from %s.")
+		% [int(outcome.get("filled", 0)), returned.get_file()]])
 	if not unknown.is_empty():
-		lines.append(_line(EventSheetL10n.translate("%d lines in that file are in no script, so they were not added: %s.") % [unknown.size(), _first_few(unknown)], EventSheetPopupUI.TONE_WARNING))
-	_show_result("bring", _left_alone(lines, outcome), PackedStringArray([returned.get_file(), EventSheetL10n.translate("%d cells filled") % filled]))
+		said.append(EventSheetL10n.translate("%d lines were not added: no script says them.") % unknown.size())
+	_say(said, unknown, outcome)
+	_say_complete()
 	return outcome
 
 
-## Step 3: how much of each language is done and which keys no script says any more; the table
+## Missing only: how much of each language is done and which keys no script says any more; the table
 ## switches to the missing lines. Returns {ok, coverage, orphans}.
 func run_check() -> Dictionary:
 	var catalog: Dictionary = EventSheetTranslationScan.read_catalog(_first_catalog())
-	if _failed("check", catalog):
+	if _failed(catalog):
 		return catalog
 	var report: Array = EventSheetTranslationScan.coverage(catalog_path())
-	var orphans: PackedStringArray = EventSheetTranslationScan.orphans(catalog_path(), scan_folder)
-	var lines: Array = []
-	var figures: PackedStringArray = PackedStringArray()
-	for entry: Variant in report:
-		var locale: String = str((entry as Dictionary).get("locale", ""))
-		if not _languages_of(PackedStringArray([locale])).has(locale):
-			continue
-		var said: Dictionary = language_state(entry as Dictionary)
-		var missing: int = int((entry as Dictionary).get("missing", 0))
-		figures.append("%s %d%%" % [locale, int(said["percent"])])
-		lines.append(_line(EventSheetL10n.translate("%s: every line is done.") % said["name"]) if missing == 0
-			else _line(EventSheetL10n.translate("%s: %d lines are missing.") % [said["name"], missing], EventSheetPopupUI.TONE_WARNING))
-	if lines.is_empty():
-		lines.append(_line(EventSheetL10n.translate("The table has no language besides the English yet: Add a language gives it one."), EventSheetPopupUI.TONE_WARNING))
-	lines.append(_line(EventSheetL10n.translate("Every line in the table is still said somewhere.")) if orphans.is_empty()
-		else _line(EventSheetL10n.translate("%d lines are no longer said anywhere: %s. A line your game builds while it runs cannot be seen from here, so read this list rather than deleting on it.") % [orphans.size(), _first_few(orphans)], EventSheetPopupUI.TONE_WARNING))
+	var orphans: PackedStringArray = _mark_unfound()
 	show_filter("missing")
-	_show_result("check", lines, figures)
+	if _languages_of(EventSheetTranslationScan.locales_of(catalog.get("columns", PackedStringArray()))).is_empty():
+		_say(PackedStringArray([EventSheetL10n.translate("The table has no language besides the English yet: Add a language gives it one.")]), PackedStringArray(), {})
+	elif not orphans.is_empty():
+		_say(PackedStringArray([EventSheetL10n.translate("%d lines were not found in the game. They are greyed in the full list.") % orphans.size()]), orphans, {})
 	return {"ok": true, "coverage": report, "orphans": orphans}
 
 
-## Step 3: writes the fake column and shows it. It refuses a real language's column, so fake text can
-## never end up in a locale a player picks.
+## Fake Language: writes the fake column. It refuses a real language's column, so fake text can never
+## end up in a locale a player picks.
 func run_pseudo() -> Dictionary:
 	var outcome: Dictionary = EventSheetGameCatalog.write_pseudo_column(catalog_path())
-	if _failed("pseudo", outcome):
+	if _failed(outcome):
 		return outcome
-	show_filter("pseudo")
-	_show_result("pseudo", _left_alone([_line(EventSheetL10n.translate("The table shows the fake column. Play the game in it with Set Language (qps): text still in plain English was never marked for translation, and anything cut off needs a wider box."), EventSheetPopupUI.TONE_OK, catalog_path()),
-		_line(EventSheetL10n.translate("It is a test column: leave qps out of any language list your players see."), EventSheetPopupUI.TONE_WARNING)], outcome),
-		PackedStringArray([EventSheetL10n.translate("%d lines") % int(outcome.get("rows", 0)), EventSheetL10n.translate("+40% longer, accented")]))
+	refresh()
+	_say(PackedStringArray([EventSheetL10n.translate("Wrote the fake language. Play the game with Set Language (qps); leave it out of the languages players pick.")]),
+		PackedStringArray(), outcome)
 	return outcome
 
 
-## Says a failed outcome in the button's own card and on the status line; true when it failed, or
-## when every catalog was hand-made and so nothing was written (the card then names them).
-func _failed(id: String, outcome: Dictionary) -> bool:
+## Greys the lines the game no longer says, and returns their keys.
+func _mark_unfound() -> PackedStringArray:
+	var orphans: PackedStringArray = EventSheetTranslationScan.orphans(catalog_path(), scan_folder)
+	_table.unfound = {}
+	for key: String in orphans:
+		_table.unfound[key] = true
+	return orphans
+
+
+## Says a failed outcome on the line and on the status bar; true when it failed, or when every catalog
+## was hand-made and so nothing was written (the line then says how many, and its tooltip which).
+func _failed(outcome: Dictionary) -> bool:
 	var ok: bool = bool(outcome.get("ok", false))
 	if _dock != null:
 		_dock._set_status(str(outcome.get("message", "")), not ok)
 	if not ok:
-		_show_result(id, [_line(str(outcome.get("message", "")), EventSheetPopupUI.TONE_ERROR)])
+		_table.say(str(outcome.get("message", "")), true)
 	elif bool(outcome.get("wrote_nothing", false)):
-		_show_result(id, _left_alone([], outcome))
+		refresh()
+		_say(PackedStringArray(), PackedStringArray(), outcome)
 	return not ok or bool(outcome.get("wrote_nothing", false))
 
 
-## Shows `id`'s card with `lines`, hides every other card, and rereads the strip and the table.
-func _show_result(id: String, lines: Array, figures: PackedStringArray = PackedStringArray()) -> void:
-	for key: String in _results:
-		(_results[key] as Control).visible = key == id
-	if _results.has(id):
-		(_results[id] as EventSheetPopupUI.ResultCard).report(lines, figures)
-		_steps_scroll.ensure_control_visible.call_deferred(_results[id])
-	refresh()
-
-
-func _line(text: String, tone: String = EventSheetPopupUI.TONE_OK, file: String = "") -> Dictionary:
-	return {"text": text, "tone": tone, "file": file}
-
-
-## `lines` plus, when a step left hand-made catalogs alone, one more line naming every one of them
-## by its place in the folder: the studio never writes a catalog it did not make.
-func _left_alone(lines: Array, outcome: Dictionary) -> Array:
+## One button's result on the line under the table. What was left out turns it the warning colour and
+## is named in its tooltip; so are hand-made catalogs, which the studio never writes.
+func _say(said: PackedStringArray, left_out: PackedStringArray, outcome: Dictionary) -> void:
 	var places: PackedStringArray = PackedStringArray()
 	for path: String in (outcome.get("left_alone", PackedStringArray()) as PackedStringArray):
 		places.append(path.trim_prefix(catalog_path().rstrip("/") + "/"))
+	var names: PackedStringArray = left_out.slice(0, 20)
+	if left_out.size() > 20:
+		names.append("…")
 	if not places.is_empty():
-		lines.append(_line(EventSheetL10n.translate("%d catalogs here were made by hand, so nothing was written to them: %s.") % [places.size(), ", ".join(places)], EventSheetPopupUI.TONE_WARNING))
-	return lines
+		said.append(EventSheetL10n.translate("%d catalogs made by hand were not written to.") % places.size())
+		names.append_array(places)
+	_table.say(" ".join(said), not left_out.is_empty() or not places.is_empty(), "\n".join(names))
 
 
 ## The real languages of a column list: no source column, no fake one.
@@ -390,12 +339,6 @@ func _languages_of(locales: PackedStringArray) -> PackedStringArray:
 func _first_catalog() -> String:
 	var files: PackedStringArray = EventSheetTranslationScan.catalog_files(catalog_path())
 	return files[0] if not files.is_empty() else catalog_path()
-
-
-## The first five of a list of keys, then an ellipsis: a big game can name thousands, and the card
-## is a summary of them, not the list.
-func _first_few(keys: PackedStringArray) -> String:
-	return ", ".join(keys.slice(0, 5)) + (", …" if keys.size() > 5 else "")
 
 
 func _source_of(record: Dictionary) -> String:
@@ -440,11 +383,8 @@ func open_line(row: int) -> void:
 		var column: VBoxContainer = EventSheetPopupUI.form_box()
 		_line_box = EventSheetPopupUI.form_box()
 		_line_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var scroll: ScrollContainer = ScrollContainer.new()
-		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		scroll.add_child(_line_box)
-		column.add_child(scroll)
+		_line_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		column.add_child(_line_box)
 		var buttons: HBoxContainer = HBoxContainer.new()
 		for spec: Array in [[EventSheetL10n.translate("◀ Previous line"), _table.step_line.bind(-1)],
 				[EventSheetL10n.translate("Next line ▶"), _table.step_line.bind(1)],
@@ -460,7 +400,7 @@ func open_line(row: int) -> void:
 		record[_table.table.columns[index]] = cells[index]
 	_fill_line(line_details(record))
 	if _line_window.is_inside_tree() and not _line_window.visible:
-		EventSheetWindowPlacement.popup_centered(_line_window, Vector2i(EventSheetPalette.scaled(640), EventSheetPalette.scaled(480)))
+		EventSheetWindowPlacement.popup_centered(_line_window, Vector2i(EventSheetPalette.scaled(640), EventSheetPalette.scaled(420)))
 
 
 ## Where the swept folder first says catalog key `key`: [path, line] for a script (line from 1), [path,
@@ -490,48 +430,40 @@ func _fill_line(line: Dictionary) -> void:
 	_line_key = str(line["key"])
 	_line_window.title = EventSheetL10n.translate("Line %s  #%d") % [line["key"], _line_row + 1]
 	_clear(_line_box)
-	var muted: Color = EventSheetPopupUI.muted_text_color()
-	var source: Label = _label(str(line["source"]), EventSheetPopupUI.text_color())
-	source.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	source.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(320.0), 0.0)
-	var said: VBoxContainer = VBoxContainer.new()
-	said.add_child(EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("English (source)"), muted))
-	said.add_child(EventSheetPopupUI.panel_section(source))
-	var seen: VBoxContainer = VBoxContainer.new()
-	seen.add_child(EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("Where players see it"), muted))
+	var grid: GridContainer = PLAIN.grid(_line_box)
+	var rows: Array = [["English", str(line["source"])]]
 	if not str(line["where"]).is_empty():
-		var place: PanelContainer = EventSheetPopupUI.metadata_badge(str(line["where"]))
-		place.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		seen.add_child(place)
-		seen.add_child(_label(EventSheetL10n.translate("Said by %s") % line["who"], EventSheetPopupUI.text_color()))
+		rows.append(["Said at", "%s (%s)" % [line["where"], line["who"]]])
 	if not str(line["note"]).is_empty():
-		seen.add_child(EventSheetPopupUI.hint_label(EventSheetL10n.translate("Note for translators: %s") % line["note"], EventSheetPalette.scaled_f(200.0)))
-	_line_box.add_child(EventSheetPopupUI.responsive_band(said, seen))
-	_line_box.add_child(EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("Every language"), muted))
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 3
-	var statuses: Dictionary = {"done": [EventSheetL10n.translate("Done"), EventSheetPopupUI.TONE_OK],
-		"missing": [EventSheetL10n.translate("Missing"), EventSheetPopupUI.TONE_WARNING],
-		"too_long": [EventSheetL10n.translate("Too long"), EventSheetPopupUI.TONE_WARNING]}
+		rows.append(["Note", str(line["note"])])
+	for pair: Array in rows:
+		var said: Label = _label(str(pair[1]))
+		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		said.custom_minimum_size.x = EventSheetPalette.scaled_f(PLAIN.WIDTH)
+		PLAIN.row(grid, str(pair[0]), said)
+	var languages: Tree = EventSheetPopupUI.table(PackedStringArray(["Language", "Text", "State"]), 160.0,
+		{0: 130.0, 2: 130.0})
+	languages.accessibility_name = EventSheetL10n.translate("Every language")
+	for column: int in 3:
+		languages.set_column_clip_content(column, true)
+	var root: TreeItem = languages.create_item()
+	var room: String = EventSheetL10n.translate("Each line has the room of its English plus 40%, the stretch the fake language tests.")
 	for language: Variant in (line["languages"] as Array):
 		var entry: Dictionary = language as Dictionary
-		var status: Array = statuses[entry["status"]]
-		var tone: Color = EventSheetPopupUI.tone_color(str(status[1]))
-		grid.add_child(_label("%s  %s" % [TranslationServer.get_locale_name(str(entry["locale"])), entry["locale"]], EventSheetPopupUI.text_color()))
-		var text: Label = _label(str(entry["text"]) if entry["status"] != "missing" else EventSheetL10n.translate("Not translated yet"),
-			EventSheetPopupUI.text_color() if entry["status"] != "missing" else tone)
-		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		text.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(280.0), 0.0)
-		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var cell: PanelContainer = EventSheetPopupUI.panel_section(text)
-		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(cell)
-		var verdict: VBoxContainer = VBoxContainer.new()
-		var pill: PanelContainer = EventSheetPopupUI.metadata_badge(str(status[0]), tone)
-		pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		verdict.add_child(pill)
-		if entry["status"] != "missing":
-			verdict.add_child(_label(EventSheetL10n.translate("%d / %d characters") % [str(entry["text"]).length(), line["room"]], tone if entry["status"] == "too_long" else muted))
-		grid.add_child(verdict)
-	_line_box.add_child(grid)
-	_line_box.add_child(EventSheetPopupUI.hint_label(EventSheetL10n.translate("Each line has the room of its English plus 40%, the stretch the fake language tests, so a line that would be cut off shows as too long before anyone plays it.")))
+		var text: String = str(entry["text"])
+		var item: TreeItem = languages.create_item(root)
+		item.set_text(0, "%s (%s)" % [TranslationServer.get_locale_name(str(entry["locale"])), entry["locale"]])
+		item.set_autowrap_mode(1, TextServer.AUTOWRAP_WORD_SMART)
+		item.set_text(1, text)
+		item.set_tooltip_text(1, EventSheetPopupUI.wrapped_tooltip(text))
+		var state: String = EventSheetL10n.translate("Done")
+		if entry["status"] == "missing":
+			state = EventSheetL10n.translate("Missing")
+		elif entry["status"] == "too_long":
+			state = EventSheetL10n.translate("Too long")
+		item.set_text(2, state)
+		if entry["status"] != "done":
+			item.set_custom_color(2, EventSheetPopupUI.tone_color(EventSheetPopupUI.TONE_WARNING))
+		var count: String = "" if entry["status"] == "missing" else EventSheetL10n.translate("%d / %d characters") % [text.length(), line["room"]]
+		item.set_tooltip_text(2, EventSheetPopupUI.wrapped_tooltip(("%s\n%s" % [count, room]).strip_edges()))
+	_line_box.add_child(languages)

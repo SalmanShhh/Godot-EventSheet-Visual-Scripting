@@ -4,6 +4,18 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: Translations is a plain window
+
+- One toolbar, one table and one line: **Scan Project**, **Add Language...**, **Import...**, **Filter Text** and **Missing only**. The table shows the text in the game, then a column per language with its progress in the title. It writes the same files as before.
+- A translation can be typed into the table: double-click a cell, or Enter on it. A catalog made by hand is still never written.
+- **Missing only** replaces Check, and lines the game no longer says are greyed. The fake language is the last entry of Add Language. A line opens in its own window from a right-click, or the Menu key.
+
+### Fixed: five faults in the rebuilt windows
+
+- Optimise Sheet on a `.gd` still open as a preview reads the whole sheet instead of saying there is nothing in it.
+- Edit States never translates your state names in **Starts as**, and Add State, Move Up and Move Down scroll the state into sight.
+- After Save, the Scripts window names the sentence it wrote instead of saying the members are shown again.
+
 ### Fixed: what a newcomer meets in Simple mode, and a crash when a button plays the scene
 
 - Simple mode is still there after a restart: the menus are short, the entry is ticked and the Add toolbar shows. Only the first session had it, and pressing the unticked entry then turned it off.

@@ -12442,3 +12442,33 @@ Attach,Anhängen
 Rows drawn red have an error: point at one to read it. The Doctor has something to say about rows drawn amber: select one to read why.,"Rot gezeichnete Zeilen haben einen Fehler: Zeige auf eine, um ihn zu lesen. Zu bernsteinfarbenen Zeilen hat der Doktor etwas zu sagen: Wähle eine aus, um den Grund zu lesen."
 A behaviour runs on another node. The Test Bench makes a scene with one and plays it.,Ein Verhalten läuft an einem anderen Node. Der Prüfstand erstellt eine Szene mit einem solchen und startet sie.
 Press Both above the sheet and find the line your action just added.,"Drücke Beides über dem Blatt und finde die Zeile, die deine Aktion gerade hinzugefügt hat."
+Decline and the old key stays in your catalogs as an orphan - Translations greys it after Scan Project.,Bei Ablehnung bleibt der alte Schlüssel verwaist in den Katalogen - Übersetzungen graut ihn nach Projekt durchsuchen aus.
+Translations,Übersetzungen
+Scan Project,Projekt durchsuchen
+Collects the text your scripts and resources mark for translation into the table. A finished cell is never overwritten.,"Sammelt den Text, den Skripte und Ressourcen zum Übersetzen markieren, in der Tabelle. Eine ausgefüllte Zelle wird nie überschrieben."
+Add Language...,Sprache hinzufügen...
+Each language is one more column. Turn a language on in Project Settings > Localization > Translations.,Jede Sprache ist eine weitere Spalte. Sprachen werden in Projekteinstellungen > Lokalisierung > Übersetzungen eingeschaltet.
+Import...,Importieren...
+Brings in a spreadsheet from a translator. Its blank cells leave yours alone.,Übernimmt die Tabelle eines Übersetzers. Leere Zellen darin ändern nichts.
+%s is complete. Turn it on in Project Settings > Localization > Translations.,%s ist vollständig. Einschalten in Projekteinstellungen > Lokalisierung > Übersetzungen.
+Fake Language (for testing),Pseudosprache (zum Testen)
+"Accented and longer text, to find what gets cut off or was never marked. Players are never offered it.","Akzentuierter, längerer Text, um Abgeschnittenes und nie Markiertes zu finden. Spielern wird er nie angeboten."
+"%d new lines, %d kept as they were.","%d neue Zeilen, %d unverändert behalten."
+%d not found in the game.,%d im Spiel nicht gefunden.
+Added %s. Turn it on in Project Settings > Localization > Translations once it is filled in.,"%s hinzugefügt. Wenn ausgefüllt, in Projekteinstellungen > Lokalisierung > Übersetzungen einschalten."
+%d cells filled from %s.,%d Zellen aus %s ausgefüllt.
+%d lines were not added: no script says them.,%d Zeilen nicht hinzugefügt: kein Skript sagt sie.
+%d lines were not found in the game. They are greyed in the full list.,%d Zeilen wurden im Spiel nicht gefunden. In der vollen Liste sind sie ausgegraut.
+Wrote the fake language. Play the game with Set Language (qps); leave it out of the languages players pick.,Pseudosprache geschrieben. Mit Set Language (qps) spielen; nicht in die Sprachauswahl der Spieler aufnehmen.
+%d catalogs made by hand were not written to.,%d von Hand erstellte Kataloge wurden nicht beschrieben.
+"Each line has the room of its English plus 40%, the stretch the fake language tests.","Jede Zeile hat den Platz ihres Englischen plus 40 %, die Dehnung, die die Pseudosprache prüft."
+Filter Text,Text filtern
+Only the lines a language still has no text for. Ticking it also looks for lines the game no longer says.,"Nur Zeilen, für die einer Sprache noch Text fehlt. Beim Ankreuzen wird auch nach Zeilen gesucht, die das Spiel nicht mehr sagt."
+Lines,Zeilen
+No lines yet - Scan Project fills it.,Noch keine Zeilen - Projekt durchsuchen füllt sie.
+No line holds that text.,Keine Zeile enthält diesen Text.
+Nothing is missing.,Es fehlt nichts.
+"%s was made by hand, so nothing is written to it.","%s wurde von Hand erstellt, daher wird nichts hineingeschrieben."
+%s (%s of %s),%s (%s von %s)
+Key: %s,Schlüssel: %s
+"Not found in the game. Text built while the game runs cannot be seen, so check before you delete it.","Im Spiel nicht gefunden. Zur Laufzeit zusammengesetzter Text ist nicht sichtbar, also vor dem Löschen prüfen."

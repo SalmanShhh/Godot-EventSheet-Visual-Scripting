@@ -34,6 +34,7 @@ static func run() -> bool:
 	all_passed = _run_hand_made() and all_passed
 	all_passed = _run_table() and all_passed
 	all_passed = _run_view() and all_passed
+	all_passed = _run_typing() and all_passed
 	all_passed = _run_no_em_dash() and all_passed
 	all_passed = _run_every_line_has_every_column() and all_passed
 	_clean()
@@ -150,15 +151,16 @@ static func _run_hand_made() -> bool:
 	# write nothing, fail nothing, and name the catalogs they left alone.
 	var first_add: Dictionary = studio.run_add_language("de")
 	var first_pseudo: Dictionary = EventSheetGameCatalog.write_pseudo_column(hand_folder)
-	var first_card: Label = (studio._results["add"] as EventSheetPopupUI.ResultCard).lines_box.get_child(0).get_child(1) as Label
+	var first_line: Array = [studio._table.status_text(), studio._table._status.tooltip_text]
 	var all_passed: bool = SUPPORT.pins(NAME, [
 		["with only hand-made catalogs, a new language writes nothing and says why",
 			[first_add.get("ok"), first_add.get("left_alone"), str(first_add.get("message", ""))],
 			[true, PackedStringArray([hand_folder + "/strings.csv", hand_folder + "/ui.csv"]),
-				"Wrote nothing: every catalog in %s was made by hand. Find text makes one beside them. 2 hand-made catalog(s) left as they were: %s/strings.csv, %s/ui.csv."
+				"Wrote nothing: every catalog in %s was made by hand. Scan Project makes one beside them. 2 hand-made catalog(s) left as they were: %s/strings.csv, %s/ui.csv."
 				% [hand_folder, hand_folder, hand_folder]]],
-		["...and its card names them instead of announcing a column", [(studio._results["add"] as EventSheetPopupUI.ResultCard).lines_box.get_child_count(), first_card.text],
-			[1, "2 catalogs here were made by hand, so nothing was written to them: strings.csv, ui.csv."]],
+		["...and the line says so instead of announcing a column, naming them on hover",
+			[first_line[0], str(first_line[1]).contains("strings.csv"), str(first_line[1]).contains("ui.csv")],
+			["2 catalogs made by hand were not written to.", true, true]],
 		["the fake column does the same", [first_pseudo.get("ok"), first_pseudo.get("left_alone")],
 			[true, PackedStringArray([hand_folder + "/strings.csv", hand_folder + "/ui.csv"])]],
 		["and both left the hand-made catalogs as written", [FileAccess.get_file_as_string(hand_folder + "/ui.csv"),
@@ -167,9 +169,7 @@ static func _run_hand_made() -> bool:
 	# Notes off: folder mode still writes the notes column, the mark the studio knows its own by.
 	var outcome: Dictionary = scan.extract(hand_project, hand_folder, false)
 	var again: Dictionary = studio.run_extract()
-	var card: PackedStringArray = PackedStringArray()
-	for row: Node in (studio._results["find"] as EventSheetPopupUI.ResultCard).lines_box.get_children():
-		card.append((row.get_child(1) as Label).text)
+	var line: String = studio._table.status_text()
 	all_passed = SUPPORT.pins(NAME, [
 		["the hand-made catalogs are byte for byte as written", [FileAccess.get_file_as_string(hand_folder + "/ui.csv"),
 			FileAccess.get_file_as_string(hand_folder + "/strings.csv")], [HAND_UI, HAND_STRINGS]],
@@ -184,8 +184,7 @@ static func _run_hand_made() -> bool:
 			"2 key(s) in 2 catalog(s) under %s - 2 new, 0 already translated and kept. 2 hand-made catalog(s) left as they were: %s/strings.csv, %s/ui.csv."
 			% [hand_folder, hand_folder, hand_folder]],
 		["a second Find text finds its own catalogs again and adds nothing", [int(again.get("added", -1)), int(again.get("keys", 0))], [0, 2]],
-		["the result card names every hand-made catalog", card[card.size() - 1],
-			"2 catalogs here were made by hand, so nothing was written to them: strings.csv, ui.csv."],
+		["the line under the table counts the hand-made catalogs", line.ends_with("2 catalogs made by hand were not written to."), true],
 		["the studio's own catalog is recognised, a Godot one is not",
 			[scan.is_studio_catalog(hand_folder + "/ui.extracted.csv"), scan.is_studio_catalog(hand_folder + "/ui.csv")], [true, false]],
 		["a hand-made strings.csv does not make the project a one-file target", scan.default_catalog_target(hand_folder), hand_folder],
@@ -262,8 +261,8 @@ static func _run_view() -> bool:
 	view.line_opened.connect(func(row: int) -> void: opened.append(row))
 	view.show_catalogs(EventSheetTranslationScan.catalog_files(own_folder), own_folder, own_folder + "/strings.csv")
 	var first_status: String = view.status_text()
+	var french_title: String = str(view._layout(600.0)[1].title)
 	view.set_filter("missing")
-	var missing_status: String = view.status_text()
 	view.set_search("play")
 	var search_status: String = view.status_text()
 	view.set_search("")
@@ -276,16 +275,52 @@ static func _run_view() -> bool:
 			["dialogue/chapter_03.csv", "strings.csv"]],
 		["and describes what it holds", view._picker.get_item_tooltip(0), "The text the files in res://dialogue/chapter_03/ say."],
 		["the chosen catalog is the one on show", view.table.path, own_folder + "/strings.csv"],
-		["the status line says which lines are on screen", first_status, "Lines 1 to 1 of 2 · in strings.csv"],
-		["missing only counts each language's gaps by its name", missing_status, "Missing only: 1 French lines · in strings.csv"],
+		["the line under the table says where typing is saved", first_status, "Saved at once in strings.csv. Undo does not work here."],
+		["a language's column title says how far along it is", french_title, "French (1 of 2)"],
 		["search counts the lines that hold the text", search_status, "1 of 2 lines hold \"play\" · in strings.csv"],
 		["next and previous open the line they land on, wrapping at the ends", opened, [0, 1, 0]],
 	])
 	view.show_catalogs(PackedStringArray(), own_project + "/no_catalog_yet")
 	all_passed = SUPPORT.check(NAME, "a project with no catalog yet names no file", view.status_text(),
-		"No lines yet - Find text fills it.") and all_passed
+		"") and SUPPORT.check(NAME, "and says in the table's place what fills it", view.empty_text(),
+		"No lines yet - Scan Project fills it.") and all_passed
 	view.free()
 	return all_passed
+
+
+## A cell typed in the grid: one opened and left writes nothing, a hand-made catalog is never written,
+## and a file that changed under the window keeps its change.
+static func _run_typing() -> bool:
+	var made_by_us: String = "keys,en,fr,notes\nPlay,Play,,a.gd:1\nQuit,Quit,,a.gd:2\n"
+	_write(table_file, made_by_us)
+	var view: VBoxContainer = load(VIEW_PATH).new()
+	view.show_catalogs(PackedStringArray([table_file]))
+	view.type_into(0, 1)
+	view.finish_typing(true)
+	var left: String = FileAccess.get_file_as_string(table_file)
+	view.type_into(0, 1)
+	view._field.text = "Jouer"
+	view.finish_typing(false)
+	var escaped: String = FileAccess.get_file_as_string(table_file)
+	view.type_into(0, 1)
+	view._field.text = "Jouer"
+	# A translator's editor saves the other line while the field is open.
+	_write(table_file, made_by_us.replace("Quit,Quit,,", "Quit,Quit,Quitter,"))
+	view.finish_typing(true)
+	var kept: String = FileAccess.get_file_as_string(table_file)
+	_write(table_file, HAND_UI)
+	view.show_catalogs(PackedStringArray([table_file]))
+	view.type_into(0, 1)
+	var rows: Array = [
+		["a cell opened and left writes nothing", left, made_by_us],
+		["nor does one put away with Escape", escaped, made_by_us],
+		["a typed cell is written, over the file as it is now", kept,
+			"keys,en,fr,notes\nPlay,Play,Jouer,a.gd:1\nQuit,Quit,Quitter,a.gd:2\n"],
+		["a hand-made catalog opens no field and says why", [view._field.visible, view.status_text(), FileAccess.get_file_as_string(table_file)],
+			[false, "%s was made by hand, so nothing is written to it." % table_file.get_file(), HAND_UI]],
+	]
+	view.free()
+	return SUPPORT.pins(NAME, rows)
 
 
 static func _write(path: String, text: String) -> void:

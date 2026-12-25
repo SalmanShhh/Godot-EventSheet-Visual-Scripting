@@ -12442,3 +12442,33 @@ Attach,附加
 Rows drawn red have an error: point at one to read it. The Doctor has something to say about rows drawn amber: select one to read why.,红色的行有错误: 指向它即可查看。琥珀色的行是 Doctor 有话要说的行: 选中一行即可查看原因。
 A behaviour runs on another node. The Test Bench makes a scene with one and plays it.,行为要在另一个节点上运行。测试台会创建一个带有该节点的场景并运行它。
 Press Both above the sheet and find the line your action just added.,按事件表上方的“两者”，找到你的动作刚添加的那一行。
+Decline and the old key stays in your catalogs as an orphan - Translations greys it after Scan Project.,如果拒绝，旧键会作为孤立项留在目录中 - 扫描项目后，翻译窗口会将其显示为灰色。
+Translations,翻译
+Scan Project,扫描项目
+Collects the text your scripts and resources mark for translation into the table. A finished cell is never overwritten.,将脚本和资源中标记为需翻译的文本收集到表格中。已填写的单元格不会被覆盖。
+Add Language...,添加语言...
+Each language is one more column. Turn a language on in Project Settings > Localization > Translations.,每种语言占一列。在项目设置 > 本地化 > 翻译中启用语言。
+Import...,导入...
+Brings in a spreadsheet from a translator. Its blank cells leave yours alone.,导入译者的表格。其中的空单元格不会改动您的内容。
+%s is complete. Turn it on in Project Settings > Localization > Translations.,%s 已完成。请在项目设置 > 本地化 > 翻译中启用。
+Fake Language (for testing),伪语言（用于测试）
+"Accented and longer text, to find what gets cut off or was never marked. Players are never offered it.",带重音且更长的文本，用于发现被截断或未标记的内容。不会提供给玩家。
+"%d new lines, %d kept as they were.",新增 %d 行，%d 行保持不变。
+%d not found in the game.,游戏中未找到 %d 行。
+Added %s. Turn it on in Project Settings > Localization > Translations once it is filled in.,已添加 %s。填写完成后，请在项目设置 > 本地化 > 翻译中启用。
+%d cells filled from %s.,已填入 %d 个单元格（来自 %s）。
+%d lines were not added: no script says them.,%d 行未添加：没有脚本使用它们。
+%d lines were not found in the game. They are greyed in the full list.,游戏中未找到 %d 行。它们在完整列表中显示为灰色。
+Wrote the fake language. Play the game with Set Language (qps); leave it out of the languages players pick.,已写入伪语言。用 Set Language (qps) 运行游戏；不要让玩家选到它。
+%d catalogs made by hand were not written to.,%d 个手工制作的目录未被写入。
+"Each line has the room of its English plus 40%, the stretch the fake language tests.",每行可用长度为英文长度加 40%，即伪语言测试的拉伸量。
+Filter Text,筛选文本
+Only the lines a language still has no text for. Ticking it also looks for lines the game no longer says.,仅显示某语言尚无文本的行。勾选时还会查找游戏中已不再使用的行。
+Lines,行
+No lines yet - Scan Project fills it.,还没有任何行 - 扫描项目即可填充。
+No line holds that text.,没有包含该文本的行。
+Nothing is missing.,没有缺失内容。
+"%s was made by hand, so nothing is written to it.",%s 为手工制作，因此不会写入。
+%s (%s of %s),%s（%s / %s）
+Key: %s,键：%s
+"Not found in the game. Text built while the game runs cannot be seen, so check before you delete it.",游戏中未找到。运行时拼接的文本无法检测到，删除前请先确认。

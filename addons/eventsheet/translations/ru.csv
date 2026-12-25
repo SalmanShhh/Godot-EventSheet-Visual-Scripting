@@ -12442,3 +12442,33 @@ Attach,Прикрепить
 Rows drawn red have an error: point at one to read it. The Doctor has something to say about rows drawn amber: select one to read why.,"В красных строках есть ошибка: наведите указатель, чтобы её прочитать. О янтарных строках Doctor может что-то сказать: выберите строку, чтобы прочитать причину."
 A behaviour runs on another node. The Test Bench makes a scene with one and plays it.,Поведение работает на другом узле. Испытательный стенд создаёт сцену с таким узлом и запускает её.
 Press Both above the sheet and find the line your action just added.,"Нажмите «Оба» над листом и найдите строку, которую только что добавило ваше действие."
+Decline and the old key stays in your catalogs as an orphan - Translations greys it after Scan Project.,"Если отказаться, старый ключ останется в каталогах без дела - окно «Переводы» выделит его серым после сканирования проекта."
+Translations,Переводы
+Scan Project,Сканировать проект
+Collects the text your scripts and resources mark for translation into the table. A finished cell is never overwritten.,"Собирает в таблицу текст, отмеченный для перевода в скриптах и ресурсах. Заполненные ячейки не перезаписываются."
+Add Language...,Добавить язык...
+Each language is one more column. Turn a language on in Project Settings > Localization > Translations.,Каждый язык - ещё один столбец. Язык включается в Настройки проекта > Локализация > Переводы.
+Import...,Импорт...
+Brings in a spreadsheet from a translator. Its blank cells leave yours alone.,Переносит таблицу переводчика. Её пустые ячейки ничего не меняют.
+%s is complete. Turn it on in Project Settings > Localization > Translations.,%s: перевод готов. Включите его в Настройки проекта > Локализация > Переводы.
+Fake Language (for testing),Псевдоязык (для проверки)
+"Accented and longer text, to find what gets cut off or was never marked. Players are never offered it.","Текст с диакритикой и длиннее обычного: видно, что обрезается или не отмечено. Игрокам не предлагается."
+"%d new lines, %d kept as they were.","Новых строк: %d, оставлено без изменений: %d."
+%d not found in the game.,Не найдено в игре: %d.
+Added %s. Turn it on in Project Settings > Localization > Translations once it is filled in.,"Добавлен язык: %s. Когда он будет заполнен, включите его в Настройки проекта > Локализация > Переводы."
+%d cells filled from %s.,Заполнено ячеек: %d (из %s).
+%d lines were not added: no script says them.,Не добавлено строк: %d - их нет ни в одном скрипте.
+%d lines were not found in the game. They are greyed in the full list.,Не найдено в игре строк: %d. В полном списке они серые.
+Wrote the fake language. Play the game with Set Language (qps); leave it out of the languages players pick.,Псевдоязык записан. Запустите игру с Set Language (qps); не предлагайте его игрокам.
+%d catalogs made by hand were not written to.,"Каталоги, составленные вручную (%d), не изменялись."
+"Each line has the room of its English plus 40%, the stretch the fake language tests.",У каждой строки есть место под английский текст плюс 40% - столько проверяет псевдоязык.
+Filter Text,Фильтр по тексту
+Only the lines a language still has no text for. Ticking it also looks for lines the game no longer says.,"Только строки, где в каком-то языке нет текста. Заодно ищутся строки, которых в игре больше нет."
+Lines,Строки
+No lines yet - Scan Project fills it.,Строк пока нет - их добавит сканирование проекта.
+No line holds that text.,Нет строк с таким текстом.
+Nothing is missing.,Всё переведено.
+"%s was made by hand, so nothing is written to it.","%s составлен вручную, поэтому в него ничего не записывается."
+%s (%s of %s),%s (%s из %s)
+Key: %s,Ключ: %s
+"Not found in the game. Text built while the game runs cannot be seen, so check before you delete it.","Не найдено в игре. Текст, собираемый во время игры, не виден - проверьте перед удалением."

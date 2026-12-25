@@ -12442,3 +12442,33 @@ Attach,アタッチ
 Rows drawn red have an error: point at one to read it. The Doctor has something to say about rows drawn amber: select one to read why.,赤い行にはエラーがあります。ポインターを合わせると読めます。琥珀色の行は Doctor が指摘している行です。選択すると理由を読めます。
 A behaviour runs on another node. The Test Bench makes a scene with one and plays it.,ビヘイビアは別のノードの上で動きます。テストベンチは、そのノードを入れたシーンを作って実行します。
 Press Both above the sheet and find the line your action just added.,シートの上にある「両方」を押し、アクションが追加した行を探しましょう。
+Decline and the old key stays in your catalogs as an orphan - Translations greys it after Scan Project.,断ると古いキーはカタログに孤立して残ります - 翻訳ではプロジェクトをスキャンした後に灰色で表示されます。
+Translations,翻訳
+Scan Project,プロジェクトをスキャン
+Collects the text your scripts and resources mark for translation into the table. A finished cell is never overwritten.,スクリプトとリソースが翻訳対象にしたテキストを表に集めます。入力済みのセルは上書きされません。
+Add Language...,言語を追加...
+Each language is one more column. Turn a language on in Project Settings > Localization > Translations.,言語は1つにつき1列です。言語はプロジェクト設定 > ローカライゼーション > 翻訳で有効にします。
+Import...,インポート...
+Brings in a spreadsheet from a translator. Its blank cells leave yours alone.,翻訳者の表を取り込みます。空のセルは既存の内容を変えません。
+%s is complete. Turn it on in Project Settings > Localization > Translations.,%s は完了しました。プロジェクト設定 > ローカライゼーション > 翻訳で有効にしてください。
+Fake Language (for testing),テスト用の擬似言語
+"Accented and longer text, to find what gets cut off or was never marked. Players are never offered it.",アクセント付きの長いテキストで、切れる箇所や未指定の箇所を見つけます。プレイヤーには表示されません。
+"%d new lines, %d kept as they were.",新しい行 %d、そのままの行 %d。
+%d not found in the game.,ゲーム内に見つからない行: %d。
+Added %s. Turn it on in Project Settings > Localization > Translations once it is filled in.,%s を追加しました。入力後、プロジェクト設定 > ローカライゼーション > 翻訳で有効にしてください。
+%d cells filled from %s.,%d セルを %s から入力しました。
+%d lines were not added: no script says them.,追加しなかった行: %d（どのスクリプトにもありません）。
+%d lines were not found in the game. They are greyed in the full list.,ゲーム内に見つからない行が %d あります。全一覧では灰色で表示されます。
+Wrote the fake language. Play the game with Set Language (qps); leave it out of the languages players pick.,擬似言語を書き込みました。Set Language (qps) で遊んで確認し、プレイヤーの言語選択には入れないでください。
+%d catalogs made by hand were not written to.,手作業のカタログ %d 件には書き込んでいません。
+"Each line has the room of its English plus 40%, the stretch the fake language tests.",各行の余裕は英語の長さ＋40%です（擬似言語で試す伸び幅）。
+Filter Text,テキストを絞り込む
+Only the lines a language still has no text for. Ticking it also looks for lines the game no longer says.,未翻訳の言語がある行だけを表示します。チェックすると、ゲームで使われなくなった行も調べます。
+Lines,行
+No lines yet - Scan Project fills it.,まだ行がありません - プロジェクトをスキャンすると入ります。
+No line holds that text.,そのテキストを含む行はありません。
+Nothing is missing.,未翻訳はありません。
+"%s was made by hand, so nothing is written to it.",%s は手作業で作られたため、書き込みません。
+%s (%s of %s),%s（%s / %s）
+Key: %s,キー: %s
+"Not found in the game. Text built while the game runs cannot be seen, so check before you delete it.",ゲーム内に見つかりません。実行中に組み立てるテキストは検出できないため、削除前に確認してください。

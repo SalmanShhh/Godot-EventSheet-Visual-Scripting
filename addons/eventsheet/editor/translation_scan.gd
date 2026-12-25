@@ -467,7 +467,7 @@ static func studio_catalogs(target: String, separator: String = ",") -> PackedSt
 ## nothing to write, nothing failed, and the catalogs it left alone named.
 static func only_hand_made(target: String, hand_made: PackedStringArray) -> Dictionary:
 	return {"ok": true, "wrote_nothing": true, "left_alone": hand_made,
-		"message": "Wrote nothing: every catalog in %s was made by hand. Find text makes one beside them.%s" % [target, _left_alone_note(hand_made)]}
+		"message": "Wrote nothing: every catalog in %s was made by hand. Scan Project makes one beside them.%s" % [target, _left_alone_note(hand_made)]}
 
 
 static func _left_alone_note(hand_made: PackedStringArray) -> String:

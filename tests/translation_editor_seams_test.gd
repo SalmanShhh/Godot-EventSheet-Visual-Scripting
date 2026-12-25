@@ -240,17 +240,17 @@ static func _run_studio() -> bool:
 	all_passed = _check("a key from somebody else's file is reported, never invented",
 		", ".join(imported.get("unknown", PackedStringArray())), "A key from another game") and all_passed
 	all_passed = _check("the import says how many cells it really filled", int(imported.get("filled", 0)), 2) and all_passed
-	all_passed = _check("the spreadsheet's card is the one showing", _visible_cards(studio), "bring") and all_passed
-	all_passed = _check("and it says what landed and what it refused", _card_lines(studio, "bring"), PackedStringArray([
-		"✓ 2 cells were filled in from the translator's file. [eventforge_l10n_strings.csv]", "✓ Blank cells in that file left yours alone.",
-		"! 1 lines in that file are in no script, so they were not added: A key from another game."])) and all_passed
+	all_passed = _check("the line says what landed and what was left out", [studio._table.status_text(),
+		studio._table._status.tooltip_text.contains("A key from another game")], [
+		"2 cells filled from %s. 1 lines were not added: no script says them." % RETURNED_PATH.get_file(), true]) and all_passed
 
-	# ---- the language strip: a card per real language, how far along ----
-	var strip: PackedStringArray = PackedStringArray()
-	for card: Node in studio._languages.get_children():
-		strip.append((card as Control).tooltip_text.get_slice("\n", 0) if card is PanelContainer else (card as Button).text)
-	all_passed = _check("the strip has a card per language, then the way to add one", strip,
-		PackedStringArray(["English (en)", "French (fr)", "German (de)", "+ Add a language"])) and all_passed
+	# ---- the columns: the text, then a language each with how far along it is ----
+	var head: PackedStringArray = PackedStringArray()
+	for column: Dictionary in studio._table._layout(600.0):
+		head.append(str(column.title).get_slice(" (", 0))
+	all_passed = _check("the table has the text, then a column per language besides the English", head,
+		PackedStringArray(["Text in the game", "French", "German"])) and all_passed
+
 	var french_state: Dictionary = studio.language_state({"locale": "fr", "total": 8, "covered": 2})
 	all_passed = _check("a quarter-done language reads as under way, with its exact counts", [french_state["percent"], french_state["state"],
 		french_state["detail"]], [25, "In progress", "2 of 8 lines. 6 missing."]) and all_passed
@@ -265,10 +265,10 @@ static func _run_studio() -> bool:
 	var added: Dictionary = studio.run_add_language("ja")
 	all_passed = _check("adding a language writes an empty column for it",
 		", ".join(EventSheetTranslationScan.read_catalog(CATALOG_PATH).get("locales", PackedStringArray())), "en, fr, de, ja") and all_passed
-	all_passed = _check("and its card names the translation file Godot will make", _card_lines(studio, "add")[0],
-		"✓ Every line got an empty ja column. Godot makes a translation file for it, next to the others. [eventforge_l10n_strings.ja.translation]") and all_passed
-	all_passed = _check("adding it twice is refused out loud", [studio.run_add_language("ja").get("ok", true), _card_lines(studio, "add")],
-		[false, PackedStringArray(["✕ %s already has a ja column." % CATALOG_PATH])]) and all_passed
+	all_passed = _check("and the line says where it is turned on", studio._table.status_text(),
+		"Added Japanese. Turn it on in Project Settings > Localization > Translations once it is filled in.") and all_passed
+	all_passed = _check("adding it twice is refused out loud", [studio.run_add_language("ja").get("ok", true), studio._table.status_text()],
+		[false, "%s already has a ja column." % CATALOG_PATH]) and all_passed
 	all_passed = _check("the add outcome is ok the first time", added.get("ok", false), true) and all_passed
 
 	# ---- Check: coverage and the keys nobody says any more, with the table on the missing lines ----
@@ -279,19 +279,18 @@ static func _run_studio() -> bool:
 	all_passed = _check("Check switches the table to the missing lines", studio._table._filter, "missing") and all_passed
 	var total: int = int((EventSheetTranslationScan.read_catalog(CATALOG_PATH).get("rows", []) as Array).size())
 	all_passed = _check("every line misses Japanese, so every line is shown", studio._table.shown_count(), total) and all_passed
-	all_passed = _check("its card reads each language and says a runtime-built key cannot be seen", _card_lines(studio, "check")[3].contains("builds while it runs"), true) and all_passed
-	all_passed = _check("with the share done per language as its figures",
-		(studio._results["check"] as EventSheetPopupUI.ResultCard).figures_label.text, "fr 37%  →  de 12%  →  ja 0%") and all_passed
+	all_passed = _check("the line counts what the game no longer says", studio._table.status_text().contains("not found in the game"), true) and all_passed
+	all_passed = _check("and those lines are greyed, saying why on hover",
+		[studio._table.unfound.has("A line we deleted"), studio._table.unfound.has("Play")], [true, false]) and all_passed
 
-	# ---- the fake language column ----
-	studio.run_pseudo()
-	var titles: PackedStringArray = PackedStringArray()
-	for column: Dictionary in studio._table._layout(600.0):
-		titles.append(str(column.title))
-	all_passed = _check("the fake language shows beside the English, never as a language players get",
-		titles, PackedStringArray(["#", "Text in the game", "English", "Fake (test only)"])) and all_passed
-	all_passed = _check("its cells are the English, accented", studio._table._pseudo.get("Play", ""), "[Ṕłáý]") and all_passed
-	all_passed = _check("and the strip never offers it as a language", studio._languages.get_child_count(), 5) and all_passed
+	# ---- the fake language column, the picker's last entry ----
+	var picker: ConfirmationDialog = studio._pick_language()
+	var list: ItemList = picker.find_children("*", "ItemList", true, false)[0] as ItemList
+	all_passed = _check("Add Language ends with the fake one", list.get_item_text(list.item_count - 1), "Fake Language (for testing)") and all_passed
+	picker.free()
+	studio.add_picked(EventSheetGameCatalog.PSEUDO_LOCALE)
+	all_passed = _check("its column is the English, accented", str((EventSheetTranslationScan.read_catalog(CATALOG_PATH).get("by_key", {}).get("Play", {}) as Dictionary).get("qps", "")), "[Ṕłáý]") and all_passed
+	all_passed = _check("and the table never offers it as a language", studio._table._layout(600.0).size(), 4) and all_passed
 
 	# ---- the line window: one line, every language, measured against its room ----
 	studio.show_filter("all")
@@ -651,7 +650,7 @@ static func _run_key_rename() -> bool:
 	all_passed = _check("the offer appears when a catalog really holds the old key", offered, true) and all_passed
 	all_passed = _check("and it says what declining costs",
 		(editor._translation_key_dialog._dialog.find_child("Note", true, false) as Label).text,
-		"Decline and the old key stays in your catalogs as an orphan - Translation Studio ▸ Check lists it.") and all_passed
+		"Decline and the old key stays in your catalogs as an orphan - Translations greys it after Scan Project.") and all_passed
 	var committed: Dictionary = editor._translation_key_dialog.confirm()
 	all_passed = _check("confirming rewrites the catalog",
 		str(EventSheetTranslationScan.read_catalog(CATALOG_PATH).get("by_key", {}).keys()[1]), "Start") and all_passed
@@ -672,7 +671,7 @@ static func _run_key_rename() -> bool:
 		editor._translation_key_dialog.offer("Press any key", "Press any key to start"), false) and all_passed
 	all_passed = _check("but it IS spoken, naming the file and what happens to the old key",
 		editor._translation_key_dialog.last_refusal,
-		"%s already holds \"Press any key to start\" - renaming onto it would merge two sentences into one. The row now says the new sentence, and the old key keeps its translations - Translation Studio ▸ Check lists it." % CATALOG_PATH) and all_passed
+		"%s already holds \"Press any key to start\" - renaming onto it would merge two sentences into one. The row now says the new sentence, and the old key keeps its translations - Translations greys it after Scan Project." % CATALOG_PATH) and all_passed
 	all_passed = _check("and neither key was touched",
 		str((EventSheetTranslationScan.read_catalog(CATALOG_PATH).get("by_key", {}).get("Press any key", {}) as Dictionary).get("fr", "")),
 		"Appuyez sur une touche") and all_passed

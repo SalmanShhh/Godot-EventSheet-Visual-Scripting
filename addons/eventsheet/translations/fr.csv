@@ -12442,3 +12442,33 @@ Attach,Attacher
 Rows drawn red have an error: point at one to read it. The Doctor has something to say about rows drawn amber: select one to read why.,Les lignes en rouge ont une erreur : pointez-en une pour la lire. Le Docteur a quelque chose à dire sur les lignes en ambre : sélectionnez-en une pour lire pourquoi.
 A behaviour runs on another node. The Test Bench makes a scene with one and plays it.,Un comportement agit sur un autre nœud. Le Banc d'essai crée une scène qui en contient un et la lance.
 Press Both above the sheet and find the line your action just added.,Appuyez sur Les deux au-dessus de la feuille et trouvez la ligne que votre action vient d'ajouter.
+Decline and the old key stays in your catalogs as an orphan - Translations greys it after Scan Project.,"Si vous refusez, l'ancienne clé reste orpheline dans vos catalogues - Traductions la grise après Analyser le projet."
+Translations,Traductions
+Scan Project,Analyser le projet
+Collects the text your scripts and resources mark for translation into the table. A finished cell is never overwritten.,Rassemble dans le tableau le texte que vos scripts et ressources marquent à traduire. Une case remplie n'est jamais écrasée.
+Add Language...,Ajouter une langue...
+Each language is one more column. Turn a language on in Project Settings > Localization > Translations.,Chaque langue est une colonne de plus. Activez une langue dans Paramètres du projet > Localisation > Traductions.
+Import...,Importer...
+Brings in a spreadsheet from a translator. Its blank cells leave yours alone.,Reprend le tableur d'un traducteur. Ses cases vides laissent les vôtres intactes.
+%s is complete. Turn it on in Project Settings > Localization > Translations.,%s est complet. Activez-le dans Paramètres du projet > Localisation > Traductions.
+Fake Language (for testing),Fausse langue (pour tester)
+"Accented and longer text, to find what gets cut off or was never marked. Players are never offered it.","Texte accentué et plus long, pour repérer ce qui est coupé ou jamais marqué. Jamais proposé aux joueurs."
+"%d new lines, %d kept as they were.","%d nouvelles lignes, %d conservées telles quelles."
+%d not found in the game.,%d introuvables dans le jeu.
+Added %s. Turn it on in Project Settings > Localization > Translations once it is filled in.,"%s ajouté. Une fois rempli, activez-le dans Paramètres du projet > Localisation > Traductions."
+%d cells filled from %s.,%d cases remplies depuis %s.
+%d lines were not added: no script says them.,%d lignes non ajoutées : aucun script ne les dit.
+%d lines were not found in the game. They are greyed in the full list.,%d lignes sont introuvables dans le jeu. Elles sont grisées dans la liste complète.
+Wrote the fake language. Play the game with Set Language (qps); leave it out of the languages players pick.,Fausse langue écrite. Jouez avec Set Language (qps) ; ne la proposez pas aux joueurs.
+%d catalogs made by hand were not written to.,%d catalogues faits à la main n'ont pas été modifiés.
+"Each line has the room of its English plus 40%, the stretch the fake language tests.","Chaque ligne a la place de son anglais plus 40 %, l'allongement que teste la fausse langue."
+Filter Text,Filtrer le texte
+Only the lines a language still has no text for. Ticking it also looks for lines the game no longer says.,Seulement les lignes sans texte dans une langue. Cocher cherche aussi les lignes que le jeu ne dit plus.
+Lines,Lignes
+No lines yet - Scan Project fills it.,Aucune ligne - Analyser le projet la remplit.
+No line holds that text.,Aucune ligne ne contient ce texte.
+Nothing is missing.,Rien ne manque.
+"%s was made by hand, so nothing is written to it.",%s a été fait à la main : rien n'y est écrit.
+%s (%s of %s),%s (%s sur %s)
+Key: %s,Clé : %s
+"Not found in the game. Text built while the game runs cannot be seen, so check before you delete it.",Introuvable dans le jeu. Le texte construit pendant l'exécution est invisible : vérifiez avant de supprimer.
