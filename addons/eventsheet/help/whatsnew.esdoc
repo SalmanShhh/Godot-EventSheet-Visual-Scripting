@@ -6,6 +6,31 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Added: hazard groups, headroom and giving up in Platformer Pathfinding
+
+- **Add Hazard Group** and **Remove Hazard Group** treat the nodes of a Godot group as hazards; an agent whose way goes through a new one plans again. **Clear Hazards Of Kind** removes one kind. Clear Hazards also forgets the groups.
+- **Headroom** (Inspector, and in Set Movement Limit): 1 lets a body shorter than one tile use one tile tunnels.
+- **Give Up After** (Inspector, off by default): after that many re-plans with no tile gained the agent stops with On Path Failed, reason `no_progress`.
+- With Debug Log on, a finished build prints how many separate regions the graph has.
+
+### Fixed: Platformer Pathfinding bodies, hazards, patrols and portals
+
+- A body taller than two tiles is no longer routed where it cannot fit.
+- A flown jump is judged by the body along its arc against hazards: a hazard at the top of the arc now blocks it, and one the jump clears no longer does.
+- A route to the nearest reachable spot no longer ends under a crusher. A hazard that covers its node's travel shrinks back once the node has stopped for good.
+- An agent held up by another body waits up to three Stuck Timeouts before On Waypoint Stuck.
+- A patrolling guard knocked to another floor patrols that one. Patrollers turn when a quarter tile is left between their bodies, so wide ones no longer press into each other. Patrol Direction works on marker patrols.
+- Idle separation starts afresh once the body has been moved.
+- Set Portal Position holds on a portal that followed nodes. A portal with an end off the ground warns once.
+
+### Faster: opening, compiling and checking scripts
+
+- A line is asked only about the rows it could be, so opening a script as a sheet, running the Doctor and renaming across a project take a fraction of the time. What each line reads as is unchanged.
+
+### Faster: searching the add window
+
+- One and two typed letters answer sooner, and so does every key after the first in Add event: what a listed row says is written once while the window is open. The rows and their order are unchanged.
+
 ### Fixed: scaled and oblong tiles
 
 - A scaled tile layer is measured as it is drawn: jumps, drops, gaps and arrival distances follow the size a tile has on screen, not the size in its TileSet.

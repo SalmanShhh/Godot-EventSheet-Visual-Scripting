@@ -144,7 +144,10 @@ never fails - it routes to the closest reachable node instead (the right default
 tiles or the graph: deadly hazards block their edges outright (and are never picked as a
 `nearest` goal), danger hazards multiply their edges' cost by 4 so the router detours whenever
 a clean route exists and grits through only when there is none. On Hazard Entered fires if the
-agent ends up inside one anyway (knockback, a mid-air clip) - that is the damage hook.
+agent ends up inside one anyway (knockback, a mid-air clip) - that is the damage hook. A jump is
+judged by the body along its arc, so a hazard it flies over does not block it and one at the top of
+the arc does. **Add Hazard Group** treats every node of a Godot group as a hazard, joining and
+leaving with the group. A `nearest` route that cannot reach its target does not end under a crusher.
 
 **Moving hazards can cover their whole travel.** A hazard from a node (Add Hazard From Node, Add
 Tracked Hazard) normally covers where the node is now. Turn on **Hazards Cover Travel** (a property,
@@ -153,7 +156,9 @@ through, learned as it moves: a saw on a rail is dangerous along the whole rail.
 Travel** gives the range by hand (the node's position at each end) so the whole lane is a hazard
 from the first tick. Hazard Area reads the area a hazard covers. A moving shape is covered by the
 box around its two ends, which is more than it covers on a diagonal rail. The option is off by
-default, so hazards you already have behave as they did.
+default, so hazards you already have behave as they did. A hazard whose node has stood still for
+five seconds, and twice as long as it ever rested, goes back to covering only where it is (not a
+crusher, and not a travel you gave).
 
 **Crushers are waited out.** A moving obstacle that cannot be ridden - a press, a thwomp, a
 sliding wall - is a hazard of its own kind. **Add Crusher From Node** makes the area the node
@@ -215,7 +220,7 @@ also works alone, with any strategy.
 **Nearest really means nearest.** In `nearest` mode a target the agent cannot reach is not a
 failure: the route goes to the closest node the search could reach. `reach` mode still fails,
 and Path Fail Reason says why (`no_graph`, `no_start_node`, `no_goal_node`, `no_path`,
-`max_nodes_reached`, `no_ledge`, `no_target`).
+`max_nodes_reached`, `no_ledge`, `no_target`, `no_progress`).
 
 **Jump-through platforms on their own layer.** Auto Build reads every enabled TileMapLayer the
 body collides with, so a level with the ground on one layer and the platforms on another works as
@@ -225,6 +230,15 @@ Graph for each further layer. A tile is read on the physics layer the body's col
 **Scaled and oblong tiles.** A layer's cells are measured as they are drawn: its scale and its
 parents' count, and tiles may be wider than they are tall. Grid Tile Size answers with the height.
 A layer that is rotated, slanted or upside down is not read.
+
+**Headroom fits the body.** A standing cell needs **Headroom** open tiles (2 by default), and more
+for a body whose collision shapes are taller. Set it to 1 to let a body shorter than one tile use
+one tile tunnels. Agents of different heights can share a Map Tag: each leaves out the places too
+low for it.
+
+**Bodies in the way, and giving up.** An agent held up by another body standing on open ground waits
+up to three Stuck Timeouts before On Waypoint Stuck. With **Give Up After** set, that many re-plans
+that get it no tile closer end the route with On Path Failed (`no_progress`).
 
 **Maps without a TileMapLayer.** Create Obstacle Map starts an empty grid of a cell size you
 pick; Set Tile State marks cells `solid`, `clear`, `jump_thru`, `slope_left`, `slope_right`,
@@ -302,8 +316,10 @@ they are placed on.
 | Set Max Paths Per Tick | `count` (int) | The SHARED budget across all agents: extra route requests defer a tick (Is Path Pending) instead of spiking the frame. 0 or less = no limit. |
 | Add Portal | `from_x`, `from_y`, `to_x`, `to_y` (float), `bidirectional` (bool) | Links two world positions: routes through it walk to the entrance and BLINK to the exit (On Portal Taken). Survives Regenerate. |
 | Clear Portals | (none) | Removes every registered portal. |
-| Add Hazard | `x`, `y`, `width`, `height` (float), `deadly` (bool) | Marks a world rectangle as hazardous. Deadly: routes never pass through it. Not deadly: routes pay 4x to cross. Applies to routing instantly - no rebuild. |
-| Clear Hazards | (none) | Removes every registered hazard. |
+| Add Hazard | `x`, `y`, `width`, `height` (float), `deadly` (bool) | Marks a world rectangle (`x`, `y` is its top left corner) as hazardous. Deadly: routes never pass through it. Not deadly: routes pay 4x to cross. Applies to routing instantly - no rebuild. |
+| Clear Hazards | (none) | Removes every registered hazard and forgets the hazard groups. |
+| Add Hazard Group / Remove Hazard Group | `group` (String), `deadly` (bool) / `group` | Every node of the group is a hazard shaped like its collision shapes (one tile with none), checked about four times a second; a node with a hazard added by hand keeps that one. |
+| Clear Hazards Of Kind | `kind` (`areas`/`tiles`/`from_nodes`/`crushers`) | Removes one kind of hazard; `from_nodes` forgets the groups too. |
 | Add Moving Platform | `platform` (Node), `from_x`, `from_y`, `to_x`, `to_y` (float) | Registers a moving platform (an AnimatableBody2D your sheet animates between exactly these endpoints): the graph gains PLATFORM links between the ledges beside the deck at each end, and a routed agent waits, boards, rides, and walks off. Survives Regenerate. |
 | Remove Moving Platform | `platform` (Node) | Unregisters one platform: its links go at once and agents routed over it plan again. |
 | Add Tile Layer To Nav Graph | `layer` (TileMapLayer) | Reads one more tile layer into the same graph and rebuilds that area. Same tile size and scale as the first layer, a whole number of tiles away. |
@@ -314,7 +330,7 @@ they are placed on.
 | Set Path Strategy | `strategy` (`balanced`/`shortest`/`safest`/`ground_hugging`/`no_falling`/`walk_only`) | How routes are priced from now on; the route under way is planned again (not a patrol). |
 | Set Max Traversal Drop | `pixels` (float) | Jumps and falls landing lower than this are left out of routes (-1 = no limit); the route under way is planned again. |
 | Set Drift Repath Distance | `pixels` (float) | Knocked this far off its leg, the agent re-plans (On Repath). 0 = off. |
-| Set Movement Limit | `limit` (`jump_height`/`jump_distance`/`max_fall`), `value` (float) | Overrides a derived limit; Regenerate afterwards. |
+| Set Movement Limit | `limit` (`jump_height`/`jump_distance`/`max_fall`/`headroom`), `value` (float) | Overrides a derived limit; Regenerate afterwards (`headroom` rebuilds by itself). |
 | Jump Toward | `x`, `y` (float) | A full-strength leap at a point with no route - lunges and pounces. Fires On Jump Toward Launched. |
 | Teleport To | `x`, `y` (float) | Moves the agent without throwing its route away. |
 | Start Patrol / Stop Patrol | `dwell`, `edge_distance` (float) / (none) | Walks the platform end to end, waiting `dwell` seconds at each end, `edge_distance` px back from it. |
@@ -338,7 +354,7 @@ they are placed on.
 | Set Portal Speed | `portal_id` (int), `speed` (float) | Changes a gradual portal's travel speed in px/s. |
 | Set Portal Tag | `portal_id` (int), `tag` (String) | Replaces a portal's tags. |
 | Set Portal Ignore Hazards | `portal_id` (int), `ignore` (bool) | On: routes use the portal even when a hazard covers it. |
-| Set Portal Position | `portal_id` (int), `from_x`, `from_y`, `to_x`, `to_y` (float) | Moves a portal's entrance and exit, keeping its id, type, cost, speed and tags - call it on a timer to follow a moving platform. |
+| Set Portal Position | `portal_id` (int), `from_x`, `from_y`, `to_x`, `to_y` (float) | Moves a portal's entrance and exit, keeping its id, type, cost, speed and tags - call it on a timer to follow a moving platform. A portal that followed nodes stops following them. An end with no standing cell within 2 cells is warned about once and links when there is ground. |
 | Add Hazard From Node | `target` (Node), `deadly` (bool) | Turns a node into a hazard shaped like its collision shapes (a rotated shape is covered by its bounding box). It follows the node and removes itself when the node is freed. |
 | Remove Hazard From Node | `target` (Node) | Switches that node's hazard off without freeing the node. |
 | Set Tile Hazard | `gx`, `gy` (int), `level` (`deadly`/`danger`/`clear`) | Marks one grid cell: deadly never crossed, danger costs extra, clear removes the mark. |
@@ -451,6 +467,8 @@ they are placed on.
 | `build_budget_ms` | `4.0` | Milliseconds of each physics frame a graph build may use; a big level builds a little per frame, a small one inside the call. 0 = build it all in one call. |
 | `run_up_jumps` | `true` | Plan jumps that only land with a running start and have the agent back up and run at them. Off = every jump leaves from a standstill. |
 | `hazards_cover_travel` | `false` | A hazard added from a node covers every place the node has moved through, not only where it is now. |
+| `headroom` | `2` | Open tiles an agent wants above the ground. A taller body always gets what it needs. |
+| `give_up_after` | `0` | Re-plans without getting a tile closer before the agent gives up (0 = never). |
 
 ### Inspector properties are ACEs too
 
