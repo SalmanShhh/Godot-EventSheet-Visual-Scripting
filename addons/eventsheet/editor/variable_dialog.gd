@@ -1049,7 +1049,7 @@ func _rebuild_axes(kind: String) -> void:
 		edit.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(52.0), 0.0)
 		edit.text = str(parsed[axis]) if parsed != null and typeof(parsed) != TYPE_STRING else "0"
 		_axis_box.add_child(edit)
-		edit.ready.connect(func() -> void: _dialog.register_text_enter(edit), CONNECT_ONE_SHOT)
+		edit.ready.connect(_dialog.register_text_enter.bind(edit), CONNECT_ONE_SHOT)
 		edits.append(edit)
 	for edit: LineEdit in edits:
 		edit.text_changed.connect(func(_text: String) -> void:

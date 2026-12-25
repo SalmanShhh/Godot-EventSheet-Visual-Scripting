@@ -3273,8 +3273,17 @@ static func _emit_event_body(
 			had_body = true
 		# The variables of this event, declared where its body starts. A Static local is a class member
 		# written elsewhere; an opened file's own `var` lines are rows of the body, never these.
+		# A name a code row of this event declares itself is left to that line: two would not parse.
+		var declared_by_code: Dictionary = {}
+		if not event_row.local_variables.is_empty():
+			var declaration: RegEx = RegEx.create_from_string("(?m)^(?:var|const)[ \\t]+(\\w+)")
+			for action: Variant in event_row.actions:
+				if action is RawCodeRow:
+					for found: RegExMatch in declaration.search_all((action as RawCodeRow).code):
+						declared_by_code[found.get_string(1)] = true
 		for local_variable: LocalVariable in event_row.local_variables:
-			if local_variable == null or local_variable.static_local or local_variable.name.strip_edges().is_empty():
+			if local_variable == null or local_variable.static_local or local_variable.name.strip_edges().is_empty() \
+					or declared_by_code.has(local_variable.name):
 				continue
 			var literal: String = str(local_variable.default_value) if local_variable.expression_default \
 				else _to_code_literal(local_variable.default_value)
