@@ -3714,7 +3714,7 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 					if not _sheet_function_body_lift:
 						# A handler's events are rows of the sheet, so the compiler is told this fence
 						# is written inside their function.
-						body_fence.set_meta(EventSheetCompiler.BodyRegions.IN_BODY_META, true)
+						body_fence.set_meta(load(EventSheetCompiler.BODY_REGIONS_PATH).IN_BODY_META, true)
 						_handler_fences_taken = true
 					rows.append(body_fence)
 					index += int(body_claim["consumed"])

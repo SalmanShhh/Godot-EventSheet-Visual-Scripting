@@ -5,6 +5,8 @@ extends RefCounted
 ## belong to. Where they cannot, the reader is told at once and no region is made, so a save never holds
 ## an empty one.
 
+const BodyRegions := preload("res://addons/eventforge/compiler/body_regions.gd")
+
 
 ## Why these runs ([first, last] in `container`) cannot be surrounded, or "" when they can be tried.
 static func problem(sheet: EventSheetResource, container: Array, runs: Array) -> String:
@@ -29,8 +31,8 @@ static func surround(sheet: EventSheetResource, container: Array, runs: Array, n
 		var closer: CustomBlockRow = EventSheetRegionFacts.make_fence("", true)
 		if plain[index]:
 			inside += 1
-			opener.set_meta(EventSheetCompiler.BodyRegions.IN_BODY_META, true)
-			closer.set_meta(EventSheetCompiler.BodyRegions.IN_BODY_META, true)
+			opener.set_meta(BodyRegions.IN_BODY_META, true)
+			closer.set_meta(BodyRegions.IN_BODY_META, true)
 		container.insert(int(runs[index][1]) + 1, closer)
 		container.insert(int(runs[index][0]), opener)
 	if inside == 0 or _reads_back(sheet, written_before, inside):
@@ -43,9 +45,9 @@ static func surround(sheet: EventSheetResource, container: Array, runs: Array, n
 static func unwritten(sheet: EventSheetResource) -> int:
 	var rows: Array = sheet.events
 	var count: int = 0
-	var carried: Dictionary = EventSheetCompiler.BodyRegions.ride(rows, {}, {})
+	var carried: Dictionary = BodyRegions.ride(rows, {}, {})
 	for row: Variant in carried:
-		if EventSheetRegionFacts.is_opening_fence(row) and (row as CustomBlockRow).has_meta(EventSheetCompiler.BodyRegions.NEW_META):
+		if EventSheetRegionFacts.is_opening_fence(row) and (row as CustomBlockRow).has_meta(BodyRegions.NEW_META):
 			var at: int = rows.find(row) + 1
 			while at < rows.size() and rows[at] is RawCodeRow:
 				at += 1
@@ -64,7 +66,7 @@ static func _in_function(sheet: EventSheetResource, container: Array, run: Array
 	for index: int in range(int(run[0]), int(run[1]) + 1):
 		var row: Variant = container[index]
 		if row is EventRow and not (row as EventRow).trigger_id.is_empty():
-			functions[EventSheetCompiler.BodyRegions.function_of(row)] = true
+			functions[BodyRegions.function_of(row)] = true
 		elif row is EventRow or row is EventGroup:
 			return null
 		elif not (row is CommentRow or EventSheetRegionFacts.is_fence(row)):
@@ -94,7 +96,7 @@ static func _opened(sheet: EventSheetResource, source: String) -> EventSheetReso
 static func _body_regions(sheet: EventSheetResource) -> int:
 	var found: int = 0
 	for row: Variant in sheet.events:
-		if EventSheetRegionFacts.is_opening_fence(row) and (row as CustomBlockRow).has_meta(EventSheetCompiler.BodyRegions.IN_BODY_META):
+		if EventSheetRegionFacts.is_opening_fence(row) and (row as CustomBlockRow).has_meta(BodyRegions.IN_BODY_META):
 			found += 1
 	return found
 

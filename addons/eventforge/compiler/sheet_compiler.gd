@@ -215,8 +215,8 @@ static var _row_fences_before: Dictionary = {}
 static var _row_fences_after: Dictionary = {}
 # The regions drawn around events of an opened file (compiler/body_regions.gd): the rows its events
 # carry, which are written nowhere else.
-const BodyRegions = preload("res://addons/eventforge/compiler/body_regions.gd")
-const CodeScan = preload("res://addons/eventforge/code_scan.gd")
+const BODY_REGIONS_PATH := "res://addons/eventforge/compiler/body_regions.gd"
+const CODE_SCAN_PATH := "res://addons/eventforge/code_scan.gd"
 static var _body_region_rows: Dictionary = {}
 # A comment row among a sheet's top-level or grouped rows is written right above the event it sits
 # over, at that event's indent, inside the function the event lands in. Each such EventRow maps to the
@@ -1183,7 +1183,7 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 	# preserved prelude rows, and the group headers pass below rewrites only the ones whose group changed.
 	var group_decls: Array = []
 	_collect_groups(sheet.events, group_decls, {}, _group_slugs)
-	_body_region_rows = BodyRegions.ride(sheet.events, _row_fences_before, _row_fences_after)
+	_body_region_rows = load(BODY_REGIONS_PATH).ride(sheet.events, _row_fences_before, _row_fences_after)
 	if not sheet.includes.is_empty() or not sheet.uses_addons.is_empty() or not sheet.requires_behaviors.is_empty():
 		(result["warnings"] as Array).append("GDScript-backed sheets ignore Includes/Uses/Requires - the .gd file is the source of truth (write the equivalent code directly).")
 	var lines: PackedStringArray = PackedStringArray()
@@ -1502,11 +1502,11 @@ static func _write_into_existing(lines: PackedStringArray, function_name: String
 	if head < 0 or not lines[head].get_slice("#", 0).strip_edges().ends_with(":"):
 		return false
 	# The function's own statement, so a list or a string with lines at the margin is not cut in two.
-	var last: int = CodeScan.statement_end(lines, head) - 1
+	var last: int = int(load(CODE_SCAN_PATH).statement_end(lines, head)) - 1
 	while last > head and lines[last].strip_edges().is_empty():
 		last -= 1
 	if not body.is_empty():
-		lines[head] = CodeScan.use_own_delta(lines[head], body, 0, lines)
+		lines[head] = load(CODE_SCAN_PATH).use_own_delta(lines[head], body, 0, lines)
 		if last > head and lines[last].strip_edges() == "pass" and lines[last].count("\t") == 1:
 			lines.remove_at(last)
 			_shift_source_map(source_map, last + 2, -1)
@@ -1717,7 +1717,7 @@ static func _emit_anchored_trigger_function(events: Array, lines: PackedStringAr
 		var anchored_head: int = handler_body_start - 1
 		while anchored_head > 0 and not lines[anchored_head].begins_with("func "):
 			anchored_head -= 1
-		lines[anchored_head] = CodeScan.use_own_delta(lines[anchored_head], lines, handler_body_start, lines)
+		lines[anchored_head] = load(CODE_SCAN_PATH).use_own_delta(lines[anchored_head], lines, handler_body_start, lines)
 
 
 ## A menu handler's body: `match id:` with one case per item of that menu, in sheet order - the
@@ -2963,7 +2963,7 @@ static func _emit_grouped_trigger_functions(event_rows: Array, lines: PackedStri
 		if not _has_statement(lines, handler_body_start):
 			lines.append("\tpass")
 		if not source_header.is_empty():
-			lines[head_at] = CodeScan.use_own_delta(lines[head_at], lines, handler_body_start, lines)
+			lines[head_at] = load(CODE_SCAN_PATH).use_own_delta(lines[head_at], lines, handler_body_start, lines)
 		# The split-out coroutines follow their dispatcher immediately, in event order.
 		for event_entry: Variant in split_events:
 			lines.append("")

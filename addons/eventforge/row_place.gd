@@ -9,7 +9,7 @@ extends RefCounted
 const CLOSES_FILE_META := "__closes_file"
 
 const NodeVariables := preload("res://addons/eventforge/compiler/node_variables.gd")
-const CodeScan := preload("res://addons/eventforge/code_scan.gd")
+const CODE_SCAN_PATH := "res://addons/eventforge/code_scan.gd"
 
 
 ## The line a new member variable goes on, among a file's lines: {line, blank_above, blank_below}.
@@ -39,7 +39,7 @@ static func slot(lines: PackedStringArray, exported: bool, group: String = "") -
 		if line.begins_with("func ") or line.begins_with("static func ") or line.begins_with("class ") \
 				or line.begins_with("@onready") or line.begins_with("@rpc"):
 			break
-		var end: int = CodeScan.statement_end(lines, index)
+		var end: int = load(CODE_SCAN_PATH).statement_end(lines, index)
 		if line.begins_with("@export_group(") or line.begins_with("@export_category("):
 			group_open = line.get_slice("\"", 1)
 			members_seen = true

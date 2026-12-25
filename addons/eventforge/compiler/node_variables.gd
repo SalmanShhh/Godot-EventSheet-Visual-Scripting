@@ -51,7 +51,7 @@ const MARKER: String = "# Nodes this sheet calls, declared once with their type.
 ## Set on a sheet whose exported variables stand above the block: a first export added to a script has to
 ## go there, so that it is never under an `@onready` line.
 const BELOW_EXPORTS_META: StringName = &"__node_block_below_exports"
-const CodeScan := preload("res://addons/eventforge/code_scan.gd")
+const CODE_SCAN_PATH := "res://addons/eventforge/code_scan.gd"
 
 const _PATH: String = "[A-Za-z_][A-Za-z0-9_]*(?:/[A-Za-z_][A-Za-z0-9_]*)*"
 const _DECLARATION: String = "^@onready var ([a-z_][a-z0-9_]*): ([A-Za-z_][A-Za-z0-9_]*) = (\\$" + _PATH + ")$"
@@ -166,7 +166,7 @@ static func _exports_end(lines: PackedStringArray, at: int) -> int:
 			index += 1
 		elif line.begins_with("@export") or (annotated and line.begins_with("var ")):
 			annotated = line.begins_with("@export") and not " var " in line
-			index = CodeScan.statement_end(lines, index)
+			index = load(CODE_SCAN_PATH).statement_end(lines, index)
 			end = index
 		else:
 			break
