@@ -126,8 +126,6 @@ from `tools/build_help_bundle.gd`).
   `tools/test_daemon.ps1` answers a single test in under a second while iterating;
   `tools/test_report.gd` pre-investigates a red run. A tail segfault AFTER the verdict line is a
   known harmless teardown flake.
-  `tools/before_push.gd` runs before every push; the full suite runs on GitHub.
-  Shards are dealt by `tests/test_times.txt`; `NEEDS_OWN_CHECKOUT` marks a tail test that times nothing.
 - The assertion vocabulary is ONE file, `tests/support.gd` (`EventSheetTestSupport`): `check` and
   `pins` print the suite's `[PASS]` / `[FAIL]` lines and the `expected:` / `actual:` pair the
   report tool parses, `pin_table` / `pin_value` are the quieter table form, and `compile_output` /
