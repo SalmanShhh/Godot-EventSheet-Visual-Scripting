@@ -44,6 +44,24 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - A sheet opened while the project's scenes were still being read no longer keeps "nothing to say" for the rest of the session. A path the script asks about first, with has_node or get_node_or_null, is left alone, and so is a node the script names itself or one inside an instanced scene. A missing node in an `@onready` variable is marked on the variable.
 
+### Fixed: a trigger no longer asks for what it hands you
+
+- On Body Entered and the other triggers that are given a body, an area or a value open no window for it, and write what they wrote before. Where the window has other fields, the value is one line saying so. A value an older window saved there is kept and shown as not used.
+
+### Fixed: the first collision is about the two things you named
+
+- "player touches coin" on the player's sheet also asks `body == self`, as a condition you can see and remove, so an enemy entering the coin does not score. The status line says the event covers that one coin.
+- The same words on the coin's own sheet highlight On Body Entered, In Group.
+
+### Fixed: the way to a second level is found by its words
+
+- "next level", "go to next level" and "load level2" highlight Change Scene.
+- A scene written in a box has a Browse button, in Change Scene, Instantiate Scene File and Load Scene In The Background too, and the window says when the file does not exist.
+
+### Fixed: text joined to a number is reported as that
+
+- The line says that only text can be joined to text with +, and offers Wrap in str(). A project's autoload is no longer reported as a missing variable.
+
 ### Fixed: the search never highlights the opposite of what you typed
 
 - "score no more than 5" writes `score <= 5`, and "5 or more", "under", "over", "at least" and "is 5" are read the same way everywhere.

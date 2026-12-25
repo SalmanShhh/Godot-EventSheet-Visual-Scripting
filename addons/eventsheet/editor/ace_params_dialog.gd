@@ -3969,6 +3969,13 @@ func _validate_plain_expression(edit: Control) -> void:
 		# friendlier than a red squiggle for a non-coder who fat-fingered a name.
 		var suggestion: String = closest_known_identifier(undeclared, sheet)
 		var body: String = EventSheetL10n.translate("This is not an expression this sheet can compile.")
+		# Every name is known and the text still fails: a number joined to text with + is the usual reason.
+		var as_text: String = "" if not undeclared.is_empty() else joined_with_str(str(edit.get("text")))
+		if not as_text.is_empty() and not bool(EventSheetGDScriptLint.lint_expression(as_text, sheet,
+				_scope_names_for(sheet)).get("ok", false)):
+			as_text = ""
+		if not as_text.is_empty():
+			body = EventSheetL10n.translate("Only text can be joined to text with +.")
 		if not undeclared.is_empty():
 			body = EventSheetL10n.translate("%s is not a variable of %s.") % [undeclared,
 				_row_owner if not _row_owner.strip_edges().is_empty() else EventSheetL10n.translate("this object")]
@@ -3978,6 +3985,8 @@ func _validate_plain_expression(edit: Control) -> void:
 			EventSheetParamFieldFactory.strip_heading(param, EventSheetL10n.translate("not found")
 				if not undeclared.is_empty() else EventSheetL10n.translate("will not compile")),
 			body, undeclared, suggestion)
+		if not as_text.is_empty() and _field_notes.has(key):
+			(_field_notes[key]["fixes"] as Array).append({"kind": "str", "name": as_text})
 	if _dialog != null:
 		_refresh_live_reading()
 
@@ -4331,6 +4340,46 @@ func set_variable_adder(adder: Callable) -> void:
 	_variable_adder = adder
 
 
+## The expression with every part joined to a quoted text by + written inside str(), or "" when it joins
+## no quoted text or has nothing to wrap. A part that compares or chooses is left to the reader.
+static func joined_with_str(expression: String) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	var depth: int = 0
+	var quote: String = ""
+	var start: int = 0
+	var index: int = 0
+	while index < expression.length():
+		var character: String = expression[index]
+		if not quote.is_empty():
+			if character == "\\":
+				index += 1
+			elif character == quote:
+				quote = ""
+		elif character == "\"" or character == "'":
+			quote = character
+		elif character in ["(", "[", "{"]:
+			depth += 1
+		elif character in [")", "]", "}"]:
+			depth -= 1
+		elif character == "+" and depth == 0:
+			parts.append(expression.substr(start, index - start).strip_edges())
+			start = index + 1
+		index += 1
+	parts.append(expression.substr(start).strip_edges())
+	var texts: int = 0
+	var wrapped: int = 0
+	for at: int in parts.size():
+		var part: String = parts[at]
+		if part.begins_with("\"") or part.begins_with("'"):
+			texts += 1
+		elif part.is_empty() or part.contains(" if ") or part.contains("==") or part.contains("<") or part.contains(">"):
+			return ""
+		elif not part.begins_with("str("):
+			parts[at] = "str(%s)" % part
+			wrapped += 1
+	return " + ".join(parts) if texts > 0 and wrapped > 0 else ""
+
+
 ## The probable culprit when an expression fails lint: the first plain identifier the
 ## sheet context can't account for. The engine never exposes its parse-error text to
 ## scripts (the lint result is generic), so this derives the answer from the
@@ -4359,7 +4408,8 @@ static func undeclared_identifier_in_expression(expression: String, sheet: Event
 			continue
 		if stripped.substr(ident_match.get_end()).strip_edges(true, false).begins_with("("):
 			continue
-		if skip_words.has(ident) or ClassDB.class_exists(ident) or Engine.has_singleton(ident):
+		if skip_words.has(ident) or ClassDB.class_exists(ident) or Engine.has_singleton(ident) \
+				or ProjectSettings.has_setting("autoload/" + ident):
 			continue
 		if sheet != null and (sheet.variables.has(ident) or tree_variables.has(ident)):
 			continue
@@ -5907,6 +5957,11 @@ func _fix_offers(key: String, note: Dictionary) -> Array:
 			"use":
 				offers.append({
 					"text": EventSheetL10n.translate("Use %s") % name_text,
+					"pressed": func() -> void: _write_field(key, name_text),
+				})
+			"str":
+				offers.append({
+					"text": EventSheetL10n.translate("Wrap in str()"),
 					"pressed": func() -> void: _write_field(key, name_text),
 				})
 			"add":
