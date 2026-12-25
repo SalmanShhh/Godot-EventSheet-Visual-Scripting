@@ -4,6 +4,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: the Start window is a plain Godot window
+
+- It is titled Event Sheets and has three tabs: New, Recent and Learn. New is a filter over one tree of every starter and showcase, each with a short line beside it and the longer words in its tooltip. The main button reads Create or Open for the picked row and is off when nothing is.
+- Opening an existing script, and in the plugin's own project opening its source, are the first rows of Recent. The box for showing the window when nothing is open is in Tools > Settings.
+
 ### Fixed: what you type in the add window and the quick add box
 
 - **left mouse button pressed**, **right click** and **left button pressed** are the mouse's button. They were read as the left and right arrow keys.

@@ -16,7 +16,7 @@ const FILLED_BY_THE_MENU: Array[int] = [0, 3, 4, 5, 6, 7]
 
 static func run() -> bool:
 	var icons: Dictionary = {}
-	for column: Variant in EventSheetStartPage.columns(PackedStringArray(["platformer"]), ["res://player.gd"]):
+	for column: Variant in EventSheetStartPage.sections(PackedStringArray(["pin_modes"]), ["res://player.gd"]):
 		for entry: Variant in (column as Dictionary).get("entries", []):
 			icons[str((entry as Dictionary).get("label", ""))] = EventSheetStartPage.row_icon(entry as Dictionary)
 	var drifted: Array = []
@@ -29,7 +29,8 @@ static func run() -> bool:
 			drifted.append("%s: table %s, builds %s" % [starter["label"], starter.get("host", ""), built])
 	return SUPPORT.pins(P, [
 		["the opener wears the open-file icon", icons.get("Open an existing script…"), "Load"],
-		["a 2D starter wears the body it moves", icons.get("Platformer Starter"), "CharacterBody2D"],
+		["a 2D starter wears the body it moves", icons.get("Platformer"), "CharacterBody2D"],
+		["the empty sheet a script", icons.get("Empty sheet"), "GDScript"],
 		["a 3D starter its 3D body", icons.get("First-Person Controller"), "CharacterBody3D"],
 		["a door starter its static body", icons.get("Keycard Door"), "StaticBody3D"],
 		["a menu starter a Control", icons.get("Game Options"), "Control"],
@@ -38,7 +39,7 @@ static func run() -> bool:
 		["the data starter a Resource", icons.get("Custom Resource"), "Resource"],
 		["the New behaviour door the add mark", icons.get("New behaviour…"), "Add"],
 		["the editor tool entry the tools mark", icons.get("Editor Tool…"), "Tools"],
-		["a showcase its scene", icons.get("Platformer"), "PackedScene"],
+		["a showcase its scene", icons.get("Pin Modes"), "PackedScene"],
 		["a recent sheet a file", icons.get("player.gd"), "File"],
 		["a lesson the help mark", icons.get("What's new"), "Help"],
 		["every starter's table class is the class it builds", drifted, []],

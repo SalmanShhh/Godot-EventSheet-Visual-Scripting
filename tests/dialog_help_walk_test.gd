@@ -117,7 +117,6 @@ static func _test_dialogs_are_found() -> bool:
 		"res://addons/eventsheet/editor/dock/sheet_diff.gd",
 		"res://addons/eventsheet/editor/dock/sheet_map_panel.gd",
 		"res://addons/eventsheet/editor/dock/sheet_type_dialog.gd",
-		"res://addons/eventsheet/editor/dock/start_page.gd",
 		"res://addons/eventsheet/editor/dock/struct_row_dialogs.gd",
 		"res://addons/eventsheet/editor/dock/variable_retype_dialog.gd",
 		"res://addons/eventsheet/editor/function_dialog.gd",

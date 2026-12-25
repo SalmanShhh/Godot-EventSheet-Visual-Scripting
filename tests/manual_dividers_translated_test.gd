@@ -84,7 +84,7 @@ static func run() -> bool:
 ## Every divider the Manual's contents list draws: the Manual, the corpus groups, and the two reference branches.
 static func _divider_words() -> Array[String]:
 	var found: Array[String] = [EventSheetDocReference.MANUAL_TITLE, EventSheetDocReference.SECTION_TREE_TITLE,
-		EventSheetDocReference.PACK_TREE_TITLE, EventSheetStartPage.SHELF_YOUR_PROJECT]
+		EventSheetDocReference.PACK_TREE_TITLE]
 	for group: Dictionary in EventSheetDocLibrary.groups():
 		found.append(str(group.get("title", "")))
 	return found

@@ -2608,8 +2608,8 @@ right-click menu.
 
 Three smaller surfaces are worth knowing on day one:
 
-- **Menu ▸ Sheet ▸ Start page** - templates by genre with a one-line pitch, what you had open last, and the
-  tutorials, on one page. It opens by itself when nothing is open; a checkbox turns that half off.
+- **Menu ▸ Sheet ▸ Start page** - three tabs: **New** (a filter over one list of starters and showcases, each with a
+  short line), **Recent** (open an existing script, then what you had open last) and **Learn** (the tutorials).
 - **Running** - F6 runs the scene and F5 runs the project, in Godot's own bar. The play button's
   dropdown at the head of the strip holds the runs that carry sheet debugging: Run Scene, `🐞 Debug scene`
   (arms Event Trace, Live Values and breakpoints first), Run with profiler and Play as host + client.

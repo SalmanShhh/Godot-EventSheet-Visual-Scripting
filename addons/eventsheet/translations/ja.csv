@@ -12054,3 +12054,43 @@ That step belongs to the version that the file on disk replaced - there is nothi
 "%s reads the input event, which only an On Input event has. Use Key Is Down or Mouse Button Is Down here, or add it as a new event.",%s は入力イベントを読みますが、入力イベントがあるのは On Input イベントだけです。ここでは Key Is Down か Mouse Button Is Down を使うか、新しいイベントとして追加してください。
 "Nothing added: ""%s"" names no variable of this sheet. Add the variable first, then type it by its name.",何も追加していません。「%s」はこのシートの変数を指していません。先に変数を追加してから、その名前を入力してください。
 "Nothing added: nothing here would ever run %s. Add a node that sends it to the scene, or use Add event to pick one.",何も追加していません。ここでは %s は実行されることがありません。これを送るノードをシーンに追加するか、「イベントを追加」で選んでください。
+Empty sheet,空のシート
+Event Sheets,イベントシート
+Filter Starters,ひな形を絞り込み
+Show the Start window when nothing is open,何も開いていないときにスタート画面を表示
+"The Start window is always in the Sheet menu, under Start page.",スタート画面はいつでもシートメニューのスタートページから開けます。
+Starts with nothing,何もない状態から
+Run and jump,走ってジャンプ
+Walk in eight directions,8方向に移動
+Walk and look around,歩いて見回す
+Turns the way it goes,進む方向を向く
+"Weapons and secrets",武器・弾薬・隠し要素
+Controls and accessibility,操作とアクセシビリティ
+"Kills, secrets and time",撃破数・隠し要素・時間
+Opens with the right key,正しい鍵で開く
+A button for every skill,スキルごとにボタン
+A behaviour of your own,自分のビヘイビア
+"Signals in, actions out",シグナルを受けて動作
+Score and lives every sheet reads,全シートが読むスコアと残機
+Signals any sheet can hear,どのシートでも受け取れるシグナル
+Save and load numbers,数値の保存と読み込み
+One sheet for a whole group,グループ全体に1枚のシート
+A miss makes a win likelier,外れるほど当たりやすい
+"Sees, hears and hunts",見て、聞いて、追う
+"Phases, and safety after a hit",段階と被弾後の無敵
+A countdown with a deadline,期限付きカウントダウン
+A data asset you fill in,入力して使うデータアセット
+Runs inside the editor,エディター内で動く
+First-Person Controller,一人称コントローラー
+Third-Person Mover,三人称の移動
+Boomer Arsenal,レトロFPSの武器庫
+Keycard Door,カードキーの扉
+Game Options,ゲーム設定
+Behavior Component,ビヘイビアコンポーネント
+Event Bus,イベントバス
+Entity System,エンティティシステム
+Loot Chest,宝箱
+Stealth Guard,潜入ゲームの見張り
+Boss Fight,ボス戦
+Mission Timer,ミッションタイマー
+Custom Resource,カスタムリソース

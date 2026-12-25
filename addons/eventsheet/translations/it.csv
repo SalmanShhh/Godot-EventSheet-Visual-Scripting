@@ -12054,3 +12054,43 @@ That step belongs to the version that the file on disk replaced - there is nothi
 "%s reads the input event, which only an On Input event has. Use Key Is Down or Mouse Button Is Down here, or add it as a new event.","%s legge l’evento di input, che esiste solo in un evento On Input. Qui usa Key Is Down o Mouse Button Is Down, oppure aggiungilo come nuovo evento."
 "Nothing added: ""%s"" names no variable of this sheet. Add the variable first, then type it by its name.","Non è stato aggiunto nulla: ""%s"" non nomina nessuna variabile di questo foglio. Aggiungi prima la variabile, poi scrivine il nome."
 "Nothing added: nothing here would ever run %s. Add a node that sends it to the scene, or use Add event to pick one.","Non è stato aggiunto nulla: qui %s non verrebbe mai eseguito. Aggiungi alla scena un nodo che lo invia, oppure usa Aggiungi evento per sceglierne uno."
+Empty sheet,Foglio vuoto
+Event Sheets,Fogli eventi
+Filter Starters,Filtra modelli
+Show the Start window when nothing is open,Mostra la finestra di avvio quando non c'è nulla di aperto
+"The Start window is always in the Sheet menu, under Start page.","La finestra di avvio è sempre nel menu Foglio, alla voce Pagina iniziale."
+Starts with nothing,Parte da zero
+Run and jump,Correre e saltare
+Walk in eight directions,Camminare in otto direzioni
+Walk and look around,Camminare e guardarsi intorno
+Turns the way it goes,Si gira verso dove va
+"Weapons and secrets","Armi, munizioni e segreti"
+Controls and accessibility,Comandi e accessibilità
+"Kills, secrets and time","Uccisioni, segreti e tempo"
+Opens with the right key,Si apre con la chiave giusta
+A button for every skill,Un pulsante per ogni abilità
+A behaviour of your own,Un comportamento tuo
+"Signals in, actions out","Entrano segnali, escono azioni"
+Score and lives every sheet reads,Punti e vite letti da ogni foglio
+Signals any sheet can hear,Segnali che ogni foglio sente
+Save and load numbers,Salva e carica numeri
+One sheet for a whole group,Un foglio per un intero gruppo
+A miss makes a win likelier,Ogni errore avvicina la vincita
+"Sees, hears and hunts","Vede, sente e insegue"
+"Phases, and safety after a hit",Fasi e una tregua dopo ogni colpo
+A countdown with a deadline,Un conto alla rovescia con scadenza
+A data asset you fill in,Una risorsa dati da compilare
+Runs inside the editor,Gira nell'editor
+First-Person Controller,Controller in prima persona
+Third-Person Mover,Movimento in terza persona
+Boomer Arsenal,Arsenale da sparatutto retrò
+Keycard Door,Porta a tessera
+Game Options,Opzioni di gioco
+Behavior Component,Componente di comportamento
+Event Bus,Bus degli eventi
+Entity System,Sistema di entità
+Loot Chest,Forziere del bottino
+Stealth Guard,Guardia furtiva
+Boss Fight,Scontro col boss
+Mission Timer,Timer di missione
+Custom Resource,Risorsa personalizzata

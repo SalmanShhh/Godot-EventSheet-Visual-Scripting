@@ -33,7 +33,7 @@ static func run() -> bool:
 ## Menu > What's new and the Start page's What's new ask for the page the router knows.
 static func _test_whats_new() -> bool:
 	var learn: Array = []
-	for column: Dictionary in EventSheetStartPage.columns(PackedStringArray(), [], false, {}):
+	for column: Dictionary in EventSheetStartPage.sections(PackedStringArray(), [], false, {}):
 		if str(column.get("id", "")) == "learn":
 			learn = column.get("entries", []) as Array
 	var start_target: String = ""

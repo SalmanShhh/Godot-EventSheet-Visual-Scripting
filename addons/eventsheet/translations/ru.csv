@@ -12054,3 +12054,43 @@ That step belongs to the version that the file on disk replaced - there is nothi
 "%s reads the input event, which only an On Input event has. Use Key Is Down or Mouse Button Is Down here, or add it as a new event.","%s читает событие ввода, а оно есть только в событии On Input. Используйте здесь Key Is Down или Mouse Button Is Down либо добавьте это как новое событие."
 "Nothing added: ""%s"" names no variable of this sheet. Add the variable first, then type it by its name.","Ничего не добавлено: в «%s» нет переменной этого листа. Сначала добавьте переменную, затем напишите её имя."
 "Nothing added: nothing here would ever run %s. Add a node that sends it to the scene, or use Add event to pick one.","Ничего не добавлено: здесь %s никогда не выполнится. Добавьте в сцену узел, который это отправляет, или выберите его через «Добавить событие»."
+Empty sheet,Пустой лист
+Event Sheets,Листы событий
+Filter Starters,Фильтр шаблонов
+Show the Start window when nothing is open,"Показывать стартовое окно, когда ничего не открыто"
+"The Start window is always in the Sheet menu, under Start page.","Стартовое окно всегда доступно в меню «Лист», пункт «Стартовая страница»."
+Starts with nothing,Начинается с пустого
+Run and jump,Бег и прыжки
+Walk in eight directions,Ходьба в восьми направлениях
+Walk and look around,Ходьба и обзор
+Turns the way it goes,Поворачивается по ходу движения
+"Weapons and secrets","Оружие, патроны и тайники"
+Controls and accessibility,Управление и доступность
+"Kills, secrets and time","Убийства, тайники и время"
+Opens with the right key,Открывается нужным ключом
+A button for every skill,Кнопка на каждый навык
+A behaviour of your own,Своё поведение
+"Signals in, actions out","Сигналы на входе, действия на выходе"
+Score and lives every sheet reads,Счёт и жизни для всех листов
+Signals any sheet can hear,"Сигналы, слышные любому листу"
+Save and load numbers,Сохранение и загрузка чисел
+One sheet for a whole group,Один лист на всю группу
+A miss makes a win likelier,Промах повышает шанс выигрыша
+"Sees, hears and hunts","Видит, слышит и преследует"
+"Phases, and safety after a hit",Фазы и неуязвимость после удара
+A countdown with a deadline,Обратный отсчёт со сроком
+A data asset you fill in,Ресурс данных для заполнения
+Runs inside the editor,Работает внутри редактора
+First-Person Controller,Управление от первого лица
+Third-Person Mover,Движение от третьего лица
+Boomer Arsenal,Арсенал ретро-шутера
+Keycard Door,Дверь с ключ-картой
+Game Options,Настройки игры
+Behavior Component,Компонент поведения
+Event Bus,Шина событий
+Entity System,Система сущностей
+Loot Chest,Сундук с добычей
+Stealth Guard,Стражник для стелса
+Boss Fight,Битва с боссом
+Mission Timer,Таймер задания
+Custom Resource,Пользовательский ресурс

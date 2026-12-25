@@ -97,7 +97,7 @@ static func _shelf_runs(templates: Array) -> PackedStringArray:
 
 
 static func _start_page_columns() -> bool:
-	var columns: Array = EventSheetStartPage.columns(PackedStringArray(["starfall"]), ["res://player.gd"])
+	var columns: Array = EventSheetStartPage.sections(PackedStringArray(["starfall"]), ["res://player.gd"])
 	var titles: PackedStringArray = PackedStringArray()
 	for column: Variant in columns:
 		titles.append(str((column as Dictionary).get("title", "")))
@@ -109,24 +109,27 @@ static func _start_page_columns() -> bool:
 	var learn: Array = (columns[2] as Dictionary).get("entries", [])
 	var behaviour: Dictionary = by_label.get("Behavior Component", {})
 	return SUPPORT.pins("start_page_columns", [
-		["the Start page is three columns", " | ".join(titles), "New from template | Recent | Learn"],
-		["opening an existing script comes first",
-			[str((templates[0] as Dictionary).get("label", "")), str((templates[0] as Dictionary).get("kind", ""))],
+		["the Start window is three tabs", " | ".join(titles), "New | Recent | Learn"],
+		["the empty sheet comes first, above the groups",
+			[str((templates[0] as Dictionary).get("label", "")), str((templates[0] as Dictionary).get("shelf", ""))],
+			["Empty sheet", ""]],
+		["and opening an existing script leads Recent",
+			[str((recent[0] as Dictionary).get("label", "")), str((recent[0] as Dictionary).get("kind", ""))],
 			["Open an existing script…", "open_script"]],
-		["the shelves read in the menu's order, the reader's own project first",
+		["the shelves read in the menu's order",
 			" | ".join(EventSheetStartPage.shelves(templates)),
-			"Your project | 2D | 3D | UI and menus | Behaviours | Project-wide (autoloads) | Game shapes | Data | Editor tools | Showcases"],
+			"2D | 3D | UI and menus | Behaviours | Project-wide (autoloads) | Game shapes | Data | Editor tools | Showcases"],
 		["each shelf is one run, so no heading is drawn twice", " | ".join(_shelf_runs(templates)),
-			"Your project | 2D | 3D | UI and menus | Behaviours | Project-wide (autoloads) | Game shapes | Data | Editor tools | Showcases"],
+			" | 2D | 3D | UI and menus | Behaviours | Project-wide (autoloads) | Game shapes | Data | Editor tools | Showcases"],
 		["the 3D starters are on the page",
 			[str((by_label.get("First-Person Controller", {}) as Dictionary).get("shelf", "")),
 				str((by_label.get("Keycard Door", {}) as Dictionary).get("tag", ""))],
 			["3D", "Doors"]],
 		["a starter row is its name and its kind, the parenthesis dropped",
 			[str(behaviour.get("label", "")), str(behaviour.get("tag", ""))], ["Behavior Component", "Behaviour"]],
-		["its pitch is the help strip's line", str(behaviour.get("pitch", "")),
+		["its pitch is the row's tooltip", str(behaviour.get("pitch", "")),
 			"One behavior you attach to any node: signals in, actions out, nothing else to set up."],
-		["and the strip says what Open does with it", EventSheetStartPage.opens_line(behaviour),
+		["and what Create does with it is still said", EventSheetStartPage.opens_line(behaviour),
 			"Behavior Component as a new unsaved sheet - Save As… keeps it."],
 		["the Systems starter is offered", str((by_label.get("Entity System", {}) as Dictionary).get("tag", "")), "System"],
 		# The Behaviours shelf opens on the form that makes one of your own; a new global is Godot's own door.
@@ -138,7 +141,7 @@ static func _start_page_columns() -> bool:
 				str((templates[templates.size() - 1] as Dictionary).get("tag", "")),
 				str((templates[templates.size() - 1] as Dictionary).get("pitch", ""))],
 			["Starfall", "Arcade", "Falling objects, a score and a fail state - the whole loop in one small scene."]],
-		["Recent is what you had open, by file", str((recent[0] as Dictionary).get("label", "")), "player.gd"],
+		["Recent is what you had open, by file", str((recent[1] as Dictionary).get("label", "")), "player.gd"],
 		["Learn leads with the first tutorial", str((learn[0] as Dictionary).get("label", "")), "Your first event"],
 		["and ends with What's new", str((learn[learn.size() - 1] as Dictionary).get("label", "")), "What's new"],
 		# A showcase opens its own scene, not the last scene of the folder by name.
@@ -163,11 +166,11 @@ static func _start_page_columns() -> bool:
 ## a colon introducing a list, and an "and" opening a second clause - and then end to end through
 ## `columns`, where a pitch still written on the page beats the showcase's own line.
 static func _start_page_lists_every_showcase() -> bool:
-	var derived: Array = EventSheetStartPage.columns(PackedStringArray(["pin_modes"]), [],
+	var derived: Array = EventSheetStartPage.sections(PackedStringArray(["pin_modes"]), [],
 		false, {"pin_modes": PIN_MODES_ABOUT})
-	var written: Array = EventSheetStartPage.columns(PackedStringArray(["starfall"]), [],
+	var written: Array = EventSheetStartPage.sections(PackedStringArray(["starfall"]), [],
 		false, {"starfall": "[b]Starfall[/b] - a complete restartable arcade game authored as events: move the ship."})
-	var silent: Array = EventSheetStartPage.columns(PackedStringArray(["a_new_showcase"]),
+	var silent: Array = EventSheetStartPage.sections(PackedStringArray(["a_new_showcase"]),
 		[], false, {})
 	return SUPPORT.pins("start_page_showcases", [
 		["every showcase folder has a shelf on the page",

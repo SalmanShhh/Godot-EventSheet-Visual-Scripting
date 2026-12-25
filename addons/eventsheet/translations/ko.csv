@@ -12054,3 +12054,43 @@ That step belongs to the version that the file on disk replaced - there is nothi
 "%s reads the input event, which only an On Input event has. Use Key Is Down or Mouse Button Is Down here, or add it as a new event.","%s은(는) 입력 이벤트를 읽는데, 입력 이벤트는 On Input 이벤트에만 있습니다. 여기서는 Key Is Down 또는 Mouse Button Is Down을 쓰거나 새 이벤트로 추가하세요."
 "Nothing added: ""%s"" names no variable of this sheet. Add the variable first, then type it by its name.","아무것도 추가하지 않았습니다. ""%s""에는 이 시트의 변수 이름이 없습니다. 먼저 변수를 추가한 다음 그 이름을 입력하세요."
 "Nothing added: nothing here would ever run %s. Add a node that sends it to the scene, or use Add event to pick one.","아무것도 추가하지 않았습니다. 여기서는 %s이(가) 실행되지 않습니다. 이것을 보내는 노드를 씬에 추가하거나 ""이벤트 추가""에서 고르세요."
+Empty sheet,빈 시트
+Event Sheets,이벤트 시트
+Filter Starters,시작 템플릿 필터
+Show the Start window when nothing is open,열린 것이 없으면 시작 창 표시
+"The Start window is always in the Sheet menu, under Start page.",시작 창은 언제나 시트 메뉴의 시작 페이지에서 열 수 있습니다.
+Starts with nothing,아무것도 없이 시작
+Run and jump,달리고 점프
+Walk in eight directions,여덟 방향 이동
+Walk and look around,걷고 둘러보기
+Turns the way it goes,가는 방향으로 돌아봄
+"Weapons and secrets","무기, 탄약, 비밀"
+Controls and accessibility,조작과 접근성
+"Kills, secrets and time","처치, 비밀, 시간"
+Opens with the right key,맞는 열쇠로 열림
+A button for every skill,스킬마다 버튼 하나
+A behaviour of your own,나만의 동작
+"Signals in, actions out",시그널을 받아 동작
+Score and lives every sheet reads,모든 시트가 읽는 점수와 목숨
+Signals any sheet can hear,모든 시트가 듣는 시그널
+Save and load numbers,숫자 저장과 불러오기
+One sheet for a whole group,그룹 전체에 시트 하나
+A miss makes a win likelier,실패할수록 당첨 확률 상승
+"Sees, hears and hunts",보고 듣고 추적
+"Phases, and safety after a hit",단계와 피격 후 무적
+A countdown with a deadline,마감이 있는 카운트다운
+A data asset you fill in,채워 넣는 데이터 에셋
+Runs inside the editor,에디터 안에서 실행
+First-Person Controller,1인칭 컨트롤러
+Third-Person Mover,3인칭 이동
+Boomer Arsenal,레트로 FPS 무기고
+Keycard Door,키카드 문
+Game Options,게임 옵션
+Behavior Component,동작 컴포넌트
+Event Bus,이벤트 버스
+Entity System,엔티티 시스템
+Loot Chest,전리품 상자
+Stealth Guard,잠입 경비병
+Boss Fight,보스전
+Mission Timer,임무 타이머
+Custom Resource,사용자 정의 리소스

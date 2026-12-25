@@ -17,7 +17,7 @@ Nothing here appears in your game. The folder needs two marks side by side - the
 
 ## 1. Opening the folder
 
-The Start page shows a card in this repository: *"This is the editor's own project - open its source as sheets"*. It opens the plugin's own script as a sheet; every other file of the plugin is in Godot's FileSystem dock under `addons/`.
+The Start page's **Recent** tab shows a row in this repository: *"This is the editor's own project - open its source as sheets"*. It opens the plugin's own script as a sheet; every other file of the plugin is in Godot's FileSystem dock under `addons/`.
 
 A file of the plugin opens as a sheet, **read-only**, with `part of this editor · read-only` and an **Edit anyway** chip on its bar.
 

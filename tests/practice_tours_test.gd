@@ -120,7 +120,7 @@ static func _test_the_game_folder() -> bool:
 
 
 static func _test_the_door() -> bool:
-	var columns: Array = EventSheetStartPage.columns(PackedStringArray(), [])
+	var columns: Array = EventSheetStartPage.sections(PackedStringArray(), [])
 	var learn: Array = []
 	for column: Variant in columns:
 		if str((column as Dictionary)["id"]) == "learn":

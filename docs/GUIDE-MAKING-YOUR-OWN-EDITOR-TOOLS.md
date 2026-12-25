@@ -2,7 +2,7 @@
 
 An editor tool is a sheet whose events run inside Godot's editor while you build your game: rename the nodes you selected, check the level for what it is missing, put a button in the Inspector. You work in your own sheet. When the tool has to live in the editor (a panel, a menu item, a button), a small second sheet that is already written switches yours on and off. You never write that one.
 
-This is the one guide for the whole subject, in the order a person needs it. The three tools it walks through are a showcase you can open and change: **Start page > Showcases > Editor Tools** opens a small level, and the tools are in `demo/showcase/editor_tools/`.
+This is the one guide for the whole subject, in the order a person needs it. The three tools it walks through are a showcase you can open and change: **Start page > New > Showcases > Editor Tools** opens a small level, and the tools are in `demo/showcase/editor_tools/`.
 
 ## Table of Contents
 

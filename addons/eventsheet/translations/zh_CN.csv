@@ -12054,3 +12054,43 @@ That step belongs to the version that the file on disk replaced - there is nothi
 "%s reads the input event, which only an On Input event has. Use Key Is Down or Mouse Button Is Down here, or add it as a new event.",%s 读取输入事件，而只有 On Input 事件才有输入事件。请在这里使用 Key Is Down 或 Mouse Button Is Down，或将其作为新事件添加。
 "Nothing added: ""%s"" names no variable of this sheet. Add the variable first, then type it by its name.",未添加任何内容：“%s”没有指出本事件表中的变量。请先添加变量，再按名称输入。
 "Nothing added: nothing here would ever run %s. Add a node that sends it to the scene, or use Add event to pick one.",未添加任何内容：这里的 %s 永远不会运行。请在场景中添加发出它的节点，或用“添加事件”挑选一个。
+Empty sheet,空白事件表
+Event Sheets,事件表
+Filter Starters,筛选模板
+Show the Start window when nothing is open,没有打开任何内容时显示起始窗口
+"The Start window is always in the Sheet menu, under Start page.",起始窗口随时可从“事件表”菜单的“起始页”打开。
+Starts with nothing,从空白开始
+Run and jump,奔跑与跳跃
+Walk in eight directions,八方向移动
+Walk and look around,行走并环顾四周
+Turns the way it goes,朝移动方向转身
+"Weapons and secrets",武器、弹药和秘密
+Controls and accessibility,操作与无障碍
+"Kills, secrets and time",击杀、秘密和时间
+Opens with the right key,用正确的钥匙打开
+A button for every skill,每个技能一个按钮
+A behaviour of your own,你自己的行为
+"Signals in, actions out",输入信号，输出动作
+Score and lives every sheet reads,所有事件表共用的分数和生命
+Signals any sheet can hear,任何事件表都能收到的信号
+Save and load numbers,保存和读取数值
+One sheet for a whole group,一张表管理整个组
+A miss makes a win likelier,未中会提高中奖率
+"Sees, hears and hunts",看、听、追捕
+"Phases, and safety after a hit",阶段与受击后的无敌
+A countdown with a deadline,带期限的倒计时
+A data asset you fill in,可填写的数据资源
+Runs inside the editor,在编辑器内运行
+First-Person Controller,第一人称控制器
+Third-Person Mover,第三人称移动
+Boomer Arsenal,复古射击武器库
+Keycard Door,门禁卡门
+Game Options,游戏选项
+Behavior Component,行为组件
+Event Bus,事件总线
+Entity System,实体系统
+Loot Chest,战利品箱
+Stealth Guard,潜行守卫
+Boss Fight,首领战
+Mission Timer,任务计时器
+Custom Resource,自定义资源
