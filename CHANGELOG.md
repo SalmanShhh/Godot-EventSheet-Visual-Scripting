@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a .tres sheet that could not be written is no longer called saved
+
+- A read-only or held .tres answered Saved, the tab counted as clean and the edit was in no file. The tab now stays unsaved, the status line says which file, and the temporary file the failed save left is removed. Replace in Project checks the same way.
+
 ### Fixed: a save that fails can no longer delete the file
 
 - When another program held the temporary file of a save open, the script could be gone from disk under a message saying it was exactly as it was. The write is now tried again for a moment, the old text is put back if the file is missing, and the message says which of the two happened.

@@ -28,6 +28,7 @@ const KIND_SHEET: String = "sheet"
 const KIND_SCRIPT: String = "script"
 const KIND_PACK: String = "pack"
 const IMPORTER_PATH: String = "res://addons/eventforge/importer/gdscript_importer.gd"
+const RESOURCE_FILE_PATH: String = "res://addons/eventsheet/editor/dock/sheet_resource_file.gd"
 const PARSE_PATH: String = "res://addons/eventsheet/editor/interaction/migration_plan.gd"
 ## What only a compiled sheet has: the banner the compiler writes as the first line. The `# @ace_`
 ## annotations are NOT a marker, because a hand-written script carries them too (the "Use in event
@@ -175,7 +176,7 @@ static func apply_closed(chosen: Array[Dictionary], needle: String, replacement:
 				landed = handle.get_error() == OK
 				handle.close()
 		else:
-			landed = ResourceSaver.save(sheet, path) == OK
+			landed = load(RESOURCE_FILE_PATH).save(sheet, path) == OK
 			landed = landed and ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) is EventSheetResource
 			if not landed:
 				_write_bytes(path, before_bytes)

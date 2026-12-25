@@ -26,6 +26,7 @@ const SCENE_SHEET_MARKS_PATH := "res://addons/eventforge/importer/scene_sheet_ma
 const TEXT_LISTING_PATH := "res://addons/eventsheet/editor/dock/text_listing.gd"
 const GDSCRIPT_IMPORTER_PATH := "res://addons/eventforge/importer/gdscript_importer.gd"
 const SHEET_COMPILER_PATH := "res://addons/eventforge/compiler/sheet_compiler.gd"
+const RESOURCE_FILE_PATH := "res://addons/eventsheet/editor/dock/sheet_resource_file.gd"
 const KNOWN_SHEETS_PATH := "res://addons/eventforge/known_sheets.gd"
 const SAVE_CHECKS_PATH := "res://addons/eventsheet/editor/dock/save_checks.gd"
 ## The list the public API keeps its lifecycle listeners on, in a file that names nothing: asking
@@ -604,7 +605,7 @@ func _on_save_requested(after_save_as: Callable = Callable()) -> void:
 	if _dock._external_watcher.refuse_save():
 		return
 	EventSheetBackups.backup_sheet(save_path)
-	var err: Error = ResourceSaver.save(_dock._current_sheet, save_path)
+	var err: Error = load(RESOURCE_FILE_PATH).save(_dock._current_sheet, save_path)
 	if err == OK:
 		_dock._current_sheet.take_over_path(save_path)
 		_dock._current_sheet_path = save_path
@@ -761,7 +762,7 @@ func _save_sheet_to_path(path: String) -> void:
 		_dock._current_sheet.external_source_path = ""
 	# Save As over an EXISTING file is still an overwrite - ring its pre-save bytes too.
 	EventSheetBackups.backup_sheet(resolved_path)
-	var err: Error = ResourceSaver.save(_dock._current_sheet, resolved_path)
+	var err: Error = load(RESOURCE_FILE_PATH).save(_dock._current_sheet, resolved_path)
 	if err == OK:
 		_dock._current_sheet.take_over_path(resolved_path)
 		_dock._current_sheet_path = resolved_path
