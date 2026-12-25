@@ -21,16 +21,17 @@ const WORD_LIMITS: Dictionary = {"Welcome": 45, "Replace Object References": 8, 
 	"Compare": 20, "Edit Enum": 25, "Match": 30, "Create Function": 30, "Add Variable": 60,
 	"Theme Editor": 25, "Recolour All": 12,
 	"Saving your game": 40, "Inspector Designer": 25, "Words": 8, "Docs Housekeeping": 6,
-	"Write this file?": 6}
+	"Write this file?": 6,
+	"Optimise Sheet": 6, "Edit States": 20}
 
 ## Every window that did not keep the rules when they were written, and is not redone yet.
 const NOT_YET_REDONE: Array[String] = [
-	"Lift Workbench", "Project View", "Optimise this sheet",
+	"Lift Workbench", "Project View",
 	"Your game in other languages", "Scripts in event sheets",
-	"States", "Tidy behaviours",
+	"Tidy behaviours",
 ]
 ## How long that list was at its longest.
-const MOST_NOT_REDONE := 10
+const MOST_NOT_REDONE := 8
 
 
 static func run() -> bool:
@@ -92,6 +93,7 @@ static func run() -> bool:
 	ok = _saving_your_game() and ok
 	ok = _inspector_designer() and ok
 	ok = _words_and_chores() and ok
+	ok = _optimise_and_states() and ok
 	host.free()
 	return ok
 
@@ -215,6 +217,60 @@ static func _words_and_chores() -> bool:
 	var workflow: ConfirmationDialog = EventSheetDocsHousekeepingDialog.workflow_window()
 	ok = _measure("Write this file?", workflow) and ok
 	workflow.free()
+	return ok
+
+
+## Optimise Sheet on a safe fix and one that is decided on its own, and Edit States on a sheet with none.
+static func _optimise_and_states() -> bool:
+	var dock: EventSheetDock = EventSheetEditor.new() as EventSheetDock
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.host_class = "Node2D"
+	var looking: EventRow = EventRow.new()
+	looking.trigger_id = "OnProcess"
+	for params: Dictionary in [{"target": "get_node(\"UI/Bar\")"}, {"target": "$HUD/Score"}]:
+		var action: ACEAction = ACEAction.new()
+		action.provider_id = "Core"
+		action.ace_id = "PlainWindowProbe"
+		action.codegen_template = "{target}.value = 1" if params["target"] != "$HUD/Score" else "{target}.text = str(1)"
+		action.params = params
+		looking.actions.append(action)
+	var writing: ACEAction = ACEAction.new()
+	writing.provider_id = "Core"
+	writing.ace_id = "PlainWindowProbe"
+	writing.codegen_template = "$Label.text = str(1)"
+	looking.actions.append(writing)
+	sheet.events.append(looking)
+	dock.setup(sheet)
+	var optimise: RefCounted = load("res://addons/eventsheet/editor/dock/optimise_dialog.gd").new()
+	optimise.init(dock)
+	optimise.open_batch()
+	var ok: bool = _measure("Optimise Sheet", optimise._dialog)
+	var alone: TreeItem = optimise._tree.get_root().get_child(1).get_child(0)
+	var shown_before: bool = dock._active_view().show_costs
+	optimise._tree.button_clicked.emit(alone, 1, 0, MOUSE_BUTTON_LEFT)
+	ok = SUPPORT.pins(NAME, [["the icon of a row decided on its own opens it, with no costs for a row with no fix",
+		[shown_before, dock._active_view().show_costs, dock._active_view().get_selected_row_index() >= 0],
+		[false, false, true]]]) and ok
+	var states: RefCounted = load("res://addons/eventsheet/editor/dock/states_dialog.gd").new()
+	states.init(dock)
+	states.open()
+	ok = _measure("Edit States", states._dialog) and ok
+	var said: Array = [states._dialog.title, states._starts.item_count]
+	states._open_cell(1, 0)
+	states._finish_edit(true)
+	said.append(states._changes.visible)
+	states._open_cell(1, 0)
+	states._name_edit.text = "PURSUE"
+	states._finish_edit(true)
+	said.append_array([states._tree.get_root().get_child(1).get_text(0), states._starts.get_item_text(1),
+		states._code.text.contains("PURSUE")])
+	states._open_cell(0, 1)
+	states._note_edit.text = "Waiting."
+	states._finish_edit(false)
+	said.append((states._entries[0] as Dictionary)["note"])
+	ok = SUPPORT.pins(NAME, [["Edit States: the title, the list, and a cell kept or put away", said,
+		["Edit States: state", 3, false, "PURSUE", "PURSUE", true, ""]]]) and ok
+	dock.free()
 	return ok
 
 

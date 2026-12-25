@@ -12385,3 +12385,28 @@ Welcome to EventSheets - %d of %d,欢迎使用 EventSheets - %d / %d
 "Shorter menus: the everyday entries, here and in the right-click menus and the picker. Every key still works.",精简菜单：这里、右键菜单和选择器只显示常用条目。所有按键仍然有效。
 "Turns Simple Mode off, so every menu shows all of its entries.",关闭简易模式，每个菜单都显示全部条目。
 Show everything,显示全部
+Optimise Row,优化此行
+Optimise Sheet,优化表格
+Every ticked fix keeps the game behaving exactly as it does now - only the emitted code changes. They apply as ONE undo step.,勾选的修复不会改变游戏行为，只改变生成的代码。它们作为一个撤销步骤应用。
+"These change how the game runs, so each is decided on its own row. Double-click opens the row.",这些会改变游戏运行方式，因此在各自的行上决定。双击打开该行。
+Open the Row,打开该行
+"Find %s once, not every frame",%s 只查找一次，而不是每帧
+Look through the group less often,减少遍历分组的次数
+Compare squared distances,比较距离的平方
+Spread %s loop turns with Time Slicer,用 Time Slicer 分摊 %s 次循环
+Reuse copies with Object Pool,用 Object Pool 重复使用副本
+Set the text only when it changes,仅在变化时设置文本
+Edit States: %s,编辑状态：%s
+Add State,添加状态
+Changes,更改
+%s is removed,%s 将被删除
+"%s is removed, its rows use %s",%s 将被删除，其行改用 %s
+A test of %s will test %s,对 %s 的判断将变为判断 %s
+%d tests of %s will test %s,%d 处对 %s 的判断将变为判断 %s
+%s becomes %s,%s 改为 %s
+A stored number may load the wrong state,保存的数字可能载入错误的状态
+Move Down,下移
+Remove State,删除状态
+Used by,使用处
+Starts as,初始为
+Safe to apply together,可一起安全应用

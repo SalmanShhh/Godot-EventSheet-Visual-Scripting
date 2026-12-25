@@ -12385,3 +12385,28 @@ Welcome to EventSheets - %d of %d,Benvenuto in EventSheets - %d di %d
 "Shorter menus: the everyday entries, here and in the right-click menus and the picker. Every key still works.","Menu più brevi: le voci di ogni giorno, qui, nei menu del clic destro e nel selettore. Tutti i tasti funzionano ancora."
 "Turns Simple Mode off, so every menu shows all of its entries.","Disattiva la modalità semplice, così ogni menu mostra tutte le sue voci."
 Show everything,Mostra tutto
+Optimise Row,Ottimizza riga
+Optimise Sheet,Ottimizza foglio
+Every ticked fix keeps the game behaving exactly as it does now - only the emitted code changes. They apply as ONE undo step.,Ogni correzione spuntata lascia il gioco esattamente com'è - cambia solo il codice generato. Vengono applicate come UN solo passo di annullamento.
+"These change how the game runs, so each is decided on its own row. Double-click opens the row.","Queste cambiano come gira il gioco, quindi ognuna si decide sulla sua riga. Doppio clic apre la riga."
+Open the Row,Apri la riga
+"Find %s once, not every frame","Cerca %s una volta, non a ogni frame"
+Look through the group less often,Scorri il gruppo meno spesso
+Compare squared distances,Confronta le distanze al quadrato
+Spread %s loop turns with Time Slicer,Distribuisci %s giri del ciclo con Time Slicer
+Reuse copies with Object Pool,Riusa le copie con Object Pool
+Set the text only when it changes,Imposta il testo solo quando cambia
+Edit States: %s,Modifica stati: %s
+Add State,Aggiungi stato
+Changes,Modifiche
+%s is removed,%s viene rimosso
+"%s is removed, its rows use %s","%s viene rimosso, le sue righe usano %s"
+A test of %s will test %s,Un controllo di %s controllerà %s
+%d tests of %s will test %s,%d controlli di %s controlleranno %s
+%s becomes %s,%s diventa %s
+A stored number may load the wrong state,Un numero salvato può caricare lo stato sbagliato
+Move Down,Sposta giù
+Remove State,Rimuovi stato
+Used by,Usato da
+Starts as,Inizia come
+Safe to apply together,Applicabili insieme in sicurezza

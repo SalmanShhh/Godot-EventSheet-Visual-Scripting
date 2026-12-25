@@ -15,6 +15,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - `read_sheet` now says Else and Else If, Or between conditions, inverted and switched-off conditions and actions, what a loop or pick goes over, an event's own variables and comment, a trigger's parameters and source node, and what signal and other declaration rows write. Each event also carries the words the sheet shows for it.
 - Function bodies are read as rows with addresses (`fn:take_damage/0`), and the editing tools take those addresses, so an assistant can change a line inside a function. The first `read_sheet` of a session takes longer, because it builds the words.
 
+### Changed: a plain Optimise Sheet window and a plain Edit States window
+
+- **Optimise Sheet** is one list: the safe fixes, ticked, and the ones that change how the game runs, each with its event number. Double-click one of those, or press Enter on it, to open its row. The reasoning is each row's tooltip, the Code box shows the line after the fix, and Apply is off when nothing is ticked. The one-row form is called Optimise Row and shows Now and After.
+- **Edit States** names the variable in its title. The states are a list whose names and descriptions are typed in the list, Starts as replaces the radio buttons, and after a rename or a removal Changes lists where each one reaches in the Code box's place. The code written is the same as before.
+- Fixed: the States window raised a script error while growing to hold its list of changes, and the code shown for a second state variable now uses that variable's names.
+
 ### Changed: the MCP server answers sooner and smaller, and speaks protocol 2026-07-28
 
 - The handshake and the tool list are answered as soon as Godot is up. The compiler and the vocabulary load on the first tool call.

@@ -12385,3 +12385,28 @@ Welcome to EventSheets - %d of %d,Bienvenido a EventSheets - %d de %d
 "Shorter menus: the everyday entries, here and in the right-click menus and the picker. Every key still works.","Menús más cortos: las entradas de cada día, aquí, en los menús del clic derecho y en el selector. Todas las teclas siguen funcionando."
 "Turns Simple Mode off, so every menu shows all of its entries.","Desactiva el modo simple, así cada menú muestra todas sus entradas."
 Show everything,Mostrar todo
+Optimise Row,Optimizar fila
+Optimise Sheet,Optimizar hoja
+Every ticked fix keeps the game behaving exactly as it does now - only the emitted code changes. They apply as ONE undo step.,Cada corrección marcada deja el juego exactamente como ahora - solo cambia el código generado. Se aplican como UN solo paso de deshacer.
+"These change how the game runs, so each is decided on its own row. Double-click opens the row.","Estas cambian cómo se ejecuta el juego, así que cada una se decide en su fila. Doble clic abre la fila."
+Open the Row,Abrir la fila
+"Find %s once, not every frame","Buscar %s una vez, no en cada fotograma"
+Look through the group less often,Recorrer el grupo con menos frecuencia
+Compare squared distances,Comparar distancias al cuadrado
+Spread %s loop turns with Time Slicer,Repartir %s vueltas del bucle con Time Slicer
+Reuse copies with Object Pool,Reutilizar copias con Object Pool
+Set the text only when it changes,Poner el texto solo cuando cambie
+Edit States: %s,Editar estados: %s
+Add State,Añadir estado
+Changes,Cambios
+%s is removed,%s se elimina
+"%s is removed, its rows use %s","%s se elimina, sus filas usan %s"
+A test of %s will test %s,Una comprobación de %s comprobará %s
+%d tests of %s will test %s,%d comprobaciones de %s comprobarán %s
+%s becomes %s,%s pasa a ser %s
+A stored number may load the wrong state,Un número guardado puede cargar el estado equivocado
+Move Down,Bajar
+Remove State,Quitar estado
+Used by,Usado por
+Starts as,Empieza como
+Safe to apply together,Se pueden aplicar juntas

@@ -12385,3 +12385,28 @@ Welcome to EventSheets - %d of %d,Willkommen bei EventSheets - %d von %d
 "Shorter menus: the everyday entries, here and in the right-click menus and the picker. Every key still works.","Kürzere Menüs: die alltäglichen Einträge, hier, in den Rechtsklickmenüs und in der Auswahl. Alle Tasten funktionieren weiter."
 "Turns Simple Mode off, so every menu shows all of its entries.","Schaltet den einfachen Modus aus, sodass jedes Menü alle Einträge zeigt."
 Show everything,Alles anzeigen
+Optimise Row,Zeile optimieren
+Optimise Sheet,Blatt optimieren
+Every ticked fix keeps the game behaving exactly as it does now - only the emitted code changes. They apply as ONE undo step.,Jede angehakte Korrektur lässt das Spiel genau wie jetzt laufen - nur der erzeugte Code ändert sich. Sie werden als EIN Rückgängig-Schritt angewendet.
+"These change how the game runs, so each is decided on its own row. Double-click opens the row.","Diese ändern, wie das Spiel läuft, daher wird jede an ihrer Zeile entschieden. Doppelklick öffnet die Zeile."
+Open the Row,Zeile öffnen
+"Find %s once, not every frame","%s einmal suchen, nicht in jedem Frame"
+Look through the group less often,Die Gruppe seltener durchsuchen
+Compare squared distances,Quadrierte Abstände vergleichen
+Spread %s loop turns with Time Slicer,%s Schleifendurchläufe mit Time Slicer verteilen
+Reuse copies with Object Pool,Kopien mit Object Pool wiederverwenden
+Set the text only when it changes,Text nur bei Änderung setzen
+Edit States: %s,Zustände bearbeiten: %s
+Add State,Zustand hinzufügen
+Changes,Änderungen
+%s is removed,%s wird entfernt
+"%s is removed, its rows use %s","%s wird entfernt, seine Zeilen nutzen %s"
+A test of %s will test %s,Eine Prüfung auf %s prüft dann %s
+%d tests of %s will test %s,%d Prüfungen auf %s prüfen dann %s
+%s becomes %s,%s wird zu %s
+A stored number may load the wrong state,Eine gespeicherte Zahl kann den falschen Zustand laden
+Move Down,Nach unten
+Remove State,Zustand entfernen
+Used by,Verwendet von
+Starts as,Beginnt als
+Safe to apply together,Sicher gemeinsam anwendbar

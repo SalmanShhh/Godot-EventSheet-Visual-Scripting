@@ -12385,3 +12385,28 @@ Welcome to EventSheets - %d of %d,Bienvenue dans EventSheets - %d sur %d
 "Shorter menus: the everyday entries, here and in the right-click menus and the picker. Every key still works.","Menus plus courts : les entrées de tous les jours, ici, dans les menus du clic droit et dans le sélecteur. Toutes les touches fonctionnent encore."
 "Turns Simple Mode off, so every menu shows all of its entries.",Désactive le mode simple : chaque menu affiche alors toutes ses entrées.
 Show everything,Tout afficher
+Optimise Row,Optimiser la ligne
+Optimise Sheet,Optimiser la feuille
+Every ticked fix keeps the game behaving exactly as it does now - only the emitted code changes. They apply as ONE undo step.,Chaque correction cochée laisse le jeu se comporter exactement comme maintenant - seul le code produit change. Elles s'appliquent en UNE seule étape d'annulation.
+"These change how the game runs, so each is decided on its own row. Double-click opens the row.",Celles-ci changent le déroulement du jeu : chacune se décide sur sa ligne. Un double-clic ouvre la ligne.
+Open the Row,Ouvrir la ligne
+"Find %s once, not every frame","Chercher %s une fois, pas à chaque image"
+Look through the group less often,Parcourir le groupe moins souvent
+Compare squared distances,Comparer les distances au carré
+Spread %s loop turns with Time Slicer,Répartir %s tours de boucle avec Time Slicer
+Reuse copies with Object Pool,Réutiliser les copies avec Object Pool
+Set the text only when it changes,N'écrire le texte que lorsqu'il change
+Edit States: %s,Modifier les états : %s
+Add State,Ajouter un état
+Changes,Changements
+%s is removed,%s est supprimé
+"%s is removed, its rows use %s","%s est supprimé, ses lignes utilisent %s"
+A test of %s will test %s,Un test de %s testera %s
+%d tests of %s will test %s,%d tests de %s testeront %s
+%s becomes %s,%s devient %s
+A stored number may load the wrong state,Un nombre enregistré peut charger le mauvais état
+Move Down,Descendre
+Remove State,Supprimer l'état
+Used by,Utilisé par
+Starts as,Commence par
+Safe to apply together,Applicables ensemble sans risque

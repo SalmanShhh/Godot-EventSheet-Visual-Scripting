@@ -12385,3 +12385,28 @@ Welcome to EventSheets - %d of %d,Добро пожаловать в EventSheets
 "Shorter menus: the everyday entries, here and in the right-click menus and the picker. Every key still works.","Короткие меню: только повседневные пункты - здесь, в меню правой кнопки и в окне выбора. Все клавиши по-прежнему работают."
 "Turns Simple Mode off, so every menu shows all of its entries.","Выключает простой режим, и каждое меню показывает все свои пункты."
 Show everything,Показать всё
+Optimise Row,Оптимизировать строку
+Optimise Sheet,Оптимизировать лист
+Every ticked fix keeps the game behaving exactly as it does now - only the emitted code changes. They apply as ONE undo step.,Отмеченные исправления не меняют поведение игры - меняется только создаваемый код. Они применяются ОДНИМ шагом отмены.
+"These change how the game runs, so each is decided on its own row. Double-click opens the row.","Они меняют ход игры, поэтому каждое решается в своей строке. Двойной щелчок открывает строку."
+Open the Row,Открыть строку
+"Find %s once, not every frame","Искать %s один раз, а не каждый кадр"
+Look through the group less often,Просматривать группу реже
+Compare squared distances,Сравнивать квадраты расстояний
+Spread %s loop turns with Time Slicer,Распределить %s витков цикла с Time Slicer
+Reuse copies with Object Pool,Повторно использовать копии с Object Pool
+Set the text only when it changes,Задавать текст только при изменении
+Edit States: %s,Изменить состояния: %s
+Add State,Добавить состояние
+Changes,Изменения
+%s is removed,%s удаляется
+"%s is removed, its rows use %s","%s удаляется, его строки используют %s"
+A test of %s will test %s,Проверка %s станет проверкой %s
+%d tests of %s will test %s,"Проверок: %d, вместо %s будет %s"
+%s becomes %s,%s становится %s
+A stored number may load the wrong state,Сохранённое число может загрузить не то состояние
+Move Down,Переместить вниз
+Remove State,Удалить состояние
+Used by,Используется
+Starts as,Начинает с
+Safe to apply together,Можно применить вместе

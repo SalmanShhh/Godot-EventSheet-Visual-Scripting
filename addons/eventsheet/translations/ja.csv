@@ -12385,3 +12385,28 @@ Welcome to EventSheets - %d of %d,EventSheets へようこそ - %d / %d
 "Shorter menus: the everyday entries, here and in the right-click menus and the picker. Every key still works.",短いメニュー：ここでも、右クリックメニューやピッカーでも、ふだん使う項目だけを表示します。キーはすべて使えます。
 "Turns Simple Mode off, so every menu shows all of its entries.",シンプルモードをオフにし、すべてのメニューに全項目を表示します。
 Show everything,すべて表示
+Optimise Row,行を最適化
+Optimise Sheet,シートを最適化
+Every ticked fix keeps the game behaving exactly as it does now - only the emitted code changes. They apply as ONE undo step.,チェックした修正ではゲームの動きは今のままで、出力されるコードだけが変わります。まとめて1回の元に戻す操作になります。
+"These change how the game runs, so each is decided on its own row. Double-click opens the row.",これらはゲームの動き方を変えるため、それぞれの行で決めます。ダブルクリックで行を開きます。
+Open the Row,行を開く
+"Find %s once, not every frame",%s は毎フレームではなく一度だけ探す
+Look through the group less often,グループを調べる回数を減らす
+Compare squared distances,距離の二乗を比較する
+Spread %s loop turns with Time Slicer,Time Slicer で %s 回のループを分散する
+Reuse copies with Object Pool,Object Pool でコピーを再利用する
+Set the text only when it changes,テキストは変わるときだけ設定する
+Edit States: %s,ステートを編集: %s
+Add State,ステートを追加
+Changes,変更点
+%s is removed,%s は削除されます
+"%s is removed, its rows use %s",%s は削除され、その行は %s を使います
+A test of %s will test %s,%s の判定は %s の判定になります
+%d tests of %s will test %s,%d 件の %s の判定は %s の判定になります
+%s becomes %s,%s は %s になります
+A stored number may load the wrong state,保存された番号が別のステートを読み込む可能性があります
+Move Down,下へ移動
+Remove State,ステートを削除
+Used by,使用箇所
+Starts as,開始ステート
+Safe to apply together,まとめて適用しても安全
