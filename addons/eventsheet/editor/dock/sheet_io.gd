@@ -758,8 +758,10 @@ func _save_sheet_to_path(path: String) -> void:
 	# being the source of truth (it is left untouched on disk).
 	var was_backed: bool = not _dock._current_sheet.external_source_path.is_empty()
 	var linked_to: String = _dock._current_sheet.external_source_path
+	var rows_before: Array = _dock._current_sheet.events.duplicate()
 	if was_backed:
 		_dock._current_sheet.external_source_path = ""
+		_drop_script_header(_dock._current_sheet)
 	# Save As over an EXISTING file is still an overwrite - ring its pre-save bytes too.
 	EventSheetBackups.backup_sheet(resolved_path)
 	var err: Error = load(RESOURCE_FILE_PATH).save(_dock._current_sheet, resolved_path)
@@ -781,10 +783,36 @@ func _save_sheet_to_path(path: String) -> void:
 		# The sheet stays linked to the .gd it came from: nothing was saved, so nothing changed.
 		if was_backed:
 			_dock._current_sheet.external_source_path = linked_to
+			_dock._current_sheet.events.assign(rows_before)
 			_dock._set_status(EventSheetL10n.translate("Couldn't save %s: %s. The sheet is still linked to %s.") % [
 				resolved_path.get_file(), error_string(err), linked_to.get_file()], true)
 		else:
 			_dock._set_status(EventSheetL10n.translate("Couldn't save %s: %s.") % [resolved_path.get_file(), error_string(err)], true)
+
+
+## A sheet read from a .gd keeps the file's header lines (extends, class_name and the rest) as code rows.
+## A .tres sheet writes a header of its own, so they go, or the script would say `extends` twice.
+func _drop_script_header(sheet: EventSheetResource) -> void:
+	var bare: EventSheetResource = sheet.duplicate()
+	bare.events = []
+	var header: PackedStringArray = str(load(SHEET_COMPILER_PATH).echo(bare).get("output", "")).split("\n")
+	var rows: Array = []
+	var leading: bool = true
+	for row: Variant in sheet.events:
+		leading = leading and row is RawCodeRow
+		if not leading:
+			rows.append(row)
+			continue
+		var kept: PackedStringArray = PackedStringArray()
+		for line: String in str(row.code).split("\n"):
+			if not (line.begins_with("extends ") or line.begins_with("class_name ") \
+					or (not line.strip_edges().is_empty() and header.has(line))):
+				kept.append(line)
+		if not "\n".join(kept).strip_edges().is_empty():
+			var trimmed: RawCodeRow = row.duplicate()
+			trimmed.code = "\n".join(kept)
+			rows.append(trimmed)
+	sheet.events.assign(rows)
 
 
 ## Saves the sheet as a plain .gd (no .tres): compiles it to that path, then re-opens the .gd as the

@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: Save As .tres from a script sheet writes a script Godot reads
+
+- The .tres kept the script's own header lines as code rows and wrote its own header too, so the generated script said `extends` twice and Godot refused it. Those lines are now left out of the .tres.
+
 ### Fixed: Replace in Project and the merge window keep a file's bytes
 
 - Both dropped a byte order mark, and Replace in Project turned the letters of a file that is not UTF-8 into replacement characters on lines it had not changed. The mark is now kept, such a file is left alone and named, and both write through a temporary file as a save does.

@@ -37,6 +37,22 @@ static func run() -> bool:
 	ok = _check("and names the script to attach instead", _said(dock).contains("mover_copy_generated.gd"), true) and ok
 	ok = _check("the .gd was left as it was", FileAccess.get_file_as_string(source_gd), SOURCE) and ok
 
+	# The script written for the .tres has one header, and Godot reads it.
+	var headed: String = folder + "/headed.gd"
+	var headed_file: FileAccess = FileAccess.open(headed, FileAccess.WRITE)
+	headed_file.store_string("@tool\nextends Node2D\n## A headed script.\n\nvar hp: int = 3\n\n\nfunc _ready() -> void:\n\thp = 2\n")
+	headed_file.close()
+	dock._load_sheet_from_path(headed)
+	dock._preview_glue._on_preview_edit_requested()
+	dock._sheet_io._save_sheet_to_path(folder + "/headed_copy.tres")
+	dock._sheet_io._on_save_requested()
+	var written: String = FileAccess.get_file_as_string(folder + "/headed_copy_generated.gd")
+	var script: GDScript = GDScript.new()
+	script.source_code = written
+	ok = _check("extends is written once", written.count("\nextends Node2D"), 1) and ok
+	ok = _check("so is @tool", written.count("\n@tool"), 1) and ok
+	ok = _check("and Godot reads the script", script.reload(), OK) and ok
+
 	dock.free()
 	var dir: DirAccess = DirAccess.open(folder)
 	for name: String in dir.get_files():
