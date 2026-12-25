@@ -57,10 +57,19 @@ static func of_shot(shot: Dictionary, png_path: String) -> Dictionary:
 	return result
 
 
+## A sheet's finished words, by its path and the bytes it held: many pictures show the same sheet, and a file
+## rewritten since is read again.
+static var _read_texts: Dictionary = {}
+
+
 ## The words of every row of each sheet, as one hash.
 static func reading(sources: PackedStringArray) -> String:
 	var text: String = ""
 	for path: String in sources:
+		var held_as: String = "%s|%s" % [path, FileAccess.get_md5(path)]
+		if _read_texts.has(held_as):
+			text += str(_read_texts[held_as])
+			continue
 		var sheet: EventSheetResource = null
 		match path.get_extension():
 			"tres":
@@ -72,7 +81,9 @@ static func reading(sources: PackedStringArray) -> String:
 		if sheet == null:
 			text += "%s: does not open as a sheet\n" % path
 			continue
-		text += LINES.text(LINES.readings_of_sheet(sheet, path))
+		var read: String = LINES.text(LINES.readings_of_sheet(sheet, path))
+		_read_texts[held_as] = read
+		text += read
 	return text.sha256_text()
 
 

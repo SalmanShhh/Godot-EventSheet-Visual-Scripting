@@ -249,8 +249,9 @@ static func viewport_for(sheet: EventSheetResource, registry: EventSheetACERegis
 		sheet.editor_style = style
 	var viewport: EventSheetViewport = EventSheetViewport.new()
 	viewport.set_ace_registry(registry if registry != null else EventSheetACERegistry.new())
-	viewport.set_sheet(sheet)
+	# Before the sheet, so the rows are built once, in the mode they are read in.
 	viewport.set_reading_mode(true)
+	viewport.set_sheet(sheet)
 	return viewport
 
 
