@@ -269,6 +269,7 @@ func build_ui() -> void:
 	_dock._viewport.property_dropped.connect(_dock._apply_property_drop)
 	_dock._viewport.ace_picker_requested.connect(later("_ace_apply", "_on_viewport_ace_picker_requested"))
 	_dock._viewport.rows_rebuilt.connect(_dock._update_sheet_counts_status)
+	_dock._viewport.rows_rebuilt.connect(_dock._respeak_row_help, CONNECT_DEFERRED)
 	_dock._viewport.span_edit_requested.connect(_dock._on_viewport_span_edit_requested)
 	_dock._viewport.navigate_requested.connect(later("_navigate", "navigate"))
 	_dock._viewport.navigation_probe = later("_navigate", "can_navigate")

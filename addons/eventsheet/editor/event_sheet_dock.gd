@@ -7988,6 +7988,13 @@ func _say_finding_sentence(color: Color) -> void:
 	_help_sentence_panel.visible = true
 
 
+## The rows were built again under a selection that did not move (an undo, or a one-click fix made from
+## the strip itself): a finding being said is read again from the new row, so a fixed one goes quiet.
+func _respeak_row_help() -> void:
+	if _row_help_row != null:
+		_update_row_help_strip(_viewport.get_selected_row_data())
+
+
 ## The bar changed width: a sentence that fitted may not any more (and the other way round), so the strip speaks again.
 func _on_status_strip_resized() -> void:
 	var strip: Control = _row_help_label.get_parent() as Control if _row_help_label != null else null
