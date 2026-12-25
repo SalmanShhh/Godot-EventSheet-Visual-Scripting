@@ -3,6 +3,9 @@
 class_name WorkspaceShellTest
 extends RefCounted
 
+## It changes what the whole checkout shares and times nothing, so it runs in the serial tail.
+const NEEDS_OWN_CHECKOUT := true
+
 
 ## Runs workspace shell tests.
 static func run() -> bool:

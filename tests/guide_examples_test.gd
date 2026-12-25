@@ -19,7 +19,7 @@ extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
 const P := "guide_examples_test"
-const PARALLEL_UNSAFE := true
+const NEEDS_OWN_CHECKOUT := true
 const GUIDES: PackedStringArray = ["res://docs/GUIDE-BUILDING-ON-EVENTSHEETS.md", "res://docs/GUIDE-CUSTOM-BLOCKS.md"]
 const CHILD := "res://tests/guide_examples_child.gd"
 ## Stands in for a folder the reader's project would hold; replaced by the test's own folder.

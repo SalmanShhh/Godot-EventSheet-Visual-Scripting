@@ -10,7 +10,7 @@
 # away again, and while it stands, any other test that sweeps that folder - pack_icons_test asks
 # every pack for its own icon.svg - sees a pack that is nobody's and reports it. That is fine in one
 # process, where the two never overlap, and a race across two: the shards share one filesystem. So
-# this one has the machine to itself (see PARALLEL_UNSAFE below), which costs a second and removes a
+# this one has the machine to itself (see NEEDS_OWN_CHECKOUT below), which costs a second and removes a
 # red run that has nothing wrong with the tree.
 @tool
 class_name PackDependencyDoctorTest
@@ -20,7 +20,7 @@ const SUPPORT := preload("res://tests/support.gd")
 
 ## Runs in the serial tail rather than in a shard: it creates and deletes a pack directory in the
 ## shipped tree, which a pack sweep in a neighbouring process would read mid-flight.
-const PARALLEL_UNSAFE: bool = true
+const NEEDS_OWN_CHECKOUT: bool = true
 
 const PROBE_DIR := "res://eventsheet_addons/__dep_probe__"
 const PROBE_SCRIPT := "res://eventsheet_addons/__dep_probe__/dep_probe.gd"

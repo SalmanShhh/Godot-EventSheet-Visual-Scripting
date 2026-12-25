@@ -15,7 +15,7 @@ extends RefCounted
 
 ## Runs a second process and creates a file in the repository root, so it wants the machine to
 ## itself rather than a shard beside seven other Godot processes.
-const PARALLEL_UNSAFE := true
+const NEEDS_OWN_CHECKOUT := true
 
 const SUPPORT := preload("res://tests/support.gd")
 const LAUNCHER := "res://tools/run_tests_parallel.ps1"

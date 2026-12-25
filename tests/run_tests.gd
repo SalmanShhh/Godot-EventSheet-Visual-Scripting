@@ -305,7 +305,10 @@ func _append_progress(line: String) -> void:
 ##   "k/n"      - shard k of n (0-based) of the PARALLEL-SAFE tests (everything but the shared-state
 ##                and timing tests), dealt out by measured time (see _shard_of);
 ##   "tail"     - only what a shard skipped: the timing tests (a loaded machine fails them for the
-##                wrong reason) and then DEFERRED_LAST, serially, after every shard has finished.
+##                wrong reason), the tests that need the checkout to themselves, and then
+##                DEFERRED_LAST, serially, after every shard has finished;
+##   "tail-timing", "tail-own" - the two halves of the tail, for two machines: the second is the
+##                files declaring NEEDS_OWN_CHECKOUT, which measure nothing; the first is the rest.
 ## Any test suite verdict is per process; the launcher is what turns N verdicts into one.
 const SHARD_VARIABLE := "EVENTFORGE_TEST_SHARD"
 
@@ -320,6 +323,11 @@ const ONLY_VARIABLE := "EVENTFORGE_TEST_ONLY"
 ## failure that costs the most to diagnose: a red verdict with nothing wrong in the tree.
 const TIMING_MARKER_PATTERN := "(?m)^const\\s+[A-Za-z_]*(BUDGET_MS|PARALLEL_UNSAFE)\\b"
 
+## What a test declares when it cannot run beside another process on the same checkout (it rewrites
+## shipped files, or shared state another test reads) but times nothing: it belongs to the tail, in the
+## half that may run on a machine of its own beside the timing half.
+const OWN_CHECKOUT_MARKER_PATTERN := "(?m)^const\\s+NEEDS_OWN_CHECKOUT\\b"
+
 
 ## Test .gd files in a stable order: sorted alphabetically, with the shared-state DEFERRED_LAST tests
 ## appended last (in their listed order, not alphabetical). run_tests.gd excludes itself; the
@@ -327,7 +335,7 @@ const TIMING_MARKER_PATTERN := "(?m)^const\\s+[A-Za-z_]*(BUDGET_MS|PARALLEL_UNSA
 func _test_files() -> PackedStringArray:
 	var files: PackedStringArray = _only_requested(listed_files())
 	return _shard_of(files, OS.get_environment(SHARD_VARIABLE).strip_edges(), timing_files(files),
-		recorded_times())
+		recorded_times(), own_checkout_files(files))
 
 
 ## Every file a whole run takes up, in the order it takes them.
@@ -364,9 +372,18 @@ static func recorded_times(path: String = TIMES_PATH) -> Dictionary:
 ## declares a timing marker (see TIMING_MARKER_PATTERN). Reading the file is what keeps the rule
 ## honest - a budget lives in the test, not in its name.
 static func timing_files(files: PackedStringArray) -> PackedStringArray:
+	return _files_declaring(TIMING_MARKER_PATTERN, files)
+
+
+## The tail tests out of `files` that declare they need the checkout to themselves.
+static func own_checkout_files(files: PackedStringArray) -> PackedStringArray:
+	return _files_declaring(OWN_CHECKOUT_MARKER_PATTERN, files)
+
+
+static func _files_declaring(pattern: String, files: PackedStringArray) -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	var marker: RegEx = RegEx.new()
-	if marker.compile(TIMING_MARKER_PATTERN) != OK:
+	if marker.compile(pattern) != OK:
 		return found
 	for file: String in files:
 		if marker.search(FileAccess.get_file_as_string(TESTS_DIR + file)) != null:
@@ -375,8 +392,9 @@ static func timing_files(files: PackedStringArray) -> PackedStringArray:
 
 
 ## The slice of `files` a process should run for `shard` (see SHARD_VARIABLE), given the timing tests
-## that belong in the serial tail. Pure, so the split itself is testable: every file lands in exactly
-## one of the n shards or the tail, never in two and never in neither.
+## and the own-checkout tests that belong in the serial tail. Pure, so the split itself is testable:
+## every file lands in exactly one of the n shards or the tail, never in two and never in neither, and
+## every tail file in exactly one of its two halves.
 ##
 ## Longest first, each file to the shard holding the least so far, ties by name (`times` is
 ## recorded_times()). Dealing by count alone left the longest of six shards 31 percent above a fair one
@@ -385,18 +403,25 @@ static func timing_files(files: PackedStringArray) -> PackedStringArray:
 ## leave a file that runs nowhere. With no table every file weighs the same and the deal is round-robin
 ## over the alphabetical list.
 static func _shard_of(files: PackedStringArray, shard: String,
-		serial_files: PackedStringArray = PackedStringArray(), times: Dictionary = {}) -> PackedStringArray:
+		serial_files: PackedStringArray = PackedStringArray(), times: Dictionary = {},
+		own_files: PackedStringArray = PackedStringArray()) -> PackedStringArray:
 	if shard.is_empty():
 		return files
 	var tail: PackedStringArray = PackedStringArray()
 	var parallel_safe: PackedStringArray = PackedStringArray()
 	for file: String in files:
-		if DEFERRED_LAST.has(file) or serial_files.has(file):
+		if DEFERRED_LAST.has(file) or serial_files.has(file) or own_files.has(file):
 			tail.append(file)
 		else:
 			parallel_safe.append(file)
 	if shard == "tail":
 		return tail
+	if shard == "tail-timing" or shard == "tail-own":
+		var half: PackedStringArray = PackedStringArray()
+		for file: String in tail:
+			if own_files.has(file) == (shard == "tail-own"):
+				half.append(file)
+		return half
 	var parts: PackedStringArray = shard.split("/")
 	var index: int = int(parts[0]) if parts.size() == 2 else 0
 	var count: int = maxi(int(parts[1]) if parts.size() == 2 else 1, 1)

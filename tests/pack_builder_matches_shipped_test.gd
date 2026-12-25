@@ -42,7 +42,7 @@ const Lib := preload("res://tools/pack_builders/_lib.gd")
 # test's temporary directory, or read its own output from there. And a rotation slice rebuilds
 # roughly two dozen packs, which is minutes of work that would make one shard much longer than the
 # others.
-const PARALLEL_UNSAFE := true
+const NEEDS_OWN_CHECKOUT := true
 
 const PIN := "pack_builder_matches_shipped_test"
 static var temp_dir: String = SUPPORT.own_path("eventsheets_pack_builder_gate")

@@ -7,6 +7,9 @@
 class_name PluginTeardownTest
 extends RefCounted
 
+## It changes what the whole checkout shares and times nothing, so it runs in the serial tail.
+const NEEDS_OWN_CHECKOUT := true
+
 const SUPPORT := preload("res://tests/support.gd")
 const PLUGIN_PATH: String = "res://addons/eventforge/plugin.gd"
 

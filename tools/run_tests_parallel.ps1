@@ -4,8 +4,8 @@
 # the parallel-safe files into N shards (tests/run_tests.gd reads EVENTFORGE_TEST_SHARD), runs the
 # shards concurrently, then runs the "tail" - the timing tests and the shared-state teardown tests -
 # alone, because a loaded machine fails a budget for the wrong reason and a teardown test must not
-# pull state from under a neighbour. A test joins the tail by DECLARING it (a `*BUDGET_MS*` or
-# `PARALLEL_UNSAFE` constant), never by what its file is called. The verdict is the AND of every
+# pull state from under a neighbour. A test joins the tail by DECLARING it (a `*BUDGET_MS*`,
+# `PARALLEL_UNSAFE` or `NEEDS_OWN_CHECKOUT` constant), never by what its file is called. The verdict is the AND of every
 # process's verdict, printed as the same literal line the serial runner prints, so greps keep working.
 #
 # A TEST FILE THAT NEVER RAN FAILS THE RUN. The shards between them cover every tests/*_test.gd, so

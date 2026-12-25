@@ -1,9 +1,9 @@
 # The whole suite in ONE process, every test after every other, as CI ran it before it was split.
 #
-# The per-push CI splits the suite across six machines for speed. One serial process is still the
+# The per-push CI splits the suite across ten machines for speed. One serial process is still the
 # only run where every test follows every other, which is how a test that leaves state behind (a
 # static cache, a registration, a file under user://) gets caught failing a LATER test - the pairing a
-# six-way split mostly never makes. So it runs here instead: nightly on main, and by hand from the
+# ten-way split mostly never makes. So it runs here instead: nightly on main, and by hand from the
 # Actions tab whenever a green split run looks suspicious.
 #
 # It runs once on each Godot: the pushes test 4.7, so this is what says a later commit broke 4.8.

@@ -184,7 +184,7 @@ const ROOTS: PackedStringArray = ["res://addons/eventforge", "res://addons/event
 	"res://eventsheet_addons", "res://demo/showcase"]
 
 ## The slice of the population a process reads, "k/n" (k from 0). The whole population takes minutes a file's
-## worth of reading, so CI hands each slice to a machine of its own; with nothing set a handful of scripts
+## worth of reading, so CI hands each slice to a process of its own; with nothing set a handful of scripts
 ## from each folder is read, so the test stays quick on a developer's machine.
 const SLICE_VARIABLE: String = "EVENTFORGE_CODE_ROWS_SLICE"
 

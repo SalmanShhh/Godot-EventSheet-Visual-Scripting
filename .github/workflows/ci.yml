@@ -2,13 +2,16 @@
 #
 # One job doing everything in a row took 20-26 minutes: the full suite alone was 12-14 of them and the
 # whole-project standing-contracts walk another 8-9. Neither needs one machine. The suite's
-# parallel-safe tests are split six ways (tests/run_tests.gd, EVENTFORGE_TEST_SHARD), the contracts
-# walk the same six ways (tools/verify_sheets.gd --shard), and each matrix job runs one slice of each
-# side by side. The timing tests - the ones a loaded machine fails for the wrong reason - get a job to
-# themselves, the whole-tree gates get one more, and reading every script of the plugin as a sheet for rows
-# drawn as code (tests/code_rows_test.gd) is dealt out to twelve more. The run takes as long as its slowest job.
+# parallel-safe tests are dealt ten ways by their measured time (tests/run_tests.gd,
+# EVENTFORGE_TEST_SHARD, tests/test_times.txt), the contracts walk is split ten ways too
+# (tools/verify_sheets.gd --shard), and each matrix job runs one slice of each side by side. The tail
+# is two jobs: the timing tests - the ones a loaded machine fails for the wrong reason - on a machine to
+# themselves, and the tests that only need the checkout to themselves on another. The whole-tree gates
+# get one more, and reading every script of the plugin as a sheet for rows drawn as code
+# (tests/code_rows_test.gd) is dealt out to seven more, two processes each. Twenty jobs; the run takes
+# as long as its slowest one.
 #
-# What the split gives up is one serial process running all 800 tests, which is what once exposed a
+# What the split gives up is one serial process running every test, which is what once exposed a
 # test leaking state into a later one; serial-suite.yml keeps that run, nightly and on demand.
 name: CI
 run-name: ${{ inputs.godot_version && format('CI on Godot {0}', inputs.godot_version) || '' }}
@@ -26,8 +29,10 @@ on:
         required: true
         default: "4.8"
 
-# A newer push to the same branch supersedes a run still going, except on main, where every commit
-# keeps its own verdict so a red one can be named.
+# A newer push to the same branch supersedes a run still going, except on main, where a run that has
+# started is left to finish. That does not give every commit its own verdict: GitHub keeps one run
+# waiting per group, so a commit pushed while another already waits takes its place and the older one
+# is never run.
 concurrency:
   group: ci-${{ github.ref }}-${{ inputs.godot_version || 'push' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -37,18 +42,19 @@ env:
   # github.com/godotengine/godot-builds/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
   GODOT_VERSION: ${{ inputs.godot_version || '4.7' }}
   # How many ways the suite and the contracts walk are split. The matrix below lists 0..SHARDS-1.
-  SHARDS: "6"
+  SHARDS: "10"
 
 jobs:
   # One slice of the suite and one slice of the standing contracts, at the same time: a runner has
   # four cores and each Godot process uses one.
   shard:
-    name: suite + contracts ${{ matrix.index }}/6
+    name: suite + contracts ${{ matrix.index }}/10
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        index: [0, 1, 2, 3, 4, 5]
+        index: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-godot
@@ -87,54 +93,74 @@ jobs:
         with:
           name: shard-${{ matrix.index }}
 
-  # The timing tests (a *BUDGET_MS* or PARALLEL_UNSAFE constant in their own source) and the
-  # shared-state tests that must run last, serially, with the machine to themselves.
+  # The tail, in its two halves. "timing": the tests that measure (a *BUDGET_MS* or PARALLEL_UNSAFE
+  # constant in their own source), alone on their machine. "own": the tests that only need the checkout
+  # to themselves (NEEDS_OWN_CHECKOUT), which would otherwise wait behind the measurements.
   tail:
-    name: suite tail (timing tests, alone)
+    name: suite tail (${{ matrix.part }})
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [timing, own]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-godot
-      - name: Timing and shared-state tests
+      - name: The ${{ matrix.part }} half of the tail
         shell: bash
         run: |
-          EVENTFORGE_TEST_SHARD=tail ~/godot/godot --headless --path . --script tests/run_tests.gd > tail.log 2>&1 || true
+          EVENTFORGE_TEST_SHARD="tail-${{ matrix.part }}" \
+            ~/godot/godot --headless --path . --script tests/run_tests.gd > tail.log 2>&1 || true
           # The real-editor boot numbers (and any WARN past their tighter line) in the run's summary,
           # so they can be compared across runs; the whole log is kept with the run as well.
           grep "\[boot\]" tail.log >> "$GITHUB_STEP_SUMMARY" || true
-          bash .github/scripts/suite_verdict.sh tail.log "suite tail"
+          bash .github/scripts/suite_verdict.sh tail.log "suite tail (${{ matrix.part }})"
       - name: Keep the tail log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: suite-tail-log
+          name: suite-tail-log-${{ matrix.part }}
           path: tail.log
       - uses: ./.github/actions/keep-trails
         if: always()
         with:
-          name: tail
+          name: tail-${{ matrix.part }}
 
   # Every script of the plugin opened as a sheet, read for any row drawn as code and any variable row that says a
   # value its code does not hold (tests/code_rows_test.gd). The whole population is minutes of reading, so it is
-  # dealt out to twelve machines largest script first, each taking the same share of the work, and the six suite
-  # shards above run no more than they did.
+  # cut into fourteen slices, each taking the same share of the work, and each machine reads two of them at once:
+  # one Godot process uses one of its cores. Each process has a user folder of its own and a trail named for its
+  # slice, and both verdicts are read.
   code-rows:
-    name: code rows ${{ matrix.index }}/12
+    name: code rows ${{ matrix.index }}/7
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        index: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        index: [0, 1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-godot
-      - name: Open this slice of the scripts
+      - name: Open two slices of the scripts
         shell: bash
         run: |
-          EVENTFORGE_CODE_ROWS_SLICE="${{ matrix.index }}/12" EVENTFORGE_TEST_ONLY=code_rows_test \
-            ~/godot/godot --headless --path . --script tests/run_tests.gd > code_rows.log 2>&1 || true
-          grep -F '[code rows]' code_rows.log || true
-          bash .github/scripts/suite_verdict.sh code_rows.log "code rows ${{ matrix.index }}/12"
+          first=$(( ${{ matrix.index }} * 2 ))
+          pids=()
+          for slice in $first $(( first + 1 )); do
+            XDG_DATA_HOME="$RUNNER_TEMP/data-$slice" EVENTFORGE_CODE_ROWS_SLICE="$slice/14" \
+              EVENTFORGE_TEST_ONLY=code_rows_test \
+              ~/godot/godot --headless --path . --script tests/run_tests.gd > "code_rows_$slice.log" 2>&1 &
+            pids+=($!)
+          done
+          for pid in "${pids[@]}"; do wait "$pid" || true; done
+          verdict=0
+          for slice in $first $(( first + 1 )); do
+            grep -F '[code rows]' "code_rows_$slice.log" || true
+            bash .github/scripts/suite_verdict.sh "code_rows_$slice.log" "code rows $slice/14" || verdict=1
+          done
+          exit $verdict
       - uses: ./.github/actions/keep-trails
         if: always()
         with:
@@ -144,6 +170,7 @@ jobs:
   gates:
     name: whole-tree gates
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-godot

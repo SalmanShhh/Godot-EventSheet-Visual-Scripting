@@ -15,6 +15,7 @@ extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
 const TIMES_TOOL := preload("res://tools/test_times.gd")
+const ROWS := preload("res://tests/code_rows_support.gd")
 ## A stand-in file list: enough names to shard, in the order the runner hands them over.
 const SAMPLE_FILES: PackedStringArray = [
 	"a_test.gd", "b_test.gd", "c_test.gd", "d_test.gd", "e_test.gd",
@@ -35,7 +36,89 @@ static func run() -> bool:
 	ok = _test_a_table_deals_the_longest_first() and ok
 	ok = _test_the_real_suite_lands_in_exactly_one_place() and ok
 	ok = _test_the_workflow_starts_every_shard() and ok
+	ok = _test_the_halves_of_the_tail() and ok
+	ok = _test_nothing_that_measures_is_in_the_untimed_half() and ok
+	ok = _test_the_code_rows_slices() and ok
 	return ok
+
+
+## The two tail machines between them run the tail, and a file is on one of them only.
+static func _test_the_halves_of_the_tail() -> bool:
+	var own: PackedStringArray = PackedStringArray(["d_test.gd", "clean_removal_test.gd"])
+	var halves: Array = []
+	for half: String in ["tail-timing", "tail-own", "tail", "0/1"]:
+		halves.append(EventForgeTestRunner._shard_of(SAMPLE_FILES, half, SAMPLE_SERIAL, {}, own))
+	return SUPPORT.pins("shard_split_test", [
+		["the timing half is what measures", halves[0], PackedStringArray(["c_test.gd"])],
+		["the other half is what declares it needs the checkout", halves[1],
+			PackedStringArray(["d_test.gd", "clean_removal_test.gd"])],
+		["the whole tail is still both", halves[2], PackedStringArray(["c_test.gd", "d_test.gd", "clean_removal_test.gd"])],
+		["and a shard is handed neither", halves[3], PackedStringArray(["a_test.gd", "b_test.gd", "e_test.gd",
+			"f_test.gd", "g_test.gd"])],
+	])
+
+
+## The half without measurements runs while nothing else is being timed on its machine, but a test
+## that starts a clock or holds a budget belongs with the other measurements. And the shards, the two
+## halves together hold every file on disk once.
+static func _test_nothing_that_measures_is_in_the_untimed_half() -> bool:
+	var files: PackedStringArray = EventForgeTestRunner.listed_files()
+	var timing: PackedStringArray = EventForgeTestRunner.timing_files(files)
+	var own: PackedStringArray = EventForgeTestRunner.own_checkout_files(files)
+	var table: Dictionary = EventForgeTestRunner.recorded_times()
+	var measures: RegEx = RegEx.create_from_string(
+		r"(?m)^const\s+[A-Za-z_]*BUDGET_MS\b|^\t+var \w+: int = Time\.get_ticks_(usec|msec)\(\)$")
+	var measuring: PackedStringArray = PackedStringArray()
+	for file: String in EventForgeTestRunner._shard_of(files, "tail-own", timing, table, own):
+		if measures.search(FileAccess.get_file_as_string("res://tests/" + file)) != null:
+			measuring.append(file)
+	var seen: PackedStringArray = PackedStringArray()
+	for index: int in range(_workflow_shards()):
+		seen.append_array(EventForgeTestRunner._shard_of(files, "%d/%d" % [index, _workflow_shards()], timing, table, own))
+	for half: String in ["tail-timing", "tail-own"]:
+		seen.append_array(EventForgeTestRunner._shard_of(files, half, timing, table, own))
+	var workflow: String = FileAccess.get_file_as_string(TIMES_TOOL.WORKFLOW_PATH)
+	return SUPPORT.pins("shard_split_test", [
+		["no file in the untimed half starts a clock or holds a budget", measuring, PackedStringArray()],
+		["the suite jobs and the two tail jobs run every file on disk once", _sorted(seen), _sorted(files)],
+		["and the workflow starts both halves", workflow.contains("part: [timing, own]"), true],
+	])
+
+
+## Each code rows job reads slices 2k and 2k+1, so the matrix must cover half the slices and the
+## slices every script once.
+static func _test_the_code_rows_slices() -> bool:
+	var workflow: String = FileAccess.get_file_as_string(TIMES_TOOL.WORKFLOW_PATH)
+	var matrix: RegExMatch = RegEx.create_from_string(
+		r"(?s)\n  code-rows:\n.*?\n        index: \[([0-9, ]+)\]").search(workflow)
+	var total: RegExMatch = RegEx.create_from_string(r'EVENTFORGE_CODE_ROWS_SLICE="\$slice/(\d+)"').search(workflow)
+	if matrix == null or total == null:
+		return _check("the workflow's code rows matrix and slice count are read", false, true)
+	var slices: int = int(total.get_string(1))
+	var started: PackedStringArray = PackedStringArray()
+	for number: String in matrix.get_string(1).split(",", false):
+		started.append(str(int(number) * 2))
+		started.append(str(int(number) * 2 + 1))
+	var wanted: PackedStringArray = PackedStringArray()
+	for slice: int in range(slices):
+		wanted.append(str(slice))
+	var seen: PackedStringArray = PackedStringArray()
+	var empty: PackedStringArray = PackedStringArray()
+	for slice: int in range(slices):
+		var scripts: PackedStringArray = ROWS.population("%d/%d" % [slice, slices])
+		if scripts.is_empty():
+			empty.append(str(slice))
+		seen.append_array(scripts)
+	var every: PackedStringArray = PackedStringArray()
+	for root: String in ROWS.ROOTS:
+		every.append_array(ROWS.LINES.scripts_under(root))
+	return SUPPORT.pins("shard_split_test", [
+		["the code rows jobs start every slice", started, wanted],
+		["no slice is empty", empty, PackedStringArray()],
+		["and every script is in exactly one", _sorted(seen), _sorted(every)],
+		["a slice's trail is named for it, so two processes do not share one",
+			EventForgeTestRunner.CODE_ROWS_SLICE_VARIABLE, ROWS.SLICE_VARIABLE],
+	])
 
 
 ## With measured times the longest file is dealt first and each next one to the shard holding the

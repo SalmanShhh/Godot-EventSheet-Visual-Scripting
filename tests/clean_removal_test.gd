@@ -8,6 +8,9 @@
 class_name CleanRemovalTest
 extends RefCounted
 
+## It changes what the whole checkout shares and times nothing, so it runs in the serial tail.
+const NEEDS_OWN_CHECKOUT := true
+
 const SUPPORT := preload("res://tests/support.gd")
 const BANNED: Array[String] = ["EventForge", "EventSheet", "addons/eventforge", "addons/eventsheet"]
 

@@ -9,7 +9,7 @@
 # dock and reads it back through a second, and tedium_test writes and then DELETES the same file -
 # one file, one user:// directory, and the shards are separate processes sharing it. In one process
 # the two never overlap; across two they race, and the restore finds a session somebody else has
-# already taken away. So this one runs in the serial tail (see PARALLEL_UNSAFE below), which costs a
+# already taken away. So this one runs in the serial tail (see NEEDS_OWN_CHECKOUT below), which costs a
 # second and removes a red run that has nothing wrong with the tree.
 @tool
 class_name SessionEditableRestoreTest
@@ -18,7 +18,7 @@ extends RefCounted
 const SUPPORT := preload("res://tests/support.gd")
 ## Runs in the serial tail rather than in a shard: it hands a file in user:// from one dock to
 ## another, and a neighbouring process deletes that same file.
-const PARALLEL_UNSAFE: bool = true
+const NEEDS_OWN_CHECKOUT: bool = true
 
 const PROBE := "user://__eventsheet_session_probe.gd"
 const SESSION := "user://eventsheets_session.cfg"

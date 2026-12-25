@@ -93,6 +93,7 @@ static func table_text(times: Dictionary) -> String:
 static func longest_shard(files: PackedStringArray, shards: int, table: Dictionary,
 		measured: Dictionary) -> int:
 	var serial: PackedStringArray = RUNNER.timing_files(files)
+	serial.append_array(RUNNER.own_checkout_files(files))
 	var longest: int = 0
 	for index: int in range(shards):
 		var total: int = 0

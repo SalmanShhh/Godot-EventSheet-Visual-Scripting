@@ -10,7 +10,7 @@ extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
 const P := "api_exit_code_test"
-const PARALLEL_UNSAFE := true
+const NEEDS_OWN_CHECKOUT := true
 const PROBE := """extends SceneTree
 
 

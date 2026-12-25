@@ -5,7 +5,7 @@
 # still the raw line it came from is named as `<file>:<line>`, a script that does not write its own bytes back is
 # named, and so is a variable row that draws a type's zero for a value the code writes differently. The whole
 # population (the plugin's two folders, its tool scripts, every behaviour pack and every showcase) takes minutes of
-# reading, so it is read in slices: CI starts one job per slice with EVENTFORGE_CODE_ROWS_SLICE=k/n, and a run with
+# reading, so it is read in slices: CI starts one process per slice with EVENTFORGE_CODE_ROWS_SLICE=k/n, and a run with
 # nothing set reads a handful of scripts from each folder. There is no list of files or shapes that are let off.
 @tool
 extends RefCounted

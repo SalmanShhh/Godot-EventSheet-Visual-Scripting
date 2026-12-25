@@ -38,7 +38,7 @@ const SUPPORT := preload("res://tests/support.gd")
 
 ## The gate rewrites files under demo/showcase/ for the length of the check before putting them back,
 ## so it must never run beside a shard that is reading them. Declaring this joins the serial tail.
-const PARALLEL_UNSAFE := true
+const NEEDS_OWN_CHECKOUT := true
 
 ## The gate, and the one word that turns the release-ritual builder into it.
 const GATE: String = "res://tools/build_examples.gd"
