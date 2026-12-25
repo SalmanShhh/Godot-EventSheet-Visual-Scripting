@@ -71,7 +71,7 @@ jump height, wall jump - all the juice).
    (`ui_left` / `ui_right`), applies gravity and calls `move_and_slide`. Do not add a **Move And Slide** of your
    own, which would move the body a second time.
 4. Jumping is the one thing you ask for. New sheet → **Sheet Type** → host class `CharacterBody2D`, then one
-   event: **On Physics Process** with the condition **Is Action Just Pressed** (`ui_accept`) → the pack's **Jump**
+   event: **On Physics Process** with the condition **On Action Just Pressed** (`ui_accept`) → the pack's **Jump**
    action. **Save** - the sheet *is* the `.gd`; set it as the body's script.
 
 Want it from the ground up instead of the pack? Three events, all **On Physics Process** (the step a moving

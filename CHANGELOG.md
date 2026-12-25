@@ -83,6 +83,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - **Platformer** and **Top-down** are ordinary rows now, with an exported `speed` (and `jump_velocity` and `coyote_time`), the world's own gravity, and coyote time, which the Platformer had promised and not had.
 - **Boss Fight** starts at `max_hp`, stops at 0, says it is over once, and cannot be hurt for a moment after each hit. It no longer promises timelines.
+- **Mission Timer** has its length exported and keeps a clock that was saved or carried over. **Loot Chest** says what its numbers really do: every roll adds to the odds, the first one included.
 - **Stealth Guard** stopped with an error for any target without an `is_hidden` property, so it never saw anyone. Its state is now a named choice.
 - The values a starter keeps for itself are no longer in the Inspector, the Mission Timer takes a `Label`, and each note names the scene to make. Sheets already made from a starter do not change.
 
@@ -93,7 +94,8 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 ### Fixed: behaviours that ask the physics world, with physics on its own thread
 
 - With Physics > 2D or 3D > Run On Separate Thread on, Bullet, Bullet 3D, Follow, Move To and Move To 3D with **Stepping** on did not move at all, and Targeting and Targeting 3D with sight checking on dropped a lock on the first frame. With Stepping on, those five now move and ask on the physics tick; the two Targeting behaviours check their lock there. With Stepping off nothing changes.
-- A row that casts a ray on every frame is marked in a project that runs that physics on its own thread, where Godot cannot answer it.
+- With that setting and sight checking on, Lock On To Nearest, Assisted Aim and Magnetism still belong under On Physics Process: their guides say so.
+- A row that casts a ray on every frame, in an On Process event or one with no trigger, is marked in a project that runs that physics on its own thread, where Godot cannot answer it.
 
 ### Fixed: the version control guide can be followed from the plugin zip
 
@@ -119,7 +121,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Fixed: the practice window accepts wrapped conditions and keeps the answer's indentation
 
-- "Write this event in GDScript" reads a condition wrapped over several lines, in brackets or with a backslash, as the same event as the one-line spelling.
+- "Write this event in GDScript" reads a condition wrapped over several lines, in brackets or with a backslash, as the same event as the one-line spelling, on an Else If and inside an event too.
 - The first line and the answer are shown in a read-only code box, indented as the code is.
 
 ### Fixed: the Recipes platformer ran at double speed

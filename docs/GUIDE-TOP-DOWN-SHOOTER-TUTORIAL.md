@@ -131,11 +131,15 @@ The monster gets a signal and a function of its own (the bullet calls `area.hurt
 signal died(monster: Area2D)
 
 func hurt() -> void:
+	if health <= 0:
+		return
 	health -= 1
 	if health <= 0:
 		died.emit(self)
 		queue_free()
 ```
+
+The first two lines matter when two bullets touch a monster at the same moment: it is only freed at the end of the frame, and without them it would die twice.
 
 The game connects each monster as it makes it, with `monster.died.connect(_on_monster_died)` after `add_child(monster)`, and its For each event goes:
 
