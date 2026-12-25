@@ -189,7 +189,9 @@ static func _row_lines(entry: Variant) -> PackedStringArray:
 			lines.append("")
 		return lines
 	if entry is CustomBlockRow:
-		return PackedStringArray(["# block"])
+		# An Inspector heading is a block of its own, and it decides where a variable may go.
+		var written: PackedStringArray = EventSheetCompiler._custom_block_lines(entry as CustomBlockRow, {"warnings": [], "errors": []})
+		return written if not written.is_empty() else PackedStringArray(["# block"])
 	return PackedStringArray()
 
 
