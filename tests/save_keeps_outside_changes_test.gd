@@ -146,6 +146,24 @@ static func run() -> bool:
 	editor._sheet_io._on_save_requested()
 	rows.append(["a changed .tres is not written over", [_read(resource_path) == theirs, editor._dirty], [true, true]])
 
+	# Godot writes an edited resource itself before the plugin is asked to save: that write is not a change
+	# made outside, so the script is compiled and nothing is asked.
+	var own: String = SUPPORT.own_path("outside_own.tres")
+	ResourceSaver.save(sheet, own)
+	editor._load_sheet_from_path(own)
+	editor._current_sheet.events.append(_comment("# after the edit"))
+	editor._dirty = true
+	ResourceSaver.save(editor._current_sheet, own)
+	watcher._external_reload_dialog = null
+	var named: PackedStringArray = UNSAVED.save_dirty_tabs(editor)
+	rows.append_array([
+		["Godot's own write of a .tres is not taken for an outside change", Array(named).filter(
+			func(line: String) -> bool: return line.begins_with(own.get_file())), []],
+		["so the tab is saved", editor._dirty, false],
+		["its script is compiled", _read(own.get_basename() + "_generated.gd").contains("# after the edit"), true],
+		["and nothing is asked", watcher._external_reload_dialog == null, true],
+	])
+
 	# With backups switched off, each answer of the question still keeps the version it throws away.
 	var off: String = SUPPORT.own_path("outside_off.gd")
 	var was: Variant = ProjectSettings.get_setting("eventsheets/editor/backup_count", null)
@@ -170,7 +188,7 @@ static func run() -> bool:
 	ProjectSettings.set_setting("eventsheets/editor/backup_count", was)
 
 	editor.free()
-	for made: String in [first, second, resource_path, off]:
+	for made: String in [first, second, resource_path, off, own]:
 		for backup: String in EventSheetBackups.list_backups(made):
 			DirAccess.remove_absolute(backup)
 	return SUPPORT.pins(P, rows)

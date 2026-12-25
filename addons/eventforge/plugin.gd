@@ -438,9 +438,12 @@ func _save_external_data() -> void:
 
 ## Godot calls this before it saves or runs a scene. A Juice Player's preview in the Inspector may be
 ## in the middle of moving the object it plays on, so everything it moved is put back first and the
-## saved scene never holds half a preview.
+## saved scene never holds half a preview. It is also the last moment before Godot writes the resources it
+## holds as edited, so a .tres sheet it must not write over is taken out of that.
 func _apply_changes() -> void:
 	_put_previews_back()
+	if _event_sheet_editor != null:
+		_event_sheet_editor._external_watcher.before_godot_saves()
 
 
 ## Stops every live Juice Player preview and restores what it moved. Only if the preview helper was ever

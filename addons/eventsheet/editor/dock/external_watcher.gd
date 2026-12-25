@@ -8,10 +8,15 @@ extends RefCounted
 # before a run, on quit) skips the sheet and names it. Times are not compared: a checkout that only
 # touches the time is not a change, and two writes inside one second are two.
 #
+# Godot writes an edited resource itself before it asks the plugin to save. So a .tres whose bytes moved is
+# first compared by what it holds, and one changed outside has its edited mark cleared before Godot gets
+# to it, which leaves its write to the guarded save here.
+#
 # The digest is kept in the tab's own entry (BASELINE_KEY), so a background tab answers for itself.
 # `_external_mtime` stays on the dock and says only that the file existed, for the deleted-file path.
 
 const SHEET_COMPILER_PATH := "res://addons/eventforge/compiler/sheet_compiler.gd"
+const RESOURCE_FILE_PATH := "res://addons/eventsheet/editor/dock/sheet_resource_file.gd"
 const RELOAD_FROM_DISK_PATH := "res://addons/eventsheet/editor/dock/reload_from_disk.gd"
 ## The file the unsaved version is compiled into before it joins the backup ring; removed straight after.
 const UNSAVED_COPY := "user://eventsheet_unsaved_before_reload.gd"
@@ -91,13 +96,53 @@ func remember_tab(index: int, read: String = "") -> void:
 
 
 ## True when a tab's file holds other bytes than the tab was opened from or saved as. A file that is gone
-## is not "changed": the dock has its own answer for that.
+## is not "changed": the dock has its own answer for that. Nor is a .tres that holds exactly the tab's
+## sheet, as one Godot has just saved does: it is taken as read.
 func differs(index: int) -> bool:
 	if index < 0 or index >= _dock._open_tabs.size():
 		return false
 	var was: String = str(_dock._open_tabs[index].get(BASELINE_KEY, ""))
 	var now: String = digest(file_of(index))
-	return not was.is_empty() and not now.is_empty() and was != now
+	if was.is_empty() or now.is_empty() or was == now:
+		return false
+	var sheet: EventSheetResource = _sheet_of(index)
+	if sheet != null and sheet.external_source_path.is_empty() and load(RESOURCE_FILE_PATH).holds(file_of(index), sheet):
+		remember_tab(index, now)
+		return false
+	return true
+
+
+func _sheet_of(index: int) -> EventSheetResource:
+	return _dock._current_sheet if index == _dock._active_tab_index \
+		else _dock._open_tabs[index].get("sheet") as EventSheetResource
+
+
+## Asked just before Godot writes the resources it holds as edited. A resource sheet it must not write,
+## because its file changed outside or is read-only, loses that mark: the save that follows here asks or
+## names it. One Godot may write has the file it is about to replace put in Sheet Backups first.
+func before_godot_saves() -> void:
+	_dock._sync_active_tab_state()
+	for index: int in range(_dock._open_tabs.size()):
+		var sheet: EventSheetResource = _sheet_of(index)
+		var path: String = file_of(index)
+		if sheet == null or not sheet.external_source_path.is_empty() or not FileAccess.file_exists(path):
+			continue
+		if differs(index) or load("res://addons/eventforge/safe_file.gd").is_read_only(path):
+			_forget_edits(sheet, path)
+		elif bool(_dock._open_tabs[index].get("dirty", false)):
+			EventSheetBackups.backup_sheet(path)
+
+
+## Clears Godot's edited mark on a tab's sheet, and on the copy of it the resource cache holds.
+func _forget_edits(sheet: Resource, path: String) -> void:
+	if not Engine.is_editor_hint():
+		return
+	var held: Array[Resource] = [sheet]
+	if ResourceLoader.has_cached(path):
+		held.append(ResourceLoader.load(path))
+	for resource: Resource in held:
+		if resource != null:
+			Engine.get_singleton(&"EditorInterface").call(&"set_object_edited", resource, false)
 
 
 ## True only when a tab's file is known to hold the bytes it was opened from or saved as, so a time that
@@ -114,8 +159,7 @@ func same_bytes(index: int) -> bool:
 func would_write_over(index: int) -> bool:
 	if not differs(index):
 		return false
-	var sheet: EventSheetResource = _dock._current_sheet if index == _dock._active_tab_index \
-		else _dock._open_tabs[index].get("sheet") as EventSheetResource
+	var sheet: EventSheetResource = _sheet_of(index)
 	if sheet != null and not sheet.external_source_path.is_empty() and str(load(SHEET_COMPILER_PATH).echo(sheet).get("output", "")) \
 			== FileAccess.get_file_as_string(sheet.external_source_path):
 		remember_tab(index)

@@ -4,6 +4,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: an edited .tres sheet compiles again on Save Scene and Play, and an outside change to it is kept
+
+- Godot writes an edited resource itself before it asks the plugin to save. The sheet then took that write for a change made outside: the script was not compiled and the next save asked about it. A .tres is now compared by what it holds.
+- When its file really did change outside, Godot's write went over it with no question and no copy. Godot is now kept from writing that sheet, so the save asks, or names it.
+
 ### Fixed: the start question is not asked when nothing would be lost
 
 - An untitled sheet with no rows, and a .tres sheet that already matches its file, are no longer kept or offered.

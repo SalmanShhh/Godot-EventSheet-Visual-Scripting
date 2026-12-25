@@ -427,8 +427,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "056d8720c84dfb379c06a781e32b51e91791b486c12d768be3d2c6aa0a2125e3",
-				"reading": "be14bf54a36734f15216ba6a9dc49db7a545e1bcdd7ff953eb86fa6dd1db00f4"
+				"png": "9edd95dccb630176bdfba4d27f9f7199dfe5dd5234aebf8e9f927f678dd878bc",
+				"reading": "93166892a39f973116d3e0cc24e582e00c41f4468f2fa61020865f3160f713ec"
 			},
 			"layout": "vertical",
 			"name": "editor-plugin-reading",
@@ -1340,7 +1340,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "b6a25bf3601b79e8b2a516cc4c935418906b6720f2c8678c9f92ca9b01a069bf",
-				"reading": "be14bf54a36734f15216ba6a9dc49db7a545e1bcdd7ff953eb86fa6dd1db00f4"
+				"reading": "93166892a39f973116d3e0cc24e582e00c41f4468f2fa61020865f3160f713ec"
 			},
 			"name": "this-editor-plugin-bar",
 			"rows": [
