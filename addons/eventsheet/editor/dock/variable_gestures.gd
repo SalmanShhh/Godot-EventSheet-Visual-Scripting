@@ -238,6 +238,10 @@ func fit_strip(width: float = 0.0) -> void:
 	var counts: Array = [_dock._problem_count_label, _dock._event_count_label]
 	for count: Label in counts:
 		count.visible = _dock._current_sheet != null
+	var clean: String = _dock.problem_count_text(0)
+	var clean_short: String = EventSheetL10n.translate("No problems")
+	if _dock._problem_count_label.text == clean_short:
+		_dock._problem_count_label.text = clean
 	_fitted_width = -1.0
 	if not label.visible or str(_dock._row_help_finding.get("family", "")) != _dock.VARIABLE_LINKS_FAMILY:
 		return
@@ -250,6 +254,17 @@ func fit_strip(width: float = 0.0) -> void:
 		HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
 	if sentence_room(strip, _fitted_width) >= need:
 		return
+	# The longer words about a clean sheet give way first, then the counts, then the doors.
+	var words: Label = _dock._problem_count_label
+	if words.text == clean:
+		# Reckoned from the letters: a label outside the tree keeps the width of its old words.
+		var font: Font = words.get_theme_font("font")
+		var size: int = words.get_theme_font_size("font_size")
+		var saved: float = font.get_string_size(clean, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x \
+			- font.get_string_size(clean_short, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		words.text = clean_short
+		if sentence_room(strip, _fitted_width + saved) >= need:
+			return
 	for count: Label in counts:
 		count.visible = false
 	if sentence_room(strip, _fitted_width) >= need:
