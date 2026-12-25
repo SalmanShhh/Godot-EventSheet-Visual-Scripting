@@ -311,7 +311,8 @@ name, with no need for the emitter to know anything about EventSheets.
   class; what no picker had was the `leveled_up(new_level)` somebody wrote in 2022.)
 - **Connect Signal to Event Sheet** - the no-typing path: right-click the node in the Scene dock,
   pick the signal from the searchable list (script signals and native ones alike), and an
-  **On <Signal>** trigger event lands in its sheet with the handler arguments pre-baked.
+  **On <Signal>** trigger event lands in its sheet with the handler arguments pre-baked. A node with
+  no script asks which sheet answers: the sheet of the node above it, or a new sheet of its own.
 - **On Signal** - the always-available escape hatch. Give it a **signal name** (free text) and a **source**:
   blank for `self`, a **node path**, or an **autoload** (`autoload:EventBus`). It compiles to a `connect`
   in `_ready` plus a generated handler:

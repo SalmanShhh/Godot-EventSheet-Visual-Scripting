@@ -40,11 +40,6 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - With Simple mode on, each group of the Menu shows its everyday entries and ends in **Show everything**, which turns Simple mode off. Every key still works, and with Simple mode off the menus are as before.
 
-### Fixed: a failure is said where it happened
-
-- Quick add, Run Scene, attach, save, paste, drop and the parameters window now say what went wrong beside what you pressed, with the next step as a button where there is one. A long message on the bottom line wraps, and "No problems" names the sheet.
-- The sentence under the sheet goes away once its one-click fix has run.
-
 ### Changed: Welcome asks one question a page
 
 - Three pages: how you usually make games, what you are making (A platformer and A top-down game add a few behaviours from the library), and what to start with: the first tour, a sheet on a node of your open scene, a starter sheet, or nothing. Nothing is set, added or opened before **Start**.

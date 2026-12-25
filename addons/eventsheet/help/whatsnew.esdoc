@@ -6,6 +6,23 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Changed: the MCP server answers sooner and smaller, and speaks protocol 2026-07-28
+
+- The handshake and the tool list are answered as soon as Godot is up. The compiler and the vocabulary load on the first tool call.
+- `list_aces` without a query answers the categories with their counts. With a `query` or `category` it answers the best matches first, short, 25 of them unless `limit` says otherwise, and says how many it left out. `type` filters, and `full: true` gives the templates, tags and hints.
+- The server also serves protocol 2026-07-28 (`server/discover` and per-request `_meta`) beside the handshake it already had, which now answers the newer version a client asks for.
+
+### Fixed: an AI assistant's edit can no longer leave a script Godot does not load
+
+- Every editing tool of the MCP server now asks Godot whether the script an edit leads to loads, before anything is written or a tab changes. If it does not, nothing is changed and the answer names the line and the reason. A script that already did not load can still be edited, and the answer says so.
+- Plain statements sent for an event (`health = 9`, `if health > 4:`) become that event's own rows. The event keeps its trigger and its If, Else If or Else place. They used to be written outside every function.
+- Deleting an If, or putting a row between it and its Else, is refused while an Else or Else If hangs on it. The Else used to run every time, or to join the If above.
+- A file with a byte order mark keeps it, and a file that is not UTF-8 text is left alone.
+
+### Changed: Simple mode shortens the menus
+
+- With Simple mode on, each group of the Menu shows its everyday entries and ends in **Show everything**, which turns Simple mode off. Every key still works, and with Simple mode off the menus are as before.
+
 ### Changed: Welcome asks one question a page
 
 - Three pages: how you usually make games, what you are making (A platformer and A top-down game add a few behaviours from the library), and what to start with: the first tour, a sheet on a node of your open scene, a starter sheet, or nothing. Nothing is set, added or opened before **Start**.
@@ -40,7 +57,7 @@ What changed in the build you have installed (v0.21.0), in the words the release
 ### Changed: a plain Saving Your Game window
 
 - Three tabs instead of five: What Gets Saved, Save File and Save Slots. A variable's Save and Load choice is in its row, and one saved the older way reads Older style with Update to Auto beside the object.
-- Save Slots lists the slot files with what the chosen one holds beside them. The selected node and the bundled packs are the list's second group, Not in a file. Players Can Open Their Save Folder is a tick in the list's right-click menu.
+- Save Slots lists the slot files with what the chosen one holds beside them. The selected node and the bundled packs are the list's second group, Not in a file, which a click on its arrow, Enter or Space opens. Players Can Open Their Save Folder is a tick in the list's right-click menu.
 - Where each step is kept, the three files a game keeps for its player and the six recipes are on the Manual page the documentation button opens.
 
 ### Changed: a plain Theme Editor, and Reading Comfort in Editor Settings
@@ -161,7 +178,6 @@ What changed in the build you have installed (v0.21.0), in the words the release
 ### Fixed: a new event keeps the function's own header and parameter name
 
 - Adding an event above a function's first event no longer rewrites `func _process(dt):`, and where the function calls the time step `dt` the added lines say `dt`.
-
 
 ### Removed: a Settings tick that did nothing
 
