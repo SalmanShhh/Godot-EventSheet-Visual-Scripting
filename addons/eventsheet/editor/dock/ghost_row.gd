@@ -16,9 +16,13 @@ extends RefCounted
 ## The several-rows answers to a few typed words, read by path so the boot path names no new class.
 const GhostRecipes := preload("res://addons/eventsheet/editor/dock/ghost_recipes.gd")
 
+## How long the typing has to pause before the list is made again.
+const SETTLE_SECONDS := 0.15
+
 var _dock: Control = null
 var _popup: PopupPanel = null
 var _edit: LineEdit = null
+var _settle: Timer = null
 var _list: ItemList = null
 var _chips: HBoxContainer = null
 var _candidates: Array = []      # the ranked {definition, params, score} entries backing the list
@@ -38,6 +42,7 @@ func open(origin: String) -> void:
 	_origin = origin
 	_ensure_popup()
 	_edit.text = ""
+	_dock._quick_reset()
 	_rebuild_chips()
 	_refresh("")
 	if not Engine.is_editor_hint() and DisplayServer.get_name() == "headless":
@@ -57,7 +62,7 @@ func _ensure_popup() -> void:
 	_edit = LineEdit.new()
 	_edit.placeholder_text = "Type what to add…  e.g. heal 5  ·  play sound \"jump\""
 	_edit.custom_minimum_size = Vector2(420.0, 0.0)
-	_edit.text_changed.connect(_refresh)
+	_edit.text_changed.connect(_typed)
 	_edit.text_submitted.connect(func(_text: String) -> void: _apply_selected())
 	_edit.gui_input.connect(_on_edit_input)
 	box.add_child(_edit)
@@ -77,7 +82,28 @@ func _ensure_popup() -> void:
 	hint.add_theme_font_size_override("font_size", EventSheetPalette.scaled(11))
 	box.add_child(hint)
 	_popup.add_child(EventSheetPopupUI.margined(box))
+	_settle = Timer.new()
+	_settle.one_shot = true
+	_settle.wait_time = SETTLE_SECONDS
+	_settle.timeout.connect(func() -> void: _refresh(_edit.text))
+	_popup.add_child(_settle)
 	_dock.add_child(_popup)
+
+
+## The list is made again once the typing pauses: a search reads thousands of rows, and made on every key it
+## would make the letters arrive late. Enter and the arrows make it first, so they never act on old words.
+func _typed(query: String) -> void:
+	if query.strip_edges().is_empty() or not _settle.is_inside_tree():
+		_settle.stop()
+		_refresh(query)
+		return
+	_settle.start()
+
+
+func _catch_up() -> void:
+	if _settle != null and not _settle.is_stopped():
+		_settle.stop()
+		_refresh(_edit.text)
 
 
 ## Keyboard on the query field: ↑/↓ steer the suggestion list without leaving the text, Ctrl+Enter
@@ -98,6 +124,7 @@ func _on_edit_input(event: InputEvent) -> void:
 
 
 func _move_selection(delta: int) -> void:
+	_catch_up()
 	if _list == null or _list.item_count == 0:
 		return
 	var selected: PackedInt32Array = _list.get_selected_items()
@@ -214,6 +241,7 @@ func _rebuild_chips() -> void:
 ## conditioned event, an action appends to the selected event - the same apply flow the quick-add bar
 ## and the picker use, so undo/refresh/params-dialog behavior is identical.
 func _apply_selected() -> void:
+	_catch_up()
 	if _candidates.is_empty():
 		if not _edit.text.strip_edges().is_empty():
 			_dock._set_status("Nothing matches \"%s\" - Ctrl+Enter browses the full picker." % _edit.text.strip_edges(), true)
@@ -238,6 +266,11 @@ func _apply_selected() -> void:
 		return
 	if candidate.has("keep_line"):
 		_keep_line(str(candidate["keep_line"]))
+		return
+	var refused: String = _dock._author_actions.why_not_added(candidate.get("definition"),
+		candidate.get("params", {}), _edit.text)
+	if not refused.is_empty():
+		_dock._set_status(refused, true)
 		return
 	_apply_definition(candidate.get("definition"), candidate.get("params", {}))
 

@@ -6,6 +6,22 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Fixed: what you type in the add window and the quick add box
+
+- **left mouse button pressed**, **right click** and **left button pressed** are the mouse's button. They were read as the left and right arrow keys.
+- Quick add writes nothing for a comparison with a name the sheet does not have (**health is zero**) and says so. It wrote a line that stopped the script parsing.
+- A comparison is answered by Compare variable only when it names a variable or no other row says the words: **distance less than 100** is Is Within Distance again.
+- **if speed is 0** and **score is 10** compare the variable in both boxes. Quick add set it.
+- **destroy enemy**, **kill enemy** and the other verbs done to a thing that is not in the scene read as the verb alone.
+- **set score to 10** sets your variable, **print score** prints it, and a small word like \"to\" no longer puts an engine property first.
+- Under another trigger, or in a sub-event of one, a row that reads the input event is not highlighted or added: Key Is Down or Mouse Button Is Down is offered. This covers Add condition and sub-conditions.
+- A search for a line of code in the add window no longer changes what quick add answers afterwards.
+- Quick add and the type-to-add box take the row the add window would highlight, unless a row's name is followed by its values or a row matched as closely is one you use more. They no longer offer an expression as a row.
+- A signal row the sheet's class cannot hear (**touching**, **button clicked**, **animation finished**, **timer**) is aimed at a node of the scene that can. With no such node it is not highlighted or added.
+- With an event selected, quick add adds a sentence that tests something (**space pressed**, **is on floor**, **if** and **when**) as a condition in its own event. It added an action that shared a word to the selected one.
+- The library's row no longer comes before yours when the sentence names a variable or node it says nothing about, or when your row is the verb itself (**bounce**).
+- The type-to-add box keeps what it has read while it is open and makes its list when the typing pauses, so letters do not arrive late. Enter and the arrow keys make the list first.
+
 ### Fixed: Ctrl+Z after Use the file on disk says what happened
 
 - It said the step belonged to a closed tab, though none was closed.
@@ -345,7 +361,7 @@ What changed in the build you have installed (v0.21.0), in the words the release
 - Rows are ordered by exact name, then what fits the window, then the thing named and this sheet's node. A word found only in help text never puts a row first, and known phrases count as whole words only.
 - When no row says what was typed, nothing is highlighted and Enter adds nothing.
 - Behaviours from the library that the project does not hold are listed beside your own rows, at most three, and one is highlighted when it names what was typed better than any row you have.
-- In Add Event, **space pressed** and every other condition that reads the input event is added with On Input, in one undo step. It was added to an every-tick event, where the script did not parse.
+- In Add Event, **space pressed** and another condition that reads the input event is added with On Input, in one undo step, when it starts a new event or joins an event with no trigger. It was added to an every-tick event, where the script did not parse.
 - Quick add no longer offers rows the add window hides, such as deprecated ones.
 - A name written as one word answers both ways: **raycast** and **queuefree** find RayCast and Queue Free.
 - Two nodes of one name are listed under as much of their path as tells them apart (**Left/Gun**, **Right/Gun**), as rows name them.
