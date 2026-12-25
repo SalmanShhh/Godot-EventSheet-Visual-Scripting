@@ -8,7 +8,7 @@ extends RefCounted
 ## Set on the comments that close an opened file, under its last function.
 const CLOSES_FILE_META := "__closes_file"
 
-const MARKER := preload("res://addons/eventforge/compiler/node_variables.gd").MARKER
+const NodeVariables := preload("res://addons/eventforge/compiler/node_variables.gd")
 
 
 ## The line a new member variable goes on, among a file's lines: {line, blank_above, blank_below}.
@@ -28,7 +28,7 @@ static func slot(lines: PackedStringArray, exported: bool, group: String = "") -
 	while index < lines.size():
 		var line: String = lines[index]
 		# The typed node variables the plugin keeps under the class head are not where the file's own go.
-		if line == MARKER:
+		if line == NodeVariables.MARKER:
 			index += 1
 			while index < lines.size() and lines[index].begins_with("@onready "):
 				index += 1
