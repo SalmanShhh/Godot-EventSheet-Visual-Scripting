@@ -152,6 +152,9 @@ static func read(typed: String, context: Dictionary) -> Dictionary:
 			"kind": "word", "optional": small.has(word)}
 		if (Words.THINGS["en"] as Array).has(word):
 			idea["kind"] = "thing"
+		# A number that stayed among the words ("50%") is a value too: no row need say it.
+		if word.is_valid_float():
+			idea["optional"] = true
 		# The unit of a number typed with it: "wait 1 second".
 		if not values.is_empty() and word in ["second", "seconds", "sec", "secs"]:
 			idea["optional"] = true
@@ -487,6 +490,7 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 	var ideas: Array = reading["ideas"]
 	# A list narrowed to one object holds that object's rows and no others.
 	var narrowed: bool = bool(context.get("narrowed", false))
+	_mark_objects(reading, candidates, every, context, cache)
 	var pool: Array = []
 	var seen: Dictionary = {}
 	for definition: ACEDefinition in candidates:
@@ -521,6 +525,8 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 	if takes_object and _leave_the_object_out(reading, unknown, context):
 		unknown = {}
 	reading["compare_leads"] = _compare_leads(reading, pool)
+	# Asked of the sentence once, not of every row.
+	reading["flips"] = _flips_left_to_right(ideas)
 	var said_as: Dictionary = {}
 	var residue_words: PackedStringArray = str(reading["residue"]).split(" ", false)
 	# One word that carries the sentence may be said any of its ways: "make invisible" is "hide".
@@ -608,6 +614,73 @@ static func _unknown_ideas(ideas: Array, pool: Array) -> Dictionary:
 	return out
 
 
+## Where the first verb stands whose object may be anything, -1 when there is none. What is touched says
+## which row is meant, so a touch counts only when asked for.
+static func _verb_at(ideas: Array, touching: bool = false) -> int:
+	for idea: Dictionary in ideas:
+		var said: String = Words.stem(str(idea["typed"]))
+		for verb: String in Words.OBJECT_TAKING["en"]:
+			if said == Words.stem(verb) and (touching or not _is_touch(said)):
+				return int(idea["at"])
+	return -1
+
+
+static func _is_touch(stemmed: String) -> bool:
+	return (Words.TOUCHING["en"] as Array).any(func(word: String) -> bool: return Words.stem(word) == stemmed)
+
+
+## What a verb is done to, told apart from the words of a row before any row is gathered. A word no row
+## says in its NAME is a thing, whatever it is called. A node of the scene none of whose rows says the verb
+## ("spawn a coin") is taken out of the sentence: it names a kind of thing to make, not that node.
+static func _mark_objects(reading: Dictionary, candidates: Array[ACEDefinition], every: Array[ACEDefinition],
+		context: Dictionary, cache: Dictionary) -> void:
+	var ideas: Array = reading["ideas"]
+	var verb_at: int = _verb_at(ideas, true)
+	if verb_at < 0:
+		return
+	var verbs: Array = ideas.filter(func(idea: Dictionary) -> bool: return int(idea["at"]) == verb_at)
+	var touch: bool = _is_touch(Words.stem(str((verbs[0] as Dictionary)["typed"])))
+	for idea: Dictionary in ideas.duplicate():
+		if int(idea["at"]) <= verb_at:
+			continue
+		if str(idea["kind"]) == "word" and not bool(idea["optional"]):
+			if not _a_name_says(idea, candidates, every, cache):
+				idea["kind"] = "thing"
+		elif not touch and idea.has("things") and (reading["comparison"] as Dictionary).is_empty() \
+				and (idea["things"] as Array).all(func(thing: Dictionary) -> bool:
+					return str(thing["kind"]) == "node" and not bool(thing["is_host"])) \
+				and not (idea["things"] as Array).any(func(thing: Dictionary) -> bool:
+					return node_rows(thing["entry"], context["registry"], cache).any(
+						func(row: ACEDefinition) -> bool:
+							return int(_level(verbs[0], _entry_of(row))["level"]) <= IN_SEARCH_WORDS)):
+			ideas.erase(idea)
+			reading["key"] = (" %s " % reading["key"]).replace(" %s " % idea["typed"], " ").strip_edges()
+
+
+## True when some row's own name says the word, in any of its words; a word still being typed, when it is
+## the start of one.
+static func _a_name_says(idea: Dictionary, candidates: Array[ACEDefinition], every: Array[ACEDefinition],
+		cache: Dictionary) -> bool:
+	if not cache.has("names"):
+		var every_name: Dictionary = {}
+		for definition: ACEDefinition in every:
+			every_name.merge(_entry_of(definition)["name"])
+		cache["names"] = every_name
+	var names: Dictionary = cache["names"]
+	var sets: Array = [names]
+	for definition: ACEDefinition in candidates:
+		if not (cache["shipped"] as Dictionary).has(definition.get_instance_id()):
+			sets.append(_entry_of(definition)["name"])
+	var partial: bool = bool(idea.get("partial", false))
+	for said: Dictionary in sets:
+		for run: PackedStringArray in idea["alts"]:
+			if Array(run).all(func(part: String) -> bool: return said.has(part)):
+				return true
+		if partial and said.keys().any(func(word: String) -> bool: return word.begins_with(str(idea["typed"]))):
+			return true
+	return false
+
+
 ## "destroy enemy" with no node of that name is "destroy": what the verb is done to is taken out of the
 ## sentence, so the row taught for the verb leads. A touch keeps its object (it names the group), and a
 ## phrase somebody calls a row by is left whole. True when something was taken out.
@@ -616,13 +689,7 @@ static func _leave_the_object_out(reading: Dictionary, unknown: Dictionary, cont
 	for phrase: String in context.get("phrases", {}):
 		if " ".join(Words.stems_of(phrase)) == str(reading["key"]):
 			return false
-	var verb_at: int = -1
-	for idea: Dictionary in ideas:
-		var said: String = Words.stem(str(idea["typed"]))
-		for verb: String in Words.OBJECT_TAKING["en"]:
-			if said == Words.stem(verb) and not (Words.TOUCHING["en"] as Array).any(
-					func(word: String) -> bool: return Words.stem(word) == said) and verb_at < 0:
-				verb_at = int(idea["at"])
+	var verb_at: int = _verb_at(ideas)
 	if verb_at < 0:
 		return false
 	var left_out: Array = ideas.filter(func(idea: Dictionary) -> bool:
@@ -633,6 +700,8 @@ static func _leave_the_object_out(reading: Dictionary, unknown: Dictionary, cont
 		for part: String in ["key", "residue"]:
 			reading[part] = (" %s " % reading[part]).replace(" %s " % " ".join(Words.stems_of(str(idea["typed"]))), " ") \
 				.strip_edges()
+	# The library may have a row named for the verb and the thing together.
+	reading["left_out"] = left_out
 	return not left_out.is_empty()
 
 
@@ -724,7 +793,7 @@ static func _takes_an_object(ideas: Array) -> bool:
 
 
 ## A rank as one number, its parts in order of weight; each is held to the width it is given here.
-const RANK_BITS: PackedInt32Array = [2, 1, 2, 1, 3, 1, 1, 2, 1, 4, 3, 1, 1, 1, 3, 4, 1, 16]
+const RANK_BITS: PackedInt32Array = [2, 1, 2, 1, 3, 1, 1, 1, 2, 1, 4, 3, 1, 1, 1, 3, 4, 1, 16]
 
 
 static func _packed(rank: Array) -> int:
@@ -732,7 +801,7 @@ static func _packed(rank: Array) -> int:
 	for index: int in RANK_BITS.size():
 		var widest: int = (1 << RANK_BITS[index]) - 1
 		# The partner count is kept as a negative number, so more of it comes first.
-		var part: int = widest + int(rank[index]) if index == 14 else int(rank[index])
+		var part: int = widest + int(rank[index]) if index == 15 else int(rank[index])
 		out = (out << RANK_BITS[index]) | clampi(part, 0, widest)
 	return out
 
@@ -869,7 +938,9 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 		phrase = WORDS
 		says_it = false
 	# A signal nothing here sends keeps its place, so no weaker row is highlighted instead of it.
-	if never_heard(definition, host_class):
+	# Unless the window's own button adds the node that sends it first: then it says what it needs.
+	if never_heard(definition, host_class) and str(EventSheetPickerGates.gate_for(definition,
+			context.get("gate_context", {})).get("fix_id", "")) != "add_node":
 		says_it = false
 	var node_type: String = str(definition.metadata.get("node_type", "")).strip_edges()
 	# A thing's name alone, in Add event, asks what happens to it: the class's own trigger says it.
@@ -922,12 +993,25 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 	var group_word: int = 0
 	if not unknown.is_empty():
 		group_word = 0 if _prefilled(definition).has("group") else 1
+	# "flip" with no direction is left to right: a row that turns the picture upside down stands after.
+	var upside_down: int = 1 if bool(reading["flips"]) \
+		and str(definition.metadata.get("codegen_template", "")).contains("flip_v =") else 0
 	var featured: int = 0 if bool(definition.metadata.get("featured", false)) \
 		or ACEPickerDialog.FEATURED.has("%s/%s" % [definition.provider_id, definition.id]) else 1
 	return {"definition": definition, "says_it": says_it, "rank": [phrase, 0 if says_it else 1, out_of_window,
-		engine_member, missing, group_word, called, object_rank, case_hit, worst, family, greyed, other_dimension,
+		engine_member, missing, upside_down, group_word, called, object_rank, case_hit, worst, family, greyed, other_dimension,
 		reflected, -partner_words,
 		maxi(int(entry["extra"]) - ideas.size(), 0), featured, index]}
+
+
+static func _flips_left_to_right(ideas: Array) -> bool:
+	var flips: bool = false
+	for idea: Dictionary in ideas:
+		var typed: String = str(idea["typed"])
+		if (Words.UPWARD_WORDS["en"] as Array).has(typed):
+			return false
+		flips = flips or Words.stem(typed) == "flip"
+	return flips
 
 
 static func mode_of(context: Dictionary) -> String:
@@ -1274,6 +1358,7 @@ static func library_hits(reading: Dictionary, index: Array, context: Dictionary)
 		return out
 	var mode: String = str(context.get("mode", "new_event"))
 	var takes_object: bool = _takes_an_object(ideas)
+	var left_out: Array = reading.get("left_out", [])
 	var residue: String = str(reading["residue"])
 	var residue_words: PackedStringArray = residue.split(" ", false)
 	residue_words.sort()
@@ -1330,13 +1415,17 @@ static func library_hits(reading: Dictionary, index: Array, context: Dictionary)
 			var out_of_window: int = 0
 			if mode in EVENT_MODES:
 				out_of_window = 0 if kind == "trigger" else (1 if kind == "condition" else 2)
+			var names_object: bool = not left_out.is_empty() and left_out.all(func(idea: Dictionary) -> bool:
+				return Array(Words.stems_of(str(idea["typed"]))).all(
+					func(part: String) -> bool: return name_words.has(part)))
 			order += 1
 			var other_dimension: int = int(bool(pack.get("is_3d", false)) != str(context.get("host_class", "")).ends_with("3D"))
-			scored.append([exact, out_of_window, worst, other_dimension, maxi(plain.size() - said, 0), order,
+			scored.append([0 if names_object else 1, exact, out_of_window, worst, other_dimension, maxi(plain.size() - said, 0), order,
 				str(member[0]), str(pack.get("dir", "")), str(pack.get("name", "")), not by_member])
 	scored.sort_custom(func(a: Array, b: Array) -> bool: return _before(a, b))
 	for item: Array in scored.slice(0, LIBRARY_LIMIT):
-		out.append({"dir": item[7], "name": item[8], "said": item[6], "exact": item[0] == 0, "by_pack_alone": item[9]})
+		out.append({"dir": item[8], "name": item[9], "said": item[7], "exact": item[1] == 0, "by_pack_alone": item[10],
+			"names_object": item[0] == 0})
 	return out
 
 
@@ -1350,7 +1439,7 @@ static func library_leads(hits: Array[Dictionary], found: Dictionary) -> bool:
 		if (idea.get("things", []) as Array).any(func(thing: Dictionary) -> bool: return not bool(thing.get("is_host", false))) \
 				and Array(Words.stems_of(str(idea["typed"]))).any(func(part: String) -> bool: return not said_there.has(part)):
 			return false
-	if found.get("lead") == null:
+	if found.get("lead") == null or bool(hits[0].get("names_object", false)):
 		return true
 	# "bounce" is what the project's Bounce row does; the library's "On Bounce" is another moment of it.
 	var typed_residue: String = str((found["reading"] as Dictionary)["residue"])

@@ -90,7 +90,7 @@ const ACTIONS: Array = [
 ## The phrases still answered wrongly, and by what. At least 52 of the 62 have to stay right.
 const MISSES: Dictionary = {
 	"move player": "Core::StepAlongVelocity",
-	"shoot bullet": "library Weapon Kit · Fire",
+	"shoot bullet": "Core::FireHitscan",
 	"next level": "",
 	"knockback": "",
 }
@@ -151,8 +151,8 @@ const ASKED: Array = [
 ## A comparison with a name the sheet does not have: quick add says so and writes nothing.
 const NO_SUCH_VARIABLE: PackedStringArray = ["health is zero", "health below 20", "x position greater than 100"]
 
-## Rows that act on a node of a class this sheet is not, with no node named: like the add window confirmed
-## as it opens, quick add writes them on the sheet's own node, where they do not parse.
+## Rows that act on a node of a class this sheet is not, with no node named: written on the sheet's own node
+## they would not parse, so quick add writes nothing for them and says why.
 const NEEDS_A_NODE: PackedStringArray = ["show text", "set text", "shake camera", "apply force",
 	"play animation", "camera zoom"]
 
@@ -202,6 +202,9 @@ static func run() -> bool:
 	ok = SUPPORT.pins(NAME, asked) and ok
 	ok = _quick_add_answers_the_same(picker, root, script_path) and ok
 	ok = _quick_add_refuses_and_reads(picker, root, script_path) and ok
+	ok = _a_thing_of_any_name_leaves_the_verb(picker) and ok
+	ok = _quick_add_never_breaks_the_script(picker, root, script_path) and ok
+	ok = _more_ways_of_saying_it(picker, root) and ok
 	ok = _a_code_search_is_not_carried_over(picker, root, script_path) and ok
 	ok = _no_event_is_read_where_there_is_none(picker, root, script_path) and ok
 	ok = _a_test_sentence_is_a_condition(picker, root, script_path) and ok
@@ -349,7 +352,7 @@ static func _quick_add_answers_the_same(picker: ACEPickerDialog, root: Node, scr
 			if not _parses(dock):
 				unparsed.append(row[0])
 			dock.free()
-	pins.append(["what quick add writes parses", unparsed, NEEDS_A_NODE])
+	pins.append(["what quick add writes parses", unparsed, PackedStringArray()])
 	return SUPPORT.pins(NAME, pins)
 
 
@@ -389,6 +392,87 @@ static func _quick_add_refuses_and_reads(picker: ACEPickerDialog, root: Node, sc
 		var bare_verb: String = _highlighted(picker, verb)
 		pins.append(["%s enemy reads as %s" % [verb, verb], _highlighted(picker, "%s enemy" % verb), bare_verb])
 	pins.append(["destroy enemy", _highlighted(picker, "destroy enemy"), "Core::QueueFree"])
+	return SUPPORT.pins(NAME, pins)
+
+
+## A thing no row names leaves the verb alone, whatever it is called; a word a row says in its own name
+## stays a word of that row.
+static func _a_thing_of_any_name_leaves_the_verb(picker: ACEPickerDialog) -> bool:
+	var pins: Array = []
+	picker.open("append_action", false, null)
+	for row: Array in [["kill", "boss"], ["delete", "bullet"], ["remove", "monster"], ["destroy", "zombie"],
+			["kill", "wibble"], ["delete", "frobnicator"], ["remove", "gribble"], ["destroy", "snorf"],
+			["hide", "quux"], ["spawn", "blarg"]]:
+		var alone: String = _highlighted(picker, row[0])
+		pins.append(["%s %s reads as %s" % [row[0], row[1], row[0]], _highlighted(picker, "%s %s" % row), alone])
+	for row: Array in [["delete key", "Core::DictDeleteKey"], ["remove from group", "Core::RemoveFromGroup"],
+			["destroy children", "Core::RemoveBuiltNodes"], ["remove ability", "library Abilities · Remove Ability"],
+			["hide overlay", "library Debug Overlay · Hide Overlay"], ["destroy coin", "Core::QueueFreeNode @ ../Coin"],
+			["hide coin", "Core::HideNode @ ../Coin"], ["spawn a coin", "Core::SpawnNewCopy"]]:
+		pins.append([row[0], _highlighted(picker, row[0]), row[1]])
+	picker.open("new_event", false, null)
+	for thing: String in ["zombie", "gribble"]:
+		pins.append(["collides with %s" % thing, _highlighted(picker, "collides with %s" % thing),
+			"Core::OnOverlapWithGroup @ Hitbox group=\"%s\"" % thing])
+	return SUPPORT.pins(NAME, pins)
+
+
+## With On Process selected, a sentence whose row would stop the script parsing adds nothing and says what
+## is missing. A script that already did not parse still takes rows.
+static func _quick_add_never_breaks_the_script(picker: ACEPickerDialog, root: Node, script_path: String) -> bool:
+	var pins: Array = []
+	var box: Dictionary = _box(picker._registry, root, script_path, true)
+	var dock: EventSheetDock = box["dock"]
+	var before: String = str(EventSheetCompiler.echo(dock.get_current_sheet()).get("output", ""))
+	for typed: String in NEEDS_A_NODE + PackedStringArray(["print hello", "print zorp", "velocity.x = sped"]):
+		var added: bool = dock._quick_add(typed)
+		pins.append(["nothing is added for %s" % typed,
+			[added, str(EventSheetCompiler.echo(dock.get_current_sheet()).get("output", "")) == before,
+				dock._last_edit_refused], [false, true, true]])
+	pins.append(["a row that parses still lands",
+		[dock._quick_add("print score"), _parses(dock)], [true, true]])
+	dock.free()
+	var broken: Dictionary = _box(picker._registry, root, script_path, true)
+	var broken_dock: EventSheetDock = broken["dock"]
+	var line := RawCodeRow.new()
+	line.code = "not_a_name = 1"
+	(broken["event"] as EventRow).actions.append(line)
+	var held: int = broken_dock.get_current_sheet().events[-1].actions.size()
+	broken_dock.setup(broken_dock.get_current_sheet())
+	_select(broken_dock, broken_dock.get_current_sheet().events[-1])
+	pins.append(["a script that did not parse takes a row",
+		[broken_dock._quick_add("destroy"), broken_dock.get_current_sheet().events[-1].actions.size() - held], [true, 1]])
+	broken_dock.free()
+	return SUPPORT.pins(NAME, pins)
+
+
+## A number left among the words, a flip with no direction, and a signal whose node is not there yet.
+static func _more_ways_of_saying_it(picker: ACEPickerDialog, root: Node) -> bool:
+	var pins: Array = []
+	picker.open("new_event", false, null)
+	for typed: String in ["random chance 50%", "chance 25%", "75% chance"]:
+		pins.append([typed, _highlighted(picker, typed), "Core::Chance"])
+	picker.open("append_action", false, null)
+	for typed: String in ["flip sprite", "flip the sprite"]:
+		pins.append([typed, _highlighted(picker, typed), "Core::FlipSpriteInObject"])
+	# A scene with no AnimationPlayer: the window's button adds one first, so the row may be highlighted.
+	var animator: Node = root.get_node("Animator")
+	root.remove_child(animator)
+	var gate_context: Dictionary = {"scene_known": true, "has_scene": true,
+		"scene_classes": PackedStringArray(["CharacterBody2D"])}
+	var leads: Array = []
+	for known: Dictionary in [gate_context, {}]:
+		picker.open("new_event", false, null)
+		_highlighted(picker, "animation finished")
+		var context: Dictionary = picker._search_context("animation finished", "new_event", false)
+		context["gate_context"] = known
+		var lead: ACEDefinition = RowSearch.find("animation finished",
+			picker._gather("animation finished", "new_event", false), context).get("lead")
+		leads.append("" if lead == null else _said(lead))
+	pins.append(["animation finished with no player, the button able to add one or not",
+		leads, ["Core::OnAnimationFinished", ""]])
+	root.add_child(animator)
+	animator.owner = root
 	return SUPPORT.pins(NAME, pins)
 
 

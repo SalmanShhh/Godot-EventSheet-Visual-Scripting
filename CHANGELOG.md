@@ -43,15 +43,16 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 ### Fixed: what you type in the add window and the quick add box
 
 - **left mouse button pressed**, **right click** and **left button pressed** are the mouse's button. They were read as the left and right arrow keys.
-- Quick add writes nothing for a comparison with a name the sheet does not have (**health is zero**) and says so. It wrote a line that stopped the script parsing.
+- Quick add never writes a line that stops the script parsing: a name the sheet does not have (**health is zero**, **print hello**) or a row for a node of another class (**show text** on a body) adds nothing and says what is missing. So does a row the add window adds without asking for fields.
 - A comparison is answered by Compare variable only when it names a variable or no other row says the words: **distance less than 100** is Is Within Distance again.
 - **if speed is 0** and **score is 10** compare the variable in both boxes. Quick add set it.
-- **destroy enemy**, **kill enemy** and the other verbs done to a thing that is not in the scene read as the verb alone.
+- A verb done to a thing that is not in the scene (**destroy zombie**, **kill boss**) reads as the verb alone, whatever the thing is called, unless a row's own name says the word (**delete key**).
+- **random chance 50%** highlights Chance, and **flip sprite** mirrors left to right unless the sentence says upside down or vertically.
 - **set score to 10** sets your variable, **print score** prints it, and a small word like "to" no longer puts an engine property first.
 - Under another trigger, or in a sub-event of one, a row that reads the input event is not highlighted or added: Key Is Down or Mouse Button Is Down is offered. This covers Add condition and sub-conditions.
 - A search for a line of code in the add window no longer changes what quick add answers afterwards.
 - Quick add and the type-to-add box take the row the add window would highlight, unless a row's name is followed by its values or a row matched as closely is one you use more. They no longer offer an expression as a row.
-- A signal row the sheet's class cannot hear (**touching**, **button clicked**, **animation finished**, **timer**) is aimed at a node of the scene that can. With no such node it is not highlighted or added.
+- A signal row the sheet's class cannot hear (**touching**, **button clicked**, **animation finished**, **timer**) is aimed at a node of the scene that can. With no such node it is highlighted only when the window's button can add one first, and nothing writes a handler that would never run.
 - With an event selected, quick add adds a sentence that tests something (**space pressed**, **is on floor**, **if** and **when**) as a condition in its own event. It added an action that shared a word to the selected one.
 - The library's row no longer comes before yours when the sentence names a variable or node it says nothing about, or when your row is the verb itself (**bounce**).
 - The type-to-add box keeps what it has read while it is open and makes its list when the typing pauses, so letters do not arrive late. Enter and the arrow keys make the list first.

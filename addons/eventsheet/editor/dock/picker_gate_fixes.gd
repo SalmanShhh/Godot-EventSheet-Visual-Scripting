@@ -11,6 +11,10 @@ extends RefCounted
 # After a fix that leaves the entry usable, the ordinary picker-selected path runs, so the params
 # dialog opens exactly as if nothing had ever been in the way.
 
+const ROW_SEARCH_PATH := "res://addons/eventsheet/editor/row_search.gd"
+const NODE_ROWS_PATH := "res://addons/eventsheet/editor/dock/scene_object_rows.gd"
+const SCENE_OBJECTS_PATH := "res://addons/eventsheet/editor/dock/scene_objects.gd"
+
 var _dock: Control = null
 
 
@@ -62,6 +66,16 @@ func _add_node(node_type: String, definition: ACEDefinition, context: Dictionary
 		node.owner = scene_root
 	_dock._set_status(EventSheetL10n.agree_article(EventSheetL10n.translate("Added a %s to %s - Ctrl+Z takes it back.")
 		% [node_type, scene_root.name], node_type), false)
+	# A signal this sheet's own node does not have is heard on the node just added.
+	var sheet: EventSheetResource = _dock._current_sheet
+	if sheet != null and load(ROW_SEARCH_PATH).never_heard(definition, str(sheet.host_class)):
+		var heard: ACEDefinition = load(NODE_ROWS_PATH)._aimed(definition,
+			load(SCENE_OBJECTS_PATH).reached({"is_host": false, "by_name": false, "name": str(node.name),
+				"path": str(scene_root.get_path_to(node)), "engine_class": node_type},
+				load(SCENE_OBJECTS_PATH).outline(sheet, scene_root).get("host_path", ".")))
+		if heard == null:
+			return
+		definition = heard
 	_dock._on_ace_picker_selected(definition, context)
 
 

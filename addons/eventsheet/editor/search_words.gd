@@ -107,6 +107,9 @@ const ALSO_CALLED: Dictionary = {
 ## Words for starting: beside one of these, "game" says when and not what.
 const START_WORDS: Dictionary = {"en": ["start", "begin", "ready"]}
 
+## Words that say which way a flip goes when it is not left to right.
+const UPWARD_WORDS: Dictionary = {"en": ["vertical", "vertically", "upside", "down", "up"]}
+
 ## Things a sentence can mention that are not rows and not nodes of the scene.
 const THINGS: Dictionary = {"en": ["mouse", "player", "enemy", "object", "node", "game"]}
 
