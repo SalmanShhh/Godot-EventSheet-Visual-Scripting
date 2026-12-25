@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/fixtures/unrun_wired.gd" id="1"]
+
+[node name="Wired" type="CharacterBody2D"]
+script = ExtResource("1")
+
+[node name="Hit" type="Area2D" parent="."]
+
+[connection signal="body_entered" from="Hit" to="." method="_on_body_entered"]

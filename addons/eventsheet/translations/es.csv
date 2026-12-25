@@ -12182,3 +12182,8 @@ Also took out the line that connected %s.,También se quitó la línea que conec
 Deleted row.,Fila eliminada.
 A group with nothing in it is not written to the file.,Un grupo vacío no se escribe en el archivo.
 Nothing added: the scene has no node called %s. Use Add action to pick one.,No se añadió nada: la escena no tiene ningún nodo llamado %s. Usa Añadir acción para elegir uno.
+Run it On Physics Process,Ejecutar en On Physics Process
+The event now runs On Physics Process.,El evento ahora se ejecuta en On Physics Process.
+"This never runs: a %s has no %s signal and nothing connects one to it, so add an %s child to the node and connect that signal of the child here.",Esto nunca se ejecuta: %s no tiene la señal %s y nada conecta una con esto. Añade al nodo un hijo %s y conecta aquí esa señal del hijo.
+"This moves a %s by changing its position on every frame, so it goes straight through walls: set its velocity and use Move And Slide, On Physics Process.","Esto mueve un %s cambiando su posición en cada fotograma, así que atraviesa las paredes: fija su velocity y usa Move And Slide en On Physics Process."
+"This moves a body on every frame, out of step with physics, so it can stutter against walls: run the event On Physics Process.","Esto mueve un cuerpo en cada fotograma, fuera del ritmo de la física, y puede temblar contra las paredes: ejecuta el evento en On Physics Process."

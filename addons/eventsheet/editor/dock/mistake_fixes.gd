@@ -110,6 +110,8 @@ static func apply(dock: Control, finding: Dictionary, which: String) -> bool:
 			return _use_value(dock, live)
 		EventSheetMistakeFindings.FIX_GO_TO_VARIABLE:
 			return _go_to_variable(dock, live)
+		EventSheetMistakeFindings.FIX_ON_PHYSICS:
+			return _run_on_physics(dock, live)
 		EventSheetListFindings.FIX_USE_GROUP:
 			return _use_a_group(dock, live)
 		EventSheetListFindings.FIX_DROP_FREED:
@@ -403,6 +405,38 @@ static func _make_if(dock: Control, finding: Dictionary) -> bool:
 	if done:
 		_say(dock, EventSheetL10n.translate("Now an If: the body runs once when it is true."), false)
 	return true
+
+
+## The event holding a body's movement runs On Physics Process: the event at the top of the sheet that holds
+## the row, its conditions, actions and sub-events with it.
+static func _run_on_physics(dock: Control, finding: Dictionary) -> bool:
+	var sheet: EventSheetResource = dock.get("_current_sheet") as EventSheetResource
+	var event_row: EventRow = finding.get("event") as EventRow
+	var top: EventRow = _top_event(sheet.events, event_row) if sheet != null and event_row != null else null
+	if top == null:
+		return false
+	var done: bool = bool(dock.call("_perform_undoable_sheet_edit", EventSheetL10n.translate("Run it On Physics Process"), func() -> bool:
+		load(EventSheetCompiler.SCENE_WIRING_PATH).forget(top)
+		top.trigger = null
+		top.trigger_provider_id = "Core"
+		top.trigger_id = "OnPhysicsProcess"
+		top.trigger_args = ""
+		return true))
+	if done:
+		_say(dock, EventSheetL10n.translate("The event now runs On Physics Process."), false)
+	return true
+
+
+## The top-level event (inside groups or not) that is, or holds, `target`.
+static func _top_event(items: Array, target: EventRow) -> EventRow:
+	for item: Variant in items:
+		if item is EventGroup:
+			var inside: EventRow = _top_event(EventSheetGroupFacts.children(item as EventGroup), target)
+			if inside != null:
+				return inside
+		elif item is EventRow and (item == target or _list_holding((item as EventRow).sub_events, target) != null):
+			return item as EventRow
+	return null
 
 
 ## The list that holds an event, among the sheet's events and every function's.

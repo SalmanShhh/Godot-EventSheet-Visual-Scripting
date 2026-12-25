@@ -12182,3 +12182,8 @@ Also took out the line that connected %s.,%s を接続していた行も削除�
 Deleted row.,行を削除しました。
 A group with nothing in it is not written to the file.,中身のないグループはファイルに書き込まれません。
 Nothing added: the scene has no node called %s. Use Add action to pick one.,何も追加していません。シーンに %s という名前のノードはありません。「アクションを追加」で選んでください。
+Run it On Physics Process,On Physics Process で実行する
+The event now runs On Physics Process.,このイベントは On Physics Process で実行されるようになりました。
+"This never runs: a %s has no %s signal and nothing connects one to it, so add an %s child to the node and connect that signal of the child here.",これは実行されません。%s には %s シグナルがなく、何もつながっていません。ノードに %s の子を追加して、その子のシグナルをここにつないでください。
+"This moves a %s by changing its position on every frame, so it goes straight through walls: set its velocity and use Move And Slide, On Physics Process.",これは毎フレーム位置を書き換えて %s を動かすため、壁を通り抜けます。velocity を設定し、On Physics Process で Move And Slide を使ってください。
+"This moves a body on every frame, out of step with physics, so it can stutter against walls: run the event On Physics Process.",これは物理の刻みと合わずに毎フレーム本体を動かすため、壁際でがたつくことがあります。イベントを On Physics Process で実行してください。

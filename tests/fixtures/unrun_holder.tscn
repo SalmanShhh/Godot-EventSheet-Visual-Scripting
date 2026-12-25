@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://tests/fixtures/unrun_held.tscn" id="1"]
+
+[node name="Holder" type="Node2D"]
+
+[node name="Hit" type="Area2D" parent="."]
+
+[node name="Held" parent="." instance=ExtResource("1")]
+
+[connection signal="body_entered" from="Hit" to="Held" method="_on_body_entered"]

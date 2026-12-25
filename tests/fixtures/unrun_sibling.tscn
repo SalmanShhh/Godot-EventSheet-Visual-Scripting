@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/fixtures/unrun_sibling.gd" id="1"]
+
+[node name="Room" type="Node2D"]
+
+[node name="Player" type="Node2D" parent="."]
+script = ExtResource("1")
+
+[node name="Coin" type="Area2D" parent="."]

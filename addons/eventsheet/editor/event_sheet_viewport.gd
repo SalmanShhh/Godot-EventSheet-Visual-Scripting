@@ -4414,6 +4414,8 @@ func _build_row_from_resource(entry: Resource, indent: int) -> EventRowData:
 		row_data = _row_builder._build_tree_variable_row(entry as LocalVariable, indent)
 	elif entry is RawCodeRow:
 		row_data = _row_builder._build_raw_code_row(entry as RawCodeRow, indent)
+		if (entry as RawCodeRow).code.contains("func _on_"):
+			load("res://addons/eventsheet/editor/interaction/unrun_findings.gd").stamp_block(_row_builder, row_data, entry)
 	elif entry is EnumRow:
 		row_data = _row_builder._build_enum_row(entry as EnumRow, indent)
 	elif entry is SignalRow:

@@ -12182,3 +12182,8 @@ Also took out the line that connected %s.,"Также удалена строк�
 Deleted row.,Строка удалена.
 A group with nothing in it is not written to the file.,Пустая группа не записывается в файл.
 Nothing added: the scene has no node called %s. Use Add action to pick one.,Ничего не добавлено: в сцене нет узла с именем %s. Выберите узел через «Добавить действие».
+Run it On Physics Process,Выполнять в On Physics Process
+The event now runs On Physics Process.,Теперь событие выполняется в On Physics Process.
+"This never runs: a %s has no %s signal and nothing connects one to it, so add an %s child to the node and connect that signal of the child here.","Это никогда не выполняется: у %s нет сигнала %s, и ничто его сюда не подключает. Добавьте узлу дочерний %s и подключите сюда этот сигнал дочернего узла."
+"This moves a %s by changing its position on every frame, so it goes straight through walls: set its velocity and use Move And Slide, On Physics Process.","Это двигает %s, меняя положение в каждом кадре, поэтому он проходит сквозь стены: задайте velocity и используйте Move And Slide в On Physics Process."
+"This moves a body on every frame, out of step with physics, so it can stutter against walls: run the event On Physics Process.","Это двигает тело в каждом кадре не в такт физике, и оно может дёргаться у стен: выполняйте событие в On Physics Process."

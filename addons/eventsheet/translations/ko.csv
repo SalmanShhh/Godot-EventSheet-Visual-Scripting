@@ -12182,3 +12182,8 @@ Also took out the line that connected %s.,%s을(를) 연결하던 줄도 삭제�
 Deleted row.,행을 삭제했습니다.
 A group with nothing in it is not written to the file.,비어 있는 그룹은 파일에 기록되지 않습니다.
 Nothing added: the scene has no node called %s. Use Add action to pick one.,아무것도 추가하지 않았습니다. 씬에 %s(이)라는 노드가 없습니다. '액션 추가'에서 선택하세요.
+Run it On Physics Process,On Physics Process에서 실행
+The event now runs On Physics Process.,이제 이 이벤트는 On Physics Process에서 실행됩니다.
+"This never runs: a %s has no %s signal and nothing connects one to it, so add an %s child to the node and connect that signal of the child here.",이것은 실행되지 않습니다. %s에는 %s 시그널이 없고 아무것도 연결하지 않습니다. 노드에 %s 자식을 추가하고 그 자식의 시그널을 여기에 연결하세요.
+"This moves a %s by changing its position on every frame, so it goes straight through walls: set its velocity and use Move And Slide, On Physics Process.",이것은 매 프레임 위치를 바꿔 %s을(를) 움직이므로 벽을 그대로 통과합니다. velocity를 설정하고 On Physics Process에서 Move And Slide를 사용하세요.
+"This moves a body on every frame, out of step with physics, so it can stutter against walls: run the event On Physics Process.",이것은 물리 주기와 맞지 않게 매 프레임 몸체를 움직여 벽에서 떨릴 수 있습니다. 이벤트를 On Physics Process에서 실행하세요.

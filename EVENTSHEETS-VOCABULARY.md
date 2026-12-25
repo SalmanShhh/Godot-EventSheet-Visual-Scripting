@@ -3813,7 +3813,7 @@ the behavior SHAPES as free actions.
 
 #### Actions
 - **Set Angle Of Motion** (`angle: String, speed: String`) - Sends the object flying along an angle at a speed - the one line a projectile's movement is.
-- **Move** (`delta_t: String`) - Takes this frame's step along the current velocity. The step a projectile makes every tick.
+- **Move** (`delta_t: String`) - Takes this frame's step along the current velocity, the step a projectile makes every tick. It goes straight through walls: for a body that should stop at them, use Move And Slide.
 - **Bounce Off Solids** (`normal: String`) - Reflects the current velocity off a surface, so the projectile ricochets instead of stopping.
 - **Move Toward Position** (`destination: String, speed: String, delta_t: String`) - Deprecated. Glides this frame's share of the way toward a point, never overshooting it. It moves the place inside the parent, so it lands wrong for a node under a moved parent; Move Toward Position (the world twin, GlideTowardWorld) moves the place in the level.
 - **Rotate Clockwise** (`degrees_per_second: String, delta_t: String`) - Spins the object at a steady rate - a coin, a fan, a saw blade.

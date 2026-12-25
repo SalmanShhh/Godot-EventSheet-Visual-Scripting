@@ -72,6 +72,9 @@ const KIND_TWEEN_ON_BODY := "tween-fights-physics-body"
 const KIND_BEHAVIOUR_ON_BODY := "behaviour-fights-physics-body"
 ## A ray or a shape query on every frame, in a project whose physics runs on its own thread (see classic_findings.gd).
 const KIND_SPACE_FROM_PROCESS := "physics-space-from-process"
+## Read from the file itself (see unrun_findings.gd): a touch handler nothing calls, a body moved every frame.
+const KIND_DEAD_TOUCH_HANDLER := "touch-handler-nothing-calls"
+const KIND_BODY_IN_PROCESS := "body-moved-every-frame"
 
 ## The one-click repairs a finding offers. "" on a finding whose repair is a decision.
 const FIX_USE_NAME := "use_the_name"
@@ -95,6 +98,7 @@ const FIX_REMOVE_LOCAL := "remove_the_local"
 const FIX_OPEN_VALUE := "open_the_value"
 const FIX_USE_VALUE := "use_the_value"
 const FIX_GO_TO_VARIABLE := "go_to_the_variable"
+const FIX_ON_PHYSICS := "run_on_physics_process"
 
 ## Where a finding hangs: under the event whose row says the mistake, or on a variable's own row.
 const ANCHOR_EVENT := "event"
@@ -235,7 +239,8 @@ static func _stages_for(sheet: EventSheetResource, own_path: String, walk: Dicti
 	var stages: Array[Callable] = []
 	var rows: Array[Dictionary] = walk["rows"]
 	# An event with no rows yet still has a trigger: a handler's own parameters can be wrong before its first action.
-	if rows.is_empty() and (walk["variable_rows"] as Array).is_empty() and (walk["events"] as Array).is_empty():
+	if rows.is_empty() and (walk["variable_rows"] as Array).is_empty() and (walk["events"] as Array).is_empty() \
+			and (walk["verbatim"] as Array).is_empty() and sheet.functions.is_empty():
 		return stages
 	var remembered: PackedStringArray = held_memory as PackedStringArray if held_memory != null else remembered_for(own_path)
 	var scene: Dictionary = held_scene as Dictionary if held_scene != null else scene_facts(own_path)
@@ -245,6 +250,9 @@ static func _stages_for(sheet: EventSheetResource, own_path: String, walk: Dicti
 	stages.append(func() -> void: _empty_groups(rows, sheet, own_path, remembered, found))
 	stages.append(func() -> void: _missing_actions(rows, walk, found, sheet))
 	stages.append(func() -> void: _missing_nodes(rows, scene, remembered, found))
+	stages.append(func() -> void:
+		if bool(scene.get("known", false)):
+			load("res://addons/eventsheet/editor/interaction/unrun_findings.gd").missing_written_paths(walk, rows, scene, remembered, found))
 	stages.append(func() -> void: _signal_counts(sheet, walk, rows, found))
 	stages.append(func() -> void: _endless_whiles(rows, walk, found))
 	stages.append(func() -> void: _hidden_locals(walk, found))
@@ -254,6 +262,7 @@ static func _stages_for(sheet: EventSheetResource, own_path: String, walk: Dicti
 	# Loaded by path: the first open of the editor does not compile what only a judged sheet needs.
 	stages.append(func() -> void: found.append_array(load("res://addons/eventsheet/editor/interaction/classic_findings.gd").findings(rows, walk, scene, own_path)))
 	stages.append(func() -> void: found.append_array(load("res://addons/eventsheet/editor/interaction/classic_findings.gd").space_from_process(sheet, rows)))
+	stages.append(func() -> void: found.append_array(load("res://addons/eventsheet/editor/interaction/unrun_findings.gd").findings(sheet, own_path, walk, rows)))
 	return stages
 
 
@@ -667,6 +676,7 @@ static func scene_facts(script_path: String) -> Dictionary:
 	if _scene_cache.has(script_path):
 		return _scene_cache[script_path]
 	var facts: Dictionary = {"known": false, "scenes": [] as Array[String], "tables": []}
+	var withheld: int = EventSheetSceneConnections.withheld_count
 	var scenes: PackedStringArray = EventSheetSceneReplication.scenes_using(script_path)
 	var host: String = str(EventSheetSceneReplication.host_node(script_path).get("node_path", "."))
 	for scene_path: String in scenes:
@@ -676,7 +686,10 @@ static func scene_facts(script_path: String) -> Dictionary:
 		(facts["scenes"] as Array).append(scene_path)
 		(facts["tables"] as Array).append(table)
 	facts["known"] = not (facts["tables"] as Array).is_empty()
-	_scene_cache[script_path] = facts
+	# Asked while the first read of the project's scenes is still going, the answer is "not yet": kept, it
+	# would stand for the whole session, and a node gone since last time would never be reported.
+	if withheld == EventSheetSceneConnections.withheld_count:
+		_scene_cache[script_path] = facts
 	return facts
 
 
@@ -688,12 +701,17 @@ static func _scene_table(scene_path: String, host: String) -> Dictionary:
 	var inherited: bool = false
 	var host_class: String = ""
 	var scripted: Dictionary = {}
+	var every: Dictionary = {}
+	var every_instance: Dictionary = {}
 	var below: String = "%s/" % host
 	for entry: Variant in EventSheetSceneConnections.nodes_of_scene(scene_path):
 		var node: Dictionary = entry
 		var node_path: String = str(node.get("path", ""))
 		var node_class: String = str(node.get("type", ""))
 		var is_instance: bool = not str(node.get("instance_path", "")).is_empty()
+		every[node_path] = true
+		if is_instance:
+			every_instance[node_path] = true
 		if node_path == ".":
 			inherited = node_class.is_empty()
 		var relative: String = ""
@@ -717,7 +735,8 @@ static func _scene_table(scene_path: String, host: String) -> Dictionary:
 		if relative != "." and not str(node.get("script_path", "")).is_empty():
 			scripted["$" + relative] = true
 	return {"paths": paths, "unique": unique, "instanced": instanced, "inherited": inherited,
-		"host_class": host_class, "scripted": scripted}
+		"host_class": host_class, "scripted": scripted,
+		"host": host, "every": every, "every_instance": every_instance}
 
 
 ## True when a `$Path` / `%Name` is certainly NOT in this scene: the node is not there, no ancestor of
@@ -1295,7 +1314,7 @@ static func _missing_nodes(rows: Array[Dictionary], scene: Dictionary, remembere
 				continue
 			var plain: String = reference.substr(1)
 			# A name the sheet itself sets on a node (`node.name = "Enmy"`) is made at run time.
-			if text_all.contains("\"" + plain.get_file() + "\"") or remembered.has(memory_key(KIND_MISSING_NODE, reference)):
+			if _asked_about_first(text_all, plain) or text_all.contains("\"" + plain.get_file() + "\"") or remembered.has(memory_key(KIND_MISSING_NODE, reference)):
 				continue
 			var event_row: EventRow = context["event"] as EventRow
 			var key: String = "%d|%s" % [event_row.get_instance_id(), reference]
@@ -1317,6 +1336,15 @@ static func _missing_nodes(rows: Array[Dictionary], scene: Dictionary, remembere
 				EventSheetL10n.translate("Use %s") % better if not better.is_empty() else EventSheetL10n.translate("It is spawned at run time"),
 				context, {"to": better, "second_fix": FIX_RUN_TIME if not better.is_empty() else "",
 					"second_fix_label": EventSheetL10n.translate("It is spawned at run time") if not better.is_empty() else ""}))
+
+
+## True when the script asks whether the node is there: `has_node("A/B")`, or `get_node_or_null("A/B")`.
+static func _asked_about_first(text: String, path: String) -> bool:
+	for asked: String in ["has_node(", "get_node_or_null("]:
+		for quoted: String in ["\"%s\"" % path, "^\"%s\"" % path, "'%s'" % path]:
+			if text.contains(asked + quoted):
+				return true
+	return false
 
 
 ## The reference a row writes for the node of a given name in a table: "$Enemy" or "$Group/Enemy".

@@ -4,6 +4,15 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Added: two mistakes the sheet now tells you about
+
+- A touch handler nothing calls (`_on_body_entered` on a node whose class has no such signal, with no connection in a scene or a script) is marked, counted and reported by the Doctor.
+- A CharacterBody moved on every frame is marked, with a one-click change to On Physics Process. Move's help now says it goes through walls, and the README sample uses Move And Slide on the physics tick.
+
+### Fixed: a node that went missing is reported after a restart
+
+- A sheet opened while the project's scenes were still being read no longer keeps "nothing to say" for the rest of the session. A path the script asks about first, with has_node or get_node_or_null, is left alone.
+
 ### Fixed: a rename changes only what it names
 
 - Renaming a class leaves node paths ($Player/Sprite, %Player), text over several lines and a name the script declares itself as they are. A file keeps its byte order mark, and the count in the window is the count written.

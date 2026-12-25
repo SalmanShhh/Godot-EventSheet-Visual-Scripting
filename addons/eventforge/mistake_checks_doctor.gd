@@ -46,6 +46,8 @@ const CHECK_FOR_KIND: Dictionary = {
 	EventSheetMistakeFindings.KIND_CONTROL_IN_CONTAINER: "control-inside-a-container",
 	EventSheetMistakeFindings.KIND_TWEEN_ON_BODY: "tween-fights-physics-body",
 	EventSheetMistakeFindings.KIND_BEHAVIOUR_ON_BODY: "behaviour-fights-physics-body",
+	EventSheetMistakeFindings.KIND_DEAD_TOUCH_HANDLER: "touch-handler-nothing-calls",
+	EventSheetMistakeFindings.KIND_BODY_IN_PROCESS: "body-moved-every-frame",
 	EventSheetListFindings.KIND_UNORDERED_NODE_LIST: "node-list-never-read-by-order",
 	EventSheetListFindings.KIND_NEVER_CLEANED: "node-list-never-cleaned",
 	EventSheetPickScope.FINDING_KIND: "no-pick-here",
@@ -269,6 +271,8 @@ static func evidence_of_text(source: String) -> int:
 	if _says_any(source, CLASSIC_WORDS):
 		weight += 1
 	if _says_any(source, GROUP_WORDS):
+		weight += 1
+	if load("res://addons/eventsheet/editor/interaction/unrun_findings.gd").worth_reading(source):
 		weight += 1
 	if _hides_a_name(source):
 		weight += 1
