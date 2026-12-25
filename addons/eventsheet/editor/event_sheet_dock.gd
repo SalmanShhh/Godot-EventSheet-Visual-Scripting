@@ -5489,6 +5489,9 @@ func _restore_backup_path(backup_path: String) -> void:
 		# neither, and the property loop below would otherwise blank them).
 		backup = load(GDSCRIPT_IMPORTER_PATH).new().import_external_source(FileAccess.get_file_as_string(backup_path))
 		if backup != null:
+			# Reading a file as text takes its byte order mark off: the sheet has to remember it had one.
+			if load("res://addons/eventforge/file_layout.gd").starts_with_bom(backup_path):
+				backup.file_layout["bom"] = true
 			backup.external_source_path = _current_sheet.external_source_path
 			backup.read_only = _current_sheet.read_only
 	else:

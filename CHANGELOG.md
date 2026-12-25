@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a restored backup keeps its byte order mark
+
+- Restoring a Sheet Backup of a script with a byte order mark dropped the mark at the next save.
+
 ### Fixed: an edited .tres sheet compiles again on Save Scene and Play, and an outside change to it is kept
 
 - Godot writes an edited resource itself before it asks the plugin to save. The sheet then took that write for a change made outside: the script was not compiled and the next save asked about it. A .tres is now compared by what it holds.

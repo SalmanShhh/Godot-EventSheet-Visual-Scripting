@@ -120,6 +120,14 @@ static func run() -> bool:
 	all_passed = _check("the restored sheet keeps its source path",
 		gd_editor._current_sheet.external_source_path, gd_path) and all_passed
 	all_passed = _check("a .gd restore is an unsaved change", gd_editor._dirty, true) and all_passed
+	# A restored file with a byte order mark is saved with it.
+	var marked: FileAccess = FileAccess.open(gd_path, FileAccess.WRITE)
+	marked.store_buffer(PackedByteArray([0xEF, 0xBB, 0xBF]))
+	marked.store_string(gd_v1)
+	marked.close()
+	gd_editor._restore_backup_path(EventSheetBackups.backup_sheet(gd_path))
+	all_passed = _check("a restored file keeps its byte order mark",
+		gd_editor._current_sheet.file_layout.has("bom"), true) and all_passed
 	gd_editor.free()
 
 	# ── Atomic compile writes ─────────────────────────────────────────────────────
