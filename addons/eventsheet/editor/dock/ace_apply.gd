@@ -50,6 +50,7 @@ const CLASS_KINDS_PATH := "res://addons/eventsheet/editor/dock/class_kinds.gd"
 const RowSearch := preload("res://addons/eventsheet/editor/row_search.gd")
 const NODE_REFERENCE_PATH := "res://addons/eventsheet/editor/node_reference.gd"
 const PARSE_GUARD_PATH := "res://addons/eventsheet/editor/dock/parse_guard.gd"
+const LIVE_ROWS_PATH := "res://addons/eventsheet/editor/dock/live_rows.gd"
 const TRIGGER_VALUES_PATH := "res://addons/eventsheet/editor/trigger_values.gd"
 const LEGACY_INSTANCE_PREFIX: String = "__eventsheet_provider_"
 
@@ -537,6 +538,11 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 	if not must_parse:
 		_bring_runtime_helpers(definition, params)
 	var mode: String = str(context.get("mode", "new_event"))
+	context = load(LIVE_ROWS_PATH).live_context(_dock._current_sheet, context)
+	if context.is_empty():
+		_dock._last_edit_refused = true
+		_dock._set_status(EventSheetL10n.translate("Nothing added: the event this was for is no longer in the sheet."), true)
+		return
 	var selected_resource: Resource = context.get("selected_resource", null)
 	var message := {"text": ""}
 	_trigger_note = str(context.get("said_after", ""))
@@ -780,7 +786,7 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 ## an in-flow GDScript line in the event it was typed for - or replaces the action it was typed over.
 ## One undo step. Only an event takes it; anywhere else the picker never offers it.
 func _on_gdscript_line_kept(line: String, context: Dictionary) -> void:
-	var target: Variant = context.get("selected_resource", null)
+	var target: Variant = load(LIVE_ROWS_PATH).live_context(_dock._current_sheet, context).get("selected_resource", null)
 	if not (target is EventRow) or line.strip_edges().is_empty():
 		_dock._set_status(EventSheetL10n.translate("Select an event first - a GDScript line runs inside it."), true)
 		return

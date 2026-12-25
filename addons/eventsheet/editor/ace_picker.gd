@@ -3057,7 +3057,8 @@ func _quick_found(typed: String, words: String, definitions: Array[ACEDefinition
 	if lead != null and _prefer_reactive_twin(words, lead):
 		var twin_id: String = _reactive_twin_id(lead)
 		for row: ACEDefinition in found["rows"]:
-			if row.provider_id == lead.provider_id and row.id == twin_id and _is_allowed_for_mode(row, mode, false) \
+			if row.provider_id == lead.provider_id and row.id == twin_id \
+					and not RowSearch.directions().says_the_other_side(row, words) and _is_allowed_for_mode(row, mode, false) \
 					and not RowSearch.never_heard(row, _host_class()):
 				found["lead"] = row
 				break
@@ -4067,7 +4068,8 @@ func _best_match_item() -> TreeItem:
 		var held: Variant = _lead_item.get_metadata(0)
 		if held is ACEDefinition and _prefer_reactive_twin(query, held):
 			var twin: TreeItem = _find_definition_item(held.provider_id, _reactive_twin_id(held))
-			if twin != null and not RowSearch.never_heard(twin.get_metadata(0), _host_class()):
+			if twin != null and not RowSearch.directions().says_the_other_side(twin.get_metadata(0), query) \
+					and not RowSearch.never_heard(twin.get_metadata(0), _host_class()):
 				return twin
 		return _lead_item
 	var first: TreeItem = _first_definition_item(_tree.get_root())
@@ -4740,7 +4742,8 @@ func _commit_definition(definition: ACEDefinition) -> void:
 		context["existing_params"] = code_values
 		context["from_code"] = typed_code
 	var answered: Dictionary = context.get("existing_params", {})
-	var from_query: Dictionary = RowSearch.values_for(typed, definition.parameters, answered)
+	var from_query: Dictionary = RowSearch.values_for(typed,
+		RowSearch.directions().without_files(definition.parameters), answered)
 	if not from_query.is_empty():
 		answered.merge(from_query, true)
 		context["existing_params"] = answered

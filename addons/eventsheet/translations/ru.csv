@@ -12327,3 +12327,4 @@ New variable...,Новая переменная...
 Godot would not take %s as a global name.,Godot не принимает %s как глобальное имя.
 This makes a new global sheet and adds it to Project Settings > Globals. Edit > Undo in Godot takes the global out again. The new file stays.,Будет создан новый глобальный лист и добавлен в Настройки проекта > Globals. Редактор > Отменить в Godot снова уберёт глобальный объект. Новый файл останется.
 Add a variable to this sheet. Its Scope list also offers Global.,Добавляет переменную на этот лист. В списке области видимости есть и Global.
+Nothing added: the event this was for is no longer in the sheet.,"Ничего не добавлено: события, для которого это было, больше нет в листе."

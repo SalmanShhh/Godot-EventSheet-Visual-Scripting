@@ -19,6 +19,15 @@ What changed in the build you have installed (v0.21.0), in the words the release
 - Deleting an If, or putting a row between it and its Else, is refused while an Else or Else If hangs on it. The Else used to run every time, or to join the If above.
 - A file with a byte order mark keeps it, and a file that is not UTF-8 text is left alone.
 
+### Fixed: a typed sentence never writes what it did not say
+
+- A row added after New variable... in its own window lands in the event. Adding the variable copies the sheet, and the row went to the old copy while the status bar said \"Added action.\". An event that is gone is now said to be gone, and what the other fields hold is kept.
+- \"kill enemy\" removes the enemy, never the node the sheet is on. \"never\", \"avoid\", \"prevent\", \"without\", \"except\" and \"all but\" highlight nothing, and \"close door\" does not quit the game.
+- Released is no longer answered with Pressed, playing with On Animation Finished, or \"on ground\" with leaving it. \"sleep ball\" and \"freeze ball\" turn the property on, \"score - 5\" is Subtract from, and \"no longer touches\" is a \"not\".
+- A variable of the sheet comes before a global of the same name, whatever else the scene holds. \"add 1 to globals score\" asks for the global, and its row reads Add to · Globals.score.
+- `\"Score: \" + score` offers Wrap in str() when the sheet says the type of `score`, and `\"Score: \" & score` is read as joined text.
+- A number typed in a value box opens no list, so Enter is Done. \"go to level 2\" opens the scene field with its usual value instead of a 2.
+
 ### Changed: a plain Words window and a plain Docs Housekeeping
 
 - Words is one list of meanings beside what the sheet says, in the words in use now. Use picks Godot, Familiar or Event-sheet-editor words; a cell opens the offered words or Custom; a changed row has a revert arrow; Reset All asks first. The preview is gone, the sheet behind the window changes at once.

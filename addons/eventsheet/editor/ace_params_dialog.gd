@@ -3942,7 +3942,8 @@ func _validate_plain_expression(edit: Control) -> void:
 	var param: Dictionary = _param_dict(key)
 	if edit.has_meta(FOREIGN_READING_META):
 		edit.remove_meta(FOREIGN_READING_META)
-	if not bool(lint_result.get("ok", true)) or EventSheetForeignACEMap.has_interpolation(str(edit.get("text"))):
+	if not bool(lint_result.get("ok", true)) or EventSheetForeignACEMap.has_interpolation(str(edit.get("text"))) \
+			or EventSheetForeignACEMap._join_text(str(edit.get("text")), false) != str(edit.get("text")):
 		# Another event-sheet editor's spelling - `Player.X & " px"`, `random(10)` - or a C# one -
 		# `Mathf.Clamp(hp, 0, 100)`, `$"HP: {hp}"` - is read rather than refused: the field says the
 		# GDScript it will write, and OK writes that. An interpolated string is asked about even when
@@ -4105,8 +4106,21 @@ func _type_finding_for(key: String) -> Dictionary:
 			str(_definition.metadata.get("member_template", "")))
 		if _is_another_fields_argument(key, finding):
 			finding = {}
+		if str(finding.get("level", "")) == EventSheetTypeCheck.LEVEL_ERROR:
+			finding = _joined_text_finding(key, edit as Control, sheet, finding)
 	_type_findings[key] = {"signature": signature, "finding": finding}
 	return finding
+
+
+## Text joined to a number is said as that, with str() offered, when str() is all it needs. Any other finding
+## is answered as it is.
+func _joined_text_finding(key: String, edit: Control, sheet: EventSheetResource, finding: Dictionary) -> Dictionary:
+	var as_text: String = joined_with_str(str(edit.get("text")))
+	if as_text.is_empty() or str(EventSheetTypeCheck.check_field(str(_definition.metadata.get("codegen_template", "")),
+			key, as_text, _slot_values(), sheet, _scope_names_for(sheet), _sheet_host_node(),
+			str(_definition.metadata.get("member_template", ""))).get("level", "")) == EventSheetTypeCheck.LEVEL_ERROR:
+		return finding
+	return finding.merged({"joined": as_text}, true)
 
 
 ## True when a finding about a call's arguments names one that another field wrote: every field of a
@@ -4228,6 +4242,12 @@ func _type_note(finding: Dictionary, key: String = "") -> Dictionary:
 		"fixes": finding.get("fixes", []),
 		"underline": is_error,
 	}
+	if finding.has("joined"):
+		note.merge({"heading": EventSheetL10n.translate("will not compile"), "fixes": [{"kind": "str", "name": finding["joined"]}],
+			"body": EventSheetL10n.translate("Only text can be joined to text with +."),
+			"row_body": EventSheetL10n.translate("Only text can be joined to text with +."),
+			"reason": EventSheetL10n.translate("fix %s first") % _param_label(key)}, true)
+		return note
 	var plain: String = _field_sentence(key, finding) if is_error and _fields.has(key) else ""
 	if not plain.is_empty():
 		note["row_body"] = plain
@@ -5288,12 +5308,20 @@ func _refresh_variable_context() -> void:
 	if _definition == null:
 		return
 	_read_variable_context()
-	# A form that had no variable to offer is built again once there is one.
-	for field: Variant in _fields.values():
+	# Adding the variable put a copy of the sheet in its place: the row goes to the event that is in it now.
+	if _context.get("selected_resource") is Resource:
+		var live: Resource = load("res://addons/eventsheet/editor/dock/live_rows.gd").find(_lint_sheet(), _context["selected_resource"])
+		if live != null:
+			_context["selected_resource"] = live
+	# A form that had no variable to offer is built again once there is one, with what the other fields hold.
+	for key: Variant in _fields:
+		var field: Variant = _fields[key]
 		if field is LineEdit and is_instance_valid(field) and (field as LineEdit).has_meta("awaits_variable"):
 			_variable_names = _resolve_variable_names()
 			if not _variable_names.is_empty():
-				open_with_values.call_deferred(_definition, _context, {})
+				var held: Dictionary = _current_values()
+				held.erase(str(key))
+				open_with_values.call_deferred(_definition, _context, held)
 				return
 	_refresh_live_reading()
 

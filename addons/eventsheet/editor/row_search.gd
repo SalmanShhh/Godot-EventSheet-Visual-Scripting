@@ -81,7 +81,7 @@ static var _starts: Dictionary = {}
 ## and "host_class". Returns {ideas, key, residue, values, percents, comparison, negated, unclear}: a "not" is
 ## taken out of the sentence, and a comparison said with one is the opposite comparison.
 static func read(typed: String, context: Dictionary) -> Dictionary:
-	typed = directions().scene_asked(typed, context)
+	typed = directions().as_read(typed, context)
 	var split: Dictionary = EventSheetQuickAdd.split(typed)
 	var values: PackedStringArray = split["values"]
 	var written: PackedStringArray = split["words"]
@@ -98,6 +98,9 @@ static func read(typed: String, context: Dictionary) -> Dictionary:
 		comparison["typed_op"] = comparison["op"]
 		if negated:
 			comparison["op"] = directions().OPPOSITES[comparison["op"]]
+	# "never delete coin" asks for nothing to be deleted.
+	var refused: String = directions().refusal_in(text) if comparison.is_empty() else ""
+	negated = negated or not refused.is_empty()
 	var raw: PackedStringArray = Words.words_of(text)
 	var tokens: PackedStringArray = PackedStringArray()
 	for word: String in raw:
@@ -203,7 +206,7 @@ static func read(typed: String, context: Dictionary) -> Dictionary:
 	var ways: Array = Array(tokens)
 	if not ways.is_empty() and ways[0] == "on":
 		ways.remove_at(0)
-	return {"sides": directions().sides_of(ways), "ideas": ideas, "key": " ".join(key), "residue": " ".join(residue), "values": values,
+	return {"sides": directions().sides_of(ways), "stands": directions().stands(ways), "refused": refused, "ideas": ideas, "key": " ".join(key), "residue": " ".join(residue), "values": values,
 		"percents": split["percents"], "comparison": comparison, "typed": typed, "mouse": mouse, "presses": presses, "held": held,
 		"negated": negated, "said_with_not": denied["said"], "unclear": negated and (int(denied["count"]) > 1
 			or Array(raw).any(func(word: String) -> bool: return (Words.JOINING_WORDS["en"] as Array).has(word))
@@ -245,6 +248,8 @@ static func without_not(text: String) -> Dictionary:
 ## The row a sentence said with "not" adds: itself when its own name says not or its comparison was turned
 ## round, a copy added inverted for any other condition, and null when it can only be added as it stands.
 static func with_not(definition: ACEDefinition, reading: Dictionary) -> ACEDefinition:
+	if not str(reading.get("refused", "")).is_empty():
+		return definition if directions().refuses_too(_entry_of(definition)["name"], reading.get("refused", "")) else null
 	if bool(reading["unclear"]):
 		return null
 	if (_entry_of(definition)["name"] as Dictionary).has("not"):
@@ -291,6 +296,7 @@ static func _means(word: String, meaning: String) -> bool:
 ## The values of a sentence in the fields of a row. The number in "spawn 5 enemies" is no scene and no
 ## place, so for a verb that makes something only a field that holds a number takes one.
 static func values_for(typed: String, parameters: Array, already: Dictionary) -> Dictionary:
+	typed = directions().taken_away(typed)
 	var split: Dictionary = EventSheetQuickAdd.split(typed)
 	if Array(split["values"]).all(func(value: String) -> bool: return value.is_valid_float()) \
 			and Array(split["words"]).any(func(word: String) -> bool: return _means(word, "spawn")):
@@ -376,20 +382,43 @@ static func _alts(run: PackedStringArray, written: String) -> Array:
 ## The things of yours a sentence can name, longest name first so `max_speed` wins over `speed`.
 static func _things_of_yours(context: Dictionary) -> Array:
 	var out: Array = []
+	# A global answers to its bare name only while no variable of this sheet, and no global before it, has the
+	# name. "globals score" always asks for it.
+	var theirs: Array = []
+	var bare: Dictionary = {}
 	for variable: Dictionary in context.get("variables", []):
-		out.append({"is_host": false, "kind": "variable", "name": str(variable.get("name", "")),
-			"insert": str(variable.get("insert_text", variable.get("name", ""))),
-			"stems": Words.stems_of(str(variable.get("name", "")))})
+		var name: String = str(variable.get("name", ""))
+		var thing: Dictionary = {"is_host": false, "kind": "variable", "name": name,
+			"insert": str(variable.get("insert_text", name)), "stems": Words.stems_of(name)}
+		if not str(variable.get("autoload", "")).is_empty():
+			theirs.append(thing)
+			continue
+		bare[" ".join(thing["stems"])] = true
+		out.append(thing)
+	for thing: Dictionary in theirs:
+		# "GameState score" is typed in one case or another.
+		for spelt: String in [str(thing["insert"]), str(thing["insert"]).to_lower()]:
+			if out.is_empty() or out[-1]["stems"] != Words.stems_of(spelt):
+				out.append(thing.merged({"stems": Words.stems_of(spelt)}, true))
+		var said: String = " ".join(thing["stems"])
+		if not bare.has(said):
+			bare[said] = true
+			out.append(thing)
 	for entry: Dictionary in context.get("entries", []):
 		out.append({"kind": "node", "name": str(entry.get("name", "")), "entry": entry,
 			"is_host": bool(entry.get("is_host", false)), "stems": Words.stems_of(str(entry.get("name", "")))})
 	out = out.filter(func(thing: Dictionary) -> bool: return not (thing["stems"] as PackedStringArray).is_empty())
+	for index: int in out.size():
+		out[index]["order"] = index
+	# The sort is not stable, so two things of one name keep the order they were given in.
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var first: PackedStringArray = a["stems"]
 		var second: PackedStringArray = b["stems"]
 		if first.size() != second.size():
 			return first.size() > second.size()
-		return str(a["name"]) < str(b["name"]))
+		if str(a["name"]) != str(b["name"]):
+			return str(a["name"]) < str(b["name"])
+		return int(a["order"]) < int(b["order"]))
 	return out
 
 
@@ -626,6 +655,8 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 	# A list narrowed to one object holds that object's rows and no others.
 	var narrowed: bool = bool(context.get("narrowed", false))
 	_mark_objects(reading, candidates, every, context, cache)
+	reading["other_nodes"] = _named_things(ideas).filter(func(thing: Dictionary) -> bool:
+		return str(thing["kind"]) == "node" and not bool(thing["is_host"]))
 	var pool: Array = []
 	var seen: Dictionary = {}
 	for definition: ACEDefinition in candidates:
@@ -787,7 +818,7 @@ static func _add_turned_rows(pool: Array, reading: Dictionary, context: Dictiona
 		narrowed: bool) -> void:
 	reading["turned"] = {}
 	reading["stuck"] = {}
-	if (reading["sides"] as Dictionary).is_empty():
+	if not directions().can_turn(reading["sides"]):
 		return
 	var rows: Array = []
 	for thing: Dictionary in _named_things(reading["ideas"]):
@@ -906,6 +937,7 @@ static func _mark_objects(reading: Dictionary, candidates: Array[ACEDefinition],
 						func(row: ACEDefinition) -> bool:
 							return int(_level(verbs[0], _entry_of(row))["level"]) <= IN_SEARCH_WORDS)):
 			ideas.erase(idea)
+			reading["not_this_one"] = true
 			reading["key"] = (" %s " % reading["key"]).replace(" %s " % idea["typed"], " ").strip_edges()
 
 
@@ -1213,14 +1245,15 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 		said = maxi(said, 1)
 		required = maxi(required, 1)
 		missing = 0
+	var moment: String = "Released" if directions().lets_go(reading) else "Pressed"
 	for idea: Dictionary in ideas:
 		if str(idea["kind"]) == "key" and _prefilled(definition).has("key") \
-				and definition.id == "KeyEventPressed":
+				and definition.id == "KeyEvent" + moment:
 			phrase = EXACT
 			said_all = true
 			missing = 0
-	# A mouse button that was just pressed, by name: the input event's row, as a key by name is above.
-	if definition.id == "MouseButtonEventPressed" and _prefilled(definition).has("button") \
+	# A mouse button that was just pressed or let go, by name: the input event's row, as a key by name is above.
+	if definition.id == "MouseButtonEvent" + moment and _prefilled(definition).has("button") \
 			and not bool(reading.get("held", false)):
 		phrase = EXACT
 		said_all = true
@@ -1250,7 +1283,7 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 	unfit = unfit or bool(reading.get("happened", false)) and definition.ace_type == ACEDefinition.ACEType.ACTION \
 		or not (reading["percents"] as PackedStringArray).is_empty() and not definition.parameters.any(
 			func(parameter: Variant) -> bool: return parameter is Dictionary and EventSheetQuickAdd.is_percentage(parameter))
-	unfit = unfit or reading.has("asks_which") and only_deletes(definition)
+	unfit = unfit or reading.has("asks_which") and only_deletes(definition) or frees_another(definition, reading)
 	# "score" typed as the variable is written is not the label "Score": its bare engine members stay down.
 	unfit = unfit or definition.id.contains(":") and _named_things(ideas).any(func(thing: Dictionary) -> bool:
 		return str(thing["kind"]) == "variable" and str(reading["typed"]).contains(str(thing["name"])))
@@ -1339,6 +1372,27 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 		engine_member, missing, beside, group_word, called, object_rank, case_hit, worst, family, greyed, other_dimension,
 		reflected, -partner_words,
 		maxi(int(entry["extra"]) - ideas.size(), 0), featured, index]}
+
+
+## True for a row that frees a node when the sentence names another node of the scene: "kill enemy" never
+## removes this one.
+static func frees_another(definition: ACEDefinition, reading: Dictionary) -> bool:
+	var nodes: Array = reading.get("other_nodes", [])
+	var left_out: bool = bool(reading.get("not_this_one", false))
+	if nodes.is_empty() and not left_out or not only_deletes(definition):
+		return false
+	return left_out or not nodes.any(func(thing: Dictionary) -> bool: return _is_about(definition, thing))
+
+
+## True when a row says every one of these words somewhere, the small ones aside: "game" of "close the game".
+static func says_words(definition: ACEDefinition, text: String) -> bool:
+	var entry: Dictionary = _entry_of(definition)
+	for word: String in Words.words_of(text):
+		var cut: String = Words.stem(word)
+		if not (Words.SMALL_WORDS["en"] as Array).has(word) and not (entry["name"] as Dictionary).has(cut) \
+				and not (entry["search"] as Dictionary).has(cut) and not _help_says(entry, cut):
+			return false
+	return true
 
 
 ## True for a row that frees a node and has no field a number goes in.
@@ -1517,12 +1571,13 @@ static func _add_rows_of_things(pool: Array, reading: Dictionary, context: Dicti
 			var entries: Array[Dictionary] = []
 			entries.assign(context.get("variables", []))
 			if not EventSheetVariableOwners.variables_for_verb(entries, verb.id).any(
-					func(offered: Dictionary) -> bool: return str(offered.get("name", "")) == str(thing["name"])):
+					func(offered: Dictionary) -> bool:
+						return str(offered.get("insert_text", offered.get("name", ""))) == str(thing["insert"])):
 				continue
 			var fill: Dictionary = {"var_name": str(thing["insert"])}
 			if id == "CompareVar":
 				fill.merge(compare_values)
-			pool.append(_with_values(verb, fill, str(thing["name"])))
+			pool.append(_with_values(verb, fill, str(thing["insert"])))
 	_add_rows_taking_a_variable(pool, reading, variables, cache)
 	for idea: Dictionary in ideas:
 		if str(idea["kind"]) == "key":
@@ -1777,10 +1832,24 @@ static func library_hits(reading: Dictionary, index: Array, context: Dictionary)
 	return out
 
 
+## "no flashing" is a row whose own name says no.
+static func _library_refuses_too(said: String, reading: Dictionary) -> bool:
+	return not str(reading.get("refused", "")).is_empty() and directions().refuses_too(
+		_stem_set(said), reading.get("refused", ""))
+
+
+static func _stem_set(text: String) -> Dictionary:
+	var out: Dictionary = {}
+	for cut: String in Words.stems_of(text):
+		out[cut] = true
+	return out
+
+
 ## True when the library's best row names what was typed better than any row of the project.
 static func library_leads(hits: Array[Dictionary], found: Dictionary) -> bool:
 	if hits.is_empty() or bool(found.get("withheld", false)) \
 			or bool((found.get("reading", {}) as Dictionary).get("negated", false)) \
+				and not _library_refuses_too(str(hits[0]["said"]), found["reading"]) \
 			or not directions().name_fits(str(hits[0]["said"]), found["reading"]):
 		return false
 	# "is moving" asks, so no action answers it, and "On Arrived" of a pack called Move To is a moment of

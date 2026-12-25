@@ -226,9 +226,14 @@ func open_now() -> void:
 static func wants_list(text_before_caret: String) -> bool:
 	if text_before_caret.is_empty():
 		return false
-	if not EventSheetCompletions.trailing_word(text_before_caret).is_empty():
-		return true
 	var head: String = text_before_caret
+	var word: String = EventSheetCompletions.trailing_word(head)
+	# A number is not a name: a list under it would make Enter write KEY_5 for a typed 5.
+	var number: String = word if not word.is_empty() else EventSheetCompletions.trailing_word(head.trim_suffix("."))
+	if not number.is_empty() and number.unicode_at(0) >= 48 and number.unicode_at(0) <= 57:
+		return not EventSheetExpressionWalk.string_context(head).is_empty()
+	if not word.is_empty():
+		return true
 	if head.ends_with(".") or not EventSheetCompletions.node_sigil(head).is_empty():
 		return true
 	return not EventSheetExpressionWalk.string_context(head).is_empty()

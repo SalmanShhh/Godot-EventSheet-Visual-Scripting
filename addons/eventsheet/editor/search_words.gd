@@ -46,6 +46,7 @@ const FAMILIES: Dictionary = {
 		["flash", "blink"],
 		["print", "log"],
 		["stop", "halt"],
+		["floor", "ground"],
 	],
 }
 
@@ -56,7 +57,7 @@ const LEADS_TO: Dictionary = {
 		"move": ["velocity"], "walk": ["move"],
 		"increase": ["add"], "raise": ["add"], "gain": ["add"],
 		"decrease": ["subtract"], "reduce": ["subtract"], "lose": ["subtract"], "lower": ["subtract"],
-		"collect": ["touch"], "kill": ["delete", "destroy"],
+		"collect": ["touch"], "kill": ["delete", "destroy", "remove", "queue free"],
 	},
 }
 
@@ -130,6 +131,13 @@ const NOT_WORDS: Dictionary = {
 		"not": "", "isnt": "is", "arent": "are", "wasnt": "was", "werent": "were", "doesnt": "does", "dont": "do",
 		"didnt": "did", "hasnt": "has", "havent": "have", "cant": "can", "cannot": "can", "wont": "will",
 	},
+}
+
+## Words and phrases that say a thing is not to happen, or not to this one. Beside one of them no row is the
+## one meant, unless its own name says it too ("No Flashing"). Comparing takes its own "no" ("no more than").
+const REFUSING: Dictionary = {
+	"en": ["no", "never", "avoid", "avoiding", "avoids", "prevent", "preventing", "prevents", "without", "neither", "except",
+		"excluding", "all but", "everything but", "everyone but", "anything but", "other than", "apart from"],
 }
 
 ## Words that join two questions: with one of them left over, a "not" may belong to either.

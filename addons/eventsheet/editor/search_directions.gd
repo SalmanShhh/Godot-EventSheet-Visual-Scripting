@@ -30,11 +30,21 @@ const SIDES: Dictionary = {
 		[["add", "increase"], ["subtract", "decrease"], false],
 		[["above", "over", "more", "greater", "higher", "farther", "longer", "steeper", "older"],
 			["below", "under", "less", "fewer", "lower", "nearer", "closer", "within", "shorter", "younger"], false],
+		[["press"], ["release"], false],
+		[["play"], ["finish", "complete"], false],
+		[["sleep"], ["wake", "awake"], true],
+		[["freeze"], ["unfreeze"], true],
 	],
 }
 
+## Words for what is stood on, and the words for leaving it. A sentence that names one and says nothing of
+## leaving is about being on it: "on ground" is not Just Left The Ground.
+const STOOD_ON: Dictionary = {"en": ["ground", "floor", "wall", "ceiling"]}
+const LEAVING: Dictionary = {"en": ["left", "leave", "off"]}
+
 ## The words of the last pair, by the operator a row named with one of them asks.
 const MORE_OR_LESS := 7
+const PRESS_OR_RELEASE := 8
 
 static var _sides: Array = []
 static var _operator: RegEx = null
@@ -60,6 +70,76 @@ static func scene_asked(typed: String, context: Dictionary) -> String:
 				return typed
 		return "change scene"
 	return typed
+
+
+## The typed sentence as it is read: another scene asked for, "score - 5" as taking away, and "no longer" as
+## "not", unless it compares ("no longer than").
+static func as_read(typed: String, context: Dictionary) -> String:
+	typed = RegEx.create_from_string("(?i)\\bno longer\\b(?! than\\b)").sub(typed, "not", true)
+	return scene_asked(taken_away(typed), context)
+
+
+## "score - 5" says to take five away: it is read as "subtract 5 score". "score -5" is a number below zero.
+static func taken_away(typed: String) -> String:
+	var found: RegExMatch = RegEx.create_from_string("^\\s*([A-Za-z_][\\w.]*)(?: - ?|-)(\\d+(?:\\.\\d+)?)\\s*$").search(typed)
+	return typed if found == null else "subtract %s %s" % [found.get_string(2), found.get_string(1)]
+
+
+## The fields of a row that do not hold a file. The 2 of "go to level 2" is no file, so the window opens that
+## field as it always does, with the button that browses.
+static func without_files(parameters: Array) -> Array:
+	return parameters.filter(func(parameter: Variant) -> bool:
+		return parameter is Dictionary and not str((parameter as Dictionary).get("default_value", "")).contains("res://"))
+
+
+## The word of a sentence that says a thing is not to happen ("never delete coin", "hide all but coin"), "" when
+## there is none.
+static func refusal_in(text: String) -> String:
+	var padded: String = " %s " % " ".join(Words.words_of(text))
+	for phrase: String in Words.REFUSING["en"]:
+		if padded.contains(" %s " % phrase):
+			return phrase
+	return ""
+
+
+## True when a row's name says the refusing word itself: "No Flashing" for "no flashing".
+static func refuses_too(name: Dictionary, phrase: String) -> bool:
+	return Array(Words.stems_of(phrase)).all(func(part: String) -> bool: return name.has(part))
+
+
+## True when a sentence is about being on the ground and the row is about leaving it.
+static func leaves_the_ground(definition: ACEDefinition, reading: Dictionary) -> bool:
+	if not bool(reading.get("stands", false)):
+		return false
+	var name: Array = _name_stems(definition)
+	return _says_one_of(name, STOOD_ON) and _says_one_of(name, LEAVING)
+
+
+static func _says_one_of(stems: Array, words: Dictionary) -> bool:
+	return (words["en"] as Array).any(func(word: String) -> bool: return stems.has(Words.stem(word)))
+
+
+## Whether a sentence names what is stood on and says nothing of leaving it.
+static func stands(stems: Array) -> bool:
+	return _says_one_of(stems, STOOD_ON) and not _says_one_of(stems, LEAVING)
+
+
+## True when a sentence speaks of a key or a button let go.
+static func lets_go(reading: Dictionary) -> bool:
+	var sides: Dictionary = reading["sides"]
+	return sides.has(PRESS_OR_RELEASE) and sides[PRESS_OR_RELEASE] == _all_sides()[PRESS_OR_RELEASE][Words.stem("release")]
+
+
+## True when a row's name says the other side of what was typed: On Animation Finished for "animation playing".
+static func says_the_other_side(definition: ACEDefinition, typed: String) -> bool:
+	var asked: Dictionary = sides_of(Words.stems_of(typed))
+	var own: Dictionary = sides_of(_name_stems(definition), true)
+	return asked.keys().any(func(pair: int) -> bool: return own.has(pair) and own[pair] != asked[pair])
+
+
+## True when any side a sentence takes can be answered by turning the other side's row round.
+static func can_turn(sides: Dictionary) -> bool:
+	return sides.keys().any(func(pair: int) -> bool: return _is_exact(pair))
 
 
 ## Every pair of sides as {stem: side}, read once.
@@ -204,6 +284,8 @@ static func fit(definition: ACEDefinition, reading: Dictionary) -> int:
 		if can_invert(definition) and (OPPOSITES[op] == asks
 				or bool(reading["negated"]) and _same_way(str(comparison["typed_op"]), asks)):
 			return INVERTED
+		return OTHER_WAY
+	if leaves_the_ground(definition, reading):
 		return OTHER_WAY
 	var typed: Dictionary = reading["sides"]
 	if typed.is_empty() or (reading.get("turned", {}) as Dictionary).has(definition.get_instance_id()):

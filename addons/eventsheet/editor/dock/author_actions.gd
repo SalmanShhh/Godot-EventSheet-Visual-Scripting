@@ -149,7 +149,8 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int) -> Dicti
 			continue
 		# A row found by its name alone would leave out the "not", or remove this node for a thing it is not.
 		if definition != lead and not said.has(definition.get_instance_id()) and (bool(reading.get("negated", false)) \
-				or reading.has("asks_which") and RowSearch.only_deletes(definition)):
+				or (has_values or reading.has("asks_which")) and RowSearch.only_deletes(definition) \
+				or RowSearch.frees_another(definition, reading)):
 			continue
 		var form: Dictionary = named.get(RowSearch.row_key(definition), {})
 		var score: int = int(form.get("score", 0))
@@ -162,6 +163,10 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int) -> Dicti
 		if said.has(definition.get_instance_id()) or definition == lead:
 			score = maxi(score, 70)
 		if score == 0:
+			continue
+		# A row that asks for nothing has no place for what follows its name: "close door" does not quit the game.
+		if lead == null and score == 90 and definition.parameters.is_empty() \
+				and not RowSearch.says_words(definition, str(form.get("rest", ""))):
 			continue
 		if definition == lead:
 			lead_at = rows.size()
