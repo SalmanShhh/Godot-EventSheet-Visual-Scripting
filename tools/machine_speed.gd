@@ -14,9 +14,10 @@
 @tool
 extends SceneTree
 
-## From this many milliseconds the machine counts as slow: a little under where the first budgets start to
-## fail. Too low costs a second look at a red run, too high leaves it red for its machine.
-const SLOW_MSEC: float = 110.0
+## From this many milliseconds the machine counts as slow. Measured on a GitHub machine at 74, where the
+## tightest budgets stood at 70 to 73 percent of their limits, so they start to fail at a little over 100.
+## Too low costs a second look at a red run, too high leaves it red for its machine.
+const SLOW_MSEC: float = 90.0
 const ROUNDS := 9
 const FUNCTIONS := 300
 const LOOPS := 40000
