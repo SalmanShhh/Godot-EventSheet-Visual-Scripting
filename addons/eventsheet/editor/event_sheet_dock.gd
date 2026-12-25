@@ -8693,6 +8693,7 @@ func _perform_undoable_sheet_edit(action_name: String, operation: Callable, file
 	_last_edit_refused = false
 	var check: Callable = _next_edit_check
 	_next_edit_check = Callable()
+	var was_dirty: bool = _dirty
 	var before: EventSheetResource = _capture_sheet_snapshot()
 	var changed: bool = bool(operation.call())
 	if not changed:
@@ -8708,6 +8709,9 @@ func _perform_undoable_sheet_edit(action_name: String, operation: Callable, file
 		var new_clash: String = _new_function_name_clash(before)
 		if not new_clash.is_empty():
 			_restore_sheet_snapshot(before)
+			# The sheet is as it was, so the tab is as saved as it was.
+			_dirty = was_dirty
+			_refresh_title_strip()
 			_last_edit_refused = true
 			_set_status(EventSheetL10n.translate(
 				"%s is already a function of this sheet, so an event for it would write it twice. Put the rows inside that function, or rename one.") % new_clash, true)

@@ -22,6 +22,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - A statement that goes on past a blank line, a comment at the margin or an unindented item is followed to its end, so the new variable is written after it and the script still loads.
 
+### Fixed: an event for a function shown as code is added to that function
+
+- On ready or On process on Godot's new-script template is no longer refused, and a refused edit no longer marks the tab as unsaved.
+
 ### Fixed: a new event keeps the function's own header and parameter name
 
 - Adding an event above a function's first event no longer rewrites `func _process(dt):`, and where the function calls the time step `dt` the added lines say `dt`.

@@ -2563,6 +2563,8 @@ static func handler_name_clashes(sheet: EventSheetResource) -> PackedStringArray
 	if sheet == null:
 		return clashes
 	var function_names: Dictionary = {}
+	# The functions of an opened file's own code that a new event is written into, not written beside.
+	var joinable: Dictionary = {}
 	for function_entry: Variant in sheet.functions:
 		if function_entry is EventFunction and (function_entry as EventFunction).enabled:
 			var written: String = (function_entry as EventFunction).function_name.strip_edges()
@@ -2571,7 +2573,9 @@ static func handler_name_clashes(sheet: EventSheetResource) -> PackedStringArray
 	# Functions written as code in a top-level block: their `func` line starts at the margin.
 	var blocks: Array = [sheet.events]
 	while not blocks.is_empty():
-		for row: Variant in (blocks.pop_back() as Array):
+		var block_rows: Array = blocks.pop_back()
+		var top_level: bool = is_same(block_rows, sheet.events) and not sheet.external_source_path.is_empty()
+		for row: Variant in block_rows:
 			if row is EventGroup and (row as EventGroup).enabled:
 				blocks.append((row as EventGroup).child_rows())
 			if not (row is RawCodeRow) or not (row as RawCodeRow).enabled:
@@ -2579,7 +2583,13 @@ static func handler_name_clashes(sheet: EventSheetResource) -> PackedStringArray
 			for line: String in (row as RawCodeRow).code.split("\n"):
 				var from: int = 7 if line.begins_with("static ") else 0
 				if line.substr(from).begins_with("func ") and line.contains("("):
-					function_names[line.substr(from + 5, line.find("(") - from - 5).strip_edges()] = true
+					var code_name: String = line.substr(from + 5, line.find("(") - from - 5).strip_edges()
+					if top_level and from == 0 and code_name != "_notification" and not function_names.has(code_name) \
+							and line.get_slice("#", 0).strip_edges().ends_with(":"):
+						joinable[code_name] = true
+					else:
+						joinable.erase(code_name)
+					function_names[code_name] = true
 	if function_names.is_empty():
 		return clashes
 	var seen_keys: Dictionary = {}
@@ -2600,10 +2610,24 @@ static func handler_name_clashes(sheet: EventSheetResource) -> PackedStringArray
 			if seen_keys.has(key):
 				continue
 			seen_keys[key] = true
-			var handler: String = str(EventSheetTriggerResolver.resolve_trigger(event_row).get("function_name", ""))
-			if function_names.has(handler) and not clashes.has(handler):
+			var signature: Dictionary = EventSheetTriggerResolver.resolve_trigger(event_row)
+			var handler: String = str(signature.get("function_name", ""))
+			if function_names.has(handler) and not clashes.has(handler) \
+					and not (joinable.has(handler) and _is_plain_statements(event_row, signature)):
 				clashes.append(handler)
 	return clashes
+
+
+## True for an event that is only its own lines: no filter or retirement guard first, and no `match` or
+## mode test its handler is built around. Only such an event can be added to the end of a written function.
+static func _is_plain_statements(event_row: EventRow, signature: Dictionary) -> bool:
+	return EventSheetTriggerResolver.menu_item_id_of(event_row).is_empty() \
+			and EventSheetTriggerResolver.notification_constant_for(event_row.trigger_id).is_empty() \
+			and not event_row.trigger_id in [MODE_LEAVING_TRIGGER_ID, MODE_ENTERING_TRIGGER_ID,
+				STATE_LEAVING_TRIGGER_ID, STATE_ENTERING_TRIGGER_ID] \
+			and CollisionFilters.guard_lines(event_row, str(signature.get("args", ""))).is_empty() \
+			and EventSheetTriggerResolver.retire_guard_lines(event_row,
+				EventSheetTriggerResolver.effective_trigger_id(event_row), str(signature.get("source_path", ""))).is_empty()
 
 
 static func _emit_grouped_trigger_functions(event_rows: Array, lines: PackedStringArray, source_map: Array, result: Dictionary, connect_context: Dictionary = {}, deferred_comment_lines: PackedStringArray = PackedStringArray()) -> void:
