@@ -196,11 +196,9 @@ static func match_line(entries: Array, line: String) -> Dictionary:
 	return {}
 
 
-## Which entries a line can match at all, found by one text every match has to hold (`literal_key` names it).
-## Entries are filed under that text's first three letters, so a line is asked only about the texts it can hold.
-## An entry without such a text, or with one too short to file, is asked about every line.
-## Returns {"always": [positions], "grams": {three letters: {text: [positions]}}}, built whole and then handed
-## over, never filled where another thread could read it half made.
+## Files entries by the first three letters of the text every match must hold (`literal_key`), so a line is asked
+## only about texts it can hold; one without such a text, or too short to file, is asked about every line.
+## Returns {"always": [positions], "grams": {letters: {text: [positions]}}}, built whole, for worker threads.
 static func gram_index(entries: Array, literal_key: String) -> Dictionary:
 	var always: Array = []
 	var grams: Dictionary = {}

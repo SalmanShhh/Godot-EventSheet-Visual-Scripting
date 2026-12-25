@@ -8405,9 +8405,9 @@ func _build_sheet_ace_sources() -> Array[Object]:
 func _build_addon_ace_definitions() -> Array[ACEDefinition]:
 	# Same scan, second registry: pack-defined Custom Block kinds (scripts extending
 	# EventSheetBlockKind) register here so a newly dropped kind is usable without a restart.
-	# The file stamps of this one refresh, shared by the two scans that ask for them and then dropped.
-	var stats: Dictionary = {}
-	EventSheetBlockRegistry._rescan_pack_kinds_sharing(stats)
+	var stats: Dictionary = {}  # This refresh's file stamps, shared by both scans.
+	EventSheetBlockRegistry._ensure_built_ins()
+	EventSheetBlockRegistry._scan_pack_kinds(stats)
 	var sheet_paths: Array = _current_sheet.ace_provider_scripts if _current_sheet != null else []
 	# Folder scan + code-registered providers (EventForgeBridge.register_script_as_provider
 	# lets other plugins/tools extend the vocabulary without touching eventsheet_addons/).
