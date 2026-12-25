@@ -82,6 +82,10 @@ jobs:
             { grep -vE '^verify:' verify.log | head -n 24 | while IFS= read -r line; do echo "::error::contracts: $line"; done; } || true
           fi
           [ $SUITE_OK -eq 0 ] && [ $VERIFY_EXIT -eq 0 ]
+      - uses: ./.github/actions/keep-trails
+        if: always()
+        with:
+          name: shard-${{ matrix.index }}
 
   # The timing tests (a *BUDGET_MS* or PARALLEL_UNSAFE constant in their own source) and the
   # shared-state tests that must run last, serially, with the machine to themselves.
@@ -105,6 +109,10 @@ jobs:
         with:
           name: suite-tail-log
           path: tail.log
+      - uses: ./.github/actions/keep-trails
+        if: always()
+        with:
+          name: tail
 
   # Every script of the plugin opened as a sheet, read for any row drawn as code and any variable row that says a
   # value its code does not hold (tests/code_rows_test.gd). The whole population is minutes of reading, so it is
@@ -127,6 +135,10 @@ jobs:
             ~/godot/godot --headless --path . --script tests/run_tests.gd > code_rows.log 2>&1 || true
           grep -F '[code rows]' code_rows.log || true
           bash .github/scripts/suite_verdict.sh code_rows.log "code rows ${{ matrix.index }}/12"
+      - uses: ./.github/actions/keep-trails
+        if: always()
+        with:
+          name: code-rows-${{ matrix.index }}
 
   # The gates that read the whole tree at once.
   gates:

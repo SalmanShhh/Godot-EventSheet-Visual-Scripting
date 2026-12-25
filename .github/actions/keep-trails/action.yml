@@ -1,0 +1,20 @@
+# What a test job leaves behind, whether it passed or not: its ten slowest tests in the run's summary,
+# and the start and finish trail of every test it ran, which tools/test_times.gd reads.
+name: Keep the test trails
+description: List the slowest tests in the run summary and upload the progress trails.
+inputs:
+  name:
+    description: A name no other job of the run uses.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Ten slowest tests
+      shell: bash
+      run: bash .github/scripts/slowest_tests.sh "${{ inputs.name }}"
+    - name: Upload the trails
+      uses: actions/upload-artifact@v4
+      with:
+        name: trails-${{ inputs.name }}
+        path: .godot/test_progress/*.log
+        include-hidden-files: true

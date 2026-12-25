@@ -79,9 +79,14 @@ func _init() -> void:
 		var user_before: Dictionary = _top_of_user_folder()
 		var started_at: int = Time.get_ticks_msec()
 		var result: Variant = script.call("run")
+		# A run() that gives up without printing would fail the run and name nothing, so the runner
+		# names it: a red run always says which file.
 		if result is bool:
 			passed = bool(result) and passed
+			if not bool(result):
+				print("[FAIL] %s: run() returned false (%s)" % [test_file.get_basename(), test_file])
 		else:
+			print("[FAIL] %s: run() did not return a bool (%s)" % [test_file.get_basename(), test_file])
 			push_error("Test %s did not return a bool from run()." % test_file)
 			passed = false
 		_sweep_stray_output()
@@ -240,9 +245,17 @@ func _remove_tree(absolute: String) -> void:
 const PROGRESS_DIR: String = "res://.godot/test_progress/"
 
 
-## The name of this process's own trail file: the shard it is running, made safe for a file name,
-## or "serial" for an unsharded run.
+## The slice a code rows process reads (tests/code_rows_support.gd names the same variable). Such a
+## process is unsharded, and two of them share one checkout, so the slice names its trail.
+const CODE_ROWS_SLICE_VARIABLE := "EVENTFORGE_CODE_ROWS_SLICE"
+
+
+## The name of this process's own trail file: the code rows slice or the shard it is running, made
+## safe for a file name, or "serial" for an unsharded run.
 static func progress_token() -> String:
+	var slice: String = OS.get_environment(CODE_ROWS_SLICE_VARIABLE).strip_edges()
+	if not slice.is_empty():
+		return "rows-" + slice.replace("/", "-")
 	var shard: String = OS.get_environment(SHARD_VARIABLE).strip_edges()
 	return "serial" if shard.is_empty() else shard.replace("/", "-")
 

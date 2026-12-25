@@ -32,3 +32,7 @@ jobs:
         run: |
           ~/godot/godot --headless --path . --script tests/run_tests.gd > full.log 2>&1 || true
           bash .github/scripts/suite_verdict.sh full.log "serial suite"
+      - uses: ./.github/actions/keep-trails
+        if: always()
+        with:
+          name: serial-${{ matrix.godot }}

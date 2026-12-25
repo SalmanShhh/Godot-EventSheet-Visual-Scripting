@@ -41,6 +41,7 @@ static func run() -> bool:
 	var passed: bool = true
 	var missing: PackedStringArray = PackedStringArray()
 	var moved: PackedStringArray = PackedStringArray()
+	var stale: PackedStringArray = PackedStringArray()
 	var look_moved: PackedStringArray = PackedStringArray()
 	var look_now: String = FINGERPRINTS.look()
 	var engine_moved: PackedStringArray = PackedStringArray()
@@ -56,6 +57,7 @@ static func run() -> bool:
 		var recorded: Dictionary = shot.get("fingerprint", {})
 		if recorded.is_empty():
 			moved.append("%s: no fingerprint recorded yet" % name)
+			stale.append(name)
 			continue
 		var now: Dictionary = FINGERPRINTS.of_shot(shot, "res://" + target)
 		var which: PackedStringArray = PackedStringArray()
@@ -63,6 +65,7 @@ static func run() -> bool:
 			if str(recorded.get(key, "")) != str(now.get(key, "")):
 				which.append(key)
 		if not which.is_empty():
+			stale.append(name)
 			moved.append("%s (shown in %s): %s moved. Retake: powershell -File tools/doc_shots.ps1 -Out <folder> -Install -Only %s"
 				% [name, ", ".join(_docs_showing(target.get_file())), ", ".join(which), name])
 		if str(recorded.get("look", "")) != look_now:
@@ -70,7 +73,11 @@ static func run() -> bool:
 		if str(recorded.get("godot", "")) != str(now.get("godot", "")):
 			engine_moved.append(name)
 	passed = SUPPORT.check(TEST_NAME, "every entry's picture exists (missing: %s)" % ", ".join(missing), missing.size(), 0) and passed
-	passed = SUPPORT.check(TEST_NAME, "every picture still shows what it was taken of", "\n".join(moved), "") and passed
+	# A failure's first line is what a run page shows, so it counts and names every stale picture.
+	var pictures_label: String = "every picture still shows what it was taken of"
+	if not stale.is_empty():
+		pictures_label += " (%d stale: %s)" % [stale.size(), ", ".join(stale)]
+	passed = SUPPORT.check(TEST_NAME, pictures_label, "\n".join(moved), "") and passed
 	if not look_moved.is_empty():
 		print("[WARN] %s: the default look moved since %d picture(s) were taken (a warning for now): %s"
 			% [TEST_NAME, look_moved.size(), ", ".join(look_moved.slice(0, 6))])
