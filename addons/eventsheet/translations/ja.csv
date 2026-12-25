@@ -12538,3 +12538,6 @@ Match Slowmo and Hitstop,スローモーションとヒットストップに合�
 How long it holds that speed.,その速度を保つ時間。
 How long it takes to walk back to the speed the game had.,ゲームが設定していた速度に戻るまでの時間。
 "On: the sound keeps to the game's time scale, so a Slowmo or a Hitstop is heard. Speed is not read.",オン: 音がゲームのタイムスケールに合わせるので、スローモーションやヒットストップが聞こえます。速度は使いません。
+English,英語
+Said at,使われている場所
+Write %s for a line break.,改行は %s と書きます。

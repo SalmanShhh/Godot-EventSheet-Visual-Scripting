@@ -28,6 +28,10 @@ const PROBLEMS_COLUMN := 4
 const TIME_COLUMN := 5
 const MENU_PAGE := 0
 
+## The fixed columns' least widths, at 1x, and the longest fixed words each can show under its title.
+const FIXED_WIDTHS: Dictionary = {2: 70, 3: 100, 4: 110, 5: 90}
+const FIXED_WORDS: Dictionary = {4: "Not checked", 5: "Not run"}
+
 var _dock: Control = null
 var _window: AcceptDialog = null
 var _tree: Tree = null
@@ -91,7 +95,7 @@ func _ensure_window() -> void:
 	find_row.add_child(_facet_button)
 	box.add_child(find_row)
 
-	_tree = EventSheetPopupUI.table(COLUMN_TITLES, 300.0, {2: 70, 3: 100, 4: 110, 5: 90})
+	_tree = EventSheetPopupUI.table(COLUMN_TITLES, 300.0, FIXED_WIDTHS)
 	_tree.accessibility_name = EventSheetL10n.translate("Open sheets")
 	_tree.custom_minimum_size.x = EventSheetPalette.scaled_f(840.0)
 	_tree.select_mode = Tree.SELECT_ROW
@@ -117,6 +121,26 @@ func _ensure_window() -> void:
 	_window.add_child(_menu)
 	_window.add_child(EventSheetPopupUI.margined(box))
 	_dock.add_child(_window)
+	_fit_columns()
+	_tree.theme_changed.connect(_fit_columns)
+
+
+## Widens a fixed column to its title and its words in the language on show: neither may be cut.
+func _fit_columns() -> void:
+	var font: Font = _tree.get_theme_font("font", "Tree")
+	var font_size: int = _tree.get_theme_font_size("font_size", "Tree")
+	var title_font: Font = _tree.get_theme_font("title_button_font", "Tree")
+	var title_size: int = _tree.get_theme_font_size("title_button_font_size", "Tree")
+	var title_room: float = _tree.get_theme_stylebox("title_button_normal", "Tree").get_minimum_size().x
+	var cell_room: float = _tree.get_theme_constant("inner_item_margin_left", "Tree") \
+		+ _tree.get_theme_constant("inner_item_margin_right", "Tree") + _tree.get_theme_constant("h_separation", "Tree") * 4
+	for column: int in FIXED_WIDTHS:
+		var room: float = title_font.get_string_size(_tree.get_column_title(column), HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x + title_room
+		if FIXED_WORDS.has(column):
+			var words: String = EventSheetL10n.translate(FIXED_WORDS[column])
+			room = maxf(room, font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + cell_room)
+		_tree.set_column_custom_minimum_width(column, maxi(roundi(EventSheetPalette.scaled_f(float(FIXED_WIDTHS[column]))),
+			ceili(room + EventSheetPalette.scaled_f(8.0))))
 
 
 ## Fills the list: one line per sheet, and under it its notes to do, then what the search found in it.

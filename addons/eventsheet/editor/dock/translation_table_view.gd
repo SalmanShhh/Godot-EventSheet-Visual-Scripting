@@ -8,7 +8,8 @@
 # English, the key in its tooltip when they differ), then one column for every language a player can
 # be offered, its progress in the title. A cell still empty reads "Missing" in the warning colour,
 # and a line the last scan did not find in the game is greyed. A language cell is typed into where it
-# is: double-click or Enter, then Enter keeps it and Escape puts it away.
+# is: double-click or Enter, then Enter keeps it and Escape puts it away. A text with a line break in
+# it is typed on one line, its breaks written \n.
 #
 # THE API A WINDOW BINDS TO: show_catalogs() fills the picker, open_catalog() shows one file,
 # set_filter() / set_search() drive the toolbar from code, say() puts a result on the line under the
@@ -55,6 +56,8 @@ var _field_row: int = -1
 var _field_language: String = ""
 var _field_opened_with: String = ""
 var _field_key: String = ""
+## True while the open cell's text has line breaks, which the field shows and takes as \n.
+var _field_breaks: bool = false
 ## The file's fingerprint when it was read, so a cell is never written over a newer file.
 var _read_as: String = ""
 var _filter: String = "all"
@@ -276,7 +279,7 @@ func count_scrollable() -> int:
 func type_into(row: int, column: int) -> void:
 	finish_typing(true)
 	var columns: Array = _layout(_canvas.size.x)
-	if row < 0 or row >= table.row_count() or column < 1 or column >= columns.size():
+	if _shown_index(row) < 0 or column < 1 or column >= columns.size():
 		return
 	select_row(row)
 	_column = column
@@ -288,6 +291,11 @@ func type_into(row: int, column: int) -> void:
 	_field_language = str(columns[column].column)
 	_field_key = table.key(row)
 	_field_opened_with = table.cell(row, _field_language)
+	_field_breaks = _source(row).contains("\n") or _field_opened_with.contains("\n")
+	if _field_breaks:
+		_field_opened_with = _field_opened_with.replace("\n", "\\n")
+	_field.placeholder_text = EventSheetL10n.translate("Write %s for a line break.") % "\\n" if _field_breaks else ""
+	_field.tooltip_text = _field.placeholder_text
 	_field.text = _field_opened_with
 	_field.accessibility_name = "%s, %s" % [_source(row), _language_name(_field_language)]
 	_field.position = box.position
@@ -309,15 +317,19 @@ func finish_typing(keep: bool, back: bool = false) -> void:
 	_field_row = -1
 	_field.hide()
 	if keep and typed != _field_opened_with:
-		_write(row, _field_language, typed)
+		_write(row, _field_language, typed.replace("\\n", "\n") if _field_breaks else typed, back)
 	if back and _canvas.is_inside_tree():
 		_canvas.grab_focus()
 	_hold_escape.call_deferred(false)
 
 
-func _write(row: int, language: String, typed: String) -> void:
+## Writes one typed cell. `go_on` is Enter: the list is filtered again, and a line that no longer
+## belongs in it hands the pick to the line that took its place. A click elsewhere leaves the list as it
+## is until it is next filtered, so no line moves away from under the pointer.
+func _write(row: int, language: String, typed: String, go_on: bool) -> void:
 	# The file changed since it was read: read it again, and find the line by its key.
 	if FileAccess.get_md5(table.path) != _read_as:
+		go_on = true
 		table.open(table.path)
 		if row >= table.row_count() or table.key(row) != _field_key:
 			row = -1
@@ -327,12 +339,16 @@ func _write(row: int, language: String, typed: String) -> void:
 					break
 	var saved: Dictionary = table.set_cell(row, language, typed)
 	_read_as = FileAccess.get_md5(table.path)
-	var at: float = _scroll.value
-	var picked: int = _column
-	_refilter()
-	_scroll.value = at
-	_column = picked
-	_selected = row
+	if go_on:
+		var at: float = _scroll.value
+		_refilter()
+		_scroll.value = at
+	if row >= 0 and _shown_index(row) < 0:
+		select_row(shown_row(mini(_rows.bsearch(row), _rows.size() - 1)) if not _rows.is_empty() else -1)
+	else:
+		_selected = row
+		_describe_selection()
+		_redraw()
 	if bool(saved.get("ok", false)):
 		_said = ""
 		_show_line()
@@ -513,14 +529,14 @@ func _on_canvas_input(event: InputEvent) -> void:
 				_canvas.queue_redraw()
 				_canvas.accept_event()
 			KEY_ENTER, KEY_KP_ENTER:
-				if _selected >= 0:
+				if _shown_index(_selected) >= 0:
 					if _column == 0:
 						line_opened.emit(_selected)
 					else:
 						type_into(_selected, _column)
 				_canvas.accept_event()
 			KEY_MENU, KEY_F10:
-				if _selected >= 0 and (key.keycode == KEY_MENU or key.shift_pressed):
+				if _shown_index(_selected) >= 0 and (key.keycode == KEY_MENU or key.shift_pressed):
 					line_opened.emit(_selected)
 					_canvas.accept_event()
 
@@ -529,6 +545,7 @@ func _on_canvas_input(event: InputEvent) -> void:
 func _describe_selection() -> void:
 	var columns: Array = _layout(_canvas.size.x)
 	if _selected < 0 or _column >= columns.size():
+		_canvas.accessibility_name = EventSheetL10n.translate("Lines")
 		return
 	var said: String = _source(_selected)
 	if _column > 0:

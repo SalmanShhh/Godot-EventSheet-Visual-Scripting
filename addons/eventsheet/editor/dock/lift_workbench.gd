@@ -69,6 +69,11 @@ const PLAIN := preload("res://addons/eventsheet/editor/plain_form.gd")
 const LINE_COLUMN := 0
 const CLAIM_COLUMN := 1
 const LINES_TAB := 0
+## The width the rows are drawn at, at 1x: enough for a condition and its actions to stand on one line
+## each. The tab scrolls sideways across what it has no room for.
+const ROWS_WIDTH := 900.0
+## How far the divider moves to the left while the rows are on show, at 1x.
+const ROWS_SHIFT := 150.0
 
 var _dock: Control = null
 var _window: AcceptDialog = null
@@ -76,6 +81,10 @@ var _buffer: CodeEdit = null
 var _claims: Tree = null
 var _diff: RichTextLabel = null
 var _tabs: TabContainer = null
+var _split: HSplitContainer = null
+## Where the divider stands for each tab, so one moved by hand is found there again.
+var _divider: PackedInt32Array = PackedInt32Array([0, 0])
+var _tab: int = LINES_TAB
 var _preview: EventSheetViewport = null
 var _draft_button: Button = null
 var _timer: Timer = null
@@ -436,6 +445,8 @@ func build_window() -> Window:
 	_timer.timeout.connect(refresh.bind(true))
 
 	var split: HSplitContainer = HSplitContainer.new()
+	_split = split
+	_divider[1] = -roundi(EventSheetPalette.scaled_f(ROWS_SHIFT))
 	split.custom_minimum_size = EventSheetPalette.scaled_f(1.0) * Vector2(960.0, 440.0)
 	var left: VBoxContainer = EventSheetPopupUI.form_box()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -455,6 +466,7 @@ func build_window() -> Window:
 	_tabs.add_child(_build_rows())
 	_tabs.set_tab_title(0, EventSheetL10n.translate("Lines"))
 	_tabs.set_tab_title(1, EventSheetL10n.translate("As Rows"))
+	_tabs.tab_changed.connect(_on_tab_changed)
 	split.add_child(_tabs)
 	_window.add_child(EventSheetPopupUI.margined(split))
 	_window.add_child(_timer)
@@ -462,6 +474,13 @@ func build_window() -> Window:
 	if _dock != null:
 		_dock.add_child(_window)
 	return _window
+
+
+## The rows need more room than the list of lines, so each tab has its own place for the divider.
+func _on_tab_changed(tab: int) -> void:
+	_divider[_tab] = _split.split_offset
+	_tab = tab
+	_split.split_offset = _divider[tab]
 
 
 ## Replaces what is in the buffer and reads it at once, skipping the debounce. For a caller that
@@ -506,6 +525,7 @@ func _build_rows() -> Control:
 	_preview = EventSheetViewport.new()
 	_preview.set_ace_registry(_dock._ace_registry if _dock != null else EventSheetACERegistry.new())
 	_preview.set_reading_mode(true)
+	_preview.canvas_width_floor = ROWS_WIDTH
 	_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_preview.accessibility_name = EventSheetL10n.translate("The rows it opens as")
 	scroll.add_child(_preview)

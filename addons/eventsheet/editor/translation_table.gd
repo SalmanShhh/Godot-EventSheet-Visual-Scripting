@@ -88,11 +88,15 @@ func open(csv_path: String, csv_separator: String = ",") -> Dictionary:
 	var ends: PackedInt32Array = PackedInt32Array()
 	var cursor: int = header_end + 1
 	var length: int = _text.length()
+	# Only a file that holds a quote can hold a cell that runs over several lines.
+	var codec: Script = ReadingDoors.grid_csv() if _text.contains("\"") else null
 	while cursor < length:
 		var line_end: int = _text.find("\n", cursor)
 		if line_end == -1:
 			line_end = length
 		if line_end > cursor:
+			if codec != null and _text.count("\"", cursor, line_end) % 2 == 1:
+				line_end = codec.record_end(_text, cursor, line_end, separator)
 			starts.append(cursor)
 			ends.append(line_end)
 		cursor = line_end + 1

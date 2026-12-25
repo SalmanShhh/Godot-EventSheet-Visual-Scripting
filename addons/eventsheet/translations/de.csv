@@ -12538,3 +12538,6 @@ Match Slowmo and Hitstop,Zeitlupe und Hitstop folgen
 How long it holds that speed.,Wie lange dieses Tempo gehalten wird.
 How long it takes to walk back to the speed the game had.,Wie lange der Weg zurück zum Tempo des Spiels dauert.
 "On: the sound keeps to the game's time scale, so a Slowmo or a Hitstop is heard. Speed is not read.","An: Der Ton hält sich an die Zeitskala des Spiels, so hört man Zeitlupe oder Hitstop. Das Tempo wird nicht gelesen."
+English,Englisch
+Said at,Gesagt in
+Write %s for a line break.,%s für einen Zeilenumbruch schreiben.

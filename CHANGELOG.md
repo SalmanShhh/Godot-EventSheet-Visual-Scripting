@@ -12,7 +12,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Changed: Lift Workbench is a plain window
 
-- The code on the left, **Lines** and **Rows** as tabs on the right. Picking a line on one side picks it on the other, and the count of claims is the tooltip of the Lines tab.
+- The code on the left, **Lines** and **As Rows** as tabs on the right. Picking a line on one side picks it on the other, and the count of claims is the tooltip of the Lines tab.
 - The result is one line, green, or three lines in red that can be selected and copied: the line, what was typed and what is saved.
 
 ### Changed: Translations is a plain window
@@ -20,6 +20,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - One toolbar, one table and one line: **Scan Project**, **Add Language...**, **Import...**, **Filter Text** and **Missing only**. The table shows the text in the game, then a column per language with its progress in the title. It writes the same files as before.
 - A translation can be typed into the table: double-click a cell, or Enter on it. A catalog made by hand is still never written.
 - **Missing only** replaces Check, and lines the game no longer says are greyed. The fake language is the last entry of Add Language. A line opens in its own window from a right-click, or the Menu key.
+
+### Fixed: typing in the Translations window, and words that were cut
+
+- Under **Missing only** or **Filter Text**, a filled line that leaves the list hands the selection to the line that took its place. Enter used to open the finished line again, out of sight, and the next word replaced it.
+- A text with a line break in it is one line of the table, typed with `\n` for each break. Typing on it used to damage the catalog, and Scan Project, Add Language and Import broke such a text apart.
+- Lift Workbench draws **As Rows** at a sheet's width and gives it more of the window, so a condition stands on one line.
+- Project View no longer cuts "Not run" and "Not checked" in other languages, and the line window's **English** and **Said at** are translated.
 
 ### Fixed: five faults in the rebuilt windows
 

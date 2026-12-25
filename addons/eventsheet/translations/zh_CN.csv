@@ -12538,3 +12538,6 @@ Match Slowmo and Hitstop,与慢动作和顿帧同步
 How long it holds that speed.,保持该速度的时长。
 How long it takes to walk back to the speed the game had.,回到游戏原速度所需的时间。
 "On: the sound keeps to the game's time scale, so a Slowmo or a Hitstop is heard. Speed is not read.",开启：声音跟随游戏的时间缩放，因此能听到慢动作和顿帧。不读取速度值。
+English,英语
+Said at,出现位置
+Write %s for a line break.,用 %s 表示换行。

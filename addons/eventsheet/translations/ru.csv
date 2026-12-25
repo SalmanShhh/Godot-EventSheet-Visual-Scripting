@@ -12538,3 +12538,6 @@ Match Slowmo and Hitstop,В такт замедлению и стоп-кадру
 How long it holds that speed.,Сколько держится эта скорость.
 How long it takes to walk back to the speed the game had.,"За сколько скорость возвращается к той, что была в игре."
 "On: the sound keeps to the game's time scale, so a Slowmo or a Hitstop is heard. Speed is not read.","Включено: звук следует масштабу времени игры, поэтому замедление и стоп-кадр слышны. Скорость не читается."
+English,Английский
+Said at,Сказано в
+Write %s for a line break.,Перенос строки пишется как %s.

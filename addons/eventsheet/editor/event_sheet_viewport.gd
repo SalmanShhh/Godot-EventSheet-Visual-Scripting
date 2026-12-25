@@ -388,6 +388,9 @@ var companion_mode: bool = false
 ## surface. Set through set_figure_mode() - never assigned directly, because turning it on
 ## also has to reconfigure focus, mouse filter and processing (see that method).
 var figure_mode: bool = false
+## The narrowest the canvas sits at. A host narrower than a sheet reads well in raises it, and its
+## scroll container scrolls sideways across the rest.
+var canvas_width_floor: float = CANVAS_WIDTH_FLOOR
 ## The width a figure MEASURES at before it knows its own. Deliberately SMALL: the object-name
 ## column is a fraction of its lane, so a measurement taken at a wide probe demands a wide column,
 ## which demands a wider figure. Settling upward from a narrow start finds the smallest width at
@@ -4771,7 +4774,7 @@ func _update_canvas_min_size() -> void:
 		_update_figure_min_size()
 		return
 	var zoom: float = max(_zoom_factor, 0.001)
-	var canvas_width: float = max(_get_scroll_width(), CANVAS_WIDTH_FLOOR * zoom)
+	var canvas_width: float = max(_get_scroll_width(), canvas_width_floor * zoom)
 	var total_height: float = _row_metrics_helper.total_height()
 	var target_size: Vector2 = Vector2(
 		canvas_width,

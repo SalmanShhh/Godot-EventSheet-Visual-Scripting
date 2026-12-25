@@ -12538,3 +12538,6 @@ Match Slowmo and Hitstop,슬로 모션과 히트스톱에 맞추기
 How long it holds that speed.,그 속도를 유지하는 시간.
 How long it takes to walk back to the speed the game had.,게임이 정해 둔 속도로 돌아가는 데 걸리는 시간.
 "On: the sound keeps to the game's time scale, so a Slowmo or a Hitstop is heard. Speed is not read.",켜면 소리가 게임의 타임 스케일을 따라 슬로 모션과 히트스톱이 들립니다. 속도 값은 쓰지 않습니다.
+English,영어
+Said at,말하는 곳
+Write %s for a line break.,줄바꿈은 %s로 씁니다.

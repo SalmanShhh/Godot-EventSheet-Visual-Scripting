@@ -157,10 +157,12 @@ static func cell_text(value: Variant) -> String:
 
 
 ## CSV text -> one record per row, keyed by the header names (the runtime's parse policy - see the
-## file header). The header line itself is never a record.
-static func parse_records(text: String, separator: String = ",") -> Array:
+## file header). The header line itself is never a record. With `whole_cells` a quoted cell may run
+## over several lines, the way Godot itself reads a translation file.
+static func parse_records(text: String, separator: String = ",", whole_cells: bool = false) -> Array:
 	var records: Array = []
-	var lines: PackedStringArray = text.replace("\r\n", "\n").replace("\r", "\n").split("\n", false)
+	var plain: String = text.replace("\r\n", "\n").replace("\r", "\n")
+	var lines: PackedStringArray = split_records(plain, separator) if whole_cells else plain.split("\n", false)
 	if lines.is_empty():
 		return records
 	var header: PackedStringArray = split_cells(lines[0], separator)
@@ -174,6 +176,42 @@ static func parse_records(text: String, separator: String = ",") -> Array:
 			record[column_name] = cells[column_index] if column_index < cells.size() else ""
 		records.append(record)
 	return records
+
+
+## The text's records, blank lines dropped: one line each, or several where a quoted cell holds a line
+## break. Line endings are "\n" already.
+static func split_records(text: String, separator: String = ",") -> PackedStringArray:
+	var records: PackedStringArray = PackedStringArray()
+	var cursor: int = 0
+	while cursor < text.length():
+		var line_end: int = text.find("\n", cursor)
+		if line_end == -1:
+			line_end = text.length()
+		if line_end > cursor:
+			if text.count("\"", cursor, line_end) % 2 == 1:
+				line_end = record_end(text, cursor, line_end, separator)
+			records.append(text.substr(cursor, line_end - cursor))
+		cursor = line_end + 1
+	return records
+
+
+## Where the record starting at `from` really ends, asked of a line whose quotes do not pair up:
+## `line_end` is the end of that line. A cell that opens with a quote runs on to the line that closes
+## it. A quote in the middle of a cell (an inches mark), or one nothing closes, is a plain character.
+static func record_end(text: String, from: int, line_end: int, separator: String = ",") -> int:
+	var line: String = text.substr(from, line_end - from).replace("\"\"", "")
+	var opening: int = line.rfind("\"")
+	if opening > 0 and line[opening - 1] != separator:
+		return line_end
+	var cursor: int = line_end
+	while cursor < text.length():
+		var next: int = text.find("\n", cursor + 1)
+		if next == -1:
+			next = text.length()
+		if next > cursor + 1 and text.count("\"", cursor + 1, next) % 2 == 1:
+			return next
+		cursor = next
+	return line_end
 
 
 ## One CSV line split into cells, quote-aware. A line with an ODD number of quote characters has no

@@ -320,7 +320,94 @@ static func _run_typing() -> bool:
 			[false, "%s was made by hand, so nothing is written to it." % table_file.get_file(), HAND_UI]],
 	]
 	view.free()
-	return SUPPORT.pins(NAME, rows)
+	return SUPPORT.pins(NAME, rows + _filling_rows() + _line_break_rows())
+
+
+## Filling a filtered list by keyboard: Enter moves the pick to the line that took the filled one's
+## place, and nothing is ever typed into a line that is not on show.
+static func _filling_rows() -> Array:
+	_write(table_file, "keys,en,fr,notes\nPlay,Play,Jouer,\nQuit,Quit,,\nReset,Reset,,\nJump,Jump,,\n")
+	var view: VBoxContainer = load(VIEW_PATH).new()
+	view.show_catalogs(PackedStringArray([table_file]))
+	view.set_filter("missing")
+	var picked: Array = []
+	for typed: String in ["Remettre", "Sauter", "Quitter"]:
+		view.type_into(2 if picked.is_empty() else view._selected, 1)
+		view._field.text = typed
+		view.finish_typing(true, true)
+		picked.append(view._selected)
+	var filled: String = FileAccess.get_file_as_string(table_file)
+	view.type_into(2, 1)
+	var hidden: bool = view._field.visible
+	view.set_filter("all")
+	view.set_search("quitter")
+	view.type_into(1, 1)
+	view._field.text = "Sortir"
+	view.finish_typing(true, true)
+	var searched: Array = [view.shown_count(), view._selected]
+	view.type_into(1, 1)
+	searched.append(view._field.visible)
+	# A field left by a click keeps its line in the list, so the line under the pointer stays there.
+	view.set_search("jump")
+	view.type_into(3, 1)
+	view._field.text = "Bondir"
+	view.finish_typing(true)
+	view.set_search("bondir")
+	view.type_into(3, 1)
+	view._field.text = "Sauter"
+	view.finish_typing(true)
+	var clicked: Array = [view.shown_count(), view._selected]
+	view.free()
+	return [
+		["a line filled under Missing only hands the pick to the line that took its place, then to the last, then to none",
+			picked, [3, 1, -1]],
+		["and each word went to its own line", filled,
+			"keys,en,fr,notes\nPlay,Play,Jouer,\nQuit,Quit,Quitter,\nReset,Reset,Remettre,\nJump,Jump,Sauter,\n"],
+		["a line the list does not show opens no field", hidden, false],
+		["the same under Filter Text", searched, [0, -1, false]],
+		["a line left by a click stays where it is until the list is filtered again", clicked, [1, 3]],
+	]
+
+
+## A text over several lines is one line of the table, and every step that writes the file keeps it
+## whole. Godot's own reader is asked what the file says.
+static func _line_break_rows() -> Array:
+	var two_lines: String = "\"First line\n\nSecond, line\""
+	_write(table_file, "keys,en,fr,notes\n%s,%s,,ml.gd:6\nQuit,Quit,,\n12\" pipe,Pipe,,\n\"Never closed,Open,,\nPlay,Play,,\n" % [two_lines, two_lines])
+	var table: RefCounted = load(TABLE_PATH).new()
+	table.open(table_file)
+	var keys: Array = range(table.row_count()).map(func(row: int) -> String: return table.key(row))
+	var view: VBoxContainer = load(VIEW_PATH).new()
+	view.show_catalogs(PackedStringArray([table_file]))
+	view.type_into(0, 1)
+	view._field.text = "Une ligne\\nDeux"
+	view.finish_typing(true, true)
+	var after: String = FileAccess.get_file_as_string(table_file)
+	view.type_into(0, 1)
+	var shown: Array = [view._field.text, view._field.placeholder_text]
+	view.finish_typing(true)
+	var left: bool = FileAccess.get_file_as_string(table_file) == after
+	view.free()
+	var file: FileAccess = FileAccess.open(table_file, FileAccess.READ)
+	file.get_csv_line()
+	var read_back: PackedStringArray = file.get_csv_line()
+	file.close()
+	# Add Language and Scan Project rewrite the file: the same text has to come through both.
+	_write(table_file, after.get_slice("12\" pipe", 0))
+	EventSheetTranslationScan.add_locale(table_file, "de")
+	EventSheetTranslationScan.merge_keys(table_file, PackedStringArray(["First line\n\nSecond, line"]))
+	table.open(table_file)
+	return [
+		["a quoted text over three lines is one line of the table; a stray quote swallows nothing", keys,
+			["First line\n\nSecond, line", "Quit", "12\" pipe", "\"Never closed", "Play"]],
+		["a translation typed beside it reads back whole, by Godot's own reader", read_back,
+			PackedStringArray(["First line\n\nSecond, line", "First line\n\nSecond, line", "Une ligne\nDeux", "ml.gd:6"])],
+		["the field shows a line break as \\n, and one opened and left writes nothing", [shown, left],
+			[["Une ligne\\nDeux", "Write \\n for a line break."], true]],
+		["and it is still there after a language is added and the project scanned again",
+			[table.row_count(), table.key(0), table.cell(0, "fr"), table.languages],
+			[2, "First line\n\nSecond, line", "Une ligne\nDeux", PackedStringArray(["en", "fr", "de"])]],
+	]
 
 
 static func _write(path: String, text: String) -> void:

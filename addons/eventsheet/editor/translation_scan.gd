@@ -336,7 +336,7 @@ static func read_catalog(csv_path: String, separator: String = ",") -> Dictionar
 	if text.strip_edges().is_empty():
 		return {"ok": false, "message": "%s is empty - a translation CSV needs a first line naming the columns." % csv_path,
 			"locales": PackedStringArray(), "rows": [], "by_key": {}}
-	var records: Array = EventSheetGridCSV.parse_records(text, separator)
+	var records: Array = EventSheetGridCSV.parse_records(text, separator, true)
 	var header: PackedStringArray = EventSheetGridCSV.split_cells(
 		text.replace("\r\n", "\n").replace("\r", "\n").split("\n", false)[0], separator)
 	var columns: PackedStringArray = PackedStringArray()

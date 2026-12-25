@@ -432,11 +432,11 @@ func _fill_line(line: Dictionary) -> void:
 	_line_window.title = EventSheetL10n.translate("Line %s  #%d") % [line["key"], _line_row + 1]
 	_clear(_line_box)
 	var grid: GridContainer = PLAIN.grid(_line_box)
-	var rows: Array = [["English", str(line["source"])]]
+	var rows: Array = [[EventSheetL10n.translate("English"), str(line["source"])]]
 	if not str(line["where"]).is_empty():
-		rows.append(["Said at", "%s (%s)" % [line["where"], line["who"]]])
+		rows.append([EventSheetL10n.translate("Said at"), "%s (%s)" % [line["where"], line["who"]]])
 	if not str(line["note"]).is_empty():
-		rows.append(["Note", str(line["note"])])
+		rows.append([EventSheetL10n.translate("Note"), str(line["note"])])
 	for pair: Array in rows:
 		var said: Label = _label(str(pair[1]))
 		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

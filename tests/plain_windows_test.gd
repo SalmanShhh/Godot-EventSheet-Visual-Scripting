@@ -341,11 +341,32 @@ static func _project_view() -> bool:
 	first = panel._tree.get_root().get_child(0)
 	ok = SUPPORT.pins(NAME, [["once checked and timed, the numbers", [first.get_text(4), first.get_text(5)],
 		["1", "0.50 ms"]]]) and ok
+	ok = SUPPORT.pins(NAME, [["the words of an unchecked, untimed sheet fit their columns in every language",
+		_cut_words(panel), []]]) and ok
 	panel.open({})
 	ok = SUPPORT.pins(NAME, [["with no sheet open the list says so",
 		panel._tree.get_root().get_child(0).get_text(0), "No sheets are open."]]) and ok
 	host.free()
 	return ok
+
+
+## The fixed words and titles of the Project View that would be cut, over every language the plugin has.
+static func _cut_words(panel: RefCounted) -> Array:
+	var cut: Array = []
+	var was: String = EventSheetL10n.get_locale()
+	for locale: String in ["en", "de", "es", "fr", "it", "ja", "ko", "ru", "zh_CN"]:
+		EventSheetL10n.set_locale(locale)
+		for column: int in panel.COLUMN_TITLES.size():
+			panel._tree.set_column_title(column, EventSheetL10n.translate(panel.COLUMN_TITLES[column]))
+		panel._fit_columns()
+		var font: Font = panel._tree.get_theme_font("font", "Tree")
+		var size: int = panel._tree.get_theme_font_size("font_size", "Tree")
+		for column: int in panel.FIXED_WORDS:
+			var words: String = EventSheetL10n.translate(panel.FIXED_WORDS[column])
+			if font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > panel._tree.get_column_width(column):
+				cut.append("%s: %s" % [locale, words])
+	EventSheetL10n.set_locale(was)
+	return cut
 
 
 ## The Lift Workbench over a line nothing claims, then an empty buffer, and its draft window.
@@ -368,6 +389,13 @@ static func _lift_workbench() -> bool:
 	bench._on_caret_moved()
 	ok = SUPPORT.pins(NAME, [["and moving the caret picks its line",
 		bench._claims.get_selected().get_text(0), "4"]]) and ok
+	bench._split.split_offset = 20
+	# A tab container out of the tree says nothing when its tab changes.
+	bench._on_tab_changed(1)
+	var for_rows: int = bench._split.split_offset
+	bench._on_tab_changed(0)
+	ok = SUPPORT.pins(NAME, [["the rows get a sheet's width and more of the window, and the list its own divider back",
+		[bench._preview.custom_minimum_size.x >= 900.0, for_rows < 0, bench._split.split_offset], [true, true, 20]]]) and ok
 	bench._build_draft_window()
 	bench._fill_drafts_list()
 	ok = _measure("Draft an Example", bench._draft_window) and ok

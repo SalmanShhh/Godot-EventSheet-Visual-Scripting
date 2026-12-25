@@ -12538,3 +12538,6 @@ Match Slowmo and Hitstop,Segui il rallentatore e l'hitstop
 How long it holds that speed.,Per quanto tempo tiene quella velocità.
 How long it takes to walk back to the speed the game had.,Quanto ci mette a tornare alla velocità che aveva il gioco.
 "On: the sound keeps to the game's time scale, so a Slowmo or a Hitstop is heard. Speed is not read.","Attivo: il suono segue la scala temporale del gioco, così si sentono il rallentatore e l'hitstop. La velocità non viene letta."
+English,Inglese
+Said at,Detto in
+Write %s for a line break.,Scrivi %s per andare a capo.
