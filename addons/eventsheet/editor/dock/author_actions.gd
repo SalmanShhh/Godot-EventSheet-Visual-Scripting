@@ -490,7 +490,11 @@ func _run_from_sheet() -> void:
 		return
 	var _here: RefCounted = load(SAID_HERE_PATH).here(_dock, "run")
 	if _dock._current_sheet.behavior_mode:
-		_dock._set_status("Behaviors run on a host - use Tools → Test Bench.", true)
+		var needs_a_node: String = EventSheetL10n.translate("A behaviour runs on another node. The Test Bench makes a scene with one and plays it.")
+		if load(SAID_HERE_PATH).say(_dock, "run", needs_a_node, [[EventSheetL10n.translate("Test Bench"), func() -> void:
+				var _bench_here: RefCounted = load(SAID_HERE_PATH).here(_dock, "run")
+				_dock._open_test_bench()]]) == null:
+			_dock._set_status(needs_a_node, true)
 		return
 	if not _dock._current_sheet.read_only:  # A file only being viewed has nothing to save.
 		_dock._sheet_io._on_save_requested()

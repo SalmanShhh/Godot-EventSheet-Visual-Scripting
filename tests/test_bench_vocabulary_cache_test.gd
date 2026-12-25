@@ -96,7 +96,7 @@ static func run() -> bool:
 		_unlifted_action_count(sheet), 0) and all_passed
 
 	editor.free()
-	return all_passed
+	return _bench_runs_a_named_behaviour() and all_passed
 
 
 ## The trigger id of every event row in the sheet, in order, as one comparable string.
@@ -124,3 +124,21 @@ static func _unlifted_action_count(sheet: EventSheetResource) -> int:
 
 static func _check(label: String, actual: Variant, expected: Variant) -> bool:
 	return SUPPORT.check("test_bench_vocabulary_cache_test", label, actual, expected)
+
+
+## A behaviour whose saved script the project already knows by its class name still runs on the bench:
+## the bench's copy goes without the name, since Godot loads no second script of the same name.
+static func _bench_runs_a_named_behaviour() -> bool:
+	var editor: EventSheetEditor = EventSheetEditor.new()
+	var pack: EventSheetResource = EventSheetGDScriptImporter.new().import_external(
+		"res://eventsheet_addons/platformer_movement/platformer_movement_behavior.gd")
+	var problem: String = editor._build_test_bench(pack, BENCH_SCENE_PATH)
+	var root: Node = (load(BENCH_SCENE_PATH) as PackedScene).instantiate()
+	var script: Script = root.get_child(0).get_script() as Script if root.get_child_count() == 1 else null
+	var base: String = str(script.get_instance_base_type()) if script != null else "no script"
+	root.free()
+	editor.free()
+	return SUPPORT.pins("test_bench_vocabulary_cache_test", [
+		["the bench of a named behaviour builds", problem, ""],
+		["and its script loads", base, "Node"],
+	])

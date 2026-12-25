@@ -230,14 +230,27 @@ func open_test_bench() -> void:
 func build_test_bench(sheet: EventSheetResource, scene_path: String) -> String:
 	var host_class: String = sheet.host_class if ClassDB.class_exists(sheet.host_class) else "Node2D"
 	var bench_script_path: String = scene_path.get_basename() + ".gd"
-	var compile_result: Dictionary = EventSheetCompiler.compile(sheet, bench_script_path)
-	if not bool(compile_result.get("success", false)):
-		return "Test Bench: the sheet doesn't compile (%s)." % str(compile_result.get("errors"))
+	if not sheet.external_source_path.is_empty() and _dock != null and sheet == _dock._current_sheet and not _dock._dirty:
+		# Nothing unsaved: the file itself is the behaviour to try.
+		_remove_old_copy(bench_script_path, sheet.external_source_path)
+		bench_script_path = sheet.external_source_path
+	else:
+		var compile_result: Dictionary = EventSheetCompiler.compile(sheet, bench_script_path)
+		if not bool(compile_result.get("success", false)):
+			return "Test Bench: the sheet doesn't compile (%s)." % str(compile_result.get("errors"))
+		_drop_class_name(bench_script_path)
+	var script: Script = load(bench_script_path) as Script
+	# A script Godot read while it had an error is still held broken after the file is mended.
+	if script != null and str(script.get_instance_base_type()).is_empty():
+		script.source_code = FileAccess.get_file_as_string(bench_script_path)
+		script.reload(true)
+	if script == null or str(script.get_instance_base_type()).is_empty():
+		return "Test Bench: the sheet doesn't compile (%s)." % bench_script_path.get_file()
 	var host: Node = ClassDB.instantiate(host_class)
 	host.name = "BenchHost"
 	var behavior: Node = Node.new()
 	behavior.name = sheet.custom_class_name if not sheet.custom_class_name.is_empty() else "Behavior"
-	behavior.set_script(load(bench_script_path))
+	behavior.set_script(script)
 	host.add_child(behavior)
 	behavior.owner = host
 	var packed: PackedScene = PackedScene.new()
@@ -248,3 +261,25 @@ func build_test_bench(sheet: EventSheetResource, scene_path: String) -> String:
 	host.queue_free()
 	return "" if save_error == OK else "Test Bench: %s" % load("res://addons/eventforge/failure_words.gd").save_failed(scene_path, save_error)
 
+
+## The bench's copy goes without its class name: the saved script has that name in the project already, and
+## Godot loads no second script of the same name.
+static func _drop_class_name(script_path: String) -> void:
+	var named: RegEx = RegEx.create_from_string("(?m)^class_name[ \\t]+\\w+[ \\t]*")
+	var source: String = FileAccess.get_file_as_string(script_path)
+	var file: FileAccess = FileAccess.open(script_path, FileAccess.WRITE)
+	if file != null:
+		file.store_string(named.sub(source, ""))
+		file.close()
+
+
+## A copy an older bench left behind may hold the behaviour's class name, which keeps the behaviour itself
+## from loading: it goes, and the project reads both files again.
+static func _remove_old_copy(copy_path: String, script_path: String) -> void:
+	if not FileAccess.file_exists(copy_path):
+		return
+	for leftover: String in [copy_path, copy_path + ".uid"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(leftover))
+	if Engine.is_editor_hint():
+		for path: String in [copy_path, script_path]:
+			EditorInterface.get_resource_filesystem().update_file(path)
