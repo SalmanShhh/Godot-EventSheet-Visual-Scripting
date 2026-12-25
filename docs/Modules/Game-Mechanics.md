@@ -134,10 +134,10 @@ rather than rows you assemble. They are in the workspace's **New Sheet** menu an
 
 | Starter | What you get |
 | --- | --- |
-| **Loot Chest** | A `LootChest` with three exported numbers - the first-roll chance, how much every miss raises it, and the miss count that guarantees the win - a `pity` counter, and an `open_chest()` function that raises the odds, hands out the rare item at the cap, and puts the counter back. |
+| **Loot Chest** | A `LootChest` with three exported numbers - the base chance, how much each roll without a win raises it, and the roll that is sure to win - a `pity` counter, and an `open_chest()` function that raises the odds, hands out the rare item at the cap, and puts the counter back. |
 | **Stealth Guard** | A `StealthGuard` on a Node3D whose suspicion FILLS while the target is seen and not hidden and DRAINS while it is not, remembers `last_known` as the place to walk to, starts the hunt at 100, and joins the listening group on created so any Make Noise nearby reaches its On Noise Heard event. |
-| **Boss Fight** | A `BossFight` with `max_hp`, a `phase`, an invulnerability flag, an **On Defeated** trigger, and a `take_damage` function whose two thresholds are each guarded by the phase the fight is in - which is what makes a phase start exactly once. |
-| **Mission Timer** | A `MissionTimer` with the seconds left exported, a HUD label to write into, an **On Mission Time Up** trigger, and the tick that counts down, shows the time as `m:ss` and fires at zero. |
+| **Boss Fight** | A `BossFight` with `max_hp` and `invulnerable_time` exported, a `phase`, a window after each hit in which further hits do nothing, an **On Defeated** trigger, and a `take_damage` function whose two thresholds are each guarded by the phase the fight is in - which is what makes a phase start exactly once. |
+| **Mission Timer** | A `MissionTimer` with `mission_time`, the length of the mission in seconds, exported, a HUD label to write into, an **On Mission Time Up** trigger, and the tick that counts down, shows the time as `m:ss` and fires at zero. |
 
 A starter is an ordinary unsaved sheet - Save As puts it where you want it, and every row in it is one
 you could have dropped yourself. Each one opens with a comment row at the top saying which pack takes

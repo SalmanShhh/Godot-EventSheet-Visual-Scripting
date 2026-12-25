@@ -18,7 +18,7 @@ static func run() -> bool:
 		26: {"knobs": ["base_chance", "pity_step", "pity_cap"], "lines": ["pity >= pity_cap"]},
 		27: {"knobs": ["target", "sight_range", "detect_rate", "calm_rate"], "lines": ["var state: State = State.PATROLLING", "target.get(\"is_hidden\") == true"]},
 		28: {"knobs": ["max_hp", "invulnerable_time"], "lines": ["hp = max_hp", "invulnerable = true", "hp = maxf(hp - amount, 0.0)"]},
-		29: {"knobs": ["mission_time", "time_label"], "lines": ["@export var time_label: Label", "mission_time_left = mission_time"]},
+		29: {"knobs": ["mission_time", "time_label"], "lines": ["@export var time_label: Label", "if mission_time_left < 0.0:", "mission_time_left = mission_time"]},
 	}
 	var export_line: RegEx = RegEx.create_from_string("(?m)^@export var (\\w+)")
 	for id: int in promised:
@@ -37,4 +37,29 @@ static func run() -> bool:
 		rows.append(["starter %d reopens as it was written" % id,
 			str(EventSheetCompiler.echo(reopened, true, true, true).get("output", "")), output])
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	rows.append(["a Mission Timer whose Save choice is Auto goes on where it stopped", _saved_clock(), [180.0, 175.0, 0.0]])
 	return SUPPORT.pins(TEST_NAME, rows)
+
+
+## The Mission Timer with mission_time_left saved, run three times over one save file: what each run starts
+## at. The first run stops five seconds in, the second when the time is up.
+static func _saved_clock() -> Array:
+	var sheet: EventSheetResource = TEMPLATES.build_starter(29)
+	var left: Dictionary = sheet.variables["mission_time_left"]
+	left["attributes"] = {"save": "auto"}
+	var store: String = SUPPORT.own_path("starter_clock.cfg")
+	var script: GDScript = GDScript.new()
+	script.source_code = str(EventSheetCompiler.echo(sheet, true, true, true).get("output", "")).replace(
+		"class_name MissionTimer\n", "").replace("user://remembered.cfg", store)
+	if script.reload() != OK:
+		return ["the saved starter does not compile"]
+	var starts: Array = []
+	for stops_after: float in [5.0, 175.0, 0.0]:
+		var clock: Node = script.new()
+		clock.call("_ready")
+		starts.append(clock.get("mission_time_left"))
+		clock.set("mission_time_left", float(clock.get("mission_time_left")) - stops_after)
+		clock.call("_ef_store_saved")
+		clock.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(store))
+	return starts

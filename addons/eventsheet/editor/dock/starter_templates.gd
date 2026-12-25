@@ -324,16 +324,16 @@ static func _build_loot_chest_starter() -> EventSheetResource:
 	sheet.class_description = "A chest whose odds owe you one: every miss raises the chance of a rare item, and a cap guarantees it."
 	sheet.variables = {
 		"base_chance": {"type": "float", "default": 0.05, "exported": true,
-			"attributes": {"tooltip": "The odds of a rare item on the very first roll (0.05 is 5%)."}},
+			"attributes": {"tooltip": "The base odds of a rare item (0.05 is 5%). Every roll adds pity_step on top, the first one included."}},
 		"pity_step": {"type": "float", "default": 0.02, "exported": true,
-			"attributes": {"tooltip": "How much every miss raises the odds."}},
+			"attributes": {"tooltip": "How much each roll without a rare item raises the odds."}},
 		"pity_cap": {"type": "int", "default": 30, "exported": true,
-			"attributes": {"tooltip": "The number of misses that guarantees a rare item."}},
+			"attributes": {"tooltip": "The roll that is sure to be rare, counted from the last rare item (30 is the 30th roll)."}},
 		"pity": {"type": "int", "default": 0, "exported": false,
-			"description": "How many misses have piled up since the last rare item."}
+			"description": "How many rolls it has been since the last rare item."}
 	}
 	var note: CommentRow = CommentRow.new()
-	note.text = "[b]Loot Chest[/b] - a pity system. [code]pity[/code] counts the misses, the chance grows out of it, [code]pity_cap[/code] guarantees the win, and the win resets the counter. Tune the three exported numbers and leave the shape alone.\nMake a scene with a Node as its root, save this sheet, attach it to the Node and press Play. Nothing opens the chest by itself: call [code]open_chest[/code] from an event (a key press, say) and use what it answers.\nFor a seeded run that replays identically, use the Advanced Random pack's Roll With Pity row instead - same shape, one row, and its counter rides the shared seed."
+	note.text = "[b]Loot Chest[/b] - a pity system. [code]pity[/code] counts the rolls, the chance grows out of it, roll number [code]pity_cap[/code] always wins, and a win resets the counter. Tune the three exported numbers and leave the shape alone.\nMake a scene with a Node as its root, save this sheet, attach it to the Node and press Play. Nothing opens the chest by itself: call [code]open_chest[/code] from an event (a key press, say) and use what it answers.\nFor a seeded run that replays identically, use the Advanced Random pack's Roll With Pity row instead - same shape, one row, and its counter rides the shared seed."
 	sheet.events.append(note)
 	var open_chest: EventFunction = EventFunction.new()
 	open_chest.function_name = "open_chest"
@@ -491,11 +491,11 @@ static func _build_mission_timer_starter() -> EventSheetResource:
 			"attributes": {"tooltip": "Seconds the mission lasts. 180 is 3:00."}},
 		"time_label": {"type": "Label", "default": null, "exported": true,
 			"attributes": {"tooltip": "The HUD label that shows the time left."}},
-		"mission_time_left": {"type": "float", "default": 0.0, "exported": false,
-			"description": "Seconds left on the mission clock."}
+		"mission_time_left": {"type": "float", "default": -1.0, "exported": false,
+			"description": "Seconds left on the mission clock. Below 0 until the clock first starts."}
 	}
 	var note: CommentRow = CommentRow.new()
-	note.text = "[b]Mission Timer[/b] - a clock with a deadline. The countdown, the m:ss the player reads, and the fail event are one shape.\nTo carry the clock across scenes put [code]mission_time_left[/code] on an autoload; to survive a quit, set its Save choice to Auto. For a deadline that is not wall time (\"by nightfall\"), compare against your own clock variable instead.\nMake a scene with a Node as its root and a Label under it. Save this sheet, attach it to the root, drag the Label onto Time Label in the Inspector and press Play."
+	note.text = "[b]Mission Timer[/b] - a clock with a deadline. The countdown, the m:ss the player reads, and the fail event are one shape.\nTo carry the clock across scenes put [code]mission_time_left[/code] on an autoload, starting at -1 there too (a clock below 0 has not started yet); to survive a quit, set its Save choice to Auto. For a deadline that is not wall time (\"by nightfall\"), compare against your own clock variable instead.\nMake a scene with a Node as its root and a Label under it. Save this sheet, attach it to the root, drag the Label onto Time Label in the Inspector and press Play."
 	sheet.events.append(note)
 	var failed: RawCodeRow = RawCodeRow.new()
 	failed.code = "## @ace_trigger\n## @ace_name(\"On Mission Time Up\")\n## @ace_category(\"Missions\")\nsignal mission_time_up"
@@ -503,6 +503,9 @@ static func _build_mission_timer_starter() -> EventSheetResource:
 	var on_ready: EventRow = EventRow.new()
 	on_ready.trigger_provider_id = "Core"
 	on_ready.trigger_id = "OnReady"
+	# Only a clock that has not started is filled: one loaded from a save, or carried over from the last
+	# scene, goes on from where it was.
+	on_ready.conditions.append(_compare("mission_time_left", "<", "0.0"))
 	on_ready.actions.append(_starter_action("SetVar", {"var_name": "mission_time_left", "value": "mission_time"}))
 	sheet.events.append(on_ready)
 	var tick: EventRow = EventRow.new()
