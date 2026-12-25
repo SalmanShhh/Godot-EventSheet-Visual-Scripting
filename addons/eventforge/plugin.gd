@@ -629,7 +629,7 @@ func _attach_sheet_to_node(node: Node) -> void:
 	var result: Dictionary = load(WORKFLOW_PATH).create_sheet_for_node(node, directory)
 	if bool(result.get("ok", false)):
 		get_editor_interface().mark_scene_as_unsaved()
-		get_editor_interface().get_resource_filesystem().scan()
+		_index_new_file(str(result.get("sheet_path")))
 		_open_sheet_in_workspace(str(result.get("sheet_path")))
 	else:
 		push_warning("[Godot EventSheets] %s" % str(result.get("message")))
@@ -734,12 +734,24 @@ func _finish_create_sheet(directory: String, sheet_name: String, starter_id: int
 	var sheet_path: String = str(result.get("sheet_path"))
 	# Index the just-written file so it appears in the FileSystem dock, then build + reveal the
 	# workspace and open the new sheet editable.
-	get_editor_interface().get_resource_filesystem().scan()
+	_index_new_file(sheet_path)
 	_ensure_editor()
 	if _event_sheet_editor == null or not _event_sheet_editor.has_method("open_new_sheet"):
 		return
 	_show_workspace()
 	_event_sheet_editor.call("open_new_sheet", sheet_path)
+
+
+## Lists a file the plugin has just written in the FileSystem dock. Only that file, never a rescan of the
+## project: in a project's first session, building the workspace while a rescan's scripts were still
+## being read closed the editor. A scan already running would drop the entry when it finishes, so the
+## file is listed after it; the caller does not wait.
+func _index_new_file(path: String) -> void:
+	var file_system: EditorFileSystem = get_editor_interface().get_resource_filesystem()
+	while is_inside_tree() and file_system.is_scanning():
+		await get_tree().process_frame
+	if is_inside_tree():
+		file_system.update_file(path)
 
 
 ## The newest showcase scene under demo/showcase (review catch: hardcoding the

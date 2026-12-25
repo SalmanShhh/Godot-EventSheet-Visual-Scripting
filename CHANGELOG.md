@@ -10,6 +10,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - The sheet, behaviour and section icons now take the new colour at the next editor start, not at once. The EventSheet tab's icon still changes at once.
 - `tools/check_theme_switch.gd` switches the preset and back in a real editor with a sheet open.
 
+### Fixed: creating an event sheet in a project's first session
+
+- Create New > Event Sheet and Attach Event Sheet index the one new file instead of rescanning the whole project. The rescan, followed at once by the workspace being built, could close Godot.
+
 ### Added: small rows and words in Platformer Pathfinding
 
 - **Find Path To Nearest Ledge** and **Nearest Ledge** can look on `any` side, and **Tile Has State** can ask for any `slope`.
