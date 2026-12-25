@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Added: Platformer Pathfinding agents are saved and loaded
+
+- The Save System now picks up an agent in its persist group: its patrol, follow or route carries on after Load Game, with the settings rows had changed. Before, a loaded agent stood still.
+
 ### Changed: Ground Hugging avoids long jumps more than short ones
 
 - A Platformer Pathfinding agent on the `ground_hugging` strategy now pays more the longer a jump is and the deeper a drop goes, so it may take a longer walk, or two short hops, instead of a wide jump.

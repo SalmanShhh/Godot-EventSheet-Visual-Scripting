@@ -121,6 +121,9 @@ const RUN_UP_CELLS: int = 6
 ## Seconds a running start may take before the host gives up on it and just jumps.
 const RUN_UP_TIME_LIMIT: float = 4.0
 
+## The settings a row can change, which a save state carries.
+const SAVED_SETTINGS: PackedStringArray = ["auto_control", "path_strategy", "nav_enabled", "jump_height_override", "jump_distance_override", "max_fall_distance", "headroom", "max_traversal_drop", "drift_repath_distance", "ledge_restriction", "ledge_leniency", "jump_positioning", "coyote_time", "repath_interval", "repath_threshold", "run_up_jumps", "crowd_arrivals", "multi_agent_avoidance", "idle_separation", "separation_cooldown", "separation_give_up_time", "hazard_margin", "hazards_cover_travel"]
+
 ## A jump flown through empty air is one of three: a single jump, a double jump (the second press at
 ## the top of the first arc) or a coyote jump (a leap made after running off a ledge).
 const FLIGHT_JUMP: int = 0
@@ -508,6 +511,9 @@ var _held_goal: Vector2 = Vector2.ZERO
 var _held_mode: String = "nearest"
 ## True while a route is held for the end of a portal.
 var _held: bool = false
+
+## A loaded save state still to be carried out: its route, follow or patrol starts once the graph is there.
+var _loaded: Dictionary = {}
 ## Horizontal input the route asks for this frame, from -1 to 1.
 var _move_axis: float = 0.0
 ## Line drawn along the route when debug drawing is on.
@@ -3262,6 +3268,197 @@ func _step_follow() -> void:
 			repathed.emit()
 
 ## Turns physics processing back on for a parked agent (the coyote window starts closed).
+## The scene node saved paths are read from: the running scene, or without one the top of this agent's own tree.
+## @ace_hidden
+func _scene_top() -> Node:
+	if is_inside_tree() and get_tree().current_scene != null:
+		return get_tree().current_scene
+	var top: Node = self
+	while top.get_parent() != null:
+		top = top.get_parent()
+	return top
+
+## A node as a path from the scene root (a full path for one outside the scene, "" for none).
+## @ace_hidden
+func _saved_path(node: Variant) -> String:
+	if not is_instance_valid(node):
+		return ""
+	var top: Node = _scene_top()
+	if node == top or top.is_ancestor_of(node as Node):
+		return str(top.get_path_to(node as Node))
+	return str((node as Node).get_path()) if (node as Node).is_inside_tree() else ""
+
+## @ace_hidden
+func _saved_node(path: String) -> Node:
+	return _scene_top().get_node_or_null(NodePath(path)) if path != "" else null
+
+## @ace_hidden
+func _saved_point(value: Variant, otherwise: Vector2) -> Vector2:
+	if value is Array and (value as Array).size() == 2:
+		return Vector2(float((value as Array)[0]), float((value as Array)[1]))
+	return otherwise
+
+## What the agent is doing, as a kind and what that kind needs to start again. Plain data only.
+## @ace_hidden
+func _saved_activity() -> Dictionary:
+	if not _loaded.is_empty():
+		return _loaded.duplicate(true)
+	if _patrolling:
+		var wait: float = maxf(_patrol_clock, 0.0) if _patrol_dwelling else 0.0
+		if not _patrol_markers.is_empty():
+			return {"kind": "markers", "group": _patrol_group, "loop": _patrol_loop, "index": _patrol_marker_index, "step": _patrol_marker_step, "wait": wait}
+		var ends: Array = []
+		for end: Vector2 in _patrol_ends:
+			ends.append([end.x, end.y])
+		return {"kind": "patrol", "ends": ends, "level": _patrol_level, "direction": _patrol_dir, "wait": wait}
+	if _after_build.is_valid() and _after_build.get_method() == &"start_patrol":
+		return {"kind": "patrol", "ends": [], "wait": 0.0}
+	if _following and is_instance_valid(_follow_target):
+		return {"kind": "follow", "node": _saved_path(_follow_target), "mode": _goal_mode}
+	var goal: Vector2 = Vector2.ZERO
+	var mode: String = _goal_mode
+	if _ride_held:
+		goal = _ride_goal
+		mode = _ride_mode
+	elif _path_pending:
+		goal = _pending_goal
+		mode = _pending_goal_mode
+	elif _held:
+		goal = _held_goal
+		mode = _held_mode
+	elif not _path.is_empty():
+		goal = _path_goal
+	else:
+		return {"kind": "idle"}
+	var route: Dictionary = {"kind": "route", "goal": [goal.x, goal.y], "mode": mode}
+	if not is_nan(_exact_final):
+		route["exact"] = _exact_final
+	if _side_request != null and is_instance_valid(_side_request.node):
+		route["side"] = {"node": _saved_path(_side_request.node), "side": _side_request.side, "spot": [_side_request.spot.x, _side_request.spot.y]}
+	return route
+
+## The agent's own part of a save: the settings rows can change, its patrol settings, and the route,
+## follow or patrol under way. The graph, portals, hazards and platforms are the level's, and the
+## game registers them again.
+## @ace_hidden
+func save_state() -> Dictionary:
+	var settings: Dictionary = {}
+	for setting: String in SAVED_SETTINGS:
+		settings[setting] = get(setting)
+	var saved: Dictionary = _saved_activity()
+	saved["settings"] = settings
+	saved["patrol_settings"] = {"dwell": _patrol_dwell, "edge": _patrol_edge, "variation": _patrol_dwell_variation, "speed": _patrol_speed_percent, "resume_after": _patrol_resume_after, "turn_at_agents": _patrol_turn_at_agents, "turn_before_danger": _patrol_turn_before_danger}
+	if _patrol_memory_kind != "":
+		saved["memory"] = {"kind": _patrol_memory_kind, "group": _patrol_memory_group, "loop": _patrol_memory_loop, "clock": _patrol_resume_clock}
+	return saved
+
+## Puts a saved state back. Anything the state does not hold keeps its present value; the route,
+## follow or patrol is planned again on the next physics tick that has a graph.
+## @ace_hidden
+func load_state(state: Dictionary) -> void:
+	if state.is_empty():
+		return
+	var settings: Dictionary = state.get("settings", {}) as Dictionary
+	var graph_before: Array = [headroom, jump_height_override, jump_distance_override, max_fall_distance]
+	for setting: String in SAVED_SETTINGS:
+		set(setting, type_convert(settings.get(setting, get(setting)), typeof(get(setting))))
+	# Switching off has to let go of the movement as well.
+	if not nav_enabled:
+		set_enabled(false)
+	var patrol: Dictionary = state.get("patrol_settings", {}) as Dictionary
+	_patrol_dwell = float(patrol.get("dwell", _patrol_dwell))
+	_patrol_edge = float(patrol.get("edge", _patrol_edge))
+	_patrol_dwell_variation = float(patrol.get("variation", _patrol_dwell_variation))
+	_patrol_speed_percent = float(patrol.get("speed", _patrol_speed_percent))
+	_patrol_resume_after = float(patrol.get("resume_after", _patrol_resume_after))
+	_patrol_turn_at_agents = bool(patrol.get("turn_at_agents", _patrol_turn_at_agents))
+	_patrol_turn_before_danger = bool(patrol.get("turn_before_danger", _patrol_turn_before_danger))
+	if idle_separation > 0.0:
+		_register_agent()
+		_wake()
+	# A graph made with other limits or headroom is made again.
+	if graph_before != [headroom, jump_height_override, jump_distance_override, max_fall_distance] and not _nodes.is_empty():
+		regenerate_nav_graph()
+	if str(state.get("kind", "")) == "":
+		return
+	stop_pathfinding()
+	var memory: Dictionary = state.get("memory", {}) as Dictionary
+	_patrol_memory_kind = str(memory.get("kind", ""))
+	_patrol_memory_group = str(memory.get("group", ""))
+	_patrol_memory_loop = bool(memory.get("loop", false))
+	_patrol_resume_clock = float(memory.get("clock", 0.0))
+	if str(state["kind"]) != "idle":
+		_loaded = state.duplicate(true)
+		for key: String in ["settings", "patrol_settings", "memory"]:
+			_loaded.erase(key)
+		_wake()
+	elif _patrol_memory_kind != "":
+		_wake()
+
+## Starts the route, follow or patrol of a loaded state, once there is a graph to plan it on.
+## @ace_hidden
+func _resume_loaded() -> void:
+	if _nodes.is_empty():
+		_auto_build()
+		if _graph_building() or _nodes.is_empty() and not auto_build:
+			return
+	var plan: Dictionary = _loaded
+	_loaded = {}
+	match str(plan.get("kind", "")):
+		"route":
+			_exact_final = float(plan.get("exact", NAN))
+			var side: Dictionary = plan.get("side", {}) as Dictionary
+			var beside: Node = _saved_node(str(side.get("node", "")))
+			if beside != null:
+				_side_request = NavSideRequest.new()
+				_side_request.node = beside
+				_side_request.side = int(side.get("side", 1))
+				_side_request.spot = _saved_point(side.get("spot"), Vector2.ZERO)
+			var goal: Vector2 = _saved_point(plan.get("goal"), host.global_position)
+			_route(goal.x, goal.y, str(plan.get("mode", "nearest")))
+		"follow":
+			var followed: Node = _saved_node(str(plan.get("node", "")))
+			if followed is Node2D:
+				find_path_to_node(followed, str(plan.get("mode", "nearest")))
+		"patrol":
+			var ends: Array = plan.get("ends", []) as Array
+			if ends.size() != 2:
+				start_patrol(_patrol_dwell, _patrol_edge)
+				return
+			_patrol_ends = [_saved_point(ends[0], host.global_position), _saved_point(ends[1], host.global_position)]
+			_patrol_level = float(plan.get("level", host.global_position.y))
+			_patrol_measured = _map_revision
+			_patrol_dir = int(plan.get("direction", 1))
+			_resume_patrol_walk(float(plan.get("wait", 0.0)))
+		"markers":
+			var group: String = str(plan.get("group", ""))
+			var found: Array[Node2D] = []
+			if is_inside_tree():
+				for candidate in get_tree().get_nodes_in_group(group):
+					if candidate is Node2D and candidate != host:
+						found.append(candidate as Node2D)
+			if found.is_empty():
+				push_warning("[PlatformerPathfinding] A loaded marker patrol found no markers in the group '%s'." % group)
+				return
+			_patrol_group = group
+			_patrol_markers = found
+			_patrol_loop = bool(plan.get("loop", false))
+			_patrol_marker_index = clampi(int(plan.get("index", 0)), 0, found.size() - 1)
+			_patrol_marker_step = int(plan.get("step", 1))
+			_patrol_marker_fails = 0
+			_patrol_dir = 0
+			_resume_patrol_walk(float(plan.get("wait", 0.0)))
+
+## A restored patrol sits out what was left of its wait, or walks on.
+## @ace_hidden
+func _resume_patrol_walk(wait: float) -> void:
+	_patrolling = true
+	_patrol_dwelling = wait > 0.0
+	_patrol_clock = wait
+	_wake()
+	if not _patrol_dwelling:
+		_patrol_walk()
+
 ## @ace_hidden
 func _wake() -> void:
 	if not is_physics_processing():
@@ -4300,6 +4497,7 @@ func _begin_marker_patrol(markers: Array[Node2D], loop: bool, dwell: float) -> v
 ## Starts a route (Find Path To and friends): a running patrol is remembered, so Resume After can bring it back.
 ## @ace_hidden
 func _cancel_patrol_for_route() -> void:
+	_loaded = {}
 	if _patrolling and _patrol_resume_after > 0.0:
 		if _patrol_markers.is_empty():
 			_patrol_memory_kind = "platform"
@@ -5630,6 +5828,8 @@ func _physics_process(delta: float) -> void:
 	# A route asked for during a ride or a jump runs once it is over, however it ended.
 	if _ride_held and not _riding_moving_platform() and not _in_leap():
 		_route(_ride_goal.x, _ride_goal.y, _ride_mode)
+	if not _loaded.is_empty() and not _graph_building():
+		_resume_loaded()
 	if _path_pending:
 		_route(_pending_goal.x, _pending_goal.y, _pending_goal_mode)
 	else:
@@ -5652,7 +5852,7 @@ func _physics_process(delta: float) -> void:
 		# No route, no deferred request, nobody being followed, no patrol, no spacing to keep
 		# and no hazard to watch means there is nothing this tick could do - a parked agent
 		# costs nothing per frame until a path verb or Add Hazard turns processing back on.
-		if not _path_pending and not _ride_held and not _following and _hazards.is_empty() and _hazard_groups.is_empty() and not _patrolling and idle_separation <= 0.0 and not _has_followed_portals() and _patrol_memory_kind == "" and _learning.is_empty() and not watch_tile_edits and not _build_active and not _build_waiting and _dirty_blocks.is_empty() and _relink.is_empty():
+		if not _path_pending and not _ride_held and not _following and _hazards.is_empty() and _hazard_groups.is_empty() and not _patrolling and idle_separation <= 0.0 and not _has_followed_portals() and _patrol_memory_kind == "" and _learning.is_empty() and not watch_tile_edits and not _build_active and not _build_waiting and _dirty_blocks.is_empty() and _relink.is_empty() and _loaded.is_empty():
 			set_physics_process(false)
 		return
 	_scan_clock += delta
@@ -5920,6 +6120,7 @@ func find_path_to_node(target: Node, mode: String) -> void:
 		path_failed.emit()
 
 func stop_pathfinding() -> void:
+	_loaded = {}
 	_held = false
 	_ride_held = false
 	_stop_following()

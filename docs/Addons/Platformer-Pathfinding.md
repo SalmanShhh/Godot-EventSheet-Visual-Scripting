@@ -263,6 +263,11 @@ agent that jumps furthest, and each other agent leaves out the jumps it cannot m
 tags are still the faster way for very different jumpers. An empty tag (the default) keeps the
 graph per agent.
 
+**Saved games.** The Save System picks up an agent in its persist group: the settings rows have
+changed, the patrol and its settings, a follow (the node's path from the scene root) and the route
+under way, which is planned again once there is a graph. The graph, portals, hazards and moving
+platforms are not saved: register them On Ready as the game always does.
+
 **Pathfinding plans with straight-down gravity.** The graph, jump arcs, and steering all
 reason in screen x/y with gravity pulling down. PlatformerMovement's `gravity_angle` knob
 rotates that whole frame, and the planner does not follow it: leave the angle at its default
