@@ -99,6 +99,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - A new **EventSheets Settings** window (**Tools > Settings**; **Tools > Words** opens its second page) holds Simple mode, the code beside each sheet, how expressions reach behaviours, and the rows extensions add with `EventSheets.register_preference`.
 - **Replace Object References** is From, To, Cancel and Replace, with a node button beside To. Replace is off until To holds a different reference.
 - **Parameters** says what the row does in one sentence, then the fields and the line of code. A field's help is its tooltip, a problem is said under its field with Done off, an empty **On node** says it means this node, and Expressions is one search box over a full-height list. The window is titled for the object and the row. Apply and add another is Shift+click on **Done**, or Shift+Enter in a value box.
+
 ### Fixed: one very long line no longer freezes the editor
 
 - A script with a long line of level data or a table opens quickly, cancelling an open works, and opening another sheet meanwhile no longer waits for the first.

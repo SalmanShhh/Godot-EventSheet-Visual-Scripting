@@ -6,6 +6,35 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Fixed: the new window lines in nine languages
+
+- The new lines of these windows are translated.
+
+### Fixed: headings and lists in the other windows
+
+- A heading is not repeated inside a window, headings start with one capital and carry no accent colour, and the values beside Reads as and In code start in one column.
+- Lists and trees have the editor's list ground, so an empty one still reads as a list.
+- Pick a node scrolls only its tree; what is known of a node is on its row's tooltip. The Match window is titled System: Match.
+
+### Fixed: Welcome
+
+- The answer is written to the project settings, so it is still there after a restart.
+- I write GDScript turns Simple mode off, and the code panel follows the answer when it is changed.
+
+### Fixed: Replace Object References
+
+- A node the open scene does not hold is said under the box and Replace stays off.
+- The node button lists every node with its icon, without the one being replaced, and can be reached with Tab. The box stays editable after a refused Enter.
+
+### Fixed: the Parameters window
+
+- Tab and Shift+Tab move between fields when the completion list is closed, and Enter presses Done when Done is on.
+- Field names are translated again, and the Expressions list no longer translates the names of your variables and nodes.
+- The window stays whole: only the list of fields scrolls. The sentence at the top is one short sentence without code marks, and tooltips are wrapped.
+- Expressions lists the object under its own name with types, then the nodes of the open scene; behaviours the object does not carry come last.
+- A wrong value is said once, in plain words, under its own box. The line and its buttons stay until the value is right, and the completion list closes over a refused value.
+- A scene field has a folder button, code of several lines is shown whole, and generated property rows have a real sentence.
+
 ### Added: hazard groups, headroom and giving up in Platformer Pathfinding
 
 - **Add Hazard Group** and **Remove Hazard Group** treat the nodes of a Godot group as hazards; an agent whose way goes through a new one plans again. **Clear Hazards Of Kind** removes one kind. Clear Hazards also forgets the groups.
@@ -72,7 +101,25 @@ What changed in the build you have installed (v0.21.0), in the words the release
 - A new **EventSheets Settings** window (**Tools > Settings**; **Tools > Words** opens its second page) holds Simple mode, the code beside each sheet, how expressions reach behaviours, and the rows extensions add with `EventSheets.register_preference`.
 - **Replace Object References** is From, To, Cancel and Replace, with a node button beside To. Replace is off until To holds a different reference.
 - **Parameters** says what the row does in one sentence, then the fields and the line of code. A field's help is its tooltip, a problem is said under its field with Done off, an empty **On node** says it means this node, and Expressions is one search box over a full-height list. The window is titled for the object and the row. Apply and add another is Shift+click on **Done**, or Shift+Enter in a value box.
+### Fixed: one very long line no longer freezes the editor
 
+- A script with a long line of level data or a table opens quickly, cancelling an open works, and opening another sheet meanwhile no longer waits for the first.
+
+### Fixed: deleting an event marks the Else it leaves behind
+
+- An Else or Else If with nothing above it turns amber and says so, since an Else on its own always runs. Undo clears it.
+
+### Fixed: rows that said something their line did not
+
+- A factor written in front of `delta` shows in the rate, so `speed * 10.0 * delta` no longer reads as `speed` alone. A comparison no longer takes an `and` or an `or` into one of its sides: `not (health > 3 and speed < 5.0)` shows as written.
+
+### Fixed: an old Emit Signal row writes a script Godot can load
+
+- Sheets saved when the signal's name was kept in quotes write `emit_signal(&\"damage_taken\", 10)` again, as they did.
+
+### Fixed: scripts with Windows line endings, spaces or no last newline open as events
+
+- They read like the same script with Unix endings and tabs, an untouched save keeps every byte, byte order mark included, and new lines are written the file's way. Adding On Ready to a function shown as code is refused instead of writing it twice. A file that mixes the two kinds of line ending still shows its functions as code, and the top bar says why.
 
 ### Fixed: unsaved sheets are no longer lost when Godot closes or the plugin is switched off
 

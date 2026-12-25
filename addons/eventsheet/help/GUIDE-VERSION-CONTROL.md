@@ -19,16 +19,18 @@ By default an event sheet is a plain **`.gd`** file - it diffs and merges like a
 
 ## 1. LF and Byte-Stable Regeneration (Automatic)
 
-Sheets are written with **Unix line endings on every platform** - that is Godot's own convention, and
-it is what byte-identical regeneration depends on. The pack and showcase builders stamp
+New sheets are written with **Unix line endings on every platform** - that is Godot's own convention,
+and it is what byte-identical regeneration depends on. A `.gd` you open keeps what it has: Windows
+endings, a missing last newline, a byte order mark and space indentation all come back as they were,
+and new lines are written the same way. A file that mixes both kinds of line ending opens with its
+functions as code, and the top bar of the sheet says why. The pack and showcase builders stamp
 **deterministic row UIDs** on top of it, so regenerating an unchanged sheet reproduces it byte for
 byte: no spurious diff churn, and every row has a *stable identity* that diff and merge can key on.
 
 Git can quietly undo that. With `core.autocrlf=true` - what the Windows installer offers by default -
-git rewrites text files to CRLF as it writes them into your working tree, the next save takes those
-endings back out, and a one-row change arrives in review as a diff touching every line. Worse, two
-people whose git is configured differently produce different bytes from the same edit, so merge
-conflicts become routine instead of rare.
+git rewrites text files to CRLF as it writes them into your working tree. Two people whose git is
+configured differently then hold different bytes for the same file, and merge conflicts become
+routine instead of rare.
 
 The Project Doctor raises a **note** when nothing in `.gitattributes` pins how `.gd` files are
 stored, and shows the one line that settles it for every contributor on every platform:
