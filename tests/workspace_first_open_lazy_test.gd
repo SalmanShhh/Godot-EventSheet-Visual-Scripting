@@ -187,9 +187,9 @@ static func run() -> bool:
 
 	# The first click on Add compiles the picker and the parameters dialog, and neither may bring the
 	# public API with it: one call through `EventSheets` was 78 more scripts, the Doctor among them.
+	# Every door is a file under addons/, so the graph already walked holds it.
 	for door: String in FIRST_CLICK_FILES:
-		var door_graph: Dictionary = tool.build_graph("res://addons/", door)
-		var reached: PackedStringArray = tool.reach(door_graph["edges"], door, "")
+		var reached: PackedStringArray = tool.reach(graph["edges"], door, "")
 		for path: String in FIRST_CLICK_LEAVES_OUT:
 			all_passed = _check("%s does not compile %s" % [door.get_file(), path.get_file()],
 				reached.has(path), false) and all_passed
