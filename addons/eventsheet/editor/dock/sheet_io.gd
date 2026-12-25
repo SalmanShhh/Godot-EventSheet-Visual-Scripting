@@ -555,6 +555,13 @@ func _reload_after_editor_save() -> void:
 ## `after_save_as` runs once a Save As this save had to open (the sheet had never been saved) has
 ## written the file - the unsaved-close guard passes "close the tab" here, so Save on an untitled
 ## sheet ends the way Save on a titled one does.
+func _left_out_tail() -> String:
+	var regions: GDScript = load("res://addons/eventsheet/editor/dock/region_in_function.gd")
+	if int(regions.unwritten(_dock._current_sheet)) == 0:
+		return ""
+	return " " + EventSheetL10n.translate("A group with nothing in it is not written to the file.")
+
+
 func _on_save_requested(after_save_as: Callable = Callable()) -> void:
 	if _dock._current_sheet == null:
 		_dock._set_status("Nothing to save.", true)
@@ -605,8 +612,8 @@ func _on_save_requested(after_save_as: Callable = Callable()) -> void:
 	# an untouched sheet reproduces the file byte-identically).
 	if not _dock._current_sheet.external_source_path.is_empty():
 		if _save_backed_sheet():
-			_dock._set_status("Saved GDScript: %s%s" % [_dock._current_sheet.external_source_path.get_file(),
-				_warning_tail()])
+			_dock._set_status("Saved GDScript: %s%s%s" % [_dock._current_sheet.external_source_path.get_file(),
+				_warning_tail(), _left_out_tail()])
 			_refresh_documentation_for(_dock._current_sheet.external_source_path)
 			_reload_after_editor_save()
 		return

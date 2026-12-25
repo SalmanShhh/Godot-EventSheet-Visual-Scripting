@@ -81,6 +81,28 @@ static func run() -> bool:
 	ok = SUPPORT.check(NAME, "a refusal leaves the tab saved", refusing._dirty, false) and ok
 	refusing.free()
 
+	# "+ Group" with nothing selected, then an event dragged into it.
+	var grouping: EventSheetDock = _dock(IFS)
+	grouping._add_rows._add_region_group()
+	var empty_out: String = Edits.saved(grouping._current_sheet, IFS)
+	ok = SUPPORT.check(NAME, "an empty group is not written", empty_out, IFS) and ok
+	var regions: GDScript = load("res://addons/eventsheet/editor/dock/region_in_function.gd")
+	ok = SUPPORT.check(NAME, "and the save can say so", regions.unwritten(grouping._current_sheet), 1) and ok
+	var rows: Array = grouping._current_sheet.events
+	var closer_at: int = rows.size() - 1
+	while not EventSheetRegionFacts.is_closing_fence(rows[closer_at]):
+		closer_at -= 1
+	var moved: EventRow = rows.filter(func(row: Variant) -> bool: return row is EventRow)[0]
+	rows.erase(moved)
+	rows.insert(closer_at - 1, moved)
+	var filled: String = Edits.saved(grouping._current_sheet, IFS)
+	ok = SUPPORT.check(NAME, "the filled group is inside the function", filled.contains("\t#region "), true) and ok
+	ok = SUPPORT.check(NAME, "with no empty region outside", filled.contains("\n#region "), false) and ok
+	ok = SUPPORT.check(NAME, "filled, nothing is left out", regions.unwritten(grouping._current_sheet), 0) and ok
+	var back: String = Edits.saved(Edits.opened(filled), filled)
+	ok = SUPPORT.check(NAME, "and reopens to the same bytes", back, filled) and ok
+	grouping.free()
+
 	return ok
 
 

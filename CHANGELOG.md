@@ -22,6 +22,14 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - A statement that goes on past a blank line, a comment at the margin or an unindented item is followed to its end, so the new variable is written after it and the script still loads.
 
+### Fixed: grouping inside a region keeps that region's comments where they are
+
+- The comments between two region openers, or between an event and a closer, stay there. A grouping that would move any line is refused.
+
+### Fixed: an empty group made with "+ Group" is not saved as an empty region
+
+- Events dragged into it are written as a region inside their function. A group with nothing in it is left out of the file, and the status line says so.
+
 ### Fixed: an event for a function shown as code is added to that function
 
 - On ready or On process on Godot's new-script template is no longer refused, and a refused edit no longer marks the tab as unsaved.

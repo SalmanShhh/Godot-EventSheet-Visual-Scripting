@@ -59,7 +59,7 @@ const SWEPT_STATICS: Array[String] = [
 	# per compile from the sheet's rows and the path taken, swept with the rest.
 	"_row_comments_outer", "_row_comments_inner", "_comments_in_place", "_comments_above_functions",
 	# The regions drawn around events: the comments kept above each, and the rows their events carry.
-	"_row_comments_above_fences", "_body_region_rows",
+	"_body_region_rows",
 	# What the sheet's declarations start each variable on, for the Reset rows, and the names a Reset
 	# row asked for that the sheet does not declare. Both are set from the sheet at the start of every
 	# compile (and emptied by the text probes), so a poisoned value cannot reach an emission.

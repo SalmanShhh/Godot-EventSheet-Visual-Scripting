@@ -12177,3 +12177,4 @@ Left as they are: %d use(s) of %s on other objects or in quotes.,Sin cambios: %d
 not changed: not UTF-8 text,sin cambios: no es texto UTF-8
 %s - Ctrl+Z will not undo it (unsaved tab),%s - Ctrl+Z no lo deshará (pestaña sin guardar)
 Ctrl+Z will not undo it in %s (unsaved tab).,Ctrl+Z no lo deshará en %s (pestaña sin guardar).
+A group with nothing in it is not written to the file.,Un grupo vacío no se escribe en el archivo.

@@ -281,6 +281,16 @@ static func run() -> bool:
 	var joined_out: String = Edits.saved(joined, code_step)
 	ok = SUPPORT.check(NAME, "written into a code function, loads", _loads(joined_out), true) and ok
 	ok = SUPPORT.check(NAME, "after its last line", joined_out, code_step + "\trotation += dt\n") and ok
+	# Grouping inside a region keeps that region's own comment inside it.
+	var grouped: EventSheetResource = Edits.opened(GROUPED)
+	var region_tool: GDScript = load("res://addons/eventsheet/editor/dock/region_in_function.gd")
+	var first_event: int = 0
+	while not (grouped.events[first_event] is EventRow):
+		first_event += 1
+	ok = SUPPORT.check(NAME, "group inside a region", region_tool.surround(grouped, grouped.events, [[first_event, first_event]],
+		"New Region"), true) and ok
+	ok = SUPPORT.check(NAME, "only region lines added", Edits.saved(grouped, GROUPED), GROUPED.replace(
+		"\tif hp == 1:\n\t\tprint(\"a\")\n", "\t#region New Region\n\tif hp == 1:\n\t\tprint(\"a\")\n\t#endregion\n")) and ok
 	for source: String in [PLAIN, WIRED, PLAIN.replace("\n", "\r\n"), PLAIN.replace("\t", "    "), "\uFEFF" + PLAIN,
 			PLAIN.trim_suffix("\n")]:
 		ok = SUPPORT.check(NAME, "untouched", Edits.saved(Edits.opened(source), source), source) and ok

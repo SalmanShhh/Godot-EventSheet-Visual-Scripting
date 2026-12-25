@@ -195,6 +195,8 @@ func _add_region_group() -> void:
 	var closer: CustomBlockRow = CustomBlockRow.new()
 	closer.kind_id = "region"
 	closer.fields = {"label": "", "is_end": true}
+	opener.set_meta(&"__region_new", true)
+	closer.set_meta(&"__region_new", true)
 	var changed: bool = _dock._perform_undoable_sheet_edit("Add Group", func() -> bool:
 		_dock._ace_apply._insert_row_below_selection(opener)
 		var opener_index: int = _dock._current_sheet.events.find(opener)

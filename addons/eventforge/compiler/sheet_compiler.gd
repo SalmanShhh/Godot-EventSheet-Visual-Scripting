@@ -213,8 +213,8 @@ static var _flatten_only: Dictionary = {}
 # filled by _flatten_trigger_rows, written by _emit_event_body, read back by the lifter.
 static var _row_fences_before: Dictionary = {}
 static var _row_fences_after: Dictionary = {}
-# The regions drawn around events of an opened file (compiler/body_regions.gd): the comments that stay
-# above each one's opener, and the rows its events carry, which are written nowhere else.
+# The regions drawn around events of an opened file (compiler/body_regions.gd): the rows its events
+# carry, which are written nowhere else.
 const BodyRegions = preload("res://addons/eventforge/compiler/body_regions.gd")
 const CodeScan = preload("res://addons/eventforge/code_scan.gd")
 static var _body_region_rows: Dictionary = {}
@@ -298,7 +298,6 @@ static func _reset_per_compile_state(sheet: EventSheetResource = null) -> void:
 	_flatten_only = {}
 	_row_fences_before = {}
 	_row_fences_after = {}
-	_row_comments_above_fences = {}
 	_body_region_rows = {}
 	_row_comments_outer = {}
 	_row_comments_inner = {}
@@ -1184,7 +1183,7 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 	# preserved prelude rows, and the group headers pass below rewrites only the ones whose group changed.
 	var group_decls: Array = []
 	_collect_groups(sheet.events, group_decls, {}, _group_slugs)
-	_body_region_rows = BodyRegions.ride(sheet.events, _row_fences_before, _row_fences_after, _row_comments_above_fences)
+	_body_region_rows = BodyRegions.ride(sheet.events, _row_fences_before, _row_fences_after)
 	if not sheet.includes.is_empty() or not sheet.uses_addons.is_empty() or not sheet.requires_behaviors.is_empty():
 		(result["warnings"] as Array).append("GDScript-backed sheets ignore Includes/Uses/Requires - the .gd file is the source of truth (write the equivalent code directly).")
 	var lines: PackedStringArray = PackedStringArray()
@@ -2448,6 +2447,15 @@ static func _ride_fence(table: Dictionary, event: Variant, fence: Variant) -> vo
 	(table[event] as Array).append(fence)
 
 
+## Writes the fences an event carries and the comments between them, in the order the sheet has them.
+static func _emit_riding_rows(rows: Array, indent: String, lines: PackedStringArray, source_map: Array) -> void:
+	for row: Variant in rows:
+		if row is CommentRow:
+			_emit_riding_comments([row], indent, lines, source_map)
+		else:
+			_emit_riding_fences([row], indent, lines, source_map)
+
+
 ## Writes the fences an event carries, each at the event's indent and mapped to its own row.
 static func _emit_riding_fences(fences: Array, indent: String, lines: PackedStringArray, source_map: Array) -> void:
 	var kind: EventSheetBlockKind = EventSheetBlockRegistry.get_kind(EventSheetRegionFacts.KIND_ID)
@@ -3059,7 +3067,7 @@ static func _emit_event_body(
 		warned_event = null
 		warning_mark = warnings.size()
 		if not closers_owed.is_empty():
-			_emit_riding_fences(closers_owed, indent, lines, source_map)
+			_emit_riding_rows(closers_owed, indent, lines, source_map)
 			closers_owed = []
 		if EventSheetRegionFacts.is_fence(event_item):
 			# A fence among a body's own rows (as the lift reads a group's fences back) is written where
@@ -3067,8 +3075,7 @@ static func _emit_event_body(
 			_emit_riding_fences([event_item], indent, lines, source_map)
 			continue
 		if event_item is EventRow:
-			_emit_riding_comments(_row_comments_above_fences.get(event_item, []), indent, lines, source_map)
-			_emit_riding_fences(_row_fences_before.get(event_item, []), indent, lines, source_map)
+			_emit_riding_rows(_row_fences_before.get(event_item, []), indent, lines, source_map)
 			# The same openers as the lift carries them, before the group is rebuilt around them.
 			_emit_riding_fences((event_item as EventRow).get_meta("__region_before", []), indent, lines, source_map)
 			closers_owed = _row_fences_after.get(event_item, [])
@@ -3569,7 +3576,7 @@ static func _emit_event_body(
 		# does not parse. An `elif` keeps the chain open, because more may still follow it.
 		chain_open = emitted_block and not (wants_chain and condition_texts.is_empty())
 	_claim_warnings(warnings, warning_mark, warned_event)
-	_emit_riding_fences(closers_owed, indent, lines, source_map)
+	_emit_riding_rows(closers_owed, indent, lines, source_map)
 	if settles_names and not (kept_names as Array).is_empty():
 		load(KEPT_VARIABLES_PATH).settle(lines, kept_names, kept_around)
 	return had_body
