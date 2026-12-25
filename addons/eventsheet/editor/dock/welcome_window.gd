@@ -39,7 +39,10 @@ var _welcome_window: ConfirmationDialog = null
 var _answers: Dictionary = {}
 ## Writes the project's settings to disk after an answer, so they are still there next time Godot
 ## starts. A test swaps it to watch what would be written.
-var save_project: Callable = func() -> void:
+var save_project: Callable = _save_project_settings
+
+
+static func _save_project_settings() -> void:
 	if Engine.is_editor_hint():
 		ProjectSettings.save()
 

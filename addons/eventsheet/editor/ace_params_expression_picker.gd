@@ -550,8 +550,15 @@ func _add_sheet_variable_expressions(root: TreeItem, query: String) -> void:
 	var wanted: String = _wanted_type()
 	if not _global_variables_cache.has("globals"):
 		_global_variables_cache["globals"] = EventSheetVariableOwners.global_entries(sheet)
-	# The object's own variables are under its own name, above.
-	var catalog: Array[Dictionary] = (_global_variables_cache["globals"] as Array[Dictionary]).duplicate()
+	# A variable already under the object's own name, above, is not listed a second time.
+	var shown: Dictionary = {}
+	for row: Dictionary in _self_section_cache.get("variables", []):
+		shown[str(row.get("fragment", ""))] = true
+	var catalog: Array[Dictionary] = []
+	for own: Dictionary in EventSheetVariableOwners.own_entries(sheet):
+		if not shown.has(str(own.get("insert_text", own.get("name", "")))):
+			catalog.append(own)
+	catalog.append_array(_global_variables_cache["globals"] as Array[Dictionary])
 	catalog.append_array(EventSheetVariableOwners.local_entries(sheet))
 	for group: Dictionary in EventSheetVariableOwners.group_entries(catalog):
 		var group_item: TreeItem = null

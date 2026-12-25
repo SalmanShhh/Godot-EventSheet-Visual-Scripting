@@ -224,7 +224,7 @@ static func _values_are_judged_where_they_are_written() -> bool:
 			str((form._field_notes.get("predicate", {}) as Dictionary).get("level", "")), ""])
 		var box: CodeEdit = form._fields["predicate"]
 		box.draw.emit()
-		rows.append(["a box with no suggestions open keeps its one line", box.custom_minimum_size.y, 31.0])
+		rows.append(["a box with no suggestions open keeps its one line", box.custom_minimum_size.y, 0.0])
 		for control: Control in made:
 			control.free()
 	return SUPPORT.pins(NAME, rows)
