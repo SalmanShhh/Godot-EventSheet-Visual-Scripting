@@ -94,8 +94,10 @@ func sync(in_code: String) -> void:
 		var lines: int = 0
 		for line: int in block.get_line_count():
 			lines += 1 + block.get_line_wrap_count(line)
+		# Whole lines and the box's own margins, nothing more: any spare height shows a slice of the next.
+		var frame: StyleBox = block.get_theme_stylebox("read_only")
 		block.custom_minimum_size.y = float(mini(lines, BLOCK_LINES) * block.get_line_height()) \
-			+ EventSheetPalette.scaled_f(10.0)
+			+ (frame.get_minimum_size().y if frame != null else 0.0)
 	if one_line and not hold and not edit.has_focus():
 		put(in_code)
 	_strip.in_code_row.visible = not in_code.strip_edges().is_empty() or not edit.text.strip_edges().is_empty()

@@ -12123,3 +12123,4 @@ The image Godot shows for this class in the Scene dock and the Add Node dialog. 
 "Add-on sheets compiled into this one, as paths separated by commas.",编译进本表的扩展表，路径以逗号分隔。
 "Add-on classes this sheet owns a helper instance of, separated by commas.",本表持有其辅助实例的扩展类，以逗号分隔。
 Sibling behaviours this one needs. A warning badge shows when one is missing.,此行为需要的同级行为。缺少时会显示警告标记。
+Invert,取反

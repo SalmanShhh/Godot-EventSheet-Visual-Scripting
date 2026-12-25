@@ -17,7 +17,8 @@ const CHROME := 90.0
 
 ## The most words each window may show before anything is typed.
 const WORD_LIMITS: Dictionary = {"Welcome": 45, "Replace Object References": 8, "Parameters": 30, "Start": 6,
-	"Rename receipt": 6, "Sheet Type": 30}
+	"Rename receipt": 6, "Sheet Type": 30,
+	"Compare": 20, "Edit Enum": 25, "Match": 30}
 
 ## Every window that did not keep the rules when they were written, and is not redone yet.
 const NOT_YET_REDONE: Array[String] = [
@@ -72,6 +73,7 @@ static func run() -> bool:
 	ok = _measure("Start", start._window) and ok
 	dock.free()
 	ok = _rename_and_sheet_type() and ok
+	ok = _compare_match_and_enum() and ok
 	host.free()
 	return ok
 
@@ -92,6 +94,29 @@ static func _rename_and_sheet_type() -> bool:
 	dock._sheet_type.open()
 	ok = _measure("Sheet Type", dock._sheet_type._sheet_type_dialog) and ok
 	dock.free()
+	return ok
+
+
+## The Compare, Match and enum windows say nothing about themselves: each field's help is its tooltip.
+static func _compare_match_and_enum() -> bool:
+	var host: Control = Control.new()
+	var compare: RefCounted = load("res://addons/eventsheet/editor/dock/compare_condition_dialog.gd").new()
+	compare.init(host)
+	compare._ensure_dialog()
+	var struct_rows: RefCounted = load("res://addons/eventsheet/editor/dock/struct_row_dialogs.gd").new()
+	struct_rows.init(host)
+	struct_rows._ensure_enum_dialog()
+	struct_rows._ensure_match_dialog()
+	var ok: bool = _measure("Compare", compare._dialog)
+	ok = _measure("Edit Enum", struct_rows._enum_dialog) and ok
+	ok = _measure("Match", struct_rows._match_dialog) and ok
+	ok = SUPPORT.pins(NAME, [
+		["and draw no explaining paragraph", [compare._help_strip.body_label.visible,
+			struct_rows._enum_strip.body_label.visible, struct_rows._match_strip.body_label.visible],
+			[false, false, false]],
+		["the help is on the field", struct_rows._enum_name_edit.tooltip_text.is_empty(), false],
+	]) and ok
+	host.free()
 	return ok
 
 

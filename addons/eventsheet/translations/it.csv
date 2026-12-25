@@ -12123,3 +12123,4 @@ The image Godot shows for this class in the Scene dock and the Add Node dialog. 
 "Add-on sheets compiled into this one, as paths separated by commas.","Fogli componente compilati in questo, come percorsi separati da virgole."
 "Add-on classes this sheet owns a helper instance of, separated by commas.","Classi componente di cui questo foglio possiede un'istanza, separate da virgole."
 Sibling behaviours this one needs. A warning badge shows when one is missing.,Comportamenti fratelli necessari. Se ne manca uno compare un avviso.
+Invert,Inverti

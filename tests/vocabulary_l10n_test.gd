@@ -535,7 +535,8 @@ const ENGLISH_EQUAL_CEILING: Dictionary = {
 	# "Variable…" is spelled the same in German, Spanish and French, and "%s - variables" in Spanish and French.
 	# The shape name Arc (a Drawing Prefab shape) is the same word in French.
 	# The row caption "Code:" is spelled the same in German, and the tab name "General" in Spanish.
-	"de": 157, "es": 118, "fr": 212, "it": 128, "ja": 56, "ko": 60, "ru": 56, "zh_CN": 53,
+	# The Sheet Type row "Editor" is the same word in German, Spanish and Italian, and "Tags" in German.
+	"de": 159, "es": 119, "fr": 212, "it": 129, "ja": 56, "ko": 60, "ru": 56, "zh_CN": 53,
 }
 
 

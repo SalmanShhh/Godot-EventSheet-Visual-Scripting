@@ -12107,3 +12107,4 @@ The image Godot shows for this class in the Scene dock and the Add Node dialog. 
 "Add-on sheets compiled into this one, as paths separated by commas.",
 "Add-on classes this sheet owns a helper instance of, separated by commas.",
 Sibling behaviours this one needs. A warning badge shows when one is missing.,
+Invert,

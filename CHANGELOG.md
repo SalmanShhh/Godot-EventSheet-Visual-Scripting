@@ -4,6 +4,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: Compare, Match, the enum window and a long Code box
+
+- Compare, Match and Edit enum no longer carry explaining lines or headings that repeat the title; each field's help is its tooltip, and the line of code stays.
+- A Code box over several lines in Parameters no longer shows a slice of the line below its last whole one.
+
 ### Changed: Sheet Type is a plain form
 
 - Kind, Name, Works on, Icon, Description, Editor and Code, with Apply and Cancel. Family, tags, includes, uses and requires are behind Advanced, which opens by itself when one of them is set. Works on has Godot's own class picker beside it.

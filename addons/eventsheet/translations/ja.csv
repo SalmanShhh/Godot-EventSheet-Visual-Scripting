@@ -12123,3 +12123,4 @@ The image Godot shows for this class in the Scene dock and the Add Node dialog. 
 "Add-on sheets compiled into this one, as paths separated by commas.",このシートに組み込むアドオンシート。パスをカンマ区切りで。
 "Add-on classes this sheet owns a helper instance of, separated by commas.",このシートが補助インスタンスを持つアドオンクラス。カンマ区切り。
 Sibling behaviours this one needs. A warning badge shows when one is missing.,このビヘイビアに必要な兄弟ビヘイビア。欠けていると警告が出ます。
+Invert,反転

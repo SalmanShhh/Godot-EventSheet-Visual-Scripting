@@ -35,7 +35,19 @@ func _window(title: String, ok_text: String) -> Dictionary:
 	dialog.add_child(EventSheetPopupUI.margined(form))
 	var note: EventSheetPopupUI.StateNote = EventSheetPopupUI.StateNote.new(EventSheetPalette.scaled_f(400.0))
 	var strip: EventSheetPopupUI.HelpStrip = EventSheetPopupUI.help_strip("", "", "", "", EventSheetPalette.scaled_f(400.0))
+	# The window says nothing about itself: each field's help is its tooltip, and the strip draws only
+	# the line of code.
+	strip.quiet = true
+	(strip.in_code_row.get_child(0) as Label).text = EventSheetL10n.translate("Code:")
 	return {"dialog": dialog, "band": band, "form": form, "note": note, "strip": strip}
+
+
+## Wires a field to the strip and gives it the same words as its tooltip.
+static func _explain(strip: EventSheetPopupUI.HelpStrip, control: Control, heading: String, body: String,
+		body_provider: Callable = Callable()) -> void:
+	strip.follow(control, heading, body, body_provider)
+	if control.tooltip_text.is_empty():
+		control.tooltip_text = EventSheetPopupUI.wrapped_tooltip(body)
 
 
 ## Shows a window centred at `width` (before display scaling), sized to its content - once the dock is
@@ -149,7 +161,7 @@ func _ensure_enum_dialog() -> void:
 	_enum_name_edit.text_changed.connect(func(_text: String) -> void: _refresh_enum())
 	var name_box: VBoxContainer = EventSheetPopupUI.form_box()
 	name_box.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Enum name"), _enum_name_edit))
-	form.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("Enum"), name_box))
+	form.add_child(EventSheetPopupUI.titled_card("", name_box))
 	var values_box: VBoxContainer = EventSheetPopupUI.form_box()
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(400.0), EventSheetPalette.scaled_f(130.0))
@@ -174,11 +186,11 @@ func _ensure_enum_dialog() -> void:
 	values_box.add_child(_enum_multiline_check)
 	form.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("Values"), values_box))
 	_finish_window(parts)
-	_enum_strip.follow(_enum_name_edit, EventSheetL10n.translate("Enum name"),
+	_explain(_enum_strip, _enum_name_edit, EventSheetL10n.translate("Enum name"),
 		EventSheetL10n.translate("The enum's name. It becomes a type: a variable can hold one of its values, and a match can pick between them."))
-	_enum_strip.follow(add_button, EventSheetL10n.translate("Values"),
+	_explain(_enum_strip, add_button, EventSheetL10n.translate("Values"),
 		EventSheetL10n.translate("One value per field; an optional \"= 4\" sets an explicit number."))
-	_enum_strip.follow(_enum_multiline_check, EventSheetL10n.translate("Multi-line enum"),
+	_explain(_enum_strip, _enum_multiline_check, EventSheetL10n.translate("Multi-line enum"),
 		EventSheetL10n.translate("Off: enum State { IDLE, RUN }. On: each value on its own tab-indented line - the usual shape for long enums with explicit numbers."))
 	_enum_strip.describe(EventSheetL10n.translate("Values"),
 		EventSheetL10n.translate("One value per field; an optional \"= 4\" sets an explicit number."))
@@ -203,7 +215,7 @@ func _add_enum_member_row(text: String) -> LineEdit:
 	_enum_members_box.add_child(row)
 	_enum_member_edits.append(edit)
 	if _enum_strip != null:
-		_enum_strip.follow(edit, EventSheetL10n.translate("Values"),
+		_explain(_enum_strip, edit, EventSheetL10n.translate("Values"),
 			EventSheetL10n.translate("One value per field; an optional \"= 4\" sets an explicit number."))
 	_refresh_enum()
 	return edit
@@ -523,21 +535,19 @@ func _ensure_match_dialog() -> void:
 		_refresh_match())
 	buttons.add_child(_match_fill_button)
 	box.add_child(buttons)
-	box.add_child(EventSheetPopupUI.hint_label(
-		EventSheetL10n.translate("Each match becomes a sub-event on the sheet; its actions are added there, like any event."),
-		EventSheetPalette.scaled_f(400.0)))
-	(parts["form"] as VBoxContainer).add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("Match"), box))
+	add_button.tooltip_text = EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate("Each match becomes a sub-event on the sheet; its actions are added there, like any event."))
+	(parts["form"] as VBoxContainer).add_child(EventSheetPopupUI.titled_card("", box))
 	_finish_window(parts)
 	_match_strip.describe(EventSheetL10n.translate("Match"),
 		EventSheetL10n.translate("Run one branch, picked by comparing a value: like a chain of Compare events ending in Else."))
-	_match_strip.follow(_match_expression_edit, EventSheetL10n.translate("Value"),
+	_explain(_match_strip, _match_expression_edit, EventSheetL10n.translate("Value"),
 		EventSheetL10n.translate("What the match compares. Pick one of this sheet's variables from the list, or type any expression."))
 	_match_strip.follow_option(_match_otherwise, func(_index: int) -> Dictionary:
 		return {"heading": EventSheetL10n.translate("Otherwise"),
 			"body": EventSheetL10n.translate("Else catches every value the matches above do not name; it stays empty (does nothing) until you add actions to it.")})
-	_match_strip.follow(add_button, EventSheetL10n.translate("+ Add match"),
+	_explain(_match_strip, add_button, EventSheetL10n.translate("+ Add match"),
 		EventSheetL10n.translate("Adds one more value to pick between."))
-	_match_strip.follow(_match_fill_button, EventSheetL10n.translate("One match per state"),
+	_explain(_match_strip, _match_fill_button, EventSheetL10n.translate("One match per state"),
 		EventSheetL10n.translate("Adds a match for every value of the enum the Value holds, skipping the ones already here."),
 		_fill_button_help)
 	_match_dialog.confirmed.connect(_on_match_dialog_confirmed)
@@ -569,7 +579,7 @@ func _add_match_case_row(shown_pattern: String, source_case: MatchCase = null) -
 		_refresh_match())
 	_match_case_rows.append(entry)
 	if _match_strip != null:
-		_match_strip.follow(pattern_edit, EventSheetL10n.translate("Match"),
+		_explain(_match_strip, pattern_edit, EventSheetL10n.translate("Match"),
 			EventSheetL10n.translate("The value this branch runs for: pick from the list or type any value. Otherwise catches everything else."))
 	_relabel_match_rows()
 	return entry
