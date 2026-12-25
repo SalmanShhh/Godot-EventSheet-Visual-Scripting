@@ -9,6 +9,7 @@ extends RefCounted
 const CLOSES_FILE_META := "__closes_file"
 
 const NodeVariables := preload("res://addons/eventforge/compiler/node_variables.gd")
+const CodeScan := preload("res://addons/eventforge/code_scan.gd")
 
 
 ## The line a new member variable goes on, among a file's lines: {line, blank_above, blank_below}.
@@ -36,7 +37,7 @@ static func slot(lines: PackedStringArray, exported: bool, group: String = "") -
 		if line.begins_with("func ") or line.begins_with("static func ") or line.begins_with("class ") \
 				or line.begins_with("@onready") or line.begins_with("@rpc"):
 			break
-		var end: int = _statement_end(lines, index)
+		var end: int = CodeScan.statement_end(lines, index)
 		if line.begins_with("@export_group(") or line.begins_with("@export_category("):
 			group_open = line.get_slice("\"", 1)
 			members_seen = true
@@ -202,14 +203,3 @@ static func _declares(line: String) -> bool:
 static func _is_variable_end(line: String) -> bool:
 	return line.begins_with("var ") or line.begins_with("@export") or line.begins_with("\t") or line.begins_with("]") \
 		or line.begins_with("}")
-
-
-## The line after a top-level statement: its own, and the indented and closing lines that carry it on.
-static func _statement_end(lines: PackedStringArray, index: int) -> int:
-	var end: int = index + 1
-	if lines[index].strip_edges().is_empty() or lines[index].begins_with("#"):
-		return end
-	while end < lines.size() and not lines[end].is_empty() \
-			and (lines[end].begins_with("\t") or lines[end].begins_with(" ") or lines[end][0] in [")", "]", "}"]):
-		end += 1
-	return end

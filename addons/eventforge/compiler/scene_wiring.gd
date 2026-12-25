@@ -29,6 +29,9 @@ static func speaker(events: Array) -> EventRow:
 		for meta: String in WIRING_METAS:
 			if (entry as EventRow).has_meta(meta):
 				return entry
+	for entry: Variant in events:
+		if (entry as EventRow).has_meta("__source_trigger_header"):
+			return entry
 	return first
 
 

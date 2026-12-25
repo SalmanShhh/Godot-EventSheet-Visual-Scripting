@@ -73,8 +73,185 @@ func _on_body_entered(_body: Node) -> void:
 """
 
 
+# Statements that go on past a blank line, a comment at the margin or an unindented item.
+const DICT_BLANK := """extends Node
+
+var prices := {
+	"apple": 1,
+
+	"pear": 2,
+}
+
+
+func _ready() -> void:
+	print(prices)
+"""
+
+const EXPORT_DICT_BLANK := """extends Node
+
+@export var prices := {
+	"apple": 1,
+
+	"pear": 2,
+}
+const RARE := [
+	"a",
+# the rare one
+
+	"b",
+]
+@onready var seen := {
+	"x": 1,
+
+}
+
+
+func _ready() -> void:
+	print(prices, RARE, seen)
+"""
+
+const SETTER_BLANK := """extends Node2D
+
+signal changed(value)
+
+var health: int = 10:
+	set(value):
+		health = value
+
+		changed.emit(value)
+	get:
+		return health
+
+@onready var bar = $Bar
+
+
+func _process(delta):
+	if health < 0:
+		queue_free()
+"""
+
+const TEXT_BLOCK := """extends Node
+
+var help := \"\"\"Press
+start
+func not_one():
+\"\"\"
+var picker := func() -> int:
+	var total := 1
+
+	return total
+
+
+func _ready() -> void:
+	print(help, picker)
+"""
+
+const UNINDENTED := """extends Node
+
+const NAMES = [
+"a",
+"b",
+]
+var points = [
+# first
+	1,
+	2,
+]
+
+
+func _ready() -> void:
+	if points:
+		print(NAMES)
+"""
+
+const OWN_STEP := """extends CharacterBody2D
+
+@export var speed = 100
+
+
+func _physics_process(dt):
+	velocity.x = speed
+	move_and_slide()
+
+
+func _process(dt):
+	rotation += dt
+"""
+
+const GROUPED := """extends Node2D
+
+@export var hp := 3
+
+
+func _ready() -> void:
+	#region Setup
+	# Say hello.
+	if hp == 1:
+		print("a")
+	if hp == 2:
+		print("b")
+	#endregion
+	if hp == 3:
+		print("c")
+"""
+
+
 static func run() -> bool:
 	var ok: bool = true
+	for source: String in [DICT_BLANK, EXPORT_DICT_BLANK, SETTER_BLANK, TEXT_BLOCK, UNINDENTED,
+			DICT_BLANK.replace("\n", "\r\n"), SETTER_BLANK.replace("\t", "    ")]:
+		ok = SUPPORT.check(NAME, "spread statement untouched", Edits.saved(Edits.opened(source), source), source) and ok
+		for exported: bool in [false, true]:
+			for from_table: bool in [false, true]:
+				var sheet: EventSheetResource = Edits.opened(source)
+				if from_table:
+					sheet.variables["lives"] = {"type": "int", "default": 0, "exported": exported, "options": [], "attributes": {}}
+				else:
+					var declared: LocalVariable = LocalVariable.new()
+					declared.name = "lives"
+					declared.type_name = "int"
+					declared.default_value = 0
+					declared.exported = exported
+					EventForgeRowPlace.add(sheet, declared)
+				var written: String = Edits.saved(sheet, source).replace("\r\n", "\n")
+				ok = SUPPORT.check(NAME, "a variable added beside a spread statement loads", _loads(written), true) and ok
+				ok = SUPPORT.check(NAME, "and only adds lines", Edits.lines_outside(source.replace("\r\n", "\n"),
+					written.replace("lives", "tidy_edit"), "add export"), 0) and ok
+	# A new event before the first one of its function leaves the head as the file wrote it, and says
+	# the time step the way that head names it.
+	for source: String in [OWN_STEP, OWN_STEP.replace("(dt)", "(delta)").replace("+= dt", "+= delta"),
+			OWN_STEP.replace("(dt)", "(_dt)").replace("+= dt", "+= 1.0")]:
+		var stepped: EventSheetResource = Edits.opened(source)
+		var added: EventRow = EventRow.new()
+		added.trigger_provider_id = "Core"
+		added.trigger_id = "OnProcess"
+		var spin: RawCodeRow = RawCodeRow.new()
+		spin.code = "position.x += delta  # one delta\nprint(\"delta\")"
+		added.actions.append(spin)
+		var before_at: int = 0
+		while not (stepped.events[before_at] is EventRow and (stepped.events[before_at] as EventRow).trigger_id == "OnProcess"):
+			before_at += 1
+		stepped.events.insert(before_at, added)
+		var out: String = Edits.saved(stepped, source)
+		ok = SUPPORT.check(NAME, "new first event, script loads", _loads(out), true) and ok
+		ok = SUPPORT.check(NAME, "comment and string keep their word", out.contains("# one delta\n\tprint(\"delta\")"), true) and ok
+		ok = SUPPORT.check(NAME, "physics head as written", out.contains(source.get_slice("\n\n\n", 1)), true) and ok
+		if not source.contains("(_dt)"):
+			var head: String = "func _process(%s):\n" % ("dt" if source.contains("(dt)") else "delta")
+			ok = SUPPORT.check(NAME, "frame head as written", out.contains(head), true) and ok
+	# The same event written into a function that is shown as code.
+	var code_step: String = "extends Node2D\n\n\nfunc _process(dt):\n\tpass # Replace with function body.\n"
+	var joined: EventSheetResource = Edits.opened(code_step)
+	var into: EventRow = EventRow.new()
+	into.trigger_provider_id = "Core"
+	into.trigger_id = "OnProcess"
+	var line: RawCodeRow = RawCodeRow.new()
+	line.code = "rotation += delta"
+	into.actions.append(line)
+	EventForgeRowPlace.append(joined, into)
+	var joined_out: String = Edits.saved(joined, code_step)
+	ok = SUPPORT.check(NAME, "written into a code function, loads", _loads(joined_out), true) and ok
+	ok = SUPPORT.check(NAME, "after its last line", joined_out, code_step + "\trotation += dt\n") and ok
 	for source: String in [PLAIN, WIRED, PLAIN.replace("\n", "\r\n"), PLAIN.replace("\t", "    "), "\uFEFF" + PLAIN,
 			PLAIN.trim_suffix("\n")]:
 		ok = SUPPORT.check(NAME, "untouched", Edits.saved(Edits.opened(source), source), source) and ok
@@ -111,6 +288,12 @@ static func run() -> bool:
 	var copy: EventSheetResource = both.duplicate(true)
 	ok = SUPPORT.check(NAME, "two edits, copied", Edits.saved(copy, PLAIN), Edits.saved(both, PLAIN)) and ok
 	return ok
+
+
+static func _loads(source: String) -> bool:
+	var script: GDScript = GDScript.new()
+	script.source_code = source
+	return script.reload() == OK
 
 
 static func _after(source: String, kind: String) -> String:

@@ -18,6 +18,15 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Fixed: Create Function leaves no gap where a warning line was
 
+### Fixed: a new variable no longer lands inside a list, dictionary or setter
+
+- A statement that goes on past a blank line, a comment at the margin or an unindented item is followed to its end, so the new variable is written after it and the script still loads.
+
+### Fixed: a new event keeps the function's own header and parameter name
+
+- Adding an event above a function's first event no longer rewrites `func _process(dt):`, and where the function calls the time step `dt` the added lines say `dt`.
+
+
 ### Removed: a Settings tick that did nothing
 
 - "Show the Start window when nothing is open" had no effect. The Start window opens from Sheet > Start page.
