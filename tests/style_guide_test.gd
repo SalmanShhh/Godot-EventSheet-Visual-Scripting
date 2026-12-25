@@ -33,6 +33,10 @@ extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
 const SCAN_ROOTS: Array[String] = ["res://addons", "res://tests", "res://tools"]
+## The behaviour library, and the file that declares it. Spelled here and compared in run(), so
+## loading this file to check a few scripts does not load the editor's classes.
+const LIBRARY_ROOT := "res://addons/eventsheet_library"
+const PACK_LIBRARY_PATH := "res://addons/eventsheet/ace/pack_library.gd"
 
 ## The one tree whose blank lines are emitted bytes rather than formatting - see the header. Every
 ## other style rule still applies to it.
@@ -65,6 +69,8 @@ static func run() -> bool:
 		joined_continuation("\tlines.append(\"\tsaid.append(text)\")"),
 		joined_continuation("\tvar x: int = 1  # a comment \t\there"),
 	], [true, false, false, false]) and all_passed
+	all_passed = _check("the library left out is the folder the plugin adds packs from",
+		str(load(PACK_LIBRARY_PATH).LIBRARY_ROOT), LIBRARY_ROOT) and all_passed
 	return all_passed
 
 
@@ -89,7 +95,7 @@ static func _scan_directory(dir_path: String, violations: PackedStringArray, exe
 		if dir.current_is_dir():
 			# The behaviour library is the shipped packs copied byte for byte (tools/build_library.gd),
 			# compiler output like eventsheet_addons/ itself, and Godot never imports it.
-			if not entry.begins_with(".") and full_path != EventSheetPackLibrary.LIBRARY_ROOT:
+			if not entry.begins_with(".") and full_path != LIBRARY_ROOT:
 				scanned += _scan_directory(full_path, violations, exempted)
 		elif entry.get_extension() == "gd":
 			_scan_file(full_path, violations, exempted)

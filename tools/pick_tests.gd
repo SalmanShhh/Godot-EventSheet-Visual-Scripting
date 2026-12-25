@@ -29,6 +29,10 @@
 @tool
 extends SceneTree
 
+const PICTURE_BYTES := preload("res://tools/doc_shots/picture_bytes.gd")
+
+static var _pictured: Dictionary = {}
+
 ## Where the suite keeps its tests, and what one is called.
 const TESTS_DIR: String = "res://tests/"
 const TEST_SUFFIX: String = "_test.gd"
@@ -56,6 +60,9 @@ const OVERRIDES: Dictionary = {
 	"addons/eventsheet/editor/": ["event_sheet_editor_test"],
 	"addons/eventsheet/theme/": ["event_sheet_style_test", "ui_scale_test"],
 	"addons/eventsheet/api/": ["api_extension_seams_test"],
+	# The nine language files and the word tables answer to two tests neither of which is named
+	# after them.
+	"addons/eventsheet/translations/": ["translation_catalogs_test", "vocabulary_l10n_test"],
 	# The pack tree answers to four tests, and two of them are about the SEAM rather than the packs:
 	# a builder assembles its pack out of real `.gd` files under `src/`, and the shipped bytes are
 	# gated against what the builders make of them. A change to the assembler used to pick neither.
@@ -117,6 +124,9 @@ static func pick(changed: PackedStringArray) -> PackedStringArray:
 				for name: String in EVERY_TEXT_FILE:
 					picked[name] = true
 				break
+	for path: String in changed:
+		if _pictured_files().has(path.trim_prefix("res://").replace("\\", "/")):
+			picked["doc_pictures_fresh_test"] = true
 	var names: PackedStringArray = PackedStringArray()
 	for name: String in picked.keys():
 		if known.has(name):
@@ -138,16 +148,27 @@ static func blamed_files(test_name: String, changed: PackedStringArray) -> Packe
 	return blamed
 
 
-## What git says has changed: staged, unstaged and UNTRACKED alike, which is why this reads `status`
-## rather than `diff` - a brand-new test file is exactly the change most worth running. Empty (with a
-## word about why) when git cannot be reached, so the tool says "I do not know" rather than "nothing".
+## What git says has changed: the commits origin/main does not have yet, and everything staged,
+## unstaged and UNTRACKED (`status`, file by file, because a brand-new test file is exactly the change
+## most worth running). Empty (with a word about why) when git cannot be reached, so the tool says
+## "I do not know" rather than "nothing".
 static func changed_files() -> PackedStringArray:
 	var output: Array = []
-	var code: int = OS.execute("git", ["status", "--porcelain"], output, true)
+	var code: int = OS.execute("git", ["-c", "core.quotepath=false", "status", "--porcelain",
+		"--untracked-files=all"], output, true)
 	if code != 0:
 		print("git could not be run here, so nothing is picked: %s" % ", ".join(PackedStringArray(output)))
 		return PackedStringArray()
-	return status_paths(str("\n".join(PackedStringArray(output))))
+	var changed: PackedStringArray = status_paths(str("\n".join(PackedStringArray(output))))
+	var committed: Array = []
+	if OS.execute("git", ["-c", "core.quotepath=false", "diff", "--name-only", "origin/main...HEAD"],
+			committed, false) != 0:
+		print("origin/main is not known here, so commits not pushed yet are not counted.")
+		return changed
+	for line: String in str("\n".join(PackedStringArray(committed))).split("\n", false):
+		if not changed.has(line.strip_edges()):
+			changed.append(line.strip_edges())
+	return changed
 
 
 ## The paths out of `git status --porcelain`: two status letters, a space, then the path - or, for a
@@ -166,6 +187,25 @@ static func status_paths(status_text: String) -> PackedStringArray:
 
 
 # ── the pieces ──────────────────────────────────────────────────────────────────
+
+
+## Every file some documentation picture is fingerprinted from or is: its sheets, the icons and source
+## files it lists, and the picture itself. Read out of the shot list, once.
+static func _pictured_files() -> Dictionary:
+	if not _pictured.is_empty():
+		return _pictured
+	var list: Variant = JSON.parse_string(FileAccess.get_file_as_string(PICTURE_BYTES.DEFAULT_LIST))
+	if not list is Dictionary:
+		return _pictured
+	for shot: Dictionary in (list as Dictionary).get("shots", []):
+		var paths: Array = [str(shot.get("target", ""))]
+		paths.append_array(Array(PICTURE_BYTES.sources_of(shot)))
+		paths.append_array(shot.get("files", []))
+		paths.append_array(shot.get("icons", []))
+		for path: Variant in paths:
+			_pictured[str(path).trim_prefix("res://")] = true
+	_pictured.erase("")
+	return _pictured
 
 
 ## Rules 1 and 2: the test named after this file, the family that shares its first word when that

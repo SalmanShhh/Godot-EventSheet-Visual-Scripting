@@ -10,6 +10,8 @@
 extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
+## The walk for catalogs is the one tools/before_push.gd makes.
+const BEFORE_PUSH := preload("res://tools/before_push.gd")
 const NAME := "translation_catalogs_test"
 const TABLE_PATH := "res://addons/eventsheet/editor/translation_table.gd"
 const VIEW_PATH := "res://addons/eventsheet/editor/dock/translation_table_view.gd"
@@ -44,20 +46,10 @@ static func _run_no_em_dash() -> bool:
 	var em_dash: String = String.chr(0x2014)
 	var dashed: PackedStringArray = PackedStringArray()
 	for root: String in ["res://addons/eventsheet", "res://eventsheet_addons"]:
-		for path: String in _csv_files(root):
+		for path: String in BEFORE_PUSH.csv_files(root):
 			if FileAccess.get_file_as_string(path).contains(em_dash):
 				dashed.append(path)
 	return SUPPORT.pins(NAME, [["no shipped translation catalog holds an em-dash", ", ".join(dashed), ""]])
-
-
-static func _csv_files(folder: String) -> PackedStringArray:
-	var found: PackedStringArray = PackedStringArray()
-	for file: String in DirAccess.get_files_at(folder):
-		if file.ends_with(".csv"):
-			found.append(folder.path_join(file))
-	for sub: String in DirAccess.get_directories_at(folder):
-		found.append_array(_csv_files(folder.path_join(sub)))
-	return found
 
 
 static func _run_folders() -> bool:

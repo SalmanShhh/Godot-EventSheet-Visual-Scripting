@@ -24,36 +24,20 @@
 extends RefCounted
 
 const LINES := preload("res://tools/reading_lines.gd")
+## The fields that are bytes on disk, which tools/before_push.gd also asks without loading the editor.
+const BYTES := preload("res://tools/doc_shots/picture_bytes.gd")
 
 ## Where a list of shots lives unless a caller says otherwise.
-const DEFAULT_LIST: String = "res://tools/doc_shots/shots.json"
-
-
-## Every sheet a shot opens: its own `source`, and the `source` of each of its parts.
-static func sources_of(shot: Dictionary) -> PackedStringArray:
-	var found: PackedStringArray = PackedStringArray()
-	if shot.has("source"):
-		found.append(str(shot["source"]))
-	for part: Variant in shot.get("parts", []):
-		var path: String = str((part as Dictionary).get("source", ""))
-		if not path.is_empty() and not found.has(path):
-			found.append(path)
-	return found
+const DEFAULT_LIST: String = BYTES.DEFAULT_LIST
 
 
 ## The fingerprint of a shot: every field that applies to it. `png_path` is the picture it describes.
 static func of_shot(shot: Dictionary, png_path: String) -> Dictionary:
 	var result: Dictionary = {"godot": Engine.get_version_info()["string"], "look": look()}
-	var sources: PackedStringArray = sources_of(shot)
+	var sources: PackedStringArray = BYTES.sources_of(shot)
 	if not sources.is_empty():
 		result["reading"] = reading(sources)
-	if shot.has("icons"):
-		result["icons"] = icons(shot["icons"])
-	if shot.has("files"):
-		result["files"] = files(shot["files"])
-		result["coarse"] = true
-	if FileAccess.file_exists(png_path):
-		result["png"] = FileAccess.get_sha256(png_path)
+	result.merge(BYTES.of_shot(shot, png_path))
 	return result
 
 
@@ -92,39 +76,6 @@ static func look() -> String:
 	var style: EventSheetEditorStyle = EventSheetEditorThemeDeriver.native_style(
 		EventSheetEditorThemeDeriver.NATIVE_DARK_REFERENCE_BASE)
 	return _dump(style).sha256_text()
-
-
-## The bytes of the listed icon files, in the order listed; "sections" stands for every section icon.
-static func icons(listed: Variant) -> String:
-	var paths: PackedStringArray = PackedStringArray()
-	for entry: Variant in (listed as Array):
-		if str(entry) == "sections":
-			var directory: DirAccess = DirAccess.open("res://addons/eventsheet/icons/sections")
-			var names: PackedStringArray = directory.get_files() if directory != null else PackedStringArray()
-			names.sort()
-			for name: String in names:
-				if name.get_extension() == "svg":
-					paths.append("res://addons/eventsheet/icons/sections".path_join(name))
-		else:
-			paths.append(str(entry))
-	return _hash_files(paths)
-
-
-## The bytes of the listed source files.
-static func files(listed: Variant) -> String:
-	var paths: PackedStringArray = PackedStringArray()
-	for entry: Variant in (listed as Array):
-		paths.append(str(entry))
-	return _hash_files(paths)
-
-
-static func _hash_files(paths: PackedStringArray) -> String:
-	var context: HashingContext = HashingContext.new()
-	context.start(HashingContext.HASH_SHA256)
-	for path: String in paths:
-		context.update(path.to_utf8_buffer())
-		context.update(FileAccess.get_file_as_bytes(path))
-	return context.finish().hex_encode()
 
 
 ## A resource written down property by property, sorted, nested resources included, with no path and no

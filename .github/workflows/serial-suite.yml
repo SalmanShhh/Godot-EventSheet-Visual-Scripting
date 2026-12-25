@@ -32,6 +32,13 @@ jobs:
         run: |
           ~/godot/godot --headless --path . --script tests/run_tests.gd > full.log 2>&1 || true
           bash .github/scripts/suite_verdict.sh full.log "serial suite"
+      # Whether tests/test_times.txt, which the pushes deal their shards by, still fits these times.
+      - name: How far off the shard deal is
+        if: always()
+        shell: bash
+        run: |
+          ~/godot/godot --headless --path . --script tools/test_times.gd -- .godot/test_progress --check \
+            | grep 'test_times:' >> "$GITHUB_STEP_SUMMARY" || true
       - uses: ./.github/actions/keep-trails
         if: always()
         with:
