@@ -186,6 +186,9 @@ func _build() -> void:
 
 	_starts = PLAIN.dropdown()
 	_starts.name = "StatesStartsAs"
+	# The states are the user's own names.
+	_starts.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_starts.get_popup().auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_starts.item_selected.connect(func(index: int) -> void:
 		_default_index = index
 		_show_code()
@@ -363,6 +366,7 @@ func _move(index: int, by: int) -> void:
 	elif _default_index == target:
 		_default_index = index
 	_rebuild_list(target)
+	_show_picked_row()
 
 
 func _remove(index: int) -> void:
@@ -385,6 +389,14 @@ func _on_add_pressed() -> void:
 	_finish_edit(true)
 	_entries.append({"orig": "", "name": _fresh_name(), "note": ""})
 	_rebuild_list(_entries.size() - 1)
+	_show_picked_row()
+
+
+## Scrolls the picked state into sight, once the list has laid its rows out.
+func _show_picked_row() -> void:
+	(func() -> void:
+		if is_instance_valid(_tree) and _tree.get_selected() != null:
+			_tree.scroll_to_item(_tree.get_selected())).call_deferred()
 
 
 ## A name for a state added in this window: NEW_STATE, then NEW_STATE_2, and so on.

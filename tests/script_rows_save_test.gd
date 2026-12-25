@@ -79,6 +79,11 @@ static func run() -> bool:
 		["what was not written is still chosen", [_item(window, first, "land").is_checked(0), _item(window, first, "jump").get_text(window.WORDS_COLUMN)], [false, "Jump {height} high"]],
 	]) and ok
 
+	ok = SUPPORT.pins("script_rows_save_test", [["a sentence written is named in the line, not as members shown again",
+		[window._line.text.contains("members are shown again"),
+			load("res://addons/eventsheet/ace/annotation_writer.gd").annotation_lines({"member": "jump", "display_template": "Jump {height} high"})],
+		[false, PackedStringArray(["# @ace_display_template(\"Jump {height} high\")"])]]]) and ok
+
 	# Read-only.
 	unsaved.clear()
 	if OS.get_name() in ["Windows", "macOS"]:

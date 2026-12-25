@@ -54,7 +54,7 @@ static func write(path: String, seen: String, sentences: Array, ticks: Array, ol
 			var lines: PackedStringArray = writer.annotation_lines(edit as Dictionary)
 			for line: String in lines:
 				said.append("%s above %s" % [line, str((edit as Dictionary).get("member", ""))])
-			if lines.is_empty():
+			if lines.is_empty() and (edit as Dictionary).has("hidden"):
 				said.append(EventSheetL10n.translate("the members are shown again"))
 	for member: Variant in old_names:
 		var shim: Dictionary = writer.forwarding_shim(text, str(old_names[member]), str(member))

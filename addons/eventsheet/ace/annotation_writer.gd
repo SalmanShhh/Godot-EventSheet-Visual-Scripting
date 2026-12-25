@@ -397,6 +397,8 @@ static func _two_hash_annotation_lines(edit: Dictionary) -> PackedStringArray:
 		output.append("## @ace_category(\"%s\")" % _quoted(str(edit["category"])))
 	if edit.has("description"):
 		output.append("## @ace_description(\"%s\")" % _quoted(str(edit["description"])))
+	if not str(edit.get("display_template", "")).strip_edges().is_empty():
+		output.append("## @ace_display_template(\"%s\")" % _quoted(str(edit["display_template"]).strip_edges()))
 	var params: Dictionary = edit.get("params", {}) as Dictionary
 	for param_id: Variant in params:
 		var spec: Dictionary = params[param_id] as Dictionary

@@ -52,6 +52,8 @@ func confirm_one(finding: Dictionary) -> void:
 
 ## The whole sheet: the safe fixes ticked, and the ones that change how the game runs.
 func open_batch() -> void:
+	# A .gd opened as a preview holds only a skeleton of its rows; the findings are of the whole sheet.
+	_dock._ace_apply._unlock_preview_for_edit()
 	_finding = {}
 	var found: Array[Dictionary] = _dock._optimiser.findings()
 	_safe = EventSheetPerformanceFindings.safe(found)
