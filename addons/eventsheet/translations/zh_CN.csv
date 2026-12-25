@@ -12517,3 +12517,16 @@ Condition: %s,条件: %s
 Event: %s,事件: %s
 "Nothing added: no condition or event says ""%s"". To add an action, say what to do.",未添加任何内容：没有条件或事件表示“%s”。要添加动作，请输入要做什么。
 "Added as %s. It can also be %s: undo, type it again and choose that line under the field.",已添加为 %s。它也可以是 %s：请撤销，重新输入，并在输入框下方选择那一行。
+"A high-pass cutoff in Hz, between 20 and 20500. A bus with no high-pass gets one while the card holds, and loses it again.",高通截止频率（Hz），20 到 20500。没有高通的总线会在卡片持续期间添加一个，之后移除。
+"The distortion's drive, from 0 to 1. A bus with no distortion gets one while the card holds, and loses it again.",失真的驱动量，0 到 1。没有失真的总线会在卡片持续期间添加一个，之后移除。
+"How loud the echo is, from 0 to 1. A bus with no delay gets one while the card holds, and loses it again.",回声的响度，0 到 1。没有延迟效果的总线会在卡片持续期间添加一个，之后移除。
+"Where the sweep ends, -1 left to 1 right. It starts on the other side. A bus with no panner gets one while the card holds.",扫动结束的位置，-1 为左，1 为右。从另一侧开始。没有声像器的总线会在卡片持续期间添加一个。
+"How much of the chorus is heard, from 0 to 1. A bus with no chorus gets one while the card holds, and loses it again.",合唱效果的可闻量，0 到 1。没有合唱的总线会在卡片持续期间添加一个，之后移除。
+"The pitch scale: 1 is unchanged, 0.5 an octave down. It is heavy work for the computer, so give it a bus of its own.",音高倍率：1 为不变，0.5 为低一个八度。它很耗性能，请给它单独的总线。
+Thin,变薄
+Crunch,失真
+Echo,回声
+Pan sweep,声像扫动
+Wobble,摇晃
+The time between echoes.,两次回声之间的时间。
+"What happens to the bus: one setting of one audio effect moves, or one of its effects is switched on.",总线发生什么变化：移动某个音频效果的一项设置，或开启总线上的一个效果。

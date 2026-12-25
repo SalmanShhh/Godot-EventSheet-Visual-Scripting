@@ -12517,3 +12517,16 @@ Condition: %s,Condition : %s
 Event: %s,Événement : %s
 "Nothing added: no condition or event says ""%s"". To add an action, say what to do.","Rien n'a été ajouté : aucune condition ni aucun événement ne dit « %s ». Pour ajouter une action, dites quoi faire."
 "Added as %s. It can also be %s: undo, type it again and choose that line under the field.","Ajouté comme %s. Cela peut aussi être %s : annulez, retapez-le et choisissez cette ligne sous le champ."
+"A high-pass cutoff in Hz, between 20 and 20500. A bus with no high-pass gets one while the card holds, and loses it again.","La coupure d'un passe-haut en Hz, entre 20 et 20500. Un bus sans passe-haut en reçoit un tant que la carte tient, puis le perd."
+"The distortion's drive, from 0 to 1. A bus with no distortion gets one while the card holds, and loses it again.","Le drive de la distorsion, de 0 à 1. Un bus sans distorsion en reçoit une tant que la carte tient, puis la perd."
+"How loud the echo is, from 0 to 1. A bus with no delay gets one while the card holds, and loses it again.","Le volume de l'écho, de 0 à 1. Un bus sans délai en reçoit un tant que la carte tient, puis le perd."
+"Where the sweep ends, -1 left to 1 right. It starts on the other side. A bus with no panner gets one while the card holds.","Là où le balayage finit, de -1 à gauche à 1 à droite. Il part de l'autre côté. Un bus sans panoramique en reçoit un tant que la carte tient."
+"How much of the chorus is heard, from 0 to 1. A bus with no chorus gets one while the card holds, and loses it again.","La part de chorus entendue, de 0 à 1. Un bus sans chorus en reçoit un tant que la carte tient, puis le perd."
+"The pitch scale: 1 is unchanged, 0.5 an octave down. It is heavy work for the computer, so give it a bus of its own.","L'échelle de hauteur : 1 ne change rien, 0.5 descend d'une octave. C'est lourd pour l'ordinateur, donnez-lui son propre bus."
+Thin,Amincir
+Crunch,Saturer
+Echo,Écho
+Pan sweep,Balayage stéréo
+Wobble,Onduler
+The time between echoes.,Le temps entre deux échos.
+"What happens to the bus: one setting of one audio effect moves, or one of its effects is switched on.","Ce qui arrive au bus : un réglage d'un effet audio bouge, ou l'un de ses effets est activé."

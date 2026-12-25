@@ -152,7 +152,7 @@ static func _bus_pins() -> bool:
 	return SUPPORT.pins(TEST_NAME, [
 		["the Bus Effect card is in the Add box", str(kind.get("label", "")), "Bus Effect For A Time"],
 		["it is a Sound card", str(kind.get("category", "")), "audio"],
-		["its four ways are the shipped ones", how, "options:muffle=Muffle,dive=Dive,wash=Wash,switch=Switch an effect on"],
+		["its ways are the four there were, then the six added after them", how, "options:muffle=Muffle,dive=Dive,wash=Wash,switch=Switch an effect on,thin=Thin,crunch=Crunch,echo=Echo,pan_sweep=Pan sweep,wobble=Wobble,pitch=Pitch"],
 		["a new card muffles the Master bus", [start.get("bus"), start.get("how")], ["Master", "muffle"]],
 		["down to 400 Hz, for half a second, and back over 0.2 s", [start.get("to"), start.get("seconds"), start.get("back_seconds")], [400.0, 0.5, 0.2]],
 		["a muffle is held between 20 and 20500 Hz", [script.call("bus_value_for", "muffle", 5.0), script.call("bus_value_for", "muffle", 90000.0)], [20.0, 20500.0]],

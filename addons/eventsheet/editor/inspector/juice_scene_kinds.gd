@@ -45,7 +45,10 @@ const GLOW_STRENGTH: String = "glow_intensity"
 const SPRING_KICKS: Dictionary = {"scale": Vector2(3.0, 3.0), "position": Vector2(0.0, -200.0), "rotation": 8.0}
 
 ## The ways a Bus Effect card changes a bus.
-const BUS_WAYS: String = "options:muffle=Muffle,dive=Dive,wash=Wash,switch=Switch an effect on"
+const BUS_WAYS: String = "options:muffle=Muffle,dive=Dive,wash=Wash,switch=Switch an effect on,thin=Thin,crunch=Crunch,echo=Echo,pan_sweep=Pan sweep,wobble=Wobble,pitch=Pitch"
+
+## The number a Bus Effect card starts with when a way is picked, since one way's number means nothing to another.
+const BUS_WAY_STARTS: Dictionary = {"muffle": 400.0, "dive": -12.0, "wash": 0.5, "thin": 2000.0, "crunch": 0.6, "echo": 0.5, "pan_sweep": 1.0, "wobble": 0.6, "pitch": 0.7}
 
 
 static func fields() -> Script:
@@ -297,14 +300,15 @@ static func _light_look_sound_kinds(family_of: Dictionary) -> Array:
 			"Holds an effect of an audio bus for a time and puts it back: a low-pass that muffles the world when you are hurt. An effect the bus lacks is added at its end for the card and taken off again when the card is done, so the bus is left as it was. Never shown in the editor.",
 			family_of, [
 				{"key": "bus", "label": "Bus", "drawer": "bus", "default": "Master"},
-				{"key": "how", "label": "Way", "drawer": BUS_WAYS, "default": "muffle", "redraw": true},
+				{"key": "how", "label": "Way", "drawer": BUS_WAYS, "default": "muffle", "redraw": true, "on_change": bus_way_picked},
 				{"key": "to", "label": "To", "drawer": "num", "default": 400.0, "visible_when": bus_has_a_value},
+				{"key": "delay_ms", "label": "Delay", "drawer": "num", "default": 250.0, "unset": 250.0, "suffix": "ms", "show_if": "how==echo"},
 				{"key": "slot", "label": "Effect number", "drawer": "int", "whole": true, "default": 0, "show_if": "how==switch"},
 				{"key": "bus_says", "label": "", "drawer": "note", "text": bus_says, "hide_empty": true, "warn_when": bus_value_off},
 				_over("For", 0.5),
 				{"key": "back_seconds", "label": "Back over", "drawer": "unit:time", "default": 0.2, "visible_when": bus_has_a_value}
 			], {"bus": "Master", "how": "muffle", "to": 400.0, "seconds": 0.5, "back_seconds": 0.2}, [],
-			["muffle", "low pass", "underwater", "reverb", "duck", "audio effect"])
+			["muffle", "low pass", "underwater", "reverb", "duck", "audio effect", "thin", "high pass", "radio", "crunch", "distortion", "echo", "delay", "pan", "wobble", "chorus", "dizzy", "pitch"])
 	]
 
 
@@ -626,6 +630,11 @@ static func look_choices() -> String:
 	return ",".join(made)
 
 
+## Picking a way writes that way's starting number.
+static func bus_way_picked(_card: Dictionary, _edited: Object, way: Variant) -> Dictionary:
+	return {"to": BUS_WAY_STARTS[way]} if BUS_WAY_STARTS.has(way) else {}
+
+
 ## Whether a way of changing a bus has a number to give.
 static func bus_has_a_value(card: Dictionary) -> bool:
 	return str(card.get("how", "muffle")) != "switch"
@@ -640,6 +649,18 @@ static func bus_says(card: Dictionary) -> String:
 			return EventSheetL10n.translate("How much of the reverb is heard, from 0 to 1. A bus with no reverb gets one while the card holds, and loses it again.")
 		"switch":
 			return EventSheetL10n.translate("Effect 0 is the first effect on the bus. It is switched on, then put back to how it was.")
+		"thin":
+			return EventSheetL10n.translate("A high-pass cutoff in Hz, between 20 and 20500. A bus with no high-pass gets one while the card holds, and loses it again.")
+		"crunch":
+			return EventSheetL10n.translate("The distortion's drive, from 0 to 1. A bus with no distortion gets one while the card holds, and loses it again.")
+		"echo":
+			return EventSheetL10n.translate("How loud the echo is, from 0 to 1. A bus with no delay gets one while the card holds, and loses it again.")
+		"pan_sweep":
+			return EventSheetL10n.translate("Where the sweep ends, -1 left to 1 right. It starts on the other side. A bus with no panner gets one while the card holds.")
+		"wobble":
+			return EventSheetL10n.translate("How much of the chorus is heard, from 0 to 1. A bus with no chorus gets one while the card holds, and loses it again.")
+		"pitch":
+			return EventSheetL10n.translate("The pitch scale: 1 is unchanged, 0.5 an octave down. It is heavy work for the computer, so give it a bus of its own.")
 	return EventSheetL10n.translate("The cutoff in hertz, between 20 and 20500. A bus with no low-pass gets one while the card holds, and loses it again.")
 
 
@@ -649,8 +670,12 @@ static func bus_value_off(card: Dictionary) -> bool:
 	match str(card.get("how", "muffle")):
 		"dive":
 			return value < -80.0 or value > 24.0
-		"wash":
+		"wash", "crunch", "echo", "wobble":
 			return value < 0.0 or value > 1.0
+		"pan_sweep":
+			return value < -1.0 or value > 1.0
+		"pitch":
+			return value < 0.01 or value > 16.0
 		"switch":
 			return false
 	return value < 20.0 or value > 20500.0

@@ -2333,6 +2333,10 @@ static func _scene_card_lines() -> PackedStringArray:
 		"\tvar mix: Script = _bus_mix()",
 		"\tif mix != null and is_inside_tree():",
 		"\t\tmix.call(\"sweep\", get_tree().root, bus, how, resting, over)",
+		"\tif over <= 0.0 or not is_inside_tree():",
+		"\t\t_bus_rest_let_go(bus, how)",
+		"\telse:",
+		"\t\tget_tree().create_timer(over).timeout.connect(Callable(get_script(), \"_bus_rest_let_go\").bind(bus, how))",
 		"\tif not _added_effects.has(bus + \"|\" + how):",
 		"\t\treturn",
 		"\tif over <= 0.0 or not is_inside_tree():",
@@ -2504,13 +2508,18 @@ static func _scene_card_lines() -> PackedStringArray:
 		"\t\ttree.set(parameter, value)",
 		"",
 		"## The number a way of changing a bus can take: a cutoff in hertz for a muffle, a level in decibels for a dive (an",
-		"## amplify of +400 dB would be the end of the speakers), a share of wet for a wash.",
+		"## amplify of +400 dB would be the end of the speakers), a share from 0 to 1 for a wash, a crunch, an echo or a wobble,",
+		"## a pan from -1 to 1 for a pan sweep, a pitch scale for a pitch.",
 		"## @ace_hidden",
 		"static func bus_value_for(how: String, value: float) -> float:",
 		"\tmatch how:",
 		"\t\t\"dive\":",
 		"\t\t\treturn clampf(value, -80.0, 24.0)",
-		"\t\t\"wash\":",
+		"\t\t\"pan_sweep\":",
+		"\t\t\treturn clampf(value, -1.0, 1.0)",
+		"\t\t\"pitch\":",
+		"\t\t\treturn clampf(value, 0.01, 16.0)",
+		"\t\t\"wash\", \"crunch\", \"echo\", \"wobble\":",
 		"\t\t\treturn clampf(value, 0.0, 1.0)",
 		"\treturn clampf(value, 20.0, 20500.0)"
 	])
@@ -2950,11 +2959,39 @@ enum BusWay {
 	## Adds reverb to the bus.
 	WASH,
 	## Switches on an effect the bus already has.
-	SWITCH
+	SWITCH,
+	## Cuts the low end of the bus, as a small radio or ringing ears would (a high-pass, its cutoff in Hz).
+	THIN,
+	## Adds grit to the bus (a distortion, its drive from 0 to 1).
+	CRUNCH,
+	## Makes the bus ring on after itself (a delay, its echo level from 0 to 1 and its delay in ms).
+	ECHO,
+	## Moves the bus across the speakers, from the far side to the pan given (-1 left to 1 right).
+	PAN_SWEEP,
+	## Makes the bus waver, for a dizzy or underwater moment (a chorus, its wet from 0 to 1).
+	WOBBLE,
+	## Plays the bus higher or lower (a pitch shift, its pitch scale, 1 unchanged).
+	PITCH
 }
 
 ## The word a card keeps for each BusWay, in the enum's order.
-const BUS_WAY_WORDS: PackedStringArray = ["muffle", "dive", "wash", "switch"]
+const BUS_WAY_WORDS: PackedStringArray = ["muffle", "dive", "wash", "switch", "thin", "crunch", "echo", "pan_sweep", "wobble", "pitch"]
+## For each way after SWITCH: the audio effect it uses, the one property it moves, and the value that changes nothing.
+const BUS_TURNS: Dictionary = {
+	"thin": ["AudioEffectHighPassFilter", "cutoff_hz", 20.0],
+	"crunch": ["AudioEffectDistortion", "drive", 0.0],
+	"echo": ["AudioEffectDelay", "tap1_level_db", SILENT_ECHO_DB],
+	"pan_sweep": ["AudioEffectPanner", "pan", 0.0],
+	"wobble": ["AudioEffectChorus", "wet", 0.0],
+	"pitch": ["AudioEffectPitchShift", "pitch_scale", 1.0],
+}
+## The quietest tap a delay effect holds, in decibels.
+const SILENT_ECHO_DB: float = -60.0
+
+## The effects the ways after SWITCH hold, by bus and way, kept until the walk back ends so a second card reads no moved value.
+static var _turned_effects: Dictionary = {}
+## Where a muffle, a dive or a wash found its bus, by bus and way, for as long as any card holds it or walks it back.
+static var _bus_rests: Dictionary = {}
 
 ## The card being played this instant, so a typed function says what is wrong in its words; empty when code called it.
 var _card_in_play: Dictionary = {}
@@ -4082,12 +4119,13 @@ func _scene_look(card: Dictionary, seconds: float) -> void:
 	tween_scene_look(str(card.get("property", "glow_intensity")), float(card.get("to", NAN)), seconds, float(card.get("back_seconds", 0.3)), _target(card, "node", false))
 
 ## Holds an effect of an audio bus for `seconds`: switches one that is already on the bus on (`BusWay.SWITCH`, with `slot`
-## its place), or muffles, dives or washes the bus (`to` is the cutoff in hertz, the level in decibels or the share of wet)
-## and puts it back by itself over `back_seconds`. An effect the bus lacks is added at its END, which moves none of the
-## others, and is taken off again when the way back is done.
+## its place), or changes the bus the way `how` says, `to` being that way's one number (a cutoff in Hz, a level in dB, a
+## wet, drive or echo level from 0 to 1, a pan or a pitch scale), and puts it back by itself over `back_seconds`. `delay_ms`
+## is the gap between echoes. An effect the bus lacks is added at its END, which moves none of the others, and is taken off
+## again when the way back is done.
 ## @ace_hidden
 func bus_effect_for(bus: String = "Master", how: BusWay = BusWay.MUFFLE, to: float = 400.0, seconds: float = 0.5,
-		back_seconds: float = 0.2, slot: int = 0) -> void:
+		back_seconds: float = 0.2, slot: int = 0, delay_ms: float = 250.0) -> void:
 	var index: int = AudioServer.get_bus_index(bus)
 	if index < 0:
 		_miss("names the bus \"%s\", which this project does not have" % bus)
@@ -4102,12 +4140,19 @@ func bus_effect_for(bus: String = "Master", how: BusWay = BusWay.MUFFLE, to: flo
 		AudioServer.set_bus_effect_enabled(index, slot, true)
 		_way_back_in(seconds, AudioServer.set_bus_effect_enabled.bind(index, slot, was_on))
 		return
+	var wanted: float = bus_value_for(word, to)
+	if BUS_TURNS.has(word):
+		if not is_inside_tree():
+			_miss("has to be in the scene tree to change a bus")
+			return
+		_turn_hold(bus, word, wanted, clampf(delay_ms, 1.0, 1500.0), seconds, get_tree().root)
+		_way_back_in(seconds, _turn_back.bind(bus, word, back_seconds))
+		return
 	var mix: Script = _bus_mix()
 	if mix == null or not is_inside_tree():
 		_miss("needs the bus mix file of the project")
 		return
-	var wanted: float = bus_value_for(word, to)
-	var resting: float = float(mix.call("read", bus, word))
+	var resting: float = _bus_rest_hold(bus, word, mix)
 	_bus_hold(bus, word)
 	mix.call("sweep", get_tree().root, bus, word, wanted, 0.0)
 	_way_back_in(seconds, _sweep_back.bind(bus, word, resting, back_seconds))
@@ -4119,7 +4164,154 @@ func _bus_effect(card: Dictionary, seconds: float) -> void:
 	if how >= 0:
 		way = how as BusWay
 	bus_effect_for(str(card.get("bus", "Master")), way, float(card.get("to", 400.0)), seconds,
-			float(card.get("back_seconds", 0.2)), int(card.get("slot", 0)))
+			float(card.get("back_seconds", 0.2)), int(card.get("slot", 0)), float(card.get("delay_ms", 250.0)))
+
+## Notes where a muffle, a dive or a wash found its bus, once however many cards hold it, and whether the effect the
+## project keeps there was switched on (asked before the value is, because reading it through `mix` switches it on). Gives the
+## value to walk back to.
+static func _bus_rest_hold(bus: String, way: String, mix: Script) -> float:
+	var key: String = bus + "|" + way
+	if not _bus_rests.has(key):
+		var kind: Variant = {"muffle": AudioEffectLowPassFilter, "dive": AudioEffectAmplify, "wash": AudioEffectReverb}[way]
+		var index: int = AudioServer.get_bus_index(bus)
+		var note: Dictionary = {"value": 0.0, "holds": 0, "effect": null, "enabled": true}
+		for slot: int in range(AudioServer.get_bus_effect_count(index)):
+			if is_instance_of(AudioServer.get_bus_effect(index, slot), kind):
+				note["effect"] = AudioServer.get_bus_effect(index, slot)
+				note["enabled"] = AudioServer.is_bus_effect_enabled(index, slot)
+				break
+		note["value"] = float(mix.call("read", bus, way))
+		_bus_rests[key] = note
+	_bus_rests[key]["holds"] = int(_bus_rests[key]["holds"]) + 1
+	return float(_bus_rests[key]["value"])
+
+## Forgets one card's note of where a bus rested. The last one switches the project's effect back off if it was off.
+static func _bus_rest_let_go(bus: String, way: String) -> void:
+	var key: String = bus + "|" + way
+	var note: Dictionary = _bus_rests.get(key, {})
+	if note.is_empty():
+		return
+	note["holds"] = int(note["holds"]) - 1
+	if int(note["holds"]) > 0:
+		return
+	_bus_rests.erase(key)
+	var index: int = AudioServer.get_bus_index(bus)
+	var slot: int = _slot_of(index, note["effect"])
+	if slot >= 0:
+		AudioServer.set_bus_effect_enabled(index, slot, bool(note["enabled"]))
+
+## The place of an effect on a bus, or -1 when it is not there.
+static func _slot_of(index: int, effect: Variant) -> int:
+	if index < 0 or effect == null:
+		return -1
+	for slot: int in range(AudioServer.get_bus_effect_count(index)):
+		if AudioServer.get_bus_effect(index, slot) == effect:
+			return slot
+	return -1
+
+## Takes one card's hold of the effect of a way after SWITCH and sets its number. The first card moves the last effect of
+## that kind on the bus, or adds one at the end of the bus, and notes how it was. A pan sweep walks from the far side over
+## `seconds`; every other way is at its value at once.
+static func _turn_hold(bus: String, way: String, to: float, delay_ms: float, seconds: float, host: Node) -> void:
+	var index: int = AudioServer.get_bus_index(bus)
+	if index < 0:
+		return
+	var key: String = bus + "|" + way
+	var kind: String = BUS_TURNS[way][0]
+	var property: String = BUS_TURNS[way][1]
+	var turn: Dictionary = _turned_effects.get(key, {})
+	var holds: int = 0
+	if not turn.is_empty():
+		_stop_walk(turn)
+		holds = int(turn["holds"])
+		if _slot_of(index, turn["effect"]) < 0:
+			turn = {}
+	if turn.is_empty():
+		var found: AudioEffect = null
+		for slot: int in range(AudioServer.get_bus_effect_count(index) - 1, -1, -1):
+			if AudioServer.get_bus_effect(index, slot).is_class(kind):
+				found = AudioServer.get_bus_effect(index, slot)
+				break
+		turn = {"effect": found, "added": found == null, "rest": {}, "enabled": true}
+		if found == null:
+			found = ClassDB.instantiate(kind)
+			found.set(property, BUS_TURNS[way][2])
+			if found is AudioEffectDelay:
+				found.tap2_active = false
+				found.feedback_active = true
+			AudioServer.add_bus_effect(index, found)
+			turn["effect"] = found
+		else:
+			turn["enabled"] = AudioServer.is_bus_effect_enabled(index, _slot_of(index, found))
+			var moved: PackedStringArray = PackedStringArray([property])
+			if found is AudioEffectDelay:
+				moved.append_array(PackedStringArray(["tap1_active", "tap1_delay_ms"]))
+			for name: String in moved:
+				turn["rest"][name] = found.get(name)
+		_turned_effects[key] = turn
+	turn["holds"] = holds + 1
+	var effect: AudioEffect = turn["effect"]
+	AudioServer.set_bus_effect_enabled(index, _slot_of(index, effect), true)
+	if effect is AudioEffectDelay:
+		effect.tap1_active = true
+		effect.tap1_delay_ms = delay_ms
+		if turn["added"]:
+			effect.feedback_delay_ms = delay_ms
+		effect.tap1_level_db = maxf(linear_to_db(to), SILENT_ECHO_DB)
+	elif effect is AudioEffectPanner and seconds > 0.0:
+		effect.pan = -to
+		var walk: Tween = host.create_tween()
+		walk.tween_property(effect, property, to, seconds)
+		turn["walk"] = walk
+	else:
+		effect.set(property, to)
+
+## Stops the walk an effect is on, the sweep of a pan or a way back.
+static func _stop_walk(turn: Dictionary) -> void:
+	var walk: Tween = turn.get("walk") as Tween
+	if walk != null and walk.is_valid():
+		walk.kill()
+
+## Gives back one card's hold of a way after SWITCH. The last card to let go walks the number home over `over` seconds, on
+## the root of the tree, which no scene change can free.
+static func _turn_let_go(bus: String, way: String, over: float, host: Node) -> void:
+	var turn: Dictionary = _turned_effects.get(bus + "|" + way, {})
+	if turn.is_empty():
+		return
+	turn["holds"] = int(turn["holds"]) - 1
+	if int(turn["holds"]) > 0:
+		return
+	_stop_walk(turn)
+	var property: String = BUS_TURNS[way][1]
+	if over > 0.0 and host != null:
+		var walk: Tween = host.create_tween()
+		walk.tween_property(turn["effect"], property, BUS_TURNS[way][2] if turn["added"] else turn["rest"][property], over)
+		walk.tween_callback(_turn_end.bind(bus, way))
+		turn["walk"] = walk
+		return
+	_turn_end(bus, way)
+
+## Ends a way after SWITCH: the effect a card added comes off the bus, and one the project had is put back as it was.
+static func _turn_end(bus: String, way: String) -> void:
+	var key: String = bus + "|" + way
+	var turn: Dictionary = _turned_effects.get(key, {})
+	if turn.is_empty() or int(turn["holds"]) > 0:
+		return
+	_turned_effects.erase(key)
+	var index: int = AudioServer.get_bus_index(bus)
+	var slot: int = _slot_of(index, turn["effect"])
+	if turn["added"]:
+		if slot >= 0:
+			AudioServer.remove_bus_effect(index, slot)
+		return
+	for name: String in turn["rest"]:
+		turn["effect"].set(name, turn["rest"][name])
+	if slot >= 0:
+		AudioServer.set_bus_effect_enabled(index, slot, bool(turn["enabled"]))
+
+## A card's time is up, or the player is stopping: give its hold of a way after SWITCH back.
+func _turn_back(bus: String, way: String, over: float) -> void:
+	_turn_let_go(bus, way, over, get_tree().root if is_inside_tree() else null)
 
 ## Slows the animations and particles under a node to `speed` times their own for `seconds`, and puts their speed back. A
 ## node of your own code has no speed to slow, and Godot has nothing to slow it with. The speed is the node's own, which
