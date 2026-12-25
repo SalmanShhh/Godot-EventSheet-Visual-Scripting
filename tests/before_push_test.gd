@@ -99,7 +99,17 @@ static func _what_a_change_calls_for() -> bool:
 		["a shot is read again when its sheet changed",
 			PUSH.shots_of_sheets([{"name": "one", "source": "res://a.gd"}, {"name": "two", "source": "res://b.gd"}],
 				PackedStringArray(["a.gd"])).size(), 1],
+		["a changed row word reads every picture that shows a sheet", _read_for("addons/eventforge/registration/core_aces.gd"),
+			["one", "two"]],
+		["and so does a changed pack", _read_for("eventsheet_addons/timer/timer_behavior.gd"), ["one", "two"]],
+		["a guide reads none of them", _read_for("docs/GETTING-STARTED.md"), []],
 	])
+
+
+static func _read_for(path: String) -> Array:
+	var changed: PackedStringArray = PackedStringArray([path])
+	var shots: Array = [{"name": "one", "source": "res://a.gd"}, {"name": "two", "source": "res://b.gd"}, {"name": "window"}]
+	return PUSH.shots_to_read(shots, changed, PUSH.kinds_of(changed)).map(func(shot: Dictionary) -> String: return shot["name"])
 
 
 static func _write(path: String, text: String) -> void:

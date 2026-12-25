@@ -47,7 +47,7 @@ func _init() -> void:
 	_tests_for(kinds)
 	_help_pages(kinds)
 	_vocabulary(kinds)
-	_picture_readings(changed)
+	_picture_readings(changed, kinds)
 	_main_run()
 	if _failed == 0:
 		print("before push: nothing found. GitHub runs everything.")
@@ -266,23 +266,33 @@ func _vocabulary(kinds: Dictionary) -> void:
 	_report("vocabulary reference", problems, GODOT + "tools/vocabulary_doc.gd", started)
 
 
-## The words of a picture's own sheets, for the pictures whose sheet changed.
-func _picture_readings(changed: PackedStringArray) -> void:
+## The words of a picture's own sheets, for the pictures this change could have made stale.
+func _picture_readings(changed: PackedStringArray, kinds: Dictionary) -> void:
 	var list: Variant = JSON.parse_string(FileAccess.get_file_as_string(PICTURE_BYTES.DEFAULT_LIST))
-	var touched: Array = shots_of_sheets((list as Dictionary).get("shots", []) if list is Dictionary else [], changed)
+	var touched: Array = shots_to_read((list as Dictionary).get("shots", []) if list is Dictionary else [], changed, kinds)
 	if touched.is_empty():
-		print("  skipped  picture readings - no sheet a picture shows changed")
+		print("  skipped  picture readings - no plugin code, words, packs or pictured sheet changed")
 		return
 	var started: int = Time.get_ticks_msec()
 	load("res://addons/eventforge/importer/lift_cache.gd").enabled = false
 	var fingerprints: GDScript = load("res://tools/doc_shots/fingerprints.gd")
 	var problems: PackedStringArray = PackedStringArray()
+	var stale: PackedStringArray = PackedStringArray()
 	for shot: Dictionary in touched:
 		var recorded: Dictionary = shot.get("fingerprint", {})
 		if str(recorded.get("reading", "")) != str(fingerprints.reading(PICTURE_BYTES.sources_of(shot))):
 			problems.append("%s: reading moved" % shot.get("name", ""))
+			stale.append(str(shot.get("name", "")))
 	_report("picture readings (%d)" % touched.size(), problems,
-		"powershell -File tools/doc_shots.ps1 -Out <folder> -Install -Only <names>", started)
+		"powershell -File tools/doc_shots.ps1 -Out <folder> -Install -Only %s" % ",".join(stale), started)
+
+
+## The words in a picture come from the vocabulary and the editor as much as from its sheet, so a change to
+## either (or to a pack, which brings rows of its own) reads every picture that shows a sheet.
+static func shots_to_read(shots: Array, changed: PackedStringArray, kinds: Dictionary) -> Array:
+	if not (kinds.has("editor") or kinds.has("words") or kinds.has("packs")):
+		return shots_of_sheets(shots, changed)
+	return shots.filter(func(shot: Dictionary) -> bool: return not PICTURE_BYTES.sources_of(shot).is_empty())
 
 
 ## The shots that open one of the changed files.
