@@ -116,7 +116,7 @@ no row writes stays as a GDScript block inside the event, and nothing you typed 
 
 ## Eight short tours
 
-The Start page's **Learn** column lists **Learn GDScript by building**. Pick a tour - Variables, If and else,
+The Start page's **Learn** tab lists **Learn GDScript by building**. Pick a tour - Variables, If and else,
 Loops, Functions, Signals, Waiting, Choosing by value or Your own class - and a tour window opens beside the
 sheet. Each tour has five steps. The first names a folder for the practice game (`res://practice_game/` unless
 you change it) and writes a script and a scene there only when you press **Start**; a file that is already

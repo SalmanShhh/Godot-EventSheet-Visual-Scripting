@@ -6,6 +6,42 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Changed: Add Variable and Edit Variable are one plain form
+
+- Name, Type, Value, Description, Inspector and the line of Code. Look, Group, Belongs to, Keyword, Multiplayer and On change are behind Advanced, which opens by itself on a variable that uses one of them. The window no longer scrolls, and Add waits until what you typed can be added.
+- A look's own settings and the pictured list of looks are behind the \"More...\" button beside Look. Category, Subgroup and the name prefix are behind the one beside Group. The show and lock rules, the setter and the getter are behind the one beside On change.
+- Constant and Static are ticks in the Keyword row; \"Belongs to\" says This object, This event or The whole project.
+
+### Changed: Create Function and Edit Function are one plain form
+
+- Name, Kind, Parameters with Add Parameter, Description, Share and the line of Code, with no heading, preview card or help panel, and no scrolling. What a field means is on its tooltip.
+- The Inspector button field is behind Advanced on every sheet, with one warning line where the sheet would not run it in the editor. Advanced opens by itself on a function that has a button.
+
+### Fixed: confirming Edit Function with nothing changed leaves the script as it was
+
+- One function of the input gestures showcase compiled differently after an edit window was confirmed untouched.
+
+### Fixed: Compare, Match, the enum window and a long Code box
+
+- Compare, Match and Edit enum no longer carry explaining lines or headings that repeat the title; each field's help is its tooltip, and the line of code stays.
+- A match that can be written no longer says what Done will do; the line under the fields is kept for a refusal or for actions that would be dropped.
+- A Code box over several lines in Parameters no longer shows a slice of the line below its last whole one.
+
+### Changed: Sheet Type is a plain form
+
+- Kind, Name, Works on, Icon, Description, Editor and Code, with Apply and Cancel. Family, tags, includes, uses and requires are behind Advanced, which opens by itself when one of them is set. Works on has Godot's own class picker beside it.
+- The explaining lines are tooltips, and what is wrong with a name or a class is one line under its field.
+
+### Changed: Rename is one field and one list of changes
+
+- New name, then a tree of every match grouped by file. A ticked line is written by Rename; an unticked one is named and left as it is (another file that uses the name, a mention inside quotes, a scene that cannot be rewritten). The same matches are renamed as before.
+- Each match is shown as the line of code it changes. What cannot be undone or would break is one short line under the tree, and a scene that already holds the new name is unticked before you press Rename.
+
+### Changed: the Start window is a plain Godot window
+
+- It is titled Event Sheets and has three tabs: New, Recent and Learn. New is a filter over one tree of every starter and showcase, each with a short line beside it and the longer words in its tooltip. The main button reads Create or Open for the picked row and is off when nothing is.
+- Opening an existing script, and in the plugin's own project opening its source, are the first rows of Recent. The box for showing the window when nothing is open is in Tools > Settings.
+
 ### Fixed: what you type in the add window and the quick add box
 
 - **left mouse button pressed**, **right click** and **left button pressed** are the mouse's button. They were read as the left and right arrow keys.
