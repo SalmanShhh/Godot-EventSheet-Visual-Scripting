@@ -12382,3 +12382,6 @@ Nothing yet,Пока ничего
 Just the editor,Только редактор
 Welcome to EventSheets - %d of %d,Добро пожаловать в EventSheets - %d из %d
 "Double-click the right lane (or press A), type print ""Hello!"" with the quotes, and press Enter.","Дважды щёлкните по правой дорожке (или нажмите A), введите print ""Hello!"" с кавычками и нажмите Enter."
+"Shorter menus: the everyday entries, here and in the right-click menus and the picker. Every key still works.","Короткие меню: только повседневные пункты - здесь, в меню правой кнопки и в окне выбора. Все клавиши по-прежнему работают."
+"Turns Simple Mode off, so every menu shows all of its entries.","Выключает простой режим, и каждое меню показывает все свои пункты."
+Show everything,Показать всё

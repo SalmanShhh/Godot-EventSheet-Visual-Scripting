@@ -122,7 +122,7 @@ beside it opens the four.
 
 | Run | What it does | Key |
 |-----|--------------|-----|
-| **Run Scene** | Save, then play the scene that uses this sheet's script |  |
+| **Run Scene** | Save, then play the scene that uses this sheet's script. A sheet that is on no node offers to attach it first, as one undo step |  |
 | **Debug scene** | The same run with the sheet's own debugger armed: Event Trace lights rows as they fire, Live Values streams the variables, breakpointed rows pause the game | unbound by default |
 | **Run with profiler** | The same run with the costs lens on. Play, stop, and every row wears what one fire of it cost |  |
 | **Play as host + client** | Two tagged copies of the game at once, for testing a networked one. It writes Godot's own Run Multiple Instances setting and says so |  |
@@ -266,10 +266,16 @@ strip; it stopped being one when the strip stopped needing calming.
 **Simple Mode does not touch the toolbar at all.** The strip is already at rest, and two calm strips
 that disagree about what is on them help nobody. What it does do, all of it:
 
+- **Shortens the Menu.** Each group shows its everyday entries and ends in **Show everything**, which
+  turns Simple Mode off. Sheet keeps New, Open, Save, Save As, Sheet Type, Behaviour library and Start
+  page; Add keeps events, conditions, actions, sections, comments, signal events, variables,
+  functions, sub-events, Or and Else; Edit keeps Copy, Paste, Undo, Redo and Find References; View
+  keeps Simple Mode, Sheet theme, Manual beside the sheet, Collapse and expand and Zoom; Tools keeps
+  Find in Project, Check Sheet for Errors, Attach to Selected Node, Welcome, the Tour and Report an
+  Issue. Every key still works.
 - **Trims the picker.** The advanced entries (script blocks, sub-conditions, pick filters, raw
   signal and enum plumbing) are hidden from the Add dialogs.
-- **Gates the right-click menus.** The same advanced entries disappear from the context menus, and
-  the Add menu's code item disables with a pointer at the toggle rather than vanishing.
+- **Gates the right-click menus.** The same advanced entries disappear from the context menus.
 - **Turns on reading mode.** Body comments render as italic captions, intent first and mechanics
   under it, on every open view. It is a view state: turning Simple Mode off restores the programmer
   look instantly and no row is touched.
@@ -281,7 +287,7 @@ that disagree about what is on them help nobody. What it does do, all of it:
   yours.
 
 Everything still works when it is off, and everything still works when it is on. It hides options,
-never abilities.
+never abilities. It turns itself on only when Welcome's first answer is that you are new to this.
 
 ## The one-time note
 

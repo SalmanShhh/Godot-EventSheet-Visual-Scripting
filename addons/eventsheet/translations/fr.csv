@@ -12382,3 +12382,6 @@ Nothing yet,Rien pour l'instant
 Just the editor,Juste l'éditeur
 Welcome to EventSheets - %d of %d,Bienvenue dans EventSheets - %d sur %d
 "Double-click the right lane (or press A), type print ""Hello!"" with the quotes, and press Enter.","Double-cliquez dans la colonne de droite (ou appuyez sur A), tapez print ""Hello!"" avec les guillemets et appuyez sur Entrée."
+"Shorter menus: the everyday entries, here and in the right-click menus and the picker. Every key still works.","Menus plus courts : les entrées de tous les jours, ici, dans les menus du clic droit et dans le sélecteur. Toutes les touches fonctionnent encore."
+"Turns Simple Mode off, so every menu shows all of its entries.",Désactive le mode simple : chaque menu affiche alors toutes ses entrées.
+Show everything,Tout afficher

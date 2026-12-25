@@ -12382,3 +12382,6 @@ Nothing yet,아직 없음
 Just the editor,편집기만
 Welcome to EventSheets - %d of %d,EventSheets에 오신 것을 환영합니다 - %d / %d
 "Double-click the right lane (or press A), type print ""Hello!"" with the quotes, and press Enter.","오른쪽 영역을 더블 클릭하거나 A를 누르고, 따옴표까지 print ""Hello!""를 입력한 뒤 Enter를 누르세요."
+"Shorter menus: the everyday entries, here and in the right-click menus and the picker. Every key still works.","짧은 메뉴: 여기와 오른쪽 클릭 메뉴, 선택기에서 자주 쓰는 항목만 보여 줍니다. 모든 단축키는 그대로 동작합니다."
+"Turns Simple Mode off, so every menu shows all of its entries.",간단 모드를 끄면 모든 메뉴가 항목을 전부 보여 줍니다.
+Show everything,모두 보기

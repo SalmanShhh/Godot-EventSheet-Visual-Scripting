@@ -2874,6 +2874,8 @@ func set_simple_mode(enabled: bool) -> void:
 ## buttons for a beginner would only make two calm strips that disagree about what is on them.
 ## (The picker and the right-click menus apply their own gates when they open.)
 func _apply_simple_mode_gates() -> void:
+	if _simple_mode or (_view_popup != null and _view_popup.has_meta(&"simple_menus")):
+		load("res://addons/eventsheet/editor/dock/simple_menus.gd").apply(self)
 	# Simple mode is the audience flag, so it is what decides these two by default. An
 	# explicit View-menu choice still wins; these only re-resolve the "nobody said" case.
 	_beginner_toolbar.apply_visibility()

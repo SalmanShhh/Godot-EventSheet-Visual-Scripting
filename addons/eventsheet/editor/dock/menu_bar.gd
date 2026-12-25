@@ -868,7 +868,7 @@ func build(root: Node) -> void:
 	view_popup.set_item_tooltip(view_popup.get_item_index(0), "Show/hide the generated-GDScript panel beside the sheet.")
 	display_menu.set_item_tooltip(display_menu.get_item_index(9), "Show/hide the trailing \"+ Add event…\" rows. Turn off for a cleaner, calmer sheet.")
 	display_menu.set_item_tooltip(display_menu.get_item_index(18), "On: every row's condition/action text starts at the same edge, so the sheet scans as a table. Off: the text follows each object's name, starting at a different point on every row. Drag the gap after an object name to set the width by hand.")
-	view_popup.set_item_tooltip(view_popup.get_item_index(11), "Hide the advanced/code entries (script blocks, sub-conditions, pick filters, match, signals/enums) from the right-click menus. Everything still works in Expert mode.")
+	view_popup.set_item_tooltip(view_popup.get_item_index(11), EventSheetL10n.translate("Shorter menus: the everyday entries, here and in the right-click menus and the picker. Every key still works."))
 	view_popup.set_item_tooltip(view_popup.get_item_index(12), "Turn the MCP server (AI-assistant tools) on/off. When off, connected AI clients see no tools and can't read or change your sheets. Takes effect live - no reconnect needed.")
 	split_menu.set_item_tooltip(split_menu.get_item_index(1), "Show/hide a second synchronized view of this sheet, side by side.")
 	split_menu.set_item_tooltip(split_menu.get_item_index(2), "Pop the sheet view out into its own window / bring it back.")

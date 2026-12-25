@@ -12382,3 +12382,6 @@ Nothing yet,暂时不用
 Just the editor,仅打开编辑器
 Welcome to EventSheets - %d of %d,欢迎使用 EventSheets - %d / %d
 "Double-click the right lane (or press A), type print ""Hello!"" with the quotes, and press Enter.","双击右侧栏（或按 A），输入 print ""Hello!""（包含引号），然后按 Enter。"
+"Shorter menus: the everyday entries, here and in the right-click menus and the picker. Every key still works.",精简菜单：这里、右键菜单和选择器只显示常用条目。所有按键仍然有效。
+"Turns Simple Mode off, so every menu shows all of its entries.",关闭简易模式，每个菜单都显示全部条目。
+Show everything,显示全部

@@ -12382,3 +12382,6 @@ Nothing yet,まだ何もしない
 Just the editor,エディターだけ開きます
 Welcome to EventSheets - %d of %d,EventSheets へようこそ - %d / %d
 "Double-click the right lane (or press A), type print ""Hello!"" with the quotes, and press Enter.","右のレーンをダブルクリック（または A を押す）して、引用符も含めて print ""Hello!"" と入力し、Enter を押します。"
+"Shorter menus: the everyday entries, here and in the right-click menus and the picker. Every key still works.",短いメニュー：ここでも、右クリックメニューやピッカーでも、ふだん使う項目だけを表示します。キーはすべて使えます。
+"Turns Simple Mode off, so every menu shows all of its entries.",シンプルモードをオフにし、すべてのメニューに全項目を表示します。
+Show everything,すべて表示
