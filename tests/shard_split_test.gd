@@ -14,6 +14,7 @@ class_name ShardSplitTest
 extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
+const TIMES_TOOL := preload("res://tools/test_times.gd")
 ## A stand-in file list: enough names to shard, in the order the runner hands them over.
 const SAMPLE_FILES: PackedStringArray = [
 	"a_test.gd", "b_test.gd", "c_test.gd", "d_test.gd", "e_test.gd",
@@ -31,7 +32,75 @@ static func run() -> bool:
 	ok = _test_a_malformed_shard_string_still_runs_everything_once() and ok
 	ok = _test_a_timing_budget_is_found_in_the_file_not_in_its_name() and ok
 	ok = _test_every_test_that_starts_a_clock_runs_in_the_tail() and ok
+	ok = _test_a_table_deals_the_longest_first() and ok
+	ok = _test_the_real_suite_lands_in_exactly_one_place() and ok
+	ok = _test_the_workflow_starts_every_shard() and ok
 	return ok
+
+
+## With measured times the longest file is dealt first and each next one to the shard holding the
+## least, and a shard still runs its own files in the listed order.
+static func _test_a_table_deals_the_longest_first() -> bool:
+	var times: Dictionary = {"g_test.gd": 9000, "f_test.gd": 5000, "a_test.gd": 4000, "gone_test.gd": 7000}
+	var ok: bool = _check("the longest file is dealt first, and each next one to the shard holding the least",
+		EventForgeTestRunner._shard_of(SAMPLE_FILES, "0/2", SAMPLE_SERIAL, times),
+		PackedStringArray(["b_test.gd", "e_test.gd", "g_test.gd"]))
+	ok = _check("and the rest are on the other",
+		EventForgeTestRunner._shard_of(SAMPLE_FILES, "1/2", SAMPLE_SERIAL, times),
+		PackedStringArray(["a_test.gd", "d_test.gd", "f_test.gd"])) and ok
+	ok = _check("with no table the deal is every n-th file of the list",
+		EventForgeTestRunner._shard_of(SAMPLE_FILES, "1/2", SAMPLE_SERIAL, {}),
+		PackedStringArray(["b_test.gd", "e_test.gd", "g_test.gd"])) and ok
+	return ok
+
+
+## The same claim on the files this checkout holds, dealt by the committed table: a new file with no
+## line, and a line for a file that is gone, must still leave every file in exactly one place.
+static func _test_the_real_suite_lands_in_exactly_one_place() -> bool:
+	var files: PackedStringArray = EventForgeTestRunner.listed_files()
+	var serial: PackedStringArray = EventForgeTestRunner.timing_files(files)
+	var table: Dictionary = EventForgeTestRunner.recorded_times()
+	var ok: bool = _check("the committed table is read", table.size() > 100, true)
+	var short_of_one: Dictionary = table.duplicate()
+	short_of_one.erase(short_of_one.keys()[0])
+	short_of_one["a_test_that_was_deleted_test.gd"] = 500000
+	var with_a_new_file: PackedStringArray = files.duplicate()
+	with_a_new_file.append("zz_a_file_added_today_test.gd")
+	var counts: Array = range(1, 13)
+	if not counts.has(_workflow_shards()):
+		counts.append(_workflow_shards())
+	var wrong: PackedStringArray = PackedStringArray()
+	for trial: Array in [["the committed table", files, table], ["a stale table", with_a_new_file, short_of_one],
+			["no table", files, {}]]:
+		for count: int in counts:
+			var seen: PackedStringArray = PackedStringArray()
+			for index: int in range(count):
+				seen.append_array(EventForgeTestRunner._shard_of(trial[1], "%d/%d" % [index, count], serial, trial[2]))
+			seen.append_array(EventForgeTestRunner._shard_of(trial[1], "tail", serial, trial[2]))
+			if _sorted(seen) != _sorted(trial[1]):
+				wrong.append("%s, %d shards" % [trial[0], count])
+	ok = _check("every file on disk runs exactly once, for 1 to 12 shards and the number CI uses", wrong,
+		PackedStringArray()) and ok
+	return ok
+
+
+## CI starts one job per number in the matrix, so a number missing from it is a shard nobody runs.
+static func _test_the_workflow_starts_every_shard() -> bool:
+	var workflow: String = FileAccess.get_file_as_string(TIMES_TOOL.WORKFLOW_PATH)
+	var found: RegExMatch = RegEx.create_from_string(
+		r"(?s)\n  shard:\n.*?\n        index: \[([0-9, ]+)\]").search(workflow)
+	var listed: PackedStringArray = PackedStringArray()
+	if found != null:
+		for number: String in found.get_string(1).split(",", false):
+			listed.append(number.strip_edges())
+	var wanted: PackedStringArray = PackedStringArray()
+	for index: int in range(_workflow_shards()):
+		wanted.append(str(index))
+	return _check("the matrix of suite jobs lists 0 to SHARDS-1", listed, wanted)
+
+
+static func _workflow_shards() -> int:
+	return TIMES_TOOL.workflow_shards(FileAccess.get_file_as_string(TIMES_TOOL.WORKFLOW_PATH))
 
 
 ## The claim the split's doc comment makes: across shards 0..n-1 plus the tail, every file appears

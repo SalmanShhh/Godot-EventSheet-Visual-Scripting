@@ -9,6 +9,11 @@ extends SceneTree
 
 const TESTS_DIR := "res://tests/"
 
+## Measured test times, read to deal the shards, and what a file with no line there weighs (about
+## the mean of the tests under a second, which the table leaves out).
+const TIMES_PATH := "res://tests/test_times.txt"
+const UNLISTED_MSEC := 300
+
 ## The compiler's default output path. A test that compiles a sheet without naming one writes here,
 ## in the project ROOT, and leaves the file behind - and while it is there it is one more script in
 ## res://, so a later test that walks the project's scripts counts it and a test that lists what the
@@ -297,8 +302,8 @@ func _append_progress(line: String) -> void:
 ## Sharding, for running the suite across several Godot processes at once (tools/run_tests_parallel.ps1
 ## drives it). The variable is read once, here:
 ##   unset      - every test, in one process, exactly as before;
-##   "k/n"      - shard k of n (0-based) of the PARALLEL-SAFE tests: the alphabetical list minus the
-##                shared-state tests and the timing tests, taking every n-th file from k;
+##   "k/n"      - shard k of n (0-based) of the PARALLEL-SAFE tests (everything but the shared-state
+##                and timing tests), dealt out by measured time (see _shard_of);
 ##   "tail"     - only what a shard skipped: the timing tests (a loaded machine fails them for the
 ##                wrong reason) and then DEFERRED_LAST, serially, after every shard has finished.
 ## Any test suite verdict is per process; the launcher is what turns N verdicts into one.
@@ -320,6 +325,13 @@ const TIMING_MARKER_PATTERN := "(?m)^const\\s+[A-Za-z_]*(BUDGET_MS|PARALLEL_UNSA
 ## appended last (in their listed order, not alphabetical). run_tests.gd excludes itself; the
 ## tests/fixtures/ subfolder is excluded automatically (get_files_at is non-recursive).
 func _test_files() -> PackedStringArray:
+	var files: PackedStringArray = _only_requested(listed_files())
+	return _shard_of(files, OS.get_environment(SHARD_VARIABLE).strip_edges(), timing_files(files),
+		recorded_times())
+
+
+## Every file a whole run takes up, in the order it takes them.
+static func listed_files() -> PackedStringArray:
 	var files: PackedStringArray = PackedStringArray()
 	var deferred: PackedStringArray = PackedStringArray()
 	for file: String in DirAccess.get_files_at(TESTS_DIR):
@@ -333,8 +345,19 @@ func _test_files() -> PackedStringArray:
 	for deferred_file: String in DEFERRED_LAST:
 		if deferred.has(deferred_file):
 			files.append(deferred_file)
-	files = _only_requested(files)
-	return _shard_of(files, OS.get_environment(SHARD_VARIABLE).strip_edges(), timing_files(files))
+	return files
+
+
+## The measured milliseconds by test file name, out of the committed table (`<file> <milliseconds>`
+## per line, written by tools/test_times.gd). No table, or no line for a file, is not an error: such a
+## file weighs UNLISTED_MSEC.
+static func recorded_times(path: String = TIMES_PATH) -> Dictionary:
+	var times: Dictionary = {}
+	for line: String in FileAccess.get_file_as_string(path).split("\n", false):
+		var parts: PackedStringArray = line.strip_edges().split(" ", false)
+		if parts.size() == 2 and parts[1].is_valid_int():
+			times[parts[0]] = int(parts[1])
+	return times
 
 
 ## The tests that must have the machine to themselves, out of `files`: the ones whose own source
@@ -355,13 +378,14 @@ static func timing_files(files: PackedStringArray) -> PackedStringArray:
 ## that belong in the serial tail. Pure, so the split itself is testable: every file lands in exactly
 ## one of the n shards or the tail, never in two and never in neither.
 ##
-## A plain round-robin over the alphabetical list, deliberately. Packing it by RECORDED DURATION
-## instead - longest test first, onto whichever shard is currently shortest - was built and measured
-## twice each on a quiet machine: 4 min 30 s round-robin against 4 min 04 s and 4 min 08 s packed,
-## about 9%. The bar for keeping a moving part (a durations file per process, merged and read back
-## by the split) was 10%, so it came out again and this stayed.
+## Longest first, each file to the shard holding the least so far, ties by name (`times` is
+## recorded_times()). Dealing by count alone left the longest of six shards 31 percent above a fair one
+## (740 s against 566 s of 63 minutes measured), and it moved every file after a new test to another
+## shard. The table is committed, never made during a run: two machines reading different tables would
+## leave a file that runs nowhere. With no table every file weighs the same and the deal is round-robin
+## over the alphabetical list.
 static func _shard_of(files: PackedStringArray, shard: String,
-		serial_files: PackedStringArray = PackedStringArray()) -> PackedStringArray:
+		serial_files: PackedStringArray = PackedStringArray(), times: Dictionary = {}) -> PackedStringArray:
 	if shard.is_empty():
 		return files
 	var tail: PackedStringArray = PackedStringArray()
@@ -376,10 +400,27 @@ static func _shard_of(files: PackedStringArray, shard: String,
 	var parts: PackedStringArray = shard.split("/")
 	var index: int = int(parts[0]) if parts.size() == 2 else 0
 	var count: int = maxi(int(parts[1]) if parts.size() == 2 else 1, 1)
+	var longest_first: Array = Array(parallel_safe)
+	longest_first.sort_custom(func(left: String, right: String) -> bool:
+		var left_msec: int = times.get(left, UNLISTED_MSEC)
+		var right_msec: int = times.get(right, UNLISTED_MSEC)
+		return left_msec > right_msec or (left_msec == right_msec and left < right))
+	var loads: PackedInt64Array = PackedInt64Array()
+	loads.resize(count)
+	var mine: Dictionary = {}
+	for file: String in longest_first:
+		var lightest: int = 0
+		for other: int in range(1, count):
+			if loads[other] < loads[lightest]:
+				lightest = other
+		loads[lightest] += int(times.get(file, UNLISTED_MSEC))
+		if lightest == index:
+			mine[file] = true
+	# A shard still runs its files in the listed order.
 	var picked: PackedStringArray = PackedStringArray()
-	for position: int in range(parallel_safe.size()):
-		if position % count == index:
-			picked.append(parallel_safe[position])
+	for file: String in parallel_safe:
+		if mine.has(file):
+			picked.append(file)
 	return picked
 
 
