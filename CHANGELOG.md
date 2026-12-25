@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: changing the editor's colour preset no longer freezes or closes Godot
+
+- Switching Editor Settings > Interface > Theme between dark and light with the plugin on could freeze or close Godot 4.7 and 4.8, losing unsaved sheets.
+- The sheet, behaviour and section icons now take the new colour at the next editor start, not at once. The EventSheet tab's icon still changes at once.
+- `tools/check_theme_switch.gd` switches the preset and back in a real editor with a sheet open.
+
 ### Added: small rows and words in Platformer Pathfinding
 
 - **Find Path To Nearest Ledge** and **Nearest Ledge** can look on `any` side, and **Tile Has State** can ask for any `slope`.

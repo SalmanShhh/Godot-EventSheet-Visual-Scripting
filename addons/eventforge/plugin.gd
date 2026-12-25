@@ -14,6 +14,8 @@ const PLUGIN_ICON_PATH: String = "res://addons/eventsheet/icons/eventsheet.svg"
 const KNOWN_SHEETS_PATH: String = "res://addons/eventforge/known_sheets.gd"
 ## Keeps the pack icons and the picker's section icons in the editor's icon colours (loaded by path).
 const PACK_ICON_IMPORTS_PATH: String = "res://addons/eventforge/editor/pack_icon_imports.gd"
+## A theme's light colours, loaded when the workspace is built (see _ensure_editor).
+const LIGHT_COLORS_PATH: String = "res://addons/eventsheet/theme/light_colors.gd"
 ## The way to the EventSheet and Script screens, which differs from Godot 4.8 (loaded by path).
 const WORKSPACE_DOOR_PATH: String = "res://addons/eventforge/editor/workspace_door.gd"
 ## The one ink the plugin icon is drawn in: the light grey Godot draws its own plain icons in on the
@@ -90,8 +92,12 @@ var _workspace_dock: EditorDock = null
 var _plugin_icon_refresh_pending: bool = false
 ## A start of the idle read of the scene indexes is waiting on its timer (see _schedule_scene_index_read).
 var _scene_index_read_pending: bool = false
-## The editor icon ink the plugin icon was last reimported for; never asked twice for the same one.
-var _plugin_icon_reimported_for: Color = Color(0.0, 0.0, 0.0, 0.0)
+## The editor's icon ink when the plugin entered the tree, and whether the imported icons were held up
+## against it yet. Imports are only redone for the ink this editor start began with (see icon_import_due).
+var _icon_ink_at_start: Color = Color(0.0, 0.0, 0.0, 0.0)
+var _icon_import_checked: bool = false
+## Held from the moment the workspace is built, so no theme switch has to compile it.
+var _light_colors_script: Script = null
 var _export_integrity_plugin: EditorExportPlugin = null
 # The On Project Export bake step. Loaded by path (it has no class_name on purpose, so registering it
 # never widens the boot compile) and typed as the engine base class.
@@ -204,33 +210,47 @@ static func inked_svg_texture(svg_text: String, ink: Color, scale: float) -> Tex
 
 
 ## Reimports the plugin svg when its imported texture is not in the editor's icon ink (the editor
-## theme changed between dark and light since it was imported). Waits for the first scan to finish,
+## theme was changed between dark and light since it was imported). Waits for the first scan to finish,
 ## because a reimport asked for during a scan is dropped. One 16 px read per editor start otherwise.
+##
+## Only at an editor start. A reimport asked for after a theme switch of the running editor froze or
+## closed Godot 4.7 and 4.8, so the sheet, pack and section icons keep their old colour until the next
+## start; the icon of the EventSheet tab is redrawn at once (see _refresh_workspace_dock_icon).
 func _refresh_plugin_icon_import() -> void:
 	var file_system: EditorFileSystem = get_editor_interface().get_resource_filesystem()
 	if file_system == null or not ResourceLoader.exists(PLUGIN_ICON_PATH):
 		return
+	var ink: Color = editor_icon_ink(get_editor_interface().get_editor_theme())
+	# Once the running editor has drawn in another ink, nothing is redone until the next start, even
+	# after a switch back.
+	if not ink.is_equal_approx(_icon_ink_at_start):
+		_icon_import_checked = true
 	if file_system.is_scanning():
 		if not file_system.filesystem_changed.is_connected(_refresh_plugin_icon_import):
 			file_system.filesystem_changed.connect(_refresh_plugin_icon_import, CONNECT_ONE_SHOT)
 		return
-	var ink: Color = editor_icon_ink(get_editor_interface().get_editor_theme())
 	var pack_icons: GDScript = load(PACK_ICON_IMPORTS_PATH)
 	# A pack whose import has the flag off gets it on and is imported again; a worker reads the disk, not this frame.
 	pack_icons.follow_in_background(file_system)
 	var to_import: PackedStringArray = PackedStringArray()
-	# Once per ink, found in it or not (a reimport an importer told not to follow the editor's colours
+	# Once, found in the ink or not (a reimport an importer told not to follow the editor's colours
 	# did not land in it is not asked again either), so a save does not read the icon's pixels back.
-	if not ink.is_equal_approx(_plugin_icon_reimported_for):
+	if icon_import_due(_icon_import_checked, _icon_ink_at_start, ink):
 		var imported: Texture2D = load(PLUGIN_ICON_PATH) as Texture2D
-		_plugin_icon_reimported_for = ink if imported != null else _plugin_icon_reimported_for
+		_icon_import_checked = imported != null
 		if imported != null and not is_in_ink(imported, ink):
-			# The theme changed since the colours were baked: the pack and section icons are baked
+			# The theme was changed since the colours were baked: the pack and section icons are baked
 			# the same way, so they come with the plugin's own.
 			to_import = pack_icons.all_icon_paths()
 			to_import.append(PLUGIN_ICON_PATH)
 	if not to_import.is_empty():
 		file_system.reimport_files(to_import)
+
+
+## True while the imported icons may still be redone: they have not been looked at yet and the editor
+## still draws in the ink it started with.
+static func icon_import_due(checked: bool, ink_at_start: Color, ink: Color) -> bool:
+	return not checked and ink.is_equal_approx(ink_at_start)
 
 
 func _on_editor_theme_changed() -> void:
@@ -803,7 +823,8 @@ func _enter_tree() -> void:
 	_watch_file_system_clicks(true)
 	# The @icon a sheet resource wears in the FileSystem is the imported svg, which the importer draws in
 	# the editor's colours of the day it ran. After a switch between a dark and a light editor theme it
-	# is redrawn once, so it does not stay pale on the light theme.
+	# is redrawn once, at this start, so it does not stay pale on the light theme.
+	_icon_ink_at_start = editor_icon_ink(get_editor_interface().get_editor_theme())
 	_schedule_plugin_icon_refresh()
 	# A pack added to the project while the editor runs is checked the same way once its files land.
 	var scanned: EditorFileSystem = get_editor_interface().get_resource_filesystem()
@@ -814,7 +835,7 @@ func _enter_tree() -> void:
 	_schedule_scene_index_read()
 	if scanned != null and not scanned.filesystem_changed.is_connected(_on_files_changed_for_scene_index):
 		scanned.filesystem_changed.connect(_on_files_changed_for_scene_index)
-	# A switch of the editor theme while the editor runs redraws the sheet resources' icon the same way.
+	# A switch of the editor theme while the editor runs redraws the tab's icon.
 	var base: Control = get_editor_interface().get_base_control()
 	if base != null and not base.theme_changed.is_connected(_on_editor_theme_changed):
 		base.theme_changed.connect(_on_editor_theme_changed)
@@ -1057,6 +1078,9 @@ func _ensure_editor() -> void:
 	# The selected function's fields: registered on the first function selection, through this door.
 	if "function_fields_door" in editor:
 		editor.set("function_fields_door", _register_function_fields)
+	# Loaded now, not by the first theme switch: that switch asks for it from inside the editor's own
+	# theme notification, and a script compiled there froze or closed Godot.
+	_light_colors_script = load(LIGHT_COLORS_PATH)
 	# Commit only after the whole build succeeds - see the docstring's clean-retry contract.
 	_event_sheet_editor = editor
 	# Deferred, so the workspace's first open does not wait for it.
