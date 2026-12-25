@@ -12,6 +12,9 @@
 # sorts the keys of every dictionary, so it is used only for a sheet with no script or one that does not
 # compile. Folders are kept after they are answered, the newest KEPT_SETS of them.
 #
+# user:// is shared by every project of the same name, so each folder says which project's it is and only
+# that project is offered it.
+#
 # Loaded by path by the plugin: when the workspace is freed, and at start only if the folder exists.
 @tool
 extends RefCounted
@@ -68,9 +71,21 @@ static func keep(dock: Control) -> int:
 			"opened": str(tab.get("disk_md5", ""))})
 	if entries.is_empty():
 		return 0
-	_write_manifest(folder, {"at": int(Time.get_unix_time_from_system()), "sheets": entries, "answered": false})
+	_write_manifest(folder, {"at": int(Time.get_unix_time_from_system()), "sheets": entries, "answered": false,
+		"project": project()})
 	_prune()
 	return entries.size()
+
+
+## The open project's own folder, spelled the same way on every start.
+static func project() -> String:
+	var folder: String = ProjectSettings.globalize_path("res://").simplify_path()
+	return folder.to_lower() if OS.get_name() == "Windows" else folder
+
+
+## True for a manifest of this project. One written before folders said whose they were counts as this one.
+static func _is_ours(manifest: Dictionary) -> bool:
+	return str(manifest.get("project", project())) == project()
 
 
 ## The sheets still to be offered, oldest closing first: each the manifest's entry with its "folder" and
@@ -79,7 +94,7 @@ static func pending() -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	for folder: String in _sets():
 		var manifest: Dictionary = _read_manifest(folder)
-		if manifest.is_empty() or bool(manifest.get("answered", false)):
+		if manifest.is_empty() or bool(manifest.get("answered", false)) or not _is_ours(manifest):
 			continue
 		for value: Variant in manifest.get("sheets", []):
 			var entry: Dictionary = (value as Dictionary).duplicate()
@@ -198,7 +213,10 @@ static func _sets() -> PackedStringArray:
 
 
 static func _prune() -> void:
-	var folders: PackedStringArray = _sets()
+	var folders: PackedStringArray = PackedStringArray()
+	for folder: String in _sets():
+		if _is_ours(_read_manifest(folder)):
+			folders.append(folder)
 	for index: int in range(folders.size() - KEPT_SETS):
 		# An unanswered set is never dropped: nobody has been asked about it yet.
 		if not bool(_read_manifest(folders[index]).get("answered", false)):
@@ -218,10 +236,5 @@ static func _read_manifest(folder: String) -> Dictionary:
 
 ## Written beside and renamed into place, so it is whole or absent.
 static func _write_manifest(folder: String, manifest: Dictionary) -> void:
-	var path: String = "%s/%s" % [folder, MANIFEST]
-	var file: FileAccess = FileAccess.open(path + ".tmp", FileAccess.WRITE)
-	if file == null:
-		return
-	file.store_string(JSON.stringify(manifest, "\t"))
-	file.close()
-	DirAccess.rename_absolute(ProjectSettings.globalize_path(path + ".tmp"), ProjectSettings.globalize_path(path))
+	var writer: GDScript = load("res://addons/eventforge/safe_file.gd")
+	writer.write("%s/%s" % [folder, MANIFEST], writer.text_bytes(JSON.stringify(manifest, "\t")))

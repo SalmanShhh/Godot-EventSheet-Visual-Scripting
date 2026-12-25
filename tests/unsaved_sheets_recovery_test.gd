@@ -91,6 +91,22 @@ static func run() -> bool:
 	rows.append(["a kept sheet does not write over a newer file", FileAccess.get_file_as_string(path), theirs])
 	fourth.free()
 
+	# Another project of the same name shares user://, and is offered nothing of this one's.
+	RECOVERY.answered(RECOVERY.pending())
+	var fifth: EventSheetEditor = EventSheetEditor.new()
+	fifth.setup(EventSheetResource.new())
+	fifth._current_sheet.events.append(_line("# from elsewhere"))
+	fifth._dirty = true
+	RECOVERY.keep(fifth)
+	fifth.free()
+	var manifest_path: String = str(RECOVERY.pending()[0]["folder"]).path_join(RECOVERY.MANIFEST)
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
+	manifest["project"] = "c:/somewhere/else/"
+	file = FileAccess.open(manifest_path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(manifest))
+	file.close()
+	rows.append(["another project's sheets are not offered", RECOVERY.pending().size(), 0])
+
 	for backup: String in EventSheetBackups.list_backups(path):
 		DirAccess.remove_absolute(backup)
 	RECOVERY.root_override = ""

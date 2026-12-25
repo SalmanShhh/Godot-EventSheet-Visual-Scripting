@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: kept unsaved sheets are offered only to their own project
+
+- Two projects of the same name share one `user://` folder, so one was offered the other's unsaved sheets. Each kept set now says which project folder it came from.
+
 ### Fixed: the outside-change window keeps what it throws away, with backups set to 0 too
 
 - With **Backups to keep** at 0, **Use the file on disk** lost the edits and **Keep mine** lost the file's version, while the window said both were kept. One copy of the version thrown away is now put in Sheet Backups whatever the setting says, and older copies are left.
