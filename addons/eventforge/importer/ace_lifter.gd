@@ -6974,9 +6974,9 @@ static func _template_to_regex(template: String, balanced: bool = false) -> RegE
 		if pattern.contains("(?<%s>" % param_name):
 			pattern += "\\k<%s>" % param_name
 		else:
-			# The frame time is `delta` and nothing longer: a factor written in front of it belongs to the rate,
+			# The frame time is `delta` or the call that answers it, and nothing longer: a factor written in front of it belongs to the rate,
 			# where the row shows it.
-			var wanted: String = "delta" if param_name == "delta_t" else (_argument_pattern() if balanced else "." + quantifier)
+			var wanted: String = "delta|get_process_delta_time\\(\\)|get_physics_process_delta_time\\(\\)" if param_name == "delta_t" else (_argument_pattern() if balanced else "." + quantifier)
 			pattern += "(?<%s>%s)" % [param_name, wanted]
 		cursor = close + 1
 	pattern += "$"

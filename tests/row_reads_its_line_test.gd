@@ -28,6 +28,13 @@ static func run() -> bool:
 				str(values["gravity"]).contains("+"), false) and ok
 	ok = SUPPORT.check("row_reads_its_line", "each factor is in its rate", rates,
 		["speed * 10.0", "98.0 * 0.25"]) and ok
+	var called: EventSheetResource = EventSheetGDScriptImporter.new().import_external_source(
+		SOURCE.replace("speed * 3.0 * delta", "speed * get_process_delta_time()"))
+	var called_rows: Array = []
+	_collect(called.events, called_rows)
+	ok = SUPPORT.check("row_reads_its_line", "the call that answers the frame time is the frame time",
+		called_rows.any(func(row: Resource) -> bool:
+			return (row.get("params") as Dictionary).get("delta_t", "") == "get_process_delta_time()"), true) and ok
 	sheet.external_source_path = "user://row_reads_its_line.gd"
 	ok = SUPPORT.check("row_reads_its_line", "and the file is written back unchanged",
 		str(EventSheetCompiler.echo(sheet, true).get("output", "")), SOURCE) and ok
