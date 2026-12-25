@@ -8405,7 +8405,9 @@ func _build_sheet_ace_sources() -> Array[Object]:
 func _build_addon_ace_definitions() -> Array[ACEDefinition]:
 	# Same scan, second registry: pack-defined Custom Block kinds (scripts extending
 	# EventSheetBlockKind) register here so a newly dropped kind is usable without a restart.
-	EventSheetBlockRegistry.rescan_pack_kinds()
+	# The file stamps of this one refresh, shared by the two scans that ask for them and then dropped.
+	var stats: Dictionary = {}
+	EventSheetBlockRegistry._rescan_pack_kinds_sharing(stats)
 	var sheet_paths: Array = _current_sheet.ace_provider_scripts if _current_sheet != null else []
 	# Folder scan + code-registered providers (EventForgeBridge.register_script_as_provider
 	# lets other plugins/tools extend the vocabulary without touching eventsheet_addons/).
@@ -8458,7 +8460,7 @@ func _build_addon_ace_definitions() -> Array[ACEDefinition]:
 	for path: String in provider_paths:
 		if not sheet_paths.has(path):
 			reflected_paths.append(path)
-	return EventSheetPackVocabularyCache.definitions_for(reflected_paths)
+	return EventSheetPackVocabularyCache.definitions_for(reflected_paths, stats)
 
 
 ## Loads and instantiates a provider script (Node/Resource/RefCounted) for reflection. Where the
@@ -8501,7 +8503,6 @@ func _refresh_exposed_node() -> void:
 		return
 	_exposed_node.setup(_ace_registry, _editor_param_store, _current_sheet, _param_resolver)
 	_exposed_node.set_undo_redo_manager(_undo_redo_adapter.get_manager())
-	_exposed_node.on_registry_refreshed()
 
 
 func _on_undo_requested() -> void:

@@ -179,10 +179,17 @@ static func rescan_pack_kinds() -> void:
 	_scan_pack_kinds()
 
 
-static func _scan_pack_kinds() -> void:
+## The rescan of a whole vocabulary refresh: `stats` holds the file stamps this refresh has taken, shared
+## with the rest of it, so each script is asked once.
+static func _rescan_pack_kinds_sharing(stats: Dictionary) -> void:
+	_ensure_built_ins()
+	_scan_pack_kinds(stats)
+
+
+static func _scan_pack_kinds(stats: Dictionary = {}) -> void:
 	var class_paths: Dictionary = _global_class_paths()
 	for script_path: String in EventSheetAddonScanner.list_addon_scripts():
-		if not _could_extend_block_kind(script_path, class_paths):
+		if not _could_extend_block_kind(script_path, class_paths, stats):
 			continue
 		var script: GDScript = load(script_path) as GDScript
 		if script == null or not _extends_block_kind(script):
@@ -214,29 +221,48 @@ static func _scan_pack_kinds() -> void:
 ## were not kinds. A base the walk cannot name (an inner class, a preload, a class missing from the
 ## project's class list) answers true, so the post-load check still decides: the answer is identical,
 ## this only skips files that provably cannot match.
-static func _could_extend_block_kind(script_path: String, class_paths: Dictionary = {}) -> bool:
-	return _chain_could_reach_block_kind(script_path, class_paths if not class_paths.is_empty() else _global_class_paths(), 0)
+static func _could_extend_block_kind(script_path: String, class_paths: Dictionary = {}, stats: Dictionary = {}) -> bool:
+	return _chain_could_reach_block_kind(script_path,
+		class_paths if not class_paths.is_empty() else _global_class_paths(), 0, stats)
 
 
-static func _chain_could_reach_block_kind(script_path: String, class_paths: Dictionary, depth: int) -> bool:
+## script path -> [its file stamp, its own `extends` line], so a rescan reads only a file that changed.
+static var _extends_lines: Dictionary = {}
+
+
+## The file's own top-level `extends` line, or "". The stamp is whole seconds and a length, so a line is kept
+## only once the second the file was written in is over: until then a same-length rewrite would not move it.
+static func _extends_line(script_path: String, stats: Dictionary) -> String:
+	var stamp: String = EventSheetPackVocabularyCache._file_stamp(script_path, stats)
+	var known: Array = _extends_lines.get(script_path, [])
+	if not known.is_empty() and known[0] == stamp:
+		return known[1]
+	var read_at: int = int(Time.get_unix_time_from_system())
+	var found: String = ""
+	for raw_line: String in FileAccess.get_file_as_string(script_path).split("\n"):
+		# An indented line is an inner class's extends, not the file's own.
+		if raw_line.strip_edges().begins_with("extends ") \
+				and not (raw_line.begins_with("	") or raw_line.begins_with(" ")):
+			found = raw_line.strip_edges()
+			break
+	if int(stamp.get_slice(":", 0)) < read_at:
+		_extends_lines[script_path] = [stamp, found]
+	return found
+
+
+static func _chain_could_reach_block_kind(script_path: String, class_paths: Dictionary, depth: int,
+		stats: Dictionary = {}) -> bool:
 	if depth > BASE_CHAIN_WALK_LIMIT:
 		return true
-	var source: String = FileAccess.get_file_as_string(script_path)
-	if source.is_empty():
-		return false
-	for raw_line: String in source.split("\n"):
-		var line: String = raw_line.strip_edges()
-		if not line.begins_with("extends "):
-			continue
-		if raw_line.begins_with("	") or raw_line.begins_with(" "):
-			continue  # an inner class's extends, not the file's own
+	var line: String = _extends_line(script_path, stats)
+	if not line.is_empty():
 		var base_name: String = line.substr("extends ".length()).strip_edges()
 		# A quoted path base names a script file: follow it. A preload() base is always worth loading.
 		if base_name.begins_with("\"") and base_name.ends_with("\"") and base_name.length() > 2:
 			var base_path: String = base_name.substr(1, base_name.length() - 2)
 			if base_path.ends_with("registration/block_kind.gd"):
 				return true
-			return _chain_could_reach_block_kind(base_path, class_paths, depth + 1)
+			return _chain_could_reach_block_kind(base_path, class_paths, depth + 1, stats)
 		if not base_name.is_valid_identifier():
 			return true
 		if ClassDB.class_exists(base_name):
@@ -245,7 +271,7 @@ static func _chain_could_reach_block_kind(script_path: String, class_paths: Dict
 			return true
 		if not class_paths.has(base_name):
 			return true
-		return _chain_could_reach_block_kind(str(class_paths[base_name]), class_paths, depth + 1)
+		return _chain_could_reach_block_kind(str(class_paths[base_name]), class_paths, depth + 1, stats)
 	return false  # no top-level extends: the implicit base is RefCounted, an engine class
 
 

@@ -90,13 +90,13 @@ static var _fields: PackedStringArray = PackedStringArray()
 ## Every definition the scripts at `paths` publish, in path order - each script's own definitions
 ## in the order a fresh reflection lists them. A path that is missing or is not a script adds
 ## nothing, as before.
-static func definitions_for(paths: Array[String]) -> Array[ACEDefinition]:
+static func definitions_for(paths: Array[String], stats: Dictionary = {}) -> Array[ACEDefinition]:
 	_read_disk()
 	_class_paths_built = false
 	last_remembered = PackedStringArray()
 	last_reflected = PackedStringArray()
 	var output: Array[ACEDefinition] = []
-	var stat_memo: Dictionary = {}
+	var stat_memo: Dictionary = stats
 	var autoloads: Dictionary = _autoload_names()
 	var changed: bool = false
 	for path: String in paths:
