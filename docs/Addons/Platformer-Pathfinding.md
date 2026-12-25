@@ -216,8 +216,8 @@ as Obstacle Map JSON keeps the new words.
 Strategy re-prices the airborne links. `balanced` (default) uses the built-in weights;
 `shortest` counts raw distance plus a small landing fee per jump, so long leaps win; `safest`
 makes long leaps and deep drops cost more the bigger they are, so chains of short hops win;
-`ground_hugging` puts a heavy fee on every jump and fall, so it walks whenever any walking route
-exists; `no_falling` never descends by jump or fall (Max Traversal Drop raises the allowance);
+`ground_hugging` puts a heavy fee on every jump and fall, which grows with the length of the jump
+and the depth of the drop, so it walks round, or takes two short hops, before one long leap; `no_falling` never descends by jump or fall (Max Traversal Drop raises the allowance);
 `walk_only` never leaves its platform except by portal or moving platform. Max Traversal Drop
 also works alone, with any strategy.
 

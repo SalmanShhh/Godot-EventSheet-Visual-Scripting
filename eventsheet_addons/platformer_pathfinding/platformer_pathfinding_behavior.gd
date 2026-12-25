@@ -6449,7 +6449,10 @@ func _edge_cost(from_cell: Vector2i, edge: NavEdge) -> float:
 			return span * 2.5 * minf(6.0, 1.0 + pow(span / 4.0, 2.0))
 		return span * 1.5 * minf(5.0, 1.0 + drop / 3.0)
 	if path_strategy == "ground_hugging":
-		return span * 4.0 + 10.0 if is_jump else span * 2.0 + 4.0
+		# The fixed fee keeps a walk ahead of a hop; the length risk makes a wide jump or a deep drop dearer still.
+		if is_jump:
+			return (span * 4.0 + 10.0) * minf(6.0, 1.0 + pow(span / 4.0, 2.0))
+		return (span * 2.0 + 4.0) * minf(5.0, 1.0 + drop / 3.0)
 	return base
 
 # @ace_hidden

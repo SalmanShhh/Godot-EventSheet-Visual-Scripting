@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: Ground Hugging avoids long jumps more than short ones
+
+- A Platformer Pathfinding agent on the `ground_hugging` strategy now pays more the longer a jump is and the deeper a drop goes, so it may take a longer walk, or two short hops, instead of a wide jump.
+
 ### Changed: double jump and coyote jump links in Platformer Pathfinding are flown
 
 - A **double jump** or **coyote jump** link is now flown with the movement's own numbers, like a jump, in place of a box around the takeoff. Corners the body cannot reach are no longer links, a ceiling over the second arc refuses one, and jumps the box was too coarse for are found.

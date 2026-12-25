@@ -31,6 +31,7 @@ static func run() -> bool:
 	ok = _links(script) and ok
 	ok = _movement_links(script) and ok
 	ok = _strategies_and_search(script) and ok
+	ok = _ground_hugging_lengths(script) and ok
 	ok = _routes_and_platforms(script) and ok
 	ok = _crowds_and_tags(script) and ok
 	ok = _portals(script) and ok
@@ -122,7 +123,7 @@ static func _strategies_and_search(script: GDScript) -> bool:
 	var nav: Node = script.new()
 	nav.build_nav_graph(map)
 	var gap_jump: RefCounted = _edge(nav, Vector2i(7, 4), Vector2i(10, 4))
-	var prices: Dictionary = {"balanced": 4.5, "shortest": 5.0, "safest": 11.719, "ground_hugging": 22.0}
+	var prices: Dictionary = {"balanced": 4.5, "shortest": 5.0, "safest": 11.719, "ground_hugging": 34.375}
 	for strategy: String in prices:
 		nav.set_path_strategy(strategy)
 		ok = _check("%s prices the 3-cell gap jump" % strategy, snappedf(nav._edge_cost(Vector2i(7, 4), gap_jump), 0.001), prices[strategy]) and ok
@@ -154,6 +155,42 @@ static func _strategies_and_search(script: GDScript) -> bool:
 	nav.free()
 	map.free()
 	return ok
+
+
+# ── Ground Hugging: the longer the jump, the longer the walk it takes instead ─────────────
+static func _ground_hugging_lengths(script: GDScript) -> bool:
+	var ok: bool = true
+	# A floor with a gap three tiles wide, and a way round it that costs 35 tiles of walking (put in as
+	# one walk link, so only the two prices are compared).
+	var nav: Node = script.new()
+	nav.create_obstacle_map(30, 12, 32.0)
+	for x: int in [10, 11, 12, 13, 17, 18]:
+		nav.set_tile_state(x, 3, "solid")
+	nav.regenerate_nav_graph()
+	var near: Vector2i = Vector2i(13, 2)
+	var far: Vector2i = Vector2i(17, 2)
+	var jump: RefCounted = _edge(nav, near, far)
+	nav.call("_add_edge", near, far, "walk", 35.0)
+	ok = _check("balanced jumps the three tile gap", nav._edge_cost(near, jump) < 35.0, true) and ok
+	nav.set_path_strategy("ground_hugging")
+	ok = _check("ground hugging prices it past the walk round (26 before)", [snappedf(nav._edge_cost(near, jump), 0.001), nav._edge_cost(near, jump) > 35.0], [52.0, true]) and ok
+	# One tile of gap and no way round but a long one: still hopped.
+	nav.create_obstacle_map(30, 14, 32.0)
+	for x in range(0, 30):
+		if x != 4:
+			nav.set_tile_state(x, 3, "solid")
+	nav.regenerate_nav_graph()
+	ok = _check("a one tile hop is still taken", _route_kinds(nav, Vector2i(3, 2), Vector2i(5, 2)), ["walk", "jump"]) and ok
+	nav.free()
+	return ok
+
+
+static func _route_kinds(nav: Node, from_cell: Vector2i, to_cell: Vector2i) -> Array:
+	var kinds: Array = []
+	var cells: Array = nav.call("_astar", from_cell, to_cell)
+	for index in range(cells.size()):
+		kinds.append("walk" if index == 0 else str(nav.call("_edge_kind", cells[index - 1], cells[index])))
+	return kinds
 
 
 # ── Routes, smoothing, ledges, platforms, patrol, side goals, enabled ───────────────
