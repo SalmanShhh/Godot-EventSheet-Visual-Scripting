@@ -26,6 +26,14 @@ func open_sheet_type_dialog() -> void:  # Sheet menu / identity-banner edit / To
 	_dock._sheet_type.open()
 
 
+## One labelled line added to `form`: the pick filter window builds its plain fields with it.
+func add_sheet_type_field(form: VBoxContainer, label_text: String, placeholder: String) -> LineEdit:
+	var edit: LineEdit = LineEdit.new()
+	edit.placeholder_text = placeholder
+	form.add_child(EventSheetPopupUI.form_row(label_text, edit, 130.0))
+	return edit
+
+
 ## Applies the chosen sheet type (0 = plain, 1 = custom node, 2 = behavior) undoably and
 ## refreshes every identity surface (banner, tab badge, header, lint context). `family_enabled` marks
 ## a named sheet as a Family (instances collected into group family_<class>); it's cleared for a plain

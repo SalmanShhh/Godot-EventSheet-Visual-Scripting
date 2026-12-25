@@ -65,12 +65,16 @@ static func run() -> bool:
 	generated.source_code = output
 	all_passed = _check("device output parses", generated.reload(true) == OK, true) and all_passed
 
-	# Dialog-width hygiene: the one help strip wraps its paragraph instead of widening the window.
+	# Dialog-width hygiene: a field's long help is a wrapped tooltip, not one screen-wide line.
 	var vd: EventSheetVariableDialog = EventSheetVariableDialog.new()
 	var host: Node = Node.new()
 	vd.init_dialog(host)
-	all_passed = _check("the help strip wraps its paragraph",
-		vd._help_strip.body_label.autowrap_mode, TextServer.AUTOWRAP_WORD_SMART) and all_passed
+	var lines: PackedStringArray = vd._default_edit.tooltip_text.split("\n")
+	var longest: int = 0
+	for line: String in lines:
+		longest = maxi(longest, line.length())
+	all_passed = _check("the value field's help wraps in its tooltip",
+		[lines.size() > 1, longest <= 80], [true, true]) and all_passed
 	host.free()
 
 	# scene_path + animation_reference hints (the last two param-type gaps).

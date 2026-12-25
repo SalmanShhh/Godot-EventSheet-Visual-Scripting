@@ -26,7 +26,7 @@ static func run() -> bool:
 		["the resource default is untouched", EventFunction.new().expose_as_ace, false],
 		["a named sheet's new function starts ticked", str(_starts(named)), "true"],
 		["an unnamed sheet's does not", str(_starts(unnamed)), "false"],
-		["the tick says what it does", label, "Other sheets can use this"],
+		["the tick says what it does", label, "Other sheets can use it"],
 	])
 
 
