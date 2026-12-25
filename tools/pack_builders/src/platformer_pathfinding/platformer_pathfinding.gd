@@ -192,15 +192,12 @@ class NavWaypoint extends RefCounted:
 	## True when the jump to this stop is flown holding the button the whole way.
 	var hold_jump: bool = false
 
-## Something a row registers on a map: who did, and for which level.
-class NavEntry extends RefCounted:
+## One registered portal: a link between two spots that survives a regenerate.
+class NavPortal extends RefCounted:
 	## The instance id of the agent that registered it.
 	var by: int = 0
 	## The instance id of the tile layer that agent built its graph from; 0 while it has built none.
 	var level: int = 0
-
-## One registered portal: a link between two spots that survives a regenerate.
-class NavPortal extends NavEntry:
 	## The id Add Portal handed out.
 	var id: int = 0
 	## Where the portal is entered, in pixels.
@@ -235,7 +232,11 @@ class NavPortal extends NavEntry:
 	var warned: bool = false
 
 ## One stop of an elevator group: a fixed spot, or a node the stop follows.
-class NavStop extends NavEntry:
+class NavStop extends RefCounted:
+	## The instance id of the agent that registered it.
+	var by: int = 0
+	## The instance id of the tile layer that agent built its graph from; 0 while it has built none.
+	var level: int = 0
 	## The stop's position when it was added.
 	var at: Vector2 = Vector2.ZERO
 	## The node the stop follows, or null for a fixed stop.
@@ -245,7 +246,11 @@ class NavStop extends NavEntry:
 
 ## One registered hazard: a rectangle, a circle, a circle that follows a node, the collision
 ## shape of a node, or one painted cell.
-class NavHazard extends NavEntry:
+class NavHazard extends RefCounted:
+	## The instance id of the agent that registered it.
+	var by: int = 0
+	## The instance id of the tile layer that agent built its graph from; 0 while it has built none.
+	var level: int = 0
 	## The id Add Hazard handed out.
 	var id: int = 0
 	## "rect", "circle", "tracked", "shape" (a node's collision shapes) or "tile" (one cell).
@@ -602,8 +607,8 @@ var _ride_jump: bool = false
 var _bound_tag: String = ""
 ## The instance id of the tile layer this agent built its graph from; 0 when it has built none.
 var _level_id: int = 0
-## Agents whose jumps go into the graph next to this agent's own, while it makes the links.
-var _link_mates: Array[PlatformerPathfinding] = []
+## The instance ids of the agents whose jumps go into the graph next to this agent's own, while it makes the links.
+var _link_mates: Array[int] = []
 ## True when a store's grid was taken over without a build, until the sheet has been told.
 var _adopted_graph: bool = false
 ## The movement numbers the last link pass was set up with.
@@ -1567,9 +1572,9 @@ func _node_gone(node_id: int, was_in_tree: bool) -> bool:
 
 ## Marks what this agent has just registered as its own, for the level it is in.
 ## @ace_hidden
-func _claim_entry(entry: NavEntry) -> void:
-	entry.by = get_instance_id()
-	entry.level = _level_id
+func _claim_entry(claimed: RefCounted) -> void:
+	claimed.by = get_instance_id()
+	claimed.level = _level_id
 
 ## Takes away the portals, elevator stops and hazards registered for a tile layer the tag has moved
 ## on from, once that layer is freed.
@@ -1675,7 +1680,7 @@ func _begin_link_passes() -> void:
 		if not reaches.any(func(one: Vector4) -> bool: return _outjumps(one, reach)):
 			reaches.append(reach)
 			agent._begin_links()
-			_link_mates.append(agent)
+			_link_mates.append(agent.get_instance_id())
 	shared.reaches = reaches
 
 ## Records whose jumps the links just made hold.
@@ -1816,9 +1821,9 @@ func _build_layers(tilemap: TileMapLayer, extras: Array[TileMapLayer]) -> void:
 	var mine: Array = _portals + _hazards
 	for group in _elevator_stops:
 		mine.append_array(_elevator_stops[group])
-	for entry: NavEntry in mine:
+	for entry: RefCounted in mine:
 		if entry.by == get_instance_id():
-			entry.level = _level_id
+			_claim_entry(entry)
 	if _tilemap != null and _bind_shared_map(_tilemap.get_instance_id()):
 		# Another agent on this map tag already built this exact map: share it.
 		nav_graph_built.emit()
@@ -5530,8 +5535,9 @@ func _link_cell(link_pass: int, cell: Vector2i) -> void:
 					var link: NavEdge = _add_edge(cell, to, "coyote_jump", Vector2(float(distance), float(dy)).length() * 1.6 + float(plan.z) * LINK_SCRAPE_COST)
 					link.hold_jump = plan.y == 1
 	elif link_pass == LINK_PASS_MATES:
-		for mate in _link_mates:
-			if is_instance_valid(mate) and mate.host != null:
+		for mate_id: int in _link_mates:
+			var mate: PlatformerPathfinding = instance_from_id(mate_id) as PlatformerPathfinding if is_instance_id_valid(mate_id) else null
+			if mate != null and mate.host != null:
 				mate._link_own_leaps(cell)
 	else:
 		# FALL-THROUGH drops: standing on a jump-through platform, drop straight down to the first
