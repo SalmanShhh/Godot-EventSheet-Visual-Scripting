@@ -2621,7 +2621,7 @@ Words…,Wörter…
 how the sheet talks,wie das Blatt spricht
 live preview,Live-Vorschau
 what it names,was es benennt
-with Familiar Words on,mit Vertrauten Wörtern an
+With Familiar Words on,mit Vertrauten Wörtern an
 Reset to defaults,Auf Standard zurücksetzen
 custom…,eigenes…
 your word,dein Wort
@@ -12016,3 +12016,20 @@ Starts the two-minute tour,Startet die zweiminütige Tour
 Welcome to EventSheets,Willkommen bei EventSheets
 Settings…,Einstellungen…
 Automatic,Automatisch
+"%s needs %s, for example %s.","%s braucht %s, zum Beispiel %s."
+"This is for 3D, and %s is a 2D node.","Das ist für 3D, und %s ist ein 2D-Knoten."
+"This is for 2D, and %s is a 3D node.","Das ist für 2D, und %s ist ein 3D-Knoten."
+Read from the running game.,Aus dem laufenden Spiel gelesen.
+Other behaviours,Andere Verhalten
+Behaviours this object does not have. What they insert reaches a child node by that name.,"Verhalten, die dieses Objekt nicht hat. Das Eingefügte greift auf einen Kindknoten dieses Namens zu."
+What this object has. Every entry inserts plain GDScript.,Was dieses Objekt hat. Jeder Eintrag fügt reines GDScript ein.
+The whole vocabulary at once,Das ganze Vokabular auf einmal
+How the sheet talks,Wie das Blatt spricht
+Live preview,Live-Vorschau
+What it names,Was es benennt
+Find results,Suchergebnisse
+What changes,Was sich ändert
+One at a time,Eins nach dem anderen
+No node called %s in this scene.,Kein Knoten namens %s in dieser Szene.
+System: Match,System: Vergleichen
+This event,Dieses Ereignis

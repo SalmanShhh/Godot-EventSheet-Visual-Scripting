@@ -2621,7 +2621,7 @@ Words…,Слова…
 how the sheet talks,как говорит лист
 live preview,живой просмотр
 what it names,что называет
-with Familiar Words on,со Знакомыми словами
+With Familiar Words on,со Знакомыми словами
 Reset to defaults,Вернуть значения по умолчанию
 custom…,своё…
 your word,ваше слово
@@ -12016,3 +12016,20 @@ Starts the two-minute tour,Запускает двухминутный тур
 Welcome to EventSheets,Добро пожаловать в EventSheets
 Settings…,Настройки…
 Automatic,Авто
+"%s needs %s, for example %s.","%s: нужно %s, например %s."
+"This is for 3D, and %s is a 2D node.","Это для 3D, а %s - узел 2D."
+"This is for 2D, and %s is a 3D node.","Это для 2D, а %s - узел 3D."
+Read from the running game.,Прочитано из запущенной игры.
+Other behaviours,Другие поведения
+Behaviours this object does not have. What they insert reaches a child node by that name.,"Поведения, которых у этого объекта нет. Вставленное обращается к дочернему узлу с таким именем."
+What this object has. Every entry inserts plain GDScript.,"Всё, что есть у этого объекта. Каждый пункт вставляет обычный GDScript."
+The whole vocabulary at once,Весь словарь сразу
+How the sheet talks,Как говорит лист
+Live preview,Живой предпросмотр
+What it names,Что называет
+Find results,Результаты поиска
+What changes,Что изменится
+One at a time,По одному
+No node called %s in this scene.,В этой сцене нет узла %s.
+System: Match,Система: сопоставление
+This event,Это событие

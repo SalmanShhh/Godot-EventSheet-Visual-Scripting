@@ -2621,7 +2621,7 @@ Words…,낱말…
 how the sheet talks,시트가 말하는 방식
 live preview,실시간 미리보기
 what it names,무엇을 가리키는지
-with Familiar Words on,익숙한 낱말 켬
+With Familiar Words on,익숙한 낱말 켬
 Reset to defaults,기본값으로 되돌리기
 custom…,직접 입력…
 your word,직접 쓴 낱말
@@ -12016,3 +12016,20 @@ Starts the two-minute tour,2분 투어를 시작합니다
 Welcome to EventSheets,EventSheets에 오신 것을 환영합니다
 Settings…,설정…
 Automatic,자동
+"%s needs %s, for example %s.",%s에는 %s이(가) 필요합니다. 예: %s.
+"This is for 3D, and %s is a 2D node.",이것은 3D용인데 %s은(는) 2D 노드입니다.
+"This is for 2D, and %s is a 3D node.",이것은 2D용인데 %s은(는) 3D 노드입니다.
+Read from the running game.,실행 중인 게임에서 읽음.
+Other behaviours,다른 동작
+Behaviours this object does not have. What they insert reaches a child node by that name.,이 객체에 없는 동작입니다. 삽입되는 코드는 그 이름의 자식 노드에 접근합니다.
+What this object has. Every entry inserts plain GDScript.,이 객체가 가진 것. 모든 항목은 순수 GDScript를 삽입합니다.
+The whole vocabulary at once,전체 어휘를 한 번에
+How the sheet talks,시트의 표현 방식
+Live preview,실시간 미리보기
+What it names,가리키는 것
+Find results,찾기 결과
+What changes,바뀌는 것
+One at a time,하나씩
+No node called %s in this scene.,이 씬에 %s(이)라는 노드가 없습니다.
+System: Match,시스템: 일치
+This event,이 이벤트

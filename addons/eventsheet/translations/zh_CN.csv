@@ -2621,7 +2621,7 @@ Words…,用词…
 how the sheet talks,事件表的说法
 live preview,实时预览
 what it names,指的是什么
-with Familiar Words on,开启熟悉用词时
+With Familiar Words on,开启熟悉用词时
 Reset to defaults,恢复默认
 custom…,自定义…
 your word,你的用词
@@ -12016,3 +12016,20 @@ Starts the two-minute tour,开始两分钟导览
 Welcome to EventSheets,欢迎使用 EventSheets
 Settings…,设置…
 Automatic,自动
+"%s needs %s, for example %s.",%s 需要%s，例如 %s。
+"This is for 3D, and %s is a 2D node.",这是用于 3D 的，而 %s 是 2D 节点。
+"This is for 2D, and %s is a 3D node.",这是用于 2D 的，而 %s 是 3D 节点。
+Read from the running game.,读取自正在运行的游戏。
+Other behaviours,其他行为
+Behaviours this object does not have. What they insert reaches a child node by that name.,此对象没有的行为。插入的内容会访问同名的子节点。
+What this object has. Every entry inserts plain GDScript.,此对象拥有的内容。每一项都插入纯 GDScript。
+The whole vocabulary at once,一次切换全部词汇
+How the sheet talks,事件表的措辞
+Live preview,实时预览
+What it names,所指内容
+Find results,查找结果
+What changes,将更改的内容
+One at a time,逐个处理
+No node called %s in this scene.,此场景中没有名为 %s 的节点。
+System: Match,系统: 匹配
+This event,此事件

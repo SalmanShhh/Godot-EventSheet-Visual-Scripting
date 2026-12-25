@@ -2621,7 +2621,7 @@ Words…,言葉…
 how the sheet talks,シートの話し方
 live preview,ライブプレビュー
 what it names,何を指すか
-with Familiar Words on,なじみのある言葉オン
+With Familiar Words on,なじみのある言葉オン
 Reset to defaults,既定値に戻す
 custom…,自分の言葉…
 your word,あなたの言葉
@@ -12016,3 +12016,20 @@ Starts the two-minute tour,2 分間のツアーを始めます
 Welcome to EventSheets,EventSheets へようこそ
 Settings…,設定…
 Automatic,自動
+"%s needs %s, for example %s.",%s には%sが必要です。例: %s。
+"This is for 3D, and %s is a 2D node.",これは3D用ですが、%s は2Dノードです。
+"This is for 2D, and %s is a 3D node.",これは2D用ですが、%s は3Dノードです。
+Read from the running game.,実行中のゲームから読み取り。
+Other behaviours,その他のビヘイビア
+Behaviours this object does not have. What they insert reaches a child node by that name.,このオブジェクトにないビヘイビアです。挿入されるコードは同じ名前の子ノードを参照します。
+What this object has. Every entry inserts plain GDScript.,このオブジェクトが持つもの。どの項目もそのままの GDScript を挿入します。
+The whole vocabulary at once,語彙をまとめて切り替え
+How the sheet talks,シートの言い方
+Live preview,ライブプレビュー
+What it names,指すもの
+Find results,検索結果
+What changes,変わる内容
+One at a time,一つずつ
+No node called %s in this scene.,このシーンに %s というノードはありません。
+System: Match,システム: 一致
+This event,このイベント

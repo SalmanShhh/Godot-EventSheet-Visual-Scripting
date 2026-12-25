@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: the new window lines in nine languages
+
+- The new lines of these windows are translated.
+
 ### Fixed: headings and lists in the other windows
 
 - A heading is not repeated inside a window, headings start with one capital and carry no accent colour, and the values beside Reads as and In code start in one column.
