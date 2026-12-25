@@ -12153,3 +12153,22 @@ Not grouped: select neighbouring events of one function.,Non raggruppato: selezi
 "Nothing added: %s acts on a %s, and this sheet's node is a %s. Name the node in what you type, or use Add action to pick it.","Non è stato aggiunto nulla: %s agisce su un %s, e il nodo di questo foglio è un %s. Nomina il nodo in ciò che scrivi oppure usa Aggiungi azione per sceglierlo."
 "Nothing added: this sheet has nothing called %s. Put it in quotes if it is text, or add the variable first.","Non è stato aggiunto nulla: questo foglio non ha nulla che si chiami %s. Mettilo tra virgolette se è testo, oppure aggiungi prima la variabile."
 "Nothing added: written like that, %s would stop the script from parsing. Use Add action to fill in its fields.","Non è stato aggiunto nulla: scritto così, %s impedirebbe l'analisi dello script. Usa Aggiungi azione per compilarne i campi."
+"saved, Ctrl+Z puts it back","salvato, Ctrl+Z lo ripristina"
+Variant · Anything,Variant · Qualsiasi
+Accepts any kind of value.,Accetta qualsiasi tipo di valore.
+"""%s"" is a GDScript word - pick another name.","""%s"" è una parola di GDScript - scegli un altro nome."
+"Use letters, digits and underscores, not starting with a digit.","Usa lettere, cifre e trattini bassi, senza iniziare con una cifra."
+"""%s"" is built into Godot - pick another name.","""%s"" è già in Godot - scegli un altro nome."
+"The list of looks, and what else the chosen one asks.",L'elenco degli aspetti e cos'altro chiede quello scelto.
+"%s needs arguments, so On change cannot call it.","%s richiede argomenti, quindi Alla modifica non può chiamarla."
+"""%s"" shadows a %s member - rename to avoid a clash.","""%s"" nasconde un membro di %s - rinominalo."
+"A whole number, like 12.","Un numero intero, come 12."
+"A number, like 1.5.","Un numero, come 1.5."
+"Whole numbers only, like 12.","Solo numeri interi, come 12."
+"Numbers only, like 1.5.","Solo numeri, come 1.5."
+"A colour, like #ff8800.","Un colore, come #ff8800."
+Not renamed in %s: check the calls to %s() there.,Non rinominato in %s: controlla lì le chiamate a %s().
+Unsaved changes in its tab: not changed,Modifiche non salvate nella sua scheda: invariato
+"Ctrl+Z undoes it, the other files included. A tab with unsaved changes is renamed and stays unsaved.","Ctrl+Z lo annulla, anche negli altri file. Una scheda con modifiche non salvate viene rinominata e resta non salvata."
+Allow typing above the max,Consenti di digitare sopra il massimo
+Allow typing below the min,Consenti di digitare sotto il minimo

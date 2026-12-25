@@ -30,7 +30,10 @@ signal look_sheet_requested(path: String)
 
 const NativeVariableMarks := preload("res://addons/eventsheet/editor/interaction/native_variable_marks.gd")
 const ExportSections := preload("res://addons/eventsheet/editor/interaction/export_sections.gd")
+## The look questions asked in the window itself rather than in the Looks window.
+const RANGE_KEYS: PackedStringArray = ["min", "max", "step"]
 const PLAIN_PATH := "res://addons/eventsheet/editor/plain_form.gd"
+const NAMES_PATH := "res://addons/eventsheet/editor/taken_names.gd"
 
 ## The scopes the window offers, in the sheet's own order.
 const CHOOSABLE_SCOPES: PackedStringArray = EventSheetVariableSentence.SCOPE_ORDER
@@ -179,7 +182,9 @@ var _look_note: EventSheetPopupUI.StateNote = null
 var _look_doors: HBoxContainer = null
 var _look_open_button: Button = null
 var _look_copy_button: Button = null
-var _inspector_preview_card: EventSheetInspectorPreviewCard = null
+## A slider's ends and step, in the window itself while the look has them.
+var _range_box: HBoxContainer = null
+var _range_row: Control = null
 var _category_edit: LineEdit = null
 var _group_edit: LineEdit = null
 var _prefix_check: CheckBox = null
@@ -231,8 +236,9 @@ var _scope: String = "global"
 var _member_scope: String = "global"
 var _context: Dictionary = {}
 var _is_static: bool = false
-## The scope the last variable used, so a fresh one opens there instead of on Instance every time.
-var _last_scope_key: String = ""
+## The names the script uses already, read once per opening, and the one this opening may keep.
+var _taken: Variant = null
+var _own_name: String = ""
 var _writes_project_global: bool = false
 ## The attributes the variable opened with. A key no field of this window edits (a section's end
 ## line, which side of its section lines the `##` sat) rides through a save untouched.
@@ -268,8 +274,12 @@ func init_dialog(parent_node: Node) -> void:
 	_advanced = _plain.advanced_switch(box, func(_on: bool) -> void:
 		_apply_advanced()
 		_plain.refit(_dialog))
-	_dialog.register_text_enter(_name_edit)
-	_dialog.register_text_enter(_default_edit)
+	for edit: LineEdit in [_name_edit, _default_edit, _class_edit, _attr_tooltip_edit, _group_edit]:
+		_dialog.register_text_enter(edit)
+	for edit: LineEdit in [_category_edit, _subgroup_edit, _prefix_edit]:
+		_section_window.register_text_enter(edit)
+	for edit: Variant in _changes_edits.values():
+		_change_window.register_text_enter(edit as LineEdit)
 	_name_edit.keep_editing_on_text_submit = true
 
 
@@ -345,13 +355,17 @@ func _build_look_row() -> Control:
 	# itself keeps one line per question, and never grows past the screen.
 	var more: Button = Button.new()
 	more.text = EventSheetL10n.translate("More…")
-	_plain.explain(more, EventSheetL10n.translate("Every look pictured, and this variable as the Inspector will show it."))
+	_plain.explain(more, EventSheetL10n.translate("The list of looks, and what else the chosen one asks."))
 	more.pressed.connect(func() -> void: EventSheetPopupUI.popup_fitted(_look_window))
 	line.add_child(more)
 	var cell: VBoxContainer = _plain.row(_grid, "Look", line)
+	_range_box = HBoxContainer.new()
+	_range_row = _plain.row(_grid, "Range", _range_box)
 	var parts: Array = _plain.side_window(_dialog, EventSheetL10n.translate("Looks"))
 	_look_window = parts[0]
 	var column: VBoxContainer = parts[1]
+	_look_list = load("res://addons/eventsheet/editor/inspector/look_list.gd").new(_look_option)
+	column.add_child(_look_list)
 	_look_details = VBoxContainer.new()
 	column.add_child(_look_details)
 	_look_note = _plain.note(column)
@@ -366,13 +380,6 @@ func _build_look_row() -> Control:
 	_look_copy_button.pressed.connect(_copy_look_into_project)
 	_look_doors.add_child(_look_copy_button)
 	column.add_child(_look_doors)
-	var columns: HBoxContainer = HBoxContainer.new()
-	column.add_child(columns)
-	_look_list = load("res://addons/eventsheet/editor/inspector/look_list.gd").new(_look_option)
-	columns.add_child(_look_list)
-	_inspector_preview_card = EventSheetInspectorPreviewCard.new()
-	_inspector_preview_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	columns.add_child(_inspector_preview_card)
 	return cell
 
 
@@ -851,6 +858,11 @@ static func slot_kind(type_name: String) -> String:
 ## "Search types…": every type whose name, words or sentence hold what is typed - the list's own and
 ## the sheet's enums - then the node and resource classes starting with it, each entry picking itself.
 func type_search_entries(typed: String) -> Array:
+	return search_types(typed, _enum_names(), pick_type)
+
+
+## The same search for any window that offers this type list: `pick` is called with the type chosen.
+static func search_types(typed: String, enums: PackedStringArray, pick: Callable) -> Array:
 	var wanted: String = typed.strip_edges().to_lower()
 	var found: Array = []
 	if wanted.is_empty():
@@ -858,10 +870,10 @@ func type_search_entries(typed: String) -> Array:
 	for entry: Array in TYPES:
 		var words: String = EventSheetL10n.translate(str(entry[2]))
 		if ("%s %s %s" % [entry[1], words, EventSheetL10n.translate(str(entry[3]))]).to_lower().contains(wanted):
-			found.append(_type_search_entry(str(entry[1]), words))
-	for enum_name: String in _enum_names():
+			found.append(_type_search_entry(str(entry[1]), words, pick))
+	for enum_name: String in enums:
 		if enum_name.to_lower().contains(wanted):
-			found.append(_type_search_entry(enum_name, EventSheetL10n.translate("One of a named list")))
+			found.append(_type_search_entry(enum_name, EventSheetL10n.translate("One of a named list"), pick))
 	var classes: PackedStringArray = ClassDB.get_class_list()
 	for global_class: Dictionary in ProjectSettings.get_global_class_list():
 		classes.append(str(global_class.get("class", "")))
@@ -873,15 +885,15 @@ func type_search_entries(typed: String) -> Array:
 		var kind: String = slot_kind(found_class)
 		if not kind.is_empty():
 			found.append(_type_search_entry(found_class, EventSheetL10n.translate("A node in the scene") if kind == "node"
-				else EventSheetL10n.translate("A resource file")))
+				else EventSheetL10n.translate("A resource file"), pick))
 			shown += 1
 	# A type whose NAME starts with what was typed leads; one only its words mention follows.
 	var named: Array = found.filter(func(entry: Dictionary) -> bool: return str(entry["text"]).to_lower().begins_with(wanted))
 	return named + found.filter(func(entry: Dictionary) -> bool: return not named.has(entry))
 
 
-func _type_search_entry(type_name: String, words: String) -> Dictionary:
-	return {"text": "%s · %s" % [type_name, words], "detail": "", "open": func() -> void: pick_type(type_name)}
+static func _type_search_entry(type_name: String, words: String, pick: Callable) -> Dictionary:
+	return {"text": "%s · %s" % [type_name, words], "detail": "", "open": func() -> void: pick.call(type_name)}
 
 
 ## Puts the variable on `type_name`; a class lands on its slot with the class written beside it.
@@ -1037,6 +1049,7 @@ func _rebuild_axes(kind: String) -> void:
 		edit.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(52.0), 0.0)
 		edit.text = str(parsed[axis]) if parsed != null and typeof(parsed) != TYPE_STRING else "0"
 		_axis_box.add_child(edit)
+		edit.ready.connect(func() -> void: _dialog.register_text_enter(edit), CONNECT_ONE_SHOT)
 		edits.append(edit)
 	for edit: LineEdit in edits:
 		edit.text_changed.connect(func(_text: String) -> void:
@@ -1227,6 +1240,9 @@ func _rebuild_look_details() -> void:
 	for old: Node in _look_details.get_children():
 		_look_details.remove_child(old)
 		old.queue_free()
+	for old: Node in _range_box.get_children():
+		_range_box.remove_child(old)
+		old.queue_free()
 	var look_id: String = _selected_look_id()
 	_refresh_write_type()
 	for field: Array in EventSheetInspectorLooks.by_id(look_id).get("fields", []):
@@ -1256,12 +1272,24 @@ func _rebuild_look_details() -> void:
 				# A grey example fits the box; a whole sentence does not, so it is said under the box instead.
 				edit.placeholder_text = EventSheetL10n.translate(str(field[4])) if field.size() > 4 and not look_hint_is_sentence(str(field[4])) else ""
 				edit.text_changed.connect(func(typed: String) -> void: _set_look_value(key, typed))
+				edit.ready.connect(func() -> void:
+					var window: AcceptDialog = _dialog if _range_box.is_ancestor_of(edit) else _look_window
+					window.register_text_enter(edit), CONNECT_ONE_SHOT)
 				control = edit
 		# What the question means, and how it is written in the file, on hover.
 		var hover_hint: String = look_hint_of(str(field[5])) if field.size() > 5 else ""
 		var about: String = (hover_hint + " " if not hover_hint.is_empty() else "") + EventSheetL10n.translate("Written as %s in the file.") % str(field[0])
 		control.tooltip_text = _plain_tip(about)
-		_look_details.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate(str(field[1])), control, 90.0, _plain_tip(about)))
+		if str(field[0]) in RANGE_KEYS:
+			var letter: Label = Label.new()
+			letter.text = "%s:" % EventSheetL10n.translate(str(field[1]))
+			_range_box.add_child(letter)
+			control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			(control as LineEdit).custom_minimum_size.x = EventSheetPalette.scaled_f(60.0)
+			_range_box.add_child(control)
+		else:
+			_look_details.add_child(EventSheetPopupUI.form_row("%s:" % EventSheetL10n.translate(str(field[1])), control, 90.0, _plain_tip(about)))
+	_apply_advanced()
 	_refresh_look_note()
 	_refresh_look_doors()
 	_plain.refit(_look_window)
@@ -1439,11 +1467,9 @@ func _decor_split() -> Dictionary:
 	return decor
 
 
-## Opens the window to add a variable. A fresh one opens on the scope the last one used.
+## Opens the window to add a variable.
 func open(scope: String) -> void:
 	open_for_edit(scope, {}, "", "int", "", false, "Create Variable", false, false)
-	if not _last_scope_key.is_empty():
-		_apply_scope_key(_last_scope_key)
 
 
 func open_for_edit(
@@ -1480,6 +1506,9 @@ func open_for_edit(
 	_export_hint = str(context.get("export_hint", "")).strip_edges()
 	_look_values.clear()
 	_name_edit.text = name
+	_taken = null
+	_own_name = name.strip_edges() if is_editing or context.has("promote_from_event") \
+		else str(context.get("original_name", "")).strip_edges()
 	var is_tree: bool = _scope == "tree"
 	_onready_check.set_pressed_no_signal(onready and is_tree)
 	_default_edit.text = EventSheetVariableOwners.default_text(default_value)
@@ -1498,6 +1527,12 @@ func open_for_edit(
 	_static_local_check.set_pressed_no_signal(is_local and bool(context.get("static_local", false)))
 	_exported_check.set_pressed_no_signal(exported and not is_local and not onready)
 	_attr_tooltip_edit.text = str(attributes.get("tooltip", ""))
+	# A variable kept out of the Inspector holds its words as its description, not as a tooltip.
+	_context.erase("opened_description")
+	if _attr_tooltip_edit.text.is_empty():
+		_attr_tooltip_edit.text = _stored_description(context, name).replace("\n", " ")
+		if not _attr_tooltip_edit.text.is_empty():
+			_context["opened_description"] = _attr_tooltip_edit.text.strip_edges()
 	_category_edit.text = str(attributes.get("category", ""))
 	_group_edit.text = str(attributes.get("group", ""))
 	_subgroup_edit.text = str(attributes.get("subgroup", ""))
@@ -1590,6 +1625,7 @@ func _apply_advanced() -> void:
 	var exported: bool = _exported_check.button_pressed and not _exported_check.disabled
 	var simple: bool = simple_mode_provider.is_valid() and bool(simple_mode_provider.call())
 	_look_row.visible = on and exported
+	_range_row.visible = on and exported and _range_box.get_child_count() > 0
 	_group_row.visible = on and exported
 	_belongs_row.visible = on
 	_global_target_row.visible = on and _writes_project_global and not _const_check.button_pressed
@@ -1609,7 +1645,10 @@ func focus_part(part: String, look_id: String = "") -> Control:
 		_rebuild_look_details()
 		_refresh_reading()
 	var target: Control = _group_edit if part == "group" else _look_option
-	if part == "details":
+	var ranged: bool = part == "details" and _range_box.get_child_count() > 1
+	if ranged:
+		target = _range_box.get_child(1) as Control
+	elif part == "details":
 		EventSheetPopupUI.popup_fitted.call_deferred(_look_window)
 		for row: Node in _look_details.get_children():
 			var field: Control = row.get_child(row.get_child_count() - 1) as Control
@@ -1630,16 +1669,18 @@ func _on_confirmed() -> void:
 	var var_name: String = _name_edit.text.strip_edges()
 	if var_name.is_empty():
 		return
-	# A name that shadows a host-class member breaks the generated script: refuse it.
-	var shadow_owner: String = _shadow_owner(var_name)
-	if not shadow_owner.is_empty():
-		_name_warning.say(EventSheetL10n.agree_article(EventSheetL10n.translate("✗ \"%s\" shadows a %s member - pick another name.") % [var_name, shadow_owner], shadow_owner))
+	# A name the script cannot take is refused, with the line the field already shows.
+	if not name_problem(var_name).is_empty():
+		_refresh_name_warning()
 		_reopen()
 		return
-	_last_scope_key = current_scope_word()
 	_context["static_local"] = static_local_wanted()
 	var type_name: String = _selected_stored_type()
 	if _writes_project_global:
+		if not value_problem(type_name).is_empty():
+			_say_problem("value", value_problem(type_name))
+			_reopen()
+			return
 		project_global_requested.emit(var_name, type_name, _value_text(), selected_global_target())
 		return
 	var answers: Dictionary = _answers(type_name)
@@ -1670,9 +1711,9 @@ func _answers(type_name: String) -> Dictionary:
 	if _onready_check.button_pressed and _scope == "tree":
 		return {"where": "value", "problem": EventSheetL10n.translate("@onready needs an expression (e.g. $Player or get_node(\"UI/Score\")).")} \
 			if _value_text().is_empty() else {}
-	var verdict: Dictionary = validate_default(type_name, _value_text())
-	if not bool(verdict.get("ok", true)):
-		return {"where": "value", "problem": str(verdict.get("error", ""))}
+	var wrong: String = value_problem(type_name)
+	if not wrong.is_empty():
+		return {"where": "value", "problem": wrong}
 	var editing_resource: Variant = _context.get("variable_resource", null)
 	if editing_resource is LocalVariable and (editing_resource as LocalVariable).inferred_type \
 			and not (_write_type_check.visible and _write_type_check.button_pressed):
@@ -1701,6 +1742,9 @@ func _answers(type_name: String) -> Dictionary:
 		if attributes.has(key) and not EventSheetIdentifierRules.is_valid(str(attributes[key])):
 			var field: String = str((_changes_edits[key] as LineEdit).get_meta("label", key))
 			return {"where": "change", "problem": EventSheetL10n.translate("%s takes a single identifier (a variable or function name).") % field}
+	var called: String = str(attributes.get("on_changed", ""))
+	if not called.is_empty() and called != str(_opened_attributes.get("on_changed", "")) and needs_arguments(_sheet(), called):
+		return {"where": "change", "problem": EventSheetL10n.translate("%s needs arguments, so On change cannot call it.") % called}
 	if bool(attributes.get("clamp", false)) and not attributes.get("range") is Dictionary:
 		return {"where": "change", "problem": EventSheetL10n.translate("Clamp needs a slider look (a min and a max) to clamp to.")}
 	return {"default": default_value, "value_is_code": value_is_code, "attributes": attributes, "options": combo_options}
@@ -1718,11 +1762,12 @@ func _say_problem(where: String, problem: String) -> void:
 ## The main button is off until it can work, and what stops it is said under its field.
 func _refresh_ok() -> void:
 	var typed: String = _name_edit.text.strip_edges()
-	var found: Dictionary = {} if _writes_project_global else _answers(_selected_stored_type())
+	var found: Dictionary = _answers(_selected_stored_type()) if not _writes_project_global else {}
+	if _writes_project_global and not value_problem(_selected_stored_type()).is_empty():
+		found = {"where": "value", "problem": value_problem(_selected_stored_type())}
 	# An untouched fresh window says nothing yet about the value an On ready lookup still needs.
 	_say_problem(str(found.get("where", "")), str(found.get("problem", "")))
-	_dialog.get_ok_button().disabled = found.has("problem") or EventSheetIdentifierRules.sanitize(typed).is_empty() \
-		or typed.is_empty() or not _shadow_owner(typed).is_empty()
+	_dialog.get_ok_button().disabled = found.has("problem") or typed.is_empty() or not name_problem(typed).is_empty()
 
 
 func _reopen() -> void:
@@ -1905,15 +1950,11 @@ func _refresh_reading() -> void:
 		return
 	var type_name: String = _selected_stored_type()
 	var attributes: Dictionary = _collect_attributes(type_name)
-	_code_edit.text = code_line_text()
+	# No line of code is promised under a name that cannot be written.
+	_code_edit.text = code_line_text() if name_problem(_name_edit.text.strip_edges()).is_empty() else ""
 	_code_edit.tooltip_text = code_block_text(attributes)
 	var exported: bool = _exported_check.button_pressed and not _exported_check.disabled
-	var shown_name: String = _shown_name()
 	var prefix: String = str(attributes.get("group_prefix", ""))
-	if exported and not prefix.is_empty() and shown_name.begins_with(prefix):
-		shown_name = shown_name.substr(prefix.length())
-	_inspector_preview_card.update_preview(shown_name, type_name, _value_text(), attributes, exported,
-		_const_check.button_pressed, enum_member_names(type_name))
 	var misses: bool = exported and not prefix.is_empty() and not _shown_name().begins_with(prefix)
 	_prefix_note.say(EventSheetL10n.translate("%s does not start with %s, so Godot leaves it outside %s. Rename it, or turn off the prefix.") % [
 		_shown_name(), prefix, attributes.get("group", "")] if misses else "", EventSheetPopupUI.TONE_WARNING)
@@ -1933,7 +1974,7 @@ func _refresh_on_change() -> void:
 	var names: PackedStringArray = PackedStringArray([""])
 	var sheet: EventSheetResource = _sheet()
 	for entry: Variant in (sheet.functions if sheet != null else []):
-		if entry is EventFunction:
+		if entry is EventFunction and not needs_arguments(sheet, (entry as EventFunction).function_name):
 			names.append((entry as EventFunction).function_name)
 	if not names.has(written):
 		names.append(written)
@@ -2091,7 +2132,6 @@ func _apply_scope_key(scope_key: String) -> void:
 		_scope = _member_scope if _member_scope != "local" else "global"
 	if _writes_project_global:
 		_refresh_global_targets()
-	_last_scope_key = scope_key
 	if scope_key != EventSheetVariableSentence.SCOPE_INSTANCE:
 		_advanced.set_pressed_no_signal(true)
 	_apply_scope_gating()
@@ -2345,33 +2385,91 @@ func _shadow_owner(var_name: String) -> String:
 
 ## A clash is shown INLINE while the name is typed; finding out on OK is finding out too late.
 func _refresh_name_warning() -> void:
-	var typed: String = _name_edit.text.strip_edges()
+	_name_warning.say(name_problem(_name_edit.text.strip_edges()), EventSheetPopupUI.TONE_ERROR)
+
+
+## The line under Name that says why `typed` cannot be used, "" when it can.
+func name_problem(typed: String) -> String:
+	if typed.is_empty() or typed == _own_name:
+		return ""
 	var owner: String = _shadow_owner(typed)
 	if not owner.is_empty():
-		_name_warning.say(EventSheetL10n.agree_article(EventSheetL10n.translate("⚠ \"%s\" shadows a %s member - rename to avoid a clash.") % [typed, owner], owner))
-	elif name_clashes(typed):
-		_name_warning.say(EventSheetL10n.translate("⚠ \"%s\" is already a variable here - pick another name.") % typed, EventSheetPopupUI.TONE_WARNING)
-	else:
-		_name_warning.say("")
+		return EventSheetL10n.agree_article(EventSheetL10n.translate("\"%s\" shadows a %s member - rename to avoid a clash.") % [typed, owner], owner)
+	# A global is written into an autoload, so this script's names are not in its way.
+	var sheet: EventSheetResource = _sheet()
+	var host: String = "" if sheet == null else EventSheetVariableOwners.variable_scope_class(sheet)
+	return load(NAMES_PATH).problem(typed, {} if _writes_project_global else _taken_names(), host)
 
 
-## True when the sheet already declares `candidate` and it is not the variable this window opened on.
+func _taken_names() -> Dictionary:
+	if _taken == null:
+		_taken = load(NAMES_PATH).of(_sheet())
+		var own: LocalVariable = _context.get("variable_resource", null) as LocalVariable
+		if own != null:
+			(_taken as Dictionary).erase(own.name.strip_edges())
+	return _taken
+
+
+## True when the script already uses `candidate` and it is not the variable this window opened on.
 func name_clashes(candidate: String) -> bool:
 	var typed: String = candidate.strip_edges()
-	var sheet: EventSheetResource = _sheet()
-	if typed.is_empty() or sheet == null or typed == str(_context.get("original_name", "")).strip_edges():
-		return false
-	# A member variable opens with its own resource rather than an original name: keeping that name is
-	# keeping it, not clashing with it.
-	var own: LocalVariable = _context.get("variable_resource", null) as LocalVariable
-	if own != null and typed == own.name.strip_edges():
-		return false
-	if sheet.variables.has(typed):
-		return true
-	for entry: Variant in sheet.events:
-		if entry is LocalVariable and entry != own and (entry as LocalVariable).name.strip_edges() == typed:
-			return true
+	return typed != _own_name and _taken_names().has(typed)
+
+
+## Whether calling `function_name` with no argument would not compile: one of its parameters has no default.
+static func needs_arguments(sheet: EventSheetResource, function_name: String) -> bool:
+	for entry: Variant in (sheet.functions if sheet != null else []):
+		if not (entry is EventFunction) or (entry as EventFunction).function_name != function_name:
+			continue
+		var function: EventFunction = entry as EventFunction
+		if function.params.is_empty():
+			return not function.parameters.is_empty()
+		return function.params.any(func(param: ACEParam) -> bool:
+			return param != null and param.gdscript_default.strip_edges().is_empty())
 	return false
+
+
+## One line for a Value that the save would silently change, "" when it is written as typed. A value
+## nobody touched keeps the file's own spelling, so it is not judged.
+func value_problem(type_name: String) -> String:
+	var words: String = _value_text()
+	var verdict: Dictionary = validate_default(type_name, words)
+	if not bool(verdict.get("ok", true)):
+		return str(verdict.get("error", ""))
+	if words.is_empty() or _default_edit.text == str(_context.get("opened_words", "\n")):
+		return ""
+	var kind: String = _current_value_kind()
+	if kind == "number":
+		var digits: String = words.replace("_", "")
+		if type_name == "int" and not (digits.is_valid_int() or digits.is_valid_hex_number(true)):
+			return EventSheetL10n.translate("A whole number, like 12.")
+		if type_name == "float" and not digits.is_valid_float():
+			return EventSheetL10n.translate("A number, like 1.5.")
+	if kind == "vector":
+		var whole: bool = type_name.ends_with("i")
+		for part: String in words.trim_prefix(type_name + "(").trim_suffix(")").split(","):
+			var digits: String = part.strip_edges()
+			if not (digits.is_valid_int() if whole else digits.is_valid_float()):
+				return EventSheetL10n.translate("Whole numbers only, like 12.") if whole else EventSheetL10n.translate("Numbers only, like 1.5.")
+	if kind == "color" and not words.begins_with("#") and not str_to_var(words) is Color:
+		var parts: PackedStringArray = words.split(",")
+		if parts.size() < 3 or not Array(parts).all(func(part: String) -> bool: return part.strip_edges().is_valid_float()):
+			return EventSheetL10n.translate("A colour, like #ff8800.")
+	if kind == "color" and words.begins_with("#") and not Color.html_is_valid(words):
+		return EventSheetL10n.translate("A colour, like #ff8800.")
+	return ""
+
+
+## The description the variable being edited keeps outside its attributes.
+func _stored_description(context: Dictionary, name: String) -> String:
+	var row: LocalVariable = context.get("variable_resource", null) as LocalVariable
+	if row != null:
+		return row.description.strip_edges()
+	var sheet: EventSheetResource = _sheet()
+	if sheet == null or not bool(context.get("editing", false)):
+		return ""
+	var descriptor: Variant = sheet.variables.get(name, {})
+	return str((descriptor as Dictionary).get("description", "")).strip_edges() if descriptor is Dictionary else ""
 
 
 ## The sheet's enums ([{name, members}]): they join the type list as types of their own.

@@ -12153,3 +12153,22 @@ Not grouped: select neighbouring events of one function.,Non groupé : sélectio
 "Nothing added: %s acts on a %s, and this sheet's node is a %s. Name the node in what you type, or use Add action to pick it.","Rien n’a été ajouté : %s agit sur un %s, et le nœud de cette feuille est un %s. Nommez le nœud dans votre saisie ou utilisez Ajouter une action pour le choisir."
 "Nothing added: this sheet has nothing called %s. Put it in quotes if it is text, or add the variable first.","Rien n’a été ajouté : cette feuille n’a rien qui s’appelle %s. Mettez-le entre guillemets si c’est du texte, ou ajoutez d’abord la variable."
 "Nothing added: written like that, %s would stop the script from parsing. Use Add action to fill in its fields.","Rien n’a été ajouté : écrit ainsi, %s empêcherait l’analyse du script. Utilisez Ajouter une action pour remplir ses champs."
+"saved, Ctrl+Z puts it back","enregistré, Ctrl+Z le rétablit"
+Variant · Anything,Variant · N'importe quoi
+Accepts any kind of value.,Accepte tout type de valeur.
+"""%s"" is a GDScript word - pick another name.","""%s"" est un mot GDScript - choisissez un autre nom."
+"Use letters, digits and underscores, not starting with a digit.","Utilisez des lettres, des chiffres et des tirets bas, sans commencer par un chiffre."
+"""%s"" is built into Godot - pick another name.","""%s"" est intégré à Godot - choisissez un autre nom."
+"The list of looks, and what else the chosen one asks.","La liste des apparences, et ce que demande en plus celle choisie."
+"%s needs arguments, so On change cannot call it.","%s demande des arguments, Au changement ne peut donc pas l'appeler."
+"""%s"" shadows a %s member - rename to avoid a clash.","""%s"" masque un membre de %s - renommez-le."
+"A whole number, like 12.","Un nombre entier, par exemple 12."
+"A number, like 1.5.","Un nombre, par exemple 1.5."
+"Whole numbers only, like 12.","Nombres entiers seulement, par exemple 12."
+"Numbers only, like 1.5.","Nombres seulement, par exemple 1.5."
+"A colour, like #ff8800.","Une couleur, par exemple #ff8800."
+Not renamed in %s: check the calls to %s() there.,Non renommé dans %s : vérifiez-y les appels à %s().
+Unsaved changes in its tab: not changed,Modifications non enregistrées dans son onglet : inchangé
+"Ctrl+Z undoes it, the other files included. A tab with unsaved changes is renamed and stays unsaved.","Ctrl+Z l'annule, autres fichiers compris. Un onglet aux modifications non enregistrées est renommé et reste non enregistré."
+Allow typing above the max,Autoriser la saisie au-dessus du maximum
+Allow typing below the min,Autoriser la saisie sous le minimum

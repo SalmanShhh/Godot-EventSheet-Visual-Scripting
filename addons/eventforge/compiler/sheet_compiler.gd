@@ -3271,6 +3271,20 @@ static func _emit_event_body(
 				lines.append("%s	%s" % [body_indent, announce])
 				lines.append("%s	breakpoint" % body_indent)
 			had_body = true
+		# The variables of this event, declared where its body starts. A Static local is a class member
+		# written elsewhere; an opened file's own `var` lines are rows of the body, never these.
+		for local_variable: LocalVariable in event_row.local_variables:
+			if local_variable == null or local_variable.static_local or local_variable.name.strip_edges().is_empty():
+				continue
+			var literal: String = str(local_variable.default_value) if local_variable.expression_default \
+				else _to_code_literal(local_variable.default_value)
+			var declared_type: String = local_variable.type_name.strip_edges()
+			if not local_variable.description.strip_edges().is_empty():
+				lines.append("%s## %s" % [body_indent, local_variable.description.strip_edges().replace("\n", " ")])
+			lines.append("%s%s %s: %s = %s" % [body_indent, "const" if local_variable.is_constant else "var",
+				local_variable.name, declared_type if not declared_type.is_empty() else "Variant", literal])
+			source_map.append({"uid": str(local_variable.get_instance_id()), "start": lines.size(), "end": lines.size(), "kind": "variable"})
+			had_body = true
 		var body_start_size: int = lines.size()
 
 		# THE ONE-GESTURE RULE. Every undoable row of this event shares ONE step in the editor's undo

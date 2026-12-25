@@ -12153,3 +12153,22 @@ Not grouped: select neighbouring events of one function.,그룹으로 묶지 않
 "Nothing added: %s acts on a %s, and this sheet's node is a %s. Name the node in what you type, or use Add action to pick it.","아무것도 추가하지 않았습니다. %s은(는) %s에 작용하는데 이 시트의 노드는 %s입니다. 입력에 노드 이름을 넣거나 '액션 추가'에서 선택하세요."
 "Nothing added: this sheet has nothing called %s. Put it in quotes if it is text, or add the variable first.","아무것도 추가하지 않았습니다. 이 시트에는 %s(이)라는 것이 없습니다. 텍스트라면 따옴표로 묶고, 아니면 먼저 변수를 추가하세요."
 "Nothing added: written like that, %s would stop the script from parsing. Use Add action to fill in its fields.","아무것도 추가하지 않았습니다. 그대로 쓰면 %s 때문에 스크립트를 분석할 수 없게 됩니다. '액션 추가'에서 항목을 채우세요."
+"saved, Ctrl+Z puts it back","저장됨, Ctrl+Z로 되돌립니다"
+Variant · Anything,Variant · 무엇이든
+Accepts any kind of value.,모든 종류의 값을 받습니다.
+"""%s"" is a GDScript word - pick another name.","""%s""은(는) GDScript 예약어입니다. 다른 이름을 고르세요."
+"Use letters, digits and underscores, not starting with a digit.","글자, 숫자, 밑줄만 쓰고 숫자로 시작하지 마세요."
+"""%s"" is built into Godot - pick another name.","""%s""은(는) Godot에 내장되어 있습니다. 다른 이름을 고르세요."
+"The list of looks, and what else the chosen one asks.",모양 목록과 선택한 모양이 추가로 묻는 항목입니다.
+"%s needs arguments, so On change cannot call it.",%s은(는) 인수가 필요하므로 변경 시에서 호출할 수 없습니다.
+"""%s"" shadows a %s member - rename to avoid a clash.","""%s""은(는) %s 멤버를 가립니다. 이름을 바꾸세요."
+"A whole number, like 12.",12 같은 정수.
+"A number, like 1.5.",1.5 같은 숫자.
+"Whole numbers only, like 12.",12 같은 정수만.
+"Numbers only, like 1.5.",1.5 같은 숫자만.
+"A colour, like #ff8800.",#ff8800 같은 색.
+Not renamed in %s: check the calls to %s() there.,%s에서는 이름을 바꾸지 않았습니다. 그곳의 %s() 호출을 확인하세요.
+Unsaved changes in its tab: not changed,탭에 저장하지 않은 변경이 있어 바꾸지 않음
+"Ctrl+Z undoes it, the other files included. A tab with unsaved changes is renamed and stays unsaved.",Ctrl+Z로 다른 파일까지 되돌립니다. 저장하지 않은 변경이 있는 탭은 이름이 바뀌고 저장하지 않은 상태로 남습니다.
+Allow typing above the max,최댓값보다 큰 입력 허용
+Allow typing below the min,최솟값보다 작은 입력 허용

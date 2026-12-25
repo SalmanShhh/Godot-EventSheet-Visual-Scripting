@@ -32,7 +32,7 @@ static func run() -> bool:
 	# ── The rows the window pins, in order ──
 	dialog.open_for_edit("global", {}, "hp", "int", "100", false, "Add variable")
 	ok = _check("the rows read in order", Array(dialog.field_order()), [
-		"Name", "Type", "Class", "Value", "Description", "Inspector", "Look", "Group", "Belongs to", "Write into",
+		"Name", "Type", "Class", "Value", "Description", "Inspector", "Look", "Range", "Group", "Belongs to", "Write into",
 		"Keyword", "Multiplayer", "On change", "Code"
 	]) and ok
 	ok = _check("a plain variable shows the plain rows, with Advanced closed",
@@ -80,10 +80,12 @@ static func run() -> bool:
 	dialog._apply_scope_key(EventSheetVariableSentence.SCOPE_INSTANCE)
 	dialog._name_edit.text = "taken"
 	dialog._refresh_name_warning()
+	dialog._refresh_reading()
 	ok = _check("a name already taken here is flagged under the field", dialog._name_warning.visible, true) and ok
 	ok = _check("…and says so plainly", dialog._name_warning.text,
-		"⚠ \"taken\" is already a variable here - pick another name.") and ok
-	ok = _check("…as a warning, not a refusal", dialog._name_warning.tone, EventSheetPopupUI.TONE_WARNING) and ok
+		"\"taken\" is already a variable here - pick another name.") and ok
+	ok = _check("…as a refusal, Add off while it holds", [dialog._name_warning.tone, dialog._dialog.get_ok_button().disabled],
+		[EventSheetPopupUI.TONE_ERROR, true]) and ok
 	dialog._name_edit.text = "hp"
 	dialog._refresh_name_warning()
 	ok = _check("a free name is not flagged", dialog._name_warning.visible, false) and ok
@@ -112,11 +114,11 @@ static func run() -> bool:
 	dialog.open_for_edit("global", {"editing": true}, "hp", "int", "1", false, "Edit", false, true)
 	ok = _check("a plain one leaves it closed", dialog._advanced.button_pressed, false) and ok
 
-	# ── V re-opens with the last scope; an edit never moves ──
+	# ── A new variable starts on the object; an edit never moves ──
 	dialog._apply_scope_key(EventSheetVariableSentence.SCOPE_LOCAL)
 	dialog.open("global")
-	ok = _check("a fresh variable opens on the scope the last one used",
-		dialog.current_scope_word(), EventSheetVariableSentence.SCOPE_LOCAL) and ok
+	ok = _check("a fresh variable starts on the object, whatever the last one was",
+		dialog.current_scope_word(), EventSheetVariableSentence.SCOPE_INSTANCE) and ok
 	dialog.open_for_edit("global", {"editing": true, "original_name": "taken"}, "taken", "int", "0", false, "Edit Variable")
 	ok = _check("editing opens on the variable's own scope",
 		dialog.current_scope_word(), EventSheetVariableSentence.SCOPE_INSTANCE) and ok

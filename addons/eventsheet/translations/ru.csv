@@ -12153,3 +12153,22 @@ Not grouped: select neighbouring events of one function.,Не сгруппиро
 "Nothing added: %s acts on a %s, and this sheet's node is a %s. Name the node in what you type, or use Add action to pick it.","Ничего не добавлено: %s действует на %s, а узел этого листа: %s. Назовите узел в запросе или выберите его через «Добавить действие»."
 "Nothing added: this sheet has nothing called %s. Put it in quotes if it is text, or add the variable first.","Ничего не добавлено: в этом листе нет ничего с именем %s. Если это текст, заключите его в кавычки, иначе сначала добавьте переменную."
 "Nothing added: written like that, %s would stop the script from parsing. Use Add action to fill in its fields.","Ничего не добавлено: в таком виде %s нарушит разбор скрипта. Заполните поля через «Добавить действие»."
+"saved, Ctrl+Z puts it back","сохранено, Ctrl+Z вернёт"
+Variant · Anything,Variant · Что угодно
+Accepts any kind of value.,Принимает значение любого вида.
+"""%s"" is a GDScript word - pick another name.","""%s"" - слово GDScript, выберите другое имя."
+"Use letters, digits and underscores, not starting with a digit.","Буквы, цифры и подчёркивания, не начиная с цифры."
+"""%s"" is built into Godot - pick another name.","""%s"" уже есть в Godot - выберите другое имя."
+"The list of looks, and what else the chosen one asks.",Список видов и что ещё спрашивает выбранный.
+"%s needs arguments, so On change cannot call it.","%s требует аргументы, поэтому «При изменении» не может её вызвать."
+"""%s"" shadows a %s member - rename to avoid a clash.","""%s"" скрывает член %s - переименуйте."
+"A whole number, like 12.","Целое число, например 12."
+"A number, like 1.5.","Число, например 1.5."
+"Whole numbers only, like 12.","Только целые числа, например 12."
+"Numbers only, like 1.5.","Только числа, например 1.5."
+"A colour, like #ff8800.","Цвет, например #ff8800."
+Not renamed in %s: check the calls to %s() there.,В %s не переименовано: проверьте там вызовы %s().
+Unsaved changes in its tab: not changed,Несохранённые изменения на вкладке: не изменено
+"Ctrl+Z undoes it, the other files included. A tab with unsaved changes is renamed and stays unsaved.","Ctrl+Z отменяет это, включая другие файлы. Вкладка с несохранёнными изменениями переименовывается и остаётся несохранённой."
+Allow typing above the max,Разрешить ввод выше максимума
+Allow typing below the min,Разрешить ввод ниже минимума

@@ -12153,3 +12153,22 @@ Not grouped: select neighbouring events of one function.,未分组：请选择�
 "Nothing added: %s acts on a %s, and this sheet's node is a %s. Name the node in what you type, or use Add action to pick it.","未添加任何内容：%s 作用于 %s，而本事件表的节点是 %s。请在输入中写出节点名称，或用“添加动作”来选择。"
 "Nothing added: this sheet has nothing called %s. Put it in quotes if it is text, or add the variable first.","未添加任何内容：本事件表中没有名为 %s 的内容。如果它是文本，请加引号；否则请先添加变量。"
 "Nothing added: written like that, %s would stop the script from parsing. Use Add action to fill in its fields.","未添加任何内容：照这样写，%s 会导致脚本无法解析。请用“添加动作”填写各字段。"
+"saved, Ctrl+Z puts it back",已保存，Ctrl+Z 可还原
+Variant · Anything,Variant · 任意
+Accepts any kind of value.,接受任何类型的值。
+"""%s"" is a GDScript word - pick another name.","""%s"" 是 GDScript 保留字，请换一个名称。"
+"Use letters, digits and underscores, not starting with a digit.",使用字母、数字和下划线，且不能以数字开头。
+"""%s"" is built into Godot - pick another name.","""%s"" 是 Godot 内置名称，请换一个名称。"
+"The list of looks, and what else the chosen one asks.",外观列表，以及所选外观的其他设置。
+"%s needs arguments, so On change cannot call it.",%s 需要参数，因此“变化时”无法调用它。
+"""%s"" shadows a %s member - rename to avoid a clash.","""%s"" 会遮蔽 %s 的成员，请改名。"
+"A whole number, like 12.",整数，例如 12。
+"A number, like 1.5.",数字，例如 1.5。
+"Whole numbers only, like 12.",只能是整数，例如 12。
+"Numbers only, like 1.5.",只能是数字，例如 1.5。
+"A colour, like #ff8800.",颜色，例如 #ff8800。
+Not renamed in %s: check the calls to %s() there.,%s 中未改名：请检查那里对 %s() 的调用。
+Unsaved changes in its tab: not changed,其标签页有未保存的更改：未修改
+"Ctrl+Z undoes it, the other files included. A tab with unsaved changes is renamed and stays unsaved.",Ctrl+Z 可撤销，其他文件也一并撤销。有未保存更改的标签页会改名并保持未保存。
+Allow typing above the max,允许输入超过最大值
+Allow typing below the min,允许输入低于最小值

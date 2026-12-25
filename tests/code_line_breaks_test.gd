@@ -21,7 +21,9 @@ static func run() -> bool:
 	dialog.init_dialog(host)
 	dialog.open_for_edit("global", {}, "hp", "int", "100", false, "Add variable")
 	var read_line: String = dialog._code_edit.text
-	var scrolls: bool = dialog._inspector_preview_card.find_children("*", "ScrollContainer", true, false).size() > 0
+	var card: EventSheetInspectorPreviewCard = EventSheetInspectorPreviewCard.new()
+	var scrolls: bool = card.find_children("*", "ScrollContainer", true, false).size() > 0
+	card.free()
 	host.free()
 	return SUPPORT.pins("code line breaks", [
 		["with the breaks taken out the drawn line is the true line", drawn.replace(zero, ""), line],

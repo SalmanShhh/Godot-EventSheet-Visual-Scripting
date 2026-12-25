@@ -268,8 +268,8 @@ static func _look_details_read_whole(dialog: EventSheetVariableDialog) -> bool:
 	for control: Node in dialog._look_details.find_children("*", "Control", true, false):
 		about.append((control as Control).tooltip_text.replace("\n", " "))
 	return SUPPORT.pins(P + ": details", [
-		["a sentence is not a placeholder", placeholders.get("Weight column", "missing"), ""],
-		["a short example is", placeholders.get("Columns", "missing"), "item:String, count:int"],
+		["a sentence is not a placeholder", placeholders.get("Weight column:", "missing"), ""],
+		["a short example is", placeholders.get("Columns:", "missing"), "item:String, count:int"],
 		["the sentence is read whole on the box's tooltip", " ".join(about).contains("Leave empty for none. Written as weight_column in the file."), true],
 		["Add row starts at the left of its button so a wide table never hides it", _add_row_alignment(), HORIZONTAL_ALIGNMENT_LEFT],
 		["a hint is a sentence when it ends in a full stop", [EventSheetVariableDialog.look_hint_is_sentence("Leave empty for none."), EventSheetVariableDialog.look_hint_is_sentence("item:String")], [true, false]],

@@ -26,8 +26,8 @@ extends RefCounted
 
 const MIN_MAX_STEP: Array = [["min", "Min", "number", "0"], ["max", "Max", "number", "100"], ["step", "Step", "number", "1"]]
 const SLIDER_EXTRAS: Array = [["unit", "Unit", "text", "", "px, s, %, tiles/s"],
-	["or_greater", "Above max", "tick", false, "allow typing above the max (or_greater)"],
-	["or_less", "Below min", "tick", false, "allow typing below the min (or_less)"]]
+	["or_greater", "Above max", "tick", false, "Allow typing above the max"],
+	["or_less", "Below min", "tick", false, "Allow typing below the min"]]
 const LAYER_KINDS: Array = ["2d_physics", "2d_render", "2d_navigation", "3d_physics", "3d_render", "3d_navigation", "avoidance"]
 const REACH: Array = ["project", "anywhere on disk"]
 const LOOK_LINES_PATH: String = "res://addons/eventforge/look_lines.gd"

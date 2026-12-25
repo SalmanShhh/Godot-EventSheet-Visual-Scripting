@@ -563,11 +563,21 @@ func _on_variable_dialog_confirmed(
 	var message := {"text": ""}
 	var supports_const: bool = EventSheetVariableDialog.constant_allowed(type_name, context.get("variable_resource"))
 	var resolved_constant: bool = is_constant and supports_const
+	# The window's Description. Outside the Inspector there is no tooltip to hold it, so it is kept as the
+	# variable's own description, which is written as its `##` line either way. Words the window only read
+	# from a description are left exactly as they were.
+	var said: String = str(attributes.get("tooltip", "")).strip_edges()
+	var kept: bool = not said.is_empty() and said == str(context.get("opened_description", ""))
+	if kept or not exported:
+		attributes = attributes.duplicate(true)
+		attributes.erase("tooltip")
 	var added: bool = _dock._perform_undoable_sheet_edit("Create Variable", func() -> bool:
 		if scope == "tree":
 			var editing_resource: Variant = context.get("variable_resource", null)
 			if editing and editing_resource is LocalVariable:
 				var existing: LocalVariable = editing_resource as LocalVariable
+				if not kept:
+					existing.description = "" if exported else said
 				existing.options = combo_options
 				var previous_tree_name: String = existing.name
 				existing.name = var_name
@@ -611,6 +621,7 @@ func _on_variable_dialog_confirmed(
 			var tree_var: LocalVariable = LocalVariable.new()
 			tree_var.options = combo_options
 			tree_var.name = var_name
+			tree_var.description = "" if exported else said
 			tree_var.type_name = type_name
 			tree_var.default_value = default_value
 			tree_var.expression_default = bool(context.get("value_is_code", false))
@@ -633,6 +644,8 @@ func _on_variable_dialog_confirmed(
 			message["text"] = "Added variable %s." % var_name
 			return true
 		if scope == "global":
+			var before: Dictionary = _dock._current_sheet.variables.get(original_name if not original_name.is_empty() else var_name, {})
+			var description: String = str(before.get("description", "")) if kept else ("" if exported else said)
 			if editing and not original_name.is_empty() and original_name != var_name:
 				_dock._current_sheet.variables.erase(original_name)
 				message["renamed"] = _dock._rename_variable_references(original_name, var_name)
@@ -645,6 +658,8 @@ func _on_variable_dialog_confirmed(
 				"options": Array(combo_options),
 				"attributes": attributes
 			}
+			if not description.is_empty():
+				_dock._current_sheet.variables[var_name]["description"] = description
 			# A value written as code (`Kind.ROUND`, `&"jump"`, `_bake`) is written as it stands.
 			if bool(context.get("value_is_code", false)):
 				_dock._current_sheet.variables[var_name]["expression"] = true
@@ -680,6 +695,8 @@ func _on_variable_dialog_confirmed(
 				group_local = LocalVariable.new()
 				owner_group.local_variables.append(group_local)
 			group_local.name = var_name
+			if not kept:
+				group_local.description = said
 			group_local.type_name = type_name
 			group_local.type = _dock._queries.type_from_name(type_name)
 			group_local.default_value = default_value
@@ -705,9 +722,12 @@ func _on_variable_dialog_confirmed(
 			local_var = LocalVariable.new()
 			target_event.local_variables.append(local_var)
 		local_var.name = var_name
+		if not kept:
+			local_var.description = said
 		local_var.type_name = type_name
 		local_var.type = _dock._queries.type_from_name(type_name)
 		local_var.default_value = default_value
+		local_var.expression_default = bool(context.get("value_is_code", false))
 		local_var.is_constant = resolved_constant
 		local_var.is_static = is_static and not resolved_constant
 		# The row stays a local; the flag only says the compiler must hoist its declaration to a

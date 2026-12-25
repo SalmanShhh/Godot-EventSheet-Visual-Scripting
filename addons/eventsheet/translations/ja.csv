@@ -12153,3 +12153,22 @@ Not grouped: select neighbouring events of one function.,グループ化でき�
 "Nothing added: %s acts on a %s, and this sheet's node is a %s. Name the node in what you type, or use Add action to pick it.","何も追加していません。%s は %s に働きかけますが、このシートのノードは %s です。入力にノード名を含めるか、「アクションを追加」で選んでください。"
 "Nothing added: this sheet has nothing called %s. Put it in quotes if it is text, or add the variable first.","何も追加していません。このシートには %s という名前のものがありません。文字列なら引用符で囲み、そうでなければ先に変数を追加してください。"
 "Nothing added: written like that, %s would stop the script from parsing. Use Add action to fill in its fields.","何も追加していません。このまま書くと %s でスクリプトが解析できなくなります。「アクションを追加」で項目を入力してください。"
+"saved, Ctrl+Z puts it back",保存済み、Ctrl+Z で元に戻ります
+Variant · Anything,Variant · 何でも
+Accepts any kind of value.,どんな種類の値も受け付けます。
+"""%s"" is a GDScript word - pick another name.","""%s"" は GDScript の予約語です。別の名前にしてください。"
+"Use letters, digits and underscores, not starting with a digit.",英字・数字・アンダースコアを使い、数字で始めないでください。
+"""%s"" is built into Godot - pick another name.","""%s"" は Godot に組み込まれています。別の名前にしてください。"
+"The list of looks, and what else the chosen one asks.",見た目の一覧と、選んだ見た目が追加で尋ねる項目。
+"%s needs arguments, so On change cannot call it.",%s は引数が必要なため、変更時に呼び出せません。
+"""%s"" shadows a %s member - rename to avoid a clash.","""%s"" は %s のメンバーを隠します。名前を変えてください。"
+"A whole number, like 12.",12 のような整数。
+"A number, like 1.5.",1.5 のような数値。
+"Whole numbers only, like 12.",12 のような整数のみ。
+"Numbers only, like 1.5.",1.5 のような数値のみ。
+"A colour, like #ff8800.",#ff8800 のような色。
+Not renamed in %s: check the calls to %s() there.,%s では名前を変更していません。そこの %s() の呼び出しを確認してください。
+Unsaved changes in its tab: not changed,タブに未保存の変更があるため変更しません
+"Ctrl+Z undoes it, the other files included. A tab with unsaved changes is renamed and stays unsaved.",Ctrl+Z で他のファイルも含めて元に戻ります。未保存の変更があるタブは名前を変え、未保存のままです。
+Allow typing above the max,最大値を超える入力を許可
+Allow typing below the min,最小値を下回る入力を許可
