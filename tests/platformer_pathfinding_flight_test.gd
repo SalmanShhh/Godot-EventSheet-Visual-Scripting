@@ -25,6 +25,8 @@ static func run() -> bool:
 	ok = _overrides(script) and ok
 	ok = _double_jump(script) and ok
 	ok = _coyote_jump(script) and ok
+	ok = _thin_ledge(script) and ok
+	ok = _low_ceiling(script) and ok
 	return ok
 
 
@@ -202,6 +204,80 @@ static func _coyote_jump(script: GDScript) -> bool:
 	nav.set_movement_limit("jump_distance", 240.0)
 	ok = _check("a jump box set by hand keeps the early leap", "%.3f" % nav.call("_coyote_leap_after"), "0.150") and ok
 	body.free()
+	return ok
+
+
+# ── A solid ledge one tile thick: its top is reached from beside it, never up through it ──────────
+static func _thin_ledge(script: GDScript) -> bool:
+	var ok: bool = true
+	var body: CharacterBody2D = CharacterBody2D.new()
+	var movement: Node = (load(MOVEMENT) as GDScript).new()
+	movement.set("max_jumps", 2)
+	body.add_child(movement)
+	var nav: Node = script.new()
+	body.add_child(nav)
+	nav.set("host", body)
+	# A floor right across and a ledge four up over x 3..11, alone or with a wall down to the floor.
+	for wall: bool in [false, true]:
+		nav.create_obstacle_map(24, 12, 32.0)
+		for x in range(0, 24):
+			nav.set_tile_state(x, 10, "solid")
+		for x in range(3, 12):
+			for y in range(6, 10 if wall else 7):
+				nav.set_tile_state(x, y, "solid")
+		nav.regenerate_nav_graph()
+		ok = _check("a double jump does not go up through the ledge (a wall below it: %s)" % wall, _leaps_onto(nav, 3, 11, 5), []) and ok
+		ok = _check("right beside the thin ledge it would hit its head, beside a wall it slides up (%s)" % wall, not _leaps_onto(nav, 12, 12, 5).is_empty(), wall) and ok
+		ok = _check("with a free cell between it goes up past the end (%s)" % wall, not _leaps_onto(nav, 13, 13, 5).is_empty(), true) and ok
+	# Run off the floor's edge towards a ledge three up: by the time it leaps the ledge is overhead.
+	movement.set("max_jumps", 1)
+	movement.set("coyote_time", 0.3)
+	movement.set("jump_velocity", -640.0)
+	movement.set("move_speed", 320.0)
+	nav.set("coyote_time", 0.3)
+	nav.create_obstacle_map(24, 12, 32.0)
+	for x in range(0, 3):
+		nav.set_tile_state(x, 10, "solid")
+	for x in range(4, 20):
+		nav.set_tile_state(x, 7, "solid")
+	nav.regenerate_nav_graph()
+	ok = _check("nor does a coyote jump off the floor's edge", _leaps_onto(nav, 2, 2, 6).filter(func(leap: String) -> bool: return leap.begins_with("coyote")), []) and ok
+	body.free()
+	return ok
+
+
+## The jumps of every kind out of the floor cells x first..last that land in a row.
+static func _leaps_onto(nav: Node, first: int, last: int, row: int) -> Array[String]:
+	var found: Array[String] = []
+	for x in range(first, last + 1):
+		for edge: RefCounted in (nav.get("_edges").get(Vector2i(x, 9), []) as Array):
+			if (edge.get("to") as Vector2i).y == row and str(edge.get("kind")).ends_with("jump"):
+				found.append("%s %d>%d" % [edge.get("kind"), x, (edge.get("to") as Vector2i).x])
+	return found
+
+
+# ── A deadly hazard under a ceiling two cells up: the cut-short jump would go through it ──────────
+static func _low_ceiling(script: GDScript) -> bool:
+	var ok: bool = true
+	for lid: bool in [false, true]:
+		var body: CharacterBody2D = CharacterBody2D.new()
+		var nav: Node = script.new()
+		body.add_child(nav)
+		nav.set("host", body)
+		nav.set_max_paths_per_tick(1000000)
+		nav.create_obstacle_map(30, 12, 32.0)
+		for x in range(0, 30):
+			nav.set_tile_state(x, 10, "solid")
+			if lid and x >= 6 and x < 24:
+				nav.set_tile_state(x, 7, "solid")
+		nav.regenerate_nav_graph()
+		nav.add_hazard(482.0, 290.0, 28.0, 28.0, true)
+		body.position = nav.grid_to_world(27, 9)
+		var goal: Vector2 = nav.grid_to_world(2, 9)
+		nav.find_path_to(goal.x, goal.y, "reach")
+		ok = _check("a route jumps the spike (a low ceiling over it: %s)" % lid, nav.has_path(), not lid) and ok
+		nav.set_max_paths_per_tick(8)
+		body.free()
 	return ok
 
 

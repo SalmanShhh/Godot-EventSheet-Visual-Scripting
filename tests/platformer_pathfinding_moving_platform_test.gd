@@ -59,7 +59,36 @@ static func run() -> bool:
 	ride.still = 1.95
 	ok = _check("nor one that is about to leave", nav._can_board(ride, nav._deck_at(ride, ride.a), nav._deck_at(ride, ride.a), source), false) and ok
 
+	ride.dwell_b = 2.0
+	ride.dwell = 0.2
+	ok = _check("a deck may rest longer at one end than at the other", [nav._can_board(ride, nav._deck_at(ride, ride.b), nav._deck_at(ride, ride.b), Vector2i(16, 2)), nav._can_board(ride, nav._deck_at(ride, ride.a), nav._deck_at(ride, ride.a), source)], [false, false]) and ok
+	ride.still = 0.5
+	host.position = nav.grid_to_world(16, 2)
+	ok = _check("so it is boarded at the end with time left", nav._can_board(ride, nav._deck_at(ride, ride.b), nav._deck_at(ride, ride.b), Vector2i(16, 2)), true) and ok
+
+	# Stepping off: in the air between the deck and the ledge it keeps to the ledge, the deck gone or not.
+	var step = nav._path.filter(func(one) -> bool: return one.action == "platform")[0]
+	nav._path_index = nav._path.find(step)
+	far.position = Vector2(440.0, 104.0)
+	host.position = Vector2(505.0, 84.0)
+	nav._watch_ride(ride, 0.0)
+	nav._boarded = true
+	nav._stepping_off = true
+	nav._step_ride(step, 0.016)
+	ok = _check("stepping off, the ledge stays the aim after the deck has left", [nav._move_axis > 0.0, nav._stepping_off], [true, true]) and ok
+	nav._stepping_off = false
+	nav._step_ride(step, 0.016)
+	ok = _check("on the way aboard the deck is the aim", nav._move_axis < 0.0, true) and ok
+	var stuck: Array[int] = [0]
+	nav.waypoint_stuck.connect(func() -> void: stuck[0] += 1)
+	nav._missed_exits = 0
+	nav._count_missed_exit(ride, 0.2)
+	ok = _check("one stop missed is no trouble yet", [stuck[0], ride.warned_exit], [0, false]) and ok
+	nav._count_missed_exit(ride, 0.2)
+	ok = _check("the second fires On Waypoint Stuck and names the platform", [stuck[0], ride.warned_exit], [1, true]) and ok
+
 	far.free()
+	host.position = nav.grid_to_world(3, 2)
 	nav.find_path_to(nav.grid_to_world(18, 2).x, nav.grid_to_world(18, 2).y, "reach")
 	ok = _check("a freed platform is forgotten and no route crosses the pit", [nav._moving_platforms.size(), _links(nav), nav.has_path()], [0, [], false]) and ok
 	nav.free()

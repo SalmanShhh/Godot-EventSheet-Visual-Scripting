@@ -25,6 +25,7 @@ static func run() -> bool:
 	ok = _follow(script) and ok
 	ok = _patrol(script) and ok
 	ok = _markers(script) and ok
+	ok = _mid_jump(script) and ok
 	probe.set_max_paths_per_tick(8)
 	probe.free()
 	return ok
@@ -82,6 +83,47 @@ static func _route(script: GDScript) -> bool:
 	ok = _check("a request made after loading replaces the loaded one", other.get("_loaded"), {}) and ok
 	first.free()
 	second.free()
+	return ok
+
+
+# Saved in the middle of a jump: the loaded agent carries on with that jump before it plans again.
+static func _mid_jump(script: GDScript) -> bool:
+	var ok: bool = true
+	var first: Node2D = _agent(script)
+	var nav: Node = first.get_child(0)
+	_floor(nav)
+	for x in range(5, 7):
+		nav.set_tile_state(x, 4, "clear")
+	nav.regenerate_nav_graph()
+	nav.find_path_to(400.0, 112.0, "reach")
+	var jump: int = -1
+	for index in range(nav._path.size()):
+		if nav._path[index].action == "jump":
+			jump = index
+	ok = _check("the route jumps the gap", jump > 0, true) and ok
+	if jump < 1:
+		first.free()
+		return ok
+	nav._path_index = jump
+	nav._jumped_this_segment = true
+	first.position = Vector2(180.0, 90.0)
+	first.velocity = Vector2(200.0, -50.0)
+	var landing: Vector2 = nav._path[jump].world
+	var state: Dictionary = _through_json(nav.save_state())
+	for moved: bool in [false, true]:
+		var second: Node2D = _agent(script)
+		var other: Node = second.get_child(0)
+		other.auto_build = false
+		second.position = first.position if not moved else Vector2(48.0, 112.0)
+		other.load_state(state)
+		other._resume_leap(other._loaded["leap"])
+		if moved:
+			ok = _check("a host put somewhere else has no jump to finish", [other.has_path(), second.velocity], [false, Vector2.ZERO]) and ok
+		else:
+			ok = _check("the jump goes on to the same landing, with its speed", [other._path[1].action, other._path[1].world, other._path_index, other._in_leap(), second.velocity], ["jump", landing, 1, true, Vector2(200.0, -50.0)]) and ok
+			ok = _check("and the route itself still waits for a graph", other._loaded["goal"], [400.0, 112.0]) and ok
+		second.free()
+	first.free()
 	return ok
 
 

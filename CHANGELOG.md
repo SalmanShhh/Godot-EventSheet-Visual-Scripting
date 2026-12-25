@@ -18,11 +18,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - **Find Path To Nearest Ledge** and **Nearest Ledge** can look on `any` side, and **Tile Has State** can ask for any `slope`.
 - A **Stopping Distance** expression: the pixels the body needs to stop from its present speed.
-- **Find Path To Node Side** counts its distance between the edges of the two bodies, so an agent no longer stops inside a wide target. With a gap set, it stands closer to a small target than before.
+- **Find Path To Node Side** counts its distance between the edges of the two bodies, so an agent no longer stops inside a wide target. With a gap set, it stands closer to a small target than before. A sight or attack zone on either of them is not counted.
+- **Clear Hazards Of Kind** and **Set Movement Limit** show their choices in words, with the unit of each limit. Sheets you already have keep their values.
 
 ### Added: Platformer Pathfinding agents are saved and loaded
 
 - The Save System now picks up an agent in its persist group: its patrol, follow or route carries on after Load Game, with the settings rows had changed. Before, a loaded agent stood still.
+- An agent saved in the middle of a jump finishes that jump before it plans again, so it lands where it was going.
 
 ### Changed: Ground Hugging avoids long jumps more than short ones
 
@@ -30,7 +32,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Changed: double jump and coyote jump links in Platformer Pathfinding are flown
 
-- A **double jump** or **coyote jump** link is now flown with the movement's own numbers, like a jump, in place of a box around the takeoff. Corners the body cannot reach are no longer links, a ceiling over the second arc refuses one, and jumps the box was too coarse for are found.
+- A **double jump** or **coyote jump** link is now flown with the movement's own numbers, like a jump, in place of a box around the takeoff. Corners the body cannot reach are no longer links, a ceiling over the second arc refuses one, and jumps the box was too coarse for are found. A leap never goes up through a solid ledge from underneath.
 - The second press of a double jump comes at the top of the first arc, and a coyote jump leaps late in the window (before: half way), so it crosses wider gaps. A double jump may back up for a running start.
 - A jump box set by hand (Set Movement Limit) keeps the old rules.
 
@@ -74,7 +76,9 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 ### Fixed: Platformer Pathfinding bodies, hazards, patrols and portals
 
 - A body taller than two tiles is no longer routed where it cannot fit.
-- A flown jump is judged by the body along its arc against hazards: a hazard at the top of the arc now blocks it, and one the jump clears no longer does.
+- A flown jump is judged by the body along its arc against hazards: a hazard at the top of the arc now blocks it, and one the jump clears no longer does. Under a low ceiling, which cuts the jump short, the straight way across is judged too.
+- A very small body (12 pixels) no longer hops on level ground, where it could jump into a lift shaft.
+- An agent on a map without platforms, hazards or portals skips their checks, so a crowd costs less each tick.
 - A route to the nearest reachable spot no longer ends under a crusher. A hazard that covers its node's travel shrinks back once the node has stopped for good.
 - An agent held up by another body waits up to three Stuck Timeouts before On Waypoint Stuck.
 - A patrolling guard knocked to another floor patrols that one. Patrollers turn when a quarter tile is left between their bodies, so wide ones no longer press into each other. Patrol Direction works on marker patrols.
@@ -163,7 +167,9 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Registering the same portal (same two ends, kind, cost and tag), elevator stop or moving platform again keeps one copy and names it. Two agents adding one identical portal now get the same id, where they got two.
 - Removing a lift's last portal forgets its stops, so switching a lift off and on no longer piles up links.
 - Create Obstacle Map by a second agent with the same size and cell size joins the grid instead of wiping it; another size warns and starts over.
-- Links are built for the agent that jumps furthest (built again once when a stronger one joins), and every other agent leaves out the jumps it cannot make, so agents with different jumps may share one tag.
+- Links hold the jumps of every kind of agent on the tag that no other kind outjumps, for instance one that jumps further and one that jumps higher (built again once when such a kind joins). Every agent leaves out the jumps it cannot make, so agents with different jumps may share one tag.
+- A shared map without tiles stays while agents use it, also when the node the first one was under is freed.
+- A level added before the old one is freed no longer keeps the old one's portals, lifts and hazards.
 
 ### Fixed: moving platforms no longer drop agents into the gap
 
@@ -172,6 +178,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - A link is made only where there is a ledge level with the deck (within half a tile) and at most half a tile from its edge. Without one, and for a platform that stops too briefly to board, a warning names the platform once.
 - A freed platform is forgotten, and **Remove Moving Platform** is new. Routes over it are planned again.
 - A wait of 15 seconds (or three of the platform's own cycles) fires **On Waypoint Stuck**; another way is taken when there is one, else the agent keeps waiting.
+- An agent stepping off keeps to the ledge when the platform leaves, and each end's stop is measured on its own. When the platform leaves twice with the agent still on it, On Waypoint Stuck fires and a warning says that stop is too short.
 - Registering the same platform with the same two ends again adds nothing.
 
 ### Changed: plainer windows

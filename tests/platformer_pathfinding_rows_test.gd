@@ -32,6 +32,7 @@ static func _every_row_compiles() -> bool:
 	var ok: bool = true
 	var broken: Array[String] = []
 	var choices: Dictionary = {}
+	var labels: Dictionary = {}
 	for definition: ACEDefinition in EventSheetPackReadingCheck.definitions_for_script(PACK):
 		var line: String = str(definition.metadata.get("codegen_template", ""))
 		if line == "":
@@ -44,6 +45,7 @@ static func _every_row_compiles() -> bool:
 			var words: Array = []
 			for option: Variant in (entry.get("options", []) as Array):
 				words.append(str((option as Dictionary).get("key", "")) if option is Dictionary else str(option))
+				labels["%s/%s" % [definition.display_name, words.back()]] = str((option as Dictionary).get("label", "")) if option is Dictionary else str(option)
 			if not words.is_empty():
 				choices["%s/%s" % [definition.display_name, entry.get("id", "")]] = words
 		var body: String = "\t%s\n" % line
@@ -61,6 +63,9 @@ static func _every_row_compiles() -> bool:
 	ok = _check("Tile Has State offers any slope, last", Array(choices.get("Tile Has State/state", [])).back(), "slope") and ok
 	ok = _check("and Tile Has State At", Array(choices.get("Tile Has State At/state", [])).back(), "slope") and ok
 	ok = _check("Set Tile State does not", Array(choices.get("Set Tile State/state", [])).has("slope"), false) and ok
+	ok = _check("Clear Hazards Of Kind keeps its words", Array(choices.get("Clear Hazards Of Kind/kind", [])), ["areas", "tiles", "from_nodes", "crushers"]) and ok
+	ok = _check("and Set Movement Limit its own", Array(choices.get("Set Movement Limit/limit", [])), ["jump_height", "jump_distance", "max_fall", "headroom"]) and ok
+	ok = _check("each shown in words, a limit with its unit", [labels.get("Clear Hazards Of Kind/from_nodes"), labels.get("Set Movement Limit/headroom")], ["From nodes", "Headroom (tiles)"]) and ok
 	return ok
 
 
@@ -116,6 +121,17 @@ static func _beside_and_stopping(script: GDScript) -> bool:
 	ok = _check("beside a wide body, edge to edge (400 - 80 - 11)", nav.path_end(), Vector2(309.0, 112.0)) and ok
 	nav.find_path_to_node_side(wide, "left", 20.0)
 	ok = _check("the distance is the gap between the edges", nav.path_end(), Vector2(289.0, 112.0)) and ok
+	# A sight zone round either of them is not its body.
+	for owner: Node2D in [body, wide]:
+		var zone: Area2D = Area2D.new()
+		var zone_shape: CollisionShape2D = CollisionShape2D.new()
+		var circle: CircleShape2D = CircleShape2D.new()
+		circle.radius = 150.0
+		zone_shape.shape = circle
+		zone.add_child(zone_shape)
+		owner.add_child(zone)
+		nav.find_path_to_node_side(wide, "left", 0.0)
+		ok = _check("a sight zone changes nothing", nav.path_end(), Vector2(309.0, 112.0)) and ok
 	var post: Node2D = Node2D.new()
 	post.position = Vector2(400.0, 112.0)
 	nav.find_path_to_node_side(post, "left", 0.0)

@@ -208,15 +208,15 @@ static func build() -> bool:
 	_code_default(sheet, "group", "\"\"")
 	_hint(sheet, "group", "group_reference")
 	src.verb("clear_hazards_of_kind", "Clear Hazards Of Kind",
-		"Removes the hazards of one kind: areas (rectangles and circles), tiles (marked cells), from_nodes (node hazards, hazard groups included) or crushers.",
+		"Removes the hazards of one kind: areas (rectangles and circles), marked tiles, hazards from nodes (hazard groups included) or crushers.",
 		[["kind", "String", "Which hazards to remove."]])
-	_word(sheet, "kind", ["areas", "tiles", "from_nodes", "crushers"], "clear_hazards_of_kind(\"{kind}\")")
+	_word(sheet, "kind", ["areas=Areas", "tiles=Tiles", "from_nodes=From nodes", "crushers=Crushers"], "clear_hazards_of_kind(\"{kind}\")")
 	src.verb("add_moving_platform", "Add Moving Platform",
 		"Registers a moving platform (an AnimatableBody2D you animate) by its two travel endpoints: the graph gains a PLATFORM link between the ledges beside the deck at each end, and an agent routed across it WAITS on the ledge, boards, rides, and walks off at the far side. The deck is measured from the node's collision shapes. A ledge must be level with the deck top (within half a tile) and at most half a tile from its edge, and each stop should last about a second. Survives Regenerate. The pack never moves the platform - your sheet animates it between exactly these endpoints.",
 		[["platform", "Node"], ["from_x", "float"], ["from_y", "float"], ["to_x", "float"], ["to_y", "float"]])
 	src.verb("remove_moving_platform", "Remove Moving Platform",
 		"Unregisters one moving platform: its links go at once and agents routed over it plan again. A platform that is not registered does nothing.",
-		[["platform", "Node"]])
+		[["platform", "Node", "The platform node given to Add or Learn Moving Platform."]])
 	src.verb("clear_moving_platforms", "Clear Moving Platforms",
 		"Unregisters every moving platform (takes effect on the next Regenerate Nav Graph).",
 		[])
@@ -242,9 +242,9 @@ static func build() -> bool:
 		"Knocked more than this many pixels off the leg it is walking, the agent re-plans from where it is (fires On Repath), at most once per Repath Interval. 0 = off.",
 		[["pixels", "float", "How far off its leg the agent may be pushed before it re-plans (0 = off)."]])
 	src.verb("set_movement_limit", "Set Movement Limit",
-		"Overrides a movement limit the graph is built from instead of deriving it from the movement sibling: jump_height, jump_distance (pixels, 0 = derive again) or max_fall (pixels, negative = no limit). Regenerate Nav Graph afterwards.",
-		[["limit", "String", "Which limit to override."], ["value", "float", "The new limit in pixels."]])
-	_word(sheet, "limit", ["jump_height", "jump_distance", "max_fall", "headroom"], "set_movement_limit(\"{limit}\", {value})")
+		"Overrides a movement limit the graph is built from instead of deriving it from the movement sibling: jump height or jump distance (pixels, 0 = derive again) or max fall (pixels, negative = no limit), each with a Regenerate Nav Graph afterwards. Headroom is the open height a body needs, in tiles (1 to 8), and rebuilds the graph by itself.",
+		[["limit", "String", "Which limit to override."], ["value", "float", "The new limit: pixels, or tiles for headroom."]])
+	_word(sheet, "limit", ["jump_height=Jump height (pixels)", "jump_distance=Jump distance (pixels)", "max_fall=Max fall (pixels)", "headroom=Headroom (tiles)"], "set_movement_limit(\"{limit}\", {value})")
 	src.verb("jump_toward", "Jump Toward",
 		"A full-strength jump straight at a point with no route at all - a lunge, a pounce, a boss leap. Works from the ground (or mid-air when the movement sibling has a jump left). Ends any route or patrol. Fires On Jump Toward Launched as it leaves the ground.",
 		[["x", "float", "World X to leap toward."], ["y", "float", "World Y to leap toward."]])
@@ -724,14 +724,14 @@ static func _param_options(sheet: EventSheetResource, param_id: String, choices:
 			parameter.options = typed
 
 
-## A word dropdown on the last-appended ACE: its options, the first option as the starting value
+## A word dropdown on the last-appended ACE: its options (a bare word, or word=label), the first as the starting value
 ## (spelled as a word, because the template's own quotes receive it), and the quoting template.
 static func _word(sheet: EventSheetResource, param_id: String, choices: Array, call: String) -> void:
 	_param_options(sheet, param_id, choices)
 	var fn: EventFunction = sheet.functions[sheet.functions.size() - 1]
 	for parameter: ACEParam in fn.params:
 		if parameter.id == param_id:
-			parameter.default_value = str(choices[0])
+			parameter.default_value = str(choices[0]).get_slice("=", 0)
 			parameter.default_spelling = "word"
 	_quoted_argument(sheet, call)
 
