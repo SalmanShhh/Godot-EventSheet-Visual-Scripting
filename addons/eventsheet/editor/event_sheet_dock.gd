@@ -7830,12 +7830,15 @@ func _update_row_address_status() -> void:
 		return
 	_apply_status_layout()
 	var selected_row: EventRowData = _viewport.get_selected_row_data() if _viewport != null else null
-	if EventSheetActiveTheme.active().status_bar_selection_line:
-		_row_address_label.text = selection_line_text(selected_row)
-		_row_address_label.tooltip_text = row_address_text(selected_row, _current_sheet, _viewport.branch_growth() if _viewport != null else 0)
-		return
-	_row_address_label.text = row_address_text(selected_row, _current_sheet, _viewport.branch_growth() if _viewport != null else 0)
-	_row_address_label.tooltip_text = _row_address_label.text
+	var address: String = row_address_text(selected_row, _current_sheet, _viewport.branch_growth() if _viewport != null else 0)
+	var leading: bool = EventSheetActiveTheme.active().status_bar_selection_line
+	_row_address_label.text = selection_line_text(selected_row) if leading else address
+	_row_address_label.tooltip_text = "%s\n%s" % [_row_address_label.text, address] if leading and not address.is_empty() \
+		else _row_address_label.text
+	# A clipped label asks for no width of its own, so words are given a share of the strip.
+	_row_address_label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if _row_address_label.text.is_empty() \
+		else Control.SIZE_EXPAND_FILL
+	_row_address_label.size_flags_stretch_ratio = 2.0 if leading else 1.0
 
 
 ## Where the selected row's words sit in the status bar. A theme that says what is selected the way

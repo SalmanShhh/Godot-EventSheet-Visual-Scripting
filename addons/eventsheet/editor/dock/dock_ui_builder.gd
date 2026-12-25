@@ -429,6 +429,11 @@ func build_ui() -> void:
 	_dock._row_address_label.name = "EventSheetRowAddress"
 	_dock._row_address_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_dock._row_address_label.modulate = EventSheetActiveTheme.chrome().row_address_color
+	# A long condition makes a long line: it ends in an ellipsis rather than widening the whole editor, and
+	# the hover says the rest. Its share of the strip is set where its words are (_update_row_address_status).
+	_dock._row_address_label.clip_text = true
+	_dock._row_address_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_dock._row_address_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	# The selected row's help strip: the sentence a quiet amber row will not say inside the sheet,
 	# and the one door that answers it. Both hidden unless the selected row has a finding, so a sheet
 	# with nothing wrong shows the status bar it always showed. Its colour is taken from the theme
