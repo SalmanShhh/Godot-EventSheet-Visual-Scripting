@@ -129,6 +129,8 @@ func _ensure_param_dialog() -> void:
 		return
 	_param_dialog = EventSheetParamDialog.new()
 	_param_dialog.init_dialog(_dock)
+	_param_dialog.set_enum_provider(func() -> PackedStringArray:
+		return EventSheetFunctionDialog.enum_names_of(_dock._current_sheet))
 	_param_dialog.param_confirmed.connect(_apply_param_edit)
 	# Its escape hatch: the reader wanted the verb, not the parameter. Route by NAME rather than by a
 	# captured resource - an undo-funnel commit replaces resources, so a held reference would go stale.
@@ -199,6 +201,9 @@ func _apply_param_edit(data: Dictionary) -> void:
 					and param.gdscript_default == str(data.get("default", "")) \
 					and param.description == str(data.get("description", "")):
 				return false
+		# The body says the parameter by its old name: renamed with it, in the same step.
+		if param_index >= 0 and param.id != new_id:
+			EventSheetRefactor.rename_in_function(target, param.id, new_id)
 		param.id = new_id
 		param.type_name = str(data.get("type_name", "Variant"))
 		param.gdscript_default = str(data.get("default", ""))
@@ -223,6 +228,7 @@ func _ensure_dialog() -> void:
 				if function_entry is EventFunction:
 					taken.append((function_entry as EventFunction).function_name)
 		return taken)
+	_function_dialog.set_sheet_provider(func() -> EventSheetResource: return _dock._current_sheet)
 	_function_dialog.function_confirmed.connect(_apply_function_data)
 
 
@@ -310,6 +316,12 @@ func _apply_function_edit(data: Dictionary) -> bool:
 				and target.is_async == bool(data.get("is_async", target.is_async)) \
 				and target.is_static == bool(data.get("is_static", target.is_static)):
 			return false
+		# What uses a renamed parameter or the function itself is renamed in the same step.
+		var renamed: Dictionary = data.get("renamed_params", {})
+		for old_id: Variant in renamed:
+			EventSheetRefactor.rename_in_function(target, str(old_id), str(renamed[old_id]))
+		if str(data.get("name")) != original_name:
+			EventSheetRefactor.rename_symbol(_dock._current_sheet, original_name, str(data.get("name")), true)
 		target.function_name = str(data.get("name"))
 		target.return_type = int(data.get("return_type", TYPE_NIL))
 		# return_type_name (a custom / engine class like HealthPool) wins over the int return type in codegen,
@@ -332,7 +344,15 @@ func _apply_function_edit(data: Dictionary) -> bool:
 		target.lifted_unannotated = false
 		return true)
 	if changed:
-		_dock._mark_dirty("Edited function %s()." % str(data.get("name")))
+		var said: String = "Edited function %s()." % str(data.get("name"))
+		# Scripts written by hand are not this editor's to rewrite: they are named in one line.
+		if str(data.get("name")) != original_name:
+			var callers: PackedStringArray = EventSheetRenameRefactor.hand_written_callers(original_name,
+				str(_dock._current_sheet.external_source_path))
+			if not callers.is_empty():
+				said += " " + EventSheetL10n.translate("Not renamed in %s: check the calls to %s() there.") % [
+					", ".join(callers), original_name]
+		_dock._mark_dirty(said)
 	return changed
 
 

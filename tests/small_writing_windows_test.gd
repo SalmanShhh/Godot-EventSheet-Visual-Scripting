@@ -101,7 +101,7 @@ static func _test_parameter() -> bool:
 		param.gdscript_default = str(pair[2])
 		verb.params.append(param)
 	dialog.open_for_param(verb, 0)
-	var opened: Array = [dialog._band.icon.glyph, dialog._band.object_label.text, dialog._band.words_label.text, dialog._strip.in_code_value.text,
+	var opened: Array = [dialog._name_edit.text, dialog._type_text(), dialog._code_line.text,
 		dialog._delete_button.visible]
 	dialog._default_edit.text = "5"
 	dialog._refresh()
@@ -123,7 +123,7 @@ static func _test_parameter() -> bool:
 	dialog.open_for_param(verb_two, 0)
 	dialog._default_edit.text = "5"
 	dialog._refresh()
-	var misplaced: Array = [dialog._problem_label.text, dialog._dialog.get_ok_button().disabled]
+	var misplaced: Array = [dialog._default_note.text, dialog._dialog.get_ok_button().disabled]
 	dialog._on_confirmed()
 	var after_refusal: int = emitted.size()
 	dialog.delete_param()
@@ -134,8 +134,8 @@ static func _test_parameter() -> bool:
 		dialog._delete_button.has_theme_stylebox_override("normal")]
 	parent.free()
 	return SUPPORT.pins(NAME, [
-		["the band is this input's own line under the head, the strip its func line", opened,
-			["parameter", "amount", "int", "func take_damage(amount: int, knockback: float = 0.0)", true]],
+		["the form opens on the parameter, with the func line it writes", opened,
+			["amount", "int", "func take_damage(amount: int, knockback: float = 0.0)", true]],
 		["a default ahead of a defaulted input is fine", fine, ""],
 		["clearing the last default is fine", trailing_ok, ""],
 		["a default ahead of an input without one is refused in the window", misplaced,

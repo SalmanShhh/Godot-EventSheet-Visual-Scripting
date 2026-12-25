@@ -70,6 +70,11 @@ var _carried_category: String = ""
 var _expose_check: CheckBox = null
 var _problem_label: Label = null
 var _taken_names_provider: Callable = Callable()
+## The open sheet, asked for the names its script already uses and for its enums.
+var _sheet_provider: Callable = Callable()
+## What `taken_names.gd` answered for this opening, null until asked.
+var _taken: Variant = null
+const NAMES_PATH := "res://addons/eventsheet/editor/taken_names.gd"
 ## The `func` line.
 var _preview_signature: LineEdit = null
 var _advanced: CheckButton = null
@@ -267,8 +272,19 @@ func _ensure_param_dialog() -> void:
 		return
 	_param_dialog = EventSheetParamDialog.new()
 	_param_dialog.init_dialog(_dialog)
+	_param_dialog.set_enum_provider(func() -> PackedStringArray: return enum_names_of(_sheet()))
 	_param_dialog.hide_full_editor_door()
 	_param_dialog.param_confirmed.connect(_take_param)
+
+
+## The names of a sheet's enums, for a parameter's type list.
+static func enum_names_of(sheet: EventSheetResource) -> PackedStringArray:
+	var names: PackedStringArray = PackedStringArray()
+	if sheet != null:
+		for row: Variant in sheet.events:
+			if row is EnumRow and (row as EnumRow).enabled:
+				names.append((row as EnumRow).enum_name)
+	return names
 
 
 ## The function as the window holds it, for the parameter window to read names and defaults from.
@@ -294,6 +310,8 @@ func _take_param(data: Dictionary) -> void:
 		var entry: Dictionary = {"id": str(data.get("id")), "type_name": str(data.get("type_name", "Variant")),
 			"default": str(data.get("default", "")), "description": str(data.get("description", ""))}
 		if index >= 0 and index < _carried_params.size():
+			if _carried_params[index].has("was"):
+				entry["was"] = _carried_params[index]["was"]
 			_carried_params[index] = entry
 		else:
 			_carried_params.append(entry)
@@ -304,6 +322,30 @@ func _take_param(data: Dictionary) -> void:
 ## Names already taken on the sheet (functions + variables) - duplicates are refused.
 func set_taken_names_provider(provider: Callable) -> void:
 	_taken_names_provider = provider
+
+
+## The dock gives the open sheet, so a name its script already uses is refused.
+func set_sheet_provider(provider: Callable) -> void:
+	_sheet_provider = provider
+
+
+func _sheet() -> EventSheetResource:
+	return _sheet_provider.call() if _sheet_provider.is_valid() else null
+
+
+## Why the script cannot take `function_name` for a function, "" when it can.
+func _name_problem(function_name: String) -> String:
+	var sheet: EventSheetResource = _sheet()
+	if sheet == null:
+		return ""
+	var names: GDScript = load(NAMES_PATH)
+	if _taken == null:
+		_taken = names.of(sheet)
+	# A name with a leading underscore may be one of Godot's own callbacks, written over on purpose.
+	var host: String = "" if function_name.begins_with("_") else EventSheetVariableOwners.variable_scope_class(sheet)
+	if not EventSheetIdentifierRules.is_valid(function_name) and not EventSheetIdentifierRules.RESERVED.has(function_name):
+		return ""
+	return names.problem(function_name, _taken, host)
 
 
 ## The dock tells this per open: whether the sheet is an editor tool.
@@ -328,6 +370,7 @@ static func starts_published(sheet: EventSheetResource) -> bool:
 ## Opens the window for a NEW function. `kind` pre-selects a kind ("action" / "condition" /
 ## "expression", empty = Action); `publish` pre-ticks the publish checkbox.
 func open(kind: String = "", publish: bool = false) -> void:
+	_taken = null
 	_original_name = ""
 	_opened_data = {}
 	_dialog.title = EventSheetL10n.translate("Create Function")
@@ -397,6 +440,7 @@ func open_for_edit(event_function: EventFunction) -> void:
 		_select_usable(2)
 	for param: ACEParam in event_function.params:
 		_carried_params.append({
+			"was": param.id,
 			"id": param.id,
 			"type_name": param.type_name,
 			"default": param.gdscript_default,
@@ -555,7 +599,19 @@ func _usable_kind() -> String:
 
 ## The carried parameters as [{id, type_name, default, description}].
 func collect_params() -> Array[Dictionary]:
-	return _carried_params.duplicate(true)
+	var params: Array[Dictionary] = _carried_params.duplicate(true)
+	for param: Dictionary in params:
+		param.erase("was")
+	return params
+
+
+## {old name: new name} of every parameter renamed since the window opened.
+func renamed_params() -> Dictionary:
+	var renamed: Dictionary = {}
+	for param: Dictionary in _carried_params:
+		if param.has("was") and str(param["was"]) != str(param["id"]):
+			renamed[str(param["was"])] = str(param["id"])
+	return renamed
 
 
 func _on_confirmed() -> void:
@@ -566,6 +622,8 @@ func _on_confirmed() -> void:
 	_dialog.hide()
 	if not _original_name.is_empty() and data == _opened_data:
 		return
+	if not renamed_params().is_empty():
+		data["renamed_params"] = renamed_params()
 	function_confirmed.emit(data)
 
 
@@ -586,6 +644,10 @@ func build_function_data() -> Dictionary:
 	if function_name != _original_name and _taken_names_provider.is_valid() \
 			and (_taken_names_provider.call() as PackedStringArray).has(function_name):
 		return {"problem": EventSheetL10n.translate("\"%s\" already exists on this sheet (function or variable).") % function_name}
+	if function_name != _original_name:
+		var clash: String = _name_problem(function_name)
+		if not clash.is_empty():
+			return {"problem": clash}
 	var params: Array[Dictionary] = collect_params()
 	# GDScript requires defaulted parameters to be trailing - refuse a gap so the generated
 	# function never fails to parse.

@@ -33,6 +33,16 @@ static func validate_new_name(sheet: EventSheetResource, old_name: String, new_n
 ## Renames a variable or function across the sheet. Returns the replacement count
 ## (0 = the symbol appears nowhere, including as a declaration).
 ##
+## A parameter renamed in the one function that declares it: the uses in its body, never a member of
+## something else spelled the same (`other.amount`), never text inside quotes. Returns how many.
+static func rename_in_function(event_function: EventFunction, old_name: String, new_name: String) -> int:
+	var counter: Dictionary = {"count": 0, "skip_string_literals": true}
+	var regex: RegEx = RegEx.create_from_string("(?<![\\w.$%%])%s\\b" % old_name)
+	_rename_in_rows(event_function.events, regex, new_name, counter)
+	_rename_in_rows(event_function.rows, regex, new_name, counter)
+	return int(counter["count"])
+
+
 ## `skip_string_literals` leaves text INSIDE quotes alone. Rename Everywhere wants the default
 ## (an author renaming a concept means the prose too), but a caller substituting a value - inlining
 ## a verb's parameter with the argument passed at the call site - must not rewrite the sentences the
@@ -58,6 +68,13 @@ static func rename_symbol(sheet: EventSheetResource, old_name: String, new_name:
 				event_function.function_name = new_name
 				counter["count"] = int(counter["count"]) + 1
 			_rename_in_rows(event_function.events if not event_function.events.is_empty() else event_function.rows, regex, new_name, counter)
+			event_function.return_type_name = _rename_text(event_function.return_type_name, regex, new_name, counter)
+			for param: ACEParam in event_function.params:
+				if param != null:
+					param.type_name = _rename_text(param.type_name, regex, new_name, counter)
+	if sheet.host_class == old_name:
+		sheet.host_class = new_name
+		counter["count"] = int(counter["count"]) + 1
 	# Attribute strings on every variable may reference the symbol (show_if, on_changed…).
 	for key: Variant in sheet.variables:
 		var descriptor: Variant = sheet.variables[key]
@@ -243,6 +260,7 @@ static func _rename_in_rows(rows: Array, regex: RegEx, new_name: String, counter
 			(row as RawCodeRow).code = _rename_text((row as RawCodeRow).code, regex, new_name, counter)
 		elif row is LocalVariable:
 			var local: LocalVariable = row
+			local.type_name = _rename_text(local.type_name, regex, new_name, counter)
 			if regex.search(local.name) != null:
 				local.name = _rename_text(local.name, regex, new_name, counter)
 			if local.default_value is String:
@@ -250,6 +268,9 @@ static func _rename_in_rows(rows: Array, regex: RegEx, new_name: String, counter
 		elif row is EventGroup:
 			var group: EventGroup = row
 			group.description = _rename_text(group.description, regex, new_name, counter)
+			for local: Variant in group.local_variables:
+				if local is LocalVariable:
+					(local as LocalVariable).type_name = _rename_text((local as LocalVariable).type_name, regex, new_name, counter)
 			_rename_in_rows(group.events if not group.events.is_empty() else group.rows, regex, new_name, counter)
 		elif row is EventRow:
 			var event: EventRow = row
@@ -267,6 +288,9 @@ static func _rename_in_rows(rows: Array, regex: RegEx, new_name: String, counter
 				if pick is PickFilter:
 					(pick as PickFilter).collection_value = _rename_text((pick as PickFilter).collection_value, regex, new_name, counter)
 					(pick as PickFilter).predicate_expression = _rename_text((pick as PickFilter).predicate_expression, regex, new_name, counter)
+			for local: LocalVariable in event.local_variables:
+				if local != null:
+					local.type_name = _rename_text(local.type_name, regex, new_name, counter)
 			_rename_in_rows(event.sub_events, regex, new_name, counter)
 
 
@@ -328,6 +352,11 @@ static func _string_literal_mask(text: String) -> PackedByteArray:
 			if character == "\"" or character == "'":
 				quote = character
 				mask[index] = 1
+			elif character == "#":
+				# A comment is not a text: an apostrophe in one opens nothing, and its words still rename.
+				var line_end: int = text.find("\n", index)
+				index = text.length() if line_end < 0 else line_end
+				continue
 		else:
 			mask[index] = 1
 			if character == "\\":

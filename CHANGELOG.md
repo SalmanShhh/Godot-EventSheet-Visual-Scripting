@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: Create Function, Edit Function and Add Parameter
+
+- A function cannot take the name of a variable, a signal, a member Godot already has or a GDScript word.
+- Renaming a parameter or a function renames its uses in the sheet in the same step. Hand-written scripts that still call the old name are listed on the status line.
+- Add Parameter and Edit Parameter are a plain form: Name, Type, Default, Description and Code, with the same types and type search as Add Variable.
+
 ### Fixed: Add Variable keeps what you typed and refuses what would break
 
 - A variable that belongs to This event is now written in the script. A new variable starts on This object.
