@@ -29,6 +29,7 @@ const KIND_SCRIPT: String = "script"
 const KIND_PACK: String = "pack"
 const IMPORTER_PATH: String = "res://addons/eventforge/importer/gdscript_importer.gd"
 const RESOURCE_FILE_PATH: String = "res://addons/eventsheet/editor/dock/sheet_resource_file.gd"
+const SAFE_FILE_PATH: String = "res://addons/eventforge/safe_file.gd"
 const PARSE_PATH: String = "res://addons/eventsheet/editor/interaction/migration_plan.gd"
 ## What only a compiled sheet has: the banner the compiler writes as the first line. The `# @ace_`
 ## annotations are NOT a marker, because a hand-written script carries them too (the "Use in event
@@ -134,13 +135,15 @@ static func summary(entries: Array[Dictionary], ticks: Dictionary) -> String:
 
 ## Writes every entry in `chosen` that is not open in a tab (an open tab changes through its own undo
 ## step, which the window drives). Returns {id, written: [{path, hits}], skipped: [paths a bad result
-## kept from being written], failed: [paths that could not be saved]}. `replace_rows` is the find bar's
+## kept from being written], failed: [paths that could not be saved], foreign: [scripts that are not UTF-8
+## text, left as they were]}. `replace_rows` is the find bar's
 ## row walk, so a sheet changes exactly what Replace All changes in an open one.
 static func apply_closed(chosen: Array[Dictionary], needle: String, replacement: String,
 		replace_rows: Callable) -> Dictionary:
 	var skipped: PackedStringArray = PackedStringArray()
 	var failed: PackedStringArray = PackedStringArray()
-	var outcome: Dictionary = {"id": "", "written": [], "skipped": skipped, "failed": failed}
+	var foreign: PackedStringArray = PackedStringArray()
+	var outcome: Dictionary = {"id": "", "written": [], "skipped": skipped, "failed": failed, "foreign": foreign}
 	if needle.is_empty():
 		return outcome
 	var set_id: String = _new_set_id()
@@ -153,6 +156,9 @@ static func apply_closed(chosen: Array[Dictionary], needle: String, replacement:
 		var is_script_file: bool = path.get_extension().to_lower() == "gd"
 		var after_bytes: PackedByteArray = PackedByteArray()
 		var sheet: EventSheetResource = null
+		if is_script_file and not load(SAFE_FILE_PATH).is_utf8(before_bytes):
+			foreign.append(path)
+			continue
 		if is_script_file:
 			after_bytes = _rewritten_text(path, before_bytes, needle, replacement)
 			if after_bytes.is_empty():
@@ -170,11 +176,7 @@ static func apply_closed(chosen: Array[Dictionary], needle: String, replacement:
 		EventSheetBackups.backup_sheet(path)
 		var landed: bool = false
 		if is_script_file:
-			var handle: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-			if handle != null:
-				handle.store_buffer(after_bytes)
-				landed = handle.get_error() == OK
-				handle.close()
+			landed = _write_bytes(path, after_bytes)
 		else:
 			landed = load(RESOURCE_FILE_PATH).save(sheet, path) == OK
 			landed = landed and ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) is EventSheetResource
@@ -188,6 +190,7 @@ static func apply_closed(chosen: Array[Dictionary], needle: String, replacement:
 		_tell_editor(path)
 	outcome["skipped"] = skipped
 	outcome["failed"] = failed
+	outcome["foreign"] = foreign
 	if not kept.is_empty():
 		_write_manifest(set_id, kept)
 		_prune_sets()
@@ -198,13 +201,15 @@ static func apply_closed(chosen: Array[Dictionary], needle: String, replacement:
 ## What a `.gd` would hold after the replace, or an empty array when the new text is not good enough
 ## to write (a script that stopped parsing, a sheet that would not reopen as itself) or nothing changes.
 static func _rewritten_text(path: String, before: PackedByteArray, needle: String, replacement: String) -> PackedByteArray:
-	var source: String = before.get_string_from_utf8()
+	# Reading takes a byte order mark off, so it is noted here and written back.
+	var bom: bool = load(SAFE_FILE_PATH).starts_with_bom(before)
+	var source: String = before.slice(3 if bom else 0).get_string_from_utf8()
 	if not source.contains(needle):
 		return PackedByteArray()
 	var text: String = source.replace(needle, replacement)
 	if not _still_good(path, source, text):
 		return PackedByteArray()
-	return text.to_utf8_buffer()
+	return load(SAFE_FILE_PATH).text_bytes(text, bom)
 
 
 ## A `.tres` sheet with the replace made in memory (read past the cache, so a failed write leaves the
@@ -223,11 +228,10 @@ static func _rewritten_sheet(path: String, needle: String, replacement: String, 
 	return sheet if int(counter.get("count", 0)) > 0 else null
 
 
-static func _write_bytes(path: String, bytes: PackedByteArray) -> void:
-	var handle: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-	if handle != null:
-		handle.store_buffer(bytes)
-		handle.close()
+## Through a temporary file, as a save is, so a write that stops half way leaves no half file.
+static func _write_bytes(path: String, bytes: PackedByteArray) -> bool:
+	var writer: GDScript = load(SAFE_FILE_PATH)
+	return writer.write(path, bytes) == writer.WRITTEN
 
 
 ## True when the new text of a `.gd` is as good as the old one was: a script still parses, and a sheet
@@ -268,7 +272,9 @@ static func put_back(set_id: String) -> Dictionary:
 		if FileAccess.get_sha256(path) != str(entry.get("after", "")):
 			changed.append(path)
 			continue
-		_write_bytes(path, FileAccess.get_file_as_bytes(copy_path))
+		if not _write_bytes(path, FileAccess.get_file_as_bytes(copy_path)):
+			changed.append(path)
+			continue
 		outcome["restored"] = int(outcome["restored"]) + 1
 		_tell_editor(path)
 	outcome["changed_since"] = changed

@@ -687,6 +687,9 @@ func _run_project_replace() -> void:
 	var told: String = EventSheetL10n.translate("Replace in Project: %d file(s) written, %d open tab(s) changed (Ctrl+Z in each takes it back).") % [written.size(), tabs]
 	if not skipped.is_empty():
 		told += " " + EventSheetL10n.translate("%d file(s) were left as they were because the result would not have opened or parsed.") % skipped.size()
+	var foreign: PackedStringArray = outcome["foreign"]
+	if not foreign.is_empty():
+		told += " " + EventSheetL10n.translate("Left as they were because they are not UTF-8 text: %s.") % ", ".join(foreign)
 	if not written.is_empty():
 		told += " " + EventSheetL10n.translate("Put them all back is in Find in Project and in Sheet Backups.")
 	if not failed.is_empty():

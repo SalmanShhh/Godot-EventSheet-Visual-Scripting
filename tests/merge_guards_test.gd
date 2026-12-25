@@ -307,6 +307,17 @@ func _ready() -> void:
 	]) and ok
 	for written: String in backups:
 		DirAccess.remove_absolute(written)
+	# A byte order mark is written back with the resolved text.
+	var marked: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	marked.store_buffer(PackedByteArray([0xEF, 0xBB, 0xBF]))
+	marked.store_string(_conflicted_source())
+	marked.close()
+	ok = _check("a marked file opens", view.open_path(path), true) and ok
+	view._save_resolved()
+	ok = _check("and keeps its byte order mark",
+		FileAccess.get_file_as_bytes(path).slice(0, 3), PackedByteArray([0xEF, 0xBB, 0xBF])) and ok
+	for written: String in EventSheetBackups.list_backups(path):
+		DirAccess.remove_absolute(written)
 	DirAccess.remove_absolute(path)
 	dock.free()
 	# The heading counts the events that differ, not the regions holding them: one region with

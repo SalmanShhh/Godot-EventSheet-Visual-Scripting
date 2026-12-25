@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: Replace in Project and the merge window keep a file's bytes
+
+- Both dropped a byte order mark, and Replace in Project turned the letters of a file that is not UTF-8 into replacement characters on lines it had not changed. The mark is now kept, such a file is left alone and named, and both write through a temporary file as a save does.
+
 ### Fixed: a .tres sheet that could not be written is no longer called saved
 
 - A read-only or held .tres answered Saved, the tab counted as clean and the edit was in no file. The tab now stays unsaved, the status line says which file, and the temporary file the failed save left is removed. Replace in Project checks the same way.

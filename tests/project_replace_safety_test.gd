@@ -137,6 +137,27 @@ static func run() -> bool:
 		["and the time they were written", told_back.contains(str(wording_outcome["id"]).substr(9, 2) + ":" + str(wording_outcome["id"]).substr(11, 2)), true],
 	]) and passed
 
+	# A byte order mark and Windows line endings survive; a file that is not UTF-8 is left and named.
+	var bommed: String = SUPPORT.own_path("bom.gd")
+	var latin: String = SUPPORT.own_path("latin1.gd")
+	var marked_bytes: PackedByteArray = PackedByteArray([0xEF, 0xBB, 0xBF])
+	marked_bytes.append_array("extends Node\r\n\r\nvar pace: int = 1".to_utf8_buffer())
+	var foreign_bytes: PackedByteArray = "extends Node\n\nvar pace: int = 1 # caf".to_ascii_buffer()
+	foreign_bytes.append_array(PackedByteArray([0xE9, 0x0A]))
+	for pair: Array in [[bommed, marked_bytes], [latin, foreign_bytes]]:
+		var file: FileAccess = FileAccess.open(pair[0], FileAccess.WRITE)
+		file.store_buffer(pair[1])
+		file.close()
+	var odd: Dictionary = module.apply_closed([{"path": bommed, "open": false, "hits": 1},
+		{"path": latin, "open": false, "hits": 1}] as Array[Dictionary], "pace", "speed", rows)
+	var expected: PackedByteArray = PackedByteArray([0xEF, 0xBB, 0xBF])
+	expected.append_array("extends Node\r\n\r\nvar speed: int = 1".to_utf8_buffer())
+	passed = SUPPORT.pins(TEST_NAME, [
+		["the mark and the endings are kept", FileAccess.get_file_as_bytes(bommed), expected],
+		["a file that is not UTF-8 keeps its bytes", FileAccess.get_file_as_bytes(latin), foreign_bytes],
+		["and is named", Array(odd["foreign"]), [latin]],
+	]) and passed
+
 	# The window says what it lists (scripts as well as sheets), and opens wide enough for a real line.
 	var host: Control = Control.new()
 	var finder: EventSheetProjectFind = EventSheetProjectFind.new(host)

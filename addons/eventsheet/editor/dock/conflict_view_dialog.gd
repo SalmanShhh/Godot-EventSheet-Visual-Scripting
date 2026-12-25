@@ -200,13 +200,16 @@ func _save_resolved() -> void:
 		return
 	# The file as it stood, markers and all, goes into the sheet backup ring first - the same ring
 	# every sheet save feeds - so a resolution picked wrongly can be taken back from Sheet Backups.
-	EventSheetBackups.backup_sheet(_path)
-	var file: FileAccess = FileAccess.open(_path, FileAccess.WRITE)
-	if file == null:
-		_dock._set_status(EventSheetL10n.translate("Could not write %s.") % _path.get_file(), true)
+	var writer: GDScript = load("res://addons/eventforge/safe_file.gd")
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(_path)
+	if not writer.is_utf8(bytes):
+		_dock._set_status(EventSheetL10n.translate("%s is not UTF-8 text, so nothing was written: saving would change other lines. Resolve it in another editor.") % _path.get_file(), true)
 		return
-	file.store_string(resolved_text())
-	file.close()
+	EventSheetBackups.backup_sheet(_path)
+	var wrote: int = writer.write(_path, writer.text_bytes(resolved_text(), writer.starts_with_bom(bytes)))
+	if wrote != writer.WRITTEN:
+		_dock._set_status(load("res://addons/eventforge/failure_words.gd").write_failed(_path, wrote == writer.DAMAGED), true)
+		return
 	window.hide()
 	_dock._set_status(EventSheetL10n.translate("Resolved %s - the markers are gone and the rest of the file is untouched.") % _path.get_file())
 	_dock._load_sheet_from_path(_path)

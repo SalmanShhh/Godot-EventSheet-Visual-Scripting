@@ -12043,3 +12043,5 @@ Shown as code: unusual line endings or indentation,코드로 표시: 특이한 �
 Eight-way movement on the arrow keys - the shape every top-down game starts from.,방향키로 8방향 이동 - 모든 탑다운 게임의 출발점.
 "Phases from health, each starting exactly once, and a moment of safety after every hit.",체력에 따른 페이즈(각각 정확히 한 번 시작)와 맞을 때마다 잠깐의 무적 시간.
 "Could not write %s, and the file on disk may now be missing or changed. Your version is still in the tab and in %s, and the version before is in Sheet Backups. Close whatever has the file open, then save again.","%s 파일을 쓸 수 없었고, 디스크의 파일이 없어졌거나 바뀌었을 수 있습니다. 내 버전은 탭과 %s 에 남아 있고, 이전 버전은 시트 백업에 있습니다. 파일을 열고 있는 프로그램을 닫은 뒤 다시 저장하세요."
+Left as they were because they are not UTF-8 text: %s.,UTF-8 텍스트가 아니어서 그대로 두었습니다: %s.
+"%s is not UTF-8 text, so nothing was written: saving would change other lines. Resolve it in another editor.",%s 은(는) UTF-8 텍스트가 아니어서 아무것도 쓰지 않았습니다. 저장하면 다른 줄이 바뀝니다. 다른 편집기에서 해결하세요.
