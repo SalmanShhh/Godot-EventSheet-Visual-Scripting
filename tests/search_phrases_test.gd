@@ -91,7 +91,6 @@ const ACTIONS: Array = [
 const MISSES: Dictionary = {
 	"move player": "Core::StepAlongVelocity",
 	"shoot bullet": "library Weapon Kit · Fire",
-	"next level": "",
 	"knockback": "",
 }
 
@@ -176,7 +175,7 @@ static func run() -> bool:
 	sheet.external_source_path = script_path
 	var made: Dictionary = _picker(sheet, root)
 	var picker: ACEPickerDialog = made["picker"]
-	var ok: bool = SUPPORT.pins(NAME, [["phrases that get their row", EVENTS.size() + ACTIONS.size() - MISSES.size(), 58]])
+	var ok: bool = SUPPORT.pins(NAME, [["phrases that get their row", EVENTS.size() + ACTIONS.size() - MISSES.size(), 59]])
 	ok = _typed(picker, "new_event", EVENTS) and ok
 	ok = _typed(picker, "append_action", ACTIONS) and ok
 	var same: Array = []

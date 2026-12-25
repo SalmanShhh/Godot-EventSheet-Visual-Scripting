@@ -40,6 +40,28 @@ static var _sides: Array = []
 static var _operator: RegEx = null
 
 
+## The words for a whole scene, and the shape of a sentence that asks to be taken to another one: the next or
+## previous one, or a numbered one gone to by name.
+const SCENE_NOUNS := "(level|scene|layout|stage)"
+const ANOTHER_SCENE := "^\\s*((go|change|switch)( to)? |goto |load )?(the )?(next|previous|another) %s\\s*$"
+const NUMBERED_SCENE := "^\\s*((go|change|switch) to |goto |load )(the )?%s ?\\d+\\s*$"
+
+
+## "next level" and "load level2" ask for another scene: they are read as "change scene". A variable of the
+## same word ("level") leaves the sentence as typed, since it may be what is meant.
+static func scene_asked(typed: String, context: Dictionary) -> String:
+	for shape: String in [ANOTHER_SCENE, NUMBERED_SCENE]:
+		var found: RegExMatch = RegEx.create_from_string(shape % SCENE_NOUNS).search(typed.to_lower())
+		if found == null:
+			continue
+		var noun: String = found.get_string(found.get_group_count())
+		for variable: Dictionary in context.get("variables", []):
+			if str(variable.get("name", "")).to_lower() == noun:
+				return typed
+		return "change scene"
+	return typed
+
+
 ## Every pair of sides as {stem: side}, read once.
 static func _all_sides() -> Array:
 	if _sides.is_empty():

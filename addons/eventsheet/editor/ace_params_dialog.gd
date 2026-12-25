@@ -944,12 +944,31 @@ static func _is_object_param(param_dict: Dictionary) -> bool:
 		or (ClassDB.class_exists(type_name) and ClassDB.is_parent_class(type_name, "Node"))
 
 
-## True for an expression that loads a scene file, or the box of a row's scene.
+## True for an expression that is or loads a scene file, or the box of a row's scene.
 static func names_a_scene_file(key: String, value: String) -> bool:
 	var written: String = value.strip_edges()
-	if written.contains("load(\"res://") and (written.contains(".tscn\"") or written.contains(".scn\"")):
+	if not _written_scene(written).is_empty() \
+			or written.contains("load(\"res://") and (written.contains(".tscn\"") or written.contains(".scn\"")):
 		return true
 	return key in ["scene", "scene_path"]
+
+
+## The scene file a value is, written as a quoted path alone or loaded from one, or "".
+static func _written_scene(value: String) -> String:
+	var written: String = value.strip_edges()
+	for loader: String in ["preload(", "load("]:
+		if written.begins_with(loader) and written.ends_with(")"):
+			written = written.trim_prefix(loader).trim_suffix(")")
+	if written.length() < 2 or not written.begins_with("\"res://") or written.find("\"", 1) != written.length() - 1:
+		return ""
+	var path: String = written.substr(1, written.length() - 2)
+	return path if path.get_extension() in ["tscn", "scn"] else ""
+
+
+## The scene file a value names that the project does not have, or "".
+static func missing_scene_file(value: String) -> String:
+	var path: String = _written_scene(value)
+	return "" if path.is_empty() or ResourceLoader.exists(path) else path
 
 
 ## The folder button beside a scene written in an expression box: the picked file is written the way
@@ -3922,7 +3941,13 @@ func _validate_plain_expression(edit: Control) -> void:
 		# scene is almost always a typo. Flag it amber (a warning, not a red error: the node may be
 		# spawned at runtime) so "$Enmy" is caught at author time instead of failing silently in game.
 		var unresolved: String = unresolved_node_reference(str(edit.get("text")), _sheet_host_node())
-		if unresolved.is_empty():
+		var absent: String = missing_scene_file(str(edit.get("text")))
+		if not absent.is_empty():
+			edit.add_theme_color_override("font_color", EventSheetPopupUI.tone_color(EventSheetPopupUI.TONE_WARNING))
+			_record_expression_note(edit, EventSheetParamFieldFactory.LEVEL_WARNING,
+				EventSheetParamFieldFactory.strip_heading(param, EventSheetL10n.translate("no such file")),
+				EventSheetL10n.translate("There is no file %s yet.") % absent, "", "")
+		elif unresolved.is_empty():
 			edit.remove_theme_color_override("font_color")
 			_record_expression_note(edit, "", "", "", "", "")
 		else:

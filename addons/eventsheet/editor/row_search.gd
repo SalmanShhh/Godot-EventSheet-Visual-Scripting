@@ -81,6 +81,7 @@ static var _starts: Dictionary = {}
 ## and "host_class". Returns {ideas, key, residue, values, percents, comparison, negated, unclear}: a "not" is
 ## taken out of the sentence, and a comparison said with one is the opposite comparison.
 static func read(typed: String, context: Dictionary) -> Dictionary:
+	typed = directions().scene_asked(typed, context)
 	var split: Dictionary = EventSheetQuickAdd.split(typed)
 	var values: PackedStringArray = split["values"]
 	var written: PackedStringArray = split["words"]
