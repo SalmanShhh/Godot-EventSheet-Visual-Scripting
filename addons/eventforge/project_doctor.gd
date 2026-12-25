@@ -2620,7 +2620,7 @@ static func check_untranslated_project(sheet_paths: PackedStringArray, findings:
 		if not FileAccess.file_exists(output_path):
 			continue
 		var output_text: String = source_of(output_path)
-		if output_text.contains("tr(\"") or output_text.contains("tr_n(\"") or output_text.contains("TranslationServer.set_locale"):
+		if _translates_text(output_text):
 			_add(findings, "info", "l10n", sheet_path,
 				"This sheet translates text (tr / Set Language) but the project has no translations registered - generate a POT (Project Settings > Localization > POT Generation, add the compiled .gd), translate it, and add the catalog under Localization > Translations.")
 			return
@@ -2636,10 +2636,18 @@ static func check_untranslated_project_in_turns(sheet_paths: PackedStringArray, 
 		if not FileAccess.file_exists(output_path):
 			continue
 		var output_text: String = source_of(output_path)
-		if output_text.contains("tr(\"") or output_text.contains("tr_n(\"") or output_text.contains("TranslationServer.set_locale"):
+		if _translates_text(output_text):
 			_add(findings, "info", "l10n", sheet_path,
 				"This sheet translates text (tr / Set Language) but the project has no translations registered - generate a POT (Project Settings > Localization > POT Generation, add the compiled .gd), translate it, and add the catalog under Localization > Translations.")
 			return
+
+
+## True when a script's code translates text or sets the language. `str("` ends in `tr("`, so the calls are
+## matched as whole words, outside strings and comments.
+static func _translates_text(source: String) -> bool:
+	if source.contains("TranslationServer.set_locale"):
+		return true
+	return _mentions_translation_call(source) and _mentions_translation_call(EventSheetMistakeFindings.code_only(source))
 
 
 ## THE LOCALISATION GATE the two checks below share, and the reason they can never argue with the
@@ -2943,14 +2951,14 @@ static func _translates_into_text_sink(stripped_line: String, declared: Dictiona
 	return _cached_regex("\\.(?:%s)\\(" % "|".join(_TEXT_SINK_METHODS)).search(stripped_line) != null
 
 
-## Whether a fragment really calls tr() or tr_n(). It has to be a WORD boundary and not a substring
+## Whether a fragment really calls tr(), tr_n() or a node's atr(). It has to be a WORD boundary and not a substring
 ## scan, because `str(` ends in `tr(` - and the plugin's own Set Text emits `text = str({value})`, so
 ## a plain `contains("tr(")` reads EVERY Set Text row as already translated and silently switches both
 ## checks off on exactly the sink they were built for. `.tr(` (String.tr on a variable) counts too.
 static func _mentions_translation_call(text: String) -> bool:
 	if not (text.contains("tr(") or text.contains("tr_n(")):
 		return false
-	return _cached_regex("(?:^|[^A-Za-z0-9_])tr(?:_n)?\\(").search(text) != null
+	return _cached_regex("(?:^|[^A-Za-z0-9_])a?tr(?:_n)?\\(").search(text) != null
 
 
 ## The right-hand side of a `<node>.text = ...` assignment, or "" when the line is not one.

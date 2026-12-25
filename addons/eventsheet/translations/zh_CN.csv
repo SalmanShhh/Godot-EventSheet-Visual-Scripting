@@ -12187,3 +12187,5 @@ The event now runs On Physics Process.,该事件现在在 On Physics Process 中
 "This never runs: a %s has no %s signal and nothing connects one to it, so add an %s child to the node and connect that signal of the child here.",这段永远不会运行：%s 没有 %s 信号，也没有任何东西连接到它。请给节点添加一个 %s 子节点，并把子节点的该信号连接到这里。
 "This moves a %s by changing its position on every frame, so it goes straight through walls: set its velocity and use Move And Slide, On Physics Process.",这是通过每帧修改位置来移动 %s，所以它会直接穿过墙壁：请设置它的 velocity，并在 On Physics Process 中使用 Move And Slide。
 "This moves a body on every frame, out of step with physics, so it can stutter against walls: run the event On Physics Process.",这是在每帧移动物体，与物理步调不一致，靠墙时可能抖动：请让该事件在 On Physics Process 中运行。
+"This sound is not heard, because Queue Free removes the node that is playing it: put a Wait as long as the sound before Queue Free.",这个声音听不到，因为 Queue Free 会移除正在播放它的节点：在 Queue Free 之前放一个与声音一样长的 Wait。
+Check %s: hand-written code still uses %s there and was not changed.,请检查 %s：那里的手写代码仍在使用 %s，没有改动。

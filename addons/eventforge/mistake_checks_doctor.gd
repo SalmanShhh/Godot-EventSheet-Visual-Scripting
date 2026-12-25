@@ -48,6 +48,7 @@ const CHECK_FOR_KIND: Dictionary = {
 	EventSheetMistakeFindings.KIND_BEHAVIOUR_ON_BODY: "behaviour-fights-physics-body",
 	EventSheetMistakeFindings.KIND_DEAD_TOUCH_HANDLER: "touch-handler-nothing-calls",
 	EventSheetMistakeFindings.KIND_BODY_IN_PROCESS: "body-moved-every-frame",
+	"sound-freed-with-its-node": "sound-freed-with-its-node",
 	EventSheetListFindings.KIND_UNORDERED_NODE_LIST: "node-list-never-read-by-order",
 	EventSheetListFindings.KIND_NEVER_CLEANED: "node-list-never-cleaned",
 	EventSheetPickScope.FINDING_KIND: "no-pick-here",

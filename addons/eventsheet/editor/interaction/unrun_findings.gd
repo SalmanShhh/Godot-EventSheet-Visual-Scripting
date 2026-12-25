@@ -1,9 +1,12 @@
-# Godot EventSheets - two mistakes read from the file itself, about code that runs at the wrong time or never.
+# Godot EventSheets - three mistakes read from the file itself: code that runs at the wrong time or never, and a
+# sound nobody hears.
 #
 #   a touch handler nothing calls   `_on_body_entered` in a script whose class has no `body_entered` signal, that
 #                                   no scene wires and no line connects. It compiles, it loads, and it never runs.
 #   a body moved every frame        a CharacterBody moved from `_process`: Move And Slide runs out of step with
 #                                   physics, and a change of position goes straight through walls.
+#   a sound cut off                 Play Sound puts its player on this node, so a Queue Free in the same event
+#                                   takes the sound with it at the end of the frame.
 #
 # EVIDENCE, NOT SUSPICION. A handler is left alone when anything could call it: its name anywhere else in the
 # file, a connection in a scene, a node wearing the script that has the signal, or another script that names it.
@@ -12,6 +15,12 @@
 # PURE + STATIC, and loaded by path so the first open of the editor does not compile it.
 @tool
 extends RefCounted
+
+## A finding's kind that only this file makes.
+const KIND_SOUND_FREED := "sound-freed-with-its-node"
+
+## The rows that put a throwaway player on the node they run on.
+const SOUND_ROWS: PackedStringArray = ["PlaySound", "PlaySoundAt", "PlaySoundWithCaption"]
 
 ## The signals a touch is answered by.
 const TOUCH_SIGNALS: PackedStringArray = [
@@ -26,18 +35,21 @@ static var _slide_regex: RegEx = null
 static var _quoted_regex: RegEx = null
 
 
-## The two rules over a sheet already read (`walk` and `rows` are the mistake checks' own).
+## The three rules over a sheet already read (`walk` and `rows` are the mistake checks' own).
 static func findings(sheet: EventSheetResource, own_path: String, walk: Dictionary,
 		rows: Array[Dictionary]) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	_dead_touch_handlers(sheet, own_path, walk, found)
 	_bodies_moved_every_frame(sheet, walk, rows, found)
+	_sounds_cut_off(rows, found)
 	return found
 
 
-## Whether a script's own text holds the shape either rule reads, for the Doctor's choice of what to open.
+## Whether a script's own text holds the shape any of the rules reads, for the Doctor's choice of what to open.
 static func worth_reading(source: String) -> bool:
 	if source.contains("func _on_body_") or source.contains("func _on_area_"):
+		return true
+	if source.contains("var __sfx_") and source.contains("queue_free()"):
 		return true
 	return source.contains("func _process(") and source.contains("extends CharacterBody") \
 		and (source.contains("move_and_") or source.contains("position") or source.contains("translate("))
@@ -339,3 +351,72 @@ static func _bodies_moved_every_frame(sheet: EventSheetResource, walk: Dictionar
 			found.append(EventSheetMistakeFindings._finding(EventSheetMistakeFindings.KIND_BODY_IN_PROCESS, "warning",
 				event_row, "move-on-every-frame", sentence, EventSheetMistakeFindings.FIX_ON_PHYSICS,
 				EventSheetL10n.translate("Run it On Physics Process"), rows[index], {}))
+
+
+# -- A sound cut off by Queue Free ------------------------------------------------------------------------
+
+
+## Play Sound and a Queue Free of this node in one event, in either order, with no wait between them. A file read
+## back from text holds one event as several under the same trigger, so an unconditional Play Sound followed by an
+## unconditional Queue Free under one trigger is the same thing.
+static func _sounds_cut_off(rows: Array[Dictionary], found: Array[Dictionary]) -> void:
+	var events: Array[EventRow] = []
+	var facts: Dictionary = {}
+	for index: int in range(rows.size()):
+		var context: Dictionary = rows[index]
+		if str(context["lane"]) != "action":
+			continue
+		var event_row: EventRow = context["event"] as EventRow
+		if not facts.has(event_row):
+			events.append(event_row)
+			facts[event_row] = {"sound": {}, "sound_at": -1, "free_at": -1, "waits": []}
+		var held: Dictionary = facts[event_row]
+		var line: String = str(context["line"]).strip_edges()
+		if _starts_a_sound(context["row"] as Resource):
+			held["sound"] = context
+			held["sound_at"] = index
+		elif line == "queue_free()" or line == "self.queue_free()":
+			held["free_at"] = index
+		elif line.contains("await ") and EventSheetMistakeFindings.code_only(line).contains("await "):
+			(held["waits"] as Array).append(index)
+	# The Play Sound still waiting for a Queue Free, under each trigger.
+	var playing: Dictionary = {}
+	for event_row: EventRow in events:
+		var held: Dictionary = facts[event_row]
+		var sound_at: int = held["sound_at"]
+		var free_at: int = held["free_at"]
+		var waits: Array = held["waits"]
+		var trigger: String = "" if event_row.trigger_id.is_empty() \
+			else "%s|%s|%s" % [event_row.trigger_id, event_row.trigger_args, event_row.trigger_source_path]
+		var unconditional: bool = event_row.conditions.is_empty() and event_row.else_mode == EventRow.ElseMode.NONE
+		if sound_at >= 0 and free_at >= 0:
+			if not waits.any(func(at: int) -> bool: return at > sound_at and at < free_at):
+				_say_cut_off(held["sound"], found)
+			continue
+		if trigger.is_empty():
+			continue
+		if not waits.is_empty():
+			playing.erase(trigger)
+		elif sound_at >= 0 and unconditional:
+			playing[trigger] = held["sound"]
+		elif free_at >= 0 and unconditional and playing.has(trigger):
+			_say_cut_off(playing[trigger], found)
+			playing.erase(trigger)
+
+
+## A Play Sound row, or the line it opens with when the file was read back from text.
+static func _starts_a_sound(row: Resource) -> bool:
+	if not row is ACEAction:
+		return false
+	var action: ACEAction = row as ACEAction
+	if SOUND_ROWS.has(action.ace_id):
+		return true
+	return action.ace_id == "SetLocalVar" and str(action.params.get("name", "")).begins_with("__sfx_") \
+		and str(action.params.get("value", "")).begins_with("AudioStreamPlayer")
+
+
+static func _say_cut_off(context: Dictionary, found: Array[Dictionary]) -> void:
+	found.append(EventSheetMistakeFindings._finding(KIND_SOUND_FREED, "warning", context["event"] as EventRow,
+		"sound", EventSheetL10n.translate("This sound is not heard, because Queue Free removes the node that is playing it: put a Wait as long as the sound before Queue Free."),
+		"", "", context, {}))
+

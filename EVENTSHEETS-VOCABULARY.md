@@ -3754,8 +3754,8 @@ Audio (the Audio vocabulary, the Godot way).
 - **Is Playing** (`target: String`) - True when this audio player is currently making sound.
 
 #### Actions
-- **Play Sound** (`path: String, bus: String, volume_db: String`) - Plays a sound file once on a chosen bus and volume, then cleans itself up. Remembers the shot as the LAST SOUND, so Set Last Sound Playback Rate right after can retune it. From Godot 4.8, a sound asked for during a pause waits for the game to resume unless this node keeps running while paused.
-- **Play Sound At (2D)** (`path: String, position: String`) - Plays a sound at a world position so it gets louder or quieter with distance. Remembers the shot as the LAST SOUND for the last-sound actions.
+- **Play Sound** (`path: String, bus: String, volume_db: String`) - Plays a sound file once on a chosen bus and volume, then cleans itself up. It plays on this node, so a Queue Free in the same event cuts it off: Wait first. Remembers the shot as the LAST SOUND, so Set Last Sound Playback Rate right after can retune it. From Godot 4.8, a sound asked for during a pause waits for the game to resume unless this node keeps running while paused.
+- **Play Sound At (2D)** (`path: String, position: String`) - Plays a sound at a world position so it gets louder or quieter with distance. It plays on this node, so a Queue Free in the same event cuts it off: Wait first. Remembers the shot as the LAST SOUND for the last-sound actions.
 - **Set Last Sound Playback Rate** (`rate: String`) - Changes the speed and pitch of the sound the last Play Sound started (1 = normal). Put it right after Play Sound - the default randf_range(0.9, 1.1) gives every shot a slightly different pitch.
 - **Set Last Sound Volume** (`db: String`) - Changes the volume of the sound the last Play Sound started, in decibels.
 - **Stop Last Sound** - Silences and frees the sound the last Play Sound started (one-shots are throwaway players, so stopping IS freeing).
@@ -5050,7 +5050,7 @@ Accessibility for the GAME: the options every project should be one row
 - **Rebind Control To** (`action: String, event: String`) - Takes the old bindings off a control and puts the new one on, in one row - the middle of a remap screen. Save Bindings afterwards to keep it.
 - **Stop Listening** (`listening: String`) - Ends the rebind, so ordinary controls work again. Put it right after the Rebind row and on the Cancel button.
 - **Treat Control As A Toggle** (`action: String, held: String, as_toggle: String`) - One row that makes a held control work either way: held down while the setting is off, pressed once on and once off while it is on. Every other row asks the yes-no variable, so nothing else changes.
-- **Play Sound With Caption** (`path: String, caption: String, bus: String, volume_db: String`) - Plays a sound and shows its caption on the HUD caption strip. Blank caption means the sound carries no information and needs none.
+- **Play Sound With Caption** (`path: String, caption: String, bus: String, volume_db: String`) - Plays a sound and shows its caption on the HUD caption strip. It plays on this node, so a Queue Free in the same event cuts it off: Wait first. Blank caption means the sound carries no information and needs none.
 - **Show Caption** (`caption: String`) - Puts one line on the caption strip, for a sound played some other way or for something that makes no sound at all.
 - **Set Effect Strength** (`percent: String`) - One dial every shake, kick and flash multiplies itself by. A player who gets motion sick turns it to 0 and keeps the game.
 - **Set No Flashing** (`on: String`) - Turns every flash into a fade for players with photosensitive epilepsy. Ask it before a flash row and fade instead.

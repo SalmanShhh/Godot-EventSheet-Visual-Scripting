@@ -58,8 +58,12 @@ func rename_everywhere(old_name: String, new_name: String, also: Callable = Call
 	var touched: PackedStringArray = PackedStringArray()
 	if not _dock._current_sheet_path.is_empty():
 		touched = rename_in_includers(old_name, new_name, EventSheetProjectFind.list_project_sheets())
-	var callers: PackedStringArray = hand_written_callers(old_name,
-		str(_dock._current_sheet.external_source_path))
+	# A sheet kept as a resource writes a script of its own, which is not another script that uses the name.
+	var own_script: String = str(_dock._current_sheet.external_source_path)
+	if own_script.is_empty() and not _dock._current_sheet_path.is_empty():
+		own_script = EventSheetProjectDoctor.output_path_for(_dock._current_sheet_path)
+	var callers: PackedStringArray = hand_written_callers(old_name, own_script,
+		str(_dock._current_sheet.custom_class_name))
 	_last_done = {"moved": moved[0], "touched": touched, "callers": callers, "scenes": scenes}
 	_dock._refresh_title_strip()
 	for path: Variant in other_files:
@@ -68,9 +72,11 @@ func rename_everywhere(old_name: String, new_name: String, also: Callable = Call
 	_last_done["callers"] = callers
 	_last_done["undone"] = other_files.keys()
 	var scene_tail: String = load(SCENE_VALUES_PATH).status_tail(scenes)
-	_dock._set_status(done_text(moved[0], touched) + left_text(old_name, moved[1]) + ("" if scene_tail.is_empty() else " " + scene_tail) + ("" if callers.is_empty() else " " + EventSheetL10n.translate(
-		"Hand-written code was not changed - check these, which call %s by that name: %s") % [
-			old_name, ", ".join(callers)]))
+	var scripts_left: String = "" if callers.is_empty() else EventSheetL10n.translate(
+		"Check %s: hand-written code still uses %s there and was not changed.") % [named(callers), old_name] + " "
+	# The files to look at lead: the status line is cut at its far end.
+	_dock._set_status(scripts_left + done_text(moved[0], touched) + left_text(old_name, moved[1])
+		+ ("" if scene_tail.is_empty() else " " + scene_tail))
 	return true
 
 
@@ -142,20 +148,40 @@ func show_receipt(old_name: String, new_name: String, moved: int, touched: Packe
 	})
 
 
-## The code a rename did NOT touch: the project's own scripts that call the old name, by file name,
+## The code a rename did NOT touch: the project's other scripts that use the old name, by file name,
 ## listed so the one decision the plugin must not make alone is made by somebody who can.
 ##
-## It renames nothing outside a sheet, on purpose. Hand-written code is not the plugin's to rewrite,
-## and the index answers BY NAME - the words say "check", because a file listed here may be calling a
-## different function that happens to share the name. Empty when nothing calls it, and empty while
-## the project index is still counting: a silent answer beats a wrong one.
-static func hand_written_callers(old_name: String, own_script: String) -> PackedStringArray:
+## It renames nothing here. The words say "check", because a file listed here may be using a name of its
+## own that happens to share the spelling. The look-up is the Rename window's: a use in code, never a text
+## in quotes or a node path, and a variable as well as a call. A script with a variable of that name is
+## listed only when it also reads it off something (`other.coins`).
+static func hand_written_callers(old_name: String, own_script: String, class_word: String = "") -> PackedStringArray:
 	var names: PackedStringArray = PackedStringArray()
-	if not EventSheetProjectShareIndex.request(false):
+	if old_name.strip_edges().is_empty():
 		return names
-	for path: String in EventSheetProjectShareIndex.callers_of(old_name, own_script):
-		names.append(path.get_file())
+	var reader: GDScript = load(EventSheetRenameReceipt.OTHER_FILES_PATH)
+	var said: RegEx = RegEx.create_from_string("(*UCP)\\b%s\\b" % old_name)
+	var read_off: RegEx = RegEx.create_from_string("(*UCP)\\.%s\\b" % old_name)
+	var declared: RegEx = RegEx.create_from_string("(*UCP)(?m)^(?:@\\w+(?:\\([^)]*\\))?\\s+)*(?:static\\s+)?(?:var|const)\\s+%s\\b" % old_name)
+	var markers: PackedStringArray = PackedStringArray([own_script, class_word])
+	for path: String in EventSheetFindReferences.project_scripts():
+		if path == own_script:
+			continue
+		var source: String = FileAccess.get_file_as_string(path)
+		if said.search(source) == null or (declared.search(source) != null and read_off.search(source) == null):
+			continue
+		if EventSheetRenameReceipt.FUNCTION_LOCKS.is_shipped_pack_file(path) and not EventSheetRenameReceipt._refers_to(source, markers):
+			continue
+		if not (reader.uses(source, old_name, class_word) as Array).is_empty():
+			names.append(path.get_file())
 	return names
+
+
+## A few file names for one status line, the rest counted.
+static func named(files: PackedStringArray) -> String:
+	if files.size() <= 6:
+		return ", ".join(files)
+	return "%s, +%d" % [", ".join(files.slice(0, 6)), files.size() - 6]
 
 
 ## Every candidate sheet a rename WOULD rewrite and save: the ones whose `includes` lists the open

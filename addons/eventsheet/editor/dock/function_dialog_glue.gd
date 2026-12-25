@@ -350,10 +350,10 @@ func _apply_function_edit(data: Dictionary) -> bool:
 		if str(data.get("name")) != original_name:
 			said += EventSheetRenameRefactor.left_text(original_name, left[0])
 			var callers: PackedStringArray = EventSheetRenameRefactor.hand_written_callers(original_name,
-				str(_dock._current_sheet.external_source_path))
+				str(_dock._current_sheet.external_source_path), str(_dock._current_sheet.custom_class_name))
 			if not callers.is_empty():
 				said += " " + EventSheetL10n.translate("Not renamed in %s: check the calls to %s() there.") % [
-					", ".join(callers), original_name]
+					EventSheetRenameRefactor.named(callers), original_name]
 		_dock._mark_dirty(said)
 	return changed
 

@@ -1,5 +1,5 @@
-# Godot EventSheets - two mistakes read from the file itself: a touch handler nothing calls, and a body moved on
-# every frame. Each is pinned where it must be said and on the near cases where it must not, and so is the path
+# Godot EventSheets - mistakes read from the file itself: a touch handler nothing calls, a body moved on every
+# frame, and a sound a Queue Free cuts off. Each is pinned where it must be said and on the near cases where it must not, and so is the path
 # to a node the script asks about before it uses it.
 @tool
 class_name UnrunFindingsTest
@@ -20,6 +20,7 @@ static func run() -> bool:
 	ok = _movement_pins() and ok
 	ok = _guard_pins() and ok
 	ok = _fix_pins() and ok
+	ok = _sound_pins() and ok
 	return ok
 
 
@@ -108,3 +109,65 @@ static func _fix_pins() -> bool:
 	return SUPPORT.pins(TEST_NAME, [
 		["the event moved", written, source.replace("func _process(delta", "func _physics_process(_delta")],
 	])
+
+
+## Play Sound and Queue Free in one event is silent: as placed on the sheet, and as the saved file reads back.
+static func _sound_pins() -> bool:
+	var cut: Array = ["sound-freed-with-its-node"]
+	var wait: Array = ["Wait", {"seconds": "1.0"}]
+	var free: Array = ["QueueFree", {}]
+	var rows: Array = []
+	for sound: String in ["PlaySound", "PlaySoundAt", "PlaySoundWithCaption"]:
+		rows.append(["%s then Queue Free" % sound, _sound_kinds([[sound, {}], free]), cut])
+	rows.append_array([
+		["Queue Free then Play Sound", _sound_kinds([free, ["PlaySound", {}]]), cut],
+		["a sound with no Queue Free", _sound_kinds([["PlaySound", {}]]), []],
+		["a Queue Free with no sound", _sound_kinds([free]), []],
+		["a Wait between them", _sound_kinds([["PlaySound", {}], wait, free]), []],
+		["another node freed", _sound_kinds([["PlaySound", {}], ["QueueFreeNode", {"target": "$Coin"}]]), []],
+		["the saved file read back", _sound_only(_kinds(_saved_sound(["PlaySound", "QueueFree"]))), cut],
+		["read back with a Wait between", _sound_only(_kinds(_saved_sound(["PlaySound", "Wait", "QueueFree"]))), []],
+		["read back with no Queue Free", _sound_only(_kinds(_saved_sound(["PlaySound"]))), []],
+	])
+	return SUPPORT.pins(TEST_NAME, rows)
+
+
+static func _sound_event(actions: Array) -> EventSheetResource:
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.host_class = "Node2D"
+	var event_row: EventRow = EventRow.new()
+	event_row.trigger_provider_id = "Core"
+	event_row.trigger_id = "OnReady"
+	for entry: Array in actions:
+		var action: ACEAction = ACEAction.new()
+		action.provider_id = "Core"
+		action.ace_id = entry[0]
+		var given: Dictionary = entry[1]
+		for descriptor: ACEDescriptor in EventForgeBuiltinACEs.get_descriptors():
+			if descriptor.ace_id != action.ace_id:
+				continue
+			action.codegen_template = descriptor.codegen_template.replace("{uid}", "s1")
+			for param: ACEParam in descriptor.params:
+				action.params[param.id] = given.get(param.id, param.default_value)
+		event_row.actions.append(action)
+	sheet.events = [event_row]
+	return sheet
+
+
+static func _sound_kinds(actions: Array) -> Array:
+	var kinds: Array = []
+	for finding: Dictionary in EventSheetMistakeFindings.findings(_sound_event(actions)):
+		kinds.append(finding["kind"])
+	return _sound_only(kinds)
+
+
+static func _sound_only(kinds: Array) -> Array:
+	return kinds.filter(func(kind: Variant) -> bool: return str(kind).begins_with("sound-"))
+
+
+static func _saved_sound(ids: Array) -> String:
+	var actions: Array = []
+	for id: String in ids:
+		actions.append([id, {}])
+	return str(EventSheetCompiler.echo(_sound_event(actions)).get("output", ""))
+

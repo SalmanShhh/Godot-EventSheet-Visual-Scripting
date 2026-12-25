@@ -12187,3 +12187,5 @@ The event now runs On Physics Process.,このイベントは On Physics Process 
 "This never runs: a %s has no %s signal and nothing connects one to it, so add an %s child to the node and connect that signal of the child here.",これは実行されません。%s には %s シグナルがなく、何もつながっていません。ノードに %s の子を追加して、その子のシグナルをここにつないでください。
 "This moves a %s by changing its position on every frame, so it goes straight through walls: set its velocity and use Move And Slide, On Physics Process.",これは毎フレーム位置を書き換えて %s を動かすため、壁を通り抜けます。velocity を設定し、On Physics Process で Move And Slide を使ってください。
 "This moves a body on every frame, out of step with physics, so it can stutter against walls: run the event On Physics Process.",これは物理の刻みと合わずに毎フレーム本体を動かすため、壁際でがたつくことがあります。イベントを On Physics Process で実行してください。
+"This sound is not heard, because Queue Free removes the node that is playing it: put a Wait as long as the sound before Queue Free.",この音は聞こえません。Queue Free が音を再生しているノードを削除するためです。Queue Free の前に、音の長さだけ Wait を置いてください。
+Check %s: hand-written code still uses %s there and was not changed.,%s を確認してください。手書きのコードがまだ %s を使っていますが、変更していません。

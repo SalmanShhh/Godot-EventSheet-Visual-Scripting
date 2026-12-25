@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a silent sound, a renamed variable other scripts use, and a wrong translation note
+
+- Play Sound, Play Sound At or Play Sound With Caption with Queue Free in the same event is marked: the sound goes with the node and is never heard. The three rows' help says so.
+- After a rename, scripts that still use the old name are listed by file, for a variable as well as a function, whether you renamed in the window or typed over the name. They are not changed.
+- The Doctor no longer says a sheet translates text because it writes str(...). A call of atr() counts.
+
 ### Added: two mistakes the sheet now tells you about
 
 - A touch handler nothing calls (`_on_body_entered` on a node whose class has no such signal, with no connection in a scene or a script) is marked, counted and reported by the Doctor.
