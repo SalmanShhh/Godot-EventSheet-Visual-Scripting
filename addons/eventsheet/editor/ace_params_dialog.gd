@@ -2322,6 +2322,10 @@ func _variable_matches_type(variable_name: String, required: String) -> bool:
 	for entry in sheet.events:
 		if entry is LocalVariable and (entry as LocalVariable).name == variable_name:
 			type_name = (entry as LocalVariable).type_name
+	# A global is not declared here: its kind is what its own script says.
+	for global_entry: Dictionary in _variable_entries:
+		if str(global_entry.get("insert_text", "")) == variable_name and variable_name.contains("."):
+			type_name = str(global_entry.get("type_name", ""))
 	if type_name.is_empty() or type_name == "Variant":
 		return true
 	return type_name.begins_with(required)

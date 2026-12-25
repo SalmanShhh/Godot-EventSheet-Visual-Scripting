@@ -6,30 +6,20 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
-### Changed: a plain Words window and a plain Docs Housekeeping
+### Fixed: the first global can be used at once
 
-- Words is one list of meanings beside what the sheet says, in the words in use now. Use picks Godot, Familiar or Event-sheet-editor words; a cell opens the offered words or Custom; a changed row has a revert arrow; Reset All asks first. The preview is gone, the sheet behind the window changes at once.
-- Tools > Settings is a window of its own.
-- Docs Housekeeping is the seven chores with a few words each. After Run each row says what came of it, and Show Report opens the whole text.
-- Write a CI Workflow is its own entry in the Tools menu.
+- Every global of every autoload script is offered to the search, the variable lists and the Expressions panel, not only the ones the sheet already uses. \"add 1 to score\" highlights Add to right after the score is made.
+- The autoload is added the way Godot's Project Settings adds one, so the name works without a restart. A new global starts as a whole number, you stay on your own sheet, and one Edit > Undo takes the new autoload out again.
+- A global that project.godot holds and this editor has not read is kept and counts as taken.
+- A variable field with nothing to offer has a New variable... button.
 
-### Changed: a plain Inspector Designer
+### Fixed: \"+ Variable\" on the add toolbar adds to this sheet
 
-- The fields are a tree under their groups, with Filter Fields, edit, move up and move down above it. The picked field has a preview of its control, one dropdown for each of Look, Layout, Show when, Check, Help and Button, and its code. The same choice writes the same code as before.
-- A choice that needs a value shows its field first and is written when the field is filled. A tooltip says what each choice does and what the field is without the plugin.
-- \"Checked by a function\" now asks for the function and writes it. Choosing it used to write nothing.
+- It opens the Add variable window for the sheet you are on. Its Scope list still offers Global.
 
-### Changed: a plain Saving Your Game window
+### Fixed: typing a value no longer fills Output with errors
 
-- Three tabs instead of five: What Gets Saved, Save File and Save Slots. A variable's Save and Load choice is in its row, and one saved the older way reads Older style with Update to Auto beside the object.
-- Save Slots lists the slot files with what the chosen one holds beside them. The selected node and the bundled packs are the list's second group, Not in a file. Players Can Open Their Save Folder is a tick in the list's right-click menu.
-- Where each step is kept, the three files a game keeps for its player and the six recipes are on the Manual page the documentation button opens.
-
-### Changed: a plain Theme Editor, and Reading Comfort in Editor Settings
-
-- The Theme Editor is the theme picker with Save, Save As and Revert, the sample sheet, and one filterable tree of names with Dark and Light values. A row's tooltip says what it does and the line it writes. Save is greyed for a look with no file.
-- Quick Style is the Recolour All window. Reset refills its six colours; nothing changes until Recolour.
-- Dyslexia-friendly text and the reading font are in Editor Settings > Eventsheets > Interface (Advanced Settings). A value set in a project before is carried over once.
+- Half-typed text is checked without a word into Output. A value of the wrong kind is still said under its field.
 
 ### Fixed: a silent sound, a renamed variable other scripts use, and a wrong translation note
 
@@ -45,6 +35,40 @@ What changed in the build you have installed (v0.21.0), in the words the release
 ### Fixed: a node that went missing is reported after a restart
 
 - A sheet opened while the project's scenes were still being read no longer keeps \"nothing to say\" for the rest of the session. A path the script asks about first, with has_node or get_node_or_null, is left alone, and so is a node the script names itself or one inside an instanced scene. A missing node in an `@onready` variable is marked on the variable.
+
+### Fixed: a trigger no longer asks for what it hands you
+
+- On Body Entered and the other triggers that are given a body, an area or a value open no window for it, and write what they wrote before. Where the window has other fields, the value is one line saying so. A value an older window saved there is kept and shown as not used.
+
+### Fixed: the first collision is about the two things you named
+
+- \"player touches coin\" on the player's sheet also asks `body == self`, as a condition you can see and remove, so an enemy entering the coin does not score. The status line says the event covers that one coin.
+- The same words on the coin's own sheet highlight On Body Entered, In Group.
+
+### Fixed: the way to a second level is found by its words
+
+- \"next level\", \"go to next level\" and \"load level2\" highlight Change Scene.
+- A scene written in a box has a Browse button, in Change Scene, Instantiate Scene File and Load Scene In The Background too, and the window says when the file does not exist.
+
+### Fixed: text joined to a number is reported as that
+
+- The line says that only text can be joined to text with +, and offers Wrap in str(). A project's autoload is no longer reported as a missing variable.
+
+### Fixed: the search never highlights the opposite of what you typed
+
+- \"score no more than 5\" writes `score <= 5`, and \"5 or more\", \"under\", \"over\", \"at least\" and \"is 5\" are read the same way everywhere.
+- \"distance greater than 100\" highlights Is Within Distance inverted. \"fps above 30\" and \"fps over 60\" highlight nothing, because no row asks that.
+- \"enable shop\" on a button writes `disabled = false`, \"shop is enabled\" asks Is Button Disabled inverted, and \"fog off\" opens Set Fog with off chosen.
+- \"enable\" or \"disable\" of a node that has nothing of that name to switch highlights nothing.
+
+### Fixed: the search no longer highlights a row the sheet's node cannot run
+
+- On a Node2D or an Area2D, \"move right\" and \"is on floor\" highlight nothing instead of a row for a CharacterBody2D.
+- \"set text\" is filled in with the scene's only Label. With more than one, the parameters window says which node to choose, and Done waits for it.
+
+### Fixed: Godot's own row leads before a behaviour that is not in the project
+
+- \"instantiate enemy\" highlights the Instantiate row, and \"disable\" or \"is moving\" alone no longer offers a behaviour that says something else.
 
 ### Fixed: a rename changes only what it names
 
