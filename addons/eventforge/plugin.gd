@@ -820,6 +820,8 @@ func _enter_tree() -> void:
 	var ask_script: GDScript = load("res://addons/eventforge/ask_key_storage.gd")
 	ask_script.register_editor_keys()
 	(load("res://addons/eventsheet/editor/l10n.gd") as GDScript).register_override_setting()
+	# Reading Comfort sits beside the language, in Editor Settings > Eventsheets > Interface.
+	(load("res://addons/eventsheet/editor/reading_comfort_settings.gd") as GDScript).register()
 	# The authoring shortcuts live in Editor Settings > Shortcuts, rebound there like Godot's own.
 	(load("res://addons/eventforge/shortcuts.gd") as GDScript).register_with_editor()
 	var moved_keys: PackedStringArray = ask_script.move_project_keys_to_editor()

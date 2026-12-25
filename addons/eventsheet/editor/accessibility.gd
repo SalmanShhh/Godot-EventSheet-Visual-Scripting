@@ -4,9 +4,7 @@ extends RefCounted
 
 # Godot EventSheets - the reading, for readers who do not read it the same way.
 #
-# The whole premise of a sheet is that it READS. This file is where that promise is kept for the
-# people the drawn canvas alone does not reach:
-#
+# The premise of a sheet is that it READS; this keeps that promise where the drawn canvas does not:
 #   * every row's sentence is its accessible name, so a screen reader says what the row says, and
 #     "Speak This Row" says it aloud on demand through the platform's own voice;
 #   * Reduced Motion turns off every pulse and every fade in the editor - nothing is lost, it just
@@ -19,12 +17,10 @@ extends RefCounted
 #     the reader already has (OpenDyslexic and Atkinson Hyperlegible are the usual two);
 #   * chips have a floor on their hit size, so a target is never smaller than a finger.
 #
-# Every preference is per-user editor metadata, like the other View toggles - a personal way of
-# reading is not a fact about the project, and it never belongs in project.godot where it would
-# arrive in someone else's checkout.
+# A personal way of reading is never a fact about the project: dyslexia-friendly text and the reading
+# font are Editor Settings, the rest is per-user editor metadata like the other View toggles.
 #
-# Headless-safe throughout: with no display server every reader here answers false or "" rather
-# than reaching for a singleton that is not there, so the suite pins the behaviour without a window.
+# Headless-safe: with no display server every reader answers false or "", so the suite needs no window.
 
 const METADATA_SECTION := "eventsheets"
 const REDUCED_MOTION_KEY := "reduced_motion"
@@ -142,13 +138,20 @@ static func _metadata(key: String, fallback: Variant) -> Variant:
 		return _preferences[key]
 	var value: Variant = fallback
 	if Engine.is_editor_hint() and Engine.has_singleton("EditorInterface"):
-		value = EditorInterface.get_editor_settings().get_project_metadata(METADATA_SECTION, key, fallback)
+		var settings: EditorSettings = EditorInterface.get_editor_settings()
+		var setting: String = "eventsheets/interface/" + key
+		value = settings.get_setting(setting) if settings.has_setting(setting) \
+			else settings.get_project_metadata(METADATA_SECTION, key, fallback)
 	_preferences[key] = value
 	return value
 
 
 static func _set_metadata(key: String, value: Variant) -> void:
 	if Engine.is_editor_hint() and Engine.has_singleton("EditorInterface"):
-		EditorInterface.get_editor_settings().set_project_metadata(METADATA_SECTION, key, value)
+		var settings: EditorSettings = EditorInterface.get_editor_settings()
+		if settings.has_setting("eventsheets/interface/" + key):
+			settings.set_setting("eventsheets/interface/" + key, value)
+		else:
+			settings.set_project_metadata(METADATA_SECTION, key, value)
 	invalidate()
 	_preferences[key] = value
