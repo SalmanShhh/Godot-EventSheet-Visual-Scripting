@@ -4,7 +4,7 @@
 # saves is hidden from the Inspector, so it wears the saved-but-hidden tile and never the eye. The
 # retired quiet-marks theme value still loads and saves, but changes nothing and is no setting. The
 # Variable window's type list wears each type's editor icon, and the parameters window frames its
-# object's icon on a tile. The Variable window carries the row's own tile beside each option that puts
+# object's icon on a tile.
 # one on the row (same colours, same card), and a member under an earlier member's group line opens
 # on that group without writing the line again; an empty section field says "none".
 @tool
@@ -71,9 +71,8 @@ static func run() -> bool:
 	return SUPPORT.pins(P, _window_pins()) and ok
 
 
-## The Variable window carries the row's own tile beside each option that puts one on the row, in the
-## row's colours, with the row tile's card; and a member written under an earlier member's group line
-## opens on the group it sits in, without writing that line a second time.
+## A member written under an earlier member's group line opens in the Variable window on the group it
+## sits in, without writing that line a second time.
 static func _window_pins() -> Array:
 	var sheet: EventSheetResource = EventSheets.open_gd_as_sheet(WINDOW_SOURCE)
 	var members: Dictionary = {}
@@ -85,26 +84,12 @@ static func _window_pins() -> Array:
 	dialog.init_dialog(host)
 	dialog.set_sheet_provider(func() -> EventSheetResource: return sheet)
 	var light: EventSheetEventStyle = EventSheetEditorThemeDeriver.native_style(Color("#e6e6e6")).get_event_style()
-	dialog.style_provider = func() -> EventSheetEventStyle: return light
 	_open_member(dialog, members.get("bullet_count") as LocalVariable)
-	var opened: Dictionary = dialog.option_badges()
 	var count_fields: Array = [dialog._category_edit.text, dialog._group_edit.text, dialog._prefix_edit.text,
 		dialog._prefix_check.button_pressed, dialog._subgroup_edit.text]
 	var count_writes_group: bool = dialog._collect_attributes("int").has("group")
 	var placeholders: Array = [dialog._category_edit.placeholder_text, dialog._group_edit.placeholder_text,
 		dialog._prefix_edit.placeholder_text, dialog._subgroup_edit.placeholder_text]
-	dialog._select_look("slider")
-	dialog._refresh_reading()
-	var slider_tile: String = str(dialog.option_badges().get(EventSheetVariableDialog.LOOK_OPTION, ""))
-	dialog._select_look("storage")
-	dialog._refresh_reading()
-	var storage_tile: String = str(dialog.option_badges().get(EventSheetVariableDialog.LOOK_OPTION, ""))
-	var eye_tile: Control = dialog._mark_tiles["Editable in the Inspector"]
-	var eye_inks: Array = eye_tile.call("inks")
-	var eye_card_title: String = str((eye_tile.call("card") as Dictionary).get("title", ""))
-	var described_row: HBoxContainer = dialog._attr_tooltip_edit.get_parent() as HBoxContainer
-	var described_order: Array = [described_row.get_child(0).get_child(0).get_child(0) == dialog._mark_tiles["Description"],
-		(described_row.get_child(0).get_child(1) as Label).text, dialog.field_order().has("Description")]
 	_open_member(dialog, members.get("bullet_speed") as LocalVariable)
 	var first_writes_group: bool = dialog._collect_attributes("float").has("group")
 	_open_member(dialog, members.get("health") as LocalVariable)
@@ -113,19 +98,6 @@ static func _window_pins() -> Array:
 	var dark: EventSheetEventStyle = EventSheetEditorThemeDeriver.native_style(
 		EventSheetEditorThemeDeriver.NATIVE_DARK_REFERENCE_BASE).get_event_style()
 	return [
-		["each option and the tile it carries", EventSheetVariableDialog.OPTION_BADGES, {
-			"Editable in the Inspector": "inspector", "Description": "tooltip", "On ready": "on_ready",
-			"Show if": "show_if", "Setter body": "on_change"}],
-		["the window opens with every option's tile, and a plain look puts none on the row", opened, {
-			"Editable in the Inspector": "inspector", "Description": "tooltip", "On ready": "on_ready",
-			"Show if": "show_if", "Setter body": "on_change", "Inspector look": ""}],
-		["a slider look carries the range tile", slider_tile, "range"],
-		["saved but hidden carries the hidden eye", storage_tile, "storage"],
-		["a tile wears the sheet's own colours", eye_inks,
-			[light.inspector_badge_foreground_color, light.inspector_badge_background_color]],
-		["and opens the row tile's card", eye_card_title, "In the Inspector"],
-		["the tile stands in front of its option's words, and the row still counts as a field",
-			described_order, [true, "Description", true]],
 		["a member under an earlier member's group line opens on that group and its prefix", count_fields,
 			["", "Bullet", "bullet", true, ""]],
 		["and saving it untouched writes no second group line", count_writes_group, false],

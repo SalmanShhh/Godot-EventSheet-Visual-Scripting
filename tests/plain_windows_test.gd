@@ -18,17 +18,17 @@ const CHROME := 90.0
 ## The most words each window may show before anything is typed.
 const WORD_LIMITS: Dictionary = {"Welcome": 45, "Replace Object References": 8, "Parameters": 30, "Start": 6,
 	"Rename receipt": 6, "Sheet Type": 30,
-	"Compare": 20, "Edit Enum": 25, "Match": 30, "Create Function": 30}
+	"Compare": 20, "Edit Enum": 25, "Match": 30, "Create Function": 30, "Add Variable": 60}
 
 ## Every window that did not keep the rules when they were written, and is not redone yet.
 const NOT_YET_REDONE: Array[String] = [
 	"Theme Editor", "Saving your game", "Words", "Docs Housekeeping", "Inspector Designer",
 	"Lift Workbench", "Project View", "Optimise this sheet",
-	"Your game in other languages", "Add variable", "Scripts in event sheets",
+	"Your game in other languages", "Scripts in event sheets",
 	"States", "Tidy behaviours",
 ]
 ## How long that list was at its longest.
-const MOST_NOT_REDONE := 13
+const MOST_NOT_REDONE := 12
 
 
 static func run() -> bool:
@@ -64,6 +64,13 @@ static func run() -> bool:
 	params._fit_form()
 	ok = _measure("Parameters", params._dialog) and ok
 	params.release()
+
+	var variables: EventSheetVariableDialog = EventSheetVariableDialog.new()
+	variables.init_dialog(host)
+	variables.open("global")
+	ok = _measure("Add Variable", variables._dialog) and ok
+	variables._advanced.button_pressed = true
+	ok = _measure("Add Variable", variables._dialog) and ok
 
 	var functions: EventSheetFunctionDialog = EventSheetFunctionDialog.new()
 	functions.init_dialog(host)

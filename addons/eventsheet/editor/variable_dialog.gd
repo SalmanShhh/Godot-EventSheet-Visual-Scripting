@@ -1,13 +1,10 @@
 # EventSheet - the Add / Edit variable window.
 #
-# The window writes ONE row, so it asks for that row in the order the row is read, in four cards:
-# the variable itself (scope, name, type, initial value, description, flags), how the Inspector
-# shows it (the look and its details), where it sits there (category, group, prefix, subgroup), and
-# what happens when it changes (folded away until wanted). Every dropdown option carries the
-# sentence that says what it means, and ONE help strip describes whatever is focused. The strip's
-# READS AS line is the row itself, composed through EventSheetVariableSentence like every other
-# surface, and its IN CODE lines are the compiler's own emitted declaration, so the window can
-# never promise a line the compiler would not write.
+# One plain form: Name, Type, Value, Description, Inspector and Code, with the rarer answers behind
+# an Advanced switch that opens by itself when the variable already uses one of them. Help is each
+# field's tooltip, what is wrong is a line under its field, and the main button is off until it can
+# work. The Code line is the compiler's own emitted declaration, so the window can never promise a
+# line the compiler would not write.
 #
 # Connect to variable_confirmed to receive the result; a Global lands through
 # project_global_requested instead, because a global belongs to an autoload rather than to this file.
@@ -33,23 +30,7 @@ signal look_sheet_requested(path: String)
 
 const NativeVariableMarks := preload("res://addons/eventsheet/editor/interaction/native_variable_marks.gd")
 const ExportSections := preload("res://addons/eventsheet/editor/interaction/export_sections.gd")
-const VariableMarkTile := preload("res://addons/eventsheet/editor/variable_mark_tile.gd")
-
-## The options that put a tile on the variable's row, keyed by the word each option is written with,
-## and the tile each one carries beside it - the row's own tile, in the row's colours. The Inspector
-## look's tile is the look's own (a slider for a range, the hidden eye for saved-but-hidden), so it is
-## read from the look in front of the reader rather than listed here.
-const OPTION_BADGES: Dictionary = {
-	"Editable in the Inspector": NativeVariableMarks.BADGE_INSPECTOR,
-	"Description": NativeVariableMarks.BADGE_TOOLTIP,
-	"On ready": NativeVariableMarks.BADGE_ON_READY,
-	"Show if": NativeVariableMarks.BADGE_SHOW_IF,
-	"Setter body": NativeVariableMarks.BADGE_ON_CHANGE,
-}
-## The option word the Inspector look's tile stands beside.
-const LOOK_OPTION := "Inspector look"
-## The meta marking the box that holds a form row's option tile and its words, in the label column.
-const OPTION_TILE_SLOT := "option_tile_slot"
+const PLAIN_PATH := "res://addons/eventsheet/editor/plain_form.gd"
 
 ## The scopes the window offers, in the sheet's own order.
 const CHOOSABLE_SCOPES: PackedStringArray = EventSheetVariableSentence.SCOPE_ORDER
@@ -158,15 +139,7 @@ const SYNC_ADD_CHOICE: String = "add"
 ## The colour each axis letter wears, the way the editor's own vector fields tint them.
 const AXIS_COLORS: Array = [Color("#f07a7a"), Color("#8ee09a"), Color("#7cb8ff"), Color("#9a9a9a")]
 
-## The tallest the Variable window's cards get before they scroll, in px at 1x.
-const FORM_MAX_HEIGHT := 520.0
-## The share of the screen height the cards' scroll may take when that is more than FORM_MAX_HEIGHT.
-const FORM_SCREEN_SHARE := 0.68
-
 var _dialog: ConfirmationDialog = null
-var _help_strip: EventSheetPopupUI.HelpStrip = null
-## "to Player": whose variable this will be, said once at the top.
-var _owner_label: Label = null
 var _scope_option: OptionButton = null
 var _global_target_option: OptionButton = null
 var _global_target_row: Control = null
@@ -196,34 +169,46 @@ var _static_local_check: CheckBox = null
 var _const_check: CheckBox = null
 var _onready_check: CheckBox = null
 var _sync_option: OptionButton = null
-## The Inspector card: its tick, the look, the look's details and the preview of the result.
-var _inspector_card: Control = null
-## The scroll the four cards sit in. It is as tall as the cards up to FORM_MAX_HEIGHT and scrolls past
-## that, so the window is as tall as what it holds rather than a fixed height with the rest empty.
-var _form_scroll: ScrollContainer = null
 var _exported_check: CheckBox = null
 var _look_option: OptionButton = null
-## The list the look is picked from; it writes its pick to _look_option, which stays out of sight.
+## The pictured list of looks, in the Look window; it writes its pick to _look_option.
 var _look_list: Control = null
+var _look_window: AcceptDialog = null
 var _look_details: VBoxContainer = null
 var _look_note: EventSheetPopupUI.StateNote = null
 var _look_doors: HBoxContainer = null
 var _look_open_button: Button = null
 var _look_copy_button: Button = null
 var _inspector_preview_card: EventSheetInspectorPreviewCard = null
-var _code_drawn: Label = null
-## Where it sits: category, group, the group's name prefix, subgroup.
-var _sections_card: Control = null
 var _category_edit: LineEdit = null
 var _group_edit: LineEdit = null
 var _prefix_check: CheckBox = null
 var _prefix_edit: LineEdit = null
 var _subgroup_edit: LineEdit = null
 var _prefix_note: EventSheetPopupUI.StateNote = null
-## When it changes: everything that wires the variable to other code, folded away until wanted.
-var _changes_fold: FoldableContainer = null
+## What happens when it changes, and the rest of the wiring to other code.
 var _changes_edits: Dictionary = {}
 var _changes_checks: Dictionary = {}
+var _plain: Script = null
+var _grid: GridContainer = null
+## The Advanced switch, and the cells of the rows it shows and hides.
+var _advanced: CheckButton = null
+var _belongs_row: Control = null
+var _look_row: Control = null
+var _group_row: Control = null
+var _keyword_row: Control = null
+var _sync_row: Control = null
+var _change_row: Control = null
+var _on_change_option: OptionButton = null
+var _section_more: Button = null
+var _change_more: Button = null
+var _section_window: AcceptDialog = null
+var _change_window: AcceptDialog = null
+var _code_edit: LineEdit = null
+var _value_problem_note: EventSheetPopupUI.StateNote = null
+var _change_note: EventSheetPopupUI.StateNote = null
+var _type_note: EventSheetPopupUI.StateNote = null
+var _sync_note: EventSheetPopupUI.StateNote = null
 ## Offered under the Field button words while the sheet does not run in the editor: a button the
 ## Inspector draws needs a Tool sheet, and this switches that on with the variable.
 var _field_button_tool_check: CheckBox = null
@@ -234,12 +219,6 @@ var _refresh_label: Label = null
 
 ## Queried at gating time (a dock-owned preference); invalid Callable = expert mode.
 var simple_mode_provider: Callable = Callable()
-## Returns the EventSheetEventStyle of the sheet the window edits, whose tile colours the option tiles
-## wear so they match the row's; unset wears the default style's.
-var style_provider: Callable = Callable()
-## The tile beside each option that puts one on the row, keyed by the option's word (OPTION_BADGES,
-## plus LOOK_OPTION).
-var _mark_tiles: Dictionary = {}
 ## The sections the edited variable sits in on the row - written above an earlier member and carried
 ## down to it, the Inspector's own reading - as {category, group, group_prefix, subgroup}. Shown in the
 ## section fields, and written back only when the reader changes one.
@@ -255,7 +234,6 @@ var _is_static: bool = false
 ## The scope the last variable used, so a fresh one opens there instead of on Instance every time.
 var _last_scope_key: String = ""
 var _writes_project_global: bool = false
-var _refusal_field: String = ""
 ## The attributes the variable opened with. A key no field of this window edits (a section's end
 ## line, which side of its section lines the `##` sat) rides through a save untouched.
 var _opened_attributes: Dictionary = {}
@@ -271,95 +249,39 @@ var _export_hint: String = ""
 func init_dialog(parent_node: Node) -> void:
 	if _dialog != null:
 		return
+	_plain = load(PLAIN_PATH)
 	_dialog = ConfirmationDialog.new()
-	_dialog.title = EventSheetL10n.translate("Add variable")
+	_dialog.title = EventSheetL10n.translate("Add Variable")
 	_dialog.ok_button_text = EventSheetL10n.translate("Add")
 	_dialog.visible = false
-	# A width, and no height: the window is as tall as its cards (see _fit_form_height). A fixed 600 px
-	# floor opened a plain local with a third of the window empty under its cards.
-	_dialog.min_size = Vector2i(int(EventSheetPalette.scaled_f(900.0)), 0)
+	# As tall as its rows, never a fixed height with the rest empty.
+	_dialog.min_size = Vector2i.ZERO
 	_dialog.confirmed.connect(_on_confirmed)
 	_dialog.canceled.connect(_close)
 	parent_node.add_child(_dialog)
-	var form: VBoxContainer = EventSheetPopupUI.form_box()
-	_owner_label = EventSheetPopupUI.hint_label("")
-	form.add_child(_owner_label)
-	form.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("Variable"), _build_variable_card()))
-	_inspector_card = _build_inspector_card()
-	form.add_child(_inspector_card)
-	_sections_card = EventSheetPopupUI.titled_card(EventSheetL10n.translate("Where it sits in the Inspector"), _build_sections_card())
-	form.add_child(_sections_card)
-	_changes_fold = _build_changes_fold()
-	form.add_child(_changes_fold)
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(form)
-	_form_scroll = scroll
-	form.minimum_size_changed.connect(_fit_form_height)
-	_fit_form_height()
-	# The live column, read as you pick: the row and the code (the strip's two reading lines, under
-	# whatever is focused) and the Inspector the choices add up to.
-	var live: VBoxContainer = EventSheetPopupUI.form_box()
-	live.add_child(EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("Live, as you pick")))
-	_help_strip = EventSheetPopupUI.help_strip("", "", "", "", 300.0)
-	# The code can run long; it wraps inside the column rather than widening the window. It breaks
-	# between words, and inside one only when that word alone is wider than the column: the
-	# arbitrary mode split "String" into "Str" and "ing" at whatever column the line ran out.
-	_help_strip.in_code_value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	# The whole line shows, wrapped: this column has the room, so no ellipsis cuts the declaration.
-	_help_strip.in_code_value.max_lines_visible = -1
-	_help_strip.in_code_value.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
-	# A twin label draws the line with a break point after each comma and bracket; the true line stays in
-	# in_code_value (hidden), so everything that reads it reads the real code.
-	_code_drawn = _help_strip.in_code_value.duplicate()
-	_help_strip.in_code_value.visible = false
-	_help_strip.in_code_row.add_child(_code_drawn)
-	live.add_child(_help_strip)
-	_inspector_preview_card = EventSheetInspectorPreviewCard.new()
-	live.add_child(_inspector_preview_card)
-	var band: BoxContainer = EventSheetPopupUI.responsive_band(scroll, live)
-	band.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_stretch_ratio = 1.6
-	_dialog.add_child(EventSheetPopupUI.margined(band))
-	_wire_help_strip()
+	var box: VBoxContainer = VBoxContainer.new()
+	box.custom_minimum_size.x = EventSheetPalette.scaled_f(_plain.WIDTH)
+	_dialog.add_child(box)
+	_grid = _plain.grid(box)
+	_build_side_windows()
+	_build_rows()
+	_advanced = _plain.advanced_switch(box, func(_on: bool) -> void:
+		_apply_advanced()
+		_plain.refit(_dialog))
+	_dialog.register_text_enter(_name_edit)
+	_dialog.register_text_enter(_default_edit)
+	_name_edit.keep_editing_on_text_submit = true
 
 
-## The cards' scroll is as tall as the cards, up to FORM_MAX_HEIGHT; past that they scroll. A
-## ScrollContainer asks for no height of its own, so without this the window would be only as tall as
-## the live column beside it.
-func _fit_form_height() -> void:
-	if _form_scroll == null or _form_scroll.get_child_count() == 0:
-		return
-	var cards: float = (_form_scroll.get_child(0) as Control).get_combined_minimum_size().y
-	# The look list inside holds five rows; a window clamped to 520 px showed one and a half of them,
-	# so the cap follows the screen when the screen has room.
-	var room: float = float(DisplayServer.screen_get_usable_rect().size.y) * FORM_SCREEN_SHARE
-	_form_scroll.custom_minimum_size.y = minf(cards, maxf(EventSheetPalette.scaled_f(FORM_MAX_HEIGHT), room))
-
-
-func _build_variable_card() -> VBoxContainer:
-	var box: VBoxContainer = EventSheetPopupUI.form_box()
-	_scope_option = EventSheetPopupUI.described_option()
-	for scope_key: String in CHOOSABLE_SCOPES:
-		_scope_option.add_item(EventSheetVariableSentence.scope_word(scope_key))
-		_scope_option.set_item_metadata(_scope_option.item_count - 1, scope_key)
-	_scope_option.item_selected.connect(func(index: int) -> void:
-		_apply_scope_key(str(_scope_option.get_item_metadata(index))))
-	box.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Scope"), _scope_option))
-	_global_target_option = OptionButton.new()
-	_global_target_row = EventSheetPopupUI.form_row(EventSheetL10n.translate("Write into"), _global_target_option)
-	_global_target_row.visible = false
-	box.add_child(_global_target_row)
+func _build_rows() -> void:
 	_name_edit = LineEdit.new()
 	_name_edit.placeholder_text = "health"
 	_name_edit.text_changed.connect(func(_text: String) -> void:
 		_refresh_name_warning()
 		_refresh_reading())
-	box.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Name"), _name_edit))
-	_name_warning = EventSheetPopupUI.StateNote.new(380.0)
-	box.add_child(_name_warning)
-	_type_option = EventSheetPopupUI.described_option()
+	var name_cell: VBoxContainer = _plain.row(_grid, "Name", _name_edit, field_help("Name"))
+	_name_warning = _plain.note(name_cell)
+	_type_option = EventSheetPopupUI.described_option(_plain.dropdown())
 	_type_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_type_option.item_selected.connect(func(_index: int) -> void: _on_type_changed())
 	var type_box: HBoxContainer = HBoxContainer.new()
@@ -367,28 +289,120 @@ func _build_variable_card() -> VBoxContainer:
 	# The list is long; a few letters of a type, of its words or of a class find it.
 	_type_search = LineEdit.new()
 	_type_search.placeholder_text = EventSheetL10n.translate("Search types…")
-	_type_search.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(150.0), 0.0)
+	_type_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_type_search.visible = false
 	EventSheetCompletionPopup.attach_entries(_type_search, type_search_entries)
 	type_box.add_child(_type_search)
-	_type_row = EventSheetPopupUI.form_row(EventSheetL10n.translate("Type"), type_box)
-	box.add_child(_type_row)
+	var search_button: Button = Button.new()
+	search_button.icon = EventSheetEditorIcons.icon("Search")
+	search_button.text = "" if search_button.icon != null else "?"
+	_plain.explain(search_button, EventSheetL10n.translate("Search types…"))
+	search_button.pressed.connect(func() -> void: _search_types(not _type_search.visible))
+	type_box.add_child(search_button)
+	_type_row = _plain.row(_grid, "Type", type_box)
+	_type_note = _plain.note(_type_row)
 	_class_edit = LineEdit.new()
 	_class_edit.placeholder_text = "Node2D, Area2D, EnemyStats…"
 	_class_edit.text_changed.connect(func(_text: String) -> void: _refresh_reading())
 	EventSheetCompletionPopup.attach(_class_edit, EventSheetCompletions.FIELD_CLASS, Callable())
-	_class_row = EventSheetPopupUI.form_row(EventSheetL10n.translate("Class"), _class_edit)
-	box.add_child(_class_row)
-	box.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Initial value"), _build_value_box()))
+	_class_row = _plain.row(_grid, "Class", _class_edit, field_help("Class"))
+	var value_cell: VBoxContainer = _plain.row(_grid, "Value", _build_value_box(), field_help("Initial value"))
+	_default_edit.tooltip_text = _plain_tip(field_help("Initial value"))
+	_value_problem_note = _plain.note(value_cell)
 	_attr_tooltip_edit = LineEdit.new()
-	_attr_tooltip_edit.placeholder_text = EventSheetL10n.translate("What it is for - the Inspector tooltip")
+	_attr_tooltip_edit.placeholder_text = EventSheetL10n.translate("Shown when you hover it in the Inspector")
 	_attr_tooltip_edit.text_changed.connect(func(_text: String) -> void: _refresh_reading())
-	box.add_child(_with_label_tile(EventSheetPopupUI.form_row(EventSheetL10n.translate("Description"), _attr_tooltip_edit),
-		"Description"))
-	var flags: HBoxContainer = HBoxContainer.new()
-	flags.add_theme_constant_override("separation", EventSheetPopupUI.ROW_SEPARATION)
+	_plain.row(_grid, "Description", _attr_tooltip_edit, field_help("Description"))
+	_exported_check = CheckBox.new()
+	_exported_check.text = EventSheetL10n.translate("Show in the Inspector")
+	_exported_check.toggled.connect(func(_pressed: bool) -> void:
+		_update_attr_gating()
+		_refresh_reading())
+	_plain.row(_grid, "Inspector", _exported_check, field_help("Editable in the Inspector"))
+	_look_row = _build_look_row()
+	_build_group_row()
+	_build_belongs_rows()
+	_build_keyword_row()
+	_sync_option = _plain.dropdown()
+	_sync_option.item_selected.connect(_on_sync_mode_chosen)
+	_sync_row = _plain.row(_grid, "Multiplayer", _sync_option, field_help("Keep in step"))
+	_sync_note = _plain.note(_sync_row)
+	_build_change_row()
+	_code_edit = _plain.code_line()
+	_plain.row(_grid, "Code", _code_edit)
+
+
+func _build_look_row() -> Control:
+	_look_option = EventSheetPopupUI.described_option(_plain.dropdown())
+	_look_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_look_option.item_selected.connect(func(_index: int) -> void:
+		_rebuild_look_details()
+		_refresh_reading()
+		_plain.refit(_dialog))
+	var line: HBoxContainer = HBoxContainer.new()
+	line.add_child(_look_option)
+	# What a look asks (a slider's ends, a unit) is behind "More…", with every look pictured: the window
+	# itself keeps one line per question, and never grows past the screen.
+	var more: Button = Button.new()
+	more.text = EventSheetL10n.translate("More…")
+	_plain.explain(more, EventSheetL10n.translate("Every look pictured, and this variable as the Inspector will show it."))
+	more.pressed.connect(func() -> void: EventSheetPopupUI.popup_fitted(_look_window))
+	line.add_child(more)
+	var cell: VBoxContainer = _plain.row(_grid, "Look", line)
+	var parts: Array = _plain.side_window(_dialog, EventSheetL10n.translate("Looks"))
+	_look_window = parts[0]
+	var column: VBoxContainer = parts[1]
+	_look_details = VBoxContainer.new()
+	column.add_child(_look_details)
+	_look_note = _plain.note(column)
+	# The doors of a look that is a file: read it as a sheet, or take a copy of a shipped one to change.
+	_look_doors = HBoxContainer.new()
+	_look_open_button = Button.new()
+	_look_open_button.text = EventSheetL10n.translate("Open as a sheet")
+	_look_open_button.pressed.connect(_open_look_as_sheet)
+	_look_doors.add_child(_look_open_button)
+	_look_copy_button = Button.new()
+	_look_copy_button.text = EventSheetL10n.translate("Copy into my project")
+	_look_copy_button.pressed.connect(_copy_look_into_project)
+	_look_doors.add_child(_look_copy_button)
+	column.add_child(_look_doors)
+	var columns: HBoxContainer = HBoxContainer.new()
+	column.add_child(columns)
+	_look_list = load("res://addons/eventsheet/editor/inspector/look_list.gd").new(_look_option)
+	columns.add_child(_look_list)
+	_inspector_preview_card = EventSheetInspectorPreviewCard.new()
+	_inspector_preview_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.add_child(_inspector_preview_card)
+	return cell
+
+
+func _build_group_row() -> void:
+	_group_edit = _section_edit(EventSheetL10n.translate("none"), "group")
+	_group_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var line: HBoxContainer = HBoxContainer.new()
+	line.add_child(_group_edit)
+	_section_more = _more_button(_section_window)
+	line.add_child(_section_more)
+	_group_row = _plain.row(_grid, "Group", line, field_help("Group"))
+
+
+func _build_belongs_rows() -> void:
+	_scope_option = EventSheetPopupUI.described_option(_plain.dropdown())
+	for scope_key: String in BELONGS_SCOPES:
+		_scope_option.add_item(belongs_word(scope_key))
+		_scope_option.set_item_metadata(_scope_option.item_count - 1, scope_key)
+	_scope_option.item_selected.connect(func(index: int) -> void:
+		_choose_belongs(str(_scope_option.get_item_metadata(index))))
+	_belongs_row = _plain.row(_grid, "Belongs to", _scope_option)
+	_global_target_option = _plain.dropdown()
+	_global_target_row = _plain.row(_grid, "Write into", _global_target_option, field_help("Write into"))
+
+
+func _build_keyword_row() -> void:
+	var flags: HFlowContainer = HFlowContainer.new()
+	_const_check = _tick(flags, EventSheetL10n.translate("Constant"))
 	_static_check = _tick(flags, EventSheetL10n.translate("Static"))
 	_static_local_check = _tick(flags, EventSheetL10n.translate("Static local"))
-	_const_check = _tick(flags, EventSheetL10n.translate("Constant"))
 	_const_check.toggled.connect(func(pressed: bool) -> void:
 		if pressed:
 			_is_static = false
@@ -400,14 +414,66 @@ func _build_variable_card() -> VBoxContainer:
 			_const_check.set_pressed_no_signal(false)
 		_apply_scope_gating()
 		refresh_scope_selection())
-	flags.add_child(_option_tile("On ready", str(OPTION_BADGES["On ready"])))
 	_onready_check = _tick(flags, EventSheetL10n.translate("On ready"))
 	_onready_check.toggled.connect(_on_onready_toggled_interactive)
-	box.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Flags"), flags))
-	_sync_option = OptionButton.new()
-	_sync_option.item_selected.connect(_on_sync_mode_chosen)
-	box.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Keep in step"), _sync_option))
-	return box
+	_plain.explain(_const_check, field_help("Constant"))
+	_plain.explain(_static_check, field_help("Static"))
+	_plain.explain(_static_local_check, field_help("Static local"))
+	_plain.explain(_onready_check, field_help("On ready"))
+	_keyword_row = _plain.row(_grid, "Keyword", flags)
+	_write_type_check = _tick(_keyword_row, EventSheetL10n.translate("Write the type in code"))
+	_plain.explain(_write_type_check, field_help("Write the type in code"))
+
+
+func _build_change_row() -> void:
+	_on_change_option = _plain.dropdown()
+	_on_change_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_on_change_option.item_selected.connect(func(index: int) -> void:
+		(_changes_edits["on_changed"] as LineEdit).text = str(_on_change_option.get_item_metadata(index))
+		_refresh_reading())
+	var line: HBoxContainer = HBoxContainer.new()
+	line.add_child(_on_change_option)
+	_change_more = _more_button(_change_window)
+	line.add_child(_change_more)
+	_change_row = _plain.row(_grid, "On change", line,
+		EventSheetL10n.translate("A function of this sheet called after the value is set. \"More…\" holds the rest: show and lock rules, a setter and a getter."))
+	_change_note = _plain.note(_change_row)
+
+
+func _more_button(window: AcceptDialog) -> Button:
+	var button: Button = Button.new()
+	button.text = EventSheetL10n.translate("More…")
+	button.pressed.connect(func() -> void: EventSheetPopupUI.popup_fitted(window))
+	return button
+
+
+## The two windows behind "More…": where it sits in the Inspector, and what is wired to it.
+func _build_side_windows() -> void:
+	var parts: Array = _plain.side_window(_dialog, EventSheetL10n.translate("Inspector Section"))
+	_section_window = parts[0]
+	_build_sections(parts[1])
+	_section_window.visibility_changed.connect(_on_side_window_closed)
+	parts = _plain.side_window(_dialog, EventSheetL10n.translate("When It Changes"))
+	_change_window = parts[0]
+	_build_changes(parts[1])
+	_change_window.visibility_changed.connect(_on_side_window_closed)
+
+
+func _on_side_window_closed() -> void:
+	if _on_change_option != null:
+		_refresh_reading()
+
+
+func _plain_tip(words: String) -> String:
+	return EventSheetPopupUI.wrapped_tooltip(words)
+
+
+## The type search takes the dropdown's place while it is being typed in.
+func _search_types(on: bool) -> void:
+	_type_search.visible = on
+	_type_option.visible = not on
+	if on and _type_search.is_inside_tree():
+		_type_search.grab_focus()
 
 
 ## A tick that refreshes the reading when it changes, parented into `row`.
@@ -417,53 +483,6 @@ func _tick(row: Control, words: String) -> CheckBox:
 	tick.toggled.connect(func(_on: bool) -> void: _refresh_reading())
 	row.add_child(tick)
 	return tick
-
-
-## The tile the option written `option` puts on the variable's row, made to stand beside it.
-func _option_tile(option: String, badge: String) -> Control:
-	var tile: Control = VariableMarkTile.new()
-	tile.set("badge", badge)
-	tile.set("style_provider", _tile_style)
-	_mark_tiles[option] = tile
-	return tile
-
-
-## Sets the option's tile in front of a form row's label, as the row's own tile leads its fact. Tile
-## and words share the label column, so the field column stays where every other row has it (a label
-## too long for the column widens it, as any long label does).
-func _with_label_tile(row: HBoxContainer, option: String) -> HBoxContainer:
-	var label: Label = row.get_child(0) as Label
-	if label == null:
-		return row
-	var tile: Control = _option_tile(option, str(OPTION_BADGES.get(option, "")))
-	# The slot keeps its room while its tile is hidden (a look that draws no tile), so the words and
-	# the field never jump as the look changes.
-	var slot: Control = Control.new()
-	slot.custom_minimum_size = tile.custom_minimum_size
-	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slot.add_child(tile)
-	tile.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var lead: HBoxContainer = HBoxContainer.new()
-	lead.set_meta(OPTION_TILE_SLOT, true)
-	lead.add_theme_constant_override("separation", int(EventSheetPalette.scaled_f(4.0)))
-	lead.custom_minimum_size = Vector2(label.custom_minimum_size.x, 0.0)
-	row.add_child(lead)
-	row.move_child(lead, 0)
-	row.remove_child(label)
-	label.custom_minimum_size.x = 0.0
-	# The tile takes the place of the label's own inset, so the words start just after it and a label
-	# as long as "Inspector look" still fits the column.
-	label.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-	lead.add_child(slot)
-	lead.add_child(label)
-	return row
-
-
-## The style the sheet's rows are drawn in, whose tile colours the option tiles wear.
-func _tile_style() -> EventSheetEventStyle:
-	if style_provider.is_valid():
-		return style_provider.call() as EventSheetEventStyle
-	return null
 
 
 ## The tile an Inspector look puts on the row: the slider for a look written as `@export_range`, the
@@ -477,25 +496,6 @@ static func look_badge(look_id: String, written_hint: String = "") -> String:
 	if writes == "@export_storage":
 		return NativeVariableMarks.BADGE_STORAGE
 	return ""
-
-
-## The badge beside each option, by the option's word, as the window shows it now ("" for a tile that
-## is hidden).
-func option_badges() -> Dictionary:
-	var shown: Dictionary = {}
-	for option: Variant in _mark_tiles:
-		shown[option] = str((_mark_tiles[option] as Control).get("badge"))
-	return shown
-
-
-## The look's tile follows the look in front of the reader, and every tile's card names the variable
-## being edited.
-func _refresh_mark_tiles() -> void:
-	var edited: LocalVariable = _context.get("variable_resource") as LocalVariable
-	for option: Variant in _mark_tiles:
-		(_mark_tiles[option] as Control).set("variable", edited)
-	if _mark_tiles.has(LOOK_OPTION):
-		(_mark_tiles[LOOK_OPTION] as Control).set("badge", look_badge(_selected_look_id(), _export_hint))
 
 
 ## The Initial value: the words field, and the editor the Inspector would give the type beside it -
@@ -529,6 +529,10 @@ func _build_value_box() -> HBoxContainer:
 	_value_note = Label.new()
 	_value_note.text = EventSheetL10n.translate("Set in code: Godot has no editor for this type.")
 	_value_note.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
+	_value_note.clip_text = true
+	_value_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_value_note.tooltip_text = _value_note.text
+	_value_note.mouse_filter = Control.MOUSE_FILTER_STOP
 	box.add_child(_value_note)
 	_items_button = Button.new()
 	_items_button.text = EventSheetL10n.translate("Edit items…")
@@ -542,65 +546,15 @@ func _build_value_box() -> HBoxContainer:
 	_slot_button(EventSheetL10n.translate("Load"), EventSheetL10n.translate("Load a saved resource file of this class (preload)."), _load_resource)
 	_slot_button(EventSheetL10n.translate("New"), EventSheetL10n.translate("Make a new resource of this class or one of its kinds (.new())."), _new_resource)
 	box.add_child(_slot_buttons)
-	_write_type_check = _tick(box, EventSheetL10n.translate("Write the type in code"))
 	return box
 
 
-func _build_inspector_card() -> PanelContainer:
-	var box: VBoxContainer = EventSheetPopupUI.form_box()
-	var head: HBoxContainer = HBoxContainer.new()
-	head.add_child(EventSheetPopupUI.section_header(EventSheetL10n.translate("In the Inspector")))
-	var spacer: Control = Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(spacer)
-	head.add_child(_option_tile("Editable in the Inspector", str(OPTION_BADGES["Editable in the Inspector"])))
-	_exported_check = CheckBox.new()
-	_exported_check.text = EventSheetL10n.translate("Editable in the Inspector")
-	_exported_check.toggled.connect(func(_pressed: bool) -> void:
-		_update_attr_gating()
-		_refresh_reading())
-	head.add_child(_exported_check)
-	box.add_child(head)
-	_look_option = EventSheetPopupUI.described_option()
-	_look_option.item_selected.connect(func(_index: int) -> void:
-		_rebuild_look_details()
-		_refresh_reading())
-	# The annotation the chosen look writes sits muted beside it, so the friendly name teaches the code.
-	box.add_child(_with_label_tile(EventSheetPopupUI.form_row(EventSheetL10n.translate("Inspector look"),
-		EventSheetPopupUI.code_noted_option(_look_option, func(_index: int) -> String: return annotation_text())), LOOK_OPTION))
-	var annotation_note: Label = _look_option.get_meta("code_note") as Label
-	# The annotation is one long unbroken word, so it wraps anywhere rather than trailing off.
-	annotation_note.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-	annotation_note.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
-	annotation_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_look_option.visible = false
-	_look_list = load("res://addons/eventsheet/editor/inspector/look_list.gd").new(_look_option)
-	box.add_child(_look_list)
-	_look_details = VBoxContainer.new()
-	_look_details.add_theme_constant_override("separation", EventSheetPopupUI.ROW_SEPARATION)
-	box.add_child(_look_details)
-	_look_note = EventSheetPopupUI.StateNote.new(380.0)
-	box.add_child(_look_note)
-	# The doors of a look that is a file: read it as a sheet, or take a copy of a shipped one to change.
-	_look_doors = HBoxContainer.new()
-	_look_doors.add_theme_constant_override("separation", EventSheetPopupUI.ROW_SEPARATION)
-	_look_open_button = Button.new()
-	_look_open_button.text = EventSheetL10n.translate("Open as a sheet")
-	_look_open_button.pressed.connect(_open_look_as_sheet)
-	_look_doors.add_child(_look_open_button)
-	_look_copy_button = Button.new()
-	_look_copy_button.text = EventSheetL10n.translate("Copy into my project")
-	_look_copy_button.pressed.connect(_copy_look_into_project)
-	_look_doors.add_child(_look_copy_button)
-	box.add_child(_look_doors)
-	return EventSheetPopupUI.panel_section(box)
-
-
-func _build_sections_card() -> VBoxContainer:
-	var box: VBoxContainer = EventSheetPopupUI.form_box()
-	# The empty fields say "none": a made-up section name there reads as a value the variable has.
-	_category_edit = _section_field(box, EventSheetL10n.translate("Category"), EventSheetL10n.translate("none"), "category")
-	_group_edit = _section_field(box, EventSheetL10n.translate("Group"), EventSheetL10n.translate("none"), "group")
+func _build_sections(into: VBoxContainer) -> void:
+	var grid: GridContainer = _plain.grid(into)
+	_category_edit = _section_edit(EventSheetL10n.translate("none"), "category")
+	_plain.row(grid, "Category", _category_edit, field_help("Category"))
+	_subgroup_edit = _section_edit(EventSheetL10n.translate("none"), "subgroup")
+	_plain.row(grid, "Subgroup", _subgroup_edit, field_help("Subgroup"))
 	var prefix_row: HBoxContainer = HBoxContainer.new()
 	_prefix_check = CheckBox.new()
 	_prefix_check.toggled.connect(func(on: bool) -> void:
@@ -614,79 +568,64 @@ func _build_sections_card() -> VBoxContainer:
 	_prefix_edit.placeholder_text = EventSheetL10n.translate("none")
 	_prefix_edit.text_changed.connect(func(_text: String) -> void: _refresh_reading())
 	prefix_row.add_child(_prefix_edit)
-	box.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Only names starting"), prefix_row))
-	_subgroup_edit = _section_field(box, EventSheetL10n.translate("Subgroup"), EventSheetL10n.translate("none"), "subgroup")
-	_prefix_note = EventSheetPopupUI.StateNote.new(380.0)
-	box.add_child(_prefix_note)
-	return box
+	var cell: VBoxContainer = _plain.row(grid, "Only names starting", prefix_row, field_help("Only names starting"))
+	_prefix_note = _plain.note(cell)
 
 
 ## One section field: a line that completes from the sections the sheet already has at `level`.
-func _section_field(box: VBoxContainer, label: String, placeholder: String, level: String) -> LineEdit:
+func _section_edit(placeholder: String, level: String) -> LineEdit:
 	var edit: LineEdit = LineEdit.new()
 	edit.placeholder_text = placeholder
 	edit.text_changed.connect(func(_text: String) -> void: _refresh_reading())
 	EventSheetCompletionPopup.attach_entries(edit, func(typed: String) -> Array:
 		return Array(_sheet_sections(level)).filter(func(known: String) -> bool:
 			return typed.is_empty() or known.to_lower().contains(typed.to_lower())))
-	box.add_child(EventSheetPopupUI.form_row(label, edit))
 	return edit
 
 
-## "When it changes": the wiring to other code - clamp, on changed, show if, lock unless, setter,
-## getter - and the Inspector decor that hangs above the field. Folded until something in it is set.
-func _build_changes_fold() -> FoldableContainer:
-	var fold: FoldableContainer = FoldableContainer.new()
-	fold.title = EventSheetL10n.translate("When it changes")
-	fold.folded = true
-	var box: VBoxContainer = EventSheetPopupUI.form_box()
+## The wiring to other code - on changed, show if, lock unless, validate, the Field button, setter
+## and getter - and the Inspector decor that hangs above the field.
+func _build_changes(into: VBoxContainer) -> void:
+	var grid: GridContainer = _plain.grid(into)
 	for spec: Array in [
-		["on_changed", EventSheetL10n.translate("On changed"), EventSheetL10n.translate("a sheet function called after the value is set"), EventSheetCompletions.FIELD_FUNCTION],
-		["show_if", EventSheetL10n.translate("Show if"), EventSheetL10n.translate("a bool variable - hidden while it is false"), EventSheetCompletions.FIELD_VARIABLE],
-		["group_show_if", EventSheetL10n.translate("Show group if"), EventSheetL10n.translate("a bool variable - hides this with its whole group"), EventSheetCompletions.FIELD_VARIABLE],
-		["lock_unless", EventSheetL10n.translate("Lock unless"), EventSheetL10n.translate("a bool variable - read-only while it is false"), EventSheetCompletions.FIELD_VARIABLE],
-		["link_with", EventSheetL10n.translate("Link with"), EventSheetL10n.translate("the neighbouring number this one keeps a ratio with"), EventSheetCompletions.FIELD_VARIABLE],
-		["validate", EventSheetL10n.translate("Validate with"), EventSheetL10n.translate("a sheet function returning a warning (empty = fine)"), EventSheetCompletions.FIELD_FUNCTION],
-		["action", EventSheetL10n.translate("Field button"), EventSheetL10n.translate("function and button words, e.g. reroll_stats Reroll"), EventSheetCompletions.FIELD_FUNCTION],
-		["header", EventSheetL10n.translate("Section header"), EventSheetL10n.translate("an accent label above, e.g. Combat #e06666"), ""],
-		["info", EventSheetL10n.translate("Info note"), EventSheetL10n.translate("a quiet note panel above the field"), ""],
+		["on_changed", "On changed", EventSheetL10n.translate("a sheet function called after the value is set"), EventSheetCompletions.FIELD_FUNCTION],
+		["show_if", "Show if", EventSheetL10n.translate("a bool variable - hidden while it is false"), EventSheetCompletions.FIELD_VARIABLE],
+		["group_show_if", "Show group if", EventSheetL10n.translate("a bool variable - hides this with its whole group"), EventSheetCompletions.FIELD_VARIABLE],
+		["lock_unless", "Lock unless", EventSheetL10n.translate("a bool variable - read-only while it is false"), EventSheetCompletions.FIELD_VARIABLE],
+		["link_with", "Link with", EventSheetL10n.translate("the neighbouring number this one keeps a ratio with"), EventSheetCompletions.FIELD_VARIABLE],
+		["validate", "Validate with", EventSheetL10n.translate("a sheet function returning a warning (empty = fine)"), EventSheetCompletions.FIELD_FUNCTION],
+		["action", "Field button", EventSheetL10n.translate("function and button words, e.g. reroll_stats Reroll"), EventSheetCompletions.FIELD_FUNCTION],
+		["header", "Section header", EventSheetL10n.translate("an accent label above, e.g. Combat #e06666"), ""],
+		["info", "Info note", EventSheetL10n.translate("a quiet note panel above the field"), ""],
 	]:
 		var edit: LineEdit = LineEdit.new()
 		edit.placeholder_text = str(spec[2])
 		edit.text_changed.connect(func(_text: String) -> void: _refresh_reading())
 		if not str(spec[3]).is_empty():
 			EventSheetCompletionPopup.attach(edit, str(spec[3]), func() -> Variant: return _sheet())
-		edit.set_meta("label", str(spec[1]))
+		edit.set_meta("label", EventSheetL10n.translate(str(spec[1])))
 		_changes_edits[spec[0]] = edit
-		var change_row: HBoxContainer = EventSheetPopupUI.form_row(str(spec[1]), edit)
-		if spec[0] == "show_if":
-			_with_label_tile(change_row, "Show if")
-		box.add_child(change_row)
+		var cell: VBoxContainer = _plain.row(grid, str(spec[1]), edit, str(spec[2]))
 		if spec[0] == "action":
-			# The offer under the Field button: a loose tick, not a form row of its own.
+			# The offer under the Field button: a loose tick, not a row of its own.
 			_field_button_tool_check = CheckBox.new()
-			_field_button_tool_check.text = EventSheetL10n.translate("Turn on Tool for this sheet, so the button runs in the editor")
+			_field_button_tool_check.text = EventSheetL10n.translate("Run the button in the editor (Tool)")
+			_plain.explain(_field_button_tool_check, EventSheetL10n.translate("Turn on Tool for this sheet, so the button runs in the editor"))
 			_field_button_tool_check.button_pressed = true
 			_field_button_tool_row = _field_button_tool_check
-			box.add_child(_field_button_tool_check)
+			cell.add_child(_field_button_tool_check)
 			edit.text_changed.connect(func(_text: String) -> void: _refresh_field_button_tool())
 			_refresh_field_button_tool()
-	var ticks: HBoxContainer = HBoxContainer.new()
+	var ticks: HFlowContainer = HFlowContainer.new()
 	for spec: Array in [["wait_for_ready", EventSheetL10n.translate("Wait for ready")], ["clamp", EventSheetL10n.translate("Clamp to range")], ["read_only", EventSheetL10n.translate("Read-only")],
 			["required", EventSheetL10n.translate("Required")]]:
 		_changes_checks[spec[0]] = _tick(ticks, str(spec[1]))
-	box.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Also"), ticks))
-	_refresh_label = Label.new()
-	_refresh_label.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
-	box.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Refresh the Inspector"), _refresh_label))
-	_setter_edit = _code_box(box, EventSheetL10n.translate("Setter body"), "health = clampi(value, 0, max_health)")
-	_with_label_tile(_setter_edit.get_parent() as HBoxContainer, "Setter body")
+	_plain.row(grid, "Also", ticks)
+	_setter_edit = _code_box(grid, "Setter body", "health = clampi(value, 0, max_health)")
 	_changes_edits["setter_param"] = LineEdit.new()
 	(_changes_edits["setter_param"] as LineEdit).placeholder_text = "value"
-	box.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Setter parameter"), _changes_edits["setter_param"]))
-	_getter_edit = _code_box(box, EventSheetL10n.translate("Getter body"), "return _health")
-	fold.add_child(box)
-	return fold
+	_plain.row(grid, "Setter parameter", _changes_edits["setter_param"])
+	_getter_edit = _code_box(grid, "Getter body", "return _health")
 
 
 ## The Tool offer shows only while the Field button has words and the sheet does not run in the
@@ -700,44 +639,26 @@ func _refresh_field_button_tool() -> void:
 	_field_button_tool_row.visible = wanted
 
 
-func _code_box(box: VBoxContainer, label: String, placeholder: String) -> TextEdit:
+func _code_box(grid: GridContainer, label: String, placeholder: String) -> TextEdit:
 	var edit: TextEdit = TextEdit.new()
 	edit.placeholder_text = placeholder
-	edit.custom_minimum_size = Vector2(0.0, EventSheetPalette.scaled_f(54.0))
-	box.add_child(EventSheetPopupUI.form_row(label, edit))
+	edit.custom_minimum_size = Vector2(0.0, EventSheetPalette.scaled_f(48.0))
+	# Tab moves on, as in every other field of the window.
+	edit.gui_input.connect(func(event: InputEvent) -> void:
+		var key: InputEventKey = event as InputEventKey
+		if key != null and key.pressed and key.keycode == KEY_TAB and not key.ctrl_pressed:
+			var next: Control = edit.find_prev_valid_focus() if key.shift_pressed else edit.find_next_valid_focus()
+			if next != null:
+				next.grab_focus()
+				edit.accept_event())
+	_plain.row(grid, label, edit)
 	return edit
-
-
-## Every field says what it is THROUGH THE STRIP. The dropdowns describe each option as it is
-## arrowed over, before it is picked.
-func _wire_help_strip() -> void:
-	_help_strip.follow_option(_scope_option, _describe_scope_index)
-	_help_strip.follow_option(_type_option, _describe_type_index)
-	_help_strip.follow_option(_look_option, func(index: int) -> Dictionary:
-		return {"heading": EventSheetL10n.translate("Inspector look · %s") % _look_option.get_item_text(index), "body": _look_option.get_item_tooltip(index)})
-	for wired: Array in [
-		[_name_edit, "Name"], [_default_edit, "Initial value"], [_attr_tooltip_edit, "Description"],
-		[_static_check, "Static"], [_static_local_check, "Static local"], [_write_type_check, "Write the type in code"],
-		[_onready_check, "On ready"], [_exported_check, "Editable in the Inspector"], [_sync_option, "Keep in step"],
-		[_global_target_option, "Write into"], [_class_edit, "Class"], [_category_edit, "Category"],
-		[_group_edit, "Group"], [_prefix_edit, "Only names starting"], [_subgroup_edit, "Subgroup"],
-	]:
-		_help_strip.follow(wired[0] as Control, EventSheetL10n.translate(str(wired[1])), field_help(str(wired[1])))
-	# The Constant tick greys out for a type that cannot be frozen, and a greyed tick is exactly what
-	# the reader asks the strip about - so its paragraph is worked out when it is reached.
-	_help_strip.follow(_const_check, EventSheetL10n.translate("Constant"), field_help("Constant"), _constant_help)
 
 
 ## The paragraph the strip shows for a field, in the editor's language; "" for one the table does
 ## not carry. The table stays English: it is the key each translation is filed under.
 static func field_help(field: String) -> String:
 	return EventSheetL10n.translate(str(FIELD_HELP.get(field, "")))
-
-
-func _constant_help() -> String:
-	if _const_check != null and _const_check.disabled and not _supports_constant(_selected_stored_type()):
-		return EventSheetL10n.translate("Const is unavailable for Variant variables - GDScript needs a known type to freeze one.")
-	return field_help("Constant")
 
 
 ## What each scope means, said twice: `short` is the line under its option, `long` the paragraph
@@ -770,6 +691,34 @@ const SCOPE_FACTS: Dictionary = {
 			+ "score kept while the scene changes. Reading it needs no copy of the object at all."
 	}
 }
+
+
+## The answers "Belongs to" offers; Constant and Static are ticks of their own under Keyword.
+const BELONGS_SCOPES: PackedStringArray = [
+	EventSheetVariableSentence.SCOPE_INSTANCE,
+	EventSheetVariableSentence.SCOPE_LOCAL,
+	EventSheetVariableSentence.SCOPE_GLOBAL,
+]
+
+
+static func belongs_word(scope_key: String) -> String:
+	match scope_key:
+		EventSheetVariableSentence.SCOPE_LOCAL:
+			return EventSheetL10n.translate("This event")
+		EventSheetVariableSentence.SCOPE_GLOBAL:
+			return EventSheetL10n.translate("The whole project")
+	return EventSheetL10n.translate("This object")
+
+
+## A pick under "Belongs to" moves where the variable is stored and leaves the Keyword ticks alone.
+func _choose_belongs(scope_key: String) -> void:
+	var was_constant: bool = _const_check.button_pressed
+	var was_static: bool = _is_static
+	_apply_scope_key(scope_key)
+	if was_constant and not _writes_project_global:
+		_const_check.button_pressed = true
+	elif was_static and scope_key == EventSheetVariableSentence.SCOPE_INSTANCE:
+		_static_check.button_pressed = true
 
 
 ## What a scope means, in the one line that sits under its option.
@@ -939,6 +888,7 @@ func _type_search_entry(type_name: String, words: String) -> Dictionary:
 func pick_type(type_name: String) -> void:
 	_select_stored_type(type_name)
 	_type_search.text = ""
+	_search_types(false)
 
 
 ## The member names of the sheet enum `type_name` (`FREE`, not `FREE = 0`), empty for any other type: the
@@ -999,6 +949,9 @@ func _on_type_changed(reset_class: bool = true) -> void:
 	var is_class: bool = value_kind(meta) == "class" and _enum_names().find(meta) < 0
 	if reset_class:
 		_class_edit.text = meta if is_class else ""
+	# The closed list shows the type as code writes it; its words are in the open list and the tooltip.
+	if not meta.is_empty():
+		_type_option.text = meta
 	_class_row.visible = is_class or _onready_check.button_pressed
 	_type_row.visible = not _onready_check.button_pressed
 	# The Scene door: a scene slot is only useful in the Inspector, where a scene file is dropped into it, so
@@ -1304,17 +1257,14 @@ func _rebuild_look_details() -> void:
 				edit.placeholder_text = EventSheetL10n.translate(str(field[4])) if field.size() > 4 and not look_hint_is_sentence(str(field[4])) else ""
 				edit.text_changed.connect(func(typed: String) -> void: _set_look_value(key, typed))
 				control = edit
-		_look_details.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate(str(field[1])), control,
-			EventSheetPopupUI.LABEL_MIN_WIDTH, str(field[5]) if field.size() > 5 else ""))
-		# What the question means, and how it is written in the file, in words under it.
-		var about: Label = Label.new()
+		# What the question means, and how it is written in the file, on hover.
 		var hover_hint: String = look_hint_of(str(field[5])) if field.size() > 5 else ""
-		about.text = (hover_hint + " " if look_hint_is_sentence(hover_hint) else "") + EventSheetL10n.translate("Written as %s in the file.") % str(field[0])
-		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		about.add_theme_color_override("font_color", EventSheetLookStyle.quiet())
-		_look_details.add_child(about)
+		var about: String = (hover_hint + " " if not hover_hint.is_empty() else "") + EventSheetL10n.translate("Written as %s in the file.") % str(field[0])
+		control.tooltip_text = _plain_tip(about)
+		_look_details.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate(str(field[1])), control, 90.0, _plain_tip(about)))
 	_refresh_look_note()
 	_refresh_look_doors()
+	_plain.refit(_look_window)
 
 
 ## The two doors under the look's questions: shown for a look that is a file (not for Godot's own
@@ -1521,15 +1471,8 @@ func open_for_edit(
 		_member_scope = _scope
 	_context = context.duplicate(true)
 	var is_editing: bool = bool(context.get("editing", false))
-	_dialog.title = EventSheetL10n.translate("Edit variable") if is_editing else EventSheetL10n.translate("Add variable")
+	_dialog.title = EventSheetL10n.translate("Edit Variable") if is_editing else EventSheetL10n.translate("Add Variable")
 	_dialog.ok_button_text = EventSheetL10n.translate("Save") if is_editing else EventSheetL10n.translate("Add")
-	var owner_group: EventGroup = _context.get("group") as EventGroup
-	var owner: String = _owner_name()
-	if owner_group != null:
-		_owner_label.text = EventSheetL10n.translate("in group %s") % EventSheetGroupFacts.display_name(owner_group)
-	else:
-		_owner_label.text = (EventSheetL10n.translate("to %s") % owner) if not owner.is_empty() else ""
-	_owner_label.visible = not _owner_label.text.is_empty()
 	_refresh_scope_descriptions()
 	_refresh_global_targets()
 	var attributes: Dictionary = context.get("attributes") if context.get("attributes") is Dictionary else {}
@@ -1581,11 +1524,6 @@ func open_for_edit(
 	_getter_edit.text = str(attributes.get("getter_body", ""))
 	for key: String in _changes_checks:
 		(_changes_checks[key] as CheckBox).set_pressed_no_signal(bool(attributes.get(key, false)))
-	var changes_used: bool = false
-	for key: String in ["on_changed", "show_if", "group_show_if", "lock_unless", "link_with", "validate", "action",
-			"header", "info", "setter_body", "getter_body", "wait_for_ready", "clamp", "read_only", "required"]:
-		changes_used = changes_used or attributes.has(key)
-	_changes_fold.folded = not changes_used
 	# The look the variable was saved with, and its details, come back from its attributes.
 	var unfolded: Array = EventSheetInspectorLooks.unfold(attributes, PackedStringArray(context.get("options", [])))
 	# A Big text box a file wrote is kept as its annotation; it is the look of that name all the same.
@@ -1604,23 +1542,67 @@ func open_for_edit(
 	_apply_scope_gating()
 	refresh_scope_selection()
 	_refresh_name_warning()
-	_refusal_field = ""
-	if lock_type:
-		_help_strip.show_note(EventSheetL10n.translate("Type"), EventSheetL10n.translate("Type is locked because this variable is already in use."),
-			EventSheetPopupUI.HelpStrip.TONE_WARNING)
-	else:
-		var opening: Dictionary = _describe_scope_index(_scope_option.selected)
-		_help_strip.show_note(str(opening.get("heading", "")), str(opening.get("body", "")))
+	_type_note.say(EventSheetL10n.translate("Type is locked because this variable is already in use.") if lock_type else "",
+		EventSheetPopupUI.TONE_WARNING)
+	_sync_note.say("")
+	_search_types(false)
+	_advanced.set_pressed_no_signal(uses_advanced())
+	_apply_advanced()
 	_refresh_reading()
 	if _dialog.is_inside_tree():
+		_dialog.reset_size()
 		EventSheetPopupUI.popup_fitted(_dialog)
 		_name_edit.grab_focus()
 		_name_edit.select_all()
 
 
+## True when the variable in front of the reader uses something the Advanced switch holds.
+func uses_advanced() -> bool:
+	if current_scope_word() != EventSheetVariableSentence.SCOPE_INSTANCE or _onready_check.button_pressed:
+		return true
+	if not _selected_look_id().is_empty() or (_write_type_check.visible and not _write_type_check.button_pressed):
+		return true
+	for edit: LineEdit in [_category_edit, _group_edit, _subgroup_edit, _prefix_edit]:
+		if not edit.text.strip_edges().is_empty():
+			return true
+	if _sync_option.selected >= 0 and not str(_sync_option.get_item_metadata(_sync_option.selected)) in ["", "<null>", SYNC_ADD_CHOICE, EventSheetSceneReplication.MODE_OFF]:
+		return true
+	return _wired_count() > 0 or not (_changes_edits["on_changed"] as LineEdit).text.strip_edges().is_empty()
+
+
+## How many answers the "When It Changes" window holds, the function "On change" names aside.
+func _wired_count() -> int:
+	var count: int = 0
+	for key: String in ["show_if", "group_show_if", "lock_unless", "link_with", "validate", "action", "header", "info"]:
+		count += 0 if (_changes_edits[key] as LineEdit).text.strip_edges().is_empty() else 1
+	for key: String in _changes_checks:
+		count += 1 if (_changes_checks[key] as CheckBox).button_pressed else 0
+	count += 0 if _setter_edit.text.strip_edges().is_empty() else 1
+	count += 0 if _getter_edit.text.strip_edges().is_empty() else 1
+	return count
+
+
+## Shows the rows the Advanced switch holds, each only where it can mean something.
+func _apply_advanced() -> void:
+	if _advanced == null or _change_row == null:
+		return
+	var on: bool = _advanced.button_pressed
+	var exported: bool = _exported_check.button_pressed and not _exported_check.disabled
+	var simple: bool = simple_mode_provider.is_valid() and bool(simple_mode_provider.call())
+	_look_row.visible = on and exported
+	_group_row.visible = on and exported
+	_belongs_row.visible = on
+	_global_target_row.visible = on and _writes_project_global and not _const_check.button_pressed
+	_keyword_row.visible = on
+	_sync_row.visible = on
+	_change_row.visible = on and not simple and _scope != "local" and not _const_check.button_pressed
+
+
 ## Turns the open window to the part a door promised - "look", the look's "details" or the "group"
 ## field - on `look_id` when one is named, and returns the control it focuses.
 func focus_part(part: String, look_id: String = "") -> Control:
+	_advanced.set_pressed_no_signal(true)
+	_apply_advanced()
 	if not look_id.is_empty() and not _exported_check.disabled:
 		_exported_check.button_pressed = true
 		_select_look(look_id)
@@ -1628,6 +1610,7 @@ func focus_part(part: String, look_id: String = "") -> Control:
 		_refresh_reading()
 	var target: Control = _group_edit if part == "group" else _look_option
 	if part == "details":
+		EventSheetPopupUI.popup_fitted.call_deferred(_look_window)
 		for row: Node in _look_details.get_children():
 			var field: Control = row.get_child(row.get_child_count() - 1) as Control
 			if field is LineEdit:
@@ -1659,24 +1642,43 @@ func _on_confirmed() -> void:
 	if _writes_project_global:
 		project_global_requested.emit(var_name, type_name, _value_text(), selected_global_target())
 		return
+	var answers: Dictionary = _answers(type_name)
+	if answers.has("problem"):
+		_say_problem(str(answers["where"]), str(answers["problem"]))
+		_reopen()
+		return
 	# @onready: the value is an expression looked up when the node is ready, never a literal.
 	if _onready_check.button_pressed and _scope == "tree":
-		if _value_text().is_empty():
-			_refuse("Initial value", EventSheetL10n.translate("@onready needs an expression (e.g. $Player or get_node(\"UI/Score\"))."))
-			return
 		variable_confirmed.emit(var_name, type_name, _value_text(), _scope, _context.duplicate(true), false, false, PackedStringArray(), {}, true, false)
 		return
+	var look_id: String = _selected_look_id()
+	var is_constant: bool = _const_check.button_pressed and _supports_constant(type_name)
+	var exported: bool = _exported_check.button_pressed and not _exported_check.disabled
+	_context["default_text"] = _value_text()
+	_context["value_is_code"] = answers["value_is_code"]
+	_context["write_type"] = _write_type_check.visible and _write_type_check.button_pressed and bool(_context.get("written_untyped", false))
+	_context["untyped"] = _write_type_check.visible and not _write_type_check.button_pressed
+	_context["export_hint"] = _export_hint if look_id == "written" else ""
+	variable_confirmed.emit(var_name, type_name, answers["default"], _scope, _context.duplicate(true), is_constant, exported,
+		answers["options"], answers["attributes"], false, _is_static and not is_constant)
+
+
+## What the main button would write - {default, value_is_code, attributes, options} - or, when it
+## cannot yet, {where, problem}: the row the problem is under and the words for it. Changes nothing,
+## so the window asks it as the reader types.
+func _answers(type_name: String) -> Dictionary:
+	if _onready_check.button_pressed and _scope == "tree":
+		return {"where": "value", "problem": EventSheetL10n.translate("@onready needs an expression (e.g. $Player or get_node(\"UI/Score\")).")} \
+			if _value_text().is_empty() else {}
 	var verdict: Dictionary = validate_default(type_name, _value_text())
 	if not bool(verdict.get("ok", true)):
-		_refuse("Initial value", str(verdict.get("error", "")))
-		return
+		return {"where": "value", "problem": str(verdict.get("error", ""))}
 	var editing_resource: Variant = _context.get("variable_resource", null)
 	if editing_resource is LocalVariable and (editing_resource as LocalVariable).inferred_type \
 			and not (_write_type_check.visible and _write_type_check.button_pressed):
 		var inferred_refusal: String = inferred_value_refusal(str(_context.get("inferred_type", "")), _value_text())
 		if not inferred_refusal.is_empty():
-			_refuse("Initial value", inferred_refusal)
-			return
+			return {"where": "value", "problem": inferred_refusal}
 	var value_is_code: bool = _current_value_kind() in CODE_KINDS and not _value_text().is_empty()
 	var empty_code: bool = _current_value_kind() in CODE_KINDS and not value_is_code
 	var default_value: Variant = _value_text() if value_is_code else (null if empty_code else _parse_default(type_name, _value_text()))
@@ -1694,49 +1696,38 @@ func _on_confirmed() -> void:
 		if str(default_value).strip_edges().is_empty() and not combo_options.is_empty():
 			default_value = combo_options[0]
 		elif not combo_options.is_empty() and not combo_options.has(str(default_value)):
-			_refuse("Initial value", EventSheetL10n.translate("The initial value must be one of the choices (%s).") % ", ".join(combo_options))
-			return
+			return {"where": "value", "problem": EventSheetL10n.translate("The initial value must be one of the choices (%s).") % ", ".join(combo_options)}
 	for key: String in ["on_changed", "show_if", "group_show_if", "lock_unless", "link_with"]:
 		if attributes.has(key) and not EventSheetIdentifierRules.is_valid(str(attributes[key])):
 			var field: String = str((_changes_edits[key] as LineEdit).get_meta("label", key))
-			_refuse(field, EventSheetL10n.translate("%s takes a single identifier (a variable or function name).") % field)
-			return
+			return {"where": "change", "problem": EventSheetL10n.translate("%s takes a single identifier (a variable or function name).") % field}
 	if bool(attributes.get("clamp", false)) and not attributes.get("range") is Dictionary:
-		_refuse(EventSheetL10n.translate("Clamp to range"), EventSheetL10n.translate("Clamp needs a slider look (a min and a max) to clamp to."))
-		return
-	var is_constant: bool = _const_check.button_pressed and _supports_constant(type_name)
-	var exported: bool = _exported_check.button_pressed and not _exported_check.disabled
-	_context["default_text"] = _value_text()
-	_context["value_is_code"] = value_is_code
-	_context["write_type"] = _write_type_check.visible and _write_type_check.button_pressed and bool(_context.get("written_untyped", false))
-	_context["untyped"] = _write_type_check.visible and not _write_type_check.button_pressed
-	_context["export_hint"] = _export_hint if look_id == "written" else ""
-	variable_confirmed.emit(var_name, type_name, default_value, _scope, _context.duplicate(true), is_constant, exported,
-		combo_options, attributes, false, _is_static and not is_constant)
+		return {"where": "change", "problem": EventSheetL10n.translate("Clamp needs a slider look (a min and a max) to clamp to.")}
+	return {"default": default_value, "value_is_code": value_is_code, "attributes": attributes, "options": combo_options}
 
 
-## A refusal, said in the ONE strip, with the window back up and everything typed still in it.
-func _refuse(field: String, reason: String) -> void:
-	_say_refusal(field, reason)
-	_reopen()
+## Says a problem under its row, opening Advanced when the row is one it holds.
+func _say_problem(where: String, problem: String) -> void:
+	if where == "change":
+		_advanced.set_pressed_no_signal(true)
+		_apply_advanced()
+	_value_problem_note.say(problem if where == "value" else "")
+	_change_note.say(problem if where == "change" else "")
+
+
+## The main button is off until it can work, and what stops it is said under its field.
+func _refresh_ok() -> void:
+	var typed: String = _name_edit.text.strip_edges()
+	var found: Dictionary = {} if _writes_project_global else _answers(_selected_stored_type())
+	# An untouched fresh window says nothing yet about the value an On ready lookup still needs.
+	_say_problem(str(found.get("where", "")), str(found.get("problem", "")))
+	_dialog.get_ok_button().disabled = found.has("problem") or EventSheetIdentifierRules.sanitize(typed).is_empty() \
+		or typed.is_empty() or not _shadow_owner(typed).is_empty()
 
 
 func _reopen() -> void:
 	if _dialog.is_inside_tree():
 		_dialog.call_deferred("popup_centered")
-
-
-func _say_refusal(field: String, reason: String) -> void:
-	_refusal_field = field
-	_help_strip.show_note(EventSheetL10n.translate(field), reason, EventSheetPopupUI.HelpStrip.TONE_ERROR)
-
-
-## Takes a refusal back once the field it was about is fixed; a no-op for any other field.
-func _clear_refusal(field: String) -> void:
-	if _refusal_field != field or _help_strip.tone != EventSheetPopupUI.HelpStrip.TONE_ERROR:
-		return
-	_refusal_field = ""
-	_help_strip.show_note(EventSheetL10n.translate(field), field_help(field))
 
 
 ## Returns the trimmed text from the name field.
@@ -1907,18 +1898,15 @@ func _open_items_editor() -> void:
 	EventSheetPopupUI.popup_fitted(_items_window)
 
 
-## The live reading of everything the window holds: the strip's row and code lines, the Inspector
-## preview, the prefix check and the Inspector refresh fact.
+## The live reading of everything the window holds: the Code line, the Inspector preview, the prefix
+## check, the "On change" choices and whether the main button can work.
 func _refresh_reading() -> void:
-	if _help_strip == null or _name_edit == null:
+	if _code_edit == null or _name_edit == null:
 		return
 	var type_name: String = _selected_stored_type()
 	var attributes: Dictionary = _collect_attributes(type_name)
-	_help_strip.set_reading(row_preview_text(), code_block_text(attributes))
-	_code_drawn.text = load("res://addons/eventsheet/editor/inspector/break_hints.gd").after_separators(_help_strip.in_code_value.text)
-	_refresh_mark_tiles()
-	if _look_option.has_meta("code_note"):
-		(_look_option.get_meta("code_note") as Label).text = annotation_text()
+	_code_edit.text = code_line_text()
+	_code_edit.tooltip_text = code_block_text(attributes)
 	var exported: bool = _exported_check.button_pressed and not _exported_check.disabled
 	var shown_name: String = _shown_name()
 	var prefix: String = str(attributes.get("group_prefix", ""))
@@ -1929,9 +1917,32 @@ func _refresh_reading() -> void:
 	var misses: bool = exported and not prefix.is_empty() and not _shown_name().begins_with(prefix)
 	_prefix_note.say(EventSheetL10n.translate("%s does not start with %s, so Godot leaves it outside %s. Rename it, or turn off the prefix.") % [
 		_shown_name(), prefix, attributes.get("group", "")] if misses else "", EventSheetPopupUI.TONE_WARNING)
-	var controller: String = str(attributes.get("show_if", attributes.get("lock_unless", "")))
-	_refresh_label.text = EventSheetL10n.translate("automatic: %s tells it when it changes") % controller \
-		if not controller.is_empty() else EventSheetL10n.translate("nothing to refresh")
+	_refresh_on_change()
+	var sectioned: bool = false
+	for edit: LineEdit in [_category_edit, _subgroup_edit, _prefix_edit]:
+		sectioned = sectioned or not edit.text.strip_edges().is_empty()
+	_section_more.text = EventSheetL10n.translate("More…") + (" •" if sectioned else "")
+	var wired: int = _wired_count()
+	_change_more.text = EventSheetL10n.translate("More…") + (" (%d)" % wired if wired > 0 else "")
+	_refresh_ok()
+
+
+## "On change" offers the sheet's functions, and whatever name is already written.
+func _refresh_on_change() -> void:
+	var written: String = (_changes_edits["on_changed"] as LineEdit).text.strip_edges()
+	var names: PackedStringArray = PackedStringArray([""])
+	var sheet: EventSheetResource = _sheet()
+	for entry: Variant in (sheet.functions if sheet != null else []):
+		if entry is EventFunction:
+			names.append((entry as EventFunction).function_name)
+	if not names.has(written):
+		names.append(written)
+	_on_change_option.clear()
+	for function_name: String in names:
+		_on_change_option.add_item(EventSheetL10n.translate("Do nothing") if function_name.is_empty()
+			else EventSheetL10n.translate("Call %s") % function_name)
+		_on_change_option.set_item_metadata(_on_change_option.item_count - 1, function_name)
+	_on_change_option.select(names.find(written))
 
 
 func _shown_name() -> String:
@@ -2018,8 +2029,8 @@ func _sheet_sections(level: String) -> PackedStringArray:
 	return found
 
 
-## Inspector polish only means anything on an @export var, so the look and section cards follow the
-## tick; a type Godot cannot show greys the tick. Simple Mode keeps "When it changes" out of sight
+## Inspector polish only means anything on an @export var, so the Look and Group rows follow the
+## tick; a type Godot cannot show greys the tick. Simple Mode keeps "On change" out of sight
 ## (display only - what a variable already has still round-trips).
 func _update_attr_gating() -> void:
 	if _exported_check == null:
@@ -2027,14 +2038,7 @@ func _update_attr_gating() -> void:
 	if NOT_EXPORTABLE.has(_selected_stored_type()):
 		_exported_check.set_pressed_no_signal(false)
 		_exported_check.disabled = true
-	var exported: bool = _exported_check.button_pressed and not _exported_check.disabled
-	for index: int in range(1, _inspector_card.get_child(0).get_child_count()):
-		(_inspector_card.get_child(0).get_child(index) as Control).visible = exported
-	_sections_card.visible = exported
-	var simple: bool = simple_mode_provider.is_valid() and bool(simple_mode_provider.call())
-	_changes_fold.visible = not simple and _scope != "local" and not _const_check.button_pressed
-	if simple:
-		_changes_fold.folded = true
+	_apply_advanced()
 	_refresh_look_note()
 
 
@@ -2088,22 +2092,28 @@ func _apply_scope_key(scope_key: String) -> void:
 	if _writes_project_global:
 		_refresh_global_targets()
 	_last_scope_key = scope_key
+	if scope_key != EventSheetVariableSentence.SCOPE_INSTANCE:
+		_advanced.set_pressed_no_signal(true)
 	_apply_scope_gating()
 	refresh_scope_selection()
 	_refresh_name_warning()
 
 
-## Selects the dropdown entry that matches the current flags; current_scope_word() stays the truth.
+## Selects the "Belongs to" entry that matches the current flags; current_scope_word() stays the truth.
 func refresh_scope_selection() -> void:
 	if _scope_option == null:
 		return
-	var active: String = current_scope_word()
+	var active: String = EventSheetVariableSentence.SCOPE_INSTANCE
+	if _writes_project_global:
+		active = EventSheetVariableSentence.SCOPE_GLOBAL
+	elif _scope == "local":
+		active = EventSheetVariableSentence.SCOPE_LOCAL
 	for index: int in range(_scope_option.item_count):
 		if str(_scope_option.get_item_metadata(index)) == active:
 			_scope_option.select(index)
 			EventSheetPopupUI.follow_description(_scope_option)
 			break
-	_global_target_row.visible = active == EventSheetVariableSentence.SCOPE_GLOBAL
+	_apply_advanced()
 	_refresh_reading()
 
 
@@ -2122,8 +2132,6 @@ func _apply_scope_gating() -> void:
 	if not is_local:
 		_static_local_check.set_pressed_no_signal(false)
 	_onready_check.visible = _scope == "tree"
-	if _mark_tiles.has("On ready"):
-		(_mark_tiles["On ready"] as Control).visible = _onready_check.visible
 	_refresh_write_type()
 	_update_attr_gating()
 
@@ -2142,60 +2150,18 @@ func _sheet() -> EventSheetResource:
 func _refresh_scope_descriptions() -> void:
 	var owner: String = _owner_name()
 	for index: int in range(_scope_option.item_count):
-		_scope_option.set_item_tooltip(index, scope_description(str(_scope_option.get_item_metadata(index)), owner))
+		_scope_option.set_item_tooltip(index, _plain_tip(scope_help(str(_scope_option.get_item_metadata(index)), owner)))
 	EventSheetPopupUI.follow_description(_scope_option)
 
 
-## The window's fields, top to bottom, by the word each row leads with. `visible_only` answers what
-## the reader can see for the scope in front of them.
+## The window's rows, top to bottom, by the name each leads with. `visible_only` answers what the
+## reader can see for the variable in front of them.
 func field_order(visible_only: bool = false) -> PackedStringArray:
 	var order: PackedStringArray = PackedStringArray()
-	var form: Node = _owner_label.get_parent() if _owner_label != null else null
-	if form != null:
-		_collect_rows(form, visible_only, order)
+	for child: Node in (_grid.get_children() if _grid != null else []):
+		if child is Label and child.has_meta("row_name") and (not visible_only or (child as Label).visible):
+			order.append(str(child.get_meta("row_name")))
 	return order
-
-
-func _collect_rows(node: Node, visible_only: bool, into: PackedStringArray) -> void:
-	for child: Node in node.get_children():
-		if visible_only and child is Control and not (child as Control).visible:
-			continue
-		var label: Label = _row_label(child)
-		if label != null:
-			into.append(label.text)
-			continue
-		_collect_rows(child, visible_only, into)
-
-
-## The label a form row leads with - beside the option tile when the row carries one - or null
-## for anything that is not a form row of the standard label width.
-func _row_label(node: Node) -> Label:
-	if not (node is HBoxContainer) or node.get_child_count() < 2:
-		return null
-	var first: Control = node.get_child(0) as Control
-	if first == null:
-		return null
-	var room: float = first.custom_minimum_size.x
-	if first.has_meta(OPTION_TILE_SLOT) and first.get_child_count() > 1:
-		first = first.get_child(1) as Control
-	if not (first is Label):
-		return null
-	return first as Label if is_equal_approx(room, EventSheetPopupUI.LABEL_MIN_WIDTH) else null
-
-
-## The strip's text for the scope at `index` of the Scope dropdown.
-func _describe_scope_index(index: int) -> Dictionary:
-	if index < 0 or index >= _scope_option.item_count:
-		return {}
-	var scope_key: String = str(_scope_option.get_item_metadata(index))
-	return {"heading": EventSheetL10n.translate("Scope · %s") % EventSheetVariableSentence.scope_word(scope_key), "body": scope_help(scope_key, _owner_name())}
-
-
-## The strip's text for the type at `index` of the Type dropdown ({} for a group heading).
-func _describe_type_index(index: int) -> Dictionary:
-	if index < 0 or index >= _type_option.item_count or _type_option.is_item_separator(index):
-		return {}
-	return {"heading": EventSheetL10n.translate("Type · %s") % _type_option.get_item_text(index), "body": _type_option.get_item_tooltip(index)}
 
 
 ## Refills the write-into picker with the project's autoloads (plus "New global sheet…").
@@ -2357,8 +2323,8 @@ func _on_sync_mode_chosen(index: int) -> void:
 
 func _say_sync_result(result: Dictionary, done: String) -> void:
 	var failed: bool = not bool(result.get("ok", false))
-	_help_strip.show_note(EventSheetL10n.translate("Keep in step"), str(result.get("reason", "")) if failed else done,
-		EventSheetPopupUI.HelpStrip.TONE_ERROR if failed else EventSheetPopupUI.HelpStrip.TONE_NORMAL)
+	_sync_note.say(str(result.get("reason", "")) if failed else done,
+		EventSheetPopupUI.TONE_ERROR if failed else EventSheetPopupUI.TONE_OK)
 
 
 func _scene_replication() -> Dictionary:
@@ -2382,7 +2348,7 @@ func _refresh_name_warning() -> void:
 	var typed: String = _name_edit.text.strip_edges()
 	var owner: String = _shadow_owner(typed)
 	if not owner.is_empty():
-		_name_warning.say(EventSheetL10n.agree_article(EventSheetL10n.translate("⚠ \"%s\" shadows a %s member - rename to avoid a clash.") % [typed, owner], owner), EventSheetPopupUI.TONE_WARNING)
+		_name_warning.say(EventSheetL10n.agree_article(EventSheetL10n.translate("⚠ \"%s\" shadows a %s member - rename to avoid a clash.") % [typed, owner], owner))
 	elif name_clashes(typed):
 		_name_warning.say(EventSheetL10n.translate("⚠ \"%s\" is already a variable here - pick another name.") % typed, EventSheetPopupUI.TONE_WARNING)
 	else:
@@ -2413,14 +2379,12 @@ func set_enum_provider(provider: Callable) -> void:
 	_enum_provider = provider
 
 
-## A collection literal judged as it is typed: one that does not parse says why in the strip, in
-## red; the moment it parses the field's own description comes back.
+## A collection literal judged as it is typed: one that does not parse says why under Value.
 func _refresh_default_hint() -> void:
+	if _value_problem_note == null:
+		return
 	var verdict: Dictionary = validate_default(_selected_stored_type(), _value_text())
-	if bool(verdict.get("ok", false)):
-		_clear_refusal("Initial value")
-	else:
-		_say_refusal("Initial value", str(verdict.get("error", "")))
+	_value_problem_note.say("" if bool(verdict.get("ok", false)) else str(verdict.get("error", "")))
 
 
 func _refresh_const_ui() -> void:

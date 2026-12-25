@@ -1,9 +1,9 @@
-# Godot EventSheets - the Variable window's code line breaks after a comma or an opening bracket.
+# Godot EventSheets - a long line of code breaks after a comma or an opening bracket, and the Variable
+# window's Code line is the true code.
 #
-# The line the window READS (the strip's IN CODE text) is the true code, byte for byte. The line it DRAWS is
-# a copy with a zero-width space after each comma, bracket, colon and equals sign that has no space after it, so a long
-# quoted hint wraps there instead of in the middle of a word, and a preview of many columns scrolls inside
-# its card instead of widening the window.
+# The break hints add a zero-width space after each comma, bracket, colon and equals sign that has no
+# space after it, so a long quoted hint wraps there instead of in the middle of a word, and a preview of
+# many columns scrolls inside its card instead of widening the window.
 @tool
 class_name CodeLineBreaksTest
 extends RefCounted
@@ -20,10 +20,7 @@ static func run() -> bool:
 	var host: Control = Control.new()
 	dialog.init_dialog(host)
 	dialog.open_for_edit("global", {}, "hp", "int", "100", false, "Add variable")
-	var read_line: String = dialog._help_strip.in_code_value.text
-	var drawn_line: String = dialog._code_drawn.text
-	var twin: Array = [dialog._help_strip.in_code_value.visible, dialog._code_drawn.visible,
-		dialog._code_drawn.autowrap_mode, dialog._code_drawn.get_parent() == dialog._help_strip.in_code_row]
+	var read_line: String = dialog._code_edit.text
 	var scrolls: bool = dialog._inspector_preview_card.find_children("*", "ScrollContainer", true, false).size() > 0
 	host.free()
 	return SUPPORT.pins("code line breaks", [
@@ -31,9 +28,6 @@ static func run() -> bool:
 		["a break point follows a comma, bracket, colon and equals sign that has no space after it", drawn.count(zero), 7],
 		["a comma already followed by a space gets none", BREAK_HINTS.after_separators("a, b"), "a, b"],
 		["a line without separators is untouched", BREAK_HINTS.after_separators("var hp: int = 100"), "var hp: int = 100"],
-		["the window reads the true line", read_line, "@export var hp: int = 100"],
-		["and draws the same line", drawn_line.replace(zero, ""), read_line],
-		["the true line is hidden and its twin shown, wrapping, in the same row", twin,
-			[false, true, TextServer.AUTOWRAP_WORD_SMART, true]],
+		["the window's Code line is the true line", read_line, "@export var hp: int = 100"],
 		["the preview card scrolls sideways inside itself", scrolls, true],
 	])

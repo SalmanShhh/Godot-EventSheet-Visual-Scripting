@@ -19,23 +19,22 @@ static func run() -> bool:
 	var dialog: EventSheetVariableDialog = dock._variable_dlg
 	ok = _check("dock wires the provider", dialog.simple_mode_provider.is_valid(), true) and ok
 
-	# Exported variable, expert mode: "When it changes" is offered.
+	# Exported variable, expert mode: "On change" is offered.
 	dock._simple_mode = false
 	dialog._exported_check.button_pressed = true
 	dialog._update_attr_gating()
-	ok = _check("expert mode offers When it changes", dialog._changes_fold.visible, true) and ok
+	dialog._advanced.button_pressed = true
+	ok = _check("expert mode offers On change", dialog._change_row.visible, true) and ok
 
-	# Simple Mode: the whole card disappears, and folds, even if it was open.
+	# Simple Mode: the row is gone, with Advanced still on.
 	dock._simple_mode = true
-	dialog._changes_fold.folded = false
 	dialog._update_attr_gating()
-	ok = _check("Simple Mode hides When it changes", dialog._changes_fold.visible, false) and ok
-	ok = _check("Simple Mode folds it", dialog._changes_fold.folded, true) and ok
+	ok = _check("Simple Mode hides On change", dialog._change_row.visible, false) and ok
 
 	# Turning Simple Mode off brings it straight back.
 	dock._simple_mode = false
 	dialog._update_attr_gating()
-	ok = _check("it returns when Simple Mode ends", dialog._changes_fold.visible, true) and ok
+	ok = _check("it returns when Simple Mode ends", dialog._change_row.visible, true) and ok
 
 	dock.free()
 	return ok

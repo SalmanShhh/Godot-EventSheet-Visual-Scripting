@@ -1,15 +1,10 @@
-# Godot EventSheets - the Add variable dialog, the one help strip and the operator
-# words, pinned where they are decided rather than where they are drawn.
+# Godot EventSheets - the Add Variable window and the operator words, pinned where they are decided.
 #
-# The claim is that the dialog asks for the row in the order the row is READ: the scope first (it
-# is the row's first word), then the name, the type, the value. So the order of the fields is the
-# test, along with what each scope does to the rest of the form - a Local can never be an Inspector
-# property, a Constant is neither Static nor a property, a Global asks the one extra question of
-# which autoload it lands on.
-#
-# The claim is that ONE strip at the foot says whatever is focused, and that its READS AS line is
-# the row itself while its IN CODE line is the compiler's own emitted declaration - so the dialog
-# can never promise a line the compiled sheet would not write.
+# The window asks for the variable in one plain form, with the rarer answers behind Advanced. So the
+# order of the rows is the test, along with what each place a variable belongs to does to the rest -
+# a Local can never be an Inspector property, a Constant is neither Static nor a property, a Global
+# asks the one extra question of which autoload it lands on - and that the Code line is the
+# compiler's own.
 @tool
 class_name VariableDialogV5Test
 extends RefCounted
@@ -30,37 +25,29 @@ static func run() -> bool:
 	dialog.set_sheet_provider(func() -> EventSheetResource: return sheet)
 	dialog.open_for_edit("global", {}, "hp", "int", "100", false, "Add variable")
 
-	# ── The title says the gesture; the line under it says whose variable this will be ──
-	ok = _check("the dialog is titled Add variable", dialog._dialog.title, "Add variable") and ok
-	ok = _check("…and names the owner under it", dialog._owner_label.text, "to Player") and ok
-	ok = _check("editing says so instead", _edit_title(dialog, sheet), "Edit variable") and ok
+	# ── The title says the gesture ──
+	ok = _check("the dialog is titled Add Variable", dialog._dialog.title, "Add Variable") and ok
+	ok = _check("editing says so instead", _edit_title(dialog, sheet), "Edit Variable") and ok
 
-	# ── The field order the dialog pins ──
-	ok = _check("the fields read in the row's own order", Array(dialog.field_order()), [
-		"Scope", "Write into", "Name", "Type", "Class", "Initial value", "Description", "Flags", "Keep in step",
-		"Inspector look", "Category", "Group", "Only names starting", "Subgroup", "On changed", "Show if",
-		"Show group if", "Lock unless", "Link with", "Validate with", "Field button", "Section header", "Info note",
-		"Also", "Refresh the Inspector", "Setter body", "Setter parameter", "Getter body"
-	]) and ok
-	# ── No hint text sits under a checkbox: the strip is the one place that explains. The row holds
-	# only checkboxes, and only the flags the scope in front of you can actually wear are on screen ──
-	ok = _check("the Flags row carries checkboxes, and On ready the tile it puts on the row",
-		_flag_row_classes(dialog), ["CheckBox", "CheckBox", "CheckBox", "Control", "CheckBox"]) and ok
-	ok = _check("a member variable is offered Static and Constant",
-		_visible_flags(dialog), ["Static", "Constant"]) and ok
-	ok = _check("the Inspector tick heads its own card",
-		dialog._exported_check.get_parent().get_parent().get_parent() == dialog._inspector_card, true) and ok
+	# ── The rows the window pins, in order ──
 	dialog.open_for_edit("global", {}, "hp", "int", "100", false, "Add variable")
-	ok = _check("an instance variable is not asked which autoload it lands on",
-		Array(dialog.field_order(true)).has("Write into"), false) and ok
-
-	# ── Scope is a DROPDOWN, in the sheet's own order, one description line per choice ──
-	ok = _check("the scopes are offered in SCOPE_ORDER", _scope_keys(dialog),
-		Array(EventSheetVariableSentence.SCOPE_ORDER)) and ok
-	ok = _check("Instance says what it means, naming the object",
-		dialog._scope_option.get_item_tooltip(0), "one per Player - each copy in the scene has its own") and ok
-	ok = _check("Static says what it means",
-		dialog._scope_option.get_item_tooltip(4), "one value shared by every Player, kept between scenes") and ok
+	ok = _check("the rows read in order", Array(dialog.field_order()), [
+		"Name", "Type", "Class", "Value", "Description", "Inspector", "Look", "Group", "Belongs to", "Write into",
+		"Keyword", "Multiplayer", "On change", "Code"
+	]) and ok
+	ok = _check("a plain variable shows the plain rows, with Advanced closed",
+		[Array(dialog.field_order(true)), dialog._advanced.button_pressed],
+		[["Name", "Type", "Value", "Description", "Inspector", "Code"], false]) and ok
+	dialog._advanced.button_pressed = true
+	ok = _check("Advanced shows the rest, without the question only a Global asks",
+		Array(dialog.field_order(true)),
+		["Name", "Type", "Value", "Description", "Inspector", "Look", "Group", "Belongs to", "Keyword", "Multiplayer",
+			"On change", "Code"]) and ok
+	ok = _check("a member variable is offered Constant and Static",
+		_visible_flags(dialog), ["Constant", "Static"]) and ok
+	ok = _check("Belongs to offers the three places", _scope_keys(dialog), ["instance", "local", "global"]) and ok
+	ok = _check("each says what it means, naming the object",
+		dialog._scope_option.get_item_tooltip(0).replace("\n", " ").begins_with("One per Player."), true) and ok
 
 	# ── The type list: the three everybody needs, a divider, then the rest - stored types as
 	# METADATA, so the words can read plainly while the .gd round-trip is unchanged ──
@@ -105,28 +92,25 @@ static func run() -> bool:
 	ok = _check("…nor does a member variable, which opens with its resource rather than a name",
 		_member_clash_while_editing(dialog, sheet), [false, true]) and ok
 
-	# ── the strip follows focus, and its two lines are the row and the line ──────
+	# ── The Code line is the line the compiler writes ──
 	dialog.open_for_edit("global", {}, "hp", "int", "100", false, "Add variable")
-	ok = _check("the strip opens on the scope", dialog._help_strip.heading_label.text, "Scope · Instance") and ok
-	ok = _check("the code line wraps whole, with no line cap and no ellipsis",
-		[dialog._help_strip.in_code_value.max_lines_visible, dialog._help_strip.in_code_value.text_overrun_behavior],
-		[-1, TextServer.OVERRUN_NO_TRIMMING]) and ok
-	ok = _check("READS AS is the row the sheet will show",
-		dialog._help_strip.reads_as_value.text, "Instance whole number  hp = 100") and ok
-	ok = _check("IN CODE is the line the compiler will write",
-		dialog._help_strip.in_code_value.text, "@export var hp: int = 100") and ok
-	dialog._name_edit.focus_entered.emit()
-	ok = _check("focusing the name field swaps the strip", dialog._help_strip.heading_label.text, "Name") and ok
-	var typed: Dictionary = dialog._describe_type_index(dialog._type_index("String"))
-	ok = _check("a type describes itself before it is picked", str(typed.get("heading", "")), "Type · String · Text") and ok
-	ok = _check("a group heading in the list says nothing", dialog._describe_type_index(0), {}) and ok
+	ok = _check("Code is the line the compiler will write", dialog._code_edit.text, "@export var hp: int = 100") and ok
+	ok = _check("a group heading in the type list is not a type", dialog._type_option.is_item_separator(0), true) and ok
 
-	# ── "Initial value", not "Default"; the Inspector polish stays behind "More options" ──
-	ok = _check("the value field is the Initial value",
-		Array(dialog.field_order()).has("Initial value"), true) and ok
-	ok = _check("the wiring folds under what it is about", dialog._changes_fold.title, "When it changes") and ok
-	# An exported variable shows where it sits in the Inspector; an unexported one has nowhere to sit.
-	ok = _check("an exported variable shows its sections card", dialog._sections_card.visible, true) and ok
+	# ── The main button is off until it can work ──
+	var add: Button = dialog._dialog.get_ok_button()
+	ok = _check("a named variable can be added", add.disabled, false) and ok
+	dialog._name_edit.text = ""
+	dialog._refresh_reading()
+	ok = _check("an unnamed one cannot", add.disabled, true) and ok
+
+	# ── Editing something that uses Advanced opens it ──
+	dialog.open_for_edit("global", {"editing": true, "attributes": {"group": "Combat"}}, "hp", "int", "1", false, "Edit", false, true)
+	ok = _check("a grouped variable opens Advanced", dialog._advanced.button_pressed, true) and ok
+	dialog.open_for_edit("global", {"editing": true}, "hp", "int", "1", false, "Edit", true)
+	ok = _check("so does a constant", dialog._advanced.button_pressed, true) and ok
+	dialog.open_for_edit("global", {"editing": true}, "hp", "int", "1", false, "Edit", false, true)
+	ok = _check("a plain one leaves it closed", dialog._advanced.button_pressed, false) and ok
 
 	# ── V re-opens with the last scope; an edit never moves ──
 	dialog._apply_scope_key(EventSheetVariableSentence.SCOPE_LOCAL)
@@ -152,7 +136,7 @@ static func run() -> bool:
 		_confirmed_scope(host, EventSheetVariableSentence.SCOPE_INSTANCE), "global") and ok
 	ok = _check("opening on Local still files a local", _confirmed_scope(host, "local"), "local") and ok
 
-	ok = _test_the_strip_is_the_only_explanation(dialog) and ok
+	ok = _test_problems_are_said_under_their_field(dialog) and ok
 	ok = _check("a variable placed among the events keeps its Inspector tick through OK",
 		_confirmed_export(host, "tree"), true) and ok
 	ok = _check("so does a sheet-level one", _confirmed_export(host, "global"), true) and ok
@@ -189,62 +173,28 @@ static func _confirmed_scope(host: Node, opened_scope: String) -> String:
 	return str(seen.get("scope", ""))
 
 
-## ONE strip, and nothing beside a field. Every verdict the dialog reaches - a literal that
-## will not parse, a Constant the type cannot have, a locked type - is said THERE, in the strip's
-## own red or amber, and taken back from there when it is answered.
-static func _test_the_strip_is_the_only_explanation(dialog: EventSheetVariableDialog) -> bool:
-	var ok: bool = _check("the form draws no hint label of its own",
-		_loose_labels(dialog), PackedStringArray(["owner line"]))
+## A problem is one line under its own field, and the main button waits until it is answered.
+static func _test_problems_are_said_under_their_field(dialog: EventSheetVariableDialog) -> bool:
 	dialog.open_for_edit("global", {}, "loot", "Array", "[1, 2, 3]", false, "Add variable")
-	ok = _check("a literal that parses says nothing extra",
-		dialog._help_strip.tone, EventSheetPopupUI.HelpStrip.TONE_NORMAL) and ok
+	var ok: bool = _check("a literal that parses says nothing", dialog._value_problem_note.visible, false)
 	dialog._default_edit.text = "[1, 2"
-	dialog._refresh_default_hint()
-	ok = _check("a literal that does not parse turns the strip red",
-		dialog._help_strip.tone, EventSheetPopupUI.HelpStrip.TONE_ERROR) and ok
-	ok = _check("and the strip is headed by the field it is about",
-		dialog._help_strip.heading_label.text, "Initial value") and ok
+	dialog._default_edit.text_changed.emit("[1, 2")
+	ok = _check("one that does not says why under Value, and Add waits",
+		[dialog._value_problem_note.visible, dialog._dialog.get_ok_button().disabled], [true, true]) and ok
 	dialog._default_edit.text = "[1, 2]"
-	dialog._refresh_default_hint()
-	ok = _check("fixing it puts the field's own description back",
-		dialog._help_strip.tone, EventSheetPopupUI.HelpStrip.TONE_NORMAL) and ok
-	ok = _check("which is the one the table carries",
-		dialog._help_strip.body_label.text, EventSheetVariableDialog.field_help("Initial value")) and ok
+	dialog._default_edit.text_changed.emit("[1, 2]")
+	ok = _check("fixing it takes the line away",
+		[dialog._value_problem_note.visible, dialog._dialog.get_ok_button().disabled], [false, false]) and ok
 	dialog.open_for_edit("global", {}, "anything", "Variant", "", false, "Add variable")
-	ok = _check("a type that cannot be frozen greys the Constant tick",
-		dialog._const_check.disabled, true) and ok
-	ok = _check("and the tick says why, in the strip",
-		dialog._constant_help().begins_with("Const is unavailable"), true) and ok
+	ok = _check("a type that cannot be frozen greys the Constant tick", dialog._const_check.disabled, true) and ok
 	dialog.open_for_edit("global", {}, "taken", "int", "0", true, "Edit variable")
-	ok = _check("a locked type opens the strip on the reason",
-		dialog._help_strip.body_label.text,
-		"Type is locked because this variable is already in use.") and ok
-	ok = _check("in the warning voice, not the ordinary one",
-		dialog._help_strip.tone, EventSheetPopupUI.HelpStrip.TONE_WARNING) and ok
+	ok = _check("a locked type says why under Type",
+		[dialog._type_note.visible, dialog._type_note.text, dialog._type_note.tone],
+		[true, "Type is locked because this variable is already in use.", EventSheetPopupUI.TONE_WARNING]) and ok
 	return ok
 
 
-## What the form draws loose between its rows: the owner line under the title (the inline name clash
-## is a state note, not a label). Anything else is a note beside a field - the very thing the one strip replaced - and it
-## comes back named by its text, so a regression says which label came back.
-static func _loose_labels(dialog: EventSheetVariableDialog) -> PackedStringArray:
-	var known: Dictionary = {dialog._owner_label: "owner line"}
-	var found: PackedStringArray = PackedStringArray()
-	for child: Node in (dialog._owner_label.get_parent() as Node).get_children():
-		if child is Label:
-			found.append(str(known.get(child, "hint: %s" % (child as Label).text)))
-	return found
-
-
 ## The scope keys the dropdown offers, in order.
-## What the Flags row is made of - nothing but checkboxes, which is the whole claim.
-static func _flag_row_classes(dialog: EventSheetVariableDialog) -> Array:
-	var classes: Array = []
-	for child: Node in dialog._static_check.get_parent().get_children():
-		classes.append(child.get_class())
-	return classes
-
-
 ## The flags actually on screen right now, in the order they read.
 static func _visible_flags(dialog: EventSheetVariableDialog) -> Array:
 	var shown: Array = []

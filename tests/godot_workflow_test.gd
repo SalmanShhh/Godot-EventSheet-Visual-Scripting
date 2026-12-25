@@ -536,15 +536,15 @@ static func run() -> bool:
 		return [{"name": "State", "members": PackedStringArray(["IDLE", "RUN", "HURT = 4"])}])
 	variable_dialog.open_for_edit("global", {}, "speed", "float", "1.0", false, "Edit Variable", false, false)
 	all_passed = _check("a plain variable has no Inspector sections to show",
-		variable_dialog._sections_card.visible, false) and all_passed
+		variable_dialog._group_row.visible, false) and all_passed
 	all_passed = _check("the Dropdown look is a text look only",
 		_look_option_ids(variable_dialog).has("choices"), false) and all_passed
 	variable_dialog.open_for_edit("global", {"attributes": {"group": "Combat"}}, "title", "String", "\"x\"", false, "Edit Variable", false, true)
 	all_passed = _check("an exported variable's group comes back in its field",
-		[variable_dialog._sections_card.visible, variable_dialog._group_edit.text], [true, "Combat"]) and all_passed
+		[variable_dialog._group_row.visible, variable_dialog._group_edit.text], [true, "Combat"]) and all_passed
 	variable_dialog.open_for_edit("global", {"attributes": {"tooltip": "hi"}}, "note", "String", "\"x\"", false, "Edit Variable", false, false)
-	all_passed = _check("a description-only variable keeps When it changes folded",
-		variable_dialog._changes_fold.folded, true) and all_passed
+	all_passed = _check("a description-only variable keeps Advanced closed",
+		variable_dialog._advanced.button_pressed, false) and all_passed
 	all_passed = _check("the sheet's enums are types of their own",
 		variable_dialog._type_index("State") >= 0, true) and all_passed
 	variable_host.free()

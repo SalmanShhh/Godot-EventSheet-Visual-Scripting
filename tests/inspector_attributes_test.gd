@@ -93,6 +93,7 @@ static func run() -> bool:
 	var split_host: Node = Node.new()
 	split_dialog.init_dialog(split_host)
 	split_dialog.open("global")
+	split_dialog._advanced.button_pressed = true
 	all_passed = _check("a new global is NOT exported by default", split_dialog._exported_check.button_pressed, false) and all_passed
 	# The look and the sections wait for the Inspector tick.
 	all_passed = _check("the look waits for the Inspector tick", split_dialog._look_option.get_parent().get_parent().visible, false) and all_passed

@@ -50,11 +50,12 @@ static func run() -> bool:
 	dialog.open_for_edit("global", {}, "hp", "int", "100", false, "Add variable")
 	ok = _check("the preview is the row the sheet will show",
 		dialog.row_preview_text(), "Instance whole number  hp = 100") and ok
-	ok = _check("Instance is the chosen scope", _chosen_scope(dialog), "Instance") and ok
+	ok = _check("it belongs to this object", _chosen_scope(dialog), "This object") and ok
 	dialog.open_for_edit("global", {}, "MAX_HP", "int", "100", false, "Add variable", true)
 	ok = _check("a constant previews as a Constant row",
 		dialog.row_preview_text(), "Constant whole number  MAX_HP = 100") and ok
-	ok = _check("…and the Scope dropdown says Constant instead", _chosen_scope(dialog), "Constant") and ok
+	ok = _check("...and the Constant keyword is ticked", [_chosen_scope(dialog), dialog._const_check.button_pressed],
+		["This object", true]) and ok
 	dialog.open_for_edit("local", {}, "remaining", "float", "0", false, "Add variable")
 	ok = _check("a local previews as a Local row",
 		dialog.row_preview_text(), "Local number  remaining = 0") and ok
@@ -70,7 +71,7 @@ static func run() -> bool:
 	return ok
 
 
-## The word the Scope dropdown is showing, "" when it shows nothing.
+## The word the "Belongs to" dropdown is showing, "" when it shows nothing.
 static func _chosen_scope(dialog: EventSheetVariableDialog) -> String:
 	var option: OptionButton = dialog._scope_option
 	return option.get_item_text(option.selected) if option != null and option.selected >= 0 else ""

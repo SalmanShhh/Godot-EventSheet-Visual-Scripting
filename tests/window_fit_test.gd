@@ -89,15 +89,10 @@ static func _run_dock_dialogs() -> bool:
 	variables.open_for_edit("local", {}, "", "int", "", false, "Create Variable")
 	var variable_short_width: float = variable_dialog.get_contents_minimum_size().x
 	var variable_height_floor: int = variable_dialog.min_size.y
-	var form_scroll: ScrollContainer = variables._form_scroll
-	var form_height: float = form_scroll.get_child(0).get_combined_minimum_size().y
-	var scroll_height: float = form_scroll.custom_minimum_size.y
 	dock.free()
 	return SUPPORT.pins(TEST_NAME, [
 		["Edit comment: a long comment opens it no wider than a short one", comment_long_width, comment_short_width],
 		["Edit group: a long description opens it no wider than a short one", group_long_width, group_short_width],
 		["Variable: a long value opens it no wider than an empty one", variable_long_width, variable_short_width],
 		["Variable: the window asks for no height of its own", variable_height_floor, 0],
-		["Variable: the cards are shown whole up to the most they get before scrolling", scroll_height,
-			minf(form_height, EventSheetPalette.scaled_f(EventSheetVariableDialog.FORM_MAX_HEIGHT))],
 	])

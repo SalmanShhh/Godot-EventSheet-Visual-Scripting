@@ -91,7 +91,7 @@ static func _sections(dialog: EventSheetVariableDialog) -> bool:
 	dialog._group_edit.text = "Bullet"
 	dialog._prefix_check.button_pressed = true
 	rows.append(["the prefix offered is the start the names share", dialog._prefix_edit.text, "bullet"])
-	rows.append(["the code it writes carries the sections", dialog._help_strip.in_code_value.text,
+	rows.append(["the code it writes carries the sections", dialog._code_edit.tooltip_text,
 		"@export_category(\"Weapon\")\n@export_group(\"Bullet\", \"bullet\")\n## Tiles per second\n@export var bullet_speed: float = 10.0"])
 	rows.append(["a name that starts with the prefix is inside", dialog._prefix_note.visible, false])
 	dialog._name_edit.text = "health"
@@ -265,19 +265,12 @@ static func _look_details_read_whole(dialog: EventSheetVariableDialog) -> bool:
 		var label: Node = edit.get_parent().get_child(0)
 		placeholders[(label as Label).text if label is Label else ""] = (edit as LineEdit).placeholder_text
 	var about: PackedStringArray = PackedStringArray()
-	for line: Node in dialog._look_details.find_children("*", "Label", true, false):
-		if (line as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
-			about.append((line as Label).text)
-	var note: Label = dialog._look_option.get_meta("code_note") as Label
+	for control: Node in dialog._look_details.find_children("*", "Control", true, false):
+		about.append((control as Control).tooltip_text.replace("\n", " "))
 	return SUPPORT.pins(P + ": details", [
 		["a sentence is not a placeholder", placeholders.get("Weight column", "missing"), ""],
 		["a short example is", placeholders.get("Columns", "missing"), "item:String, count:int"],
-		["the sentence is read whole under the box", "
-".join(about).contains("Leave empty for none. Written as weight_column in the file."), true],
-		["and the key line is not repeated in it", "
-".join(about).contains("weight_column
-"), false],
-		["the annotation note wraps and is not trimmed", [note.autowrap_mode, note.text_overrun_behavior], [TextServer.AUTOWRAP_ARBITRARY, TextServer.OVERRUN_NO_TRIMMING]],
+		["the sentence is read whole on the box's tooltip", " ".join(about).contains("Leave empty for none. Written as weight_column in the file."), true],
 		["Add row starts at the left of its button so a wide table never hides it", _add_row_alignment(), HORIZONTAL_ALIGNMENT_LEFT],
 		["a hint is a sentence when it ends in a full stop", [EventSheetVariableDialog.look_hint_is_sentence("Leave empty for none."), EventSheetVariableDialog.look_hint_is_sentence("item:String")], [true, false]],
 	])
@@ -405,7 +398,7 @@ static func _window_speaks_the_editor_language() -> bool:
 Schreibt @export_range(0, 360, 0.1, \"radians_as_degrees\")"],
 		["the type, kept as code beside its words", dialog._type_option.get_item_text(dialog._type_option.selected), "float · Zahl mit Nachkommastellen"],
 		["a field's help", EventSheetVariableDialog.field_help("Subgroup"), "Ein Ordner innerhalb der Gruppe (@export_subgroup)."],
-		["the window's own words", [dialog._dialog.title, dialog._changes_fold.title], ["Variable hinzufügen", "Wenn sie sich ändert"]],
+		["the window's own words", [dialog._dialog.title, dialog.field_order()[0]], ["Variable hinzufügen", "Name"]],
 	]
 	host.free()
 	EventSheetL10n.set_locale(before)

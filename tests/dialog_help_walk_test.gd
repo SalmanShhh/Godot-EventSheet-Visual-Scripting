@@ -121,7 +121,6 @@ static func _test_dialogs_are_found() -> bool:
 		"res://addons/eventsheet/editor/new_sheet_dialog.gd",
 		"res://addons/eventsheet/editor/param_dialog.gd",
 		"res://addons/eventsheet/editor/theme_editor_dialog.gd",
-		"res://addons/eventsheet/editor/variable_dialog.gd",
 		"res://addons/eventsheet/editor/words_settings_dialog.gd"
 	]))
 

@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: Add Variable and Edit Variable are one plain form
+
+- Name, Type, Value, Description, Inspector and the line of Code. Look, Group, Belongs to, Keyword, Multiplayer and On change are behind Advanced, which opens by itself on a variable that uses one of them. The window no longer scrolls, and Add waits until what you typed can be added.
+- A look's own settings and the pictured list of looks are behind the "More..." button beside Look. Category, Subgroup and the name prefix are behind the one beside Group. The show and lock rules, the setter and the getter are behind the one beside On change.
+- Constant and Static are ticks in the Keyword row; "Belongs to" says This object, This event or The whole project.
+
 ### Changed: Create Function and Edit Function are one plain form
 
 - Name, Kind, Parameters with Add Parameter, Description, Share and the line of Code, with no heading, preview card or help panel, and no scrolling. What a field means is on its tooltip.
