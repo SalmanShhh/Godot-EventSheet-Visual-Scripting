@@ -6,6 +6,11 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Fixed: an AI assistant reading a sheet is told what each event really does
+
+- `read_sheet` now says Else and Else If, Or between conditions, inverted and switched-off conditions and actions, what a loop or pick goes over, an event's own variables and comment, a trigger's parameters and source node, and what signal and other declaration rows write. Each event also carries the words the sheet shows for it.
+- Function bodies are read as rows with addresses (`fn:take_damage/0`), and the editing tools take those addresses, so an assistant can change a line inside a function. The first `read_sheet` of a session takes longer, because it builds the words.
+
 ### Changed: the MCP server answers sooner and smaller, and speaks protocol 2026-07-28
 
 - The handshake and the tool list are answered as soon as Godot is up. The compiler and the vocabulary load on the first tool call.
@@ -18,6 +23,15 @@ What changed in the build you have installed (v0.21.0), in the words the release
 - Plain statements sent for an event (`health = 9`, `if health > 4:`) become that event's own rows. The event keeps its trigger and its If, Else If or Else place. They used to be written outside every function.
 - Deleting an If, or putting a row between it and its Else, is refused while an Else or Else If hangs on it. The Else used to run every time, or to join the If above.
 - A file with a byte order mark keeps it, and a file that is not UTF-8 text is left alone.
+
+### Fixed: a typed sentence never writes what it did not say
+
+- A row added after New variable... in its own window lands in the event. Adding the variable copies the sheet, and the row went to the old copy while the status bar said \"Added action.\". An event that is gone is now said to be gone, and what the other fields hold is kept.
+- \"kill enemy\" removes the enemy, never the node the sheet is on. \"never\", \"avoid\", \"prevent\", \"without\", \"except\" and \"all but\" highlight nothing, and \"close door\" does not quit the game.
+- Released is no longer answered with Pressed, playing with On Animation Finished, or \"on ground\" with leaving it. \"sleep ball\" and \"freeze ball\" turn the property on, \"score - 5\" is Subtract from, and \"no longer touches\" is a \"not\".
+- A variable of the sheet comes before a global of the same name, whatever else the scene holds. \"add 1 to globals score\" asks for the global, and its row reads Add to · Globals.score.
+- `\"Score: \" + score` offers Wrap in str() when the sheet says the type of `score`, and `\"Score: \" & score` is read as joined text.
+- A number typed in a value box opens no list, so Enter is Done. \"go to level 2\" opens the scene field with its usual value instead of a 2.
 
 ### Changed: Simple mode shortens the menus
 

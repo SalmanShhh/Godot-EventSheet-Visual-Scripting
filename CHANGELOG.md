@@ -31,11 +31,6 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - `"Score: " + score` offers Wrap in str() when the sheet says the type of `score`, and `"Score: " & score` is read as joined text.
 - A number typed in a value box opens no list, so Enter is Done. "go to level 2" opens the scene field with its usual value instead of a 2.
 
-### Added: Run Scene attaches
-
-- Run Scene on a sheet no scene carries offers the step: Attach to a node and run, a list when several nodes can take the script (its own class first), Add a node of the right type when none can, and Make a scene or Open a scene when no scene is open. Attaching is one undo step, only from the button that says so, and a node that has a script is never offered.
-- Run Scene on a script you have only opened to read no longer says it cannot be saved: there is nothing to save.
-
 ### Changed: Simple mode shortens the menus
 
 - With Simple mode on, each group of the Menu shows its everyday entries and ends in **Show everything**, which turns Simple mode off. Every key still works, and with Simple mode off the menus are as before.
