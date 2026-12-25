@@ -12145,3 +12145,8 @@ Call %s,%s を呼び出す
 Belongs to,所属
 Keyword,キーワード
 Share,共有
+Comment text (multiline supported),コメント本文（複数行可）
+Each line is written to the script as a comment.,各行はコメントとしてスクリプトに書き込まれます。
+Not grouped: this file cannot keep a region around those events.,グループ化できません: このファイルはそのイベントを囲むリージョンを保持できません。
+"The plain GDScript your sheet compiles to, refreshed as you edit. Your game ships this, with no runtime dependency.",シートがコンパイルされる素の GDScript です。編集に合わせて更新されます。ゲームに含まれるのはこれで、実行時の依存はありません。
+Not grouped: select neighbouring events of one function.,グループ化できません: 1 つの関数内の隣り合うイベントを選んでください。

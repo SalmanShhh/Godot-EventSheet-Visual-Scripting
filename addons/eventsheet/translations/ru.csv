@@ -12145,3 +12145,8 @@ Call %s,Вызвать %s
 Belongs to,Принадлежит
 Keyword,Ключевое слово
 Share,Общий доступ
+Comment text (multiline supported),Текст комментария (можно в несколько строк)
+Each line is written to the script as a comment.,Каждая строка записывается в скрипт как комментарий.
+Not grouped: this file cannot keep a region around those events.,Не сгруппировано: этот файл не может сохранить регион вокруг этих событий.
+"The plain GDScript your sheet compiles to, refreshed as you edit. Your game ships this, with no runtime dependency.","Обычный GDScript, в который компилируется ваш лист, обновляется по мере правки. Именно он входит в игру, без зависимостей при запуске."
+Not grouped: select neighbouring events of one function.,Не сгруппировано: выберите соседние события одной функции.

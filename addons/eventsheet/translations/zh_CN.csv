@@ -12145,3 +12145,8 @@ Call %s,调用 %s
 Belongs to,属于
 Keyword,关键字
 Share,共享
+Comment text (multiline supported),注释内容（支持多行）
+Each line is written to the script as a comment.,每一行都会作为注释写入脚本。
+Not grouped: this file cannot keep a region around those events.,未分组：此文件无法保留围绕这些事件的区域。
+"The plain GDScript your sheet compiles to, refreshed as you edit. Your game ships this, with no runtime dependency.",工作表编译出的纯 GDScript，会随编辑实时更新。游戏发布的就是它，没有任何运行时依赖。
+Not grouped: select neighbouring events of one function.,未分组：请选择同一函数中相邻的事件。

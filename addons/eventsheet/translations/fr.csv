@@ -12145,3 +12145,8 @@ Call %s,Appeler %s
 Belongs to,Appartient à
 Keyword,Mot-clé
 Share,Partager
+Comment text (multiline supported),Texte du commentaire (plusieurs lignes possibles)
+Each line is written to the script as a comment.,Chaque ligne est écrite dans le script comme commentaire.
+Not grouped: this file cannot keep a region around those events.,Non groupé : ce fichier ne peut pas conserver une région autour de ces événements.
+"The plain GDScript your sheet compiles to, refreshed as you edit. Your game ships this, with no runtime dependency.","Le GDScript pur que produit votre feuille, actualisé pendant que vous éditez. C'est ce que votre jeu embarque, sans dépendance à l'exécution."
+Not grouped: select neighbouring events of one function.,Non groupé : sélectionnez des événements voisins d'une même fonction.

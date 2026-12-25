@@ -12145,3 +12145,8 @@ Call %s,%s 호출
 Belongs to,소속
 Keyword,키워드
 Share,공유
+Comment text (multiline supported),주석 내용(여러 줄 가능)
+Each line is written to the script as a comment.,각 줄은 스크립트에 주석으로 기록됩니다.
+Not grouped: this file cannot keep a region around those events.,그룹으로 묶지 않았습니다: 이 파일은 해당 이벤트를 감싸는 리전을 유지할 수 없습니다.
+"The plain GDScript your sheet compiles to, refreshed as you edit. Your game ships this, with no runtime dependency.",시트가 컴파일되는 순수 GDScript이며 편집하는 동안 갱신됩니다. 게임에는 이것이 담기며 런타임 의존성이 없습니다.
+Not grouped: select neighbouring events of one function.,그룹으로 묶지 않았습니다: 한 함수 안의 이웃한 이벤트를 선택하세요.
