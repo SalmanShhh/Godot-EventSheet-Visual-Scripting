@@ -28,6 +28,7 @@ static func run() -> bool:
 	all_passed = _open_save_folder_pair() and all_passed
 	all_passed = _player_settings_page() and all_passed
 	all_passed = _window_changes_nothing_by_itself() and all_passed
+	all_passed = _not_in_a_file_opens_from_the_keyboard() and all_passed
 	all_passed = _descriptions_and_slot_card() and all_passed
 	for file: String in DirAccess.get_files_at(dir):
 		DirAccess.remove_absolute(dir + file)
@@ -221,4 +222,52 @@ static func _window_changes_nothing_by_itself() -> bool:
 		["a choice shows in the row", chosen, "Auto"],
 		["and one undo takes it back", undone, "Never"],
 		["a sheet that saves nothing says so", empty, [false, true, true]],
+	])
+
+
+## The group of what is not in a file is a row the keyboard can stand on: Enter opens it and closes it,
+## and it offers nothing to copy or delete.
+static func _not_in_a_file_opens_from_the_keyboard() -> bool:
+	var dock: EventSheetDock = EventSheetEditor.new() as EventSheetDock
+	dock.setup(EventSheetResource.new())
+	var studio: EventSheetSaveStudio = EventSheetSaveStudio.new()
+	studio.init(dock)
+	studio._build_window()
+	studio._packs = PackedStringArray([EventSheetSaveStudio.SAVE_SYSTEM_SCRIPT])
+	studio._settings = {"save_directory": dir + "no_such_folder"}
+	studio._refresh_slots()
+	var group: TreeItem = studio._slots.get_root().get_first_child()
+	var at_first: Array = [group.get_text(0), group.is_selectable(0), group.collapsed]
+	group.select(0)
+	var shown: Array = [studio._heading.text, studio._copy.disabled, studio._delete.disabled, studio._as_text.disabled]
+	studio._slots.item_activated.emit()
+	var opened: bool = group.collapsed
+	studio._refresh_slots()
+	group = studio._slots.get_root().get_first_child()
+	var again: Array = [studio._slots.get_selected() == group, group.collapsed]
+	studio._slots.item_activated.emit()
+	var closed: bool = group.collapsed
+	var slots: String = dir + "with_a_slot"
+	DirAccess.make_dir_recursive_absolute(slots)
+	var file: ConfigFile = ConfigFile.new()
+	file.set_value("save", "coins", 3)
+	file.save(slots.path_join("save_0.cfg"))
+	studio._settings = {"save_directory": slots, "file_pattern": "save_{slot}.cfg"}
+	studio._refresh_slots()
+	var stayed: String = studio._slots.get_selected().get_text(0)
+	studio._slots.deselect_all()
+	studio._refresh_slots()
+	var slot_first: String = studio._slots.get_selected().get_text(0)
+	DirAccess.remove_absolute(slots.path_join("save_0.cfg"))
+	DirAccess.remove_absolute(slots)
+	studio._window.free()
+	dock.free()
+	return SUPPORT.pins(NAME, [
+		["with no slots the group is a folded row that can be selected", at_first, ["Not in a file", true, true]],
+		["selecting it offers nothing to copy or delete", shown, ["Not in a file", true, true, true]],
+		["Enter opens it", opened, false],
+		["it stays selected and open when the list is made again", again, [true, false]],
+		["and Enter closes it", closed, true],
+		["a slot that appears does not move the choice off the group", stayed, "Not in a file"],
+		["with nothing chosen the first slot is, before the group", slot_first, "Slot 0"],
 	])

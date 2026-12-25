@@ -128,6 +128,9 @@ func open() -> void:
 	_packs = EventSheets.save_capable_scripts()
 	_load_settings()
 	_refresh_what()
+	# The window starts on a slot, not on the head of what is not in a file.
+	if _chosen().get("key", "") == "others":
+		_slots.deselect_all()
 	_refresh_slots()
 	EventSheetWindowPlacement.popup_centered(_window, Vector2i(EventSheetPalette.scaled(740), EventSheetPalette.scaled(440)))
 
@@ -495,6 +498,7 @@ func _build_slots_tab() -> Control:
 	_slots.item_collapsed.connect(func(item: TreeItem) -> void:
 		if item.has_meta("others"):
 			_others_folded = item.collapsed)
+	_slots.item_activated.connect(_fold_others)
 	_slots.item_mouse_selected.connect(func(at: Vector2, button: int) -> void:
 		if button == MOUSE_BUTTON_RIGHT:
 			_open_slot_menu(at))
@@ -503,7 +507,9 @@ func _build_slots_tab() -> Control:
 			_open_slot_menu(at))
 	_slots.gui_input.connect(func(event: InputEvent) -> void:
 		var key: InputEventKey = event as InputEventKey
-		if _asks_for_menu(event):
+		if event.is_action_pressed("ui_select") and _fold_others():
+			_slots.accept_event()
+		elif _asks_for_menu(event):
 			var item: TreeItem = _slots.get_selected()
 			_open_slot_menu(_slots.get_item_area_rect(item).get_center() if item != null else Vector2.ZERO)
 			_slots.accept_event()
@@ -546,6 +552,16 @@ func _build_slots_tab() -> Control:
 	return split
 
 
+## Folds or unfolds the second group when its head is the chosen row (Enter, Space, a double-click), and
+## says whether it was.
+func _fold_others() -> bool:
+	var item: TreeItem = _slots.get_selected()
+	if item == null or not item.has_meta("others"):
+		return false
+	item.collapsed = not item.collapsed
+	return true
+
+
 func _save_directory() -> String:
 	return str(_settings.get("save_directory", "user://"))
 
@@ -557,7 +573,8 @@ func _slot_paths() -> PackedStringArray:
 	return paths
 
 
-## What the chosen row of the first list is: {file}, {node, label} or {script, label}; {} for none.
+## What the chosen row of the first list is: {file}, {node, label} or {script, label}, each with its key;
+## the head of the second group has only a key, and {} is no row.
 func _chosen() -> Dictionary:
 	var item: TreeItem = _slots.get_selected() if _slots != null else null
 	var entry: Variant = item.get_metadata(0) if item != null else null
@@ -609,9 +626,8 @@ func _refresh_slots() -> void:
 		group.set_text(0, EventSheetL10n.translate("Not in a file"))
 		group.set_tooltip_text(0, EventSheetL10n.translate("What the selected node or a bundled pack would save."))
 		group.set_meta("others", true)
+		group.set_metadata(0, {"key": "others"})
 		group.collapsed = _others_folded
-		for column: int in 3:
-			group.set_selectable(column, false)
 		group.set_expand_right(0, true)
 		for entry: Dictionary in others:
 			var item: TreeItem = _slots.create_item(group)
@@ -647,8 +663,9 @@ func _show_chosen() -> void:
 	_delete.disabled = not entry.has("file")
 	_values.clear()
 	_raw.text = ""
-	if entry.is_empty() or not ResourceLoader.exists(SAVE_SYSTEM_SCRIPT):
-		_heading.text = EventSheetL10n.translate("Nothing to look inside yet.")
+	if not (entry.has("file") or entry.has("node") or entry.has("script")) or not ResourceLoader.exists(SAVE_SYSTEM_SCRIPT):
+		_heading.text = EventSheetL10n.translate("Nothing to look inside yet." if entry.is_empty() else "Not in a file")
+		_heading.tooltip_text = _heading.text
 		_as_text.disabled = true
 		_values.visible = true
 		_raw.visible = false
