@@ -268,7 +268,7 @@ func _apply_selected() -> void:
 		_keep_line(str(candidate["keep_line"]))
 		return
 	var refused: String = _dock._author_actions.why_not_added(candidate.get("definition"),
-		candidate.get("params", {}), _edit.text)
+		candidate.get("params", {}), _edit.text if _edit != null else "")
 	if not refused.is_empty():
 		_dock._set_status(refused, true)
 		return
