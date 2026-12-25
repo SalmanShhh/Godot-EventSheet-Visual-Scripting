@@ -86,24 +86,28 @@ Exported, a page is Markdown, and the same sheet writes the same bytes every tim
 
 ## 6. The Project View
 
-**Tools ▸ Project View…** puts every open sheet on one page.
+**Tools ▸ Project View…** lists every sheet open in a tab, one line each.
 
-![The Project View: every sheet with its events, description coverage, findings and measured milliseconds, the search across every sheet, and the selected sheet's own page](images/project-view.png)
+![The Project View: the open sheets with their class, events, description coverage, problems and time, with search hits under their sheet](images/project-view.png)
 
-Every column is a number that already existed somewhere - the sheet's own rows, the Doctor's findings, a stored profiler run, the reading coverage the opened-script banner shows. The join happens once when the window opens. It is not a new scan of your project, and it does not run per frame.
+- **Class** is the class name, else the autoload name, else the node type the script extends.
+- **Problems** is what the last Project Doctor run found. It says **Not checked** until the Doctor has run, so an unchecked project never reads as a clean one.
+- **Time** is what the last profiled run measured. It says **Not run** for a sheet nobody profiled, because zero milliseconds would be a claim.
 
-One detail is deliberate: a sheet nobody profiled shows an **empty** milliseconds cell rather than a zero. Zero milliseconds is a claim about that sheet, and nobody measured it.
+Notes to do sit under their sheet. Double-click one, or press Enter on it, and the sheet opens at that row. Right-click a sheet, or press the Menu key, for **Show Its Page**: its manual page, written from the open sheet as you ask for it.
+
+Every value already existed somewhere. The window joins them once when it opens: it does not scan your project.
 
 ## 7. Find across every sheet
 
-A name is not one thing. `hp` written is a different fact from `hp` read and from `hp` compared, and when you are hunting a bug you usually know which one you want - so the facet says which:
+The field at the top searches the open sheets when you press Enter, and the hits appear under their sheet. A name is not one thing. `hp` written is a different fact from `hp` read and from `hp` compared, and when you are hunting a bug you usually know which one you want - so the list beside the field says which (**Anywhere** looks at all of them):
 
 - **written** - a row that assigns it
 - **read** - a row that uses its value
 - **compared** - a condition that tests it
 - **node**, **animation**, **mode** - the same name as a node reference, an animation, or a game mode
 
-Every hit names the sheet and the function or group it sits in, so it reads as a place to go rather than a line number.
+Every hit sits under its sheet and names the function or group it is in. Double-click it to go to the row. A hit on a sheet variable opens the sheet.
 
 ## 8. After a merge
 
@@ -131,6 +135,6 @@ The sheet adopts that rule whole. There is no "publish this comment" field: the 
 
 **A `#` line is never documentation debt.** Coverage counts `##` paragraphs and the descriptions of the things you declared; adding a private note moves no number and nothing nudges you to promote it.
 
-The one exception is a note you meant to come back to. A comment opening **TODO** or **FIXME** is listed once, by name, in **Still to do** in the Project View - a to-do list, which is a different thing from a book. It still never reaches the manual.
+The one exception is a note you meant to come back to. A comment opening **TODO** or **FIXME** is listed once under its sheet in the Project View - a to-do list, which is a different thing from a book. It still never reaches the manual.
 
 **Drift reaches prose too.** A `##` paragraph introduces the rows under it, up to the next paragraph. Replace those rows wholesale and the paragraph is listed as drifted, the same way a function's or a group's description is - and for the same reason: words that go on sounding authoritative while being wrong are worse than a gap.

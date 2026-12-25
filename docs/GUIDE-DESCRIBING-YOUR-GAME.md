@@ -88,7 +88,7 @@ Exported, a page is Markdown, and the same sheet writes the same bytes every tim
 
 **Tools ▸ Project View…** lists every sheet open in a tab, one line each.
 
-![The Project View: the open sheets with their class, events, description coverage, problems and time, with a note to do and search hits under their sheet](images/project-view.png)
+![The Project View: the open sheets with their class, events, description coverage, problems and time, with search hits under their sheet](images/project-view.png)
 
 - **Class** is the class name, else the autoload name, else the node type the script extends.
 - **Problems** is what the last Project Doctor run found. It says **Not checked** until the Doctor has run, so an unchecked project never reads as a clean one.
