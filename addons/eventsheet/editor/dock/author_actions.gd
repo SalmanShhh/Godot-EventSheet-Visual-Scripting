@@ -403,11 +403,12 @@ func _quick_add(query: String) -> bool:
 			var from_line: ACEDefinition = read["definition"] as ACEDefinition
 			_dock._ace_apply._apply_ace_definition(from_line, read["params"] as Dictionary, {
 				"mode": "append_action" if target is EventRow else "", "selected_resource": target,
-				"from_code": str(read["line"])})
-			return true
+				"from_code": str(read["line"]), "must_parse": true})
+			return not _dock._last_edit_refused
 		if str(read.get("kind", "")) == EventSheetCodeLine.KIND_NONE and target is EventRow:
-			_dock._ace_apply._on_gdscript_line_kept(str(read["line"]), {"mode": "append_action", "selected_resource": target})
-			return true
+			_dock._ace_apply._on_gdscript_line_kept(str(read["line"]),
+				{"mode": "append_action", "selected_resource": target, "must_parse": true})
+			return not _dock._last_edit_refused
 	_quick_reset()
 	var answer: Dictionary = _ranked(query, query.strip_edges().to_lower(), 1, -1) \
 		if _dock._ace_registry != null and not query.strip_edges().is_empty() else {}
@@ -436,10 +437,11 @@ func _quick_add(query: String) -> bool:
 		mode = "append_action" if selected_resource is EventRow else ""
 	var context: Dictionary = {
 		"mode": mode,
-		"selected_resource": selected_resource
+		"selected_resource": selected_resource,
+		"must_parse": true
 	}
 	_dock._ace_apply._apply_ace_definition(definition, matched.get("params", {}), context)
-	return true
+	return not _dock._last_edit_refused
 
 # ── Run Scene - sheet → playing game in one click ──────────────────────────
 var _run_scene_menu: PopupMenu = null

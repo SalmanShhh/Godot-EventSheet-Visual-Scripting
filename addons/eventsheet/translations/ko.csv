@@ -12150,3 +12150,6 @@ Each line is written to the script as a comment.,각 줄은 스크립트에 주�
 Not grouped: this file cannot keep a region around those events.,그룹으로 묶지 않았습니다: 이 파일은 해당 이벤트를 감싸는 리전을 유지할 수 없습니다.
 "The plain GDScript your sheet compiles to, refreshed as you edit. Your game ships this, with no runtime dependency.",시트가 컴파일되는 순수 GDScript이며 편집하는 동안 갱신됩니다. 게임에는 이것이 담기며 런타임 의존성이 없습니다.
 Not grouped: select neighbouring events of one function.,그룹으로 묶지 않았습니다: 한 함수 안의 이웃한 이벤트를 선택하세요.
+"Nothing added: %s acts on a %s, and this sheet's node is a %s. Name the node in what you type, or use Add action to pick it.","아무것도 추가하지 않았습니다. %s은(는) %s에 작용하는데 이 시트의 노드는 %s입니다. 입력에 노드 이름을 넣거나 '액션 추가'에서 선택하세요."
+"Nothing added: this sheet has nothing called %s. Put it in quotes if it is text, or add the variable first.","아무것도 추가하지 않았습니다. 이 시트에는 %s(이)라는 것이 없습니다. 텍스트라면 따옴표로 묶고, 아니면 먼저 변수를 추가하세요."
+"Nothing added: written like that, %s would stop the script from parsing. Use Add action to fill in its fields.","아무것도 추가하지 않았습니다. 그대로 쓰면 %s 때문에 스크립트를 분석할 수 없게 됩니다. '액션 추가'에서 항목을 채우세요."

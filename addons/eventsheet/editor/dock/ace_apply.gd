@@ -49,6 +49,7 @@ const CLASS_KINDS_PATH := "res://addons/eventsheet/editor/dock/class_kinds.gd"
 ## The start of the owned-instance call every template-less function of a script used to bake to.
 const RowSearch := preload("res://addons/eventsheet/editor/row_search.gd")
 const NODE_REFERENCE_PATH := "res://addons/eventsheet/editor/node_reference.gd"
+const PARSE_GUARD_PATH := "res://addons/eventsheet/editor/dock/parse_guard.gd"
 const LEGACY_INSTANCE_PREFIX: String = "__eventsheet_provider_"
 
 var _dock: Control = null
@@ -73,6 +74,7 @@ func _on_ace_picker_selected(definition: ACEDefinition, context: Dictionary) -> 
 			_apply_ace_definition(chosen, answered["params"], context)
 			return
 	if definition.parameters.is_empty():
+		context["must_parse"] = true
 		_apply_ace_definition(definition, {}, context)
 		return
 	var initial_values: Dictionary = context.get("existing_params", {})
@@ -725,6 +727,11 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 				message["text"] = "Added event."
 				return true
 		return false
+	# A row that brings a runtime script with it names a class the engine has not scanned yet.
+	if bool(context.get("must_parse", false)) and (load("res://addons/eventforge/runtime_helpers.gd") as GDScript) \
+			.files_named_in(var_to_str(definition.metadata) + var_to_str(params)).is_empty():
+		_dock._next_edit_check = func(before: EventSheetResource) -> String:
+			return load(PARSE_GUARD_PATH).refusal(before, _dock._current_sheet, definition, params)
 	var changed: bool = _dock._perform_undoable_sheet_edit("Apply Cell Edit", func() -> bool:
 		if not bool(write.call()):
 			return false
@@ -761,6 +768,9 @@ func _on_gdscript_line_kept(line: String, context: Dictionary) -> void:
 		_dock._set_status(EventSheetL10n.translate("Select an event first - a GDScript line runs inside it."), true)
 		return
 	var replace_index: int = int(context.get("ace_index", -1)) if str(context.get("mode", "")) == "replace_action" else -1
+	if bool(context.get("must_parse", false)):
+		_dock._next_edit_check = func(before: EventSheetResource) -> String:
+			return load(PARSE_GUARD_PATH).refusal(before, _dock._current_sheet, null, {"line": line.strip_edges()})
 	var changed: bool = _dock._perform_undoable_sheet_edit("Keep as GDScript", func() -> bool:
 		var live: EventRow = target as EventRow
 		var kept: RawCodeRow = RawCodeRow.new()

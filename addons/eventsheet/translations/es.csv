@@ -12150,3 +12150,6 @@ Each line is written to the script as a comment.,Cada línea se escribe en el sc
 Not grouped: this file cannot keep a region around those events.,No se ha agrupado: este archivo no puede conservar una región alrededor de esos eventos.
 "The plain GDScript your sheet compiles to, refreshed as you edit. Your game ships this, with no runtime dependency.","El GDScript puro al que se compila tu hoja, actualizado mientras editas. Tu juego distribuye esto, sin dependencias en ejecución."
 Not grouped: select neighbouring events of one function.,No se ha agrupado: selecciona eventos contiguos de una misma función.
+"Nothing added: %s acts on a %s, and this sheet's node is a %s. Name the node in what you type, or use Add action to pick it.","No se añadió nada: %s actúa sobre un %s, y el nodo de esta hoja es un %s. Nombra el nodo en lo que escribes o usa Añadir acción para elegirlo."
+"Nothing added: this sheet has nothing called %s. Put it in quotes if it is text, or add the variable first.","No se añadió nada: esta hoja no tiene nada llamado %s. Ponlo entre comillas si es texto, o añade primero la variable."
+"Nothing added: written like that, %s would stop the script from parsing. Use Add action to fill in its fields.","No se añadió nada: escrito así, %s haría que el script dejara de analizarse. Usa Añadir acción para rellenar sus campos."

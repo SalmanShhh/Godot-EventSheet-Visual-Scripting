@@ -12150,3 +12150,6 @@ Each line is written to the script as a comment.,各行はコメントとして�
 Not grouped: this file cannot keep a region around those events.,グループ化できません: このファイルはそのイベントを囲むリージョンを保持できません。
 "The plain GDScript your sheet compiles to, refreshed as you edit. Your game ships this, with no runtime dependency.",シートがコンパイルされる素の GDScript です。編集に合わせて更新されます。ゲームに含まれるのはこれで、実行時の依存はありません。
 Not grouped: select neighbouring events of one function.,グループ化できません: 1 つの関数内の隣り合うイベントを選んでください。
+"Nothing added: %s acts on a %s, and this sheet's node is a %s. Name the node in what you type, or use Add action to pick it.","何も追加していません。%s は %s に働きかけますが、このシートのノードは %s です。入力にノード名を含めるか、「アクションを追加」で選んでください。"
+"Nothing added: this sheet has nothing called %s. Put it in quotes if it is text, or add the variable first.","何も追加していません。このシートには %s という名前のものがありません。文字列なら引用符で囲み、そうでなければ先に変数を追加してください。"
+"Nothing added: written like that, %s would stop the script from parsing. Use Add action to fill in its fields.","何も追加していません。このまま書くと %s でスクリプトが解析できなくなります。「アクションを追加」で項目を入力してください。"

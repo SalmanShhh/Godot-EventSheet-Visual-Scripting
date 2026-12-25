@@ -12150,3 +12150,6 @@ Each line is written to the script as a comment.,每一行都会作为注释写�
 Not grouped: this file cannot keep a region around those events.,未分组：此文件无法保留围绕这些事件的区域。
 "The plain GDScript your sheet compiles to, refreshed as you edit. Your game ships this, with no runtime dependency.",工作表编译出的纯 GDScript，会随编辑实时更新。游戏发布的就是它，没有任何运行时依赖。
 Not grouped: select neighbouring events of one function.,未分组：请选择同一函数中相邻的事件。
+"Nothing added: %s acts on a %s, and this sheet's node is a %s. Name the node in what you type, or use Add action to pick it.","未添加任何内容：%s 作用于 %s，而本事件表的节点是 %s。请在输入中写出节点名称，或用“添加动作”来选择。"
+"Nothing added: this sheet has nothing called %s. Put it in quotes if it is text, or add the variable first.","未添加任何内容：本事件表中没有名为 %s 的内容。如果它是文本，请加引号；否则请先添加变量。"
+"Nothing added: written like that, %s would stop the script from parsing. Use Add action to fill in its fields.","未添加任何内容：照这样写，%s 会导致脚本无法解析。请用“添加动作”填写各字段。"

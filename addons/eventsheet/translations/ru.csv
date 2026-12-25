@@ -12150,3 +12150,6 @@ Each line is written to the script as a comment.,Каждая строка за�
 Not grouped: this file cannot keep a region around those events.,Не сгруппировано: этот файл не может сохранить регион вокруг этих событий.
 "The plain GDScript your sheet compiles to, refreshed as you edit. Your game ships this, with no runtime dependency.","Обычный GDScript, в который компилируется ваш лист, обновляется по мере правки. Именно он входит в игру, без зависимостей при запуске."
 Not grouped: select neighbouring events of one function.,Не сгруппировано: выберите соседние события одной функции.
+"Nothing added: %s acts on a %s, and this sheet's node is a %s. Name the node in what you type, or use Add action to pick it.","Ничего не добавлено: %s действует на %s, а узел этого листа: %s. Назовите узел в запросе или выберите его через «Добавить действие»."
+"Nothing added: this sheet has nothing called %s. Put it in quotes if it is text, or add the variable first.","Ничего не добавлено: в этом листе нет ничего с именем %s. Если это текст, заключите его в кавычки, иначе сначала добавьте переменную."
+"Nothing added: written like that, %s would stop the script from parsing. Use Add action to fill in its fields.","Ничего не добавлено: в таком виде %s нарушит разбор скрипта. Заполните поля через «Добавить действие»."

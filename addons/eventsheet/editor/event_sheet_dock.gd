@@ -8662,6 +8662,8 @@ func _restore_sheet_snapshot(snapshot: EventSheetResource) -> void:
 ## True when the last edit sent through the funnel below was taken back because it would have written one function twice;
 ## its own message is on the status line, and a caller does not put a message of its own over it.
 var _last_edit_refused: bool = false
+## Asked once by the next edit: Callable(before) -> why it is taken back, "" to keep it.
+var _next_edit_check: Callable = Callable()
 
 
 ##
@@ -8687,6 +8689,8 @@ func _perform_undoable_sheet_edit(action_name: String, operation: Callable, file
 	if _current_sheet.foreign_text:
 		return false
 	_last_edit_refused = false
+	var check: Callable = _next_edit_check
+	_next_edit_check = Callable()
 	var before: EventSheetResource = _capture_sheet_snapshot()
 	var changed: bool = bool(operation.call())
 	if not changed:
@@ -8705,6 +8709,13 @@ func _perform_undoable_sheet_edit(action_name: String, operation: Callable, file
 			_last_edit_refused = true
 			_set_status(EventSheetL10n.translate(
 				"%s is already a function of this sheet, so an event for it would write it twice. Put the rows inside that function, or rename one.") % new_clash, true)
+			return false
+	if check.is_valid():
+		var why: String = check.call(before)
+		if not why.is_empty():
+			_restore_sheet_snapshot(before)
+			_last_edit_refused = true
+			_set_status(why, true)
 			return false
 	var after: EventSheetResource = _capture_sheet_snapshot()
 	if before == null or after == null:
