@@ -2,7 +2,7 @@
 class_name EventSheetTypeGlue
 extends RefCounted
 # The Sheet Type dialog's dock-side glue, extracted from event_sheet_dock.gd:
-# opening the dialog, its two field factories, and apply_sheet_type_settings -
+# opening the dialog and apply_sheet_type_settings -
 # the one function that turns the dialog's answers (intent, class name, icon,
 # host, tags, includes, uses/requires, autoload, family) into sheet fields. A
 # changed class name is not just a field: it is handed to the head's class
@@ -20,29 +20,10 @@ func init(dock: Control) -> void:
 
 
 # ── Sheet Type dialog (what the sheet compiles into) → dock/sheet_type_dialog.gd ──
-# The dialog shell lives in the helper; the field-builders below (_add_sheet_type_field is shared with the
-# pick dialog) and the _apply_sheet_type_settings service (driven directly by the addon-composition / tags /
-# tool / singleton tests) stay here, so only the dialog's _ensure / widget reach-ins were repointed.
+# The dialog lives in the helper; _apply_sheet_type_settings (driven directly by the addon-composition,
+# tags, tool and singleton tests) stays here.
 func open_sheet_type_dialog() -> void:  # Sheet menu / identity-banner edit / Tools menu
 	_dock._sheet_type.open()
-
-
-func add_sheet_type_field(form: VBoxContainer, label_text: String, placeholder: String) -> LineEdit:
-	var edit: LineEdit = LineEdit.new()
-	edit.placeholder_text = placeholder
-	form.add_child(EventSheetPopupUI.form_row(label_text, edit, 130.0))
-	return edit
-
-
-## Like _add_sheet_type_field, but a small multi-line TextEdit - used for the class description,
-## which compiles to a `##` doc comment (Godot's Create Node tooltip supports multiple lines).
-func add_sheet_type_multiline_field(form: VBoxContainer, label_text: String, placeholder: String) -> TextEdit:
-	var edit: TextEdit = TextEdit.new()
-	edit.placeholder_text = placeholder
-	edit.custom_minimum_size = Vector2(0.0, 54.0)
-	edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	form.add_child(EventSheetPopupUI.form_row(label_text, edit, 130.0))
-	return edit
 
 
 ## Applies the chosen sheet type (0 = plain, 1 = custom node, 2 = behavior) undoably and

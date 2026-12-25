@@ -12104,3 +12104,22 @@ Not listed: %d file(s) of the shipped behaviours,未列出：随附行为的文�
 %d other sheet(s) are saved at once. Ctrl+Z does not undo that.,另外 %d 个表将立即保存。Ctrl+Z 无法撤销。
 %d other file(s) use this name and are not changed.,另有 %d 个文件使用此名称，不会更改。
 %d scene or resource file(s) are not changed: see the list.,%d 个场景或资源文件未更改：见列表。
+Shown in Create New Node,显示在“创建新节点”中
+"Each tick arrives as a pair of events: added when the plugin is enabled, removed when it is disabled.",每个勾选带来一对事件：插件启用时添加，停用时移除。
+Runs in the editor too,也在编辑器中运行
+One rule can target every instance,一条规则可作用于所有实例
+Choose a class…,选择类…
+Editor,编辑器
+Advanced,高级
+Tags,标签
+Includes,包含
+Uses,使用
+Requires,需要
+Choose a file…,选择文件…
+The image Godot shows for this class in the Scene dock and the Add Node dialog. Any res:// image.,Godot 在场景面板和添加节点窗口中为此类显示的图片。任意 res:// 图片。
+"@tool: the script runs inside the editor as well as in the game, so its events fire while you are building the scene.",@tool：脚本在编辑器和游戏中都运行，搭建场景时其事件就会触发。
+"Every instance joins one group named after the class, so another sheet can write one rule over all of them.",每个实例加入以类名命名的组，另一张表可以用一条规则管理全部。
+"Words to find this add-on by, separated by commas.",用于查找此扩展的词语，以逗号分隔。
+"Add-on sheets compiled into this one, as paths separated by commas.",编译进本表的扩展表，路径以逗号分隔。
+"Add-on classes this sheet owns a helper instance of, separated by commas.",本表持有其辅助实例的扩展类，以逗号分隔。
+Sibling behaviours this one needs. A warning badge shows when one is missing.,此行为需要的同级行为。缺少时会显示警告标记。

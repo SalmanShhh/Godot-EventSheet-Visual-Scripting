@@ -8,23 +8,27 @@ extends RefCounted
 # ANTI-FATIGUE CONTRACT: the dialog shows only the fields the CHOSEN type actually consumes, mirroring
 # apply_sheet_type_settings exactly (a plain sheet CLEARS class name/icon/description/family/tags; an
 # Autoload/Editor Tool FORCES its host, so those fields hide). Hiding is visual only - every control is
-# filled from the sheet at open() and its value passes through on OK, so opening + OK never mutates
-# hidden state. The composition fields (tags / includes / uses / requires) live behind a collapsed
-# "More" disclosure; the @tool toggle sits with the identity fields. A live identity line previews the
-# compiled `class_name X extends Y` in the band across the top and validates the host class + class
-# name as you type; the problem is said under the fields, and OK stays disabled (the foot says which
-# field to fix) while it shows, so a sheet never ships the broken name it warned about.
+# filled from the sheet at open() and its value passes through on Apply, so opening + Apply never
+# mutates hidden state. The composition fields (tags / includes / uses / requires) live behind an
+# Advanced switch that opens by itself when one of them is set; the @tool toggle sits with the identity
+# fields. The Code box previews the compiled `class_name X extends Y` and validates the host class and
+# class name as you type; the problem is one line under its field, and Apply stays off while it shows,
+# so a sheet never ships the broken name it warned about.
+
+## The least width of the window at 1x.
+const WINDOW_WIDTH := 440.0
+## The wrap width of the one-line problem under a field.
+const PROBLEM_WIDTH := 360.0
+## Lines of description shown before its box stops growing and scrolls its own text.
+const DESCRIPTION_LINES := 4
 
 var _dock: Control = null
 var _sheet_type_dialog: ConfirmationDialog = null
 var _sheet_type_option: OptionButton = null
-var _help_strip: EventSheetPopupUI.HelpStrip = null
 var _sheet_type_name_edit: LineEdit = null
 var _sheet_type_icon_edit: LineEdit = null
 var _sheet_type_description_edit: TextEdit = null
 var _sheet_type_host_edit: LineEdit = null
-var _host_label: Label = null
-var _host_menu: MenuButton = null
 var _sheet_type_tool_check: CheckBox = null
 var _sheet_type_family_check: CheckBox = null
 var _sheet_type_tags_edit: LineEdit = null
@@ -34,19 +38,19 @@ var _sheet_type_requires_edit: LineEdit = null
 var _sheet_type_autoload_edit: LineEdit = null
 var _plugin_capabilities_box: VBoxContainer = null
 var _plugin_capability_checks: Dictionary = {}
-var _identity_card: PanelContainer = null
-## The band across the top: the class line the sheet ships as, redrawn as the fields change.
-var _band: EventSheetPopupUI.RowBand = null
-## The first problem the identity has, under the field it is about; OK waits while it shows.
-var _problem: EventSheetPopupUI.StateNote = null
-## Beside OK and Cancel: which field to fix before OK will go.
-var _foot_note: Label = null
-## What a new Name would rename elsewhere, said before OK writes other files - the same sentence the
+## The class line the sheet ships as, redrawn as the fields change.
+var _code_edit: LineEdit = null
+## The first problem the identity has, one line under the field it is about (the Works on box for an
+## unknown class, the Name for everything else); Apply waits while either shows.
+var _host_problem: EventSheetPopupUI.StateNote = null
+var _name_problem: EventSheetPopupUI.StateNote = null
+## What a new Name would rename elsewhere, said before Apply writes other files - the same sentence the
 ## head's Rename class dialog shows. Counted once per open, the first time the Name differs.
-var _rename_reach: Label = null
+var _rename_reach: EventSheetPopupUI.StateNote = null
 var _rename_reach_text: String = ""
-var _more_toggle: Button = null
-var _more_card: PanelContainer = null
+var _advanced_switch: CheckButton = null
+## The rows of the one grid by key: each is [label cell, field cell], shown and hidden together.
+var _rows: Dictionary = {}
 
 ## One plain-English line per type, shown under the dropdown - what the choice MEANS, not its jargon.
 const TYPE_HINTS: Array[String] = [
@@ -179,16 +183,17 @@ func open() -> void:
 	_rename_reach_text = ""
 	for key: String in _plugin_capability_checks:
 		(_plugin_capability_checks[key] as CheckBox).button_pressed = sheet_has_capability(_dock._current_sheet, key)
-	# Collapse the power fields on every open, so the first read is always the short form.
-	_set_more_expanded(false)
+	# The short form on every open, unless one of the rarely needed fields is already set.
+	_set_more_expanded(has_advanced_settings(_dock._current_sheet))
 	_refresh_type_ui()
-	# The strip opens on the kind this sheet IS. It was built describing the first kind (Event
-	# Sheet), so a Custom Node opened under a strip that called it an Event Sheet.
-	var told: Dictionary = _kind_help(_sheet_type_option.selected)
-	if not told.is_empty():
-		_help_strip.show_note(str(told["heading"]), str(told["body"]))
 	if _sheet_type_dialog.is_inside_tree():  # headless tests: the fields are filled, nothing to pop
-		EventSheetPopupUI.popup_fitted(_sheet_type_dialog, Vector2i(480, 0))
+		EventSheetPopupUI.popup_fitted(_sheet_type_dialog)
+
+
+## True when the sheet sets anything that sits behind Advanced, which then opens by itself.
+static func has_advanced_settings(sheet: EventSheetResource) -> bool:
+	return sheet != null and (sheet.is_family or not sheet.addon_tags.is_empty() or not sheet.includes.is_empty()
+		or not sheet.uses_addons.is_empty() or not sheet.requires_behaviors.is_empty())
 
 
 ## Which field rows the CHOSEN type shows - mirrors apply_sheet_type_settings field by field: a plain
@@ -387,182 +392,269 @@ func _select_type(type_index: int) -> void:
 			return
 
 
-## What the help strip says about one item of the KIND list: the kind's name and the line that says
-## what it is for. {} for the divider, which the strip is asked to say nothing about.
-func _kind_help(item_index: int) -> Dictionary:
-	if item_index < 0 or item_index >= _sheet_type_option.item_count:
-		return {}
-	# A divider carries no type index, and the strip is asked to say nothing about it.
-	var type_index: int = _sheet_type_option.get_item_id(item_index)
-	if type_index < 0 or type_index >= TYPE_HINTS.size():
-		return {}
-	return {"heading": EventSheetL10n.translate("Kind · %s") % EventSheetL10n.translate(TYPE_LABELS[type_index]),
-		"body": EventSheetL10n.translate(TYPE_HINTS[type_index])}
-
-
 func _ensure_sheet_type_dialog() -> void:
 	if _sheet_type_dialog != null:
 		return
-	var parts: Dictionary = EventSheetPopupUI.panel_window(EventSheetL10n.translate("Sheet Type"), Vector2i.ZERO, _dock, EventSheetL10n.translate("OK"),
-		_on_sheet_type_confirmed)
-	_sheet_type_dialog = parts["window"]
-	var form: VBoxContainer = parts["box"]
-	_band = EventSheetPopupUI.RowBand.new(true)
-	form.add_child(_band)
-	# Drop a Scene-dock node ANYWHERE on the dialog and the host field takes its class - the
-	# fastest honest answer to "what do I type in Controls / extends?" is the node you meant.
-	form.set_drag_forwarding(Callable(), _can_drop_node, _drop_node)
-	_sheet_type_option = EventSheetPopupUI.described_option()
+	_sheet_type_dialog = ConfirmationDialog.new()
+	_sheet_type_dialog.title = EventSheetL10n.translate("Sheet Type")
+	_sheet_type_dialog.ok_button_text = EventSheetL10n.translate("Apply")
+	_sheet_type_dialog.dialog_hide_on_ok = false
+	_sheet_type_dialog.visible = false
+	_sheet_type_dialog.confirmed.connect(_on_sheet_type_confirmed)
+	_dock.add_child(_sheet_type_dialog)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.custom_minimum_size.x = EventSheetPalette.scaled_f(WINDOW_WIDTH)
+	_sheet_type_dialog.add_child(box)
+	# Drop a Scene-dock node ANYWHERE on the dialog and Works on takes its class - the
+	# fastest honest answer to "what do I type here?" is the node you meant.
+	box.set_drag_forwarding(Callable(), _can_drop_node, _drop_node)
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	box.add_child(grid)
+	_sheet_type_option = OptionButton.new()
 	for type_index: int in TYPE_ORDER:
 		if type_index < 0:
 			_sheet_type_option.add_separator()
 			continue
-		_sheet_type_option.add_item(TYPE_LABELS[type_index], type_index)
-		_sheet_type_option.set_item_tooltip(_sheet_type_option.item_count - 1, EventSheetL10n.translate(TYPE_HINTS[type_index]))
+		_sheet_type_option.add_item(EventSheetL10n.translate(TYPE_LABELS[type_index]), type_index)
+		_sheet_type_option.set_item_tooltip(_sheet_type_option.item_count - 1,
+			EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate(TYPE_HINTS[type_index])))
 	_sheet_type_option.item_selected.connect(func(_index: int) -> void: _refresh_type_ui())
-	form.add_child(EventSheetPopupUI.form_row("Kind", EventSheetPopupUI.described_field(_sheet_type_option, 320.0)))
-	# Identity card - only the fields the chosen type consumes are visible (see field_visibility).
-	var ident_box: VBoxContainer = EventSheetPopupUI.form_box()
-	_sheet_type_name_edit = _dock._sheet_type_glue.add_sheet_type_field(ident_box, "Name", "PatrolBehavior")
-	_sheet_type_host_edit = _dock._sheet_type_glue.add_sheet_type_field(ident_box, EventSheetL10n.translate("Extends"), "CharacterBody2D")
-	var host_row: HBoxContainer = _sheet_type_host_edit.get_parent()
-	_host_label = host_row.get_child(0)
-	# As-you-type class suggestions, through the ONE completion popup every field in this editor
-	# uses: the caret stays in the LineEdit, Tab or Enter accepts, Escape keeps what was typed. The
-	# list is this field's own curated one - the classes that make sense to extend - carrying each
-	# class's editor icon, the same visual language as Godot's Create Node dialog.
-	EventSheetCompletionPopup.attach_entries(_sheet_type_host_edit, func(typed: String) -> Array[Dictionary]:
-		var offered: Array[Dictionary] = []
-		for candidate: String in host_candidates(typed):
-			offered.append({"text": candidate, "detail": "", "kind": EventSheetCompletions.KIND_CLASS,
-				"icon": _class_icon(candidate)})
-		return offered)
-	_sheet_type_host_edit.text_changed.connect(func(_text: String) -> void: _refresh_identity_preview())
-	# "Choose…" fills the host field from the curated shortlist - pick by meaning, type only if you
-	# already know the exact class.
-	_host_menu = MenuButton.new()
-	_host_menu.text = EventSheetL10n.translate("Choose…")
-	_host_menu.flat = false
-	for entry: Dictionary in COMMON_HOSTS:
-		_host_menu.get_popup().add_item(EventSheetL10n.translate(str(entry["label"])))
-	_host_menu.get_popup().index_pressed.connect(func(index: int) -> void:
-		_sheet_type_host_edit.text = str(COMMON_HOSTS[index]["host"])
-		_refresh_identity_preview())
-	host_row.add_child(_host_menu)
-	_sheet_type_icon_edit = _dock._sheet_type_glue.add_sheet_type_field(ident_box, "Icon", "res://icons/patrol.svg")
-	# Pick the icon straight from the FileSystem instead of typing a res:// path.
-	var icon_browse: Button = Button.new()
-	icon_browse.text = EventSheetL10n.translate("Browse…")
-	icon_browse.pressed.connect(func() -> void: EventSheetPopupUI.browse_file(_dock, ["*.svg, *.png, *.webp"],
-		func(path: String) -> void: _sheet_type_icon_edit.text = path))
-	_sheet_type_icon_edit.get_parent().add_child(icon_browse)
-	_sheet_type_description_edit = _dock._sheet_type_glue.add_sheet_type_multiline_field(ident_box, EventSheetL10n.translate("Description"),
-		EventSheetL10n.translate("What this does - shown in Godot's Create Node dialog."))
-	_sheet_type_autoload_edit = _dock._sheet_type_glue.add_sheet_type_field(ident_box, EventSheetL10n.translate("Autoload name"),
-		EventSheetL10n.translate("GameState - a global name every sheet can call"))
-	# "Runs in the editor too" reads as a field of the sheet's identity, not as a power option:
-	# it is one of the lines the head shows, so it is edited where the other lines are.
-	_sheet_type_tool_check = CheckBox.new()
-	_sheet_type_tool_check.text = EventSheetL10n.translate("Runs in the editor too  -  @tool")
-	ident_box.add_child(_sheet_type_tool_check)
-	# Family flag (horizontal abstraction): a named sheet's instances are collected into
-	# group family_<class>, so other sheets can write ONE rule over all of them ("for each Enemy: …").
-	_sheet_type_family_check = CheckBox.new()
-	_sheet_type_family_check.text = EventSheetL10n.translate("Family - one rule can target every instance at once")
-	ident_box.add_child(_sheet_type_family_check)
+	_add_row(grid, "kind", "Kind", _sheet_type_option)
+	_sheet_type_name_edit = _line("PatrolBehavior")
+	_add_row(grid, "name", "Name", _sheet_type_name_edit,
+		"How this script is known to the project and the Add Node dialog. Letters, digits and underscores; it must not be a class Godot already has.")
+	_name_problem = _add_problem(grid)
+	_rename_reach = _add_problem(grid)
+	_add_row(grid, "host", "Works on", _build_host_field(),
+		"The class this sheet builds on: everything that class can do, this sheet can do. Type to get suggestions, or drop a node from the Scene dock onto this dialog.")
+	_host_problem = _add_problem(grid)
+	_sheet_type_icon_edit = _line("res://icons/patrol.svg")
+	var icon_line: HBoxContainer = _with_button(_sheet_type_icon_edit, "Folder", "Choose a file…",
+		func() -> void: EventSheetPopupUI.browse_file(_dock, ["*.svg, *.png, *.webp"],
+			func(path: String) -> void: _sheet_type_icon_edit.text = path))
+	_add_row(grid, "icon", "Icon", icon_line,
+		"The image Godot shows for this class in the Scene dock and the Add Node dialog. Any res:// image.")
+	_sheet_type_description_edit = TextEdit.new()
+	_sheet_type_description_edit.placeholder_text = EventSheetL10n.translate("Shown in Create New Node")
+	_sheet_type_description_edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	_sheet_type_description_edit.text_changed.connect(_fit_description)
+	_sheet_type_description_edit.gui_input.connect(_tab_moves_on)
+	_add_row(grid, "description", "Description", _sheet_type_description_edit,
+		"One or two sentences saying what this sheet is. Godot shows them in the Create Node dialog, and the sheet's head shows them on its own band.")
+	_sheet_type_autoload_edit = _line("GameState")
+	_add_row(grid, "autoload", "Autoload name", _sheet_type_autoload_edit,
+		"The name every other sheet writes to reach this one. It lives in project.godot, not in this file.")
 	# What an Editor plugin ADDS to the editor. Ticking a box is the whole authoring gesture: on
-	# OK the sheet arrives with the pair of events that capability needs (add it when the plugin is
+	# Apply the sheet arrives with the pair of events that capability needs (add it when the plugin is
 	# enabled, take it away again when it is disabled). Seeding is additive and idempotent - a box
 	# whose actions are already on the sheet writes nothing, so reopening the dialog is safe.
 	_plugin_capabilities_box = VBoxContainer.new()
-	_plugin_capabilities_box.add_child(EventSheetPopupUI.hint_label(
-		EventSheetL10n.translate("What this plugin adds to the editor. Each tick arrives as a pair of events: added when the plugin is enabled, removed when it is disabled."), 440.0))
 	for capability: Dictionary in PLUGIN_CAPABILITIES:
 		var check: CheckBox = CheckBox.new()
 		check.text = EventSheetL10n.translate(str(capability["label"]))
+		check.tooltip_text = EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate(
+			"Each tick arrives as a pair of events: added when the plugin is enabled, removed when it is disabled."))
 		_plugin_capabilities_box.add_child(check)
 		_plugin_capability_checks[str(capability["key"])] = check
-	ident_box.add_child(_plugin_capabilities_box)
-	# The first validation problem, said where the fields are; the class line itself is the band.
-	_problem = EventSheetPopupUI.StateNote.new(440.0)
-	ident_box.add_child(_problem)
-	_rename_reach = EventSheetPopupUI.hint_label("", 440.0)
-	_rename_reach.visible = false
-	ident_box.add_child(_rename_reach)
-	_identity_card = EventSheetPopupUI.titled_card(EventSheetL10n.translate("Identity"), ident_box)
-	form.add_child(_identity_card)
+	_add_row(grid, "plugin_capabilities", "Adds", _plugin_capabilities_box)
+	_sheet_type_tool_check = CheckBox.new()
+	_sheet_type_tool_check.text = EventSheetL10n.translate("Runs in the editor too")
+	_add_row(grid, "tool", "Editor", _sheet_type_tool_check,
+		"@tool: the script runs inside the editor as well as in the game, so its events fire while you are building the scene.")
+	_code_edit = LineEdit.new()
+	_code_edit.editable = false
+	var theme: Theme = EventSheetPopupUI.editor_theme()
+	if theme != null and theme.has_font("source", "EditorFonts"):
+		_code_edit.add_theme_font_override("font", theme.get_font("source", "EditorFonts"))
+	_add_row(grid, "code", "Code", _code_edit)
+	_advanced_switch = CheckButton.new()
+	_advanced_switch.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_advanced_switch.toggled.connect(func(pressed: bool) -> void: _set_more_expanded(pressed))
+	_add_row(grid, "advanced", "Advanced", _advanced_switch, "", false)
+	# Family flag (horizontal abstraction): a named sheet's instances are collected into
+	# group family_<class>, so other sheets can write ONE rule over all of them ("for each Enemy: …").
+	_sheet_type_family_check = CheckBox.new()
+	_sheet_type_family_check.text = EventSheetL10n.translate("One rule can target every instance")
+	_add_row(grid, "family", "Family", _sheet_type_family_check,
+		"Every instance joins one group named after the class, so another sheet can write one rule over all of them.")
+	_sheet_type_tags_edit = _line("movement, retro, jam")
+	_add_row(grid, "tags", "Tags", _sheet_type_tags_edit, "Words to find this add-on by, separated by commas.")
+	_sheet_type_includes_edit = _line("res://shared/enemy.tres")
+	_add_row(grid, "includes", "Includes", _sheet_type_includes_edit,
+		"Add-on sheets compiled into this one, as paths separated by commas.")
+	_sheet_type_uses_edit = _line("ScreenShake, MathHelpers")
+	_add_row(grid, "uses", "Uses", _sheet_type_uses_edit,
+		"Add-on classes this sheet owns a helper instance of, separated by commas.")
+	_sheet_type_requires_edit = _line("ScreenShake")
+	_add_row(grid, "requires", "Requires", _sheet_type_requires_edit,
+		"Sibling behaviours this one needs. A warning badge shows when one is missing.")
 	for edit: LineEdit in [_sheet_type_name_edit, _sheet_type_host_edit, _sheet_type_autoload_edit]:
 		edit.text_changed.connect(func(_text: String) -> void: _refresh_identity_preview())
-	# "More" disclosure - the composition wiring (tags, includes, uses, requires). Collapsed on
-	# every open so the everyday read stays short; power users expand it deliberately.
-	_more_toggle = Button.new()
-	_more_toggle.toggle_mode = true
-	_more_toggle.flat = true
-	_more_toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_more_toggle.text = "▸ " + EventSheetL10n.translate("More (tags, includes, uses, requires)")
-	_more_toggle.toggled.connect(func(pressed: bool) -> void: _set_more_expanded(pressed))
-	form.add_child(_more_toggle)
-	var more_box: VBoxContainer = EventSheetPopupUI.form_box()
-	_sheet_type_tags_edit = _dock._sheet_type_glue.add_sheet_type_field(more_box, EventSheetL10n.translate("Tags (comma-separated)"), "movement, retro, jam")
-	_sheet_type_includes_edit = _dock._sheet_type_glue.add_sheet_type_field(more_box, EventSheetL10n.translate("Includes (addon sheets)"), "res://eventsheet_addons/screen_shake/screen_shake.tres, …")
-	_sheet_type_uses_edit = _dock._sheet_type_glue.add_sheet_type_field(more_box, EventSheetL10n.translate("Uses (addon classes)"),
-		EventSheetL10n.translate("ScreenShake, MathHelpers - owned helper instances"))
-	_sheet_type_requires_edit = _dock._sheet_type_glue.add_sheet_type_field(more_box, EventSheetL10n.translate("Requires (sibling behaviors)"),
-		EventSheetL10n.translate("ScreenShake - shows a warning badge when missing"))
-	_more_card = EventSheetPopupUI.titled_card(EventSheetL10n.translate("More options"), more_box)
-	_more_card.visible = false
-	form.add_child(_more_card)
-	# ONE help strip at the foot, describing whatever field or kind is focused. No READS AS
-	# line: the sheet's own head, right above this dialog, IS the preview of what these fields write.
-	_help_strip = EventSheetPopupUI.help_strip(
-		EventSheetL10n.translate("Kind · %s") % EventSheetL10n.translate(TYPE_LABELS[0]),
-		EventSheetL10n.translate(TYPE_HINTS[0]), "", "", 440.0)
-	form.add_child(_help_strip)
-	_help_strip.follow_option(_sheet_type_option, _kind_help)
-	_help_strip.follow(_sheet_type_name_edit, EventSheetL10n.translate("Name · class_name"),
-		EventSheetL10n.translate("How this script is known to the project and the Add Node dialog. Letters, digits and underscores; it must not be a class Godot already has."))
-	_help_strip.follow(_sheet_type_host_edit, EventSheetL10n.translate("Extends"),
-		EventSheetL10n.translate("The class this sheet builds on: everything that class can do, this sheet can do. Type to get suggestions, or drop a node from the Scene dock onto this dialog."))
-	_help_strip.follow(_sheet_type_icon_edit, EventSheetL10n.translate("Icon · @icon"),
-		EventSheetL10n.translate("The image Godot shows for this class in the Scene dock and the Add Node dialog. Any res:// image; Browse… picks one."))
-	_help_strip.follow(_sheet_type_description_edit, EventSheetL10n.translate("Description · ##"),
-		EventSheetL10n.translate("One or two sentences saying what this sheet is. Godot shows them in the Create Node dialog, and the sheet's head shows them on its own band."))
-	_help_strip.follow(_sheet_type_autoload_edit, EventSheetL10n.translate("Autoload name"),
-		EventSheetL10n.translate("The name every other sheet writes to reach this one. It lives in project.godot, not in this file."))
-	_help_strip.follow(_sheet_type_tool_check, EventSheetL10n.translate("Runs in the editor too · @tool"),
-		EventSheetL10n.translate("The script runs inside the editor as well as in the game, so its events fire while you are building the scene."))
-	_foot_note = Label.new()
-	_foot_note.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
-	var foot: Node = _sheet_type_dialog.get_ok_button().get_parent()
-	foot.add_child(_foot_note)
-	foot.move_child(_foot_note, 0)
+	for edit: LineEdit in [_sheet_type_name_edit, _sheet_type_host_edit, _sheet_type_autoload_edit,
+			_sheet_type_icon_edit, _sheet_type_tags_edit, _sheet_type_includes_edit,
+			_sheet_type_uses_edit, _sheet_type_requires_edit]:
+		_sheet_type_dialog.register_text_enter(edit)
+		edit.keep_editing_on_text_submit = true
 
 
-## Applies the chosen type's field set: hint text, row visibility, and the host label wording
-## ("Acts on" for a behavior, "Extends" for a data asset). Values are never touched - hiding is
-## purely visual, so OK without edits round-trips the sheet unchanged.
+static func _line(placeholder: String) -> LineEdit:
+	var edit: LineEdit = LineEdit.new()
+	edit.placeholder_text = placeholder
+	return edit
+
+
+## One row of the grid: the name with a colon, the field, and the help as the tooltip of both.
+func _add_row(grid: GridContainer, key: String, words: String, field: Control, help: String = "",
+		colon: bool = true) -> void:
+	var label: Label = Label.new()
+	label.text = EventSheetL10n.translate(words) + (":" if colon else "")
+	label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if field is VBoxContainer else Control.SIZE_FILL
+	if not help.is_empty():
+		var said: String = EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate(help))
+		label.tooltip_text = said
+		label.mouse_filter = Control.MOUSE_FILTER_STOP
+		field.tooltip_text = said
+		if field is HBoxContainer:
+			(field.get_child(0) as Control).tooltip_text = said
+	grid.add_child(label)
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL if not (field is CheckButton) else Control.SIZE_SHRINK_BEGIN
+	grid.add_child(field)
+	_rows[key] = [label, field]
+
+
+## The one line under a field, lined up with the field rather than its name. Hidden until it says something.
+func _add_problem(grid: GridContainer) -> EventSheetPopupUI.StateNote:
+	var under: Control = Control.new()
+	under.visible = false
+	grid.add_child(under)
+	var note: EventSheetPopupUI.StateNote = EventSheetPopupUI.StateNote.new(EventSheetPalette.scaled_f(PROBLEM_WIDTH))
+	note.plain = true
+	grid.add_child(note)
+	note.visibility_changed.connect(func() -> void: under.visible = note.visible)
+	return note
+
+
+func _show_row(key: String, shown: bool) -> void:
+	for cell: Control in _rows[key]:
+		cell.visible = shown
+
+
+## A field with one icon button after it (words stand in where the editor's icons are not there).
+func _with_button(field: LineEdit, icon_name: String, help: String, on_pressed: Callable) -> HBoxContainer:
+	var line: HBoxContainer = HBoxContainer.new()
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(field)
+	var button: Button = Button.new()
+	var theme: Theme = EventSheetPopupUI.editor_theme()
+	if theme != null and theme.has_icon(icon_name, "EditorIcons"):
+		button.icon = theme.get_icon(icon_name, "EditorIcons")
+	else:
+		button.text = "…"
+	button.tooltip_text = EventSheetL10n.translate(help)
+	button.pressed.connect(on_pressed)
+	line.add_child(button)
+	return line
+
+
+func _build_host_field() -> HBoxContainer:
+	_sheet_type_host_edit = _line("CharacterBody2D")
+	# As-you-type class suggestions, through the ONE completion popup every field in this editor
+	# uses: the caret stays in the LineEdit, Tab or Enter accepts, Escape keeps what was typed. The
+	# list is this field's own curated one - the classes that make sense to extend - carrying each
+	# class's editor icon, and for the common ones what each is, in words.
+	EventSheetCompletionPopup.attach_entries(_sheet_type_host_edit, func(typed: String) -> Array[Dictionary]:
+		var offered: Array[Dictionary] = []
+		for candidate: String in host_candidates(typed):
+			offered.append({"text": candidate, "detail": _common_words(candidate),
+				"kind": EventSheetCompletions.KIND_CLASS, "icon": _class_icon(candidate)})
+		return offered)
+	return _with_button(_sheet_type_host_edit, "ClassList", "Choose a class…", _pick_host_class)
+
+
+## "2D Character - moves and collides" for a class of the curated shortlist, "" for any other.
+static func _common_words(class_id: String) -> String:
+	for entry: Dictionary in COMMON_HOSTS:
+		if str(entry["host"]) == class_id:
+			return EventSheetL10n.translate(str(entry["label"])).get_slice(" (", 0)
+	return ""
+
+
+## Godot's own Create New Node window, started on what the box holds. A script it hands back goes in
+## as its class_name, because the head of the sheet writes a type and not a path.
+func _pick_host_class() -> void:
+	if not Engine.is_editor_hint() or not Engine.has_singleton("EditorInterface"):
+		return
+	var base: StringName = &"Node"
+	if _selected_type() == 5:
+		base = &"Resource"
+	elif _selected_type() == 10:
+		base = &"Object"
+	var window: Window = _sheet_type_dialog
+	# Two exclusive windows cannot share one parent, so this dialog steps aside while the other is open.
+	window.exclusive = false
+	Engine.get_singleton("EditorInterface").popup_create_dialog(func(chosen: Variant) -> void:
+		var picked: String = str(chosen)
+		if picked.begins_with("res://"):
+			var script: Script = load(picked) as Script
+			picked = str(script.get_global_name()) if script != null else ""
+		if not picked.is_empty():
+			_sheet_type_host_edit.text = picked
+			_refresh_identity_preview(),
+		base, _sheet_type_host_edit.text.strip_edges(), EventSheetL10n.translate("Choose a class…"), [])
+	for create_window: Node in window.get_tree().root.find_children("*", "CreateDialog", true, false):
+		var create: Window = create_window as Window
+		if create != null and create.visible:
+			create.visibility_changed.connect(func() -> void:
+				if not create.visible and is_instance_valid(window):
+					window.set_deferred("exclusive", true), CONNECT_ONE_SHOT)
+
+
+## Tab leaves the description for the next field, as it does from every other box.
+func _tab_moves_on(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if key == null or not key.pressed or (key.keycode != KEY_TAB and key.keycode != KEY_BACKTAB):
+		return
+	_sheet_type_description_edit.accept_event()
+	var back: bool = key.shift_pressed or key.keycode == KEY_BACKTAB
+	var next: Control = _sheet_type_description_edit.find_prev_valid_focus() if back \
+		else _sheet_type_description_edit.find_next_valid_focus()
+	if next != null:
+		next.grab_focus()
+
+
+## The description box is as tall as what it holds, up to a few lines; past that it scrolls its text.
+func _fit_description() -> void:
+	var edit: TextEdit = _sheet_type_description_edit
+	var lines: int = edit.get_line_count()
+	for line: int in edit.get_line_count():
+		lines += edit.get_line_wrap_count(line)
+	var long: bool = lines > DESCRIPTION_LINES
+	edit.scroll_fit_content_height = not long
+	var box: StyleBox = edit.get_theme_stylebox("normal")
+	var around: float = box.get_minimum_size().y if box != null else 0.0
+	edit.custom_minimum_size.y = edit.get_line_height() * DESCRIPTION_LINES + around if long else 0.0
+	_refit()
+
+
+## The window closes up again when a line or a row goes away.
+func _refit() -> void:
+	if _sheet_type_dialog != null and _sheet_type_dialog.visible:
+		_sheet_type_dialog.reset_size.call_deferred()
+
+
+## Applies the chosen type's field set. Values are never touched - hiding is purely visual, so Apply
+## without edits round-trips the sheet unchanged.
 func _refresh_type_ui() -> void:
 	var type_index: int = _selected_type()
 	var shown: Dictionary = field_visibility(type_index)
-	_sheet_type_name_edit.get_parent().visible = bool(shown["name"])
-	_sheet_type_icon_edit.get_parent().visible = bool(shown["icon"])
-	_sheet_type_description_edit.get_parent().visible = bool(shown["description"])
-	_sheet_type_host_edit.get_parent().visible = bool(shown["host"])
-	_sheet_type_autoload_edit.get_parent().visible = bool(shown["autoload"])
-	_sheet_type_family_check.visible = bool(shown["family"])
-	_plugin_capabilities_box.visible = bool(shown["plugin_capabilities"])
-	match type_index:
-		2:
-			_host_label.text = EventSheetL10n.translate("Acts on (parent)")
-		5:
-			_host_label.text = EventSheetL10n.translate("Extends (data type)")
-		_:
-			_host_label.text = EventSheetL10n.translate("Extends")
-	_host_menu.visible = type_index != 5  # the node shortlist makes no sense for a Resource host
-	EventSheetPopupUI.follow_description(_sheet_type_option)
+	for key: String in ["name", "icon", "description", "host", "autoload", "plugin_capabilities"]:
+		_show_row(key, bool(shown[key]))
+	_show_row("family", bool(shown["family"]) and _advanced_switch.button_pressed)
+	_sheet_type_option.tooltip_text = EventSheetPopupUI.wrapped_tooltip(
+		EventSheetL10n.translate(TYPE_HINTS[type_index]))
+	_fit_description()
 	_refresh_identity_preview()
-	if _sheet_type_dialog.visible:
-		_sheet_type_dialog.reset_size()
 
 
 ## The editor's own icon for a class, or its Script glyph for one the editor has no picture of -
@@ -609,24 +701,22 @@ func _refresh_identity_preview() -> void:
 	var preview: String = identity_preview(_selected_type(), _sheet_type_name_edit.text,
 		_sheet_type_host_edit.text, _sheet_type_autoload_edit.text, own_class_name)
 	var blocked: bool = preview_blocks_apply(preview)
-	# An unknown host is the only problem the Extends field owns; every other one is the Name's.
+	# An unknown class is the only problem Works on owns; every other one is the Name's.
 	var host_bad: bool = blocked and preview.begins_with("x Unknown class")
-	_band.show_row("", band_line(preview, _sheet_type_name_edit.text, _sheet_type_host_edit.text),
-		EventSheetL10n.translate("Ships as"))
-	_problem.say(preview.trim_prefix("x ") if blocked else "")
+	_code_edit.text = code_line(preview, _sheet_type_name_edit.text, _sheet_type_host_edit.text)
+	_code_edit.tooltip_text = _code_edit.text
+	_host_problem.say(preview.trim_prefix("x ") if host_bad else "")
+	_name_problem.say(preview.trim_prefix("x ") if blocked and not host_bad else "")
 	EventSheetPopupUI.mark_field(_sheet_type_host_edit, host_bad)
 	EventSheetPopupUI.mark_field(_sheet_type_name_edit, blocked and not host_bad)
-	var to_fix: String = _host_label.text.get_slice(" (", 0) if host_bad else EventSheetL10n.translate("Name")
-	_foot_note.text = EventSheetL10n.translate("Fix %s first") % to_fix if blocked else ""
-	var line: String = _band.words_label.text
-	_help_strip.set_reading("", line.substr(line.find("extends")) if not blocked else "")
 	_sheet_type_dialog.get_ok_button().disabled = blocked
 	_refresh_rename_reach(own_class_name, blocked)
+	_refit()
 
 
-## The class line the band shows: the preview's own line, or - while there is a problem - the line
+## The class line the Code box shows: the preview's own line, or - while there is a problem - the line
 ## with a "?" where the field that is wrong goes.
-static func band_line(preview: String, typed_name: String, typed_host: String) -> String:
+static func code_line(preview: String, typed_name: String, typed_host: String) -> String:
 	if not preview_blocks_apply(preview):
 		return preview.trim_prefix("Ships as:  ")
 	if not preview.begins_with("x Unknown class"):
@@ -635,7 +725,7 @@ static func band_line(preview: String, typed_name: String, typed_host: String) -
 
 
 ## A new Name on a named class renames every use of it, other files included, so the dialog says how
-## far that reaches before OK - not only on the status line once the files are written.
+## far that reaches before Apply - not only on the status line once the files are written.
 func _refresh_rename_reach(own_class_name: String, blocked: bool) -> void:
 	var typed: String = _sheet_type_name_edit.text.strip_edges()
 	var renaming: bool = bool(field_visibility(_selected_type()).get("name", false)) \
@@ -643,8 +733,7 @@ func _refresh_rename_reach(own_class_name: String, blocked: bool) -> void:
 		and typed != own_class_name.strip_edges() and not blocked
 	if renaming and _rename_reach_text.is_empty():
 		_rename_reach_text = _dock._head_actions.class_rename_reach_text()
-	_rename_reach.text = _rename_reach_text if renaming else ""
-	_rename_reach.visible = renaming
+	_rename_reach.say(_rename_reach_text if renaming else "", EventSheetPopupUI.TONE_WARNING)
 
 
 ## True when the identity line is reporting a problem rather than a preview - the dialog's OK
@@ -654,13 +743,13 @@ static func preview_blocks_apply(preview_text: String) -> bool:
 
 
 func _set_more_expanded(expanded: bool) -> void:
-	if _more_toggle == null:
+	if _advanced_switch == null:
 		return
-	_more_toggle.set_pressed_no_signal(expanded)
-	_more_toggle.text = ("▾ " if expanded else "▸ ") + EventSheetL10n.translate("More (tags, includes, uses, requires)")
-	_more_card.visible = expanded
-	if _sheet_type_dialog != null and _sheet_type_dialog.visible:
-		_sheet_type_dialog.reset_size()
+	_advanced_switch.set_pressed_no_signal(expanded)
+	for key: String in ["tags", "includes", "uses", "requires"]:
+		_show_row(key, expanded)
+	_show_row("family", expanded and bool(field_visibility(_selected_type())["family"]))
+	_refit()
 
 
 func _on_sheet_type_confirmed() -> void:

@@ -12104,3 +12104,22 @@ Not listed: %d file(s) of the shipped behaviours,Не показаны: файл
 %d other sheet(s) are saved at once. Ctrl+Z does not undo that.,Другие листы (%d) сохраняются сразу. Ctrl+Z это не отменит.
 %d other file(s) use this name and are not changed.,Это имя есть и в других файлах (%d); они не меняются.
 %d scene or resource file(s) are not changed: see the list.,Файлы сцен или ресурсов без изменений: %d — см. список.
+Shown in Create New Node,Видно в окне создания узла
+"Each tick arrives as a pair of events: added when the plugin is enabled, removed when it is disabled.","Каждая отметка даёт пару событий: добавить при включении плагина, убрать при отключении."
+Runs in the editor too,Работает и в редакторе
+One rule can target every instance,Одно правило для всех экземпляров
+Choose a class…,Выбрать класс…
+Editor,Редактор
+Advanced,Дополнительно
+Tags,Теги
+Includes,Включает
+Uses,Использует
+Requires,Требует
+Choose a file…,Выбрать файл…
+The image Godot shows for this class in the Scene dock and the Add Node dialog. Any res:// image.,Значок класса в панели сцены и окне добавления узла. Любое изображение res://.
+"@tool: the script runs inside the editor as well as in the game, so its events fire while you are building the scene.","@tool: скрипт работает и в редакторе, и в игре, поэтому события срабатывают, пока вы строите сцену."
+"Every instance joins one group named after the class, so another sheet can write one rule over all of them.","Все экземпляры входят в группу с именем класса, и другой лист может писать одно правило на всех."
+"Words to find this add-on by, separated by commas.",Слова для поиска дополнения через запятую.
+"Add-on sheets compiled into this one, as paths separated by commas.","Листы дополнений, собираемые в этот; пути через запятую."
+"Add-on classes this sheet owns a helper instance of, separated by commas.","Классы дополнений, экземпляром которых владеет лист; через запятую."
+Sibling behaviours this one needs. A warning badge shows when one is missing.,"Нужные соседние поведения. Если какого-то нет, появляется значок."

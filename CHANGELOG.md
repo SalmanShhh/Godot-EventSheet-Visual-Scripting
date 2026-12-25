@@ -4,6 +4,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: Sheet Type is a plain form
+
+- Kind, Name, Works on, Icon, Description, Editor and Code, with Apply and Cancel. Family, tags, includes, uses and requires are behind Advanced, which opens by itself when one of them is set. Works on has Godot's own class picker beside it.
+- The explaining lines are tooltips, and what is wrong with a name or a class is one line under its field.
+
 ### Changed: Rename is one field and one list of changes
 
 - New name, then a tree of every match grouped by file. A ticked line is written by Rename; an unticked one is named and left as it is (another file that uses the name, a mention inside quotes, a scene that cannot be rewritten). The same matches are renamed as before.

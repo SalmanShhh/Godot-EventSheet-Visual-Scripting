@@ -12104,3 +12104,22 @@ Not listed: %d file(s) of the shipped behaviours,Non listés : %d fichier(s) des
 %d other sheet(s) are saved at once. Ctrl+Z does not undo that.,%d autre(s) feuille(s) enregistrée(s) aussitôt. Ctrl+Z ne l'annule pas.
 %d other file(s) use this name and are not changed.,%d autre(s) fichier(s) utilisent ce nom et ne sont pas modifiés.
 %d scene or resource file(s) are not changed: see the list.,%d fichier(s) de scène ou de ressource non modifié(s) : voir la liste.
+Shown in Create New Node,Affiché dans Créer un nouveau nœud
+"Each tick arrives as a pair of events: added when the plugin is enabled, removed when it is disabled.","Chaque case arrive en deux événements : ajouté à l'activation du plugin, retiré à sa désactivation."
+Runs in the editor too,S'exécute aussi dans l'éditeur
+One rule can target every instance,Une règle peut viser toutes les instances
+Choose a class…,Choisir une classe…
+Editor,Éditeur
+Advanced,Avancé
+Tags,Étiquettes
+Includes,Inclut
+Uses,Utilise
+Requires,Nécessite
+Choose a file…,Choisir un fichier…
+The image Godot shows for this class in the Scene dock and the Add Node dialog. Any res:// image.,L'image que Godot montre pour cette classe dans le dock Scène et à l'ajout d'un nœud. Toute image res://.
+"@tool: the script runs inside the editor as well as in the game, so its events fire while you are building the scene.","@tool : le script tourne dans l'éditeur comme dans le jeu, ses événements se déclenchent pendant que vous bâtissez la scène."
+"Every instance joins one group named after the class, so another sheet can write one rule over all of them.",Chaque instance rejoint un groupe au nom de la classe : une autre feuille peut écrire une règle pour toutes.
+"Words to find this add-on by, separated by commas.","Mots pour trouver cette extension, séparés par des virgules."
+"Add-on sheets compiled into this one, as paths separated by commas.","Feuilles d'extension compilées dans celle-ci, en chemins séparés par des virgules."
+"Add-on classes this sheet owns a helper instance of, separated by commas.","Classes d'extension dont cette feuille possède une instance, séparées par des virgules."
+Sibling behaviours this one needs. A warning badge shows when one is missing.,Comportements voisins nécessaires. Un avertissement apparaît s'il en manque un.

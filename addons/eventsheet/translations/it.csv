@@ -12104,3 +12104,22 @@ Not listed: %d file(s) of the shipped behaviours,Non elencati: %d file dei compo
 %d other sheet(s) are saved at once. Ctrl+Z does not undo that.,%d altro/i foglio/i salvati subito. Ctrl+Z non lo annulla.
 %d other file(s) use this name and are not changed.,Altri %d file usano questo nome e non vengono modificati.
 %d scene or resource file(s) are not changed: see the list.,%d file di scena o risorsa non modificati: vedi l'elenco.
+Shown in Create New Node,Mostrato in Crea nuovo nodo
+"Each tick arrives as a pair of events: added when the plugin is enabled, removed when it is disabled.","Ogni spunta arriva come coppia di eventi: aggiunto quando il plugin è attivato, rimosso quando è disattivato."
+Runs in the editor too,Funziona anche nell'editor
+One rule can target every instance,Una regola può riguardare tutte le istanze
+Choose a class…,Scegli una classe…
+Editor,Editor
+Advanced,Avanzate
+Tags,Tag
+Includes,Include
+Uses,Usa
+Requires,Richiede
+Choose a file…,Scegli un file…
+The image Godot shows for this class in the Scene dock and the Add Node dialog. Any res:// image.,L'immagine che Godot mostra per questa classe nel pannello Scena e nell'aggiunta di nodi. Qualsiasi immagine res://.
+"@tool: the script runs inside the editor as well as in the game, so its events fire while you are building the scene.","@tool: lo script funziona nell'editor e nel gioco, quindi i suoi eventi scattano mentre costruisci la scena."
+"Every instance joins one group named after the class, so another sheet can write one rule over all of them.","Ogni istanza entra in un gruppo col nome della classe, così un altro foglio può scrivere una regola per tutte."
+"Words to find this add-on by, separated by commas.","Parole per trovare questo componente, separate da virgole."
+"Add-on sheets compiled into this one, as paths separated by commas.","Fogli componente compilati in questo, come percorsi separati da virgole."
+"Add-on classes this sheet owns a helper instance of, separated by commas.","Classi componente di cui questo foglio possiede un'istanza, separate da virgole."
+Sibling behaviours this one needs. A warning badge shows when one is missing.,Comportamenti fratelli necessari. Se ne manca uno compare un avviso.

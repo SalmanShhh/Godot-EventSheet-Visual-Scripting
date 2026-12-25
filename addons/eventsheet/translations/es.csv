@@ -12104,3 +12104,22 @@ Not listed: %d file(s) of the shipped behaviours,Sin listar: %d archivo(s) de lo
 %d other sheet(s) are saved at once. Ctrl+Z does not undo that.,Se guardan al instante %d hoja(s) más. Ctrl+Z no lo deshace.
 %d other file(s) use this name and are not changed.,Otros %d archivo(s) usan este nombre y no se cambian.
 %d scene or resource file(s) are not changed: see the list.,%d archivo(s) de escena o recurso no se cambian: ver la lista.
+Shown in Create New Node,Se muestra en Crear nuevo nodo
+"Each tick arrives as a pair of events: added when the plugin is enabled, removed when it is disabled.",Cada casilla llega como un par de eventos: se añade al activar el plugin y se quita al desactivarlo.
+Runs in the editor too,También se ejecuta en el editor
+One rule can target every instance,Una regla puede apuntar a todas las instancias
+Choose a class…,Elegir una clase…
+Editor,Editor
+Advanced,Avanzado
+Tags,Etiquetas
+Includes,Incluye
+Uses,Usa
+Requires,Requiere
+Choose a file…,Elegir un archivo…
+The image Godot shows for this class in the Scene dock and the Add Node dialog. Any res:// image.,La imagen que Godot muestra para esta clase en el panel Escena y al añadir un nodo. Cualquier imagen res://.
+"@tool: the script runs inside the editor as well as in the game, so its events fire while you are building the scene.","@tool: el script se ejecuta en el editor y en el juego, así que sus eventos saltan mientras construyes la escena."
+"Every instance joins one group named after the class, so another sheet can write one rule over all of them.","Cada instancia entra en un grupo con el nombre de la clase, así otra hoja puede escribir una regla para todas."
+"Words to find this add-on by, separated by commas.","Palabras para encontrar este complemento, separadas por comas."
+"Add-on sheets compiled into this one, as paths separated by commas.","Hojas complemento compiladas en esta, como rutas separadas por comas."
+"Add-on classes this sheet owns a helper instance of, separated by commas.","Clases complemento de las que esta hoja tiene una instancia propia, separadas por comas."
+Sibling behaviours this one needs. A warning badge shows when one is missing.,"Comportamientos hermanos que este necesita. Si falta uno, aparece un aviso."

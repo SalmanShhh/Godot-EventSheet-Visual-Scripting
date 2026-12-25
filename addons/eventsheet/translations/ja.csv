@@ -12104,3 +12104,22 @@ Not listed: %d file(s) of the shipped behaviours,一覧にない同梱ビヘイ�
 %d other sheet(s) are saved at once. Ctrl+Z does not undo that.,他の %d シートはすぐに保存されます。Ctrl+Z では戻りません。
 %d other file(s) use this name and are not changed.,他の %d ファイルもこの名前を使っていますが、変更されません。
 %d scene or resource file(s) are not changed: see the list.,%d 件のシーンまたはリソースは変更されません: 一覧を参照。
+Shown in Create New Node,「ノードを新規作成」に表示
+"Each tick arrives as a pair of events: added when the plugin is enabled, removed when it is disabled.",チェックごとに2つのイベントが追加されます: 有効化で追加、無効化で削除。
+Runs in the editor too,エディターでも実行
+One rule can target every instance,1つのルールで全インスタンスを対象にできる
+Choose a class…,クラスを選択…
+Editor,エディター
+Advanced,詳細設定
+Tags,タグ
+Includes,取り込み
+Uses,使用
+Requires,必要
+Choose a file…,ファイルを選択…
+The image Godot shows for this class in the Scene dock and the Add Node dialog. Any res:// image.,シーンドックとノード追加でこのクラスに表示される画像。res:// の任意の画像。
+"@tool: the script runs inside the editor as well as in the game, so its events fire while you are building the scene.",@tool: スクリプトはゲームだけでなくエディターでも動くため、シーン作成中にもイベントが発生します。
+"Every instance joins one group named after the class, so another sheet can write one rule over all of them.",全インスタンスがクラス名のグループに入り、別のシートがまとめて扱うルールを書けます。
+"Words to find this add-on by, separated by commas.",このアドオンを探すための語句。カンマ区切り。
+"Add-on sheets compiled into this one, as paths separated by commas.",このシートに組み込むアドオンシート。パスをカンマ区切りで。
+"Add-on classes this sheet owns a helper instance of, separated by commas.",このシートが補助インスタンスを持つアドオンクラス。カンマ区切り。
+Sibling behaviours this one needs. A warning badge shows when one is missing.,このビヘイビアに必要な兄弟ビヘイビア。欠けていると警告が出ます。

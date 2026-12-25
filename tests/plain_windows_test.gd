@@ -17,17 +17,17 @@ const CHROME := 90.0
 
 ## The most words each window may show before anything is typed.
 const WORD_LIMITS: Dictionary = {"Welcome": 45, "Replace Object References": 8, "Parameters": 30, "Start": 6,
-	"Rename receipt": 6}
+	"Rename receipt": 6, "Sheet Type": 30}
 
 ## Every window that did not keep the rules when they were written, and is not redone yet.
 const NOT_YET_REDONE: Array[String] = [
 	"Theme Editor", "Saving your game", "Words", "Docs Housekeeping", "Inspector Designer",
 	"Lift Workbench", "Project View", "Optimise this sheet",
 	"Your game in other languages", "Add variable", "Scripts in event sheets", "Create function",
-	"States", "Sheet Type", "Tidy behaviours",
+	"States", "Tidy behaviours",
 ]
 ## How long that list was at its longest.
-const MOST_NOT_REDONE := 15
+const MOST_NOT_REDONE := 14
 
 
 static func run() -> bool:
@@ -71,13 +71,13 @@ static func run() -> bool:
 	start._fill()
 	ok = _measure("Start", start._window) and ok
 	dock.free()
-	ok = _rename() and ok
+	ok = _rename_and_sheet_type() and ok
 	host.free()
 	return ok
 
 
-## Rename over a variable, opened the way the dock opens it.
-static func _rename() -> bool:
+## Rename over a variable and Sheet Type over a behaviour, opened the way the dock opens them.
+static func _rename_and_sheet_type() -> bool:
 	var dock: EventSheetDock = EventSheetEditor.new() as EventSheetDock
 	var sheet: EventSheetResource = EventSheetResource.new()
 	sheet.host_class = "CharacterBody2D"
@@ -89,6 +89,8 @@ static func _rename() -> bool:
 	dock.setup(sheet)
 	dock.open_rename_receipt(unused)
 	var ok: bool = _measure("Rename receipt", dock._rename_receipt._dialog)
+	dock._sheet_type.open()
+	ok = _measure("Sheet Type", dock._sheet_type._sheet_type_dialog) and ok
 	dock.free()
 	return ok
 

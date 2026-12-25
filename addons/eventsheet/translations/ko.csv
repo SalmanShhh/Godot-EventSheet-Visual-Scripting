@@ -12104,3 +12104,22 @@ Not listed: %d file(s) of the shipped behaviours,목록에 없음: 기본 제공
 %d other sheet(s) are saved at once. Ctrl+Z does not undo that.,다른 시트 %d개가 바로 저장됩니다. Ctrl+Z로 되돌릴 수 없습니다.
 %d other file(s) use this name and are not changed.,다른 파일 %d개가 이 이름을 쓰며 바뀌지 않습니다.
 %d scene or resource file(s) are not changed: see the list.,장면 또는 리소스 파일 %d개는 바뀌지 않음: 목록을 보세요.
+Shown in Create New Node,새 노드 만들기에 표시됨
+"Each tick arrives as a pair of events: added when the plugin is enabled, removed when it is disabled.","체크마다 이벤트 두 개가 생깁니다: 플러그인을 켜면 추가, 끄면 제거."
+Runs in the editor too,에디터에서도 실행
+One rule can target every instance,규칙 하나로 모든 인스턴스를 대상으로
+Choose a class…,클래스 선택…
+Editor,에디터
+Advanced,고급
+Tags,태그
+Includes,포함
+Uses,사용
+Requires,필요
+Choose a file…,파일 선택…
+The image Godot shows for this class in the Scene dock and the Add Node dialog. Any res:// image.,장면 독과 노드 추가 창에서 이 클래스에 표시되는 이미지. 아무 res:// 이미지.
+"@tool: the script runs inside the editor as well as in the game, so its events fire while you are building the scene.",@tool: 스크립트가 게임뿐 아니라 에디터에서도 실행되어 장면을 만드는 동안 이벤트가 발생합니다.
+"Every instance joins one group named after the class, so another sheet can write one rule over all of them.","모든 인스턴스가 클래스 이름의 그룹에 들어가, 다른 시트가 한 규칙으로 모두 다룰 수 있습니다."
+"Words to find this add-on by, separated by commas.",이 애드온을 찾는 단어. 쉼표로 구분.
+"Add-on sheets compiled into this one, as paths separated by commas.",이 시트에 함께 컴파일되는 애드온 시트. 경로를 쉼표로 구분.
+"Add-on classes this sheet owns a helper instance of, separated by commas.",이 시트가 도우미 인스턴스를 가지는 애드온 클래스. 쉼표로 구분.
+Sibling behaviours this one needs. A warning badge shows when one is missing.,필요한 형제 동작. 없으면 경고 표시가 나타납니다.

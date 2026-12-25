@@ -49,23 +49,31 @@ static func run() -> bool:
 	passed = _test_host_candidates() and passed
 	passed = _test_ok_waits_for_a_valid_identity() and passed
 	passed = _test_name_change_renames_uses() and passed
-	passed = _test_strip_opens_on_the_sheets_kind() and passed
+	passed = _test_kind_and_advanced() and passed
 	return passed
 
 
-## Opened on a custom node, the help strip names that kind, not the first kind in the list.
-static func _test_strip_opens_on_the_sheets_kind() -> bool:
+## Opened on a custom node, the Kind box says what that kind is on hover, and Advanced is shut until
+## the sheet sets something behind it, when it opens by itself.
+static func _test_kind_and_advanced() -> bool:
 	var sheet: EventSheetResource = EventSheetResource.new()
 	sheet.host_class = "Node"
-	sheet.custom_class_name = "ZzSheetTypeStripProbe"
+	sheet.custom_class_name = "ZzSheetTypeKindProbe"
 	var editor: EventSheetEditor = EventSheetEditor.new()
 	editor.setup(sheet)
 	editor.set_undo_redo_manager(NoopUndoManager.new())
 	var dialog: EventSheetSheetTypeDialog = editor._sheet_type as EventSheetSheetTypeDialog
 	dialog.open()
-	var ok: bool = _check("the strip opens on the kind the sheet is",
-		[dialog._sheet_type_option.get_item_text(dialog._sheet_type_option.selected), dialog._help_strip.heading_label.text],
-		["Custom Node", "Kind · Custom Node"])
+	var said: Array = [dialog._sheet_type_option.get_item_text(dialog._sheet_type_option.selected),
+		dialog._sheet_type_option.tooltip_text.replace("\n", " "), dialog._advanced_switch.button_pressed,
+		dialog._sheet_type_tags_edit.visible]
+	var ok: bool = _check("the kind the sheet is, its line on hover, and Advanced shut", said,
+		["Custom Node", EventSheetSheetTypeDialog.TYPE_HINTS[1], false, false])
+	editor._current_sheet.addon_tags = PackedStringArray(["jam"])
+	dialog.open()
+	ok = _check("a sheet with a tag opens with Advanced open",
+		[dialog._advanced_switch.button_pressed, dialog._sheet_type_tags_edit.visible, dialog._sheet_type_family_check.visible],
+		[true, true, true]) and ok
 	editor.free()
 	return ok
 
@@ -89,24 +97,22 @@ static func _test_ok_waits_for_a_valid_identity() -> bool:
 	dialog._refresh_identity_preview()
 	ok = _check("OK is disabled while the class name is invalid",
 		dialog._sheet_type_dialog.get_ok_button().disabled, true) and ok
-	var bad_name: Array = [dialog._band.words_label.text, dialog._problem.text, dialog._foot_note.text]
+	var bad_name: Array = [dialog._code_edit.text, dialog._name_problem.text, dialog._host_problem.text]
 	dialog._sheet_type_host_edit.text = "CharcterBody2D"
 	dialog._sheet_type_name_edit.text = "Guard"
 	dialog._refresh_identity_preview()
-	var bad_host: Array = [dialog._band.words_label.text, dialog._problem.text, dialog._foot_note.text]
+	var bad_host: Array = [dialog._code_edit.text, dialog._name_problem.text, dialog._host_problem.text]
 	dialog._sheet_type_host_edit.text = "Node2D"
 	dialog._refresh_identity_preview()
-	ok = SUPPORT.pins("sheet_type_band", [
-		["the band puts a ? where the bad name goes, the note says why, the foot says what to fix",
+	ok = SUPPORT.pins("sheet_type_problem", [
+		["the Code box puts a ? where the bad name goes, and the line under Name says why",
 			bad_name, ["class_name ? extends Node2D",
-				"\"My Class\" can't be a class name (letters/digits/underscores, no keywords).", "Fix Name first"]],
-		["an unknown host is the Extends field's problem", bad_host, ["class_name Guard extends ?",
-			"Unknown class \"CharcterBody2D\" - did you mean CharacterBody2D?", "Fix Extends first"]],
-		["a valid identity is the band's class line, and the strip's IN CODE",
-			[dialog._band.words_label.text, dialog._problem.text, dialog._foot_note.text, dialog._help_strip.in_code_value.text],
-			["class_name Guard extends Node2D", "", "", "extends Node2D"]],
-		["the chosen kind's line stays in view", (dialog._sheet_type_option.get_meta("chosen_note") as Label).text,
-			EventSheetSheetTypeDialog.TYPE_HINTS[1]],
+				"\"My Class\" can't be a class name (letters/digits/underscores, no keywords).", ""]],
+		["an unknown class is said under Works on", bad_host, ["class_name Guard extends ?",
+			"", "Unknown class \"CharcterBody2D\" - did you mean CharacterBody2D?"]],
+		["a valid identity is the class line, with nothing under either field",
+			[dialog._code_edit.text, dialog._name_problem.text, dialog._host_problem.text],
+			["class_name Guard extends Node2D", "", ""]],
 	]) and ok
 	ok = _check("OK comes back once the name is valid",
 		dialog._sheet_type_dialog.get_ok_button().disabled, false) and ok

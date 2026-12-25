@@ -12104,3 +12104,22 @@ Not listed: %d file(s) of the shipped behaviours,Nicht aufgeführt: %d Datei(en)
 %d other sheet(s) are saved at once. Ctrl+Z does not undo that.,%d weitere(s) Blatt/Blätter werden sofort gespeichert. Strg+Z nimmt das nicht zurück.
 %d other file(s) use this name and are not changed.,%d weitere Datei(en) verwenden diesen Namen und bleiben unverändert.
 %d scene or resource file(s) are not changed: see the list.,%d Szenen- oder Ressourcendatei(en) bleiben unverändert: siehe Liste.
+Shown in Create New Node,Erscheint in „Neuen Node erstellen“
+"Each tick arrives as a pair of events: added when the plugin is enabled, removed when it is disabled.","Jeder Haken kommt als Ereignispaar: hinzugefügt, wenn das Plugin aktiviert wird, entfernt, wenn es deaktiviert wird."
+Runs in the editor too,Läuft auch im Editor
+One rule can target every instance,Eine Regel kann alle Instanzen treffen
+Choose a class…,Klasse wählen…
+Editor,Editor
+Advanced,Erweitert
+Tags,Tags
+Includes,Bindet ein
+Uses,Nutzt
+Requires,Benötigt
+Choose a file…,Datei wählen…
+The image Godot shows for this class in the Scene dock and the Add Node dialog. Any res:// image.,"Das Bild, das Godot für diese Klasse im Szenen-Dock und im Dialog zum Hinzufügen zeigt. Beliebiges res://-Bild."
+"@tool: the script runs inside the editor as well as in the game, so its events fire while you are building the scene.","@tool: Das Skript läuft im Editor und im Spiel, seine Ereignisse feuern also schon beim Bauen der Szene."
+"Every instance joins one group named after the class, so another sheet can write one rule over all of them.","Jede Instanz tritt einer Gruppe mit dem Klassennamen bei, sodass ein anderes Blatt eine Regel für alle schreiben kann."
+"Words to find this add-on by, separated by commas.","Suchwörter für dieses Add-on, durch Kommas getrennt."
+"Add-on sheets compiled into this one, as paths separated by commas.","Add-on-Blätter, die in dieses einkompiliert werden, als Pfade durch Kommas getrennt."
+"Add-on classes this sheet owns a helper instance of, separated by commas.","Add-on-Klassen, von denen dieses Blatt eine Hilfsinstanz besitzt, durch Kommas getrennt."
+Sibling behaviours this one needs. A warning badge shows when one is missing.,"Geschwister-Verhalten, die dieses braucht. Fehlt eines, erscheint ein Warnzeichen."
