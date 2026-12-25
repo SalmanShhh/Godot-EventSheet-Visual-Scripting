@@ -89,6 +89,12 @@ The Add window and the Quick add box run one search, so the same words give the 
 - **Behaviours you do not have yet** are listed beside your own rows, three at most. Picking one
   opens Add behaviour on it; nothing is added from the Add window.
 - A condition that reads the input event, such as a key press, is added together with On Input.
+  Under another trigger it is not offered: **space pressed** there is Key Is Down.
+- With an event selected, a sentence that tests something (`pressed`, `clicked`, `held`, or one
+  starting with `if`, `when` or `is`) is a condition, which Quick add puts in its own event. Other
+  sentences are actions on the selected event.
+- A signal your sheet's class does not have, such as **button clicked**, is aimed at a node of the
+  scene that has it.
 
 The word lists are English. The order and your own names work in every language.
 

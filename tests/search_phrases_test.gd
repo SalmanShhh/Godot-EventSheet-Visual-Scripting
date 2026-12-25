@@ -4,7 +4,8 @@ extends RefCounted
 
 # Godot EventSheets - what a person types in the add window, and the row Enter would add.
 #
-# A small scene: a player with the sheet (two variables, speed and score), a coin and a score label. Each
+# A small scene: a player with the sheet (two variables, speed and score) and a hitbox under it, a coin, a
+# score label, a shop button, an animation player and a timer. Each
 # line is a phrase typed into the real window and the row a person typing it wants highlighted, with what it
 # opens already filled in. "" means no row should be, so Enter adds nothing: nothing in the project says it.
 # MISSES lists the phrases that do not get their row yet, with what they get today. They are not to be won by
@@ -21,25 +22,25 @@ const EVENTS: Array = [
 	["when the game starts", "Core::OnReady"],
 	["every frame", "Core::OnProcess"],
 	["player touches coin", "Core::OnBodyEntered @ ../Coin"],
-	["collides with enemy", "Core::OnOverlapWithGroup group=\"enemy\""],
-	["touching", "Core::OnBodyEntered"],
+	["collides with enemy", "Core::OnOverlapWithGroup @ Hitbox group=\"enemy\""],
+	["touching", "Core::OnBodyEntered @ Hitbox"],
 	["key pressed", "Core::KeyEventPressed"],
 	["space pressed", "Core::KeyEventPressed key=KEY_SPACE"],
 	["press space", "Core::KeyEventPressed key=KEY_SPACE"],
 	["mouse clicked", "Core::MouseButtonEventPressed"],
 	["health is zero", "Core::CompareVar op=== value=0"],
 	["is on floor", "Core::IsOnFloor"],
-	["timer", "Core::OnTimeout"],
+	["timer", "Core::OnTimeout @ ../Cooldown"],
 	["every second", "Core::EveryXSeconds"],
-	["button clicked", "Core::OnButtonPressed"],
+	["button clicked", "Core::OnButtonPressed @ ../Shop"],
 	["enemy dies", "library Health · On Death"],
 	["random chance", "Core::Chance"],
 	["distance to player", "Core::IsNodeWithinDistance"],
 	["if score greater than 10", "Core::CompareVar op=> value=10 var_name=score"],
-	["overlap", "Core::OnBodyEntered"],
+	["overlap", "Core::OnBodyEntered @ Hitbox"],
 	["on screen", "Core::RenderingIsOnScreen"],
 	["off screen", ""],
-	["animation finished", "Core::OnAnimationFinished"],
+	["animation finished", "Core::OnAnimationFinished @ ../Animator"],
 ]
 
 ## Add action: [typed, the highlighted row].
@@ -89,16 +90,16 @@ const ACTIONS: Array = [
 ## The phrases still answered wrongly, and by what. At least 52 of the 62 have to stay right.
 const MISSES: Dictionary = {
 	"move player": "Core::StepAlongVelocity",
-	"shoot bullet": "library Bullet · Fired By",
-	"next level": "library Named Scenes · Carry Into Next Scene",
+	"shoot bullet": "library Weapon Kit · Fire",
+	"next level": "",
 	"knockback": "",
 }
 
 ## Other sentences the same rules answer: [mode, typed, the highlighted row]. A whole phrase said in another word
 ## of one family, one word of a row's name said another way, and a whole word before the start of a longer one.
 const BY_THE_SAME_RULES: Array = [
-	["new_event", "bump", "Core::OnBodyEntered"],
-	["new_event", "contact", "Core::OnBodyEntered"],
+	["new_event", "bump", "Core::OnBodyEntered @ Hitbox"],
+	["new_event", "contact", "Core::OnBodyEntered @ Hitbox"],
 	["append_action", "display text", "Core::SetLabelText"],
 	["append_action", "write text", "Core::SetLabelText"],
 	["append_action", "change text", "Core::SetLabelText"],
@@ -120,6 +121,40 @@ const GODOT_NAMES: Array = [
 	["Set Text", "append_action", "Core::SetLabelText"],
 	["go to layout", "append_action", "Core::ChangeScene"],
 ]
+
+
+## The mouse said by name is never a key: [typed, the highlighted row] in Add event.
+const MOUSE: Array = [
+	["left mouse button pressed", "Core::MouseButtonEventPressed button=MOUSE_BUTTON_LEFT"],
+	["right mouse button pressed", "Core::MouseButtonEventPressed button=MOUSE_BUTTON_RIGHT"],
+	["left mouse pressed", "Core::MouseButtonEventPressed button=MOUSE_BUTTON_LEFT"],
+	["press left mouse button", "Core::MouseButtonEventPressed button=MOUSE_BUTTON_LEFT"],
+	["left button pressed", "Core::MouseButtonEventPressed button=MOUSE_BUTTON_LEFT"],
+	["right click", "Core::MouseButtonEventPressed button=MOUSE_BUTTON_RIGHT"],
+]
+
+## Sentences that ask or name things: [mode, typed, the highlighted row].
+const ASKED: Array = [
+	["new_event", "distance less than 100", "Core::IsNodeWithinDistance"],
+	["new_event", "distance to player less than 100", "Core::IsNodeWithinDistance"],
+	["new_event", "fps below 30", "Core::FpsBelowFor"],
+	["new_event", "health below 20", "Core::CompareVar op=< value=20"],
+	["new_event", "if speed is 0", "Core::CompareVar op=== value=0 var_name=speed"],
+	["append_action", "set score to 10", "Core::SetVar var_name=score"],
+	["append_action", "update score", "Core::SetVar var_name=score"],
+	["append_action", "score is 10", ""],
+	["append_action", "print score", "Core::Print value=score"],
+	["append_action", "reset score", ""],
+	["new_event", "bounce", "Core::BounceOffSolid"],
+]
+
+## A comparison with a name the sheet does not have: quick add says so and writes nothing.
+const NO_SUCH_VARIABLE: PackedStringArray = ["health is zero", "health below 20", "x position greater than 100"]
+
+## Rows that act on a node of a class this sheet is not, with no node named: like the add window confirmed
+## as it opens, quick add writes them on the sheet's own node, where they do not parse.
+const NEEDS_A_NODE: PackedStringArray = ["show text", "set text", "shake camera", "apply force",
+	"play animation", "camera zoom"]
 
 
 class Host:
@@ -157,9 +192,21 @@ static func run() -> bool:
 		names.append(["%s in %s" % [row[0], row[1]], _highlighted(picker, row[0]).get_slice(" ", 0), row[2]])
 	ok = SUPPORT.pins(NAME, names) and ok
 	ok = _nothing_highlighted_adds_nothing(picker) and ok
+	var asked: Array = []
+	for row: Array in MOUSE:
+		picker.open("new_event", false, null)
+		asked.append([row[0], _highlighted(picker, row[0]), row[1]])
+	for row: Array in ASKED:
+		picker.open(row[0], false, null)
+		asked.append(["%s: %s" % [row[0], row[1]], _highlighted(picker, row[1]), row[2]])
+	ok = SUPPORT.pins(NAME, asked) and ok
+	ok = _quick_add_answers_the_same(picker, root, script_path) and ok
+	ok = _quick_add_refuses_and_reads(picker, root, script_path) and ok
+	ok = _a_code_search_is_not_carried_over(picker, root, script_path) and ok
+	ok = _no_event_is_read_where_there_is_none(picker, root, script_path) and ok
+	ok = _a_test_sentence_is_a_condition(picker, root, script_path) and ok
 	(made["host"] as Node).free()
 	root.free()
-	ok = _quick_add_answers_the_same() and ok
 	ok = _an_event_condition_gets_on_input() and ok
 	return ok
 
@@ -174,9 +221,19 @@ static func _level(player_script: Script) -> Node:
 	coin.name = "Coin"
 	var score := Label.new()
 	score.name = "Score"
-	for node: Node in [player, coin, score]:
+	var shop := Button.new()
+	shop.name = "Shop"
+	var animator := AnimationPlayer.new()
+	animator.name = "Animator"
+	var cooldown := Timer.new()
+	cooldown.name = "Cooldown"
+	var hitbox := Area2D.new()
+	hitbox.name = "Hitbox"
+	for node: Node in [player, coin, score, shop, animator, cooldown]:
 		root.add_child(node)
 		node.owner = root
+	player.add_child(hitbox)
+	hitbox.owner = root
 	return root
 
 
@@ -214,9 +271,10 @@ static func _highlighted(picker: ACEPickerDialog, typed: String) -> String:
 	if held is Dictionary and (held as Dictionary).has("library_pack"):
 		var hit: Dictionary = (held as Dictionary)["library_pack"]
 		return "library %s · %s" % [hit["name"], hit["said"]]
-	if not held is ACEDefinition:
-		return str(held)
-	var definition: ACEDefinition = held
+	return _said(held) if held is ACEDefinition else str(held)
+
+
+static func _said(definition: ACEDefinition) -> String:
 	var said: String = "%s::%s" % [definition.provider_id, definition.id]
 	for meta: String in [ACEPickerDialog.SCENE_TARGET_META, ACEPickerDialog.SIGNAL_SOURCE_META]:
 		if not str(definition.metadata.get(meta, "")).is_empty():
@@ -266,23 +324,172 @@ static func _no_help_text_is_passed_over(picker: ACEPickerDialog) -> bool:
 	])
 
 
-## The quick add box runs the same search: ten phrases give the same row as the add window.
-static func _quick_add_answers_the_same() -> bool:
+## The quick add box answers as the add window does: every phrase of both tables, Add event's with nothing
+## selected and Add action's with an event selected. What it adds is compiled and parsed.
+static func _quick_add_answers_the_same(picker: ACEPickerDialog, root: Node, script_path: String) -> bool:
+	var pins: Array = []
+	var unparsed: PackedStringArray = PackedStringArray()
+	var events: Array = EVENTS.duplicate()
+	events.append_array(MOUSE)
+	for table: Array in [["new_event", events], ["append_action", ACTIONS]]:
+		picker.open(table[0], false, null)
+		for row: Array in table[1]:
+			var window: String = _highlighted(picker, row[0])
+			var box: Dictionary = _box(picker._registry, root, script_path, table[0] == "append_action")
+			var dock: EventSheetDock = box["dock"]
+			var said: String = ""
+			var answer: Dictionary = dock._author_actions._ranked(row[0], row[0], 1, -1)
+			if not (answer["library"] as Dictionary).is_empty():
+				said = "library %s · %s" % [answer["library"]["name"], answer["library"]["said"]]
+			elif not (answer["rows"] as Array).is_empty():
+				said = _said(answer["rows"][0]["definition"])
+			pins.append(["quick add: %s" % row[0], said, window])
+			EventSheetAceUsageStats.reset_for_tests()
+			dock._quick_add(row[0])
+			if not _parses(dock):
+				unparsed.append(row[0])
+			dock.free()
+	pins.append(["what quick add writes parses", unparsed, NEEDS_A_NODE])
+	return SUPPORT.pins(NAME, pins)
+
+
+## Quick add writes nothing for a variable the sheet lacks, a signal nothing sends, or a word no row says,
+## and verbs done to a thing that is not in the scene are read as the verb alone.
+static func _quick_add_refuses_and_reads(picker: ACEPickerDialog, root: Node, script_path: String) -> bool:
+	var pins: Array = []
+	for typed: String in NO_SUCH_VARIABLE + PackedStringArray(["gameover"]):
+		var box: Dictionary = _box(picker._registry, root, script_path, false)
+		var dock: EventSheetDock = box["dock"]
+		var before: int = dock.get_current_sheet().events.size()
+		pins.append(["quick add refuses: %s" % typed,
+			[dock._quick_add(typed), dock.get_current_sheet().events.size() - before, _parses(dock)], [false, 0, true]])
+		dock.free()
+	var bare := Node2D.new()
+	var alone: Dictionary = _box(picker._registry, bare, script_path, false)
+	for typed: String in ["touching", "animation finished", "button clicked"]:
+		(alone["dock"] as EventSheetDock)._quick_add(typed)
+	var written: String = str(EventSheetCompiler.echo((alone["dock"] as EventSheetDock).get_current_sheet()).get("output", ""))
+	pins.append(["no handler is written that nothing would call",
+		written.contains("func _on_body_entered") or written.contains("func _on_animation_finished")
+			or written.contains("func _on_pressed"), false])
+	(alone["dock"] as EventSheetDock).free()
+	bare.free()
+	var aimed: Dictionary = _box(picker._registry, root, script_path, false)
+	var aimed_dock: EventSheetDock = aimed["dock"]
+	for typed: String in ["touching", "animation finished", "button clicked", "timer", "collides with enemy"]:
+		aimed_dock._quick_add(typed)
+	var connected: String = str(EventSheetCompiler.echo(aimed_dock.get_current_sheet()).get("output", ""))
+	pins.append(["each signal row is connected to a node of the scene",
+		[connected.count(".connect("), _parses(aimed_dock)], [5, true]])
+	aimed_dock.free()
+	picker.open("append_action", false, null)
+	for verb: String in SearchWords.OBJECT_TAKING["en"]:
+		if (SearchWords.TOUCHING["en"] as Array).has(verb):
+			continue
+		var bare_verb: String = _highlighted(picker, verb)
+		pins.append(["%s enemy reads as %s" % [verb, verb], _highlighted(picker, "%s enemy" % verb), bare_verb])
+	pins.append(["destroy enemy", _highlighted(picker, "destroy enemy"), "Core::QueueFree"])
+	return SUPPORT.pins(NAME, pins)
+
+
+## A search for a line of code in the window leaves nothing behind for the box.
+static func _a_code_search_is_not_carried_over(picker: ACEPickerDialog, root: Node, script_path: String) -> bool:
+	var box: Dictionary = _box(picker._registry, root, script_path, true)
+	var dock: EventSheetDock = box["dock"]
+	var phrases: PackedStringArray = ["move player", "fade out", "create enemy", "remove enemy", "slide", "text"]
+	var fresh: Array = []
+	for typed: String in phrases:
+		fresh.append(_match_of(dock, typed))
+	var pins: Array = []
+	for code: String in ["queue_free", "move_and_slide", "add_child"]:
+		dock._ace_picker.open("append_action", false, null)
+		_highlighted(dock._ace_picker, code)
+		var after: Array = []
+		for typed: String in phrases:
+			after.append(_match_of(dock, typed))
+		pins.append(["quick add after a window search for %s" % code, after, fresh])
+	dock.free()
+	return SUPPORT.pins(NAME, pins)
+
+
+static func _match_of(dock: EventSheetDock, typed: String) -> String:
+	var matched: Dictionary = dock._quick_match(typed)
+	return "" if matched.is_empty() else _said(matched["definition"])
+
+
+## A dock on the reopened script, its scene `root`, asking the same vocabulary the window of this test does.
+## With `selected`, an On Process event is there and selected.
+static func _box(registry: EventSheetACERegistry, root: Node, script_path: String, selected: bool) -> Dictionary:
 	EventSheetAceUsageStats.reset_for_tests()
 	var dock: EventSheetDock = EventSheetEditor.new() as EventSheetDock
-	var sheet := EventSheetResource.new()
-	sheet.host_class = "CharacterBody2D"
+	var sheet: EventSheetResource = SUPPORT.reopen(SOURCE, true, script_path)
+	sheet.external_source_path = script_path
+	var event: EventRow = null
+	if selected:
+		event = EventRow.new()
+		event.trigger_provider_id = "Core"
+		event.trigger_id = "OnProcess"
+		sheet.events.append(event)
 	dock.setup(sheet)
-	var pins: Array = []
-	for row: Array in [["delete", "QueueFree"], ["destroy", "QueueFree"], ["make invisible", "HideNode"],
-			["every frame", "OnProcess"], ["restart level", "ReloadScene"], ["change scene", "ChangeScene"],
-			["pause game", "PauseGame"], ["quit game", "QuitGame"], ["play animation", "PlayAnimation"],
-			["is on floor", "IsOnFloor"]]:
-		var matched: Dictionary = dock._quick_match(row[0])
-		pins.append(["quick add: %s" % row[0],
-			str((matched["definition"] as ACEDefinition).id) if not matched.is_empty() else "", row[1]])
-	pins.append(["quick add adds nothing for a word no row says", dock._quick_match("gameover"), {}])
+	dock._ace_registry = registry
+	dock._ace_picker._registry = registry
+	dock._ace_picker._scene_page.scene_root_override = root
+	dock._ace_picker.library_project_root = SUPPORT.own_path("search_phrases/empty_project")
+	if selected:
+		_select(dock, event)
+	return {"dock": dock, "event": event}
+
+
+static func _select(dock: EventSheetDock, event: EventRow) -> void:
+	var view: EventSheetViewport = dock._active_view()
+	for index: int in view.get_flat_rows().size():
+		var row_data: EventRowData = view.get_flat_rows()[index].get("row")
+		if row_data != null and row_data.source_resource == event:
+			view._selected_row_index = index
+
+
+static func _parses(dock: EventSheetDock) -> bool:
+	var script := GDScript.new()
+	script.source_code = str(EventSheetCompiler.echo(dock.get_current_sheet()).get("output", ""))
+	return script.reload() == OK
+
+
+## With an event selected, a sentence that tests something is still a condition, not an action that
+## happens to share a word.
+static func _a_test_sentence_is_a_condition(picker: ACEPickerDialog, root: Node, script_path: String) -> bool:
+	var box: Dictionary = _box(picker._registry, root, script_path, true)
+	var dock: EventSheetDock = box["dock"]
+	var before: int = dock.get_current_sheet().events[-1].actions.size()
+	var ok: bool = SUPPORT.pins(NAME, [
+		["quick add under On Process: space pressed", _match_of(dock, "space pressed"), "Core::KeyEventPressed key=KEY_SPACE"],
+		["quick add under On Process: destroy", _match_of(dock, "destroy"), "Core::QueueFree"],
+	])
+	dock._quick_add("space pressed")
+	var event: EventRow = dock.get_current_sheet().events[-1]
+	ok = SUPPORT.pins(NAME, [["it is a new event, and the selected one gets no action", [event.conditions.size(), event.actions.size(), _parses(dock)], [1, before, true]]]) and ok
 	dock.free()
+	return ok
+
+
+## Where no input event reaches (under another trigger, or in a sub-event of one), a row that reads the
+## event is neither highlighted nor added: the row that asks the device is offered.
+static func _no_event_is_read_where_there_is_none(picker: ACEPickerDialog, root: Node, script_path: String) -> bool:
+	var pins: Array = []
+	for mode: String in ["append_condition", "new_sub_condition_event"]:
+		var box: Dictionary = _box(picker._registry, root, script_path, true)
+		var dock: EventSheetDock = box["dock"]
+		var event: EventRow = dock.get_current_sheet().events[-1]
+		var window: ACEPickerDialog = dock._ace_picker
+		window.open(mode, false, event)
+		for row: Array in [["space pressed", "Core::KeyIsDown key=KEY_SPACE"], ["key pressed", "Core::KeyIsDown"],
+				["mouse clicked", "Core::MouseButtonDown"]]:
+			pins.append(["%s under On Process: %s" % [mode, row[0]], _highlighted(window, row[0]), row[1]])
+		var pressed: ACEDefinition = dock._ace_registry.find_definition("Core", "KeyEventPressed")
+		dock._ace_apply._apply_ace_definition(pressed, {"key": "KEY_SPACE"}, {"mode": mode, "selected_resource": event})
+		event = dock.get_current_sheet().events[-1]
+		pins.append(["%s adds no event reader there" % mode,
+			[event.conditions.size(), event.sub_events.size(), _parses(dock)], [0, 0, true]])
+		dock.free()
 	return SUPPORT.pins(NAME, pins)
 
 

@@ -524,6 +524,14 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 	# This lambda runs inside the dock's undo funnel and captures `self` (this helper), so every
 	# dock state reference below is written `_dock.` while calls into helper methods stay bare.
 	var write: Callable = func() -> bool:
+		# A condition that reads the input event is not written where there is no event to read: the script
+		# would stop parsing.
+		if mode in ["append_condition", "new_sub_condition_event", "replace_condition"] \
+				and RowSearch.reads_the_event(definition) and selected_resource is EventRow \
+				and not RowSearch.has_the_event(_dock._current_sheet, selected_resource as EventRow,
+					mode == "new_sub_condition_event"):
+			message["text"] = EventSheetL10n.translate("%s reads the input event, which only an On Input event has. Use Key Is Down or Mouse Button Is Down here, or add it as a new event.") % definition.display_name
+			return false
 		match mode:
 			"new_condition_event":
 				var condition_event: EventRow = EventRow.new()

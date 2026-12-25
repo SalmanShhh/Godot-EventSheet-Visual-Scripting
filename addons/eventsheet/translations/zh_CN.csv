@@ -12051,3 +12051,6 @@ Line %d differs only in the spaces at its end: %s,第 %d 行只有行尾空格�
 "Line %d is indented differently, yours: %s | on disk: %s | the line: %s",第 %d 行缩进不同，你的：%s | 磁盘上：%s | 该行：%s
 "%s is not UTF-8 text, so it is open to read only: saving would change lines you did not edit. Convert it to UTF-8 in another editor, then open it again.",%s 不是 UTF-8 文本，因此以只读方式打开：保存会改动你没有编辑过的行。请在其他编辑器中转换为 UTF-8，然后重新打开。
 That step belongs to the version that the file on disk replaced - there is nothing to put it back into.,这一步属于已被磁盘文件替换的版本，没有可以还原的地方。
+"%s reads the input event, which only an On Input event has. Use Key Is Down or Mouse Button Is Down here, or add it as a new event.",%s 读取输入事件，而只有 On Input 事件才有输入事件。请在这里使用 Key Is Down 或 Mouse Button Is Down，或将其作为新事件添加。
+"Nothing added: ""%s"" names no variable of this sheet. Add the variable first, then type it by its name.",未添加任何内容：“%s”没有指出本事件表中的变量。请先添加变量，再按名称输入。
+"Nothing added: nothing here would ever run %s. Add a node that sends it to the scene, or use Add event to pick one.",未添加任何内容：这里的 %s 永远不会运行。请在场景中添加发出它的节点，或用“添加事件”挑选一个。

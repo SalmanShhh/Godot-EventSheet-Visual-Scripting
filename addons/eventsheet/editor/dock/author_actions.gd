@@ -45,6 +45,9 @@ extends RefCounted
 const RowSearch := preload("res://addons/eventsheet/editor/row_search.gd")
 
 var _dock: Control = null
+## Every row the quick add box offers as [row, name, id], lowered, and the search cache it was made beside.
+var _names: Array = []
+var _names_of: Dictionary = {}
 
 
 func init(dock: Control) -> void:
@@ -53,10 +56,17 @@ func init(dock: Control) -> void:
 # ── Quick-add bar ("type to insert") ──────────────────────────────────────
 
 
+## Forgets what the last search read (the ghost row calls it as it opens).
+func _quick_reset() -> void:
+	if _dock._ace_picker != null:
+		_dock._ace_picker.quick_reset()
+
+
 ## Best ACE for a quick-add query. Leading words match a definition (display name / id,
 ## with the picker's synonym phrasing honored); trailing words fill its parameters
 ## positionally as raw values. Returns {definition, params} or {}.
 func _quick_match(query: String) -> Dictionary:
+	_quick_reset()
 	var ranked: Array = _quick_match_ranked(query, 1)
 	if ranked.is_empty():
 		return {}
@@ -98,61 +108,97 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int) -> Dicti
 			if not queries.has(swapped):
 				queries.append(swapped)
 	var named: Dictionary = {}
-	var candidates: Array[ACEDefinition] = []
-	for definition: ACEDefinition in _dock._ace_registry.get_all_definitions():
-		if not _offered(definition):
-			continue
-		var form: Dictionary = _name_form(definition, queries)
+	var by_name: Array[ACEDefinition] = []
+	if _names.is_empty() or not is_same(_names_of, _dock._ace_picker._quick_cache):
+		_names = []
+		for definition: ACEDefinition in _dock._ace_registry.get_all_definitions():
+			if _offered(definition):
+				_names.append([definition, definition.display_name.to_lower(), definition.id.to_lower()])
+		_names_of = _dock._ace_picker._quick_cache
+	for entry: Array in _names:
+		var form: Dictionary = _name_form(entry[1], entry[2], queries)
 		if not form.is_empty():
-			named[RowSearch.row_key(definition)] = form
-			candidates.append(definition)
-	var found: Dictionary = _dock._ace_picker.quick_find(query, candidates,
-		prefer_type == ACEDefinition.ACEType.ACTION)
+			named[RowSearch.row_key(entry[0])] = form
+			by_name.append(entry[0])
+	# One or two letters say nothing the add window could be asked: they are matched against names alone.
+	var found: Dictionary = _asked_of_the_window(query, prefer_type) if text.length() > 2 else {}
 	var lead: ACEDefinition = found.get("lead")
 	var reading: Dictionary = found.get("reading", {})
 	var has_values: bool = not (reading.get("values", PackedStringArray()) as PackedStringArray).is_empty()
 	var said: Dictionary = found.get("said", {})
+	var candidates: Array[ACEDefinition] = []
+	var listed: Dictionary = {}
+	for definition: ACEDefinition in found.get("rows", [] as Array[ACEDefinition]):
+		candidates.append(definition)
+		listed[RowSearch.row_key(definition)] = true
+	for definition: ACEDefinition in by_name:
+		if not listed.has(RowSearch.row_key(definition)):
+			candidates.append(definition)
 	var rows: Array = []
 	var order: int = 0
-	for definition: ACEDefinition in found.get("rows", [] as Array[ACEDefinition]):
+	var lead_at: int = -1
+	var variables: PackedStringArray = _variable_names()
+	for definition: ACEDefinition in candidates:
+		# Most of thousands of rows are neither said nor named: they are passed over before anything is asked.
+		if definition != lead and not said.has(definition.get_instance_id()) and not named.has(RowSearch.row_key(definition)):
+			continue
 		if not _offered(definition):
 			continue
-		var key: String = RowSearch.row_key(definition)
-		var form: Dictionary = named.get(key, {})
+		var form: Dictionary = named.get(RowSearch.row_key(definition), {})
 		var score: int = int(form.get("score", 0))
+		var followed_by_values: bool = score == 90 and _are_values(str(form.get("rest", "")), definition, variables)
 		# A row's name followed by more words is a command only when those words are values, or when the
 		# search has no better idea of what the sentence means.
-		if score == 90 and lead != null and definition != lead and not has_values:
+		if score == 90 and lead != null and definition != lead and not followed_by_values:
 			score = 70
-		if said.has(definition.get_instance_id()):
+		if said.has(definition.get_instance_id()) or definition == lead:
 			score = maxi(score, 70)
-		# The row the add window would highlight comes first when what was typed is no part of its name
-		# ("destroy" is Queue Free): there is then no name to rank it by.
-		if definition == lead and not has_values and _name_form(definition, [text] as Array[String]).is_empty():
-			score = 101
 		if score == 0:
 			continue
-		if prefer_type >= 0 and definition.ace_type == prefer_type:
-			score += 5
+		if definition == lead:
+			lead_at = rows.size()
 		var params: Dictionary = {}
 		var values: PackedStringArray = tokenize_quick_params(str(form.get("rest", "")))
-		for index in range(mini(values.size(), definition.parameters.size())):
-			var parameter: Variant = definition.parameters[index]
-			if parameter is Dictionary:
-				params[str((parameter as Dictionary).get("id", ""))] = values[index]
+		# Plain words are a sentence, not values: written into a field they would not parse. With no other
+		# reading of them they are still the row's values, as typed.
+		if not values.is_empty() and lead != null and not _any_value(values, variables):
+			values = PackedStringArray()
+		var fields: Array = _fields_for(definition, values, variables)
+		for index in range(mini(values.size(), fields.size())):
+			params[str((fields[index] as Dictionary).get("id", ""))] = values[index]
 		var answered: Dictionary = ACEPickerDialog.answered_by_row(definition)
 		params.merge(answered, true)
 		if values.is_empty():
-			params.merge(EventSheetQuickAdd.prefill(query, definition.parameters, params), true)
+			var comparing: Dictionary = reading.get("comparison", {})
+			params.merge(EventSheetQuickAdd.prefill(query,
+				definition.parameters if comparing.is_empty() else _number_fields(definition), params), true)
 		order += 1
 		rows.append({"definition": definition, "params": params, "score": score, "order": order,
-			"usage": EventSheetAceUsageStats.count_for(definition.provider_id, definition.id)})
+			"usage": EventSheetAceUsageStats.count_for(definition.provider_id, definition.id),
+			"lead": definition == lead, "followed": followed_by_values, "form": int(form.get("score", 0))})
+	# The row the add window highlights comes first, unless a row's name is followed by values, or what was
+	# typed matches another row's name as closely and the reader has been choosing that one more often.
+	if lead_at >= 0:
+		var top: Dictionary = rows[lead_at]
+		var beaten: bool = rows.any(func(row: Dictionary) -> bool:
+			return bool(row["followed"]) \
+				or int(top["form"]) > 0 and int(row["form"]) == int(top["form"]) and int(row["usage"]) > int(top["usage"]))
+		if not beaten:
+			top["score"] = maxi(int(top["score"]), 101)
+	# The add key's nudge, inside a band and on top of whatever the row's place is.
+	if prefer_type >= 0:
+		for row: Dictionary in rows:
+			if (row["definition"] as ACEDefinition).ace_type == prefer_type:
+				row["score"] = int(row["score"]) + 5
 	# sort_custom is not stable, so the search's own order is the last word and no two rows are level.
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a["score"]) != int(b["score"]):
 			return int(a["score"]) > int(b["score"])
 		if int(a["usage"]) != int(b["usage"]):
 			return int(a["usage"]) > int(b["usage"])
+		# Rows named in full and followed by values keep their own order, by name and fields.
+		if bool(a["lead"]) != bool(b["lead"]) and not bool(a["followed"]) and not bool(b["followed"]):
+			return bool(a["lead"])
 		# A row named in full: of several of one name (several packs publish a `Heal`), the one the sentence
 		# can fill on its own, so the one with fewest parameters.
 		var first: ACEDefinition = a["definition"]
@@ -169,15 +215,107 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int) -> Dicti
 	return {"rows": rows.slice(0, limit), "library": found.get("library", {})}
 
 
+## What the add window would be asked for this sentence. The add key that opened the box says which
+## window; without one, a selected event takes an action first, as Add action would, and anything else is
+## asked of Add event. With nothing highlighted there, Add event is asked.
+func _asked_of_the_window(query: String, prefer_type: int) -> Dictionary:
+	var selected: Resource = null
+	var view: EventSheetViewport = _dock._active_view()
+	if view != null:
+		selected = view.get_selected_context().get("source_resource", null)
+	var modes: PackedStringArray = ["new_event"]
+	var tests: bool = prefer_type < 0 and _reads_as_a_test(query)
+	if prefer_type == ACEDefinition.ACEType.ACTION or prefer_type < 0 and selected is EventRow and not tests:
+		modes = ["append_action", "new_event"]
+	elif prefer_type == ACEDefinition.ACEType.CONDITION and selected is EventRow:
+		modes = ["append_condition", "new_event"]
+	return _dock._ace_picker.quick_find(query, modes, selected)
+
+
+static func _reads_as_a_test(query: String) -> bool:
+	var words: PackedStringArray = query.to_lower().split(" ", false)
+	if words.is_empty():
+		return false
+	if (RowSearch.Words.TEST_FIRST_WORDS["en"] as Array).has(words[0]):
+		return true
+	for word: String in words:
+		if (RowSearch.Words.TEST_WORDS["en"] as Array).has(word):
+			return true
+	return false
+
+
+func _variable_names() -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for entry: Dictionary in EventSheetVariableOwners.catalog(_dock._current_sheet):
+		out.append(str(entry.get("name", "")).to_lower())
+	return out
+
+
+## True when the words after a row's name read as what its fields take: numbers, quoted text, variables
+## and expressions, no more of them than it has fields, and none of them a small word of a sentence.
+static func _are_values(rest: String, definition: ACEDefinition, variables: PackedStringArray) -> bool:
+	var tokens: PackedStringArray = tokenize_quick_params(rest)
+	if tokens.is_empty() or tokens.size() > _fields_for(definition, tokens, variables).size():
+		return false
+	for token: String in tokens:
+		if (RowSearch.Words.SMALL_WORDS["en"] as Array).has(token):
+			return false
+	return _any_value(tokens, variables)
+
+
+## True when one of the words is plainly a value: a number, quoted text, a variable or an expression.
+static func _any_value(tokens: PackedStringArray, variables: PackedStringArray) -> bool:
+	for token: String in tokens:
+		if EventSheetQuickAdd.is_value(token) or variables.has(token) or token in ["true", "false", "null"]:
+			return true
+		for mark: String in ["\"", ".", "(", "$", "_", "[", "+", "*", "/", "-"]:
+			if token.contains(mark):
+				return true
+	return false
+
+
+## The fields words after a row's name fill in turn. A number or a variable is never the node a row acts on.
+static func _fields_for(definition: ACEDefinition, tokens: PackedStringArray, variables: PackedStringArray) -> Array:
+	var plain: bool = not tokens.is_empty() and (tokens[0].is_valid_float() or variables.has(tokens[0]))
+	return definition.parameters.filter(func(parameter: Variant) -> bool:
+		return parameter is Dictionary and not (plain and str((parameter as Dictionary).get("id", "")) == "target"))
+
+
+## For a sentence that compares, the number goes to a field that holds one, not to the thing compared.
+static func _number_fields(definition: ACEDefinition) -> Array:
+	return definition.parameters.filter(func(parameter: Variant) -> bool:
+		return parameter is Dictionary and str((parameter as Dictionary).get("default_value", "")).is_valid_float())
+
+
+## The row's variable field that nothing answers: applied like that it would be written with a name the
+## sheet does not have, and the script would not parse.
+static func lacks_its_variable(definition: ACEDefinition, params: Dictionary) -> bool:
+	for parameter: Variant in definition.parameters:
+		if parameter is Dictionary and str((parameter as Dictionary).get("id", "")) == "var_name":
+			return str(params.get("var_name", "")).is_empty()
+	return false
+
+
+## Why this row is not added as it stands, "" when it can be: a variable the sheet does not have, or a
+## signal nothing here sends.
+func why_not_added(definition: ACEDefinition, params: Dictionary, query: String) -> String:
+	if lacks_its_variable(definition, params):
+		return EventSheetL10n.translate("Nothing added: \"%s\" names no variable of this sheet. Add the variable first, then type it by its name.") % query.strip_edges()
+	var sheet: EventSheetResource = _dock._current_sheet
+	if definition != null and sheet != null and RowSearch.never_heard(definition, str(sheet.host_class)):
+		return EventSheetL10n.translate("Nothing added: nothing here would ever run %s. Add a node that sends it to the scene, or use Add event to pick one.") % definition.display_name
+	return ""
+
+
 static func _offered(definition: ACEDefinition) -> bool:
-	return not bool(definition.metadata.get("hidden", false)) \
+	return definition.ace_type != ACEDefinition.ACEType.EXPRESSION and not bool(definition.metadata.get("hidden", false)) \
 		and EventSheetPickerGates.hidden_reason(definition, {}).is_empty()
 
 
 ## {score, rest} when what was typed is (part of) the row's name or id, {} otherwise.
-static func _name_form(definition: ACEDefinition, queries: Array[String]) -> Dictionary:
+static func _name_form(display_name: String, id: String, queries: Array[String]) -> Dictionary:
 	var best: Dictionary = {}
-	for candidate_name: String in [definition.display_name.to_lower(), definition.id.to_lower()]:
+	for candidate_name: String in [display_name, id]:
 		if candidate_name.is_empty():
 			continue
 		for candidate_query: String in queries:
@@ -270,18 +408,25 @@ func _quick_add(query: String) -> bool:
 		if str(read.get("kind", "")) == EventSheetCodeLine.KIND_NONE and target is EventRow:
 			_dock._ace_apply._on_gdscript_line_kept(str(read["line"]), {"mode": "append_action", "selected_resource": target})
 			return true
+	_quick_reset()
 	var answer: Dictionary = _ranked(query, query.strip_edges().to_lower(), 1, -1) \
 		if _dock._ace_registry != null and not query.strip_edges().is_empty() else {}
 	var pack: Dictionary = answer.get("library", {})
-	if not pack.is_empty():
+	var rows: Array = answer.get("rows", [])
+	# A row of the project named in full, or followed by its values, is never refused for the library's.
+	if not pack.is_empty() and (rows.is_empty() or int((rows[0] as Dictionary)["score"]) < 90 \
+			or bool((rows[0] as Dictionary)["lead"])):
 		_dock._set_status(EventSheetL10n.translate("Quick add: %s is in the behaviour library, not in this project yet. Add behaviour… adds it.") % ("%s · %s" % [pack["name"], pack["said"]]), true)
 		return false
-	var rows: Array = answer.get("rows", [])
 	var matched: Dictionary = rows[0] if not rows.is_empty() else {}
 	if matched.is_empty():
 		_dock._set_status("Quick add: nothing matches \"%s\"." % query.strip_edges(), true)
 		return false
 	var definition: ACEDefinition = matched.get("definition")
+	var refused: String = why_not_added(definition, matched.get("params", {}), query)
+	if not refused.is_empty():
+		_dock._set_status(refused, true)
+		return false
 	var selected_resource: Resource = _dock._active_view().get_selected_context().get("source_resource", null)
 	# An action lands ON the selected event (append_action - same as the toolbar's Add Action);
 	# "" was falling into the apply's default branch, which wraps the action in a NEW event -

@@ -61,12 +61,39 @@ const LEADS_TO: Dictionary = {
 
 ## A word that also finds a row whose NAME says another word: what is shown, displayed or written is what a
 ## "Set" row sets. Only in the name, or every row whose id starts that way would be offered.
-const LEADS_TO_NAMES: Dictionary = {"en": {"show": ["set"], "display": ["set"], "write": ["set"]}}
+const LEADS_TO_NAMES: Dictionary = {"en": {"show": ["set"], "display": ["set"], "write": ["set"], "update": ["set"]}}
 
 ## Verbs whose object may be anything at all, so a word the project does not know after one of them is taken
 ## as what the verb is done to ("spawn goblin", "hit by a rock") and does not stop a row being offered.
 const OBJECT_TAKING: Dictionary = {
-	"en": ["spawn", "delete", "destroy", "touch", "hit", "collide", "shoot", "kill", "die", "dies", "hide"],
+	"en": ["spawn", "create", "delete", "destroy", "remove", "touch", "hit", "collide", "shoot", "kill", "die", "dies", "hide"],
+}
+
+## The object-taking words whose object says which row is meant: what is touched is the group a touch is from.
+const TOUCHING: Dictionary = {"en": ["touch", "hit", "collide"]}
+
+## Words that say the mouse, or a button, is meant: a key's name beside one of these is not a key, and left,
+## right and middle are the mouse's buttons.
+const MOUSE_WORDS: Dictionary = {"en": ["mouse", "button", "click", "clicked", "clicks", "clicking"]}
+
+const MOUSE_BUTTONS: Dictionary = {
+	"en": {"left": "MOUSE_BUTTON_LEFT", "right": "MOUSE_BUTTON_RIGHT", "middle": "MOUSE_BUTTON_MIDDLE"},
+}
+
+## Words that say a key or a button is being held, not that it was just pressed.
+const HELD_WORDS: Dictionary = {"en": ["down", "held", "hold", "holding"]}
+
+## A sentence starting with one of these asks something: it never sets a variable.
+const ASKING_WORDS: Dictionary = {"en": ["if", "when"]}
+
+## Words that make a sentence a test of something, so a box with an event selected asks for a condition
+## rather than an action. "press" and "is" count only as the first word.
+const TEST_WORDS: Dictionary = {"en": ["pressed", "released", "clicked", "held"]}
+const TEST_FIRST_WORDS: Dictionary = {"en": ["if", "when", "is", "press"]}
+
+## A sentence starting with one of these changes something: "=" or "is" after it compares nothing.
+const CHANGING_WORDS: Dictionary = {
+	"en": ["set", "add", "subtract", "change", "increase", "decrease", "raise", "reduce", "lower", "gain", "lose"],
 }
 
 ## What people call one row, best name first: the words are matched like the row's own name and, typed on

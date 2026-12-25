@@ -39,6 +39,10 @@ const PHRASE := 1
 const WORDS := 2
 
 const VARIABLE_VERBS: PackedStringArray = ["SetVar", "AddVar", "SubtractVar", "CompareVar"]
+## The variable rows that change one: a sentence that asks never leads with them.
+const VARIABLE_CHANGES: PackedStringArray = ["SetVar", "AddVar", "SubtractVar"]
+## A row that reads the input event -> the row that asks the same of the device, for a place with no event.
+const POLLED_TWINS: Dictionary = {"KeyEventPressed": "KeyIsDown", "MouseButtonEventPressed": "MouseButtonDown"}
 const MOUSE_PLACE := "get_global_mouse_position()"
 const GROUP_TRIGGERS: PackedStringArray = ["OnOverlapWithGroup", "OnCollisionWithGroup"]
 const EVENT_MODES: PackedStringArray = ["new_event", "new_condition_event", "new_sub_condition_event"]
@@ -96,11 +100,23 @@ static func read(typed: String, context: Dictionary) -> Dictionary:
 			"things": [thing] as Array, "optional": bool(thing.get("is_host", false))}
 		named[joined] = idea
 		ideas.append(idea)
-	# A key by its name, when the sentence speaks of pressing one.
+	# A key by its name, when the sentence speaks of pressing one and not of the mouse or a button.
 	var presses: bool = false
+	var mouse: bool = false
+	var held: bool = false
 	for word: String in raw:
 		presses = presses or (Words.KEY_WORDS["en"] as Array).has(word)
-	if presses:
+		mouse = mouse or (Words.MOUSE_WORDS["en"] as Array).has(word)
+		held = held or (Words.HELD_WORDS["en"] as Array).has(word)
+	if mouse:
+		var buttons: Dictionary = Words.MOUSE_BUTTONS["en"]
+		for index: int in raw.size():
+			if not taken[index] and buttons.has(raw[index]):
+				taken[index] = true
+				ideas.append({"at": index, "typed": raw[index], "alts": [] as Array, "kind": "button",
+					"value": str(buttons[raw[index]]), "optional": true})
+				break
+	if presses and not mouse:
 		var keys: Dictionary = EventSheetForeignACEMap.KEY_NAMES
 		for index: int in raw.size():
 			if not taken[index] and raw[index].length() > 1 and raw[index] != "key":
@@ -159,7 +175,8 @@ static func read(typed: String, context: Dictionary) -> Dictionary:
 			for part: String in Words.stems_of(str(idea["typed"])):
 				residue.append(part)
 	return {"ideas": ideas, "key": " ".join(key), "residue": " ".join(residue), "values": values,
-		"comparison": comparison, "typed": typed}
+		"comparison": comparison, "typed": typed, "mouse": mouse, "presses": presses, "held": held,
+		"asks": not raw.is_empty() and (Words.ASKING_WORDS["en"] as Array).has(raw[0])}
 
 
 ## "the game starts" is about starting: beside a word for starting, "game" says when and no row need say it.
@@ -226,9 +243,12 @@ static func _find_run(tokens: PackedStringArray, run: PackedStringArray, taken: 
 
 
 ## {op, value, rest} when the sentence compares something, {} otherwise. Comparing needs something to compare
-## with: a number, "zero", or a variable of yours.
+## with: a number, "zero", or a variable of yours. "speed is 0" and "if speed 0" compare a variable of yours.
 static func _comparison_in(text: String, values: PackedStringArray, context: Dictionary) -> Dictionary:
 	var padded: String = " %s " % text
+	var first: String = text.get_slice(" ", 0)
+	if (Words.CHANGING_WORDS["en"] as Array).has(first):
+		return {}
 	for pair: Array in Words.COMPARISONS["en"]:
 		var phrase: String = str(pair[0])
 		if not padded.contains(" %s " % phrase):
@@ -244,6 +264,12 @@ static func _comparison_in(text: String, values: PackedStringArray, context: Dic
 		if value.is_empty() and not named:
 			continue
 		return {"op": op, "value": value, "rest": padded.replace(" %s " % phrase, " ").strip_edges()}
+	for variable: Dictionary in context.get("variables", []):
+		var name: String = str(variable.get("name", "")).to_lower()
+		if values.is_empty() or not padded.contains(" %s " % name):
+			continue
+		if padded.contains(" %s is " % name) or (Words.ASKING_WORDS["en"] as Array).has(first):
+			return {"op": "==", "value": values[0], "rest": padded.replace(" is ", " ").strip_edges()}
 	return {}
 
 
@@ -466,11 +492,8 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 	for definition: ACEDefinition in candidates:
 		pool.append(definition)
 		seen[definition.get_instance_id()] = true
-	for definition: ACEDefinition in every:
-		if narrowed or seen.has(definition.get_instance_id()):
-			continue
-		if _says_all(definition, ideas):
-			pool.append(definition)
+	if not narrowed:
+		_add_rows_saying_all(pool, seen, every, ideas, cache)
 	if not narrowed:
 		_add_rows_of_things(pool, reading, context, cache)
 	var named_classes: PackedStringArray = PackedStringArray()
@@ -486,8 +509,18 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 			if bool(thing["is_host"]):
 				for part: String in Words.words_of(str((thing["entry"] as Dictionary).get("engine_class", ""))):
 					partner[Words.stem(part)] = true
+	if not narrowed:
+		_aim_signals_the_sheet_lacks(pool, context)
+		if bool(context.get("no_event", false)):
+			for id: String in POLLED_TWINS.values():
+				var polled: ACEDefinition = registry.find_definition("Core", id)
+				if polled != null and not pool.any(func(row: ACEDefinition) -> bool: return row.id == id):
+					pool.append(polled)
 	var takes_object: bool = _takes_an_object(ideas)
 	var unknown: Dictionary = _unknown_ideas(ideas, pool) if takes_object else {}
+	if takes_object and _leave_the_object_out(reading, unknown, context):
+		unknown = {}
+	reading["compare_leads"] = _compare_leads(reading, pool)
 	var said_as: Dictionary = {}
 	var residue_words: PackedStringArray = str(reading["residue"]).split(" ", false)
 	# One word that carries the sentence may be said any of its ways: "make invisible" is "hide".
@@ -575,6 +608,113 @@ static func _unknown_ideas(ideas: Array, pool: Array) -> Dictionary:
 	return out
 
 
+## "destroy enemy" with no node of that name is "destroy": what the verb is done to is taken out of the
+## sentence, so the row taught for the verb leads. A touch keeps its object (it names the group), and a
+## phrase somebody calls a row by is left whole. True when something was taken out.
+static func _leave_the_object_out(reading: Dictionary, unknown: Dictionary, context: Dictionary) -> bool:
+	var ideas: Array = reading["ideas"]
+	for phrase: String in context.get("phrases", {}):
+		if " ".join(Words.stems_of(phrase)) == str(reading["key"]):
+			return false
+	var verb_at: int = -1
+	for idea: Dictionary in ideas:
+		var said: String = Words.stem(str(idea["typed"]))
+		for verb: String in Words.OBJECT_TAKING["en"]:
+			if said == Words.stem(verb) and not (Words.TOUCHING["en"] as Array).any(
+					func(word: String) -> bool: return Words.stem(word) == said) and verb_at < 0:
+				verb_at = int(idea["at"])
+	if verb_at < 0:
+		return false
+	var left_out: Array = ideas.filter(func(idea: Dictionary) -> bool:
+		return int(idea["at"]) > verb_at and not idea.has("things") \
+			and (str(idea["kind"]) == "thing" and str(idea["typed"]) != "mouse" or unknown.has(str(idea["typed"]))))
+	for idea: Dictionary in left_out:
+		ideas.erase(idea)
+		for part: String in ["key", "residue"]:
+			reading[part] = (" %s " % reading[part]).replace(" %s " % " ".join(Words.stems_of(str(idea["typed"]))), " ") \
+				.strip_edges()
+	return not left_out.is_empty()
+
+
+## Whether a comparison is answered by Compare variable: the sentence names a variable, or no other row says
+## what is left of it ("distance less than 100" is a question about distance, which has its own row).
+static func _compare_leads(reading: Dictionary, pool: Array) -> bool:
+	if (reading["comparison"] as Dictionary).is_empty():
+		return false
+	var ideas: Array = reading["ideas"]
+	if _named_things(ideas).any(func(thing: Dictionary) -> bool: return str(thing["kind"]) == "variable"):
+		return true
+	var words: Array = ideas.filter(func(idea: Dictionary) -> bool:
+		return str(idea["kind"]) in ["word", "class"] and not bool(idea["optional"]))
+	if words.is_empty():
+		return true
+	for definition: ACEDefinition in pool:
+		if definition.id == "CompareVar" or definition.ace_type == ACEDefinition.ACEType.ACTION:
+			continue
+		var entry: Dictionary = _entry_of(definition)
+		if words.all(func(idea: Dictionary) -> bool: return int(_level(idea, entry)["level"]) <= IN_SEARCH_WORDS):
+			return false
+	return true
+
+
+## The engine signal a trigger hangs off that the sheet's own class does not have, "" for any other row.
+static func _signal_lacked(definition: ACEDefinition, host_class: String) -> String:
+	if definition.ace_type != ACEDefinition.ACEType.TRIGGER:
+		return ""
+	var probe: EventRow = EventRow.new()
+	probe.trigger_provider_id = definition.provider_id
+	probe.trigger_id = definition.id
+	var resolved: Dictionary = EventSheetTriggerResolver.resolve_trigger(probe)
+	var signal_name: String = str(resolved.get("signal_name", ""))
+	var node_type: String = str(definition.metadata.get("node_type", ""))
+	# A touch from a group names no class of its own: its signal is an area's or a body's.
+	if node_type.is_empty() and signal_name.begins_with("body_"):
+		node_type = "Area2D"
+	if signal_name.is_empty() or not str(resolved.get("source_path", "")).is_empty() \
+			or not ClassDB.class_exists(node_type) or not ClassDB.class_has_signal(node_type, signal_name) \
+			or not ClassDB.class_exists(host_class) or ClassDB.class_has_signal(host_class, signal_name):
+		return ""
+	return signal_name
+
+
+## True for a trigger that would be written and never run: its signal is another class's and it is aimed at
+## no node.
+static func never_heard(definition: ACEDefinition, host_class: String) -> bool:
+	return not definition.metadata.has(ACEPickerDialog.SIGNAL_SOURCE_META) \
+		and not _signal_lacked(definition, host_class).is_empty()
+
+
+## A signal row this sheet's class cannot hear is offered again aimed at a node of the scene that can, the
+## sheet's own children first. A touch from a group is only aimed at a child: another node's area says
+## nothing about this one.
+static func _aim_signals_the_sheet_lacks(pool: Array, context: Dictionary) -> void:
+	var host_class: String = str(context.get("host_class", "Node"))
+	var entries: Array = context.get("entries", [])
+	var host_path: String = ""
+	for entry: Dictionary in entries:
+		if bool(entry.get("is_host", false)):
+			host_path = str(entry.get("path", ""))
+	for definition: ACEDefinition in pool.duplicate():
+		if definition.metadata.has(ACEPickerDialog.SIGNAL_SOURCE_META) or _signal_lacked(definition, host_class).is_empty():
+			continue
+		var children: Array = []
+		var others: Array = []
+		for entry: Dictionary in entries:
+			if bool(entry.get("is_host", false)):
+				continue
+			var path: String = str(entry.get("path", ""))
+			var child: bool = not host_path.is_empty() and (host_path == "." or path.begins_with(host_path + "/"))
+			(children if child else others).append(entry)
+		if not GROUP_TRIGGERS.has(definition.id):
+			children.append_array(others)
+		for entry: Dictionary in children:
+			var aimed: ACEDefinition = NodeRows._aimed(definition, entry)
+			if aimed != null:
+				aimed.metadata[LABEL_META] = str(entry.get("name", ""))
+				pool.append(aimed)
+				break
+
+
 static func _takes_an_object(ideas: Array) -> bool:
 	for verb: String in Words.OBJECT_TAKING["en"]:
 		for idea: Dictionary in ideas:
@@ -584,7 +724,7 @@ static func _takes_an_object(ideas: Array) -> bool:
 
 
 ## A rank as one number, its parts in order of weight; each is held to the width it is given here.
-const RANK_BITS: PackedInt32Array = [2, 1, 2, 3, 1, 1, 1, 2, 1, 4, 3, 1, 1, 1, 3, 4, 1, 16]
+const RANK_BITS: PackedInt32Array = [2, 1, 2, 1, 3, 1, 1, 2, 1, 4, 3, 1, 1, 1, 3, 4, 1, 16]
 
 
 static func _packed(rank: Array) -> int:
@@ -622,7 +762,11 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 	for idea: Dictionary in ideas:
 		var kind: String = str(idea["kind"])
 		var level: int = NOWHERE
-		if idea.has("things"):
+		if idea.has("things") and _holds_the_variable(definition, idea["things"]):
+			level = IN_NAME
+			about_named = true
+			case_hit = 0
+		elif idea.has("things"):
 			var about: bool = false
 			for thing: Dictionary in idea["things"]:
 				if _is_about(definition, thing):
@@ -638,8 +782,8 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 			else:
 				level = int(_level(idea, entry)["level"])
 				named_all = named_all and level <= IN_CLASS
-		elif kind == "key":
-			level = IN_NAME if _prefilled(definition).has("key") else NOWHERE
+		elif kind == "key" or kind == "button":
+			level = IN_NAME if _prefilled(definition).has(kind) else NOWHERE
 		elif str(idea["typed"]) == "mouse" and str(_prefilled(definition).get("target", "")) == MOUSE_PLACE:
 			level = IN_NAME
 		else:
@@ -647,10 +791,11 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 			level = int(found["level"])
 			if level < NOWHERE:
 				family += int(found["family"])
-		if level >= IN_HELP:
-			missing += 1
-		else:
+		if level < IN_HELP:
 			worst = maxi(worst, level)
+		# A small word a row does not happen to say ("to", "the") is not missed by it.
+		elif not (bool(idea["optional"]) and kind in ["word", "class", "thing"]):
+			missing += 1
 		if bool(idea["optional"]):
 			continue
 		required += 1
@@ -683,7 +828,7 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 			or (context.get("named_by_code", {}) as Dictionary).has(key):
 		phrase = PHRASE
 	var comparison: Dictionary = reading["comparison"]
-	if not comparison.is_empty() and definition.id == "CompareVar":
+	if not comparison.is_empty() and definition.id == "CompareVar" and bool(reading.get("compare_leads", true)):
 		phrase = PHRASE
 		said_all = true
 		said = maxi(said, 1)
@@ -695,8 +840,37 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 			phrase = EXACT
 			said_all = true
 			missing = 0
+	# A mouse button that was just pressed, by name: the input event's row, as a key by name is above.
+	if definition.id == "MouseButtonEventPressed" and _prefilled(definition).has("button") \
+			and not bool(reading.get("held", false)):
+		phrase = EXACT
+		said_all = true
+		missing = 0
+	# Where no input event reaches, a row that reads one is not offered: the row that asks the device is.
+	var no_event: bool = bool(context.get("no_event", false))
+	if no_event and _asks_the_device(definition, reading):
+		phrase = EXACT
+		said_all = true
+		said = maxi(said, 1)
+		named_all = true
+		missing = 0
 	var says_it: bool = named_all and (phrase != WORDS or said_all and (said > 0 or about_named and required == 0) \
 		or required == 0 and about_named)
+	var host_class: String = str(context.get("host_class", "Node"))
+	# Not highlighted, so one Enter never adds it: a row that reads an event that is not there, a signal
+	# this sheet's class does not have, and a change where the sentence asks or compares.
+	var unfit: bool = no_event and reads_the_event(definition) \
+		or not comparison.is_empty() and definition.ace_type == ACEDefinition.ACEType.ACTION \
+		or bool(reading.get("asks", false)) and VARIABLE_CHANGES.has(definition.id)
+	# "score" typed as the variable is written is not the label "Score": its bare engine members stay down.
+	unfit = unfit or definition.id.contains(":") and _named_things(ideas).any(func(thing: Dictionary) -> bool:
+		return str(thing["kind"]) == "variable" and str(reading["typed"]).contains(str(thing["name"])))
+	if unfit:
+		phrase = WORDS
+		says_it = false
+	# A signal nothing here sends keeps its place, so no weaker row is highlighted instead of it.
+	if never_heard(definition, host_class):
+		says_it = false
 	var node_type: String = str(definition.metadata.get("node_type", "")).strip_edges()
 	# A thing's name alone, in Add event, asks what happens to it: the class's own trigger says it.
 	if mode_of(context) in EVENT_MODES and definition.ace_type == ACEDefinition.ACEType.TRIGGER \
@@ -705,7 +879,6 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 		says_it = true
 		phrase = mini(phrase, PHRASE)
 	var object_rank: int = 3
-	var host_class: String = str(context.get("host_class", "Node"))
 	if about_named:
 		object_rank = 0
 	else:
@@ -732,8 +905,7 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 		# The quick add box takes either kind; with an event selected, what it does comes first.
 		out_of_window = 1 if not is_action and bool(context.get("prefer_action", false)) else 0
 	var greyed: int = 0 if EventSheetPickerGates.gate_for(definition, context.get("gate_context", {})).is_empty() else 1
-	# A condition that asks the input event cannot stand under another trigger.
-	if mode == "append_condition" and bool(context.get("other_trigger", false)) and reads_the_event(definition):
+	if no_event and reads_the_event(definition):
 		greyed = 1
 	var other_dimension: int = 1 if node_type.ends_with("3D") or definition.display_name.ends_with("3D)") \
 		or definition.category.begins_with("3D") else 0
@@ -753,7 +925,7 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 	var featured: int = 0 if bool(definition.metadata.get("featured", false)) \
 		or ACEPickerDialog.FEATURED.has("%s/%s" % [definition.provider_id, definition.id]) else 1
 	return {"definition": definition, "says_it": says_it, "rank": [phrase, 0 if says_it else 1, out_of_window,
-		missing, group_word, called, engine_member, object_rank, case_hit, worst, family, greyed, other_dimension,
+		engine_member, missing, group_word, called, object_rank, case_hit, worst, family, greyed, other_dimension,
 		reflected, -partner_words,
 		maxi(int(entry["extra"]) - ideas.size(), 0), featured, index]}
 
@@ -797,6 +969,54 @@ static func _is_about(definition: ACEDefinition, thing: Dictionary) -> bool:
 	var source: String = str(definition.metadata.get(ACEPickerDialog.SIGNAL_SOURCE_META, ""))
 	return not target.is_empty() and target == str(entry.get("reference", "")) \
 		or not source.is_empty() and source == str(entry.get("source", ""))
+
+
+## The row that asks the device what the sentence asks of an input event: a key by name or "key pressed",
+## the mouse's button.
+static func _asks_the_device(definition: ACEDefinition, reading: Dictionary) -> bool:
+	if not POLLED_TWINS.values().has(definition.id) or not bool(reading.get("presses", false)) \
+			and not bool(reading.get("mouse", false)):
+		return false
+	if definition.id == "MouseButtonDown":
+		return bool(reading.get("mouse", false))
+	return (reading["ideas"] as Array).any(func(idea: Dictionary) -> bool:
+		return str(idea["kind"]) == "key" or str(idea["typed"]) == "key")
+
+
+## Whether a condition put here would have the input event to read. `as_child` asks for a sub-event of
+## `row`, which is never given a trigger of its own; a top event with none is given On Input with the row.
+static func has_the_event(sheet: EventSheetResource, row: EventRow, as_child: bool) -> bool:
+	if sheet == null or row == null:
+		return true
+	var found: Array = _root_of(sheet.events, row, null)
+	if found.is_empty():
+		for function: Variant in sheet.functions:
+			if function is EventFunction and not _root_of((function as EventFunction).events, row, null).is_empty():
+				return (function as EventFunction).params.any(
+					func(param: Variant) -> bool: return param != null and str(param.get("id")) == "event")
+		return true
+	var root: EventRow = found[0]
+	if root.trigger == null and root.trigger_id.is_empty():
+		return root == row and not as_child
+	return str(EventSheetTriggerResolver.resolve_trigger(root, true).get("args", "")).contains("event: ")
+
+
+## [the outermost event `row` stands in], [] when it is not in `rows`.
+static func _root_of(rows: Array, row: EventRow, root: EventRow) -> Array:
+	for entry: Variant in rows:
+		if entry is EventGroup:
+			for list: Array in [(entry as EventGroup).events, (entry as EventGroup).rows]:
+				var in_group: Array = _root_of(list, row, root)
+				if not in_group.is_empty():
+					return in_group
+		elif entry is EventRow:
+			var top: EventRow = root if root != null else entry as EventRow
+			if entry == row:
+				return [top]
+			var below: Array = _root_of((entry as EventRow).sub_events, row, top)
+			if not below.is_empty():
+				return below
+	return []
 
 
 ## True for a condition that reads the input event, which only an input event has.
@@ -874,11 +1094,17 @@ static func _add_rows_of_things(pool: Array, reading: Dictionary, context: Dicti
 			if id == "CompareVar":
 				fill.merge(compare_values)
 			pool.append(_with_values(verb, fill, str(thing["name"])))
+	_add_rows_taking_a_variable(pool, reading, variables, cache)
 	for idea: Dictionary in ideas:
 		if str(idea["kind"]) == "key":
 			for definition: ACEDefinition in (cache["every"] as Array):
 				if definition.ace_type != ACEDefinition.ACEType.ACTION and _takes(definition, "key"):
 					pool.append(_with_values(definition, {"key": str(idea["value"])}, ""))
+					_drop(pool, definition)
+		elif str(idea["kind"]) == "button":
+			for definition: ACEDefinition in (cache["every"] as Array):
+				if definition.ace_type != ACEDefinition.ACEType.ACTION and _takes_a_mouse_button(definition):
+					pool.append(_with_values(definition, {"button": str(idea["value"])}, ""))
 					_drop(pool, definition)
 		elif str(idea["kind"]) == "colour":
 			for definition: ACEDefinition in pool.duplicate():
@@ -907,19 +1133,36 @@ static func _add_rows_of_things(pool: Array, reading: Dictionary, context: Dicti
 					_drop(pool, trigger)
 
 
-## True when a row says every idea somewhere. A thing of yours and a word that names no row are not asked of
-## it: "spawn goblin" lists the rows that spawn.
-static func _says_all(definition: ACEDefinition, ideas: Array) -> bool:
-	var entry: Dictionary = _entry_of(definition)
-	var asked: bool = false
-	for idea: Dictionary in ideas:
-		if bool(idea["optional"]) or str(idea["kind"]) in ["thing", "key"]:
+## Adds the rows that say every idea somewhere. A thing of yours and a word that names no row are not asked
+## of them: "spawn goblin" lists the rows that spawn.
+##
+## Which rows say a word is kept while the box or the window is open: a word already typed is not asked of
+## thousands of rows again on every later key.
+static func _add_rows_saying_all(pool: Array, seen: Dictionary, every: Array, ideas: Array,
+		cache: Dictionary) -> void:
+	var asked: Array = ideas.filter(func(idea: Dictionary) -> bool:
+		return not bool(idea["optional"]) and not str(idea["kind"]) in ["thing", "key", "button"])
+	if asked.is_empty():
+		return
+	var rows: Array = every
+	for idea: Dictionary in asked:
+		var said: Dictionary = cache.get_or_add("said", {})
+		var key: String = "%s|%s" % [idea["typed"], bool(idea.get("partial", false))]
+		if said.has(key):
+			var known: Dictionary = said[key]
+			rows = rows.filter(func(definition: ACEDefinition) -> bool: return known.has(definition.get_instance_id()))
 			continue
-		asked = true
-		# Every row is asked on every key, so a plain look through its text comes before the closer one.
-		if not _may_say(idea, entry) or int(_level(idea, entry)["level"]) >= NOWHERE:
-			return false
-	return asked
+		var made: Dictionary = {}
+		for definition: ACEDefinition in every:
+			var entry: Dictionary = _entry_of(definition)
+			# Every row is asked on every new word, so a plain look through its text comes before the closer one.
+			if _may_say(idea, entry) and int(_level(idea, entry)["level"]) < NOWHERE:
+				made[definition.get_instance_id()] = true
+		said[key] = made
+		rows = rows.filter(func(definition: ACEDefinition) -> bool: return made.has(definition.get_instance_id()))
+	for definition: ACEDefinition in rows:
+		if not seen.has(definition.get_instance_id()):
+			pool.append(definition)
 
 
 static func _may_say(idea: Dictionary, entry: Dictionary) -> bool:
@@ -948,6 +1191,49 @@ static func _says_any(definition: ACEDefinition, ideas: Array) -> bool:
 	for idea: Dictionary in ideas:
 		if int(_level(idea, entry)["level"]) < NOWHERE:
 			return true
+	return false
+
+
+## "print score": an action whose name says every verb typed, with one field that takes a value, is offered
+## with the variable in it.
+static func _add_rows_taking_a_variable(pool: Array, reading: Dictionary, variables: Array, cache: Dictionary) -> void:
+	if variables.size() != 1 or not (reading["values"] as PackedStringArray).is_empty() \
+			or not (reading["comparison"] as Dictionary).is_empty():
+		return
+	var verbs: Array = (reading["ideas"] as Array).filter(func(idea: Dictionary) -> bool:
+		return not idea.has("things") and not bool(idea["optional"]))
+	if verbs.is_empty() or verbs.any(func(idea: Dictionary) -> bool:
+			return (Words.CHANGING_WORDS["en"] as Array).has(str(idea["typed"]))):
+		return
+	for definition: ACEDefinition in (cache["every"] as Array):
+		if definition.ace_type != ACEDefinition.ACEType.ACTION or definition.provider_id != "Core" \
+				or definition.id.contains(":") or VARIABLE_VERBS.has(definition.id):
+			continue
+		var fields: Array = definition.parameters.filter(func(parameter: Variant) -> bool:
+			return parameter is Dictionary and str((parameter as Dictionary).get("id", "")) != "target")
+		if fields.size() != 1 or str((fields[0] as Dictionary).get("hint", "")) != "expression":
+			continue
+		var typed_verbs: Array = verbs.map(
+			func(idea: Dictionary) -> String: return str(((idea["alts"] as Array)[0] as PackedStringArray)[0]))
+		# The whole name is what was typed: "Print", not "Reset Style" for "reset score".
+		if Array(Words.stems_of(definition.display_name)).all(func(part: String) -> bool: return typed_verbs.has(part)):
+			_drop(pool, definition)
+			pool.append(_with_values(definition,
+				{str((fields[0] as Dictionary)["id"]): str((variables[0] as Dictionary)["insert"])}, ""))
+
+
+## True for a row that takes the named variable as its value without being a variable row about it.
+static func _holds_the_variable(definition: ACEDefinition, things: Array) -> bool:
+	if things.any(func(thing: Dictionary) -> bool: return _is_about(definition, thing)):
+		return false
+	return things.any(func(thing: Dictionary) -> bool:
+		return str(thing["kind"]) == "variable" and str(thing["insert"]) in _prefilled(definition).values())
+
+
+static func _takes_a_mouse_button(definition: ACEDefinition) -> bool:
+	for parameter: Variant in definition.parameters:
+		if parameter is Dictionary and str((parameter as Dictionary).get("id", "")) == "button":
+			return str((parameter as Dictionary).get("default_value", "")).begins_with("MOUSE_BUTTON")
 	return false
 
 
@@ -1058,8 +1344,20 @@ static func library_hits(reading: Dictionary, index: Array, context: Dictionary)
 static func library_leads(hits: Array[Dictionary], found: Dictionary) -> bool:
 	if hits.is_empty():
 		return false
+	# A variable or a node the sentence names, that the library's row says nothing about, is this project's.
+	var said_there: PackedStringArray = Words.stems_of("%s %s" % [hits[0]["name"], hits[0]["said"]])
+	for idea: Dictionary in (found.get("reading", {}) as Dictionary).get("ideas", []):
+		if (idea.get("things", []) as Array).any(func(thing: Dictionary) -> bool: return not bool(thing.get("is_host", false))) \
+				and Array(Words.stems_of(str(idea["typed"]))).any(func(part: String) -> bool: return not said_there.has(part)):
+			return false
 	if found.get("lead") == null:
 		return true
+	# "bounce" is what the project's Bounce row does; the library's "On Bounce" is another moment of it.
+	var typed_residue: String = str((found["reading"] as Dictionary)["residue"])
+	var lead_words: PackedStringArray = Words.stems_of((found["lead"] as ACEDefinition).display_name)
+	if str(hits[0]["said"]).begins_with("On ") and not typed_residue.begins_with("on ") \
+			and not lead_words.is_empty() and lead_words[0] == typed_residue:
+		return false
 	# The library names it exactly and the project's own row only holds the words.
 	if not bool(hits[0]["exact"]) or int((found.get("lead_rank", [0]) as Array)[0]) != WORDS:
 		return false

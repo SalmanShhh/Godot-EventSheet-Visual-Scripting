@@ -319,6 +319,12 @@ var _read_as: Label = null
 var library_project_root: String = EventSheetPackLibrary.PROJECT_ROOT
 ## What one open of the window worked out once for its searches.
 var _search_cache: Dictionary = {}
+## What the quick add box's search has read, kept while the box is open (see quick_reset).
+var _quick_cache: Dictionary = {}
+var _quick_variables: Array[Dictionary] = []
+var _quick_variables_derived: bool = false
+## The effect dials of the open scene's materials, from the last gathering: they decide how rows are filed.
+var _gathered_dials: Array[ACEDefinition] = []
 ## True while the highlighted entry is the Add event dialog's "(none - runs every frame)" row,
 ## which carries no definition of its own. Add / Enter commit a blank event while it is set.
 var _blank_event_highlighted: bool = false
@@ -2467,64 +2473,10 @@ func _on_object_tree_selected() -> void:
 	_search.grab_focus()
 
 
-func _refresh_tree() -> void:
-	if _tree == null or _registry == null:
-		return
-	_tree.clear()
-	_shelf_awaits_reads = false
-	_lead_item = null
-	_lead_ruled = false
-	_say_read_as(PackedStringArray())
-	_readers_hidden = EventSheetVocabularyCatalog.hidden_keys()
-	var root: TreeItem = _tree.create_item()
-	# The whole sentence a reader typed - object, verb and value - filtered by its WORDS. A value
-	# ("0.4", "\"boss\"") is not a word any row's name contains, so leaving it in the filter is what
-	# made "boss fla 0.4" find nothing; it is what the row will be SET to, and it is picked up again
-	# at commit. A query that is nothing but a value still searches for it literally, because then
-	# it is the only thing the reader gave us to go on.
-	var typed: String = _search.text.strip_edges()
-	var query: String = EventSheetQuickAdd.words_query(typed)
-	if query.is_empty():
-		query = typed
-	var mode: String = str(_context.get("mode", "new_event"))
-	var signals_only: bool = bool(_context.get("signals_only", false))
-	var is_event_mode: bool = mode in ["new_event", "new_condition_event", "new_sub_condition_event"]
+## The rows a query is asked of in this window, before the search puts them in order: the window and the
+## quick add box take them from here, so both ask the same rows.
+func _gather(query: String, mode: String, signals_only: bool) -> Array[ACEDefinition]:
 	var filtering: bool = not query.is_empty()
-
-	_blank_event_highlighted = false
-	# One node of the scene is picked: the list is its rows and nothing else.
-	if _scene_page != null and not _scene_page.scope.is_empty():
-		_gate_context = {}
-		_scene_page.fill_scope(_tree, root, query, mode)
-		return
-	# ─────────────────────────────────────────────────────────────────────────────────────────────
-	# A blank event is an event: it runs every tick. So the Add event dialog offers it FIRST, already
-	# highlighted, and Enter makes it - the reader who just wants "do this every frame" never has to
-	# hunt for a condition to satisfy the dialog. It only appears where a whole new TOP-LEVEL event is
-	# being made (a sub-event's blank form is Add blank sub-event, and appending to an existing event
-	# needs a real condition), and it survives a search that plainly means it.
-	var blank_item: TreeItem = null
-	if _blank_event_offered(mode, signals_only, query):
-		blank_item = _tree.create_item(root)
-		blank_item.set_text(0, EventSheetL10n.translate("(none - runs every frame)"))
-		blank_item.set_metadata(0, {"blank_event": true})
-		blank_item.set_tooltip_text(0, EventSheetL10n.translate(
-			"An event with no condition of its own runs every frame."))
-
-	# A line of GDScript typed instead of words: the row it reads as leads the list, said to come from
-	# the reader's own code, and a line with no row offers to stay a line of code.
-	_add_from_code_rows(root, typed, mode)
-
-	var group_nodes: Dictionary = {}
-	# Pre-declare node-type sections for event creation so they appear in a stable order.
-	# While filtering, empty pre-declared sections are hidden (created on demand below).
-	if is_event_mode and not signals_only and not filtering:
-		for node_type: String in EVENT_PICKER_GROUPS:
-			group_nodes[node_type] = _make_group_item(root, node_type, true)
-
-	# ⭐ Favorites + ★ Recent now live in dedicated left panes (see _refresh_side_panes), not as
-	# in-tree groups - so they stay visible while you browse categories, Create-Node style.
-
 	var definitions: Array[ACEDefinition] = _registry.search(query)
 	# Event-sheet vocabulary bridge: familiar event-sheet phrases also find their Godot equivalents.
 	for synonym_query: String in _c3_synonym_queries(query):
@@ -2579,7 +2531,8 @@ func _refresh_tree() -> void:
 					definitions.append(reflected)
 	# Fuzzy fallback ("stt" -> Set Time Scale): subsequence matches on the display name
 	# join AFTER exact + synonym hits, capped so noise never buries real matches.
-	if filtering and query.length() >= 2:
+	# Near spellings are for reading down a list: a row found only that way is never the one Enter adds.
+	if filtering and query.length() >= 2 and not bool(_context.get("no_near_spellings", false)):
 		var fuzzy_added: int = 0
 		var already: Dictionary = {}
 		for definition: ACEDefinition in definitions:
@@ -2605,10 +2558,10 @@ func _refresh_tree() -> void:
 	# And so are the DIALS of the shader materials that scene's nodes wear, on the same footing and
 	# for the same reason: "which of my effects" is the question, and the dial names are the shader's
 	# to give. A sheet whose scene wears no shader material grows no shelves and no general shelf.
-	var dial_shelves: Array[ACEDefinition] = [] as Array[ACEDefinition]
+	_gathered_dials = [] as Array[ACEDefinition]
 	if not signals_only:
-		dial_shelves = _shelf("dials", filtering, effect_dial_definitions)
-		for dial_definition: ACEDefinition in dial_shelves:
+		_gathered_dials = _shelf("dials", filtering, effect_dial_definitions)
+		for dial_definition: ACEDefinition in _gathered_dials:
 			if not filtering or shelf_matches_query(dial_definition, query):
 				definitions.append(dial_definition)
 		for light_definition: ACEDefinition in _shelf("lights", filtering, scene_lighting_definitions):
@@ -2679,6 +2632,68 @@ func _refresh_tree() -> void:
 				listed[twin_def] = true
 				reactive_twins.append(twin_def)
 		definitions.append_array(reactive_twins)
+	return definitions
+
+
+func _refresh_tree() -> void:
+	if _tree == null or _registry == null:
+		return
+	_tree.clear()
+	_shelf_awaits_reads = false
+	_lead_item = null
+	_lead_ruled = false
+	_say_read_as(PackedStringArray())
+	_readers_hidden = EventSheetVocabularyCatalog.hidden_keys()
+	var root: TreeItem = _tree.create_item()
+	# The whole sentence a reader typed - object, verb and value - filtered by its WORDS. A value
+	# ("0.4", "\"boss\"") is not a word any row's name contains, so leaving it in the filter is what
+	# made "boss fla 0.4" find nothing; it is what the row will be SET to, and it is picked up again
+	# at commit. A query that is nothing but a value still searches for it literally, because then
+	# it is the only thing the reader gave us to go on.
+	var typed: String = _search.text.strip_edges()
+	var query: String = EventSheetQuickAdd.words_query(typed)
+	if query.is_empty():
+		query = typed
+	var mode: String = str(_context.get("mode", "new_event"))
+	var signals_only: bool = bool(_context.get("signals_only", false))
+	var is_event_mode: bool = mode in ["new_event", "new_condition_event", "new_sub_condition_event"]
+	var filtering: bool = not query.is_empty()
+
+	_blank_event_highlighted = false
+	# One node of the scene is picked: the list is its rows and nothing else.
+	if _scene_page != null and not _scene_page.scope.is_empty():
+		_gate_context = {}
+		_scene_page.fill_scope(_tree, root, query, mode)
+		return
+	# ─────────────────────────────────────────────────────────────────────────────────────────────
+	# A blank event is an event: it runs every tick. So the Add event dialog offers it FIRST, already
+	# highlighted, and Enter makes it - the reader who just wants "do this every frame" never has to
+	# hunt for a condition to satisfy the dialog. It only appears where a whole new TOP-LEVEL event is
+	# being made (a sub-event's blank form is Add blank sub-event, and appending to an existing event
+	# needs a real condition), and it survives a search that plainly means it.
+	var blank_item: TreeItem = null
+	if _blank_event_offered(mode, signals_only, query):
+		blank_item = _tree.create_item(root)
+		blank_item.set_text(0, EventSheetL10n.translate("(none - runs every frame)"))
+		blank_item.set_metadata(0, {"blank_event": true})
+		blank_item.set_tooltip_text(0, EventSheetL10n.translate(
+			"An event with no condition of its own runs every frame."))
+
+	# A line of GDScript typed instead of words: the row it reads as leads the list, said to come from
+	# the reader's own code, and a line with no row offers to stay a line of code.
+	_add_from_code_rows(root, typed, mode)
+
+	var group_nodes: Dictionary = {}
+	# Pre-declare node-type sections for event creation so they appear in a stable order.
+	# While filtering, empty pre-declared sections are hidden (created on demand below).
+	if is_event_mode and not signals_only and not filtering:
+		for node_type: String in EVENT_PICKER_GROUPS:
+			group_nodes[node_type] = _make_group_item(root, node_type, true)
+
+	# ⭐ Favorites + ★ Recent now live in dedicated left panes (see _refresh_side_panes), not as
+	# in-tree groups - so they stay visible while you browse categories, Create-Node style.
+
+	var definitions: Array[ACEDefinition] = _gather(query, mode, signals_only)
 	# A typed search is read and put in order by the one search; an untyped list keeps its browsing order.
 	var found: Dictionary = {}
 	if filtering:
@@ -2751,7 +2766,7 @@ func _refresh_tree() -> void:
 			is_node_type_group = false
 		# The same filing for the effect dials, and for the free-string rows beside them: a reader who
 		# picked "Boss" and "dissolve" picked a node and a dial, not the class CanvasItem.
-		var effect_key: String = effect_group_key(definition, not dial_shelves.is_empty())
+		var effect_key: String = effect_group_key(definition, not _gathered_dials.is_empty())
 		if not effect_key.is_empty():
 			group_key = effect_key
 			is_node_type_group = false
@@ -2959,7 +2974,8 @@ func _search_context(query: String, mode: String, signals_only: bool) -> Diction
 		"gate_context": _gate_context,
 		"cache": _search_cache,
 		"narrowed": signals_only or not _object_filter_provider.is_empty(),
-		"other_trigger": event != null and event.trigger != null and not str(event.trigger_id) in ["OnInput", "OnUnhandledInput"],
+		"no_event": mode in ["append_condition", "new_sub_condition_event"] \
+			and not RowSearch.has_the_event(sheet, event, mode == "new_sub_condition_event"),
 		"named_by_code": _rows_named_by_code(query),
 		"allowed": _is_allowed_for_mode.bind(mode, signals_only),
 	})
@@ -2982,26 +2998,88 @@ func _rows_named_by_code(query: String) -> Dictionary:
 	return named
 
 
-## The same search for the quick add box, which has no window: {rows, lead, library} for what was typed, the
-## behaviour library's row given only when it answers better than the project's own.
-func quick_find(typed: String, candidates: Array[ACEDefinition], prefer_action: bool) -> Dictionary:
-	_search_cache = {}
-	_variable_catalog_derived = false
-	_scene_page.reset()
+func _host_class() -> String:
+	var sheet: EventSheetResource = _open_sheet()
+	return str(sheet.host_class) if sheet != null else "Node"
+
+
+## The same search for the quick add box, which has no window: what the add window of `mode` would be asked
+## for these words. `lead` is the row that window would highlight, the reactive twin included; `rows` is
+## everything in its order; `library` is given only when the behaviour library answers better.
+func quick_find(typed: String, modes: PackedStringArray, selected_resource: Resource) -> Dictionary:
+	if _registry == null:
+		return {}
+	# The window's own state is put back afterwards: this borrows its gathering, not its place.
+	var held: Array = [_context, _object_filter_provider, _unique_scope, _search_cache, _variable_catalog,
+		_variable_catalog_derived, _gate_context]
+	var sheet: EventSheetResource = _open_sheet()
+	if _quick_cache.get("sheet") != sheet:
+		quick_reset()
+		_quick_cache["sheet"] = sheet
+	_context = {"mode": modes[0], "signals_only": false, "selected_resource": selected_resource,
+		"no_near_spellings": true}
+	_object_filter_provider = ""
+	_unique_scope = {}
+	_search_cache = _quick_cache
+	_variable_catalog = _quick_variables
+	_variable_catalog_derived = _quick_variables_derived
+	_readers_hidden = EventSheetVocabularyCatalog.hidden_keys()
 	var words: String = EventSheetQuickAdd.words_query(typed)
-	var context: Dictionary = _search_context(words, "quick", false)
-	context["prefer_action"] = prefer_action
-	context["narrowed"] = false
-	context.erase("allowed")
-	var found: Dictionary = RowSearch.find(typed, candidates, context)
+	if words.is_empty():
+		words = typed.strip_edges()
+	var definitions: Array[ACEDefinition] = _gather(words, modes[0], false)
+	# The first window with a row for it answers; the rows asked are gathered once for them all.
+	var found: Dictionary = {}
+	for mode: String in modes:
+		_context["mode"] = mode
+		var here: Dictionary = _quick_found(typed, words, definitions, mode)
+		if found.is_empty() or here.get("lead") != null or not (here.get("library", {}) as Dictionary).is_empty():
+			found = here
+		if found.get("lead") != null or not (found.get("library", {}) as Dictionary).is_empty():
+			break
+	_quick_variables_derived = _variable_catalog_derived
+	_context = held[0]
+	_object_filter_provider = held[1]
+	_unique_scope = held[2]
+	_search_cache = held[3]
+	_variable_catalog = held[4]
+	_variable_catalog_derived = held[5]
+	_gate_context = held[6]
+	return found
+
+
+## One window's answer for the quick add box: {rows, lead, library, …}.
+func _quick_found(typed: String, words: String, definitions: Array[ACEDefinition], mode: String) -> Dictionary:
+	var sheet: EventSheetResource = _open_sheet()
+	var found: Dictionary = RowSearch.find(typed, definitions, _search_context(words, mode, false))
+	var lead: ACEDefinition = found.get("lead")
+	if lead != null and _prefer_reactive_twin(words, lead):
+		var twin_id: String = _reactive_twin_id(lead)
+		for row: ACEDefinition in found["rows"]:
+			if row.provider_id == lead.provider_id and row.id == twin_id and _is_allowed_for_mode(row, mode, false) \
+					and not RowSearch.never_heard(row, _host_class()):
+				found["lead"] = row
+				break
 	found["library"] = {}
 	if EventSheetPackLibrary.search_ready() and found.has("reading"):
-		var hits: Array[Dictionary] = RowSearch.library_hits(found["reading"],
-			EventSheetPackLibrary.search_members(EventSheetPackLibrary.LIBRARY_ROOT, library_project_root),
-			{"mode": "quick", "host_class": context["host_class"]})
+		if not _search_cache.has("library"):
+			_search_cache["library"] = EventSheetPackLibrary.search_members(
+				EventSheetPackLibrary.LIBRARY_ROOT, library_project_root)
+		var hits: Array[Dictionary] = RowSearch.library_hits(found["reading"], _search_cache["library"],
+			{"mode": mode, "host_class": str(sheet.host_class) if sheet != null else "Node"})
 		if RowSearch.library_leads(hits, found):
 			found["library"] = hits[0]
 	return found
+
+
+## Forgets what the quick add box's search read: the scene, the sheet's variables and the rows made from
+## them may have changed since. Called when the box is opened and when a line is submitted.
+func quick_reset() -> void:
+	_quick_cache = {}
+	_quick_variables = [] as Array[Dictionary]
+	_quick_variables_derived = false
+	if _scene_page != null:
+		_scene_page.reset()
 
 
 ## What a row about a thing of yours already answers: the node it is aimed at and the values it names.
@@ -3988,7 +4066,7 @@ func _best_match_item() -> TreeItem:
 		var held: Variant = _lead_item.get_metadata(0)
 		if held is ACEDefinition and _prefer_reactive_twin(query, held):
 			var twin: TreeItem = _find_definition_item(held.provider_id, _reactive_twin_id(held))
-			if twin != null:
+			if twin != null and not RowSearch.never_heard(twin.get_metadata(0), _host_class()):
 				return twin
 		return _lead_item
 	var first: TreeItem = _first_definition_item(_tree.get_root())

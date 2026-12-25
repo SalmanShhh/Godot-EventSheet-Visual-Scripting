@@ -5848,6 +5848,10 @@ func _quick_match(query: String) -> Dictionary:  # intellisense_test
 	return _author_actions._quick_match(query)
 
 
+func _quick_reset() -> void:  # dock/ghost_row.gd as it opens
+	_author_actions._quick_reset()
+
+
 func _quick_add(query: String) -> bool:  # menu_bar.gd quick-add closure + intellisense_test
 	return _author_actions._quick_add(query)
 
