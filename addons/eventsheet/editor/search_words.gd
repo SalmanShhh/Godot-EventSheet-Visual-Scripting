@@ -22,7 +22,6 @@ const FAMILIES: Dictionary = {
 		["delete", "destroy", "remove", "queue free"],
 		["hide", "invisible"],
 		["show", "visible", "appear"],
-		["set text", "show text", "display text", "write text", "change text"],
 		["spawn", "instantiate", "create"],
 		["touch", "hit", "collide", "collision", "overlap", "contact", "bump", "enter"],
 		["die", "dies", "death", "dead", "dying"],
@@ -59,6 +58,10 @@ const LEADS_TO: Dictionary = {
 		"collect": ["touch"], "kill": ["delete", "destroy"],
 	},
 }
+
+## A word that also finds a row whose NAME says another word: what is shown, displayed or written is what a
+## "Set" row sets. Only in the name, or every row whose id starts that way would be offered.
+const LEADS_TO_NAMES: Dictionary = {"en": {"show": ["set"], "display": ["set"], "write": ["set"]}}
 
 ## Verbs whose object may be anything at all, so a word the project does not know after one of them is taken
 ## as what the verb is done to ("spawn goblin", "hit by a rock") and does not stop a row being offered.

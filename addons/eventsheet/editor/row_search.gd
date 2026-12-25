@@ -190,6 +190,8 @@ static func _alts(run: PackedStringArray, written: String) -> Array:
 		if Words.stem(leads) == joined or leads == written:
 			for member: String in (Words.LEADS_TO["en"] as Dictionary)[leads]:
 				out.append(Words.stems_of(member))
+	for member: String in (Words.LEADS_TO_NAMES["en"] as Dictionary).get(written, []):
+		out.append(Words.stems_of(member))
 	return out
 
 
@@ -395,7 +397,8 @@ static func _word_that_could_be(stemmed: String) -> RegEx:
 	return known
 
 
-## Where a row says an idea: {level, family} - family is 1 when another word than the typed one said it.
+## Where a row says an idea: {level, family} - family is 0 for the typed word, 1 when another word said it,
+## and 2 when the typed word is only the start of the row's: "text" says Set Text before it says Texture.
 static func _level(idea: Dictionary, entry: Dictionary) -> Dictionary:
 	var best: int = NOWHERE
 	var family: int = 1
@@ -415,6 +418,8 @@ static func _level(idea: Dictionary, entry: Dictionary) -> Dictionary:
 			else:
 				level = NOWHERE
 				break
+		if level > IN_NAME and (Words.LEADS_TO_NAMES["en"] as Dictionary).get(str(idea["typed"]), []).has(" ".join(run)):
+			continue
 		if level < best:
 			best = level
 			family = 0 if index == 0 else 1
@@ -422,7 +427,7 @@ static func _level(idea: Dictionary, entry: Dictionary) -> Dictionary:
 	if best > IN_SEARCH_WORDS and bool(idea.get("partial", false)) and str(idea["typed"]).length() >= 3:
 		for said: String in (entry["name"] as Dictionary):
 			if said.begins_with(str(idea["typed"])):
-				return {"level": IN_NAME, "family": 0}
+				return {"level": IN_NAME, "family": 2}
 	return {"level": best, "family": family}
 
 
@@ -483,13 +488,6 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 					partner[Words.stem(part)] = true
 	var takes_object: bool = _takes_an_object(ideas)
 	var unknown: Dictionary = _unknown_ideas(ideas, pool) if takes_object else {}
-	# The add window's whole phrases ("go to layout"), and a whole idea said in another word ("hit" for touch).
-	var phrase_keys: Dictionary = {}
-	var phrases: Dictionary = context.get("phrases", {})
-	for phrase: String in phrases:
-		if " ".join(Words.stems_of(phrase)) == str(reading["key"]):
-			phrase_keys[str(phrases[phrase])] = true
-	reading["phrase_keys"] = phrase_keys
 	var said_as: Dictionary = {}
 	var residue_words: PackedStringArray = str(reading["residue"]).split(" ", false)
 	# One word that carries the sentence may be said any of its ways: "make invisible" is "hide".
@@ -499,7 +497,21 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 		for run: PackedStringArray in (carrying[0] as Dictionary)["alts"]:
 			said_as[" ".join(run)] = true
 	said_as[str(reading["residue"])] = true
+	# So may one word of a longer one: "show text" is the name "Set Text", and "restart level" "Reload Scene".
+	for idea: Dictionary in carrying:
+		var typed_word: String = " %s " % " ".join(Words.stems_of(str(idea["typed"])))
+		for run: PackedStringArray in idea["alts"]:
+			said_as[(" %s " % reading["residue"]).replace(typed_word, " %s " % " ".join(run)).strip_edges()] = true
 	reading["said_as"] = said_as
+	# The add window's whole phrases ("go to layout"), typed as they are or in another word of one family: the
+	# phrase for "overlaps" is also the one for "touching".
+	var phrase_keys: Dictionary = {}
+	var phrases: Dictionary = context.get("phrases", {})
+	for phrase: String in phrases:
+		var taught: String = " ".join(Words.stems_of(phrase))
+		if taught == str(reading["key"]) or said_as.has(taught):
+			phrase_keys[str(phrases[phrase])] = true
+	reading["phrase_keys"] = phrase_keys
 	# One whole number a row, so the order is the engine's own sort: the row's place in the pool is its last part.
 	var ranked: Dictionary = {}
 	var order: PackedInt64Array = PackedInt64Array()

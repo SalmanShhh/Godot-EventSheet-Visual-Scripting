@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Improved: a search says more sentences the way a row does
+
+- `touching`, `bump` and `contact` are On Body Entered in Add event, the way `overlap` already was, not Is Touching Ceiling: a phrase taught for a row is read in any word of its family.
+- One word of a row's name can be said another way: `show text`, `display text` and `write text` are Set Text, and `display score` sets your variable. The list of five set-text phrases that did part of this is gone.
+- A whole word now comes before the start of a longer one: `text` is read as Set Text before Set Ribbon Texture.
+
 ### Fixed: the first key typed in a search answers sooner
 
 - On the first key a short word no longer cuts every row's help text into words, and a row's words are read with less work. With no row read ahead yet, the first key took about 1.5 s and now takes about 1.1 s; what is found is unchanged.

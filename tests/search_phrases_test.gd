@@ -88,12 +88,24 @@ const ACTIONS: Array = [
 
 ## The phrases still answered wrongly, and by what. At least 52 of the 62 have to stay right.
 const MISSES: Dictionary = {
-	"touching": "Core::IsOnCeiling",
 	"move player": "Core::StepAlongVelocity",
 	"shoot bullet": "library Bullet · Fired By",
 	"next level": "library Named Scenes · Carry Into Next Scene",
 	"knockback": "",
 }
+
+## Other sentences the same rules answer: [mode, typed, the highlighted row]. A whole phrase said in another word
+## of one family, one word of a row's name said another way, and a whole word before the start of a longer one.
+const BY_THE_SAME_RULES: Array = [
+	["new_event", "bump", "Core::OnBodyEntered"],
+	["new_event", "contact", "Core::OnBodyEntered"],
+	["append_action", "display text", "Core::SetLabelText"],
+	["append_action", "write text", "Core::SetLabelText"],
+	["append_action", "change text", "Core::SetLabelText"],
+	["append_action", "display score", "Core::SetVar var_name=score"],
+	["append_action", "show score", "Core::ShowNode @ ../Score"],
+	["append_action", "show message", ""],
+]
 
 ## Godot's own names stay first: [typed, the highlighted row], in Add action unless it is an event.
 const GODOT_NAMES: Array = [
@@ -130,9 +142,14 @@ static func run() -> bool:
 	sheet.external_source_path = script_path
 	var made: Dictionary = _picker(sheet, root)
 	var picker: ACEPickerDialog = made["picker"]
-	var ok: bool = SUPPORT.pins(NAME, [["phrases that get their row", EVENTS.size() + ACTIONS.size() - MISSES.size(), 57]])
+	var ok: bool = SUPPORT.pins(NAME, [["phrases that get their row", EVENTS.size() + ACTIONS.size() - MISSES.size(), 58]])
 	ok = _typed(picker, "new_event", EVENTS) and ok
 	ok = _typed(picker, "append_action", ACTIONS) and ok
+	var same: Array = []
+	for row: Array in BY_THE_SAME_RULES:
+		picker.open(row[0], false, null)
+		same.append(["%s: %s" % [row[0], row[1]], _highlighted(picker, row[1]), row[2]])
+	ok = SUPPORT.pins(NAME, same) and ok
 	ok = _no_help_text_is_passed_over(picker) and ok
 	var names: Array = []
 	for row: Array in GODOT_NAMES:
