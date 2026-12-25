@@ -428,7 +428,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "9edd95dccb630176bdfba4d27f9f7199dfe5dd5234aebf8e9f927f678dd878bc",
-				"reading": "77e1bcf20e9ada3ab653496e54cc736542b55ea53f00b5154fd4c3acc0341b9e"
+				"reading": "f76bfc91fce1edc4b308702cc67d145bf46aa13c2003e8c4a2b2014dcb8b68c6"
 			},
 			"layout": "vertical",
 			"name": "editor-plugin-reading",
@@ -1340,7 +1340,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "b6a25bf3601b79e8b2a516cc4c935418906b6720f2c8678c9f92ca9b01a069bf",
-				"reading": "77e1bcf20e9ada3ab653496e54cc736542b55ea53f00b5154fd4c3acc0341b9e"
+				"reading": "f76bfc91fce1edc4b308702cc67d145bf46aa13c2003e8c4a2b2014dcb8b68c6"
 			},
 			"name": "this-editor-plugin-bar",
 			"rows": [
@@ -3020,7 +3020,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "382a91c2e4a8789ec744473d2b9c7815fca8829047e43b46c067b9d0b298f686",
-				"reading": "46cf9fcf1541a20a78c5500463ec4a986909c842355fb3c1a52a75bc50756dd9"
+				"reading": "7287aa4c8eec099908bca37b6dd41ea4409af36013c42963b94fa7249ca36857"
 			},
 			"name": "block-views-real-file",
 			"rows": [
@@ -3132,7 +3132,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "d28df5e0342fc07758047aa1e76f0565962dd5d4c35b8d78b349dc8c7edad17c",
-				"reading": "46cf9fcf1541a20a78c5500463ec4a986909c842355fb3c1a52a75bc50756dd9"
+				"reading": "7287aa4c8eec099908bca37b6dd41ea4409af36013c42963b94fa7249ca36857"
 			},
 			"name": "decl-top-canvas",
 			"rows": [
@@ -5056,7 +5056,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "d426c2af88c78c609ff3581a77b2ba16795af8a124bf00b1f0294247b1d3df25",
-				"reading": "36ecd45d0e6f2d61ba7e53c45be7c3db94208315ec5a2c47b04aea03e2fc1cdf"
+				"reading": "b67d172478d0e64119381f56fa2e2ad0a927ef71b9499ad5317e1510a24e0760"
 			},
 			"name": "published-verb-rows",
 			"source": "res://eventsheet_addons/abilities/abilities_behavior.gd",
