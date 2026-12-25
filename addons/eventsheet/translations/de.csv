@@ -12239,3 +12239,9 @@ Object:,Objekt:
 Where Each Step Is Kept (Manual),Wo jeder Schritt landet (Handbuch)
 Save and Load,Speichern und Laden
 Older style,Alte Form
+Filter Fields,Felder filtern
+Dragged in the viewport,Im Viewport gezogen
+Show groups as:,Gruppen zeigen als:
+"It also turns Stay within limits off under Check: with no limits left, there is nothing to stay within.",Schaltet außerdem unter Prüfen „In den Grenzen bleiben“ aus: ohne Grenzen gibt es nichts einzuhalten.
+Makes this a @tool script.,Macht daraus ein @tool-Skript.
+Move this variable down in the Inspector (one undo step),Diese Variable im Inspektor nach unten verschieben (ein Rückgängig-Schritt)

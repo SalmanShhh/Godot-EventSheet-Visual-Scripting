@@ -383,9 +383,9 @@ EventSheets.unregister_toggle_icon_provider("shapes_dash")
 
 ## 4b. The Inspector Designer (the whole sheet at once)
 
-**Sheet ▸ Inspector Designer…** shows every Inspector-visible variable of the sheet as ONE live view - decor, grouping, and widgets, exactly as Godot will show them, with the plain-language sentence under each. It is the "what does my whole Inspector look like?" answer the per-variable dialogs cannot give - and you edit from it too: **✎** opens that variable in the Variable dialog (the Designer refreshes when you confirm), and **▲** moves a sheet variable up in the Inspector as one undo step. The list is in the order the file declares them - the same order the compiler emits, so what you see here is what Godot will show.
+**Sheet ▸ Inspector Designer…** lists every Inspector-visible variable of the sheet as a tree, under its groups, in the order the file declares them. Pick a field to see a preview of its control, one dropdown for each choice (Look, Layout, Show when, Check, Help, Button) with its details under it, and the code the field is in the file. A choice is written at once; one that needs a value (a note, a function name) is written when you have typed it and pressed Enter or moved on. Hovering a dropdown says what the choice does and what the field is without the plugin. The buttons above the tree open the field in the Variable dialog and move a sheet variable up or down, each as one undo step.
 
-<img src="images/inspector-designer.png" alt="The Inspector Designer over the EnemyStats resource: the Combat section with its min-max damage slider, curve, loot grid and health bar, the Identity section with the required portrait warning and swatches, and the Spawning info note - each with a one-line plain-language description, and a Shape this field panel beside the list for the field you pick." width="620">
+<img src="images/inspector-designer.png" alt="The Inspector Designer over the EnemyStats resource: the fields in a tree under their groups on the left, and for the picked field a preview, the six choices as dropdowns and its code on the right." width="620">
 
 ## 4c. Decor that belongs to the object: the preview card and viewport handles
 

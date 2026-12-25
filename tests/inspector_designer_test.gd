@@ -102,7 +102,7 @@ static func run() -> bool:
 		order_refused, PackedStringArray(["beta", "alpha"])) and all_passed
 	dock.free()
 
-	return _move_past_hidden() and _speaks_the_editor_language() and _the_foot_explains() and all_passed
+	return _move_past_hidden() and _speaks_the_editor_language() and _the_tree_and_its_buttons() and all_passed
 
 
 ## ▲ moves a variable past the ones the Inspector does not show: the next one UP in the Inspector is
@@ -125,10 +125,9 @@ static func _move_past_hidden() -> bool:
 	])
 
 
-## The foot: the strip names the row under the pointer (what ✎ and ▲ do to it, and its line in the
-## file), the note beside Close says why the sheet variables at the top have no ▲, and a name reads
-## exactly as the code writes it.
-static func _the_foot_explains() -> bool:
+## The tree and its buttons: a name reads exactly as the code writes it, only the sheet variables move,
+## and moving one down is moving the next one up.
+static func _the_tree_and_its_buttons() -> bool:
 	var sheet: EventSheetResource = EventSheetResource.new()
 	sheet.variables = {"health": {"type": "int", "default": 100, "exported": true}}
 	for tree_name: String in ["max_speed", "jump_strength"]:
@@ -140,38 +139,33 @@ static func _the_foot_explains() -> bool:
 		sheet.events.append(declared)
 	var dialog: EventSheetInspectorDesignerDialog = EventSheetInspectorDesignerDialog.new()
 	dialog.rebuild_for_sheet(sheet)
-	var unwired: Array = [dialog._this_field.get_parent().visible, dialog._strip.in_code_value.text, dialog._order_note.visible]
-	dialog.wire_editing(func(_entry: Dictionary) -> void: pass, func(_name: String) -> void: pass, Callable())
+	var buttons: Array[Button] = dialog.field_buttons()
+	var unwired: Array = buttons.map(func(button: Button) -> bool: return button.visible)
+	var moved: Array = []
+	var edited: Array = []
+	dialog.wire_editing(func(entry: Dictionary) -> void: edited.append(entry.get("name")),
+		func(var_name: String) -> void: moved.append(var_name), Callable())
 	dialog.rebuild_for_sheet(sheet)
-	var ups: Array = []
 	var names: Array = []
-	for button: Node in dialog.find_children("*", "Button", true, false):
-		if (button as Button).text == "▲":
-			ups.append((button as Button).disabled)
-	for card: Node in dialog.find_children("*", "EventSheetInspectorPreviewCard", true, false):
-		names.append(((card as Control).find_children("*", "Label", true, false)[1] as Label).text)
-	var cards: Array = dialog.find_children("*", "EventSheetInspectorPreviewCard", true, false)
-	(cards[2] as Control).mouse_entered.emit()
-	var pointed: Array = [dialog._this_field.text, dialog._strip.in_code_value.text]
-	var wired_note: bool = dialog._order_note.visible
-	var intro: String = ""
-	for control: Node in dialog.find_children("*", "Control", true, false):
-		if str(control.get("text")).begins_with("Every Inspector-visible variable"):
-			intro = str(control.get("text")).get_slice(".", 0)
+	for item: TreeItem in dialog.field_tree().get_root().get_children():
+		names.append([item.get_text(0), item.get_text(1)])
+	var on_global: Array = [buttons[1].disabled, buttons[2].disabled, buttons[1].tooltip_text]
+	dialog.pick_field("max_speed")
+	var on_first: Array = [buttons[1].disabled, buttons[2].disabled]
+	dialog.move_picked(1)
+	dialog.pick_field("jump_strength")
+	dialog.move_picked(-1)
+	dialog.field_tree().item_activated.emit()
+	var shown_code: String = dialog.shape_panel().shown_code()
 	dialog.free()
 	return SUPPORT.pins("inspector_designer_test", [
-		["unwired, the strip has no buttons to explain, only the first row's line, and no order note", unwired,
-			[false, "@export var health: int = 100", false]],
-		["wired, the note says why the sheet variables have no ▲", wired_note, true],
-		["only the tree variables move, and the first of them cannot", ups, [true, false]],
-		["the names read exactly as the code writes them", names, ["health", "max_speed", "jump_strength"]],
-		["and the intro says so, not that they read as Godot's Inspector shows them", intro,
-			"Every Inspector-visible variable, named exactly as the file declares it"],
-		["pointing at a row says what its buttons do and the line it is in the file", pointed,
-			["jump_strength: ✎ opens it in the Variable dialog; ▲ moves it above max_speed, as one undo step.",
-				"@export var jump_strength: float = 220.0"]],
-		["a row that cannot move says only what ✎ does", EventSheetInspectorDesignerDialog.row_sentence({"name": "health", "scope": "global"}, ""),
-			"health: ✎ opens it in the Variable dialog."],
+		["unwired, the window only reads: no buttons", unwired, [false, false, false]],
+		["the names read exactly as the code writes them", names, [["health", "int"], ["max_speed", "float"], ["jump_strength", "float"]]],
+		["a sheet-level variable cannot move, and the button says why", on_global, [true, true, "Sheet variables keep the file's order"]],
+		["the first sheet variable can only move down", on_first, [true, false]],
+		["down writes the next one moved up, up writes this one moved up", moved, ["jump_strength", "jump_strength"]],
+		["Enter or a double click on a field opens it", edited, ["jump_strength"]],
+		["and the code box holds its line", shown_code, "@export var jump_strength: float = 220.0"],
 	])
 
 

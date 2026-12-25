@@ -12239,3 +12239,9 @@ Object:,オブジェクト:
 Where Each Step Is Kept (Manual),各ステップの保存先（マニュアル）
 Save and Load,セーブとロード
 Older style,旧形式
+Filter Fields,フィールドを絞り込む
+Dragged in the viewport,ビューポートでドラッグ
+Show groups as:,グループの表示:
+"It also turns Stay within limits off under Check: with no limits left, there is nothing to stay within.",「チェック」の範囲内に保つ設定もオフになります。範囲がなければ保つ対象がありません。
+Makes this a @tool script.,@tool スクリプトになります。
+Move this variable down in the Inspector (one undo step),この変数をインスペクターで下へ移動(元に戻す 1 回分)

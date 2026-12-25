@@ -26,7 +26,7 @@ static func run() -> bool:
 	ok = _show_when_brings_tool_and_takes_it_away() and ok
 	ok = _the_panel() and ok
 	ok = _the_designer() and ok
-	ok = _a_click_never_frees_what_it_clicked() and ok
+	ok = _what_is_written_and_when() and ok
 	ok = _the_designer_shows_groups_as_tabs() and ok
 	ok = _hand_written_code() and ok
 	ok = _the_doors() and ok
@@ -110,7 +110,7 @@ static func _a_choice_says_what_else_it_moves() -> bool:
 	SHAPE.write(sheet, "max_health", "check", "clamp")
 	var limited: Dictionary = _entry(sheet, "max_health")
 	var warned: Array = SHAPE.options("look", limited, EventSheetInspectorDesignerDialog.collect_entries(sheet)).filter(
-		func(option: Dictionary) -> bool: return str(option["tip"]).ends_with(" It also turns Stay within limits off on the Check tab: with no limits left, there is nothing to stay within.")).map(
+		func(option: Dictionary) -> bool: return str(option["tip"]).ends_with(" It also turns Stay within limits off under Check: with no limits left, there is nothing to stay within.")).map(
 		func(option: Dictionary) -> String: return str(option["id"]))
 	var unlimited: Array = SHAPE.options("look", _entry(_opened(ENEMY), "max_health"), []).filter(
 		func(option: Dictionary) -> bool: return str(option["tip"]).contains("Stay within limits"))
@@ -181,7 +181,7 @@ static func _the_panel() -> bool:
 	var entries: Array[Dictionary] = EventSheetInspectorDesignerDialog.collect_entries(sheet)
 	var panel: VBoxContainer = load(PANEL_PATH).new()
 	var heard: Array = []
-	panel.chose.connect(func(category: String, option_id: String, answers: Dictionary) -> void: heard.append([category, option_id, answers]))
+	panel.chose.connect(func(_field_name: String, category: String, option_id: String, answers: Dictionary) -> void: heard.append([category, option_id, answers]))
 	panel.show_field(sheet, entries[2], entries, "show")
 	var rows: Array = [["each tab names its kind and the choice on it", Array(panel.tab_texts()),
 		["Look\nPlain number", "Layout\nIn its group", "Show when\nAlways", "Check\nNo check", "Help\nHover text only", "Button\nNo button"]]]
@@ -252,44 +252,45 @@ static func _the_designer_shows_groups_as_tabs() -> bool:
 	])
 
 
-## A real click on an option row, on Choose, or on ▲ redraws the very control that was clicked. Freeing
-## a control while it is still handling its own click fails in Godot ("Object is locked") and leaves
-## it orphaned, so the choice waits until the click is handled: the control is still in place after it.
-static func _a_click_never_frees_what_it_clicked() -> bool:
+## A choice on a dropdown, a filled field and a tick each reach the dock once; a detail nobody
+## changed writes nothing, and a choice that needs a value writes nothing before it has one.
+static func _what_is_written_and_when() -> bool:
 	var sheet: EventSheetResource = _opened(ENEMY)
 	var designer: EventSheetInspectorDesignerDialog = EventSheetInspectorDesignerDialog.new()
 	var heard: Array = []
-	designer.wire_editing(func(_entry: Dictionary) -> void: pass, func(var_name: String) -> void: heard.append(["up", var_name]),
+	designer.wire_editing(func(_entry: Dictionary) -> void: pass, func(_name: String) -> void: pass,
 		func() -> EventSheetResource: return sheet)
 	designer.wire_shaping(func(var_name: String, category: String, option_id: String, answers: Dictionary) -> bool:
 		heard.append([var_name, category, option_id])
 		return SHAPE.write(sheet, var_name, category, option_id, answers))
-	designer.open_for_sheet(sheet, "shield_amount", "show")
+	designer.open_for_sheet(sheet, "shield_amount")
 	var panel: VBoxContainer = designer.shape_panel()
-	var list: Node = panel.get("_list")
-	var row: Control = list.get_child(1) as Control
-	var click: InputEventMouseButton = InputEventMouseButton.new()
-	click.button_index = MOUSE_BUTTON_LEFT
-	click.pressed = true
-	row.gui_input.emit(click)
-	var after_row: Array = [is_instance_valid(row) and row.get_parent() == list, heard.duplicate()]
+	var before: String = _emitted(sheet)
+	var help: OptionButton = panel.dropdown("help")
+	panel.pick("")
 	designer.pick_field("shield_amount", "help")
 	panel.pick("info")
-	var asks: Node = panel.get("_asks")
-	var choose: Button = asks.get_child(asks.get_child_count() - 1) as Button
-	choose.pressed.emit()
-	var after_choose: Array = [is_instance_valid(choose) and choose.get_parent() == asks, heard.duplicate()]
-	var up: Button = null
-	for button: Node in designer.find_children("*", "Button", true, false):
-		if (button as Button).text == "▲" and not (button as Button).disabled:
-			up = button as Button
-	up.pressed.emit()
-	var after_up: bool = is_instance_valid(up) and up.get_parent() != null
+	var note: LineEdit = panel.ask_field("help", "info") as LineEdit
+	note.focus_exited.emit()
+	var waiting: Array = [heard.duplicate(), help.get_item_text(help.selected), _emitted(sheet) == before]
+	note.text_submitted.emit("")
+	note.text = "Blocks this much."
+	panel.answer({})
+	var written: Array = [heard.duplicate(), panel.chosen_option(), _emitted(sheet).contains("# @inspector_info(Blocks this much.)")
+		or _emitted(sheet).contains("Blocks this much.")]
+	heard.clear()
+	(panel.ask_field("help", "info") as LineEdit).focus_exited.emit()
+	var untouched: Array = heard.duplicate()
+	designer.pick_field("shield_amount", "check")
+	panel.pick("validate")
+	var function_field: LineEdit = panel.ask_field("check", "validate") as LineEdit
+	var asked: Array = [heard.duplicate(), function_field.text if function_field != null else ""]
 	designer.free()
 	return SUPPORT.pins(P, [
-		["a clicked option row is still in its list when the click is handled", after_row, [true, []]],
-		["...and so is a pressed Choose", after_choose, [true, []]],
-		["...and a pressed ▲", after_up, true],
+		["a note asks for its sentence and writes nothing until it has one", waiting, [[], "A note above the field", true]],
+		["...and is written once, with it", written, [[["shield_amount", "help", "info"]], "info", true]],
+		["leaving a field nobody changed writes nothing", untouched, []],
+		["a check by a function shows the function's name before writing", asked, [[], "check_shield_amount"]],
 	])
 
 
@@ -307,7 +308,7 @@ static func _hand_written_code() -> bool:
 	var same_shape: Array = [panel.chosen_option(), panel.read_only()]
 	panel.show_field(sheet, entries[2], entries, "look")
 	var heard: Array = []
-	panel.chose.connect(func(category: String, option_id: String, _answers: Dictionary) -> void: heard.append(option_id))
+	panel.chose.connect(func(_field_name: String, _category: String, option_id: String, _answers: Dictionary) -> void: heard.append(option_id))
 	panel.pick("slider")
 	var own_shape: Array = [panel.read_only(), heard, panel.ask_note()]
 	panel.free()

@@ -12239,3 +12239,9 @@ Object:,Objet :
 Where Each Step Is Kept (Manual),Où va chaque étape (Manuel)
 Save and Load,Sauvegarde et chargement
 Older style,Ancienne forme
+Filter Fields,Filtrer les champs
+Dragged in the viewport,Déplacé dans la vue
+Show groups as:,Afficher les groupes en :
+"It also turns Stay within limits off under Check: with no limits left, there is nothing to stay within.","Désactive aussi Rester dans les limites sous Vérification : sans limites, il n'y a rien à respecter."
+Makes this a @tool script.,Fait de ce script un script @tool.
+Move this variable down in the Inspector (one undo step),Descendre cette variable dans l'Inspecteur (une seule annulation)

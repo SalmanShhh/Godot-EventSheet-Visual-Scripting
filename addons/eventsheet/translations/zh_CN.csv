@@ -12239,3 +12239,9 @@ Object:,对象：
 Where Each Step Is Kept (Manual),每一步保存在哪里（手册）
 Save and Load,保存与读取
 Older style,旧写法
+Filter Fields,筛选字段
+Dragged in the viewport,在视口中拖动
+Show groups as:,分组显示为:
+"It also turns Stay within limits off under Check: with no limits left, there is nothing to stay within.",同时会关闭“检查”下的保持在限制内:没有限制就无需保持。
+Makes this a @tool script.,会使其成为 @tool 脚本。
+Move this variable down in the Inspector (one undo step),在检查器中将此变量下移(一步撤销)

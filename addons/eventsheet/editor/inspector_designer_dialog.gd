@@ -1,17 +1,12 @@
-# Godot EventSheets - the Inspector Designer: the WHOLE sheet's Inspector as one live view.
+# Godot EventSheets - the Inspector Designer: every exported variable of the sheet as a tree, and the
+# picked field's preview, six kinds of choice and code beside it (inspector_shape_panel.gd, loaded by
+# path with the Designer itself).
 #
-# Per-variable dialogs answer "what will THIS property look like"; this dialog answers "what does
-# my whole Inspector look like" - every exported variable rendered top-to-bottom with its decor,
-# grouping, and widget miniature, through the same preview-card builders the Variable dialog uses
-# (one source of truth: the mock cannot lie). The view itself only READS; every edit routes back
-# through the dock (the ✎ button opens the same Variable dialog, ▲ reorders through the undo
-# funnel), and the dock calls refresh() afterwards - so the Designer can never mutate a sheet
-# behind the funnel's back. Without wired handlers (tests, render harnesses) it stays a pure view.
-#
-# Clicking a field picks it, and the "Shape this field" panel beside the list (inspector_shape_panel.gd,
-# loaded by path with the Designer itself) offers its six kinds of choice, and "Groups show as" above
-# the list says how the groups are drawn. A choice is handed to the dock's shape handler as (name,
-# kind, option, answers) - one undo step - and the refresh that follows shows the field wearing it.
+# The window itself only READS; every edit routes back through the dock (the edit button opens the
+# same Variable dialog, the move buttons reorder through the undo funnel, a choice is handed to the
+# shape handler as (name, kind, option, answers) - one undo step), and the dock calls refresh()
+# afterwards, so the Designer can never mutate a sheet behind the funnel's back. Without wired
+# handlers (tests, render harnesses) it stays a pure view.
 @tool
 class_name EventSheetInspectorDesignerDialog
 extends AcceptDialog
@@ -19,33 +14,36 @@ extends AcceptDialog
 const SHAPE_PANEL_PATH := "res://addons/eventsheet/editor/inspector_shape_panel.gd"
 const NativeVariableMarks := preload("res://addons/eventsheet/editor/interaction/native_variable_marks.gd")
 const SHAPE_PATH := "res://addons/eventsheet/editor/inspector_shape.gd"
+const PLAIN_PATH := "res://addons/eventsheet/editor/plain_form.gd"
 
-var _column: VBoxContainer = null
-var _row_card_count: int = 0
-# The foot: the strip says what the row under the pointer does and the line it is in the file; the
-# note beside Close says why the sheet variables at the top carry no ▲.
-var _strip: EventSheetPopupUI.HelpStrip = null
-var _this_field: Label = null
-var _order_note: Label = null
-# Editing seams, wired by the dock: ✎ routes the entry to the shared Variable dialog, ▲ moves a
-# tree variable above the exported one before it (move_up_among_exported), and live_sheet re-fetches the CURRENT
-# sheet on refresh (the funnel replaces resources - a cached sheet reference goes stale).
+var _tree: Tree = null
+var _filter: LineEdit = null
+var _edit_button: Button = null
+var _up_button: Button = null
+var _down_button: Button = null
+var _tab_bar: TabBar = null
+var _empty_note: Label = null
+var _groups_option: OptionButton = null
+# Editing seams, wired by the dock: edit routes the entry to the shared Variable dialog, move up puts
+# a tree variable above the exported one before it (move_up_among_exported), and live_sheet re-fetches
+# the CURRENT sheet on refresh (the funnel replaces resources - a cached sheet reference goes stale).
 var _edit_handler: Callable = Callable()
 var _move_up_handler: Callable = Callable()
 var _live_sheet: Callable = Callable()
 var _shape_handler: Callable = Callable()
-# The picked field, kept by name across refreshes (the funnel replaces the resources), and the tab
-# its panel shows; the cards' frames by name, so the pick can be redrawn without a rebuild.
+# The picked field, kept by name across refreshes (the funnel replaces the resources), and the kind
+# of choice a door asked for.
 var _picked: String = ""
 var _picked_category: String = ""
-var _frames: Dictionary = {}
 var _entries: Array[Dictionary] = []
 var _sheet: EventSheetResource = null
 var _shape_panel: VBoxContainer = null
-var _groups_option: OptionButton = null
-# Groups shown as tabs: the group whose tab is open, and each field's line in the list by name.
+# Groups shown as tabs: the group whose tab is open.
 var _open_group: String = ""
-var _holders: Dictionary = {}
+# Every field the tree lists (before the filter), and each listed field's tree item, by name.
+var _listed: PackedStringArray = PackedStringArray()
+var _items: Dictionary = {}
+var _filling: bool = false
 
 
 ## Wires the editing seams (dock-side); called once right after construction.
@@ -53,6 +51,13 @@ func wire_editing(edit_handler: Callable, move_up_handler: Callable, live_sheet:
 	_edit_handler = edit_handler
 	_move_up_handler = move_up_handler
 	_live_sheet = live_sheet
+
+
+## The window at the height of what it shows now, all of it on screen.
+func _refit() -> void:
+	load(PLAIN_PATH).refit(self)
+	if visible and is_inside_tree():
+		EventSheetWindowPlacement.keep_on_screen(self)
 
 
 ## Wires the shaping seam (dock-side): `handler` is called with (var_name, category, option_id,
@@ -65,40 +70,87 @@ func wire_shaping(handler: Callable) -> void:
 func refresh() -> void:
 	if _live_sheet.is_valid():
 		rebuild_for_sheet(_live_sheet.call())
+		# A choice with many details makes the window taller; the next one may need less again.
+		_refit.call_deferred()
 
 
 func _init() -> void:
 	title = EventSheetL10n.translate("Inspector Designer")
 	ok_button_text = EventSheetL10n.translate("Close")
-	min_size = Vector2i(1120, 660)
-	var body: VBoxContainer = VBoxContainer.new()
-	add_child(body)
-	body.add_child(_build_groups_row())
+	min_size = Vector2i(int(EventSheetPalette.scaled_f(892.0)), 0)
 	var split: HBoxContainer = HBoxContainer.new()
-	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(split)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(440.0, 460.0)
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	split.add_child(scroll)
+	split.add_theme_constant_override("separation", int(EventSheetPalette.scaled_f(16.0)))
+	add_child(split)
+	var left: VBoxContainer = VBoxContainer.new()
+	left.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(330.0), EventSheetPalette.scaled_f(470.0))
+	split.add_child(left)
+	var bar: HBoxContainer = HBoxContainer.new()
+	left.add_child(bar)
+	_filter = LineEdit.new()
+	_filter.placeholder_text = EventSheetL10n.translate("Filter Fields")
+	_filter.accessibility_name = _filter.placeholder_text
+	_filter.clear_button_enabled = true
+	_filter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_filter.text_changed.connect(func(_typed: String) -> void: _fill_tree())
+	bar.add_child(_filter)
+	_edit_button = _icon_button(bar, "Edit")
+	_edit_button.pressed.connect(_edit_picked)
+	_up_button = _icon_button(bar, "MoveUp")
+	# Deferred: the move redraws the tree and these buttons' states from inside their own press.
+	_up_button.pressed.connect(move_picked.bind(-1), CONNECT_DEFERRED)
+	_down_button = _icon_button(bar, "MoveDown")
+	_down_button.pressed.connect(move_picked.bind(1), CONNECT_DEFERRED)
+	_tab_bar = TabBar.new()
+	_tab_bar.clip_tabs = true
+	_tab_bar.visible = false
+	_tab_bar.tab_changed.connect(_on_tab_changed)
+	left.add_child(_tab_bar)
+	_tree = Tree.new()
+	_tree.columns = 2
+	_tree.hide_root = true
+	_tree.select_mode = Tree.SELECT_ROW
+	_tree.set_column_expand(1, false)
+	_tree.set_column_custom_minimum_width(1, int(EventSheetPalette.scaled_f(100.0)))
+	_tree.set_column_clip_content(0, true)
+	_tree.set_column_clip_content(1, true)
+	_tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tree.accessibility_name = title
+	_tree.item_selected.connect(_on_tree_selected)
+	_tree.item_activated.connect(_edit_picked)
+	left.add_child(_tree)
+	_empty_note = EventSheetPopupUI.hint_label(EventSheetL10n.translate("No Inspector-visible variables yet - tick \"Editable in the Inspector\" on a variable and it appears here."), EventSheetPalette.scaled_f(320.0))
+	_empty_note.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left.add_child(_empty_note)
+	left.add_child(_build_groups_row())
 	_shape_panel = load(SHAPE_PANEL_PATH).new()
 	_shape_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_shape_panel.custom_minimum_size.x = EventSheetPalette.scaled_f(530.0)
 	_shape_panel.visible = false
 	_shape_panel.chose.connect(_on_shape_chosen)
-	split.add_child(EventSheetPopupUI.panel_section(_shape_panel))
-	_column = VBoxContainer.new()
-	_column.add_theme_constant_override("separation", 6)
-	_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_column)
-	_strip = EventSheetPopupUI.help_strip()
-	_this_field = _strip.add_line(EventSheetL10n.translate("This field"), true)
-	body.add_child(_strip)
-	_order_note = Label.new()
-	_order_note.text = EventSheetL10n.translate("Sheet variables keep the file's order")
-	_order_note.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
-	get_ok_button().add_sibling(_order_note)
-	_order_note.get_parent().move_child(_order_note, 0)
+	split.add_child(_shape_panel)
+
+
+func _ready() -> void:
+	for pair: Array in [[_edit_button, "Edit"], [_up_button, "MoveUp"], [_down_button, "MoveDown"]]:
+		(pair[0] as Button).icon = _icon(str(pair[1]))
+	_filter.right_icon = _icon("Search")
+
+
+func _icon_button(into: Container, icon_name: String) -> Button:
+	var button: Button = Button.new()
+	button.flat = true
+	button.icon = _icon(icon_name)
+	into.add_child(button)
+	return button
+
+
+static func _icon(icon_name: String, fallback: String = "") -> Texture2D:
+	var theme: Theme = EventSheetPopupUI.editor_theme()
+	if theme == null:
+		return null
+	if theme.has_icon(icon_name, "EditorIcons"):
+		return theme.get_icon(icon_name, "EditorIcons")
+	return theme.get_icon(fallback, "EditorIcons") if not fallback.is_empty() else null
 
 
 ## Every Inspector-visible variable of the sheet, in Inspector order: sheet-level (dict) variables
@@ -154,86 +206,23 @@ static func _with_options(attributes: Dictionary, options: PackedStringArray) ->
 	return attributes
 
 
-## Rebuilds the whole-Inspector view (popup-free so tests can count rows).
+## Rebuilds from `sheet` (popup-free so tests can count rows).
 func rebuild_for_sheet(sheet: EventSheetResource) -> void:
-	while _column.get_child_count() > 0:
-		var stale: Node = _column.get_child(0)
-		_column.remove_child(stale)
-		stale.free()
-	_row_card_count = 0
-	_frames = {}
-	_holders = {}
 	_sheet = sheet
-	_strip.set_line(_this_field, "")
-	_strip.set_reading("", "")
-	var handle_chips: PackedStringArray = declared_handle_chips(sheet)
-	if not handle_chips.is_empty():
-		_column.add_child(_build_handle_chips(handle_chips))
-	var entries: Array[Dictionary] = collect_entries(sheet)
-	_entries = entries
+	_entries = collect_entries(sheet)
 	_follow_group_style()
-	_order_note.visible = _move_up_handler.is_valid() and entries.any(func(entry: Dictionary) -> bool: return entry.get("scope") == "global")
-	if entries.is_empty():
-		_column.add_child(EventSheetPopupUI.hint_label(EventSheetL10n.translate("No Inspector-visible variables yet - tick \"Editable in the Inspector\" on a variable and it appears here.")))
+	_empty_note.visible = _entries.is_empty()
+	_tree.visible = not _entries.is_empty()
+	var names: Array = _entries.map(func(entry: Dictionary) -> String: return str(entry.get("name")))
+	if not names.has(_picked):
+		_picked = str(names[0]) if not names.is_empty() else ""
+	_follow_tabs()
+	_fill_tree()
+	if _entries.is_empty():
 		_shape_panel.visible = false
+		_follow_buttons()
 		return
-	_column.add_child(EventSheetPopupUI.hint_label(EventSheetL10n.translate("Every Inspector-visible variable, named exactly as the file declares it. ✎ edits a variable; ▲ moves a sheet variable up (the list is in the order the file declares them).") \
-		if _edit_handler.is_valid() else EventSheetL10n.translate("Every Inspector-visible variable, named exactly as the file declares it. Edit a variable from its row in the sheet (hover it there for this same preview).")))
-	var previous_tree: String = ""
-	var shown_attributes: Dictionary = attributes_as_shown(entries)
-	for entry: Dictionary in entries:
-		var card: EventSheetInspectorPreviewCard = EventSheetInspectorPreviewCard.new()
-		card.hide_caption()
-		card.update_preview(
-			str(entry.get("name")),
-			str(entry.get("type_name")),
-			str(entry.get("default_text")),
-			shown_attributes.get(str(entry.get("name")), entry.get("attributes")) as Dictionary,
-			true,
-			bool(entry.get("constant", false))
-		)
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_dim_for_switch(card, entry, entries)
-		_row_card_count += 1
-		var above: String = previous_tree
-		var said: String = row_sentence(entry, above) if _edit_handler.is_valid() else ""
-		card.mouse_entered.connect(_point_at.bind(said, str(entry.get("code", ""))))
-		if _row_card_count == 1:
-			_point_at(said, str(entry.get("code", "")))
-		if str(entry.get("scope", "")) == "tree":
-			previous_tree = str(entry.get("name"))
-		var frame: PanelContainer = _pickable_frame(card, str(entry.get("name")))
-		if not _edit_handler.is_valid():
-			_column.add_child(frame)
-			_holders[str(entry.get("name"))] = frame
-			continue
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_child(frame)
-		var buttons: VBoxContainer = VBoxContainer.new()
-		var edit_button: Button = Button.new()
-		edit_button.text = "✎"
-		edit_button.tooltip_text = EventSheetL10n.translate("Edit %s in the Variable dialog") % str(entry.get("name"))
-		edit_button.pressed.connect(_on_edit_pressed.bind(entry.duplicate(true)))
-		buttons.add_child(edit_button)
-		if str(entry.get("scope", "")) == "tree" and _move_up_handler.is_valid():
-			var up_button: Button = Button.new()
-			up_button.text = "▲"
-			up_button.tooltip_text = EventSheetL10n.translate("Move this variable up in the Inspector (one undo step)")
-			up_button.disabled = above.is_empty()
-			# Deferred: the move redraws the list, and this button cannot be freed inside its own press.
-			up_button.pressed.connect(_on_move_up_pressed.bind(str(entry.get("name"))), CONNECT_DEFERRED)
-			buttons.add_child(up_button)
-		for button: Node in buttons.get_children():
-			(button as Button).mouse_entered.connect(_point_at.bind(said, str(entry.get("code", ""))))
-			(button as Button).focus_entered.connect(_point_at.bind(said, str(entry.get("code", ""))))
-		row.add_child(buttons)
-		_column.add_child(row)
-		_holders[str(entry.get("name"))] = row
-	_column.add_child(EventSheetPopupUI.hint_label(EventSheetL10n.translate("Click a field to shape it.")))
-	var names: Array = entries.map(func(entry: Dictionary) -> String: return str(entry.get("name")))
-	var picked: String = _picked if names.has(_picked) else str(names[0])
-	_show_group_tabs(entries, picked)
-	pick_field(picked, _picked_category)
+	pick_field(_picked, _picked_category)
 
 
 ## The fields' groups, by field name: a group runs from the field that opens it to the next one that
@@ -279,75 +268,148 @@ static func attributes_as_shown(entries: Array[Dictionary]) -> Dictionary:
 	return shown
 
 
-## Groups shown as tabs: a tab per group above the list, and only the open group's fields under it -
-## the Inspector as Godot will draw it. The open tab follows the picked field. Fields in no group stay.
-func _show_group_tabs(entries: Array[Dictionary], picked: String) -> void:
-	if load(SHAPE_PATH).group_style(_sheet) != "tabs":
-		return
-	var groups: Dictionary = groups_of(entries)
+## Groups shown as tabs: a tab per group above the tree, and only the open group's fields in it - the
+## Inspector as Godot will draw it. The open tab follows the picked field. Fields in no group stay.
+func _follow_tabs() -> void:
 	var titles: PackedStringArray = PackedStringArray()
-	for named: Variant in groups.values():
-		if not str(named).is_empty() and not titles.has(str(named)):
-			titles.append(str(named))
+	var groups: Dictionary = groups_of(_entries)
+	if _sheet != null and load(SHAPE_PATH).group_style(_sheet) == "tabs":
+		for named: Variant in groups.values():
+			if not str(named).is_empty() and not titles.has(str(named)):
+				titles.append(str(named))
+	_tab_bar.visible = not titles.is_empty()
 	if titles.is_empty():
+		_tab_bar.clear_tabs()
 		return
-	if not str(groups.get(picked, "")).is_empty():
-		_open_group = str(groups[picked])
+	if not str(groups.get(_picked, "")).is_empty():
+		_open_group = str(groups[_picked])
 	if not titles.has(_open_group):
 		_open_group = titles[0]
-	var bar: TabBar = TabBar.new()
-	bar.name = "GroupTabs"
-	for title: String in titles:
-		bar.add_tab(title)
-	bar.current_tab = titles.find(_open_group)
-	# Deferred: opening a tab redraws the list, this bar included.
-	bar.tab_changed.connect(func(index: int) -> void:
-		_open_group = titles[index]
-		for field: Variant in groups:
-			if str(groups[field]) == _open_group:
-				_picked = str(field)
-				break
-		refresh(), CONNECT_DEFERRED)
-	_column.add_child(bar)
-	_column.move_child(bar, 0)
-	for field: Variant in _holders:
+	_filling = true
+	_tab_bar.clear_tabs()
+	for tab: String in titles:
+		_tab_bar.add_tab(tab)
+	_tab_bar.current_tab = titles.find(_open_group)
+	_filling = false
+
+
+func _on_tab_changed(index: int) -> void:
+	if _filling or index < 0:
+		return
+	_open_group = _tab_bar.get_tab_title(index)
+	var groups: Dictionary = groups_of(_entries)
+	for field: Variant in groups:
+		if str(groups[field]) == _open_group:
+			_picked = str(field)
+			break
+	# Deferred: opening a tab redraws this very bar.
+	refresh.call_deferred()
+
+
+## The tree: the fields under their groups, those in no group first, each with its type beside it.
+## What the script lets a designer drag in the viewport is a group of its own, when there is any.
+func _fill_tree() -> void:
+	_filling = true
+	_tree.clear()
+	_items = {}
+	_listed = PackedStringArray()
+	var root: TreeItem = _tree.create_item()
+	var groups: Dictionary = groups_of(_entries)
+	var shown: Dictionary = attributes_as_shown(_entries)
+	var heads: Dictionary = {}
+	var wanted: String = _filter.text.strip_edges()
+	for entry: Dictionary in _entries:
+		var field: String = str(entry.get("name"))
 		var group: String = str(groups.get(field, ""))
-		(_holders[field] as Control).visible = group.is_empty() or group == _open_group
+		if _tab_bar.visible and not group.is_empty() and group != _open_group:
+			continue
+		_listed.append(field)
+		if not wanted.is_empty() and not field.containsn(wanted) and not group.containsn(wanted):
+			continue
+		var parent: TreeItem = root
+		if not group.is_empty():
+			if not heads.has(group):
+				heads[group] = _head(root, group)
+			parent = heads[group]
+		var item: TreeItem = _tree.create_item(parent)
+		var type_name: String = str(entry.get("type_name"))
+		item.set_text(0, field)
+		item.set_auto_translate_mode(0, Node.AUTO_TRANSLATE_MODE_DISABLED)
+		item.set_icon(0, _icon(type_name, "Object"))
+		item.set_text(1, type_name)
+		item.set_auto_translate_mode(1, Node.AUTO_TRANSLATE_MODE_DISABLED)
+		item.set_custom_color(1, EventSheetPopupUI.muted_text_color())
+		item.set_metadata(0, field)
+		var why: String = start_reason(entry, _entries)
+		if not why.is_empty():
+			item.set_custom_color(0, EventSheetPopupUI.muted_text_color())
+			item.set_icon_modulate(0, Color(1.0, 1.0, 1.0, 0.5))
+		var said: PackedStringArray = PackedStringArray()
+		for sentence: String in [why, str((entry.get("attributes") as Dictionary).get("tooltip", "")),
+				EventSheetInspectorPreviewCard.describe(type_name, shown.get(field, {}), true, bool(entry.get("constant", false)))]:
+			if not sentence.strip_edges().is_empty():
+				said.append(sentence.strip_edges())
+		var tip: String = EventSheetPopupUI.wrapped_tooltip("\n".join(said))
+		item.set_tooltip_text(0, tip)
+		item.set_tooltip_text(1, tip)
+		_items[field] = item
+	var chips: PackedStringArray = declared_handle_chips(_sheet)
+	if not chips.is_empty():
+		var head: TreeItem = _head(root, EventSheetL10n.translate("Dragged in the viewport"))
+		for chip: String in chips:
+			var item: TreeItem = _tree.create_item(head)
+			item.set_text(0, chip)
+			item.set_auto_translate_mode(0, Node.AUTO_TRANSLATE_MODE_DISABLED)
+			item.set_tooltip_text(0, chip)
+			item.set_selectable(0, false)
+			item.set_selectable(1, false)
+	if _items.has(_picked):
+		(_items[_picked] as TreeItem).select(0)
+	_filling = false
 
 
-## The fields the list shows now, in order - test seam.
+func _head(root: TreeItem, text: String) -> TreeItem:
+	var head: TreeItem = _tree.create_item(root)
+	head.set_text(0, text)
+	head.set_auto_translate_mode(0, Node.AUTO_TRANSLATE_MODE_DISABLED)
+	head.set_selectable(0, false)
+	head.set_selectable(1, false)
+	head.set_expand_right(0, true)
+	var theme: Theme = EventSheetPopupUI.editor_theme()
+	if theme != null and theme.has_font("bold", "EditorFonts"):
+		head.set_custom_font(0, theme.get_font("bold", "EditorFonts"))
+	return head
+
+
+func _on_tree_selected() -> void:
+	var item: TreeItem = _tree.get_selected()
+	if not _filling and item != null and item.get_metadata(0) != null:
+		pick_field(str(item.get_metadata(0)))
+
+
+## The fields the tree lists now (before the filter), in order - test seam.
 func shown_fields() -> PackedStringArray:
-	var shown: PackedStringArray = PackedStringArray()
-	for field: Variant in _holders:
-		if (_holders[field] as Control).visible:
-			shown.append(str(field))
-	return shown
+	return _listed
 
 
 ## The group tabs' titles and the open one, or [] when groups show as sections - test seam.
 func group_tabs() -> Array:
-	var bar: TabBar = _column.get_node_or_null("GroupTabs") as TabBar
-	if bar == null:
+	if not _tab_bar.visible:
 		return []
 	var titles: Array = []
-	for index: int in range(bar.tab_count):
-		titles.append(bar.get_tab_title(index))
-	return [titles, bar.get_tab_title(bar.current_tab)]
+	for index: int in range(_tab_bar.tab_count):
+		titles.append(_tab_bar.get_tab_title(index))
+	return [titles, _tab_bar.get_tab_title(_tab_bar.current_tab)]
 
 
-## What the strip says about one row: ✎ opens it, and for a variable that can move, ▲ puts it above
-## `above` (the exported variable before it). Static so the suite pins the wording.
-static func row_sentence(entry: Dictionary, above: String) -> String:
-	var var_name: String = str(entry.get("name"))
-	if str(entry.get("scope", "")) != "tree" or above.is_empty():
-		return EventSheetL10n.translate("%s: ✎ opens it in the Variable dialog.") % var_name
-	return EventSheetL10n.translate("%s: ✎ opens it in the Variable dialog; ▲ moves it above %s, as one undo step.") % [var_name, above]
+## The field tree - test seam.
+func field_tree() -> Tree:
+	return _tree
 
 
-## Puts one row in the strip: what its buttons do, and the line it is in the file.
-func _point_at(said: String, code: String) -> void:
-	_strip.set_line(_this_field, said)
-	_strip.set_reading("", code)
+## The edit, move up and move down buttons - test seam.
+func field_buttons() -> Array[Button]:
+	return [_edit_button, _up_button, _down_button]
 
 
 ## The viewport handles this sheet's own script declares, as chips. They come from the FILE rather
@@ -401,33 +463,87 @@ static func move_up_among_exported(events: Array, var_name: String) -> bool:
 	return false
 
 
-## Opens on `sheet`, with `field` picked and its panel on the tab `category` when they are named (the
-## help strip's and the Inspector's doors open it so).
+## Opens on `sheet`, with `field` picked and the keyboard on the kind of choice `category` when they
+## are named (the sheet's help strip and the Inspector's doors open it so).
 func open_for_sheet(sheet: EventSheetResource, field: String = "", category: String = "") -> void:
 	if not field.is_empty():
 		_picked = field
 	_picked_category = category
+	_filter.text = ""
 	rebuild_for_sheet(sheet)
 	if is_inside_tree():
-		EventSheetWindowPlacement.popup_centered(self)
+		EventSheetPopupUI.popup_fitted(self)
+		if not category.is_empty():
+			_shape_panel.focus_category()
 
 
-## Picks a field: its card is framed and the panel shows its choices on `category` (or the tab it was on).
+## Picks a field: its row is selected and the panel shows it.
 func pick_field(var_name: String, category: String = "") -> void:
-	var entry: Dictionary = {}
-	for candidate: Dictionary in _entries:
-		if str(candidate.get("name")) == var_name:
-			entry = candidate
+	var entry: Dictionary = _entry(var_name)
 	if entry.is_empty():
 		return
 	_picked = var_name
 	if not category.is_empty():
 		_picked_category = category
-	for named: Variant in _frames:
-		_paint_frame(_frames[named] as PanelContainer, str(named) == var_name)
+	if _items.has(var_name) and _tree.get_selected() != _items[var_name]:
+		_filling = true
+		(_items[var_name] as TreeItem).select(0)
+		_filling = false
 	_shape_panel.visible = true
 	_shape_panel.show_field(_sheet, entry, _entries, _picked_category)
-	_point_at(row_sentence(entry, "") if _edit_handler.is_valid() else "", str(entry.get("code", "")))
+	_picked_category = ""
+	_follow_buttons()
+
+
+func _entry(var_name: String) -> Dictionary:
+	for candidate: Dictionary in _entries:
+		if str(candidate.get("name")) == var_name:
+			return candidate
+	return {}
+
+
+## The sheet variable before or after `var_name` among the ones that can move, "" when there is none.
+func _neighbour(var_name: String, step: int) -> String:
+	var tree_names: PackedStringArray = PackedStringArray()
+	for entry: Dictionary in _entries:
+		if str(entry.get("scope", "")) == "tree":
+			tree_names.append(str(entry.get("name")))
+	var at: int = tree_names.find(var_name)
+	return tree_names[at + step] if at >= 0 and at + step >= 0 and at + step < tree_names.size() else ""
+
+
+## Edit opens the picked field; move up and down reorder the sheet variables, which are the only ones
+## whose order can change. Down is the next field moved up, so both write the same lines.
+func _follow_buttons() -> void:
+	var entry: Dictionary = _entry(_picked)
+	var wired: bool = _edit_handler.is_valid()
+	_edit_button.visible = wired
+	_edit_button.disabled = entry.is_empty()
+	_edit_button.tooltip_text = EventSheetL10n.translate("Edit %s in the Variable dialog") % _picked
+	var fixed: bool = str(entry.get("scope", "")) == "global"
+	for pair: Array in [[_up_button, -1, EventSheetL10n.translate("Move this variable up in the Inspector (one undo step)")],
+			[_down_button, 1, EventSheetL10n.translate("Move this variable down in the Inspector (one undo step)")]]:
+		var button: Button = pair[0]
+		button.visible = _move_up_handler.is_valid()
+		button.disabled = _neighbour(_picked, int(pair[1])).is_empty()
+		button.tooltip_text = EventSheetL10n.translate("Sheet variables keep the file's order") if fixed else str(pair[2])
+	for button: Button in field_buttons():
+		button.accessibility_name = button.tooltip_text
+
+
+func _edit_picked() -> void:
+	var entry: Dictionary = _entry(_picked)
+	if _edit_handler.is_valid() and not entry.is_empty():
+		_edit_handler.call(entry.duplicate(true))
+
+
+## Moves the picked field one place up (-1) or down (1), as one undo step.
+func move_picked(step: int) -> void:
+	var neighbour: String = _neighbour(_picked, step)
+	if neighbour.is_empty() or not _move_up_handler.is_valid():
+		return
+	_move_up_handler.call(_picked if step < 0 else neighbour)
+	refresh()
 
 
 ## The field picked now - test seam.
@@ -445,25 +561,28 @@ func groups_dropdown() -> OptionButton:
 	return _groups_option
 
 
-func _on_shape_chosen(category: String, option_id: String, answers: Dictionary) -> void:
-	_picked_category = category
+func _on_shape_chosen(var_name: String, category: String, option_id: String, answers: Dictionary) -> void:
 	if _shape_handler.is_valid():
-		_shape_handler.call(_picked, category, option_id, answers)
+		_shape_handler.call(var_name, category, option_id, answers)
 	refresh()
 
 
-## "Groups show as": Sections or Tabs, each described; a way not built yet is greyed with the reason.
+## "Show groups as": Sections or Tabs, each described; a way not built yet is greyed with the reason.
 func _build_groups_row() -> Control:
 	var row: HBoxContainer = HBoxContainer.new()
 	var lead: Label = Label.new()
-	lead.text = EventSheetL10n.translate("Groups show as")
-	lead.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
+	lead.text = EventSheetL10n.translate("Show groups as:")
 	row.add_child(lead)
-	_groups_option = EventSheetPopupUI.described_option()
+	_groups_option = load(PLAIN_PATH).dropdown()
+	_groups_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_groups_option.accessibility_name = lead.text
 	for style: Dictionary in load(SHAPE_PATH).group_styles():
 		var reason: String = str(style.get("reason", ""))
-		var index: int = EventSheetPopupUI.add_described_item(_groups_option, str(style.get("label")),
-			str(style.get("tip")) if reason.is_empty() else "%s\n%s" % [style.get("tip"), reason], str(style.get("id")))
+		_groups_option.add_item(str(style.get("label")))
+		var index: int = _groups_option.item_count - 1
+		_groups_option.set_item_metadata(index, str(style.get("id")))
+		_groups_option.get_popup().set_item_tooltip(index, EventSheetPopupUI.wrapped_tooltip(
+			str(style.get("tip")) if reason.is_empty() else "%s\n%s" % [style.get("tip"), reason]))
 		_groups_option.set_item_disabled(index, not reason.is_empty())
 	_groups_option.item_selected.connect(func(index: int) -> void:
 		var style_id: String = str(_groups_option.get_item_metadata(index))
@@ -471,11 +590,6 @@ func _build_groups_row() -> Control:
 			_shape_handler.call("", "groups", style_id, {})
 		refresh())
 	row.add_child(_groups_option)
-	# The chosen way's sentence stays in view beside the dropdown, as a described field keeps it under.
-	var note: Label = EventSheetPopupUI.hint_label("", 640.0)
-	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_groups_option.set_meta("chosen_note", note)
-	row.add_child(note)
 	return row
 
 
@@ -484,63 +598,24 @@ func _follow_group_style() -> void:
 	for index: int in range(_groups_option.item_count):
 		if str(_groups_option.get_item_metadata(index)) == style_id:
 			_groups_option.select(index)
-	EventSheetPopupUI.follow_description(_groups_option)
+			_groups_option.tooltip_text = _groups_option.get_popup().get_item_tooltip(index)
 
 
-## A card inside a frame a click picks it by: the frame wears the accent while its field is picked.
-func _pickable_frame(card: Control, var_name: String) -> PanelContainer:
-	var frame: PanelContainer = PanelContainer.new()
-	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	frame.mouse_filter = Control.MOUSE_FILTER_STOP
-	frame.focus_mode = Control.FOCUS_ALL
-	frame.tooltip_text = EventSheetL10n.translate("Click to shape %s") % var_name
-	frame.add_child(card)
-	card.mouse_filter = Control.MOUSE_FILTER_PASS
-	frame.gui_input.connect(func(event: InputEvent) -> void:
-		if (event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT) \
-				or (event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode in [KEY_ENTER, KEY_SPACE]):
-			pick_field(var_name))
-	_frames[var_name] = frame
-	_paint_frame(frame, false)
-	return frame
-
-
-static func _paint_frame(frame: PanelContainer, picked: bool) -> void:
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(EventSheetPopupUI.accent_color(), 0.14) if picked else Color(0.0, 0.0, 0.0, 0.0)
-	style.border_color = EventSheetPopupUI.accent_color() if picked else Color(0.0, 0.0, 0.0, 0.0)
-	style.set_border_width_all(EventSheetPalette.scaled(2))
-	style.set_corner_radius_all(EventSheetPalette.scaled(3))
-	frame.add_theme_stylebox_override("panel", style)
-
-
-## A field a Show when ties to a tick box that starts off is drawn the way Godot will draw it then:
-## faint while hidden, greyed while read-only, and its hover says why.
-static func _dim_for_switch(card: Control, entry: Dictionary, entries: Array[Dictionary]) -> void:
+## Why a field a Show when ties to a tick box that starts off is hidden or read-only then, or "".
+static func start_reason(entry: Dictionary, entries: Array[Dictionary]) -> String:
 	var attributes: Dictionary = entry.get("attributes", {})
 	var hides: String = str(attributes.get("show_if", "")).strip_edges()
 	var locks: String = str(attributes.get("lock_unless", "")).strip_edges()
 	var switch: String = hides if not hides.is_empty() else locks
 	if switch.is_empty():
-		return
+		return ""
 	for other: Dictionary in entries:
 		if str(other.get("name")) == switch and str(other.get("default_text")) == "false":
-			card.modulate = Color(1.0, 1.0, 1.0, 0.45 if not hides.is_empty() else 0.6)
-			card.tooltip_text = EventSheetL10n.translate("Hidden while %s is off.") % switch if not hides.is_empty() \
+			return EventSheetL10n.translate("Hidden while %s is off.") % switch if not hides.is_empty() \
 				else EventSheetL10n.translate("Read-only while %s is off.") % switch
+	return ""
 
 
-## The number of variable rows currently shown (excludes the intro/empty hint) - test seam.
+## The number of exported variables listed - test seam.
 func row_count() -> int:
-	return _row_card_count
-
-
-func _on_edit_pressed(entry: Dictionary) -> void:
-	if _edit_handler.is_valid():
-		_edit_handler.call(entry)
-
-
-func _on_move_up_pressed(var_name: String) -> void:
-	if _move_up_handler.is_valid():
-		_move_up_handler.call(var_name)
-	refresh()
+	return _entries.size()

@@ -12239,3 +12239,9 @@ Object:,오브젝트:
 Where Each Step Is Kept (Manual),각 단계가 저장되는 곳 (매뉴얼)
 Save and Load,저장 및 불러오기
 Older style,이전 방식
+Filter Fields,필드 필터
+Dragged in the viewport,뷰포트에서 끌기
+Show groups as:,그룹 표시 방식:
+"It also turns Stay within limits off under Check: with no limits left, there is nothing to stay within.",검사의 범위 안에 유지도 꺼집니다. 범위가 없으면 지킬 것이 없습니다.
+Makes this a @tool script.,@tool 스크립트가 됩니다.
+Move this variable down in the Inspector (one undo step),이 변수를 인스펙터에서 아래로 이동 (실행 취소 한 단계)

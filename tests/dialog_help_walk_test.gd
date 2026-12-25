@@ -61,11 +61,10 @@ const NO_READING_BY_DESIGN: Array[String] = ["command_palette.gd",
 ## is its key legend (Enter, the arrows, the four prefixes), the same whatever is picked, and so
 ## follows nothing by design; the debugger names a running value and the repeated rows a run that
 ## spans several rows, so neither has one row to read as (listed above). The Theme Editor's strip
-## follows the token row under the pointer the same way, through its two lines, and the Inspector
-## Designer's the variable under the pointer. The four sheet panels (Outline, Bookmarks, History,
+## follows the token row under the pointer the same way, through its two lines. The four sheet panels (Outline, Bookmarks, History,
 ## Sheet map) name the picked entry, mark, step or box the same way.
 const RESULT_WINDOWS: Array[String] = ["find_references_panel.gd", "project_find.gd", "repeated_rows.gd",
-	"inspector_designer_dialog.gd", "outline_panel.gd", "bookmarks_panel.gd",
+	"outline_panel.gd", "bookmarks_panel.gd",
 	"sheet_map_panel.gd"]
 const KEY_LEGEND_BY_DESIGN: Array[String] = ["command_palette.gd"]
 
@@ -116,7 +115,6 @@ static func _test_dialogs_are_found() -> bool:
 		"res://addons/eventsheet/editor/dock/sheet_map_panel.gd",
 		"res://addons/eventsheet/editor/dock/struct_row_dialogs.gd",
 		"res://addons/eventsheet/editor/dock/variable_retype_dialog.gd",
-		"res://addons/eventsheet/editor/inspector_designer_dialog.gd",
 		"res://addons/eventsheet/editor/mod_template_dialog.gd",
 		"res://addons/eventsheet/editor/new_sheet_dialog.gd",
 		"res://addons/eventsheet/editor/words_settings_dialog.gd"

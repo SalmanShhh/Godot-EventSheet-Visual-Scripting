@@ -12239,3 +12239,9 @@ Object:,Объект:
 Where Each Step Is Kept (Manual),Где хранится каждый шаг (Справочник)
 Save and Load,Сохранение и загрузка
 Older style,Старый вид
+Filter Fields,Фильтр полей
+Dragged in the viewport,Перетаскивается в окне вида
+Show groups as:,Показывать группы как:
+"It also turns Stay within limits off under Check: with no limits left, there is nothing to stay within.",Также выключает «Держать в пределах» в разделе «Проверить»: без пределов держать нечего.
+Makes this a @tool script.,Делает скрипт @tool-скриптом.
+Move this variable down in the Inspector (one undo step),Переместить переменную ниже в инспекторе (один шаг отмены)

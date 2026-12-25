@@ -6,6 +6,12 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Changed: a plain Inspector Designer
+
+- The fields are a tree under their groups, with Filter Fields, edit, move up and move down above it. The picked field has a preview of its control, one dropdown for each of Look, Layout, Show when, Check, Help and Button, and its code. The same choice writes the same code as before.
+- A choice that needs a value shows its field first and is written when the field is filled. A tooltip says what each choice does and what the field is without the plugin.
+- \"Checked by a function\" now asks for the function and writes it. Choosing it used to write nothing.
+
 ### Changed: a plain Saving Your Game window
 
 - Three tabs instead of five: What Gets Saved, Save File and Save Slots. A variable's Save and Load choice is in its row, and one saved the older way reads Older style with Update to Auto beside the object.
@@ -17,6 +23,21 @@ What changed in the build you have installed (v0.21.0), in the words the release
 - The Theme Editor is the theme picker with Save, Save As and Revert, the sample sheet, and one filterable tree of names with Dark and Light values. A row's tooltip says what it does and the line it writes. Save is greyed for a look with no file.
 - Quick Style is the Recolour All window. Reset refills its six colours; nothing changes until Recolour.
 - Dyslexia-friendly text and the reading font are in Editor Settings > Eventsheets > Interface (Advanced Settings). A value set in a project before is carried over once.
+
+### Fixed: a silent sound, a renamed variable other scripts use, and a wrong translation note
+
+- Play Sound, Play Sound At or Play Sound With Caption with Queue Free in the same event is marked: the sound goes with the node and is never heard. The three rows' help says so.
+- After a rename, scripts that still use the old name are listed by file, for a variable as well as a function, whether you renamed in the window or typed over the name. They are not changed.
+- The Doctor no longer says a sheet translates text because it writes str(...). A call of atr() counts.
+
+### Added: two mistakes the sheet now tells you about
+
+- A touch handler nothing calls (`_on_body_entered` on a node whose class has no such signal, with no connection in a scene or a script) is marked, counted and reported by the Doctor.
+- A CharacterBody moved on every frame is marked, with a one-click change to On Physics Process. Move's help now says it goes through walls, and the README sample uses Move And Slide on the physics tick.
+
+### Fixed: a node that went missing is reported after a restart
+
+- A sheet opened while the project's scenes were still being read no longer keeps \"nothing to say\" for the rest of the session. A path the script asks about first, with has_node or get_node_or_null, is left alone.
 
 ### Fixed: a rename changes only what it names
 

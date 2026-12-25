@@ -51,7 +51,7 @@ const LOCK_LINE: String = "\t\tproperty.usage |= PROPERTY_USAGE_READ_ONLY"
 const VALIDATE_HEADER: String = "func _validate_property(property: Dictionary) -> void:"
 
 
-## A kind of choice's name on its tab.
+## A kind of choice's name.
 static func category_name(category: String) -> String:
 	match category:
 		"look":
@@ -67,7 +67,7 @@ static func category_name(category: String) -> String:
 	return EventSheetL10n.translate("Button")
 
 
-## A kind of choice's hover: what the tab is about.
+## A kind of choice's hover: what it is about.
 static func category_tip(category: String) -> String:
 	match category:
 		"look":
@@ -119,7 +119,7 @@ static func options(category: String, field: Dictionary, fields: Array = []) -> 
 			if chosen("check", field) == "clamp":
 				for option: Dictionary in output:
 					if not apply("look", str(option["id"]), attributes, type_name).has("clamp"):
-						option["tip"] = "%s %s" % [option["tip"], EventSheetL10n.translate("It also turns Stay within limits off on the Check tab: with no limits left, there is nothing to stay within.")]
+						option["tip"] = "%s %s" % [option["tip"], EventSheetL10n.translate("It also turns Stay within limits off under Check: with no limits left, there is nothing to stay within.")]
 		"layout":
 			output.append(_option("group", EventSheetL10n.translate("In its group"),
 				EventSheetL10n.translate("Under the heading of the group it is declared in, one field per line."), same))
@@ -162,6 +162,7 @@ static func options(category: String, field: Dictionary, fields: Array = []) -> 
 				EventSheetL10n.translate("A function of the script answers what is wrong, in its own words; an empty answer means all is well."),
 				EventSheetL10n.translate("A plain field; the function is never called."))
 			validate["asks"] = [["validate", EventSheetL10n.translate("Function"), "text", "check_" + var_name, "check_" + var_name]]
+			validate["ready"] = false
 			output.append(validate)
 		"help":
 			output.append(_option("none", EventSheetL10n.translate("Hover text only"),

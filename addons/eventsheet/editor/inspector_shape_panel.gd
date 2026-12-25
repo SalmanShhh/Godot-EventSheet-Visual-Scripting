@@ -1,428 +1,460 @@
-# Godot EventSheets - the Inspector Designer's "Shape this field" panel: the picked field's six tabs
-# (Look, Layout, Show when, Check, Help, Button), each naming its current choice, the options of the
-# open tab that fit the field's type with the sentence that describes each, and the picked or hovered
-# option's code and what it is without the plugin.
+# Godot EventSheets - the right side of the Inspector Designer: a live preview of the picked field,
+# one dropdown for each of the six kinds of choice (Look, Layout, Show when, Check, Help, Button) with
+# the chosen option's details under it, and the code the field is in the file.
 #
-#   Shape this field: shield_amount  int
-#   [Look      ] [Layout     ] [Show when       ] [Check   ] [Help    ] [Button   ]
-#    Plain number  In its group   Only when has_shield…  No check   Hover text…  No button
-#   ● Always                         | Only when has_shield is on              chosen for shield_amount
-#     Always shown.                  | Hidden while has_shield is off, ...
-#   ● Only when has_shield is on     | IN CODE   @tool ... func _validate_property(...)
-#     Hidden while has_shield ...    | WITHOUT THE PLUGIN   The same: ...
-#
-# The panel only DRAWS and asks. A pick is handed up as `chose(category, option_id, answers)`; the
-# Designer routes it through the dock's undo funnel and rebuilds, and this panel is told the field
-# again with what the file now says. An option that can stand on its details' defaults is written
-# the moment it is clicked; one whose detail is the point (a function name, a note, a dropdown's
-# choices) shows its fields under the code first and is chosen with them. The chosen option keeps its
-# fields under the code, so its details change with Apply - one more undo step.
+# The panel only DRAWS and asks. A pick is handed up as `chose(field, category, option_id, answers)`;
+# the Designer routes it through the dock's undo funnel and rebuilds, and this panel is told the field
+# again with what the file now says. An option that can stand on its details' defaults is written the
+# moment it is picked; one whose detail is the point (a function name, a note, a dropdown's choices)
+# shows its fields first and is written when they are filled. The chosen option keeps its fields, so
+# editing one is one more undo step.
 #
 # DELIBERATELY NO `class_name`: the Designer loads it by path when it first opens.
 @tool
 extends VBoxContainer
 
-signal chose(category: String, option_id: String, answers: Dictionary)
+signal chose(field_name: String, category: String, option_id: String, answers: Dictionary)
 
 const SHAPE_PATH := "res://addons/eventsheet/editor/inspector_shape.gd"
+const PLAIN_PATH := "res://addons/eventsheet/editor/plain_form.gd"
+## The name each kind of choice has beside its dropdown, before translation.
+const ROW_NAMES: Dictionary = {"look": "Look", "layout": "Layout", "show": "Show when", "check": "Check",
+	"help": "Help", "button": "Button"}
+## How many lines of code the box holds before it scrolls, when there is more than one.
+const CODE_LINES := 2
 
 var _shape: GDScript = null
+var _plain: GDScript = null
 var _sheet: EventSheetResource = null
 var _field: Dictionary = {}
 var _fields: Array = []
+# The kind of choice used last, or asked for by a door.
 var _category: String = "look"
 var _reading: Dictionary = {}
-var _options: Array[Dictionary] = []
-var _chosen: String = ""
-var _hovered: String = ""
-# The option whose details are being filled in before it is written, and the fields for them.
+# The option whose details are being filled in before it is written, and its kind.
 var _pending: String = ""
+var _pending_category: String = ""
+# Per kind: its dropdown, the holder of its detail fields, those fields by key, their values as built,
+# and the line under them.
+var _dropdowns: Dictionary = {}
+var _details: Dictionary = {}
 var _ask_fields: Dictionary = {}
-
-var _title_name: Label = null
-var _title_type: Label = null
-var _notice: EventSheetPopupUI.StateNote = null
-var _tabs: HBoxContainer = null
-var _list: VBoxContainer = null
-var _shown_label: Label = null
-var _shown_state: Label = null
-var _shown_tip: Label = null
-var _code_heading: Label = null
-var _code_text: String = ""
-var _code_label: Label = null
-var _plain_label: Label = null
-var _lift_label: Label = null
-var _asks: VBoxContainer = null
-var _ask_note: EventSheetPopupUI.StateNote = null
+var _built: Dictionary = {}
+var _notes: Dictionary = {}
+var _tool_line: Label = null
+var _preview: HBoxContainer = null
+var _code: TextEdit = null
 var _ask_note_text: String = ""
+var _rebuilding: bool = false
 
 
 func _init() -> void:
 	_shape = load(SHAPE_PATH)
-	add_theme_constant_override("separation", int(EventSheetPalette.scaled_f(6.0)))
-	var title: HBoxContainer = HBoxContainer.new()
-	var lead: Label = Label.new()
-	lead.text = EventSheetL10n.translate("Shape this field:")
-	title.add_child(lead)
-	_title_name = Label.new()
-	var mono: Font = EventSheetPopupUI.editor_font("doc_source")
+	_plain = load(PLAIN_PATH)
+	var grid: GridContainer = _plain.grid(self)
+	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", int(EventSheetPalette.scaled_f(12.0)))
+	_preview = HBoxContainer.new()
+	_preview.custom_minimum_size.y = EventSheetPalette.scaled_f(31.0)
+	_plain.row(grid, "Preview", _preview)
+	for category_id: String in _shape.CATEGORIES:
+		var dropdown: OptionButton = _plain.dropdown()
+		var cell: VBoxContainer = _plain.row(grid, ROW_NAMES[category_id], dropdown)
+		var name_label: Label = grid.get_child(cell.get_index() - 1) as Label
+		_plain.explain(name_label, _shape.category_tip(category_id))
+		dropdown.accessibility_name = _shape.category_name(category_id)
+		dropdown.item_selected.connect(_on_item_selected.bind(category_id))
+		dropdown.get_popup().id_focused.connect(_on_item_focused.bind(category_id))
+		dropdown.get_popup().popup_hide.connect(_show_code)
+		_dropdowns[category_id] = dropdown
+		var details: VBoxContainer = VBoxContainer.new()
+		cell.add_child(details)
+		_details[category_id] = details
+		_ask_fields[category_id] = {}
+		_notes[category_id] = _plain.note(cell)
+		if category_id == "show":
+			_tool_line = Label.new()
+			_tool_line.text = EventSheetL10n.translate("Makes this a @tool script.")
+			_tool_line.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
+			cell.add_child(_tool_line)
+	_code = TextEdit.new()
+	_code.editable = false
+	_code.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	_code.focus_mode = Control.FOCUS_CLICK
+	_code.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_code.accessibility_name = EventSheetL10n.translate("Code")
+	var mono: Font = EventSheetPopupUI.editor_font("source")
 	if mono != null:
-		_title_name.add_theme_font_override("font", mono)
-	title.add_child(_title_name)
-	_title_type = Label.new()
-	_title_type.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
-	title.add_child(_title_type)
-	add_child(title)
-	_notice = EventSheetPopupUI.StateNote.new(560.0)
-	add_child(_notice)
-	_tabs = HBoxContainer.new()
-	_tabs.add_theme_constant_override("separation", int(EventSheetPalette.scaled_f(2.0)))
-	add_child(_tabs)
-	var body: HBoxContainer = HBoxContainer.new()
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(body)
-	var list_scroll: ScrollContainer = ScrollContainer.new()
-	list_scroll.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(270.0), EventSheetPalette.scaled_f(300.0))
-	list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body.add_child(list_scroll)
-	_list = VBoxContainer.new()
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 0)
-	list_scroll.add_child(_list)
-	var detail: VBoxContainer = VBoxContainer.new()
-	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	detail.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(300.0), 0.0)
-	detail.add_theme_constant_override("separation", int(EventSheetPalette.scaled_f(6.0)))
-	body.add_child(EventSheetPopupUI.margined(detail, int(EventSheetPalette.scaled_f(8.0))))
-	var head: HBoxContainer = HBoxContainer.new()
-	_shown_label = Label.new()
-	_shown_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_shown_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	head.add_child(_shown_label)
-	_shown_state = Label.new()
-	_shown_state.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
-	_shown_state.add_theme_font_size_override("font_size", EventSheetPalette.scaled(11))
-	head.add_child(_shown_state)
-	detail.add_child(head)
-	_shown_tip = _wrapped("")
-	detail.add_child(_shown_tip)
-	var code_head: HBoxContainer = HBoxContainer.new()
-	code_head.add_child(EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("In code"), EventSheetPopupUI.muted_text_color()))
-	_code_heading = Label.new()
-	_code_heading.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
-	_code_heading.add_theme_font_size_override("font_size", EventSheetPalette.scaled(11))
-	code_head.add_child(_code_heading)
-	detail.add_child(code_head)
-	_code_label = _wrapped("")
-	if mono != null:
-		_code_label.add_theme_font_override("font", mono)
-	_code_label.add_theme_font_size_override("font_size", EventSheetPalette.scaled(11))
-	detail.add_child(EventSheetPopupUI.panel_section(_code_label))
-	_asks = VBoxContainer.new()
-	detail.add_child(_asks)
-	_ask_note = EventSheetPopupUI.StateNote.new(300.0)
-	detail.add_child(_ask_note)
-	var notes: GridContainer = GridContainer.new()
-	notes.columns = 2
-	notes.add_theme_constant_override("h_separation", int(EventSheetPalette.scaled_f(8.0)))
-	notes.add_child(EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("Without the plugin"), EventSheetPopupUI.muted_text_color()))
-	_plain_label = _wrapped("")
-	notes.add_child(_plain_label)
-	notes.add_child(EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("From code"), EventSheetPopupUI.muted_text_color()))
-	_lift_label = _wrapped(EventSheetL10n.translate("Opening a script that already has this code shows the same choice here, and saving untouched writes the same bytes."))
-	notes.add_child(_lift_label)
-	detail.add_child(notes)
+		_code.add_theme_font_override("font", mono)
+	_code.add_theme_font_size_override("font_size", EventSheetPalette.scaled(12))
+	var code_cell: VBoxContainer = _plain.row(grid, "Code", _code)
+	code_cell.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 
-## Shows `field` (a Designer entry) of `sheet` on the tab `category`. `fields` is every exported entry,
-## for the tick boxes a Show when can follow.
+## Shows `field` (a Designer entry) of `sheet`. `fields` is every exported entry, for the tick boxes a
+## Show when can follow. `category`, when named, is the kind of choice the keyboard starts on.
 func show_field(sheet: EventSheetResource, field: Dictionary, fields: Array, category: String = "") -> void:
+	var focused: Array = _focused_ask()
+	var same_field: bool = str(field.get("name", "")) == field_name()
+	_rebuilding = true
 	_sheet = sheet
 	_field = field
 	_fields = fields
 	if _shape.CATEGORIES.has(category):
 		_category = category
 	_reading = _shape.reading(sheet)
-	_hovered = ""
 	_pending = ""
-	_title_name.text = str(field.get("name", ""))
-	_title_type.text = str(field.get("type_name", ""))
-	var own: Dictionary = _reading.get(str(field.get("name", "")), {})
-	if own.has("own"):
-		_notice.say(EventSheetL10n.translate("shaped by your own code: edit it in the script") + "  (%s)" % str(own["own"]), EventSheetPopupUI.TONE_WARNING)
-	else:
-		_notice.say("")
-	_rebuild_tabs()
-	_rebuild_list()
+	_pending_category = ""
+	_ask_note_text = ""
+	for category_id: String in _shape.CATEGORIES:
+		_fill_dropdown(category_id)
+		_rebuild_asks(category_id)
+		_say_at_rest(category_id)
+	_show_preview()
+	_show_code()
+	_rebuilding = false
+	if same_field and not focused.is_empty():
+		var again: Control = (_ask_fields[focused[0]] as Dictionary).get(focused[1]) as Control
+		if again != null and again.is_inside_tree():
+			again.grab_focus()
 
 
-## The tab being shown and the option chosen on it - test seams.
+## Puts the keyboard on the dropdown of the kind of choice a door named.
+func focus_category() -> void:
+	var dropdown: OptionButton = _dropdowns.get(_category) as OptionButton
+	if dropdown != null and dropdown.is_inside_tree() and not dropdown.disabled:
+		dropdown.grab_focus()
+
+
+func field_name() -> String:
+	return str(_field.get("name", ""))
+
+
+## The kind of choice used last and the option chosen on it - test seams.
 func category() -> String:
 	return _category
 
 
 func chosen_option() -> String:
-	return _chosen
+	return _chosen(_category)
 
 
-## The ids and reasons of the options listed, in order - test seam.
+## The ids and reasons of the current kind's options, in order - test seam.
 func listed() -> Array:
-	return _options.map(func(option: Dictionary) -> Array: return [str(option.get("id")), str(option.get("reason"))])
+	return _options(_category).map(func(option: Dictionary) -> Array: return [str(option.get("id")), str(option.get("reason"))])
 
 
-## Every tab's name and the choice under it, in order - test seam.
+## Every kind's name and the choice on its dropdown, in order - test seam.
 func tab_texts() -> PackedStringArray:
 	var texts: PackedStringArray = PackedStringArray()
-	for tab: Node in _tabs.get_children():
-		texts.append((tab as Button).text)
+	for category_id: String in _shape.CATEGORIES:
+		texts.append("%s\n%s" % [_shape.category_name(category_id), (_dropdowns[category_id] as OptionButton).text])
 	return texts
 
 
-## The code the shown option writes - test seam.
+## The dropdown of one kind - test seam.
+func dropdown(category_id: String) -> OptionButton:
+	return _dropdowns.get(category_id) as OptionButton
+
+
+## The detail field `key` of one kind, or null - test seam.
+func ask_field(category_id: String, key: String) -> Control:
+	return (_ask_fields.get(category_id, {}) as Dictionary).get(key) as Control
+
+
+## The code in the Code box - test seam.
 func shown_code() -> String:
-	return _code_text
+	return _code.text
 
 
-## Picks `option_id` as a click would (test seam and the click's own path).
+## Picks `option_id` of the current kind, as choosing it on the dropdown does.
 func pick(option_id: String) -> void:
-	var option: Dictionary = _option(option_id)
+	var option: Dictionary = _option(_category, option_id)
 	if option.is_empty():
 		return
-	var reason: String = _blocked(option)
+	var reason: String = _blocked(_category, option)
 	if not reason.is_empty():
-		_hovered = option_id
-		_show_detail()
-		_say(reason, EventSheetPopupUI.TONE_WARNING)
+		_say(_category, reason, EventSheetPopupUI.TONE_WARNING)
 		return
-	# An option whose detail is the point shows its fields first; the code under them follows the typing.
-	if not bool(option.get("ready", true)) and option_id != _chosen:
+	_pending = ""
+	_pending_category = ""
+	# An option whose detail is the point shows its fields first; the code follows the typing.
+	if not bool(option.get("ready", true)) and option_id != _chosen(_category):
 		_pending = option_id
-		_show_detail()
+		_pending_category = _category
+		_select(_category, option_id)
+		_rebuild_asks(_category)
+		_say(_category, "")
+		_show_code()
 		return
-	if option_id != _chosen:
-		chose.emit(_category, option_id, {})
+	if option_id != _chosen(_category):
+		chose.emit(field_name(), _category, option_id, {})
+	else:
+		_select(_category, option_id)
+		_rebuild_asks(_category)
+		_show_code()
 
 
-## Types the answers into the shown option's fields and chooses it (test seam for Choose and Apply).
+## Types the answers into the current kind's detail fields and writes them - test seam for Enter.
 func answer(values: Dictionary) -> void:
 	for key: Variant in values:
-		var control: Control = _ask_fields.get(key) as Control
+		var control: Control = ask_field(_category, str(key))
 		if control is LineEdit:
 			(control as LineEdit).text = str(values[key])
 		elif control is CheckBox:
-			(control as CheckBox).button_pressed = bool(values[key])
+			(control as CheckBox).set_pressed_no_signal(bool(values[key]))
 		elif control is OptionButton:
 			EventSheetPopupUI.select_option(control as OptionButton, str(values[key]))
-	_choose_shown()
+	_commit(field_name(), _category, _shown(_category), _answers(_category))
 
 
-## The sentence the note under the fields says - test seam.
+## The sentence under the fields - test seam.
 func ask_note() -> String:
 	return _ask_note_text
 
 
 ## Whether the panel only reads this field (its shape is the reader's own code) - test seam.
 func read_only() -> bool:
-	return (_reading.get(str(_field.get("name", "")), {}) as Dictionary).has("own")
+	return (_reading.get(field_name(), {}) as Dictionary).has("own")
 
 
-func _rebuild_tabs() -> void:
-	for old: Node in _tabs.get_children():
-		_tabs.remove_child(old)
-		old.free()
-	var group: ButtonGroup = ButtonGroup.new()
-	for category_id: String in _shape.CATEGORIES:
-		var tab: Button = Button.new()
-		tab.toggle_mode = true
-		tab.button_group = group
-		tab.focus_mode = Control.FOCUS_ALL
-		var now: String = _label_of(category_id, _shape.chosen(category_id, _field, _reading.get(str(_field.get("name", "")), {})))
-		tab.text = "%s\n%s" % [_shape.category_name(category_id), now]
-		tab.tooltip_text = _shape.category_tip(category_id)
-		tab.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		tab.button_pressed = category_id == _category
-		tab.pressed.connect(func() -> void:
-			_category = category_id
-			_hovered = ""
-			_pending = ""
-			_rebuild_list())
-		_tabs.add_child(tab)
+func _options(category_id: String) -> Array[Dictionary]:
+	return _shape.options(category_id, _field, _fields)
 
 
-func _label_of(category_id: String, option_id: String) -> String:
-	for option: Dictionary in _shape.options(category_id, _field, _fields):
-		if str(option.get("id")) == option_id:
-			return str(option.get("label"))
-	return option_id
+func _chosen(category_id: String) -> String:
+	return _shape.chosen(category_id, _field, _reading.get(field_name(), {}))
 
 
-func _rebuild_list() -> void:
-	for old: Node in _list.get_children():
-		_list.remove_child(old)
-		old.free()
-	_options = _shape.options(_category, _field, _fields)
-	_chosen = _shape.chosen(_category, _field, _reading.get(str(_field.get("name", "")), {}))
-	for option: Dictionary in _options:
-		_list.add_child(_option_row(option))
-	_show_detail()
+## The option a kind's dropdown shows: the one being filled in, else the chosen one.
+func _shown(category_id: String) -> String:
+	return _pending if _pending_category == category_id else _chosen(category_id)
 
 
-## One option as a row: the dot when it is chosen, its label, and its sentence under it. A row that
-## cannot be chosen says why in place of its sentence.
-func _option_row(option: Dictionary) -> Control:
-	var option_id: String = str(option.get("id"))
-	var row: PanelContainer = PanelContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_STOP
-	row.focus_mode = Control.FOCUS_ALL
-	row.tooltip_text = str(option.get("tip"))
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = Color(EventSheetPopupUI.accent_color(), 0.16) if option_id == _chosen else Color(0.0, 0.0, 0.0, 0.0)
-	style.border_color = Color(0.0, 0.0, 0.0, 0.0)
-	style.border_width_bottom = 1
-	style.content_margin_left = EventSheetPalette.scaled_f(8.0)
-	style.content_margin_right = EventSheetPalette.scaled_f(8.0)
-	style.content_margin_top = EventSheetPalette.scaled_f(5.0)
-	style.content_margin_bottom = EventSheetPalette.scaled_f(5.0)
-	row.add_theme_stylebox_override("panel", style)
-	var column: VBoxContainer = VBoxContainer.new()
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var line: Label = Label.new()
-	line.text = ("● " if option_id == _chosen else "    ") + str(option.get("label"))
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(line)
-	var reason: String = _blocked(option)
-	var tip: Label = _wrapped(reason if not reason.is_empty() else str(option.get("tip")), 240.0)
-	tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tip.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
-	tip.add_theme_font_size_override("font_size", EventSheetPalette.scaled(11))
-	column.add_child(tip)
-	if not reason.is_empty():
-		row.modulate = Color(1.0, 1.0, 1.0, 0.55)
-	row.add_child(column)
-	# Deferred: a choice redraws the list, and a row cannot be freed while it is handling its own click.
-	row.gui_input.connect(func(event: InputEvent) -> void:
-		if (event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT) \
-				or (event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode in [KEY_ENTER, KEY_SPACE]):
-			pick.call_deferred(option_id))
-	row.mouse_entered.connect(_hover.bind(option_id))
-	row.focus_entered.connect(_hover.bind(option_id))
-	row.mouse_exited.connect(_hover.bind(""))
-	return row
-
-
-func _hover(option_id: String) -> void:
-	if not _pending.is_empty():
-		return
-	_hovered = option_id
-	_show_detail()
-
-
-## Why `option` cannot be chosen for this field now, or "": its own reason, else the field's code.
-func _blocked(option: Dictionary) -> String:
-	if not str(option.get("reason", "")).is_empty():
-		return str(option.get("reason"))
-	var own: Dictionary = _reading.get(str(_field.get("name", "")), {})
-	if own.has("own"):
-		return EventSheetL10n.translate("shaped by your own code: edit it in the script")
-	if _category == "show" and own.has("show"):
-		return EventSheetL10n.translate("Read from your own _validate_property: change it there.")
-	if _category == "show" and _reading.has("__owns_validate"):
-		return EventSheetL10n.translate("This script writes its own _validate_property, so Show when is edited there.")
-	return ""
-
-
-func _option(option_id: String) -> Dictionary:
-	for option: Dictionary in _options:
+func _option(category_id: String, option_id: String) -> Dictionary:
+	for option: Dictionary in _options(category_id):
 		if str(option.get("id")) == option_id:
 			return option
 	return {}
 
 
-## The detail side: the pending, hovered or chosen option, its sentence, its code and its plain line.
-func _show_detail() -> void:
-	var shown_id: String = _pending if not _pending.is_empty() else (_hovered if not _hovered.is_empty() else _chosen)
-	var option: Dictionary = _option(shown_id)
-	if option.is_empty() and not _options.is_empty():
-		option = _options[0]
-		shown_id = str(option.get("id"))
-	var var_name: String = str(_field.get("name", ""))
-	_shown_label.text = str(option.get("label", ""))
-	if shown_id == _chosen:
-		_shown_state.text = EventSheetL10n.translate("read from your code") if (_reading.get(var_name, {}) as Dictionary).has("show") and _category == "show" \
-			else EventSheetL10n.translate("chosen for %s") % var_name
-	else:
-		_shown_state.text = EventSheetL10n.translate("hovered: click to choose")
-	_shown_tip.text = str(option.get("tip", ""))
+## Why `option` cannot be chosen for this field now, or "": its own reason, else the field's code.
+func _blocked(category_id: String, option: Dictionary) -> String:
+	if not str(option.get("reason", "")).is_empty():
+		return str(option.get("reason"))
+	return _locked(category_id)
+
+
+## Why a whole kind of choice is edited in the script, or "".
+func _locked(category_id: String) -> String:
+	var own: Dictionary = _reading.get(field_name(), {})
+	if own.has("own"):
+		return EventSheetL10n.translate("shaped by your own code: edit it in the script")
+	if category_id == "show" and own.has("show"):
+		return EventSheetL10n.translate("Read from your own _validate_property: change it there.")
+	if category_id == "show" and _reading.has("__owns_validate"):
+		return EventSheetL10n.translate("This script writes its own _validate_property, so Show when is edited there.")
+	return ""
+
+
+## An option's sentence, and what the field is without the plugin.
+func _sentence(category_id: String, option: Dictionary) -> String:
+	var reason: String = _blocked(category_id, option)
+	var said: String = reason if not reason.is_empty() else str(option.get("tip", ""))
+	var plain: String = str(option.get("plain", ""))
+	if not plain.is_empty():
+		said += "\n%s: %s" % [EventSheetL10n.translate("Without the plugin"), plain]
+	return EventSheetPopupUI.wrapped_tooltip(said)
+
+
+## Fills one kind's dropdown. The items are only replaced when the list itself changed, so an open
+## menu is not emptied under the pointer.
+func _fill_dropdown(category_id: String) -> void:
+	var list: OptionButton = _dropdowns[category_id]
+	var options: Array[Dictionary] = _options(category_id)
+	var same: bool = list.item_count == options.size()
+	for index: int in options.size():
+		same = same and str(list.get_item_metadata(index)) == str(options[index].get("id")) \
+			and list.get_item_text(index) == str(options[index].get("label"))
+	if not same:
+		list.clear()
+		for option: Dictionary in options:
+			list.add_item(str(option.get("label")))
+			list.set_item_metadata(list.item_count - 1, str(option.get("id")))
+	for index: int in options.size():
+		list.set_item_disabled(index, not _blocked(category_id, options[index]).is_empty())
+		list.get_popup().set_item_tooltip(index, _sentence(category_id, options[index]))
+	list.disabled = not _locked(category_id).is_empty()
+	_select(category_id, _shown(category_id))
+
+
+func _select(category_id: String, option_id: String) -> void:
+	var list: OptionButton = _dropdowns[category_id]
+	var option: Dictionary = _option(category_id, option_id)
+	var found: int = -1
+	for index: int in list.item_count:
+		if str(list.get_item_metadata(index)) == option_id:
+			found = index
+	list.select(found)
+	if found < 0:
+		list.text = option_id
 	var file: String = _sheet.external_source_path.get_file() if _sheet != null and not _sheet.external_source_path.is_empty() else EventSheetL10n.translate("the script")
-	_code_heading.text = EventSheetL10n.translate("(what the Designer writes into %s)") % file
-	var with_fields: bool = (shown_id == _pending or shown_id == _chosen) and _blocked(option).is_empty()
-	_rebuild_asks(option if with_fields else {}, shown_id == _pending)
-	_set_code(_shape.code(_sheet, var_name, _category, shown_id, _answers()) if _sheet != null else "")
-	_plain_label.text = str(option.get("plain", ""))
-	_say(_missing_function(shown_id), EventSheetPopupUI.TONE_WARNING)
+	list.tooltip_text = _sentence(category_id, option) if not option.is_empty() else ""
+	_code.tooltip_text = EventSheetPopupUI.wrapped_tooltip("%s\n%s" % [
+		EventSheetL10n.translate("(what the Designer writes into %s)") % file,
+		EventSheetL10n.translate("Opening a script that already has this code shows the same choice here, and saving untouched writes the same bytes.")])
+	if category_id == "show":
+		_tool_line.visible = true
 
 
-func _rebuild_asks(option: Dictionary, pending: bool) -> void:
-	for old: Node in _asks.get_children():
-		_asks.remove_child(old)
-		old.free()
-	_ask_fields = {}
-	if option.is_empty() or option.get("asks", []).is_empty():
+func _on_item_selected(index: int, category_id: String) -> void:
+	_category = category_id
+	# Deferred: writing a choice refills this very dropdown, which is still handing out its signal.
+	pick.call_deferred(str((_dropdowns[category_id] as OptionButton).get_item_metadata(index)))
+
+
+## An item under the pointer or the arrow keys shows the code it would write.
+func _on_item_focused(id: int, category_id: String) -> void:
+	var list: OptionButton = _dropdowns[category_id]
+	var index: int = list.get_popup().get_item_index(id)
+	if index < 0 or _sheet == null or list.is_item_disabled(index):
 		return
-	var held: Dictionary = {} if pending else _shape.current_answers(_category, str(option.get("id")), _field.get("attributes", {}))
+	_set_code(_shape.code(_sheet, field_name(), category_id, str(list.get_item_metadata(index))))
+
+
+## One kind's detail fields: the pending or chosen option's. Numbers share a line, other fields go two
+## to a line, and ticks join the line of the field before them.
+func _rebuild_asks(category_id: String) -> void:
+	var holder: VBoxContainer = _details[category_id]
+	var was_rebuilding: bool = _rebuilding
+	_rebuilding = true
+	for old: Node in holder.get_children():
+		holder.remove_child(old)
+		old.queue_free()
+	_rebuilding = was_rebuilding
+	_ask_fields[category_id] = {}
+	_built[category_id] = {}
+	var option_id: String = _shown(category_id)
+	var option: Dictionary = _option(category_id, option_id)
+	if option.is_empty() or option.get("asks", []).is_empty() or not _blocked(category_id, option).is_empty():
+		return
+	var pending: bool = _pending_category == category_id
+	var held: Dictionary = {} if pending else _shape.current_answers(category_id, option_id, _field.get("attributes", {}))
+	var line: HBoxContainer = null
+	var numbers: int = 0
+	var texts: int = 0
 	for ask: Array in option.get("asks", []):
 		var key: String = str(ask[0])
-		var value: Variant = held.get(key, ask[3])
-		var control: Control = null
-		match str(ask[2]):
-			"tick":
-				var tick: CheckBox = CheckBox.new()
-				tick.text = str(ask[4])
-				tick.button_pressed = bool(value)
-				tick.toggled.connect(func(_on: bool) -> void: _follow_typing())
-				control = tick
-			"pick":
-				var pick_list: OptionButton = OptionButton.new()
-				for choice: Variant in ask[4]:
-					pick_list.add_item(EventSheetL10n.translate(str(choice)))
-					pick_list.set_item_metadata(pick_list.item_count - 1, str(choice))
-					if str(choice) == str(value):
-						pick_list.select(pick_list.item_count - 1)
-				pick_list.item_selected.connect(func(_index: int) -> void: _follow_typing())
-				control = pick_list
-			_:
-				var edit: LineEdit = LineEdit.new()
-				edit.text = str(value)
-				edit.placeholder_text = str(ask[4]) if ask.size() > 4 else ""
-				edit.text_submitted.connect(func(_typed: String) -> void: _choose_shown.call_deferred())
-				edit.text_changed.connect(func(_typed: String) -> void: _follow_typing())
-				control = edit
-		control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_ask_fields[key] = control
-		_asks.add_child(EventSheetPopupUI.form_row(str(ask[1]), control, 110.0))
-	var choose: Button = Button.new()
-	choose.text = EventSheetL10n.translate("Choose") if pending else EventSheetL10n.translate("Apply")
-	choose.size_flags_horizontal = Control.SIZE_SHRINK_END
-	# Deferred for the same reason as a row's click: choosing redraws these fields and this button.
-	choose.pressed.connect(_choose_shown, CONNECT_DEFERRED)
-	_asks.add_child(choose)
+		var kind: String = str(ask[2])
+		var number: bool = kind == "number"
+		var full: bool = line == null or (number and (numbers == 0 or numbers == 3)) \
+			or (not number and kind != "tick" and (numbers > 0 or texts == 2))
+		if full:
+			line = HBoxContainer.new()
+			holder.add_child(line)
+			numbers = 0
+			texts = 0
+		var control: Control = _ask_control(category_id, ask, held.get(key, ask[3]))
+		if kind != "tick":
+			var label: Label = Label.new()
+			label.text = str(ask[1])
+			line.add_child(label)
+			control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			control.accessibility_name = str(ask[1])
+			if number:
+				numbers += 1
+			else:
+				texts += 1
+		line.add_child(control)
+		(_ask_fields[category_id] as Dictionary)[key] = control
+	_built[category_id] = _answers(category_id)
 
 
-func _follow_typing() -> void:
-	var shown_id: String = _pending if not _pending.is_empty() else _chosen
-	_set_code(_shape.code(_sheet, str(_field.get("name", "")), _category, shown_id, _answers()))
+func _ask_control(category_id: String, ask: Array, value: Variant) -> Control:
+	match str(ask[2]):
+		"tick":
+			var tick: CheckBox = CheckBox.new()
+			tick.text = str(ask[1])
+			tick.tooltip_text = str(ask[4])
+			tick.button_pressed = bool(value)
+			tick.toggled.connect(func(_on: bool) -> void: _on_switched(category_id))
+			return tick
+		"pick":
+			var list: OptionButton = _plain.dropdown()
+			for choice: Variant in ask[4]:
+				list.add_item(EventSheetL10n.translate(str(choice)))
+				list.set_item_metadata(list.item_count - 1, str(choice))
+				if str(choice) == str(value):
+					list.select(list.item_count - 1)
+			list.item_selected.connect(func(_index: int) -> void: _on_switched(category_id))
+			return list
+	var edit: LineEdit = LineEdit.new()
+	edit.text = str(value)
+	edit.placeholder_text = str(ask[4]) if ask.size() > 4 else ""
+	edit.text_changed.connect(func(_typed: String) -> void: _show_code())
+	edit.text_submitted.connect(func(_typed: String) -> void: _on_submitted(category_id))
+	edit.focus_exited.connect(_on_left.bind(category_id))
+	return edit
 
 
-## The code under the option, its tabs drawn as four spaces: a Label draws a tab as nothing.
-func _set_code(text: String) -> void:
-	_code_text = text
-	_code_label.text = text.replace("\t", "    ")
+## A tick or a list among the details: the chosen option is written again at once; a pending one only
+## shows what it would write.
+func _on_switched(category_id: String) -> void:
+	_category = category_id
+	if _pending_category == category_id:
+		_show_code()
+		return
+	_commit.call_deferred(field_name(), category_id, _shown(category_id), _answers(category_id))
 
 
-func _answers() -> Dictionary:
+## Enter in a detail field: a pending option is written, and the chosen one when something changed.
+func _on_submitted(category_id: String) -> void:
+	_category = category_id
+	if _pending_category != category_id and _answers(category_id) == _built.get(category_id, {}):
+		return
+	_commit.call_deferred(field_name(), category_id, _shown(category_id), _answers(category_id))
+
+
+## The keyboard left a detail field. Once it has left this kind's fields altogether, what was typed
+## is written; a field nobody changed writes nothing.
+func _on_left(category_id: String) -> void:
+	if _rebuilding or not is_inside_tree():
+		return
+	var answers: Dictionary = _answers(category_id)
+	if answers == _built.get(category_id, {}):
+		return
+	_commit_if_left.call_deferred(field_name(), category_id, _shown(category_id), answers)
+
+
+func _commit_if_left(for_field: String, category_id: String, option_id: String, answers: Dictionary) -> void:
+	var owner: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	if owner != null and (_details[category_id] as Node).is_ancestor_of(owner):
+		return
+	_commit(for_field, category_id, option_id, answers)
+
+
+func _commit(for_field: String, category_id: String, option_id: String, answers: Dictionary) -> void:
+	var refused: String = _shape.refusal(category_id, option_id, answers)
+	if not refused.is_empty():
+		if for_field == field_name():
+			_say(category_id, refused)
+		return
+	chose.emit(for_field, category_id, option_id, answers)
+
+
+func _focused_ask() -> Array:
+	var owner: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	for category_id: Variant in _ask_fields:
+		for key: Variant in _ask_fields[category_id]:
+			if _ask_fields[category_id][key] == owner:
+				return [category_id, key]
+	return []
+
+
+func _answers(category_id: String) -> Dictionary:
 	var answers: Dictionary = {}
-	for key: Variant in _ask_fields:
-		var control: Control = _ask_fields[key] as Control
+	for key: Variant in _ask_fields[category_id]:
+		var control: Control = _ask_fields[category_id][key] as Control
 		if control is LineEdit:
 			answers[key] = (control as LineEdit).text
 		elif control is CheckBox:
@@ -432,30 +464,115 @@ func _answers() -> Dictionary:
 	return answers
 
 
-## Chooses the option the fields are shown for - the pending one, else the chosen one with new details.
-func _choose_shown() -> void:
-	var option_id: String = _pending if not _pending.is_empty() else _chosen
-	var answers: Dictionary = _answers()
-	var refused: String = _shape.refusal(_category, option_id, answers)
-	if not refused.is_empty():
-		_say(refused)
+## The line under a kind when nothing was just tried: that it is edited in the script, or that the
+## chosen function is not there yet. Both are said under the one field they are about.
+func _say_at_rest(category_id: String) -> void:
+	var own: Dictionary = _reading.get(field_name(), {})
+	var locked: String = _locked(category_id)
+	var about: String = "show" if str(own.get("own", "_validate_property")) == "_validate_property" else "look"
+	if not locked.is_empty():
+		var sentence: String = locked if not own.has("own") else "%s  (%s)" % [locked, own["own"]]
+		(_notes[category_id] as EventSheetPopupUI.StateNote).say(sentence if category_id == about else "", EventSheetPopupUI.TONE_WARNING)
 		return
-	chose.emit(_category, option_id, answers)
+	(_notes[category_id] as EventSheetPopupUI.StateNote).say(_missing_function(category_id), EventSheetPopupUI.TONE_WARNING)
 
 
-func _say(sentence: String, level: String = EventSheetPopupUI.TONE_ERROR) -> void:
+func _say(category_id: String, sentence: String, level: String = EventSheetPopupUI.TONE_ERROR) -> void:
 	_ask_note_text = sentence
-	_ask_note.say(sentence, level)
+	(_notes[category_id] as EventSheetPopupUI.StateNote).say(sentence, level)
+
+
+## The code in the box: the pending option's as it would be written, else the field's as it stands.
+func _show_code() -> void:
+	if _sheet == null:
+		_set_code("")
+		return
+	if not _pending.is_empty():
+		_set_code(_shape.code(_sheet, field_name(), _pending_category, _pending, _answers(_pending_category)))
+		return
+	var shown_when: String = _chosen("show")
+	var kind: String = "show" if shown_when != "always" else "layout"
+	_set_code(_shape.code(_sheet, field_name(), kind, _chosen(kind)))
+
+
+func _set_code(text: String) -> void:
+	_code.text = text
+	var lines: int = mini(text.count("\n") + 1, CODE_LINES)
+	_code.custom_minimum_size.y = _code.get_line_height() * lines + EventSheetPalette.scaled_f(12.0)
+
+
+## The field's control as the Inspector draws it, without its name or headings. A field shown side by side has
+## the field that shares its line beside it, greyed.
+func _show_preview() -> void:
+	for old: Node in _preview.get_children():
+		_preview.remove_child(old)
+		old.queue_free()
+	_preview.add_child(_preview_card(_field))
+	if _chosen("layout") != "side_by_side":
+		return
+	for index: int in _fields.size() - 1:
+		if str((_fields[index] as Dictionary).get("name", "")) == field_name():
+			var partner: Control = _preview_card(_fields[index + 1])
+			partner.modulate = Color(1.0, 1.0, 1.0, 0.5)
+			_preview.add_child(partner)
+
+
+func _preview_card(entry: Dictionary) -> Control:
+	var attributes: Dictionary = (entry.get("attributes", {}) as Dictionary).duplicate(true)
+	# The control alone: headings are the tree's, and the note, the badges and the button are the words
+	# the dropdowns below already say.
+	for extra: String in ["category", "group", "subgroup", "header", "info", "required", "validate", "action", "action_label"]:
+		attributes.erase(extra)
+	var slider: Control = _slider_preview(entry, attributes)
+	var card: EventSheetInspectorPreviewCard = EventSheetInspectorPreviewCard.new()
+	card.hide_caption()
+	card.update_preview(str(entry.get("name")), str(entry.get("type_name")), str(entry.get("default_text")),
+		attributes, true, bool(entry.get("constant", false)))
+	for node: Node in (card.get("_rows") as Node).find_children("*", "Label", true, false):
+		var label: Label = node as Label
+		if label.text != str(entry.get("name")):
+			continue
+		label.visible = false
+		if slider != null:
+			var held: Control = label.get_parent().get_child(label.get_index() + 1) as Control
+			held.add_sibling(slider)
+			held.visible = false
+		break
+	# The mock alone, at the width it has: the card's frame, its sentences and its sideways scroll stay
+	# behind.
+	var mock: Control = (card.get("_rows") as Control).get_parent() as Control
+	mock.get_parent().remove_child(mock)
+	mock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.free()
+	return mock
+
+
+## In the editor a slider is drawn by Godot's own number slider, which shows the value too.
+func _slider_preview(entry: Dictionary, attributes: Dictionary) -> Control:
+	var type_name: String = str(entry.get("type_name", ""))
+	if not Engine.is_editor_hint() or not (type_name == "int" or type_name == "float") \
+			or str(EventSheetInspectorLooks.unfold(attributes)[0]) != "slider":
+		return null
+	var bounds: Dictionary = attributes.get("range")
+	var slider: EditorSpinSlider = EditorSpinSlider.new()
+	slider.min_value = str(bounds.get("min", "0")).to_float()
+	slider.max_value = str(bounds.get("max", "100")).to_float()
+	slider.step = maxf(str(bounds.get("step", "1")).to_float(), 0.001)
+	slider.suffix = str(bounds.get("suffix", ""))
+	slider.value = str(entry.get("default_text", "")).to_float()
+	slider.read_only = true
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return slider
 
 
 ## A note when the chosen option names a function the script does not have yet: the field would ask
 ## nothing of it.
-func _missing_function(option_id: String) -> String:
-	if option_id != _chosen or _sheet == null:
-		return ""
-	var key: String = {"check": "validate", "button": "action", "look": "choices_function"}.get(_category, "")
+func _missing_function(category_id: String) -> String:
+	var key: String = {"check": "validate", "button": "action", "look": "choices_function"}.get(category_id, "")
 	var named: String = str((_field.get("attributes", {}) as Dictionary).get(key, "")) if not key.is_empty() else ""
-	if named.is_empty() or _has_function(named):
+	if named.is_empty() or _sheet == null or _has_function(named):
 		return ""
 	return EventSheetL10n.translate("%s is not a function of this script yet: add it on the sheet, or the field has nothing to ask.") % named
 
@@ -468,11 +585,3 @@ func _has_function(function_name: String) -> bool:
 		if entry is RawCodeRow and (entry as RawCodeRow).code.contains("func %s(" % function_name):
 			return true
 	return false
-
-
-static func _wrapped(text: String, width: float = 300.0) -> Label:
-	var label: Label = Label.new()
-	label.text = text
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(width), 0.0)
-	return label

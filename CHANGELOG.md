@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: a plain Inspector Designer
+
+- The fields are a tree under their groups, with Filter Fields, edit, move up and move down above it. The picked field has a preview of its control, one dropdown for each of Look, Layout, Show when, Check, Help and Button, and its code. The same choice writes the same code as before.
+- A choice that needs a value shows its field first and is written when the field is filled. A tooltip says what each choice does and what the field is without the plugin.
+- "Checked by a function" now asks for the function and writes it. Choosing it used to write nothing.
+
 ### Changed: a plain Saving Your Game window
 
 - Three tabs instead of five: What Gets Saved, Save File and Save Slots. A variable's Save and Load choice is in its row, and one saved the older way reads Older style with Update to Auto beside the object.

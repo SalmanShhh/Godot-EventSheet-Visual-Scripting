@@ -20,11 +20,11 @@ const WORD_LIMITS: Dictionary = {"Welcome": 45, "Replace Object References": 8, 
 	"Rename receipt": 6, "Sheet Type": 30,
 	"Compare": 20, "Edit Enum": 25, "Match": 30, "Create Function": 30, "Add Variable": 60,
 	"Theme Editor": 25, "Recolour All": 12,
-	"Saving your game": 40}
+	"Saving your game": 40, "Inspector Designer": 25}
 
 ## Every window that did not keep the rules when they were written, and is not redone yet.
 const NOT_YET_REDONE: Array[String] = [
-	"Words", "Docs Housekeeping", "Inspector Designer",
+	"Words", "Docs Housekeeping",
 	"Lift Workbench", "Project View", "Optimise this sheet",
 	"Your game in other languages", "Scripts in event sheets",
 	"States", "Tidy behaviours",
@@ -90,6 +90,7 @@ static func run() -> bool:
 	ok = _compare_match_and_enum() and ok
 	ok = _theme_editor() and ok
 	ok = _saving_your_game() and ok
+	ok = _inspector_designer() and ok
 	host.free()
 	return ok
 
@@ -168,6 +169,32 @@ static func _saving_your_game() -> bool:
 		ok = _measure("Saving your game", studio._window) and ok
 	studio._window.free()
 	dock.free()
+	return ok
+
+
+## The Inspector Designer on a field wearing a choice of every kind, its tallest.
+static func _inspector_designer() -> bool:
+	var sheet: EventSheetResource = EventSheetResource.new()
+	for pair: Array in [["has_shield", "bool"], ["shield_amount", "int"], ["armour", "int"]]:
+		var declared: LocalVariable = LocalVariable.new()
+		declared.name = pair[0]
+		declared.type_name = pair[1]
+		declared.default_value = 3 if pair[1] == "int" else false
+		declared.exported = true
+		if declared.name == "shield_amount":
+			declared.attributes = {"range": {"min": "0", "max": "100", "step": "1"}, "side_by_side": true,
+				"show_if": "has_shield", "validate": "check_shield", "info": "Blocks this much from every hit.",
+				"action": "refill", "action_label": "Refill", "group": "Stats", "tooltip": "What the shield takes."}
+		sheet.events.append(declared)
+	var designer: EventSheetInspectorDesignerDialog = EventSheetInspectorDesignerDialog.new()
+	designer.wire_editing(func(_entry: Dictionary) -> void: pass, func(_name: String) -> void: pass, Callable())
+	designer.open_for_sheet(sheet, "shield_amount")
+	designer.pick_field("armour")
+	var ok: bool = _measure("Inspector Designer", designer)
+	designer.pick_field("shield_amount")
+	var tallest: float = designer.get_contents_minimum_size().y + 33.0
+	ok = SUPPORT.pins(NAME, [["Inspector Designer: fits at 720 with a choice of every kind", tallest <= TALLEST, true]]) and ok
+	designer.free()
 	return ok
 
 

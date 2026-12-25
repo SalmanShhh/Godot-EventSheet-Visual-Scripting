@@ -151,7 +151,7 @@ Five of those drawers and two decor lines are worth knowing by name the first ti
 
 Two more Advanced fields earn their keep on a bigger asset: **Show group if** hides a whole `@export_group` behind one bool (a Dashed tick that reveals its seven fields), and **Link with** draws an equals button between two neighbouring numbers that should stay in proportion.
 
-To see the result as one page, open **Sheet > Inspector Designer…**. It renders the sheet's *entire* Inspector top to bottom - every exported variable with its decor, grouping, and a miniature of its widget - exactly as a designer will meet it. It is a live view, not a separate editor: the pencil button on each entry opens the same variable dialog you already know, and the arrow buttons reorder fields, all through the normal undo system. When the Inspector is the product (and for a data asset, it is), this dialog is where you check your work.
+To see every exported field in one place, open **Sheet > Inspector Designer…**. It lists them as a tree under their groups; pick one for a preview of its control, its choices and its code. It is a live view, not a separate editor: the pencil button opens the same variable dialog you already know, and the arrow buttons reorder fields, all through the normal undo system. When the Inspector is the product (and for a data asset, it is), this window is where you check your work.
 
 A good habit: after the wizard creates your sheet, open the Inspector Designer once, read your Inspector like a designer would, and fix whatever needs a tooltip or a group before anyone else sees it.
 
