@@ -206,6 +206,8 @@ const DIRECTION_LEFT := "left"
 ## The word right.
 const DIRECTION_RIGHT := "right"
 ## The word any.
+const DIRECTION_ANY := "any"
+## The word any.
 const SIDE_ANY := "any"
 ## The word left.
 const SIDE_LEFT := "left"
@@ -235,6 +237,8 @@ const STATE_SLOPE_RIGHT := "slope_right"
 const STATE_JUMP_THRU_SLOPE_LEFT := "jump_thru_slope_left"
 ## The word jump_thru_slope_right.
 const STATE_JUMP_THRU_SLOPE_RIGHT := "jump_thru_slope_right"
+## The word slope.
+const STATE_SLOPE := "slope"
 ## The word instant.
 const KIND_INSTANT := "instant"
 ## The word gradual.
@@ -2468,20 +2472,20 @@ func patrol_direction() -> int:
 
 # @ace_action
 # @ace_name("Find Path To Nearest Ledge")
-# @ace_description("Routes to the nearest edge of the agent's platform in a direction, stopping Distance pixels back from it. Fails (On Path Failed, reason no_ledge) when the platform has no ledge that way. The words for direction are the constants DIRECTION_LEFT, DIRECTION_RIGHT.")
-# @ace_param(direction, options: left|right, default_word: left, desc: "Which way to look for the ledge.")
+# @ace_description("Routes to the nearest edge of the agent's platform in a direction, stopping Distance pixels back from it; any takes the nearer ledge on either side. Fails (On Path Failed, reason no_ledge) when the platform has no ledge that way. The words for direction are the constants DIRECTION_LEFT, DIRECTION_RIGHT, DIRECTION_ANY.")
+# @ace_param(direction, options: left|right|any, default_word: left, desc: "Which way to look for the ledge.")
 # @ace_param(distance, desc: "Pixels to stop short of the edge.")
 # @ace_codegen_template("$PlatformerPathfinding.find_path_to_nearest_ledge("{direction}", {distance})")
 func find_path_to_nearest_ledge(direction: String, distance: float) -> void:
 	_cancel_patrol_for_route()
 	_stop_following()
 	_side_request = null
-	var facing: int = -1 if direction == "left" else 1
 	if _nodes.is_empty():
 		_auto_build()
 	if _graph_building():
 		_after_build = find_path_to_nearest_ledge.bind(direction, distance)
 		return
+	var facing: int = _ledge_facing(direction)
 	var ledge: Vector2i = _nearest_ledge_cell(facing)
 	if ledge == Vector2i.MAX:
 		_fail("no_ledge")
@@ -2492,10 +2496,10 @@ func find_path_to_nearest_ledge(direction: String, distance: float) -> void:
 
 # @ace_action
 # @ace_name("Find Path To Node Side")
-# @ace_description("Routes to a spot BESIDE a node instead of onto it, Distance pixels clear of it: left, right, or any (the nearer side, falling back to the other when it has no ground). Fires On Node Side Reached on arrival there; Reached Side says which side. The words for side are the constants SIDE_ANY, SIDE_LEFT, SIDE_RIGHT.")
+# @ace_description("Routes to a spot BESIDE a node instead of onto it, Distance pixels between the edges of the two bodies: left, right, or any (the nearer side, falling back to the other when it has no ground). Fires On Node Side Reached on arrival there; Reached Side says which side. The words for side are the constants SIDE_ANY, SIDE_LEFT, SIDE_RIGHT.")
 # @ace_param(target, desc: "The node to stand beside.")
 # @ace_param(side, options: any|left|right, default_word: any, desc: "Which side of it to stand on.")
-# @ace_param(distance, desc: "Gap in pixels between the two (one tile is always kept).")
+# @ace_param(distance, desc: "Gap in pixels between the edges of the two bodies (their middles stay at least one tile apart).")
 # @ace_codegen_template("$PlatformerPathfinding.find_path_to_node_side({target}, "{side}", {distance})")
 func find_path_to_node_side(target: Node, side: String, distance: float) -> void:
 	_cancel_patrol_for_route()
@@ -2508,7 +2512,11 @@ func find_path_to_node_side(target: Node, side: String, distance: float) -> void
 		_after_build = find_path_to_node_side.bind(target, side, distance)
 		return
 	var at: Vector2 = (target as Node2D).global_position
-	var gap: float = _tile_wide() + maxf(distance, 0.0)
+	# The distance is between the two bodies' edges; their middles are never closer than one tile.
+	var target_half: float = 0.0
+	if not (target as Node).find_children("*", "CollisionShape2D", true, false).is_empty() or not (target as Node).find_children("*", "CollisionPolygon2D", true, false).is_empty() or target is CollisionShape2D or target is CollisionPolygon2D:
+		target_half = _node_shape_bounds(target as Node2D).size.x * 0.5
+	var gap: float = maxf(_tile_wide(), target_half + _body_half_extents().x + maxf(distance, 0.0))
 	var facing: int = 1
 	if side == "left":
 		facing = -1
@@ -2547,6 +2555,19 @@ func coyote_timer() -> float:
 	if host == null or host.is_on_floor():
 		return 0.0
 	return maxf(_coyote_window() - _floor_grace, 0.0)
+
+# @ace_expression
+# @ace_name("Stopping Distance")
+# @ace_description("Pixels the body needs to stop from its present speed, from the movement pack's deceleration (0 when it stops at once).")
+# @ace_codegen_template("$PlatformerPathfinding.stopping_distance()")
+func stopping_distance() -> float:
+	if host == null:
+		return 0.0
+	var movement: Node = _find_movement()
+	var slowing: Variant = movement.get("deceleration") if movement != null else null
+	if slowing == null or float(slowing) <= 0.0:
+		return 0.0
+	return host.velocity.x * host.velocity.x / (2.0 * float(slowing))
 
 # @ace_expression
 # @ace_name("Estimated Velocity X")
@@ -2748,11 +2769,11 @@ func is_position_on_same_platform(x: float, y: float) -> bool:
 
 # @ace_expression
 # @ace_name("Nearest Ledge")
-# @ace_description("The nearest ledge of the agent's platform in a direction (zero when there is none). The words for direction are the constants DIRECTION_LEFT, DIRECTION_RIGHT.")
-# @ace_param(direction, options: left|right, default_word: left, desc: "Which way to look.")
+# @ace_description("The nearest ledge of the agent's platform in a direction, or on either side with any (zero when there is none). The words for direction are the constants DIRECTION_LEFT, DIRECTION_RIGHT, DIRECTION_ANY.")
+# @ace_param(direction, options: left|right|any, default_word: left, desc: "Which way to look.")
 # @ace_codegen_template("$PlatformerPathfinding.nearest_ledge("{direction}")")
 func nearest_ledge(direction: String) -> Vector2:
-	var ledge: Vector2i = _nearest_ledge_cell(-1 if direction == "left" else 1)
+	var ledge: Vector2i = _nearest_ledge_cell(_ledge_facing(direction))
 	return _cell_world(ledge) if ledge != Vector2i.MAX else Vector2.ZERO
 
 # @ace_expression
@@ -2980,24 +3001,25 @@ func tile_state(gx: int, gy: int) -> String:
 
 # @ace_condition
 # @ace_name("Tile Has State")
-# @ace_description("True when a cell has the given state. The words for state are the constants STATE_SOLID, STATE_CLEAR, STATE_JUMP_THRU, STATE_SLOPE_LEFT, STATE_SLOPE_RIGHT, STATE_JUMP_THRU_SLOPE_LEFT, STATE_JUMP_THRU_SLOPE_RIGHT.")
+# @ace_description("True when a cell has the given state. slope is any of the four slopes. The words for state are the constants STATE_SOLID, STATE_CLEAR, STATE_JUMP_THRU, STATE_SLOPE_LEFT, STATE_SLOPE_RIGHT, STATE_JUMP_THRU_SLOPE_LEFT, STATE_JUMP_THRU_SLOPE_RIGHT, STATE_SLOPE.")
 # @ace_param(gx, desc: "Grid X.")
 # @ace_param(gy, desc: "Grid Y.")
-# @ace_param(state, options: solid|clear|jump_thru|slope_left|slope_right|jump_thru_slope_left|jump_thru_slope_right, default_word: solid, desc: "The state to test for.")
+# @ace_param(state, options: solid|clear|jump_thru|slope_left|slope_right|jump_thru_slope_left|jump_thru_slope_right|slope, default_word: solid, desc: "The state to test for.")
 # @ace_codegen_template("$PlatformerPathfinding.tile_has_state({gx}, {gy}, "{state}")")
 func tile_has_state(gx: int, gy: int, state: String) -> bool:
-	return tile_state(gx, gy) == state
+	var found: String = tile_state(gx, gy)
+	return found.contains("slope") if state == "slope" else found == state
 
 # @ace_condition
 # @ace_name("Tile Has State At")
-# @ace_description("True when the cell under a world position has the given state. The words for state are the constants STATE_SOLID, STATE_CLEAR, STATE_JUMP_THRU, STATE_SLOPE_LEFT, STATE_SLOPE_RIGHT, STATE_JUMP_THRU_SLOPE_LEFT, STATE_JUMP_THRU_SLOPE_RIGHT.")
+# @ace_description("True when the cell under a world position has the given state. slope is any of the four slopes. The words for state are the constants STATE_SOLID, STATE_CLEAR, STATE_JUMP_THRU, STATE_SLOPE_LEFT, STATE_SLOPE_RIGHT, STATE_JUMP_THRU_SLOPE_LEFT, STATE_JUMP_THRU_SLOPE_RIGHT, STATE_SLOPE.")
 # @ace_param(x, desc: "World X.")
 # @ace_param(y, desc: "World Y.")
-# @ace_param(state, options: solid|clear|jump_thru|slope_left|slope_right|jump_thru_slope_left|jump_thru_slope_right, default_word: solid, desc: "The state to test for.")
+# @ace_param(state, options: solid|clear|jump_thru|slope_left|slope_right|jump_thru_slope_left|jump_thru_slope_right|slope, default_word: solid, desc: "The state to test for.")
 # @ace_codegen_template("$PlatformerPathfinding.tile_has_state_at({x}, {y}, "{state}")")
 func tile_has_state_at(x: float, y: float, state: String) -> bool:
 	var cell: Vector2i = _world_to_cell(Vector2(x, y))
-	return tile_state(cell.x, cell.y) == state
+	return tile_has_state(cell.x, cell.y, state)
 
 # @ace_expression
 # @ace_name("World To Grid")
@@ -6479,6 +6501,23 @@ func _walk_component(start: Vector2i) -> Dictionary:
 				seen[edge.to] = true
 				frontier.append(edge.to)
 	return seen
+
+# @ace_hidden
+## Which way a ledge word looks: -1 left, 1 right, and for "any" the side whose ledge is nearer
+## (left when they are as near as each other).
+func _ledge_facing(direction: String) -> int:
+	if direction == "left":
+		return -1
+	if direction != "any":
+		return 1
+	var left: Vector2i = _nearest_ledge_cell(-1)
+	var right: Vector2i = _nearest_ledge_cell(1)
+	if left == Vector2i.MAX:
+		return 1
+	if right == Vector2i.MAX:
+		return -1
+	var x: float = host.global_position.x
+	return 1 if absf(_cell_world(right).x - x) < absf(_cell_world(left).x - x) else -1
 
 # @ace_hidden
 ## Builds the waypoint list behind A*'s cell path, from the links it came through.

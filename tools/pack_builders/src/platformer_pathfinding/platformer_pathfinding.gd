@@ -3901,6 +3901,23 @@ func _walk_component(start: Vector2i) -> Dictionary:
 				frontier.append(edge.to)
 	return seen
 
+## Which way a ledge word looks: -1 left, 1 right, and for "any" the side whose ledge is nearer
+## (left when they are as near as each other).
+## @ace_hidden
+func _ledge_facing(direction: String) -> int:
+	if direction == "left":
+		return -1
+	if direction != "any":
+		return 1
+	var left: Vector2i = _nearest_ledge_cell(-1)
+	var right: Vector2i = _nearest_ledge_cell(1)
+	if left == Vector2i.MAX:
+		return 1
+	if right == Vector2i.MAX:
+		return -1
+	var x: float = host.global_position.x
+	return 1 if absf(_cell_world(right).x - x) < absf(_cell_world(left).x - x) else -1
+
 ## The nearest ledge on this agent's platform in a direction (-1 left, 1 right), or MAX.
 ## @ace_hidden
 func _nearest_ledge_cell(direction: int) -> Vector2i:
@@ -6368,12 +6385,12 @@ func find_path_to_nearest_ledge(direction: String, distance: float) -> void:
 	_cancel_patrol_for_route()
 	_stop_following()
 	_side_request = null
-	var facing: int = -1 if direction == "left" else 1
 	if _nodes.is_empty():
 		_auto_build()
 	if _graph_building():
 		_after_build = find_path_to_nearest_ledge.bind(direction, distance)
 		return
+	var facing: int = _ledge_facing(direction)
 	var ledge: Vector2i = _nearest_ledge_cell(facing)
 	if ledge == Vector2i.MAX:
 		_fail("no_ledge")
@@ -6393,7 +6410,11 @@ func find_path_to_node_side(target: Node, side: String, distance: float) -> void
 		_after_build = find_path_to_node_side.bind(target, side, distance)
 		return
 	var at: Vector2 = (target as Node2D).global_position
-	var gap: float = _tile_wide() + maxf(distance, 0.0)
+	# The distance is between the two bodies' edges; their middles are never closer than one tile.
+	var target_half: float = 0.0
+	if not (target as Node).find_children("*", "CollisionShape2D", true, false).is_empty() or not (target as Node).find_children("*", "CollisionPolygon2D", true, false).is_empty() or target is CollisionShape2D or target is CollisionPolygon2D:
+		target_half = _node_shape_bounds(target as Node2D).size.x * 0.5
+	var gap: float = maxf(_tile_wide(), target_half + _body_half_extents().x + maxf(distance, 0.0))
 	var facing: int = 1
 	if side == "left":
 		facing = -1
@@ -6979,11 +7000,12 @@ func is_ledge_node(gx: int, gy: int) -> bool:
 	return _ledge_side(Vector2i(gx, gy)) != 0
 
 func tile_has_state(gx: int, gy: int, state: String) -> bool:
-	return tile_state(gx, gy) == state
+	var found: String = tile_state(gx, gy)
+	return found.contains("slope") if state == "slope" else found == state
 
 func tile_has_state_at(x: float, y: float, state: String) -> bool:
 	var cell: Vector2i = _world_to_cell(Vector2(x, y))
-	return tile_state(cell.x, cell.y) == state
+	return tile_has_state(cell.x, cell.y, state)
 
 func tile_state(gx: int, gy: int) -> String:
 	_use_shared_map()
@@ -7155,7 +7177,7 @@ func nearby_agent_count(radius: float) -> int:
 	return count
 
 func nearest_ledge(direction: String) -> Vector2:
-	var ledge: Vector2i = _nearest_ledge_cell(-1 if direction == "left" else 1)
+	var ledge: Vector2i = _nearest_ledge_cell(_ledge_facing(direction))
 	return _cell_world(ledge) if ledge != Vector2i.MAX else Vector2.ZERO
 
 func node_on_platform(group: String, which: String) -> Node:
@@ -7186,6 +7208,15 @@ func coyote_timer() -> float:
 	if host == null or host.is_on_floor():
 		return 0.0
 	return maxf(_coyote_window() - _floor_grace, 0.0)
+
+func stopping_distance() -> float:
+	if host == null:
+		return 0.0
+	var movement: Node = _find_movement()
+	var slowing: Variant = movement.get("deceleration") if movement != null else null
+	if slowing == null or float(slowing) <= 0.0:
+		return 0.0
+	return host.velocity.x * host.velocity.x / (2.0 * float(slowing))
 
 func estimated_velocity_x() -> float:
 	return _move_axis * _run_speed() if not _path.is_empty() else 0.0

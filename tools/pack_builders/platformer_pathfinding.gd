@@ -5,6 +5,8 @@ const Lib := preload("res://tools/pack_builders/_lib.gd")
 
 const _STRATEGIES := ["balanced", "shortest", "safest", "ground_hugging", "no_falling", "walk_only"]
 const _TILE_STATES := ["solid", "clear", "jump_thru", "slope_left", "slope_right", "jump_thru_slope_left", "jump_thru_slope_right"]
+# What a cell can be asked about: every state, or any of the four slopes at once.
+const _TILE_QUERIES := ["solid", "clear", "jump_thru", "slope_left", "slope_right", "jump_thru_slope_left", "jump_thru_slope_right", "slope"]
 const _HAZARD_LEVELS := ["deadly", "danger", "clear"]
 const _PATROL_SETTINGS := ["dwell_time", "edge_distance", "dwell_variation", "speed", "resume_after"]
 const _PATROL_OPTIONS := ["turn_at_agents", "turn_before_danger"]
@@ -262,12 +264,12 @@ static func build() -> bool:
 		"-1 walking left, 1 walking right, 0 while dwelling at an end or not patrolling. Handy for flipping the sprite.",
 		[], TYPE_INT)
 	src.verb("find_path_to_nearest_ledge", "Find Path To Nearest Ledge",
-		"Routes to the nearest edge of the agent's platform in a direction, stopping Distance pixels back from it. Fails (On Path Failed, reason no_ledge) when the platform has no ledge that way.",
+		"Routes to the nearest edge of the agent's platform in a direction, stopping Distance pixels back from it; any takes the nearer ledge on either side. Fails (On Path Failed, reason no_ledge) when the platform has no ledge that way.",
 		[["direction", "String", "Which way to look for the ledge."], ["distance", "float", "Pixels to stop short of the edge."]])
-	_word(sheet, "direction", ["left", "right"], "find_path_to_nearest_ledge(\"{direction}\", {distance})")
+	_word(sheet, "direction", ["left", "right", "any"], "find_path_to_nearest_ledge(\"{direction}\", {distance})")
 	src.verb("find_path_to_node_side", "Find Path To Node Side",
-		"Routes to a spot BESIDE a node instead of onto it, Distance pixels clear of it: left, right, or any (the nearer side, falling back to the other when it has no ground). Fires On Node Side Reached on arrival there; Reached Side says which side.",
-		[["target", "Node", "The node to stand beside."], ["side", "String", "Which side of it to stand on."], ["distance", "float", "Gap in pixels between the two (one tile is always kept)."]])
+		"Routes to a spot BESIDE a node instead of onto it, Distance pixels between the edges of the two bodies: left, right, or any (the nearer side, falling back to the other when it has no ground). Fires On Node Side Reached on arrival there; Reached Side says which side.",
+		[["target", "Node", "The node to stand beside."], ["side", "String", "Which side of it to stand on."], ["distance", "float", "Gap in pixels between the edges of the two bodies (their middles stay at least one tile apart)."]])
 	_word(sheet, "side", ["any", "left", "right"], "find_path_to_node_side({target}, \"{side}\", {distance})")
 	src.expression("reached_side", "Reached Side",
 		"Which side Find Path To Node Side arrived on: -1 left, 1 right, 0 none yet.",
@@ -277,6 +279,9 @@ static func build() -> bool:
 		[], TYPE_VECTOR2)
 	src.expression("coyote_timer", "Coyote Timer",
 		"Seconds of coyote grace left after running off a ledge (0 on the ground or once it has run out).",
+		[], TYPE_FLOAT)
+	src.expression("stopping_distance", "Stopping Distance",
+		"Pixels the body needs to stop from its present speed, from the movement pack's deceleration (0 when it stops at once).",
 		[], TYPE_FLOAT)
 	src.expression("estimated_velocity_x", "Estimated Velocity X",
 		"The horizontal speed (px/s) the route is asking for right now - Path Move Axis times the run speed.",
@@ -346,9 +351,9 @@ static func build() -> bool:
 		"True when the agent could WALK to a world position - no jump or fall needed.",
 		[["x", "float", "World X."], ["y", "float", "World Y."]])
 	src.expression("nearest_ledge", "Nearest Ledge",
-		"The nearest ledge of the agent's platform in a direction (zero when there is none).",
+		"The nearest ledge of the agent's platform in a direction, or on either side with any (zero when there is none).",
 		[["direction", "String", "Which way to look."]], TYPE_VECTOR2)
-	_word(sheet, "direction", ["left", "right"], "nearest_ledge(\"{direction}\")")
+	_word(sheet, "direction", ["left", "right", "any"], "nearest_ledge(\"{direction}\")")
 	src.object_expression("node_on_platform", "Node On Platform",
 		"The nearest or furthest node of a group that stands on the agent's own platform (reachable by walking alone), or null - pick a target it can walk to.",
 		[["group", "String", "The group to search, in quotes."], ["which", "String", "Nearest or furthest."]], "Node")
@@ -387,13 +392,13 @@ static func build() -> bool:
 		"A cell's state: solid, clear, jump_thru, slope_left, slope_right, jump_thru_slope_left or jump_thru_slope_right (empty with no map or outside a custom map).",
 		[["gx", "int", "Grid X."], ["gy", "int", "Grid Y."]], TYPE_STRING)
 	src.condition("tile_has_state", "Tile Has State",
-		"True when a cell has the given state.",
+		"True when a cell has the given state. slope is any of the four slopes.",
 		[["gx", "int", "Grid X."], ["gy", "int", "Grid Y."], ["state", "String", "The state to test for."]])
-	_word(sheet, "state", _TILE_STATES, "tile_has_state({gx}, {gy}, \"{state}\")")
+	_word(sheet, "state", _TILE_QUERIES, "tile_has_state({gx}, {gy}, \"{state}\")")
 	src.condition("tile_has_state_at", "Tile Has State At",
-		"True when the cell under a world position has the given state.",
+		"True when the cell under a world position has the given state. slope is any of the four slopes.",
 		[["x", "float", "World X."], ["y", "float", "World Y."], ["state", "String", "The state to test for."]])
-	_word(sheet, "state", _TILE_STATES, "tile_has_state_at({x}, {y}, \"{state}\")")
+	_word(sheet, "state", _TILE_QUERIES, "tile_has_state_at({x}, {y}, \"{state}\")")
 	src.expression("world_to_grid", "World To Grid",
 		"The grid cell under a world position.",
 		[["x", "float", "World X."], ["y", "float", "World Y."]], TYPE_VECTOR2I)

@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Added: small rows and words in Platformer Pathfinding
+
+- **Find Path To Nearest Ledge** and **Nearest Ledge** can look on `any` side, and **Tile Has State** can ask for any `slope`.
+- A **Stopping Distance** expression: the pixels the body needs to stop from its present speed.
+- **Find Path To Node Side** counts its distance between the edges of the two bodies, so an agent no longer stops inside a wide target. With a gap set, it stands closer to a small target than before.
+
 ### Added: Platformer Pathfinding agents are saved and loaded
 
 - The Save System now picks up an agent in its persist group: its patrol, follow or route carries on after Load Game, with the settings rows had changed. Before, a loaded agent stood still.

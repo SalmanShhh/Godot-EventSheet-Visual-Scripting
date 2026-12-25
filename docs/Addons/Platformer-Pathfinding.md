@@ -343,8 +343,8 @@ they are placed on.
 | Jump Toward | `x`, `y` (float) | A full-strength leap at a point with no route - lunges and pounces. Fires On Jump Toward Launched. |
 | Teleport To | `x`, `y` (float) | Moves the agent without throwing its route away. |
 | Start Patrol / Stop Patrol | `dwell`, `edge_distance` (float) / (none) | Walks the platform end to end, waiting `dwell` seconds at each end, `edge_distance` px back from it. |
-| Find Path To Nearest Ledge | `direction` (`left`/`right`), `distance` (float) | Routes to the nearest edge of its platform, stopping `distance` px short. |
-| Find Path To Node Side | `target` (Node), `side` (`any`/`left`/`right`), `distance` (float) | Routes to a spot beside a node instead of onto it. Fires On Node Side Reached. |
+| Find Path To Nearest Ledge | `direction` (`left`/`right`/`any`), `distance` (float) | Routes to the nearest edge of its platform, stopping `distance` px short (`any`: the nearer side). |
+| Find Path To Node Side | `target` (Node), `side` (`any`/`left`/`right`), `distance` (float) | Routes to a spot beside a node instead of onto it, `distance` px between the two bodies' edges. Fires On Node Side Reached. |
 | Set Crowd Arrivals / Set Multi Agent Avoidance | `enabled` (bool) | Spread arrivals over neighbouring nodes / fan routes away from other agents' cells. |
 | Set Separation Setting | `setting` (`distance`/`cooldown`/`give_up_time`), `value` (float) | Idle separation tuning. |
 | Create Obstacle Map | `width`, `height` (int), `cell_size` (float) | An empty map with no TileMapLayer. |
@@ -420,13 +420,14 @@ they are placed on.
 | Condition | Is Position Hazardous | A world position is inside any hazard. |
 | Condition | Is At Portal / Is Traversing Portal | Held at a portal; moving through a gradual portal. |
 | Condition | Graph Node Exists / Graph Node Exists At / Is Ledge Node | Graph inspection by cell or world position. |
-| Condition | Tile Has State / Tile Has State At | A cell's obstacle state is the given one. |
+| Condition | Tile Has State / Tile Has State At | A cell's obstacle state is the given one (`slope`: any of the four slopes). |
 | Expression | Waypoint Position / Waypoint Cell / Waypoint Action (index) | Any waypoint of the route. |
 | Expression | Path Cost / Path End / Path Target / Path Goal Cell | The route's price, where it really ends, what was asked for, and the goal cell. |
 | Expression | Path Fail Reason / Path Queue Size | Why the last route failed; how many agents wait on the shared budget. |
 | Expression | Distance To Waypoint / Angle To Waypoint | Pixels and degrees to the current waypoint. |
 | Expression | Patrol Direction / Reached Side / Jump Toward Target | -1/1 (0 while dwelling); the side arrived on; the leap's aim. |
-| Expression | Coyote Timer / Estimated Velocity X | Coyote grace left; the speed the route asks for. |
+| Expression | Coyote Timer / Estimated Velocity X | Coyote grace left; the speed the route asks for (the body's own `velocity.x` is the real one). |
+| Expression | Stopping Distance | Pixels the body needs to stop from its present speed (0 when it stops at once). |
 | Expression | Nearby Agent Count (radius) / Nearest Ledge (direction) / Node On Platform (group, which) | Crowd and platform questions; Node On Platform returns the Node. |
 | Expression | Obstacle Map JSON / Obstacle Map Source / Tile State / World To Grid / Grid To World / Grid Size / Grid Tile Size | The obstacle map. |
 | Expression | Graph Node Count / Graph Node Cell / Graph Node Position / Ledge Side / Nearest Graph Node / Nearest Graph Node Cell | Graph inspection. |
@@ -526,6 +527,11 @@ dropdown actions are separate verbs or a word dropdown:
 | Run-up jumps checked by simulating the flight | built into every jump link; Graph Node Connection Run Up, Run Up Jumps |
 | Crushers: danger areas over moving obstacles, waiting at them | Add Crusher From Node, Is Waiting For Crusher |
 | Moving hazard objects cover their whole range | Hazards Cover Travel, Set Hazard Travel, Hazard Area |
+| Any slope in the tile check | the `slope` choice of Tile Has State and Tile Has State At |
+| Nearest ledge: left, right or any | Find Path To Nearest Ledge and Nearest Ledge take `left`, `right` or `any` |
+| Stopping distance | Stopping Distance |
+| Estimated velocity (measured from the change of position) | Estimated Velocity X is what the route asks for; the real speed is the body's `velocity.x` |
+| Max fall distance 0 (no drops) | Max Fall Distance `0` still drops one cell; a negative number means no limit |
 
 The jump simulation here flies one body through empty air with the movement sibling's numbers and
 asks the coarse tile test about walls and ceilings, rather than replaying every tile along the way;
@@ -946,6 +952,11 @@ Debug    -> Enemy | Pathfinding: Tile State  gx, gy
 
 ## Tips and common mistakes
 
+- **Large worlds: build once.** Build Nav Graph once, call Regenerate Region for the part that
+  streams in or changes, and let Build Budget Ms bound what a build costs each frame. The map has no
+  fixed bounds: it is read from where the tiles are.
+- **The fallback driver does not pull an idle body down.** It moves the body only while there is a
+  route. Add Platformer Movement, or apply your own gravity.
 - **A movement sibling is best, not required.** The pathfinder finds the movement pack among
   the host's children (anything with a `move_speed` and a `jump()`), derives jump reach from
   it, and steers it through the standard AI drive seam (`ai_controlled` + `ai_move_axis` -

@@ -2075,8 +2075,8 @@ Demo EventSheet ACE addon. Drop scripts like this into res://eventsheet_addons/ 
 - **Is At Island** - True while the agent stands on a one-node platform.
 - **Is On Same Platform** (`target: Node`) - True when the agent could WALK to the node - no jump or fall needed (slopes and stairs count).
 - **Is Position On Same Platform** (`x: float, y: float`) - True when the agent could WALK to a world position - no jump or fall needed.
-- **Tile Has State** (`gx: int, gy: int, state: String`) - True when a cell has the given state. The words for state are the constants STATE_SOLID, STATE_CLEAR, STATE_JUMP_THRU, STATE_SLOPE_LEFT, STATE_SLOPE_RIGHT, STATE_JUMP_THRU_SLOPE_LEFT, STATE_JUMP_THRU_SLOPE_RIGHT.
-- **Tile Has State At** (`x: float, y: float, state: String`) - True when the cell under a world position has the given state. The words for state are the constants STATE_SOLID, STATE_CLEAR, STATE_JUMP_THRU, STATE_SLOPE_LEFT, STATE_SLOPE_RIGHT, STATE_JUMP_THRU_SLOPE_LEFT, STATE_JUMP_THRU_SLOPE_RIGHT.
+- **Tile Has State** (`gx: int, gy: int, state: String`) - True when a cell has the given state. slope is any of the four slopes. The words for state are the constants STATE_SOLID, STATE_CLEAR, STATE_JUMP_THRU, STATE_SLOPE_LEFT, STATE_SLOPE_RIGHT, STATE_JUMP_THRU_SLOPE_LEFT, STATE_JUMP_THRU_SLOPE_RIGHT, STATE_SLOPE.
+- **Tile Has State At** (`x: float, y: float, state: String`) - True when the cell under a world position has the given state. slope is any of the four slopes. The words for state are the constants STATE_SOLID, STATE_CLEAR, STATE_JUMP_THRU, STATE_SLOPE_LEFT, STATE_SLOPE_RIGHT, STATE_JUMP_THRU_SLOPE_LEFT, STATE_JUMP_THRU_SLOPE_RIGHT, STATE_SLOPE.
 - **Graph Node Exists** (`gx: int, gy: int`) - True when a cell is a standable node of the graph.
 - **Graph Node Exists At** (`x: float, y: float`) - True when the cell under a world position is a standable node.
 - **Is Ledge Node** (`gx: int, gy: int`) - True when a node is the edge of its platform (left, right or both).
@@ -2127,8 +2127,8 @@ Demo EventSheet ACE addon. Drop scripts like this into res://eventsheet_addons/ 
 - **Teleport To** (`x: float, y: float`) - Moves the agent to a world position instantly without throwing its route away (the drift re-route skips that tick).
 - **Start Patrol** (`dwell: float, edge_distance: float`) - Patrols the platform the agent stands on: walks to one end, waits Dwell seconds, turns, and repeats. The ends are found from the graph (ledges and walls, slopes and stairs included); Edge Distance keeps it that many pixels back from each end. Any route request ends the patrol.
 - **Stop Patrol** - Ends the patrol; the agent stands where it is.
-- **Find Path To Nearest Ledge** (`direction: String, distance: float`) - Routes to the nearest edge of the agent's platform in a direction, stopping Distance pixels back from it. Fails (On Path Failed, reason no_ledge) when the platform has no ledge that way. The words for direction are the constants DIRECTION_LEFT, DIRECTION_RIGHT.
-- **Find Path To Node Side** (`target: Node, side: String, distance: float`) - Routes to a spot BESIDE a node instead of onto it, Distance pixels clear of it: left, right, or any (the nearer side, falling back to the other when it has no ground). Fires On Node Side Reached on arrival there; Reached Side says which side. The words for side are the constants SIDE_ANY, SIDE_LEFT, SIDE_RIGHT.
+- **Find Path To Nearest Ledge** (`direction: String, distance: float`) - Routes to the nearest edge of the agent's platform in a direction, stopping Distance pixels back from it; any takes the nearer ledge on either side. Fails (On Path Failed, reason no_ledge) when the platform has no ledge that way. The words for direction are the constants DIRECTION_LEFT, DIRECTION_RIGHT, DIRECTION_ANY.
+- **Find Path To Node Side** (`target: Node, side: String, distance: float`) - Routes to a spot BESIDE a node instead of onto it, Distance pixels between the edges of the two bodies: left, right, or any (the nearer side, falling back to the other when it has no ground). Fires On Node Side Reached on arrival there; Reached Side says which side. The words for side are the constants SIDE_ANY, SIDE_LEFT, SIDE_RIGHT.
 - **Set Crowd Arrivals** (`enabled: bool`) - On: agents routing to the same spot each claim a landing node, so later arrivals stand beside it instead of stacking on one pixel.
 - **Set Multi Agent Avoidance** (`enabled: bool`) - On: routes pay extra for cells other agents stand on or are about to walk, so a pack fans out over different ways.
 - **Set Separation Setting** (`setting: String, value: float`) - Changes an idle separation setting: distance (personal space in pixels, 0 = off), cooldown (seconds of rest after giving up) or give_up_time (seconds of trying before resting). The words for setting are the constants SETTING_DISTANCE, SETTING_COOLDOWN, SETTING_GIVE_UP_TIME.
@@ -2180,6 +2180,7 @@ Demo EventSheet ACE addon. Drop scripts like this into res://eventsheet_addons/ 
 - **Reached Side** - Which side Find Path To Node Side arrived on: -1 left, 1 right, 0 none yet.
 - **Jump Toward Target** - The point the running Jump Toward is aimed at (zero when none is running).
 - **Coyote Timer** - Seconds of coyote grace left after running off a ledge (0 on the ground or once it has run out).
+- **Stopping Distance** - Pixels the body needs to stop from its present speed, from the movement pack's deceleration (0 when it stops at once).
 - **Estimated Velocity X** - The horizontal speed (px/s) the route is asking for right now - Path Move Axis times the run speed.
 - **Path Cost** - The total cost of the active route under the current strategy (0 with no route).
 - **Path End** - Where the active route actually ends - in nearest mode this can differ from the asked-for spot.
@@ -2193,7 +2194,7 @@ Demo EventSheet ACE addon. Drop scripts like this into res://eventsheet_addons/ 
 - **Distance To Waypoint** - Pixels from the agent to its current waypoint (0 with no route).
 - **Angle To Waypoint** - Degrees from the agent to its current waypoint (0 with no route).
 - **Nearby Agent Count** (`radius: float`) - How many other agents on the same map stand within a radius of this one.
-- **Nearest Ledge** (`direction: String`) - The nearest ledge of the agent's platform in a direction (zero when there is none). The words for direction are the constants DIRECTION_LEFT, DIRECTION_RIGHT.
+- **Nearest Ledge** (`direction: String`) - The nearest ledge of the agent's platform in a direction, or on either side with any (zero when there is none). The words for direction are the constants DIRECTION_LEFT, DIRECTION_RIGHT, DIRECTION_ANY.
 - **Node On Platform** (`group: String, which: String`) - The nearest or furthest node of a group that stands on the agent's own platform (reachable by walking alone), or null - pick a target it can walk to. The words for which are the constants WHICH_NEAREST, WHICH_FURTHEST.
 - **Obstacle Map JSON** - The current obstacle map (tiles, scanned bodies and overrides) as a JSON string, to save or ship with a level.
 - **Obstacle Map Source** - Where the map comes from: tilemap, custom or none.
