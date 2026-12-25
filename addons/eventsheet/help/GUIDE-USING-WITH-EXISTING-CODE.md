@@ -2733,24 +2733,24 @@ For a stateless helper (scoring, inventory math) use plain `# @ace_expose_all` (
 ### See what a script gives sheets, and change how it reads
 
 You never have to hand-write those annotations and hope. **Sheet ▸ Custom Actions…** opens the
-**Scripts in event sheets** window: it lists the scripts this sheet reads, and for the one you pick it
-shows every row the script gives sheets as a plain sentence with a tick. A member the script already
-leaves out is listed too, marked *left out*. Untick what sheets should not see and press **Done**: the
-window writes `# @ace_hidden` above those members into your script, after a backup (Tools ▸ Sheet
-Backups restores it), and the status line names the lines it wrote. Only `##` comments are added or
-removed - no signature and no body is ever touched.
+**Scripts in Event Sheets** window: one list of the scripts sheets read, and under each every row it gives
+sheets as a plain sentence with a tick. A member the script already leaves out is listed too, unticked.
+**Nothing is written until you press Save**, and **Cancel** drops every change, added and removed scripts
+included. Save writes `# @ace_hidden` above the members you unticked, after a backup (Tools ▸ Sheet Backups
+restores it), and the status line names the lines it wrote. A script with unsaved changes in Godot's script
+editor, a read-only one and one that changed on disk meanwhile are left alone and named under the list.
 
-- **Click a sentence** (Enter or F2 works too) to open **How should this read?**, which writes
-  `# @ace_display_template` above the function. It shows what the sentence reads as with the row's
+- **The pencil on a row** (Enter or F2 works too) opens **How should this read?**, and Save writes
+  `# @ace_display_template` above the function. The box shows what the sentence reads as with the row's
   starting values and names a slot the function does not have. Every row that uses the function, in every
   sheet, follows.
-- **Go to the line** opens Godot's script editor on the selected function.
-- **Keep Old Name…** is for after you rename a function. A rename changes the entry's identity and
-  orphans every row that used it - *silently*, because each row carries the old call baked in, so the
-  sheet still compiles clean and only breaks at game runtime. Select the entry under its new name, type
-  what it used to be called, and a deprecated stand-in of the old name is appended that forwards to the
-  new one. Nothing existing is edited, and the old name is hidden from the picker so it cannot be added
-  to new work.
+- **Go to the Line**, in a row's right-click menu, opens Godot's script editor on the function.
+- **Keep Old Name…**, in the same menu, is for after you rename a function. A rename changes the entry's
+  identity and orphans every row that used it - *silently*, because each row carries the old call baked in,
+  so the sheet still compiles clean and only breaks at game runtime. Choose it on the entry under its new
+  name, type what it used to be called, and Save appends a deprecated stand-in of the old name that
+  forwards to the new one. Nothing existing is edited, and the old name is hidden from the picker so it
+  cannot be added to new work.
 
 A script that does not list itself (a helper of statics, a script with no `class_name`) takes one click:
 right-click it in the FileSystem and choose **Use in event sheets**; every sheet then reads its rows.
@@ -2839,7 +2839,7 @@ Interop is broad, but it isn't magic - here's the candid list so nothing surpris
 - **Renaming a function in your own provider script breaks rows quietly.** A row bakes in its call text
   when you drop it, so a call to a member the script no longer has still compiles clean and fails at game
   runtime. **Tools ▸ Project Doctor…** catches exactly this (its *orphaned-verb* check), and **Keep Old
-  Name…** in the Scripts in event sheets window adds a forwarding stand-in so the existing rows keep working.
+  Name…** in the Scripts in Event Sheets window adds a forwarding stand-in so the existing rows keep working.
 - **Signal connections to other nodes aren't validated** against the engine's known signals - wrong
   path/name is a runtime failure. (Only signals on `self` are checked and skipped-with-warning if missing.)
 - **An already-scripted node needs behavior mode** (a child node), not a plain sheet - see section 5.
