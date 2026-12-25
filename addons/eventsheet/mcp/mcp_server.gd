@@ -197,7 +197,7 @@ func _tool_read_sheet(arguments: Dictionary) -> Dictionary:
 	var sheet: EventSheetResource = _sheet_for_reading(path)
 	if sheet == null:
 		return {"error": "Not an event sheet: %s" % path}
-	var context: SHEET_READ.Context = _read_context(sheet)
+	var context: Dictionary = _read_context(sheet)
 	var payload: Dictionary = {
 		"path": path,
 		"host_class": sheet.host_class,
@@ -216,19 +216,19 @@ func _tool_read_sheet(arguments: Dictionary) -> Dictionary:
 ## What read_sheet needs beside the rows: the canvas's words for them, and for a sheet written to a
 ## `.gd` the script it saves to (written nowhere) and the lines each row is on. A stored sheet's
 ## generated file is not its source, so it is given no line numbers.
-func _read_context(sheet: EventSheetResource) -> SHEET_READ.Context:
-	var context: SHEET_READ.Context = SHEET_READ.Context.new()
+func _read_context(sheet: EventSheetResource) -> Dictionary:
+	var context: Dictionary = SHEET_READ.new_context()
 	_ensure_registry()
-	context.words = load(ROW_WORDS_PATH).of(sheet, _registry)
+	context["words"] = load(ROW_WORDS_PATH).of(sheet, _registry)
 	if sheet.external_source_path.is_empty():
 		return context
 	var emitted: Dictionary = EventSheetCompiler.echo(sheet)
-	context.written = str(emitted.get("output", "")).split("\n")
+	context["written"] = str(emitted.get("output", "")).split("\n")
 	for entry: Variant in emitted.get("source_map", []):
 		if entry is Dictionary:
 			var key: String = str((entry as Dictionary).get("uid", ""))
-			if not context.lines.has(key):
-				context.lines[key] = [int((entry as Dictionary).get("start", 0)), int((entry as Dictionary).get("end", 0))]
+			if not (context["lines"] as Dictionary).has(key):
+				context["lines"][key] = [int((entry as Dictionary).get("start", 0)), int((entry as Dictionary).get("end", 0))]
 	return context
 
 
@@ -325,7 +325,7 @@ func _tool_explain(arguments: Dictionary) -> Dictionary:
 	answer["row"] = address if not address.is_empty() else null
 	answer["kind"] = ROW_EDITS.kinds_of([row])[0]
 	answer["lines"] = [range_lines.x, range_lines.y]
-	var detail: Dictionary = SHEET_READ.row(row, address, SHEET_READ.Context.new())
+	var detail: Dictionary = SHEET_READ.row(row, address, SHEET_READ.new_context())
 	if not detail.is_empty():
 		answer["detail"] = detail
 	if address.is_empty():

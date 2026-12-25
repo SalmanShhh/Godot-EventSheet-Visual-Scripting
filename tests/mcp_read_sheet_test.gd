@@ -65,8 +65,8 @@ static func _check_every_property_answered() -> bool:
 			var fresh: Resource = class_script.new() as Resource
 			var moved: Resource = fresh.duplicate(true)
 			_move(moved, property)
-			if JSON.stringify(SHEET_READ.row(fresh, "", SHEET_READ.Context.new())) \
-					== JSON.stringify(SHEET_READ.row(moved, "", SHEET_READ.Context.new())):
+			if JSON.stringify(SHEET_READ.row(fresh, "", SHEET_READ.new_context())) \
+					== JSON.stringify(SHEET_READ.row(moved, "", SHEET_READ.new_context())):
 				unanswered.append("%s.%s" % [class_id, name])
 	all_passed = _check("stored row properties neither answered nor left out on purpose", ", ".join(unanswered), "") and all_passed
 	return all_passed

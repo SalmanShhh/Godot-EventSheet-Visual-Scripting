@@ -27,16 +27,13 @@ const LEFT_OUT: Dictionary = {
 }
 
 
-## Everything one answer needs: the file lines of each row, the words the canvas shows for it (by
-## address), and the script the sheet writes (for a row kind whose content is the code it writes).
-class Context:
-	extends RefCounted
-	var lines: Dictionary = {}
-	var words: Dictionary = {}
-	var written: PackedStringArray = PackedStringArray()
+## The file lines of each row, the words the canvas shows for it (by address), and the script the sheet
+## writes (for a row kind whose content is the code it writes).
+static func new_context() -> Dictionary:
+	return {"lines": {}, "words": {}, "written": PackedStringArray()}
 
 
-static func rows(list: Array, prefix: String, context: Context) -> Array:
+static func rows(list: Array, prefix: String, context: Dictionary) -> Array:
 	var serialized: Array = []
 	for index: int in range(list.size()):
 		var entry: Dictionary = row(list[index], ROW_EDITS.child_address(prefix, index), context)
@@ -45,7 +42,7 @@ static func rows(list: Array, prefix: String, context: Context) -> Array:
 	return serialized
 
 
-static func functions(list: Array, context: Context) -> Array:
+static func functions(list: Array, context: Dictionary) -> Array:
 	var serialized: Array = []
 	for event_function: Variant in list:
 		if event_function is EventFunction:
@@ -55,7 +52,7 @@ static func functions(list: Array, context: Context) -> Array:
 
 ## One row, event function, condition, action or other resource of a sheet. `address` is "" for what has
 ## no address of its own.
-static func row(resource: Variant, address: String, context: Context) -> Dictionary:
+static func row(resource: Variant, address: String, context: Dictionary) -> Dictionary:
 	if not (resource is Resource):
 		return {}
 	var here: Resource = resource as Resource
@@ -150,18 +147,18 @@ static func row(resource: Variant, address: String, context: Context) -> Diction
 		entry["else"] = "else_if"
 	if not address.is_empty():
 		entry["address"] = address
-		var span: Array = context.lines.get(str(here.get_instance_id()), [])
+		var span: Array = (context["lines"] as Dictionary).get(str(here.get_instance_id()), [])
 		if not span.is_empty():
 			entry["lines"] = span
 			# A row kind with no answer of its own says what it writes.
 			if said.is_empty() or here is SignalRow:
-				entry["code"] = "\n".join(context.written.slice(int(span[0]) - 1, int(span[1])))
-		if context.words.has(address):
-			entry["words"] = context.words[address]
+				entry["code"] = "\n".join((context["written"] as PackedStringArray).slice(int(span[0]) - 1, int(span[1])))
+		if (context["words"] as Dictionary).has(address):
+			entry["words"] = context["words"][address]
 	return entry
 
 
-static func _list(list: Array, context: Context) -> Array:
+static func _list(list: Array, context: Dictionary) -> Array:
 	var serialized: Array = []
 	for element: Variant in list:
 		serialized.append(_plain(element, context))
@@ -169,7 +166,7 @@ static func _list(list: Array, context: Context) -> Array:
 
 
 ## Every stored property of `resource` that is not in `said`, not left out, and not at its default.
-static func _add_rest(entry: Dictionary, resource: Resource, said: PackedStringArray, context: Context) -> void:
+static func _add_rest(entry: Dictionary, resource: Resource, said: PackedStringArray, context: Dictionary) -> void:
 	var script: Script = resource.get_script() as Script
 	if script == null:
 		return
@@ -200,7 +197,7 @@ static func _add_rest(entry: Dictionary, resource: Resource, said: PackedStringA
 
 
 ## A value as JSON can carry it; a resource inside one is answered like any other.
-static func _plain(value: Variant, context: Context) -> Variant:
+static func _plain(value: Variant, context: Dictionary) -> Variant:
 	if value is Resource:
 		return row(value, "", context)
 	if value is Array:
