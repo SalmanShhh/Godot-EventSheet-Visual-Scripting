@@ -4207,7 +4207,7 @@ Collision vocabulary (the "Helper ACEs for collisions").
 - **Is Moving** - True while this 2D character has any sideways speed - the walk-or-idle question an animation state usually asks.
 - **Overlaps Body** (`body: String, target: String`) - True when this Area2D is overlapping the given physics body.
 - **Overlaps Area** (`area: String, target: String`) - True when this Area2D is overlapping the given other area.
-- **Overlaps At Offset** (`offset: String, target: String`) - True when this body WOULD hit something solid if it moved by the offset - the ground check every platformer needs, and nothing actually moves.
+- **Overlaps At Offset** (`offset: String, target: String`) - True if moving by the offset would hit something solid. The ground check every platformer needs: nothing actually moves.
 - **Has Overlapping Bodies** (`target: String`) - True when this Area2D currently overlaps any physics body.
 - **Has Overlapping Areas** (`target: String`) - True when this Area2D currently overlaps any other area.
 - **Is On Collision Layer** (`layer: String, target: String`) - True when this object occupies the given collision layer.

@@ -14,6 +14,10 @@ extends RefCounted
 signal typed(text: String)
 
 var edit: LineEdit = null
+## Where a line of code written over several lines is shown whole: read-only, and scrolling inside
+## itself past BLOCK_LINES.
+var block: TextEdit = null
+const BLOCK_LINES := 4
 var note_box: VBoxContainer = null
 var note_label: Label = null
 var note_doors: HFlowContainer = null
@@ -46,6 +50,21 @@ func attach(strip: PanelContainer) -> void:
 			typed.emit(text))
 	strip.in_code_row.add_child(edit)
 	strip.in_code_value.visible = false
+	block = TextEdit.new()
+	block.editable = false
+	block.focus_mode = Control.FOCUS_CLICK
+	block.visible = false
+	block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	block.custom_minimum_size = Vector2(wrap * 0.75, 0.0)
+	block.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	if theme != null and theme.has_stylebox("read_only", "LineEdit"):
+		block.add_theme_stylebox_override("normal", theme.get_stylebox("read_only", "LineEdit"))
+		block.add_theme_stylebox_override("read_only", theme.get_stylebox("read_only", "LineEdit"))
+		block.add_theme_color_override("background_color", Color(0.0, 0.0, 0.0, 0.0))
+		block.add_theme_color_override("font_readonly_color", theme.get_color("font_uneditable_color", "LineEdit"))
+	if mono != null:
+		block.add_theme_font_override("font", mono)
+	strip.in_code_row.add_child(block)
 	note_box = VBoxContainer.new()
 	note_box.add_theme_constant_override("separation", int(EventSheetPalette.scaled_f(4.0)))
 	note_box.visible = false
@@ -67,8 +86,16 @@ func attach(strip: PanelContainer) -> void:
 ## fills its boxes from what they typed.
 func sync(in_code: String) -> void:
 	var one_line: bool = not in_code.contains("\n")
-	_strip.in_code_value.visible = not one_line
+	_strip.in_code_value.visible = false
+	block.visible = not one_line
 	edit.visible = one_line
+	if not one_line:
+		block.text = in_code
+		var lines: int = 0
+		for line: int in block.get_line_count():
+			lines += 1 + block.get_line_wrap_count(line)
+		block.custom_minimum_size.y = float(mini(lines, BLOCK_LINES) * block.get_line_height()) \
+			+ EventSheetPalette.scaled_f(10.0)
 	if one_line and not hold and not edit.has_focus():
 		put(in_code)
 	_strip.in_code_row.visible = not in_code.strip_edges().is_empty() or not edit.text.strip_edges().is_empty()

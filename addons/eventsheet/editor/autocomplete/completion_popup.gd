@@ -126,9 +126,17 @@ static func attach_entries(line_edit: Control, entries_provider: Callable) -> Ev
 		(line_edit as LineEdit).text_changed.connect(func(typed: String) -> void: popup.refresh(typed))
 	elif line_edit is TextEdit:
 		(line_edit as TextEdit).text_changed.connect(func() -> void: popup.refresh(popup._text()))
+		# Typing over a bracket the editor paired moves the caret and changes no text.
+		(line_edit as TextEdit).caret_changed.connect(popup._on_caret_moved)
 	line_edit.gui_input.connect(popup._on_field_input)
 	line_edit.focus_exited.connect(popup.close)
 	return popup
+
+
+## A list still open once the caret has left the word it was about is put away.
+func _on_caret_moved() -> void:
+	if replaces_word and not entries.is_empty() and not _accepting and not wants_list(_text().substr(0, _caret())):
+		close()
 
 
 ## True when this field already completes. The question every OTHER keyboard handler on the same

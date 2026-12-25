@@ -282,6 +282,38 @@ static func panel_section(content: Control, pad: float = PANEL_SECTION_PAD) -> P
 	return panel
 
 
+## The width a long tooltip is wrapped at, at 1x, as the Inspector wraps its help.
+const TOOLTIP_WIDTH := 400.0
+
+
+## `text` broken into lines no wider than a tooltip should be. A tooltip is otherwise one line however
+## long it is, running off the screen or over the form it explains.
+static func wrapped_tooltip(text: String, width: float = TOOLTIP_WIDTH) -> String:
+	var theme: Theme = editor_theme()
+	var font: Font = null
+	var size: int = EventSheetPalette.scaled(14)
+	if theme != null and theme.has_font("font", "TooltipLabel"):
+		font = theme.get_font("font", "TooltipLabel")
+		size = theme.get_font_size("font_size", "TooltipLabel") if theme.has_font_size("font_size", "TooltipLabel") else size
+	if font == null:
+		font = ThemeDB.fallback_font
+	if font == null:
+		return text
+	var most: float = EventSheetPalette.scaled_f(width)
+	var lines: PackedStringArray = PackedStringArray()
+	for paragraph: String in text.split("\n"):
+		var line: String = ""
+		for word: String in paragraph.split(" ", false):
+			var grown: String = word if line.is_empty() else "%s %s" % [line, word]
+			if not line.is_empty() and font.get_string_size(grown, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > most:
+				lines.append(line)
+				line = word
+			else:
+				line = grown
+		lines.append(line)
+	return "\n".join(lines)
+
+
 ## A plain label over a group, for the few windows where two groups need telling apart: the editor
 ## theme's own bold heading variation, in the normal text colour.
 static func section_header(text: String) -> Label:
@@ -763,11 +795,27 @@ class HelpStrip extends PanelContainer:
 		value.get_parent().visible = not quiet and not text.strip_edges().is_empty()
 
 
+	## Leaves the heading off when the window's title or one of its own plain labels already says it.
+	func _drop_repeated_heading() -> void:
+		var window: Window = get_window() if is_inside_tree() else null
+		var words: String = heading_label.text.strip_edges()
+		if window == null or words.is_empty():
+			return
+		var said: bool = window.title.strip_edges() == words
+		for label: Node in window.find_children("*", "Label", true, false):
+			if label != heading_label and (label as Label).theme_type_variation == &"HeaderSmall" \
+					and (label as Label).text.strip_edges() == words and (label as Label).is_visible_in_tree():
+				said = true
+		if said:
+			heading_label.visible = false
+
+
 	## Says what the focused thing is. The heading names it, the paragraph explains it. An empty one
 	## hides, so a strip made only of captioned lines starts with its first line.
 	func describe(heading: String, body: String) -> void:
 		heading_label.text = heading
 		heading_label.visible = not quiet and not heading.is_empty()
+		_drop_repeated_heading.call_deferred()
 		body_label.text = body
 		body_label.visible = not quiet and not body.is_empty()
 
@@ -784,8 +832,24 @@ class HelpStrip extends PanelContainer:
 		in_code_value.text = in_code.replace("\t", "    ")
 		in_code_value.tooltip_text = in_code_value.text
 		in_code_row.visible = not in_code.strip_edges().is_empty()
+		if not quiet:
+			_align_captions()
 		if code_line != null:
 			code_line.sync(in_code)
+
+
+	## One column of captions, so the values beside them start at the same place.
+	func _align_captions() -> void:
+		var captions: Array[Label] = []
+		var widest: float = 0.0
+		for row: Node in in_code_row.get_parent().get_children():
+			if row is HBoxContainer and row.get_child_count() > 1 and row.get_child(0) is Label:
+				var caption: Label = row.get_child(0) as Label
+				caption.custom_minimum_size.x = 0.0
+				captions.append(caption)
+				widest = maxf(widest, caption.get_minimum_size().x)
+		for caption: Label in captions:
+			caption.custom_minimum_size.x = widest
 
 
 	## The voice the strip speaks in. The panel keeps the plain hairline every inset panel has, the
@@ -1153,9 +1217,15 @@ static func select_option(dropdown: OptionButton, wanted: String) -> void:
 ## purpose - the shorter list is the shorter story - so the height is the caller's to say.
 static func sized_list(rows_high: float) -> ItemList:
 	var list: ItemList = ItemList.new()
+	ground(list)
 	list.custom_minimum_size = Vector2(0.0, EventSheetPalette.scaled_f(rows_high))
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return list
+
+
+## Gives a list or tree the editor's own list ground, so an empty one still reads as a list.
+static func ground(list: Control) -> void:
+	list.theme_type_variation = &"TreeSecondary" if list is Tree else &"ItemListSecondary"
 
 
 ## A TABLE: a Tree with its root hidden and one titled column per title (no title row when there are
@@ -1165,6 +1235,7 @@ static func sized_list(rows_high: float) -> ItemList:
 static func table(titles: PackedStringArray = PackedStringArray(), min_height: float = 0.0,
 		fixed: Dictionary = {}) -> Tree:
 	var tree: Tree = Tree.new()
+	ground(tree)
 	tree.hide_root = true
 	# A table holds names as they are written: auto-translated, an object called Player read as the
 	# editor's own word for "player" in another language. Its cells are never translated, so a fixed
@@ -1280,6 +1351,10 @@ class StateNote extends PanelContainer:
 		tone = level
 		_label.text = sentence
 		_style.bg_color = Color(0.0, 0.0, 0.0, 0.0) if plain else EventSheetPopupUI.tone_tint(level)
+		# A plain note is words under a box, so they start where the box's edge does.
+		if plain:
+			_style.content_margin_left = 0.0
+			_style.content_margin_right = 0.0
 		if plain:
 			_label.add_theme_color_override("font_color", EventSheetPopupUI.tone_color(level))
 		visible = not sentence.strip_edges().is_empty()

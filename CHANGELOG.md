@@ -4,6 +4,15 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: the Parameters window
+
+- Tab and Shift+Tab move between fields when the completion list is closed, and Enter presses Done when Done is on.
+- Field names are translated again, and the Expressions list no longer translates the names of your variables and nodes.
+- The window stays whole: only the list of fields scrolls. The sentence at the top is one short sentence without code marks, and tooltips are wrapped.
+- Expressions lists the object under its own name with types, then the nodes of the open scene; behaviours the object does not carry come last.
+- A wrong value is said once, in plain words, under its own box. The line and its buttons stay until the value is right, and the completion list closes over a refused value.
+- A scene field has a folder button, code of several lines is shown whole, and generated property rows have a real sentence.
+
 ### Added: hazard groups, headroom and giving up in Platformer Pathfinding
 
 - **Add Hazard Group** and **Remove Hazard Group** treat the nodes of a Godot group as hazards; an agent whose way goes through a new one plans again. **Clear Hazards Of Kind** removes one kind. Clear Hazards also forgets the groups.

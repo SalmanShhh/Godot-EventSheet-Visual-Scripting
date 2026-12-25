@@ -422,6 +422,9 @@ func _build_property_definitions(provider_id: String, property_name: String, pro
 	return output
 
 
+const PROPERTY_ACTION_SENTENCES: Dictionary = {"set": "Sets %s.", "add": "Adds to %s.", "subtract": "Subtracts from %s."}
+
+
 func _build_property_action_definition(provider_id: String, property_name: String, display_name: String, category: String, prefix: String, action_name: String, return_type: int, parameter_name: String = "value", icon_name: String = "property_action") -> ACEDefinition:
 	var definition := ACEDefinition.new()
 	definition.provider_id = provider_id
@@ -429,7 +432,7 @@ func _build_property_action_definition(provider_id: String, property_name: Strin
 	definition.display_name = action_name
 	definition.category = category
 	definition.ace_type = ACEDefinition.ACEType.ACTION
-	definition.description = "Generated property action for %s." % display_name
+	definition.description = str(PROPERTY_ACTION_SENTENCES.get(prefix, "Changes %s.")) % display_name
 	definition.parameters = [
 		{
 			"id": parameter_name,

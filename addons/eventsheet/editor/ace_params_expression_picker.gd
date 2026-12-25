@@ -63,6 +63,9 @@ func init(host: ACEParamsDialog) -> void:
 ## Re-derives the panel for a fresh opening of the parameters window - the sheet (and the Scene-dock
 ## selection) may have changed since it last showed.
 func refresh_for_open() -> void:
+	# Asked for a moment after the window opens, which may have been let go of since.
+	if _host == null:
+		return
 	_ensure_expression_window()
 	_self_section_cache = {}
 	_behaviour_groups_cache = {}
@@ -70,6 +73,11 @@ func refresh_for_open() -> void:
 	_live_owner = ""
 	_live_instances = 0
 	_grounded_children_cache = grounded_children_override if not grounded_children_override.is_empty() else _grounded_children_from_selection()
+	if _grounded_children_cache.is_empty():
+		var scene_root: Node = _host._validation_scene_root()
+		if scene_root != null and _context_sheet() != null:
+			_grounded_children_cache = EventSheetSelfExpressions.grounded_children(
+				EventSheetNodeReference.script_node(scene_root, _context_sheet()))
 	# Live tier: ask the RUNNING game (if a Live Values session streams) for the real children.
 	# Async - the reply upgrades the tree when it lands; until then the edit-time tiers stand.
 	if live_query.is_valid():
@@ -179,7 +187,10 @@ func _ensure_expression_window() -> Control:
 	_expression_tree.columns = 2
 	_expression_tree.set_column_expand(1, false)
 	_expression_tree.set_column_custom_minimum_width(1, int(EventSheetPalette.scaled_f(70.0)))
-	_expression_tree.tooltip_text = EventSheetL10n.translate("Double-click an entry to insert it into the focused box.")
+	# Its rows are the user's own names, which the editor's translations must never touch; the few
+	# words of ours in it are translated as they are written.
+	_expression_tree.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_expression_tree.tooltip_text = EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate("Double-click an entry to insert it into the focused box."))
 	_expression_tree.item_activated.connect(_on_expression_activated)
 	# Bare Control holder bounds the window height (a Tree reports its full content height as its
 	# minimum, which the window would otherwise grow to fit).
@@ -219,19 +230,24 @@ func _refresh_expression_tree() -> void:
 	_say_inserts(_expression_tree.get_root())
 
 
+## The object's own things first - what it has is what a row most often asks for - then the nodes of
+## the scene, then what else the project offers, with behaviours the object does not carry last.
 func _draw_expression_tree() -> void:
 	_expression_tree.clear()
 	_drawn_for_type = _wanted_type()
 	var root: TreeItem = _expression_tree.create_item()
 	var query: String = _expression_search.text.strip_edges()
-	# The Self section pins FIRST - the "what does my object know about itself" reflex. A
-	# self-scoped query ("self", "Self.X") filters WITHIN the section and hides the rest of the
-	# tree, mirroring how typing Self. elsewhere scopes the panel to the object's own list.
+	# A self-scoped query ("self", "Self.X") filters the object's own entries and hides the rest,
+	# mirroring how typing Self. elsewhere scopes the panel to the object's own list.
 	var self_query: Dictionary = EventSheetSelfExpressions.normalize_query(query)
 	_add_picked_section(root, str(self_query.get("remainder", "")).to_lower())
 	_add_self_section(root, str(self_query.get("remainder", "")))
 	if bool(self_query.get("self_scoped", false)):
 		return
+	_add_scene_nodes(root, query.to_lower())
+	# Beyond `self`: the project's globals and the locals in scope, and - while searching - the typed
+	# members of any class-backed variable (enemy.health) so reflection isn't limited to the host.
+	_add_sheet_variable_expressions(root, query)
 	var group_nodes: Dictionary = {}
 	for definition: ACEDefinition in EventSheetACERegistry.rank_for_query(_host._registry.search(query), query):
 		if definition.ace_type != ACEDefinition.ACEType.EXPRESSION:
@@ -239,23 +255,29 @@ func _draw_expression_tree() -> void:
 		var node_type: String = str(definition.metadata.get("node_type", "")).strip_edges()
 		var group_key: String = node_type if not node_type.is_empty() else (definition.category if not definition.category.is_empty() else "General")
 		if not group_nodes.has(group_key):
-			var group_item: TreeItem = _expression_tree.create_item(root)
-			group_item.set_text(0, group_key)
-			group_item.set_selectable(0, false)
-			group_nodes[group_key] = group_item
+			group_nodes[group_key] = _group(root, EventSheetL10n.translate(group_key), query.is_empty())
 		var item: TreeItem = _expression_tree.create_item(group_nodes[group_key])
-		item.set_text(0, definition.display_name)
+		item.set_text(0, EventSheetL10n.translate(definition.display_name))
+		item.set_expand_right(0, true)
 		if not definition.description.is_empty():
-			item.set_tooltip_text(0, definition.description)
+			item.set_tooltip_text(0, EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate(definition.description)))
 		item.set_metadata(0, definition)
-	# Visual expression builder: also list the host object's OWN members (reflected),
-	# so any property/method is pickable without typing - not just registered ACEs.
-	var host_class: String = _host._host_class_for_context()
-	_add_member_expression_group(root, "This Object - Properties", ACEParamsDialog.reflected_members(host_class, "property"), false, query)
-	_add_member_expression_group(root, "This Object - Methods", ACEParamsDialog.reflected_members(host_class, "method"), true, query)
-	# Beyond `self`: the sheet's own variables as one-click leaves, plus - while searching - the typed
-	# members of any class-backed variable (enemy.health) so reflection isn't limited to the host.
-	_add_sheet_variable_expressions(root, query)
+	# Every property and method of the object is one search away; idle, they wait folded.
+	if query.is_empty():
+		var host_class: String = _host._host_class_for_context()
+		_add_member_expression_group(root, "This Object - Properties", ACEParamsDialog.reflected_members(host_class, "property"), false, query)
+		_add_member_expression_group(root, "This Object - Methods", ACEParamsDialog.reflected_members(host_class, "method"), true, query)
+	_add_other_behaviours(root, str(self_query.get("remainder", "")))
+
+
+## A heading row: nothing to pick, spanning both columns.
+func _group(parent: TreeItem, words: String, folded: bool = false) -> TreeItem:
+	var item: TreeItem = _expression_tree.create_item(parent)
+	item.set_text(0, words)
+	item.set_expand_right(0, true)
+	item.set_selectable(0, false)
+	item.set_collapsed(folded)
+	return item
 
 
 ## The instances this row can be given as a value: what the events above it picked and what its trigger handed it,
@@ -268,96 +290,191 @@ func _add_picked_section(root: TreeItem, lowered_query: String) -> void:
 		if not lowered_query.is_empty() and not label.to_lower().contains(lowered_query):
 			continue
 		if header == null:
-			header = _expression_tree.create_item(root)
-			header.set_text(0, EventSheetL10n.translate("Picked here"))
-			header.set_selectable(0, false)
+			header = _group(root, EventSheetL10n.translate("Picked here"))
 			header.set_tooltip_text(0, EventSheetL10n.translate("The instances this event picked or was handed, by the names the code uses."))
 		var item: TreeItem = _expression_tree.create_item(header)
 		item.set_text(0, label)
+		item.set_expand_right(0, true)
 		item.set_metadata(0, str(entry["name"]))
 
 
-## The pinned Self section: the sheet's own variables, the host's event-sheet-common properties
-## under their familiar names, and the sheet's expression functions - each leaf inserting plain
-## GDScript.
-## The model (and its host gating) lives in EventSheetSelfExpressions, static + pure; this only
-## draws it. Subgroups with no surviving entries are dropped, never shown empty.
+## The properties an object's own list shows before anything is typed, by the names code uses. The
+## rest - the familiar aliases among them - come up as they are searched for.
+const PLAIN_PROPERTIES: PackedStringArray = ["position", "rotation", "velocity"]
+
+
+## The object's own group, under its own name: its variables, its properties with their types, its
+## functions and the behaviours it carries. The model (and its host gating) lives in
+## EventSheetSelfExpressions; this only draws it.
 func _add_self_section(root: TreeItem, lowered_query: String) -> void:
 	var sheet: EventSheetResource = _context_sheet()
+	var host_class: String = _host._host_class_for_context()
 	if _self_section_cache.is_empty():
-		_self_section_cache = EventSheetSelfExpressions.section_for(sheet, _host._host_class_for_context())
+		_self_section_cache = EventSheetSelfExpressions.section_for(sheet, host_class)
 	var section: Dictionary = _self_section_cache
-	var self_item: TreeItem = null
-	for subgroup: Array in [
-		["Variables", section.get("variables", [])],
-		["Properties", section.get("properties", [])],
-		["Functions", section.get("functions", [])],
-		["Host", section.get("host", [])],
-	]:
-		var survivors: Array = []
-		for entry: Variant in (subgroup[1] as Array):
-			if entry is Dictionary and EventSheetSelfExpressions.entry_matches(entry, lowered_query):
-				survivors.append(entry)
-		if survivors.is_empty():
+	var lowered: String = lowered_query.to_lower()
+	var rows: Array = []
+	for entry: Dictionary in section.get("variables", []):
+		if EventSheetSelfExpressions.entry_matches(entry, lowered_query):
+			rows.append(entry)
+	rows.append_array(_property_rows(section.get("properties", []), host_class, lowered))
+	for part: String in ["functions", "host"]:
+		for entry: Dictionary in section.get(part, []):
+			if EventSheetSelfExpressions.entry_matches(entry, lowered_query):
+				rows.append(entry)
+	if not lowered.is_empty():
+		var shown: Dictionary = {}
+		for row: Dictionary in rows:
+			shown[str(row.get("fragment", ""))] = true
+		for kind: String in ["property", "method"]:
+			for member: Variant in ACEParamsDialog.reflected_members(host_class, kind):
+				var fragment: String = member_expression_fragment(str(member), kind == "method")
+				if str(member).to_lower().contains(lowered) and not shown.has(fragment):
+					rows.append({"label": fragment, "fragment": fragment})
+	var carried: Array = _behaviour_groups(lowered_query, true)
+	if rows.is_empty() and carried.is_empty():
+		return
+	var self_item: TreeItem = _self_root(root)
+	_add_self_leaves(self_item, rows)
+	for pack: Dictionary in carried:
+		var pack_item: TreeItem = _group(self_item, str(pack["title"]), lowered.is_empty())
+		if not _live_owner.is_empty():
+			pack_item.set_tooltip_text(0, EventSheetL10n.translate("Read from the running game."))
+		_add_self_leaves(pack_item, pack["entries"])
+
+
+## The object's properties as rows: plain names with their types, matched by those or by the
+## familiar name ("Angle" finds rotation).
+func _property_rows(aliases: Array, host_class: String, lowered_query: String) -> Array:
+	var types: Dictionary = property_types(EventSheetSelfExpressions.resolve_engine_class(host_class))
+	var rows: Array = []
+	var seen: Dictionary = {}
+	for plain: String in PLAIN_PROPERTIES:
+		if not types.has(plain) or not (lowered_query.is_empty() or plain.contains(lowered_query)):
 			continue
-		if self_item == null:
-			self_item = _self_root(root)
-		var subgroup_item: TreeItem = _expression_tree.create_item(self_item)
-		subgroup_item.set_text(0, str(subgroup[0]))
-		subgroup_item.set_selectable(0, false)
-		_add_self_leaves(subgroup_item, survivors)
-	# Behaviours: one child group per pack, its knobs and value-returning verbs as $Pack.member
-	# chains. GROUNDED tier when the sheet's own instance is selected in the Scene dock (real
-	# child names, nothing guessed); otherwise the fallback tier lists packs by class name -
-	# used-by-this-sheet packs lead and stay open, the rest trail collapsed for browsing.
-	var robust: bool = _robust
+		seen[plain] = true
+		rows.append({"label": "%s : %s" % [plain, str(types[plain])], "fragment": plain})
+	if lowered_query.is_empty():
+		return rows
+	for entry: Dictionary in aliases:
+		var fragment: String = str(entry.get("fragment", ""))
+		if seen.has(fragment) or not str(entry.get("label", "")).to_lower().contains(lowered_query):
+			continue
+		var type_name: String = str(types.get(fragment.get_slice(".", 0), ""))
+		if fragment.contains("."):
+			type_name = "float"
+		elif fragment.ends_with(")"):
+			type_name = "int"
+		seen[fragment] = true
+		rows.append({"label": fragment if type_name.is_empty() else "%s : %s" % [fragment, type_name],
+			"fragment": fragment, "tooltip": str(entry.get("tooltip", ""))})
+	return rows
+
+
+## {property name: type name} of an engine class.
+static func property_types(engine_class: String) -> Dictionary:
+	var types: Dictionary = {}
+	if not ClassDB.class_exists(engine_class):
+		return types
+	for info: Dictionary in ClassDB.class_get_property_list(engine_class):
+		var type: int = int(info.get("type", TYPE_NIL))
+		var named: String = str(info.get("class_name", ""))
+		types[str(info.get("name", ""))] = named if type == TYPE_OBJECT and not named.is_empty() else type_string(type)
+	return types
+
+
+## The behaviour groups that match: the ones the object carries (read off the selected or running
+## node, or the sheet's own node in the open scene, else the packs this sheet already uses), or all
+## the others. [{title, entries}]
+func _behaviour_groups(lowered_query: String, carried: bool) -> Array:
+	var sheet: EventSheetResource = _context_sheet()
+	var lowered: String = lowered_query.to_lower()
 	var grounded: bool = not _grounded_children_cache.is_empty()
-	if not _behaviour_groups_cache.has(robust):
-		_behaviour_groups_cache[robust] = EventSheetSelfExpressions.grounded_groups(_grounded_children_cache, robust) if grounded \
-			else EventSheetSelfExpressions.behaviour_groups(sheet, robust)
-	var behaviours_item: TreeItem = null
-	for pack: Dictionary in (_behaviour_groups_cache[robust] as Array):
-		var survivors: Array = []
-		for entry: Variant in pack.get("entries", []):
-			if entry is Dictionary and EventSheetSelfExpressions.entry_matches(entry, lowered_query):
-				survivors.append(entry)
-		if survivors.is_empty():
+	var key: String = "%s %s" % [_robust, carried and grounded]
+	if not _behaviour_groups_cache.has(key):
+		_behaviour_groups_cache[key] = EventSheetSelfExpressions.grounded_groups(_grounded_children_cache, _robust) \
+			if carried and grounded else EventSheetSelfExpressions.behaviour_groups(sheet, _robust)
+	var found: Array = []
+	for pack: Dictionary in (_behaviour_groups_cache[key] as Array):
+		var is_grounded: bool = bool(pack.get("grounded", false))
+		if carried != (is_grounded or (not grounded and bool(pack.get("used")))):
 			continue
-		if self_item == null:
-			self_item = _self_root(root)
-		if behaviours_item == null:
-			behaviours_item = _expression_tree.create_item(self_item)
-			var behaviours_label: String = "Behaviours"
-			var behaviours_tooltip: String = "Attached behaviours' knobs and value expressions, reached through the child node. Retarget the inserted $Name if yours is named differently - it stays selected after insert."
-			if not _live_owner.is_empty():
-				behaviours_label = "Behaviours (live · on %s)" % _live_owner
-				if _live_instances > 1:
-					behaviours_label += "  · 1 of %d running" % _live_instances
-				behaviours_tooltip = "Read from the RUNNING game - these are the instance's actual behaviour children right now, including ones attached at runtime."
-			elif grounded:
-				behaviours_label = "Behaviours (on the selected node)"
-				behaviours_tooltip = "Read off the node selected in the Scene dock - these are its actual behaviour children, under their real names."
-			behaviours_item.set_text(0, behaviours_label)
-			behaviours_item.set_selectable(0, false)
-			behaviours_item.set_tooltip_text(0, behaviours_tooltip)
-		var pack_item: TreeItem = _expression_tree.create_item(behaviours_item)
-		if bool(pack.get("grounded", false)):
-			pack_item.set_text(0, "$%s (%s)" % [str(pack.get("node_name")), str(pack.get("provider"))])
-		else:
-			pack_item.set_text(0, str(pack.get("provider")) + (" (used here)" if bool(pack.get("used")) else ""))
-		pack_item.set_selectable(0, false)
-		# Browsing (no query): grounded groups are all real, so all open; in the fallback only
-		# the packs this sheet already uses open expanded.
-		pack_item.collapsed = lowered_query.is_empty() and not bool(pack.get("used"))
-		_add_self_leaves(pack_item, survivors)
+		if grounded and not carried and _carries(str(pack.get("provider"))):
+			continue
+		var whole: bool = not lowered.is_empty() and str(pack.get("provider")).to_lower().contains(lowered)
+		var entries: Array = []
+		for entry: Dictionary in pack.get("entries", []):
+			if whole or EventSheetSelfExpressions.entry_matches(entry, lowered_query):
+				entries.append(entry)
+		if entries.is_empty():
+			continue
+		found.append({"title": "$%s (%s)" % [str(pack.get("node_name")), str(pack.get("provider"))] if is_grounded
+			else str(pack.get("provider")), "entries": entries})
+	return found
+
+
+## True when a behaviour of this pack is one of the object's own children.
+func _carries(provider: String) -> bool:
+	for child: Dictionary in _grounded_children_cache:
+		if str(child.get("provider", "")) == provider:
+			return true
+	return false
+
+
+## Behaviours the object does not carry: one folded group at the very end.
+func _add_other_behaviours(root: TreeItem, lowered_query: String) -> void:
+	var others: Array = _behaviour_groups(lowered_query, false)
+	if others.is_empty():
+		return
+	var group: TreeItem = _group(root, EventSheetL10n.translate("Other behaviours"), lowered_query.is_empty())
+	group.set_tooltip_text(0, EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate(
+		"Behaviours this object does not have. What they insert reaches a child node by that name.")))
+	for pack: Dictionary in others:
+		_add_self_leaves(_group(group, str(pack["title"]), lowered_query.is_empty()), pack["entries"])
+
+
+## The other nodes of the open scene, each under its own name and class icon. Picking one inserts
+## the way this sheet reaches it; unfolding one offers its properties.
+func _add_scene_nodes(root: TreeItem, lowered_query: String) -> void:
+	var scene_root: Node = _host._validation_scene_root()
+	if scene_root == null:
+		return
+	var sheet: EventSheetResource = _context_sheet()
+	var own: Node = EventSheetNodeReference.script_node(scene_root, sheet) if sheet != null else null
+	var nodes: Array[Node] = [scene_root]
+	nodes.append_array(scene_root.find_children("*", "", true, false))
+	var drawn: int = 0
+	for node: Node in nodes:
+		if node == own or (own != null and node.get_parent() == own and node.get_script() != null):
+			continue
+		if not lowered_query.is_empty() and not str(node.name).to_lower().contains(lowered_query):
+			continue
+		var reference: String = EventSheetNodeReference.reference_from_host(scene_root, own, node)
+		if reference.is_empty():
+			reference = EventSheetNodeReference.dollar(str(scene_root.get_path_to(node)))
+		var item: TreeItem = _expression_tree.create_item(root)
+		item.set_text(0, str(node.name))
+		item.set_expand_right(0, true)
+		item.set_metadata(0, reference)
+		_mark(item, node.get_class())
+		var types: Dictionary = property_types(node.get_class())
+		for plain: String in ["position", "rotation", "velocity", "visible", "text"]:
+			if types.has(plain):
+				_add_self_leaves(item, [{"label": "%s : %s" % [plain, str(types[plain])], "fragment": "%s.%s" % [reference, plain]}])
+		item.set_collapsed(true)
+		drawn += 1
+		if drawn >= SCENE_NODE_CAP:
+			break
+
+
+const SCENE_NODE_CAP := 100
 
 
 func _self_root(root: TreeItem) -> TreeItem:
-	var self_item: TreeItem = _expression_tree.create_item(root)
-	self_item.set_text(0, "Self")
+	var named: String = _host._row_owner if not _host._row_owner.strip_edges().is_empty() else _host._host_class_for_context()
+	var self_item: TreeItem = _group(root, named)
 	_mark(self_item, _host._host_class_for_context())
-	self_item.set_selectable(0, false)
-	self_item.set_tooltip_text(0, "What this sheet's object knows about itself - every entry inserts plain GDScript.")
+	self_item.set_tooltip_text(0, EventSheetL10n.translate("What this object has. Every entry inserts plain GDScript."))
 	return self_item
 
 
@@ -370,6 +487,8 @@ func _add_self_leaves(parent: TreeItem, entries: Array) -> void:
 		if parts.size() > 1:
 			item.set_text(1, parts[1])
 			item.set_custom_color(1, EventSheetPopupUI.muted_text_color())
+		else:
+			item.set_expand_right(0, true)
 		item.set_tooltip_text(0, str(entry.get("tooltip", "")))
 		item.set_metadata(0, str(entry.get("fragment", "")))
 		_mark(item, "MemberMethod" if str(entry.get("fragment", "")).ends_with(")") else "MemberProperty")
@@ -390,13 +509,12 @@ func _add_member_expression_group(root: TreeItem, label: String, members: Array,
 		if not lowered.is_empty() and not member_name.to_lower().contains(lowered):
 			continue
 		if group_item == null:
-			group_item = _expression_tree.create_item(root)
-			group_item.set_text(0, label)
-			group_item.set_selectable(0, false)
+			group_item = _group(root, EventSheetL10n.translate(label), query.is_empty())
 		var fragment: String = member_expression_fragment(member_name, is_method)
 		var item: TreeItem = _expression_tree.create_item(group_item)
 		item.set_text(0, fragment)
 		_mark(item, "MemberMethod" if is_method else "MemberProperty")
+		item.set_expand_right(0, true)
 		item.set_metadata(0, fragment)
 
 
@@ -432,8 +550,8 @@ func _add_sheet_variable_expressions(root: TreeItem, query: String) -> void:
 	var wanted: String = _wanted_type()
 	if not _global_variables_cache.has("globals"):
 		_global_variables_cache["globals"] = EventSheetVariableOwners.global_entries(sheet)
-	var catalog: Array[Dictionary] = EventSheetVariableOwners.own_entries(sheet)
-	catalog.append_array(_global_variables_cache["globals"] as Array[Dictionary])
+	# The object's own variables are under its own name, above.
+	var catalog: Array[Dictionary] = (_global_variables_cache["globals"] as Array[Dictionary]).duplicate()
 	catalog.append_array(EventSheetVariableOwners.local_entries(sheet))
 	for group: Dictionary in EventSheetVariableOwners.group_entries(catalog):
 		var group_item: TreeItem = null
@@ -449,6 +567,7 @@ func _add_sheet_variable_expressions(root: TreeItem, query: String) -> void:
 			item.set_text(0, EventSheetVariableOwners.leaf_text(entry))
 			var fits: bool = EventSheetVariableOwners.fits(entry, wanted)
 			_mark(item, "MemberProperty")
+			item.set_expand_right(0, true)
 			if not fits:
 				item.set_custom_color(0, EventSheetPopupUI.muted_text_color())
 			item.set_selectable(0, fits)
