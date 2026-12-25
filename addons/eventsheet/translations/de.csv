@@ -4289,7 +4289,7 @@ Show in Inspector,Im Inspektor zeigen
 Global variable…,Globale Variable…
 Local variable…,Lokale Variable…
 Instance variable…,Instanzvariable…
-Add Variable,Variable hinzufugen
+Add Variable,Variable hinzufügen
 nothing of that kind yet,noch nichts dieser Art
 Locals in scope,Lokale im Gultigkeitsbereich
 %s - globals,%s - Globale
@@ -12124,3 +12124,24 @@ The image Godot shows for this class in the Scene dock and the Add Node dialog. 
 "Add-on classes this sheet owns a helper instance of, separated by commas.","Add-on-Klassen, von denen dieses Blatt eine Hilfsinstanz besitzt, durch Kommas getrennt."
 Sibling behaviours this one needs. A warning badge shows when one is missing.,"Geschwister-Verhalten, die dieses braucht. Fehlt eines, erscheint ein Warnzeichen."
 Invert,Umkehren
+The inputs the function takes. Double-click one to change or remove it.,Die Eingaben der Funktion. Doppelklick auf eine ändert oder entfernt sie.
+Shown in Add Action,Wird in „Aktion hinzufügen“ angezeigt
+"Godot's own documentation for this function, written above it as ## lines. BBCode is allowed; Shift+Enter starts a new line.","Godots eigene Dokumentation für diese Funktion, als ##-Zeilen darüber geschrieben. BBCode ist erlaubt; Umschalt+Eingabe beginnt eine neue Zeile."
+Other sheets can use it,Andere Blätter können sie nutzen
+Edit Function,Funktion bearbeiten
+"This sheet is not a tool, so the button will not run in the editor.","Dieses Blatt ist kein Werkzeug, der Knopf läuft also nicht im Editor."
+Shown when you hover it in the Inspector,Erscheint beim Überfahren im Inspektor
+Show in the Inspector,Im Inspektor anzeigen
+"Every look pictured, and this variable as the Inspector will show it.","Alle Darstellungen als Bild und diese Variable, wie der Inspektor sie zeigen wird."
+Looks,Darstellungen
+"A function of this sheet called after the value is set. ""More…"" holds the rest: show and lock rules, a setter and a getter.","Eine Funktion dieses Blatts, die nach dem Setzen des Werts aufgerufen wird. Unter „Mehr…“ liegt der Rest: Anzeige- und Sperrregeln, Setter und Getter."
+More…,Mehr…
+Inspector Section,Abschnitt im Inspektor
+When It Changes,Wenn sie sich ändert
+Run the button in the editor (Tool),Knopf im Editor ausführen (Tool)
+The whole project,Das ganze Projekt
+Do nothing,Nichts tun
+Call %s,%s aufrufen
+Belongs to,Gehört zu
+Keyword,Schlüsselwort
+Share,Freigeben

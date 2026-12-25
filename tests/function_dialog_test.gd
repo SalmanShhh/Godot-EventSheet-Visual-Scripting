@@ -69,7 +69,6 @@ static func run() -> bool:
 	ok = _test_param_names_are_checked(dock) and ok
 	dock.free()
 	ok = _test_problems_said_while_typing() and ok
-	ok = _test_preview_names_the_real_shelf() and ok
 
 	return ok
 
@@ -147,21 +146,5 @@ static func _test_problems_said_while_typing() -> bool:
 
 
 ## The preview's shelf is the one the picker will really use - never a "(this behaviour)" placeholder.
-static func _test_preview_names_the_real_shelf() -> bool:
-	var ok: bool = true
-	var parent: Node = Node.new()
-	var dialog: EventSheetFunctionDialog = EventSheetFunctionDialog.new()
-	dialog.init_dialog(parent)
-	dialog._name_edit.text = "Take Damage"
-	dialog._refresh_studio()
-	ok = _check("an uncategorised function lands on the shelf the picker infers",
-		dialog._preview_sub.text, "Combat › Take Damage") and ok
-	dialog.set_sheet_category_context("Health")
-	dialog._refresh_studio()
-	ok = _check("a class-level category wins over the inferred one", dialog._preview_sub.text, "Health › Take Damage") and ok
-	parent.free()
-	return ok
-
-
 static func _check(label: String, actual: Variant, expected: Variant) -> bool:
 	return SUPPORT.check("function_dialog_test", label, actual, expected)

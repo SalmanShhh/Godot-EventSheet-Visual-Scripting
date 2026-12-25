@@ -12124,3 +12124,24 @@ The image Godot shows for this class in the Scene dock and the Add Node dialog. 
 "Add-on classes this sheet owns a helper instance of, separated by commas.","Classes d'extension dont cette feuille possède une instance, séparées par des virgules."
 Sibling behaviours this one needs. A warning badge shows when one is missing.,Comportements voisins nécessaires. Un avertissement apparaît s'il en manque un.
 Invert,Inverser
+The inputs the function takes. Double-click one to change or remove it.,Les entrées de la fonction. Double-cliquez sur une entrée pour la modifier ou la retirer.
+Shown in Add Action,Affiché dans Ajouter une action
+"Godot's own documentation for this function, written above it as ## lines. BBCode is allowed; Shift+Enter starts a new line.","La documentation propre à Godot pour cette fonction, écrite au-dessus en lignes ##. Le BBCode est permis ; Maj+Entrée commence une nouvelle ligne."
+Other sheets can use it,D'autres feuilles peuvent l'utiliser
+Edit Function,Modifier la fonction
+"This sheet is not a tool, so the button will not run in the editor.","Cette feuille n'est pas un outil, le bouton ne fonctionnera donc pas dans l'éditeur."
+Shown when you hover it in the Inspector,Affiché au survol dans l'Inspecteur
+Show in the Inspector,Afficher dans l'Inspecteur
+"Every look pictured, and this variable as the Inspector will show it.","Chaque apparence en image, et cette variable telle que l'Inspecteur l'affichera."
+Looks,Apparences
+"A function of this sheet called after the value is set. ""More…"" holds the rest: show and lock rules, a setter and a getter.","Une fonction de cette feuille appelée après l'affectation de la valeur. « Plus… » contient le reste : règles d'affichage et de verrouillage, setter et getter."
+More…,Plus…
+Inspector Section,Section de l'Inspecteur
+When It Changes,Quand elle change
+Run the button in the editor (Tool),Exécuter le bouton dans l'éditeur (Tool)
+The whole project,Tout le projet
+Do nothing,Ne rien faire
+Call %s,Appeler %s
+Belongs to,Appartient à
+Keyword,Mot-clé
+Share,Partager

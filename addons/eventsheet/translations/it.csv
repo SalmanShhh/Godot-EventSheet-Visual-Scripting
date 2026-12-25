@@ -12124,3 +12124,24 @@ The image Godot shows for this class in the Scene dock and the Add Node dialog. 
 "Add-on classes this sheet owns a helper instance of, separated by commas.","Classi componente di cui questo foglio possiede un'istanza, separate da virgole."
 Sibling behaviours this one needs. A warning badge shows when one is missing.,Comportamenti fratelli necessari. Se ne manca uno compare un avviso.
 Invert,Inverti
+The inputs the function takes. Double-click one to change or remove it.,Gli ingressi della funzione. Doppio clic su uno per modificarlo o rimuoverlo.
+Shown in Add Action,Mostrato in Aggiungi azione
+"Godot's own documentation for this function, written above it as ## lines. BBCode is allowed; Shift+Enter starts a new line.","La documentazione di Godot per questa funzione, scritta sopra come righe ##. BBCode è consentito; Maiusc+Invio inizia una nuova riga."
+Other sheets can use it,Altri fogli possono usarla
+Edit Function,Modifica funzione
+"This sheet is not a tool, so the button will not run in the editor.","Questo foglio non è uno strumento, quindi il pulsante non funzionerà nell'editor."
+Shown when you hover it in the Inspector,Mostrato al passaggio del mouse nell'Ispettore
+Show in the Inspector,Mostra nell'Ispettore
+"Every look pictured, and this variable as the Inspector will show it.","Ogni aspetto in immagine, e questa variabile come la mostrerà l'Ispettore."
+Looks,Aspetti
+"A function of this sheet called after the value is set. ""More…"" holds the rest: show and lock rules, a setter and a getter.","Una funzione di questo foglio chiamata dopo l'assegnazione del valore. «Altro…» contiene il resto: regole di visibilità e blocco, setter e getter."
+More…,Altro…
+Inspector Section,Sezione dell'Ispettore
+When It Changes,Quando cambia
+Run the button in the editor (Tool),Esegui il pulsante nell'editor (Tool)
+The whole project,Tutto il progetto
+Do nothing,Non fare nulla
+Call %s,Chiama %s
+Belongs to,Appartiene a
+Keyword,Parola chiave
+Share,Condividi

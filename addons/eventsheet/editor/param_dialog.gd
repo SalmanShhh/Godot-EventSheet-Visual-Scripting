@@ -30,6 +30,7 @@ var _type_option: OptionButton = null
 var _default_edit: LineEdit = null
 var _description_edit: LineEdit = null
 var _delete_button: Button = null
+var _full_editor_button: Button = null
 ## Says why Apply waits, inside the window, so the typed fields survive the refusal.
 var _problem_label: EventSheetPopupUI.StateNote = null
 var _strip: EventSheetPopupUI.HelpStrip = null
@@ -79,6 +80,7 @@ func init_dialog(parent_node: Node) -> void:
 	full_editor_button.pressed.connect(func() -> void:
 		_dialog.hide()
 		full_editor_requested.emit(_function_name))
+	_full_editor_button = full_editor_button
 	card.add_child(full_editor_button)
 	form.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("Parameter"), card))
 	_problem_label = EventSheetPopupUI.StateNote.new(EventSheetPalette.scaled_f(400.0))
@@ -107,6 +109,11 @@ func init_dialog(parent_node: Node) -> void:
 			delete_param())
 
 
+## Opened over the function's own window, "Edit the whole function…" has nowhere to go.
+func hide_full_editor_door() -> void:
+	_full_editor_button.visible = false
+
+
 ## Opens on one existing parameter of `event_function` (index into its params).
 func open_for_param(event_function: EventFunction, param_index: int) -> void:
 	if event_function == null or param_index < 0 or param_index >= event_function.params.size():
@@ -115,6 +122,12 @@ func open_for_param(event_function: EventFunction, param_index: int) -> void:
 	_read_function(event_function, param_index)
 	_dialog.title = EventSheetL10n.translate("Edit parameter {name}").replace("{name}", param.id)
 	_name_edit.text = param.id
+	# A type the list does not name (a class of the project) is offered as written, not lost.
+	var listed: bool = false
+	for index: int in range(_type_option.item_count):
+		listed = listed or _type_option.get_item_text(index) == param.type_name
+	if not listed:
+		_type_option.add_item(param.type_name)
 	EventSheetPopupUI.select_option(_type_option, param.type_name)
 	_default_edit.text = param.gdscript_default
 	_description_edit.text = param.description
@@ -173,7 +186,7 @@ func _params_now() -> Array[Dictionary]:
 
 
 func _type_text() -> String:
-	return EventSheetFunctionDialog.PARAM_TYPES[maxi(_type_option.selected, 0)]
+	return _type_option.get_item_text(maxi(_type_option.selected, 0))
 
 
 ## The `func` line the verb compiles to with these parameters.

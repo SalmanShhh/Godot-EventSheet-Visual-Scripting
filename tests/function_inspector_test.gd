@@ -482,26 +482,20 @@ static func _test_window() -> bool:
 	dialog.init_dialog(parent)
 	dialog._name_edit.text = "Take Damage"
 	dialog._refresh_studio()
-	var probe: Dictionary = EventSheetPopupUI.probe_help_dialog(dialog._dialog)
 	var undescribed: int = 0
 	for index: int in dialog._usable_option.item_count:
 		if dialog._usable_option.get_item_tooltip(index).is_empty():
 			undescribed += 1
 	var ok: bool = SUPPORT.pins(NAME, [
-		["the band shows the head the sheet will draw", dialog._band.words_label.text, "On function take_damage"],
-		["the band leads with the function icon, and names no object", [dialog._band.icon.glyph, dialog._band.object_label.visible],
-			["function", false]],
-		["the code name sits beside Name", dialog._code_name_label.text, "→ take_damage"],
-		["the title carries the live name", dialog._dialog.title, "Create function take_damage"],
+		["the title names the window", dialog._dialog.title, "Create Function"],
 		["the kind is ONE dropdown", dialog._usable_option.item_count, 3],
 		["every kind is described", undescribed, 0],
-		["the window has one help strip", int(probe.get("strips", 0)), 1],
-		["IN CODE is the line it writes", str(probe.get("in_code", "")), "func take_damage() -> void"],
+		["the Code line is the line it writes", dialog._preview_signature.text, "func take_damage() -> void"],
 	])
 	dialog._usable_option.select(2)
 	dialog._select_usable(2)
-	ok = SUPPORT.check(NAME, "an Expression's band is its head too: what it hands back is not on the row",
-		dialog._band.words_label.text, "On function take_damage") and ok
+	ok = SUPPORT.check(NAME, "an Expression is asked what it returns, and the Code line says it",
+		[dialog._value_type_row.visible, dialog._preview_signature.text], [true, "func take_damage() -> float"]) and ok
 	parent.free()
 	return ok
 

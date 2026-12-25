@@ -1,21 +1,13 @@
 # Godot EventSheets - the New / Edit Function window.
 #
-# Built on the window kit, top to bottom:
-#  • a band holding the function's row as the sheet will show it (the function icon, "On function take_damage"),
-#  • the Function card: Name (with the snake_case name the code will use beside it), the doc comment
-#    with its drafted line, and the Inspector button,
-#  • the "What kind is it?" card: ONE described dropdown - Action / Condition / Expression - whose
-#    choice sets the return type, the value type when it is an Expression, and Publish,
-#  • "This is what other people will see": the picker entry, shown once Publish is ticked,
-#  • the help strip: what the focused field means, and IN CODE the exact `func` line it will write
-#    (built from the compiler's own formatters, so it can never disagree with the code that ships),
-#  • the amber reason a name cannot be used, said while it is typed.
+# One plain form: Name, Kind (and what an Expression returns), Parameters with "Add Parameter",
+# Description, Share and Code, with the Inspector button behind an Advanced switch. Help is each
+# field's tooltip, what is wrong is a line under its field, and the Code line is the `func` line
+# built from the compiler's own formatters, so it can never disagree with the code that ships.
 #
-# NOT here, on purpose: the parameter list, a "run only when" card, and the picker metadata
-# (description / display name / category). A parameter is a line under the function on the sheet and
-# a field in the Properties bar; a guard is a condition on an event inside it. The window CARRIES the
-# function's existing parameters and metadata (_carried_*) so saving an edit cannot write empty values
-# over them - an untouched open-and-save stays byte-identical.
+# The picker metadata (description / display name / category) is not asked here: the window CARRIES
+# it (_carried_*), and an edit confirmed with nothing changed is not sent at all, so an untouched
+# open-and-save stays byte-identical.
 @tool
 class_name EventSheetFunctionDialog
 extends RefCounted
@@ -26,9 +18,9 @@ signal function_confirmed(data: Dictionary)
 # (void = action, bool = condition, any other value = expression). Index-stable: build_function_data()
 # and the tests read the dropdown by index.
 const USABLE_AS: Array[Dictionary] = [
-	{"kind": "action", "kind_label": "Action", "glyph": "▶"},
-	{"kind": "condition", "kind_label": "Condition", "glyph": "?"},
-	{"kind": "expression", "kind_label": "Expression", "glyph": "ƒx"},
+	{"kind": "action", "kind_label": "Action"},
+	{"kind": "condition", "kind_label": "Condition"},
+	{"kind": "expression", "kind_label": "Expression"},
 ]
 # Value types offered when the function is an Expression, as the code writes them. Order is
 # index-stable (build_function_data + the unit tests read VALUE_TYPES[selected]).
@@ -43,29 +35,33 @@ const VALUE_TYPES: Array[Dictionary] = [
 ]
 const PARAM_TYPES: PackedStringArray = ["float", "int", "bool", "String", "Vector2", "Vector3", "Variant"]
 
+const PLAIN_PATH := "res://addons/eventsheet/editor/plain_form.gd"
+
 var _dialog: ConfirmationDialog = null
 # Non-empty while editing an existing function (its CURRENT name): switches the window to edit mode -
 # the taken-names check allows the function's own name, and the confirmed payload carries the original
 # name so the apply updates that function instead of appending a new one.
 var _original_name: String = ""
-var _preview_card: Control = null
+## What an edit opened with: confirmed unchanged, nothing is sent.
+var _opened_data: Dictionary = {}
 var _name_edit: LineEdit = null
-## The name the code will use, shown beside the Name field as it is typed.
-var _code_name_label: Label = null
-## The function's row as the sheet will show it, in the band at the top.
-var _band: EventSheetPopupUI.RowBand = null
 var _doc_comment_edit: TextEdit = null
-## The description this function's own rows compose, and the strip that offers it. Held only while
-## the window is open: a draft is never stored anywhere, so there is nowhere for a stale one to hide.
+## The description this function's own rows compose, offered by a button. Held only while the window
+## is open: a draft is never stored anywhere, so there is nowhere for a stale one to hide.
 var _drafted_description: String = ""
-var _draft_hint: Label = null
-var _draft_row: HBoxContainer = null
+var _draft_button: Button = null
 var _tool_button_edit: LineEdit = null
-# Shown when the OWNING sheet is an editor tool (tool_mode): this function runs INSIDE the editor.
-var _tool_mode_hint: Label = null
+## Under the Inspector button: the button would not run, because this sheet does not run in the editor.
+var _button_note: EventSheetPopupUI.StateNote = null
+## Whether this sheet runs in the editor (a tool sheet, or a behaviour that previews there).
+var _runs_in_editor: bool = false
+var _tool_mode: bool = false
 var _usable_option: OptionButton = null
 var _value_type_row: Control = null
 var _value_type_option: OptionButton = null
+var _params_tree: Tree = null
+var _add_param_button: Button = null
+var _param_dialog: EventSheetParamDialog = null
 ## Values carried through an edit untouched (see the header).
 var _carried_params: Array[Dictionary] = []
 var _carried_description: String = ""
@@ -74,16 +70,11 @@ var _carried_category: String = ""
 var _expose_check: CheckBox = null
 var _problem_label: Label = null
 var _taken_names_provider: Callable = Callable()
-## The open sheet's class-level picker category ("" = none), the preview's fallback shelf.
-var _sheet_category: String = ""
-var _help: EventSheetPopupUI.HelpStrip = null
-# Live picker preview.
-var _preview_badge: Label = null
-var _preview_name: Label = null
-var _preview_chips: HBoxContainer = null
-var _preview_sub: Label = null
-## The exact `func` line - the help strip's IN CODE value.
-var _preview_signature: Label = null
+## The `func` line.
+var _preview_signature: LineEdit = null
+var _advanced: CheckButton = null
+var _button_row: Control = null
+var _plain: Script = null
 
 
 ## The sentence a kind choice shows as the pointer rests on it, with its examples.
@@ -98,140 +89,216 @@ static func kind_description(kind: String) -> String:
 
 ## The words a kind choice shows in the dropdown.
 static func kind_choice_text(entry: Dictionary) -> String:
-	var words: String = EventSheetL10n.translate("Does something")
-	match str(entry.get("kind")):
-		"condition":
-			words = EventSheetL10n.translate("Is it true?")
-		"expression":
-			words = EventSheetL10n.translate("A value")
-	return "%s  %s - %s" % [str(entry.get("glyph")), EventSheetL10n.translate(str(entry.get("kind_label"))), words]
+	return EventSheetL10n.translate(str(entry.get("kind_label")))
 
 
 func init_dialog(parent_node: Node) -> void:
 	if _dialog != null:
 		return
+	_plain = load(PLAIN_PATH)
 	# OK closes the window itself, and only when the function is accepted - a refused name keeps the
 	# form open with the reason under it rather than closing and popping back up.
-	var parts: Dictionary = EventSheetPopupUI.panel_window(EventSheetL10n.translate("New Function"), Vector2i.ZERO,
-		parent_node, EventSheetL10n.translate("Create Function"), _on_confirmed)
+	var parts: Dictionary = EventSheetPopupUI.panel_window(EventSheetL10n.translate("Create Function"), Vector2i.ZERO,
+		parent_node, EventSheetL10n.translate("Create"), _on_confirmed)
 	_dialog = parts["window"]
 	_dialog.cancel_button_text = EventSheetL10n.translate("Cancel")
 	var form: VBoxContainer = parts["box"]
-	form.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(540.0), 0.0)
-	_help = EventSheetPopupUI.help_strip()
+	form.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(_plain.WIDTH), 0.0)
+	var grid: GridContainer = _plain.grid(form)
 
-	# The band is the function's head as the sheet draws it: the function icon, then "On function"
-	# and the name - no kind word, and what it hands back is the hover's to say, not the row's.
-	_band = EventSheetPopupUI.RowBand.new()
-	_band.show_icon(EventSheetPopupUI.LineIcon.GLYPH_FUNCTION)
-	_band.tooltip_text = EventSheetL10n.translate("The function's row, as the sheet will show it.")
-	_band.mouse_filter = Control.MOUSE_FILTER_STOP
-	form.add_child(_band)
-
-	var function_box: VBoxContainer = EventSheetPopupUI.form_box()
 	_name_edit = LineEdit.new()
 	_name_edit.placeholder_text = EventSheetL10n.translate("Take Damage")
 	_name_edit.text_changed.connect(func(_t: String) -> void: _refresh_studio())
 	_dialog.register_text_enter(_name_edit)
-	var name_box: HBoxContainer = HBoxContainer.new()
-	name_box.add_child(_name_edit)
-	_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_code_name_label = Label.new()
-	_code_name_label.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
-	name_box.add_child(_code_name_label)
-	function_box.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Name"), name_box))
-	_help.follow(_name_edit, EventSheetL10n.translate("Name"),
+	var name_cell: VBoxContainer = _plain.row(grid, "Name", _name_edit,
 		EventSheetL10n.translate("Write it in plain words - \"Take Damage\" becomes take_damage in the generated GDScript. Other rows call it by this name."))
+	_problem_label = Label.new()
+	_problem_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Width-bound so the autowrap label can't report a runaway min height and balloon the window.
+	_problem_label.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(300.0), 0.0)
+	_problem_label.visible = false
+	_problem_label.add_theme_color_override("font_color", EventSheetPopupUI.readable_on_panel(
+		EventSheetPopupUI.tone_color(EventSheetPopupUI.TONE_ERROR)))
+	name_cell.add_child(_problem_label)
 
-	# Godot documentation comment (the `##` block above the function). BBCode is allowed - it renders
-	# in the generated docs and in-editor tooltips - so the comment window's selection bar is attached.
+	_usable_option = EventSheetPopupUI.described_option(_plain.dropdown())
+	for entry: Dictionary in USABLE_AS:
+		EventSheetPopupUI.add_described_item(_usable_option, kind_choice_text(entry),
+			EventSheetPopupUI.wrapped_tooltip(kind_description(str(entry.get("kind")))))
+	_usable_option.item_selected.connect(func(index: int) -> void: _select_usable(index))
+	_plain.row(grid, "Kind", _usable_option)
+
+	_value_type_option = EventSheetPopupUI.described_option(_plain.dropdown())
+	for entry: Dictionary in VALUE_TYPES:
+		EventSheetPopupUI.add_described_item(_value_type_option, str(entry.get("label")),
+			value_type_description(int(entry.get("type"))))
+	_value_type_option.item_selected.connect(func(_index: int) -> void: _refresh_studio())
+	_value_type_row = _plain.row(grid, "Returns", _value_type_option)
+
+	_params_tree = Tree.new()
+	_params_tree.columns = 2
+	_params_tree.hide_root = true
+	_params_tree.custom_minimum_size.y = EventSheetPalette.scaled_f(72.0)
+	var theme: Theme = EventSheetPopupUI.editor_theme()
+	if theme != null and theme.has_stylebox("panel", "TreeSecondary"):
+		_params_tree.theme_type_variation = &"TreeSecondary"
+	_params_tree.item_activated.connect(_edit_selected_param)
+	_params_tree.gui_input.connect(_on_params_key)
+	var params_cell: VBoxContainer = _plain.row(grid, "Parameters", _params_tree,
+		EventSheetL10n.translate("The inputs the function takes. Double-click one to change or remove it."))
+	_add_param_button = Button.new()
+	_add_param_button.text = EventSheetL10n.translate("Add Parameter")
+	_add_param_button.icon = EventSheetEditorIcons.icon("Add")
+	_add_param_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_add_param_button.pressed.connect(_add_param)
+	params_cell.add_child(_add_param_button)
+
+	# Godot documentation comment (the `##` block above the function). One line at rest; a comment the
+	# file wrote on several lines shows them.
 	_doc_comment_edit = TextEdit.new()
-	_doc_comment_edit.placeholder_text = EventSheetL10n.translate("Documentation shown above the function (## …). BBCode like [b]bold[/b] is allowed.")
-	_doc_comment_edit.custom_minimum_size = Vector2(0.0, EventSheetPalette.scaled_f(60.0))
+	_doc_comment_edit.placeholder_text = EventSheetL10n.translate("Shown in Add Action")
 	_doc_comment_edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	function_box.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Doc comment"), _doc_comment_edit))
-	_help.follow(_doc_comment_edit, EventSheetL10n.translate("Doc comment"),
-		EventSheetL10n.translate("Godot's own documentation for this function. It is written above the function as ## lines and shows up in the editor's built-in help and when hovering it elsewhere. Optional."))
+	_doc_comment_edit.text_changed.connect(_fit_description)
+	_doc_comment_edit.gui_input.connect(_on_description_key)
+	var about_cell: VBoxContainer = _plain.row(grid, "Description", _doc_comment_edit,
+		EventSheetL10n.translate("Godot's own documentation for this function, written above it as ## lines. BBCode is allowed; Shift+Enter starts a new line."))
 	EventSheetBBCodeSelectionBar.attach(_doc_comment_edit)
 	# The offer beside the field: what this function's OWN rows would say about it. Nothing is written
 	# until the button is pressed - a draft never overwrites words a person typed.
-	_draft_row = HBoxContainer.new()
-	_draft_row.add_theme_constant_override("separation", EventSheetPopupUI.ROW_SEPARATION)
-	_draft_hint = EventSheetPopupUI.hint_label("")
-	_draft_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_draft_row.add_child(_draft_hint)
-	var draft_button: Button = Button.new()
-	draft_button.text = EventSheetL10n.translate("Use this draft")
-	draft_button.pressed.connect(func() -> void: _doc_comment_edit.text = _drafted_description)
-	_draft_row.add_child(draft_button)
-	_help.follow(draft_button, EventSheetL10n.translate("Use this draft"),
-		EventSheetL10n.translate("Puts the drafted line in the field above, where you can edit it before saving. Nothing is written until you save."))
-	_draft_row.visible = false
-	function_box.add_child(_draft_row)
+	_draft_button = Button.new()
+	_draft_button.text = EventSheetL10n.translate("Use this draft")
+	_draft_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_draft_button.pressed.connect(func() -> void:
+		_doc_comment_edit.text = _drafted_description
+		_fit_description())
+	_draft_button.visible = false
+	about_cell.add_child(_draft_button)
+
+	_expose_check = CheckBox.new()
+	_expose_check.text = EventSheetL10n.translate("Other sheets can use it")
+	_expose_check.toggled.connect(func(_on: bool) -> void: _refresh_studio())
+	_plain.row(grid, "Share", _expose_check,
+		EventSheetL10n.translate("Ticked: this function shows up in the Add Action / Condition picker for every sheet in the project. Unticked: only events in this sheet can call it."))
 
 	# Inspector button: name a label and this function gets a one-click button in the Inspector
 	# (@export_tool_button). Empty = no button (the default; most functions).
 	_tool_button_edit = LineEdit.new()
 	_tool_button_edit.placeholder_text = EventSheetL10n.translate("e.g. Re-bake  (empty = no button)")
-	function_box.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Inspector button"), _tool_button_edit))
-	_help.follow(_tool_button_edit, EventSheetL10n.translate("Inspector button"),
+	_tool_button_edit.text_changed.connect(func(_t: String) -> void: _refresh_studio())
+	_dialog.register_text_enter(_tool_button_edit)
+	_button_row = _plain.row(grid, "Inspector button", _tool_button_edit,
 		EventSheetL10n.translate("Puts a clickable button on this node's Inspector panel, labelled with whatever you type here. Pressing it runs this function right there in the editor. Leave it empty (the usual case) and no button appears."))
-	_tool_mode_hint = EventSheetPopupUI.hint_label(EventSheetL10n.translate("This sheet is an editor tool: this function runs INSIDE the editor (File > Run or an Inspector button), never in the game."))
-	_tool_mode_hint.visible = false
-	function_box.add_child(_tool_mode_hint)
-	form.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("Function"), function_box))
+	_button_note = _plain.note(_button_row)
 
-	var kind_box: VBoxContainer = EventSheetPopupUI.form_box()
-	_usable_option = EventSheetPopupUI.described_option()
-	for entry: Dictionary in USABLE_AS:
-		EventSheetPopupUI.add_described_item(_usable_option, kind_choice_text(entry), kind_description(str(entry.get("kind"))))
-	_usable_option.item_selected.connect(func(index: int) -> void: _select_usable(index))
-	kind_box.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Kind"), _usable_option))
-	_help.follow_option(_usable_option, func(index: int) -> Dictionary:
-		return {"heading": EventSheetL10n.translate(str(USABLE_AS[index].get("kind_label"))),
-			"body": kind_description(str(USABLE_AS[index].get("kind")))})
-	_help.follow(_usable_option, EventSheetL10n.translate("Kind"), "", func() -> String:
-		return kind_description(_usable_kind()))
-
-	_value_type_option = EventSheetPopupUI.described_option()
-	for entry: Dictionary in VALUE_TYPES:
-		EventSheetPopupUI.add_described_item(_value_type_option, str(entry.get("label")),
-			value_type_description(int(entry.get("type"))))
-	_value_type_option.item_selected.connect(func(_index: int) -> void: _refresh_studio())
-	_value_type_row = EventSheetPopupUI.form_row(EventSheetL10n.translate("Value"), _value_type_option)
-	kind_box.add_child(_value_type_row)
-	_help.follow_option(_value_type_option, func(index: int) -> Dictionary:
-		return {"heading": _value_type_option.get_item_text(index), "body": _value_type_option.get_item_tooltip(index)})
-
-	_expose_check = CheckBox.new()
-	_expose_check.text = EventSheetL10n.translate("Other sheets can use this")
-	_expose_check.toggled.connect(func(on: bool) -> void:
-		_preview_card.visible = on
-		_refresh_studio())
-	kind_box.add_child(_expose_check)
-	_help.follow(_expose_check, EventSheetL10n.translate("Publish"),
-		EventSheetL10n.translate("Ticked: this function shows up in the Add Action / Condition picker for every sheet in the project. Unticked: only events in this sheet can call it."))
-	form.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("What kind is it?"), kind_box))
-
-	# The live picker preview - only relevant when publishing ("what OTHER people see").
-	_preview_card = _build_preview_card()
-	_preview_card.visible = false
-	form.add_child(_preview_card)
-
-	_help.describe(EventSheetL10n.translate("Name"),
-		EventSheetL10n.translate("Write it in plain words - \"Take Damage\" becomes take_damage in the generated GDScript. Other rows call it by this name."))
-	_preview_signature = _help.in_code_value
-	form.add_child(_help)
-
-	_problem_label = Label.new()
-	_problem_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	# Width-bound so the autowrap label can't report a runaway min height and balloon the window.
-	_problem_label.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(520.0), 0.0)
-	_problem_label.visible = false
-	_problem_label.add_theme_color_override("font_color", EventSheetPopupUI.readable_on_panel(
-		EventSheetPopupUI.tone_color(EventSheetPopupUI.TONE_WARNING)))
-	form.add_child(_problem_label)
+	_preview_signature = _plain.code_line()
+	_plain.row(grid, "Code", _preview_signature)
+	_advanced = _plain.advanced_switch(form, func(on: bool) -> void:
+		_button_row.visible = on
+		_plain.refit(_dialog))
+	_button_row.visible = false
 	_select_usable(0)
+
+
+func _fit_description() -> void:
+	var lines: int = clampi(_doc_comment_edit.get_line_count(), 1, 3)
+	_doc_comment_edit.custom_minimum_size.y = EventSheetPalette.scaled_f(31.0 + 20.0 * (lines - 1))
+
+
+## Tab moves on and Enter accepts, as in every other field; Shift+Enter starts a new line.
+func _on_description_key(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if key == null or not key.pressed or key.ctrl_pressed:
+		return
+	if key.keycode == KEY_TAB:
+		var next: Control = _doc_comment_edit.find_prev_valid_focus() if key.shift_pressed else _doc_comment_edit.find_next_valid_focus()
+		if next != null:
+			next.grab_focus()
+		_doc_comment_edit.accept_event()
+	elif key.keycode in [KEY_ENTER, KEY_KP_ENTER] and not key.shift_pressed:
+		_doc_comment_edit.accept_event()
+		if not _dialog.get_ok_button().disabled:
+			_on_confirmed()
+
+
+## The parameters as rows: name and type.
+func _fill_params() -> void:
+	_params_tree.clear()
+	var root: TreeItem = _params_tree.create_item()
+	for param: Dictionary in _carried_params:
+		var item: TreeItem = _params_tree.create_item(root)
+		var type_name: String = str(param.get("type_name", "Variant"))
+		item.set_text(0, str(param.get("id")))
+		item.set_auto_translate_mode(0, Node.AUTO_TRANSLATE_MODE_DISABLED)
+		var type_icon: Texture2D = EventSheetEditorIcons.icon(type_name)
+		if type_icon != null:
+			item.set_icon(0, type_icon)
+		var fallback: String = str(param.get("default", ""))
+		item.set_text(1, type_name if fallback.is_empty() else "%s = %s" % [type_name, fallback])
+		item.set_auto_translate_mode(1, Node.AUTO_TRANSLATE_MODE_DISABLED)
+		item.set_custom_color(1, EventSheetPopupUI.muted_text_color())
+
+
+func _on_params_key(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if key == null or not key.pressed or key.keycode != KEY_DELETE or _params_tree.get_selected() == null:
+		return
+	_carried_params.remove_at(_params_tree.get_selected().get_index())
+	_params_tree.accept_event()
+	_fill_params()
+	_refresh_studio()
+
+
+func _add_param() -> void:
+	_ensure_param_dialog()
+	_param_dialog.open_for_new_param(_draft_function())
+
+
+func _edit_selected_param() -> void:
+	if _params_tree.get_selected() == null:
+		return
+	_ensure_param_dialog()
+	_param_dialog.open_for_param(_draft_function(), _params_tree.get_selected().get_index())
+
+
+## The small parameter window, over this one; what it answers changes only the list here until the
+## function itself is confirmed.
+func _ensure_param_dialog() -> void:
+	if _param_dialog != null:
+		return
+	_param_dialog = EventSheetParamDialog.new()
+	_param_dialog.init_dialog(_dialog)
+	_param_dialog.hide_full_editor_door()
+	_param_dialog.param_confirmed.connect(_take_param)
+
+
+## The function as the window holds it, for the parameter window to read names and defaults from.
+func _draft_function() -> EventFunction:
+	var draft: EventFunction = EventFunction.new()
+	draft.function_name = _name_edit.text.strip_edges().to_snake_case()
+	for entry: Dictionary in _carried_params:
+		var param: ACEParam = ACEParam.new()
+		param.id = str(entry.get("id"))
+		param.type_name = str(entry.get("type_name", "Variant"))
+		param.gdscript_default = str(entry.get("default", ""))
+		param.description = str(entry.get("description", ""))
+		draft.params.append(param)
+	return draft
+
+
+func _take_param(data: Dictionary) -> void:
+	var index: int = int(data.get("index", -1))
+	if bool(data.get("removed", false)):
+		if index >= 0 and index < _carried_params.size():
+			_carried_params.remove_at(index)
+	else:
+		var entry: Dictionary = {"id": str(data.get("id")), "type_name": str(data.get("type_name", "Variant")),
+			"default": str(data.get("default", "")), "description": str(data.get("description", ""))}
+		if index >= 0 and index < _carried_params.size():
+			_carried_params[index] = entry
+		else:
+			_carried_params.append(entry)
+	_fill_params()
+	_refresh_studio()
 
 
 ## Names already taken on the sheet (functions + variables) - duplicates are refused.
@@ -239,17 +306,15 @@ func set_taken_names_provider(provider: Callable) -> void:
 	_taken_names_provider = provider
 
 
-## The dock flips this per open: true when the current sheet is tool_mode, so the window says
-## where the function will run.
+## The dock tells this per open: whether the sheet is an editor tool.
 func set_tool_mode_context(enabled: bool) -> void:
-	if _tool_mode_hint != null:
-		_tool_mode_hint.visible = enabled
+	_tool_mode = enabled
+	_runs_in_editor = enabled
 
 
-## The dock passes the open sheet's class-level picker category per open ("" when it has none), so
-## the preview files an uncategorised function on the same shelf the picker will.
-func set_sheet_category_context(category: String) -> void:
-	_sheet_category = category.strip_edges()
+## A behaviour that previews in the editor runs there too, so its Inspector button works.
+func set_preview_context(previews: bool) -> void:
+	_runs_in_editor = _runs_in_editor or previews
 
 
 ## Whether a new function of `sheet` starts with "Other sheets can use this" ticked: a sheet with a class
@@ -264,22 +329,30 @@ static func starts_published(sheet: EventSheetResource) -> bool:
 ## "expression", empty = Action); `publish` pre-ticks the publish checkbox.
 func open(kind: String = "", publish: bool = false) -> void:
 	_original_name = ""
-	_dialog.ok_button_text = EventSheetL10n.translate("Create Function")
+	_opened_data = {}
+	_dialog.title = EventSheetL10n.translate("Create Function")
+	_dialog.ok_button_text = EventSheetL10n.translate("Create")
 	_carried_params = []
 	_carried_description = ""
 	_carried_display_name = ""
 	_carried_category = ""
 	_name_edit.text = ""
 	_doc_comment_edit.text = ""
+	_fit_description()
 	_tool_button_edit.text = ""
-	_draft_row.visible = false
+	_draft_button.visible = false
 	_expose_check.button_pressed = publish
-	_preview_card.visible = publish
 	_problem_label.visible = false
 	_reset_value_type_items()
 	_value_type_option.select(0)
+	_advanced.set_pressed_no_signal(false)
+	_button_row.visible = false
+	_fill_params()
 	_select_usable(_usable_index_for_kind(kind))
+	_preview_signature.tooltip_text = EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate("This sheet is an editor tool: this function runs INSIDE the editor (File > Run or an Inspector button), never in the game.")) \
+		if _tool_mode else ""
 	if _dialog.is_inside_tree():
+		_dialog.reset_size()
 		EventSheetPopupUI.popup_fitted(_dialog)
 		_name_edit.grab_focus()
 
@@ -298,7 +371,7 @@ func _usable_index_for_kind(kind: String) -> int:
 func open_for_edit(event_function: EventFunction) -> void:
 	open()
 	_original_name = event_function.function_name
-	_dialog.ok_button_text = EventSheetL10n.translate("Save Changes")
+	_dialog.ok_button_text = EventSheetL10n.translate("Save")
 	_name_edit.text = event_function.function_name
 	_doc_comment_edit.text = event_function.doc_comment
 	_tool_button_edit.text = event_function.tool_button_label
@@ -330,9 +403,14 @@ func open_for_edit(event_function: EventFunction) -> void:
 			"description": param.description,
 		})
 	_expose_check.button_pressed = event_function.expose_as_ace
-	_preview_card.visible = event_function.expose_as_ace
+	_fit_description()
+	_fill_params()
 	_show_draft_offer(event_function)
+	_advanced.set_pressed_no_signal(not event_function.tool_button_label.strip_edges().is_empty())
+	_button_row.visible = _advanced.button_pressed
 	_refresh_studio()
+	_opened_data = build_function_data()
+	_plain.refit(_dialog)
 
 
 ## Shows what this function's rows would say about it, and offers to put those words in the field.
@@ -342,10 +420,11 @@ func _show_draft_offer(event_function: EventFunction) -> void:
 	var already_described: bool = not EventSheetDescriptions.for_function(event_function).is_empty()
 	# The shared offer budget decides, so a person who ignored this suggestion is not shown it again
 	# on every open of the same function.
-	_draft_row.visible = EventSheetDescriptionDrafts.may_offer("function",
+	_draft_button.visible = EventSheetDescriptionDrafts.may_offer("function",
 		event_function.function_name, already_described, _drafted_description)
-	if _draft_row.visible:
-		_draft_hint.text = EventSheetL10n.translate("No description yet. Its own rows say: \"%s\"") % _drafted_description
+	if _draft_button.visible:
+		_draft_button.tooltip_text = EventSheetPopupUI.wrapped_tooltip(
+			EventSheetL10n.translate("No description yet. Its own rows say: \"%s\"") % _drafted_description)
 
 
 func _select_usable(index: int) -> void:
@@ -354,122 +433,29 @@ func _select_usable(index: int) -> void:
 	_sync_value_type_visibility()
 	_refresh_studio()
 
-# ── The live picker preview ──────────────────────────────────────────────────────────────────────
 
-
-func _build_preview_card() -> Control:
-	var content: VBoxContainer = EventSheetPopupUI.form_box()
-	# The picker-entry mock - in a sunken panel so it reads like a real row in someone's picker.
-	var entry: HBoxContainer = HBoxContainer.new()
-	entry.add_theme_constant_override("separation", int(EventSheetPalette.scaled_f(6.0)))
-	_preview_badge = _pill("", EventSheetPalette.COLOR_ACE_ACTION_BADGE_BG, EventSheetPalette.COLOR_ACE_ACTION_BADGE_FG)
-	entry.add_child(_preview_badge)
-	_preview_name = Label.new()
-	_preview_name.add_theme_color_override("font_color", EventSheetPopupUI.text_color())
-	entry.add_child(_preview_name)
-	_preview_chips = HBoxContainer.new()
-	_preview_chips.add_theme_constant_override("separation", int(EventSheetPalette.scaled_f(5.0)))
-	entry.add_child(_preview_chips)
-	content.add_child(EventSheetPopupUI.panel_section(entry))
-	_preview_sub = Label.new()
-	_preview_sub.add_theme_font_size_override("font_size", EventSheetPalette.scaled(11))
-	_preview_sub.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
-	content.add_child(_preview_sub)
-	return EventSheetPopupUI.titled_card(EventSheetL10n.translate("This is what other people will see"), content)
-
-
-## Rebuilds the band, the title, the preview and the IN CODE line from the current state - called on
-## every keystroke / choice. Uses raw (unvalidated) fields so it shows a live identity while the name
-## is still incomplete; the signature falls back to a `new_function` placeholder so it never renders
-## broken GDScript.
+## Rebuilds the Code line, the title and what is wrong from the current state - called on every
+## keystroke and choice. Uses raw (unvalidated) fields, and a `new_function` placeholder while the
+## name is incomplete, so the line never renders broken GDScript.
 func _refresh_studio() -> void:
-	if _preview_badge == null:
+	if _preview_signature == null:
 		return
 	var kind: String = _usable_kind()
-	var style: Dictionary = _role_pill_style(kind)
-	_preview_badge.text = str(style.get("label"))
-	_style_pill(_preview_badge, style.get("bg"), style.get("fg"))
 	var raw_name: String = _name_edit.text.strip_edges()
-	# The preview shows the carried display name (from an edited function), falling back to the typed
-	# name - the same fallback the row and compiler use when no @ace_name is set.
-	var display_name: String = _carried_display_name.strip_edges()
-	if display_name.is_empty():
-		display_name = raw_name.capitalize() if not raw_name.is_empty() else EventSheetL10n.translate("New function")
-	_preview_name.text = display_name
-	var params: Array[Dictionary] = collect_params()
-	var category: String = _carried_category.strip_edges()
-	for child: Node in _preview_chips.get_children():
-		child.queue_free()
-	for param: Dictionary in params:
-		_preview_chips.add_child(_pill(str(param.get("id")), EventSheetPalette.COLOR_CHIP_BG, EventSheetPalette.COLOR_CHIP_FG))
-	if not category.is_empty():
-		_preview_chips.add_child(_pill(category, EventSheetPalette.COLOR_CAT_CHIP_BG, EventSheetPalette.COLOR_CAT_CHIP_FG))
-	var arg_hint: String = ""
-	for param: Dictionary in params:
-		arg_hint += "  %s" % str(param.get("id"))
-	_preview_sub.text = "%s › %s%s" % [_preview_category(category, raw_name, kind), display_name, arg_hint]
 	var signature_name: String = raw_name.to_snake_case()
 	var named: bool = not signature_name.is_empty() and signature_name.is_valid_identifier()
-	_code_name_label.text = "→ %s" % signature_name if named else ""
 	if not named:
 		signature_name = "new_function"
-	var signature: String = format_signature(signature_name, _return_type_for_kind(kind), params, _selected_return_type_name())
-	_help.set_reading("", signature)
-	_band.show_row("", "%s %s" % [EventSheetL10n.translate("On function"), signature_name])
-	_dialog.title = (EventSheetL10n.translate("Edit function %s") if not _original_name.is_empty()
-		else EventSheetL10n.translate("Create function %s")) % (signature_name if named else "")
-	# The problem is said as it is typed, not only after OK. An empty name is not one yet - the
-	# window has just opened - so it stays quiet until there is something to judge.
-	if _problem_label != null:
-		_show_problem("" if raw_name.is_empty() else str(build_function_data().get("problem", "")))
-
-
-## The shelf the picker will file this function under, worked out the way the picker itself does:
-## the function's own category, else the sheet's class-level one, else the inferred one.
-func _preview_category(own_category: String, raw_name: String, kind: String) -> String:
-	if not own_category.is_empty():
-		return own_category
-	if not _sheet_category.is_empty():
-		return _sheet_category
-	var ace_type: int = ACEDefinition.ACEType.ACTION
-	if kind == "condition":
-		ace_type = ACEDefinition.ACEType.CONDITION
-	elif kind == "expression":
-		ace_type = ACEDefinition.ACEType.EXPRESSION
-	return EventSheetCategoryInference.infer_category(raw_name.to_snake_case(), ace_type, _return_type_for_kind(kind))
-
-
-## A pill Label with a rounded coloured background - the shared badge/chip look.
-func _pill(text: String, bg: Color, fg: Color, font_size: int = 11) -> Label:
-	var label: Label = Label.new()
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", EventSheetPalette.scaled(font_size))
-	_style_pill(label, bg, fg)
-	label.text = text
-	return label
-
-
-func _style_pill(label: Label, bg: Color, fg: Color) -> void:
-	var box: StyleBoxFlat = StyleBoxFlat.new()
-	box.bg_color = bg
-	box.set_corner_radius_all(4)
-	box.set_content_margin(SIDE_LEFT, 6.0)
-	box.set_content_margin(SIDE_RIGHT, 6.0)
-	box.set_content_margin(SIDE_TOP, 1.0)
-	box.set_content_margin(SIDE_BOTTOM, 2.0)
-	label.add_theme_stylebox_override("normal", box)
-	label.add_theme_color_override("font_color", fg)
-
-
-## The role badge {label, bg, fg} for the preview pill.
-func _role_pill_style(kind: String) -> Dictionary:
-	match kind:
-		"condition":
-			return {"label": EventSheetL10n.translate("Condition"), "bg": EventSheetPalette.COLOR_ACE_CONDITION_BADGE_BG, "fg": EventSheetPalette.COLOR_ACE_CONDITION_BADGE_FG}
-		"expression":
-			return {"label": EventSheetL10n.translate("Expression"), "bg": EventSheetPalette.COLOR_ACE_EXPRESSION_BADGE_BG, "fg": EventSheetPalette.COLOR_ACE_EXPRESSION_BADGE_FG}
-		_:
-			return {"label": EventSheetL10n.translate("Action"), "bg": EventSheetPalette.COLOR_ACE_ACTION_BADGE_BG, "fg": EventSheetPalette.COLOR_ACE_ACTION_BADGE_FG}
+	_preview_signature.text = format_signature(signature_name, _return_type_for_kind(kind), collect_params(), _selected_return_type_name())
+	_dialog.title = EventSheetL10n.translate("Edit Function") if not _original_name.is_empty() \
+		else EventSheetL10n.translate("Create Function")
+	_button_note.say(EventSheetL10n.translate("This sheet is not a tool, so the button will not run in the editor.")
+		if not _runs_in_editor and not _tool_button_edit.text.strip_edges().is_empty() else "", EventSheetPopupUI.TONE_WARNING)
+	# The problem is said as it is typed. An empty name is not one yet - the window has just opened -
+	# so it stays quiet, with the main button off.
+	var problem: String = str(build_function_data().get("problem", ""))
+	_show_problem("" if raw_name.is_empty() else problem)
+	_dialog.get_ok_button().disabled = not problem.is_empty()
 
 
 func _return_type_for_kind(kind: String) -> int:
@@ -578,6 +564,8 @@ func _on_confirmed() -> void:
 		_show_problem(str(data.get("problem")))
 		return
 	_dialog.hide()
+	if not _original_name.is_empty() and data == _opened_data:
+		return
 	function_confirmed.emit(data)
 
 

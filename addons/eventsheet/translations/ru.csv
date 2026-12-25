@@ -12124,3 +12124,24 @@ The image Godot shows for this class in the Scene dock and the Add Node dialog. 
 "Add-on classes this sheet owns a helper instance of, separated by commas.","Классы дополнений, экземпляром которых владеет лист; через запятую."
 Sibling behaviours this one needs. A warning badge shows when one is missing.,"Нужные соседние поведения. Если какого-то нет, появляется значок."
 Invert,Инвертировать
+The inputs the function takes. Double-click one to change or remove it.,Входные значения функции. Двойной щелчок меняет или удаляет значение.
+Shown in Add Action,Показывается в окне добавления действия
+"Godot's own documentation for this function, written above it as ## lines. BBCode is allowed; Shift+Enter starts a new line.",Собственная документация Godot для этой функции: строки ## над ней. Можно использовать BBCode; Shift+Enter начинает новую строку.
+Other sheets can use it,Доступна другим листам
+Edit Function,Изменить функцию
+"This sheet is not a tool, so the button will not run in the editor.","Этот лист не является инструментом, поэтому кнопка не сработает в редакторе."
+Shown when you hover it in the Inspector,Показывается при наведении в инспекторе
+Show in the Inspector,Показывать в инспекторе
+"Every look pictured, and this variable as the Inspector will show it.","Все варианты вида с картинками и то, как инспектор покажет эту переменную."
+Looks,Варианты вида
+"A function of this sheet called after the value is set. ""More…"" holds the rest: show and lock rules, a setter and a getter.","Функция этого листа, вызываемая после присвоения значения. Остальное в «Ещё…»: правила показа и блокировки, сеттер и геттер."
+More…,Ещё…
+Inspector Section,Раздел инспектора
+When It Changes,При изменении
+Run the button in the editor (Tool),Запускать кнопку в редакторе (Tool)
+The whole project,Весь проект
+Do nothing,Ничего не делать
+Call %s,Вызвать %s
+Belongs to,Принадлежит
+Keyword,Ключевое слово
+Share,Общий доступ

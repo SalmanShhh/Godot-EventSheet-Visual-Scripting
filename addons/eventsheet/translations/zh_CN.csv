@@ -12124,3 +12124,24 @@ The image Godot shows for this class in the Scene dock and the Add Node dialog. 
 "Add-on classes this sheet owns a helper instance of, separated by commas.",本表持有其辅助实例的扩展类，以逗号分隔。
 Sibling behaviours this one needs. A warning badge shows when one is missing.,此行为需要的同级行为。缺少时会显示警告标记。
 Invert,取反
+The inputs the function takes. Double-click one to change or remove it.,函数接收的输入。双击可修改或删除。
+Shown in Add Action,显示在“添加动作”中
+"Godot's own documentation for this function, written above it as ## lines. BBCode is allowed; Shift+Enter starts a new line.",此函数的 Godot 文档，以 ## 行写在函数上方。可使用 BBCode；Shift+Enter 换行。
+Other sheets can use it,其他工作表可以使用
+Edit Function,编辑函数
+"This sheet is not a tool, so the button will not run in the editor.",此工作表不是工具脚本，按钮在编辑器中不会运行。
+Shown when you hover it in the Inspector,在检查器中悬停时显示
+Show in the Inspector,在检查器中显示
+"Every look pictured, and this variable as the Inspector will show it.",所有外观的图示，以及检查器中此变量的样子。
+Looks,外观
+"A function of this sheet called after the value is set. ""More…"" holds the rest: show and lock rules, a setter and a getter.",赋值后调用的本工作表函数。其余内容（显示与锁定规则、setter 和 getter）在“更多…”中。
+More…,更多…
+Inspector Section,检查器分区
+When It Changes,当它改变时
+Run the button in the editor (Tool),在编辑器中运行按钮（Tool）
+The whole project,整个项目
+Do nothing,什么也不做
+Call %s,调用 %s
+Belongs to,属于
+Keyword,关键字
+Share,共享

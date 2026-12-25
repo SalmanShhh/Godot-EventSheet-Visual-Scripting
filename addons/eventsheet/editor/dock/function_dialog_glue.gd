@@ -61,16 +61,11 @@ func _open_function_dialog() -> void:
 	_function_dialog.open("", EventSheetFunctionDialog.starts_published(_dock._current_sheet))
 
 
-## What the dialog needs to know about the open sheet, told per open: whether it is an editor tool,
-## and the class-level picker category an uncategorised function lands under (only a named class
-## writes one, so an unnamed sheet passes none).
+## What the dialog needs to know about the open sheet, told per open: whether it runs in the editor.
 func _set_dialog_context() -> void:
 	var sheet: EventSheetResource = _dock._current_sheet
 	_function_dialog.set_tool_mode_context(sheet != null and sheet.tool_mode)
-	var class_category: String = ""
-	if sheet != null and not sheet.custom_class_name.strip_edges().is_empty():
-		class_category = sheet.addon_category
-	_function_dialog.set_sheet_category_context(class_category)
+	_function_dialog.set_preview_context(sheet != null and sheet.behavior_mode and sheet.previews)
 
 
 ## The right-click "New Function ▸" submenu entry point: opens the dialog pre-set to a kind and publish

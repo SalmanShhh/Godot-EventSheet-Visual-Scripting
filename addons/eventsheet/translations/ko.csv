@@ -12124,3 +12124,24 @@ The image Godot shows for this class in the Scene dock and the Add Node dialog. 
 "Add-on classes this sheet owns a helper instance of, separated by commas.",이 시트가 도우미 인스턴스를 가지는 애드온 클래스. 쉼표로 구분.
 Sibling behaviours this one needs. A warning badge shows when one is missing.,필요한 형제 동작. 없으면 경고 표시가 나타납니다.
 Invert,반전
+The inputs the function takes. Double-click one to change or remove it.,함수가 받는 입력입니다. 두 번 클릭하면 바꾸거나 지웁니다.
+Shown in Add Action,'동작 추가'에 표시됩니다
+"Godot's own documentation for this function, written above it as ## lines. BBCode is allowed; Shift+Enter starts a new line.","이 함수의 Godot 자체 문서로, 위에 ## 줄로 기록됩니다. BBCode를 쓸 수 있고 Shift+Enter로 줄을 바꿉니다."
+Other sheets can use it,다른 시트에서 사용할 수 있음
+Edit Function,함수 편집
+"This sheet is not a tool, so the button will not run in the editor.",이 시트는 도구가 아니므로 버튼이 편집기에서 실행되지 않습니다.
+Shown when you hover it in the Inspector,인스펙터에서 마우스를 올리면 표시됩니다
+Show in the Inspector,인스펙터에 표시
+"Every look pictured, and this variable as the Inspector will show it.","모든 모양의 그림과, 인스펙터에 보일 이 변수의 모습입니다."
+Looks,모양
+"A function of this sheet called after the value is set. ""More…"" holds the rest: show and lock rules, a setter and a getter.","값이 설정된 뒤 호출되는 이 시트의 함수입니다. 나머지(표시와 잠금 규칙, 세터와 게터)는 '더 보기…'에 있습니다."
+More…,더 보기…
+Inspector Section,인스펙터 구역
+When It Changes,바뀔 때
+Run the button in the editor (Tool),버튼을 편집기에서 실행(Tool)
+The whole project,프로젝트 전체
+Do nothing,아무것도 안 함
+Call %s,%s 호출
+Belongs to,소속
+Keyword,키워드
+Share,공유

@@ -4,6 +4,15 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: Create Function and Edit Function are one plain form
+
+- Name, Kind, Parameters with Add Parameter, Description, Share and the line of Code, with no heading, preview card or help panel, and no scrolling. What a field means is on its tooltip.
+- The Inspector button field is behind Advanced on every sheet, with one warning line where the sheet would not run it in the editor. Advanced opens by itself on a function that has a button.
+
+### Fixed: confirming Edit Function with nothing changed leaves the script as it was
+
+- One function of the input gestures showcase compiled differently after an edit window was confirmed untouched.
+
 ### Fixed: Compare, Match, the enum window and a long Code box
 
 - Compare, Match and Edit enum no longer carry explaining lines or headings that repeat the title; each field's help is its tooltip, and the line of code stays.

@@ -12124,3 +12124,24 @@ The image Godot shows for this class in the Scene dock and the Add Node dialog. 
 "Add-on classes this sheet owns a helper instance of, separated by commas.",このシートが補助インスタンスを持つアドオンクラス。カンマ区切り。
 Sibling behaviours this one needs. A warning badge shows when one is missing.,このビヘイビアに必要な兄弟ビヘイビア。欠けていると警告が出ます。
 Invert,反転
+The inputs the function takes. Double-click one to change or remove it.,関数が受け取る入力です。ダブルクリックで変更または削除します。
+Shown in Add Action,「アクションを追加」に表示されます
+"Godot's own documentation for this function, written above it as ## lines. BBCode is allowed; Shift+Enter starts a new line.",この関数の Godot 標準ドキュメントで、上に ## の行として書かれます。BBCode が使えます。Shift+Enter で改行します。
+Other sheets can use it,ほかのシートから使える
+Edit Function,関数を編集
+"This sheet is not a tool, so the button will not run in the editor.",このシートはツールではないため、ボタンはエディターで動きません。
+Shown when you hover it in the Inspector,インスペクターでマウスを重ねると表示されます
+Show in the Inspector,インスペクターに表示
+"Every look pictured, and this variable as the Inspector will show it.",すべての見た目の図と、インスペクターでのこの変数の表示です。
+Looks,見た目
+"A function of this sheet called after the value is set. ""More…"" holds the rest: show and lock rules, a setter and a getter.",値を設定した後に呼ばれる、このシートの関数です。残り（表示とロックの条件、セッターとゲッター）は「その他…」にあります。
+More…,その他…
+Inspector Section,インスペクターのセクション
+When It Changes,変化したとき
+Run the button in the editor (Tool),ボタンをエディターで実行（Tool）
+The whole project,プロジェクト全体
+Do nothing,何もしない
+Call %s,%s を呼び出す
+Belongs to,所属
+Keyword,キーワード
+Share,共有
