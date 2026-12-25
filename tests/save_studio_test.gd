@@ -1,12 +1,13 @@
-# Godot EventSheets - the Save studio's File and format, Save slots, Look inside and Player
-# settings tabs, and the Save System pack's Open Save Folder pair.
+# Godot EventSheets - the Saving Your Game window (What Gets Saved, Save File, Save Slots), the
+# Manual page that holds what its Player settings cards did, and the pack's Open Save Folder pair.
 #
 # Pins: the format choice carries the file ending with it; the settings are read off and written
 # onto the scene the SaveSystem global names (and a bare-script global is said, not edited); a slot
 # file names its slot and its saved time; a copy whose ending names another format is converted
 # through the pack's own backends; a save reads in plain words; the two new rows are what the pack
-# publishes; "For your players" hides an AUTHORED row through the reader's own hide list; and every
-# row the Player settings cards name is a row that exists, in the file the card says it uses.
+# publishes; "For your players" hides an AUTHORED row through the reader's own hide list; every row
+# the Manual page's player settings uses name is a row that exists; and opening the window changes
+# nothing, while a choice made in it is one undo step.
 @tool
 class_name SaveStudioTest
 extends RefCounted
@@ -17,7 +18,6 @@ const GUIDE := "res://docs/GUIDE-USING-THE-SAVE-STUDIO.md"
 static var dir: String = SUPPORT.own_path("save_studio_test/")
 const GAME_SETTINGS_PACK := "res://eventsheet_addons/game_settings/game_settings_addon.gd"
 const BINDINGS_MODULE := "res://addons/eventforge/registration/modules/controls_aces.gd"
-const REBIND_MODULE := "res://addons/eventforge/registration/modules/game_accessibility_aces.gd"
 
 
 static func run() -> bool:
@@ -26,7 +26,8 @@ static func run() -> bool:
 	all_passed = _settings_scene() and all_passed
 	all_passed = _copy_and_plain_words() and all_passed
 	all_passed = _open_save_folder_pair() and all_passed
-	all_passed = _player_settings_cards() and all_passed
+	all_passed = _player_settings_page() and all_passed
+	all_passed = _window_changes_nothing_by_itself() and all_passed
 	all_passed = _descriptions_and_slot_card() and all_passed
 	for file: String in DirAccess.get_files_at(dir):
 		DirAccess.remove_absolute(dir + file)
@@ -48,10 +49,10 @@ static func _formats_and_slots() -> bool:
 		["a bare-script global is not", studio.settings_scene("*res://eventsheet_addons/save_system/save_system_addon.gd"), ""],
 		["a slot file names its slot", studio.slot_number("save_12.json", "save_{slot}.cfg"), "12"],
 		["under a renamed pattern too", studio.slot_number("slot-3.dat", "slot-{slot}.dat"), "3"],
-		["a slot saved a minute ago reads as today", studio.slot_meta(now - 60, 2048, now).begins_with("Saved today at "), true],
-		["with its size", studio.slot_meta(now - 60, 2048, now).ends_with(" · 2.0 KB"), true],
-		["a slot saved yesterday says so", studio.slot_meta(now - 86400, 512, now).begins_with("Saved yesterday at "), true],
-		["a slot saved a minute before midnight is yesterday (the edge the old clock-based reading fell over at)", studio.slot_meta(1718409600 - bias - 60, 512, 1718409600 - bias + 30).begins_with("Saved yesterday at "), true],
+		["a slot saved a minute ago reads as today", studio.slot_when(now - 60, now).begins_with("Today at "), true],
+		["a slot saved yesterday says so", studio.slot_when(now - 86400, now).begins_with("Yesterday at "), true],
+		["a slot saved a minute before midnight is yesterday (the edge the old clock-based reading fell over at)", studio.slot_when(1718409600 - bias - 60, 1718409600 - bias + 30).begins_with("Yesterday at "), true],
+		["an older one reads its date", studio.slot_when(now - 86400 * 7, now).begins_with("2024-06-08 "), true],
 		["a copy's ending names its format", studio.format_for_extension("C:/backups/slot.json"), "json"],
 		["the binary ending is binary", studio.format_for_extension("user://save_0.sav"), "binary"],
 	])
@@ -138,55 +139,30 @@ static func _open_save_folder_pair() -> bool:
 	])
 
 
-## Every row a Player settings card names is a row that ships, and each file card names the file
-## those rows really write - the copy cannot drift from the vocabulary it teaches.
-static func _player_settings_cards() -> bool:
-	var words: String = ""
-	for use: Array in EventSheetSaveStudio.settings_uses():
-		for half: Array in [use[2], use[3]]:
-			for line: Array in half:
-				words += str(line[1]) + "\n"
-	var game_settings: String = FileAccess.get_file_as_string(GAME_SETTINGS_PACK)
-	var missing: Array = []
-	# The pack's rows read in their own sentence case ("Declare setting ..."), so the name is matched
-	# without regard to case.
-	for row: String in ["Declare Setting", "Load All Settings", "Apply All Settings", "On Setting Changed", "Changed Setting Is",
-			"Set Setting", "Save All Settings", "Apply Quality", "Apply With A Way Back", "Setting Value"]:
-		if not words.to_lower().contains(row.to_lower()) or not game_settings.contains("@ace_name(\"%s\")" % row):
-			missing.append(row)
-	if not words.contains("Rebind Control To") or not FileAccess.get_file_as_string(REBIND_MODULE).contains("\"Rebind Control To\""):
-		missing.append("Rebind Control To")
-	var bindings: String = FileAccess.get_file_as_string(BINDINGS_MODULE)
-	var files: Array = []
-	var cards: Array = EventSheetSaveStudio.settings_files()
-	for card: Array in cards:
-		files.append(card[1])
-	var uses: Array = EventSheetSaveStudio.settings_uses()
-	var switch: EventSheetPopupUI.ViewSwitch = EventSheetPopupUI.ViewSwitch.new(EventSheetPopupUI.ViewSwitch.BOTH,
-		{EventSheetPopupUI.ViewSwitch.SHEET: ["Events", "As rows."]})
-	var switch_words: Array = [(switch.buttons[EventSheetPopupUI.ViewSwitch.SHEET] as Button).text, switch.view]
-	switch.free()
-	# The Manual page holds the same uses and files the cards showed, so nothing is lost with the tab.
+## Every row the Manual page's player settings uses call is a row that ships, and the page names the
+## files those rows really write - the page cannot drift from the vocabulary it teaches.
+static func _player_settings_page() -> bool:
 	var page: String = FileAccess.get_file_as_string(GUIDE).replace("\r\n", "\n")
-	var unsaid: Array = []
-	for use: Array in uses:
-		if not page.contains("### %s\n" % use[0]) or not page.contains("```gdscript\n%s\n```" % use[4]):
-			unsaid.append(use[0])
-	for card: Array in cards:
-		if not page.contains("`%s`" % card[1]):
-			unsaid.append(card[1])
-	var ok_page: bool = SUPPORT.pins(NAME, [["the Manual page says every use and file the cards showed", unsaid, []]])
-	return ok_page and SUPPORT.pins(NAME, [
-		["every row the cards name ships", missing, []],
-		["the three files", files, ["user://save_0.cfg", "user://settings.cfg", "user://bindings.cfg"]],
+	var game_settings: String = FileAccess.get_file_as_string(GAME_SETTINGS_PACK)
+	var call: RegEx = RegEx.create_from_string("(?<![\\w/.])Settings\\.(\\w+)\\(")
+	var missing: Array = []
+	var called: Array = []
+	for found: RegExMatch in call.search_all(page):
+		called.append(found.get_string(1))
+		if not game_settings.contains("func %s(" % found.get_string(1)):
+			missing.append(found.get_string(1))
+	var bindings: String = FileAccess.get_file_as_string(BINDINGS_MODULE)
+	return SUPPORT.pins(NAME, [
+		["every Settings call the page shows ships", missing, []],
+		["and it shows the settings rows", ["declare_setting", "load_all_settings", "set_setting", "save_all_settings", "apply_quality", "keep_a_way_back"].filter(
+			func(method: String) -> bool: return not called.has(method)), []],
+		["the three files are named", ["user://save_0.cfg", "user://settings.cfg", "user://bindings.cfg"].filter(
+			func(path: String) -> bool: return not page.contains("`%s`" % path)), []],
 		["settings.cfg is the Game Settings pack's file", game_settings.contains("SETTINGS_FILE: String = \"user://settings.cfg\""), true],
 		["bindings.cfg is the bindings rows' file", bindings.contains("const BINDINGS_FILE := \"\\\"user://bindings.cfg\\\"\""), true],
-		["a view switch can say Events | Code | Both", switch_words, ["Events", "both"]],
-		# The Game Settings rows are read off the pack: the sheet's own reading, the template's own code.
-		["a pack row reads the way the sheet reads it", uses[0][3][0], ["Settings", "Declare setting \"master_volume\" default 80 kind percent"]],
-		["and its code is what its template writes", uses[0][4].contains("Settings.declare_setting(\"master_volume\", 80, \"percent\", \"\", \"\", \"\")"), true],
-		["a condition row becomes the use's if", uses[1][4], "func _on_setting_changed(setting_name: String, value: Variant) -> void:\n\tif Settings.changed_setting_is(\"master_volume\"):\n\t\tAudioServer.set_bus_volume_db(0, linear_to_db(value / 100.0))"],
-		["the settings sample is the file Godot writes", cards[1][3], "[settings]\n\nmaster_volume=80\nfullscreen=true\nquality=\"High\""],
+		["the documentation button names a page the Manual holds", EventSheetDocLibrary.has_page(str(
+			EventSheetDocExplain.resolve(EventSheetSaveStudio.MANUAL_PAGE).get("page_id", ""))), true],
+		["the section the documentation button opens is on the page", page.contains("\n## 6. Where each step is kept\n"), true],
 	])
 
 
@@ -205,4 +181,44 @@ static func _descriptions_and_slot_card() -> bool:
 		["the game's own values stay in the main table", split["game"], [PackedStringArray(["coins", "2"])]],
 		["the slot card's fields are set apart, named without the key", split["card"], [
 			PackedStringArray(["playtime", "3.87"]), PackedStringArray(["chapter", "Two"])]],
+	])
+
+
+## The window over a sheet: what it lists, that opening it changes nothing, that a choice is one undo
+## step, and that a variable saved the older way offers Update to Auto only then.
+static func _window_changes_nothing_by_itself() -> bool:
+	var dock: EventSheetDock = EventSheetEditor.new() as EventSheetDock
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.custom_class_name = "ZzSavingPlayer"
+	sheet.variables = {"coins": {"type": "int", "default": 0, "attributes": {"tooltip": "Coins picked up"}}}
+	dock.setup(sheet)
+	var studio: EventSheetSaveStudio = EventSheetSaveStudio.new()
+	studio.init(dock)
+	studio._build_window()
+	var before: String = str(EventSheetCompiler.echo(dock._current_sheet).get("output", ""))
+	studio._load_settings()
+	studio._refresh_what()
+	studio._refresh_slots()
+	studio._refresh_what()
+	var opened: String = str(EventSheetCompiler.echo(dock._current_sheet).get("output", ""))
+	var row: TreeItem = studio._variables.get_root().get_first_child()
+	var listed: Array = [row.get_text(0), row.get_text(1), row.get_text(2), studio._update.visible, studio._nothing.visible]
+	studio._choose_save("coins", "auto")
+	var chosen: String = studio._variables.get_root().get_first_child().get_text(2)
+	dock._on_undo_requested()
+	studio._refresh_what()
+	var undone: String = studio._variables.get_root().get_first_child().get_text(2)
+	dock.setup(EventSheetResource.new())
+	studio._refresh_what()
+	var empty: Array = [studio._variables.visible, studio._nothing.visible, studio._nothing.text.begins_with("Nothing is saved: ")]
+	var tabs: Array = [studio._tabs.get_tab_count(), studio._tabs.get_tab_title(0), studio._tabs.get_tab_title(1), studio._tabs.get_tab_title(2)]
+	studio._window.free()
+	dock.free()
+	return SUPPORT.pins(NAME, [
+		["three tabs", tabs, [3, "What Gets Saved", "Save File", "Save Slots"]],
+		["opening changes nothing", opened == before, true],
+		["one row per variable, with its choice", listed, ["coins", "Coins picked up", "Never", false, false]],
+		["a choice shows in the row", chosen, "Auto"],
+		["and one undo takes it back", undone, "Never"],
+		["a sheet that saves nothing says so", empty, [false, true, true]],
 	])

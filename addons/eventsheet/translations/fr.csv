@@ -12202,3 +12202,40 @@ Work It Out From the Editor,Déduire de l'éditeur
 Marks and badges,Marques et badges
 Bars around the sheet,Barres autour de la feuille
 Accent,Couleur d'accent
+Saving Your Game,Sauvegarder votre jeu
+What Gets Saved,Ce qui est sauvegardé
+Save File,Fichier de sauvegarde
+Save Slots,Emplacements
+The Save System pack is not installed.,Le pack Save System n'est pas installé.
+Open the Behaviour Library,Ouvrir la bibliothèque de comportements
+Keep Them in a Scene,Les garder dans une scène
+Format:,Format :
+Choose a Folder,Choisir un dossier
+Folder:,Dossier :
+"None, so players can read the file",Aucune : les joueurs peuvent lire le fichier
+Encryption key:,Clé de chiffrement :
+Backups:,Copies de secours :
+s (0 is off),s (0 = désactivé)
+Autosave every:,Sauvegarde auto toutes les :
+"The SaveSystem global is a script, so these cannot change here.",Le global SaveSystem est un script : ces réglages ne se changent pas ici.
+"The Save System is not a global yet, so these cannot change here.",Save System n'est pas encore un global : ces réglages ne se changent pas ici.
+File name: %s,Nom du fichier : %s
+Saved at once in %s. Undo does not work here.,Enregistré aussitôt dans %s. Annuler ne marche pas ici.
+Open Folder,Ouvrir le dossier
+Copy To...,Copier vers...
+Delete This Save,Supprimer cette sauvegarde
+Slot,Emplacement
+As text,En texte
+Not in a file,Pas dans un fichier
+What the selected node or a bundled pack would save.,Ce que sauvegarderait le nœud sélectionné ou un pack fourni.
+In %s:,Dans %s :
+A save of %s now:,Une sauvegarde de %s maintenant :
+Load menu card,Fiche du menu de chargement
+"The slot card, which the Save System keeps for the load menu.","La fiche de l'emplacement, que Save System garde pour le menu de chargement."
+Today at %s,Aujourd'hui à %s
+Yesterday at %s,Hier à %s
+Players Can Open Their Save Folder,Les joueurs peuvent ouvrir leur dossier de sauvegarde
+Object:,Objet :
+Where Each Step Is Kept (Manual),Où va chaque étape (Manuel)
+Save and Load,Sauvegarde et chargement
+Older style,Ancienne forme

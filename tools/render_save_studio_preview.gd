@@ -6,9 +6,8 @@
 @tool
 extends SceneTree
 
-## Each shot as [file name, tab, how far down the tab's scroll is].
-const SHOTS: Array = [["save_studio_what", 0, 0], ["save_studio_format", 1, 0], ["save_studio_slots", 2, 0],
-	["save_studio_peek", 3, 0], ["save_studio_player_settings", 4, 0], ["save_studio_player_uses", 4, 520]]
+## Each shot as [file name, tab].
+const SHOTS: Array = [["save_studio_what", 0], ["save_studio_format", 1], ["save_studio_slots", 2]]
 
 var _frames: int = 0
 var _studio: EventSheetSaveStudio = null
@@ -44,7 +43,7 @@ func _on_frame() -> void:
 		_studio.open()
 		_studio._window.size = Vector2i(840, 720)
 		_studio._window.position = Vector2i(20, 20)
-	# Six frames per tab: one to switch, the rest to lay out (the Player settings cards build on show).
+	# Six frames per tab: one to switch, the rest to lay out.
 	if _frames < 8 or (_frames - 8) % 6 != 0:
 		return
 	var shot: int = (_frames - 8) / 6
@@ -54,19 +53,6 @@ func _on_frame() -> void:
 		quit(0)
 		return
 	_studio._tabs.current_tab = int(SHOTS[shot][1])
-	var scroll: ScrollContainer = _first_scroll(_studio._tabs.get_current_tab_control())
-	if scroll != null:
-		scroll.scroll_vertical = int(SHOTS[shot][2])
-
-
-func _first_scroll(node: Node) -> ScrollContainer:
-	if node is ScrollContainer:
-		return node
-	for child: Node in node.get_children():
-		var found: ScrollContainer = _first_scroll(child)
-		if found != null:
-			return found
-	return null
 
 
 func _shoot(name: String) -> void:

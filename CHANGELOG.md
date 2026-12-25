@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: a plain Saving Your Game window
+
+- Three tabs instead of five: What Gets Saved, Save File and Save Slots. A variable's Save and Load choice is in its row, and one saved the older way reads Older style with Update to Auto beside the object.
+- Save Slots lists the slot files with what the chosen one holds beside them. The selected node and the bundled packs are the list's second group, Not in a file. Players Can Open Their Save Folder is a tick in the list's right-click menu.
+- Where each step is kept, the three files a game keeps for its player and the six recipes are on the Manual page the documentation button opens.
+
 ### Changed: a plain Theme Editor, and Reading Comfort in Editor Settings
 
 - The Theme Editor is the theme picker with Save, Save As and Revert, the sample sheet, and one filterable tree of names with Dark and Light values. A row's tooltip says what it does and the line it writes. Save is greyed for a look with no file.

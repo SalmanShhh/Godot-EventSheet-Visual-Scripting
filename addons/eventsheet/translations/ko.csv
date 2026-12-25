@@ -12202,3 +12202,40 @@ Work It Out From the Editor,편집기에서 계산
 Marks and badges,표시와 배지
 Bars around the sheet,시트 주변 막대
 Accent,강조색
+Saving Your Game,게임 저장하기
+What Gets Saved,저장되는 것
+Save File,저장 파일
+Save Slots,저장 슬롯
+The Save System pack is not installed.,Save System 팩이 설치되어 있지 않습니다.
+Open the Behaviour Library,비헤이비어 라이브러리 열기
+Keep Them in a Scene,씬에 보관하기
+Format:,형식:
+Choose a Folder,폴더 선택
+Folder:,폴더:
+"None, so players can read the file",없음 (플레이어가 파일을 읽을 수 있음)
+Encryption key:,암호화 키:
+Backups:,백업:
+s (0 is off),초 (0은 끔)
+Autosave every:,자동 저장 간격:
+"The SaveSystem global is a script, so these cannot change here.",SaveSystem 전역이 스크립트라서 여기서는 바꿀 수 없습니다.
+"The Save System is not a global yet, so these cannot change here.",Save System이 아직 전역이 아니라서 여기서는 바꿀 수 없습니다.
+File name: %s,파일 이름: %s
+Saved at once in %s. Undo does not work here.,%s에 바로 저장됩니다. 여기서는 실행 취소가 되지 않습니다.
+Open Folder,폴더 열기
+Copy To...,다음으로 복사...
+Delete This Save,이 저장 삭제
+Slot,슬롯
+As text,텍스트로
+Not in a file,파일에 없는 것
+What the selected node or a bundled pack would save.,선택한 노드나 포함된 팩이 저장할 내용입니다.
+In %s:,%s의 내용:
+A save of %s now:,지금 %s 저장 내용:
+Load menu card,불러오기 메뉴 카드
+"The slot card, which the Save System keeps for the load menu.",Save System이 불러오기 메뉴용으로 보관하는 슬롯 카드입니다.
+Today at %s,오늘 %s
+Yesterday at %s,어제 %s
+Players Can Open Their Save Folder,플레이어가 저장 폴더를 열 수 있음
+Object:,오브젝트:
+Where Each Step Is Kept (Manual),각 단계가 저장되는 곳 (매뉴얼)
+Save and Load,저장 및 불러오기
+Older style,이전 방식

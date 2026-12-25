@@ -12202,3 +12202,40 @@ Work It Out From the Editor,Vom Editor ableiten
 Marks and badges,Markierungen und Abzeichen
 Bars around the sheet,Leisten um das Blatt
 Accent,Akzent
+Saving Your Game,Dein Spiel speichern
+What Gets Saved,Was gespeichert wird
+Save File,Speicherdatei
+Save Slots,Spielstände
+The Save System pack is not installed.,Das Save-System-Paket ist nicht installiert.
+Open the Behaviour Library,Verhaltensbibliothek öffnen
+Keep Them in a Scene,In einer Szene ablegen
+Format:,Dateiformat:
+Choose a Folder,Ordner wählen
+Folder:,Ordner:
+"None, so players can read the file","Keiner, Spieler können die Datei lesen"
+Encryption key:,Schlüssel:
+Backups:,Sicherungen:
+s (0 is off),s (0 = aus)
+Autosave every:,Autospeichern alle:
+"The SaveSystem global is a script, so these cannot change here.","Das Global SaveSystem ist ein Skript, daher lässt sich hier nichts ändern."
+"The Save System is not a global yet, so these cannot change here.","Das Save System ist noch kein Global, daher lässt sich hier nichts ändern."
+File name: %s,Dateiname: %s
+Saved at once in %s. Undo does not work here.,Sofort in %s gespeichert. Rückgängig geht hier nicht.
+Open Folder,Ordner öffnen
+Copy To...,Kopieren nach...
+Delete This Save,Diesen Spielstand löschen
+Slot,Platz
+As text,Als Text
+Not in a file,Nicht in einer Datei
+What the selected node or a bundled pack would save.,Was der ausgewählte Node oder ein mitgeliefertes Paket speichern würde.
+In %s:,Inhalt von %s:
+A save of %s now:,Spielstand von %s jetzt:
+Load menu card,Karte fürs Lademenü
+"The slot card, which the Save System keeps for the load menu.","Die Slot-Karte, die das Save System für das Lademenü führt."
+Today at %s,Heute um %s
+Yesterday at %s,Gestern um %s
+Players Can Open Their Save Folder,Spieler können ihren Speicherordner öffnen
+Object:,Objekt:
+Where Each Step Is Kept (Manual),Wo jeder Schritt landet (Handbuch)
+Save and Load,Speichern und Laden
+Older style,Alte Form

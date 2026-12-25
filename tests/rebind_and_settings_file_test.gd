@@ -1,5 +1,5 @@
 # Godot EventSheets - the rebind capture's seams, the settings file path, the new wait row, the
-# Save Studio's two bindings paths and the Doctor's note about a Settings global that is not the pack.
+# The two bindings paths and the Doctor's note about a Settings global that is not the pack.
 @tool
 extends RefCounted
 
@@ -15,7 +15,6 @@ static func run() -> bool:
 	ok = _row_pins() and ok
 	ok = _file_round_trip() and ok
 	ok = _cancel_signal() and ok
-	ok = _studio_card() and ok
 	ok = _doctor_note(pack_source) and ok
 	ok = _saving_showcase_reads_back() and ok
 	return ok
@@ -113,17 +112,6 @@ static func _cancel_signal() -> bool:
 	return SUPPORT.pins(NAME, [
 		["stopping a listen says which control it was for, once", heard, ["rc_dash"]],
 		["and nothing is waiting afterwards", waiting, false],
-	])
-
-
-static func _studio_card() -> bool:
-	var cards: Array = EventSheetSaveStudio.settings_files()
-	var card: Array = cards[2]
-	return SUPPORT.pins(NAME, [
-		["the key bindings card names the Keyboard row's file", card[1], "user://bindings.cfg"],
-		["and the Settings pack's file and section", card[7], "user://settings.cfg [bindings]"],
-		["and says both in words", str(card[2]).contains("user://bindings.cfg") and str(card[2]).contains("user://settings.cfg") and str(card[2]).contains("[bindings]"), true],
-		["the other two cards stay as they were", [cards.size(), cards[1].size(), cards[0].size()], [3, 7, 7]],
 	])
 
 

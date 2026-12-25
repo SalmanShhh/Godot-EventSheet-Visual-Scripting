@@ -12202,3 +12202,40 @@ Work It Out From the Editor,根据编辑器推算颜色
 Marks and badges,标记和徽章
 Bars around the sheet,表格周围的工具栏
 Accent,强调色
+Saving Your Game,保存游戏
+What Gets Saved,保存哪些内容
+Save File,存档文件
+Save Slots,存档槽
+The Save System pack is not installed.,未安装 Save System 包。
+Open the Behaviour Library,打开行为库
+Keep Them in a Scene,保存到场景中
+Format:,格式：
+Choose a Folder,选择文件夹
+Folder:,文件夹：
+"None, so players can read the file",无，玩家可以读取该文件
+Encryption key:,加密密钥：
+Backups:,备份数：
+s (0 is off),秒（0 为关闭）
+Autosave every:,自动保存间隔：
+"The SaveSystem global is a script, so these cannot change here.",SaveSystem 全局是脚本，因此无法在此更改。
+"The Save System is not a global yet, so these cannot change here.",Save System 还不是全局，因此无法在此更改。
+File name: %s,文件名：%s
+Saved at once in %s. Undo does not work here.,立即保存到 %s。此处无法撤销。
+Open Folder,打开文件夹
+Copy To...,复制到...
+Delete This Save,删除此存档
+Slot,存档槽
+As text,以文本显示
+Not in a file,不在文件中
+What the selected node or a bundled pack would save.,所选节点或内置包将保存的内容。
+In %s:,%s 中：
+A save of %s now:,当前保存 %s 的结果：
+Load menu card,读档菜单卡片
+"The slot card, which the Save System keeps for the load menu.",Save System 为读档菜单保存的存档卡片。
+Today at %s,今天 %s
+Yesterday at %s,昨天 %s
+Players Can Open Their Save Folder,玩家可以打开存档文件夹
+Object:,对象：
+Where Each Step Is Kept (Manual),每一步保存在哪里（手册）
+Save and Load,保存与读取
+Older style,旧写法

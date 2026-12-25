@@ -19,17 +19,18 @@ const CHROME := 90.0
 const WORD_LIMITS: Dictionary = {"Welcome": 45, "Replace Object References": 8, "Parameters": 30, "Start": 6,
 	"Rename receipt": 6, "Sheet Type": 30,
 	"Compare": 20, "Edit Enum": 25, "Match": 30, "Create Function": 30, "Add Variable": 60,
-	"Theme Editor": 25, "Recolour All": 12}
+	"Theme Editor": 25, "Recolour All": 12,
+	"Saving your game": 40}
 
 ## Every window that did not keep the rules when they were written, and is not redone yet.
 const NOT_YET_REDONE: Array[String] = [
-	"Saving your game", "Words", "Docs Housekeeping", "Inspector Designer",
+	"Words", "Docs Housekeeping", "Inspector Designer",
 	"Lift Workbench", "Project View", "Optimise this sheet",
 	"Your game in other languages", "Scripts in event sheets",
 	"States", "Tidy behaviours",
 ]
 ## How long that list was at its longest.
-const MOST_NOT_REDONE := 11
+const MOST_NOT_REDONE := 10
 
 
 static func run() -> bool:
@@ -88,6 +89,7 @@ static func run() -> bool:
 	ok = _rename_and_sheet_type() and ok
 	ok = _compare_match_and_enum() and ok
 	ok = _theme_editor() and ok
+	ok = _saving_your_game() and ok
 	host.free()
 	return ok
 
@@ -142,6 +144,29 @@ static func _theme_editor() -> bool:
 	var ok: bool = _measure("Theme Editor", window._dialog)
 	ok = _measure("Recolour All", window._recolour_window) and ok
 	window._dialog.free()
+	dock.free()
+	return ok
+
+
+## Saving Your Game, each of its three tabs.
+static func _saving_your_game() -> bool:
+	var dock: EventSheetDock = EventSheetEditor.new() as EventSheetDock
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.variables = {"coins": {"type": "int", "default": 0}}
+	dock.setup(sheet)
+	var studio: EventSheetSaveStudio = EventSheetSaveStudio.new()
+	studio.init(dock)
+	studio._build_window()
+	studio._load_settings()
+	studio._refresh_what()
+	studio._refresh_slots()
+	var ok: bool = true
+	for tab: int in 3:
+		studio._tabs.current_tab = tab
+		for index: int in 3:
+			(studio._tabs.get_tab_control(index) as Control).visible = index == tab
+		ok = _measure("Saving your game", studio._window) and ok
+	studio._window.free()
 	dock.free()
 	return ok
 

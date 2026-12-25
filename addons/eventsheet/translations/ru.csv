@@ -12202,3 +12202,40 @@ Work It Out From the Editor,Вычислить по редактору
 Marks and badges,Метки и значки
 Bars around the sheet,Панели вокруг листа
 Accent,Акцент
+Saving Your Game,Сохранение игры
+What Gets Saved,Что сохраняется
+Save File,Файл сохранения
+Save Slots,Слоты сохранения
+The Save System pack is not installed.,Пакет Save System не установлен.
+Open the Behaviour Library,Открыть библиотеку поведений
+Keep Them in a Scene,Хранить их в сцене
+Format:,Формат:
+Choose a Folder,Выбрать папку
+Folder:,Папка:
+"None, so players can read the file","Нет, игроки смогут читать файл"
+Encryption key:,Ключ шифрования:
+Backups:,Резервные копии:
+s (0 is off),с (0 - выкл.)
+Autosave every:,Автосохранение каждые:
+"The SaveSystem global is a script, so these cannot change here.","Глобальный SaveSystem - это скрипт, поэтому здесь это не изменить."
+"The Save System is not a global yet, so these cannot change here.","Save System ещё не глобальный, поэтому здесь это не изменить."
+File name: %s,Имя файла: %s
+Saved at once in %s. Undo does not work here.,Сразу сохраняется в %s. Отмена здесь не работает.
+Open Folder,Открыть папку
+Copy To...,Копировать в...
+Delete This Save,Удалить это сохранение
+Slot,Слот
+As text,Как текст
+Not in a file,Не из файла
+What the selected node or a bundled pack would save.,Что сохранил бы выбранный узел или встроенный пакет.
+In %s:,В %s:
+A save of %s now:,Сохранение %s сейчас:
+Load menu card,Карточка меню загрузки
+"The slot card, which the Save System keeps for the load menu.","Карточка слота, которую Save System хранит для меню загрузки."
+Today at %s,Сегодня в %s
+Yesterday at %s,Вчера в %s
+Players Can Open Their Save Folder,Игроки могут открывать папку сохранений
+Object:,Объект:
+Where Each Step Is Kept (Manual),Где хранится каждый шаг (Справочник)
+Save and Load,Сохранение и загрузка
+Older style,Старый вид

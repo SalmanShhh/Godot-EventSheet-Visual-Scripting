@@ -9048,56 +9048,7 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "18c461a660bb3fe0328ca5660efd71b856bd89bef6ebefa2b787ddf193bb223b"
-			},
-			"name": "save-studio-what-gets-saved",
-			"steps": [
-				{
-					"do": "close_popups"
-				},
-				{
-					"do": "main_screen",
-					"value": "EventSheet"
-				},
-				{
-					"do": "open_sheet",
-					"path": "res://demo/showcase/options_and_quick_save/options_and_quick_save.gd"
-				},
-				{
-					"do": "wait_sheet",
-					"path": "res://demo/showcase/options_and_quick_save/options_and_quick_save.gd"
-				},
-				{
-					"do": "close_other_tabs",
-					"path": "res://demo/showcase/options_and_quick_save/options_and_quick_save.gd"
-				},
-				{
-					"do": "clear_status"
-				},
-				{
-					"do": "dock_path_call",
-					"frames": 40.0,
-					"path": "_save_studio.open"
-				},
-				{
-					"do": "wait",
-					"frames": 20.0
-				}
-			],
-			"target": "docs/images/save-studio-what-gets-saved.png"
-		},
-		{
-			"batch": "final",
-			"cleanup": [
-				{
-					"do": "close_popups"
-				}
-			],
-			"crop": "popup",
-			"fingerprint": {
-				"godot": "4.7-stable (official)",
-				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "3d6f366a5eab1b4fb0155df78a59e6b00a130f12a1c600580906d3488630bec6"
+				"png": "6b93b6f189391fdafd37f5f80bb61aa6d2e75563646267d4fbbea46765e589af"
 			},
 			"name": "save-studio",
 			"steps": [
@@ -9129,13 +9080,6 @@
 					"path": "_save_studio.open"
 				},
 				{
-					"do": "popup_size",
-					"frame": true,
-					"frames": 30.0,
-					"height": 1010.0,
-					"width": 900.0
-				},
-				{
 					"do": "wait",
 					"frames": 20.0
 				}
@@ -9153,7 +9097,7 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "b26c6c6c58e51d7e88c9eb1271a841df452f6035906fd2716da053c628ee78b3"
+				"png": "b72fa4d585e1f1b85b18a2b5f601ce03b45ba3317936d661474a403419b597ea"
 			},
 			"name": "save-studio-file-and-format",
 			"steps": [
@@ -9208,11 +9152,10 @@
 				}
 			],
 			"crop": "popup",
-			"crop_height": 500.0,
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "4e24c286b5ddd2ec4b8a364c7c36de08f16c1c38e53bd0d49e1dd89e37a40e3c"
+				"png": "0ba868df4ae514ceb0bfd8e7b7ede495f0a50724b47205abb73c72e2c6fccd3d"
 			},
 			"name": "save-studio-save-slots",
 			"steps": [

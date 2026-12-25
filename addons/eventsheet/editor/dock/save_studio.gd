@@ -1,24 +1,21 @@
 @tool
 class_name EventSheetSaveStudio
 extends RefCounted
-# Saving your game (Tools menu, "Save Studio"), one tab each: What gets saved (a Save choice per
-# variable, which compiler/save_choices.gd turns into code), File and format (the Save System node's
-# own settings, on the scene the SaveSystem autoload names), Save slots (the files in user://), Look
-# inside a save (a slot, the selected node or a pack, in plain words) and Player settings (the
-# settings.cfg and bindings.cfg files kept apart from the slots). Everything shown is read through
-# the shipping code - the Save System's backends, Godot's ConfigFile, the Game Settings pack's own
-# rows - so the window cannot drift from what a game really writes.
+# Saving Your Game (Tools menu, "Save Studio"), three tabs: What Gets Saved (one Save and Load choice
+# per variable, which compiler/save_choices.gd turns into code), Save File (the Save System node's own
+# settings, on the scene the SaveSystem autoload names) and Save Slots (the files in user:// and what
+# each holds, or what the selected node or a bundled pack would save). Everything shown is read through
+# the shipping code - the Save System's backends and Godot's ConfigFile - so the window cannot drift
+# from what a game really writes. Which step writes which file, and the files a game keeps apart from
+# the slots, are a Manual page, opened by the documentation button on the first tab.
 #
 # A script that still carries the code an older Remember Between Runs wrote shows those variables as
-# remembered in the older style, with Update to Auto: one undo step, the same file and keys.
+# the older style, with Update to Auto: one undo step, the same file and keys.
 #
 # The seam this window teaches: a node joins a save by exposing `save_state() -> Dictionary` and
 # `load_state(state: Dictionary)`. No base class, no registration - the Save System duck-types it.
 
 const SAVE_SYSTEM_SCRIPT: String = "res://eventsheet_addons/save_system/save_system_addon.gd"
-const GAME_SETTINGS_SCRIPT: String = "res://eventsheet_addons/game_settings/game_settings_addon.gd"
-## The built-in bindings rows, whose BINDINGS_FILE names the file Save Bindings writes.
-const BINDINGS_MODULE: String = "res://addons/eventforge/registration/modules/controls_aces.gd"
 const SAVE_AUTOLOAD: String = "SaveSystem"
 ## Where the Save System keeps the snapshot of every node in its persist group, keyed by node path.
 const PERSIST_KEY: String = "__persist"
@@ -40,41 +37,56 @@ const OPEN_FOLDER_ACE: String = "method:open_save_folder"
 const SMALL_PROMPT_PATH: String = "res://addons/eventsheet/editor/small_prompt.gd"
 const SAVE_CHOICES := preload("res://addons/eventforge/compiler/save_choices.gd")
 const NativeVariableMarks := preload("res://addons/eventsheet/editor/interaction/native_variable_marks.gd")
-## The Save dropdown's choices in their order; "" is Never, which stores nothing.
+## The Save and Load choices in their order; "" is Never, which stores nothing.
 const SAVE_CHOICE_ORDER: PackedStringArray = ["", "auto", "load", "save", "manual"]
 ## What an older version wrote for Remember Between Runs: its load and store functions, and the boot
 ## member that runs them.
 const OLDER_STYLE: PackedStringArray = ["_ef_recall_remembered", "_ef_store_remembered", "__ef_remember_boot"]
 
+## The Manual page, and its section, that the documentation button opens.
+const MANUAL_PAGE: String = "guide:GUIDE-USING-THE-SAVE-STUDIO"
+const MANUAL_SECTION: String = "6-where-each-step-is-kept"
+
 var _dock: Control = null
-var _window: Window = null
+var _window: AcceptDialog = null
 var _tabs: TabContainer = null
 var _settings: Dictionary = {}
-var _format_pick: OptionButton = null
-var _file_name: Label = null
-## The folder, key, backups and autosave fields, keyed by the Save System property each one writes.
-var _form: EventSheetFieldForm = null
-var _format_preview: CodeEdit = null
-var _preview_title: Label = null
-var _scene_note: EventSheetPopupUI.StateNote = null
+
+# What Gets Saved.
+var _object: OptionButton = null
+var _update: Button = null
+var _manual: Button = null
+var _variables: Tree = null
+var _nothing: Label = null
+var _choice_menu: PopupMenu = null
+var _choosing: String = ""
+
+# Save File.
+var _missing: VBoxContainer = null
+var _file_side: VBoxContainer = null
+var _reason: Label = null
 var _scene_button: Button = null
-var _slot_rows: VBoxContainer = null
-var _players_open: CheckBox = null
-var _players_detail: Label = null
-var _peek_pick: OptionButton = null
-var _peek_tab: Control = null
-var _peek_sources: Array = []
-var _peek_heading: Label = null
-var _peek_table: Control = null
-var _peek_file: CodeEdit = null
-var _settings_views: Array = []
-var _what_object_picker: OptionButton = null
-var _what_rows: GridContainer = null
-var _what_summary: Label = null
-## The offer under the rows when the sheet still carries the older Remember Between Runs code.
-var _older_box: HBoxContainer = null
-var _older_note: Label = null
-var _where_kept: VBoxContainer = null
+var _format_pick: OptionButton = null
+var _folder: LineEdit = null
+var _folder_button: Button = null
+var _key: LineEdit = null
+var _backups: SpinBox = null
+var _autosave: SpinBox = null
+var _undo_note: Label = null
+
+# Save Slots.
+var _slots: Tree = null
+var _no_slots: Label = null
+var _slot_menu: PopupMenu = null
+var _copy: Button = null
+var _delete: Button = null
+var _heading: Label = null
+var _as_text: CheckBox = null
+var _values: Tree = null
+var _no_values: Label = null
+var _raw: CodeEdit = null
+var _packs: PackedStringArray = PackedStringArray()
+var _others_folded: bool = true
 
 
 func init(dock: Control) -> void:
@@ -113,82 +125,44 @@ static func format_label(fmt: String) -> String:
 func open() -> void:
 	if _window == null:
 		_build_window()
+	_packs = EventSheets.save_capable_scripts()
 	_load_settings()
 	_refresh_what()
 	_refresh_slots()
-	_refresh_peek_sources()
-	EventSheetWindowPlacement.popup_centered(_window, Vector2i(EventSheetPalette.scaled(900), EventSheetPalette.scaled(680)))
+	EventSheetWindowPlacement.popup_centered(_window, Vector2i(EventSheetPalette.scaled(740), EventSheetPalette.scaled(440)))
 
 
 # ── Window construction ─────────────────────────────────────────────────────────────
 
 
 func _build_window() -> void:
-	_window = Window.new()
-	_window.title = EventSheetL10n.translate("Saving your game")
-	_window.close_requested.connect(func() -> void: _window.hide())
+	_window = AcceptDialog.new()
+	_window.title = EventSheetL10n.translate("Saving Your Game")
+	_window.ok_button_text = EventSheetL10n.translate("Close")
+	_window.visible = false
+	# Not exclusive: the sheet and the Manual stay usable beside it.
+	_window.exclusive = false
+	_tabs = TabContainer.new()
+	for page: Array in [[EventSheetL10n.translate("What Gets Saved"), _build_what_tab()],
+			[EventSheetL10n.translate("Save File"), _build_file_tab()],
+			[EventSheetL10n.translate("Save Slots"), _build_slots_tab()]]:
+		_tabs.add_child(page[1])
+		_tabs.set_tab_title(_tabs.get_tab_count() - 1, str(page[0]))
+	_window.add_child(_tabs)
+	_dock.add_child(_window)
 	# Coming back to the window: an undo or a choice made from the sheet, or new slots a game run wrote.
 	_window.focus_entered.connect(func() -> void:
 		_refresh_what()
 		_refresh_slots())
-	_tabs = TabContainer.new()
-	for page: Control in [_build_what_tab(), _build_file_tab(), _build_slots_tab(), _build_peek_tab(), _build_player_settings_tab()]:
-		_tabs.add_child(page)
-		_tabs.set_tab_title(_tabs.get_tab_count() - 1, str(page.get_meta("title")))
-	var body: VBoxContainer = EventSheetPopupUI.form_box()
-	body.add_child(EventSheetPopupUI.hint_label(EventSheetL10n.translate("Choose what to remember between play sessions, then save and load from your events with the Save System's actions.")))
-	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(_tabs)
-	_window.add_child(EventSheetPopupUI.window_body(body))
-	_dock.add_child(_window)
 
 
-## A tab's column, carrying its (translated) title for the tab bar.
-func _tab(title: String) -> VBoxContainer:
-	var box: VBoxContainer = EventSheetPopupUI.form_box()
-	box.set_meta("title", title)
-	return box
-
-
-static func _muted(text: String, wrap_width: float = EventSheetPopupUI.HINT_WRAP_WIDTH) -> Label:
-	var label: Label = EventSheetPopupUI.hint_label(text, wrap_width)
-	label.modulate = Color.WHITE
-	label.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
-	return label
-
-
-## A plain label, in one of the window kit's text colours when `color` is given.
-static func _label(text: String, color: Color = Color(0.0, 0.0, 0.0, 0.0)) -> Label:
+static func _muted(text: String) -> Label:
 	var label: Label = Label.new()
 	label.text = text
-	if color.a > 0.0:
-		label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = EventSheetPalette.scaled_f(200.0)
 	return label
-
-
-static func _code_box(lines_high: float) -> CodeEdit:
-	var code: CodeEdit = CodeEdit.new()
-	EventSheetPopupUI.configure_code_editor(code)
-	code.editable = false
-	code.custom_minimum_size = Vector2(0.0, EventSheetPalette.scaled_f(18.0 * lines_high))
-	code.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	return code
-
-
-## `content` in a scroll that only scrolls down and takes the tab's spare height.
-static func _scrolled(content: Control) -> ScrollContainer:
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.add_child(content)
-	return scroll
-
-
-## A card that takes the width it is given.
-static func _card(content: Control) -> PanelContainer:
-	var panel: PanelContainer = EventSheetPopupUI.panel_section(content)
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return panel
 
 
 static func _button(text: String, pressed: Callable) -> Button:
@@ -198,58 +172,121 @@ static func _button(text: String, pressed: Callable) -> Button:
 	return button
 
 
-# ── File and format: the Save System node's own settings ────────────────────────────
+## A button that is only an icon: its words are its tooltip and its name for a screen reader.
+static func _icon_button(icon_name: String, words: String, pressed: Callable) -> Button:
+	var button: Button = Button.new()
+	button.flat = true
+	button.icon = EventSheetEditorIcons.icon(icon_name)
+	button.tooltip_text = words
+	button.accessibility_name = words
+	button.pressed.connect(pressed)
+	return button
+
+
+## True for the two ways a keyboard asks for a list's menu: the Menu key and Shift+F10.
+static func _asks_for_menu(event: InputEvent) -> bool:
+	var key: InputEventKey = event as InputEventKey
+	return key != null and key.pressed and not key.echo \
+		and (key.keycode == KEY_MENU or (key.keycode == KEY_F10 and key.shift_pressed))
+
+
+# ── Save File: the Save System node's own settings ──────────────────────────────────
 
 
 func _build_file_tab() -> Control:
-	var box: VBoxContainer = _tab(EventSheetL10n.translate("File and format"))
-	box.add_child(_muted(EventSheetL10n.translate("How the save files are written. These are the Save System node's own settings, so they also show in its Inspector.")))
-	_scene_note = EventSheetPopupUI.StateNote.new()
-	box.add_child(_scene_note)
-	_scene_button = _button(EventSheetL10n.translate("Keep them in a scene"), _keep_settings_in_scene)
-	_scene_button.tooltip_text = EventSheetL10n.translate("Saves the Save System node as save_system.tscn and points the SaveSystem global at it, so its settings can change here and in the Inspector.")
+	var page: VBoxContainer = EventSheetPopupUI.form_box()
+	_missing = EventSheetPopupUI.form_box()
+	_missing.add_child(_muted(EventSheetL10n.translate("The Save System pack is not installed.")))
+	var library: Button = _button(EventSheetL10n.translate("Open the Behaviour Library"), func() -> void:
+		_window.hide()
+		_dock.open_library_pack("save_system"))
+	library.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_missing.add_child(library)
+	page.add_child(_missing)
+	_file_side = EventSheetPopupUI.form_box()
+	page.add_child(_file_side)
+	_reason = _muted("")
+	_file_side.add_child(_reason)
+	_scene_button = _button(EventSheetL10n.translate("Keep Them in a Scene"), _keep_settings_in_scene)
+	_scene_button.tooltip_text = EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate("Saves the Save System node as save_system.tscn and points the SaveSystem global at it, so its settings can change here and in the Inspector."))
 	_scene_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	box.add_child(_scene_button)
-	_format_pick = EventSheetPopupUI.described_option()
+	_file_side.add_child(_scene_button)
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	_file_side.add_child(grid)
+	_format_pick = OptionButton.new()
 	for fmt: String in FORMATS:
 		EventSheetPopupUI.add_described_item(_format_pick, format_label(fmt), format_description(fmt), fmt)
 	_format_pick.item_selected.connect(func(index: int) -> void: _choose_format(str(_format_pick.get_item_metadata(index))))
-	box.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("File format"),
-		EventSheetPopupUI.described_field(_format_pick), EventSheetPopupUI.LABEL_MIN_WIDTH,
-		EventSheetL10n.translate("The kind of file each save slot is written as.")))
-	_file_name = Label.new()
-	var mono: Font = EventSheetPopupUI.editor_font("doc_source")
-	if mono != null:
-		_file_name.add_theme_font_override("font", mono)
-	box.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("File name"), _file_name,
-		EventSheetPopupUI.LABEL_MIN_WIDTH, EventSheetL10n.translate("Each slot gets its own file; the number is the slot. The ending follows the format.")))
-	var fields: Array[EventSheetFieldSpec] = [
-		EventSheetPopupUI.text_field("save_directory", EventSheetL10n.translate("Folder")).tooltip(
-			EventSheetL10n.translate("Where save files go. user:// is the player's own data folder.")),
-		EventSheetPopupUI.text_field("encryption_key", EventSheetL10n.translate("Encryption key")).placeholder(
-			EventSheetL10n.translate("(none: the file stays readable)")).tooltip(
-			EventSheetL10n.translate("Optional. With a key, the file is encrypted, so players cannot read or edit it in a text editor.")),
-		EventSheetPopupUI.number_field("backup_count", EventSheetL10n.translate("Backups to keep")).at_most(50.0).stepping(1.0, true).tooltip(
-			EventSheetL10n.translate("How many older copies of each slot to keep, for Restore Slot From Backup.")),
-		EventSheetPopupUI.number_field("autosave_interval", EventSheetL10n.translate("Autosave every")).at_most(600.0).tooltip(
-			EventSheetL10n.translate("Save by itself every few seconds. 0 means only when your events say Save Game.")),
-	]
-	_form = EventSheetPopupUI.form(box, fields, "Save studio")
-	(_form.control("autosave_interval") as SpinBox).suffix = EventSheetL10n.translate("seconds (0 = off)")
+	_field(grid, EventSheetL10n.translate("Format:"), _format_pick, "")
+	_folder = LineEdit.new()
+	_folder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_folder_button = _icon_button("Folder", EventSheetL10n.translate("Choose a Folder"), _browse_folder)
+	var folder_row: HBoxContainer = HBoxContainer.new()
+	folder_row.add_child(_folder)
+	folder_row.add_child(_folder_button)
+	var folder_help: String = EventSheetL10n.translate("Where save files go. user:// is the player's own data folder.")
+	_folder.tooltip_text = folder_help
+	_field(grid, EventSheetL10n.translate("Folder:"), folder_row, folder_help)
+	_key = LineEdit.new()
+	_key.placeholder_text = EventSheetL10n.translate("None, so players can read the file")
+	_field(grid, EventSheetL10n.translate("Encryption key:"), _key,
+		EventSheetL10n.translate("Optional. With a key, the file is encrypted, so players cannot read or edit it in a text editor."))
+	_backups = _counter(50.0, 1.0)
+	_field(grid, EventSheetL10n.translate("Backups:"), _backups,
+		EventSheetL10n.translate("How many older copies of each slot to keep, for Restore Slot From Backup."))
+	_autosave = _counter(600.0, 1.0)
+	_autosave.suffix = EventSheetL10n.translate("s (0 is off)")
+	_field(grid, EventSheetL10n.translate("Autosave every:"), _autosave,
+		EventSheetL10n.translate("Save by itself every few seconds. 0 means only when your events say Save Game."))
 	# A typed setting is written when it is submitted or left; a number as soon as it changes.
-	for property: String in _form.field_ids():
-		var field: Control = _form.control(property)
-		if field is LineEdit:
-			(field as LineEdit).text_submitted.connect(func(_text: String) -> void: _write_field(property))
-			field.focus_exited.connect(_write_field.bind(property))
-		else:
-			(field as SpinBox).value_changed.connect(func(_value: float) -> void: _write_field(property))
-	_preview_title = EventSheetPopupUI.small_caps_label("", EventSheetPopupUI.muted_text_color())
-	box.add_child(_preview_title)
-	_format_preview = _code_box(6.0)
-	box.add_child(_format_preview)
-	box.add_child(_muted(EventSheetL10n.translate("Each change is saved into the Save System's scene at once; change it back here or in its Inspector to undo it.")))
+	for typed: Array in [[_folder, "save_directory"], [_key, "encryption_key"]]:
+		var edit: LineEdit = typed[0]
+		edit.text_submitted.connect(func(_text: String) -> void: _write_field(typed[1], edit.text.strip_edges()))
+		edit.focus_exited.connect(func() -> void: _write_field(typed[1], edit.text.strip_edges()))
+	for counted: Array in [[_backups, "backup_count"], [_autosave, "autosave_interval"]]:
+		(counted[0] as SpinBox).value_changed.connect(func(value: float) -> void: _write_field(counted[1], value))
+	_undo_note = _muted("")
+	_file_side.add_child(_undo_note)
+	return page
+
+
+static func _counter(most: float, step: float) -> SpinBox:
+	var box: SpinBox = SpinBox.new()
+	box.max_value = most
+	box.step = step
+	box.allow_greater = true
 	return box
+
+
+## One named field of the Save File grid; its help is the tooltip of the name and of the field.
+static func _field(grid: GridContainer, words: String, field: Control, help: String) -> void:
+	var label: Label = Label.new()
+	label.text = words
+	if not help.is_empty():
+		label.tooltip_text = EventSheetPopupUI.wrapped_tooltip(help)
+		label.mouse_filter = Control.MOUSE_FILTER_STOP
+		if field.tooltip_text.is_empty():
+			field.tooltip_text = label.tooltip_text
+	field.accessibility_name = words.trim_suffix(":")
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_child(label)
+	grid.add_child(field)
+
+
+## The folder button: a folder inside the player's data folder, written like a typed one.
+func _browse_folder() -> void:
+	var browser: EditorFileDialog = EditorFileDialog.new()
+	browser.file_mode = EditorFileDialog.FILE_MODE_OPEN_DIR
+	browser.access = EditorFileDialog.ACCESS_USERDATA
+	browser.title = EventSheetL10n.translate("Choose a Folder")
+	browser.dir_selected.connect(func(path: String) -> void:
+		_folder.text = path
+		_write_field("save_directory", path)
+		browser.queue_free())
+	browser.canceled.connect(browser.queue_free)
+	_window.add_child(browser)
+	EventSheetWindowPlacement.popup_centered_ratio(browser, 0.5)
 
 
 ## Where the Save System's settings live: the scene the SaveSystem autoload names, or "" when the
@@ -339,33 +376,45 @@ func _load_settings() -> void:
 	var scene_path: String = _scene_path()
 	_settings = read_settings(scene_path)
 	var installed: bool = ResourceLoader.exists(SAVE_SYSTEM_SCRIPT)
-	if not installed:
-		_scene_note.say(EventSheetL10n.translate("The Save System pack is not installed (eventsheet_addons/save_system/)."))
-	elif scene_path.is_empty() and ProjectSettings.has_setting("autoload/%s" % SAVE_AUTOLOAD):
-		_scene_note.say(EventSheetL10n.translate("The SaveSystem global is its script, so these are the pack's defaults and cannot change here. Keep them in a scene to change them here and in the Inspector."), EventSheetPopupUI.TONE_WARNING)
-	elif scene_path.is_empty():
-		_scene_note.say(EventSheetL10n.translate("The Save System is not a global yet, so these are the pack's defaults. Keep them in a scene: it is added to Project Settings > Globals as SaveSystem."), EventSheetPopupUI.TONE_WARNING)
-	else:
-		# The fields below write into the scene as they change; say so before one is touched.
-		_scene_note.say(EventSheetL10n.translate("Each change is saved into %s at once. Ctrl+Z does not take it back.") % scene_path.get_file(), EventSheetPopupUI.TONE_WARNING)
-	_scene_button.visible = scene_path.is_empty() and installed
+	_missing.visible = not installed
+	_file_side.visible = installed
 	var editable: bool = not scene_path.is_empty()
+	_reason.visible = not editable
+	_scene_button.visible = not editable
+	_reason.text = EventSheetL10n.translate("The SaveSystem global is a script, so these cannot change here.") \
+		if ProjectSettings.has_setting("autoload/%s" % SAVE_AUTOLOAD) \
+		else EventSheetL10n.translate("The Save System is not a global yet, so these cannot change here.")
 	var fmt: String = str(_settings.get("format", "config"))
 	EventSheetPopupUI.select_option(_format_pick, format_label(fmt))
-	EventSheetPopupUI.follow_description(_format_pick)
 	_format_pick.disabled = not editable
-	for property: String in _form.field_ids():
-		var field: Control = _form.control(property)
-		field.set("editable", editable)
-		if field is SpinBox:
-			(field as SpinBox).set_value_no_signal(float(_settings.get(property, 0)))
-		else:
-			(field as LineEdit).text = str(_settings.get(property, ""))
 	var file_name: String = _pattern().replace("{slot}", "0")
-	_file_name.text = file_name
-	# Upper case like every small-caps heading, but the file name reads exactly as written.
-	_preview_title.text = EventSheetL10n.translate("What %s looks like in this format").to_upper().replace("%S", "%s") % file_name
-	_format_preview.text = EventSheets.preview_save(SAMPLE_STATE, fmt, "player")
+	_format_pick.tooltip_text = "%s\n\n%s\n\n%s" % [EventSheetPopupUI.wrapped_tooltip(format_description(fmt)),
+		EventSheetL10n.translate("File name: %s") % file_name,
+		_short_lines(EventSheets.preview_save(SAMPLE_STATE, fmt, "player"))] if installed else ""
+	for edit: LineEdit in [_folder, _key]:
+		edit.editable = editable
+	_folder_button.disabled = not editable
+	_folder.text = str(_settings.get("save_directory", "user://"))
+	_key.text = str(_settings.get("encryption_key", ""))
+	for counted: Array in [[_backups, "backup_count"], [_autosave, "autosave_interval"]]:
+		(counted[0] as SpinBox).editable = editable
+		var held: float = float(_settings.get(counted[1], 0))
+		# Whole numbers read whole ("60 s"); a fraction the scene holds is still shown as it is.
+		(counted[0] as SpinBox).step = 1.0 if is_equal_approx(held, roundf(held)) else 0.01
+		(counted[0] as SpinBox).set_value_no_signal(held)
+	_undo_note.visible = editable
+	_undo_note.text = EventSheetL10n.translate("Saved at once in %s. Undo does not work here.") % scene_path.get_file()
+
+
+## A sample cut to what a tooltip can show: a few lines, none wider than one.
+static func _short_lines(text: String, most: int = 10, width: int = 64) -> String:
+	var lines: PackedStringArray = text.strip_edges().split("\n")
+	var kept: PackedStringArray = PackedStringArray()
+	for line: String in lines.slice(0, most):
+		kept.append(line if line.length() <= width else line.left(width) + "...")
+	if lines.size() > most:
+		kept.append("...")
+	return "\n".join(kept)
 
 
 func _choose_format(fmt: String) -> void:
@@ -373,12 +422,9 @@ func _choose_format(fmt: String) -> void:
 		_write("format", fmt)
 
 
-## Writes what one of the form's fields now says, when it can be written and differs from the scene's.
-func _write_field(property: String) -> void:
-	var value: Variant = _form.value(property)
-	if value is String:
-		value = (value as String).strip_edges()
-	if _form.control(property).get("editable") and differs(value, _settings.get(property, "")):
+## Writes what a field now says, when it can be written and differs from the scene's.
+func _write_field(property: String, value: Variant) -> void:
+	if not _scene_path().is_empty() and differs(value, _settings.get(property, "")):
 		_write(property, value)
 
 
@@ -419,41 +465,85 @@ func _keep_settings_in_scene_as(global_name: String) -> void:
 	_load_settings()
 
 
-# ── Save slots ─────────────────────────────────────────────────────────────────────
+# ── Save Slots ─────────────────────────────────────────────────────────────────────
 
 
 func _build_slots_tab() -> Control:
-	var box: VBoxContainer = _tab(EventSheetL10n.translate("Save slots"))
-	box.add_child(_muted(EventSheetL10n.translate("Each save slot is one file on the player's computer. Saves live in Godot's user:// folder, not in your project.")))
-	_slot_rows = EventSheetPopupUI.form_box()
-	_slot_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_child(_scrolled(_slot_rows))
-	var actions: HBoxContainer = HBoxContainer.new()
-	actions.add_child(_button(EventSheetL10n.translate("Open the save folder"), func() -> void:
+	var split: HSplitContainer = HSplitContainer.new()
+	var left: VBoxContainer = EventSheetPopupUI.form_box()
+	left.custom_minimum_size.x = EventSheetPalette.scaled_f(360.0)
+	split.add_child(left)
+	var bar: HBoxContainer = HBoxContainer.new()
+	bar.add_child(_button(EventSheetL10n.translate("Open Folder"), func() -> void:
 		OS.shell_show_in_file_manager(ProjectSettings.globalize_path(_save_directory()))))
-	# Which slot to copy is asked in the button's own list, filled from the folder as it opens.
-	var copy_out: MenuButton = MenuButton.new()
-	copy_out.text = EventSheetL10n.translate("Copy a slot out…")
-	copy_out.flat = false
-	copy_out.about_to_popup.connect(func() -> void:
-		copy_out.get_popup().clear()
-		for path: String in _slot_paths():
-			copy_out.get_popup().add_item(path.get_file()))
-	copy_out.get_popup().index_pressed.connect(func(index: int) -> void:
-		_copy_slot_out(_save_directory().path_join(copy_out.get_popup().get_item_text(index))))
-	actions.add_child(copy_out)
-	box.add_child(actions)
-	var players: VBoxContainer = EventSheetPopupUI.form_box()
-	players.add_child(EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("For your players, in the game"), EventSheetPopupUI.muted_text_color()))
-	_players_open = CheckBox.new()
-	_players_open.text = EventSheetL10n.translate("Players can open their save folder")
-	_players_open.toggled.connect(_set_players_open)
-	players.add_child(_players_open)
-	players.add_child(_muted(EventSheetL10n.translate("Adds an Open Save Folder action. A button in your menu can then show players the folder that holds their saves in their own file manager (Explorer, Finder, Files), so they can back up, share or delete them.")))
-	_players_detail = _muted("")
-	players.add_child(_players_detail)
-	box.add_child(EventSheetPopupUI.panel_section(players))
-	return box
+	_copy = _button(EventSheetL10n.translate("Copy To..."), func() -> void: _copy_slot_out(_chosen_file()))
+	bar.add_child(_copy)
+	_delete = _icon_button("Remove", EventSheetL10n.translate("Delete This Save"), func() -> void: _ask_delete(_chosen_file()))
+	bar.add_child(_delete)
+	left.add_child(bar)
+	_no_slots = _muted(EventSheetL10n.translate("No saves yet. Run the game and save, and each slot shows here."))
+	left.add_child(_no_slots)
+	_slots = EventSheetPopupUI.table(PackedStringArray([EventSheetL10n.translate("Slot"),
+		EventSheetL10n.translate("Saved"), EventSheetL10n.translate("Size")]), 220.0, {2: 64.0})
+	_slots.select_mode = Tree.SELECT_ROW
+	_slots.allow_rmb_select = true
+	# The slot column keeps its number in every language; only the date may be shortened.
+	_slots.set_column_expand(0, false)
+	_slots.set_column_custom_minimum_width(0, roundi(EventSheetPalette.scaled_f(100.0)))
+	_slots.set_column_clip_content(1, true)
+	_slots.item_selected.connect(_show_chosen)
+	_slots.item_collapsed.connect(func(item: TreeItem) -> void:
+		if item.has_meta("others"):
+			_others_folded = item.collapsed)
+	_slots.item_mouse_selected.connect(func(at: Vector2, button: int) -> void:
+		if button == MOUSE_BUTTON_RIGHT:
+			_open_slot_menu(at))
+	_slots.empty_clicked.connect(func(at: Vector2, button: int) -> void:
+		if button == MOUSE_BUTTON_RIGHT:
+			_open_slot_menu(at))
+	_slots.gui_input.connect(func(event: InputEvent) -> void:
+		var key: InputEventKey = event as InputEventKey
+		if _asks_for_menu(event):
+			var item: TreeItem = _slots.get_selected()
+			_open_slot_menu(_slots.get_item_area_rect(item).get_center() if item != null else Vector2.ZERO)
+			_slots.accept_event()
+		elif key != null and key.pressed and key.keycode == KEY_DELETE and not _chosen_file().is_empty():
+			_ask_delete(_chosen_file())
+			_slots.accept_event())
+	left.add_child(_slots)
+	_slot_menu = PopupMenu.new()
+	_slot_menu.id_pressed.connect(func(_id: int) -> void: _set_players_open(not _players_can_open()))
+	left.add_child(_slot_menu)
+	var right: VBoxContainer = EventSheetPopupUI.form_box()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	split.add_child(right)
+	var head: HBoxContainer = HBoxContainer.new()
+	_heading = EventSheetPopupUI.section_header("")
+	_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_heading.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_heading.clip_text = true
+	_heading.mouse_filter = Control.MOUSE_FILTER_PASS
+	head.add_child(_heading)
+	_as_text = CheckBox.new()
+	_as_text.text = EventSheetL10n.translate("As text")
+	_as_text.tooltip_text = EventSheetL10n.translate("Show the file as Godot writes it")
+	_as_text.toggled.connect(func(_on: bool) -> void: _show_chosen())
+	head.add_child(_as_text)
+	right.add_child(head)
+	_no_values = _muted("")
+	right.add_child(_no_values)
+	_values = EventSheetPopupUI.table(PackedStringArray([EventSheetL10n.translate("Name"), EventSheetL10n.translate("Value")]), 220.0)
+	_values.select_mode = Tree.SELECT_ROW
+	for column: int in 2:
+		_values.set_column_clip_content(column, true)
+	right.add_child(_values)
+	_raw = CodeEdit.new()
+	EventSheetPopupUI.configure_code_editor(_raw)
+	_raw.editable = false
+	_raw.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_raw.custom_minimum_size.y = EventSheetPalette.scaled_f(220.0)
+	right.add_child(_raw)
+	return split
 
 
 func _save_directory() -> String:
@@ -467,32 +557,150 @@ func _slot_paths() -> PackedStringArray:
 	return paths
 
 
+## What the chosen row of the first list is: {file}, {node, label} or {script, label}; {} for none.
+func _chosen() -> Dictionary:
+	var item: TreeItem = _slots.get_selected() if _slots != null else null
+	var entry: Variant = item.get_metadata(0) if item != null else null
+	return entry if entry is Dictionary else {}
+
+
+func _chosen_file() -> String:
+	return str(_chosen().get("file", ""))
+
+
+## The slot files, then what is not in a file: the selected scene node (with its behavior children) and
+## every bundled pack that snapshots itself, so a composition is seen before it is ever saved. The row
+## chosen before stays chosen; with none, the first slot is.
 func _refresh_slots() -> void:
-	for old: Node in _slot_rows.get_children():
-		old.queue_free()
+	if _slots == null:
+		return
+	var before: String = str(_chosen().get("key", ""))
+	_slots.clear()
+	var root: TreeItem = _slots.create_item()
 	var paths: PackedStringArray = _slot_paths()
-	if paths.is_empty():
-		_slot_rows.add_child(_muted(EventSheetL10n.translate("No saves yet. Run the game and save, and each slot shows here.")))
+	_no_slots.visible = paths.is_empty()
+	var file_icon: Texture2D = EventSheetEditorIcons.icon("File")
+	var now: int = int(Time.get_unix_time_from_system())
 	for path: String in paths:
-		var words: VBoxContainer = VBoxContainer.new()
-		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var title: Label = _label(EventSheetL10n.translate("Slot %s") % slot_number(path.get_file(), _pattern()))
-		title.tooltip_text = path
-		title.mouse_filter = Control.MOUSE_FILTER_STOP
-		words.add_child(title)
-		words.add_child(_muted(slot_meta(FileAccess.get_modified_time(path), FileAccess.get_file_as_bytes(path).size(),
-			int(Time.get_unix_time_from_system()))))
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_child(words)
-		for button: Button in [_button(EventSheetL10n.translate("Look inside"), _look_inside.bind(path)),
-				_button(EventSheetL10n.translate("Delete"), _ask_delete.bind(path))]:
-			button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			row.add_child(button)
-		_slot_rows.add_child(EventSheetPopupUI.panel_section(row))
-	var shown: bool = not EventSheetVocabularyCatalog.hidden_keys().has(
-		EventSheetVocabularyCatalog.key_for(OPEN_FOLDER_PROVIDER, OPEN_FOLDER_ACE))
-	_players_open.set_pressed_no_signal(shown)
-	_show_players_detail(shown)
+		var item: TreeItem = _slots.create_item(root)
+		item.set_text(0, EventSheetL10n.translate("Slot %s") % slot_number(path.get_file(), _pattern()))
+		item.set_icon(0, file_icon)
+		item.set_text(1, slot_when(FileAccess.get_modified_time(path), now))
+		item.set_text(2, "%.1f KB" % (FileAccess.get_file_as_bytes(path).size() / 1024.0))
+		item.set_text_alignment(2, HORIZONTAL_ALIGNMENT_RIGHT)
+		for column: int in [1, 2]:
+			item.set_custom_color(column, EventSheetPopupUI.muted_text_color())
+		for column: int in 3:
+			item.set_tooltip_text(column, "%s\n%s" % [path, item.get_text(column)])
+		item.set_metadata(0, {"key": path, "file": path})
+	var others: Array = []
+	if Engine.is_editor_hint() and _dock.is_inside_tree():
+		var selection: Array[Node] = EditorInterface.get_selection().get_selected_nodes()
+		if not selection.is_empty():
+			others.append({"key": "node", "label": str(selection[0].name), "node": selection[0],
+				"row": EventSheetL10n.translate("Selected node: %s") % selection[0].name,
+				"help": EventSheetL10n.translate("What Save Game would write for this node and its behaviors right now.")})
+	for path: String in _packs:
+		var label: String = path.get_base_dir().get_file().capitalize()
+		others.append({"key": path, "label": label, "script": path, "row": label,
+			"help": EventSheetL10n.translate("What this pack saves of itself, from its default values.")})
+	if not others.is_empty():
+		var group: TreeItem = _slots.create_item(root)
+		group.set_text(0, EventSheetL10n.translate("Not in a file"))
+		group.set_tooltip_text(0, EventSheetL10n.translate("What the selected node or a bundled pack would save."))
+		group.set_meta("others", true)
+		group.collapsed = _others_folded
+		for column: int in 3:
+			group.set_selectable(column, false)
+		group.set_expand_right(0, true)
+		for entry: Dictionary in others:
+			var item: TreeItem = _slots.create_item(group)
+			item.set_text(0, str(entry["row"]))
+			item.set_expand_right(0, true)
+			item.set_tooltip_text(0, str(entry["help"]))
+			item.set_metadata(0, entry)
+	var wanted: TreeItem = null
+	for item: TreeItem in _all_items(root):
+		var entry: Variant = item.get_metadata(0)
+		if entry is Dictionary and (str(entry["key"]) == before or (wanted == null and entry.has("file"))):
+			wanted = item
+			if str(entry["key"]) == before:
+				break
+	if wanted != null:
+		wanted.select(0)
+	_show_chosen()
+
+
+static func _all_items(item: TreeItem) -> Array[TreeItem]:
+	var found: Array[TreeItem] = []
+	for child: TreeItem in item.get_children():
+		found.append(child)
+		found.append_array(_all_items(child))
+	return found
+
+
+## What the chosen row holds, read the way the game reads it: a file through the Save System's
+## backends, a node through the same walk Save Node State takes (the node and its behavior children).
+func _show_chosen() -> void:
+	var entry: Dictionary = _chosen()
+	_copy.disabled = not entry.has("file")
+	_delete.disabled = not entry.has("file")
+	_values.clear()
+	_raw.text = ""
+	if entry.is_empty() or not ResourceLoader.exists(SAVE_SYSTEM_SCRIPT):
+		_heading.text = EventSheetL10n.translate("Nothing to look inside yet.")
+		_as_text.disabled = true
+		_values.visible = true
+		_raw.visible = false
+		_no_values.visible = false
+		return
+	_as_text.disabled = false
+	var reader: Node = _save_system(_settings)
+	var data: Dictionary = {}
+	if entry.has("file"):
+		var path: String = str(entry["file"])
+		data = reader.call("read_file", path, reader.call("save_file_format", path))
+		_heading.text = EventSheetL10n.translate("In %s:") % path.get_file()
+		_raw.text = file_text(FileAccess.get_file_as_bytes(path))
+	else:
+		if entry.has("node"):
+			if is_instance_valid(entry["node"]):
+				data = reader.call("_collect_node_state", entry["node"])
+		else:
+			var instance: Node = (load(str(entry["script"])) as GDScript).new()
+			data = instance.call("save_state")
+			instance.free()
+		_heading.text = EventSheetL10n.translate("A save of %s now:") % entry["label"]
+		_raw.text = EventSheets.preview_save(data, str(_settings.get("format", "config")), str(entry["label"]))
+	reader.free()
+	_heading.tooltip_text = _heading.text
+	var split: Dictionary = split_slot_card(plain_rows(data))
+	var root: TreeItem = _values.create_item()
+	for row: PackedStringArray in split["game"]:
+		_value_row(root, row)
+	# The slot card is the Save System's own header for the load menu, not a variable of the game: a
+	# group of its own, so it is never read as one of the game's values.
+	if not (split["card"] as Array).is_empty():
+		var group: TreeItem = _values.create_item(root)
+		group.set_text(0, EventSheetL10n.translate("Load menu card"))
+		group.set_tooltip_text(0, EventSheetL10n.translate("The slot card, which the Save System keeps for the load menu."))
+		group.set_expand_right(0, true)
+		for column: int in 2:
+			group.set_selectable(column, false)
+		for row: PackedStringArray in split["card"]:
+			_value_row(group, row)
+	var holds_nothing: bool = root.get_child_count() == 0
+	_no_values.visible = holds_nothing and not _as_text.button_pressed
+	_no_values.text = EventSheetL10n.translate("It holds nothing yet. A node joins a save by exposing save_state(); a Save choice on its variables writes the pair.")
+	_values.visible = not holds_nothing and not _as_text.button_pressed
+	_raw.visible = _as_text.button_pressed
+
+
+func _value_row(parent: TreeItem, row: PackedStringArray) -> void:
+	var item: TreeItem = _values.create_item(parent)
+	for column: int in 2:
+		item.set_text(column, row[column])
+		item.set_tooltip_text(column, row[column])
 
 
 ## The save files among `file_names`: the ones the Save System's slot pattern names
@@ -519,27 +727,16 @@ static func slot_number(file_name: String, pattern: String) -> String:
 	return file_name.get_basename().trim_prefix(stem.get_slice("{slot}", 0)).trim_suffix(stem.get_slice("{slot}", 1))
 
 
-## A slot's line under its name: when it was saved, in the reader's own clock, and how big it is.
-static func slot_meta(saved_unix: int, size_bytes: int, now_unix: int) -> String:
+## When a slot was saved, in the reader's own clock: today, yesterday, or the date and time.
+static func slot_when(saved_unix: int, now_unix: int) -> String:
 	var bias: int = int(Time.get_time_zone_from_system().get("bias", 0)) * 60
 	var saved: String = Time.get_datetime_string_from_unix_time(saved_unix + bias, true)
 	var clock: String = saved.substr(11, 5)
-	var when: String = EventSheetL10n.translate("Saved %s") % saved.substr(0, 16)
 	if saved.begins_with(Time.get_date_string_from_unix_time(now_unix + bias)):
-		when = EventSheetL10n.translate("Saved today at %s") % clock
-	elif saved.begins_with(Time.get_date_string_from_unix_time(now_unix + bias - 86400)):
-		when = EventSheetL10n.translate("Saved yesterday at %s") % clock
-	return "%s · %.1f KB" % [when, size_bytes / 1024.0]
-
-
-func _look_inside(path: String) -> void:
-	_refresh_peek_sources()
-	for index: int in range(_peek_sources.size()):
-		if str((_peek_sources[index] as Dictionary).get("file", "")) == path:
-			_peek_pick.select(index)
-			EventSheetPopupUI.follow_description(_peek_pick)
-	_show_peek()
-	_tabs.current_tab = _peek_tab.get_index()
+		return EventSheetL10n.translate("Today at %s") % clock
+	if saved.begins_with(Time.get_date_string_from_unix_time(now_unix + bias - 86400)):
+		return EventSheetL10n.translate("Yesterday at %s") % clock
+	return saved.substr(0, 16)
 
 
 func _ask_delete(path: String) -> void:
@@ -547,7 +744,6 @@ func _ask_delete(path: String) -> void:
 		DirAccess.remove_absolute(path)
 		_dock._set_status(EventSheetL10n.translate("Deleted %s.") % path.get_file())
 		_refresh_slots()
-		_refresh_peek_sources()
 	load(SMALL_PROMPT_PATH).open(_dock, {
 		"title": EventSheetL10n.translate("Delete this save?"),
 		"say": EventSheetL10n.translate("The slot's file is removed from the save folder. The next Load Game of that slot finds nothing."),
@@ -607,112 +803,37 @@ static func format_for_extension(path: String) -> String:
 	return "binary" if fmt == null else str(fmt)
 
 
+## Whether the pack's Open Save Folder action is offered in Add Action.
+func _players_can_open() -> bool:
+	return not EventSheetVocabularyCatalog.hidden_keys().has(
+		EventSheetVocabularyCatalog.key_for(OPEN_FOLDER_PROVIDER, OPEN_FOLDER_ACE))
+
+
+## The slot list's own menu, at `at` in the list: the switch for the players' Open Save Folder action.
+func _open_slot_menu(at: Vector2) -> void:
+	var shown: bool = _players_can_open()
+	_slot_menu.clear()
+	_slot_menu.add_check_item(EventSheetL10n.translate("Players Can Open Their Save Folder"), 0)
+	_slot_menu.set_item_checked(0, shown)
+	_slot_menu.set_item_tooltip(0, "%s\n\n%s" % [
+		EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate("Adds an Open Save Folder action. A button in your menu can then show players the folder that holds their saves in their own file manager (Explorer, Finder, Files), so they can back up, share or delete them.")),
+		EventSheetPopupUI.wrapped_tooltip(players_detail(shown, _save_directory()))])
+	_slot_menu.reset_size()
+	_slot_menu.position = Vector2i(_slots.get_screen_position() + at)
+	_slot_menu.popup()
+
+
 ## Shows or hides the pack's Open Save Folder row in Add Action - the reader's own hide, the same
 ## one the picker's "Hide this entry" writes, so it is undone the same way.
 func _set_players_open(shown: bool) -> void:
 	EventSheetVocabularyCatalog.set_override(OPEN_FOLDER_PROVIDER, OPEN_FOLDER_ACE, {"hidden": null if shown else true})
-	_show_players_detail(shown)
 
 
-func _show_players_detail(shown: bool) -> void:
+static func players_detail(shown: bool, directory: String) -> String:
 	if not shown:
-		_players_detail.text = EventSheetL10n.translate("Off: the action stays out of Add Action, and players never see where saves are kept.")
-		return
-	_players_detail.text = EventSheetL10n.translate("Opens %s, which on this computer is %s. Works on Windows, macOS and Linux. On the web and on phones there is no folder to show: the action does nothing there, and the Can Open Save Folder condition lets you hide the button.") % [
-		_save_directory(), ProjectSettings.globalize_path(_save_directory())]
-
-
-# ── Look inside a save ──────────────────────────────────────────────────────────────
-
-
-func _build_peek_tab() -> Control:
-	var box: VBoxContainer = _tab(EventSheetL10n.translate("Look inside a save"))
-	_peek_tab = box
-	_peek_pick = EventSheetPopupUI.described_option()
-	_peek_pick.item_selected.connect(func(_index: int) -> void: _show_peek())
-	box.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Save of"), EventSheetPopupUI.described_field(_peek_pick),
-		EventSheetPopupUI.LABEL_MIN_WIDTH, EventSheetL10n.translate("A save slot on disk, the node selected in the scene, or a bundled pack.")))
-	_peek_heading = _muted("")
-	box.add_child(_peek_heading)
-	_peek_table = VBoxContainer.new()
-	box.add_child(EventSheetPopupUI.panel_section(_peek_table))
-	var reveal: Button = Button.new()
-	reveal.text = EventSheetL10n.translate("Show the file as Godot writes it")
-	reveal.toggle_mode = true
-	reveal.flat = true
-	reveal.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	box.add_child(reveal)
-	_peek_file = _code_box(8.0)
-	_peek_file.visible = false
-	reveal.toggled.connect(func(on: bool) -> void: _peek_file.visible = on)
-	box.add_child(_peek_file)
-	return box
-
-
-## The saves to look inside: each slot on disk, the selected scene node (with its behavior children),
-## and every bundled pack that snapshots itself, so a composition is seen before it is ever saved.
-func _refresh_peek_sources() -> void:
-	_peek_sources.clear()
-	_peek_pick.clear()
-	for path: String in _slot_paths():
-		_peek_sources.append({"label": path.get_file(), "file": path})
-		EventSheetPopupUI.add_described_item(_peek_pick, path.get_file(), EventSheetL10n.translate("A save file on disk, read the way Load Game reads it."))
-	if Engine.is_editor_hint() and _dock.is_inside_tree():
-		var selection: Array[Node] = EditorInterface.get_selection().get_selected_nodes()
-		if not selection.is_empty():
-			_peek_sources.append({"label": str(selection[0].name), "node": selection[0]})
-			EventSheetPopupUI.add_described_item(_peek_pick, EventSheetL10n.translate("Selected node: %s") % selection[0].name,
-				EventSheetL10n.translate("What Save Game would write for this node and its behaviors right now."))
-	for path: String in EventSheets.save_capable_scripts():
-		var label: String = path.get_base_dir().get_file().capitalize()
-		_peek_sources.append({"label": label, "script": path})
-		EventSheetPopupUI.add_described_item(_peek_pick, label, EventSheetL10n.translate("What this pack saves of itself, from its default values."))
-	EventSheetPopupUI.follow_description(_peek_pick)
-	_show_peek()
-
-
-func _show_peek() -> void:
-	for old: Node in _peek_table.get_children():
-		old.queue_free()
-	var index: int = _peek_pick.selected
-	if index < 0 or index >= _peek_sources.size():
-		_peek_heading.text = EventSheetL10n.translate("Nothing to look inside yet.")
-		_peek_file.text = ""
-		return
-	var entry: Dictionary = _peek_sources[index]
-	# Read the way the game reads it: a file through the Save System's backends, a node through the
-	# same walk Save Node State takes (the node and its behavior children).
-	var reader: Node = _save_system(_settings)
-	var data: Dictionary = {}
-	if entry.has("file"):
-		var path: String = str(entry["file"])
-		data = reader.call("read_file", path, reader.call("save_file_format", path))
-		_peek_heading.text = EventSheetL10n.translate("What %s holds, in plain words:") % path.get_file()
-		_peek_file.text = file_text(FileAccess.get_file_as_bytes(path))
-	else:
-		if entry.has("node"):
-			data = reader.call("_collect_node_state", entry["node"])
-		else:
-			var instance: Node = (load(str(entry["script"])) as GDScript).new()
-			data = instance.call("save_state")
-			instance.free()
-		_peek_heading.text = EventSheetL10n.translate("What a save of %s would hold right now, in plain words:") % entry["label"]
-		_peek_file.text = EventSheets.preview_save(data, str(_settings.get("format", "config")), str(entry["label"]))
-	reader.free()
-	var split: Dictionary = split_slot_card(plain_rows(data))
-	var rows: Array = split["game"]
-	var card_rows: Array = split["card"]
-	var table_head: PackedStringArray = PackedStringArray([EventSheetL10n.translate("Name"), EventSheetL10n.translate("Value")])
-	if rows.is_empty():
-		_peek_table.add_child(_muted(EventSheetL10n.translate("It holds nothing yet. A node joins a save by exposing save_state(); a Save choice on its variables writes the pair.")))
-	else:
-		_peek_table.add_child(EventSheetPopupUI.compact_table(table_head, rows, 1))
-	# The slot card is the Save System's own header for the load menu, not a variable of the game: kept in
-	# view, set apart under its own heading so it is never read as one of the game's values.
-	if not card_rows.is_empty():
-		var card_heading: Label = _muted(EventSheetL10n.translate("The slot card, which the Save System keeps for the load menu:"))
-		_peek_table.add_child(card_heading)
-		_peek_table.add_child(EventSheetPopupUI.compact_table(table_head, card_rows, 1))
+		return EventSheetL10n.translate("Off: the action stays out of Add Action, and players never see where saves are kept.")
+	return EventSheetL10n.translate("Opens %s, which on this computer is %s. Works on Windows, macOS and Linux. On the web and on phones there is no folder to show: the action does nothing there, and the Can Open Save Folder condition lets you hide the button.") % [
+		directory, ProjectSettings.globalize_path(directory)]
 
 
 ## A file's bytes as the reader can see them: its text, or the head of a binary file in hex.
@@ -791,247 +912,161 @@ static func _number(value: float) -> String:
 	return str(int(value)) if is_equal_approx(value, roundf(value)) and absf(value) < 1e15 else str(snappedf(value, 0.01))
 
 
-# ── Player settings: the files that live apart from the save slots ──────────────────
+# ── What Gets Saved ─────────────────────────────────────────────────────────────────
 
 
-func _build_player_settings_tab() -> Control:
-	var box: VBoxContainer = _tab(EventSheetL10n.translate("Player settings"))
+func _build_what_tab() -> Control:
+	var page: VBoxContainer = EventSheetPopupUI.form_box()
 	var head: HBoxContainer = HBoxContainer.new()
-	var why: Label = _muted(EventSheetL10n.translate("Options, key bindings and graphics are kept in their own files, apart from save slots, so starting a new game never resets the volume or the controls."), EventSheetPalette.scaled_f(300.0))
-	why.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(why)
-	var switch: EventSheetPopupUI.ViewSwitch = EventSheetPopupUI.ViewSwitch.new(EventSheetPopupUI.ViewSwitch.BOTH, {
-		EventSheetPopupUI.ViewSwitch.SHEET: [EventSheetL10n.translate("Events"), EventSheetL10n.translate("Each use as the rows on a sheet.")],
-		EventSheetPopupUI.ViewSwitch.CODE: [EventSheetL10n.translate("Code"), EventSheetL10n.translate("Each use as the GDScript it compiles to.")],
-		EventSheetPopupUI.ViewSwitch.BOTH: [EventSheetL10n.translate("Both"), EventSheetL10n.translate("The rows and the code together.")],
-	})
-	switch.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	switch.view_chosen.connect(_show_settings_view)
-	head.add_child(switch)
-	var column: VBoxContainer = EventSheetPopupUI.form_box()
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.add_child(head)
-	var files: HBoxContainer = HBoxContainer.new()
-	column.add_child(files)
-	box.add_child(_scrolled(column))
-	# The cards read the Game Settings pack's own rows, which means reflecting the pack: done the
-	# first time the tab is shown rather than every time the window opens.
-	box.visibility_changed.connect(func() -> void:
-		if not box.is_visible_in_tree() or files.get_child_count() > 0:
-			return
-		for card: Array in settings_files():
-			files.add_child(_file_card(card))
-		for use: Array in settings_uses():
-			column.add_child(_use_card(use))
-		_show_settings_view(switch.view))
-	return box
+	var name_label: Label = Label.new()
+	name_label.text = EventSheetL10n.translate("Object:")
+	head.add_child(name_label)
+	_object = OptionButton.new()
+	_object.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_object.clip_text = true
+	_object.accessibility_name = EventSheetL10n.translate("Object")
+	_object.item_selected.connect(func(index: int) -> void:
+		_dock.activate_open_tab(index)
+		_refresh_what())
+	head.add_child(_object)
+	_update = _button(EventSheetL10n.translate("Update to Auto"), _update_older)
+	head.add_child(_update)
+	_manual = _icon_button("Help", EventSheetL10n.translate("Where Each Step Is Kept (Manual)"), func() -> void:
+		_dock.open_documentation(MANUAL_PAGE, MANUAL_SECTION))
+	head.add_child(_manual)
+	page.add_child(head)
+	_nothing = _muted("")
+	page.add_child(_nothing)
+	_variables = EventSheetPopupUI.table(PackedStringArray([EventSheetL10n.translate("Variable"),
+		EventSheetL10n.translate("Description"), EventSheetL10n.translate("Save and Load")]), 220.0, {2: 150.0})
+	_variables.select_mode = Tree.SELECT_ROW
+	_variables.allow_rmb_select = true
+	_variables.set_column_expand_ratio(1, 2)
+	for column: int in 3:
+		_variables.set_column_clip_content(column, true)
+	# A click on the choice, or Enter on the row, opens the list of choices with each one's tooltip.
+	_variables.custom_popup_edited.connect(func(_arrow: bool) -> void: _open_choices(_variables.get_edited()))
+	_variables.item_mouse_selected.connect(func(at: Vector2, _button: int) -> void:
+		if _variables.get_column_at_position(at) == 2:
+			_open_choices.call_deferred(_variables.get_selected()))
+	_variables.item_activated.connect(func() -> void: _open_choices(_variables.get_selected()))
+	_variables.gui_input.connect(func(event: InputEvent) -> void:
+		if _asks_for_menu(event):
+			_open_choices(_variables.get_selected())
+			_variables.accept_event())
+	page.add_child(_variables)
+	_choice_menu = PopupMenu.new()
+	_choice_menu.id_pressed.connect(func(id: int) -> void: _choose_save(_choosing, SAVE_CHOICE_ORDER[id]))
+	page.add_child(_choice_menu)
+	return page
 
 
-## The three files a game keeps for its player: [title, file, what, sample, written by, read by,
-## what a new game does to it]. Each file and its sample are the ones the shipping code writes: the
-## Save System's default slot in its default format, and the two ConfigFiles as Godot encodes them.
-static func settings_files() -> Array:
-	var slot: Dictionary = read_settings("")
-	var settings_pack: Dictionary = (load(GAME_SETTINGS_SCRIPT) as Script).get_script_constant_map() if ResourceLoader.exists(GAME_SETTINGS_SCRIPT) else {}
-	var settings: ConfigFile = ConfigFile.new()
-	for setting: Array in [["master_volume", 80], ["fullscreen", true], ["quality", "High"]]:
-		settings.set_value(str(settings_pack.get("SETTINGS_SECTION", "settings")), setting[0], setting[1])
-	var space: InputEventKey = InputEventKey.new()
-	space.keycode = KEY_SPACE
-	var bindings: ConfigFile = ConfigFile.new()
-	bindings.set_value("bindings", "jump", [space])
-	# The bindings live in two places, one per pair of rows: the Keyboard rows write their own file, and the
-	# Settings rows keep them in the settings file beside the options. Both paths are the shipping constants.
-	var bindings_file: String = str((load(BINDINGS_MODULE) as Script).get_script_constant_map().get("BINDINGS_FILE", "")).trim_prefix("\"").trim_suffix("\"")
-	var settings_file: String = str(settings_pack.get("SETTINGS_FILE", ""))
-	var bindings_section: String = str(settings_pack.get("BINDINGS_SECTION", "bindings"))
-	var bindings_words: String = EventSheetL10n.translate("Keyboard ▸ Save bindings writes %s; Settings ▸ Save Bindings keeps them in %s under [%s], beside the options.") % [bindings_file, settings_file, bindings_section]
-	return [
-		[EventSheetL10n.translate("Save slots"), str(slot["save_directory"]).path_join(str(slot["file_pattern"]).replace("{slot}", "0")),
-			EventSheetL10n.translate("The game itself: where the player is, what they carry. One file per slot."),
-			EventSheets.preview_save({"health": 3, "coins": 42}, str(slot["format"]), "player").strip_edges(),
-			EventSheetL10n.translate("Save Game, Save Value"), EventSheetL10n.translate("Load Game"), EventSheetL10n.translate("Starts empty (a new slot)")],
-		[EventSheetL10n.translate("Options and graphics"), str(settings_pack.get("SETTINGS_FILE", "")),
-			EventSheetL10n.translate("Every declared setting: volume, subtitles, fullscreen, quality. One file for the whole game."),
-			settings.encode_to_text().strip_edges(), EventSheetL10n.translate("Save All Settings, Save Setting"),
-			EventSheetL10n.translate("Load All Settings"), EventSheetL10n.translate("Kept as it is")],
-		[EventSheetL10n.translate("Key bindings"), bindings_file,
-			bindings_words,
-			# A key is stored as its whole object, every field spelled out; its class says enough here.
-			bindings.encode_to_text().get_slice(",", 0) + ", …)]", EventSheetL10n.translate("Keyboard ▸ Save bindings, or Settings ▸ Save Bindings"),
-			EventSheetL10n.translate("the Load bindings row of the same pair"), EventSheetL10n.translate("Kept as it is"),
-			"%s [%s]" % [settings_file, bindings_section]],
-	]
+## Lists the open sheets in the Object picker and the active one's variables, each with its choice.
+func _refresh_what() -> void:
+	if _variables == null:
+		return
+	_object.clear()
+	for tab: Dictionary in _dock._open_tabs:
+		var path: String = str(tab.get("path", ""))
+		var tab_sheet: EventSheetResource = tab.get("sheet") as EventSheetResource
+		var named: String = object_name(tab_sheet, path)
+		_object.add_item("%s (%s)" % [named, path.get_file()] if not path.is_empty() else named)
+		if tab_sheet != null:
+			_object.set_item_icon(_object.item_count - 1, EventSheetEditorIcons.icon(tab_sheet.host_class))
+	_object.select(_dock._active_tab_index)
+	var chosen: TreeItem = _variables.get_selected()
+	var before: String = str(chosen.get_metadata(0)) if chosen != null else ""
+	_variables.clear()
+	var root: TreeItem = _variables.create_item()
+	var sheet: EventSheetResource = _dock._current_sheet
+	var variables: Array = savable_variables(sheet)
+	var older: Dictionary = older_style_remembered(sheet)
+	for variable: Dictionary in variables:
+		var item: TreeItem = _variables.create_item(root)
+		var variable_name: String = str(variable["name"])
+		item.set_text(0, variable_name)
+		item.set_icon(0, EventSheetEditorIcons.icon(str(variable["type"]).get_slice("[", 0)))
+		item.set_metadata(0, variable_name)
+		item.set_tooltip_text(0, "%s %s" % [variable["type"], variable_name])
+		var description: String = str(variable["description"])
+		item.set_text(1, description)
+		item.set_tooltip_text(1, EventSheetPopupUI.wrapped_tooltip(description))
+		item.set_custom_color(1, EventSheetPopupUI.muted_text_color())
+		if older.has(variable_name):
+			# Loaded and stored every run by the older code, which behaves as Auto: said so, not Never.
+			item.set_text(2, EventSheetL10n.translate("Older style"))
+			item.set_tooltip_text(2, EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate("Loaded and saved every run by the Remember Between Runs code an older version wrote. Update to Auto to choose its Save here.")))
+		else:
+			var choice: String = str(variable["choice"])
+			item.set_cell_mode(2, TreeItem.CELL_MODE_CUSTOM)
+			item.set_editable(2, true)
+			item.set_text(2, save_choice_name(choice))
+			item.set_tooltip_text(2, _choice_tooltip(choice))
+		if variable_name == before:
+			item.select(0)
+	_variables.visible = not variables.is_empty()
+	_nothing.visible = variables.is_empty()
+	_nothing.text = saving_line(object_name(sheet, _dock._current_sheet_path), variables) if sheet != null \
+		else EventSheetL10n.translate("Open a sheet to choose what it saves.")
+	_update.visible = not older.is_empty()
+	_update.tooltip_text = EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate("An older version wrote code into this script that saves %s. Update to Auto turns that code into the Auto Save choice in one step (Ctrl+Z undoes it), with the same file and names, so values players already saved keep loading.") % ", ".join(PackedStringArray(older.keys())))
 
 
-## The settings uses, each as [title, why, conditions, actions, code]; a condition or action is
-## [object, the words the sheet reads]. A Game Settings row is written [its name, {param: value}] and
-## read off the pack's own definition - its reading and its codegen template - so the card is the row
-## a reader gets from Add Action. A built-in row is [object, words, its line of code]. The code is the
-## trigger's function line, the conditions as one `if`, then the actions.
-static func settings_uses() -> Array:
-	var rows: Array = EventSheetPackReadingCheck.definitions_for_script(GAME_SETTINGS_SCRIPT)
-	var uses: Array = []
-	for use: Array in [
-		[EventSheetL10n.translate("Name each setting once, then load them"),
-			EventSheetL10n.translate("At start: declare each setting with its default, read the saved values, apply them, and put the saved keys back."),
-			"func _ready() -> void:", [[EventSheetSystemWord.shown(), EventSheetL10n.translate("On created"), ""]],
-			[["Declare Setting", {"setting_name": "\"master_volume\"", "default_value": "80"}],
-				["Declare Setting", {"setting_name": "\"fullscreen\"", "default_value": "false", "kind": "toggle"}],
-				["Load All Settings", {}], ["Apply All Settings", {}],
-				["Input", EventSheetL10n.translate("Load bindings from \"user://bindings.cfg\""), "# Load Bindings: the Input Map gets the saved keys back from user://bindings.cfg"]]],
-		[EventSheetL10n.translate("Do what a setting means"),
-			EventSheetL10n.translate("One reaction per setting. Start-up and the options screen both arrive here, so they never disagree."),
-			"func _on_setting_changed(setting_name: String, value: Variant) -> void:",
-			[["On Setting Changed", {}], ["Changed Setting Is", {"setting_name": "\"master_volume\""}]],
-			[["Audio", EventSheetL10n.translate("Set bus \"Master\" volume to Setting Value(\"master_volume\") %"), "AudioServer.set_bus_volume_db(0, linear_to_db(value / 100.0))"]]],
-		[EventSheetL10n.translate("A slider on the options screen"),
-			EventSheetL10n.translate("Dragging it changes the setting; the reaction above does the rest."),
-			"func _on_volume_slider_value_changed(value: float) -> void:", [["VolumeSlider", EventSheetL10n.translate("On value changed"), ""]],
-			[["Set Setting", {"setting_name": "\"master_volume\"", "value": "value"}]]],
-		[EventSheetL10n.translate("Keep them when the menu closes"),
-			EventSheetL10n.translate("Writes settings.cfg. Save slots are not touched."),
-			"func _on_back_button_pressed() -> void:", [["BackButton", EventSheetL10n.translate("On pressed"), ""]],
-			[["Save All Settings", {}], ["Options", EventSheetL10n.translate("Hide"), "$Options.hide()"]]],
-		[EventSheetL10n.translate("Let players rebind a key"),
-			EventSheetL10n.translate("The button sets waiting_for to \"jump\"; the next key pressed becomes the new jump key and is saved."),
-			"func _unhandled_input(event: InputEvent) -> void:",
-			[["Input", EventSheetL10n.translate("On any key pressed"), ""],
-				[EventSheetSystemWord.shown(), "waiting_for != \"\"", "waiting_for != \"\" and event is InputEventKey and event.pressed"]],
-			[["Input", EventSheetL10n.translate("Rebind Control To waiting_for, the key pressed"), "InputMap.action_erase_events(waiting_for)\nInputMap.action_add_event(waiting_for, event)"],
-				["Input", EventSheetL10n.translate("Save bindings to \"user://bindings.cfg\""), "# Save Bindings writes user://bindings.cfg"],
-				[EventSheetSystemWord.shown(), EventSheetL10n.translate("Set waiting_for to \"\""), "waiting_for = \"\""]]],
-		[EventSheetL10n.translate("Graphics with a way back"),
-			EventSheetL10n.translate("Apply a quality preset with a 10 second countdown; if the screen goes wrong, it goes back by itself."),
-			"func _on_apply_button_pressed() -> void:", [["ApplyButton", EventSheetL10n.translate("On pressed"), ""]],
-			[["Apply Quality", {"preset": "\"High\""}], ["Apply With A Way Back", {"seconds": "10.0"}]]],
-	]:
-		var halves: Array = [[], []]
-		var tests: Array = []
-		var body: Array = []
-		for half: int in range(2):
-			for line: Array in use[3 + half]:
-				var row: Array = line if line.size() == 3 else _pack_row(rows, str(line[0]), line[1])
-				halves[half].append([row[0], row[1]])
-				if not str(row[2]).is_empty():
-					(tests if half == 0 else body).append(str(row[2]))
-		var code: String = str(use[2])
-		var indent: String = "\n\t"
-		if not tests.is_empty():
-			code += "%sif %s:" % [indent, " and ".join(PackedStringArray(tests))]
-			indent += "\t"
-		for line: String in body:
-			code += indent + line.replace("\n", indent)
-		uses.append([use[0], use[1], halves[0], halves[1], code])
-	return uses
+static func _choice_tooltip(choice: String) -> String:
+	return "%s\n%s" % [EventSheetPopupUI.wrapped_tooltip(save_choice_description(choice)),
+		EventSheetPopupUI.wrapped_tooltip(save_choice_use(choice))]
 
 
-## One Game Settings row as [object, the words the sheet reads, its line of code], read off the pack
-## definition named `ace_name` with `values` in its parameters (a parameter left out keeps its default).
-static func _pack_row(definitions: Array, ace_name: String, values: Dictionary) -> Array:
-	for definition: ACEDefinition in definitions:
-		if definition.display_name != ace_name:
-			continue
-		var words: String = EventSheetL10n.translate(str(definition.metadata.get("display_template", ace_name)))
-		var code: String = str(definition.metadata.get("codegen_template", ""))
-		for parameter: Dictionary in definition.parameters:
-			var slot: String = "{%s}" % parameter.get("id", "")
-			var value: String = str(values.get(parameter.get("id", ""), parameter.get("default_value", parameter.get("default", ""))))
-			words = words.replace(slot, value)
-			code = code.replace(slot, value)
-		return ["Settings", words.replace("[b]", "").replace("[/b]", ""), code]
-	return ["Settings", ace_name, ""]
+## Opens the list of choices under `item`'s own cell. A row in the older style has none to open.
+func _open_choices(item: TreeItem) -> void:
+	if item == null or not item.is_editable(2) or _choice_menu.visible:
+		return
+	item.select(0)
+	_choosing = str(item.get_metadata(0))
+	_choice_menu.clear()
+	var current: int = 0
+	for index: int in SAVE_CHOICE_ORDER.size():
+		var choice: String = SAVE_CHOICE_ORDER[index]
+		_choice_menu.add_radio_check_item(save_choice_name(choice), index)
+		_choice_menu.set_item_tooltip(index, _choice_tooltip(choice))
+		if save_choice_name(choice) == item.get_text(2):
+			current = index
+	_choice_menu.set_item_checked(current, true)
+	_choice_menu.reset_size()
+	var cell: Rect2 = _variables.get_item_area_rect(item, 2)
+	_choice_menu.position = Vector2i(_variables.get_screen_position() + Vector2(cell.position.x, cell.end.y))
+	_choice_menu.popup()
+	_choice_menu.set_focused_item(current)
 
 
-func _file_card(card: Array) -> Control:
-	var box: VBoxContainer = EventSheetPopupUI.form_box()
-	var head: HBoxContainer = HBoxContainer.new()
-	var title: Label = _label(str(card[0]))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
-	head.add_child(EventSheetPopupUI.metadata_badge(str(card[1])))
-	if card.size() > 7:
-		head.add_child(EventSheetPopupUI.metadata_badge(str(card[7])))
-	box.add_child(head)
-	box.add_child(_muted(keep_paths_whole(str(card[2])), EventSheetPalette.scaled_f(150.0)))
-	box.add_child(EventSheetPopupUI.code_card(str(card[3]), EventSheetPalette.scaled_f(150.0)))
-	var facts: GridContainer = GridContainer.new()
-	facts.columns = 2
-	var names: Array = [EventSheetL10n.translate("Written by"), EventSheetL10n.translate("Read by"), EventSheetL10n.translate("New game")]
-	for index: int in range(3):
-		facts.add_child(_label(str(names[index]), EventSheetPopupUI.muted_text_color()))
-		var fact: Label = _muted(keep_paths_whole(str(card[4 + index])), EventSheetPalette.scaled_f(80.0))
-		fact.add_theme_color_override("font_color", EventSheetPopupUI.text_color())
-		fact.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		facts.add_child(fact)
-	box.add_child(facts)
-	return _card(box)
+func _choose_save(variable_name: String, choice: String) -> void:
+	var changed: bool = _dock._perform_undoable_sheet_edit("Set Save Choice", func() -> bool:
+		return set_save_choice(_dock._current_sheet, variable_name, choice))
+	if changed:
+		_dock._mark_dirty(EventSheetL10n.translate("%s is now saved: %s.") % [variable_name, save_choice_name(choice)])
+	_refresh_what()
+	_variables.grab_focus()
 
 
-## A file path in running text, kept on one line. A wrapping label breaks after a slash, which split
-## `user://settings.cfg` into `user://` and `settings.cfg` on two lines; a word joiner after each slash and
-## hyphen of a path (`user://` and `res://` ones) tells the line breaker there is nowhere to break inside it.
-## The joiner draws nothing. Only the label's text carries it - the card's data keeps the plain path.
-static func keep_paths_whole(text: String) -> String:
-	var paths: RegEx = RegEx.create_from_string("(?:user|res)://[^\\s;,)\\]]+")
-	var joiner: String = String.chr(0x2060)
-	var out: String = ""
-	var at: int = 0
-	for found: RegExMatch in paths.search_all(text):
-		out += text.substr(at, found.get_start() - at)
-		out += found.get_string().replace("/", "/" + joiner).replace("-", "-" + joiner)
-		at = found.get_end()
-	return out + text.substr(at)
+func _update_older() -> void:
+	var names: String = ", ".join(PackedStringArray(older_style_remembered(_dock._current_sheet).keys()))
+	if _dock._perform_undoable_sheet_edit("Update to Auto", func() -> bool:
+			return update_to_auto(_dock._current_sheet)):
+		_dock._mark_dirty(EventSheetL10n.translate("%s now use the Auto Save choice - values players already saved keep loading.") % names)
+	_refresh_what()
 
 
-func _use_card(use: Array) -> Control:
-	var box: VBoxContainer = EventSheetPopupUI.form_box()
-	box.add_child(_label(str(use[0])))
-	box.add_child(_muted(str(use[1]), EventSheetPalette.scaled_f(560.0)))
-	var events: HBoxContainer = HBoxContainer.new()
-	for half: Array in [use[2], use[3]]:
-		var lines: VBoxContainer = VBoxContainer.new()
-		for line: Array in half:
-			# One condition or action as the sheet reads it: the object in the quiet object column, then its words.
-			var row: HBoxContainer = HBoxContainer.new()
-			var object_label: Label = _label(str(line[0]), EventSheetPopupUI.secondary_text_color())
-			object_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-			row.add_child(object_label)
-			var said: Label = _label(str(line[1]), EventSheetPopupUI.text_color())
-			said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			said.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(160.0), 0.0)
-			row.add_child(said)
-			lines.add_child(row)
-		events.add_child(_card(lines))
-	box.add_child(events)
-	# A Label draws no tab stops, so the code's indentation is spelled in spaces.
-	var code: PanelContainer = EventSheetPopupUI.code_card(str(use[4]).replace("\t", "    "), EventSheetPalette.scaled_f(560.0))
-	box.add_child(code)
-	_settings_views.append([events, code])
-	return _card(box)
-
-
-func _show_settings_view(view: String) -> void:
-	for pair: Array in _settings_views:
-		(pair[0] as Control).visible = view != EventSheetPopupUI.ViewSwitch.CODE
-		(pair[1] as Control).visible = view != EventSheetPopupUI.ViewSwitch.SHEET
-
-
-# ── What gets saved: one Save choice per variable ───────────────────────────────────
-
-
-## The name a Save choice shows in its dropdown and in the legend.
+## The name a Save choice shows in its list.
 static func save_choice_name(choice: String) -> String:
 	return _choice_words(choice)[0]
 
 
-## What a Save choice does, in one sentence - the line its option shows on hover and the legend repeats.
+## What a Save choice does, in one sentence - the line its choice shows on hover.
 static func save_choice_description(choice: String) -> String:
 	return _choice_words(choice)[1]
 
 
-## What a Save choice is usually for - the second line of its option's hover.
+## What a Save choice is usually for - the second line of its choice's hover.
 static func save_choice_use(choice: String) -> String:
 	return _choice_words(choice)[2]
 
@@ -1181,7 +1216,7 @@ static func update_to_auto(sheet: EventSheetResource) -> bool:
 	return true
 
 
-## How a sheet is named in the Object picker and the saving line: its class name, else the name the
+## How a sheet is named in the Object picker and the sentence of a sheet that saves nothing: its class name, else the name the
 ## project's globals know it by (a `game_state.gd` autoloaded as GameState is GameState - the name its
 ## events and every other script write), else its file's name.
 static func object_name(sheet: EventSheetResource, path: String) -> String:
@@ -1191,141 +1226,3 @@ static func object_name(sheet: EventSheetResource, path: String) -> String:
 	if named.is_empty():
 		named = path.get_file().get_basename() if not path.is_empty() else EventSheetL10n.translate("This sheet")
 	return named
-
-
-func _build_what_tab() -> Control:
-	var box: VBoxContainer = EventSheetPopupUI.form_box()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var quick_start: RichTextLabel = RichTextLabel.new()
-	quick_start.bbcode_enabled = true
-	quick_start.fit_content = true
-	quick_start.text = EventSheetL10n.translate("[b]Quick start:[/b] set a variable's [b]Save[/b] to [b]Auto[/b]. That's it: it is saved when the object leaves the game and loaded when it comes back.")
-	box.add_child(quick_start)
-	box.add_child(EventSheetPopupUI.hint_label(EventSheetL10n.translate("Pick when each variable is saved. Hover the choice, or any option in its list, to see what it does.")))
-	_what_object_picker = OptionButton.new()
-	_what_object_picker.item_selected.connect(func(index: int) -> void:
-		_dock.activate_open_tab(index)
-		_refresh_what())
-	box.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Object"), _what_object_picker))
-	_what_rows = GridContainer.new()
-	_what_rows.columns = 4
-	_what_rows.add_theme_constant_override("h_separation", EventSheetPalette.scaled(12))
-	box.add_child(EventSheetPopupUI.panel_section(_what_rows))
-	_older_box = HBoxContainer.new()
-	_older_note = EventSheetPopupUI.hint_label("")
-	_older_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_older_box.add_child(_older_note)
-	var update: Button = _button(EventSheetL10n.translate("Update to Auto"), func() -> void:
-		var names: String = ", ".join(PackedStringArray(older_style_remembered(_dock._current_sheet).keys()))
-		if _dock._perform_undoable_sheet_edit("Update to Auto", func() -> bool:
-				return update_to_auto(_dock._current_sheet)):
-			_dock._mark_dirty(EventSheetL10n.translate("%s now use the Auto Save choice - values players already saved keep loading.") % names)
-		_refresh_what())
-	update.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_older_box.add_child(update)
-	box.add_child(_older_box)
-	_what_summary = _label("", EventSheetPopupUI.text_color())
-	_what_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(_what_summary)
-	var legend: Array = []
-	for choice: String in SAVE_CHOICE_ORDER:
-		legend.append(PackedStringArray([save_choice_name(choice), save_choice_description(choice)]))
-	box.add_child(EventSheetPopupUI.compact_table(PackedStringArray([EventSheetL10n.translate("Save"),
-		EventSheetL10n.translate("What it does")]), legend, 1))
-	_where_kept = VBoxContainer.new()
-	box.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("Where it is kept"), _where_kept))
-	var scroll: ScrollContainer = _scrolled(box)
-	scroll.set_meta("title", EventSheetL10n.translate("What gets saved"))
-	return scroll
-
-
-## Lists the open sheets in the Object picker and the active one's variables, each with its Save choice.
-func _refresh_what() -> void:
-	if _what_rows == null:
-		return
-	_what_object_picker.clear()
-	for tab: Dictionary in _dock._open_tabs:
-		var path: String = str(tab.get("path", ""))
-		var named: String = object_name(tab.get("sheet") as EventSheetResource, path)
-		_what_object_picker.add_item("%s (%s)" % [named, path.get_file()] if not path.is_empty() else named)
-	_what_object_picker.select(_dock._active_tab_index)
-	for child: Node in _what_rows.get_children():
-		_what_rows.remove_child(child)
-		child.queue_free()
-	var sheet: EventSheetResource = _dock._current_sheet
-	var variables: Array = savable_variables(sheet)
-	var older: Dictionary = older_style_remembered(sheet)
-	var mono: Font = EventSheetPopupUI.editor_font("doc_source")
-	for variable: Dictionary in variables:
-		# Type and name in the code font, as written; the variable's own description beside them.
-		for cell: Array in [[variable["type"], true, true], [variable["name"], true, false], [variable["description"], false, true]]:
-			var label: Label = _label(str(cell[0]), EventSheetPopupUI.muted_text_color() if cell[2] else EventSheetPopupUI.text_color())
-			if cell[1] and mono != null:
-				label.add_theme_font_override("font", mono)
-			_what_rows.add_child(label)
-		var description_label: Label = _what_rows.get_child(_what_rows.get_child_count() - 1) as Label
-		description_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		# A description is shown whole: it wraps onto a second line rather than running under the Save choice.
-		description_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		description_label.custom_minimum_size.x = EventSheetPalette.scaled(160)
-		if not older.has(variable["name"]):
-			_what_rows.add_child(_save_choice_dropdown(str(variable["name"]), str(variable["choice"])))
-			continue
-		# Loaded and stored every run by the older code, which behaves as Auto: said so, not Never.
-		var remembered: Label = Label.new()
-		remembered.text = EventSheetL10n.translate("Remembered (older style)")
-		remembered.tooltip_text = EventSheetL10n.translate("Loaded and saved every run by the Remember Between Runs code an older version wrote. Update to Auto to choose its Save here.")
-		remembered.mouse_filter = Control.MOUSE_FILTER_PASS
-		remembered.add_theme_color_override("font_color", EventSheetPopupUI.text_color())
-		_what_rows.add_child(remembered)
-		variable["choice"] = "auto"
-	_older_box.visible = not older.is_empty()
-	_older_note.text = EventSheetL10n.translate("An older version wrote code into this script that saves %s. Update to Auto turns that code into the Auto Save choice in one step (Ctrl+Z undoes it), with the same file and names, so values players already saved keep loading.") % ", ".join(PackedStringArray(older.keys()))
-	_what_summary.text = saving_line(object_name(sheet, _dock._current_sheet_path), variables) if sheet != null \
-		else EventSheetL10n.translate("Open a sheet to choose what it saves.")
-	_fill_where_kept()
-
-
-## The Save dropdown of one variable: every choice with its sentence on hover, the chosen one's
-## sentence as the dropdown's own tooltip.
-func _save_choice_dropdown(variable_name: String, chosen: String) -> OptionButton:
-	var dropdown: OptionButton = EventSheetPopupUI.described_option()
-	for choice: String in SAVE_CHOICE_ORDER:
-		var index: int = EventSheetPopupUI.add_described_item(dropdown, save_choice_name(choice),
-			"%s\n%s" % [save_choice_description(choice), save_choice_use(choice)], choice)
-		if choice == chosen:
-			dropdown.select(index)
-	EventSheetPopupUI.follow_description(dropdown)
-	dropdown.item_selected.connect(func(index: int) -> void:
-		var choice: String = str(dropdown.get_item_metadata(index))
-		var changed: bool = _dock._perform_undoable_sheet_edit("Set Save Choice", func() -> bool:
-			return set_save_choice(_dock._current_sheet, variable_name, choice))
-		if changed:
-			_dock._mark_dirty(EventSheetL10n.translate("%s is now saved: %s.") % [variable_name, save_choice_name(choice)])
-		_refresh_what())
-	return dropdown
-
-
-## Where it is kept: what each step writes and which file it lands in - in the editor once, and in
-## the game every run.
-func _fill_where_kept() -> void:
-	for child: Node in _where_kept.get_children():
-		_where_kept.remove_child(child)
-		child.queue_free()
-	var script_file: String = _dock._current_sheet_path.get_file() if not _dock._current_sheet_path.is_empty() \
-		else EventSheetL10n.translate("the object's script")
-	var slot_file: String = _save_directory().path_join(_pattern().replace("{slot}", "0"))
-	var columns: PackedStringArray = PackedStringArray([EventSheetL10n.translate("What happens"), EventSheetL10n.translate("File")])
-	_where_kept.add_child(EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("In the editor (once, while you build)")))
-	_where_kept.add_child(EventSheetPopupUI.compact_table(columns, [
-		PackedStringArray([EventSheetL10n.translate("A variable's Save choice adds save_state() and load_state() to the object's script, listing exactly those variables."), script_file]),
-		PackedStringArray([EventSheetL10n.translate("The same script puts the object in the \"persist\" group as it starts, so Save Game finds it."), script_file]),
-	], 0))
-	_where_kept.add_child(EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("In the game (every time it runs)")))
-	_where_kept.add_child(EventSheetPopupUI.compact_table(columns, [
-		PackedStringArray([EventSheetL10n.translate("Auto and Load only variables load when their object enters the tree (_ready); Auto and Save only ones save when it leaves (_exit_tree) or the game quits."), SAVE_CHOICES.STORE]),
-		PackedStringArray([EventSheetL10n.translate("Save Game asks every \"persist\" object for save_state() and writes one file per slot."), slot_file]),
-		PackedStringArray([EventSheetL10n.translate("Load Game reads that slot, hands each object its part through load_state(), then fires On After Load."), slot_file]),
-		PackedStringArray([EventSheetL10n.translate("Save Number / Save Value keep single values in the same slot file, under their own name."), slot_file]),
-	], 0))
-	_where_kept.add_child(EventSheetPopupUI.hint_label(EventSheetL10n.translate("Everything a save holds lives on the player's computer, never in res://: deleting a save never touches your project.")))

@@ -51,8 +51,6 @@ The second is the set of **save formats**. The Save System writes its slot files
 
 **Quick start:** set a variable's **Save** to **Auto**. That is the whole job: the variable is saved when the object leaves the game and loaded when it comes back.
 
-![The What Gets Saved tab on the Options and Quick Save showcase: coins, player_spot and picked_coins, each set to Manually](images/save-studio-what-gets-saved.png)
-
 The **Object** dropdown lists the open sheets; picking one switches the editor to it. Under it is one row per variable of that sheet - its name exactly as written with its type's icon, its own description, and its **Save and Load** choice. Click the choice, or press Enter on it, to open the list. Constants and object references (a Node, a Texture, anything that points at a thing rather than holding a value) are not listed, because there is nothing in them to save. Hover any choice in the list to read what it does and what it is usually for; the closed choice's own tooltip is the chosen one's sentence.
 
 | Save and Load | What it does | Use for |

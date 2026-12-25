@@ -12202,3 +12202,40 @@ Work It Out From the Editor,Calcular a partir del editor
 Marks and badges,Marcas e insignias
 Bars around the sheet,Barras alrededor de la hoja
 Accent,Acento
+Saving Your Game,Guardar tu partida
+What Gets Saved,Qué se guarda
+Save File,Archivo de guardado
+Save Slots,Ranuras de guardado
+The Save System pack is not installed.,El paquete Save System no está instalado.
+Open the Behaviour Library,Abrir la biblioteca de comportamientos
+Keep Them in a Scene,Guardarlos en una escena
+Format:,Formato:
+Choose a Folder,Elegir una carpeta
+Folder:,Carpeta:
+"None, so players can read the file",Ninguna: los jugadores pueden leer el archivo
+Encryption key:,Clave de cifrado:
+Backups:,Copias de seguridad:
+s (0 is off),s (0 = desactivado)
+Autosave every:,Autoguardar cada:
+"The SaveSystem global is a script, so these cannot change here.","El global SaveSystem es un script, así que esto no se puede cambiar aquí."
+"The Save System is not a global yet, so these cannot change here.","Save System aún no es un global, así que esto no se puede cambiar aquí."
+File name: %s,Nombre de archivo: %s
+Saved at once in %s. Undo does not work here.,Se guarda al momento en %s. Aquí no se puede deshacer.
+Open Folder,Abrir carpeta
+Copy To...,Copiar a...
+Delete This Save,Eliminar esta partida
+Slot,Ranura
+As text,Como texto
+Not in a file,No está en un archivo
+What the selected node or a bundled pack would save.,Lo que guardaría el nodo seleccionado o un paquete incluido.
+In %s:,En %s:
+A save of %s now:,Un guardado de %s ahora:
+Load menu card,Ficha del menú de carga
+"The slot card, which the Save System keeps for the load menu.","La ficha de la ranura, que Save System guarda para el menú de carga."
+Today at %s,Hoy a las %s
+Yesterday at %s,Ayer a las %s
+Players Can Open Their Save Folder,Los jugadores pueden abrir su carpeta de guardado
+Object:,Objeto:
+Where Each Step Is Kept (Manual),Dónde queda cada paso (Manual)
+Save and Load,Guardar y cargar
+Older style,Estilo antiguo

@@ -10,7 +10,6 @@
 #   3. The options example keeps the Settings and SaveSystem nodes out of the saved object, its play
 #      area is held in the middle of the window, and its options panel is opaque.
 #   4. The Controls page the Game Settings pack builds gives every row the same column widths.
-#   5. A path in the Save Studio's running text stays whole on one line.
 #   6. The object column makes room for a trigger's name AND the arrow in front of it, so a long name such as
 #      SaveSystem is shown whole.
 @tool
@@ -33,7 +32,6 @@ static func run() -> bool:
 	ok = _test_rows_the_way_the_examples_are_drawn() and ok
 	ok = _test_options_scene() and ok
 	ok = _test_controls_page_columns() and ok
-	ok = _test_paths_stay_whole() and ok
 	ok = _test_trigger_names_keep_their_room() and ok
 	return ok
 
@@ -42,11 +40,6 @@ static func run() -> bool:
 static func _declared(code: String) -> PackedStringArray:
 	var ask: Callable = Callable(load("res://addons/eventsheet/editor/interaction/input_map_facts.gd"), "declared_names_in")
 	return ask.call(code) if ask.is_valid() else PackedStringArray(["(no such function)"])
-
-
-static func _kept(text: String) -> String:
-	var ask: Callable = Callable(load("res://addons/eventsheet/editor/dock/save_studio.gd"), "keep_paths_whole")
-	return str(ask.call(text)) if ask.is_valid() else "(no such function)"
 
 
 static func _sheet_of(path: String) -> EventSheetResource:
@@ -205,17 +198,6 @@ static func _test_controls_page_columns() -> bool:
 	return SUPPORT.pins("shipped example reading", [
 		["every row holds its label, keyboard and pad columns at one set width", shared, true],
 		["no text sets a column's width", clipped, true],
-	])
-
-
-static func _test_paths_stay_whole() -> bool:
-	var plain: String = "Settings > Save Bindings keeps them in user://settings.cfg under [bindings], beside res://my-file.cfg."
-	var kept: String = _kept(plain)
-	var joiner: String = String.chr(0x2060)
-	return SUPPORT.pins("shipped example reading", [
-		["joiners are the only change", kept.replace(joiner, ""), plain],
-		["a slash of a path is held to the next letter", kept.contains("user:/%s/%ssettings.cfg" % [joiner, joiner]), true],
-		["words outside a path are left alone", kept.begins_with("Settings > Save Bindings keeps them in "), true],
 	])
 
 

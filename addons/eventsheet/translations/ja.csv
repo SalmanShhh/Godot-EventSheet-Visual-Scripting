@@ -12202,3 +12202,40 @@ Work It Out From the Editor,エディターから算出する
 Marks and badges,マークとバッジ
 Bars around the sheet,シート周りのバー
 Accent,アクセント
+Saving Your Game,ゲームのセーブ
+What Gets Saved,保存されるもの
+Save File,セーブファイル
+Save Slots,セーブスロット
+The Save System pack is not installed.,Save System パックがインストールされていません。
+Open the Behaviour Library,ビヘイビアライブラリを開く
+Keep Them in a Scene,シーンに保持する
+Format:,形式:
+Choose a Folder,フォルダーを選択
+Folder:,フォルダー:
+"None, so players can read the file",なし（プレイヤーはファイルを読めます）
+Encryption key:,暗号化キー:
+Backups:,バックアップ数:
+s (0 is off),秒（0 でオフ）
+Autosave every:,オートセーブ間隔:
+"The SaveSystem global is a script, so these cannot change here.",SaveSystem グローバルはスクリプトのため、ここでは変更できません。
+"The Save System is not a global yet, so these cannot change here.",Save System はまだグローバルではないため、ここでは変更できません。
+File name: %s,ファイル名: %s
+Saved at once in %s. Undo does not work here.,すぐに %s に保存されます。ここでは元に戻せません。
+Open Folder,フォルダーを開く
+Copy To...,コピー先...
+Delete This Save,このセーブを削除
+Slot,スロット
+As text,テキスト表示
+Not in a file,ファイル以外
+What the selected node or a bundled pack would save.,選択中のノードや同梱パックが保存する内容。
+In %s:,%s の内容:
+A save of %s now:,今 %s を保存した場合:
+Load menu card,ロードメニューのカード
+"The slot card, which the Save System keeps for the load menu.",Save System がロードメニュー用に保持するスロットカード。
+Today at %s,今日 %s
+Yesterday at %s,昨日 %s
+Players Can Open Their Save Folder,プレイヤーがセーブフォルダーを開ける
+Object:,オブジェクト:
+Where Each Step Is Kept (Manual),各ステップの保存先（マニュアル）
+Save and Load,セーブとロード
+Older style,旧形式
