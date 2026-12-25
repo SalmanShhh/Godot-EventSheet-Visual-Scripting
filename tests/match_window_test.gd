@@ -155,7 +155,7 @@ static func _test_window() -> bool:
 		["the last _ is Otherwise", dialogs._match_otherwise.selected, 0],
 		["a branch offers the Value's enum members", dialogs._match_pattern_choices(), ["IDLE", "RUN"]],
 		["the strip shows the code", dialogs._match_strip.in_code_value.text, "match state: State.IDLE: …  State.RUN: …  _: pass"],
-		["an edit says what Done does", dialogs._match_note.text, "Done updates the match: 3 branches, each keeping its actions."],
+		["an edit that can be written says nothing", dialogs._match_note.visible, false],
 	])
 	# An untouched Done is not an edit.
 	dialogs._on_match_dialog_confirmed()
@@ -195,7 +195,7 @@ static func _test_window() -> bool:
 		filled.append((entry["pattern"] as LineEdit).text)
 	ok = SUPPORT.pins(NAME, [
 		["One match per state fills the empty row with every state", filled, ["IDLE", "RUN"]],
-		["a new match says what Done sets up", dialogs._match_note.text, "Done sets up 3 events on the sheet, ready for your actions."],
+		["a new match that can be written says nothing", dialogs._match_note.visible, false],
 	]) and ok
 	dialogs._on_match_dialog_confirmed()
 	var added: MatchRow = _last_event(dock).actions[0] as MatchRow if not _last_event(dock).actions.is_empty() else null

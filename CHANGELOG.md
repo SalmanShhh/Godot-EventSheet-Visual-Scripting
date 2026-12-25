@@ -7,6 +7,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 ### Fixed: Compare, Match, the enum window and a long Code box
 
 - Compare, Match and Edit enum no longer carry explaining lines or headings that repeat the title; each field's help is its tooltip, and the line of code stays.
+- A match that can be written no longer says what Done will do; the line under the fields is kept for a refusal or for actions that would be dropped.
 - A Code box over several lines in Parameters no longer shows a slice of the line below its last whole one.
 
 ### Changed: Sheet Type is a plain form

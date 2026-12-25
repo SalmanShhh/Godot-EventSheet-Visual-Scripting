@@ -778,10 +778,9 @@ func _refresh_match() -> void:
 		_match_note.say(problem)
 	elif _match_dropped_actions > 0:
 		_match_note.say(EventSheetL10n.translate("Done drops the {n} action(s) the removed matches held.").replace("{n}", str(_match_dropped_actions)), EventSheetPopupUI.TONE_WARNING)
-	elif _match_host != null:
-		_match_note.say(EventSheetL10n.translate("Done sets up {n} events on the sheet, ready for your actions.").replace("{n}", str(patterns.size())), EventSheetPopupUI.TONE_OK)
 	else:
-		_match_note.say(EventSheetL10n.translate("Done updates the match: {n} branches, each keeping its actions.").replace("{n}", str(patterns.size())), EventSheetPopupUI.TONE_OK)
+		# A match that can be written says nothing: the code line under the fields shows it.
+		_match_note.say("")
 
 
 ## The code a match writes, folded onto one line for the strip: `match state: State.IDLE: … _: pass`.
