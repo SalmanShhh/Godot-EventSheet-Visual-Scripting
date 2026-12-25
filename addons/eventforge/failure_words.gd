@@ -41,11 +41,21 @@ static func write_blocked(path: String) -> String:
 	return EventSheetL10n.translate("Could not write %s. It may be read-only, open in another program, or held by a cloud-sync tool. Nothing was overwritten - the file is exactly as it was. Close whatever has it open, then save again.") % path
 
 
+## The same when the write failed AND the file could not be left as it was: say where the text is.
+static func write_damaged(path: String) -> String:
+	return EventSheetL10n.translate("Could not write %s, and the file on disk may now be missing or changed. Your version is still in the tab and in %s, and the version before is in Sheet Backups. Close whatever has the file open, then save again.") % [path, path + ".efwrite.tmp"]
+
+
+## Which of the two a failed write is.
+static func write_failed(path: String, damaged: bool) -> String:
+	return write_damaged(path) if damaged else write_blocked(path)
+
+
 ## The status line for a script sheet whose Save did not compile. When the only thing wrong is that the
 ## file could not be written there is nothing for the reader to fix in a row, so the line is the
 ## write failure alone; otherwise it is the compiler's errors after "fix the error, then save again".
 static func compile_failed(errors: Array, path: String) -> String:
-	if errors.size() == 1 and str(errors[0]) == write_blocked(path):
+	if errors.size() == 1 and str(errors[0]) in [write_blocked(path), write_damaged(path)]:
 		return str(errors[0])
 	return "This sheet doesn't compile yet - fix the error, then save again. (%s)" % ", ".join(PackedStringArray(errors))
 

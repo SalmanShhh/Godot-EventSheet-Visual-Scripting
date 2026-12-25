@@ -1119,10 +1119,10 @@ static func _compile_body(sheet: EventSheetResource, output_path: String = "", o
 				result["refused_path"] = final_output_path
 				(result["errors"] as Array[String]).append(refusal)
 				return result
-	if _writes_output and result["success"] and not _write_output_if_changed(final_output_path, output):
+	var unwritten: String = _write_failure(final_output_path, output) if _writes_output and result["success"] else ""
+	if not unwritten.is_empty():
 		result["success"] = false
-		(result["errors"] as Array[String]).append(load("res://addons/eventforge/failure_words.gd").write_blocked(final_output_path))
-		return result
+		(result["errors"] as Array[String]).append(unwritten)
 	return result
 
 
@@ -1139,33 +1139,22 @@ static func _output_is_current(path: String, output: String, bom: bool = false) 
 ## recompile (sheet save, Attach to Node, Test Bench, export - all funnel through compile()) never
 ## touches the file and never trips Godot's external-change watcher. Returns true on success,
 ## including the "already up to date" no-op; false only if a genuinely-needed write failed.
-## The write is ATOMIC (temp file + rename): opening the target with FileAccess.WRITE truncates
-## it FIRST, so a crash / disk-full / OneDrive lock mid-write used to leave the user's sheet as a
-## zero-byte or half-written .gd with no way back. The rename either fully lands or leaves the
-## original untouched.
+## The write goes through a temporary file (safe_file.gd): opening the target with FileAccess.WRITE
+## truncates it FIRST, so a crash or a full disk mid-write left a zero-byte or half-written .gd with no
+## way back.
 static func _write_output_if_changed(path: String, output: String, bom: bool = false) -> bool:
+	return _write_failure(path, output, bom).is_empty()
+
+
+## The same write, answering "" when the file holds `output`, else the words for the failure, which say
+## whether the file could be left as it was.
+static func _write_failure(path: String, output: String, bom: bool = false) -> String:
 	if _output_is_current(path, output, bom):
-		return true
-	var temp_path: String = path + ".efwrite.tmp"
-	var file: FileAccess = FileAccess.open(temp_path, FileAccess.WRITE)
-	if file == null:
-		return false
-	# A byte order mark is never part of the text: reading a file as a string takes it off.
-	if bom:
-		file.store_buffer(PackedByteArray([0xEF, 0xBB, 0xBF]))
-	file.store_string(output)
-	file.flush()
-	file.close()
-	# Verify the temp landed whole before it replaces the real file (catches silent disk-full).
-	if FileAccess.get_file_as_string(temp_path) != output:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(temp_path))
-		return false
-	var absolute_temp: String = ProjectSettings.globalize_path(temp_path)
-	var absolute_path: String = ProjectSettings.globalize_path(path)
-	if DirAccess.rename_absolute(absolute_temp, absolute_path) != OK:
-		DirAccess.remove_absolute(absolute_temp)
-		return false
-	return true
+		return ""
+	var writer: GDScript = load("res://addons/eventforge/safe_file.gd")
+	var wrote: int = writer.write(path, writer.text_bytes(output, bom))
+	return "" if wrote == writer.WRITTEN \
+		else load("res://addons/eventforge/failure_words.gd").write_failed(path, wrote == writer.DAMAGED)
 
 
 ## Order-preserving emission for GDScript-backed sheets: rows reproduce the original file
@@ -1446,11 +1435,11 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 	var output: String = _spelled(sheet, "\n".join(lines) + "\n")
 	result["output"] = output
 	var final_output_path: String = output_path if not output_path.is_empty() else sheet.external_source_path
-	if _writes_output and result["success"] \
-			and not _write_output_if_changed(final_output_path, output, sheet.file_layout.has("bom")):
+	var unwritten: String = _write_failure(final_output_path, output, sheet.file_layout.has("bom")) \
+			if _writes_output and result["success"] else ""
+	if not unwritten.is_empty():
 		result["success"] = false
-		(result["errors"] as Array[String]).append(load("res://addons/eventforge/failure_words.gd").write_blocked(final_output_path))
-		return result
+		(result["errors"] as Array[String]).append(unwritten)
 	return result
 
 

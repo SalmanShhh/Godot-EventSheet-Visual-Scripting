@@ -12042,3 +12042,4 @@ Shown as code: unusual line endings or indentation,按代码显示：行格式�
 "This row asks the physics world on every frame. Project Settings > Physics > %s > Run On Separate Thread is on, so Godot only answers during the physics tick: this row stops with an error. Move the event to On Physics Process.",此行在每一帧查询物理世界。Project Settings > Physics > %s > Run On Separate Thread 已开启，Godot 只在物理帧内响应：此行会报错中止。请把事件移到 On Physics Process。
 Eight-way movement on the arrow keys - the shape every top-down game starts from.,用方向键进行八方向移动 - 每个俯视游戏的起点。
 "Phases from health, each starting exactly once, and a moment of safety after every hit.",按生命值划分的阶段（每段只触发一次），以及每次受击后的短暂无敌。
+"Could not write %s, and the file on disk may now be missing or changed. Your version is still in the tab and in %s, and the version before is in Sheet Backups. Close whatever has the file open, then save again.",无法写入 %s，磁盘上的文件现在可能已丢失或被更改。你的版本仍在标签页和 %s 中，之前的版本在事件表备份里。请关闭占用该文件的程序，然后再次保存。

@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a save that fails can no longer delete the file
+
+- When another program held the temporary file of a save open, the script could be gone from disk under a message saying it was exactly as it was. The write is now tried again for a moment, the old text is put back if the file is missing, and the message says which of the two happened.
+
 ### Improved: a search says more sentences the way a row does
 
 - `touching`, `bump` and `contact` are On Body Entered in Add event, the way `overlap` already was, not Is Touching Ceiling: a phrase taught for a row is read in any word of its family.
