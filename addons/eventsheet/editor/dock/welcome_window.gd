@@ -37,6 +37,11 @@ var _dock: Control = null
 var _welcome_window: ConfirmationDialog = null
 ## The radio choices by answer.
 var _answers: Dictionary = {}
+## Writes the project's settings to disk after an answer, so they are still there next time Godot
+## starts. A test swaps it to watch what would be written.
+var save_project: Callable = func() -> void:
+	if Engine.is_editor_hint():
+		ProjectSettings.save()
 
 
 ## What one answer sets: {label, says, words, theme, code_panel, guide, tour}. `says` is the line
@@ -130,7 +135,7 @@ func _build() -> void:
 		indent.add_theme_constant_override("margin_left", int(EventSheetPalette.scaled_f(NOTE_INDENT)))
 		var says: Label = Label.new()
 		says.text = str(settings["says"])
-		says.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
+		says.add_theme_color_override("font_color", EventSheetPopupUI.secondary_text_color())
 		indent.add_child(says)
 		pair.add_child(indent)
 		box.add_child(pair)
@@ -165,10 +170,14 @@ func apply_choice(choice: String) -> void:
 		_dock._theme_manager._refresh_theme_menu_selection()
 	ProjectSettings.set_setting("eventsheets/editor/open_code_panel_by_default",
 		true if bool(settings["code_panel"]) else null)
-	# The sheet already open shows its code at once too, not only the next one to be opened.
-	if bool(settings["code_panel"]) and _dock != null and _dock.get("_current_sheet") != null \
-			and not _dock.is_code_panel_visible():
+	save_project.call()
+	# The sheet already open follows the answer at once, not only the next one to be opened.
+	if _dock != null and _dock.get("_current_sheet") != null \
+			and _dock.is_code_panel_visible() != bool(settings["code_panel"]):
 		_dock._code_panel_glue.toggle_code_panel()
+	# A reader of GDScript is not shown the shortened menus; the other two answers are.
+	if _dock != null and _dock.has_method("set_simple_mode"):
+		_dock.set_simple_mode(not bool(settings["code_panel"]))
 	if Engine.is_editor_hint() and DisplayServer.get_name() != "headless":
 		EditorInterface.get_editor_settings().set_project_metadata("eventsheets", "came_from", choice)
 	if not str(settings["guide"]).is_empty():

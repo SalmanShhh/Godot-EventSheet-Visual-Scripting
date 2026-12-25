@@ -4,6 +4,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: Welcome
+
+- The answer is written to the project settings, so it is still there after a restart.
+- I write GDScript turns Simple mode off, and the code panel follows the answer when it is changed.
+
 ### Fixed: Replace Object References
 
 - A node the open scene does not hold is said under the box and Replace stays off.
