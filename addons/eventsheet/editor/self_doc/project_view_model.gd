@@ -110,8 +110,9 @@ static func row_sentence(row: Dictionary) -> String:
 
 
 ## PROJECT-WIDE FIND: every hit for one name across every sheet handed in, narrowed to one facet.
-## Each hit is {path, kind, name, where, text} - `where` naming the function or group the row sits in,
-## so a result row can be clicked straight through to it. Sorted by path then by where then by text,
+## Each hit is {path, kind, name, where, text, row} - `where` naming the function or group the row sits
+## in, and `row` the resource the canvas draws it as, so a result can be opened at its row. A sheet
+## variable is a table entry rather than a row, so its hit carries none. Sorted by path then by where then by text,
 ## so the same project always lists the same hits in the same order.
 static func find(sheets: Dictionary, needle: String, facet: String = FACET_ANY) -> Array[Dictionary]:
 	var query: String = needle.strip_edges().to_lower()
@@ -218,7 +219,7 @@ static func _find_in_sheet(path: String, sheet: EventSheetResource, query: Strin
 				var group: EventGroup = entry as EventGroup
 				if group.runs_in.to_lower().contains(query):
 					hits.append(_hit(path, "mode", group.runs_in,
-						EventSheetDescriptions.group_name_of(group), "runs in %s" % group.runs_in))
+						EventSheetDescriptions.group_name_of(group), "runs in %s" % group.runs_in, group))
 	if facet == FACET_ANY:
 		var variable_names: PackedStringArray = PackedStringArray()
 		for key: Variant in sheet.variables.keys():
@@ -236,14 +237,14 @@ static func _find_in_sheet(path: String, sheet: EventSheetResource, query: Strin
 		for paragraph: Dictionary in EventSheetSheetProse.paragraphs(sheet):
 			if str(paragraph.get("text", "")).to_lower().contains(query):
 				hits.append(_hit(path, "prose", str(paragraph.get("text", "")),
-					_paragraph_where(paragraph), "documentation comment"))
+					_paragraph_where(paragraph), "documentation comment", paragraph.get("row")))
 	_find_in_rows(path, sheet.events, "sheet", query, facet, hits)
 	for function_entry: Variant in sheet.functions:
 		if function_entry is EventFunction:
 			var event_function: EventFunction = function_entry as EventFunction
 			if facet == FACET_ANY and event_function.function_name.to_lower().contains(query):
 				hits.append(_hit(path, "function", event_function.function_name, "declarations",
-					EventSheetDescriptions.signature_of(event_function)))
+					EventSheetDescriptions.signature_of(event_function), event_function))
 			_find_in_rows(path, event_function.events if not event_function.events.is_empty() else event_function.rows,
 				event_function.function_name, query, facet, hits)
 
@@ -275,6 +276,7 @@ static func tasks(sheets: Dictionary) -> Array[Dictionary]:
 				"word": str(task.get("word", "")),
 				"where": _paragraph_where(task),
 				"text": str(task.get("text", "")),
+				"row": task.get("row"),
 			})
 	return chips
 
@@ -294,12 +296,12 @@ static func _find_in_rows(path: String, rows: Array, where: String, query: Strin
 				if action_entry is ACEAction:
 					var action: ACEAction = action_entry as ACEAction
 					_match_params(path, where, query, facet, action.ace_id,
-						_ordered_params(action.provider_id, action.ace_id, _params_of(action)), true, hits)
+						_ordered_params(action.provider_id, action.ace_id, _params_of(action)), true, row, hits)
 			for condition_entry: Variant in row.conditions:
 				if condition_entry is ACECondition:
 					var condition: ACECondition = condition_entry as ACECondition
 					_match_params(path, where, query, facet, condition.ace_id,
-						_ordered_params(condition.provider_id, condition.ace_id, _params_of(condition)), false, hits)
+						_ordered_params(condition.provider_id, condition.ace_id, _params_of(condition)), false, row, hits)
 			_find_in_rows(path, row.sub_events, where, query, facet, hits)
 
 
@@ -308,7 +310,7 @@ static func _find_in_rows(path: String, rows: Array, where: String, query: Strin
 ## condition names what it COMPARES. That mapping is the whole difference between the facets, and it
 ## lives here rather than being re-derived by each caller.
 static func _match_params(path: String, where: String, query: String, facet: String, ace_id: String,
-		ordered: Array, is_action: bool, hits: Array[Dictionary]) -> void:
+		ordered: Array, is_action: bool, row: EventRow, hits: Array[Dictionary]) -> void:
 	for index: int in range(ordered.size()):
 		var pair: Dictionary = ordered[index] as Dictionary
 		var key: String = str(pair.get("key", ""))
@@ -322,7 +324,7 @@ static func _match_params(path: String, where: String, query: String, facet: Str
 		if facet != FACET_ANY and not kinds.has(facet):
 			continue
 		hits.append(_hit(path, surface if facet == FACET_ANY else facet, value, where,
-			"%s (%s)" % [ace_id, key]))
+			"%s (%s)" % [ace_id, key], row))
 
 
 ## Which facets one parameter value answers to. A value is always its written/read/compared surface,
@@ -380,5 +382,6 @@ static func _params_of(entry: Variant) -> Dictionary:
 
 
 ## One find hit.
-static func _hit(path: String, kind: String, name: String, where: String, text: String) -> Dictionary:
-	return {"path": path, "kind": kind, "name": name, "where": where, "text": text}
+static func _hit(path: String, kind: String, name: String, where: String, text: String,
+		row: Resource = null) -> Dictionary:
+	return {"path": path, "kind": kind, "name": name, "where": where, "text": text, "row": row}

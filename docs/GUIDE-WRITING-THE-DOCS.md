@@ -362,7 +362,7 @@ Two things about that are worth knowing before you document it:
   already documentation does not silently respell it.
 - **A `#` line is never documentation debt.** Coverage counts `##` paragraphs and the descriptions of
   declared things. A private note moves no number and nothing nudges you to promote it. The one
-  exception is a comment opening `TODO` or `FIXME`, which is listed by name under **Still to do** in
+  exception is a comment opening `TODO` or `FIXME`, which is listed under its sheet in
   the Project View - a to-do list, which is a different thing from a book, and it still never reaches
   the manual.
 

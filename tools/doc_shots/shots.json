@@ -8496,8 +8496,8 @@
 					"do": "popup_size",
 					"frame": true,
 					"frames": 30.0,
-					"height": 930.0,
-					"width": 1100.0
+					"height": 470.0,
+					"width": 960.0
 				},
 				{
 					"args": [

@@ -5,11 +5,14 @@ extends RefCounted
 ## The last Doctor run of this session, exactly as the run reported it. Empty when nobody has run
 ## one; nothing here ever runs the Doctor to fill it.
 static var _doctor_findings: Array = []
+## Whether the Doctor has run this session: no findings and never asked are different answers.
+static var _doctor_ran: bool = false
 
 
 ## Records a Doctor run's findings. Called by whoever ran it.
 static func set_doctor_findings(findings: Array) -> void:
 	_doctor_findings = findings.duplicate()
+	_doctor_ran = true
 
 
 static func doctor_findings() -> Array:
@@ -18,6 +21,11 @@ static func doctor_findings() -> Array:
 
 static func clear_doctor_findings() -> void:
 	_doctor_findings = []
+	_doctor_ran = false
+
+
+static func doctor_ran() -> bool:
+	return _doctor_ran
 
 # The Project Doctor window (Tools ▸ Project Doctor) - the triage inbox for everything the audit
 # found.

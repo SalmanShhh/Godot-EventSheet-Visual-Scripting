@@ -5004,17 +5004,18 @@ func _open_project_view() -> void:
 	if _project_view == null:
 		_project_view = load(PROJECT_VIEW_PANEL_PATH).new(self)
 	var inputs: Dictionary = _project_view_inputs()
-	_project_view.open(inputs["sheets"], inputs["findings"], inputs["timings"])
+	_project_view.open(inputs["sheets"], inputs["findings"], inputs["timings"], inputs["checked"])
 
 
 ## Everything the page is built from, gathered in one place so what the window is handed is what a
-## test can read. The three are what this session already has: the open tabs, the last Doctor run's
-## findings, and what the last profiled run cost each of those sheets.
+## test can read. All of it is what this session already has: the open tabs, the last Doctor run's
+## findings and whether there was one, and what the last profiled run cost each of those sheets.
 func _project_view_inputs() -> Dictionary:
 	var sheets: Dictionary = _open_sheets_by_path()
 	return {
 		"sheets": sheets,
 		"findings": load("res://addons/eventsheet/editor/dock/project_doctor_panel.gd").doctor_findings(),
+		"checked": load("res://addons/eventsheet/editor/dock/project_doctor_panel.gd").doctor_ran(),
 		"timings": EventSheetRunProfile.milliseconds_by_sheet(sheets),
 	}
 

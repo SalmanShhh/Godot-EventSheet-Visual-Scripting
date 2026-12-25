@@ -88,6 +88,7 @@ static func _walk(rows: Array, where: String, into: Array[Dictionary]) -> void:
 					"text": comment_row.text.strip_edges(),
 					"where": where,
 					"marker": comment_row.emit_marker(),
+					"row": comment_row,
 				})
 		elif entry is EventRow:
 			var row: EventRow = entry as EventRow
@@ -97,6 +98,7 @@ static func _walk(rows: Array, where: String, into: Array[Dictionary]) -> void:
 						"text": (action_entry as CommentRow).text.strip_edges(),
 						"where": where,
 						"marker": (action_entry as CommentRow).emit_marker(),
+						"row": row,
 					})
 			_walk(row.sub_events, where, into)
 
@@ -115,15 +117,18 @@ static func _walk_tasks(rows: Array, where: String, into: Array[Dictionary]) -> 
 			var row: EventRow = entry as EventRow
 			for action_entry: Variant in row.actions:
 				if action_entry is CommentRow:
-					_append_task(action_entry as CommentRow, where, into)
+					_append_task(action_entry as CommentRow, where, into, row)
 			_walk_tasks(row.sub_events, where, into)
 
 
 ## One task chip, when this row opens with a task word.
-static func _append_task(comment_row: CommentRow, where: String, into: Array[Dictionary]) -> void:
+static func _append_task(comment_row: CommentRow, where: String, into: Array[Dictionary],
+		event: EventRow = null) -> void:
 	if comment_row == null or not comment_row.enabled:
 		return
 	var word: String = comment_row.task_word()
 	if word.is_empty():
 		return
-	into.append({"text": comment_row.text.strip_edges(), "where": where, "word": word})
+	# A note written among an event's actions has no row of its own: its event is the row to show.
+	into.append({"text": comment_row.text.strip_edges(), "where": where, "word": word,
+		"row": event if event != null else comment_row})
