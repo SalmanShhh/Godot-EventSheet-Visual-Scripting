@@ -8,6 +8,7 @@
 @tool
 extends RefCounted
 
+const WORKFLOW_PATH := "res://addons/eventforge/editor/workflow_entry_points.gd"
 const SAID_HERE_PATH := "res://addons/eventsheet/editor/said_here.gd"
 const UNDO_STEPS_PATH := "res://addons/eventforge/editor/undo_steps.gd"
 const CONNECT_DIALOG_PATH := "res://addons/eventsheet/editor/connect_signal_dialog.gd"
@@ -83,6 +84,10 @@ static func offer_run(dock: Control, script_path: String) -> void:
 		dock.call("_set_status", "No scene attaches %s yet - attach it to a scene and run again." % file, true)
 		return
 	var script: Script = load(script_path) as Script
+	# A script Godot read while it had an error is still held broken after the file is mended.
+	if script != null and str(script.get_instance_base_type()).is_empty():
+		script.source_code = FileAccess.get_file_as_string(script_path)
+		script.reload(true)
 	var base_type: String = str(script.get_instance_base_type()) if script != null else ""
 	if base_type.is_empty():
 		dock.call("_set_status", EventSheetL10n.translate("%s can't be attached yet: fix its errors first.") % file, true)
@@ -123,8 +128,34 @@ static func offer_run(dock: Control, script_path: String) -> void:
 			% [file, scene_name, base_type], base_type), none)
 
 
-## The list of nodes that can take the script, those of its own class first.
-static func _choose(dock: Control, root: Node, nodes: Array[Node], script_path: String) -> void:
+## Welcome's "my open scene": the nodes with no script, and a sheet made on the one chosen.
+static func offer_new_sheet(dock: Control) -> void:
+	var root: Node = EditorInterface.get_edited_scene_root()
+	if root == null:
+		return
+	var nodes: Array[Node] = attachable(root, "Node")
+	if nodes.is_empty():
+		return
+	var list: ItemList = _node_list(root, nodes)
+	var pick: Callable = func() -> void:
+		var chosen: PackedInt32Array = list.get_selected_items()
+		if chosen.is_empty() or not is_instance_valid(nodes[chosen[0]]) or root != EditorInterface.get_edited_scene_root():
+			return
+		var directory: String = root.scene_file_path.get_base_dir() if not root.scene_file_path.is_empty() else "res://"
+		var made: Dictionary = load(WORKFLOW_PATH).create_sheet_for_node(nodes[chosen[0]], directory)
+		if not bool(made.get("ok", false)):
+			dock.call("_set_status", str(made.get("message", "")), true)
+			return
+		EditorInterface.mark_scene_as_unsaved()
+		EditorInterface.get_resource_filesystem().update_file(str(made["sheet_path"]))
+		dock.call("open_new_sheet", str(made["sheet_path"]))
+	var window: ConfirmationDialog = _ask(dock, EventSheetL10n.translate("Attach Event Sheet"),
+		EventSheetL10n.translate("Which node gets the sheet?"), [[EventSheetL10n.translate("Attach a sheet"), pick]], list)
+	list.item_activated.connect(func(_index: int) -> void: window.get_ok_button().pressed.emit())
+	list.grab_focus()
+
+
+static func _node_list(root: Node, nodes: Array[Node]) -> ItemList:
 	var list: ItemList = ItemList.new()
 	list.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(360.0), EventSheetPalette.scaled_f(LIST_ROWS_HIGH))
 	list.accessibility_name = EventSheetL10n.translate("Choose a node…")
@@ -134,6 +165,12 @@ static func _choose(dock: Control, root: Node, nodes: Array[Node], script_path: 
 		var icon: Texture2D = theme.get_icon(node.get_class(), "EditorIcons") if theme.has_icon(node.get_class(), "EditorIcons") else null
 		list.add_item("%s  (%s)" % [named, node.get_class()], icon)
 	list.select(0)
+	return list
+
+
+## The list of nodes that can take the script, those of its own class first.
+static func _choose(dock: Control, root: Node, nodes: Array[Node], script_path: String) -> void:
+	var list: ItemList = _node_list(root, nodes)
 	var pick: Callable = func() -> void:
 		var chosen: PackedInt32Array = list.get_selected_items()
 		if not chosen.is_empty():

@@ -6,32 +6,23 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
-### Fixed: an AI assistant reading a sheet is told what each event really does
+### Changed: Welcome asks one question a page
 
-- `read_sheet` now says Else and Else If, Or between conditions, inverted and switched-off conditions and actions, what a loop or pick goes over, an event's own variables and comment, a trigger's parameters and source node, and what signal and other declaration rows write. Each event also carries the words the sheet shows for it.
-- Function bodies are read as rows with addresses (`fn:take_damage/0`), and the editing tools take those addresses, so an assistant can change a line inside a function. The first `read_sheet` of a session takes longer, because it builds the words.
+- Three pages: how you usually make games, what you are making (A platformer and A top-down game add a few behaviours from the library), and what to start with: the first tour, a sheet on a node of your open scene, a starter sheet, or nothing. Nothing is set, added or opened before **Start**.
+- Simple mode comes on from the first answer only; showing the window on a first run no longer turns it on.
+- I use another event sheet editor gives the Classic look to every sheet with no theme of its own and leaves the open sheet unchanged and saved.
 
-### Changed: the MCP server answers sooner and smaller, and speaks protocol 2026-07-28
+### Fixed: the first tour ends in a running game
 
-- The handshake and the tool list are answered as soon as Godot is up. The compiler and the vocabulary load on the first tool call.
-- `list_aces` without a query answers the categories with their counts. With a `query` or `category` it answers the best matches first, short, 25 of them unless `limit` says otherwise, and says how many it left out. `type` filters, and `full: true` gives the templates, tags and hints.
-- The server also serves protocol 2026-07-28 (`server/discover` and per-request `_meta`) beside the handshake it already had, which now answers the newer version a client asks for.
+- A new step puts the sheet in a scene and plays it. The steps that add the event and the action now say what to choose and type so the game prints a message.
+- **Build a top-down shooter** is offered only in a project that holds its scenes, and its window is titled for it.
+- Run Scene reads a script again once a file that had an error is mended, instead of repeating that it has errors.
 
-### Fixed: an AI assistant's edit can no longer leave a script Godot does not load
+### Added: Run Scene attaches, and the Scene dock answers on screen
 
-- Every editing tool of the MCP server now asks Godot whether the script an edit leads to loads, before anything is written or a tab changes. If it does not, nothing is changed and the answer names the line and the reason. A script that already did not load can still be edited, and the answer says so.
-- Plain statements sent for an event (`health = 9`, `if health > 4:`) become that event's own rows. The event keeps its trigger and its If, Else If or Else place. They used to be written outside every function.
-- Deleting an If, or putting a row between it and its Else, is refused while an Else or Else If hangs on it. The Else used to run every time, or to join the If above.
-- A file with a byte order mark keeps it, and a file that is not UTF-8 text is left alone.
-
-### Fixed: a typed sentence never writes what it did not say
-
-- A row added after New variable... in its own window lands in the event. Adding the variable copies the sheet, and the row went to the old copy while the status bar said \"Added action.\". An event that is gone is now said to be gone, and what the other fields hold is kept.
-- \"kill enemy\" removes the enemy, never the node the sheet is on. \"never\", \"avoid\", \"prevent\", \"without\", \"except\" and \"all but\" highlight nothing, and \"close door\" does not quit the game.
-- Released is no longer answered with Pressed, playing with On Animation Finished, or \"on ground\" with leaving it. \"sleep ball\" and \"freeze ball\" turn the property on, \"score - 5\" is Subtract from, and \"no longer touches\" is a \"not\".
-- A variable of the sheet comes before a global of the same name, whatever else the scene holds. \"add 1 to globals score\" asks for the global, and its row reads Add to · Globals.score.
-- `\"Score: \" + score` offers Wrap in str() when the sheet says the type of `score`, and `\"Score: \" & score` is read as joined text.
-- A number typed in a value box opens no list, so Enter is Done. \"go to level 2\" opens the scene field with its usual value instead of a 2.
+- Run Scene on a sheet no scene carries offers the step: Attach to a node and run, a list when several nodes can take the script (its own class first), Add a node of the right type when none can, and Make a scene or Open a scene when no scene is open. Attaching is one undo step, only from the button that says so, and a node that has a script is never offered.
+- Run Scene on a script you have only opened to read no longer says it cannot be saved: there is nothing to save.
+- Connect Signal on a node with no script asks which sheet answers: the sheet of the node above it (the trigger then names the node) or a new sheet on it. A hand-written script takes the signal too. Attach Event Sheet on a node with a script offers to open it as events, and Show events on a node with none offers to attach a sheet. These used to be a warning in the Output panel.
 
 ### Changed: a plain Words window and a plain Docs Housekeeping
 
@@ -49,7 +40,7 @@ What changed in the build you have installed (v0.21.0), in the words the release
 ### Changed: a plain Saving Your Game window
 
 - Three tabs instead of five: What Gets Saved, Save File and Save Slots. A variable's Save and Load choice is in its row, and one saved the older way reads Older style with Update to Auto beside the object.
-- Save Slots lists the slot files with what the chosen one holds beside them. The selected node and the bundled packs are the list's second group, Not in a file, which a click on its arrow, Enter or Space opens. Players Can Open Their Save Folder is a tick in the list's right-click menu.
+- Save Slots lists the slot files with what the chosen one holds beside them. The selected node and the bundled packs are the list's second group, Not in a file. Players Can Open Their Save Folder is a tick in the list's right-click menu.
 - Where each step is kept, the three files a game keeps for its player and the six recipes are on the Manual page the documentation button opens.
 
 ### Changed: a plain Theme Editor, and Reading Comfort in Editor Settings
@@ -72,6 +63,16 @@ What changed in the build you have installed (v0.21.0), in the words the release
 ### Fixed: typing a value no longer fills Output with errors
 
 - Half-typed text is checked without a word into Output. A value of the wrong kind is still said under its field.
+
+### Changed: a failure is said where it happened
+
+- A quick add that finds nothing, a Run with nowhere to run, a refused save, paste, drop, attach or row now opens a message beside what you pressed, whole, until you do something else. Tab reaches its buttons.
+- The quick add message offers the nearest rows and Search every row, or Add behaviour… when the row is in the behaviour library.
+- A failure that still uses the bottom line wraps instead of being cut off, and the count there now reads No problems in this sheet.
+
+### Fixed: the sentence under the sheet goes away once it is fixed
+
+- After a one-click fix such as Run it On Physics Process, the sentence and its button no longer stay under the sheet.
 
 ### Fixed: a silent sound, a renamed variable other scripts use, and a wrong translation note
 
@@ -516,7 +517,7 @@ What changed in the build you have installed (v0.21.0), in the words the release
 ### Changed: plainer windows
 
 - Windows no longer draw accent-coloured headings or a box round each group. A heading is a plain label, groups are set apart by space, and boxes are kept for lists, trees and code.
-- **Welcome** is one short page: how you usually make games, three answers that each say what they do, **Start** and **Skip**. The answer this project gave before is the one chosen. The migration guide now opens. The behaviour kits are gone from it (**Sheet > Behaviour library**), and Get Started's doors are the Start window's and the Tools menu's; the Start window's Learn list gains **Build a top-down shooter**.
+- **Welcome** is short: each answer says what it does, **Skip** changes nothing, and the answer this project gave before is the one chosen. The migration guide now opens. The long list of behaviour kits is gone from it (**Sheet > Behaviour library**), and Get Started's doors are the Start window's and the Tools menu's; the Start window's Learn list gains **Build a top-down shooter**.
 - A new **EventSheets Settings** window (**Tools > Settings**; **Tools > Words** opens its second page) holds Simple mode, the code beside each sheet, how expressions reach behaviours, and the rows extensions add with `EventSheets.register_preference`.
 - **Replace Object References** is From, To, Cancel and Replace, with a node button beside To. Replace is off until To holds a different reference.
 - **Parameters** says what the row does in one sentence, then the fields and the line of code. A field's help is its tooltip, a problem is said under its field with Done off, an empty **On node** says it means this node, and Expressions is one search box over a full-height list. The window is titled for the object and the row. Apply and add another is Shift+click on **Done**, or Shift+Enter in a value box.

@@ -12357,3 +12357,28 @@ Attach a sheet,Attacher une feuille
 A new sheet on %s,Une nouvelle feuille sur %s
 Connect Signal,Connecter un signal
 %s has no sheet yet.,%s n'a pas encore de feuille.
+Which node gets the sheet?,Quel nœud reçoit la feuille ?
+Add behaviours to the project,Ajouter des comportements au projet
+"Click ""Add event"" in the sheet's top-left corner (or the trailing ""+ Add event…"" row) and pick a trigger - try On Process.","Cliquez sur ""Add event"" en haut à gauche de la feuille (ou sur la dernière ligne ""+ Add event…"") et choisissez un déclencheur : essayez On Process."
+Put it in a scene and play,Mettez-le dans une scène et jouez
+"A scene is made of nodes, and a sheet runs when a node wears its script. Run Scene saves the sheet, attaches it to a node if none has it, and plays the scene.","Une scène est faite de nœuds, et une feuille s'exécute quand un nœud porte son script. Run Scene enregistre la feuille, l'attache à un nœud si aucun ne l'a, et lance la scène."
+"Press Ctrl+S and name the sheet, then press Run Scene and choose to attach it, or to make a scene. Close the game window when you have seen your message in Godot's Output panel.","Appuyez sur Ctrl+S et nommez la feuille, puis sur Run Scene et choisissez de l'attacher ou de créer une scène. Fermez la fenêtre du jeu quand votre message apparaît dans la Sortie de Godot."
+"Events + conditions + actions, compiled to code you can read. From here: the Start window has full starters, and Add > Variable gives your sheet memory. Take this tour again any time: Tools > Start the Tour. Have fun!","Événements + conditions + actions, compilés en code lisible. Ensuite : la fenêtre de démarrage propose des modèles complets, et Add > Variable donne de la mémoire à votre feuille. Refaites cette visite quand vous voulez : Tools > Start the Tour. Amusez-vous !"
+Shorter menus,Menus plus courts
+Start with something,Commencer avec quelque chose
+A platformer,Un jeu de plateforme
+A top-down game,Un jeu vu de dessus
+Something else,Autre chose
+Adds nothing,N'ajoute rien
+Adds %s,Ajoute %s
+The first tour,La première visite
+"Seven short steps, ending in a running game",Sept courtes étapes jusqu'à un jeu qui tourne
+My open scene: %s,Ma scène ouverte : %s
+Makes a sheet on a node you choose,Crée une feuille sur le nœud de votre choix
+"Ten small steps, playable at the end","Dix petites étapes, jouable à la fin"
+A starter sheet,Une feuille de départ
+A finished one to change,Une feuille terminée à modifier
+Nothing yet,Rien pour l'instant
+Just the editor,Juste l'éditeur
+Welcome to EventSheets - %d of %d,Bienvenue dans EventSheets - %d sur %d
+"Double-click the right lane (or press A), type print ""Hello!"" with the quotes, and press Enter.","Double-cliquez dans la colonne de droite (ou appuyez sur A), tapez print ""Hello!"" avec les guillemets et appuyez sur Entrée."

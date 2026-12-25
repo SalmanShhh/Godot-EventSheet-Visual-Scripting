@@ -12357,3 +12357,28 @@ Attach a sheet,附加事件表到节点
 A new sheet on %s,在 %s 上新建事件表
 Connect Signal,连接信号
 %s has no sheet yet.,%s 还没有事件表。
+Which node gets the sheet?,哪个节点添加事件表？
+Add behaviours to the project,向项目添加行为
+"Click ""Add event"" in the sheet's top-left corner (or the trailing ""+ Add event…"" row) and pick a trigger - try On Process.",点击事件表左上角的“Add event”（或末尾的“+ Add event…”行），选择一个触发器 - 试试 On Process。
+Put it in a scene and play,放进场景并运行
+"A scene is made of nodes, and a sheet runs when a node wears its script. Run Scene saves the sheet, attaches it to a node if none has it, and plays the scene.",场景由节点组成，节点带有事件表的脚本时事件表才会运行。Run Scene 会保存事件表，如果没有节点带着它就附加到一个节点上，然后运行场景。
+"Press Ctrl+S and name the sheet, then press Run Scene and choose to attach it, or to make a scene. Close the game window when you have seen your message in Godot's Output panel.",按 Ctrl+S 给事件表命名，然后点 Run Scene，选择附加到节点或新建场景。在 Godot 的输出面板看到消息后，关闭游戏窗口。
+"Events + conditions + actions, compiled to code you can read. From here: the Start window has full starters, and Add > Variable gives your sheet memory. Take this tour again any time: Tools > Start the Tour. Have fun!",事件 + 条件 + 动作，编译成可读的代码。接下来：开始窗口里有完整的起始模板，Add > Variable 让事件表拥有记忆。随时可再次查看本教程：Tools > Start the Tour。玩得开心！
+Shorter menus,更短的菜单
+Start with something,从哪里开始
+A platformer,平台跳跃游戏
+A top-down game,俯视角游戏
+Something else,其他
+Adds nothing,不添加任何内容
+Adds %s,添加 %s
+The first tour,第一个教程
+"Seven short steps, ending in a running game",七个简短步骤，最后游戏运行起来
+My open scene: %s,当前打开的场景：%s
+Makes a sheet on a node you choose,在你选择的节点上创建事件表
+"Ten small steps, playable at the end",十个小步骤，最后可以游玩
+A starter sheet,起始事件表
+A finished one to change,一个可修改的完成品
+Nothing yet,暂时不用
+Just the editor,仅打开编辑器
+Welcome to EventSheets - %d of %d,欢迎使用 EventSheets - %d / %d
+"Double-click the right lane (or press A), type print ""Hello!"" with the quotes, and press Enter.","双击右侧栏（或按 A），输入 print ""Hello!""（包含引号），然后按 Enter。"

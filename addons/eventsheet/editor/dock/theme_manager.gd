@@ -421,6 +421,19 @@ func use_for_every_sheet() -> void:
 			_dock._set_status(EventSheetL10n.translate("Every sheet with no theme of its own now wears %s.") % path.get_file())
 
 
+## Welcome's answer: `path` for every sheet with no theme of its own, the open tab left alone. "" takes
+## back `given_before`, the look an earlier answer gave, and no other choice of the project's.
+func give_every_sheet(path: String, given_before: String) -> void:
+	var files: GDScript = load(THEME_FILES_PATH)
+	var now: String = files.project_default_path()
+	if now == path or (path.is_empty() and now != given_before):
+		return
+	files.set_project_default(path)
+	_publish_active_style()
+	_dock._refresh_after_edit()
+	_populate_theme_menu()
+
+
 ## Called by the theme editor's "Apply To Current Sheet": assigns the working style to the
 ## active sheet and repaints. Out of the undo history, like every other theme switch: a look is
 ## presentation, never content, so Ctrl+Z must not take it off.

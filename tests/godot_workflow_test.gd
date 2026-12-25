@@ -463,8 +463,8 @@ static func run() -> bool:
 	var words_before: Dictionary = EventSheetWords.snapshot()
 	(welcome._answers[EventSheetWelcomeWindow.CAME_FROM_GDSCRIPT] as CheckBox).button_pressed = true
 	all_passed = SUPPORT.pins("welcome_answer_waits_for_start", [
-		["the buttons say Start and Skip", [start_button.text,
-			(welcome._welcome_window as ConfirmationDialog).get_cancel_button().text], ["Start", "Skip"]],
+		["the first page's buttons say Next and Skip", [start_button.text,
+			(welcome._welcome_window as ConfirmationDialog).get_cancel_button().text], ["Next", "Skip"]],
 		["one answer is chosen at a time", welcome.picked(), EventSheetWelcomeWindow.CAME_FROM_GDSCRIPT],
 		["and nothing is set until Start", EventSheetWords.snapshot(), words_before],
 	]) and all_passed

@@ -90,6 +90,33 @@ func add_to_project(pack: Dictionary) -> Dictionary:
 	return {"ok": true, "message": said, "copied": added}
 
 
+## Several library packs at once, with what they need: one import and one undo step. A coroutine: await it.
+func add_folders_to_project(pack_dirs: PackedStringArray) -> void:
+	var wanted: PackedStringArray = PackedStringArray()
+	for pack_dir: String in pack_dirs:
+		for folder: String in EventSheetPackLibrary.folders_to_add(pack_dir):
+			if not wanted.has(folder):
+				wanted.append(folder)
+	var copied: Dictionary = await copy_and_import(wanted)
+	if not bool(copied.get("ok", false)):
+		_dock._set_status(str(copied.get("message", "")), true)
+		return
+	var added: PackedStringArray = copied.get("copied", PackedStringArray())
+	if added.is_empty():
+		return
+	if Engine.is_editor_hint() and Engine.has_singleton("EditorInterface"):
+		var undo: EditorUndoRedoManager = EditorInterface.get_editor_undo_redo()
+		undo.create_action(EventSheetL10n.translate("Add behaviours to the project"))
+		undo.add_do_method(self, "_restore_folders", added)
+		undo.add_undo_method(self, "_trash_folders", added)
+		undo.commit_action(false)
+	_after_change()
+	var names: PackedStringArray = PackedStringArray()
+	for folder: String in added:
+		names.append(str(EventSheetPackCatalog.describe(folder).get("name", folder)))
+	_dock._set_status(EventSheetL10n.translate("Added %s to the project.") % _and_list(names), false)
+
+
 ## Copies the folders back in from the library, for the redo of an add.
 func _restore_folders(folders: PackedStringArray) -> void:
 	copy_and_import(folders)

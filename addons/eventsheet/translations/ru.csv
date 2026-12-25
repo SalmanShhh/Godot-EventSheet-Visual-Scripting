@@ -12357,3 +12357,28 @@ Attach a sheet,Прикрепить лист
 A new sheet on %s,Новый лист на %s
 Connect Signal,Подключить сигнал
 %s has no sheet yet.,У %s пока нет листа.
+Which node gets the sheet?,Какой узел получит лист?
+Add behaviours to the project,Добавить поведения в проект
+"Click ""Add event"" in the sheet's top-left corner (or the trailing ""+ Add event…"" row) and pick a trigger - try On Process.","Нажмите ""Add event"" в левом верхнем углу листа (или строку ""+ Add event…"" в конце) и выберите триггер - попробуйте On Process."
+Put it in a scene and play,Поместите в сцену и запустите
+"A scene is made of nodes, and a sheet runs when a node wears its script. Run Scene saves the sheet, attaches it to a node if none has it, and plays the scene.","Сцена состоит из узлов, и лист работает, когда узел носит его скрипт. Run Scene сохраняет лист, прикрепляет его к узлу, если ни у одного его нет, и запускает сцену."
+"Press Ctrl+S and name the sheet, then press Run Scene and choose to attach it, or to make a scene. Close the game window when you have seen your message in Godot's Output panel.","Нажмите Ctrl+S и назовите лист, затем нажмите Run Scene и выберите прикрепить его или создать сцену. Закройте окно игры, когда увидите сообщение на панели Вывод в Godot."
+"Events + conditions + actions, compiled to code you can read. From here: the Start window has full starters, and Add > Variable gives your sheet memory. Take this tour again any time: Tools > Start the Tour. Have fun!","События + условия + действия компилируются в читаемый код. Дальше: в стартовом окне есть готовые заготовки, а Add > Variable даёт листу память. Пройти тур снова: Tools > Start the Tour. Приятной работы!"
+Shorter menus,Короткие меню
+Start with something,С чего начать
+A platformer,Платформер
+A top-down game,Игра с видом сверху
+Something else,Что-то другое
+Adds nothing,Ничего не добавляет
+Adds %s,Добавляет %s
+The first tour,Первый тур
+"Seven short steps, ending in a running game",Семь коротких шагов до работающей игры
+My open scene: %s,Моя открытая сцена: %s
+Makes a sheet on a node you choose,Создаёт лист на выбранном узле
+"Ten small steps, playable at the end","Десять маленьких шагов, в конце можно играть"
+A starter sheet,Стартовый лист
+A finished one to change,"Готовый, чтобы изменить"
+Nothing yet,Пока ничего
+Just the editor,Только редактор
+Welcome to EventSheets - %d of %d,Добро пожаловать в EventSheets - %d из %d
+"Double-click the right lane (or press A), type print ""Hello!"" with the quotes, and press Enter.","Дважды щёлкните по правой дорожке (или нажмите A), введите print ""Hello!"" с кавычками и нажмите Enter."

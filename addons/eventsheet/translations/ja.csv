@@ -12357,3 +12357,28 @@ Attach a sheet,シートをアタッチ
 A new sheet on %s,%s に新しいシート
 Connect Signal,シグナルを接続
 %s has no sheet yet.,%s にはまだシートがありません。
+Which node gets the sheet?,どのノードにシートを付けますか?
+Add behaviours to the project,プロジェクトにビヘイビアを追加
+"Click ""Add event"" in the sheet's top-left corner (or the trailing ""+ Add event…"" row) and pick a trigger - try On Process.","シート左上の ""Add event""（または末尾の ""+ Add event…"" 行）をクリックしてトリガーを選びます。On Process を試してください。"
+Put it in a scene and play,シーンに入れてプレイする
+"A scene is made of nodes, and a sheet runs when a node wears its script. Run Scene saves the sheet, attaches it to a node if none has it, and plays the scene.",シーンはノードでできていて、ノードがシートのスクリプトを持つとシートが動きます。Run Scene はシートを保存し、どのノードにも付いていなければ付けて、シーンを再生します。
+"Press Ctrl+S and name the sheet, then press Run Scene and choose to attach it, or to make a scene. Close the game window when you have seen your message in Godot's Output panel.",Ctrl+S を押してシートに名前を付け、Run Scene を押して、付けるかシーンを作るかを選びます。Godot の出力パネルにメッセージが出たら、ゲームウィンドウを閉じます。
+"Events + conditions + actions, compiled to code you can read. From here: the Start window has full starters, and Add > Variable gives your sheet memory. Take this tour again any time: Tools > Start the Tour. Have fun!",イベント + 条件 + アクションは、読めるコードにコンパイルされます。次は、スタートウィンドウに完成したひな形があり、Add > Variable でシートに記憶を持たせられます。このツアーは Tools > Start the Tour でいつでも見られます。楽しんでください。
+Shorter menus,短いメニュー
+Start with something,最初に始めるもの
+A platformer,プラットフォーマー
+A top-down game,見下ろし型ゲーム
+Something else,その他
+Adds nothing,何も追加しません
+Adds %s,%s を追加します
+The first tour,最初のツアー
+"Seven short steps, ending in a running game",7 つの短いステップでゲームが動きます
+My open scene: %s,開いているシーン: %s
+Makes a sheet on a node you choose,選んだノードにシートを作ります
+"Ten small steps, playable at the end",小さな 10 ステップ、最後に遊べます
+A starter sheet,スターターシート
+A finished one to change,完成品を書き換える
+Nothing yet,まだ何もしない
+Just the editor,エディターだけ開きます
+Welcome to EventSheets - %d of %d,EventSheets へようこそ - %d / %d
+"Double-click the right lane (or press A), type print ""Hello!"" with the quotes, and press Enter.","右のレーンをダブルクリック（または A を押す）して、引用符も含めて print ""Hello!"" と入力し、Enter を押します。"

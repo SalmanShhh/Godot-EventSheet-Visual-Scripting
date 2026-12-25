@@ -32,7 +32,7 @@ static func run() -> bool:
 		["the tour's first step", str(TOUR.steps()[0]["task"]),
 			"Sieh dir das Blatt an: Bedingungen stehen in der linken Spur, Aktionen in der rechten."],
 		["a Welcome answer's line", str(WELCOME.choice_settings(WELCOME.CAME_FROM_NEW)["says"]),
-			"Startet die zweiminütige Tour"],
+			"Kürzere Menüs"],
 		["a turned-off event in Loose Ends", str((loose[0] as Dictionary).get("label", "")) if not loose.is_empty() else "",
 			"Ereignis 1 ist ausgeschaltet"],
 		["a Sheet Type kind's sentence", EventSheetL10n.translate(SHEET_TYPE_DIALOG.TYPE_HINTS[0]),

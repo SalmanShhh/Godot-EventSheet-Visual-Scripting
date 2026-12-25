@@ -12357,3 +12357,28 @@ Attach a sheet,Adjuntar una hoja
 A new sheet on %s,Una hoja nueva en %s
 Connect Signal,Conectar señal
 %s has no sheet yet.,%s aún no tiene hoja.
+Which node gets the sheet?,¿Qué nodo recibe la hoja?
+Add behaviours to the project,Añadir comportamientos al proyecto
+"Click ""Add event"" in the sheet's top-left corner (or the trailing ""+ Add event…"" row) and pick a trigger - try On Process.","Haz clic en ""Add event"" arriba a la izquierda de la hoja (o en la fila final ""+ Add event…"") y elige un disparador: prueba On Process."
+Put it in a scene and play,Ponlo en una escena y juega
+"A scene is made of nodes, and a sheet runs when a node wears its script. Run Scene saves the sheet, attaches it to a node if none has it, and plays the scene.","Una escena está hecha de nodos, y una hoja se ejecuta cuando un nodo lleva su script. Run Scene guarda la hoja, la adjunta a un nodo si ninguno la tiene y ejecuta la escena."
+"Press Ctrl+S and name the sheet, then press Run Scene and choose to attach it, or to make a scene. Close the game window when you have seen your message in Godot's Output panel.","Pulsa Ctrl+S y ponle nombre a la hoja, luego pulsa Run Scene y elige adjuntarla o crear una escena. Cierra la ventana del juego cuando veas tu mensaje en el panel Salida de Godot."
+"Events + conditions + actions, compiled to code you can read. From here: the Start window has full starters, and Add > Variable gives your sheet memory. Take this tour again any time: Tools > Start the Tour. Have fun!","Eventos + condiciones + acciones, compilados a código que puedes leer. A partir de aquí: la ventana de inicio tiene plantillas completas y Add > Variable da memoria a tu hoja. Repite este recorrido cuando quieras: Tools > Start the Tour. ¡Diviértete!"
+Shorter menus,Menús más cortos
+Start with something,Empieza con algo
+A platformer,Un juego de plataformas
+A top-down game,Un juego visto desde arriba
+Something else,Otra cosa
+Adds nothing,No añade nada
+Adds %s,Añade %s
+The first tour,El primer recorrido
+"Seven short steps, ending in a running game",Siete pasos cortos hasta un juego en marcha
+My open scene: %s,Mi escena abierta: %s
+Makes a sheet on a node you choose,Crea una hoja en el nodo que elijas
+"Ten small steps, playable at the end","Diez pasos pequeños, jugable al final"
+A starter sheet,Una hoja inicial
+A finished one to change,Una terminada para modificar
+Nothing yet,Todavía nada
+Just the editor,Solo el editor
+Welcome to EventSheets - %d of %d,Bienvenido a EventSheets - %d de %d
+"Double-click the right lane (or press A), type print ""Hello!"" with the quotes, and press Enter.","Haz doble clic en el carril derecho (o pulsa A), escribe print ""Hello!"" con las comillas y pulsa Intro."

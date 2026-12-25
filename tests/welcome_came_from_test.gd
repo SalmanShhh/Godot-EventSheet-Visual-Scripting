@@ -2,7 +2,7 @@
 class_name WelcomeCameFromTest
 extends RefCounted
 
-# EventForge - the Welcome window's one question: how do you usually make games?
+# EventForge - the Welcome window's first question: how do you usually make games?
 #
 # Each answer sets settings the editor already owns - the words preset, the sheet theme, the
 # GDScript panel - and says in one line what it does. These pins hold the table and the lines
@@ -24,10 +24,10 @@ static func run() -> bool:
 		["and the migration guide", sheets["guide"], "guide:GUIDE-MOVING-FROM-ANOTHER-EVENT-SHEET-EDITOR"],
 		["from GDScript: Godot's words and the code beside the sheet", [godot["words"], godot["code_panel"]],
 			[EventSheetWords.PRESET_GODOT, true]],
-		["new: Godot's words and the tour", [fresh["words"], fresh["tour"]],
-			[EventSheetWords.PRESET_GODOT, true]],
+		["new: Godot's words, and the last page offers the tour", [fresh["words"], fresh["start"]],
+			[EventSheetWords.PRESET_GODOT, EventSheetWelcomeWindow.START_TOUR]],
 		["the answer for someone new", [fresh["label"], fresh["says"]],
-			["I'm new to event sheets", "Starts the two-minute tour"]],
+			["I'm new to event sheets", "Shorter menus"]],
 		["the answer for another event-sheet editor", [sheets["label"], sheets["says"]],
 			["I use another event sheet editor", "Familiar look, and a guide to what's different"]],
 		["the answer for GDScript", [godot["label"], godot["says"]],

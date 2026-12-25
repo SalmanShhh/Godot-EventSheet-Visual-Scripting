@@ -12357,3 +12357,28 @@ Attach a sheet,시트 붙이기
 A new sheet on %s,%s에 새 시트
 Connect Signal,시그널 연결
 %s has no sheet yet.,%s에는 아직 시트가 없습니다.
+Which node gets the sheet?,어느 노드에 시트를 붙일까요?
+Add behaviours to the project,프로젝트에 동작 추가
+"Click ""Add event"" in the sheet's top-left corner (or the trailing ""+ Add event…"" row) and pick a trigger - try On Process.","시트 왼쪽 위의 ""Add event""(또는 마지막의 ""+ Add event…"" 행)를 클릭하고 트리거를 고르세요. On Process를 써 보세요."
+Put it in a scene and play,씬에 넣고 실행하기
+"A scene is made of nodes, and a sheet runs when a node wears its script. Run Scene saves the sheet, attaches it to a node if none has it, and plays the scene.","씬은 노드로 이루어지고, 노드가 시트의 스크립트를 가지면 시트가 실행됩니다. Run Scene은 시트를 저장하고, 가진 노드가 없으면 노드에 붙인 뒤 씬을 실행합니다."
+"Press Ctrl+S and name the sheet, then press Run Scene and choose to attach it, or to make a scene. Close the game window when you have seen your message in Godot's Output panel.","Ctrl+S를 눌러 시트 이름을 정한 뒤 Run Scene을 누르고, 붙이거나 씬을 만드는 것을 고르세요. Godot의 출력 패널에 메시지가 보이면 게임 창을 닫으세요."
+"Events + conditions + actions, compiled to code you can read. From here: the Start window has full starters, and Add > Variable gives your sheet memory. Take this tour again any time: Tools > Start the Tour. Have fun!","이벤트 + 조건 + 동작이 읽을 수 있는 코드로 컴파일됩니다. 다음: 시작 창에 완성된 시작 템플릿이 있고, Add > Variable로 시트에 기억을 줍니다. 이 둘러보기는 Tools > Start the Tour에서 언제든 다시 볼 수 있습니다. 즐겁게 만드세요!"
+Shorter menus,더 짧은 메뉴
+Start with something,무엇으로 시작할까요
+A platformer,플랫포머
+A top-down game,탑다운 게임
+Something else,기타
+Adds nothing,아무것도 추가하지 않음
+Adds %s,%s 추가
+The first tour,첫 둘러보기
+"Seven short steps, ending in a running game",짧은 7단계로 게임이 실행됩니다
+My open scene: %s,열려 있는 씬: %s
+Makes a sheet on a node you choose,고른 노드에 시트를 만듭니다
+"Ten small steps, playable at the end","작은 10단계, 끝나면 플레이 가능"
+A starter sheet,시작 시트
+A finished one to change,완성된 것을 고쳐 쓰기
+Nothing yet,아직 없음
+Just the editor,편집기만
+Welcome to EventSheets - %d of %d,EventSheets에 오신 것을 환영합니다 - %d / %d
+"Double-click the right lane (or press A), type print ""Hello!"" with the quotes, and press Enter.","오른쪽 영역을 더블 클릭하거나 A를 누르고, 따옴표까지 print ""Hello!""를 입력한 뒤 Enter를 누르세요."

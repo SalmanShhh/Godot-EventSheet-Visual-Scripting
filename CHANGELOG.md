@@ -36,6 +36,18 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Run Scene on a sheet no scene carries offers the step: Attach to a node and run, a list when several nodes can take the script (its own class first), Add a node of the right type when none can, and Make a scene or Open a scene when no scene is open. Attaching is one undo step, only from the button that says so, and a node that has a script is never offered.
 - Run Scene on a script you have only opened to read no longer says it cannot be saved: there is nothing to save.
 
+### Changed: Welcome asks one question a page
+
+- Three pages: how you usually make games, what you are making (A platformer and A top-down game add a few behaviours from the library), and what to start with: the first tour, a sheet on a node of your open scene, a starter sheet, or nothing. Nothing is set, added or opened before **Start**.
+- Simple mode comes on from the first answer only; showing the window on a first run no longer turns it on.
+- I use another event sheet editor gives the Classic look to every sheet with no theme of its own and leaves the open sheet unchanged and saved.
+
+### Fixed: the first tour ends in a running game
+
+- A new step puts the sheet in a scene and plays it. The steps that add the event and the action now say what to choose and type so the game prints a message.
+- **Build a top-down shooter** is offered only in a project that holds its scenes, and its window is titled for it.
+- Run Scene reads a script again once a file that had an error is mended, instead of repeating that it has errors.
+
 ### Added: Run Scene attaches, and the Scene dock answers on screen
 
 - Run Scene on a sheet no scene carries offers the step: Attach to a node and run, a list when several nodes can take the script (its own class first), Add a node of the right type when none can, and Make a scene or Open a scene when no scene is open. Attaching is one undo step, only from the button that says so, and a node that has a script is never offered.
@@ -534,7 +546,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 ### Changed: plainer windows
 
 - Windows no longer draw accent-coloured headings or a box round each group. A heading is a plain label, groups are set apart by space, and boxes are kept for lists, trees and code.
-- **Welcome** is one short page: how you usually make games, three answers that each say what they do, **Start** and **Skip**. The answer this project gave before is the one chosen. The migration guide now opens. The behaviour kits are gone from it (**Sheet > Behaviour library**), and Get Started's doors are the Start window's and the Tools menu's; the Start window's Learn list gains **Build a top-down shooter**.
+- **Welcome** is short: each answer says what it does, **Skip** changes nothing, and the answer this project gave before is the one chosen. The migration guide now opens. The long list of behaviour kits is gone from it (**Sheet > Behaviour library**), and Get Started's doors are the Start window's and the Tools menu's; the Start window's Learn list gains **Build a top-down shooter**.
 - A new **EventSheets Settings** window (**Tools > Settings**; **Tools > Words** opens its second page) holds Simple mode, the code beside each sheet, how expressions reach behaviours, and the rows extensions add with `EventSheets.register_preference`.
 - **Replace Object References** is From, To, Cancel and Replace, with a node button beside To. Replace is off until To holds a different reference.
 - **Parameters** says what the row does in one sentence, then the fields and the line of code. A field's help is its tooltip, a problem is said under its field with Done off, an empty **On node** says it means this node, and Expressions is one search box over a full-height list. The window is titled for the object and the row. Apply and add another is Shift+click on **Done**, or Shift+Enter in a value box.
