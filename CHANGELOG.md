@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: the outside-change window keeps what it throws away, with backups set to 0 too
+
+- With **Backups to keep** at 0, **Use the file on disk** lost the edits and **Keep mine** lost the file's version, while the window said both were kept. One copy of the version thrown away is now put in Sheet Backups whatever the setting says, and older copies are left.
+
 ### Fixed: a script that is not UTF-8 is read-only
 
 - One added row turned letters on other lines into replacement characters without a word. Such a script now says so when it opens and stays read-only until it is converted.

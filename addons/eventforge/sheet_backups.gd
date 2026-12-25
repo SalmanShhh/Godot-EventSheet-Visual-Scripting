@@ -96,9 +96,11 @@ static func backup_sheet(sheet_path: String) -> String:
 
 ## Puts `current_bytes` into `sheet_path`'s ring as its newest backup - for a version that is not on
 ## disk, such as the unsaved edits a reload is about to replace. Same pruning and dedup as above.
-static func backup_bytes(sheet_path: String, current_bytes: PackedByteArray) -> String:
+## `even_when_off` is for a version about to be thrown away: it is kept whatever the setting says, and with
+## the setting off nothing older is pruned to make room.
+static func backup_bytes(sheet_path: String, current_bytes: PackedByteArray, even_when_off: bool = false) -> String:
 	var keep: int = backup_count()
-	if keep <= 0:
+	if keep <= 0 and not even_when_off:
 		return ""
 	var dir_path: String = backup_dir_for(sheet_path)
 	DirAccess.make_dir_recursive_absolute(dir_path)
@@ -117,6 +119,6 @@ static func backup_bytes(sheet_path: String, current_bytes: PackedByteArray) -> 
 	out.store_buffer(current_bytes)
 	out.close()
 	var all_backups: PackedStringArray = list_backups(sheet_path)
-	for index in range(keep, all_backups.size()):
+	for index in range(keep if keep > 0 else all_backups.size(), all_backups.size()):
 		DirAccess.remove_absolute(all_backups[index])
 	return backup_path

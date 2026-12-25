@@ -146,8 +146,31 @@ static func run() -> bool:
 	editor._sheet_io._on_save_requested()
 	rows.append(["a changed .tres is not written over", [_read(resource_path) == theirs, editor._dirty], [true, true]])
 
+	# With backups switched off, each answer of the question still keeps the version it throws away.
+	var off: String = SUPPORT.own_path("outside_off.gd")
+	var was: Variant = ProjectSettings.get_setting("eventsheets/editor/backup_count", null)
+	ProjectSettings.set_setting("eventsheets/editor/backup_count", 0)
+	_put(off, OPENED)
+	_open_and_edit(editor, off)
+	var mine: String = str(EventSheetCompiler.echo(editor._current_sheet).get("output", ""))
+	_put(off, THEIRS)
+	watcher._external_reload_dialog = null
+	editor._sheet_io._on_save_requested()
+	watcher._external_reload_dialog.confirmed.emit()
+	var copies: PackedStringArray = EventSheetBackups.list_backups(off)
+	rows.append(["Keep mine keeps the file's version with backups off",
+		FileAccess.get_file_as_string(copies[0]) if not copies.is_empty() else "none", THEIRS])
+	_put(off, OPENED)
+	watcher.use_file_on_disk()
+	copies = EventSheetBackups.list_backups(off)
+	rows.append_array([
+		["and using the file keeps the edits", FileAccess.get_file_as_string(copies[0]) if not copies.is_empty() else "none", mine],
+		["without dropping the older copy", copies.size(), 2],
+	])
+	ProjectSettings.set_setting("eventsheets/editor/backup_count", was)
+
 	editor.free()
-	for made: String in [first, second, resource_path]:
+	for made: String in [first, second, resource_path, off]:
 		for backup: String in EventSheetBackups.list_backups(made):
 			DirAccess.remove_absolute(backup)
 	return SUPPORT.pins(P, rows)

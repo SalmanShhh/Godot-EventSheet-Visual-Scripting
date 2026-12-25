@@ -14,7 +14,7 @@ const UNSAVED_COPY := "user://eventsheet_unsaved_before_reload.tres"
 static func keep_unsaved(sheet: EventSheetResource, path: String) -> String:
 	var kept: String = ""
 	if ResourceSaver.save(sheet, UNSAVED_COPY) == OK:
-		kept = EventSheetBackups.backup_bytes(path, FileAccess.get_file_as_bytes(UNSAVED_COPY))
+		kept = EventSheetBackups.backup_bytes(path, FileAccess.get_file_as_bytes(UNSAVED_COPY), true)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(UNSAVED_COPY))
 	return kept
 

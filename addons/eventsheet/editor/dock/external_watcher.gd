@@ -191,6 +191,9 @@ func ask(saving: bool) -> void:
 		if at < 0:
 			return
 		_dock._open_tabs[at][BASELINE_KEY] = asked_about
+		# The next save writes over what is on disk now: it is kept first, as the question says.
+		if FileAccess.file_exists(path):
+			EventSheetBackups.backup_bytes(path, FileAccess.get_file_as_bytes(path), true)
 		if saving:
 			_dock._set_status(EventSheetL10n.translate("Kept the version here. Save again to write it over %s.") % path.get_file())
 	# Closing the question chooses nothing: a save still asks.
@@ -244,7 +247,7 @@ func held_unsaved(path: String) -> bool:
 ## promised. When it cannot be kept (the sheet does not compile, or the backup cannot be written),
 ## nothing is reloaded - the edits stay on screen and the status says why. Returns whether it reloaded.
 func use_file_on_disk() -> bool:
-	if keep_unsaved_in_backups().is_empty() and EventSheetBackups.backup_count() > 0:
+	if keep_unsaved_in_backups().is_empty():
 		_dock._set_status(EventSheetL10n.translate("Your unsaved edits could not be kept as a backup, so the file on disk was not loaded. Save this version, or fix what stops it compiling, and choose again."), true)
 		return false
 	reload_external_sheet()
@@ -267,6 +270,6 @@ func keep_sheet_in_backups(sheet: EventSheetResource, ring_path: String) -> Stri
 	var compiled: Dictionary = load(SHEET_COMPILER_PATH).compile(sheet, UNSAVED_COPY)
 	var kept: String = ""
 	if bool(compiled.get("success", false)):
-		kept = EventSheetBackups.backup_bytes(ring_path, FileAccess.get_file_as_bytes(UNSAVED_COPY))
+		kept = EventSheetBackups.backup_bytes(ring_path, FileAccess.get_file_as_bytes(UNSAVED_COPY), true)
 	DirAccess.remove_absolute(UNSAVED_COPY)
 	return kept
