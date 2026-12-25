@@ -146,7 +146,7 @@ Everything a save holds lives on the player's computer, never in `res://`: delet
 
 ## 7. Player settings: the files apart from the slots
 
-Options, key bindings and graphics are kept in their own files, apart from save slots, so starting a new game never resets the volume or the controls.
+Options, key bindings and graphics are kept in their own files, apart from save slots, so starting a new game never resets the volume or the controls. A new game starts with an empty slot; `settings.cfg` and `bindings.cfg` are kept as they are.
 
 | File | What is in it | Written by | Read by |
 |---|---|---|---|
@@ -184,7 +184,7 @@ quality="High"
 jump=[Object(InputEventKey, ...)]
 ```
 
-Six common uses follow. Each block has a copy button, and pasting one into a sheet gives its rows.
+Six common uses follow. Each block has a copy button.
 
 ### Name each setting once, then load them
 
