@@ -18,7 +18,7 @@ static func build() -> bool:
 	sheet.ace_expose_all_mode = "node"
 	sheet.variables = {
 		"max_speed": {"type": "float", "default": 5.0, "exported": true, "description": "Units per second the host glides toward each waypoint."},
-		"stepping": {"type": "bool", "default": false, "exported": true, "description": "Sweep the path each frame instead of gliding straight to the next point, so a fast mover cannot pass through thin geometry between two frames."},
+		"stepping": {"type": "bool", "default": false, "exported": true, "description": "Move on the physics step and sweep the path, so a fast mover cannot pass through thin geometry between two frames."},
 		"step_mask": {"type": "int", "default": 1, "exported": true, "description": "Collision layers the swept path tests against. Each layer is a bit, so layers 1 and 3 are 1 + 4 = 5."},
 		"step_hits_areas": {"type": "bool", "default": false, "exported": true, "description": "Also stop the sweep on Area3D nodes, which it ignores by default."},
 		"stop_on_step_hit": {"type": "bool", "default": true, "exported": true, "description": "Drop the waypoint queue and stop when the path is blocked. Turn off to keep pushing at the obstacle and just report it."},

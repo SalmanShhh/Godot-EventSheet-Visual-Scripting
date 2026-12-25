@@ -34,7 +34,7 @@ signal on_bullet_hit(collider: Object, point: Vector2, normal: Vector2)
 @export_range(0, 360, 1) var gravity_angle: float = 90.0
 ## Rotates the host to face its direction of motion.
 @export var align_rotation: bool = true
-## Sweep the path each frame instead of jumping along it, so a fast bullet cannot pass through a thin wall between two frames.
+## Move on the physics step and sweep the path, so a fast bullet cannot pass through a thin wall between two frames.
 @export var stepping: bool = false
 ## Collision layers the swept path tests against. Each layer is a bit, so layers 1 and 3 are 1 + 4 = 5.
 @export var step_mask: int = 1

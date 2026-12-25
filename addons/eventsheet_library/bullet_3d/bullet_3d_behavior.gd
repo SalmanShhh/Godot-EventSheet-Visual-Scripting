@@ -28,7 +28,7 @@ signal on_bullet_hit(collider: Object, point: Vector3, normal: Vector3)
 @export var speed: float = 10.0
 ## Downward acceleration pulling the bullet's vertical velocity down each second.
 @export var gravity: float = 0.0
-## Sweep the path each frame instead of jumping along it, so a fast bullet cannot pass through thin geometry between two frames.
+## Move on the physics step and sweep the path, so a fast bullet cannot pass through thin geometry between two frames.
 @export var stepping: bool = false
 ## Collision layers the swept path tests against. Each layer is a bit, so layers 1 and 3 are 1 + 4 = 5.
 @export var step_mask: int = 1

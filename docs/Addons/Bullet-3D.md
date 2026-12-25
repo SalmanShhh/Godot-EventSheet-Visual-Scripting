@@ -134,9 +134,9 @@ A bullet moves by jumping its whole frame of travel at once, so at high speed a 
 **entirely between** where it was and where it lands - never touched on any frame, and therefore never
 detected. That is tunnelling.
 
-Tick **Stepping** and the bullet sweeps its path each frame instead: if anything on `step_mask` lies
+Tick **Stepping** and the bullet moves on the physics step and sweeps its path there: if anything on `step_mask` lies
 between the two points it stops at the exact contact point and fires **On Bullet Hit** with what it
-struck, the point, and the surface normal.
+struck, the point, and the surface normal. On a screen faster than the physics rate, Project Settings > Physics > Common > **Physics Interpolation** keeps the motion smooth.
 
 ```
 On Bullet Hit  (collider, point, normal)

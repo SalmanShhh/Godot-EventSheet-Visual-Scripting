@@ -91,9 +91,9 @@ Gliding sets position outright, so at speed the host can cross a thin wall **ent
 frames** and never touch it - that is tunnelling, and it is why a fast mover ends up on the wrong side
 of level geometry.
 
-Tick **Stepping** and the path is swept each frame instead: if anything on `step_mask` lies between
+Tick **Stepping** and the host moves on the physics step and sweeps its path there: if anything on `step_mask` lies between
 where the host is and where the glide was about to put it, the host stops just short of the contact
-point and fires **On Path Blocked**.
+point and fires **On Path Blocked**. On a screen faster than the physics rate, Project Settings > Physics > Common > **Physics Interpolation** keeps the motion smooth.
 
 - **Off by default**, so existing movers are unchanged.
 - `step_hits_areas` brings Area nodes into the sweep (ignored otherwise).

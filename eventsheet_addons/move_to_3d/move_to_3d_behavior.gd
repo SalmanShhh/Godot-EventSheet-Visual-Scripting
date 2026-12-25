@@ -248,7 +248,7 @@ signal path_blocked
 
 ## Units per second the host glides toward each waypoint.
 @export var max_speed: float = 5.0
-## Sweep the path each frame instead of gliding straight to the next point, so a fast mover cannot pass through thin geometry between two frames.
+## Move on the physics step and sweep the path, so a fast mover cannot pass through thin geometry between two frames.
 @export var stepping: bool = false
 ## Collision layers the swept path tests against. Each layer is a bit, so layers 1 and 3 are 1 + 4 = 5.
 @export var step_mask: int = 1

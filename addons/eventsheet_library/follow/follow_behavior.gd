@@ -39,7 +39,7 @@ signal path_blocked
 @export var delay: float = 0.4
 ## In smooth mode, stops and fires On Reached Target once within this many pixels of the target.
 @export var min_distance: float = 0.0
-## In smooth mode, sweep the path each frame so a fast chase cannot skip through thin walls.
+## In smooth mode, move on the physics step and sweep the path, so a fast chase cannot skip through thin walls.
 @export var stepping: bool = false
 ## Collision layers the swept path tests against. Each layer is a bit, so layers 1 and 3 are 1 + 4 = 5.
 @export var step_mask: int = 1

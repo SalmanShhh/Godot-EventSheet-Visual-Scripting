@@ -123,7 +123,7 @@ This pack defines no expressions of its own. The host's own `position` is availa
 | Property | Type | Default | What it does |
 |---|---|---|---|
 | `max_speed` | float | `5.0` | Units per second the host travels toward the current waypoint. |
-| `stepping` | bool | `false` | Sweep the path each frame instead of gliding straight to the next point, so a fast mover cannot pass through thin geometry between two frames. |
+| `stepping` | bool | `false` | Move on the physics step and sweep the path there instead of gliding straight to the next point, so a fast mover cannot pass through thin geometry. On a screen faster than the physics rate, Project Settings > Physics > Common > **Physics Interpolation** keeps the motion smooth. |
 | `step_mask` | int | `1` | Collision layers the swept path tests against. Each layer is a bit, so layers 1 and 3 are 1 + 4 = 5. |
 | `stop_on_step_hit` | bool | `true` | Drop the waypoint queue and stop when the path is blocked. Turn off to keep pushing at the obstacle and just report it. |
 

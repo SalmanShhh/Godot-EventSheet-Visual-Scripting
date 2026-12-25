@@ -16,7 +16,7 @@ static func build() -> bool:
 	sheet.variables = {
 		"speed": {"type": "float", "default": 10.0, "exported": true, "description": "Units per second the bullet travels along the host's forward (-Z)."},
 		"gravity": {"type": "float", "default": 0.0, "exported": true, "description": "Downward acceleration pulling the bullet's vertical velocity down each second."},
-		"stepping": {"type": "bool", "default": false, "exported": true, "description": "Sweep the path each frame instead of jumping along it, so a fast bullet cannot pass through thin geometry between two frames."},
+		"stepping": {"type": "bool", "default": false, "exported": true, "description": "Move on the physics step and sweep the path, so a fast bullet cannot pass through thin geometry between two frames."},
 		"step_mask": {"type": "int", "default": 1, "exported": true, "description": "Collision layers the swept path tests against. Each layer is a bit, so layers 1 and 3 are 1 + 4 = 5."},
 		"step_hits_areas": {"type": "bool", "default": false, "exported": true, "description": "Also stop the sweep on Area3D nodes, which it ignores by default."},
 		"stop_on_step_hit": {"type": "bool", "default": true, "exported": true, "description": "Park the bullet at the point it struck and stop it. Turn off to keep flying and just report the hit."},

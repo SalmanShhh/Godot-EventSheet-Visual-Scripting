@@ -20,7 +20,7 @@ static func build() -> bool:
 		"follow_speed": {"type": "float", "default": 5.0, "exported": true, "description": "In smooth mode, how quickly the host chases the target each second (higher is snappier)."},
 		"delay": {"type": "float", "default": 0.4, "exported": true, "description": "In delayed mode, how many seconds behind the target's recorded path the host trails."},
 		"min_distance": {"type": "float", "default": 0.0, "exported": true, "description": "In smooth mode, stops and fires On Reached Target once within this many pixels of the target."},
-		"stepping": {"type": "bool", "default": false, "exported": true, "description": "In smooth mode, sweep the path each frame so a fast chase cannot skip through thin walls."},
+		"stepping": {"type": "bool", "default": false, "exported": true, "description": "In smooth mode, move on the physics step and sweep the path, so a fast chase cannot skip through thin walls."},
 		"step_mask": {"type": "int", "default": 1, "exported": true, "description": "Collision layers the swept path tests against. Each layer is a bit, so layers 1 and 3 are 1 + 4 = 5."},
 		"step_hits_areas": {"type": "bool", "default": false, "exported": true, "description": "Also stop the sweep on Area2D nodes, which it ignores by default."},
 		"following": {"type": "bool", "default": true, "exported": false, "description": "True while the host is following its target; turn it off to stop."},

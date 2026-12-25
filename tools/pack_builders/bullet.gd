@@ -19,7 +19,7 @@ static func build() -> bool:
 		"gravity": {"type": "float", "default": 0.0, "exported": true, "description": "Downward pull added to vertical speed each second."},
 		"gravity_angle": {"type": "float", "default": 90.0, "exported": true, "description": "Direction gravity pulls, in degrees (90 = down, 270 = up, 0 = right) - arcs bend that way instead of downward.", "attributes": {"range": {"min": "0", "max": "360", "step": "1"}}},
 		"align_rotation": {"type": "bool", "default": true, "exported": true, "description": "Rotates the host to face its direction of motion."},
-		"stepping": {"type": "bool", "default": false, "exported": true, "description": "Sweep the path each frame instead of jumping along it, so a fast bullet cannot pass through a thin wall between two frames."},
+		"stepping": {"type": "bool", "default": false, "exported": true, "description": "Move on the physics step and sweep the path, so a fast bullet cannot pass through a thin wall between two frames."},
 		"step_mask": {"type": "int", "default": 1, "exported": true, "description": "Collision layers the swept path tests against. Each layer is a bit, so layers 1 and 3 are 1 + 4 = 5."},
 		"step_hits_areas": {"type": "bool", "default": false, "exported": true, "description": "Also stop the sweep on Area2D nodes, which it ignores by default."},
 		"stop_on_step_hit": {"type": "bool", "default": true, "exported": true, "description": "Park the bullet at the point it struck and stop it. Turn off to keep flying and just report the hit."},

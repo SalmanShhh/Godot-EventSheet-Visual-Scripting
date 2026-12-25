@@ -252,7 +252,7 @@ signal path_blocked
 @export var max_speed: float = 200.0
 ## When on, the host faces its direction of travel.
 @export var rotate_toward_motion: bool = false
-## Sweep the path each frame instead of gliding straight to the next point, so a fast mover cannot pass through a thin wall between two frames.
+## Move on the physics step and sweep the path, so a fast mover cannot pass through a thin wall between two frames.
 @export var stepping: bool = false
 ## Collision layers the swept path tests against. Each layer is a bit, so layers 1 and 3 are 1 + 4 = 5.
 @export var step_mask: int = 1
