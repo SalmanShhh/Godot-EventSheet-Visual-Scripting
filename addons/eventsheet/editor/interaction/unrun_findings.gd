@@ -216,9 +216,10 @@ static func _named_by_another_script(own_path: String, function_name: String) ->
 static func missing_written_paths(walk: Dictionary, rows: Array[Dictionary], scene: Dictionary,
 		remembered: PackedStringArray, found: Array[Dictionary]) -> void:
 	var asked: Array[Dictionary] = []
-	var text: String = ""
+	# Joined only when a path is missing: a sheet of thousands of rows is not glued together on every ask.
+	var lines: PackedStringArray = PackedStringArray()
 	for context: Dictionary in rows:
-		text += str(context["line"]) + "\n"
+		lines.append(str(context["line"]))
 		for path: String in quoted_paths(str(context["line"])):
 			asked.append({"path": path, "context": context, "event": context["event"]})
 	for event_info: Dictionary in walk["events"]:
@@ -238,16 +239,15 @@ static func missing_written_paths(walk: Dictionary, rows: Array[Dictionary], sce
 				and not Array(event_row.get_meta_list()).any(func(meta: StringName) -> bool: return str(meta).begins_with("__")):
 			sources.append(named)
 		for source: String in sources:
-			text += line + "\n"
+			lines.append(line)
 			asked.append({"path": source, "context": {}, "event": event_row})
 	var seen: Dictionary = {}
 	for entry: Dictionary in asked:
 		var path: String = entry["path"]
 		var event_row: EventRow = entry["event"] as EventRow
 		if seen.has(path) or remembered.has(EventSheetMistakeFindings.memory_key(EventSheetMistakeFindings.KIND_MISSING_NODE, path)) \
-				or EventSheetMistakeFindings._asked_about_first(text, path):
-			continue
-		if not (scene["tables"] as Array).all(func(table: Dictionary) -> bool: return _reaches_nothing(table, path)):
+				or not (scene["tables"] as Array).all(func(table: Dictionary) -> bool: return _reaches_nothing(table, path)) \
+				or EventSheetMistakeFindings._asked_about_first("\n".join(lines), path):
 			continue
 		seen[path] = true
 		var sentence: String = EventSheetL10n.translate("There is no node %s in %s. Godot prints \"Node not found\" and hands back nothing, so the next line that uses it stops. Fine if it is spawned at run time.") % [
