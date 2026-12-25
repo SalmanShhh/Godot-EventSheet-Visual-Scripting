@@ -24,6 +24,7 @@ static var _member_word_regex_cache: Dictionary = {}
 ## groups by category, and the lifter sorts entries by specificity.)
 static func get_descriptors() -> Array[ACEDescriptor]:
 	var descriptors: Array[ACEDescriptor] = []
+	EventForgeACEFactory.hold_input_actions(true)
 	for module_file: String in _module_files():
 		var script: GDScript = load(MODULES_DIR + module_file)
 		if script == null or not _has_get_descriptors(script):
@@ -38,6 +39,7 @@ static func get_descriptors() -> Array[ACEDescriptor]:
 	# call, byte-for-byte (see _make_node_scoped_targetable + the {target.} idiom in EventSheetActionCodegen).
 	for descriptor: ACEDescriptor in descriptors:
 		_make_node_scoped_targetable(descriptor)
+	EventForgeACEFactory.hold_input_actions(false)
 	return descriptors
 
 ## The id prefix of Godot's draw_* rows (canvas_item_draw_aces.gd), spelled here as text because this

@@ -73,6 +73,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Faster: opening, compiling and checking scripts
 
+- The built-in vocabulary reads the project's input actions once while it is built, and a starter sheet no longer builds it again for each row it holds.
 - The editor starts and refreshes its vocabulary sooner: a script that has not changed is not read again.
 - A line is asked only about the rows it could be, so opening a script as a sheet, running the Doctor and renaming across a project take a fraction of the time. What each line reads as is unchanged.
 

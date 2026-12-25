@@ -76,7 +76,11 @@ terrain_set_1/terrain_0/name = "Water"
 """
 
 
+static var _built_once: Dictionary = {}
+
+
 static func run() -> bool:
+	_built_once = _build_by_id()
 	_clear()
 	var ok: bool = _vocabulary()
 	ok = _emitted_file() and ok
@@ -501,10 +505,16 @@ func _process(_delta: float) -> void:
 # ── the fixtures ────────────────────────────────────────────────────────────────────────
 ## One shipped descriptor by id, out of either module, so a rename fails here rather than silently.
 static func _descriptor(ace_id: String) -> ACEDescriptor:
+	var found: ACEDescriptor = _built_once.get(ace_id)
+	return found if found != null else ACEDescriptor.new()
+
+
+## Every shipped row by id (the first of an id), built from the modules once at the start of a run.
+static func _build_by_id() -> Dictionary:
+	var by_id: Dictionary = {}
 	for descriptor: ACEDescriptor in EventForgeBuiltinACEs.get_descriptors():
-		if descriptor.ace_id == ace_id:
-			return descriptor
-	return ACEDescriptor.new()
+		by_id.get_or_add(descriptor.ace_id, descriptor)
+	return by_id
 
 
 ## One parameter's hint, which is the key the completion seam answers on.

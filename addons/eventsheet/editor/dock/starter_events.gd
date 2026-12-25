@@ -218,10 +218,7 @@ static func secret_counter_event(object_label: String, host_class: String = "Are
 ## The template the shipped Mark Secret Found row writes, taken from the registry rather than
 ## re-typed here - the same no-drift rule the starter sheets follow.
 static func secret_counter_template() -> String:
-	for descriptor: ACEDescriptor in EventForgeBuiltinACEs.get_descriptors():
-		if str(descriptor.ace_id) == "MarkSecretFound":
-			return str(descriptor.codegen_template)
-	return ""
+	return _registered_template("MarkSecretFound")
 
 
 # ── The door event an object whose script exports `needs_key` is offered on drop ────────────────────────────
@@ -264,10 +261,7 @@ static func locked_door_event(object_label: String, host_class: String = "Static
 ## The template the shipped Try Door row writes, taken from the registry rather than re-typed here -
 ## the same no-drift rule the starter sheets follow.
 static func locked_door_template() -> String:
-	for descriptor: ACEDescriptor in EventForgeBuiltinACEs.get_descriptors():
-		if str(descriptor.ace_id) == "TryDoor":
-			return str(descriptor.codegen_template)
-	return ""
+	return _registered_template("TryDoor")
 
 
 # ── The water rows an area in the Godot group `water` is offered on drop ─────────────────────────────────
@@ -318,10 +312,13 @@ static func water_flag_event(object_label: String, host_class: String, signal_na
 ## The template the shipped Set value row writes, taken from the registry rather than re-typed here
 ## - the same no-drift rule the secrets counter follows.
 static func set_value_template() -> String:
-	for descriptor: ACEDescriptor in EventForgeBuiltinACEs.get_descriptors():
-		if str(descriptor.ace_id) == "SetVar":
-			return str(descriptor.codegen_template)
-	return ""
+	return _registered_template("SetVar")
+
+
+## A shipped row's template as the vocabulary registered it, which is built once and not on every offer.
+static func _registered_template(ace_id: String) -> String:
+	var descriptor: ACEDescriptor = ACERegistry.find_descriptor("Core", ace_id)
+	return str(descriptor.codegen_template) if descriptor != null else ""
 
 
 ## `{"name": ..., "args": [...]}` for a signal the host class itself declares, or {} when the class

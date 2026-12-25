@@ -45,7 +45,11 @@ const TITLE_PT := "Reparar a ponte"
 const TITLE_LITERAL := "Repair the Bridge"
 
 
+static var _built_once: Dictionary = {}
+
+
 static func run() -> bool:
+	_built_once = _build_by_id()
 	var restore_locale: String = TranslationServer.get_locale()
 	_add_catalogs()
 	_write_assets()
@@ -522,6 +526,11 @@ static func _say_line_stub(folder: String = "") -> RefCounted:
 ## Every descriptor, by ace_id, read from the LIVE registry - so a module that failed to
 ## auto-discover fails here rather than passing against a direct load of its file.
 static func _by_id() -> Dictionary:
+	return _built_once
+
+
+## Every shipped row by id, built from the modules once at the start of a run.
+static func _build_by_id() -> Dictionary:
 	var by_id: Dictionary = {}
 	for descriptor: ACEDescriptor in EventForgeBuiltinACEs.get_descriptors():
 		by_id[descriptor.ace_id] = descriptor

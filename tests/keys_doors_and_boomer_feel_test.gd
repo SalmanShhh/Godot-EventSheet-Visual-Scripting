@@ -37,7 +37,11 @@ const SUPPORT := preload("res://tests/support.gd")
 const NodeVariables := preload("res://addons/eventforge/compiler/node_variables.gd")
 
 
+static var _built_once: Dictionary = {}
+
+
 static func run() -> bool:
+	_built_once = _build_by_id()
 	var ok: bool = true
 	ok = _keycard_vocabulary() and ok
 	ok = _door_contract() and ok
@@ -369,6 +373,11 @@ static func _flatten(reading: Dictionary) -> String:
 
 
 static func _descriptors() -> Dictionary:
+	return _built_once
+
+
+## Every shipped row by id, built from the modules once at the start of a run.
+static func _build_by_id() -> Dictionary:
 	var by_id: Dictionary = {}
 	for descriptor: ACEDescriptor in EventForgeBuiltinACEs.get_descriptors():
 		by_id[str(descriptor.ace_id)] = descriptor

@@ -1595,10 +1595,8 @@ static func _build_game_options_starter() -> EventSheetResource:
 ## the compiler never does, so a starter that handed its rows over unbaked would ship `var __cam_{uid}`
 ## straight into the emitted GDScript - which does not parse.
 static func _shipped_template(ace_id: String, row_uid: String = "") -> String:
-	for descriptor: ACEDescriptor in EventForgeBuiltinACEs.get_descriptors():
-		if str(descriptor.ace_id) == ace_id:
-			return str(descriptor.codegen_template).replace("{uid}", row_uid)
-	return ""
+	var descriptor: ACEDescriptor = ACERegistry.find_descriptor("Core", ace_id)
+	return str(descriptor.codegen_template).replace("{uid}", row_uid) if descriptor != null else ""
 
 
 ## The sheet a tool starter opens as: the file it saves as, read back. A starter built by hand and the

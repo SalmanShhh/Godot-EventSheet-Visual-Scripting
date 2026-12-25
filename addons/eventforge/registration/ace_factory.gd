@@ -219,8 +219,24 @@ static func comparison_options(equal_token: String = "==") -> Array:
 	return output
 
 
+## The input actions read for the build in progress, null outside one. Set whole and dropped whole, so a build
+## on another thread reads either the finished list or the settings themselves.
+static var _actions_of_this_build: Variant = null
+
+
+## Reads the project's input actions once for a whole vocabulary build (true), and forgets them after it
+## (false): hundreds of rows ask, and each read walks every project setting.
+static func hold_input_actions(on: bool) -> void:
+	_actions_of_this_build = null
+	if on:
+		_actions_of_this_build = input_action_options()
+
+
 ## InputMap action names (project actions + the ui_* defaults), quoted for templates.
 static func input_action_options() -> Array[String]:
+	var held: Variant = _actions_of_this_build
+	if held != null:
+		return (held as Array[String]).duplicate()
 	var options: Array[String] = []
 	for property_info: Dictionary in ProjectSettings.get_property_list():
 		var property_name: String = str(property_info.get("name", ""))

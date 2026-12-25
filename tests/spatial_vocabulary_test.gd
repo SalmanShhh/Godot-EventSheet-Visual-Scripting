@@ -63,7 +63,11 @@ func look_at(target: Vector3, up: Vector3) -> void:
 const SAMPLES := 4000
 
 
+static var _built_once: Dictionary = {}
+
+
 static func run() -> bool:
+	_built_once = _build_by_id()
 	var all_passed: bool = true
 	all_passed = _test_registration() and all_passed
 	all_passed = _test_screen_and_world() and all_passed
@@ -788,6 +792,11 @@ static func _pack_definitions() -> Dictionary:
 ## ace_id -> descriptor, from the LIVE builtin registry - so what is pinned is what ships, after
 ## the cross-node "On node" pass has had its chance to rewrite a template.
 static func _shipped() -> Dictionary:
+	return _built_once
+
+
+## Every shipped row by id, built from the modules once at the start of a run.
+static func _build_by_id() -> Dictionary:
 	var shipped: Dictionary = {}
 	for descriptor: ACEDescriptor in EventForgeBuiltinACEs.get_descriptors():
 		shipped[descriptor.ace_id] = descriptor

@@ -36,7 +36,11 @@ const P := preload("res://addons/eventforge/registration/file_places.gd")
 static var test_dir: String = SUPPORT.own_path("__fileplaces_test")
 
 
+static var _built_once: Dictionary = {}
+
+
 static func run() -> bool:
+	_built_once = _build_by_id()
 	var passed: bool = true
 	passed = _test_places() and passed
 	passed = _test_tables_cover_the_vocabulary() and passed
@@ -748,6 +752,11 @@ static func _test_reads_back() -> bool:
 
 
 static func _descriptors() -> Dictionary:
+	return _built_once
+
+
+## Every shipped row by id, built from the modules once at the start of a run.
+static func _build_by_id() -> Dictionary:
 	var by_id: Dictionary = {}
 	for descriptor: ACEDescriptor in EventForgeBuiltinACEs.get_descriptors():
 		by_id[descriptor.ace_id] = descriptor

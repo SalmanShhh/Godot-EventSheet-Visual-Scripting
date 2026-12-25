@@ -28,7 +28,11 @@ static var probe_assets: String = SUPPORT.own_path("table_aces_probe_assets")
 const ITEMS_CSV := "id,label,price\r\n1,\"sword, long\",10\r\n2,shield,5"
 
 
+static var _built_once: Dictionary = {}
+
+
 static func run() -> bool:
+	_built_once = _build_by_id()
 	var all_passed: bool = true
 	all_passed = _run_registration() and all_passed
 	all_passed = _run_emission() and all_passed
@@ -372,6 +376,11 @@ static func _run_looping_runtime() -> bool:
 ## Every descriptor this module ships, by ace_id, read from the LIVE registry (so a module that
 ## failed to auto-discover fails here rather than passing against a direct load).
 static func _by_id() -> Dictionary:
+	return _built_once
+
+
+## Every shipped row by id, built from the modules once at the start of a run.
+static func _build_by_id() -> Dictionary:
 	var by_id: Dictionary = {}
 	for descriptor: ACEDescriptor in EventForgeBuiltinACEs.get_descriptors():
 		by_id[descriptor.ace_id] = descriptor
