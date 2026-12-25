@@ -73,6 +73,7 @@ func build() -> void:
 	status_label = Label.new()
 	body.add_child(status_label)
 	take_list = ItemList.new()
+	EventSheetPopupUI.ground(take_list)
 	take_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	take_list.custom_minimum_size = Vector2(0.0, 180.0)
 	body.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("The take"), take_list))

@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: headings and lists in the other windows
+
+- A heading is not repeated inside a window, headings start with one capital and carry no accent colour, and the values beside Reads as and In code start in one column.
+- Lists and trees have the editor's list ground, so an empty one still reads as a list.
+- Pick a node scrolls only its tree; what is known of a node is on its row's tooltip. The Match window is titled System: Match.
+
 ### Fixed: Welcome
 
 - The answer is written to the project settings, so it is still there after a restart.

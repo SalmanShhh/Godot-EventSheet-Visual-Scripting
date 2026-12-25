@@ -476,7 +476,7 @@ func _populate_match_dialog(match_row: MatchRow) -> void:
 func _ensure_match_dialog() -> void:
 	if _match_dialog != null:
 		return
-	var parts: Dictionary = _window(EventSheetL10n.translate("Parameters for System: Match"), EventSheetL10n.translate("Done"))
+	var parts: Dictionary = _window(EventSheetL10n.translate("System: Match"), EventSheetL10n.translate("Done"))
 	_match_dialog = parts["dialog"]
 	_match_band = parts["band"]
 	_match_note = parts["note"]

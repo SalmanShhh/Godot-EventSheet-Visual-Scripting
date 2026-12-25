@@ -101,6 +101,7 @@ func build() -> void:
 
 func _build_list(placeholder: String) -> ItemList:
 	var list: ItemList = ItemList.new()
+	EventSheetPopupUI.ground(list)
 	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	list.custom_minimum_size = Vector2(0.0, 180.0)
 	list.tooltip_text = placeholder

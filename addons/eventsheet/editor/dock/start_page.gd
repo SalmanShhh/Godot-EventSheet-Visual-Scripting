@@ -766,9 +766,9 @@ func _fill_list(list: Tree, entries: Array, shelf: String = "") -> void:
 			heading = row_shelf
 			var head: TreeItem = list.create_item(root)
 			head.set_text(0, shelf_heading(heading))
-			head.set_custom_color(0, EventSheetPopupUI.accent_color())
-			head.set_custom_font(0, EventSheetPopupUI.small_caps_font(list.get_theme_font("font")))
-			head.set_custom_font_size(0, EventSheetPalette.scaled(EventSheetPopupUI.SMALL_CAPS_FONT_SIZE))
+			var bold: Font = EventSheetPopupUI.editor_font("bold")
+			if bold != null:
+				head.set_custom_font(0, bold)
 			head.set_selectable(0, false)
 			head.set_selectable(1, false)
 		var item: TreeItem = list.create_item(root)
@@ -800,7 +800,7 @@ func _fill_list(list: Tree, entries: Array, shelf: String = "") -> void:
 ## catalog is keyed by the English words as written, so upper-casing the English before the lookup
 ## would never find a row.
 static func shelf_heading(shelf_name: String) -> String:
-	return EventSheetL10n.translate(shelf_name).to_upper()
+	return EventSheetL10n.translate(shelf_name)
 
 
 ## The chips over the template column: All, then one per shelf. A chip narrows the list to its shelf.

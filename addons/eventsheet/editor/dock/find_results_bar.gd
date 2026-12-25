@@ -227,7 +227,7 @@ func _ensure_bar() -> void:
 	bar.custom_minimum_size = Vector2(0.0, EventSheetPalette.scaled_f(150.0))
 	var header: HBoxContainer = HBoxContainer.new()
 	header.add_theme_constant_override("separation", 8)
-	_heading = EventSheetPopupUI.small_caps_label("FIND RESULTS")
+	_heading = EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("Find results"))
 	_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_heading)
 	header.add_child(EventSheetPopupUI.hint_label("F3 next · Shift+F3 previous", 220.0))

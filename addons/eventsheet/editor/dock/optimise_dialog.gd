@@ -82,7 +82,7 @@ func _build() -> void:
 
 func _fill_one(finding: Dictionary) -> void:
 	_body.add_child(EventSheetPopupUI.hint_label(str(finding.get("message", ""))))
-	_body.add_child(EventSheetPopupUI.labelled_card(EventSheetL10n.translate("WHAT CHANGES"),
+	_body.add_child(EventSheetPopupUI.labelled_card(EventSheetL10n.translate("What changes"),
 		EventSheetPopupUI.compact_table(
 			PackedStringArray([EventSheetL10n.translate("Now"), EventSheetL10n.translate("After")]),
 			[diff_lines(finding, _dock._current_sheet)], 1)))
@@ -118,7 +118,7 @@ func _fill_batch(found: Array[Dictionary]) -> void:
 		var rows: Array = []
 		for finding: Dictionary in timing:
 			rows.append(PackedStringArray([str(finding.get("message", "")), _why_not_batched(finding)]))
-		_body.add_child(EventSheetPopupUI.labelled_card(EventSheetL10n.translate("ONE AT A TIME"),
+		_body.add_child(EventSheetPopupUI.labelled_card(EventSheetL10n.translate("One at a time"),
 			EventSheetPopupUI.compact_table(PackedStringArray([
 				EventSheetL10n.translate("Finding"), EventSheetL10n.translate("Why not in the batch")]), rows, 0)))
 	_help_strip.describe(

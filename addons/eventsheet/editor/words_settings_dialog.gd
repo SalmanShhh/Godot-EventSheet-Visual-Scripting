@@ -76,7 +76,7 @@ func _build_body() -> Control:
 	_strip = EventSheetPopupUI.help_strip("", "", "", "", 620.0)
 	page.add_child(EventSheetPopupUI.hint_label(
 		EventSheetL10n.translate("A few things have two honest names: the Godot one and the one every other event-sheet editor uses. Choose either, or type your own - the sheet reads the same word everywhere at once."), 620.0))
-	page.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("the whole vocabulary at once"), _build_presets()))
+	page.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("The whole vocabulary at once"), _build_presets()))
 	# The table holds a row per choosable word - dozens of them - so it scrolls inside a bounded
 	# height; unscrolled, its minimum size grew the window past the bottom of the screen.
 	var table_scroll: ScrollContainer = ScrollContainer.new()
@@ -85,10 +85,10 @@ func _build_body() -> Control:
 	table_scroll.custom_minimum_size = Vector2(0.0, TABLE_HEIGHT)
 	table_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	table_scroll.add_child(_build_table())
-	var table_card: PanelContainer = EventSheetPopupUI.titled_card("how the sheet talks", table_scroll)
+	var table_card: PanelContainer = EventSheetPopupUI.titled_card(EventSheetL10n.translate("How the sheet talks"), table_scroll)
 	table_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(table_card)
-	page.add_child(EventSheetPopupUI.titled_card("live preview", _build_preview()))
+	page.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("Live preview"), _build_preview()))
 	# The choices are the reader's alone, which is worth saying wherever the pointer is.
 	var stored: Label = _strip.add_line(EventSheetL10n.translate("Stored"))
 	_strip.set_line(stored, EventSheetL10n.translate("with your editor settings, not the project - two people can read one sheet in different words"))
@@ -136,9 +136,9 @@ func _build_table() -> Control:
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 6)
-	grid.add_child(EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("what it names")))
-	grid.add_child(EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("with Familiar Words on")))
-	grid.add_child(EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("off")))
+	grid.add_child(EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("What it names")))
+	grid.add_child(EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("With Familiar Words on")))
+	grid.add_child(EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("Off")))
 	for key: String in page_keys():
 		var label: Label = Label.new()
 		label.text = EventSheetL10n.translate(EventSheetWords.names_what(key))

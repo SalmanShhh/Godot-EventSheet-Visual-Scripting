@@ -61,7 +61,7 @@ static func run() -> bool:
 			rows.append(["%s: and it is not the English capitals unless the language spells it the same ('%s')" % [locale, title.left(30)],
 				shown != title.to_upper() or same_word, true])
 			rows.append(["%s: the Start window heading for '%s' is built the same way" % [locale, title.left(30)],
-				EventSheetStartPage.shelf_heading(title), translated])
+				EventSheetStartPage.shelf_heading(title), str((tables[locale] as Dictionary).get(title, ""))])
 		var table: Dictionary = tables[locale]
 		var trail: String = EventSheetDocBrowser.breadcrumb_text(PackedStringArray(["Manual", "Documentation index", "A guide's own title"]))
 		rows.append(["%s: the trail above a page says its fixed crumbs in the language and leaves a guide's title alone" % locale, trail,
@@ -77,7 +77,7 @@ static func run() -> bool:
 	EventSheetL10n.set_locale("en")
 	rows.append(["English keeps its capitals", EventSheetDocBrowser.group_label("Learn by doing"), "LEARN BY DOING"])
 	rows.append(["a divider with no row reads in English capitals, never as a key", EventSheetDocBrowser.group_label("A group added later"), "A GROUP ADDED LATER"])
-	rows.append(["the Start window keeps English capitals in English", EventSheetStartPage.shelf_heading("Your project"), "YOUR PROJECT"])
+	rows.append(["the Start window keeps its English headings as written", EventSheetStartPage.shelf_heading("Your project"), "Your project"])
 	return SUPPORT.pins(P, rows)
 
 

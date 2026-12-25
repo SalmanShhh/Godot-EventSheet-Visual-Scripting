@@ -135,6 +135,7 @@ func _build_include_manager() -> void:
 ## A list of files with a quieter second column, the shape both this window and its picker use.
 static func _two_column_list() -> Tree:
 	var list: Tree = Tree.new()
+	EventSheetPopupUI.ground(list)
 	list.columns = 2
 	list.hide_root = true
 	list.select_mode = Tree.SELECT_ROW

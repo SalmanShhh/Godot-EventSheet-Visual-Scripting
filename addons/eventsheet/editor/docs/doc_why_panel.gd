@@ -406,7 +406,7 @@ static func build_body(report: Dictionary, event_number: int = 0) -> Control:
 	var box: VBoxContainer = EventSheetPopupUI.form_box()
 	var title_row: HBoxContainer = HBoxContainer.new()
 	title_row.add_child(EventSheetPopupUI.small_caps_label(
-		"EVENT %d" % event_number if event_number > 0 else "THIS EVENT"))
+		EventSheetL10n.translate("Event %d") % event_number if event_number > 0 else EventSheetL10n.translate("This event")))
 	title_row.add_child(EventSheetPopupUI.metadata_badge(
 		"live" if bool(report.get("streaming", false)) else "game not running"))
 	box.add_child(title_row)

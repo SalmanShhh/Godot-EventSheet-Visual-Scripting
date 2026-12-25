@@ -58,7 +58,7 @@ func _open_node_picker(key: String) -> void:
 	_populate_node_picker()
 	_node_picker_window.get_ok_button().disabled = true
 	_say_field(key)
-	EventSheetWindowPlacement.popup_centered(_node_picker_window, Vector2i(520, 640))
+	EventSheetWindowPlacement.popup_centered(_node_picker_window, Vector2i(520, 540))
 	_node_picker_search.grab_focus()
 
 
@@ -68,6 +68,8 @@ func _say_field(key: String) -> void:
 	_node_picker_window.title = EventSheetL10n.translate("Pick a node for %s") % _host._param_label(key)
 	var words: PackedStringArray = ACEParamsExpressionPicker.field_words(_host, key)
 	_band.show_row(words[0], words[1])
+	# The title names the field and the window behind names the row, so the band is not drawn.
+	_band.visible = false
 	_describe_node(null)
 
 
@@ -116,9 +118,10 @@ func _ensure_node_picker_ui() -> void:
 		_node_picker_used_toggle.toggled.connect(func(_on: bool) -> void: _populate_node_picker())
 		chip_row.add_child(_node_picker_used_toggle)
 		find_box.add_child(chip_row)
-		box.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("Find a node"), find_box))
+		box.add_child(find_box)
 		_node_picker_tree = Tree.new()
 		_node_picker_tree.columns = 2
+		EventSheetPopupUI.ground(_node_picker_tree)
 		_node_picker_tree.set_column_title(0, EventSheetL10n.translate("Node"))
 		_node_picker_tree.set_column_title(1, EventSheetL10n.translate("Class"))
 		_node_picker_tree.column_titles_visible = true
@@ -130,16 +133,18 @@ func _ensure_node_picker_ui() -> void:
 		# A bare Control holder bounds the dialog height: a Tree reports its full content height as its
 		# minimum and an AcceptDialog would grow to fit it. The tree fills the holder + scrolls internally.
 		var tree_holder: Control = Control.new()
-		tree_holder.custom_minimum_size = Vector2(0.0, 320.0)
+		tree_holder.custom_minimum_size = Vector2(0.0, 200.0)
 		tree_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tree_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_node_picker_tree.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		tree_holder.add_child(_node_picker_tree)
-		var results_card: PanelContainer = EventSheetPopupUI.titled_card(EventSheetL10n.translate("Results"), tree_holder)
+		var results_card: PanelContainer = EventSheetPopupUI.titled_card("", tree_holder)
 		results_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		box.add_child(results_card)
 		_help_strip = EventSheetPopupUI.help_strip()
 		_help_strip.body_label.max_lines_visible = 3
+		# The strip holds what is said of the highlighted node; each row says it on hover.
+		_help_strip.visible = false
 		box.add_child(_help_strip)
 		_node_picker_window.add_child(EventSheetPopupUI.margined(box))
 		_host._dialog.add_child(_node_picker_window)
@@ -405,7 +410,9 @@ func _describe_node(selected: TreeItem, uniqueable: bool = false) -> void:
 		body = ("%s %s" % [body, EventSheetL10n.translate("Make %%unique hands back %s, a handle that survives moving it.")
 			% EventSheetNodeReference.percent(str(selected.get_text(0)).get_file())]).strip_edges()
 	_help_strip.show_note(selected.get_text(0), body)
-	_help_strip.set_reading("", _reference_for(str(selected.get_metadata(0)), _host._lint_sheet()))
+	var reference: String = _reference_for(str(selected.get_metadata(0)), _host._lint_sheet())
+	_help_strip.set_reading("", reference)
+	selected.set_tooltip_text(0, EventSheetPopupUI.wrapped_tooltip("%s\n%s" % [body, reference]))
 
 
 ## What a picked row goes into the field as: a quoted path for another scene's node, `self` for the
