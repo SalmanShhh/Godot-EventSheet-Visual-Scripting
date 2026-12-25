@@ -13,6 +13,7 @@ extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
 const NAME := "save_studio_test"
+const GUIDE := "res://docs/GUIDE-USING-THE-SAVE-STUDIO.md"
 static var dir: String = SUPPORT.own_path("save_studio_test/")
 const GAME_SETTINGS_PACK := "res://eventsheet_addons/game_settings/game_settings_addon.gd"
 const BINDINGS_MODULE := "res://addons/eventforge/registration/modules/controls_aces.gd"
@@ -165,7 +166,17 @@ static func _player_settings_cards() -> bool:
 		{EventSheetPopupUI.ViewSwitch.SHEET: ["Events", "As rows."]})
 	var switch_words: Array = [(switch.buttons[EventSheetPopupUI.ViewSwitch.SHEET] as Button).text, switch.view]
 	switch.free()
-	return SUPPORT.pins(NAME, [
+	# The Manual page holds the same uses and files the cards showed, so nothing is lost with the tab.
+	var page: String = FileAccess.get_file_as_string(GUIDE).replace("\r\n", "\n")
+	var unsaid: Array = []
+	for use: Array in uses:
+		if not page.contains("### %s\n" % use[0]) or not page.contains("```gdscript\n%s\n```" % use[4]):
+			unsaid.append(use[0])
+	for card: Array in cards:
+		if not page.contains("`%s`" % card[1]):
+			unsaid.append(card[1])
+	var ok_page: bool = SUPPORT.pins(NAME, [["the Manual page says every use and file the cards showed", unsaid, []]])
+	return ok_page and SUPPORT.pins(NAME, [
 		["every row the cards name ships", missing, []],
 		["the three files", files, ["user://save_0.cfg", "user://settings.cfg", "user://bindings.cfg"]],
 		["settings.cfg is the Game Settings pack's file", game_settings.contains("SETTINGS_FILE: String = \"user://settings.cfg\""), true],

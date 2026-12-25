@@ -213,9 +213,9 @@ other.
 
 The file is a property of the node, `settings_file`, and it defaults to `user://settings.cfg`, so a project
 that never touches it behaves exactly as before. Every save and load in the pack reads it, and so do the
-Save Studio's Player settings cards. Two ways to set it:
+rows the "Using the Save Studio" guide lists under Player settings. Two ways to set it:
 
-- **Keep the node in a scene** (Save Studio ▸ File and format ▸ *Keep them in a scene* does the same for the
+- **Keep the node in a scene** (Save Studio ▸ Save File ▸ *Keep Them in a Scene* does the same for the
   Save System) and edit `settings_file` in the Inspector.
 - **Set it in code before Load All Settings**, for example `Settings.settings_file = "user://my_game.cfg"`.
   A script added as an autoload has no Inspector, so this is the way when the pack is a bare autoload.

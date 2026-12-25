@@ -35,7 +35,7 @@ Every page below also ships inside the editor: open **Menu > Manual**, or press 
 ## The Studios (in-editor authoring tools)
 
 - [Using the ACE Studio](GUIDE-USING-THE-ACE-STUDIO.md) - the "New Function" dialog: the action / condition / expression kind cards, the live picker preview, the Ships-as signature, and publishing (parameters are edited from the function row's cells, guards are condition rows in the body).
-- [Using the Save Studio](GUIDE-USING-THE-SAVE-STUDIO.md) - the save window: preview any format on disk, browse and export slots, and generate save support for your own scripts.
+- [Using the Save Studio](GUIDE-USING-THE-SAVE-STUDIO.md) - the save window: choose what each variable saves, set how the files are written, look into and copy the slots, and the files a game keeps for its player.
 
 ## Extend the plugin
 

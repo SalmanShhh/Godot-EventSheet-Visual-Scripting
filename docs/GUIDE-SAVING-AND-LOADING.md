@@ -139,15 +139,13 @@ Beyond reading one key at a time with Load Value, three helpers read a save in b
 
 ### Save Studio
 
-Save Studio is a tool window you open from the editor's Tools menu (it is titled "Saving your game"). It has five tabs (for a full walkthrough, see the "Using the Save Studio" guide):
+Save Studio is a tool window you open from the editor's Tools menu (it is titled "Saving Your Game"). It has three tabs (for a full walkthrough, see the "Using the Save Studio" guide):
 
-1. **What gets saved** gives every variable of the open sheet one Save choice: Never, Auto, Load only, Save only or Manually. Auto loads when the object enters the game and saves when it leaves; Manually is only at your Save Game / Load Game. The choice writes the `save_state` and `load_state` pair into the sheet's script for you, so the object joins the seam without any boilerplate.
-2. **File and format** holds the Save System node's own settings (file format, file name, folder, encryption key, backups to keep, autosave interval) with a preview of the chosen format, and a button that keeps the node in a scene.
-3. **Save slots** lists the real `user://` slot files, opens the save folder and copies a slot out.
-4. **Look inside a save** reads one slot, or one node's save, in plain words, with the file as Godot writes it.
-5. **Player settings** shows the files that live apart from the slots - options, key bindings, graphics - and the rows that write them, so a new game never resets the volume or the controls.
+1. **What Gets Saved** gives each variable of the open sheet a Save and Load choice (Never, Auto, Load only, Save only, Manually) and writes the `save_state` / `load_state` pair for it. The documentation button on its Object row opens the page that says which step writes which file.
+2. **Save File** holds the Save System node's own settings (file format, folder, encryption key, backups, autosave interval), and a button that keeps the node in a scene.
+3. **Save Slots** lists the slot files in `user://` with what the chosen one holds, opens the folder, copies a slot out and deletes one. **Not in a file**, its second group, shows what the selected node or a bundled pack would save.
 
-The **Options and Quick Save** showcase puts all three kinds of save on one screen: options, controls and a quick save on F5 with a quick load on F9.
+The files that live apart from the slots - options, key bindings, graphics - and the rows that write them are described in the Player settings section of the "Using the Save Studio" guide.
 
 ### Where a file goes: user:// and res://
 
@@ -258,15 +256,15 @@ At each checkpoint trigger in a level, call `SaveSystem: Save Game` (or Save Nod
 
 ### 20. Add save support to your own sheet
 
-Open Save Studio from the Tools menu, stay on What gets saved, and give the variables worth keeping a Save choice - Auto for progress that should come back by itself, Manually for what only Save Game should write. Saving the sheet writes a matching `save_state` and `load_state` pair into its script. From that moment your node is part of the seam and the Save System will snapshot it exactly like a bundled pack.
+Open Save Studio from the Tools menu, stay on What Gets Saved, and give the variables worth keeping a Save choice - Auto for progress that should come back by itself, Manually for what only Save Game should write. Saving the sheet writes a matching `save_state` and `load_state` pair into its script. From that moment your node is part of the seam and the Save System will snapshot it exactly like a bundled pack.
 
 ### 21. Preview a format before committing
 
-Before you settle on a format, open Save Studio's Format Preview tab, choose an addon, and choose a format. You will see exactly what that addon's save file looks like on disk. This lets you compare config, json, binary, csv, ini, and xml side by side and pick the one that fits your modding, size, and readability goals without touching your project.
+Before you settle on a format, open Save Studio's Save File tab, choose a format, and hover the dropdown. Its tooltip shows the file name and a sample of what lands on disk. This lets you compare config, json, binary, csv, ini, and xml side by side and pick the one that fits your modding, size, and readability goals without touching your project.
 
 ### 22. Convert an existing save between formats
 
-If you started in config but decide you want readable json, open Save Studio's Save Slots tab, select the existing slot, and export it with the target format selected. Save Studio reads the current file and writes it out converted, so you migrate a real save without regenerating the game state by hand.
+If you started in config but decide you want readable json, open Save Studio's Save Slots tab, select the existing slot, and use **Copy To...** with the target format's ending. Save Studio reads the current file and writes it out converted, so you migrate a real save without regenerating the game state by hand.
 
 ### 23. Combine custom On Before Save rows with automatic persistence
 
@@ -329,5 +327,5 @@ chapter is meant to start already knowing something.
 - **Node references are not saved, only plain data.** The seam snapshots plain values. A saved dictionary should never contain a live node, a Callable, or another non-data object. If you need to remember which node something pointed at, store a stable identifier such as a name or path and re-resolve it after load.
 - **The persist group is matched back by node path.** On load, each snapshot is reunited with its node by that node's path in the scene tree. The node must already exist at the same path when Load Game runs, so restore into the same scene layout you saved from, or spawn the nodes before loading.
 - **All six formats preserve exact types.** An integer comes back as an integer, a float as a float, a Vector2 as a Vector2, in every format including json, csv, ini, and xml. You do not need to convert numbers on load. If you hand-edit a json save, note that a value you write as a wrapped object is how the system stores an integer or a rich type.
-- **`save_state` must return plain data only.** When you write your own `save_state`, build the dictionary from numbers, strings, booleans, arrays, dictionaries, and the wrapped Variants the system understands. Returning anything that cannot be serialised will break the save. Save Studio's What gets saved tab only offers plain-data variables, which is the easiest way to stay on the right side of this rule.
-- **The Project Doctor nudges you when a stateful behavior has no seam.** If a behavior or autoload declares State (non-exported) variables but ships no `save_state`/`load_state`, the Doctor lists it as an info-level "save-support" finding, since that runtime state would not survive Save Game. It is advisory - transient state that does not need saving is fine to ignore - and the fix is a Save choice on those variables in Tools > Save Studio > What gets saved.
+- **`save_state` must return plain data only.** When you write your own `save_state`, build the dictionary from numbers, strings, booleans, arrays, dictionaries, and the wrapped Variants the system understands. Returning anything that cannot be serialised will break the save. Save Studio's What Gets Saved tab only offers plain-data variables, which is the easiest way to stay on the right side of this rule.
+- **The Project Doctor nudges you when a stateful behavior has no seam.** If a behavior or autoload declares State (non-exported) variables but ships no `save_state`/`load_state`, the Doctor lists it as an info-level "save-support" finding, since that runtime state would not survive Save Game. It is advisory - transient state that does not need saving is fine to ignore - and the fix is a Save choice on those variables in Tools > Save Studio > What Gets Saved.
