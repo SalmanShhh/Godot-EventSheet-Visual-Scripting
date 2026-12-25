@@ -12,6 +12,9 @@
 # sorts the keys of every dictionary, so it is used only for a sheet with no script or one that does not
 # compile. Folders are kept after they are answered, the newest KEPT_SETS of them.
 #
+# A sheet opened from here stays offered until its tab is saved or closed, so an editor that dies first
+# asks again. The tab carries which kept sheet it holds (TAB_KEY).
+#
 # user:// is shared by every project of the same name, so each folder says which project's it is and only
 # that project is offered it.
 #
@@ -22,6 +25,8 @@ extends RefCounted
 const ROOT := "user://eventsheet_recovery"
 const MANIFEST := "manifest.json"
 const KEPT_SETS := 10
+## Tab entry: the kept sheet this tab holds, {folder, index}, until it is saved or closed.
+const TAB_KEY := "kept_from"
 const COMPILER_PATH := "res://addons/eventforge/compiler/sheet_compiler.gd"
 const UNSAVED_PATH := "res://addons/eventsheet/editor/dock/unsaved_sheets.gd"
 const RESOURCE_FILE_PATH := "res://addons/eventsheet/editor/dock/sheet_resource_file.gd"
@@ -42,6 +47,7 @@ static func keep(dock: Control) -> int:
 		return 0
 	var folder: String = "%s/%d-%d" % [root(), int(Time.get_unix_time_from_system()), Time.get_ticks_usec()]
 	var entries: Array = []
+	var held: Array[Dictionary] = []
 	for index: int in indexes:
 		var tab: Dictionary = dock._open_tabs[index]
 		var sheet: EventSheetResource = tab.get("sheet") as EventSheetResource
@@ -54,6 +60,7 @@ static func keep(dock: Control) -> int:
 		if file.is_empty():
 			file = sheet.resource_path
 		if _nothing_to_lose(sheet, file):
+			settle(tab)
 			continue
 		DirAccess.make_dir_recursive_absolute(folder)
 		var kept_as: String = ""
@@ -68,6 +75,7 @@ static func keep(dock: Control) -> int:
 		if kept_as.is_empty() and text_file == null:
 			push_warning("EventSheets: the unsaved changes of %s could not be kept." % load(UNSAVED_PATH).file_name(tab))
 			continue
+		held.append(tab)
 		entries.append({"name": load(UNSAVED_PATH).file_name(tab), "file": file, "sheet": kept_as,
 			"text": stem + ".gd.txt", "script": not sheet.external_source_path.is_empty(),
 			"compiles": bool(compiled.get("success", false)),
@@ -76,6 +84,9 @@ static func keep(dock: Control) -> int:
 		return 0
 	_write_manifest(folder, {"at": int(Time.get_unix_time_from_system()), "sheets": entries, "answered": false,
 		"project": project()})
+	# The copies just written replace the ones these tabs were opened from.
+	for tab: Dictionary in held:
+		settle(tab)
 	_prune()
 	return entries.size()
 
@@ -99,8 +110,12 @@ static func pending() -> Array[Dictionary]:
 		var manifest: Dictionary = _read_manifest(folder)
 		if manifest.is_empty() or bool(manifest.get("answered", false)) or not _is_ours(manifest):
 			continue
-		for value: Variant in manifest.get("sheets", []):
-			var entry: Dictionary = (value as Dictionary).duplicate()
+		var sheets: Array = manifest.get("sheets", [])
+		for index: int in range(sheets.size()):
+			var entry: Dictionary = (sheets[index] as Dictionary).duplicate()
+			if bool(entry.get("answered", false)):
+				continue
+			entry["index"] = index
 			var file: String = str(entry.get("file", ""))
 			if bool(entry.get("script", false)) and FileAccess.file_exists(file) \
 					and FileAccess.get_file_as_string(file) == FileAccess.get_file_as_string("%s/%s" % [folder, entry.get("text", "")]):
@@ -128,15 +143,27 @@ static func _read_resource(folder: String, file_name: String) -> EventSheetResou
 	return ResourceLoader.load("%s/%s" % [folder, file_name], "", ResourceLoader.CACHE_MODE_IGNORE) as EventSheetResource
 
 
-## These folders have been answered: their copies stay, and they are not offered again.
+## These kept sheets have been answered: their copies stay, and they are not offered again. A folder is
+## done once every sheet in it is.
 static func answered(entries: Array[Dictionary]) -> void:
 	for entry: Dictionary in entries:
 		var folder: String = str(entry.get("folder", ""))
 		var manifest: Dictionary = _read_manifest(folder)
-		if manifest.is_empty() or bool(manifest.get("answered", false)):
+		var sheets: Array = manifest.get("sheets", [])
+		var index: int = int(entry.get("index", -1))
+		if index < 0 or index >= sheets.size():
 			continue
-		manifest["answered"] = true
+		(sheets[index] as Dictionary)["answered"] = true
+		manifest["answered"] = sheets.all(func(sheet: Dictionary) -> bool: return bool(sheet.get("answered", false)))
 		_write_manifest(folder, manifest)
+
+
+## The tab was saved or closed, so the kept sheet it was opened from is not offered again.
+static func settle(tab: Dictionary) -> void:
+	if not tab.has(TAB_KEY):
+		return
+	answered([tab[TAB_KEY]] as Array[Dictionary])
+	tab.erase(TAB_KEY)
 
 
 ## Opens each kept sheet in a tab of `dock`, unsaved, so only a Save writes it. A sheet whose file is
@@ -166,6 +193,7 @@ static func open_in(dock: Control, entries: Array[Dictionary]) -> int:
 			dock._open_sheet_in_tab(sheet, file)
 		dock._dirty = true
 		dock._sync_active_tab_state()
+		dock._open_tabs[dock._active_tab_index][TAB_KEY] = {"folder": entry.get("folder", ""), "index": entry.get("index", 0)}
 		# What the sheet was opened from then, not what the file holds now: a file changed since is asked about.
 		var was: String = str(entry.get("opened", ""))
 		dock._external_watcher.remember(was)
@@ -198,8 +226,8 @@ static func offer(host: Node, workspace: Callable) -> ConfirmationDialog:
 		"on_also": func() -> void: answered(entries),
 		"on_main": func() -> void:
 			var dock: Control = await workspace.call()
-			if dock != null and open_in(dock, entries) > 0:
-				answered(entries),
+			if dock != null:
+				open_in(dock, entries),
 	})
 
 

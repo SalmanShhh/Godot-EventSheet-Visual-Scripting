@@ -196,6 +196,8 @@ func reload_external_sheet() -> void:
 	if watched_path().is_empty():
 		return
 	var name: String = watched_path().get_file()
+	# The version here is being left for the file's: a recovered sheet in this tab has been decided.
+	_dock._sheet_io._settle_kept()
 	if _dock._current_sheet.external_source_path.is_empty():
 		load(RELOAD_FROM_DISK_PATH).reload(_dock, watched_path())
 	else:

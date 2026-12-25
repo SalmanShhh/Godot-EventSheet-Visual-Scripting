@@ -46,7 +46,7 @@ static func run() -> bool:
 	next._load_sheet_from_path(path)
 	var tabs: int = next._open_tabs.size()
 	rows.append(["both open", RECOVERY.open_in(next, entries), 2])
-	RECOVERY.answered(entries)
+	rows.append(["opened and not saved, they are still offered", RECOVERY.pending().size(), 2])
 	var script_tab: int = -1
 	var untitled_text: String = ""
 	for index: int in range(next._open_tabs.size()):
@@ -61,11 +61,16 @@ static func run() -> bool:
 		["the script's tab is unsaved", bool(next._open_tabs[script_tab].get("dirty", false)), true],
 		["and reads exactly as it was left", str(EventSheetCompiler.echo(next._open_tabs[script_tab]["sheet"]).get("output", "")), written],
 		["opening wrote nothing", FileAccess.get_file_as_string(path), OPENED],
-		["an answered closing is not offered again", RECOVERY.pending().size(), 0],
 	])
 	next._activate_tab(script_tab)
 	next._sheet_io._on_save_requested()
 	rows.append(["Save then writes it", FileAccess.get_file_as_string(path), written])
+	rows.append(["and only the other is still offered", RECOVERY.pending().size(), 1])
+	for index: int in range(next._open_tabs.size()):
+		if next._open_tabs[index].has(RECOVERY.TAB_KEY) and index != script_tab:
+			next._close_tab(index)
+			break
+	rows.append(["closing its tab answers that one", RECOVERY.pending().size(), 0])
 	next.free()
 
 	# A file changed after the sheet was kept is not written over without the question.

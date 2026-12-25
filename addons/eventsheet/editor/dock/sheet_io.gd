@@ -492,6 +492,7 @@ func _save_backed_sheet() -> bool:
 	load(KNOWN_SHEETS_PATH).note_saved(_dock._current_sheet.external_source_path)
 	_dock._dirty = false
 	_dock._external_watcher.remember()
+	_settle_kept()
 	_dock._refresh_title_strip()
 	# The file is written: record the compiler's warnings and ask the engine (on a worker thread, so
 	# the save is not slowed) whether it still parses - the check that used to run only on open.
@@ -625,6 +626,7 @@ func _on_save_requested(after_save_as: Callable = Callable()) -> void:
 		_dock._current_sheet_path = save_path
 		_dock._dirty = false
 		_dock._external_watcher.remember()
+		_settle_kept()
 		_refresh_documentation_for(save_path)
 		# Save As can change the path - keep the saved session pointing at it
 		# (sweep catch: sessions otherwise lag until the next tab switch).
@@ -784,6 +786,7 @@ func _save_sheet_to_path(path: String) -> void:
 		_dock._current_sheet_path = resolved_path
 		_dock._dirty = false
 		_dock._external_watcher.remember()
+		_settle_kept()
 		_dock._refresh_title_strip()
 		if was_backed:
 			# Don't silently change the format under an expert: name the consequence. Every scene that
@@ -849,6 +852,7 @@ func _save_sheet_as_gdscript(path: String) -> bool:
 		_dock._set_status("Saved %s, but couldn't reopen it as a sheet." % path.get_file(), true)
 		return false
 	load(KNOWN_SHEETS_PATH).note_saved(path)
+	_settle_kept()
 	backed.read_only = false  # the user just authored it - open it editable, not as a preview
 	# Replace the ACTIVE tab's sheet in place. Calling setup() would append a SECOND tab (its dedup
 	# matches by object identity, and `backed` is a freshly-imported resource), duplicating the sheet.
@@ -863,6 +867,13 @@ func _save_sheet_as_gdscript(path: String) -> bool:
 	_dock._preview_glue._refresh_preview_banner()
 	_dock._set_status("Saved as GDScript: %s - the .gd is now the source of truth." % path.get_file())
 	return true
+
+
+## The front tab was written: a sheet it was recovered from is no longer offered.
+func _settle_kept() -> void:
+	var index: int = _dock._active_tab_index
+	if index >= 0 and index < _dock._open_tabs.size() and _dock._open_tabs[index].has("kept_from"):
+		load("res://addons/eventsheet/editor/dock/recovery.gd").settle(_dock._open_tabs[index])
 
 
 func _suggest_sheet_filename() -> String:

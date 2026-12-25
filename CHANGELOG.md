@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: kept sheets stay offered until they are saved or closed
+
+- Opening them counted as answered, so an editor that died before a save left no way back to them. Each one is now offered until its tab is saved or closed.
+
 ### Fixed: a restored backup keeps its byte order mark
 
 - Restoring a Sheet Backup of a script with a byte order mark dropped the mark at the next save.

@@ -1479,6 +1479,9 @@ func _close_tab(index: int) -> void:
 	if index < 0 or index >= _open_tabs.size():
 		return
 	_remember_closed_path(str(_open_tabs[index].get("path", "")))
+	# A tab holding a recovered sheet: closing it decides about that copy.
+	if _open_tabs[index].has("kept_from"):
+		load("res://addons/eventsheet/editor/dock/recovery.gd").settle(_open_tabs[index])
 	_open_tabs.remove_at(index)
 	_active_tab_index = -1
 	if _open_tabs.is_empty():
