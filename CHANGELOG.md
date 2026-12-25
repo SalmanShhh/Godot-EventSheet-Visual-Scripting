@@ -14,6 +14,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Other scripts that use the name are listed yours first, with each line shown. Uses on a variable typed as this class are ticked; the others can be ticked.
 - Changing a class name in Sheet Type is undone in the other files too, and reaches files open in other tabs.
 - Sheet Type moves up when Advanced would put its buttons off the screen.
+- Undoing a rename that wrote other scripts no longer crashes the editor.
 
 ### Fixed: Create Function, Edit Function and Add Parameter
 

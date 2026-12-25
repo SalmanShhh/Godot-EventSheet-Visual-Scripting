@@ -30,6 +30,7 @@ static func run() -> bool:
 	var taken: Dictionary = NAMES.of(sheet)
 	var ok: bool = SUPPORT.pins("add_variable_fixes_test", [
 		["a variable kept by one event is written in its function, with its line", output.contains("\t## How close counts.\n\tvar near: int = 3\n"), true],
+		["and the script opened again is written the same", SUPPORT.reemit(output, SUPPORT.own_path("kept_again.gd")) == output, true],
 		["a name already declared is refused", NAMES.problem("armor", taken, "Node2D"), "\"armor\" is already a variable here - pick another name."],
 		["so is a member of the class", NAMES.problem("position", taken, "Node2D"), "\"position\" is built into Godot - pick another name."],
 		["so is a GDScript word", NAMES.problem("func", taken, "Node2D"), "\"func\" is a GDScript word - pick another name."],

@@ -243,7 +243,13 @@ static func write_all(texts: Dictionary) -> String:
 			if EditorInterface.get_open_scenes().has(str(path)):
 				open_scenes.append(str(path))
 		if file_system != null:
-			file_system.scan()
+			# A whole rescan is for an open scene waiting to be read again; a few known files are told
+			# to the editor one by one, which opens no progress window over the one the step shows.
+			if open_scenes.is_empty():
+				for path: Variant in texts:
+					file_system.update_file(str(path))
+			else:
+				file_system.scan()
 		if not open_scenes.is_empty() and file_system != null:
 			# An open scene is read again once the editor has read the files that changed (the script
 			# first), so it comes back with its values under the new name rather than with the old
