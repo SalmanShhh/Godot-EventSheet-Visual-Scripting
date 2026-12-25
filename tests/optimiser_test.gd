@@ -164,9 +164,18 @@ static func _run_long_batch() -> bool:
 	passed = _check("all forty are ticked and Apply is on",
 		[dialog._checks.size(), dialog._ticked().size(), apply.disabled], [40, 40, false]) and passed
 	passed = _check("a row says what it does in a few words, and which event it is on",
-		[dialog._checks[1].get_text(0), dialog._checks[1].get_text(1)], ["Find UI/Bar1 once, not every frame", "Event 2"]) and passed
+		[dialog._checks[1].get_text(1), dialog._checks[1].get_text(2)], ["Find UI/Bar1 once, not every frame", "Event 2"]) and passed
 	passed = _check("the code box shows the line after the fix of the picked row",
 		dialog._code.text, "ui_bar_0.value = 1") and passed
+	var flipped: Array = []
+	for column: int in [0, 1]:
+		dialog._checks[1].select(column)
+		var enter: InputEventKey = InputEventKey.new()
+		enter.keycode = KEY_ENTER
+		enter.pressed = true
+		dialog._on_tree_input(enter)
+		flipped.append(dialog._checks[1].is_checked(0))
+	passed = _check("Enter flips the tick, whichever column was clicked last", flipped, [false, true]) and passed
 	for item: TreeItem in dialog._checks:
 		item.set_checked(0, false)
 	dialog._show_apply()

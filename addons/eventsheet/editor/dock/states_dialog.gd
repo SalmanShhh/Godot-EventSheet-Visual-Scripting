@@ -195,6 +195,7 @@ func _build() -> void:
 	_code = CodeEdit.new()
 	_code.name = "StatesCode"
 	_code.editable = false
+	PLAIN.let_tab_pass(_code)
 	_code.accessibility_name = EventSheetL10n.translate("Code")
 	_code.custom_minimum_size.y = EventSheetPalette.scaled_f(120.0)
 	_code.add_theme_font_override("font", EventSheetPopupUI.editor_font("source"))

@@ -18,6 +18,13 @@ const SHIPPED_SCRIPTS_PATH := "res://addons/eventsheet/ace/shipped_scripts.gd"
 const SENTENCE_BOX_PATH := "res://addons/eventsheet/editor/dock/sentence_box.gd"
 const SCRIPT_READER_PATH := "res://addons/eventsheet/ace/script_reader.gd"
 const SAVE_PATH := "res://addons/eventsheet/editor/dock/script_rows_save.gd"
+const PLAIN := preload("res://addons/eventsheet/editor/plain_form.gd")
+
+## The columns of the list: the ticks under their script's arrow and icon, the sentences under its
+## name, and the kinds under which sheets read it, with the buttons.
+const TICK_COLUMN := 0
+const WORDS_COLUMN := 1
+const WHERE_COLUMN := 2
 
 ## The width and the list's height at 1x.
 const WIDTH := 600.0
@@ -115,10 +122,11 @@ func _build() -> void:
 	form.add_child(bar)
 
 	_tree = EventSheetPopupUI.table(PackedStringArray(), LIST_HEIGHT)
-	_tree.columns = 2
-	_tree.set_column_expand(1, false)
-	_tree.set_column_custom_minimum_width(1, roundi(EventSheetPalette.scaled_f(WHERE_WIDTH)))
-	_tree.set_column_clip_content(0, true)
+	_tree.columns = 3
+	PLAIN.tick_column(_tree)
+	_tree.set_column_expand(WHERE_COLUMN, false)
+	_tree.set_column_custom_minimum_width(WHERE_COLUMN, roundi(EventSheetPalette.scaled_f(WHERE_WIDTH)))
+	_tree.set_column_clip_content(WORDS_COLUMN, true)
 	_tree.select_mode = Tree.SELECT_ROW
 	_tree.allow_rmb_select = true
 	_tree.accessibility_name = EventSheetL10n.translate("Scripts")
@@ -137,7 +145,7 @@ func _build() -> void:
 	_tree.item_activated.connect(func() -> void: _on_activated(_tree.get_selected()))
 	_tree.button_clicked.connect(func(item: TreeItem, _column: int, id: int, button: int) -> void:
 		if button == MOUSE_BUTTON_LEFT:
-			item.select(0)
+			item.select(WORDS_COLUMN)
 			_act(item, id))
 	_tree.item_mouse_selected.connect(func(at: Vector2, button: int) -> void:
 		if button == MOUSE_BUTTON_RIGHT:
@@ -258,9 +266,9 @@ func remove_script(path: String) -> void:
 
 
 static func _meta(item: TreeItem) -> Dictionary:
-	if item == null or not (item.get_metadata(0) is Dictionary):
+	if item == null or not (item.get_metadata(TICK_COLUMN) is Dictionary):
 		return {}
-	return item.get_metadata(0)
+	return item.get_metadata(TICK_COLUMN)
 
 
 ## A row of one member: what one tick and one sentence reach. One variable gives four rows.
@@ -293,9 +301,9 @@ static func _icon(icon_name: String) -> Texture2D:
 
 
 func _add_button(item: TreeItem, id: int, icon_name: String, words: String) -> void:
-	var at: int = item.get_button_count(1)
-	item.add_button(1, _icon(icon_name), id, false, words)
-	item.set_button_description(1, at, words)
+	var at: int = item.get_button_count(WHERE_COLUMN)
+	item.add_button(WHERE_COLUMN, _icon(icon_name), id, false, words)
+	item.set_button_description(WHERE_COLUMN, at, words)
 
 
 func _rebuild(select_path: String, select_ace: String = "") -> void:
@@ -326,16 +334,16 @@ func _rebuild(select_path: String, select_ace: String = "") -> void:
 			to_select = head
 	if root.get_first_child() == null:
 		var empty: TreeItem = _tree.create_item(root)
-		empty.set_text(0, EventSheetL10n.translate("No script yet. Add one to see what sheets can use from it.")
+		PLAIN.wide_line(empty, EventSheetL10n.translate("No script yet. Add one to see what sheets can use from it.")
 			if wanted.is_empty() else EventSheetL10n.translate("No row matches."))
-		empty.set_custom_color(0, EventSheetPopupUI.muted_text_color())
-		empty.set_tooltip_text(0, empty.get_text(0))
-		empty.set_selectable(0, false)
-		empty.set_selectable(1, false)
+		empty.set_custom_color(TICK_COLUMN, EventSheetPopupUI.muted_text_color())
+		empty.set_tooltip_text(TICK_COLUMN, empty.get_text(TICK_COLUMN))
+		for column: int in 3:
+			empty.set_selectable(column, false)
 	elif to_select == null:
 		to_select = root.get_first_child()
 	if to_select != null:
-		to_select.select(0)
+		to_select.select(WORDS_COLUMN)
 		_tree.scroll_to_item(to_select)
 	_on_selected()
 
@@ -343,9 +351,9 @@ func _rebuild(select_path: String, select_ace: String = "") -> void:
 func _head_item(root: TreeItem, record: Dictionary) -> TreeItem:
 	var path: String = str(record["path"])
 	var head: TreeItem = _tree.create_item(root)
-	head.set_metadata(0, {"path": path})
-	head.set_text(0, path.get_file())
-	head.set_text(1, EventSheetL10n.translate("This sheet") if record["in_sheet"]
+	head.set_metadata(TICK_COLUMN, {"path": path})
+	head.set_text(WORDS_COLUMN, path.get_file())
+	head.set_text(WHERE_COLUMN, EventSheetL10n.translate("This sheet") if record["in_sheet"]
 		else EventSheetL10n.translate("Every sheet") if record["taught"] else "")
 	var scan: Dictionary = record["scan"]
 	var tip: PackedStringArray = PackedStringArray([path])
@@ -356,9 +364,9 @@ func _head_item(root: TreeItem, record: Dictionary) -> TreeItem:
 	if record["shipped"]:
 		tip.append(_shipped_words())
 	tip.append_array(findings)
-	for column: int in 2:
+	for column: int in 3:
 		head.set_tooltip_text(column, EventSheetPopupUI.wrapped_tooltip("\n\n".join(tip)))
-	head.set_icon(0, _icon("GDScript" if findings.is_empty() else "StatusWarning"))
+	head.set_icon(TICK_COLUMN, _icon("GDScript" if findings.is_empty() else "StatusWarning"))
 	_add_button(head, OPEN_BUTTON, "Script", EventSheetL10n.translate("Open in Godot Script Editor"))
 	if record["in_sheet"] or record["taught"]:
 		_add_button(head, REMOVE_BUTTON, "Remove", EventSheetL10n.translate("Remove from every sheet")
@@ -369,19 +377,17 @@ func _head_item(root: TreeItem, record: Dictionary) -> TreeItem:
 func _row_item(head: TreeItem, record: Dictionary, row: Dictionary) -> TreeItem:
 	var item: TreeItem = _tree.create_item(head)
 	var hidden: bool = _is_hidden(record, row)
-	item.set_cell_mode(0, TreeItem.CELL_MODE_CHECK)
-	item.set_checked(0, not hidden)
-	item.set_editable(0, not record["shipped"])
-	item.set_text(0, _reading(record, row))
-	item.set_text(1, EventSheetL10n.translate(str(row.get("kind_label", ""))))
-	item.set_metadata(0, {"path": record["path"], "row": row})
+	PLAIN.tick(item, not hidden, not record["shipped"], _reading(record, row))
+	item.set_text(WORDS_COLUMN, _reading(record, row))
+	item.set_text(WHERE_COLUMN, EventSheetL10n.translate(str(row.get("kind_label", ""))))
+	item.set_metadata(TICK_COLUMN, {"path": record["path"], "row": row})
 	var tip: String = "%s - %s `%s`" % [str(row.get("ace_id", "")), str(row.get("source", "")), str(row.get("member", ""))]
 	var old_name: String = str((record["old_names"] as Dictionary).get(str(row.get("member", "")), ""))
 	if record["shipped"]:
 		tip = _shipped_words() + "\n\n" + tip
-		for column: int in 2:
+		for column: int in 3:
 			item.set_custom_color(column, EventSheetPopupUI.muted_text_color())
-	for column: int in 2:
+	for column: int in 3:
 		item.set_tooltip_text(column, EventSheetPopupUI.wrapped_tooltip(tip))
 	if not old_name.is_empty() and str(row.get("source", "")) == "method":
 		_add_button(item, OLD_NAME_BUTTON, "Rename", EventSheetL10n.translate("Save keeps %s working.") % old_name)
@@ -391,12 +397,12 @@ func _row_item(head: TreeItem, record: Dictionary, row: Dictionary) -> TreeItem:
 
 ## An unticked row, and a row of a shipped behaviour, has no pencil.
 func _show_pencil(item: TreeItem, record: Dictionary, ticked: bool) -> void:
-	var at: int = item.get_button_by_id(1, SENTENCE_BUTTON)
+	var at: int = item.get_button_by_id(WHERE_COLUMN, SENTENCE_BUTTON)
 	var wanted: bool = ticked and not record["shipped"]
 	if wanted and at < 0:
 		_add_button(item, SENTENCE_BUTTON, "Edit", EventSheetL10n.translate("How should this read?"))
 	elif not wanted and at >= 0:
-		item.erase_button(1, at)
+		item.erase_button(WHERE_COLUMN, at)
 
 
 static func _shipped_words() -> String:
@@ -465,7 +471,7 @@ func _on_ticked(item: TreeItem) -> void:
 		return
 	var record: Dictionary = _record(str(meta["path"]))
 	var row: Dictionary = meta["row"]
-	var hidden: bool = not item.is_checked(0)
+	var hidden: bool = not item.is_checked(TICK_COLUMN)
 	if hidden == bool(row.get("left_out", false)):
 		(record["hidden"] as Dictionary).erase(_family(row))
 	else:
@@ -474,7 +480,7 @@ func _on_ticked(item: TreeItem) -> void:
 	var other: TreeItem = item.get_parent().get_first_child()
 	while other != null:
 		if _family(_meta(other).get("row", {})) == _family(row):
-			other.set_checked(0, not hidden)
+			other.set_checked(TICK_COLUMN, not hidden)
 			_show_pencil(other, record, not hidden)
 		other = other.get_next()
 	_problems.clear()
@@ -489,7 +495,8 @@ func _on_activated(item: TreeItem) -> void:
 		item.collapsed = not item.collapsed
 
 
-## Space ticks or folds, F2 changes the sentence, Delete removes a script, the Menu key asks for the menu.
+## Space ticks or folds, Enter opens the sentence or folds, whichever column was clicked last. F2 changes
+## the sentence, Delete removes a script, the Menu key asks for the menu.
 func _on_tree_input(event: InputEvent) -> void:
 	var item: TreeItem = _tree.get_selected()
 	var meta: Dictionary = _meta(item)
@@ -500,9 +507,11 @@ func _on_tree_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_select"):
 		if not meta.has("row"):
 			item.collapsed = not item.collapsed
-		elif item.is_editable(0):
-			item.set_checked(0, not item.is_checked(0))
+		elif item.is_editable(TICK_COLUMN):
+			item.set_checked(TICK_COLUMN, not item.is_checked(TICK_COLUMN))
 			_on_ticked(item)
+	elif event.is_action_pressed("ui_accept"):
+		_on_activated(item)
 	elif pressed and key.keycode == KEY_F2 and meta.has("row"):
 		change_reading(item)
 	elif pressed and key.keycode == KEY_DELETE and not meta.has("row"):
@@ -524,7 +533,7 @@ func _open_menu(at: Vector2) -> void:
 	if meta.has("row"):
 		var row: Dictionary = meta["row"]
 		_menu.add_item(EventSheetL10n.translate("How should this read?"), MENU_SENTENCE)
-		_menu.set_item_disabled(_menu.get_item_index(MENU_SENTENCE), item.get_button_by_id(1, SENTENCE_BUTTON) < 0)
+		_menu.set_item_disabled(_menu.get_item_index(MENU_SENTENCE), item.get_button_by_id(WHERE_COLUMN, SENTENCE_BUTTON) < 0)
 		_menu.add_item(EventSheetL10n.translate("Go to the Line"), MENU_LINE)
 		_menu.set_item_disabled(_menu.get_item_index(MENU_LINE), int(row.get("line", -1)) < 0)
 		if str(row.get("source", "")) == "method" and not record["shipped"]:
@@ -580,7 +589,7 @@ func _open_in_godot(path: String, line: int) -> void:
 ## Opens the box for a row's sentence. What is typed there is held until Save.
 func change_reading(item: TreeItem) -> Window:
 	var meta: Dictionary = _meta(item)
-	if not meta.has("row") or item.get_button_by_id(1, SENTENCE_BUTTON) < 0:
+	if not meta.has("row") or item.get_button_by_id(WHERE_COLUMN, SENTENCE_BUTTON) < 0:
 		return null
 	var path: String = str(meta["path"])
 	var record: Dictionary = _record(path)

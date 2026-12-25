@@ -47,7 +47,7 @@ static func run() -> bool:
 	window.open(dock, first)
 	ok = SUPPORT.pins("script_rows_save_test", [
 		["after Cancel the list is the sheet's own", _listed(window), [first.get_file()]],
-		["every row is as the script says", [_item(window, first, "land").is_checked(0), _item(window, first, "jump").get_text(0)], [true, "Jump {height}"]],
+		["every row is as the script says", [_item(window, first, "land").is_checked(0), _item(window, first, "jump").get_text(window.WORDS_COLUMN)], [true, "Jump {height}"]],
 	]) and ok
 
 	# A tick survives adding, removing and a sentence; the rows of one variable tick together.
@@ -58,11 +58,11 @@ static func run() -> bool:
 	var together: Array = []
 	var item: TreeItem = _head(window, second).get_first_child()
 	while item != null:
-		together.append([item.is_checked(0), item.get_button_by_id(1, window.SENTENCE_BUTTON)])
+		together.append([item.is_checked(0), item.get_button_by_id(window.WHERE_COLUMN, window.SENTENCE_BUTTON)])
 		item = item.get_next()
 	ok = SUPPORT.pins("script_rows_save_test", [
 		["the tick is still held", _item(window, first, "land").is_checked(0), false],
-		["an unticked row has no pencil", _item(window, first, "land").get_button_by_id(1, window.SENTENCE_BUTTON), -1],
+		["an unticked row has no pencil", _item(window, first, "land").get_button_by_id(window.WHERE_COLUMN, window.SENTENCE_BUTTON), -1],
 		["the rows of one variable untick together", together, [[false, -1], [false, -1], [false, -1], [false, -1]]],
 	]) and ok
 
@@ -76,7 +76,7 @@ static func run() -> bool:
 		["the other one is", _text(second).contains("@ace_hidden"), true],
 		["with its byte order mark and line ends", [written_second[0], written_second.get_string_from_utf8().count("\r\n"), written_second.get_string_from_utf8().count("\n")], [0xEF, 5, 5]],
 		["the sheet takes the added script", dock._providers_glue.get_ace_provider_scripts(), PackedStringArray([first, second])],
-		["what was not written is still chosen", [_item(window, first, "land").is_checked(0), _item(window, first, "jump").get_text(0)], [false, "Jump {height} high"]],
+		["what was not written is still chosen", [_item(window, first, "land").is_checked(0), _item(window, first, "jump").get_text(window.WORDS_COLUMN)], [false, "Jump {height} high"]],
 	]) and ok
 
 	# Read-only.
@@ -143,14 +143,14 @@ static func _listed(window: RefCounted) -> Array:
 	var found: Array = []
 	var head: TreeItem = window.tree().get_root().get_first_child()
 	while head != null:
-		found.append(head.get_text(0))
+		found.append(head.get_text(window.WORDS_COLUMN))
 		head = head.get_next()
 	return found
 
 
 static func _head(window: RefCounted, path: String) -> TreeItem:
 	var head: TreeItem = window.tree().get_root().get_first_child()
-	while head != null and head.get_text(0) != path.get_file():
+	while head != null and head.get_text(window.WORDS_COLUMN) != path.get_file():
 		head = head.get_next()
 	return head
 

@@ -72,7 +72,7 @@ static func run() -> bool:
 	rows_window.open(dock, "")
 	var head: TreeItem = rows_window.tree().get_root().get_first_child()
 	ok = _check("the providers dialog lists the taught script",
-		[head.get_text(0), head.get_text(1)], [SHEET_PATH.get_file(), "Every sheet"]) and ok
+		[head.get_text(1), head.get_text(2)], [SHEET_PATH.get_file(), "Every sheet"]) and ok
 	rows_window.remove_script(SHEET_PATH)
 	ok = _check("removing writes nothing until Save",
 		PackedStringArray(ProjectSettings.get_setting(EventSheetDock.TAUGHT_PROVIDERS_SETTING, PackedStringArray())).size(), 1) and ok

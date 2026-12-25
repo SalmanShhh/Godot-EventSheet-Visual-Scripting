@@ -33,6 +33,8 @@ const NOT_YET_REDONE: Array[String] = [
 ]
 ## How long that list was at its longest.
 const MOST_NOT_REDONE := 7
+## Redone before a code box had to let Tab pass and a tick had to have its own column.
+const KEYS_NOT_YET_REDONE: Array[String] = ["Docs Housekeeping", "Write this file?"]
 
 
 static func run() -> bool:
@@ -249,7 +251,7 @@ static func _optimise_and_states() -> bool:
 	var ok: bool = _measure("Optimise Sheet", optimise._dialog)
 	var alone: TreeItem = optimise._tree.get_root().get_child(1).get_child(0)
 	var shown_before: bool = dock._active_view().show_costs
-	optimise._tree.button_clicked.emit(alone, 1, 0, MOUSE_BUTTON_LEFT)
+	optimise._tree.button_clicked.emit(alone, 2, 0, MOUSE_BUTTON_LEFT)
 	ok = SUPPORT.pins(NAME, [["the icon of a row decided on its own opens it, with no costs for a row with no fix",
 		[shown_before, dock._active_view().show_costs, dock._active_view().get_selected_row_index() >= 0],
 		[false, false, true]]]) and ok
@@ -322,10 +324,13 @@ static func _measure(title: String, window: Window) -> bool:
 			tallest = maxf(tallest, (child as Control).get_combined_minimum_size().y + CHROME)
 	for control: Control in found:
 		words += _words_of(control)
+	var keys: bool = not KEYS_NOT_YET_REDONE.has(title)
 	return SUPPORT.pins(NAME, [
 		["%s: no accent-coloured words" % title, _accented(found), []],
 		["%s: no box round fields" % title, _boxed(found), []],
 		["%s: nothing but a list or tree scrolls" % title, _scrolling(found), []],
+		["%s: no code box holds the Tab key" % title, _tab_traps(found) if keys else [], []],
+		["%s: a click on a row's words never ticks it" % title, _ticking_words(found) if keys else [], []],
 		["%s: fits whole at 720" % title, tallest <= TALLEST, true],
 		["%s: says little (%d words)" % [title, words], words <= int(WORD_LIMITS[title]), true],
 	])
@@ -395,6 +400,31 @@ static func _scrolling(found: Array[Control]) -> Array:
 	return scrolls
 
 
+## A read-only code box in the Tab order: it keeps the key, so nothing after it is reached by Tab.
+static func _tab_traps(found: Array[Control]) -> Array:
+	var traps: Array = []
+	for control: Control in found:
+		if control is TextEdit and not (control as TextEdit).editable and control.focus_mode == Control.FOCUS_ALL:
+			traps.append(control.accessibility_name)
+	return traps
+
+
+## Words written in a cell that ticks: Godot flips such a cell on a press anywhere in it, so picking the
+## row by its words changes it, and a double-click never opens it.
+static func _ticking_words(found: Array[Control]) -> Array:
+	var said: Array = []
+	for control: Control in found:
+		var tree: Tree = control as Tree
+		var item: TreeItem = tree.get_root() if tree != null else null
+		while item != null:
+			for column: int in tree.columns:
+				if item.get_cell_mode(column) == TreeItem.CELL_MODE_CHECK and item.is_editable(column) \
+						and not item.get_text(column).is_empty():
+					said.append(item.get_text(column))
+			item = item.get_next_in_tree()
+	return said
+
+
 ## A window built wrong on purpose: each measure has to see its fault.
 static func _the_measure_can_fail() -> bool:
 	var wrong: Window = Window.new()
@@ -410,6 +440,16 @@ static func _the_measure_can_fail() -> bool:
 	field.custom_minimum_size = Vector2(0.0, 900.0)
 	column.add_child(heading)
 	column.add_child(field)
+	var code: CodeEdit = CodeEdit.new()
+	code.editable = false
+	code.accessibility_name = "Code"
+	wrong.add_child(code)
+	var ticks: Tree = Tree.new()
+	var ticked: TreeItem = ticks.create_item()
+	ticked.set_cell_mode(0, TreeItem.CELL_MODE_CHECK)
+	ticked.set_editable(0, true)
+	ticked.set_text(0, "Dead")
+	wrong.add_child(ticks)
 	box.add_child(column)
 	scroll.add_child(box)
 	wrong.add_child(scroll)
@@ -419,6 +459,8 @@ static func _the_measure_can_fail() -> bool:
 		["an accent heading is seen", _accented(found), ["A Heading"]],
 		["a box round a field is seen", _boxed(found), ["LineEdit in a box"]],
 		["a scrolling body is seen", _scrolling(found).size(), 1],
+		["a code box in the Tab order is seen", _tab_traps(found), ["Code"]],
+		["words in a cell that ticks are seen", _ticking_words(found), ["Dead"]],
 	]
 	wrong.free()
 	return SUPPORT.pins(NAME, rows)

@@ -17,8 +17,9 @@ extends RefCounted
 const PLAIN := preload("res://addons/eventsheet/editor/plain_form.gd")
 ## The width the window is laid out at, at 1x.
 const WIDTH := 660.0
-const WHAT_COLUMN := 0
-const WHERE_COLUMN := 1
+const TICK_COLUMN := 0
+const WHAT_COLUMN := 1
+const WHERE_COLUMN := 2
 
 var _dock: Control = null
 var _dialog: ConfirmationDialog = null
@@ -101,8 +102,9 @@ func _fill_batch(found: Array[Dictionary]) -> void:
 		_body.add_child(nothing)
 		_dialog.get_ok_button().disabled = true
 		return
-	_tree = EventSheetPopupUI.table(PackedStringArray(), 220.0, {WHERE_COLUMN: 0.0})
-	_tree.columns = 2
+	_tree = EventSheetPopupUI.table(PackedStringArray(), 220.0)
+	_tree.columns = 3
+	PLAIN.tick_column(_tree)
 	_tree.set_column_expand(WHERE_COLUMN, false)
 	_tree.set_column_custom_minimum_width(WHERE_COLUMN, roundi(EventSheetPalette.scaled_f(130.0)))
 	_tree.set_column_clip_content(WHAT_COLUMN, true)
@@ -117,10 +119,7 @@ func _fill_batch(found: Array[Dictionary]) -> void:
 			"Every ticked fix keeps the game behaving exactly as it does now - only the emitted code changes. They apply as ONE undo step."))
 		for finding: Dictionary in _safe:
 			var item: TreeItem = _finding_row(head, finding, numbers)
-			item.set_cell_mode(WHAT_COLUMN, TreeItem.CELL_MODE_CHECK)
-			item.set_editable(WHAT_COLUMN, true)
-			item.set_checked(WHAT_COLUMN, true)
-			item.set_text(WHAT_COLUMN, title_of(finding))
+			PLAIN.tick(item, true, true, title_of(finding))
 			_checks.append(item)
 	var timing: Array[Dictionary] = []
 	for finding: Dictionary in found:
@@ -139,7 +138,7 @@ func _fill_batch(found: Array[Dictionary]) -> void:
 	_tree.item_activated.connect(func() -> void: _on_activated(_tree.get_selected()))
 	_tree.button_clicked.connect(func(item: TreeItem, _column: int, _id: int, button: int) -> void:
 		if button == MOUSE_BUTTON_LEFT:
-			_open_row(item.get_metadata(WHAT_COLUMN)))
+			_open_row(item.get_metadata(TICK_COLUMN)))
 	_tree.gui_input.connect(_on_tree_input)
 	_code = _code_box("Code")
 	_code.custom_minimum_size.y = EventSheetPalette.scaled_f(62.0)
@@ -151,11 +150,12 @@ func _fill_batch(found: Array[Dictionary]) -> void:
 
 func _head(root: TreeItem, words: String, tip: String) -> TreeItem:
 	var head: TreeItem = _tree.create_item(root)
-	head.set_text(WHAT_COLUMN, EventSheetL10n.translate(words))
-	head.set_tooltip_text(WHAT_COLUMN, EventSheetPopupUI.wrapped_tooltip(tip))
+	PLAIN.wide_line(head, EventSheetL10n.translate(words))
+	for column: int in 3:
+		head.set_tooltip_text(column, EventSheetPopupUI.wrapped_tooltip(tip))
 	var bold: Font = EventSheetPopupUI.editor_font("bold")
 	if bold != null:
-		head.set_custom_font(WHAT_COLUMN, bold)
+		head.set_custom_font(TICK_COLUMN, bold)
 	head.set_selectable(WHERE_COLUMN, false)
 	return head
 
@@ -164,11 +164,11 @@ func _head(root: TreeItem, words: String, tip: String) -> TreeItem:
 func _finding_row(head: TreeItem, finding: Dictionary, numbers: Dictionary) -> TreeItem:
 	var item: TreeItem = _tree.create_item(head)
 	item.set_text(WHAT_COLUMN, title_of(finding))
-	item.set_metadata(WHAT_COLUMN, finding)
+	item.set_metadata(TICK_COLUMN, finding)
 	var why: String = str(finding.get("message", "")) + "\n\n" + _explanation(finding)
 	if not bool(finding.get("safe", false)):
 		why += "\n\n" + _why_not_batched(finding)
-	for column: int in 2:
+	for column: int in 3:
 		item.set_tooltip_text(column, EventSheetPopupUI.wrapped_tooltip(why))
 	var event_row: EventRow = finding.get("event") as EventRow
 	var number: int = 0 if event_row == null else int(numbers.get(event_row.get_instance_id(), 0))
@@ -183,7 +183,7 @@ func _finding_row(head: TreeItem, finding: Dictionary, numbers: Dictionary) -> T
 
 func _show_picked() -> void:
 	var item: TreeItem = _tree.get_selected()
-	var finding: Variant = null if item == null else item.get_metadata(WHAT_COLUMN)
+	var finding: Variant = null if item == null else item.get_metadata(TICK_COLUMN)
 	_code.text = str(diff_lines(finding, _dock._current_sheet)[1]) if finding is Dictionary else ""
 
 
@@ -195,7 +195,7 @@ func _show_apply() -> void:
 func _ticked() -> Array[Dictionary]:
 	var wanted: Array[Dictionary] = []
 	for index: int in range(_checks.size()):
-		if _checks[index].is_checked(WHAT_COLUMN) and index < _safe.size():
+		if _checks[index].is_checked(TICK_COLUMN) and index < _safe.size():
 			wanted.append(_safe[index])
 	return wanted
 
@@ -204,7 +204,7 @@ func _ticked() -> Array[Dictionary]:
 func _on_activated(item: TreeItem) -> void:
 	if item == null or _fold(item):
 		return
-	var finding: Variant = item.get_metadata(WHAT_COLUMN)
+	var finding: Variant = item.get_metadata(TICK_COLUMN)
 	if finding is Dictionary and not bool((finding as Dictionary).get("safe", false)):
 		_open_row(finding)
 
@@ -216,15 +216,15 @@ func _fold(item: TreeItem) -> bool:
 	return true
 
 
-## Space folds a group and flips a tick, as it does in any list.
+## Space or Enter folds a group and flips a tick, whichever column was clicked last.
 func _on_tree_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("ui_select"):
+	if not (event.is_action_pressed("ui_select") or event.is_action_pressed("ui_accept")):
 		return
 	var item: TreeItem = _tree.get_selected()
 	if _fold(item):
 		_tree.accept_event()
 	elif item != null and _checks.has(item):
-		item.set_checked(WHAT_COLUMN, not item.is_checked(WHAT_COLUMN))
+		item.set_checked(TICK_COLUMN, not item.is_checked(TICK_COLUMN))
 		_show_apply()
 		_tree.accept_event()
 
@@ -246,6 +246,7 @@ func _open_row(finding: Dictionary) -> void:
 func _code_box(named: String) -> CodeEdit:
 	var box: CodeEdit = CodeEdit.new()
 	box.editable = false
+	PLAIN.let_tab_pass(box)
 	box.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	box.accessibility_name = EventSheetL10n.translate(named)
 	var mono: Font = EventSheetPopupUI.editor_font("source")

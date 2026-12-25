@@ -29,6 +29,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - **Sheet > Custom Actions...** is one list: each script, and under it what sheets can use from it, ticked. Filter Rows, Add Script..., and icons to open or remove a script and to change how a row reads. Go to the Line and Keep Old Name are in a row's right-click menu.
 - **Nothing is written until Save.** Ticks, sentences, old names and added or removed scripts are held in the window, and Cancel drops them all. Before, scripts were added and removed, sentences written and old names added at once.
+- Only the box at the start of a row changes its tick. A click on the sentence picks the row, and a double-click, Enter or F2 on it opens **How should this read?**.
 - Ticks not saved yet are no longer dropped when a script is added or removed or a sentence is changed, and the rows of one variable tick and untick together.
 - Fixed: Save leaves a script with unsaved changes in Godot's script editor, a read-only one and one changed on disk alone and names it, and writes through a temporary file so a script is never left half written. Ticking only the Set, Add or Subtract row of a variable now finds it.
 
@@ -36,6 +37,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - **Optimise Sheet** is one list: the safe fixes, ticked, and the ones that change how the game runs, each with its event number. Double-click one of those, or press Enter on it, to open its row. The reasoning is each row's tooltip, the Code box shows the line after the fix, and Apply is off when nothing is ticked. The one-row form is called Optimise Row and shows Now and After.
 - **Edit States** names the variable in its title. The states are a list whose names and descriptions are typed in the list, Starts as replaces the radio buttons, and after a rename or a removal Changes lists where each one reaches in the Code box's place. The code written is the same as before.
+- In both windows Tab moves past the read-only code box to Apply and Cancel, and in Optimise Sheet a click on a fix's words shows its code without changing its tick.
 - Fixed: the States window raised a script error while growing to hold its list of changes, and the code shown for a second state variable now uses that variable's names.
 
 ### Changed: the MCP server answers sooner and smaller, and speaks protocol 2026-07-28

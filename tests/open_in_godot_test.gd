@@ -48,7 +48,7 @@ static func run() -> bool:
 	rows_window.open(dock, "res://tests/fixtures/typed_provider_fixture.gd")
 	var head: TreeItem = rows_window.tree().get_root().get_first_child()
 	all_passed = _check("the scripts window has an 'Open in Godot' button on each script",
-		head.get_button_tooltip_text(1, head.get_button_by_id(1, rows_window.OPEN_BUTTON)), "Open in Godot Script Editor") and all_passed
+		head.get_button_tooltip_text(rows_window.WHERE_COLUMN, head.get_button_by_id(rows_window.WHERE_COLUMN, rows_window.OPEN_BUTTON)), "Open in Godot Script Editor") and all_passed
 	all_passed = _check("generated panel has an 'Open in Godot' button",
 		_find_button(dock._side_panel, "Open in Godot Script Editor") != null, true) and all_passed
 

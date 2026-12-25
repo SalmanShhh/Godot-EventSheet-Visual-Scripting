@@ -29,7 +29,7 @@ static func run() -> bool:
 		"subtract:difficulty", "method:start_wave", "method:is_wave_active"]) and ok
 	ok = _check("an untouched window has nothing to write", window.collect_edits(), []) and ok
 	var is_active: TreeItem = _row_for(window, "is_wave_active")
-	ok = _check("the untyped method reads as an Action", is_active.get_text(1), "Action") and ok
+	ok = _check("the untyped method reads as an Action", is_active.get_text(window.WHERE_COLUMN), "Action") and ok
 	var difficulty: TreeItem = _row_for(window, "difficulty")
 	difficulty.set_checked(0, false)
 	window._on_ticked(difficulty)

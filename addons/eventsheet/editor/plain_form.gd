@@ -69,6 +69,50 @@ static func code_line() -> LineEdit:
 	return line
 
 
+## A read-only code box keeps the Tab key for itself, so nothing after it could be reached by keyboard.
+## This takes it out of the Tab order, and lets Tab leave it once a click has put the focus there.
+static func let_tab_pass(box: TextEdit) -> void:
+	box.focus_mode = Control.FOCUS_CLICK
+	box.gui_input.connect(func(event: InputEvent) -> void:
+		var next: Control = null
+		if event.is_action_pressed("ui_focus_next", true, true):
+			next = box.find_next_valid_focus()
+		elif event.is_action_pressed("ui_focus_prev", true, true):
+			next = box.find_prev_valid_focus()
+		if next != null:
+			box.accept_event()
+			next.grab_focus())
+
+
+## The first column of a list whose rows are ticked holds the tick and nothing else, so a click on the
+## words of a row picks it and only a click on the tick changes it. A line with no tick starts in the
+## same column and runs on into the next (`wide_line`). Sized from the theme: the arrow's indent, the
+## row's own, and the box.
+static func tick_column(tree: Tree) -> void:
+	tree.set_column_expand(0, false)
+	tree.set_column_clip_content(0, true)
+	var measure: Callable = func() -> void:
+		var box: Texture2D = tree.get_theme_icon("checked", "Tree")
+		tree.set_column_custom_minimum_width(0, tree.get_theme_constant("item_margin", "Tree") * 2
+			+ (16 if box == null else box.get_width()) + tree.get_theme_constant("h_separation", "Tree") * 2)
+	measure.call()
+	tree.theme_changed.connect(measure)
+
+
+## Puts a tick in a row's tick column. A screen reader reads it with the row's words.
+static func tick(item: TreeItem, ticked: bool, editable: bool, words: String) -> void:
+	item.set_cell_mode(0, TreeItem.CELL_MODE_CHECK)
+	item.set_editable(0, editable)
+	item.set_checked(0, ticked)
+	item.set_description(0, words)
+
+
+## A line with no tick, a group's name for one: its words may use the room of the columns it leaves empty.
+static func wide_line(item: TreeItem, words: String) -> void:
+	item.set_text(0, words)
+	item.set_expand_right(0, true)
+
+
 ## A dropdown that does not widen its window for its longest choice.
 static func dropdown() -> OptionButton:
 	var made: OptionButton = OptionButton.new()

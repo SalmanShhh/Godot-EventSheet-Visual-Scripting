@@ -535,7 +535,8 @@ as they are and named under the list, and the window stays open with your choice
 **Every sheet** takes it away from every sheet, and the window says so before you save. A shipped behaviour
 is shown greyed and never written here: its words are changed in the behaviour itself.
 
-- **The pencil on a row** (or Enter, F2 or a double click) opens **How should this read?**: type the
+- **The box at the start of a row** is its tick. A click on the sentence only picks the row.
+- **The pencil on a row** (or Enter, F2 or a double click on the sentence) opens **How should this read?**: type the
   sentence with `{slot}` gaps, see what it reads as with the row's starting values, and press **Done**. Save
   then writes the `# @ace_display_template` line above the function, and every row that uses it, in every
   sheet, follows. A slot the function does not have is named before you can accept it. The same box opens
