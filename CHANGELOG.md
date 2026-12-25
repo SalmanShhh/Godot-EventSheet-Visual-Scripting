@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: the start question is not asked when nothing would be lost
+
+- An untitled sheet with no rows, and a .tres sheet that already matches its file, are no longer kept or offered.
+
 ### Fixed: kept unsaved sheets are offered only to their own project
 
 - Two projects of the same name share one `user://` folder, so one was offered the other's unsaved sheets. Each kept set now says which project folder it came from.

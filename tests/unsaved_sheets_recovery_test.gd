@@ -107,6 +107,24 @@ static func run() -> bool:
 	file.close()
 	rows.append(["another project's sheets are not offered", RECOVERY.pending().size(), 0])
 
+	# Nothing to lose, nothing to ask: an emptied untitled sheet, and a .tres that already is its file.
+	RECOVERY.root_override = SUPPORT.own_path("recovery_nothing")
+	var resource_path: String = SUPPORT.own_path("recovery_resource.tres")
+	var stored: EventSheetResource = EventSheetResource.new()
+	stored.events.append(_line("# stored"))
+	ResourceSaver.save(stored, resource_path)
+	var sixth: EventSheetEditor = EventSheetEditor.new()
+	sixth.setup(EventSheetResource.new())
+	sixth._dirty = true
+	sixth._load_sheet_from_path(resource_path)
+	sixth._dirty = true
+	rows.append(["neither is kept", RECOVERY.keep(sixth), 0])
+	sixth._current_sheet.events.append(_line("# not in the file"))
+	rows.append(["a .tres that differs from its file is", RECOVERY.keep(sixth), 1])
+	ResourceSaver.save(sixth._current_sheet, resource_path)
+	rows.append(["and is not offered once the file holds it", RECOVERY.pending().size(), 0])
+	sixth.free()
+
 	for backup: String in EventSheetBackups.list_backups(path):
 		DirAccess.remove_absolute(backup)
 	RECOVERY.root_override = ""

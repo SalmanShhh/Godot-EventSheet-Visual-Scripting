@@ -24,6 +24,7 @@ const MANIFEST := "manifest.json"
 const KEPT_SETS := 10
 const COMPILER_PATH := "res://addons/eventforge/compiler/sheet_compiler.gd"
 const UNSAVED_PATH := "res://addons/eventsheet/editor/dock/unsaved_sheets.gd"
+const RESOURCE_FILE_PATH := "res://addons/eventsheet/editor/dock/sheet_resource_file.gd"
 const SMALL_PROMPT_PATH := "res://addons/eventsheet/editor/small_prompt.gd"
 
 ## Where the copies go when something other than the default is wanted (a test's own folder).
@@ -40,7 +41,6 @@ static func keep(dock: Control) -> int:
 	if indexes.is_empty():
 		return 0
 	var folder: String = "%s/%d-%d" % [root(), int(Time.get_unix_time_from_system()), Time.get_ticks_usec()]
-	DirAccess.make_dir_recursive_absolute(folder)
 	var entries: Array = []
 	for index: int in indexes:
 		var tab: Dictionary = dock._open_tabs[index]
@@ -53,6 +53,9 @@ static func keep(dock: Control) -> int:
 			file = str(tab.get("path", ""))
 		if file.is_empty():
 			file = sheet.resource_path
+		if _nothing_to_lose(sheet, file):
+			continue
+		DirAccess.make_dir_recursive_absolute(folder)
 		var kept_as: String = ""
 		if ResourceSaver.save(sheet.duplicate(true), "%s/%s.tres" % [folder, stem]) == OK:
 			kept_as = stem + ".tres"
@@ -102,10 +105,27 @@ static func pending() -> Array[Dictionary]:
 			if bool(entry.get("script", false)) and FileAccess.file_exists(file) \
 					and FileAccess.get_file_as_string(file) == FileAccess.get_file_as_string("%s/%s" % [folder, entry.get("text", "")]):
 				continue
+			if not bool(entry.get("script", false)) and not str(entry.get("sheet", "")).is_empty() \
+					and _nothing_to_lose(_read_resource(folder, str(entry.get("sheet", ""))), file):
+				continue
 			entry["folder"] = folder
 			entry["at"] = int(manifest.get("at", 0))
 			found.append(entry)
 	return found
+
+
+## True for a sheet whose loss would lose nothing: an untitled one with no rows, or a resource sheet whose
+## file already holds it. A script sheet is compared by its text, where it is offered.
+static func _nothing_to_lose(sheet: EventSheetResource, file: String) -> bool:
+	if sheet == null or not sheet.external_source_path.is_empty():
+		return false
+	if file.is_empty():
+		return sheet.events.is_empty() and sheet.functions.is_empty() and sheet.variables.is_empty()
+	return load(RESOURCE_FILE_PATH).holds(file, sheet)
+
+
+static func _read_resource(folder: String, file_name: String) -> EventSheetResource:
+	return ResourceLoader.load("%s/%s" % [folder, file_name], "", ResourceLoader.CACHE_MODE_IGNORE) as EventSheetResource
 
 
 ## These folders have been answered: their copies stay, and they are not offered again.
@@ -195,8 +215,7 @@ static func _read_sheet(entry: Dictionary) -> EventSheetResource:
 	var kept: String = str(entry.get("sheet", ""))
 	if kept.is_empty():
 		return null
-	var whole: EventSheetResource = ResourceLoader.load("%s/%s" % [folder, kept], "",
-		ResourceLoader.CACHE_MODE_IGNORE) as EventSheetResource
+	var whole: EventSheetResource = _read_resource(folder, kept)
 	if whole != null:
 		whole.resource_path = ""
 	return whole
