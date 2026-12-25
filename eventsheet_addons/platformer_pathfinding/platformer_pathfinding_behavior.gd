@@ -316,8 +316,7 @@ const RUN_UP_TIME_LIMIT: float = 4.0
 ## The settings a row can change, which a save state carries.
 const SAVED_SETTINGS: PackedStringArray = ["auto_control", "path_strategy", "nav_enabled", "jump_height_override", "jump_distance_override", "max_fall_distance", "headroom", "max_traversal_drop", "drift_repath_distance", "ledge_restriction", "ledge_leniency", "jump_positioning", "coyote_time", "repath_interval", "repath_threshold", "run_up_jumps", "crowd_arrivals", "multi_agent_avoidance", "idle_separation", "separation_cooldown", "separation_give_up_time", "hazard_margin", "hazards_cover_travel"]
 
-## A jump flown through empty air is one of three: a single jump, a double jump (the second press at
-## the top of the first arc) or a coyote jump (a leap made after running off a ledge).
+## Which flight this is: a single jump (0), a double jump pressed again at the top (1) or a leap after running off a ledge (2).
 const FLIGHT_JUMP: int = 0
 
 ## The double jump flight.
@@ -326,8 +325,7 @@ const FLIGHT_DOUBLE: int = 1
 ## The coyote jump flight.
 const FLIGHT_COYOTE: int = 2
 
-## How much of the coyote window the body spends running on past a ledge before it leaps, both in
-## the flight that judges a coyote jump link and in the drive that makes it (less for a long window).
+## Share of the coyote window spent running past a ledge before the leap (less when the window is long).
 const COYOTE_LEAP: float = 0.8
 ## The bottom of a body is drawn in by this many pixels when it is checked against the tiles, so standing on a floor is not hitting it.
 const FLIGHT_SKIN: float = 1.0
