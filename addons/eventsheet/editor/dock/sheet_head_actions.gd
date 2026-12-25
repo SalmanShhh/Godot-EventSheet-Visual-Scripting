@@ -23,6 +23,9 @@ const CLASS_WINDOW_PATH: String = "res://addons/eventsheet/editor/dock/class_win
 ## The Manual's patterns page, loaded only when an event number's card door asks for it.
 const PATTERN_MANUAL_PATH: String = "res://addons/eventsheet/editor/docs/doc_patterns.gd"
 
+## The files a class rename writes, as one undo step holds them.
+const CLASS_RENAME_EDITS_PATH: String = "res://addons/eventsheet/editor/dock/class_rename_edits.gd"
+
 var _dock: Control = null
 var _add_menu: PopupMenu = null
 var _file_menu: PopupMenu = null
@@ -515,7 +518,7 @@ static func class_left_behind_text(names: PackedStringArray, old_section: String
 ## What Ctrl+Z reaches after a class rename: only this sheet's edit is an undo step. Other open tabs
 ## are rewritten in memory and left unsaved; closed files are written, each backed up first.
 static func class_rename_note() -> String:
-	return EventSheetL10n.translate("Ctrl+Z undoes it in this sheet. Other open tabs change and stay unsaved; closed files are saved, each with a backup in Sheet Backups.")
+	return EventSheetL10n.translate("Ctrl+Z undoes it, the other files included. A tab with unsaved changes is renamed and stays unsaved.")
 
 
 ## Lists every file the class rename would change, with its count - the very walk the button runs,
@@ -525,7 +528,7 @@ func fill_class_rename_places(dialog: ConfirmationDialog, current: String) -> vo
 		return
 	var places: Array = []
 	for entry: Dictionary in rename_class_across(current, current + "_",
-			EventSheetFindReferences.open_sheets_of(_dock), _generated_paths(),
+			unsaved_open_sheets(), _generated_paths(),
 			EventSheetProjectFind.list_all_project_sheets(), false):
 		var count: int = int(entry.get("count", 0))
 		places.append([str(entry.get("path", "")).get_file(),
@@ -559,7 +562,7 @@ func _sync_class_rename(current: String, typed: String) -> void:
 ## writes anything. Every surface that offers the rename reads it here, so they cannot disagree.
 func class_rename_reach_text() -> String:
 	return rename_reach_text(
-		rename_reach(_current_class_name(), EventSheetFindReferences.open_sheets_of(_dock), _generated_paths()))
+		rename_reach(_current_class_name(), unsaved_open_sheets(), _generated_paths()))
 
 
 ## The class name this sheet answers to now: the one its sheet records, else the one its file declares.
@@ -592,6 +595,20 @@ func apply_class_rename_to(new_name_text: String, action_name: String = "Rename 
 	if class_name_taken(new_name, class_name_own_paths()):
 		_dock._set_status(EventSheetL10n.translate("\"%s\" is already the name of another class.") % new_name, true)
 		return false
+	# Every OTHER sheet that names the class. A file on disk - open in a clean tab or not - is written
+	# inside this step, so Ctrl+Z puts it back; a tab with unsaved changes is renamed in memory.
+	var elsewhere: Array[Dictionary] = []
+	var file_edits: Dictionary = {}
+	if not old_name.is_empty():
+		var skip: PackedStringArray = own_paths.duplicate()
+		skip.append_array(_generated_paths())
+		var held: Dictionary = unsaved_open_sheets()
+		var paths: PackedStringArray = EventSheetProjectFind.list_all_project_sheets()
+		for open_path: Variant in EventSheetFindReferences.open_sheets_of(_dock):
+			if not held.has(open_path) and not paths.has(str(open_path)):
+				paths.append(str(open_path))
+		elsewhere = rename_class_across(old_name, new_name, held, skip, paths, false)
+		file_edits = load(CLASS_RENAME_EDITS_PATH).of(elsewhere, old_name, new_name)
 	var written: bool = _dock._perform_undoable_sheet_edit(action_name, func() -> bool:
 		write_head_line(EventSheetHeadBands.BAND_NAME, new_name)
 		_dock._current_sheet.custom_class_name = new_name
@@ -600,18 +617,14 @@ func apply_class_rename_to(new_name_text: String, action_name: String = "Rename 
 		if also.is_valid():
 			also.call()
 		return true
-	)
+	, file_edits)
 	if not written:
 		return false
-	# Every OTHER sheet that names the class, in both formats - the sheets the dialog counted. Open
-	# tabs change in memory and are left unsaved; closed files are written.
-	var elsewhere: Array[Dictionary] = []
-	if not old_name.is_empty():
-		var skip: PackedStringArray = own_paths.duplicate()
-		skip.append_array(_generated_paths())
-		elsewhere = rename_class_across(old_name, new_name,
-			EventSheetFindReferences.open_sheets_of(_dock), skip,
-			EventSheetProjectFind.list_all_project_sheets(), true)
+	for entry: Dictionary in elsewhere:
+		if bool(entry.get("open", false)):
+			var live: EventSheetResource = unsaved_open_sheets().get(str(entry.get("path", ""))) as EventSheetResource
+			if live != null:
+				EventSheetRefactor.rename_symbol(live, old_name, new_name, true)
 	mark_open_tabs_unsaved(elsewhere)
 	_dock._refresh_after_edit()
 	_dock._refresh_title_strip()
@@ -620,6 +633,16 @@ func apply_class_rename_to(new_name_text: String, action_name: String = "Rename 
 		said = EventSheetL10n.translate("Renamed %s to %s.") % [old_name, new_name]
 	_dock._mark_dirty(said + class_rename_elsewhere_text(old_name, elsewhere))
 	return true
+
+
+## The open tabs that hold changes not yet saved, {path: sheet}: the ones a rename leaves in memory.
+func unsaved_open_sheets() -> Dictionary:
+	var held: Dictionary = {}
+	var open_sheets: Dictionary = EventSheetFindReferences.open_sheets_of(_dock)
+	for path: Variant in open_sheets:
+		if _dock._external_watcher.held_unsaved(str(path)) and open_sheets[path] != _dock._current_sheet:
+			held[path] = open_sheets[path]
+	return held
 
 
 ## What the status line adds after a class rename: the other files it rewrote, each with its count,

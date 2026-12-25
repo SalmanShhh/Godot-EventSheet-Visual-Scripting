@@ -208,6 +208,25 @@ func reload_external_sheet() -> void:
 	_dock._set_status("Reloaded from disk: %s" % name)
 
 
+## Reads again every clean tab, the front one aside, whose file is one of `paths`: a step that writes
+## other files leaves no tab holding the text from before it.
+func reread_clean_tabs(paths: Dictionary) -> void:
+	var front: int = _dock._active_tab_index
+	for index: int in range(_dock._open_tabs.size()):
+		var path: String = file_of(index)
+		if index == front or not paths.has(path) or bool(_dock._open_tabs[index].get("dirty", false)):
+			continue
+		if path.get_extension().to_lower() == "gd":
+			_dock._sheet_io.reload_in_place(index, path)
+		else:
+			_dock._open_tabs[index]["sheet"] = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE)
+		_dock._tab_state.invalidate(index)
+		remember_tab(index)
+	# Reading a script into its tab brings that tab forward: the reader stays where they were.
+	if _dock._active_tab_index != front:
+		_dock._activate_tab(front)
+
+
 ## Why an undo step of a tab that is no longer there cannot be put back.
 func gone_step_words(tab_id: String) -> String:
 	if _replaced.has(tab_id):

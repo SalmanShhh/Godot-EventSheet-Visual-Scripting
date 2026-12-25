@@ -45,6 +45,7 @@ const WINDOW_WIDTH := 480.0
 const TREE_HEIGHT := 236.0
 ## More other files than this are listed folded: one line each.
 const FILES_SHOWN_OPEN := 5
+const OTHER_FILES_PATH: String = "res://addons/eventsheet/editor/dock/rename_other_files.gd"
 
 var _dock: Node = null
 var _dialog: ConfirmationDialog = null
@@ -61,6 +62,11 @@ var _old_name: String = ""
 var _elsewhere: Array[Dictionary] = []
 ## How many files of the shipped behaviour packs say the name and were left out of that list.
 var _left_out: int = 0
+## The lines of other scripts the tree offers, as their tree items.
+var _other_lines: Array[TreeItem] = []
+## The ticks a person changed, "path:line" -> bool, kept while the tree is redrawn under their typing.
+var _chosen: Dictionary = {}
+var _scenes_left: int = 0
 ## The outside-rename door's finding, held only while its own confirm is open.
 var _finding: Dictionary = {}
 ## The sheets that INCLUDE this one and say the name - the files the button will rewrite and save.
@@ -99,6 +105,7 @@ func open(function_name: String, typed: String = "") -> void:
 	var split: Dictionary = split_elsewhere(EventSheetFindReferences.find_in_project_rows(_old_name),
 		str(_dock._current_sheet_path), own_markers(_dock._current_sheet, str(_dock._current_sheet_path)),
 		func(path: String) -> String: return FileAccess.get_file_as_string(path))
+	_chosen.clear()
 	_elsewhere = split["listed"]
 	_left_out = int(split["left_out"])
 	_build_dialog()
@@ -122,6 +129,7 @@ func open_for_finding(finding: Dictionary) -> void:
 		return
 	_finding = finding
 	_old_name = str(finding.get("subject", ""))
+	_chosen.clear()
 	_elsewhere = []
 	_left_out = 0
 	_build_dialog()
@@ -354,7 +362,7 @@ func confirm() -> void:
 	var keep_old: Callable = func() -> void:
 		SAVE_CHOICES.keep_loading(_dock._current_sheet, new_name, "", old_name)
 	if _dock._rename.rename_everywhere(_old_name, new_name,
-			keep_old if _saved_box.visible and _keep_old.button_pressed else Callable()):
+			keep_old if _saved_box.visible and _keep_old.button_pressed else Callable(), other_file_edits(new_name)):
 		_dock._rename.show_done(_old_name, new_name)
 
 
@@ -414,6 +422,11 @@ func _build_dialog() -> void:
 	box.add_child(_changes_label)
 	_tree = Tree.new()
 	_tree.hide_root = true
+	_tree.item_edited.connect(func() -> void:
+		var item: TreeItem = _tree.get_edited()
+		var place: Dictionary = item.get_metadata(0)
+		_chosen["%s:%d" % [place["path"], int(place["line"])]] = item.is_checked(0)
+		_draw_warnings(_scenes_left))
 	var theme: Theme = EventSheetPopupUI.editor_theme()
 	if theme != null and theme.has_stylebox("panel", "TreeSecondary"):
 		_tree.theme_type_variation = &"TreeSecondary"
@@ -522,12 +535,7 @@ func _draw_tree(lines: PackedStringArray) -> void:
 		_match(scene, stored if written else "%s - %s" % [stored, left[path]], written)
 	# A sheet that includes this one is written, so it is not also listed as left.
 	var others: Array[Dictionary] = _left_elsewhere()
-	for entry: Dictionary in others:
-		var path: String = str(entry["path"])
-		var other: TreeItem = _match(root, path.get_file(), false, path, "GDScript")
-		_match(other, EventSheetL10n.translate("%d row(s) left as they are: they may mean something else")
-			% int(entry["count"]), false)
-		other.collapsed = others.size() > FILES_SHOWN_OPEN
+	_draw_other_files(root, others)
 	if _left_out > 0:
 		var packs: TreeItem = _tree.create_item(root)
 		var said: String = EventSheetL10n.translate("Not listed: %d file(s) of the shipped behaviours") % _left_out
@@ -537,10 +545,73 @@ func _draw_tree(lines: PackedStringArray) -> void:
 		packs.set_custom_color(0, EventSheetPopupUI.muted_text_color())
 	_changes_label.tooltip_text = EventSheetPopupUI.wrapped_tooltip(
 		summary_text(lines.size(), others, _includers, _left_out))
-	_draw_warnings(left.size())
+	_scenes_left = left.size()
+	_draw_warnings(_scenes_left)
 
 
-## The other files that say the name and are not written.
+## Every other script that says the name, the ones certain to break first and the person's own before
+## the shipped behaviours. Each line is shown; a certain one is ticked, and any one can be ticked or not.
+func _draw_other_files(root: TreeItem, others: Array[Dictionary]) -> void:
+	_other_lines.clear()
+	if _is_node_gesture():
+		return
+	var reader: GDScript = load(OTHER_FILES_PATH)
+	var files: Array[Dictionary] = []
+	for entry: Dictionary in others:
+		var path: String = str(entry["path"])
+		var lines: Array[Dictionary] = []
+		if path.get_extension() == "gd":
+			lines = reader.uses(FileAccess.get_file_as_string(path), _old_name, _dock._current_sheet.custom_class_name.strip_edges())
+		files.append({"path": path, "count": int(entry["count"]), "lines": lines,
+			"sure": lines.any(func(line: Dictionary) -> bool: return bool(line["certain"])),
+			"shipped": FUNCTION_LOCKS.is_shipped_pack_file(path) or path.begins_with("res://addons/")})
+	files.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a["sure"] != b["sure"]:
+			return bool(a["sure"])
+		if a["shipped"] != b["shipped"]:
+			return bool(b["shipped"])
+		return str(a["path"]) < str(b["path"]))
+	var shown: int = 0
+	for file: Dictionary in files:
+		var path: String = str(file["path"])
+		var held: bool = _dock._external_watcher.held_unsaved(path)
+		var group: TreeItem = _match(root, path.get_file(), bool(file["sure"]) and not held, path, "GDScript")
+		if (file["lines"] as Array).is_empty() or held:
+			_match(group, EventSheetL10n.translate("Unsaved changes in its tab: not changed") if held
+				else EventSheetL10n.translate("%d row(s) left as they are: they may mean something else") % int(file["count"]), false)
+		else:
+			for line: Dictionary in file["lines"]:
+				var item: TreeItem = _match(group, str(line["text"]),
+					bool(_chosen.get("%s:%d" % [path, int(line["line"])], line["certain"])), path)
+				item.set_editable(0, true)
+				item.set_auto_translate_mode(0, Node.AUTO_TRANSLATE_MODE_DISABLED)
+				item.set_metadata(0, {"path": path, "line": int(line["line"])})
+				item.set_tooltip_text(0, EventSheetPopupUI.wrapped_tooltip("%s:%d  %s" % [path, int(line["line"]) + 1, line["text"]]))
+				_other_lines.append(item)
+		shown += 1
+		group.collapsed = shown > FILES_SHOWN_OPEN and not bool(file["sure"])
+
+
+## The ticked lines of the other scripts, as the files the rename's one step writes: {path: {before, after}}.
+func other_file_edits(new_name: String) -> Dictionary:
+	var ticked: Dictionary = {}
+	for item: TreeItem in _other_lines:
+		if not item.is_checked(0):
+			continue
+		var place: Dictionary = item.get_metadata(0)
+		if not ticked.has(place["path"]):
+			ticked[place["path"]] = []
+		(ticked[place["path"]] as Array).append(place["line"])
+	var edits: Dictionary = {}
+	for path: Variant in ticked:
+		var before: String = FileAccess.get_file_as_string(str(path))
+		var after: String = load(OTHER_FILES_PATH).rewritten(before, _old_name, new_name, ticked[path])
+		if after != before:
+			edits[path] = {"before": before, "after": after}
+	return edits
+
+
+## The other files that say the name and do not include this sheet.
 func _left_elsewhere() -> Array[Dictionary]:
 	return _elsewhere.filter(func(entry: Dictionary) -> bool: return not _includers.has(str(entry["path"])))
 
@@ -567,7 +638,13 @@ func _draw_warnings(scenes_left: int) -> void:
 	_saved_at_once_note.say("" if _includers.is_empty() else EventSheetL10n.translate(
 		"%d other sheet(s) are saved at once. Ctrl+Z does not undo that.") % _includers.size(),
 		EventSheetPopupUI.TONE_WARNING)
-	var others: int = _left_elsewhere().size()
+	var left_files: Dictionary = {}
+	for entry: Dictionary in _left_elsewhere():
+		left_files[str(entry["path"])] = true
+	for item: TreeItem in _other_lines:
+		if item.is_checked(0):
+			left_files.erase(str((item.get_metadata(0) as Dictionary)["path"]))
+	var others: int = left_files.size()
 	_callers_note.say("" if others == 0 else EventSheetL10n.translate(
 		"%d other file(s) use this name and are not changed.") % others, EventSheetPopupUI.TONE_WARNING)
 	_scenes_left_note.say("" if scenes_left == 0 else EventSheetL10n.translate(

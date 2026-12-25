@@ -640,7 +640,15 @@ func _fit_description() -> void:
 ## The window closes up again when a line or a row goes away.
 func _refit() -> void:
 	if _sheet_type_dialog != null and _sheet_type_dialog.visible:
-		_sheet_type_dialog.reset_size.call_deferred()
+		_refit_on_screen.call_deferred()
+
+
+## As tall as the rows it now shows, and moved up when that would put its buttons off the screen.
+func _refit_on_screen() -> void:
+	if _sheet_type_dialog == null:
+		return
+	_sheet_type_dialog.reset_size()
+	EventSheetWindowPlacement.keep_on_screen(_sheet_type_dialog)
 
 
 ## Applies the chosen type's field set. Values are never touched - hiding is purely visual, so Apply
@@ -655,6 +663,7 @@ func _refresh_type_ui() -> void:
 		EventSheetL10n.translate(TYPE_HINTS[type_index]))
 	_fit_description()
 	_refresh_identity_preview()
+	_refit()
 
 
 ## The editor's own icon for a class, or its Script glyph for one the editor has no picture of -

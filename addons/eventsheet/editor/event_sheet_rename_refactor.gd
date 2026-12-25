@@ -133,7 +133,7 @@ func _regex_rename(regex: RegEx, text: String, new_name: String, counter: Dictio
 ## names every touched file). Public because the receipt's button and the inline name fields are the
 ## same gesture, and two writers for one promise is how they come to disagree. `also` runs inside the
 ## same edit after the rename, so one Ctrl+Z takes back both.
-func rename_everywhere(old_name: String, new_name: String, also: Callable = Callable()) -> bool:
+func rename_everywhere(old_name: String, new_name: String, also: Callable = Callable(), other_files: Dictionary = {}) -> bool:
 	if _dock._current_sheet == null:
 		return false
 	var problem: String = EventSheetRefactor.validate_new_name(_dock._current_sheet, old_name, new_name)
@@ -145,10 +145,10 @@ func rename_everywhere(old_name: String, new_name: String, also: Callable = Call
 	var scenes: Dictionary = load(SCENE_VALUES_PATH).stored_for(_dock, old_name, new_name)
 	var renamed: bool = _dock._perform_undoable_sheet_edit(
 		EventSheetL10n.translate("Rename %s") % old_name, func() -> bool:
-			moved[0] = EventSheetRefactor.rename_symbol(_dock._current_sheet, old_name, new_name)
+			moved[0] = EventSheetRefactor.rename_symbol(_dock._current_sheet, old_name, new_name, true)
 			if moved[0] > 0 and also.is_valid():
 				also.call()
-			return moved[0] > 0, scenes.get("edits", {}))
+			return moved[0] > 0, scenes.get("edits", {}).merged(other_files))
 	if not renamed:
 		_dock._set_status(EventSheetL10n.translate("\"%s\" appears nowhere in this sheet.") % old_name, true)
 		return false
@@ -159,6 +159,11 @@ func rename_everywhere(old_name: String, new_name: String, also: Callable = Call
 		str(_dock._current_sheet.external_source_path))
 	_last_done = {"moved": moved[0], "touched": touched, "callers": callers, "scenes": scenes}
 	_dock._refresh_title_strip()
+	for path: Variant in other_files:
+		if callers.has(str(path).get_file()):
+			callers.remove_at(callers.find(str(path).get_file()))
+	_last_done["callers"] = callers
+	_last_done["undone"] = other_files.keys()
 	var scene_tail: String = load(SCENE_VALUES_PATH).status_tail(scenes)
 	_dock._set_status(done_text(moved[0], touched) + ("" if scene_tail.is_empty() else " " + scene_tail) + ("" if callers.is_empty() else " " + EventSheetL10n.translate(
 		"Hand-written code was not changed - check these, which call %s by that name: %s") % [
@@ -191,18 +196,20 @@ static func done_text(moved: int, touched: PackedStringArray) -> String:
 func show_done(old_name: String, new_name: String) -> ConfirmationDialog:
 	return show_receipt(old_name, new_name, int(_last_done.get("moved", 0)),
 		_last_done.get("touched", PackedStringArray()), _last_done.get("callers", PackedStringArray()),
-		_last_done.get("scenes", {}))
+		_last_done.get("scenes", {}), _last_done.get("undone", []))
 
 
 ## The receipt for any rename that moved rows: how many places in this sheet, the other files it
 ## wrote and saved, and the hand-written files it left for a person to check. A group rename shows the
 ## same window with the Set/Is Group Active rows that followed it.
 func show_receipt(old_name: String, new_name: String, moved: int, touched: PackedStringArray,
-		callers: PackedStringArray = PackedStringArray(), scenes: Dictionary = {}) -> ConfirmationDialog:
+		callers: PackedStringArray = PackedStringArray(), scenes: Dictionary = {}, scripts: Array = []) -> ConfirmationDialog:
 	var places: Array = [[EventSheetL10n.translate("this sheet"),
 		EventSheetL10n.translate("1 place") if moved == 1 else EventSheetL10n.translate("%d places") % moved]]
 	for file: String in touched:
 		places.append([file, EventSheetL10n.translate("saved")])
+	for path: Variant in scripts:
+		places.append([str(path).get_file(), EventSheetL10n.translate("saved, Ctrl+Z puts it back")])
 	for file: String in callers:
 		places.append([EventSheetL10n.translate("%s - not changed") % file, EventSheetL10n.translate("check it")])
 	var scene_values: GDScript = load(SCENE_VALUES_PATH)
@@ -215,7 +222,7 @@ func show_receipt(old_name: String, new_name: String, moved: int, touched: Packe
 		"A copy of each scene's old text is also kept in Godot's user data folder, in eventsheet_backups.")
 	return load(_dock.SMALL_PROMPT_PATH).open(_dock, {
 		"title": EventSheetL10n.translate("Renamed %s to %s") % [old_name, new_name],
-		"say": EventSheetL10n.translate("Changed %d place(s) in %d sheet(s).") % [moved, 1 + touched.size()],
+		"say": EventSheetL10n.translate("Changed %d place(s) in %d sheet(s).") % [moved, 1 + touched.size() + scripts.size()],
 		"list": places,
 		"note": (EventSheetL10n.translate("Ctrl+Z undoes all of it, the scenes included.") + " " + scene_backup) if wrote_scenes and touched.is_empty()
 			else (EventSheetL10n.translate("Ctrl+Z undoes all of it in this sheet.") if touched.is_empty()
@@ -263,7 +270,7 @@ func includers_of(old_name: String, new_name: String,
 		if other == null or not other.includes.has(_dock._current_sheet_path):
 			continue
 		var trial: EventSheetResource = other.duplicate(true)
-		if trial != null and EventSheetRefactor.rename_symbol(trial, old_name, new_name) > 0:
+		if trial != null and EventSheetRefactor.rename_symbol(trial, old_name, new_name, true) > 0:
 			listed.append(sheet_path)
 	listed.sort()
 	return listed
@@ -287,7 +294,7 @@ func rename_in_includers(old_name: String, new_name: String, candidate_paths: Pa
 			push_warning(left)
 			_dock._set_status_notice.call_deferred(left)
 			continue
-		if EventSheetRefactor.rename_symbol(other, old_name, new_name) > 0:
+		if EventSheetRefactor.rename_symbol(other, old_name, new_name, true) > 0:
 			# Claim the rename only when the save landed - an unchecked save reported the
 			# includer as renamed while the file still used the old symbol (silent breakage
 			# at the NEXT compile of that sheet). Closed sheets have no undo: ring first.

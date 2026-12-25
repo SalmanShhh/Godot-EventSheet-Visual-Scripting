@@ -8546,6 +8546,8 @@ func _write_project_texts(texts: Dictionary) -> void:
 		return
 	if _current_sheet != null and texts.has(_external_watcher.watched_path()):
 		_external_watcher.remember()
+	# A clean tab holding one of those files shows what was just written.
+	_external_watcher.reread_clean_tabs(texts)
 
 
 ## The files of `expected` ({path: text}) that no longer hold that text: changed on disk since the step,
