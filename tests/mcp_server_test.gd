@@ -204,12 +204,12 @@ static func _check_script_writes(server: EventSheetMCPServer) -> bool:
 	_call_tool(server, "edit_row", {"path": SCRIPT_PATH, "row": "1", "text": "var speed: float = 3.5\n"})
 	all_passed = _check("edit_row replaces the row in place", FileAccess.get_file_as_string(SCRIPT_PATH).get_slice("\n", 2), "var speed: float = 3.5") and all_passed
 
+	# A file with no last newline saves back byte for byte, so it is edited and keeps its ending.
+	_write(SCRIPT_PATH, "extends Node\n\nvar a = 1")
+	var commented: Dictionary = _call_raw(server, "comment", {"path": SCRIPT_PATH, "text": "x"})
+	all_passed = _check("a .gd with no last newline is edited", bool(commented.get("isError", false)), false) and all_passed
+	all_passed = _check("and still ends without one", FileAccess.get_file_as_string(SCRIPT_PATH).ends_with("\n"), false) and all_passed
 	# Refusals leave the bytes exactly as they were.
-	var unreproducible: String = "extends Node\n\nvar a = 1"
-	_write(SCRIPT_PATH, unreproducible)
-	var refused: Dictionary = _call_raw(server, "comment", {"path": SCRIPT_PATH, "text": "x"})
-	all_passed = _check("a .gd that does not save back byte for byte is refused", bool(refused.get("isError", false)), true) and all_passed
-	all_passed = _check("and is left untouched", FileAccess.get_file_as_string(SCRIPT_PATH), unreproducible) and all_passed
 	var conflicted: String = "extends Node\n<<<<<<< HEAD\nvar a = 1\n=======\nvar a = 2\n>>>>>>> other\n"
 	_write(SCRIPT_PATH, conflicted)
 	all_passed = _check("a .gd mid-merge is refused",
@@ -242,8 +242,8 @@ static func _check_explain_and_verify(server: EventSheetMCPServer) -> bool:
 	all_passed = _check("explain refuses a line past the end",
 		bool(_call_raw(server, "explain", {"path": SCRIPT_PATH, "line": 99}).get("isError", false)), true) and all_passed
 	_write(SCRIPT_PATH, "extends Node\n\nvar a = 1")
-	all_passed = _check("explain says when a file does not save back", str(_call_tool(server, "explain", {"path": SCRIPT_PATH, "line": 3}).get("reason", "")),
-		"this file does not save back byte for byte, so no line number maps") and all_passed
+	all_passed = _check("explain maps the lines of a file with no last newline",
+		_call_tool(server, "explain", {"path": SCRIPT_PATH, "line": 3}).get("text"), "var a = 1") and all_passed
 	var verified: Dictionary = _call_tool(server, "verify", {"paths": ["res://tests/fixtures/compiler_golden_sheet_generated.gd"]})
 	all_passed = _check("verify reads the file it was given and passes it", [verified.get("files"), verified.get("passed")], [1.0, true]) and all_passed
 	return all_passed
@@ -272,25 +272,24 @@ static func _check_live_host(server: EventSheetMCPServer, fixture_path: String) 
 
 
 ## Through a live host, a `.gd` passes the same gates a file write does before the tab is edited: the
-## person's next save writes what the edit left, so a file that does not save back byte for byte, or
-## one mid-merge, is refused and the tab is never handed the edit.
+## person's next save writes what the edit left, so a file mid-merge is refused and the tab is never
+## handed the edit.
 static func _check_live_script_gates(server: EventSheetMCPServer) -> bool:
 	var editor: FakeEditor = FakeEditor.new()
 	editor.path = SCRIPT_PATH
 	editor.sheet = EventSheetResource.new()
 	server.live_host = editor
 	_write(SCRIPT_PATH, "extends Node\n\nvar a = 1")
-	var unreproducible: String = str(_call_raw(server, "comment", {"path": SCRIPT_PATH, "text": "x"}).get("content", [{}])[0].get("text", ""))
+	var unended: bool = bool(_call_raw(server, "comment", {"path": SCRIPT_PATH, "text": "x"}).get("isError", false))
 	_write(SCRIPT_PATH, "extends Node\n<<<<<<< HEAD\nvar a = 1\n=======\nvar a = 2\n>>>>>>> other\n")
 	var conflicted: String = str(_call_raw(server, "comment", {"path": SCRIPT_PATH, "text": "x"}).get("content", [{}])[0].get("text", ""))
 	_write(SCRIPT_PATH, SCRIPT_SHEET)
 	_call_tool(server, "comment", {"path": SCRIPT_PATH, "text": "y"})
 	server.live_host = null
 	return SUPPORT.pins("mcp_server_test", [
-		["a tab whose file does not save back is not edited", unreproducible,
-			"%s does not save back byte for byte as a sheet, so editing it here could change lines the edit never touched. Nothing was written." % SCRIPT_PATH],
+		["a tab whose file has no last newline is edited, since it saves back", unended, false],
 		["nor one mid-merge", conflicted, "%s still holds merge conflict markers - finish the merge before editing it." % SCRIPT_PATH],
-		["only the file that saves back reached the tab", editor.edits, ["Add Comment"]],
+		["the two files that were not mid-merge reached the tab", editor.edits, ["Add Comment", "Add Comment"]],
 	])
 
 

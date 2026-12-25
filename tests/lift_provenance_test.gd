@@ -117,10 +117,6 @@ func _ready() -> void:
 
 const AUTOLOAD_CALL_LINE: int = 5
 
-## A third buffer that cannot round-trip, for the read-only proof: it ends without a last newline
-## and the emitter always writes one, so re-emitting it can never reproduce it. The closing quotes
-## sit against `pass` for that reason - a newline before them would make this file round-trip and
-## the proof vacuous.
 ## A buffer whose first line is a file-level annotation: a row the canvas folds into the sheet's head
 ## rather than drawing a cell for. It is here because "no cell on the resting walk" used to be one
 ## sentence for three different situations, and the one it named was the one this line is NOT.
@@ -178,8 +174,7 @@ static func _test_the_row_the_line_became() -> bool:
 ## reproduce itself". The claim compiles to the shared round-trip probe path under `user://`
 ## instead, which also makes "lossless" here mean what the public seam and the repository gate mean.
 ##
-## The buffer below ends without a newline, which the emitter always writes, so it cannot round-trip:
-## the destructive case and the refusing case are the same case.
+## The buffer below ends without a newline, which a save keeps, so it is answered like any other file.
 static func _test_the_claim_never_writes_to_the_file_it_asks_about() -> bool:
 	var path: String = "user://lift_provenance_read_only_probe.gd"
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
@@ -189,8 +184,8 @@ static func _test_the_claim_never_writes_to_the_file_it_asks_about() -> bool:
 	file.close()
 	var claim: EventSheetLiftProvenance.RowClaim = EventSheetLiftProvenance.row_claim(NO_LAST_NEWLINE,
 		1, path)
-	var ok: bool = _check("a file that does not reproduce itself is told so, not answered anyway",
-		claim.kind, EventSheetLiftProvenance.Row.NOT_REPRODUCIBLE)
+	var ok: bool = _check("a file with no last newline saves back, so its lines are answered",
+		claim.kind == EventSheetLiftProvenance.Row.NOT_REPRODUCIBLE, false)
 	ok = _check("...and the file it was asked about is exactly as it was",
 		FileAccess.get_file_as_string(path), NO_LAST_NEWLINE) and ok
 	ok = _check("...because the round trip is compiled to the shared probe path, never to res://",

@@ -152,25 +152,15 @@ static func _test_a_file_still_holding_markers() -> bool:
 # ── 4. a file that would not come back ────────────────────────────────────────────
 
 
-## The round-trip check, met by the difference nobody can see: a file that does not end with a
-## newline. Saving it from the editor adds one, which is a byte, which is the whole law - and it is
-## worth having a gate say so, because a diff tool draws that as a changed line and a person reading
-## the two files side by side sees nothing at all.
+## A difference nobody can see: a file that does not end with a newline. A save keeps the ending the
+## file had, so the round-trip check has nothing to answer, with the newline or without.
 static func _test_a_file_that_would_not_come_back() -> bool:
 	var body: String = "extends Node\n\n\nfunc _ready() -> void:\n\tprint(\"hello\")"
 	_write(CLEAN_PATH, body + "\n")
-	var ok: bool = _check("the same file with its final newline has nothing to answer",
+	var ok: bool = _check("the file with its final newline has nothing to answer",
 		EventSheetVerify.file_failures(CLEAN_PATH), [])
 	_write(ENDINGS_PATH, body)
-	var found: Array[Dictionary] = EventSheetVerify.file_failures(ENDINGS_PATH)
-	ok = _check("one failure, and it is the round trip", _checks(found),
-		PackedStringArray([EventSheetVerify.CHECK_ROUND_TRIP])) and ok
-	if not found.is_empty():
-		ok = _check("it names the last line and says what the difference is", found[0], {
-			"check": "round-trip", "path": ENDINGS_PATH, "line": 5,
-			"message": "Opening this file as a sheet and saving it untouched would not reproduce it. The two agree line for line, so what differs is the newline at the end of the file: a file saved from the editor ends with one.",
-			"where": "Open the file as a sheet: a line the importer cannot read back stays a verbatim Script block, and this is the first one that would come back changed.",
-		}) and ok
+	ok = _check("and neither has the same file without it", EventSheetVerify.file_failures(ENDINGS_PATH), []) and ok
 	ok = _writes_nothing(ENDINGS_PATH) and ok
 	DirAccess.remove_absolute(ENDINGS_PATH)
 	DirAccess.remove_absolute(CLEAN_PATH)
