@@ -519,7 +519,10 @@ func _give_input_trigger(event_row: EventRow, definition: ACEDefinition) -> void
 func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, context: Dictionary) -> void:
 	if definition == null:
 		return
-	_bring_runtime_helpers(definition, params)
+	# A row that may still be taken back brings its scripts once it is kept.
+	var must_parse: bool = bool(context.get("must_parse", false))
+	if not must_parse:
+		_bring_runtime_helpers(definition, params)
 	var mode: String = str(context.get("mode", "new_event"))
 	var selected_resource: Resource = context.get("selected_resource", null)
 	var message := {"text": ""}
@@ -727,9 +730,7 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 				message["text"] = "Added event."
 				return true
 		return false
-	# A row that brings a runtime script with it names a class the engine has not scanned yet.
-	if bool(context.get("must_parse", false)) and (load("res://addons/eventforge/runtime_helpers.gd") as GDScript) \
-			.files_named_in(var_to_str(definition.metadata) + var_to_str(params)).is_empty():
+	if must_parse:
 		_dock._next_edit_check = func(before: EventSheetResource) -> String:
 			return load(PARSE_GUARD_PATH).refusal(before, _dock._current_sheet, definition, params)
 	var changed: bool = _dock._perform_undoable_sheet_edit("Apply Cell Edit", func() -> bool:
@@ -751,6 +752,8 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 		_dock._set_status(str(message["text"]), true)
 	if changed:
 		_dock._mark_dirty(str(message.get("text", "Applied.")))
+		if must_parse:
+			_bring_runtime_helpers(definition, params)
 		# Every successful apply is the user choosing this verb - the counter feeds the ghost
 		# row's suggestion chips and the quick-add ranking's learned tie-break.
 		EventSheetAceUsageStats.record(definition.provider_id, definition.id)

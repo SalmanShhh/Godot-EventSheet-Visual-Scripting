@@ -10,6 +10,7 @@ extends RefCounted
 
 const COMPILER_PATH := "res://addons/eventforge/compiler/sheet_compiler.gd"
 const PROBE_PATH := "res://addons/eventsheet/editor/interaction/migration_plan.gd"
+const HELPERS_PATH := "res://addons/eventforge/runtime_helpers.gd"
 
 
 ## Why the edit from `before` to `after` is taken back, "" when it is kept.
@@ -52,4 +53,18 @@ static func _parses(sheet: EventSheetResource) -> bool:
 	if path.contains("/"):
 		var beside: RegEx = RegEx.create_from_string("(?m)^extends \"([^\"/:]+\\.gd)\"")
 		source = beside.sub(source, "extends \"%s/$1\"" % path.get_base_dir(), true)
-	return load(PROBE_PATH).parses(source)
+	return load(PROBE_PATH).parses(with_stand_ins(source, ProjectSettings.get_global_class_list()))
+
+
+## `source` with an untyped name for each runtime script it calls that the engine has not scanned yet: a
+## script brought into the project by this very row is no class until then, and what is handed to it still
+## has to parse. `class_list` is the engine's list of the project's classes.
+static func with_stand_ins(source: String, class_list: Array) -> String:
+	var known: Dictionary = {}
+	for entry: Dictionary in class_list:
+		known[str(entry.get("class", ""))] = true
+	var helpers: GDScript = load(HELPERS_PATH)
+	for helper: String in helpers.class_files():
+		if not known.has(helper) and helpers._names_class(source, helper):
+			source += "\nstatic var %s\n" % helper
+	return source

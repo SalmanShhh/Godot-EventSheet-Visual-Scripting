@@ -100,7 +100,9 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int) -> Dicti
 	# REPLACED by the id inside what was typed rather than added bare: "set value greeting 5" must
 	# still carry "greeting 5" into the parameters, and a bare id would win as an exact match with
 	# nothing to fill them.
-	var foreign: Dictionary = ACEPickerDialog.foreign_query_matches(text)
+	# "destroy 2 coins" is not that verb's row: the number is how many are taken away.
+	var foreign: Dictionary = ACEPickerDialog.foreign_query_matches(text) \
+		if RowSearch.counted_verb(text, "delete").is_empty() else {}
 	for ace_id: String in foreign:
 		var phrase: String = str(foreign[ace_id]).to_lower()
 		if text.contains(phrase):
@@ -146,7 +148,8 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int) -> Dicti
 			continue
 		var form: Dictionary = named.get(RowSearch.row_key(definition), {})
 		var score: int = int(form.get("score", 0))
-		var followed_by_values: bool = score == 90 and _are_values(str(form.get("rest", "")), definition, variables)
+		var followed_by_values: bool = score == 90 and _are_values(str(form.get("rest", "")), definition, variables) \
+			and (lead == null or definition == lead or not _needs_its_node(definition, str(form.get("rest", ""))))
 		# A row's name followed by more words is a command only when those words are values, or when the
 		# search has no better idea of what the sentence means.
 		if score == 90 and lead != null and definition != lead and not followed_by_values:
@@ -170,7 +173,7 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int) -> Dicti
 		params.merge(answered, true)
 		if values.is_empty():
 			var comparing: Dictionary = reading.get("comparison", {})
-			params.merge(EventSheetQuickAdd.prefill(query,
+			params.merge(RowSearch.values_for(query,
 				definition.parameters if comparing.is_empty() else _number_fields(definition), params), true)
 		order += 1
 		rows.append({"definition": definition, "params": params, "score": score, "order": order,
@@ -241,7 +244,7 @@ static func _reads_as_a_test(query: String) -> bool:
 	for word: String in words:
 		if (RowSearch.Words.TEST_WORDS["en"] as Array).has(word):
 			return true
-	return false
+	return RowSearch.says_it_happened(query)
 
 
 func _variable_names() -> PackedStringArray:
@@ -279,6 +282,16 @@ static func _fields_for(definition: ACEDefinition, tokens: PackedStringArray, va
 	var plain: bool = not tokens.is_empty() and (tokens[0].is_valid_float() or variables.has(tokens[0]))
 	return definition.parameters.filter(func(parameter: Variant) -> bool:
 		return parameter is Dictionary and not (plain and str((parameter as Dictionary).get("id", "")) == "target"))
+
+
+## True when a row is for a node of another class than this sheet's and the values do not start with a node:
+## "spawn 10" is not the spawner node's Spawn on a sheet that is no spawner.
+func _needs_its_node(definition: ACEDefinition, rest: String) -> bool:
+	var first: PackedStringArray = tokenize_quick_params(rest).slice(0, 1)
+	var node_type: String = str(definition.metadata.get("node_type", ""))
+	var host: String = str(_dock._current_sheet.host_class) if _dock._current_sheet != null else ""
+	return ClassDB.class_exists(node_type) and ClassDB.class_exists(host) and not ClassDB.is_parent_class(host, node_type) \
+		and (first.is_empty() or first[0].is_valid_float() or not _any_value(first, PackedStringArray()))
 
 
 ## For a sentence that compares, the number goes to a field that holds one, not to the thing compared.

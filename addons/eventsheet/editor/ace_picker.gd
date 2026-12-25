@@ -3035,7 +3035,8 @@ func quick_find(typed: String, modes: PackedStringArray, selected_resource: Reso
 		var here: Dictionary = _quick_found(typed, words, definitions, mode)
 		if found.is_empty() or here.get("lead") != null or not (here.get("library", {}) as Dictionary).is_empty():
 			found = here
-		if found.get("lead") != null or not (found.get("library", {}) as Dictionary).is_empty():
+		if found.get("lead") != null or bool(found.get("withheld", false)) \
+				or not (found.get("library", {}) as Dictionary).is_empty():
 			break
 	_quick_variables_derived = _variable_catalog_derived
 	_context = held[0]
@@ -4739,7 +4740,7 @@ func _commit_definition(definition: ACEDefinition) -> void:
 		context["existing_params"] = code_values
 		context["from_code"] = typed_code
 	var answered: Dictionary = context.get("existing_params", {})
-	var from_query: Dictionary = EventSheetQuickAdd.prefill(typed, definition.parameters, answered)
+	var from_query: Dictionary = RowSearch.values_for(typed, definition.parameters, answered)
 	if not from_query.is_empty():
 		answered.merge(from_query, true)
 		context["existing_params"] = answered

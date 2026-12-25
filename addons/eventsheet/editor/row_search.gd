@@ -68,11 +68,16 @@ static var _starts: Dictionary = {}
 
 
 ## The typed text as ideas. `context` gives the things of yours: "entries" (the scene's nodes), "variables"
-## and "host_class". Returns {ideas, key, residue, values, comparison, read_as}.
+## and "host_class". Returns {ideas, key, residue, values, percents, comparison, read_as}.
 static func read(typed: String, context: Dictionary) -> Dictionary:
 	var split: Dictionary = EventSheetQuickAdd.split(typed)
 	var values: PackedStringArray = split["values"]
-	var text: String = " ".join(split["words"] as PackedStringArray).to_lower()
+	var written: PackedStringArray = split["words"]
+	# "remove 10 health" takes ten away and deletes nothing: it is read as "subtract 10 health".
+	var counted: int = written.find(counted_verb(typed, "delete"))
+	if counted >= 0:
+		written[counted] = "subtract"
+	var text: String = " ".join(written).to_lower()
 	var comparison: Dictionary = _comparison_in(text, values, context)
 	if not comparison.is_empty():
 		text = str(comparison["rest"])
@@ -152,14 +157,11 @@ static func read(typed: String, context: Dictionary) -> Dictionary:
 			"kind": "word", "optional": small.has(word)}
 		if (Words.THINGS["en"] as Array).has(word):
 			idea["kind"] = "thing"
-		# A number that stayed among the words ("50%") is a value too: no row need say it.
-		if word.is_valid_float():
-			idea["optional"] = true
+		elif _names_a_class(word):
+			idea["kind"] = "class"
 		# The unit of a number typed with it: "wait 1 second".
 		if not values.is_empty() and word in ["second", "seconds", "sec", "secs"]:
 			idea["optional"] = true
-		if _names_a_class(word):
-			idea["kind"] = "class"
 		ideas.append(idea)
 	_game_as_when(ideas)
 	ideas.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["at"]) < int(b["at"]))
@@ -178,8 +180,50 @@ static func read(typed: String, context: Dictionary) -> Dictionary:
 			for part: String in Words.stems_of(str(idea["typed"])):
 				residue.append(part)
 	return {"ideas": ideas, "key": " ".join(key), "residue": " ".join(residue), "values": values,
-		"comparison": comparison, "typed": typed, "mouse": mouse, "presses": presses, "held": held,
+		"percents": split["percents"], "comparison": comparison, "typed": typed, "mouse": mouse, "presses": presses, "held": held,
 		"asks": not raw.is_empty() and (Words.ASKING_WORDS["en"] as Array).has(raw[0])}
+
+
+## The first verb meaning `meaning` with a number right after it, as it was typed: "remove 10 health",
+## "spawn the 5 enemies". "" when there is none.
+static func counted_verb(typed: String, meaning: String) -> String:
+	var said: PackedStringArray = EventSheetQuickAdd.tokenize(typed)
+	for index: int in said.size():
+		var next: int = index + 1
+		while next < said.size() and (Words.SMALL_WORDS["en"] as Array).has(said[next].to_lower()):
+			next += 1
+		if next < said.size() and said[next].trim_suffix("%").is_valid_float() and _means(said[index], meaning):
+			return said[index]
+	return ""
+
+
+## True when a word is `meaning`, another word for it, or leads to it: "kill" means "delete".
+static func _means(word: String, meaning: String) -> bool:
+	var run: PackedStringArray = Words.stems_of(word)
+	return run.size() == 1 and _alts(run, word.to_lower()).has(Words.stems_of(meaning))
+
+
+## The values of a sentence in the fields of a row. The number in "spawn 5 enemies" is no scene and no
+## place, so for a verb that makes something only a field that holds a number takes one.
+static func values_for(typed: String, parameters: Array, already: Dictionary) -> Dictionary:
+	var split: Dictionary = EventSheetQuickAdd.split(typed)
+	if Array(split["values"]).all(func(value: String) -> bool: return value.is_valid_float()) \
+			and Array(split["words"]).any(func(word: String) -> bool: return _means(word, "spawn")):
+		parameters = parameters.filter(func(parameter: Variant) -> bool:
+			return parameter is Dictionary and str((parameter as Dictionary).get("default_value", "")).is_valid_float())
+	return EventSheetQuickAdd.prefill(typed, parameters, already)
+
+
+## True when a verb that may be done to anything is said as something that has happened: "coin destroyed".
+static func says_it_happened(typed: String) -> bool:
+	for word: String in Words.words_of(typed):
+		if not word.ends_with("ed"):
+			continue
+		var cut: String = Words.stem(word)
+		for verb: String in Words.OBJECT_TAKING["en"]:
+			if verb != word and Words.stem(verb) == cut and not _is_touch(cut):
+				return true
+	return false
 
 
 ## "the game starts" is about starting: beside a word for starting, "game" says when and no row need say it.
@@ -327,8 +371,14 @@ static func _entry_of(definition: ACEDefinition) -> Dictionary:
 	var exact: PackedStringArray = PackedStringArray()
 	var extra: int = 0
 	var bare_words: PackedStringArray = Words.words_of(bare)
-	for word: String in bare_words:
-		var cut: String = Words.stem(word)
+	# "In A Free Spot" frees nothing: after "in" or "at", a word before the name's last one only describes.
+	var describes: Dictionary = {}
+	var where: bool = false
+	for index: int in bare_words.size():
+		var cut: String = Words.stem(bare_words[index])
+		if where and index < bare_words.size() - 1 and not small.has(bare_words[index + 1]) and not name_words.has(cut):
+			describes[cut] = true
+		where = where or index > 0 and bare_words[index] in ["in", "into", "at"]
 		name_words[cut] = true
 	# A word written as one is also said as one: "RayCast" answers "raycast" as well as "ray cast".
 	# So is a whole name run together: "queuefree" is Queue Free.
@@ -344,7 +394,8 @@ static func _entry_of(definition: ACEDefinition) -> Dictionary:
 			name_words[joined_stem] = true
 	var plain_words: PackedStringArray = bare_words if plain == bare else Words.words_of(plain)
 	for word: String in plain_words:
-		if not small.has(word) and word != "x" and word != "on":
+		# "This" may be left out of a sentence, and still makes a name longer: "Only Once This Scene Load".
+		if (not small.has(word) or word == "this") and word != "x" and word != "on":
 			extra += 1
 	for word: String in plain_words:
 		if not (Words.UNSAID_IN_A_NAME["en"] as Array).has(word) \
@@ -374,7 +425,7 @@ static func _entry_of(definition: ACEDefinition) -> Dictionary:
 	for phrase: String in called:
 		phrases.append(" ".join(Words.stems_of(phrase)))
 	var made: Dictionary = {"name": name_words, "search": search, "class": classes, "help_text": help_text, "help": null,
-		"exact": " ".join(exact), "extra": extra, "phrases": phrases, "key": row_key(definition),
+		"exact": " ".join(exact), "extra": extra, "describes": describes, "phrases": phrases, "key": row_key(definition),
 		"blob": "%s %s %s %s" % [" ".join(PackedStringArray(name_words.keys())), " ".join(PackedStringArray(search.keys())),
 			" ".join(PackedStringArray(classes.keys())), help_text]}
 	_index[key] = made
@@ -470,8 +521,9 @@ static func _level(idea: Dictionary, entry: Dictionary) -> Dictionary:
 ## "gate_context", "allowed" (Callable(definition) -> bool), "named_by_code" ({row key: true}, rows a line of
 ## code or another engine's name found) and "cache" (kept by the caller while the window is open).
 ##
-## Returns {rows, lead, read_as, ideas, lead_rank, said}. `lead` is null when no row says what was typed, and
-## `said` holds the instance ids of the rows that do say it.
+## Returns {rows, lead, read_as, reading, lead_rank, said, withheld}. `lead` is null when no row says what was
+## typed, and `said` holds the instance ids of the rows that do say it. `withheld` is true when the best row
+## would delete something and leave out a number that was typed: then nothing else is taken for it.
 static func find(typed: String, candidates: Array[ACEDefinition], context: Dictionary) -> Dictionary:
 	var registry: EventSheetACERegistry = context.get("registry")
 	if registry == null:
@@ -527,6 +579,8 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 	reading["compare_leads"] = _compare_leads(reading, pool)
 	# Asked of the sentence once, not of every row.
 	reading["flips"] = _flips_left_to_right(ideas)
+	var happened: bool = mode_of(context) in EVENT_MODES and says_it_happened(typed)
+	reading["happened"] = happened
 	var said_as: Dictionary = {}
 	var residue_words: PackedStringArray = str(reading["residue"]).split(" ", false)
 	# One word that carries the sentence may be said any of its ways: "make invisible" is "hide".
@@ -548,7 +602,9 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 	var phrases: Dictionary = context.get("phrases", {})
 	for phrase: String in phrases:
 		var taught: String = " ".join(Words.stems_of(phrase))
-		if taught == str(reading["key"]) or said_as.has(taught):
+		# "destroyed" in Add event is the phrase "on destroyed", in any word for it.
+		if taught == str(reading["key"]) or said_as.has(taught) \
+				or happened and taught.begins_with("on ") and said_as.has(taught.trim_prefix("on ")):
 			phrase_keys[str(phrases[phrase])] = true
 	reading["phrase_keys"] = phrase_keys
 	# One whole number a row, so the order is the engine's own sort: the row's place in the pool is its last part.
@@ -571,6 +627,7 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 	var lead: ACEDefinition = null
 	var lead_item: Dictionary = {}
 	var decided: bool = false
+	var withheld: bool = false
 	var said: Dictionary = {}
 	for index: int in order.size():
 		var item: Dictionary = ranked[order[index]]
@@ -580,6 +637,7 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 			said[definition.get_instance_id()] = true
 		if not decided and (not allowed.is_valid() or bool(allowed.call(definition))):
 			decided = true
+			withheld = bool(item["withheld"])
 			if bool(item["says_it"]):
 				lead = definition
 				lead_item = item
@@ -595,7 +653,7 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 					and int(_level(idea, _entry_of(lead))["family"]) == 1:
 				read_as.append(str(idea["typed"]))
 	return {"rows": rows, "lead": lead, "lead_rank": lead_item.get("rank", []), "read_as": read_as,
-		"said": said, "reading": reading}
+		"said": said if not withheld else {}, "withheld": withheld, "reading": reading}
 
 
 ## The words of a sentence no row's name, search words or category says at all.
@@ -640,8 +698,15 @@ static func _mark_objects(reading: Dictionary, candidates: Array[ACEDefinition],
 		return
 	var verbs: Array = ideas.filter(func(idea: Dictionary) -> bool: return int(idea["at"]) == verb_at)
 	var touch: bool = _is_touch(Words.stem(str((verbs[0] as Dictionary)["typed"])))
+	# What is made need not be in the project: the words after such a verb are a thing unless a row says both.
+	var made: bool = _means(str((verbs[0] as Dictionary)["typed"]), "spawn")
 	for idea: Dictionary in ideas.duplicate():
 		if int(idea["at"]) <= verb_at:
+			continue
+		made = made and not (Words.AFTER_THE_OBJECT["en"] as Array).has(str(idea["typed"]))
+		if made and str(idea["kind"]) in ["word", "class"] and not bool(idea["optional"]) \
+				and not _a_row_says_both(verbs[0], idea, candidates, every, cache):
+			idea["kind"] = "thing"
 			continue
 		if str(idea["kind"]) == "word" and not bool(idea["optional"]):
 			if not _a_name_says(idea, candidates, every, cache):
@@ -655,6 +720,22 @@ static func _mark_objects(reading: Dictionary, candidates: Array[ACEDefinition],
 							return int(_level(verbs[0], _entry_of(row))["level"]) <= IN_SEARCH_WORDS)):
 			ideas.erase(idea)
 			reading["key"] = (" %s " % reading["key"]).replace(" %s " % idea["typed"], " ").strip_edges()
+
+
+## True when one row says the verb and the word in its name or its search words.
+static func _a_row_says_both(verb: Dictionary, idea: Dictionary, candidates: Array[ACEDefinition],
+		every: Array[ACEDefinition], cache: Dictionary) -> bool:
+	var saying: Dictionary = cache.get_or_add("saying", {})
+	if not saying.has(verb["typed"]):
+		saying[verb["typed"]] = every.filter(func(row: ACEDefinition) -> bool:
+			return int(_level(verb, _entry_of(row))["level"]) <= IN_SEARCH_WORDS)
+	for definition: ACEDefinition in saying[verb["typed"]]:
+		if int(_level(idea, _entry_of(definition))["level"]) <= IN_SEARCH_WORDS:
+			return true
+	return candidates.any(func(row: ACEDefinition) -> bool:
+		return not (cache["shipped"] as Dictionary).has(row.get_instance_id()) \
+			and int(_level(verb, _entry_of(row))["level"]) <= IN_SEARCH_WORDS \
+			and int(_level(idea, _entry_of(row))["level"]) <= IN_SEARCH_WORDS)
 
 
 ## True when some row's own name says the word, in any of its words; a word still being typed, when it is
@@ -931,6 +1012,11 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 	var unfit: bool = no_event and reads_the_event(definition) \
 		or not comparison.is_empty() and definition.ace_type == ACEDefinition.ACEType.ACTION \
 		or bool(reading.get("asks", false)) and VARIABLE_CHANGES.has(definition.id)
+	# Nor an action where Add event is told what has happened ("coin destroyed"), nor a row that would drop
+	# the percentage that was typed.
+	unfit = unfit or bool(reading.get("happened", false)) and definition.ace_type == ACEDefinition.ACEType.ACTION \
+		or not (reading["percents"] as PackedStringArray).is_empty() and not definition.parameters.any(
+			func(parameter: Variant) -> bool: return parameter is Dictionary and EventSheetQuickAdd.is_percentage(parameter))
 	# "score" typed as the variable is written is not the label "Score": its bare engine members stay down.
 	unfit = unfit or definition.id.contains(":") and _named_things(ideas).any(func(thing: Dictionary) -> bool:
 		return str(thing["kind"]) == "variable" and str(reading["typed"]).contains(str(thing["name"])))
@@ -993,15 +1079,28 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 	var group_word: int = 0
 	if not unknown.is_empty():
 		group_word = 0 if _prefilled(definition).has("group") else 1
-	# "flip" with no direction is left to right: a row that turns the picture upside down stands after.
-	var upside_down: int = 1 if bool(reading["flips"]) \
-		and str(definition.metadata.get("codegen_template", "")).contains("flip_v =") else 0
+	# "flip" with no direction is left to right: a row that turns the picture upside down stands after. So
+	# does a row that says the one word typed only to describe where it acts: "free" is not "In A Free Spot".
+	var beside: int = 1 if bool(reading["flips"]) \
+		and str(definition.metadata.get("codegen_template", "")).contains("flip_v =") \
+		or (entry["describes"] as Dictionary).has(residue) else 0
 	var featured: int = 0 if bool(definition.metadata.get("featured", false)) \
 		or ACEPickerDialog.FEATURED.has("%s/%s" % [definition.provider_id, definition.id]) else 1
-	return {"definition": definition, "says_it": says_it, "rank": [phrase, 0 if says_it else 1, out_of_window,
-		engine_member, missing, upside_down, group_word, called, object_rank, case_hit, worst, family, greyed, other_dimension,
+	# A row that deletes is not highlighted when a number was typed that it has no field for ("free 3 coins",
+	# "destroy coin 5"). It keeps its place, so no weaker row is highlighted instead of it.
+	var withheld: bool = says_it and not (reading["values"] as PackedStringArray).is_empty() and _only_deletes(definition)
+	return {"definition": definition, "says_it": says_it and not withheld, "withheld": withheld, "rank": [phrase, 0 if says_it else 1, out_of_window,
+		engine_member, missing, beside, group_word, called, object_rank, case_hit, worst, family, greyed, other_dimension,
 		reflected, -partner_words,
 		maxi(int(entry["extra"]) - ideas.size(), 0), featured, index]}
+
+
+## True for a row that frees a node and has no field a number goes in.
+static func _only_deletes(definition: ACEDefinition) -> bool:
+	var template: String = str(definition.metadata.get("codegen_template", ""))
+	return (template.contains("queue_free(") or template.contains(".free(")) and not definition.parameters.any(
+		func(parameter: Variant) -> bool:
+			return parameter is Dictionary and str((parameter as Dictionary).get("default_value", "")).is_valid_float())
 
 
 static func _flips_left_to_right(ideas: Array) -> bool:
@@ -1358,7 +1457,8 @@ static func library_hits(reading: Dictionary, index: Array, context: Dictionary)
 		return out
 	var mode: String = str(context.get("mode", "new_event"))
 	var takes_object: bool = _takes_an_object(ideas)
-	var left_out: Array = reading.get("left_out", [])
+	var particular: Array = (reading.get("left_out", []) as Array).filter(func(idea: Dictionary) -> bool:
+		return not (Words.ANY_NODE["en"] as Array).has(str(idea["typed"])))
 	var residue: String = str(reading["residue"])
 	var residue_words: PackedStringArray = residue.split(" ", false)
 	residue_words.sort()
@@ -1415,7 +1515,7 @@ static func library_hits(reading: Dictionary, index: Array, context: Dictionary)
 			var out_of_window: int = 0
 			if mode in EVENT_MODES:
 				out_of_window = 0 if kind == "trigger" else (1 if kind == "condition" else 2)
-			var names_object: bool = not left_out.is_empty() and left_out.all(func(idea: Dictionary) -> bool:
+			var names_object: bool = not particular.is_empty() and particular.all(func(idea: Dictionary) -> bool:
 				return Array(Words.stems_of(str(idea["typed"]))).all(
 					func(part: String) -> bool: return name_words.has(part)))
 			order += 1
@@ -1431,7 +1531,7 @@ static func library_hits(reading: Dictionary, index: Array, context: Dictionary)
 
 ## True when the library's best row names what was typed better than any row of the project.
 static func library_leads(hits: Array[Dictionary], found: Dictionary) -> bool:
-	if hits.is_empty():
+	if hits.is_empty() or bool(found.get("withheld", false)):
 		return false
 	# A variable or a node the sentence names, that the library's row says nothing about, is this project's.
 	var said_there: PackedStringArray = Words.stems_of("%s %s" % [hits[0]["name"], hits[0]["said"]])

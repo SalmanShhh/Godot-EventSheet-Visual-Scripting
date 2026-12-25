@@ -73,8 +73,9 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Quick add never writes a line that stops the script parsing: a name the sheet does not have (**health is zero**, **print hello**) or a row for a node of another class (**show text** on a body) adds nothing and says what is missing. So does a row the add window adds without asking for fields.
 - A comparison is answered by Compare variable only when it names a variable or no other row says the words: **distance less than 100** is Is Within Distance again.
 - **if speed is 0** and **score is 10** compare the variable in both boxes. Quick add set it.
-- A verb done to a thing that is not in the scene (**destroy zombie**, **kill boss**) reads as the verb alone, whatever the thing is called, unless a row's own name says the word (**delete key**).
-- **random chance 50%** highlights Chance, and **flip sprite** mirrors left to right unless the sentence says upside down or vertically.
+- A verb done to a thing that is not in the scene (**destroy zombie**, **kill boss**) reads as the verb alone, whatever the thing is called, unless a row's own name says the word (**delete key**). What is made may be called anything (**spawn timer**, **spawn 5 enemies**).
+- A number after a verb for deleting is an amount: **remove 5 score** subtracts from the variable, and **remove 10 health** without one adds nothing. In Add event, **destroyed** is On Exit Tree.
+- **random chance 50%** highlights Chance and writes 50, and **flip sprite** mirrors left to right unless the sentence says upside down or vertically.
 - **set score to 10** sets your variable, **print score** prints it, and a small word like "to" no longer puts an engine property first.
 - Under another trigger, or in a sub-event of one, a row that reads the input event is not highlighted or added: Key Is Down or Mouse Button Is Down is offered. This covers Add condition and sub-conditions.
 - A search for a line of code in the add window no longer changes what quick add answers afterwards.

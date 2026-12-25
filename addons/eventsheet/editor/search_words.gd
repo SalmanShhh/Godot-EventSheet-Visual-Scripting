@@ -9,11 +9,11 @@ extends RefCounted
 
 ## Words a row need not have. Never "on": every trigger's name starts with it.
 const SMALL_WORDS: Dictionary = {
-	"en": ["the", "a", "an", "to", "my", "when", "if", "is", "are", "with", "of", "it", "its", "be", "make", "then", "i", "me", "do", "does"],
+	"en": ["the", "a", "an", "to", "my", "when", "if", "is", "are", "with", "of", "it", "its", "this", "be", "make", "then", "i", "me", "do", "does"],
 }
 
 ## The words an exact name is compared without. "to" and "of" stay: "Jump To" is not "jump".
-const UNSAID_IN_A_NAME: Dictionary = {"en": ["the", "a", "an", "is", "are", "my", "x", "it", "if", "when"]}
+const UNSAID_IN_A_NAME: Dictionary = {"en": ["the", "a", "an", "is", "are", "my", "x", "it", "this", "if", "when"]}
 
 ## Words and short phrases that mean the same thing, so each finds the rows of all the others. Only true
 ## synonyms belong here: a word that merely leads somewhere is in LEADS_TO.
@@ -71,6 +71,15 @@ const OBJECT_TAKING: Dictionary = {
 
 ## The object-taking words whose object says which row is meant: what is touched is the group a touch is from.
 const TOUCHING: Dictionary = {"en": ["touch", "hit", "collide"]}
+
+## Words that end what a verb is done to: what follows says where, when or how often.
+const AFTER_THE_OBJECT: Dictionary = {
+	"en": ["in", "into", "at", "on", "onto", "from", "near", "around", "behind", "above", "below", "under", "by", "for",
+		"every", "each", "after", "before", "until", "while", "where"],
+}
+
+## Words for any node at all: a row that says one is not about a particular thing.
+const ANY_NODE: Dictionary = {"en": ["object", "node"]}
 
 ## Words that say the mouse, or a button, is meant: a key's name beside one of these is not a key, and left,
 ## right and middle are the mouse's buttons.

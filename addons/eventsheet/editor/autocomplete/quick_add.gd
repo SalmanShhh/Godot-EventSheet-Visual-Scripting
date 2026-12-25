@@ -44,16 +44,20 @@ const TEXT_TYPES: Array[String] = ["String", "string"]
 
 
 ## The query split into the words that FIND a row and the values that FILL it.
-## {"words": PackedStringArray, "values": PackedStringArray}.
+## {"words": PackedStringArray, "values": PackedStringArray, "percents": PackedStringArray}. A percentage
+## ("50%") is held apart, as its number: only a field that is a percentage can take it.
 static func split(query: String) -> Dictionary:
 	var words: PackedStringArray = PackedStringArray()
 	var values: PackedStringArray = PackedStringArray()
+	var percents: PackedStringArray = PackedStringArray()
 	for token: String in tokenize(query):
 		if is_value(token):
 			values.append(token)
+		elif token.ends_with("%") and token.trim_suffix("%").is_valid_float():
+			percents.append(token.trim_suffix("%"))
 		else:
 			words.append(token)
-	return {"words": words, "values": values}
+	return {"words": words, "values": values, "percents": percents}
 
 
 ## One query as its tokens, QUOTE-AWARE: a `"`-opened run stays ONE token with its quotes kept
@@ -163,9 +167,15 @@ static func loose_score(query: String, name: String, object: String = "", keywor
 ## `parameters` is the shipped parameter list (id, type_name, hint); `already` is what the row has
 ## been given by something else, so a shelf entry that already chose the node is not overwritten.
 static func prefill(query: String, parameters: Array, already: Dictionary = {}) -> Dictionary:
-	var values: PackedStringArray = split(query)["values"]
+	var parts: Dictionary = split(query)
 	var filled: Dictionary = {}
-	for value: String in values:
+	for percent: String in parts["percents"]:
+		for parameter: Variant in parameters:
+			if parameter is Dictionary and is_percentage(parameter) \
+					and not filled.has(str(parameter["id"])) and not already.has(str(parameter["id"])):
+				filled[str(parameter["id"])] = percent
+				break
+	for value: String in parts["values"]:
 		for parameter: Variant in parameters:
 			if not (parameter is Dictionary):
 				continue
@@ -178,6 +188,11 @@ static func prefill(query: String, parameters: Array, already: Dictionary = {}) 
 			filled[param_id] = value
 			break
 	return filled
+
+
+## True for a field whose number is out of a hundred, by its id or by what it is called.
+static func is_percentage(param: Dictionary) -> bool:
+	return str(param.get("id", "")).contains("percent") or str(param.get("display_name", "")).contains("%")
 
 
 ## True when this parameter could hold this literal. A number fits a numeric parameter and any

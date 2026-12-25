@@ -204,6 +204,12 @@ static func run() -> bool:
 	ok = _quick_add_refuses_and_reads(picker, root, script_path) and ok
 	ok = _a_thing_of_any_name_leaves_the_verb(picker) and ok
 	ok = _quick_add_never_breaks_the_script(picker, root, script_path) and ok
+	ok = _a_row_with_a_helper_script_is_checked_too(picker, root, script_path) and ok
+	ok = _a_number_is_an_amount(picker, root, script_path) and ok
+	ok = _what_has_happened_is_no_action(picker, root, script_path) and ok
+	ok = _a_percentage_is_written(picker, root, script_path) and ok
+	ok = _this_node_and_free(picker, root, script_path) and ok
+	ok = _what_is_made_may_be_called_anything(picker, root, script_path) and ok
 	ok = _more_ways_of_saying_it(picker, root) and ok
 	ok = _a_code_search_is_not_carried_over(picker, root, script_path) and ok
 	ok = _no_event_is_read_where_there_is_none(picker, root, script_path) and ok
@@ -446,7 +452,116 @@ static func _quick_add_never_breaks_the_script(picker: ACEPickerDialog, root: No
 	return SUPPORT.pins(NAME, pins)
 
 
-## A number left among the words, a flip with no direction, and a signal whose node is not there yet.
+## The lines quick add writes for a sentence, "" when it adds nothing. With `selected`, under On Process.
+static func _written(picker: ACEPickerDialog, root: Node, script_path: String, selected: bool, typed: String) -> String:
+	var dock: EventSheetDock = _box(picker._registry, root, script_path, selected)["dock"]
+	var before: PackedStringArray = str(EventSheetCompiler.echo(dock.get_current_sheet()).get("output", "")).split("\n")
+	var added: PackedStringArray = PackedStringArray()
+	if dock._quick_add(typed):
+		for line: String in str(EventSheetCompiler.echo(dock.get_current_sheet()).get("output", "")).split("\n"):
+			if not before.has(line) and not line.strip_edges().is_empty():
+				added.append(line.strip_edges())
+	if not _parses(dock):
+		added.append("does not parse")
+	dock.free()
+	return " / ".join(added)
+
+
+## A row that brings a runtime script with it is held to the same rule: a name the sheet does not have is
+## said and nothing is written, whether or not the engine has scanned that script yet.
+static func _a_row_with_a_helper_script_is_checked_too(picker: ACEPickerDialog, root: Node, script_path: String) -> bool:
+	var pins: Array = []
+	for row: Array in [["wash bus music", "music"], ["retire enemy", "enemy"]]:
+		var dock: EventSheetDock = _box(picker._registry, root, script_path, true)["dock"]
+		pins.append(["%s adds nothing and names it" % row[0],
+			[dock._quick_add(row[0]), dock.get_current_sheet().events[-1].actions.size(), _parses(dock),
+				dock._status_label.text.contains(row[1])], [false, 0, true, true]])
+		dock.free()
+	pins.append(["retire lands", _written(picker, root, script_path, true, "retire"), "EventForgePooledNodes.retire(self)"])
+	var called := "extends Node\nfunc _ready() -> void:\n\tEventForgeBusMix.wash(self, %s, 0.5, 0.12)\n"
+	var guard: GDScript = load("res://addons/eventsheet/editor/dock/parse_guard.gd")
+	pins.append(["a script the engine has scanned needs no stand-in",
+		guard.with_stand_ins(called, [{"class": "EventForgeBusMix"}]), called])
+	var parses: Array = []
+	for value: String in ["\"Music\"", "music"]:
+		parses.append(load(guard.PROBE_PATH).parses(guard.with_stand_ins(called % value, [])))
+	pins.append(["what is handed to one it has not scanned is still read", parses, [true, false]])
+	return SUPPORT.pins(NAME, pins)
+
+
+## A number right after a verb for deleting is how many are taken away, never a node to free; and a number
+## a deleting row has no field for is not dropped.
+static func _a_number_is_an_amount(picker: ACEPickerDialog, root: Node, script_path: String) -> bool:
+	var pins: Array = []
+	for mode: String in ["append_action", "new_event"]:
+		picker.open(mode, false, null)
+		for row: Array in [["remove 5 score", "Core::SubtractVar var_name=score"], ["kill 5 score", "Core::SubtractVar var_name=score"],
+				["remove 10 health", ""], ["delete 3 enemies", ""], ["destroy 2 coins", ""], ["remove the 5 coins", ""],
+				["destroy 10", ""], ["destroy coin", "Core::QueueFreeNode @ ../Coin"]]:
+			pins.append(["%s: %s" % [mode, row[0]], _highlighted(picker, row[0]), row[1]])
+	for row: Array in [["remove 5 score", "score -= 5"], ["remove 10 health", ""], ["destroy 2 coins", ""],
+			["destroy coin 5", ""], ["free 3 coins", ""], ["destroy 10", ""], ["destroy coin", "$\"../Coin\".queue_free()"]]:
+		pins.append(["quick add: %s" % row[0], _written(picker, root, script_path, true, row[0]), row[1]])
+	return SUPPORT.pins(NAME, pins)
+
+
+## In Add event a verb said as having happened is the trigger for it, in any word, and never an action.
+static func _what_has_happened_is_no_action(picker: ACEPickerDialog, root: Node, script_path: String) -> bool:
+	var pins: Array = []
+	picker.open("new_event", false, null)
+	for typed: String in ["destroyed", "removed", "deleted", "player is destroyed", "when destroyed"]:
+		pins.append(["Add event: %s" % typed, _highlighted(picker, typed), "Core::OnExitTree"])
+		for selected: bool in [false, true]:
+			pins.append(["quick add: %s, an event selected: %s" % [typed, selected],
+				_written(picker, root, script_path, selected, typed).contains("queue_free"), false])
+	for typed: String in ["coin destroyed", "coin removed", "spawned"]:
+		_highlighted(picker, typed)
+		pins.append(["Add event highlights no action for %s" % typed, picker._selected_definition != null
+			and picker._selected_definition.ace_type == ACEDefinition.ACEType.ACTION, false])
+	pins.append(["destroy still is the action", _highlighted(picker, "destroy"), "Core::QueueFree"])
+	return SUPPORT.pins(NAME, pins)
+
+
+## A typed percentage goes into the field that is one. A row with no such field is not highlighted for it.
+static func _a_percentage_is_written(picker: ACEPickerDialog, root: Node, script_path: String) -> bool:
+	var pins: Array = []
+	for row: Array in [["random chance 50%", "50"], ["10% chance", "10"], ["12.5% chance", "12.5"]]:
+		pins.append(["quick add: %s" % row[0], _written(picker, root, script_path, false, row[0])
+			.contains("if randf() < %s / 100.0:" % row[1]), true])
+	pins.append(["quick add: set master volume 50%",
+		_written(picker, root, script_path, true, "set master volume 50%").contains("clampf(50 / 100.0"), true])
+	for typed: String in ["50/50 chance", "set speed 50%", "speed above 50%"]:
+		pins.append(["quick add writes no other number for %s" % typed, _written(picker, root, script_path, false, typed), ""])
+	return SUPPORT.pins(NAME, pins)
+
+
+## "this" and "node" are the sheet's own node, and a word that only describes a place in a row's name does
+## not make it the row for that word.
+static func _this_node_and_free(picker: ACEPickerDialog, root: Node, script_path: String) -> bool:
+	var pins: Array = []
+	for typed: String in ["delete this", "remove this", "destroy this", "delete node", "remove the node",
+			"destroy the node", "delete this node", "free"]:
+		pins.append(["quick add: %s" % typed, _written(picker, root, script_path, true, typed), "queue_free()"])
+	picker.open("append_action", false, null)
+	for row: Array in [["free", "Core::QueueFree"], ["hide this", "Core::HideNode"], ["free spot", "Core::SpawnInFreeSpot"],
+			["instantiate in a free spot", "Core::SpawnInFreeSpot"], ["add node", "Core::AddNewNodeInto"]]:
+		pins.append([row[0], _highlighted(picker, row[0]), row[1]])
+	return SUPPORT.pins(NAME, pins)
+
+
+## What is made need not be in the project, even when its name is a word of some row or a class of Godot's,
+## and a number beside it is neither a scene nor a place.
+static func _what_is_made_may_be_called_anything(picker: ACEPickerDialog, root: Node, script_path: String) -> bool:
+	var pins: Array = []
+	var spawned: String = _written(picker, root, script_path, true, "spawn")
+	for thing: String in ["timer", "label", "button", "sprite", "text", "particles", "floating text", "5 enemies",
+			"3 coins", "10", "timer 5"]:
+		pins.append(["spawn %s" % thing, _written(picker, root, script_path, true, "spawn %s" % thing), spawned])
+	pins.append(["and that is a scene made", spawned.contains(".instantiate()"), true])
+	return SUPPORT.pins(NAME, pins)
+
+
+## A percentage among the words, a flip with no direction, and a signal whose node is not there yet.
 static func _more_ways_of_saying_it(picker: ACEPickerDialog, root: Node) -> bool:
 	var pins: Array = []
 	picker.open("new_event", false, null)
