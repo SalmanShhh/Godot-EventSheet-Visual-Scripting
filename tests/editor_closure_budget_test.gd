@@ -46,7 +46,9 @@ const MEASURED_FILES: int = 284
 ## Raised by 200 for a .tres compared by what it holds before it is called changed outside, Godot kept from
 ## writing one that did change, a non-UTF-8 script held read-only and a recovered sheet answered when saved,
 ## all in files of the set.
-const MEASURED_LINES: int = 159460
+## Raised by 840 for a small edit to an opened file changing only its own lines, and a region drawn around
+## events being written inside their function: where each goes is asked by the compiler, the lift and the dock.
+const MEASURED_LINES: int = 160300
 ## How far past the measured figure the closure may grow before the test fails. Room for
 ## ordinary growth of the files already in the set; not room for a new subtree. A flat margin, not a
 ## percentage, so the next overrun is caught while it is still small.
