@@ -25,11 +25,13 @@ static func slot(lines: PackedStringArray, exported: bool, group: String = "") -
 	var group_open: String = ""
 	var members_seen: bool = false
 	var annotated: bool = false
+	var node_block: int = -1
 	var index: int = 0
 	while index < lines.size():
 		var line: String = lines[index]
 		# The typed node variables the plugin keeps under the class head are not where the file's own go.
 		if line == NodeVariables.MARKER:
+			node_block = index
 			index += 1
 			while index < lines.size() and lines[index].begins_with("@onready "):
 				index += 1
@@ -77,6 +79,11 @@ static func slot(lines: PackedStringArray, exported: bool, group: String = "") -
 		at = plain_end
 	elif any_export_end >= 0:
 		at = any_export_end
+	# A first exported variable goes above the typed node variables, never under an `@onready` line.
+	if exported and any_export_end < 0 and node_block >= 0 and at >= node_block:
+		at = node_block
+		while at > 0 and lines[at - 1].is_empty():
+			at -= 1
 	var above: String = lines[at - 1] if at > 0 else ""
 	var below: String = lines[at] if at < lines.size() else ""
 	return {
@@ -106,6 +113,9 @@ static func add(sheet: EventSheetResource, declared: LocalVariable) -> void:
 	if rows_read < sheet.events.size():
 		lines.append("func _rows_below() -> void:")
 	var place: Dictionary = slot(lines, declared.exported, str(declared.attributes.get("group", "")))
+	# The typed node variables are written under the class head after this: they go below a first export.
+	if declared.exported and not Array(lines).any(func(line: String) -> bool: return line.begins_with("@export")):
+		sheet.set_meta(NodeVariables.BELOW_EXPORTS_META, true)
 	var at: int = int(place["line"])
 	var row: int = 0
 	while row < rows_read and starts[row + 1] <= at:

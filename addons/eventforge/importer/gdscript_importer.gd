@@ -150,6 +150,8 @@ func _import_typed(source: String, lift: bool, script_path: String) -> EventShee
 		var read: EventSheetResource = _import_spelled(str(typed["text"]), lift, script_path)
 		read.typed_node_variables = true
 		read.node_variable_types = typed["types"]
+		if typed["below_exports"]:
+			read.set_meta(&"__node_block_below_exports", true)
 		if _writes_back(read, source):
 			return read
 	return _import_spelled(source, lift, script_path)

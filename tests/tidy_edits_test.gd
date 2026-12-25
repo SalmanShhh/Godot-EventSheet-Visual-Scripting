@@ -217,6 +217,35 @@ static func run() -> bool:
 				ok = SUPPORT.check(NAME, "a variable added beside a spread statement loads", _loads(written), true) and ok
 				ok = SUPPORT.check(NAME, "and only adds lines", Edits.lines_outside(source.replace("\r\n", "\n"),
 					written.replace("lives", "tidy_edit"), "add export"), 0) and ok
+	# A first exported variable goes above the typed node variables, never under `@onready`.
+	var noded: EventSheetResource = Edits.opened("extends Node\n\n\nfunc _ready() -> void:\n\tpass\n")
+	noded.typed_node_variables = true
+	noded.node_variable_types["$Child"] = "Node"
+	var call_row: RawCodeRow = RawCodeRow.new()
+	call_row.code = "$Child.queue_free()"
+	var ready_event: EventRow = EventRow.new()
+	ready_event.trigger_provider_id = "Core"
+	ready_event.trigger_id = "OnReady"
+	ready_event.actions.append(call_row)
+	EventForgeRowPlace.append(noded, ready_event)
+	for from_table: bool in [false, true]:
+		var with_export: EventSheetResource = noded.duplicate(true)
+		if from_table:
+			with_export.variables["lives"] = {"type": "int", "default": 0, "exported": true, "options": [], "attributes": {}}
+		else:
+			var first_export: LocalVariable = LocalVariable.new()
+			first_export.name = "lives"
+			first_export.type_name = "int"
+			first_export.default_value = 0
+			first_export.exported = true
+			EventForgeRowPlace.add(with_export, first_export)
+		var out: String = str(EventSheetCompiler.echo(with_export).get("output", ""))
+		ok = SUPPORT.check(NAME, "the sheet declares a node variable", out.contains("@onready var "), true) and ok
+		ok = SUPPORT.check(NAME, "first export above the node variables, table %s" % from_table,
+			out.find("@export var lives") >= 0 and out.find("@export var lives") < out.find("@onready var "), true) and ok
+		var reopened: EventSheetResource = Edits.opened(out)
+		ok = SUPPORT.check(NAME, "and the file is still read as typed", reopened.typed_node_variables, true) and ok
+		ok = SUPPORT.check(NAME, "and saves as it stands", Edits.saved(reopened, out), out) and ok
 	# A new event before the first one of its function leaves the head as the file wrote it, and says
 	# the time step the way that head names it.
 	for source: String in [OWN_STEP, OWN_STEP.replace("(dt)", "(delta)").replace("+= dt", "+= delta"),

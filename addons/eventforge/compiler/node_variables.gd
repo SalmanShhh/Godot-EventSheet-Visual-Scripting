@@ -48,6 +48,10 @@ const RESERVED: PackedStringArray = [
 ## written by the compiler: a script that declares a variable of its own by hand, even one that looks the same,
 ## is never read as having typed variables, so its variable stays a variable of its own.
 const MARKER: String = "# Nodes this sheet calls, declared once with their type."
+## Set on a sheet whose exported variables stand above the block: a first export added to a script has to
+## go there, so that it is never under an `@onready` line.
+const BELOW_EXPORTS_META: StringName = &"__node_block_below_exports"
+const CodeScan := preload("res://addons/eventforge/code_scan.gd")
 
 const _PATH: String = "[A-Za-z_][A-Za-z0-9_]*(?:/[A-Za-z_][A-Za-z0-9_]*)*"
 const _DECLARATION: String = "^@onready var ([a-z_][a-z0-9_]*): ([A-Za-z_][A-Za-z0-9_]*) = (\\$" + _PATH + ")$"
@@ -66,7 +70,7 @@ static var _begins_in_string: PackedByteArray = PackedByteArray()
 ## declarations are added under the class head. `types` maps a path as written (`$HudKit`,
 ## `$Skater/Skateboard`) to the class its node wears. Returns where the declarations went (the 0-based line index) and how many lines
 ## were added, so the caller can move its source map; zero lines when nothing changed.
-static func apply(lines: PackedStringArray, types: Dictionary) -> Vector2i:
+static func apply(lines: PackedStringArray, types: Dictionary, below_exports: bool = false) -> Vector2i:
 	if types.is_empty():
 		return Vector2i.ZERO
 	var extends_at: int = _extends_line(lines)
@@ -99,6 +103,8 @@ static func apply(lines: PackedStringArray, types: Dictionary) -> Vector2i:
 			line = line.substr(0, found_all[at].get_start()) + str(names[path]) + line.substr(found_all[at].get_end() - 1)
 		lines[index] = line
 	var insert_at: int = _head_end(lines, extends_at)
+	if below_exports:
+		insert_at = _exports_end(lines, insert_at)
 	var block: PackedStringArray = PackedStringArray(["", MARKER])
 	for path: String in used:
 		block.append("@onready var %s: %s = %s" % [names[path], types[path], path])
@@ -124,7 +130,7 @@ static func write_into(lines: PackedStringArray, sheet: EventSheetResource, sour
 			types[path] = from_rows[path]
 	for path: Variant in conflicts:
 		types.erase(path)
-	var placed: Vector2i = apply(lines, types)
+	var placed: Vector2i = apply(lines, types, sheet.has_meta(BELOW_EXPORTS_META))
 	if placed.y <= 0:
 		return
 	for entry: Variant in source_map:
@@ -149,6 +155,24 @@ static func _head_end(lines: PackedStringArray, extends_at: int) -> int:
 	return at
 
 
+## The line after the last exported declaration that stands from `at` on, else `at`.
+static func _exports_end(lines: PackedStringArray, at: int) -> int:
+	var end: int = at
+	var index: int = at
+	var annotated: bool = false
+	while index < lines.size():
+		var line: String = lines[index]
+		if line.is_empty() or line.begins_with("##"):
+			index += 1
+		elif line.begins_with("@export") or (annotated and line.begins_with("var ")):
+			annotated = line.begins_with("@export") and not " var " in line
+			index = CodeScan.statement_end(lines, index)
+			end = index
+		else:
+			break
+	return end
+
+
 static func _extends_line(lines: PackedStringArray) -> int:
 	for index: int in range(lines.size()):
 		if lines[index].begins_with("extends "):
@@ -167,8 +191,14 @@ static func expand(source: String) -> Dictionary:
 	if extends_at < 0:
 		return {}
 	var at: int = _head_end(lines, extends_at)
+	var below_exports: bool = false
 	if at + 1 >= lines.size() or not lines[at].is_empty() or lines[at + 1] != MARKER:
-		return {}
+		var after_exports: int = _exports_end(lines, at)
+		if after_exports == at or after_exports + 1 >= lines.size() or not lines[after_exports].is_empty() \
+				or lines[after_exports + 1] != MARKER:
+			return {}
+		at = after_exports
+		below_exports = true
 	var paths: Dictionary = {}
 	var types: Dictionary = {}
 	var cursor: int = at + 2
@@ -196,7 +226,7 @@ static func expand(source: String) -> Dictionary:
 		for use_at: int in range(uses.size() - 1, -1, -1):
 			line = line.substr(0, uses[use_at].get_start()) + str(paths[uses[use_at].get_string(1)]) + line.substr(uses[use_at].get_end())
 		kept[index] = line
-	return {"text": "\n".join(kept), "types": types}
+	return {"text": "\n".join(kept), "types": types, "below_exports": below_exports}
 
 
 ## The classes a sheet's rows call behaviours on: a row that carries the call as its own line

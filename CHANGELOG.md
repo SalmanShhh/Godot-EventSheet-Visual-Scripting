@@ -54,6 +54,9 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Looks is a plain list, one line each. Min, Max and Step are in the main window when the look is a slider. The preview box, headings and sentence are gone; Godot's Inspector shows the result.
 - A variable's name is no longer translated in the look preview.
 
+### Fixed: a first exported variable is not written under the generated @onready lines
+
+
 ### Changed: Add Variable and Edit Variable are one plain form
 
 - Name, Type, Value, Description, Inspector and the line of Code. Look, Group, Belongs to, Keyword, Multiplayer and On change are behind Advanced, which opens by itself on a variable that uses one of them. The window no longer scrolls, and Add waits until what you typed can be added.
