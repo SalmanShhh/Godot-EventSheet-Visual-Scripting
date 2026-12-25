@@ -12094,3 +12094,13 @@ Stealth Guard,潜入ゲームの見張り
 Boss Fight,ボス戦
 Mission Timer,ミッションタイマー
 Custom Resource,カスタムリソース
+Changes:,変更:
+%s (this sheet),%s（このシート）
+"Left as it is, in quotes: %s",引用符内のためそのまま: %s
+"Includes this sheet: rewritten and saved, not undone by Ctrl+Z",このシートを取り込んでいます: 書き換えて保存し、Ctrl+Z では戻りません
+%d value(s) stored under this name,この名前で保存された値: %d 件
+%d row(s) left as they are: they may mean something else,%d 行はそのまま: 別のものを指す可能性があります
+Not listed: %d file(s) of the shipped behaviours,一覧にない同梱ビヘイビアのファイル: %d 件
+%d other sheet(s) are saved at once. Ctrl+Z does not undo that.,他の %d シートはすぐに保存されます。Ctrl+Z では戻りません。
+%d other file(s) use this name and are not changed.,他の %d ファイルもこの名前を使っていますが、変更されません。
+%d scene or resource file(s) are not changed: see the list.,%d 件のシーンまたはリソースは変更されません: 一覧を参照。

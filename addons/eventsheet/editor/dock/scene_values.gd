@@ -84,6 +84,23 @@ static func scan(scripts: Array, old_name: String, new_name: String,
 	return result
 
 
+## Which of `paths`, already known to store a value under `old_name`, already store one under `new_name`
+## too, as {path: why}: a rename leaves those as they are. Reads only those files.
+static func clashes(paths: Array, scripts: Array, old_name: String, new_name: String) -> Dictionary:
+	var found: Dictionary = {}
+	if new_name.is_empty() or new_name == old_name or scripts.is_empty():
+		return found
+	var context: Dictionary = {"scripts": scripts, "memo": {}, "busy": {}}
+	for path: String in paths:
+		# A binary file has no text to read, and is listed as left already.
+		if not TEXT_EXTENSIONS.has(path.get_extension().to_lower()):
+			continue
+		var why: String = str(_values_in(_analyse(path, context), old_name, new_name)["why"])
+		if not why.is_empty():
+			found[path] = why
+	return found
+
+
 ## How many scene and resource files a scan reads, for the line that says it is looking.
 static func file_count() -> int:
 	var text_files: PackedStringArray = PackedStringArray()

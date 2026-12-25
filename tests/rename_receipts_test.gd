@@ -281,11 +281,29 @@ static func _test_the_receipt_lists_the_files_it_writes() -> bool:
 		EventSheetRenameRefactor.done_text(4, PackedStringArray(["pause.tres", "bars.tres"])),
 		"4 row(s) renamed - one Ctrl+Z takes back this sheet's rows. Also written and saved, which Ctrl+Z does not undo: pause.tres, bars.tres.") and ok
 	ok = _test_rename_everywhere_can_be_cancelled() and ok
+	ok = _test_a_scene_that_holds_both_names() and ok
 	return ok
 
 
+## A scene already holding a value under the new name is left by the rename, so the window can say so
+## before the button is pressed; a scene that does not is written.
+static func _test_a_scene_that_holds_both_names() -> bool:
+	var values: GDScript = load("res://addons/eventsheet/editor/dock/scene_values.gd")
+	var scripts: Array = [{"path": "res://zq_guard.gd", "uid": ""}]
+	var paths: Array = []
+	for held: String in ["zq_points = 6\n", ""]:
+		var path: String = SUPPORT.own_path("zq_both_%d.tscn" % paths.size())
+		var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+		file.store_string("[gd_scene format=3]\n\n[ext_resource type=\"Script\" path=\"res://zq_guard.gd\" id=\"1\"]\n\n"
+			+ "[node name=\"Guard\" type=\"Node\"]\nscript = ExtResource(\"1\")\nzq_health = 5\n" + held)
+		file.close()
+		paths.append(path)
+	return _check("only the scene that holds both names is one the rename leaves",
+		(values.clashes(paths, scripts, "zq_health", "zq_points") as Dictionary).keys(), [paths[0]])
+
+
 ## A variable's Rename opens the same receipt a function's does: a way out that changes nothing, the
-## declaration listed first, a refused name said out loud at the foot, and the button running the one
+## declaration listed first, a refused name said under the box, and the button running the one
 ## rename writer, then the small receipt naming where it landed.
 static func _test_rename_everywhere_can_be_cancelled() -> bool:
 	var dock: EventSheetDock = EventSheetEditor.new() as EventSheetDock
@@ -302,19 +320,20 @@ static func _test_rename_everywhere_can_be_cancelled() -> bool:
 	var cancel: Array = dialog.find_children("*", "Button", true, false).filter(
 		func(button: Button) -> bool: return button.text == "Cancel")
 	var ok: bool = _check("the variable opens the receipt, with Cancel, and Rename waits for a new name",
-		[dialog.title, cancel.size(), dialog.get_ok_button().disabled, receipt._strip.tone],
-		["Rename zq_meter", 1, true, ""])
+		[dialog.title, cancel.size(), dialog.get_ok_button().disabled, receipt._problem.visible],
+		["Rename zq_meter", 1, true, false])
 	receipt._name_edit.text = "2bad"
 	receipt._name_edit.text_changed.emit("2bad")
-	ok = _check("a refused name says why at the foot, in the error voice",
-		[receipt._strip.body_label.text, receipt._strip.tone, dialog.get_ok_button().disabled],
+	ok = _check("a refused name says why under the box, in the error voice",
+		[receipt._problem.text, receipt._problem.tone, dialog.get_ok_button().disabled],
 		["\"2bad\" is not a valid identifier.", "error", true]) and ok
 	receipt._name_edit.text = "zq_gauge"
 	receipt._name_edit.text_changed.emit("zq_gauge")
-	ok = _check("a good name lists the declaration first and shows the line it writes",
-		[Array(EventSheetRenameReceipt.row_lines(dock._current_sheet, "zq_meter", "zq_gauge")),
-			receipt._strip.in_code_value.text, dialog.get_ok_button().disabled],
-		[["var zq_meter → var zq_gauge", "print(zq_meter) → print(zq_gauge)"], "var zq_gauge", false]) and ok
+	var own: TreeItem = receipt._tree.get_root().get_first_child()
+	ok = _check("a good name lists the declaration first, ticked, under this sheet",
+		[own.get_children().map(func(item: TreeItem) -> Array: return [item.get_text(0), item.is_checked(0), item.is_editable(0)]),
+			own.is_checked(0), dialog.get_ok_button().disabled],
+		[[["var zq_meter → var zq_gauge", true, false], ["print(zq_meter) → print(zq_gauge)", true, false]], true, false]) and ok
 	receipt.confirm()
 	ok = _check("and the button renames the declaration and the row",
 		[dock._current_sheet.variables.keys(), (dock._current_sheet.events[0] as RawCodeRow).code],

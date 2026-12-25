@@ -12094,3 +12094,13 @@ Stealth Guard,Garde d'infiltration
 Boss Fight,Combat de boss
 Mission Timer,Minuteur de mission
 Custom Resource,Ressource personnalisée
+Changes:,Modifications :
+%s (this sheet),%s (cette feuille)
+"Left as it is, in quotes: %s","Laissé tel quel, entre guillemets : %s"
+"Includes this sheet: rewritten and saved, not undone by Ctrl+Z","Inclut cette feuille : réécrit et enregistré, Ctrl+Z ne l'annule pas"
+%d value(s) stored under this name,%d valeur(s) enregistrée(s) sous ce nom
+%d row(s) left as they are: they may mean something else,%d ligne(s) laissée(s) telles quelles : elles peuvent désigner autre chose
+Not listed: %d file(s) of the shipped behaviours,Non listés : %d fichier(s) des comportements fournis
+%d other sheet(s) are saved at once. Ctrl+Z does not undo that.,%d autre(s) feuille(s) enregistrée(s) aussitôt. Ctrl+Z ne l'annule pas.
+%d other file(s) use this name and are not changed.,%d autre(s) fichier(s) utilisent ce nom et ne sont pas modifiés.
+%d scene or resource file(s) are not changed: see the list.,%d fichier(s) de scène ou de ressource non modifié(s) : voir la liste.

@@ -12094,3 +12094,13 @@ Stealth Guard,Стражник для стелса
 Boss Fight,Битва с боссом
 Mission Timer,Таймер задания
 Custom Resource,Пользовательский ресурс
+Changes:,Изменения:
+%s (this sheet),%s (этот лист)
+"Left as it is, in quotes: %s","Остаётся как есть, в кавычках: %s"
+"Includes this sheet: rewritten and saved, not undone by Ctrl+Z","Включает этот лист: переписывается и сохраняется, Ctrl+Z это не отменяет"
+%d value(s) stored under this name,Значений под этим именем: %d
+%d row(s) left as they are: they may mean something else,Строк без изменений: %d — они могут означать другое
+Not listed: %d file(s) of the shipped behaviours,Не показаны: файлы встроенных поведений: %d
+%d other sheet(s) are saved at once. Ctrl+Z does not undo that.,Другие листы (%d) сохраняются сразу. Ctrl+Z это не отменит.
+%d other file(s) use this name and are not changed.,Это имя есть и в других файлах (%d); они не меняются.
+%d scene or resource file(s) are not changed: see the list.,Файлы сцен или ресурсов без изменений: %d — см. список.

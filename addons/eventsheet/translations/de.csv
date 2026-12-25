@@ -12094,3 +12094,13 @@ Stealth Guard,Schleichwache
 Boss Fight,Bosskampf
 Mission Timer,Missionsuhr
 Custom Resource,Eigene Ressource
+Changes:,Änderungen:
+%s (this sheet),%s (dieses Blatt)
+"Left as it is, in quotes: %s","Bleibt so, in Anführungszeichen: %s"
+"Includes this sheet: rewritten and saved, not undone by Ctrl+Z","Bindet dieses Blatt ein: wird umgeschrieben und gespeichert, Strg+Z nimmt das nicht zurück"
+%d value(s) stored under this name,%d Wert(e) unter diesem Namen gespeichert
+%d row(s) left as they are: they may mean something else,%d Zeile(n) bleiben so: sie können etwas anderes meinen
+Not listed: %d file(s) of the shipped behaviours,Nicht aufgeführt: %d Datei(en) der mitgelieferten Verhalten
+%d other sheet(s) are saved at once. Ctrl+Z does not undo that.,%d weitere(s) Blatt/Blätter werden sofort gespeichert. Strg+Z nimmt das nicht zurück.
+%d other file(s) use this name and are not changed.,%d weitere Datei(en) verwenden diesen Namen und bleiben unverändert.
+%d scene or resource file(s) are not changed: see the list.,%d Szenen- oder Ressourcendatei(en) bleiben unverändert: siehe Liste.

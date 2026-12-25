@@ -112,7 +112,6 @@ static func _test_dialogs_are_found() -> bool:
 		"res://addons/eventsheet/editor/dock/paste_special_dialog.gd",
 		"res://addons/eventsheet/editor/dock/project_find.gd",
 		"res://addons/eventsheet/editor/dock/quick_prompt_dialogs.gd",
-		"res://addons/eventsheet/editor/dock/rename_receipt.gd",
 		"res://addons/eventsheet/editor/dock/repeated_rows.gd",
 		"res://addons/eventsheet/editor/dock/sheet_diff.gd",
 		"res://addons/eventsheet/editor/dock/sheet_map_panel.gd",

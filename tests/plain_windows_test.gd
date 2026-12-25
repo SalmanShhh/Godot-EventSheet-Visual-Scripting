@@ -16,17 +16,18 @@ const TALLEST := 720.0
 const CHROME := 90.0
 
 ## The most words each window may show before anything is typed.
-const WORD_LIMITS: Dictionary = {"Welcome": 45, "Replace Object References": 8, "Parameters": 30, "Start": 6}
+const WORD_LIMITS: Dictionary = {"Welcome": 45, "Replace Object References": 8, "Parameters": 30, "Start": 6,
+	"Rename receipt": 6}
 
 ## Every window that did not keep the rules when they were written, and is not redone yet.
 const NOT_YET_REDONE: Array[String] = [
 	"Theme Editor", "Saving your game", "Words", "Docs Housekeeping", "Inspector Designer",
-	"Lift Workbench", "Project View", "Rename receipt", "Optimise this sheet",
+	"Lift Workbench", "Project View", "Optimise this sheet",
 	"Your game in other languages", "Add variable", "Scripts in event sheets", "Create function",
 	"States", "Sheet Type", "Tidy behaviours",
 ]
 ## How long that list was at its longest.
-const MOST_NOT_REDONE := 16
+const MOST_NOT_REDONE := 15
 
 
 static func run() -> bool:
@@ -70,7 +71,25 @@ static func run() -> bool:
 	start._fill()
 	ok = _measure("Start", start._window) and ok
 	dock.free()
+	ok = _rename() and ok
 	host.free()
+	return ok
+
+
+## Rename over a variable, opened the way the dock opens it.
+static func _rename() -> bool:
+	var dock: EventSheetDock = EventSheetEditor.new() as EventSheetDock
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.host_class = "CharacterBody2D"
+	sheet.custom_class_name = "ZzPlainWindowPatrol"
+	sheet.behavior_mode = true
+	# Spelled in two halves, so no file of the project (this one included) is a caller of it.
+	var unused: String = "zq_" + "nowhere"
+	sheet.variables = {unused: {"type": "int", "default": 0}}
+	dock.setup(sheet)
+	dock.open_rename_receipt(unused)
+	var ok: bool = _measure("Rename receipt", dock._rename_receipt._dialog)
+	dock.free()
 	return ok
 
 

@@ -12094,3 +12094,13 @@ Stealth Guard,潜行守卫
 Boss Fight,首领战
 Mission Timer,任务计时器
 Custom Resource,自定义资源
+Changes:,更改：
+%s (this sheet),%s（本表）
+"Left as it is, in quotes: %s",引号内，保持原样：%s
+"Includes this sheet: rewritten and saved, not undone by Ctrl+Z",包含本表：将改写并保存，Ctrl+Z 无法撤销
+%d value(s) stored under this name,以此名称存储的值：%d 个
+%d row(s) left as they are: they may mean something else,%d 行保持原样：可能指别的东西
+Not listed: %d file(s) of the shipped behaviours,未列出：随附行为的文件 %d 个
+%d other sheet(s) are saved at once. Ctrl+Z does not undo that.,另外 %d 个表将立即保存。Ctrl+Z 无法撤销。
+%d other file(s) use this name and are not changed.,另有 %d 个文件使用此名称，不会更改。
+%d scene or resource file(s) are not changed: see the list.,%d 个场景或资源文件未更改：见列表。

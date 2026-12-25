@@ -4,6 +4,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: Rename is one field and one list of changes
+
+- New name, then a tree of every match grouped by file. A ticked line is written by Rename; an unticked one is named and left as it is (another file that uses the name, a mention inside quotes, a scene that cannot be rewritten). The same matches are renamed as before.
+- Each match is shown as the line of code it changes. What cannot be undone or would break is one short line under the tree, and a scene that already holds the new name is unticked before you press Rename.
+
 ### Changed: the Start window is a plain Godot window
 
 - It is titled Event Sheets and has three tabs: New, Recent and Learn. New is a filter over one tree of every starter and showcase, each with a short line beside it and the longer words in its tooltip. The main button reads Create or Open for the picked row and is off when nothing is.

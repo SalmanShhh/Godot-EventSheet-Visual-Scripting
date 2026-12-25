@@ -40,17 +40,20 @@ const FUNCTION_LOCKS := preload("res://addons/eventsheet/editor/interaction/func
 ## Reads the project's scenes and resources as text: loaded by path, only when a variable rename opens.
 const SCENE_VALUES_PATH: String = "res://addons/eventsheet/editor/dock/scene_values.gd"
 
+## The least width of the window and of its Changes tree's height, at 1x.
+const WINDOW_WIDTH := 480.0
+const TREE_HEIGHT := 236.0
+## More other files than this are listed folded: one line each.
+const FILES_SHOWN_OPEN := 5
+
 var _dock: Node = null
-var _dialog: AcceptDialog = null
+var _dialog: ConfirmationDialog = null
 var _name_edit: LineEdit = null
-var _summary_label: Label = null
-## The foot that says what the field wants, why a typed name is refused, and the line it writes.
-var _strip: EventSheetPopupUI.HelpStrip = null
-var _rows_list: ItemList = null
-var _mentions_card: Control = null
-var _mentions_list: ItemList = null
-var _elsewhere_card: Control = null
-var _elsewhere_list: ItemList = null
+## What is wrong with the typed name, one line under it. Hidden while nothing is.
+var _problem: EventSheetPopupUI.StateNote = null
+var _changes_label: Label = null
+## Every match, grouped by file. Ticked is what the button writes; unticked is named and left.
+var _tree: Tree = null
 var _old_name: String = ""
 ## The other files that call this name, read ONCE when the dialog opens rather than per keystroke -
 ## the walk imports every project script that mentions the word, which is not a thing to do while
@@ -64,17 +67,15 @@ var _finding: Dictionary = {}
 ## Re-read whenever the typed name changes, because a name nothing over there says is a file this
 ## will not write.
 var _includers: PackedStringArray = PackedStringArray()
-var _includers_card: Control = null
-var _includers_list: ItemList = null
 ## The scenes and resources that store a value for the variable being renamed: found once, when the
 ## window opens, by reading their text (nothing is loaded). They are rewritten with the rename, in the
-## same undo step, except the ones listed in the second card, which are named and left as they are.
+## same undo step, except the ones listed unticked, which are left as they are.
 var _scene_scan: Dictionary = {}
 var _scenes_note: Label = null
-var _scenes_card: Control = null
-var _scenes_list: ItemList = null
-var _scenes_left_card: Control = null
-var _scenes_left_list: ItemList = null
+## The short warnings under the tree, one line each, shown only when they apply.
+var _saved_at_once_note: EventSheetPopupUI.StateNote = null
+var _callers_note: EventSheetPopupUI.StateNote = null
+var _scenes_left_note: EventSheetPopupUI.StateNote = null
 ## Shown when the variable has a Save choice: what the rename does to values players already saved,
 ## and the one-time fallback read that keeps them loading.
 var _saved_box: Control = null
@@ -104,9 +105,10 @@ func open(function_name: String, typed: String = "") -> void:
 	_keep_old.button_pressed = false
 	_name_edit.editable = true
 	_name_edit.text = typed if not typed.is_empty() else _old_name
+	_scene_scan = {}
 	_fill()
 	if _dock.is_inside_tree():
-		EventSheetWindowPlacement.popup_centered(_dialog, Vector2i(int(EventSheetPalette.scaled_f(720.0)), int(EventSheetPalette.scaled_f(560.0))))
+		EventSheetPopupUI.popup_fitted(_dialog)
 		_name_edit.grab_focus()
 		_name_edit.select_all()
 	_look_through_scenes()
@@ -124,12 +126,13 @@ func open_for_finding(finding: Dictionary) -> void:
 	_left_out = 0
 	_build_dialog()
 	_scene_scan = {}
-	_draw_scenes()
+	_keep_old.button_pressed = false
+	_scenes_note.visible = false
 	_name_edit.text = str(finding.get("to", ""))
 	_name_edit.editable = false
 	_fill()
 	if _dock.is_inside_tree():
-		EventSheetWindowPlacement.popup_centered(_dialog, Vector2i(int(EventSheetPalette.scaled_f(720.0)), int(EventSheetPalette.scaled_f(420.0))))
+		EventSheetPopupUI.popup_fitted(_dialog)
 
 
 ## Every row of one sheet that says `old_name`, as the words it says now beside the words it would
@@ -180,6 +183,38 @@ static func mention_lines(sheet: EventSheetResource, old_name: String) -> Packed
 static func _only_in_text(line: String, old_name: String) -> bool:
 	var probe: String = old_name + "_renamed"
 	return EventSheetRefactor.rename_in_code(line, old_name, probe) == line
+
+
+## The same matches as row_lines, one for one, each spoken as the line of code its row writes: a match
+## held in one value of a row reads as the bare name otherwise, four times over. A match whose row has no
+## line of its own keeps the words row_lines gave it.
+static func shown_lines(sheet: EventSheetResource, old_name: String, new_name: String) -> PackedStringArray:
+	var lines: PackedStringArray = row_lines(sheet, old_name, new_name)
+	var rows: Array = []
+	for reference: Dictionary in EventSheetFindReferences.find_in_sheet(sheet, old_name):
+		var before: String = str(reference.get("preview", "")).strip_edges()
+		if not before.is_empty() and not _only_in_text(before, old_name):
+			rows.append(reference.get("row", null))
+	if rows.is_empty():
+		return lines
+	var echo: Dictionary = EventSheetCompiler.echo(sheet)
+	var code: PackedStringArray = str(echo.get("output", "")).split("\n")
+	var source_map: Array = echo.get("source_map", []) as Array
+	var taken: Dictionary = {}
+	var first: int = lines.size() - rows.size()
+	for index: int in rows.size():
+		if not (rows[index] is Resource):
+			continue
+		var span: Vector2i = EventSheetLineRowMapper.range_for_resource(source_map, rows[index] as Resource)
+		for line_number: int in range(maxi(span.x, 1), mini(span.y, code.size()) + 1):
+			var said: String = code[line_number - 1].strip_edges()
+			var after: String = EventSheetRefactor.rename_in_code(said, old_name, new_name)
+			if taken.has(line_number) or EventSheetRefactor.rename_in_code(said, old_name, old_name + "_renamed") == said:
+				continue
+			taken[line_number] = true
+			lines[first + index] = "%s → %s" % [said, after]
+			break
+	return lines
 
 
 ## The node half of the same receipt: the reference as the rows write it, the reference they would
@@ -248,8 +283,7 @@ static func _refers_to(text: String, markers: PackedStringArray) -> bool:
 	return false
 
 
-## The list under "Named and left exactly as they are" - one line per other file, with the reason it
-## is not being rewritten said once at the top of the card rather than repeated on every line.
+## One line per other file that says the name and is left exactly as it is, with its count.
 static func elsewhere_lines(others: Array[Dictionary]) -> PackedStringArray:
 	var lines: PackedStringArray = PackedStringArray()
 	for entry: Dictionary in others:
@@ -258,8 +292,7 @@ static func elsewhere_lines(others: Array[Dictionary]) -> PackedStringArray:
 	return lines
 
 
-## The list under "Also written, and saved" - one line per sheet that includes this one and says the
-## name. These are the files the button writes OUTSIDE this sheet's undo step, so they are named
+## One line per sheet that includes this one and says the name. These are the files the button writes OUTSIDE this sheet's undo step, so they are named
 ## rather than counted.
 static func includer_lines(includers: PackedStringArray) -> PackedStringArray:
 	var lines: PackedStringArray = PackedStringArray()
@@ -268,7 +301,7 @@ static func includer_lines(includers: PackedStringArray) -> PackedStringArray:
 	return lines
 
 
-## The one sentence above the lists: who calls this name, how much of it moves, and what is written
+## The one sentence behind the Changes label: who calls this name, how much of it moves, and what is written
 ## outside this sheet. It leads with the files because that is the fact a reader is deciding on -
 ## "am I about to break enemy.gd" - and it ends with the part that is not about undo, because a
 ## closed sheet this rewrites is saved to disk and Ctrl+Z here does not reach it.
@@ -350,109 +383,199 @@ func _point_the_nodes(new_reference: String) -> void:
 func _build_dialog() -> void:
 	if _dialog != null:
 		return
-	var parts: Dictionary = EventSheetPopupUI.panel_window("", Vector2i.ZERO, _dock,
-		EventSheetL10n.translate("Rename"), confirm, true)
-	_dialog = parts["window"]
-	var content: VBoxContainer = parts["box"]
+	_dialog = ConfirmationDialog.new()
+	_dialog.visible = false
+	_dialog.ok_button_text = EventSheetL10n.translate("Rename")
+	_dialog.confirmed.connect(confirm)
+	_dock.add_child(_dialog)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.custom_minimum_size.x = EventSheetPalette.scaled_f(WINDOW_WIDTH)
+	_dialog.add_child(box)
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	box.add_child(grid)
+	var name_label: Label = Label.new()
+	name_label.text = EventSheetL10n.translate("New name") + ":"
+	grid.add_child(name_label)
 	_name_edit = LineEdit.new()
+	_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name_edit.text_changed.connect(func(_text: String) -> void: _fill())
-	content.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("New name"), _name_edit))
-	_summary_label = EventSheetPopupUI.hint_label("")
-	content.add_child(_summary_label)
-	_rows_list = EventSheetPopupUI.sized_list(170.0)
-	content.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("What will be rewritten"), _rows_list))
-	_mentions_list = EventSheetPopupUI.sized_list(50.0)
-	_mentions_card = EventSheetPopupUI.titled_card(
-		EventSheetL10n.translate("Text that mentions the name - left as it is"), _mentions_list)
-	content.add_child(_mentions_card)
-	_elsewhere_list = EventSheetPopupUI.sized_list(90.0)
-	_elsewhere_card = EventSheetPopupUI.titled_card(
-		EventSheetL10n.translate("Named and left exactly as they are - the index answers by name, so a file here may be calling something else"),
-		_elsewhere_list)
-	content.add_child(_elsewhere_card)
-	_includers_list = EventSheetPopupUI.sized_list(60.0)
-	_includers_card = EventSheetPopupUI.titled_card(
-		EventSheetL10n.translate("Also written, and saved - these sheets include this one, so Ctrl+Z here does not undo them"),
-		_includers_list)
-	content.add_child(_includers_card)
-	_scenes_note = EventSheetPopupUI.hint_label("")
-	content.add_child(_scenes_note)
-	_scenes_list = EventSheetPopupUI.sized_list(70.0)
-	_scenes_card = EventSheetPopupUI.titled_card(
-		EventSheetL10n.translate("Scenes and resources that store a value for it - renamed with it, so every value is kept, and Ctrl+Z puts them back"),
-		_scenes_list)
-	content.add_child(_scenes_card)
-	_scenes_left_list = EventSheetPopupUI.sized_list(50.0)
-	_scenes_left_card = EventSheetPopupUI.titled_card(
-		EventSheetL10n.translate("Not changed - what to do is on each line"),
-		_scenes_left_list)
-	content.add_child(_scenes_left_card)
+	grid.add_child(_name_edit)
+	_dialog.register_text_enter(_name_edit)
+	_name_edit.keep_editing_on_text_submit = true
+	var under: Control = Control.new()
+	under.visible = false
+	grid.add_child(under)
+	_problem = _line_note()
+	grid.add_child(_problem)
+	_problem.visibility_changed.connect(func() -> void: under.visible = _problem.visible)
+	_changes_label = EventSheetPopupUI.section_header(EventSheetL10n.translate("Changes:"))
+	_changes_label.mouse_filter = Control.MOUSE_FILTER_STOP
+	box.add_child(_changes_label)
+	_tree = Tree.new()
+	_tree.hide_root = true
+	var theme: Theme = EventSheetPopupUI.editor_theme()
+	if theme != null and theme.has_stylebox("panel", "TreeSecondary"):
+		_tree.theme_type_variation = &"TreeSecondary"
+	# Every word in it is already the reader's: names and code are never translated.
+	_tree.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_tree.custom_minimum_size.y = EventSheetPalette.scaled_f(TREE_HEIGHT)
+	_tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# A tick that cannot be clicked greys its whole line too, so the words are given their colour back.
+	_tree.add_theme_color_override("font_disabled_color", theme.get_color("font_color", "Tree")
+		if theme != null and theme.has_color("font_color", "Tree") else EventSheetPopupUI.text_color())
+	box.add_child(_tree)
+	_scenes_note = Label.new()
+	_scenes_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_scenes_note.custom_minimum_size.x = EventSheetPalette.scaled_f(WINDOW_WIDTH)
+	_scenes_note.visible = false
+	box.add_child(_scenes_note)
+	_saved_at_once_note = _line_note()
+	box.add_child(_saved_at_once_note)
+	_callers_note = _line_note()
+	box.add_child(_callers_note)
+	_scenes_left_note = _line_note()
+	box.add_child(_scenes_left_note)
 	var saved_column: VBoxContainer = VBoxContainer.new()
-	_saved_note = EventSheetPopupUI.StateNote.new()
+	_saved_note = _line_note()
 	saved_column.add_child(_saved_note)
 	_keep_old = CheckBox.new()
 	_keep_old.text = EventSheetL10n.translate("Keep loading the old name")
-	_keep_old.tooltip_text = EventSheetL10n.translate("The save code reads the old name once, while the new name has nothing saved yet. It is plain code at the end of the script.")
+	_keep_old.tooltip_text = EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate("The save code reads the old name once, while the new name has nothing saved yet. It is plain code at the end of the script."))
 	saved_column.add_child(_keep_old)
-	_saved_box = EventSheetPopupUI.titled_card(EventSheetL10n.translate("Saved values"), saved_column)
-	content.add_child(_saved_box)
-	_strip = EventSheetPopupUI.help_strip()
-	content.add_child(_strip)
-	EventSheetL10n.apply_to(_dialog)
+	_saved_box = saved_column
+	box.add_child(_saved_box)
 
 
-## Draws the receipt for the name currently typed. What is shown is what would land: the list and the
+func _line_note() -> EventSheetPopupUI.StateNote:
+	var note: EventSheetPopupUI.StateNote = EventSheetPopupUI.StateNote.new(EventSheetPalette.scaled_f(WINDOW_WIDTH - 80.0))
+	note.plain = true
+	return note
+
+
+## Draws the matches for the name currently typed. What is ticked is what would land: the tree and the
 ## button read the same sheet and the same two names.
 func _fill() -> void:
 	_dialog.title = EventSheetL10n.translate("Rename %s") % _old_name
 	var new_name: String = _name_edit.text.strip_edges()
+	var node_gesture: bool = _is_node_gesture()
 	var lines: PackedStringArray = node_lines(_dock._current_sheet, _old_name, new_name) \
-		if _is_node_gesture() else row_lines(_dock._current_sheet, _old_name, new_name)
-	_rows_list.clear()
-	for line: String in lines:
-		_rows_list.add_item(line)
-		# A long sentence is wider than the list; the tooltip carries the whole of it so nothing the
-		# receipt promises to say is only half-said.
-		_rows_list.set_item_tooltip(_rows_list.item_count - 1, line)
-	_mentions_list.clear()
-	if not _is_node_gesture():
-		for line: String in mention_lines(_dock._current_sheet, _old_name):
-			_mentions_list.add_item(line)
-			_mentions_list.set_item_tooltip(_mentions_list.item_count - 1, line)
-	_mentions_card.visible = _mentions_list.item_count > 0
-	_elsewhere_list.clear()
-	for line: String in elsewhere_lines(_elsewhere):
-		_elsewhere_list.add_item(line)
-		_elsewhere_list.set_item_tooltip(_elsewhere_list.item_count - 1, line)
-	# A card with nothing under it is a heading saying a project has callers it does not have.
-	_elsewhere_card.visible = _elsewhere_list.item_count > 0
+		if node_gesture else row_lines(_dock._current_sheet, _old_name, new_name)
 	# Worked out per NAME rather than once: a name nothing over there says is a file this will not
-	# write, and a card listing it anyway would be a receipt for an edit that does not happen.
-	_includers = PackedStringArray() if _is_node_gesture() or new_name.is_empty() \
+	# write, and listing it ticked anyway would be a receipt for an edit that does not happen.
+	_includers = PackedStringArray() if node_gesture or new_name.is_empty() \
 			or str(_dock._current_sheet_path).is_empty() \
 		else _dock._rename.includers_of(_old_name, new_name,
 			EventSheetProjectFind.list_project_sheets())
-	draw_includers(_includers)
-	_summary_label.text = summary_text(lines.size(), _elsewhere, _includers, _left_out)
+	_draw_tree(lines)
+	# A node reference is not an identifier, so the identifier rules are not the ones that decide it:
+	# what makes that gesture legal is the evidence behind it, which was decided before the door
+	# appeared. Only a typed rename is held to the sheet's own naming rules.
+	if node_gesture:
+		_name_edit.tooltip_text = EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate("The reference the scene's last save holds now, so it is not typed here."))
+		_problem.say("")
+		_dialog.get_ok_button().disabled = new_name.is_empty()
+		return
+	_name_edit.tooltip_text = EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate("A snake_case name nothing else in this sheet uses."))
+	# The name it opened with is no problem yet - nothing has been typed - so it only keeps the button off.
+	var problem: String = "" if new_name == _old_name else EventSheetRefactor.validate_new_name(_dock._current_sheet, _old_name, new_name)
+	_problem.say(problem)
+	_dialog.get_ok_button().disabled = new_name == _old_name or not problem.is_empty()
+
+
+## One group per file, its matches under it. Ticked rows are written by Rename; unticked ones are named
+## and left exactly as they are, because the name alone does not prove they mean this one. The ticks
+## cannot be clicked: a rename is written in full or not at all, and what it never writes it never will.
+func _draw_tree(lines: PackedStringArray) -> void:
+	_tree.clear()
+	var root: TreeItem = _tree.create_item()
+	var node_gesture: bool = _is_node_gesture()
+	var own_path: String = str(_dock._current_sheet.external_source_path)
+	if own_path.is_empty():
+		own_path = str(_dock._current_sheet_path)
+	var own: String = EventSheetL10n.translate("This sheet") if own_path.is_empty() \
+		else EventSheetL10n.translate("%s (this sheet)") % own_path.get_file()
+	var here: TreeItem = _match(root, own, not lines.is_empty(), own_path, "GDScript")
+	for line: String in (lines if node_gesture or lines.is_empty()
+			else shown_lines(_dock._current_sheet, _old_name, _name_edit.text.strip_edges())):
+		_match(here, line, true)
+	if not node_gesture:
+		for line: String in mention_lines(_dock._current_sheet, _old_name):
+			_match(here, EventSheetL10n.translate("Left as it is, in quotes: %s") % line, false)
+	for path: String in _includers:
+		var included: TreeItem = _match(root, path.get_file(), true, path, "Object")
+		_match(included, EventSheetL10n.translate("Includes this sheet: rewritten and saved, not undone by Ctrl+Z"), true)
+	var values: GDScript = load(SCENE_VALUES_PATH)
+	var counts: Dictionary = _scene_scan.get("counts", {})
+	var left: Dictionary = {}
+	for entry: Dictionary in _scene_scan.get("unchanged", []):
+		left[str(entry["path"])] = str(entry["why"])
+	var scenes: Array = counts.keys()
+	scenes.sort()
+	if not scenes.is_empty():
+		left.merge(values.clashes(scenes, values.scripts_of(_dock._current_sheet), _old_name,
+			_name_edit.text.strip_edges()))
+	for path: String in scenes:
+		var written: bool = not left.has(path)
+		var scene: TreeItem = _match(root, values.shown(path), written, path, "PackedScene")
+		var stored: String = EventSheetL10n.translate("%d value(s) stored under this name") % int(counts[path])
+		_match(scene, stored if written else "%s - %s" % [stored, left[path]], written)
+	# A sheet that includes this one is written, so it is not also listed as left.
+	var others: Array[Dictionary] = _left_elsewhere()
+	for entry: Dictionary in others:
+		var path: String = str(entry["path"])
+		var other: TreeItem = _match(root, path.get_file(), false, path, "GDScript")
+		_match(other, EventSheetL10n.translate("%d row(s) left as they are: they may mean something else")
+			% int(entry["count"]), false)
+		other.collapsed = others.size() > FILES_SHOWN_OPEN
+	if _left_out > 0:
+		var packs: TreeItem = _tree.create_item(root)
+		var said: String = EventSheetL10n.translate("Not listed: %d file(s) of the shipped behaviours") % _left_out
+		packs.set_text(0, said)
+		packs.set_tooltip_text(0, EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate(
+			" %d file(s) of the behaviours that ship with this plugin also say that name, and nothing in them refers to this script, so they are not listed.").strip_edges() % _left_out))
+		packs.set_custom_color(0, EventSheetPopupUI.muted_text_color())
+	_changes_label.tooltip_text = EventSheetPopupUI.wrapped_tooltip(
+		summary_text(lines.size(), others, _includers, _left_out))
+	_draw_warnings(left.size())
+
+
+## The other files that say the name and are not written.
+func _left_elsewhere() -> Array[Dictionary]:
+	return _elsewhere.filter(func(entry: Dictionary) -> bool: return not _includers.has(str(entry["path"])))
+
+
+## One row of the tree: a tick that shows whether Rename writes it. The whole text is on hover, so a
+## line wider than the tree is never only half said.
+func _match(parent: TreeItem, text: String, written: bool, path: String = "", icon_name: String = "") -> TreeItem:
+	var item: TreeItem = _tree.create_item(parent)
+	item.set_cell_mode(0, TreeItem.CELL_MODE_CHECK)
+	item.set_checked(0, written)
+	item.set_editable(0, false)
+	item.set_text(0, text)
+	item.set_tooltip_text(0, EventSheetPopupUI.wrapped_tooltip(path if not path.is_empty() else text))
+	var theme: Theme = EventSheetPopupUI.editor_theme()
+	if theme != null and not icon_name.is_empty() and theme.has_icon(icon_name, "EditorIcons"):
+		item.set_icon(0, theme.get_icon(icon_name, "EditorIcons"))
+	if not written:
+		item.set_custom_color(0, EventSheetPopupUI.muted_text_color())
+	return item
+
+
+## What would break or cannot be undone, one short line each.
+func _draw_warnings(scenes_left: int) -> void:
+	_saved_at_once_note.say("" if _includers.is_empty() else EventSheetL10n.translate(
+		"%d other sheet(s) are saved at once. Ctrl+Z does not undo that.") % _includers.size(),
+		EventSheetPopupUI.TONE_WARNING)
+	var others: int = _left_elsewhere().size()
+	_callers_note.say("" if others == 0 else EventSheetL10n.translate(
+		"%d other file(s) use this name and are not changed.") % others, EventSheetPopupUI.TONE_WARNING)
+	_scenes_left_note.say("" if scenes_left == 0 else EventSheetL10n.translate(
+		"%d scene or resource file(s) are not changed: see the list.") % scenes_left, EventSheetPopupUI.TONE_WARNING)
 	# Only a typed rename of this sheet's own variable: the outside-rename door already happened.
 	var left_behind: String = "" if not _finding.is_empty() else left_behind_text(_dock._current_sheet, _old_name)
 	_saved_note.say(left_behind, EventSheetPopupUI.TONE_WARNING)
 	_saved_box.visible = not left_behind.is_empty()
-	# A node reference is not an identifier, so the identifier rules are not the ones that decide it:
-	# what makes that gesture legal is the evidence behind it, which was decided before the door
-	# appeared. Only a typed rename is held to the sheet's own naming rules.
-	_strip.set_reading("", lines[0].get_slice(" → ", 1) if not lines.is_empty() else "")
-	if _is_node_gesture():
-		_strip.show_note(EventSheetL10n.translate("New name"),
-			EventSheetL10n.translate("The reference the scene's last save holds now, so it is not typed here."))
-		_dialog.get_ok_button().disabled = new_name.is_empty()
-		return
-	# The name it opened with is no problem yet - nothing has been typed - so it only keeps the button off.
-	var problem: String = "" if new_name == _old_name else EventSheetRefactor.validate_new_name(_dock._current_sheet, _old_name, new_name)
-	_strip.show_note(EventSheetL10n.translate("New name"), problem if not problem.is_empty()
-		else EventSheetL10n.translate("A snake_case name nothing else in this sheet uses."),
-		EventSheetPopupUI.HelpStrip.TONE_ERROR if not problem.is_empty() else EventSheetPopupUI.HelpStrip.TONE_NORMAL)
-	_dialog.get_ok_button().disabled = new_name == _old_name or not problem.is_empty()
 
 
 ## Looks through the project's scenes and resources, as text, for values stored under this variable's
@@ -460,8 +583,7 @@ func _fill() -> void:
 ## looking is drawn first and the reading starts two frames later, so the window is on screen while a big
 ## project is read.
 func _look_through_scenes() -> void:
-	_scene_scan = {}
-	_draw_scenes()
+	_scenes_note.visible = false
 	var values: GDScript = load(SCENE_VALUES_PATH)
 	if not values.is_exported_variable(_dock._current_sheet, _old_name):
 		return
@@ -474,45 +596,15 @@ func _look_through_scenes() -> void:
 		if _old_name != asked_for or _dialog == null or not _dialog.visible:
 			return
 	_scene_scan = values.stored_for(_dock, asked_for, "")
-	_draw_scenes()
+	_scenes_note.visible = false
+	_fill()
 
 
-## Draws the two scene cards and the sentence above them from what the reading found.
-func _draw_scenes() -> void:
-	var values: GDScript = load(SCENE_VALUES_PATH)
-	var counts: Dictionary = _scene_scan.get("counts", {})
-	var left: Dictionary = {}
-	for entry: Dictionary in _scene_scan.get("unchanged", []):
-		left[str(entry["path"])] = str(entry["why"])
-	_scenes_list.clear()
-	_scenes_left_list.clear()
-	var paths: Array = counts.keys()
-	paths.sort()
-	for path: String in paths:
-		var line: String = EventSheetL10n.translate("%s - %d value(s)") % [values.shown(path), int(counts[path])]
-		if left.has(path):
-			line = "%s - %s" % [line, left[path]]
-			_scenes_left_list.add_item(line)
-			_scenes_left_list.set_item_tooltip(_scenes_left_list.item_count - 1, line)
-		else:
-			_scenes_list.add_item(line)
-			_scenes_list.set_item_tooltip(_scenes_list.item_count - 1, line)
-	_scenes_card.visible = _scenes_list.item_count > 0
-	_scenes_left_card.visible = _scenes_left_list.item_count > 0
-	_scenes_note.visible = not counts.is_empty()
-	if not counts.is_empty():
-		_scenes_note.text = EventSheetL10n.translate("%d scene or resource file(s) store a value for %s. Godot drops a stored value whose name no longer exists, so they are listed below.") % [counts.size(), _old_name]
-
-
-## Draws the third card from a list of paths. Separate from the walk that finds them so the suite and
-## the preview can put a known list in front of the reader without a project behind it.
+## Takes a known list of including sheets instead of the walk's, so a preview can put one in front of
+## the reader without a project behind it.
 func draw_includers(paths: PackedStringArray) -> void:
 	_includers = paths
-	_includers_list.clear()
-	for line: String in includer_lines(_includers):
-		_includers_list.add_item(line)
-		_includers_list.set_item_tooltip(_includers_list.item_count - 1, line)
-	_includers_card.visible = _includers_list.item_count > 0
+	_draw_tree(row_lines(_dock._current_sheet, _old_name, _name_edit.text.strip_edges()))
 
 
 ## True while this dialog is drawing the node half of the outside-rename door - the one gesture whose
