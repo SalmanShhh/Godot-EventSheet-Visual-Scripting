@@ -12,7 +12,7 @@ const TESTS_DIR := "res://tests/"
 ## Measured test times, read to deal the shards, and what a file with no line there weighs (about
 ## the mean of the tests under a second, which the table leaves out).
 const TIMES_PATH := "res://tests/test_times.txt"
-const UNLISTED_MSEC := 300
+const UNLISTED_MSEC := 150
 
 ## The compiler's default output path. A test that compiles a sheet without naming one writes here,
 ## in the project ROOT, and leaves the file behind - and while it is there it is one more script in
