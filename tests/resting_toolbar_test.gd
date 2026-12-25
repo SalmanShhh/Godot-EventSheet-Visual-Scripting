@@ -284,7 +284,7 @@ static func _test_the_cascade() -> bool:
 		"EventSheetZoomMenu": 3}) and ok
 	# The Addon manager left Tools: a pack is a folder, seen in the FileSystem dock.
 	# The Manual left it too: it has the one door, at the foot of the Menu.
-	ok = _check("Tools keeps its items, plus Words… and Settings…, less the Addon manager, the sampler preview, Register Autoload, Keyboard Shortcuts and the Manual", counts["EventSheetToolsMenu"], 38) and ok
+	ok = _check("Tools keeps its items, plus Words…, Settings… and Write a CI Workflow…, less the Addon manager, the sampler preview, Register Autoload, Keyboard Shortcuts and the Manual", counts["EventSheetToolsMenu"], 39) and ok
 	# Words… moved menus rather than leaving: it is on Tools now.
 	ok = _check("Words… is on Tools, at its own id",
 		tools.get_item_text(tools.get_item_index(63)), "Words…") and ok

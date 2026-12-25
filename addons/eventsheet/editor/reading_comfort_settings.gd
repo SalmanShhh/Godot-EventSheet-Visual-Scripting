@@ -46,8 +46,9 @@ static func register_on(settings: Object) -> void:
 		settings.call("add_property_info", {"name": setting, "type": entry[1], "hint": entry[2], "hint_string": entry[3]})
 		if bool(settings.call("get_project_metadata", "eventsheets", key + "_moved", false)):
 			continue
-		var kept: Variant = settings.call("get_project_metadata", "eventsheets", key, null)
-		if kept == null:
+		# The default stands for "nothing kept": a null one makes the editor print an error.
+		var kept: Variant = settings.call("get_project_metadata", "eventsheets", key, entry[0])
+		if typeof(kept) == int(entry[1]) and kept == entry[0]:
 			continue
 		if typeof(kept) == int(entry[1]) and settings.call("get_setting", setting) == entry[0]:
 			settings.call("set_setting", setting, kept)
