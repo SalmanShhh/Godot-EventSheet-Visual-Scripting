@@ -47,8 +47,15 @@ static func run() -> bool:
 		if kind == "mixed endings":
 			ok = SUPPORT.check("file_layout", "%s: the title bar says why it is code" % kind,
 				EventSheetReadingCoverage.layout_reason(sheet).size(), 2) and ok
-			ok = SUPPORT.check("file_layout", "%s: a function held as code still counts" % kind,
-				Array(EventSheetCompiler.handler_name_clashes(sheet)), ["_ready"]) and ok
+			# The event goes into the function held as code, so it is not a second `_ready`.
+			ok = SUPPORT.check("file_layout", "%s: a function held as code takes the event" % kind,
+				Array(EventSheetCompiler.handler_name_clashes(sheet)), []) and ok
+			var joined: String = str(EventSheetCompiler.echo(sheet, true).get("output", ""))
+			var loaded := GDScript.new()
+			loaded.source_code = joined
+			ok = SUPPORT.check("file_layout", "%s: written once, inside it" % kind,
+				[joined.count("func _ready("), joined.count("score += 1"), loaded.reload()],
+				[1, str(kinds[kind]).count("score += 1") + 1, OK]) and ok
 			continue
 		var output: String = str(EventSheetCompiler.echo(sheet, true).get("output", ""))
 		var script := GDScript.new()
