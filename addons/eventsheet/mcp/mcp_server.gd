@@ -25,6 +25,7 @@ const PROTOCOL := preload("res://addons/eventsheet/mcp/mcp_protocol.gd")
 const ACE_LIST := preload("res://addons/eventsheet/mcp/mcp_ace_list.gd")
 const ROW_EDITS := preload("res://addons/eventsheet/mcp/mcp_row_edits.gd")
 const STATEMENTS := preload("res://addons/eventsheet/mcp/mcp_statements.gd")
+const FUNCTIONS := preload("res://addons/eventsheet/mcp/mcp_functions.gd")
 const SHEET_READ := preload("res://addons/eventsheet/mcp/mcp_sheet_read.gd")
 const LOAD_CHECK := preload("res://addons/eventsheet/mcp/mcp_load_check.gd")
 ## Loaded by path: it builds rows with the canvas's builder, which only read_sheet needs.
@@ -370,15 +371,16 @@ func _tool_verify(arguments: Dictionary) -> Dictionary:
 ## Inserts rows from snippet text OR plain GDScript (converted through the same lossless lift the
 ## editor's paste uses). With no `parent` they go at the top level; `parent` names an event or a group
 ## by address and they go inside it. `position` is the index among that level's rows (default: the
-## end). Bare statements go inside an event, as what it does. dry_run answers what the call would do -
-## the row kinds, and the reason when it would be refused - and writes nothing.
+## end). Bare statements go inside an event, as what it does. A whole function becomes events or a
+## function of the sheet, and one for a trigger the sheet already has adds its events there (FUNCTIONS).
+## dry_run answers what the call would do - the row kinds, and the reason when it would be refused - and
+## writes nothing.
 func _tool_apply_snippet(arguments: Dictionary) -> Dictionary:
 	var path: String = str(arguments.get("path", ""))
 	var parent: String = str(arguments.get("parent", ""))
 	var position: int = int(arguments.get("position", -1))
 	var sent: Dictionary = _sent_text(str(arguments.get("text", "")))
-	# A whole function sent into itself converts to no rows on its own; its body is read in _rows_for.
-	if (sent["rows"] as Array).is_empty() and not bool(sent["statements"]) and not parent.begins_with(ROW_EDITS.FUNCTION_PREFIX):
+	if (sent["rows"] as Array).is_empty() and not bool(sent["in_sheet"]):
 		return {"error": "Nothing to apply: not a snippet and no convertible GDScript rows."}
 	var change: Callable = func(sheet: EventSheetResource) -> Dictionary:
 		var target: Dictionary = ROW_EDITS.resolve(sheet, parent)
@@ -393,10 +395,11 @@ func _tool_apply_snippet(arguments: Dictionary) -> Dictionary:
 		if bool(placed["in_function"]) and holder != null:
 			STATEMENTS.pour_into(holder, rows, position)
 			return {"applied": kinds.size(), "kinds": kinds, "wrote": sent["wrote"]}
-		var refused: String = ROW_EDITS.insert(sheet, parent, position, rows)
+		var refused: String = FUNCTIONS.add(sheet, parent, position, placed["whole"]) if placed.has("whole") \
+			else ROW_EDITS.insert(sheet, parent, position, rows)
 		if not refused.is_empty():
 			return {"error": refused}
-		return {"applied": kinds.size(), "kinds": kinds, "functions": sent["functions"]}
+		return _with_functions({"applied": kinds.size(), "kinds": kinds}, sent, placed)
 	if bool(arguments.get("dry_run", false)):
 		return _preview(path, change, sent)
 	var outcome: Dictionary = _mutate(path, "Add Rows", change)
@@ -431,7 +434,7 @@ func _tool_edit_row(arguments: Dictionary) -> Dictionary:
 	var path: String = str(arguments.get("path", ""))
 	var address: String = str(arguments.get("row", ""))
 	var sent: Dictionary = _sent_text(str(arguments.get("text", "")))
-	if (sent["rows"] as Array).is_empty() and not bool(sent["statements"]) and not address.begins_with(ROW_EDITS.FUNCTION_PREFIX):
+	if (sent["rows"] as Array).is_empty() and not bool(sent["in_sheet"]):
 		return {"error": "Nothing to put in its place: not a snippet and no convertible GDScript rows."}
 	return _mutate(path, "Edit Row", func(sheet: EventSheetResource) -> Dictionary:
 		if address.strip_edges().is_empty():
@@ -439,7 +442,7 @@ func _tool_edit_row(arguments: Dictionary) -> Dictionary:
 		var target: Dictionary = ROW_EDITS.resolve(sheet, address)
 		if target.has("error"):
 			return {"error": str(target.get("error"))}
-		var placed: Dictionary = _rows_for(sheet, sent, address, target.get("parent") as EventRow)
+		var placed: Dictionary = _rows_for(sheet, sent, address, target.get("parent") as EventRow, true)
 		if placed.has("error"):
 			return placed
 		var rows: Array = placed["rows"]
@@ -454,28 +457,53 @@ func _tool_edit_row(arguments: Dictionary) -> Dictionary:
 		if bool(placed["in_function"]):
 			for row: Variant in rows:
 				STATEMENTS.place_under(row, null if target.get("parent") is EventRow else STATEMENTS.event_around(sheet, address))
-		var refused: String = ROW_EDITS.replace(sheet, address, rows)
+		var refused: String = FUNCTIONS.put_in_place(sheet, address, placed["whole"]) if placed.has("whole") \
+			else ROW_EDITS.replace(sheet, address, rows)
 		if not refused.is_empty():
 			return {"error": refused}
-		return {"edited": address, "kinds": ROW_EDITS.kinds_of(rows), "functions": sent["functions"]})
+		return _with_functions({"edited": address, "kinds": ROW_EDITS.kinds_of(rows)}, sent, placed))
+
+
+## `answer` with what an edit that holds whole functions adds to it: the ones that joined a function the
+## sheet already had, where the new functions of the sheet are, and the lines left out because the sheet
+## says them itself. `functions` and `wrote` are for _try, which takes them off again.
+static func _with_functions(answer: Dictionary, sent: Dictionary, placed: Dictionary) -> Dictionary:
+	answer["functions"] = sent["functions"]
+	if not placed.has("whole"):
+		return answer
+	var whole: Dictionary = placed["whole"]
+	answer["wrote"] = whole["wrote"]
+	if not (whole["joined"] as Array).is_empty():
+		answer["joined"] = (whole["joined"] as Array).map(func(one: Dictionary) -> String: return str(one["name"]))
+	if not (whole["functions"] as Array).is_empty():
+		answer["added_functions"] = (whole["functions"] as Array).map(
+			func(function: EventFunction) -> String: return ROW_EDITS.FUNCTION_PREFIX + function.function_name)
+	if not (whole["left_out"] as Array).is_empty():
+		answer["left_out"] = whole["left_out"]
+	return answer
 
 
 ## What a call's `text` holds: {"rows": what it converts to on its own, "statements": whether it is bare
-## statements, which only mean something inside an event, "text": it, tidied, "wrote" and "functions":
-## the statements and the function names the edited sheet must end up writing, see _try}.
+## statements, which only mean something inside an event, "in_sheet": whether it is read in the sheet it is
+## for (statements and whole functions), "text": it, tidied, "wrote" and "functions": the statements and the
+## function names the edited sheet must end up writing, see _try}.
 func _sent_text(text: String) -> Dictionary:
 	if EventSheetSnippet.is_snippet_text(text):
-		return {"rows": ROW_EDITS.rows_from_text(text), "statements": false, "text": text, "wrote": "", "functions": []}
+		return {"rows": ROW_EDITS.rows_from_text(text), "statements": false, "in_sheet": false, "text": text, "wrote": "", "functions": []}
 	var tidied: String = STATEMENTS.tidy(text)
 	if STATEMENTS.are_statements(tidied):
-		return {"rows": [], "statements": true, "text": tidied, "wrote": tidied, "functions": []}
-	return {"rows": ROW_EDITS.rows_from_text(tidied), "statements": false, "text": tidied, "wrote": "", "functions": STATEMENTS.function_names(tidied)}
+		return {"rows": [], "statements": true, "in_sheet": true, "text": tidied, "wrote": tidied, "functions": []}
+	if FUNCTIONS.holds_functions(tidied):
+		return {"rows": [], "statements": false, "in_sheet": true, "text": tidied, "wrote": "", "functions": STATEMENTS.function_names(tidied)}
+	return {"rows": ROW_EDITS.rows_from_text(tidied), "statements": false, "in_sheet": false, "text": tidied, "wrote": "", "functions": []}
 
 
 ## The rows a call puts at `address`: {"rows": fresh copies, "in_function": whether they are rows of the
 ## function that place is in}, or {"error"}. `inside` is the event they go into, or null. A whole
 ## function, a signal and the like cannot go inside an event; the event's own function is read as its body.
-func _rows_for(sheet: EventSheetResource, sent: Dictionary, address: String, inside: EventRow) -> Dictionary:
+## Whole functions answer as "whole" too, what FUNCTIONS.read made of them. `replacing` = the row at
+## `address` goes, so they are read in the sheet without it.
+func _rows_for(sheet: EventSheetResource, sent: Dictionary, address: String, inside: EventRow, replacing: bool = false) -> Dictionary:
 	var around: Resource = STATEMENTS.around(sheet, address)
 	var snippet: bool = EventSheetSnippet.is_snippet_text(str(sent["text"]))
 	var member: String = "" if snippet else STATEMENTS.member_line(str(sent["text"]))
@@ -497,6 +525,17 @@ func _rows_for(sheet: EventSheetResource, sent: Dictionary, address: String, ins
 		return {"error": "`%s` belongs to the whole script, so it cannot go inside an event or a function. Send it for the top level, or send only the lines to run here. Nothing was changed." % member}
 	if around is EventFunction and (sent["rows"] as Array).any(func(row: Variant) -> bool: return row is EventRow and not (row as EventRow).trigger_id.is_empty()):
 		return {"error": "An event with a trigger cannot go inside a function: the function would never say it. Send it for the top level. Nothing was changed."}
+	if bool(sent["in_sheet"]):
+		if not sent.has("read"):
+			var around_it: EventSheetResource = sheet
+			if replacing:
+				around_it = sheet.duplicate(true)
+				ROW_EDITS.delete(around_it, address)
+			sent["read"] = FUNCTIONS.read(around_it, str(sent["text"]))
+		if (sent["read"] as Dictionary).has("error"):
+			return sent["read"]
+		var whole: Dictionary = FUNCTIONS.copy_of(sent["read"])
+		return {"rows": FUNCTIONS.everything(whole), "in_function": false, "whole": whole}
 	return {"rows": _copies(sent["rows"] as Array), "in_function": false}
 
 
@@ -752,9 +791,13 @@ func _try(path: String, sheet: EventSheetResource, change: Callable) -> Dictiona
 		reopened.external_source_path = path
 		if str(EventSheetCompiler.echo(reopened).get("output", "")) != text:
 			return {"error": "The edited file would not save back byte for byte, so nothing was written."}
+		if live_host == null and answer.has("added_functions"):
+			# The file is read again for the next call, and may open a function as a code row instead.
+			answer["added_functions"] = (answer["added_functions"] as Array).filter(
+				func(address: String) -> bool: return ROW_EDITS.function_of(reopened, address) != null)
 	var lost: String = STATEMENTS.lost_line(lines_sent, text)
 	if not lost.is_empty():
-		return {"error": "No row here would write the line `%s`, so nothing was changed. Send the whole function instead." % lost}
+		return {"error": "No row here would write the line `%s`, so nothing was changed.%s" % [lost, "" if not functions_sent.is_empty() else " Send the whole function instead."]}
 	for function_name: String in functions_sent:
 		if not text.contains("func %s(" % function_name):
 			return {"error": "The function %s would not be written: it is not one this edit can add. Nothing was changed." % function_name}

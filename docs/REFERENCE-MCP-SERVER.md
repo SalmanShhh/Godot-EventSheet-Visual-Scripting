@@ -79,7 +79,7 @@ Every tool that takes a `path` accepts a `.tres` sheet or a `.gd` script.
 | `list_aces {query?, category?, type?, limit?, full?}` | The ACE vocabulary, builtins **plus zero-config addons**. With no `query` or `category` it answers `categories`, each with its `count` (the whole vocabulary is too large to read at once). With either, `aces` holds the best matches first - the name itself, then names that start with it or contain it, then the category, then the description - in short entries (`provider`, `id`, `type`, `display_name`, `category`, parameter ids), at most `limit` of them (25). `matched` counts every match and `left_out` the ones not sent. `type` is `trigger`, `condition`, `action` or `expression`. `full: true` adds each entry's `codegen_template`, `tags` and parameter hints. |
 | `compile_sheet {path, write_output?}` | Compiles a sheet. **Dry-run by default** (returns the generated GDScript without touching files; with the editor open it compiles the tab as it is); `write_output: true` compiles the file to its real output. |
 | `lint_block {code, in_flow?, sheet_path?}` | Compile-checks GDScript against a sheet's context (its variables, enums, host class). |
-| `apply_snippet {path, text, parent?, position?, dry_run?}` | Inserts rows from EventSheet snippet text **or plain GDScript** (auto-converted through the same lossless lift pipeline the editor's paste uses). At the end of the top level by default; `parent` (an event, group or function address) puts them inside it, and `position` is the index among that level's rows. Bare statements such as `health += 1` go inside an event or a function (`parent`), after what it already does; at the top level they are refused, because nothing would run them. With `dry_run: true` nothing is written, and `refused` gives the reason when the rows would not go in. |
+| `apply_snippet {path, text, parent?, position?, dry_run?}` | Inserts rows from EventSheet snippet text **or plain GDScript**, whole functions included - see **Sending functions** below. At the end of the top level by default; `parent` (an event, group or function address) puts them inside it, and `position` is the index among that level's rows. Bare statements such as `health += 1` go inside an event or a function (`parent`), after what it already does; at the top level they are refused, because nothing would run them. With `dry_run: true` nothing is written, and `refused` gives the reason when the rows would not go in. |
 | `edit_row {path, row, text}` | Replaces one row with the rows `text` converts to (snippet text or GDScript), in the same place. An event keeps its trigger and its If / Else If / Else place - see **Editing an event** below. |
 | `delete_row {path, row}` | Deletes one row and every row under it. An If whose Else or Else If follows is refused: delete the branches first, from the last one up. |
 | `comment {path, text, row?, parent?, position?}` | Adds a comment row (placed like `apply_snippet`), or with `row`, rewrites that comment's text. |
@@ -114,6 +114,22 @@ A function's entry has `address`, `name`, `params`, `returns`, `rows` and `words
 - Any other statements replace only what the event does. Its conditions stay, and the answer says so under `kept`.
 - Text that opens with `elif` or `else:` becomes that branch of the If above.
 
+**Sending functions.** `apply_snippet` and `edit_row` read a function as if you had typed it into the script itself, with its class, variables and functions around it. No `extends` line is needed.
+
+| What you send | What it becomes |
+| --- | --- |
+| A trigger function the script does not have (`_process`, `_input`) | Events with that trigger. |
+| A trigger function it has already | New events of that trigger, after the ones there (or at `position`). `joined` names the function. Send only what is new: what is there stays. |
+| `_ready` with `$Timer.timeout.connect(_on_timer_timeout)`, and the handler | An event with that signal as its trigger. The connection is written in `_ready`. |
+| A handler alone | A function of the sheet. Nothing calls it until a signal is connected to it. |
+| Any other function | A function of the sheet. `added_functions` holds its address (`fn:heal`). |
+
+- A function the script has already and that is no trigger is refused. Add lines to it with `parent: "fn:heal"`, or change its rows with `edit_row`.
+- A parameter with another name than the script uses (`dt` for `delta`) is renamed in the lines that join.
+- A `#` comment over a function becomes the first row inside it. A `##` description stays the function's description.
+- `left_out` names the lines that were not taken: an `extends`, `class_name` or `@tool` line that this script does not have, and a connection `_ready` makes already.
+- A function that cannot be read as events is kept whole, as a code row.
+
 **When an edit is refused.** Every editing tool tries the edit first and asks Godot whether the script it leads to loads. If it does not, nothing is changed, and the answer names the line and Godot's reason. A script that already did not load can still be edited: the answer then has `loads: false` and a `note` that says why.
 
 **Where an edit goes.** With the editor open, an edit goes into the open tab (the sheet is opened in a tab first if it was not) as one undo step, unsaved; the answer says `where: "editor"` and names the `undo` step. Without the editor, it is written to the file (`saved: true`): a `.tres` through Godot's resource saver, a `.gd` only when it is safe to - see [Safety Model](#7-safety-model).
@@ -125,11 +141,11 @@ A function's entry has `address`, `name`, `params`, `returns`, `rows` and `words
 These tools compose into a **generation loop**, so an MCP-connected AI can turn a plain-English request into editable events - grounded in the project, never a black box:
 
 1. **Ground** - `list_aces` for the available vocabulary, `read_sheet` for the current context (host class, variables, existing rows).
-2. **Generate** - the model writes plain **GDScript** for the requested behavior (the thing LLMs are strongest at), referencing the sheet's variables/host.
+2. **Generate** - the model writes plain **GDScript** for the requested behavior (the thing LLMs are strongest at), referencing the sheet's variables/host. Whole functions are fine: `func _physics_process(delta: float) -> void:` joins the one the sheet has.
 3. **Preview** - `apply_snippet {dry_run: true}` runs that GDScript through the **lossless GDScript→events lifter** and reports the row kinds it would add, without touching the file.
-4. **Apply** - `apply_snippet` appends the lifted, fully-editable event rows; `compile_sheet` regenerates the script.
+4. **Apply** - `apply_snippet` adds the lifted, fully-editable event rows; `compile_sheet` regenerates the script.
 
-Because generation rides the same lossless lift the editor's paste uses, the AI's output lands as ordinary events you can read, tweak, and diff - not opaque generated code. For a change to rows that already exist, `edit_row`, `delete_row`, `comment`, `variable_properties` and `rename` do it in place instead of appending. The remaining piece for an *in-editor* English prompt (rather than an external MCP client) is a built-in LLM call, which is opt-in API configuration rather than new generation plumbing - the plumbing is this loop, and it's covered by `mcp_server_test`.
+Because generation rides the same lossless lift that opens a `.gd` as a sheet, the AI's output lands as ordinary events you can read, tweak, and diff - not opaque generated code. For a change to rows that already exist, `edit_row`, `delete_row`, `comment`, `variable_properties` and `rename` do it in place instead of appending. The remaining piece for an *in-editor* English prompt (rather than an external MCP client) is a built-in LLM call, which is opt-in API configuration rather than new generation plumbing - the plumbing is this loop, and it's covered by `mcp_server_test`.
 
 ---
 
@@ -201,7 +217,7 @@ It works by toggling a **marker file** (`user://eventsheets_mcp_disabled`) that 
 - **Read the sheet again after a structural edit.** Row addresses are places: an insert or delete above a row moves it.
 - **With the editor open, edits are unsaved until you save.** The assistant's change waits in the tab like your own; save it, or Ctrl+Z it.
 - **A `.gd` that does not save back byte for byte is refused, not "fixed".** Run `verify` on it to see why, then open it in the editor and save it there first.
-- **Send statements for an event, functions for the sheet.** `health = 9` needs an event to stand in: use `edit_row` on it, or `apply_snippet` with it as `parent`.
+- **Send statements for an event, functions for the sheet.** `health = 9` needs an event to stand in: use `edit_row` on it, or `apply_snippet` with it as `parent`. A function goes to the top level, and one the sheet has already is joined, so do not send its old lines again.
 - **`compile_sheet` writes nothing unless you say so.** Dry-run is the default; pass `write_output: true` deliberately.
 - **Preview before applying.** `apply_snippet {dry_run: true}` reports the row kinds a snippet would add without touching the file - use it as the review step in a generation loop.
 - **The off switch works without a reconnect.** The server re-checks the marker file on each request, so the dock checkbox takes effect immediately - but the marker is per-machine and not committed, so teammates gate their own machines.

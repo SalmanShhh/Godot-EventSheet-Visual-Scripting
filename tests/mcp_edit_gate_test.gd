@@ -177,8 +177,6 @@ static func _check_refusals(server: EventSheetMCPServer) -> bool:
 		["apply_snippet: another function inside an event", str(refused.call("apply_snippet", {"parent": at["ready"], "text": "func _process(delta: float) -> void:\n\thealth = 1\n"})).begins_with("`func _process(delta: float) -> void:` belongs to the whole script"), true],
 		["apply_snippet: a variable declared twice", str(refused.call("apply_snippet", {"text": "var health: int = 3\n"})).begins_with(no_load), true],
 		["apply_snippet: rows between an If and its Else", str(refused.call("apply_snippet", {"parent": at["parent"], "position": 1, "text": "health = 1\n"})).begins_with(else_words % [at["nested_else"], "Else", at["nested_if"]]), true],
-		["apply_snippet: a function that would be left out", refused.call("apply_snippet", {"text": "func helper() -> int:\n\treturn 1\n\n\nvar shield: int = 2\n"}),
-			"The function helper would not be written: it is not one this edit can add. Nothing was changed."],
 		["delete_row: a variable in use", refused.call("delete_row", {"row": at["variable"]}),
 			no_load + "line 9, `health = 5`: Identifier \"health\" not declared in the current scope."],
 		["delete_row: the If under another If, which its Else would join", str(refused.call("delete_row", {"row": at["if"]})).begins_with(else_words % [at["else_if"], "Else If", at["if"]]), true],

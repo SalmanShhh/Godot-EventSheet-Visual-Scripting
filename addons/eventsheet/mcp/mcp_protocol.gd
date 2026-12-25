@@ -189,7 +189,7 @@ static func tool_descriptors() -> Array:
 		},
 		{
 			"name": "apply_snippet",
-			"description": "Insert rows into a sheet (.tres or .gd) from EventSheet snippet text OR plain GDScript (auto-converted to events/variables/comments). Top level by default; parent + position insert inside an event or group. Bare statements (health = 9) need an event as parent, or a function around them. Set dry_run=true to preview, with the reason under refused when it would not go in. Nothing is changed if Godot would not load the result, and a .gd file is written only if it saves back byte for byte; in the editor the edit is one undo step in the open tab.",
+			"description": "Insert rows into a sheet (.tres or .gd) from EventSheet snippet text OR plain GDScript (auto-converted to events/variables/functions/comments), read as if it stood in the sheet. A whole trigger function (func _process(delta: float) -> void: ...) becomes events; when the sheet has that function already, they join it after what is there, so send only the new lines. Top level by default; parent + position insert inside an event or group. Bare statements (health = 9) need an event as parent, or a function around them. Set dry_run=true to preview, with the reason under refused when it would not go in. Nothing is changed if Godot would not load the result, and a .gd file is written only if it saves back byte for byte; in the editor the edit is one undo step in the open tab.",
 			"inputSchema": {"type": "object", "properties": {"path": path_property, "text": {"type": "string"}, "parent": parent_property, "position": position_property, "dry_run": {"type": "boolean"}}, "required": ["path", "text"]}
 		},
 		{

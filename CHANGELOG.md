@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: an AI assistant's GDScript becomes events, joined to the trigger that is there
+
+- A whole function sent to the MCP server is read as if it stood in the script. `func _process(delta: float) -> void:` becomes events without an `extends` line; it used to become one code block.
+- When the sheet has that trigger function already, the new events join it. A `_ready` that connects a signal, sent with its handler, becomes an event with that signal as its trigger.
+- A helper function or a handler sent alone is added to the sheet's functions. It used to answer "Nothing to apply".
+
 ### Fixed: an AI assistant reading a sheet is told what each event really does
 
 - `read_sheet` now says Else and Else If, Or between conditions, inverted and switched-off conditions and actions, what a loop or pick goes over, an event's own variables and comment, a trigger's parameters and source node, and what signal and other declaration rows write. Each event also carries the words the sheet shows for it.

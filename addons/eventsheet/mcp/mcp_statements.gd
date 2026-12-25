@@ -16,6 +16,7 @@ extends RefCounted
 
 const ROW_EDITS := preload("res://addons/eventsheet/mcp/mcp_row_edits.gd")
 const FILE_LAYOUT := preload("res://addons/eventforge/file_layout.gd")
+const SCENE_WIRING := preload("res://addons/eventforge/compiler/scene_wiring.gd")
 
 ## The words a line at the top level of a script file starts with. Any other line is a statement.
 const CLASS_WORDS: PackedStringArray = ["func", "static", "signal", "enum", "class", "class_name", "extends", "abstract"]
@@ -304,6 +305,9 @@ static func edit_event(sheet: EventSheetResource, address: String, rows: Array) 
 		return {"kinds": ROW_EDITS.kinds_of(rows), "kept_conditions": branches}
 	for row: Variant in rows:
 		place_under(row, null if nested else event)
+		if row is EventRow:
+			# How the function's head is written is known by the events that were there, not by these lines.
+			SCENE_WIRING.forget(row as EventRow)
 	if first != null:
 		_carry_over(event, first)
 	var refused: String = ROW_EDITS.replace(sheet, address, rows)
