@@ -187,7 +187,9 @@ when a lift rises past it), walks on once the deck is beside it and standing, st
 stop it only boards when there is time left to get aboard. Waiting and riding are not counted by
 the stuck watchdog, and a route asked for mid-ride is run at the end of the ride. After 15 seconds
 of waiting, or three of the platform's own cycles, On Waypoint Stuck fires once and another way is
-taken when there is one.
+taken when there is one. The same happens when the platform leaves the far ledge twice with the
+agent still on it, and a warning says how long it stops there. The two ends may rest for different
+times.
 
 **Link kinds.** Every route is a list of waypoints, and each says how it is reached (Waypoint
 Action): `walk`; `jump`; `double_jump` (only built when the movement sibling has `max_jumps` of 2
@@ -258,14 +260,18 @@ obstacle edits, portals, hazards and moving platforms: the first Build Nav Graph
 later one on the same TileMapLayer just joins. Rows may register things before the graph is
 built, and every agent may register the same door, lift or platform: one copy is kept. The shared
 map belongs to its level (its first tile layer, or without tiles the node the agent is under), so
-the next level starts empty while the doors survive every agent dying. Links are made for the
-agent that jumps furthest, and each other agent leaves out the jumps it cannot make; separate
-tags are still the faster way for very different jumpers. An empty tag (the default) keeps the
-graph per agent.
+the next level starts empty while the doors survive every agent dying. Without tiles it goes on as
+long as an agent on the tag is left. When the next level is added before the old one is freed, the
+old one's portals, lifts and hazards go with it. Agents with different jumps may share a tag: the
+links hold the jumps of each kind no other kind outjumps (one that jumps further, one that jumps
+higher), and every agent leaves out the ones it cannot make. The first route of a new such kind
+builds the links once more, and each kind adds to the build time, so a tag of its own is still
+faster for a kind that never meets the others. An empty tag (the default) keeps the graph per agent.
 
 **Saved games.** The Save System picks up an agent in its persist group: the settings rows have
 changed, the patrol and its settings, a follow (the node's path from the scene root) and the route
-under way, which is planned again once there is a graph. The graph, portals, hazards and moving
+under way, which is planned again once there is a graph. An agent saved in the middle of a jump
+finishes that jump first. The graph, portals, hazards and moving
 platforms are not saved: register them On Ready as the game always does.
 
 **Pathfinding plans with straight-down gravity.** The graph, jump arcs, and steering all
@@ -339,7 +345,7 @@ they are placed on.
 | Set Path Strategy | `strategy` (`balanced`/`shortest`/`safest`/`ground_hugging`/`no_falling`/`walk_only`) | How routes are priced from now on; the route under way is planned again (not a patrol). |
 | Set Max Traversal Drop | `pixels` (float) | Jumps and falls landing lower than this are left out of routes (-1 = no limit); the route under way is planned again. |
 | Set Drift Repath Distance | `pixels` (float) | Knocked this far off its leg, the agent re-plans (On Repath). 0 = off. |
-| Set Movement Limit | `limit` (`jump_height`/`jump_distance`/`max_fall`/`headroom`), `value` (float) | Overrides a derived limit; Regenerate afterwards (`headroom` rebuilds by itself). |
+| Set Movement Limit | `limit` (`jump_height`/`jump_distance`/`max_fall`/`headroom`), `value` (float) | Overrides a derived limit, in pixels; Regenerate afterwards. `headroom` is in tiles and rebuilds by itself. |
 | Jump Toward | `x`, `y` (float) | A full-strength leap at a point with no route - lunges and pounces. Fires On Jump Toward Launched. |
 | Teleport To | `x`, `y` (float) | Moves the agent without throwing its route away. |
 | Start Patrol / Stop Patrol | `dwell`, `edge_distance` (float) / (none) | Walks the platform end to end, waiting `dwell` seconds at each end, `edge_distance` px back from it. |
@@ -997,7 +1003,8 @@ Debug    -> Enemy | Pathfinding: Tile State  gx, gy
   can; a cutscene walk-to-mark should fail loudly if the mark is unreachable.
 - **Give moving platforms a DWELL.** Pause the platform for a second or so at each endpoint: the
   agent boards only a deck that is standing beside its ledge, so a pause-free ping-pong never
-  offers a boarding window (a warning says how long the stop has to be). Animate the platform
+  offers a boarding window (a warning says how long the stop has to be). The far end needs one too,
+  long enough to walk off the deck. Animate the platform
   between exactly the endpoints you registered, and let the ledges come within half a tile of it.
 - **Size the shaft with clearance.** An AnimatableBody2D's push is effectively infinite-mass -
   a CharacterBody2D it lands on gets ejected violently. Keep the platform's collider a little
