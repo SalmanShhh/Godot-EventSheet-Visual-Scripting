@@ -1,8 +1,8 @@
 # Godot EventSheets - the States window: one object's states, declared once.
 #
-# Double-click the state row (or choose Declare states) and this opens as "States of <variable>": what the
-# machine is for, then its states in order - each with a name, a sentence and a radio that says which one
-# the object starts in - and the doors to add, remove, reorder and rename them. A rename is a rename
+# Double-click the state row (or choose Declare states) and this opens as "Edit States: <variable>": what
+# the machine is for, its states in a list - each with a name and a sentence, both edited in the list -
+# which one the object starts in, and the doors to add, remove, reorder and rename them. A rename is a rename
 # EVERYWHERE, across the whole project: every row, trigger and hand-written line of the sheet, and every
 # other script that names the state through the declaring class, says the new name in the same edit, and
 # the window lists those files first. Removing a state does the same with the state the rows move to - the
@@ -38,6 +38,14 @@
 class_name EventSheetStatesDialog
 extends RefCounted
 
+const PLAIN := preload("res://addons/eventsheet/editor/plain_form.gd")
+## The columns of the list of states.
+const NAME_COLUMN := 0
+const NOTE_COLUMN := 1
+const USES_COLUMN := 2
+## The width the window is laid out at, at 1x.
+const WIDTH := 620.0
+
 ## The machine's own rows of this window, kept apart from the sheet until Apply: {"orig", "name", "note"}
 ## per state. `orig` is the member the state is on the sheet now ("" for one added in this window), which
 ## is how a rename is told from a removal plus an addition.
@@ -49,17 +57,31 @@ var _declares: bool = false
 var _dock: Control = null
 var _dialog: ConfirmationDialog = null
 var _description_edit: LineEdit = null
-var _list: VBoxContainer = null
-var _code: Label = null
+var _tree: Tree = null
+var _add: Button = null
+var _up: Button = null
+var _down: Button = null
+var _delete: Button = null
+var _starts: OptionButton = null
+## The text field over the Name cell and the one over the Description cell: fields of our own, so the
+## suggestions while typing work in the list as they do anywhere else.
+var _name_edit: LineEdit = null
+var _note_edit: LineEdit = null
+## The field that is open, the state it is open on, and what it held when it opened.
+var _editing: LineEdit = null
+var _editing_index: int = -1
+var _opened_with: String = ""
+var _code_row: Control = null
+var _code: CodeEdit = null
 var _problem_label: EventSheetPopupUI.StateNote = null
-var _radio_group: ButtonGroup = null
 ## The machine this window edits, as EventSheetStateFacts.machine hands it back ({} for a sheet with none
 ## yet, which is the primary State machine about to be declared).
 var _found: Dictionary = {}
 ## The state the window opened on, picked in the list; -1 when none was asked for.
 var _picked: int = -1
-## The list of what a rename or removal will change, rebuilt as the working copy changes.
-var _effects: VBoxContainer = null
+## What a rename or removal will change, rebuilt as the working copy changes; it takes the code's place.
+var _changes: VBoxContainer = null
+var _effects: Tree = null
 ## Every project script as {path: text}, read once when a change first needs it and dropped on close.
 var _sources: Dictionary = {}
 var _sources_ready: bool = false
@@ -86,6 +108,7 @@ func open(variable_name: String = EventSheetStateFacts.STATE_VARIABLE, picked: S
 	_dock._ace_apply._unlock_preview_for_edit()
 	var sheet: EventSheetResource = _dock._current_sheet
 	_build()
+	_finish_edit(false)
 	_found = EventSheetStateFacts.machine(sheet, variable_name)
 	var model: Dictionary = model_of(sheet, _found)
 	_entries = model["states"]
@@ -100,22 +123,29 @@ func open(variable_name: String = EventSheetStateFacts.STATE_VARIABLE, picked: S
 	_sources_ready = false
 	_scenes.clear()
 	_scenes_ready = false
-	_dialog.title = EventSheetL10n.translate("States of %s") % variable_name
+	_dialog.title = EventSheetL10n.translate("Edit States: %s") % variable_name
 	_description_edit.text = _description
 	_problem_label.say("")
-	_rebuild_list()
-	EventSheetPopupUI.popup_fitted(_dialog, Vector2i(620, 480))
+	_rebuild_list(maxi(_picked, 0))
+	EventSheetPopupUI.popup_fitted(_dialog)
+	if _dialog.is_inside_tree():
+		_tree.grab_focus.call_deferred()
 
 
 func _build() -> void:
 	if _dialog != null:
 		return
-	# EVERY WORD IN HERE IS KEYED, chrome included. A refusal keeps the window open on what was typed, so
-	# the fix is one edit rather than a re-entry.
-	var parts: Dictionary = EventSheetPopupUI.panel_window(EventSheetL10n.translate("States"),
-		Vector2i(620, 420), _dock, EventSheetL10n.translate("Apply"), _on_confirmed)
+	# A refusal keeps the window open on what was typed, so the fix is one edit rather than a re-entry.
+	var parts: Dictionary = EventSheetPopupUI.panel_window("", Vector2i.ZERO, _dock,
+		EventSheetL10n.translate("Apply"), _on_confirmed)
 	_dialog = parts["window"]
+	_dialog.visibility_changed.connect(func() -> void:
+		if not _dialog.visible:
+			_finish_edit(false))
 	var form: VBoxContainer = parts["box"]
+	form.custom_minimum_size.x = EventSheetPalette.scaled_f(WIDTH)
+	var grid: GridContainer = PLAIN.grid(form)
+	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 	_description_edit = LineEdit.new()
 	_description_edit.name = "StatesDescription"
@@ -123,155 +153,206 @@ func _build() -> void:
 	_description_edit.text_changed.connect(func(text: String) -> void:
 		_description = text
 		_show_code())
-	form.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("What it is for"), _description_edit))
+	PLAIN.row(grid, "Description", _description_edit)
 	EventSheets.attach_completions(_description_edit, EventSheetCompletions.FIELD_STATE_NOTE)
 
-	form.add_child(EventSheetPopupUI.section_header(EventSheetL10n.translate("States")))
-	_list = VBoxContainer.new()
-	_list.name = "StatesList"
-	_list.add_theme_constant_override("separation", 4)
-	form.add_child(_list)
+	var listing: VBoxContainer = VBoxContainer.new()
+	var bar: HBoxContainer = HBoxContainer.new()
+	_add = _tool_button("AddState", "Add", "Add State", _on_add_pressed)
+	_add.text = EventSheetL10n.translate("Add State")
+	_up = _tool_button("Up", "MoveUp", "Move Up", func() -> void: _move(_selected_index(), -1))
+	_down = _tool_button("Down", "MoveDown", "Move Down", func() -> void: _move(_selected_index(), 1))
+	_delete = _tool_button("Remove", "Remove", "Remove State", func() -> void: _remove(_selected_index()))
+	for button: Button in [_add, _up, _down, _delete]:
+		bar.add_child(button)
+	listing.add_child(bar)
+	_tree = EventSheetPopupUI.table(PackedStringArray(["Name", "Description", "Used by"]), 160.0,
+		{NAME_COLUMN: 140.0, USES_COLUMN: 90.0})
+	_tree.name = "StatesList"
+	_tree.accessibility_name = EventSheetL10n.translate("States")
+	_tree.select_mode = Tree.SELECT_SINGLE
+	for column: int in 3:
+		_tree.set_column_clip_content(column, true)
+	_tree.item_activated.connect(func() -> void: _open_cell(_selected_index(), _tree.get_selected_column()))
+	_tree.cell_selected.connect(_show_doors)
+	listing.add_child(_tree)
+	var cell: VBoxContainer = PLAIN.row(grid, "States", listing)
+	cell.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	listing.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_problem_label = PLAIN.note(cell)
+	_name_edit = _cell_field("Name", EventSheetCompletions.FIELD_STATE_NAME)
+	_name_edit.add_theme_font_override("font", EventSheetPopupUI.editor_font("source"))
+	_note_edit = _cell_field("Note", EventSheetCompletions.FIELD_STATE_NOTE)
 
-	var add: Button = Button.new()
-	add.name = "AddState"
-	add.flat = true
-	add.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	add.text = EventSheetL10n.translate("+ Add a state")
-	add.pressed.connect(_on_add_pressed)
-	form.add_child(add)
+	_starts = PLAIN.dropdown()
+	_starts.name = "StatesStartsAs"
+	_starts.item_selected.connect(func(index: int) -> void:
+		_default_index = index
+		_show_code()
+		_refresh_effects())
+	PLAIN.row(grid, "Starts as", _starts)
 
-	_problem_label = EventSheetPopupUI.StateNote.new(520.0)
-	form.add_child(_problem_label)
+	_code = CodeEdit.new()
+	_code.name = "StatesCode"
+	_code.editable = false
+	_code.accessibility_name = EventSheetL10n.translate("Code")
+	_code.custom_minimum_size.y = EventSheetPalette.scaled_f(120.0)
+	_code.add_theme_font_override("font", EventSheetPopupUI.editor_font("source"))
+	_code_row = PLAIN.row(grid, "Code", _code)
 
 	# What a rename or a removal will change, listed before Apply writes any of it.
-	_effects = VBoxContainer.new()
+	_changes = VBoxContainer.new()
+	var said: Label = Label.new()
+	said.text = "%s:" % EventSheetL10n.translate("Changes")
+	_changes.add_child(said)
+	_effects = EventSheetPopupUI.table(PackedStringArray(), 128.0)
 	_effects.name = "StatesEffects"
-	_effects.add_theme_constant_override("separation", 2)
-	form.add_child(_effects)
+	_effects.accessibility_name = EventSheetL10n.translate("Changes")
+	_effects.columns = 2
+	_effects.size_flags_vertical = Control.SIZE_FILL
+	for column: int in 2:
+		_effects.set_column_clip_content(column, true)
+	_effects.set_column_expand_ratio(0, 3)
+	_effects.set_column_expand_ratio(1, 2)
+	_changes.add_child(_effects)
+	_changes.visible = false
+	form.add_child(_changes)
 
-	_code = Label.new()
-	_code.name = "StatesCode"
-	# A Label draws a tab as nothing unless it has a tab stop, and this box shows the indented setter.
-	_code.tab_stops = PackedFloat32Array([28.0])
-	_code.add_theme_font_override("font", EventSheetPopupUI.editor_font("source"))
-	_code.add_theme_color_override("font_color", EventSheetPopupUI.secondary_text_color())
-	form.add_child(EventSheetPopupUI.panel_section(_code))
+
+## A button over the list. One with no words says what it does on hover and to a screen reader.
+func _tool_button(node_name: String, icon: String, says: String, pressed: Callable) -> Button:
+	var button: Button = Button.new()
+	button.name = node_name
+	button.flat = true
+	button.icon = EventSheetEditorIcons.icon(icon)
+	button.tooltip_text = EventSheetL10n.translate(says)
+	button.accessibility_name = button.tooltip_text
+	button.pressed.connect(pressed)
+	return button
 
 
-## The list of state rows, rebuilt from the working copy. One row per state: the reorder doors, the name,
-## the sentence, the default radio, how many rows use it, and the door to remove it.
-func _rebuild_list() -> void:
-	for child: Node in _list.get_children():
-		_list.remove_child(child)
-		child.queue_free()
-	_radio_group = ButtonGroup.new()
+## A text field that opens over a cell of the list. Enter or leaving it keeps what was typed, Escape
+## puts it away.
+func _cell_field(node_name: String, completions: String) -> LineEdit:
+	var field: LineEdit = LineEdit.new()
+	field.name = node_name
+	field.visible = false
+	field.accessibility_name = EventSheetL10n.translate("Name" if node_name == "Name" else "Description")
+	_tree.add_child(field)
+	# The suggestions first: a key they take is theirs, not this field's.
+	EventSheets.attach_completions(field, completions)
+	field.text_submitted.connect(func(_text: String) -> void: _finish_edit(true, true))
+	field.focus_exited.connect(func() -> void:
+		if _editing == field:
+			_finish_edit(true))
+	field.gui_input.connect(func(event: InputEvent) -> void:
+		if event.is_action_pressed("ui_cancel") and not field.get_viewport().is_input_handled():
+			field.accept_event()
+			_finish_edit(false, true))
+	return field
+
+
+func _open_cell(index: int, column: int) -> void:
+	if index < 0 or column > NOTE_COLUMN or column < 0:
+		return
+	_finish_edit(true)
+	var item: TreeItem = _item_at(index)
+	_tree.scroll_to_item(item)
+	var area: Rect2 = _tree.get_item_area_rect(item, column)
+	_editing = _name_edit if column == NAME_COLUMN else _note_edit
+	_editing_index = index
+	_opened_with = str((_entries[index] as Dictionary)["name" if column == NAME_COLUMN else "note"])
+	_editing.text = _opened_with
+	_editing.position = area.position
+	_editing.size = Vector2(area.size.x, maxf(area.size.y, _editing.get_combined_minimum_size().y))
+	_editing.show()
+	# While a field is open, Escape is the field's and not the window's.
+	_dialog.dialog_close_on_escape = false
+	if _editing.is_inside_tree():
+		_editing.grab_focus()
+		_editing.select_all()
+
+
+## Closes the open field. `keep` takes what it holds into the working copy, only where it changed: a
+## cell opened and left writes nothing. `back` hands the keyboard to the list again.
+func _finish_edit(keep: bool, back: bool = false) -> void:
+	if _editing == null:
+		return
+	var field: LineEdit = _editing
+	var index: int = _editing_index
+	_editing = null
+	_editing_index = -1
+	if keep and field.text != _opened_with and index < _entries.size():
+		var key: String = "name" if field == _name_edit else "note"
+		(_entries[index] as Dictionary)[key] = field.text.strip_edges()
+		_item_at(index).set_text(NAME_COLUMN if field == _name_edit else NOTE_COLUMN, field.text.strip_edges())
+		if field == _name_edit:
+			_fill_starts()
+			_refresh_effects()
+			_say_problem()
+		_show_code()
+	field.hide()
+	if back and _tree.is_inside_tree():
+		_tree.grab_focus()
+	(func() -> void:
+		if _editing == null and is_instance_valid(_dialog):
+			_dialog.dialog_close_on_escape = true).call_deferred()
+
+
+func _item_at(index: int) -> TreeItem:
+	return _tree.get_root().get_child(index)
+
+
+func _selected_index() -> int:
+	var item: TreeItem = _tree.get_selected()
+	return -1 if item == null else item.get_index()
+
+
+## The list of states, filled again from the working copy, with the state at `selected` picked.
+func _rebuild_list(selected: int = 0) -> void:
+	var column: int = maxi(_tree.get_selected_column(), 0) if _tree.get_selected() != null else 0
+	_tree.clear()
+	var root: TreeItem = _tree.create_item()
 	var counts: Dictionary = EventSheetStateFacts.naming_counts(_dock._current_sheet)
-	for index: int in _entries.size():
-		_list.add_child(_state_row(index, counts))
+	var mono: Font = EventSheetPopupUI.editor_font("source")
+	for entry: Dictionary in _entries:
+		var item: TreeItem = _tree.create_item(root)
+		item.set_text(NAME_COLUMN, str(entry["name"]))
+		if mono != null:
+			item.set_custom_font(NAME_COLUMN, mono)
+		item.set_text(NOTE_COLUMN, str(entry["note"]))
+		item.set_tooltip_text(NOTE_COLUMN, EventSheetPopupUI.wrapped_tooltip(str(entry["note"])))
+		var used: int = int(counts.get(str(entry["orig"]), 0)) if not str(entry["orig"]).is_empty() else 0
+		item.set_text(USES_COLUMN, "" if used == 0 else (EventSheetL10n.translate("1 row") if used == 1
+			else EventSheetL10n.translate("%d rows") % used))
+		item.set_custom_color(USES_COLUMN, EventSheetPopupUI.muted_text_color())
+	if not _entries.is_empty():
+		_item_at(clampi(selected, 0, _entries.size() - 1)).select(column)
+	_fill_starts()
+	_show_doors()
 	_show_code()
 	_refresh_effects()
 
 
-func _state_row(index: int, counts: Dictionary) -> Control:
-	var entry: Dictionary = _entries[index]
-	var row: HBoxContainer = HBoxContainer.new()
-	row.name = "State%d" % index
-	row.add_theme_constant_override("separation", 6)
-	if index == _picked:
-		# The state a click in the sheet's row asked for wears the editor's accent, so it is the one a
-		# reader's eye lands on; the colour comes from the theme, light or dark.
-		var plate: PanelContainer = PanelContainer.new()
-		plate.name = "State%dPicked" % index
-		var fill: StyleBoxFlat = StyleBoxFlat.new()
-		fill.bg_color = Color(EventSheetPopupUI.accent_color(), 0.28)
-		fill.set_corner_radius_all(4)
-		fill.content_margin_left = 4.0
-		fill.content_margin_right = 4.0
-		fill.content_margin_top = 2.0
-		fill.content_margin_bottom = 2.0
-		plate.add_theme_stylebox_override("panel", fill)
-		plate.add_child(row)
-		_fill_state_row(row, index, entry, counts)
-		return plate
-	_fill_state_row(row, index, entry, counts)
-	return row
+func _fill_starts() -> void:
+	_starts.clear()
+	for entry: Dictionary in _entries:
+		_starts.add_item(str(entry["name"]))
+	if not _entries.is_empty():
+		_starts.select(clampi(_default_index, 0, _entries.size() - 1))
 
 
-func _fill_state_row(row: HBoxContainer, index: int, entry: Dictionary, counts: Dictionary) -> void:
-	var up: Button = Button.new()
-	up.name = "Up"
-	up.flat = true
-	up.text = "▲"
-	up.tooltip_text = EventSheetL10n.translate("Move up")
-	up.disabled = index == 0
-	up.pressed.connect(_move.bind(index, -1))
-	row.add_child(up)
-	var down: Button = Button.new()
-	down.name = "Down"
-	down.flat = true
-	down.text = "▼"
-	down.tooltip_text = EventSheetL10n.translate("Move down")
-	down.disabled = index == _entries.size() - 1
-	down.pressed.connect(_move.bind(index, 1))
-	row.add_child(down)
-
-	var name_edit: LineEdit = LineEdit.new()
-	name_edit.name = "Name"
-	name_edit.custom_minimum_size.x = 130.0
-	name_edit.text = str(entry["name"])
-	name_edit.add_theme_font_override("font", EventSheetPopupUI.editor_font("source"))
-	name_edit.text_changed.connect(func(text: String) -> void:
-		(_entries[index] as Dictionary)["name"] = text.strip_edges()
-		_show_code()
-		_refresh_effects())
-	row.add_child(name_edit)
-	EventSheets.attach_completions(name_edit, EventSheetCompletions.FIELD_STATE_NAME)
-
-	var note_edit: LineEdit = LineEdit.new()
-	note_edit.name = "Note"
-	note_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	note_edit.placeholder_text = EventSheetL10n.translate("What this state is")
-	note_edit.text = str(entry["note"])
-	note_edit.text_changed.connect(func(text: String) -> void:
-		(_entries[index] as Dictionary)["note"] = text.strip_edges()
-		_show_code())
-	row.add_child(note_edit)
-	EventSheets.attach_completions(note_edit, EventSheetCompletions.FIELD_STATE_NOTE)
-
-	var radio: CheckBox = CheckBox.new()
-	radio.name = "Default"
-	radio.button_group = _radio_group
-	radio.text = EventSheetL10n.translate("default")
-	radio.button_pressed = index == _default_index
-	radio.toggled.connect(func(on: bool) -> void:
-		if on:
-			_default_index = index
-			_show_code()
-			_refresh_effects())
-	row.add_child(radio)
-
-	var used: int = int(counts.get(str(entry["orig"]), 0)) if not str(entry["orig"]).is_empty() else 0
-	var uses: Label = Label.new()
-	uses.name = "Uses"
-	# The quieter text of the editor theme, so the count reads secondary in dark and light alike.
-	uses.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
-	uses.text = "" if used == 0 else (EventSheetL10n.translate("1 row") if used == 1 else EventSheetL10n.translate("%d rows") % used)
-	uses.custom_minimum_size.x = 50.0
-	row.add_child(uses)
-
-	var remove: Button = Button.new()
-	remove.name = "Remove"
-	remove.flat = true
-	remove.text = "✕"
-	remove.tooltip_text = EventSheetL10n.translate("Remove this state")
-	remove.disabled = _entries.size() <= 1
-	remove.pressed.connect(_remove.bind(index))
-	row.add_child(remove)
+func _show_doors() -> void:
+	var index: int = _selected_index()
+	_up.disabled = index <= 0
+	_down.disabled = index < 0 or index >= _entries.size() - 1
+	_delete.disabled = index < 0 or _entries.size() <= 1
 
 
 func _move(index: int, by: int) -> void:
+	_finish_edit(true)
 	var target: int = index + by
-	if target < 0 or target >= _entries.size():
+	if index < 0 or target < 0 or target >= _entries.size():
 		return
 	var moved: Variant = _entries[index]
 	_entries.remove_at(index)
@@ -280,31 +361,29 @@ func _move(index: int, by: int) -> void:
 		_default_index = target
 	elif _default_index == target:
 		_default_index = index
-	_rebuild_list()
+	_rebuild_list(target)
 
 
 func _remove(index: int) -> void:
-	if _entries.size() <= 1:
+	_finish_edit(true)
+	if index < 0 or _entries.size() <= 1:
 		return
 	# A state some row still says is removed all the same: the list below says which rows, and Apply moves
 	# them to the default.
 	_entries.remove_at(index)
-	if _picked == index:
-		_picked = -1
-	elif _picked > index:
-		_picked -= 1
 	# Removing the default moves it to the next state, or to the one before when it was the last.
 	if _default_index == index:
 		_default_index = mini(index, _entries.size() - 1)
 	elif _default_index > index:
 		_default_index -= 1
 	_problem_label.say("")
-	_rebuild_list()
+	_rebuild_list(mini(index, _entries.size() - 1))
 
 
 func _on_add_pressed() -> void:
+	_finish_edit(true)
 	_entries.append({"orig": "", "name": _fresh_name(), "note": ""})
-	_rebuild_list()
+	_rebuild_list(_entries.size() - 1)
 
 
 ## A name for a state added in this window: NEW_STATE, then NEW_STATE_2, and so on.
@@ -335,30 +414,40 @@ func _project_sources() -> Dictionary:
 	return _sources
 
 
-## The list under the form: for each rename and each removal, where it reaches - this sheet's rows and
-## every other file - so Apply is never a surprise. Empty while nothing renames or goes.
+## What is wrong with the names, one red line under the list.
+func _say_problem() -> void:
+	_problem_label.say(problem_with(_dock._current_sheet, _working_model(), _found))
+
+
+## For each rename and each removal, where it reaches - this sheet's rows and every other file - so Apply
+## is never a surprise. It takes the code's place while something renames or goes.
 func _refresh_effects() -> void:
 	if _effects == null or _dock == null or _dock._current_sheet == null:
 		return
-	for child: Node in _effects.get_children():
-		_effects.remove_child(child)
-		child.queue_free()
 	var sheet: EventSheetResource = _dock._current_sheet
 	var model: Dictionary = _working_model()
-	if renames_of(model).is_empty() and (model["removed"] as PackedStringArray).is_empty():
-		return
-	if not (model["removed"] as PackedStringArray).is_empty() and not _scenes_ready:
-		_scenes = EventSheetStateUses.read_project_scenes()
-		_scenes_ready = true
-	var lines: PackedStringArray = effect_lines(sheet, model, _found, _project_sources(), _scenes)
-	for line: String in lines:
-		var label: Label = Label.new()
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.custom_minimum_size.x = 520.0
-		label.text = line
-		label.add_theme_color_override("font_color", EventSheetPopupUI.secondary_text_color())
-		_effects.add_child(label)
-	# The list arrives after the window opened, so the window grows to hold it - its Apply button would
+	var rows: Array[Dictionary] = []
+	if not renames_of(model).is_empty() or not (model["removed"] as PackedStringArray).is_empty():
+		if not (model["removed"] as PackedStringArray).is_empty() and not _scenes_ready:
+			_scenes = EventSheetStateUses.read_project_scenes()
+			_scenes_ready = true
+		rows = effect_rows(sheet, model, _found, _project_sources(), _scenes)
+	_effects.clear()
+	var root: TreeItem = _effects.create_item()
+	for row: Dictionary in rows:
+		var item: TreeItem = _effects.create_item(root)
+		item.set_text(0, str(row["what"]))
+		item.set_text(1, str(row["where"]))
+		item.set_custom_color(1, EventSheetPopupUI.muted_text_color())
+		if bool(row["warning"]):
+			item.set_icon(0, EventSheetEditorIcons.icon("NodeWarning"))
+		for column: int in 2:
+			# A long sentence, or a long list of files, wraps in its cell rather than being cut.
+			item.set_autowrap_mode(column, TextServer.AUTOWRAP_WORD_SMART)
+			item.set_tooltip_text(column, EventSheetPopupUI.wrapped_tooltip(str(row["sentence"])))
+	_changes.visible = not rows.is_empty()
+	_code_row.visible = rows.is_empty()
+	# The list can arrive after the window opened, so the window grows to hold it - its Apply button would
 	# otherwise sit past its foot - and stays on the screen it is on.
 	_refit.call_deferred()
 
@@ -368,22 +457,26 @@ func _refresh_effects() -> void:
 func _refit() -> void:
 	if _dialog == null or not _dialog.visible:
 		return
-	var fitted: Vector2i = EventSheetPopupUI.fitted_size(_dialog, Vector2i(620, 480))
-	_dialog.size = _dialog.size.max(fitted)
-	var bounds: Rect2i = DisplayServer.screen_get_usable_rect(_dialog.current_screen)
-	if _dialog.is_embedded():
-		bounds = Rect2i(Vector2i.ZERO, Vector2i(_dialog.get_parent_viewport().get_visible_rect().size))
-	var top: int = mini(_dialog.position.y, bounds.end.y - _dialog.size.y)
-	_dialog.position.y = maxi(top, bounds.position.y)
+	_dialog.size = _dialog.size.max(EventSheetPopupUI.fitted_size(_dialog))
+	EventSheetWindowPlacement.keep_on_screen(_dialog)
 
 
 func _show_code() -> void:
-	if _code != null:
-		_code.text = code_for({"states": _entries, "description": _description, "default": _default_index,
-			"declares": _declares})
+	if _code == null:
+		return
+	var model: Dictionary = {"states": _entries, "description": _description, "default": _default_index,
+		"declares": _declares}
+	# A second machine is shown under its own names.
+	if not _found.is_empty():
+		model["enum_name"] = _found["enum_name"]
+		model["variable_name"] = _found["variable_name"]
+	var written: String = code_for(model)
+	if _code.text != written:
+		_code.text = written
 
 
 func _on_confirmed() -> void:
+	_finish_edit(true)
 	var sheet: EventSheetResource = _dock._current_sheet
 	var model: Dictionary = _working_model()
 	var problem: String = problem_with(sheet, model, _found)
@@ -481,13 +574,23 @@ static func default_name_of(model: Dictionary) -> String:
 	return str((states[clampi(int(model["default"]), 0, states.size() - 1)] as Dictionary)["name"]).strip_edges()
 
 
-## What Apply will change, one sentence per rename and per removal: this sheet's rows, then each other
-## file with its count. `sources` is {path: text} of the project's scripts, `scenes` of its scenes and
-## resources. A removal also names each file whose tests of the state will ask about the default instead,
-## and each scene or resource that saved the variable as a number. Empty when nothing changes.
+## What Apply will change, one sentence per rename and per removal (see effect_rows).
 static func effect_lines(sheet: EventSheetResource, model: Dictionary, found: Dictionary, sources: Dictionary,
 		scenes: Dictionary = {}) -> PackedStringArray:
 	var lines: PackedStringArray = PackedStringArray()
+	for row: Dictionary in effect_rows(sheet, model, found, sources, scenes):
+		lines.append(str(row["sentence"]))
+	return lines
+
+
+## What Apply will change, per rename and per removal: {"what", "where", "warning", "sentence"} - this
+## sheet's rows, then each other file with its count. `sources` is {path: text} of the project's scripts,
+## `scenes` of its scenes and resources. A removal also names each file whose tests of the state will ask
+## about the default instead, and each scene or resource that saved the variable as a number. Empty when
+## nothing changes.
+static func effect_rows(sheet: EventSheetResource, model: Dictionary, found: Dictionary, sources: Dictionary,
+		scenes: Dictionary = {}) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
 	var declaring: String = sheet.custom_class_name.strip_edges()
 	var enum_name: String = str(found.get("enum_name", EventSheetStateFacts.ENUM_NAME))
 	var skip: Dictionary = {}
@@ -509,31 +612,42 @@ static func effect_lines(sheet: EventSheetResource, model: Dictionary, found: Di
 		for entry: Dictionary in uses:
 			places.append("%s (%s)" % [str(entry["path"]).get_file(),
 				EventSheetL10n.translate("1 place") if int(entry["count"]) == 1 else EventSheetL10n.translate("%d places") % int(entry["count"])])
+		var listed: String = ", ".join(places)
+		var where: String = listed.substr(0, 1).to_upper() + listed.substr(1)
 		if bool(change[2]):
 			if places.is_empty():
-				lines.append(EventSheetL10n.translate("%s is removed. No row uses it.") % member)
+				rows.append(_effect(EventSheetL10n.translate("%s is removed") % member, "",
+					EventSheetL10n.translate("%s is removed. No row uses it.") % member))
 			else:
-				lines.append(EventSheetL10n.translate("%s is removed. These move to %s, the default: %s.") % [member, str(change[1]), ", ".join(places)])
+				rows.append(_effect(EventSheetL10n.translate("%s is removed, its rows use %s") % [member, str(change[1])], where,
+					EventSheetL10n.translate("%s is removed. These move to %s, the default: %s.") % [member, str(change[1]), listed]))
 			# A test of the removed state becomes a test of the default: what that code does changes, so
 			# each such file is named on its own line before Apply.
 			for entry: Dictionary in uses:
 				var tests: int = EventSheetStateUses.comparisons(str(sources[entry["path"]]), declaring, enum_name, member)
+				var file: String = str(entry["path"]).get_file()
 				if tests == 1:
-					lines.append(EventSheetL10n.translate("In %s, 1 test of %s will test %s instead.") % [str(entry["path"]).get_file(), member, str(change[1])])
+					rows.append(_effect(EventSheetL10n.translate("A test of %s will test %s") % [member, str(change[1])], file,
+						EventSheetL10n.translate("In %s, 1 test of %s will test %s instead.") % [file, member, str(change[1])], true))
 				elif tests > 1:
-					lines.append(EventSheetL10n.translate("In %s, %d tests of %s will test %s instead.") % [str(entry["path"]).get_file(), tests, member, str(change[1])])
+					rows.append(_effect(EventSheetL10n.translate("%d tests of %s will test %s") % [tests, member, str(change[1])], file,
+						EventSheetL10n.translate("In %s, %d tests of %s will test %s instead.") % [file, tests, member, str(change[1])], true))
 		else:
-			if places.is_empty():
-				lines.append(EventSheetL10n.translate("%s becomes %s. No row uses it.") % [member, str(change[1])])
-			else:
-				lines.append(EventSheetL10n.translate("%s becomes %s in: %s.") % [member, str(change[1]), ", ".join(places)])
+			rows.append(_effect(EventSheetL10n.translate("%s becomes %s") % [member, str(change[1])], where,
+				EventSheetL10n.translate("%s becomes %s. No row uses it.") % [member, str(change[1])] if places.is_empty()
+				else EventSheetL10n.translate("%s becomes %s in: %s.") % [member, str(change[1]), listed]))
 	# A state's number is its place in the list, so a removal moves every later state's number down by one
 	# in a scene or resource that saved the variable as a number.
 	if not removed_members(sheet, model, found).is_empty():
 		var variable: String = str(found.get("variable_name", EventSheetStateFacts.STATE_VARIABLE))
 		for path: String in EventSheetStateUses.stored_numbers(scenes, sheet.external_source_path, variable):
-			lines.append(EventSheetL10n.translate("%s saves %s as a number: after the removal, a saved number can name a different state.") % [path.get_file(), variable])
-	return lines
+			rows.append(_effect(EventSheetL10n.translate("A stored number may load the wrong state"), path.get_file(),
+				EventSheetL10n.translate("%s saves %s as a number: after the removal, a saved number can name a different state.") % [path.get_file(), variable], true))
+	return rows
+
+
+static func _effect(what: String, where: String, sentence: String, warning: bool = false) -> Dictionary:
+	return {"what": what, "where": where, "warning": warning, "sentence": sentence}
 
 
 ## How many places of this sheet a rename of `member` would change: asked of a copy by running the very
@@ -763,10 +877,12 @@ static func left_list_note_for(sheet: EventSheetResource, member: String) -> Str
 ## with no machine yet, the signal, the two helper variables and the setter that go with them.
 static func code_for(model: Dictionary) -> String:
 	var lines: PackedStringArray = PackedStringArray()
+	var enum_name: String = str(model.get("enum_name", EventSheetStateFacts.ENUM_NAME))
+	var variable_name: String = str(model.get("variable_name", EventSheetStateFacts.STATE_VARIABLE))
 	var description: String = str(model.get("description", "")).strip_edges()
 	if not description.is_empty():
 		lines.append("## %s" % description)
-	lines.append("enum %s {" % EventSheetStateFacts.ENUM_NAME)
+	lines.append("enum %s {" % enum_name)
 	var states: Array = model.get("states", [])
 	for entry: Dictionary in states:
 		var note: String = str(entry.get("note", "")).strip_edges()
@@ -776,7 +892,7 @@ static func code_for(model: Dictionary) -> String:
 	lines.append("}")
 	if not states.is_empty():
 		var at: int = clampi(int(model.get("default", 0)), 0, states.size() - 1)
-		var opening: String = "%s.%s" % [EventSheetStateFacts.ENUM_NAME, str((states[at] as Dictionary).get("name", ""))]
+		var opening: String = "%s.%s" % [enum_name, str((states[at] as Dictionary).get("name", ""))]
 		var declaring: bool = bool(model.get("declares", false))
 		if declaring:
 			# Everything a first declare writes beside the enum, in the order the file will hold it.
@@ -784,7 +900,7 @@ static func code_for(model: Dictionary) -> String:
 				", ".join(EventSheetStateFacts.CHANGED_SIGNAL_PARAMS)])
 			lines.append("var %s: int = %s" % [EventSheetStateFacts.SINCE_VARIABLE, EventSheetStateFacts.SINCE_INITIAL])
 			lines.append("var %s: %s = %s" % [EventSheetStateFacts.PREVIOUS_VARIABLE, EventSheetStateFacts.ENUM_NAME, opening])
-		lines.append("var %s: %s = %s%s" % [EventSheetStateFacts.STATE_VARIABLE, EventSheetStateFacts.ENUM_NAME,
+		lines.append("var %s: %s = %s%s" % [variable_name, enum_name,
 			opening, ":" if declaring else ""])
 		if declaring:
 			lines.append("\tset(value):")

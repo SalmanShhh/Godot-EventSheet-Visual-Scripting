@@ -60,20 +60,20 @@ stack; a sheet that has them shows them and opens the same dialog when you click
 
 ![An enemy's sheet head with a state row reading PATROL (default), CHASE, STAGGER, and under it five events: Is PATROL, the timed question Is STAGGER for over 1 s, was CHASE, and the two triggers that answer the moment of a change](images/object-states.png)
 
-**Declare states…** opens the **States of state** window, and it asks the two questions a state machine really has, and no third one:
+**Declare states…** opens the **Edit States: state** window, titled with the variable's own name:
 
 | Part of the window | What it means |
 | --- | --- |
-| **What it is for** | One line saying what this state tracks ("What the player is doing: standing, running or in the air"). It is only a note for whoever reads the sheet next |
-| **States** | One row per state: its name (`PATROL`), a short sentence for **What this state is**, a **default** radio, and a count of how many rows already use it. The arrows reorder the list and the cross removes a state. **+ Add a state** adds a row |
-| **default** | The state the object opens in. It is also the one state that needs no row going to it |
+| **Description** | One line saying what this state tracks ("What the player is doing: standing, running or in the air"). It is only a note for whoever reads the sheet next |
+| **States** | A list with one row per state: its **Name** (`PATROL`), a short **Description**, and **Used by**, the number of rows that already use it. Double-click a cell, or press Enter on it, to type in it. **Add State** adds a row, and the arrows and the bin move and remove the selected one |
+| **Starts as** | The state the object opens in. It is also the one state that needs no row going to it |
 
-![The States of state window: a What it is for line, the states PATROL, CHASE and STAGGER each with its sentence, a default radio with PATROL chosen and the number of rows that use it, + Add a state, and the enum and variable lines it will write underneath](images/object-states-dialog.png)
+![The Edit States window: a Description field, a list of the states PATROL, CHASE and STAGGER with the number of rows that use each, Starts as PATROL, and the code it will write](images/object-states-dialog.png)
 
-The code box at the foot of the window shows what the answer stands for as you edit it
-(`enum State { PATROL, CHASE, STAGGER }` and `var state: State = State.PATROL`), and **Apply** writes it.
+The **Code** box shows what the answer stands for as you edit it, and **Apply** writes it. After a rename or a
+removal, **Changes** takes its place and lists where each change reaches, before anything is written.
 
-Pressing OK writes **five ordinary declarations** onto the sheet, as rows:
+Pressing **Apply** the first time writes **five ordinary declarations** onto the sheet, as rows:
 
 - `enum State { PATROL, CHASE, STAGGER }` - the states themselves.
 - `var state: State = State.PATROL`, with the setter that announces a change.

@@ -6,16 +6,11 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
-### Fixed: an AI assistant's GDScript becomes events, joined to the trigger that is there
+### Changed: a plain Optimise Sheet window and a plain Edit States window
 
-- A whole function sent to the MCP server is read as if it stood in the script. `func _process(delta: float) -> void:` becomes events without an `extends` line; it used to become one code block.
-- When the sheet has that trigger function already, the new events join it. A `_ready` that connects a signal, sent with its handler, becomes an event with that signal as its trigger.
-- A helper function or a handler sent alone is added to the sheet's functions. It used to answer \"Nothing to apply\".
-
-### Fixed: an AI assistant reading a sheet is told what each event really does
-
-- `read_sheet` now says Else and Else If, Or between conditions, inverted and switched-off conditions and actions, what a loop or pick goes over, an event's own variables and comment, a trigger's parameters and source node, and what signal and other declaration rows write. Each event also carries the words the sheet shows for it.
-- Function bodies are read as rows with addresses (`fn:take_damage/0`), and the editing tools take those addresses, so an assistant can change a line inside a function. The first `read_sheet` of a session takes longer, because it builds the words.
+- **Optimise Sheet** is one list: the safe fixes, ticked, and the ones that change how the game runs, each with its event number. Double-click one of those, or press Enter on it, to open its row. The reasoning is each row's tooltip, the Code box shows the line after the fix, and Apply is off when nothing is ticked. The one-row form is called Optimise Row and shows Now and After.
+- **Edit States** names the variable in its title. The states are a list whose names and descriptions are typed in the list, Starts as replaces the radio buttons, and after a rename or a removal Changes lists where each one reaches in the Code box's place. The code written is the same as before.
+- Fixed: the States window raised a script error while growing to hold its list of changes, and the code shown for a second state variable now uses that variable's names.
 
 ### Changed: the MCP server answers sooner and smaller, and speaks protocol 2026-07-28
 
@@ -38,28 +33,6 @@ What changed in the build you have installed (v0.21.0), in the words the release
 - A variable of the sheet comes before a global of the same name, whatever else the scene holds. \"add 1 to globals score\" asks for the global, and its row reads Add to · Globals.score.
 - `\"Score: \" + score` offers Wrap in str() when the sheet says the type of `score`, and `\"Score: \" & score` is read as joined text.
 - A number typed in a value box opens no list, so Enter is Done. \"go to level 2\" opens the scene field with its usual value instead of a 2.
-
-### Changed: Simple mode shortens the menus
-
-- With Simple mode on, each group of the Menu shows its everyday entries and ends in **Show everything**, which turns Simple mode off. Every key still works, and with Simple mode off the menus are as before.
-
-### Changed: Welcome asks one question a page
-
-- Three pages: how you usually make games, what you are making (A platformer and A top-down game add a few behaviours from the library), and what to start with: the first tour, a sheet on a node of your open scene, a starter sheet, or nothing. Nothing is set, added or opened before **Start**.
-- Simple mode comes on from the first answer only; showing the window on a first run no longer turns it on.
-- I use another event sheet editor gives the Classic look to every sheet with no theme of its own and leaves the open sheet unchanged and saved.
-
-### Fixed: the first tour ends in a running game
-
-- A new step puts the sheet in a scene and plays it. The steps that add the event and the action now say what to choose and type so the game prints a message.
-- **Build a top-down shooter** is offered only in a project that holds its scenes, and its window is titled for it.
-- Run Scene reads a script again once a file that had an error is mended, instead of repeating that it has errors.
-
-### Added: Run Scene attaches, and the Scene dock answers on screen
-
-- Run Scene on a sheet no scene carries offers the step: Attach to a node and run, a list when several nodes can take the script (its own class first), Add a node of the right type when none can, and Make a scene or Open a scene when no scene is open. Attaching is one undo step, only from the button that says so, and a node that has a script is never offered.
-- Run Scene on a script you have only opened to read no longer says it cannot be saved: there is nothing to save.
-- Connect Signal on a node with no script asks which sheet answers: the sheet of the node above it (the trigger then names the node) or a new sheet on it. A hand-written script takes the signal too. Attach Event Sheet on a node with a script offers to open it as events, and Show events on a node with none offers to attach a sheet. These used to be a warning in the Output panel.
 
 ### Changed: a plain Words window and a plain Docs Housekeeping
 
@@ -100,16 +73,6 @@ What changed in the build you have installed (v0.21.0), in the words the release
 ### Fixed: typing a value no longer fills Output with errors
 
 - Half-typed text is checked without a word into Output. A value of the wrong kind is still said under its field.
-
-### Changed: a failure is said where it happened
-
-- A quick add that finds nothing, a Run with nowhere to run, a refused save, paste, drop, attach or row now opens a message beside what you pressed, whole, until you do something else. Tab reaches its buttons.
-- The quick add message offers the nearest rows and Search every row, or Add behaviour… when the row is in the behaviour library.
-- A failure that still uses the bottom line wraps instead of being cut off, and the count there now reads No problems in this sheet.
-
-### Fixed: the sentence under the sheet goes away once it is fixed
-
-- After a one-click fix such as Run it On Physics Process, the sentence and its button no longer stay under the sheet.
 
 ### Fixed: a silent sound, a renamed variable other scripts use, and a wrong translation note
 
@@ -198,6 +161,7 @@ What changed in the build you have installed (v0.21.0), in the words the release
 ### Fixed: a new event keeps the function's own header and parameter name
 
 - Adding an event above a function's first event no longer rewrites `func _process(dt):`, and where the function calls the time step `dt` the added lines say `dt`.
+
 
 ### Removed: a Settings tick that did nothing
 
@@ -553,7 +517,7 @@ What changed in the build you have installed (v0.21.0), in the words the release
 ### Changed: plainer windows
 
 - Windows no longer draw accent-coloured headings or a box round each group. A heading is a plain label, groups are set apart by space, and boxes are kept for lists, trees and code.
-- **Welcome** is short: each answer says what it does, **Skip** changes nothing, and the answer this project gave before is the one chosen. The migration guide now opens. The long list of behaviour kits is gone from it (**Sheet > Behaviour library**), and Get Started's doors are the Start window's and the Tools menu's; the Start window's Learn list gains **Build a top-down shooter**.
+- **Welcome** is one short page: how you usually make games, three answers that each say what they do, **Start** and **Skip**. The answer this project gave before is the one chosen. The migration guide now opens. The behaviour kits are gone from it (**Sheet > Behaviour library**), and Get Started's doors are the Start window's and the Tools menu's; the Start window's Learn list gains **Build a top-down shooter**.
 - A new **EventSheets Settings** window (**Tools > Settings**; **Tools > Words** opens its second page) holds Simple mode, the code beside each sheet, how expressions reach behaviours, and the rows extensions add with `EventSheets.register_preference`.
 - **Replace Object References** is From, To, Cancel and Replace, with a node button beside To. Replace is off until To holds a different reference.
 - **Parameters** says what the row does in one sentence, then the fields and the line of code. A field's help is its tooltip, a problem is said under its field with Done off, an empty **On node** says it means this node, and Expressions is one search box over a full-height list. The window is titled for the object and the row. Apply and add another is Shift+click on **Done**, or Shift+Enter in a value box.

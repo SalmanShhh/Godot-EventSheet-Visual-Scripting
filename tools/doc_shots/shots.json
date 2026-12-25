@@ -4946,7 +4946,7 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "fc7f545871dda30effc04bb8934774e2c1bd0017bcc82efa887fc89075388ce5",
+				"png": "f678b45bd3cccaee4ef208f07d9ba8f6906c9db99bbed6d30b19e35b215691d8",
 				"reading": "fa33b099375bcb364718404b225c37f144044e62b2295d85b9761f07a18f0a4d"
 			},
 			"name": "object-states-dialog",
