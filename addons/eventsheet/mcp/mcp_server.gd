@@ -18,7 +18,11 @@
 class_name EventSheetMCPServer
 extends RefCounted
 
+## The oldest handshake version, answered to a client that names none.
 const PROTOCOL_VERSION := "2024-11-05"
+## The handshake, the per-request protocol and the tool list: what is answered without this file.
+const PROTOCOL := preload("res://addons/eventsheet/mcp/mcp_protocol.gd")
+const ACE_LIST := preload("res://addons/eventsheet/mcp/mcp_ace_list.gd")
 const ROW_EDITS := preload("res://addons/eventsheet/mcp/mcp_row_edits.gd")
 const STATEMENTS := preload("res://addons/eventsheet/mcp/mcp_statements.gd")
 const LOAD_CHECK := preload("res://addons/eventsheet/mcp/mcp_load_check.gd")
@@ -77,36 +81,13 @@ static func edits_sheet(tool_name: String) -> bool:
 
 
 ## Handles one JSON-RPC message. Returns the response Dictionary, or null for
-## notifications (which never get responses).
+## notifications (which never get responses). Both protocol eras are settled by PROTOCOL; only a tool
+## call it could not answer on its own runs here.
 func handle_message(message: Dictionary) -> Variant:
-	var method: String = str(message.get("method", ""))
-	var has_id: bool = message.has("id")
-	if method.begins_with("notifications/"):
-		return null
-	match method:
-		"initialize":
-			return _result(message, {
-				"protocolVersion": PROTOCOL_VERSION,
-				"capabilities": {"tools": {}},
-				"serverInfo": {"name": "godot-eventsheets", "version": EventSheetCompiler.VERSION}
-			})
-		"ping":
-			return _result(message, {})
-		"tools/list":
-			# Turned off → expose no tools (the AI sees nothing it can do).
-			if not is_enabled():
-				return _result(message, {"tools": []})
-			return _result(message, {"tools": _tool_descriptors()})
-		"tools/call":
-			if not is_enabled():
-				return _result(message, {
-					"content": [{"type": "text", "text": "The EventSheets MCP server is turned OFF. Re-enable it in the EventSheets dock (View ▸ MCP Server (AI tools)), or delete user://eventsheets_mcp_disabled."}],
-					"isError": true
-				})
-			return _handle_tool_call(message)
-	if has_id:
-		return _error(message, -32601, "Method not found: %s" % method)
-	return null
+	var front: Dictionary = PROTOCOL.front(message, is_enabled())
+	if front.has("reply"):
+		return front["reply"]
+	return PROTOCOL.seal(message, _handle_tool_call(message))
 
 
 func _handle_tool_call(message: Dictionary) -> Dictionary:
@@ -331,7 +312,6 @@ func _serialize_ace(ace: Resource) -> Dictionary:
 	}
 
 
-## The full ACE vocabulary (builtins + zero-config addons), optionally filtered.
 ## Composition-policy enforcement over MCP: when the
 ## project restricts include sources to a tag, addon ACEs without that tag disappear
 ## from list_aces - an AI assistant told "only approved addons" is policy-BOUND, not
@@ -347,40 +327,14 @@ func _policy_allows_definition(definition: ACEDefinition) -> bool:
 	return definition_tags.has(required_tag)
 
 
+## The vocabulary, or the part of it asked for (see ACE_LIST), under the project's include policy.
 func _tool_list_aces(arguments: Dictionary) -> Dictionary:
 	_ensure_registry()
-	var query: String = str(arguments.get("query", "")).to_lower()
-	var type_names: Dictionary = {
-		ACEDefinition.ACEType.TRIGGER: "trigger",
-		ACEDefinition.ACEType.CONDITION: "condition",
-		ACEDefinition.ACEType.ACTION: "action",
-		ACEDefinition.ACEType.EXPRESSION: "expression"
-	}
-	var aces: Array = []
+	var allowed: Array = []
 	for definition: ACEDefinition in _registry.get_all_definitions():
-		if not _policy_allows_definition(definition):
-			continue
-		var haystack: String = definition.get_search_text().to_lower() + " " + ("%s %s" % [definition.id, definition.provider_id]).to_lower()
-		if not query.is_empty() and not haystack.contains(query):
-			continue
-		var params: Array = []
-		for parameter: Variant in definition.parameters:
-			if parameter is Dictionary:
-				params.append({
-					"id": str((parameter as Dictionary).get("id", "")),
-					"hint": str((parameter as Dictionary).get("hint", ""))
-				})
-		aces.append({
-			"provider": definition.provider_id,
-			"id": definition.id,
-			"type": str(type_names.get(definition.ace_type, "action")),
-			"display_name": definition.display_name,
-			"category": definition.category,
-			"codegen_template": str((definition.metadata as Dictionary).get("codegen_template", "")) if definition.metadata is Dictionary else "",
-			"tags": (definition.metadata as Dictionary).get("tags", []) if definition.metadata is Dictionary else [],
-			"params": params
-		})
-	return {"aces": aces, "count": aces.size()}
+		if _policy_allows_definition(definition):
+			allowed.append(definition)
+	return ACE_LIST.answer(allowed, arguments)
 
 
 ## Compiles a sheet. Dry-run by default (output returned, nothing overwritten), and in the editor the
@@ -943,97 +897,10 @@ func _ensure_registry() -> void:
 	_registry = _registry_editor.get("_ace_registry") as EventSheetACERegistry
 
 
-func _tool_descriptors() -> Array:
-	var path_property: Dictionary = {"type": "string", "description": "res:// path to the sheet (.tres or .gd)"}
-	var row_property: Dictionary = {"type": "string", "description": "a row address from read_sheet, e.g. \"3\" or \"3/0\""}
-	var parent_property: Dictionary = {"type": "string", "description": "address of the event or group to insert into; omit for the top level"}
-	var position_property: Dictionary = {"type": "integer", "description": "index among that level's rows; omit to append"}
-	return [
-		{
-			"name": "list_sheets",
-			"description": "List every event sheet in the Godot project: stored .tres sheets and .gd scripts (any script opens as a sheet). In the editor, also names the sheets open in its tabs and whether each has unsaved edits.",
-			"inputSchema": {"type": "object", "properties": {}}
-		},
-		{
-			"name": "read_sheet",
-			"description": "Read an event sheet as structured JSON (rows, variables, enums, functions). Every row carries its address for the editing tools; a .gd sheet's rows also carry the file lines they are written on. In the editor, a sheet open in a tab is read as the tab holds it, unsaved edits included.",
-			"inputSchema": {"type": "object", "properties": {"path": path_property}, "required": ["path"]}
-		},
-		{
-			"name": "list_aces",
-			"description": "List the available ACE vocabulary (triggers/conditions/actions/expressions), including zero-config addons. Optional substring query.",
-			"inputSchema": {"type": "object", "properties": {"query": {"type": "string"}}}
-		},
-		{
-			"name": "compile_sheet",
-			"description": "Compile a sheet to GDScript. Dry-run by default (returns the output text; in the editor it compiles the open tab as it is); set write_output=true to compile the file to its real output.",
-			"inputSchema": {"type": "object", "properties": {"path": path_property, "write_output": {"type": "boolean"}}, "required": ["path"]}
-		},
-		{
-			"name": "lint_block",
-			"description": "Compile-check a script block or statement list against a sheet's context (variables, enums, host class).",
-			"inputSchema": {"type": "object", "properties": {"code": {"type": "string"}, "in_flow": {"type": "boolean", "description": "true = statements inside an event; false = class-level code"}, "sheet_path": {"type": "string"}}, "required": ["code"]}
-		},
-		{
-			"name": "apply_snippet",
-			"description": "Insert rows into a sheet (.tres or .gd) from EventSheet snippet text OR plain GDScript (auto-converted to events/variables/comments). Top level by default; parent + position insert inside an event or group. Bare statements (health = 9) need an event as parent, or a function around them. Set dry_run=true to preview, with the reason under refused when it would not go in. Nothing is changed if Godot would not load the result, and a .gd file is written only if it saves back byte for byte; in the editor the edit is one undo step in the open tab.",
-			"inputSchema": {"type": "object", "properties": {"path": path_property, "text": {"type": "string"}, "parent": parent_property, "position": position_property, "dry_run": {"type": "boolean"}}, "required": ["path", "text"]}
-		},
-		{
-			"name": "edit_row",
-			"description": "Replace one row with the rows that snippet text or GDScript converts to, in the same place. An event keeps its trigger and its If / Else If / Else place: send one if (or if/elif/else, or a loop) to replace its conditions and what it does, or plain statements to replace only what it does. Nothing is changed if Godot would not load the result.",
-			"inputSchema": {"type": "object", "properties": {"path": path_property, "row": row_property, "text": {"type": "string"}}, "required": ["path", "row", "text"]}
-		},
-		{
-			"name": "delete_row",
-			"description": "Delete one row and every row under it. Refused when an Else would be left without its If, or Godot would not load the result.",
-			"inputSchema": {"type": "object", "properties": {"path": path_property, "row": row_property}, "required": ["path", "row"]}
-		},
-		{
-			"name": "comment",
-			"description": "Add a comment row (at parent/position, top-level end by default), or with row, rewrite that comment's text.",
-			"inputSchema": {"type": "object", "properties": {"path": path_property, "text": {"type": "string"}, "row": row_property, "parent": parent_property, "position": position_property}, "required": ["path", "text"]}
-		},
-		{
-			"name": "variable_properties",
-			"description": "Read a variable's export options (exported, export_hint, options, attributes such as group/range/tooltip, description); pass set to change them.",
-			"inputSchema": {"type": "object", "properties": {"path": path_property, "name": {"type": "string"}, "set": {"type": "object", "description": "fields to change: exported, export_hint, options, attributes, description"}}, "required": ["path", "name"]}
-		},
-		{
-			"name": "rename",
-			"description": "Rename a variable or function across the sheet: its declaration and every place the sheet names it.",
-			"inputSchema": {"type": "object", "properties": {"path": path_property, "from": {"type": "string"}, "to": {"type": "string"}}, "required": ["path", "from", "to"]}
-		},
-		{
-			"name": "explain",
-			"description": "Which row one line of a .gd file becomes when the file opens as a sheet: its address, kind and the lines it is written on.",
-			"inputSchema": {"type": "object", "properties": {"path": {"type": "string"}, "line": {"type": "integer", "description": "1-based line number"}}, "required": ["path", "line"]}
-		},
-		{
-			"name": "verify",
-			"description": "Check files against the standing contracts: each parses, opens as a sheet and saves back byte for byte, holds no doubled baked local, and has no migration row waiting on a person. Pass the paths you changed; none = the whole project (slow). Read-only.",
-			"inputSchema": {"type": "object", "properties": {"paths": {"type": "array", "items": {"type": "string"}}}}
-		},
-		{
-			"name": "run_doctor",
-			"description": "Run the Project Doctor health audit over every sheet: stale generated outputs, compile failures, debug residue, wiring gaps, vocabulary hygiene. Returns findings plus error/warning/info counts.",
-			"inputSchema": {"type": "object", "properties": {}}
-		}
-	]
-
-
 func _result(message: Dictionary, result: Variant) -> Dictionary:
 	return {"jsonrpc": "2.0", "id": request_id(message), "result": result}
 
 
-func _error(message: Dictionary, code: int, error_text: String) -> Dictionary:
-	return {"jsonrpc": "2.0", "id": request_id(message), "error": {"code": code, "message": error_text}}
-
-
-## The request's id as the client wrote it. JSON hands every number back as a float, which would be
-## written back as `1.0` for a request sent as `1`; a whole number goes back whole.
+## The request's id as the client wrote it (a whole number goes back whole).
 static func request_id(message: Dictionary) -> Variant:
-	var id: Variant = message.get("id")
-	if id is float and is_equal_approx(float(id), floorf(float(id))) and absf(float(id)) < 9.0e15:
-		return int(id)
-	return id
+	return PROTOCOL.request_id(message)

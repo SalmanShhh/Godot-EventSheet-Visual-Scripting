@@ -21,7 +21,7 @@ Godot EventSheets ships a [Model Context Protocol](https://modelcontextprotocol.
 
 - **An AI assistant that can actually read your sheets.** `read_sheet` returns structured JSON - rows, variables, functions, identity - instead of the assistant guessing from raw file text.
 - **Plain-English requests that land as editable events.** The describe → events loop turns "make the player flash when hit" into ordinary rows you can read, tweak, and diff - never opaque generated code.
-- **Grounded generation, not hallucinated vocabulary.** `list_aces` gives the model the real ACE vocabulary - builtins plus zero-config addons - with codegen templates and param hints.
+- **Grounded generation, not hallucinated vocabulary.** `list_aces` gives the model the real ACE vocabulary - builtins plus zero-config addons - by category or by search, with codegen templates and param hints on request.
 - **Compile-checking before anything is written.** `lint_block` validates GDScript against a sheet's actual context, and `compile_sheet` is dry-run by default.
 - **Previewing a change without touching the file.** `apply_snippet {dry_run: true}` reports exactly which row kinds would be added.
 - **Editing the sheet you have open, and taking it back.** With the editor open, an assistant's edit appears in your tab as you watch, unsaved, and Ctrl+Z undoes it like any edit of yours.
@@ -58,6 +58,13 @@ Notes:
 - On Windows prefer the `_console.exe` binary (the windowed one detaches from stdio).
 - The same entry works with or without the editor open: when the editor is answering, the server passes every call to it (see [Working With the Open Editor](#5-working-with-the-open-editor)); otherwise it reads and writes the files itself.
 - For CI and scripts that must never touch an open editor, add `"--", "--no-live"` to the end of `args`: the server then always works on the files.
+- The handshake and the tool list are answered as soon as Godot is up. The compiler and the vocabulary load on the first tool call that needs them, so that call takes longer than the ones after it.
+
+**Protocol versions.** One server speaks both kinds, and a client needs no setting for either:
+
+- A client that opens with `initialize` is answered with the version it asks for when that is `2024-11-05`, `2025-06-18` or `2025-11-25`, and with `2025-11-25` otherwise. (`2025-03-26` is not served: it requires reading JSON-RPC batches.)
+- A request that names `2026-07-28` in its `_meta` needs no handshake. It must also carry `io.modelcontextprotocol/clientCapabilities`. `server/discover`, the tool list and tool calls are served; every result carries `resultType` and the server's name in `_meta`, and the discovery answer and the tool list say how long they may be kept (`ttlMs`, `cacheScope`). Another version there is refused with error `-32022`, which lists the ones served.
+- Notifications are never answered. A tool that fails answers with a result marked `isError`, in both kinds.
 
 ---
 
@@ -69,7 +76,7 @@ Every tool that takes a `path` accepts a `.tres` sheet or a `.gd` script.
 | --- | --- |
 | `list_sheets` | Every event sheet in the project: stored `.tres` sheets and `.gd` scripts (any script opens as a sheet). The plugin's own code - `addons/` and the behaviour packs it ships under `eventsheet_addons/` - is left out; a pack you made yourself is listed. With the editor open, `open_in_editor` also names each open tab and whether it has unsaved edits. |
 | `read_sheet {path}` | Structured JSON of a sheet - rows (events/groups/comments/variables/enums/GDScript blocks and every other row kind), variables, functions, identity. Every row carries its **address** (see below); a `.gd` sheet's rows also carry the `lines` of the file they are written on. Variable JSON carries every value type (incl. Vector2/Color/Texture2D/Curve) and the `attributes.{drawer, group, subgroup, range, tooltip}` Inspector fields verbatim. With the editor open, a sheet open in a tab is read as the tab holds it, unsaved edits included (`read_from: "editor"`). |
-| `list_aces {query?}` | The full ACE vocabulary - builtins **plus zero-config addons** - with categories, codegen templates, and param hints. |
+| `list_aces {query?, category?, type?, limit?, full?}` | The ACE vocabulary, builtins **plus zero-config addons**. With no `query` or `category` it answers `categories`, each with its `count` (the whole vocabulary is too large to read at once). With either, `aces` holds the best matches first - the name itself, then names that start with it or contain it, then the category, then the description - in short entries (`provider`, `id`, `type`, `display_name`, `category`, parameter ids), at most `limit` of them (25). `matched` counts every match and `left_out` the ones not sent. `type` is `trigger`, `condition`, `action` or `expression`. `full: true` adds each entry's `codegen_template`, `tags` and parameter hints. |
 | `compile_sheet {path, write_output?}` | Compiles a sheet. **Dry-run by default** (returns the generated GDScript without touching files; with the editor open it compiles the tab as it is); `write_output: true` compiles the file to its real output. |
 | `lint_block {code, in_flow?, sheet_path?}` | Compile-checks GDScript against a sheet's context (its variables, enums, host class). |
 | `apply_snippet {path, text, parent?, position?, dry_run?}` | Inserts rows from EventSheet snippet text **or plain GDScript** (auto-converted through the same lossless lift pipeline the editor's paste uses). At the end of the top level by default; `parent` (an event or group address) puts them inside it, and `position` is the index among that level's rows. Bare statements such as `health += 1` go inside an event (`parent`), after what it already does; at the top level they are refused, because nothing would run them. With `dry_run: true` nothing is written, and `refused` gives the reason when the rows would not go in. |
@@ -150,7 +157,9 @@ It works by toggling a **marker file** (`user://eventsheets_mcp_disabled`) that 
 
 ## 8. Architecture
 
-- `addons/eventsheet/mcp/mcp_server.gd` - transport-free protocol core (`handle_message(Dictionary) -> Variant`), fully covered by `tests/mcp_server_test.gd`.
+- `addons/eventsheet/mcp/mcp_server.gd` - transport-free server core (`handle_message(Dictionary) -> Variant`) and the tools, covered by `tests/mcp_server_test.gd`.
+- `addons/eventsheet/mcp/mcp_protocol.gd` - the handshake, the per-request protocol and the tool list, answered without loading the compiler.
+- `addons/eventsheet/mcp/mcp_ace_list.gd` - what `list_aces` answers.
 - `addons/eventsheet/mcp/mcp_row_edits.gd` - row addresses, and the insert / replace / delete edits on a sheet.
 - `addons/eventsheet/mcp/mcp_statements.gd` - reads bare statements as the rows of the event they are sent for.
 - `addons/eventsheet/mcp/mcp_load_check.gd` and `run_load_check.gd` - ask a second Godot whether a script text loads, before it is written.

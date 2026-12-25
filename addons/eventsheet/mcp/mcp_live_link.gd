@@ -25,6 +25,7 @@
 extends Node
 
 const SERVER_PATH := "res://addons/eventsheet/mcp/mcp_server.gd"
+const PROTOCOL := preload("res://addons/eventsheet/mcp/mcp_protocol.gd")
 
 ## Where the listening port and the token are written while the link is up. Removed when it stops.
 const LINK_FILE := "user://eventsheets_mcp_live.json"
@@ -154,8 +155,7 @@ func _answer_next(client: Dictionary) -> void:
 		var opened: String = await _open_for_edit(message)
 		var response: Variant
 		if not opened.is_empty():
-			response = {"jsonrpc": "2.0", "id": load(SERVER_PATH).request_id(message), "result": {
-				"content": [{"type": "text", "text": opened}], "isError": true}}
+			response = PROTOCOL.seal(message, PROTOCOL.tool_error(message, opened))
 		else:
 			response = _core().call("handle_message", message)
 		if response is Dictionary and peer.get_status() == StreamPeerTCP.STATUS_CONNECTED:
@@ -181,7 +181,9 @@ func _send(peer: StreamPeerTCP, payload: Dictionary) -> void:
 ## the way into events - so the edit lands in front of the person and as one undo step. "" when the
 ## call may go ahead, else the reason it may not.
 func _open_for_edit(message: Dictionary) -> String:
-	if str(message.get("method", "")) != "tools/call" or not load(SERVER_PATH).is_enabled():
+	# A call the protocol answers by itself (a version not served, a notification) opens nothing.
+	if str(message.get("method", "")) != "tools/call" or not load(SERVER_PATH).is_enabled() \
+			or PROTOCOL.front(message, true).has("reply"):
 		return ""
 	var params: Dictionary = message.get("params", {}) if message.get("params") is Dictionary else {}
 	if not load(SERVER_PATH).edits_sheet(str(params.get("name", ""))):

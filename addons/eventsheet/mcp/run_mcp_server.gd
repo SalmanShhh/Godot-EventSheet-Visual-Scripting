@@ -24,6 +24,9 @@ extends SceneTree
 
 const LINK_FILE := "user://eventsheets_mcp_live.json"
 const SERVER_PATH := "res://addons/eventsheet/mcp/mcp_server.gd"
+const PROTOCOL := preload("res://addons/eventsheet/mcp/mcp_protocol.gd")
+## The MCP switch's marker (EventSheetMCPServer's DISABLED_MARKER), spelled here like the link file.
+const DISABLED_MARKER := "user://eventsheets_mcp_disabled"
 ## How long to wait for the editor to accept the connection and answer the token.
 const LINK_WAIT_MSEC := 3000
 ## How long one relayed call may take. An edit that opens a large `.gd` reads it into events first.
@@ -101,9 +104,7 @@ func _answer(line: String, parsed: Variant) -> void:
 		response = _relay(message, line)
 	else:
 		var refused: String = file_edit_refusal(message, _live and _editor_listening())
-		response = _serve(message) if refused.is_empty() else {"jsonrpc": "2.0",
-			"id": int(message.get("id")) if message.get("id") is float else message.get("id"),
-			"result": {"content": [{"type": "text", "text": refused}], "isError": true}}
+		response = _serve(message) if refused.is_empty() else PROTOCOL.seal(message, PROTOCOL.tool_error(message, refused))
 	if response is Dictionary:
 		printraw(JSON.stringify(response) + "\n")
 
@@ -148,9 +149,12 @@ static func _listening(text: String) -> bool:
 	return false
 
 
-## The protocol core, answering from the files. Built on first use, so a session the editor answers
-## never bootstraps the vocabulary twice.
+## Answering from the files. The server core is built by the first tool call, so the handshake and the
+## tool list come at once, and a session the editor answers never bootstraps the vocabulary twice.
 func _serve(message: Dictionary) -> Variant:
+	var front: Dictionary = PROTOCOL.front(message, not FileAccess.file_exists(DISABLED_MARKER))
+	if front.has("reply"):
+		return front["reply"]
 	if _server == null:
 		_server = load(SERVER_PATH).new()
 	return _server.call("handle_message", message)
@@ -208,8 +212,8 @@ func _relay(message: Dictionary, line: String) -> Variant:
 		return reply
 	_link.disconnect_from_host()
 	_link = null
-	return {"jsonrpc": "2.0", "id": int(message.get("id")) if message.get("id") is float else message.get("id"), "result": {"content": [{"type": "text",
-		"text": "The editor stopped answering during this call, so whether it was applied is not known - read the sheet again before retrying. Later calls are served from the files."}], "isError": true}}
+	return PROTOCOL.seal(message, PROTOCOL.tool_error(message,
+		"The editor stopped answering during this call, so whether it was applied is not known - read the sheet again before retrying. Later calls are served from the files."))
 
 
 ## The next newline-terminated line from `peer`, or "" when it closes or `wait_msec` passes.

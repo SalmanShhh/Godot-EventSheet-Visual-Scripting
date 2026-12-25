@@ -92,7 +92,7 @@ extends Node
 	# MCP: list_aces filters by tag and reports tags.
 	var server: EventSheetMCPServer = EventSheetMCPServer.new()
 	var response: Dictionary = server.handle_message({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-		"params": {"name": "list_aces", "arguments": {"query": "dictionary"}}})
+		"params": {"name": "list_aces", "arguments": {"query": "dictionary", "full": true}}})
 	var payload: Variant = JSON.parse_string(str(((response.get("result", {}) as Dictionary).get("content", [])[0] as Dictionary).get("text", "")))
 	all_passed = _check("MCP list_aces payload carries a tags field",
 		(payload as Dictionary).get("aces", [])[0].has("tags"), true) and all_passed

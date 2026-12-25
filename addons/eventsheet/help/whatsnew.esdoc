@@ -6,6 +6,12 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Changed: the MCP server answers sooner and smaller, and speaks protocol 2026-07-28
+
+- The handshake and the tool list are answered as soon as Godot is up. The compiler and the vocabulary load on the first tool call.
+- `list_aces` without a query answers the categories with their counts. With a `query` or `category` it answers the best matches first, short, 25 of them unless `limit` says otherwise, and says how many it left out. `type` filters, and `full: true` gives the templates, tags and hints.
+- The server also serves protocol 2026-07-28 (`server/discover` and per-request `_meta`) beside the handshake it already had, which now answers the newer version a client asks for.
+
 ### Fixed: an AI assistant's edit can no longer leave a script Godot does not load
 
 - Every editing tool of the MCP server now asks Godot whether the script an edit leads to loads, before anything is written or a tab changes. If it does not, nothing is changed and the answer names the line and the reason. A script that already did not load can still be edited, and the answer says so.

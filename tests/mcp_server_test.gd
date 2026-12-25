@@ -98,7 +98,9 @@ static func run() -> bool:
 	var aces_payload: Dictionary = _call_tool(server, "list_aces", {"query": "dictionary"})
 	all_passed = _check("list_aces filters by query", int(aces_payload.get("count", 0)) >= 8, true) and all_passed
 	all_passed = _check("list_aces sees the addon providers (zero-config)",
-		JSON.stringify(_call_tool(server, "list_aces", {})).contains("DemoHealthAddon"), true) and all_passed
+		JSON.stringify(_call_tool(server, "list_aces", {"query": "DemoHealthAddon"})).contains("DemoHealthAddon"), true) and all_passed
+	all_passed = _check_list_aces(server) and all_passed
+	all_passed = _check_protocol(server) and all_passed
 
 	# compile_sheet (dry-run never writes the real path).
 	var compile_payload: Dictionary = _call_tool(server, "compile_sheet", {"path": fixture_path})
@@ -369,6 +371,77 @@ static func _check_live_link_socket(fixture_path: String) -> bool:
 	link.free()
 	dock.free()
 	return all_passed
+
+
+static func _check_list_aces(server: EventSheetMCPServer) -> bool:
+	var ok: bool = true
+	var listed: Dictionary = _call_tool(server, "list_aces", {})
+	var total: int = 0
+	for category: Variant in listed.get("categories", []):
+		total += int((category as Dictionary).get("count", 0))
+	ok = _check("list_aces alone answers no rows", [(listed.get("aces", []) as Array).size(), int(listed.get("count", -1))], [0, 0]) and ok
+	ok = _check("its category counts add up to the rows matched", total, int(listed.get("matched", -1))) and ok
+	ok = _check("and it stays small", JSON.stringify(listed).length() < 40000, true) and ok
+	var jump: Dictionary = _call_tool(server, "list_aces", {"query": "jump"})
+	ok = _check("a query answers twenty five by default", int(jump.get("count", 0)), 25) and ok
+	ok = _check("and says how many it left out", int(jump.get("left_out", 0)), int(jump.get("matched", 0)) - 25) and ok
+	var first: Dictionary = (jump.get("aces", [{}]) as Array)[0]
+	ok = _check("the best match is a row named for the word",
+		str(first.get("display_name", "")).to_lower().begins_with("jump") or str(first.get("id", "")).to_lower().begins_with("jump"), true) and ok
+	ok = _check("an entry is short", [first.has("params"), first.has("codegen_template"), first.has("tags")], [true, false, false]) and ok
+	var full: Dictionary = (_call_tool(server, "list_aces", {"query": "jump", "limit": 2, "full": true}).get("aces", [{}]) as Array)[0]
+	ok = _check("full gives the template and tags", [full.has("codegen_template"), full.has("tags")], [true, true]) and ok
+	var category_name: String = str(first.get("category", ""))
+	var in_category: Array = _call_tool(server, "list_aces", {"category": category_name, "type": str(first.get("type")), "limit": 500}).get("aces", [])
+	var strays: Array = in_category.filter(func(entry: Dictionary) -> bool:
+		return str(entry.get("category")) != category_name or str(entry.get("type")) != str(first.get("type")))
+	ok = _check("category and type filter", [in_category.is_empty(), strays], [false, []]) and ok
+	ok = _check("an unknown category is named",
+		_call_raw(server, "list_aces", {"category": "No Such"}).get("isError", false), true) and ok
+	ok = _check("an unknown type is refused",
+		_call_raw(server, "list_aces", {"type": "verb"}).get("isError", false), true) and ok
+	return ok
+
+
+static func _check_protocol(server: EventSheetMCPServer) -> bool:
+	var ok: bool = true
+	var protocol: GDScript = load("res://addons/eventsheet/mcp/mcp_protocol.gd")
+	ok = _check("the version answered is the plugin's",
+		str(protocol.server_info().get("version", "")), EventSheetCompiler.VERSION) and ok
+	for pair: Array in [["2025-11-25", "2025-11-25"], ["2025-06-18", "2025-06-18"], ["2024-11-05", "2024-11-05"],
+			["2025-03-26", "2025-11-25"], ["2026-07-28", "2025-11-25"], ["", "2024-11-05"]]:
+		var answered: Dictionary = server.handle_message({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": pair[0]}})
+		ok = _check("initialize asking \"%s\"" % pair[0], str((answered.get("result", {}) as Dictionary).get("protocolVersion")), pair[1]) and ok
+
+	var meta: Dictionary = {protocol.VERSION_KEY: "2026-07-28", protocol.CAPABILITIES_KEY: {}}
+	var found: Dictionary = _modern(server, "server/discover", meta).get("result", {})
+	ok = _check("discover", [found.get("resultType"), found.get("supportedVersions"), found.get("capabilities"), found.has("ttlMs"), found.get("cacheScope")],
+		["complete", ["2026-07-28"], {"tools": {}}, true, "private"]) and ok
+	ok = _check("every result names the server",
+		str((found.get("_meta", {}) as Dictionary).get(protocol.SERVER_INFO_KEY, {}).get("name", "")), "godot-eventsheets") and ok
+	var tools: Dictionary = _modern(server, "tools/list", meta).get("result", {})
+	ok = _check("tools/list per request", [tools.get("resultType"), (tools.get("tools", []) as Array).size(), tools.get("ttlMs"), tools.get("cacheScope")],
+		["complete", 14, 0, "private"]) and ok
+	var called: Dictionary = _modern(server, "tools/call", meta, {"name": "read_sheet", "arguments": {"path": "res://nope.tres"}}).get("result", {})
+	ok = _check("a tool error stays a result", [called.get("resultType"), called.get("isError")], ["complete", true]) and ok
+	var old: Dictionary = _modern(server, "tools/list", {protocol.VERSION_KEY: "1900-01-01", protocol.CAPABILITIES_KEY: {}}).get("error", {})
+	ok = _check("an unsupported version", [old.get("code"), old.get("data")],
+		[-32022, {"supported": ["2026-07-28"], "requested": "1900-01-01"}]) and ok
+	ok = _check("capabilities are required",
+		_modern(server, "tools/list", {protocol.VERSION_KEY: "2026-07-28"}).get("error", {}).get("code"), -32602) and ok
+	ok = _check("ping is not part of the new version",
+		_modern(server, "ping", meta).get("error", {}).get("code"), -32601) and ok
+	ok = _check("a message with no id is never answered",
+		server.handle_message({"jsonrpc": "2.0", "method": "tools/list"}) == null, true) and ok
+	var plain: Dictionary = server.handle_message({"jsonrpc": "2.0", "id": 4, "method": "tools/list"}).get("result", {})
+	ok = _check("the handshake era's list is as it was", plain.keys(), ["tools"]) and ok
+	return ok
+
+
+static func _modern(server: EventSheetMCPServer, method: String, meta: Dictionary, extra: Dictionary = {}) -> Dictionary:
+	var params: Dictionary = extra.duplicate()
+	params["_meta"] = meta
+	return server.handle_message({"jsonrpc": "2.0", "id": 5, "method": method, "params": params})
 
 
 static func _client(link: Node, port: int) -> StreamPeerTCP:
