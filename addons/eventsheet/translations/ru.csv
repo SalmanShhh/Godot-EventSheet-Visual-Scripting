@@ -12323,3 +12323,7 @@ Wrap in str(),Обернуть в str()
 "For one group only, use %s.",Только для одной группы: %s.
 "This is for %s only. For every %s, put the event on its own sheet.","Это только для %s. Чтобы работало для каждого %s, поместите событие в его собственный лист."
 (%s is not used),(%s не используется)
+New variable...,Новая переменная...
+Godot would not take %s as a global name.,Godot не принимает %s как глобальное имя.
+This makes a new global sheet and adds it to Project Settings > Globals. Edit > Undo in Godot takes the global out again. The new file stays.,Будет создан новый глобальный лист и добавлен в Настройки проекта > Globals. Редактор > Отменить в Godot снова уберёт глобальный объект. Новый файл останется.
+Add a variable to this sheet. Its Scope list also offers Global.,Добавляет переменную на этот лист. В списке области видимости есть и Global.

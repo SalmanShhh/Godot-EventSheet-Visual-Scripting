@@ -29,6 +29,21 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Quick Style is the Recolour All window. Reset refills its six colours; nothing changes until Recolour.
 - Dyslexia-friendly text and the reading font are in Editor Settings > Eventsheets > Interface (Advanced Settings). A value set in a project before is carried over once.
 
+### Fixed: the first global can be used at once
+
+- Every global of every autoload script is offered to the search, the variable lists and the Expressions panel, not only the ones the sheet already uses. "add 1 to score" highlights Add to right after the score is made.
+- The autoload is added the way Godot's Project Settings adds one, so the name works without a restart. A new global starts as a whole number, you stay on your own sheet, and one Edit > Undo takes the new autoload out again.
+- A global that project.godot holds and this editor has not read is kept and counts as taken.
+- A variable field with nothing to offer has a New variable... button.
+
+### Fixed: "+ Variable" on the add toolbar adds to this sheet
+
+- It opens the Add variable window for the sheet you are on. Its Scope list still offers Global.
+
+### Fixed: typing a value no longer fills Output with errors
+
+- Half-typed text is checked without a word into Output. A value of the wrong kind is still said under its field.
+
 ### Fixed: a silent sound, a renamed variable other scripts use, and a wrong translation note
 
 - Play Sound, Play Sound At or Play Sound With Caption with Queue Free in the same event is marked: the sound goes with the node and is never heard. The saved file is read the same way, also under a condition, in an Else and in a function. The three rows' help says so.

@@ -285,7 +285,7 @@ func init_dialog(parent_node: Node) -> void:
 
 func _build_rows() -> void:
 	_name_edit = LineEdit.new()
-	_name_edit.placeholder_text = "health"
+	_name_edit.placeholder_text = "score"
 	_name_edit.text_changed.connect(func(_text: String) -> void:
 		_refresh_name_warning()
 		_refresh_reading())

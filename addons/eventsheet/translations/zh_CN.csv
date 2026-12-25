@@ -12323,3 +12323,7 @@ Wrap in str(),用 str() 包裹
 "For one group only, use %s.",只针对某一组时，请用 %s。
 "This is for %s only. For every %s, put the event on its own sheet.",仅针对 %s。若要对每个 %s 生效，请把事件放在它自己的表上。
 (%s is not used),（%s 未被使用）
+New variable...,新建变量...
+Godot would not take %s as a global name.,Godot 不接受 %s 作为全局名称。
+This makes a new global sheet and adds it to Project Settings > Globals. Edit > Undo in Godot takes the global out again. The new file stays.,这会新建一个全局表，并添加到项目设置 > Globals。在 Godot 中使用编辑 > 撤销即可再次移除该全局项。新文件会保留。
+Add a variable to this sheet. Its Scope list also offers Global.,向此事件表添加变量。作用域列表中也可以选 Global。

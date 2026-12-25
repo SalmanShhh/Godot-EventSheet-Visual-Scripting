@@ -27,7 +27,7 @@ const BUTTONS: Array = [
 	["add_action", "+ Action", "add_action", "Add an action to the selected event - one more thing it does."],
 	["add_group", "+ Group", "add_group", "Wrap events in a named group you can collapse."],
 	["add_comment", "+ Comment", "add_comment", "Write a note in the sheet."],
-	["add_variable", "+ Variable", "add_variable", "Add a global variable - one value the whole project shares."],
+	["add_variable", "+ Variable", "add_variable_chord", "Add a variable to this sheet. Its Scope list also offers Global."],
 	["add_function", "+ Function", "", "Add a function - actions you can call from anywhere by name."],
 ]
 
@@ -89,9 +89,19 @@ func activate(button_id: String) -> void:
 		"add_comment":
 			_dock._add_rows.on_add_comment_requested()
 		"add_variable":
-			_dock._on_add_project_global_requested()
+			_add_variable()
 		"add_function":
 			_dock._open_function_dialog()
+
+
+## The Add variable window for this sheet. With a group head selected the variable is one of the
+## group's own, as V has it.
+func _add_variable() -> void:
+	var view: Variant = _dock._active_view()
+	if view != null and view.get_selected_context().get("source_resource", null) is EventGroup:
+		_dock._on_add_project_global_requested()
+		return
+	_dock._variables._on_add_instance_variable_requested()
 
 
 ## Whether the strip should be showing: an explicit View ▸ Add toolbar choice wins, and with no

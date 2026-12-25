@@ -2276,10 +2276,27 @@ func _create_variable_reference_field(key: String, default_value: Variant, hint:
 		# No (matching) variables exist: surface a disabled placeholder and block apply.
 		_apply_blocked = true
 		var placeholder: LineEdit = LineEdit.new()
-		placeholder.text = NO_VARIABLES_PLACEHOLDER if required_type.is_empty() else "No %s variables - add one first" % required_type
+		# A hint, never the box's text: the line under the form would write the sentence as code.
+		placeholder.placeholder_text = NO_VARIABLES_PLACEHOLDER if required_type.is_empty() else "No %s variables - add one first" % required_type
 		placeholder.editable = false
+		# A row that already names something keeps the name.
+		placeholder.text = current
 		_fields[key] = placeholder
-		return placeholder
+		if not _variable_adder.is_valid():
+			return placeholder
+		placeholder.set_meta("awaits_variable", true)
+		placeholder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_child(placeholder)
+		var add_button: Button = Button.new()
+		add_button.name = "NewVariableButton"
+		add_button.text = EventSheetL10n.translate("New variable...")
+		add_button.pressed.connect(func() -> void:
+			var kinds: Dictionary = {"number": "int", "boolean": "bool"}
+			var takes: String = str(EventSheetVariableOwners.VARIABLE_VERB_TAKES.get(_definition.id, ""))
+			_variable_adder.call("", required_type if not required_type.is_empty() else str(kinds.get(takes, "int"))))
+		row.add_child(add_button)
+		return row
 	var dropdown: OptionButton = OptionButton.new()
 	for variable_name in offered_names:
 		dropdown.add_item(variable_name)
@@ -4019,11 +4036,14 @@ func _queue_type_check(edit: Control, debounce: bool) -> void:
 		_underline_field(edit, {})
 	var tree: SceneTree = edit.get_tree() if edit.is_inside_tree() else null
 	if not debounce or tree == null:
+		edit.set_meta("type_check_waits", false)
 		_run_type_check(edit)
 		_refresh_live_reading()
 		return
+	edit.set_meta("type_check_waits", true)
 	tree.create_timer(TYPE_CHECK_DELAY).timeout.connect(func() -> void:
 		if is_instance_valid(edit) and int(edit.get_meta("type_check_generation", 0)) == generation:
+			edit.set_meta("type_check_waits", false)
 			_run_type_check(edit)
 			_refresh_live_reading())
 
@@ -4720,11 +4740,11 @@ static func compiles_in_its_slot(template: String, param_id: String, value: Stri
 		if scope_name.is_valid_identifier():
 			lines.append("var %s = null" % scope_name)
 	lines.append(code)
-	if bool(EventSheetGDScriptLint.lint("\n".join(lines), true, sheet).get("ok", false)):
+	if bool(EventSheetGDScriptLint.lint("\n".join(lines), true, sheet, true).get("ok", false)):
 		return true
 	# A verb whose template is a value (a lambda cannot stand alone as a statement).
 	lines[lines.size() - 1] = "var __slot_value__ = %s" % code
-	return bool(EventSheetGDScriptLint.lint("\n".join(lines), true, sheet).get("ok", false))
+	return bool(EventSheetGDScriptLint.lint("\n".join(lines), true, sheet, true).get("ok", false))
 
 
 ## Whether a field's text, failing as an expression of its own, compiles where this window's verb writes it.
@@ -4769,7 +4789,7 @@ func _structural_problem_of(box: Dictionary) -> String:
 ## first: a structural error (always wrong, no context needed), the symbol-aware compile check (when the
 ## lint context is healthy), and the shared per-parameter check - a required field left blank, a name
 ## that is not a variable - which is the SAME answer the reason beside OK is already showing.
-func _blocking_expression_field() -> Dictionary:
+func _blocking_expression_field(while_typing: bool = false) -> Dictionary:
 	var structural_field: Control = _first_structural_error_field()
 	if structural_field != null:
 		var structural_message: String = ""
@@ -4780,7 +4800,7 @@ func _blocking_expression_field() -> Dictionary:
 	var invalid_field: Control = _first_invalid_expression() if _lint_context_healthy() else null
 	if invalid_field != null:
 		return {"field": invalid_field, "message": "✗ An expression doesn't compile - fix it before applying."}
-	var wrong_kind: Dictionary = _blocking_type_finding()
+	var wrong_kind: Dictionary = _blocking_type_finding(while_typing)
 	if not wrong_kind.is_empty():
 		return wrong_kind
 	var swap_note: Dictionary = _swap_type_note()
@@ -4797,10 +4817,13 @@ func _blocking_expression_field() -> Dictionary:
 
 ## The first expression field whose value is the wrong KIND for where it is written (the type check's
 ## errors only - a warning, or "cannot be known yet", never blocks), as {field, message, reason}, or {}.
-func _blocking_type_finding() -> Dictionary:
+func _blocking_type_finding(while_typing: bool = false) -> Dictionary:
 	for key: Variant in _fields.keys():
 		var field: Variant = _fields[key]
 		if not (field is Control) or not is_instance_valid(field) or not _is_type_checked(str(key), field as Control):
+			continue
+		# A field still being typed into is judged when the typing pauses, not on each key.
+		if while_typing and bool((field as Control).get_meta("type_check_waits", false)):
 			continue
 		var finding: Dictionary = _type_finding_for(str(key))
 		if str(finding.get("level", "")) == EventSheetTypeCheck.LEVEL_ERROR:
@@ -5250,6 +5273,8 @@ func _current_values() -> Dictionary:
 func _read_variable_context() -> void:
 	var sheet: EventSheetResource = _lint_sheet()
 	_variable_entries = EventSheetVariableOwners.own_entries(sheet) if sheet != null else ([] as Array[Dictionary])
+	if sheet != null:
+		_variable_entries.append_array(load("res://addons/eventsheet/editor/dock/global_variable_window.gd").offered_globals(sheet))
 	_row_owner = EventSheetVariableOwners.owner_of_sheet(sheet) if sheet != null else ""
 
 
@@ -5259,6 +5284,13 @@ func _refresh_variable_context() -> void:
 	if _definition == null:
 		return
 	_read_variable_context()
+	# A form that had no variable to offer is built again once there is one.
+	for field: Variant in _fields.values():
+		if field is LineEdit and is_instance_valid(field) and (field as LineEdit).has_meta("awaits_variable"):
+			_variable_names = _resolve_variable_names()
+			if not _variable_names.is_empty():
+				open_with_values.call_deferred(_definition, _context, {})
+				return
 	_refresh_live_reading()
 
 
@@ -5358,7 +5390,7 @@ func _say_row_fixes(key: String, note: Dictionary) -> void:
 ## problem is already said under its field.
 func _say_window_state(strongest: Dictionary) -> void:
 	var refused: bool = str(strongest.get("level", "")) == EventSheetParamFieldFactory.LEVEL_ERROR \
-		and not _blocking_expression_field().is_empty()
+		and not _blocking_expression_field(true).is_empty()
 	var done: Button = _dialog.get_ok_button()
 	done.disabled = _apply_blocked or refused
 	done.tooltip_text = str(strongest.get("reason", "")) if refused else (

@@ -436,7 +436,9 @@ static func _a_written_sheet_offers_its_variables() -> bool:
 	var dock: EventSheetDock = _dock("extends Node2D\n\nvar score: int = 0\nvar lives: int = 3\n")
 	var names: PackedStringArray = dock._variables._collect_sheet_variable_names()
 	dock.free()
-	return SUPPORT.pins(TEST_NAME, [["the dialog's list holds the variable rows", Array(names), ["lives", "score"]]])
+	# The project's own globals follow them, each written with its owner; they are not the question here.
+	var own: Array = Array(names).filter(func(name: String) -> bool: return not name.contains("."))
+	return SUPPORT.pins(TEST_NAME, [["the dialog's list holds the variable rows", own, ["lives", "score"]]])
 
 
 static func _doctor_offers() -> bool:

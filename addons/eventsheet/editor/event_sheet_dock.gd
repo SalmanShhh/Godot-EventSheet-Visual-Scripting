@@ -433,7 +433,7 @@ var _ace_picker: RefCounted = null:
 			# The Variables group names the variables each verb can take, and describes the one under the
 			# cursor in the sentence its row reads with - both out of the sheet's own catalog.
 			_ace_picker.set_variable_catalog_provider(
-				func() -> Array: return load(VARIABLE_OWNERS_PATH).catalog(_current_sheet))
+				func() -> Array: return load("res://addons/eventsheet/editor/dock/global_variable_window.gd").offered_entries(_current_sheet))
 			_ace_picker.ace_selected.connect(_on_ace_picker_selected)
 			# The rail's Picker preview answers "how will these verbs read in the picker", so it is on
 			# offer while the picker is open and gone the rest of the time. The dialog's own visibility is
@@ -780,10 +780,10 @@ var _hierarchy_edits: RefCounted = null:  # What the flags chip on an Add child 
 			_hierarchy_edits = load("res://addons/eventsheet/editor/dock/hierarchy_edits.gd").new()
 			_hierarchy_edits.init(self)
 		return _hierarchy_edits
-var _global_variables: RefCounted = null:  # Add ▸ Global variable…: one value the project shares, written into an autoload (dock/global_variables.gd)
+var _global_variables: RefCounted = null:  # Add ▸ Global variable…: one value the project shares, written into an autoload (dock/global_variable_window.gd)
 	get:
 		if _global_variables == null:
-			_global_variables = load("res://addons/eventsheet/editor/dock/global_variables.gd").new()
+			_global_variables = load("res://addons/eventsheet/editor/dock/global_variable_window.gd").new()
 			_global_variables.init(self)
 		return _global_variables
 var _find_results: EventSheetFindResultsBar = EventSheetFindResultsBar.new()  # Find all references: the results bar under the sheet, grouped by sheet with event numbers (dock/find_results_bar.gd)
@@ -4919,16 +4919,14 @@ func _register_autoload_entry(sheet: EventSheetResource, sheet_path: String, omi
 	var output_path: String = sheet_path.get_basename() + ".gd"
 	var setting_name: String = "autoload/%s" % autoload_name
 	var target_value: String = "*%s" % output_path
+	load("res://addons/eventsheet/editor/dock/autoload_guard.gd").adopt_from_disk()
 	if ProjectSettings.has_setting(setting_name) and str(ProjectSettings.get_setting(setting_name)) != target_value:
 		return "An autoload named \"%s\" already exists and points elsewhere - pick another name." % autoload_name
 	var compile_result: Dictionary = load(SHEET_COMPILER_PATH).compile(sheet, output_path, omit_banner)
 	if not bool(compile_result.get("success", false)):
 		return load("res://addons/eventforge/failure_words.gd").compile_problem(compile_result, "Autoload not registered: the sheet doesn't compile.")
-	# One step on Godot's own undo history, the way Save Studio and the Theme Editor write a project
-	# setting: Edit > Undo takes the autoload entry out again. The .gd file written above stays on disk.
-	load("res://addons/eventforge/editor/undo_steps.gd").project_setting_step(setting_name, target_value,
-		EventSheetL10n.translate("Add autoload %s") % autoload_name)
-	return ""
+	# One step on Godot's own undo history; the .gd file written above stays on disk.
+	return load("res://addons/eventsheet/editor/dock/autoload_guard.gd").add(autoload_name, output_path)
 
 # ── Addon-author loop - extracted to dock/author_loop.gd ─────────────────────────────
 var _author_loop: RefCounted = null

@@ -12323,3 +12323,7 @@ Wrap in str(),Racchiudi in str()
 "For one group only, use %s.","Per un solo gruppo, usa %s."
 "This is for %s only. For every %s, put the event on its own sheet.","Vale solo per %s. Per ogni %s, metti l'evento nel suo foglio."
 (%s is not used),(%s non è usato)
+New variable...,Nuova variabile...
+Godot would not take %s as a global name.,Godot non accetta %s come nome globale.
+This makes a new global sheet and adds it to Project Settings > Globals. Edit > Undo in Godot takes the global out again. The new file stays.,Crea un nuovo foglio globale e lo aggiunge in Impostazioni progetto > Globals. Modifica > Annulla in Godot toglie di nuovo il globale. Il nuovo file resta.
+Add a variable to this sheet. Its Scope list also offers Global.,Aggiunge una variabile a questo foglio. Il suo elenco Ambito offre anche Global.

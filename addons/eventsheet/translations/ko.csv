@@ -12323,3 +12323,7 @@ Wrap in str(),str()로 감싸기
 "For one group only, use %s.",한 그룹만 대상으로 하려면 %s을(를) 사용하세요.
 "This is for %s only. For every %s, put the event on its own sheet.",%s에만 해당합니다. 모든 %s에 적용하려면 해당 시트에 이벤트를 두세요.
 (%s is not used),(%s 사용 안 함)
+New variable...,새 변수...
+Godot would not take %s as a global name.,Godot가 %s 을(를) 전역 이름으로 받아들이지 않습니다.
+This makes a new global sheet and adds it to Project Settings > Globals. Edit > Undo in Godot takes the global out again. The new file stays.,새 전역 시트를 만들고 프로젝트 설정 > Globals에 추가합니다. Godot의 편집 > 실행 취소로 전역을 다시 뺄 수 있습니다. 새 파일은 남습니다.
+Add a variable to this sheet. Its Scope list also offers Global.,이 시트에 변수를 추가합니다. 범위 목록에서 Global도 고를 수 있습니다.

@@ -135,10 +135,10 @@ static func _autoload_never_hides_itself() -> bool:
 ## letter a line, and the Add global variable window opened twice the height of its form.
 static func _window_fits_its_form() -> bool:
 	var host: Control = Control.new()
-	var globals: EventSheetGlobalVariables = EventSheetGlobalVariables.new()
+	var globals: RefCounted = load("res://addons/eventsheet/editor/dock/global_variable_window.gd").new()
 	globals.init(host)
 	globals._build_dialog()
-	var width: float = globals._preview.custom_minimum_size.x
+	var width: float = (globals.get("_preview") as Label).custom_minimum_size.x
 	host.free()
 	return _check("the Add global variable preview wraps at a width of its own", width,
 		EventSheetPalette.scaled_f(EventSheetPopupUI.HINT_WRAP_WIDTH))
@@ -147,13 +147,13 @@ static func _window_fits_its_form() -> bool:
 ## Enter in the Name or the Value field is the Add button, as it is in every other window with a field.
 static func _enter_adds() -> bool:
 	var host: Control = Control.new()
-	var globals: EventSheetGlobalVariables = EventSheetGlobalVariables.new()
+	var globals: RefCounted = load("res://addons/eventsheet/editor/dock/global_variable_window.gd").new()
 	globals.init(host)
 	globals._build_dialog()
 	var wired: Array = []
-	for field: LineEdit in [globals._name_edit, globals._value_edit]:
+	for field: LineEdit in [globals.get("_name_edit"), globals.get("_value_edit")]:
 		wired.append(field.text_submitted.get_connections().any(
-			func(connection: Dictionary) -> bool: return (connection["callable"] as Callable).get_object() == globals._dialog))
+			func(connection: Dictionary) -> bool: return (connection["callable"] as Callable).get_object() == globals.get("_dialog")))
 	host.free()
 	return _check("Enter in the name and in the value field is the Add button", wired, [true, true])
 

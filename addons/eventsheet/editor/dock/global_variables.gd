@@ -11,7 +11,7 @@ const ReadingDoors := preload("res://addons/eventsheet/editor/interaction/readin
 # sheet at all - plus the two readings that make a global visible where it is used rather than only
 # where it is declared:
 #
-#   Add ▸ Global variable…  name / type / value / write into: [Game ▾]
+#   Add ▸ Global variable…  name / type / value / write into: [Game ▾]   (global_variable_window.gd)
 #   ▸ Global variables used here    Score · Lives  (from Game)
 #
 # The writer does not poke at another file behind the user's back: it OPENS the autoload sheet the
@@ -42,11 +42,20 @@ static func autoload_sheets() -> Array[Dictionary]:
 		if not setting.begins_with("autoload/"):
 			continue
 		var singleton: String = setting.trim_prefix("autoload/").strip_edges()
-		var path: String = str(ProjectSettings.get_setting(setting, "")).trim_prefix("*").strip_edges()
+		var path: String = autoload_path(str(ProjectSettings.get_setting(setting, "")))
 		if singleton.is_empty() or not SHEET_EXTENSIONS.has(path.get_extension()):
 			continue
 		found.append({"name": singleton, "path": path})
 	return found
+
+
+## The file an autoload setting loads. Godot's own Project Settings writes a uid, not a path.
+static func autoload_path(value: String) -> String:
+	var target: String = value.trim_prefix("*").strip_edges()
+	if not target.begins_with("uid://"):
+		return target
+	var id: int = ResourceUID.text_to_id(target)
+	return ResourceUID.get_id_path(id) if ResourceUID.has_id(id) else target
 
 
 ## The globals THIS sheet reads or writes: [{"autoload": "Game", "name": "Score"}], deduplicated and
@@ -185,172 +194,6 @@ static func hover_text(autoload_name: String, variable_name: String, declared: A
 	return "%s.%s" % [autoload_name, variable_name]
 
 
-# ── The gesture (editor only) ──────────────────────────────────────────────────────────────────
-
-var _dock: Control = null
-var _dialog: ConfirmationDialog = null
-var _name_edit: LineEdit = null
-var _type_picker: OptionButton = null
-var _value_edit: LineEdit = null
-var _target_picker: OptionButton = null
-var _preview: Label = null
-var _new_sheet_note: EventSheetPopupUI.StateNote = null
-
-
-func init(dock: Control) -> void:
-	_dock = dock
-
-
-## Add ▸ Global variable… (V). Offered on ANY sheet: a global belongs to the project, so the sheet
-## you happen to be looking at is never the reason you cannot declare one.
-func open() -> void:
-	if _dock == null or not _dock.is_inside_tree():
-		return
-	_build_dialog()
-	_refresh_targets()
-	_name_edit.text = ""
-	_value_edit.text = "0"
-	_type_picker.selected = 0
-	_refresh_preview()
-	EventSheetWindowPlacement.popup_centered(_dialog, Vector2i(int(EventSheetPalette.scaled_f(460.0)), int(EventSheetPalette.scaled_f(280.0))))
-	_name_edit.grab_focus()
-
-
-func _build_dialog() -> void:
-	if _dialog != null:
-		return
-	var parts: Dictionary = EventSheetPopupUI.panel_window(EventSheetL10n.translate("Add global variable"), Vector2i.ZERO,
-		_dock, EventSheetL10n.translate("Add"), _on_confirmed, true)
-	_dialog = parts["window"]
-	var form: VBoxContainer = parts["box"]
-	_name_edit = LineEdit.new()
-	_name_edit.placeholder_text = "Score"
-	_name_edit.text_changed.connect(func(_text: String) -> void: _refresh_preview())
-	_dialog.register_text_enter(_name_edit)
-	form.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Name"), _name_edit))
-	_type_picker = OptionButton.new()
-	for word: String in EventSheetVariableSentence.TYPE_WORD_ORDER:
-		_type_picker.add_item(EventSheetL10n.translate(word))
-		_type_picker.set_item_metadata(_type_picker.item_count - 1,
-			str(EventSheetVariableSentence.TYPE_WORD_TO_GDSCRIPT.get(word, "Variant")))
-	_type_picker.item_selected.connect(func(_index: int) -> void: _refresh_preview())
-	form.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Type"), _type_picker))
-	_value_edit = LineEdit.new()
-	_value_edit.text_changed.connect(func(_text: String) -> void: _refresh_preview())
-	_dialog.register_text_enter(_value_edit)
-	form.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Value"), _value_edit))
-	_target_picker = OptionButton.new()
-	_target_picker.item_selected.connect(func(_index: int) -> void:
-		_refresh_preview()
-		_new_sheet_note.say(EventSheetL10n.translate("This makes a new global sheet and adds it to Project Settings > Globals. Ctrl+Z takes the variable out; Edit > Undo in Godot then takes the global out of Project Settings. The new file stays.")
-			if (_target_picker.get_item_metadata(_index) as Dictionary).is_empty() else "", EventSheetPopupUI.TONE_WARNING))
-	form.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Write into"), _target_picker))
-	_new_sheet_note = EventSheetPopupUI.StateNote.new()
-	form.add_child(_new_sheet_note)
-	_preview = Label.new()
-	_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	# A width of its own: with none, the first layout wraps it a letter a line and the window opens
-	# twice the height of its form.
-	_preview.custom_minimum_size.x = EventSheetPalette.scaled_f(EventSheetPopupUI.HINT_WRAP_WIDTH)
-	form.add_child(EventSheetPopupUI.panel_section(_preview))
-	form.add_child(EventSheetPopupUI.hint_label(EventSheetL10n.translate(
-		"A global lives on an autoload - one file the whole project can read.")))
-	EventSheetL10n.apply_to(_dialog)
-
-
-func _refresh_targets() -> void:
-	_target_picker.clear()
-	for entry: Dictionary in autoload_sheets():
-		_target_picker.add_item("%s  (%s)" % [str(entry.get("name", "")), str(entry.get("path", "")).get_file()])
-		_target_picker.set_item_metadata(_target_picker.item_count - 1, entry)
-	_target_picker.add_item(EventSheetWords.new_global_sheet_label())
-	_target_picker.set_item_metadata(_target_picker.item_count - 1, {})
-	_target_picker.selected = 0
-
-
-## The row the sheet will show, live, in the shape - the same preview the Add variable dialog
-## gives, because the dialog's whole job is to write one row.
-func _refresh_preview() -> void:
-	var word: String = str(EventSheetVariableSentence.TYPE_WORD_ORDER[maxi(_type_picker.selected, 0)])
-	_preview.text = "%s %s = %s" % [
-		EventSheetVariableSentence.chip_text(EventSheetVariableSentence.SCOPE_GLOBAL, word),
-		_name_edit.text.strip_edges() if not _name_edit.text.strip_edges().is_empty() else "Score",
-		_value_edit.text.strip_edges()
-	]
-
-
-func _on_confirmed() -> void:
-	var picked: Dictionary = _target_picker.get_item_metadata(_target_picker.selected)
-	add_global(_name_edit.text, str(_type_picker.get_item_metadata(_type_picker.selected)), _value_edit.text, picked)
-
-
-## Writes one global into `target` ({} = "make me a global sheet"), the only path that puts a global
-## anywhere. THIS dialog calls it with what its fields hold; the Add variable dialog calls it
-## with what ITS fields hold when its Scope dropdown says Global - so a global written from either
-## place lands as the same line, in the same file, under the same one undo step.
-func add_global(raw_name: String, type_name: String, value_text: String, target: Dictionary) -> void:
-	var variable_name: String = EventSheetIdentifierRules.sanitize(raw_name)
-	if variable_name.is_empty() or not EventSheetIdentifierRules.is_valid(variable_name):
-		_dock._set_status("\"%s\" can't be a variable name (letters/digits/underscores, not a GDScript keyword)." % raw_name, true)
-		return
-	var made_new: bool = target.is_empty()
-	if made_new:
-		# "New global sheet…". The project has no autoload to write into yet (or the reader wants a
-		# second one), so make it here rather than sending them away to make it and come back.
-		target = _create_global_sheet(variable_name)
-		if target.is_empty():
-			return
-	var value: Variant = ReadingDoors.variable_dialog()._parse_default(type_name, value_text)
-	var path: String = str(target.get("path", ""))
-	# Open (or focus) the autoload as a sheet FIRST, then write into it through the ordinary funnel:
-	# the user sees where their global went, and the undo step lands on the tab that owns the file.
-	_dock._navigate.record_current()
-	_dock._navigate.open_or_focus(path)
-	# A .gd is read on a worker thread: an edit made before that ends is kept apart from the read and its
-	# "Opening ..." line would cover the line this adds, so the write waits for the read (a few frames).
-	while _dock.is_inside_tree() and _dock._open_progress.is_opening(path):
-		await _dock.get_tree().process_frame
-	_dock._navigate.open_or_focus(path)
-	var sheet: EventSheetResource = _dock._current_sheet
-	if sheet == null or str(sheet.get("external_source_path")) != path:
-		_dock._set_status("Open %s and add %s there - it could not be opened from here." % [path.get_file(), variable_name], true)
-		return
-	if _dock._perform_undoable_sheet_edit("Add global variable %s" % variable_name, func() -> bool:
-			return write_global(_dock._current_sheet, variable_name, type_name, value)):
-		_dock._refresh_after_edit()
-		_dock._mark_dirty(("Added global variable %s to %s, a new autoload (see it in Project Settings > Globals > Autoload)." if made_new
-			else "Added global variable %s to %s.") % [variable_name, str(target.get("name", ""))])
-	else:
-		_dock._set_status("%s already declares %s." % [str(target.get("name", "")), variable_name], true)
-
-
-## Creates a fresh autoload sheet and registers it in the project's [autoload] list, returning the
-## {name, path} entry the rest of the confirm path expects (or {} when it could not be made).
-##
-## Nothing new is invented here: it builds the sheet the Autoload starter builds, saves it where a
-## Godot project keeps its globals, and registers it through the SAME _register_autoload_entry() the
-## compile-and-register path the dock owns - so a sheet made this way is indistinguishable from one
-## made by hand, and the autoload stays the single truth about where a global lives.
-##
-## The name is chosen rather than asked for, because the dialog's question is "what global do you
-## want", not "what shall the file be called" - and a second one lands as Globals2, Globals3, so the
-## gesture never fails on a name that is taken. Rename it later like any other sheet.
-func _create_global_sheet(for_variable: String) -> Dictionary:
-	var autoload_name: String = _fresh_global_name()
-	var path: String = "res://%s.gd" % autoload_name.to_snake_case()
-	var sheet: EventSheetResource = build_global_sheet(autoload_name, path)
-	var problem: String = _dock._register_autoload_entry(sheet, path, true)
-	if not problem.is_empty():
-		_dock._set_status(problem, true)
-		return {}
-	# The reading caches which names are autoloads; a global added a moment ago has to read as one.
-	EventSheetSentence.clear_autoload_cache()
-	if Engine.is_editor_hint():
-		EditorInterface.get_resource_filesystem().scan()
-	_dock._set_status("Made %s and added it as an autoload (Project Settings > Globals > Autoload) - %s will live there." % [path.get_file(), for_variable])
-	return {"name": autoload_name, "path": path}
-
-
 ## The sheet a new global lives on. It carries NO class name: Godot refuses a script whose
 ## `class_name` equals the name of the autoload it is registered as ("Class hides an autoload
 ## singleton"), and the autoload name already addresses the script project-wide.
@@ -376,22 +219,6 @@ static func _after_head(sheet: EventSheetResource) -> int:
 			break
 		index += 1
 	return index
-
-
-## The first `Globals`, `Globals2`, `Globals3`… that is neither a registered autoload nor a file on
-## disk, so the gesture never fails on a name somebody already used.
-func _fresh_global_name() -> String:
-	var taken: Dictionary = {}
-	for entry: Dictionary in autoload_sheets():
-		taken[str(entry.get("name", ""))] = true
-	var attempt: int = 1
-	while attempt < 100:
-		var candidate: String = "Globals" if attempt == 1 else "Globals%d" % attempt
-		if not taken.has(candidate) and not ProjectSettings.has_setting("autoload/%s" % candidate) \
-				and not FileAccess.file_exists("res://%s.gd" % candidate.to_snake_case()):
-			return candidate
-		attempt += 1
-	return "Globals"
 
 
 ## Appends the global to the autoload sheet as an ordinary member variable - the same LocalVariable

@@ -491,8 +491,10 @@ static func validate(param: Dictionary, value: String, entries: Array[Dictionary
 			"fixes": [],
 		}
 	# A local or a parameter is a variable the row can write to, though the sheet's catalog does not list it.
-	if _asks_for_a_variable(param) and text.is_valid_identifier() and not entries.is_empty() \
-			and not scope_names.has(text):
+	# Only a sheet with variables of its own can call a name unknown: the project's globals are offered
+	# to every sheet and say nothing about what this one declares or inherits.
+	if _asks_for_a_variable(param) and text.is_valid_identifier() and not scope_names.has(text) \
+			and entries.any(func(entry: Dictionary) -> bool: return str(entry.get("group", "")) != EventSheetVariableOwners.GROUP_GLOBAL):
 		var unknown: Dictionary = EventSheetVariableOwners.unknown_note(entries, text, owner, host_sheet)
 		if not unknown.is_empty():
 			var fixes: Array = []

@@ -287,6 +287,12 @@ asks the one that matters. Double-clicking a variable row, or **Edit Variable** 
 the same dialog titled *Edit variable*. With a group head selected, `V` adds one of that group's own
 locals.
 
+**+ Variable** on the add toolbar opens the same window for the sheet you are on. Choose **Global** in
+**Scope** for a value the whole project shares. A global lives on an autoload script: a new one is
+added to Project Settings > Globals for you, you stay on your own sheet, and Edit > Undo takes it out
+again. Every global of every autoload script is offered to the search, the variable fields and the
+Expressions panel, whether or not this sheet uses it yet, as `Globals.score`.
+
 The dialog asks for the row in the order the row reads:
 
 | Field | What it is |

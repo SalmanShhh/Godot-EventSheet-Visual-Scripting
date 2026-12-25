@@ -155,6 +155,9 @@ func _collect_sheet_variable_names() -> PackedStringArray:
 		if not names.has(variable_name):
 			names.append(variable_name)
 	names.sort()
+	# The globals follow the sheet's own, each by the name a row writes.
+	for entry: Dictionary in load("res://addons/eventsheet/editor/dock/global_variable_window.gd").offered_globals(_dock._current_sheet):
+		names.append(str(entry["insert_text"]))
 	return names
 
 

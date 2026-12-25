@@ -12323,3 +12323,7 @@ Wrap in str(),str() で囲む
 "For one group only, use %s.",特定のグループだけにするには %s を使います。
 "This is for %s only. For every %s, put the event on its own sheet.",これは %s だけが対象です。すべての %s を対象にするには、そのシートにイベントを置いてください。
 (%s is not used),(%s は使われません)
+New variable...,新しい変数...
+Godot would not take %s as a global name.,Godot は %s をグローバル名として受け付けません。
+This makes a new global sheet and adds it to Project Settings > Globals. Edit > Undo in Godot takes the global out again. The new file stays.,新しいグローバルシートを作成し、プロジェクト設定 > Globals に追加します。Godot の「編集 > 元に戻す」でグローバルを取り消せます。新しいファイルは残ります。
+Add a variable to this sheet. Its Scope list also offers Global.,このシートに変数を追加します。スコープの一覧から Global も選べます。

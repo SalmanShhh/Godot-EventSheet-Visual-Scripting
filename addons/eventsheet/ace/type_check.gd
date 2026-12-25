@@ -40,15 +40,29 @@ class Ear extends Logger:
 		messages.append({"line": line, "text": code.trim_prefix("Parse Error: ")})
 
 
-## Loads `source` as a script and returns {ok, messages: [{line, text}]}.
+## What Godot said of the scripts that would not load, by their source. See run_probe.
+static var _heard: Dictionary = {}
+const HEARD_LIMIT: int = 64
+
+
+## Loads `source` as a script and returns {ok, messages: [{line, text}]}. A script that loads says nothing
+## anywhere; only one that fails is loaded a second time to hear why, which Godot also prints, so the answer
+## is kept and the same script is not printed twice.
 static func run_probe(source: String) -> Dictionary:
+	if _heard.has(source):
+		return (_heard[source] as Dictionary).duplicate(true)
+	if EventSheetGDScriptLint.quietly_loads(source):
+		return {"ok": true, "messages": [] as Array[Dictionary]}
 	var ear: Ear = Ear.new()
 	var probe: GDScript = GDScript.new()
 	probe.source_code = source
 	OS.add_logger(ear)
 	var error: Error = probe.reload(true)
 	OS.remove_logger(ear)
-	return {"ok": error == OK, "messages": ear.messages}
+	if _heard.size() > HEARD_LIMIT:
+		_heard.clear()
+	_heard[source] = {"ok": error == OK, "messages": ear.messages}
+	return (_heard[source] as Dictionary).duplicate(true)
 
 
 # ── The line a field becomes ─────────────────────────────────────────────────────────────────
@@ -260,7 +274,7 @@ static func type_node_references(code: String, scene_root: Node, classes: Dictio
 ## {ok, messages, first_line}: `first_line` is the probe line of the first body line, so a message's line
 ## maps back to the body.
 static func _probe(body_lines: PackedStringArray, sheet: EventSheetResource, typed: bool, scene_root: Node,
-		helper_lines: PackedStringArray = PackedStringArray()) -> Dictionary:
+		helper_lines: PackedStringArray = PackedStringArray(), only_whether: bool = false) -> Dictionary:
 	var extra: PackedStringArray = PackedStringArray()
 	var code: String = "\n".join(body_lines)
 	if typed:
@@ -270,7 +284,7 @@ static func _probe(body_lines: PackedStringArray, sheet: EventSheetResource, typ
 	extra.append_array(helper_lines)
 	var source: String = EventSheetGDScriptLint.build_probe_source(code, true, sheet, typed, extra)
 	var probe_lines: PackedStringArray = source.split("\n")
-	var result: Dictionary = run_probe(source)
+	var result: Dictionary = {"ok": EventSheetGDScriptLint.quietly_loads(source)} if only_whether else run_probe(source)
 	result["first_line"] = probe_lines.find("func __eventsheet_lint() -> void:") + 2
 	return result
 
@@ -394,7 +408,7 @@ static func _finding_from(run: Dictionary, body: PackedStringArray, value_line: 
 	for heard_text: Variant in heard:
 		if EventSheetTypeWords.recognise(str(heard_text)).is_empty():
 			all_plain = false
-	if not all_plain and not bool(_probe(body, sheet, false, null, helpers)["ok"]):
+	if not all_plain and not bool(_probe(body, sheet, false, null, helpers, true)["ok"]):
 		return {}
 	var lead: String = EventSheetTypeWords.lead_message(heard)
 	var code_line: String = body[value_line] if value_line < body.size() else ""
@@ -788,14 +802,7 @@ static func _quietly_loads(sheet: EventSheetResource, lines: Array[Dictionary]) 
 	for index: int in range(lines.size()):
 		functions.append("func __row_%d():
 %s" % [index, str(lines[index]["untyped"])])
-	var probe: GDScript = GDScript.new()
-	probe.source_code = EventSheetGDScriptLint.build_probe_source("
-".join(functions), false, sheet, false)
-	var was_printing: bool = Engine.print_error_messages
-	Engine.print_error_messages = false
-	var error: Error = probe.reload(true)
-	Engine.print_error_messages = was_printing
-	return error == OK
+	return EventSheetGDScriptLint.quietly_loads(EventSheetGDScriptLint.build_probe_source("\n".join(functions), false, sheet, false))
 
 
 ## The lines one stand-in refuses in words the plain table knows, as {line key: the lead message}. A line

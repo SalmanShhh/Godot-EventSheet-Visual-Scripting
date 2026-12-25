@@ -16,8 +16,45 @@ static func held_elsewhere(autoload_name: String, target: String) -> String:
 	var key: String = "autoload/%s" % autoload_name
 	if not ProjectSettings.has_setting(key):
 		return ""
-	var held: String = str(ProjectSettings.get_setting(key)).trim_prefix("*")
+	var held: String = load("res://addons/eventsheet/editor/dock/global_variables.gd").autoload_path(
+		str(ProjectSettings.get_setting(key)))
 	return "" if held == target.trim_prefix("*") else held
+
+
+## Reads the globals project.godot holds on disk and this editor does not know about (another editor or
+## a pull wrote them), so the save that follows an added one keeps them instead of writing them away.
+static func adopt_from_disk(project_path: String = "res://project.godot") -> void:
+	var on_disk: ConfigFile = ConfigFile.new()
+	if on_disk.load(project_path) != OK or not on_disk.has_section("autoload"):
+		return
+	for autoload_name: String in on_disk.get_section_keys("autoload"):
+		var key: String = "autoload/%s" % autoload_name
+		if not ProjectSettings.has_setting(key):
+			ProjectSettings.set_setting(key, on_disk.get_value("autoload", autoload_name))
+
+
+## Adds the global the way Godot's own Project Settings does, so the script editor knows the name at
+## once and Edit > Undo takes it out again. "" on success, or the sentence to say. A global that already
+## loads `target` is left as it is.
+static func add(autoload_name: String, target: String) -> String:
+	var key: String = "autoload/%s" % autoload_name
+	if ProjectSettings.has_setting(key) and held_elsewhere(autoload_name, target).is_empty():
+		return ""
+	if not Engine.is_editor_hint():
+		load("res://addons/eventforge/editor/undo_steps.gd").project_setting_step(key, "*" + target,
+			EventSheetL10n.translate("Add autoload %s") % autoload_name)
+		return ""
+	EditorInterface.get_resource_filesystem().update_file(target)
+	var plugin: Object = ClassDB.instantiate("EditorPlugin")
+	plugin.call("add_autoload_singleton", autoload_name, target)
+	plugin.free()
+	if not ProjectSettings.has_setting(key):
+		return EventSheetL10n.translate("Godot would not take %s as a global name.") % autoload_name
+	# Godot wrote the file's uid; the path is what the rest of the plugin and a reader of project.godot
+	# expect. Saved here as well: Godot saves a moment later, and a crash in between would lose the line.
+	ProjectSettings.set_setting(key, "*" + target)
+	ProjectSettings.save()
+	return ""
 
 
 ## The first of `base`, `base2`, `base3`... that no global uses.

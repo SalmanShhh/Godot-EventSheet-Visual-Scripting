@@ -14,16 +14,32 @@ static var scene_root_provider: Callable = Callable()
 
 ## Compile-checks `code`. in_flow=true validates statements (wrapped in a function body, as
 ## emitted inside an event); false validates class-level code (helper funcs, vars, signals).
-## Returns {"ok": bool, "error": String}.
-static func lint(code: String, in_flow: bool, sheet: EventSheetResource) -> Dictionary:
+## Returns {"ok": bool, "error": String}. `quiet` keeps Godot's own errors out of Output, for text somebody
+## is still typing, where every half-written name is one.
+static func lint(code: String, in_flow: bool, sheet: EventSheetResource, quiet: bool = false) -> Dictionary:
 	if code.strip_edges().is_empty():
 		return {"ok": true, "error": ""}
-	var probe: GDScript = GDScript.new()
-	probe.source_code = build_probe_source(code, in_flow, sheet)
-	var error: Error = probe.reload(true)
-	if error == OK:
+	var source: String = build_probe_source(code, in_flow, sheet)
+	var loads: bool = quietly_loads(source) if quiet else _loads(source)
+	if loads:
 		return {"ok": true, "error": ""}
 	return {"ok": false, "error": "Does not compile (parse/analyze failed - see Output for details)."}
+
+
+static func _loads(source: String) -> bool:
+	var probe: GDScript = GDScript.new()
+	probe.source_code = source
+	return probe.reload(true) == OK
+
+
+## Whether `source` loads as a script, asked without a word into Output, the engine's printing put back
+## exactly as it was found.
+static func quietly_loads(source: String) -> bool:
+	var was_printing: bool = Engine.print_error_messages
+	Engine.print_error_messages = false
+	var loads: bool = _loads(source)
+	Engine.print_error_messages = was_printing
+	return loads
 
 
 ## Validates a ƒx field as a plain GDScript expression against the sheet context (sheet
@@ -39,7 +55,7 @@ static func lint_expression(expression: String, sheet: EventSheetResource, scope
 		if scope_name.is_valid_identifier():
 			declared.append("var %s = null" % scope_name)
 	declared.append("var __expression_check__ = (%s)" % expression.strip_edges())
-	return lint("\n".join(declared), true, sheet)
+	return lint("\n".join(declared), true, sheet, true)
 
 
 ## Every name a line inside one of this sheet's bodies can use besides the members, sorted: the locals

@@ -549,7 +549,7 @@ func _add_sheet_variable_expressions(root: TreeItem, query: String) -> void:
 	var lowered: String = query.to_lower()
 	var wanted: String = _wanted_type()
 	if not _global_variables_cache.has("globals"):
-		_global_variables_cache["globals"] = EventSheetVariableOwners.global_entries(sheet)
+		_global_variables_cache["globals"] = load("res://addons/eventsheet/editor/dock/global_variable_window.gd").offered_globals(sheet)
 	# A variable already under the object's own name, above, is not listed a second time.
 	var shown: Dictionary = {}
 	for row: Dictionary in _self_section_cache.get("variables", []):
