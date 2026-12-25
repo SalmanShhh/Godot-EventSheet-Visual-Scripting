@@ -127,7 +127,8 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int) -> Dicti
 	var lead: ACEDefinition = found.get("lead")
 	var reading: Dictionary = found.get("reading", {})
 	var has_values: bool = not (reading.get("values", PackedStringArray()) as PackedStringArray).is_empty()
-	var said: Dictionary = found.get("said", {})
+	# With no row highlighted in the window, only a row typed by its own name is added from here.
+	var said: Dictionary = found.get("said", {}) if lead != null else {}
 	var candidates: Array[ACEDefinition] = []
 	var listed: Dictionary = {}
 	for definition: ACEDefinition in found.get("rows", [] as Array[ACEDefinition]):
@@ -246,7 +247,7 @@ static func _reads_as_a_test(query: String) -> bool:
 	if (RowSearch.Words.TEST_FIRST_WORDS["en"] as Array).has(words[0]):
 		return true
 	for word: String in words:
-		if (RowSearch.Words.TEST_WORDS["en"] as Array).has(word):
+		if (RowSearch.Words.TEST_WORDS["en"] as Array).has(word) or word == "is":
 			return true
 	return RowSearch.says_it_happened(query)
 
@@ -323,6 +324,9 @@ func why_not_added(definition: ACEDefinition, params: Dictionary, query: String)
 	var sheet: EventSheetResource = _dock._current_sheet
 	if definition != null and sheet != null and RowSearch.never_heard(definition, str(sheet.host_class)):
 		return EventSheetL10n.translate("Nothing added: nothing here would ever run %s. Add a node that sends it to the scene, or use Add event to pick one.") % definition.display_name
+	# "disable" would parse on a node with nothing to disable, and do nothing.
+	if definition != null and sheet != null and RowSearch.is_for_another_class(definition, str(sheet.host_class)):
+		return load("res://addons/eventsheet/editor/dock/parse_guard.gd").for_another_node(definition, params, str(sheet.host_class))
 	return ""
 
 

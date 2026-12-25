@@ -44,6 +44,22 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - A sheet opened while the project's scenes were still being read no longer keeps "nothing to say" for the rest of the session. A path the script asks about first, with has_node or get_node_or_null, is left alone, and so is a node the script names itself or one inside an instanced scene. A missing node in an `@onready` variable is marked on the variable.
 
+### Fixed: the search never highlights the opposite of what you typed
+
+- "score no more than 5" writes `score <= 5`, and "5 or more", "under", "over", "at least" and "is 5" are read the same way everywhere.
+- "distance greater than 100" highlights Is Within Distance inverted. "fps above 30" and "fps over 60" highlight nothing, because no row asks that.
+- "enable shop" on a button writes `disabled = false`, "shop is enabled" asks Is Button Disabled inverted, and "fog off" opens Set Fog with off chosen.
+- "enable" or "disable" of a node that has nothing of that name to switch highlights nothing.
+
+### Fixed: the search no longer highlights a row the sheet's node cannot run
+
+- On a Node2D or an Area2D, "move right" and "is on floor" highlight nothing instead of a row for a CharacterBody2D.
+- "set text" is filled in with the scene's only Label. With more than one, the parameters window says which node to choose, and Done waits for it.
+
+### Fixed: Godot's own row leads before a behaviour that is not in the project
+
+- "instantiate enemy" highlights the Instantiate row, and "disable" or "is moving" alone no longer offers a behaviour that says something else.
+
 ### Fixed: a rename changes only what it names
 
 - Renaming a class leaves node paths ($Player/Sprite, %Player), text over several lines and a name the script declares itself as they are. A file keeps its byte order mark, and the count in the window is the count written.

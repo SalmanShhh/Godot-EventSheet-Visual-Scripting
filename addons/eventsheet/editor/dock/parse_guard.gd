@@ -18,17 +18,24 @@ static func refusal(before: EventSheetResource, after: EventSheetResource, defin
 		params: Dictionary) -> String:
 	if before == null or _parses(after) or not _parses(before):
 		return ""
-	var host: String = str(after.host_class)
-	var node_type: String = str(definition.metadata.get("node_type", "")) if definition != null else ""
-	if str(params.get("target", "")).is_empty() and ClassDB.class_exists(node_type) and ClassDB.class_exists(host) \
-			and not ClassDB.is_parent_class(host, node_type):
-		return EventSheetL10n.agree_article(EventSheetL10n.translate("Nothing added: %s acts on a %s, and this sheet's node is a %s. Name the node in what you type, or use Add action to pick it.")
-			% [definition.display_name, node_type, host], node_type)
+	var another: String = for_another_node(definition, params, str(after.host_class))
+	if not another.is_empty():
+		return another
 	var unknown: String = _unknown_name(after, params)
 	if not unknown.is_empty():
 		return EventSheetL10n.translate("Nothing added: this sheet has nothing called %s. Put it in quotes if it is text, or add the variable first.") % unknown
 	return EventSheetL10n.translate("Nothing added: written like that, %s would stop the script from parsing. Use Add action to fill in its fields.") \
 		% (definition.display_name if definition != null else str(params.get("line", "")))
+
+
+## Why a row written for another class of node is not added with no node named, "" when it may be.
+static func for_another_node(definition: ACEDefinition, params: Dictionary, host: String) -> String:
+	var node_type: String = str(definition.metadata.get("node_type", "")) if definition != null else ""
+	if not str(params.get("target", "")).is_empty() or not ClassDB.class_exists(node_type) \
+			or not ClassDB.class_exists(host) or ClassDB.is_parent_class(host, node_type):
+		return ""
+	return EventSheetL10n.agree_article(EventSheetL10n.agree_article(EventSheetL10n.translate("Nothing added: %s acts on a %s, and this sheet's node is a %s. Name the node in what you type, or use Add action to pick it.")
+		% [definition.display_name, node_type, host], node_type), host)
 
 
 ## The first value that is a bare name the sheet and its node do not have, "" when there is none.

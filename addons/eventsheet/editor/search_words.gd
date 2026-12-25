@@ -67,7 +67,7 @@ const LEADS_TO_NAMES: Dictionary = {"en": {"show": ["set"], "display": ["set"], 
 ## Verbs whose object may be anything at all, so a word the project does not know after one of them is taken
 ## as what the verb is done to ("spawn goblin", "hit by a rock") and does not stop a row being offered.
 const OBJECT_TAKING: Dictionary = {
-	"en": ["spawn", "create", "delete", "destroy", "remove", "touch", "hit", "collide", "shoot", "kill", "die", "dies", "hide"],
+	"en": ["spawn", "create", "instantiate", "delete", "destroy", "remove", "touch", "hit", "collide", "shoot", "kill", "die", "dies", "hide"],
 }
 
 ## The object-taking words whose object says which row is meant: what is touched is the group a touch is from.
@@ -97,7 +97,8 @@ const HELD_WORDS: Dictionary = {"en": ["down", "held", "hold", "holding"]}
 const ASKING_WORDS: Dictionary = {"en": ["if", "when"]}
 
 ## Words that make a sentence a test of something, so a box with an event selected asks for a condition
-## rather than an action. "press" and "is" count only as the first word.
+## rather than an action. "press" counts only as the first word, and "is"
+## anywhere: "shop is enabled".
 const TEST_WORDS: Dictionary = {"en": ["pressed", "released", "clicked", "held"]}
 const TEST_FIRST_WORDS: Dictionary = {"en": ["if", "when", "is", "press"]}
 
@@ -137,13 +138,39 @@ const JOINING_WORDS: Dictionary = {"en": ["and", "or", "but"]}
 ## Words that compare, by the operator they mean. Longer phrases are read first.
 const COMPARISONS: Dictionary = {
 	"en": [
+		["or more", ">="], ["or greater", ">="], ["or higher", ">="], ["or above", ">="], ["or over", ">="],
+		["or less", "<="], ["or fewer", "<="], ["or lower", "<="], ["or below", "<="], ["or under", "<="],
 		["greater than or equal to", ">="], ["less than or equal to", "<="], ["at least", ">="], ["at most", "<="],
 		["greater than", ">"], ["more than", ">"], ["bigger than", ">"],
-		["higher than", ">"], ["less than", "<"], ["lower than", "<"], ["smaller than", "<"],
+		["higher than", ">"], ["less than", "<"], ["fewer than", "<"], ["lower than", "<"], ["smaller than", "<"],
 		["equal to", "=="], ["equals", "=="], ["above", ">"], ["below", "<"],
 		[">=", ">="], ["<=", "<="], ["!=", "!="], ["==", "=="], [">", ">"], ["<", "<"], ["=", "=="],
 		["is zero", "== 0"], ["reaches zero", "== 0"],
 	],
+}
+
+## Words that compare when the sentence names a variable of yours, and are otherwise a row's own words.
+const COMPARISONS_OF_YOURS: Dictionary = {
+	"en": [
+		["faster than", ">"], ["longer than", ">"], ["older than", ">"], ["farther than", ">"], ["further than", ">"],
+		["slower than", "<"], ["shorter than", "<"], ["younger than", "<"], ["closer than", "<"], ["nearer than", "<"],
+	],
+}
+
+## Words that compare only right before a number or a variable: "score over 5", but "fade over 2 seconds".
+const COMPARE_BEFORE_A_VALUE: Dictionary = {
+	"en": {"is": "==", "over": ">", "exceeds": ">", "greater": ">", "higher": ">", "bigger": ">", "more": ">",
+		"under": "<", "less": "<", "lower": "<", "smaller": "<", "fewer": "<"},
+}
+
+## Left over beside a comparison, one of these means the sentence says more than one comparison can.
+const LEFT_OF_A_COMPARISON: Dictionary = {
+	"en": ["no", "never", "than", "above", "below", "over", "under", "more", "less", "greater", "fewer", "higher", "lower",
+		"bigger", "smaller", "least", "most"],
+}
+
+const TIME_UNITS: Dictionary = {
+	"en": ["second", "seconds", "sec", "secs", "s", "ms", "millisecond", "milliseconds", "minute", "minutes", "frame", "frames"],
 }
 
 const COLOURS: Dictionary = {

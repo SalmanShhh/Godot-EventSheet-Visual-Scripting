@@ -19,6 +19,8 @@ const Words := preload("res://addons/eventsheet/editor/search_words.gd")
 const NodeRows := preload("res://addons/eventsheet/editor/dock/scene_object_rows.gd")
 const NodeNames := preload("res://addons/eventsheet/editor/interaction/node_names.gd")
 const SceneObjects := preload("res://addons/eventsheet/editor/dock/scene_objects.gd")
+## Reached by path at the first search, so opening a sheet does not compile it.
+const DIRECTIONS_PATH := "res://addons/eventsheet/editor/search_directions.gd"
 
 ## The section a row about a node of the scene is filed under in a search.
 const GROUP_META := "eventsheet_search_group"
@@ -28,7 +30,6 @@ const LABEL_META := "eventsheet_search_label"
 const INVERTED_META := "eventsheet_inverted"
 ## On the row that asks which node to remove: what was typed, which is no node of the scene.
 const NO_NODE_META := "eventsheet_no_such_node"
-const OPPOSITES: Dictionary = {"==": "!=", "!=": "==", ">": "<=", "<=": ">", "<": ">=", ">=": "<"}
 ## The most rows of the behaviour library listed beside the project's own.
 const LIBRARY_LIMIT := 3
 
@@ -63,6 +64,7 @@ const INDEX_LIMIT := 20000
 static var _run_together: Dictionary = {}
 ## A class and category -> their words.
 static var _classes: Dictionary = {}
+static var _directions: GDScript = null
 static var _paren: RegEx = null
 static var _bbcode: RegEx = null
 ## A stem -> the pattern that finds a word which could be cut to it.
@@ -86,12 +88,12 @@ static func read(typed: String, context: Dictionary) -> Dictionary:
 	var denied: Dictionary = without_not(" ".join(written).to_lower())
 	var negated: bool = int(denied["count"]) > 0
 	var text: String = denied["text"]
-	var comparison: Dictionary = _comparison_in(text, values, context)
+	var comparison: Dictionary = directions().comparison_in(text, typed, values, context)
 	if not comparison.is_empty():
 		text = str(comparison["rest"])
 		comparison["typed_op"] = comparison["op"]
 		if negated:
-			comparison["op"] = OPPOSITES[comparison["op"]]
+			comparison["op"] = directions().OPPOSITES[comparison["op"]]
 	var raw: PackedStringArray = Words.words_of(text)
 	var tokens: PackedStringArray = PackedStringArray()
 	for word: String in raw:
@@ -176,7 +178,9 @@ static func read(typed: String, context: Dictionary) -> Dictionary:
 		ideas.append(idea)
 	_game_as_when(ideas)
 	ideas.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["at"]) < int(b["at"]))
-	if not ideas.is_empty() and not typed.ends_with(" "):
+	# The last word may still be on its way, unless a space or a number is typed after it.
+	var last: PackedStringArray = EventSheetQuickAdd.tokenize(typed).slice(-1)
+	if not ideas.is_empty() and not typed.ends_with(" ") and not (last.is_empty() or EventSheetQuickAdd.is_value(last[0])):
 		ideas[-1]["partial"] = true
 	var key: PackedStringArray = PackedStringArray()
 	var residue: PackedStringArray = PackedStringArray()
@@ -190,13 +194,24 @@ static func read(typed: String, context: Dictionary) -> Dictionary:
 				and not bool(idea.get("when", false)):
 			for part: String in Words.stems_of(str(idea["typed"])):
 				residue.append(part)
-	return {"ideas": ideas, "key": " ".join(key), "residue": " ".join(residue), "values": values,
+	# "on" at the start only introduces what happens, as it does in a trigger's name.
+	var ways: Array = Array(tokens)
+	if not ways.is_empty() and ways[0] == "on":
+		ways.remove_at(0)
+	return {"sides": directions().sides_of(ways), "ideas": ideas, "key": " ".join(key), "residue": " ".join(residue), "values": values,
 		"percents": split["percents"], "comparison": comparison, "typed": typed, "mouse": mouse, "presses": presses, "held": held,
 		"negated": negated, "said_with_not": denied["said"], "unclear": negated and (int(denied["count"]) > 1
 			or Array(raw).any(func(word: String) -> bool: return (Words.JOINING_WORDS["en"] as Array).has(word))
 			or comparison.is_empty() and ideas.all(func(idea: Dictionary) -> bool:
 				return idea.has("things") or small.has(str(idea["typed"])))),
-		"asks": not raw.is_empty() and (Words.ASKING_WORDS["en"] as Array).has(raw[0])}
+		"is": raw.has("is") or raw.has("are"), "asks": not raw.is_empty() and (Words.ASKING_WORDS["en"] as Array).has(raw[0])}
+
+
+## The reading of which way a sentence and a row point.
+static func directions() -> GDScript:
+	if _directions == null:
+		_directions = load(DIRECTIONS_PATH)
+	return _directions
 
 
 ## A sentence with its "not" taken out: {text, count, said}. `said` is the stems of the whole of it, "isn't"
@@ -232,16 +247,14 @@ static func with_not(definition: ACEDefinition, reading: Dictionary) -> ACEDefin
 	var comparison: Dictionary = reading["comparison"]
 	if definition.id == "CompareVar":
 		return definition if not comparison.is_empty() else null
-	# A loop has no opposite, and a row that keeps a clock of its own is written the same either way.
-	if definition.ace_type != ACEDefinition.ACEType.CONDITION or bool(definition.metadata.get("looping", false)) \
-			or not str(definition.metadata.get("member_template", "")).is_empty():
-		return null
-	# "distance not less than 100" is the opposite of a row that asks for less, and of no other.
-	if not comparison.is_empty():
-		var way: String = str(comparison["typed_op"]).left(1)
-		var template: String = str(definition.metadata.get("codegen_template", "")).replace("->", "")
-		if not way in ["<", ">"] or not template.contains(way) or template.contains("<" if way == ">" else ">"):
-			return null
+	# A copy made for the opposite word already says the whole of it.
+	if (reading.get("turned", {}) as Dictionary).has(definition.get_instance_id()):
+		return definition
+	return inverted(definition) if directions().can_invert(definition) else null
+
+
+## A copy of a condition that is added inverted.
+static func inverted(definition: ACEDefinition) -> ACEDefinition:
 	var copy: ACEDefinition = definition.copy()
 	copy.metadata[INVERTED_META] = true
 	# The list and the window's title say it; the sheet draws its own mark, so the row's words stay as they are.
@@ -278,13 +291,21 @@ static func values_for(typed: String, parameters: Array, already: Dictionary) ->
 			and Array(split["words"]).any(func(word: String) -> bool: return _means(word, "spawn")):
 		parameters = parameters.filter(func(parameter: Variant) -> bool:
 			return parameter is Dictionary and str((parameter as Dictionary).get("default_value", "")).is_valid_float())
+	# A number goes to a field that holds one: the 100 of "distance less than 100" is not what is measured to.
+	var held: Array = parameters.filter(func(parameter: Variant) -> bool:
+		return parameter is Dictionary and str((parameter as Dictionary).get("default_value", "")).is_valid_float())
+	var numbers: int = Array(split["values"]).filter(func(value: String) -> bool: return value.is_valid_float()).size()
+	if numbers > 0 and numbers == (split["values"] as PackedStringArray).size() and held.size() >= numbers \
+			and (split["percents"] as PackedStringArray).is_empty():
+		parameters = held
 	return EventSheetQuickAdd.prefill(typed, parameters, already)
 
 
-## True when a verb that may be done to anything is said as something that has happened: "coin destroyed".
+## True when a verb that may be done to anything is said as something that has happened or happens: "coin
+## destroyed", "enemy dies".
 static func says_it_happened(typed: String) -> bool:
 	for word: String in Words.words_of(typed):
-		if not word.ends_with("ed"):
+		if not word.ends_with("ed") and not word.ends_with("s"):
 			continue
 		var cut: String = Words.stem(word)
 		for verb: String in Words.OBJECT_TAKING["en"]:
@@ -354,37 +375,6 @@ static func _find_run(tokens: PackedStringArray, run: PackedStringArray, taken: 
 		if holds:
 			return at
 	return -1
-
-
-## {op, value, rest} when the sentence compares something, {} otherwise. Comparing needs something to compare
-## with: a number, "zero", or a variable of yours. "speed is 0" and "if speed 0" compare a variable of yours.
-static func _comparison_in(text: String, values: PackedStringArray, context: Dictionary) -> Dictionary:
-	var padded: String = " %s " % text
-	var first: String = text.get_slice(" ", 0)
-	if (Words.CHANGING_WORDS["en"] as Array).has(first):
-		return {}
-	for pair: Array in Words.COMPARISONS["en"]:
-		var phrase: String = str(pair[0])
-		if not padded.contains(" %s " % phrase):
-			continue
-		var op: String = str(pair[1])
-		var value: String = values[0] if not values.is_empty() else ""
-		if op.ends_with(" 0"):
-			op = op.get_slice(" ", 0)
-			value = "0"
-		var named: bool = false
-		for variable: Dictionary in context.get("variables", []):
-			named = named or padded.contains(" %s " % str(variable.get("name", "")).to_lower())
-		if value.is_empty() and not named:
-			continue
-		return {"op": op, "value": value, "rest": padded.replace(" %s " % phrase, " ").strip_edges()}
-	for variable: Dictionary in context.get("variables", []):
-		var name: String = str(variable.get("name", "")).to_lower()
-		if values.is_empty() or not padded.contains(" %s " % name):
-			continue
-		if padded.contains(" %s is " % name) or (Words.ASKING_WORDS["en"] as Array).has(first):
-			return {"op": "==", "value": values[0], "rest": padded.replace(" is ", " ").strip_edges()}
-	return {}
 
 
 static func _names_a_class(word: String) -> bool:
@@ -643,6 +633,7 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 				var polled: ACEDefinition = registry.find_definition("Core", id)
 				if polled != null and not pool.any(func(row: ACEDefinition) -> bool: return row.id == id):
 					pool.append(polled)
+	_add_turned_rows(pool, reading, context, cache, narrowed)
 	var takes_object: bool = _takes_an_object(ideas)
 	var unknown: Dictionary = _unknown_ideas(ideas, pool) if takes_object else {}
 	if takes_object and _leave_the_object_out(reading, unknown, context):
@@ -705,10 +696,10 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 	for index: int in order.size():
 		var item: Dictionary = ranked[order[index]]
 		var definition: ACEDefinition = item["definition"]
-		if bool(item["says_it"]) and bool(reading["negated"]):
-			var denied: ACEDefinition = with_not(definition, reading)
-			item["says_it"] = denied != null
-			definition = denied if denied != null else definition
+		if bool(item["says_it"]):
+			var meant: ACEDefinition = _the_way_it_was_said(definition, reading)
+			item["says_it"] = meant != null
+			definition = meant if meant != null else definition
 		rows[index] = definition
 		if bool(item["says_it"]):
 			said[definition.get_instance_id()] = true
@@ -716,7 +707,9 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 			decided = true
 			withheld = bool(item["withheld"])
 			if bool(item["says_it"]):
-				lead = definition
+				lead = _aimed_at_the_only_one(definition, context)
+				rows[index] = lead
+				said[lead.get_instance_id()] = true
 				lead_item = item
 	var which: ACEDefinition = registry.find_definition("Core", "QueueFreeNode")
 	if reading.has("asks_which") and not happened and which != null \
@@ -742,6 +735,52 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 				read_as.append(str(idea["typed"]))
 	return {"rows": rows, "lead": lead, "lead_rank": lead_item.get("rank", []), "read_as": read_as,
 		"said": said if not withheld else {}, "withheld": withheld, "reading": reading}
+
+
+## A row that says the sentence, as the sentence has it: inverted for a "not" or for the opposite comparison,
+## and with its true-or-false field the way it was typed. Null when it can only be added the other way.
+static func _the_way_it_was_said(definition: ACEDefinition, reading: Dictionary) -> ACEDefinition:
+	if (reading["stuck"] as Dictionary).has(definition.get_instance_id()):
+		return null
+	if definition.id != "CompareVar" and not (reading["comparison"] as Dictionary).is_empty():
+		if bool(reading["unclear"]):
+			return null
+		return inverted(definition) if directions().fit(definition, reading) == directions().INVERTED else definition
+	if bool(reading["negated"]):
+		return with_not(definition, reading)
+	if definition.ace_type != ACEDefinition.ACEType.ACTION or (reading["sides"] as Dictionary).is_empty():
+		return definition
+	var values: Dictionary = directions().values_for(definition, reading)
+	return definition if values.is_empty() or (reading["turned"] as Dictionary).has(definition.get_instance_id()) \
+		else _with_values(definition, values, "")
+
+
+## Adds the rows that say the opposite of a word typed, turned round so that they say it. A sentence about a
+## node of the scene asks that node's rows, and any other asks the rows of the sheet's own node.
+static func _add_turned_rows(pool: Array, reading: Dictionary, context: Dictionary, cache: Dictionary,
+		narrowed: bool) -> void:
+	reading["turned"] = {}
+	reading["stuck"] = {}
+	if (reading["sides"] as Dictionary).is_empty():
+		return
+	var rows: Array = []
+	for thing: Dictionary in _named_things(reading["ideas"]):
+		if str(thing["kind"]) == "node" and not bool(thing["is_host"]) and not narrowed:
+			rows.append_array(node_rows(thing["entry"], context["registry"], cache))
+	if rows.is_empty():
+		rows = pool.duplicate()
+		if not narrowed:
+			for definition: ACEDefinition in (cache["every"] as Array):
+				if not pool.has(definition):
+					rows.append(definition)
+	var turned: Array = directions().turned_rows(rows, reading,
+		func(definition: ACEDefinition) -> Dictionary: return _entry_of(definition)["name"],
+		inverted, func(definition: ACEDefinition, values: Dictionary) -> ACEDefinition:
+			_drop(pool, definition)
+			return _with_values(definition, values, ""))
+	for definition: ACEDefinition in turned:
+		if not (reading["stuck"] as Dictionary).has(definition.get_instance_id()) or not pool.has(definition):
+			pool.append(definition)
 
 
 ## "destroy zombie" names a thing to remove. When it is no node of the scene, no row that frees a node is right
@@ -956,6 +995,37 @@ static func never_heard(definition: ACEDefinition, host_class: String) -> bool:
 		and not _signal_lacked(definition, host_class).is_empty()
 
 
+## True for a condition or an action written for a class the sheet's node is not one of.
+static func is_for_another_class(definition: ACEDefinition, host_class: String) -> bool:
+	var node_type: String = str(definition.metadata.get("node_type", "")).strip_edges()
+	return definition.ace_type != ACEDefinition.ACEType.TRIGGER and not node_type.is_empty() \
+		and ClassDB.class_exists(node_type) and ClassDB.class_exists(host_class) \
+		and not ClassDB.is_parent_class(host_class, node_type)
+
+
+## True for a row of a 3D node on a 2D sheet, or the other way round.
+static func _is_of_the_other_dimension(definition: ACEDefinition, host_class: String) -> bool:
+	var node_type: String = str(definition.metadata.get("node_type", ""))
+	return ClassDB.is_parent_class(host_class, "CanvasItem") and ClassDB.is_parent_class(node_type, "Node3D") \
+		or ClassDB.is_parent_class(host_class, "Node3D") and ClassDB.is_parent_class(node_type, "Node2D")
+
+
+## A row for another class, aimed at the one node of the scene that is of it. With none, or with several to
+## choose from, it stays as it is and its window asks which.
+static func _aimed_at_the_only_one(definition: ACEDefinition, context: Dictionary) -> ACEDefinition:
+	if definition.metadata.has(ACEPickerDialog.SCENE_TARGET_META) \
+			or not is_for_another_class(definition, str(context.get("host_class", "Node"))):
+		return definition
+	var node_type: String = str(definition.metadata["node_type"])
+	var fitting: Array = (context.get("entries", []) as Array).filter(func(entry: Dictionary) -> bool:
+		return not bool(entry.get("is_host", false)) and ClassDB.is_parent_class(str(entry.get("engine_class", "")), node_type))
+	var aimed: ACEDefinition = NodeRows._aimed(definition, fitting[0]) if fitting.size() == 1 else null
+	if aimed == null:
+		return definition
+	aimed.metadata[LABEL_META] = str((fitting[0] as Dictionary).get("name", ""))
+	return aimed
+
+
 ## A signal row this sheet's class cannot hear is offered again aimed at a node of the scene that can, the
 ## sheet's own children first. A touch from a group is only aimed at a child: another node's area says
 ## nothing about this one.
@@ -1031,6 +1101,8 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 	var said_all: bool = true
 	var named_all: bool = true
 	var case_hit: int = 1
+	var turned_for: String = str((reading["turned"] as Dictionary).get(definition.get_instance_id(), ""))
+	var measures: bool = true
 	for idea: Dictionary in ideas:
 		var kind: String = str(idea["kind"])
 		var level: int = NOWHERE
@@ -1058,9 +1130,15 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 			level = IN_NAME if _prefilled(definition).has(kind) else NOWHERE
 		elif str(idea["typed"]) == "mouse" and str(_prefilled(definition).get("target", "")) == MOUSE_PLACE:
 			level = IN_NAME
+		elif turned_for == str(idea["typed"]):
+			level = IN_NAME
+			family += 1
 		else:
 			var found: Dictionary = _level(idea, entry)
 			level = int(found["level"])
+			# A search word says what a row is about, not what its number is: "fps over 60" is not a row
+			# about slow frames that takes milliseconds.
+			measures = measures and (bool(idea["optional"]) or level == IN_NAME)
 			if level < NOWHERE:
 				family += int(found["family"])
 		if level < IN_HELP:
@@ -1129,11 +1207,15 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 	var says_it: bool = named_all and (phrase != WORDS or said_all and (said > 0 or about_named and required == 0) \
 		or required == 0 and about_named)
 	var host_class: String = str(context.get("host_class", "Node"))
+	var has_its_node: bool = definition.metadata.has(ACEPickerDialog.SCENE_TARGET_META) \
+		or not is_for_another_class(definition, host_class)
 	# Not highlighted, so one Enter never adds it: a row that reads an event that is not there, a signal
-	# this sheet's class does not have, and a change where the sentence asks or compares.
+	# this sheet's class does not have, a change where the sentence asks or compares, and any action for what
+	# "is": "is moving" is a question.
 	var unfit: bool = no_event and reads_the_event(definition) \
 		or not comparison.is_empty() and definition.ace_type == ACEDefinition.ACEType.ACTION \
-		or bool(reading.get("asks", false)) and VARIABLE_CHANGES.has(definition.id)
+		or bool(reading.get("asks", false)) and VARIABLE_CHANGES.has(definition.id) \
+		or bool(reading["is"]) and definition.ace_type == ACEDefinition.ACEType.ACTION
 	# Nor an action where Add event is told what has happened ("coin destroyed"), nor a row that would drop
 	# the percentage that was typed.
 	unfit = unfit or bool(reading.get("happened", false)) and definition.ace_type == ACEDefinition.ACEType.ACTION \
@@ -1143,6 +1225,18 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 	# "score" typed as the variable is written is not the label "Score": its bare engine members stay down.
 	unfit = unfit or definition.id.contains(":") and _named_things(ideas).any(func(thing: Dictionary) -> bool:
 		return str(thing["kind"]) == "variable" and str(reading["typed"]).contains(str(thing["name"])))
+	# Nor a row the sheet's node cannot run and that has no field to name another in.
+	unfit = unfit or says_it and not has_its_node and (not _takes(definition, "target")
+		or _is_of_the_other_dimension(definition, host_class))
+	# Nor, beside a row that says the opposite word, a moment that no "not" can turn round.
+	unfit = unfit or bool(reading["negated"]) and definition.ace_type == ACEDefinition.ACEType.TRIGGER \
+		and not (reading["turned"] as Dictionary).is_empty()
+	# Nor a row that says or does the other direction, or compares nothing where the sentence does.
+	if says_it and not unfit and definition.id != "CompareVar":
+		unfit = not comparison.is_empty() and not measures \
+			or directions().fit(definition, reading) == directions().OTHER_WAY \
+			or (about_named or definition.id.contains(":") or (reading["sides"] as Dictionary).has(0)) \
+				and directions().says_more(definition, has_its_node, reading)
 	if unfit:
 		phrase = WORDS
 		says_it = false
@@ -1648,14 +1742,20 @@ static func library_hits(reading: Dictionary, index: Array, context: Dictionary)
 	scored.sort_custom(func(a: Array, b: Array) -> bool: return _before(a, b))
 	for item: Array in scored.slice(0, LIBRARY_LIMIT):
 		out.append({"dir": item[8], "name": item[9], "said": item[7], "exact": item[1] == 0, "by_pack_alone": item[10],
-			"names_object": item[0] == 0})
+			"names_object": item[0] == 0, "is_action": item[2] == 2})
 	return out
 
 
 ## True when the library's best row names what was typed better than any row of the project.
 static func library_leads(hits: Array[Dictionary], found: Dictionary) -> bool:
 	if hits.is_empty() or bool(found.get("withheld", false)) \
-			or bool((found.get("reading", {}) as Dictionary).get("negated", false)):
+			or bool((found.get("reading", {}) as Dictionary).get("negated", false)) \
+			or not directions().name_fits(str(hits[0]["said"]), found["reading"]):
+		return false
+	# "is moving" asks, so no action answers it, and "On Arrived" of a pack called Move To is a moment of
+	# something else.
+	if bool((found["reading"] as Dictionary)["is"]) and (bool(hits[0].get("is_action", false))
+			or bool(hits[0].get("by_pack_alone", false)) and str(hits[0]["said"]).begins_with("On ")):
 		return false
 	# A variable or a node the sentence names, that the library's row says nothing about, is this project's.
 	var said_there: PackedStringArray = Words.stems_of("%s %s" % [hits[0]["name"], hits[0]["said"]])

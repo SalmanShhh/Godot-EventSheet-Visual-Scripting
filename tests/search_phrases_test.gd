@@ -61,8 +61,8 @@ const ACTIONS: Array = [
 	["play sound", "Core::PlaySound"],
 	["play music", "library Music · Play"],
 	["wait 1 second", "Core::Wait"],
-	["show text", "Core::SetLabelText"],
-	["set text", "Core::SetLabelText"],
+	["show text", "Core::SetLabelText @ ../Score"],
+	["set text", "Core::SetLabelText @ ../Score"],
 	["change color", "Core::SetModulate"],
 	["flash red", "Core::FlashColour colour=Color.RED"],
 	["shake camera", "Core::CameraShakeOnce"],
@@ -79,7 +79,7 @@ const ACTIONS: Array = [
 	["make invisible", "Core::HideNode"],
 	["gravity", "Core::ApplyGravitySimple"],
 	["apply force", "Core::ApplyCentralForce2D"],
-	["play animation", "Core::PlayAnimation"],
+	["play animation", "Core::PlayAnimation @ ../Animator"],
 	["set speed", "Core::SetVar var_name=speed"],
 	["gameover", ""],
 	["camera zoom", "Core::SetCameraZoom"],
@@ -90,7 +90,7 @@ const ACTIONS: Array = [
 ## The phrases still answered wrongly, and by what. At least 52 of the 62 have to stay right.
 const MISSES: Dictionary = {
 	"move player": "Core::StepAlongVelocity",
-	"shoot bullet": "Core::FireHitscan",
+	"shoot bullet": "library Weapon Kit · Fire",
 	"next level": "",
 	"knockback": "",
 }
@@ -100,9 +100,9 @@ const MISSES: Dictionary = {
 const BY_THE_SAME_RULES: Array = [
 	["new_event", "bump", "Core::OnBodyEntered @ Hitbox"],
 	["new_event", "contact", "Core::OnBodyEntered @ Hitbox"],
-	["append_action", "display text", "Core::SetLabelText"],
-	["append_action", "write text", "Core::SetLabelText"],
-	["append_action", "change text", "Core::SetLabelText"],
+	["append_action", "display text", "Core::SetLabelText @ ../Score"],
+	["append_action", "write text", "Core::SetLabelText @ ../Score"],
+	["append_action", "change text", "Core::SetLabelText @ ../Score"],
 	["append_action", "display score", "Core::SetVar var_name=score"],
 	["append_action", "show score", "Core::ShowNode @ ../Score"],
 	["append_action", "show message", ""],
@@ -151,10 +151,9 @@ const ASKED: Array = [
 ## A comparison with a name the sheet does not have: quick add says so and writes nothing.
 const NO_SUCH_VARIABLE: PackedStringArray = ["health is zero", "health below 20", "x position greater than 100"]
 
-## Rows that act on a node of a class this sheet is not, with no node named: written on the sheet's own node
+## Rows that act on a node of a class this sheet is not, with none in the scene: written on the sheet's own node
 ## they would not parse, so quick add writes nothing for them and says why.
-const NEEDS_A_NODE: PackedStringArray = ["show text", "set text", "shake camera", "apply force",
-	"play animation", "camera zoom"]
+const NEEDS_A_NODE: PackedStringArray = ["shake camera", "apply force", "camera zoom"]
 
 
 class Host:
@@ -222,10 +221,11 @@ static func run() -> bool:
 	return ok
 
 
-static func _level(player_script: Script) -> Node:
+## `host` is the class of the player, and `more` puts an enemy and a second label in the scene.
+static func _level(player_script: Script, host: String = "CharacterBody2D", more: bool = false) -> Node:
 	var root := Node2D.new()
 	root.name = "Level"
-	var player := CharacterBody2D.new()
+	var player: Node = ClassDB.instantiate(host)
 	player.name = "Player"
 	player.set_script(player_script)
 	var coin := Area2D.new()
@@ -240,7 +240,12 @@ static func _level(player_script: Script) -> Node:
 	cooldown.name = "Cooldown"
 	var hitbox := Area2D.new()
 	hitbox.name = "Hitbox"
-	for node: Node in [player, coin, score, shop, animator, cooldown]:
+	var nodes: Array[Node] = [player, coin, score, shop, animator, cooldown]
+	if more:
+		nodes.append_array([CharacterBody2D.new(), Label.new()])
+		nodes[-2].name = "Enemy"
+		nodes[-1].name = "ScoreLabel"
+	for node: Node in nodes:
 		root.add_child(node)
 		node.owner = root
 	player.add_child(hitbox)
@@ -434,7 +439,7 @@ static func _quick_add_never_breaks_the_script(picker: ACEPickerDialog, root: No
 		var added: bool = dock._quick_add(typed)
 		pins.append(["nothing is added for %s" % typed,
 			[added, str(EventSheetCompiler.echo(dock.get_current_sheet()).get("output", "")) == before,
-				dock._last_edit_refused], [false, true, true]])
+				dock._status_label.text.contains("Nothing added: ")], [false, true, true]])
 	pins.append(["a row that parses still lands",
 		[dock._quick_add("print score"), _parses(dock)], [true, true]])
 	dock.free()
@@ -516,7 +521,8 @@ static func _not_is_never_dropped(picker: ACEPickerDialog, root: Node, script_pa
 			["not on wall", "not is_on_wall()"], ["isn't falling", "not (velocity.y > 0)"],
 			["player is not moving", "not (velocity.x != 0)"], ["coin is not visible", "not ($\"../Coin\".visible)"],
 			["space not pressed", "not Input.is_physical_key_pressed(KEY_SPACE)"],
-			["not every second", ""], ["coin not destroyed", ""], ["distance is not greater than 100", ""],
+			["not every second", ""], ["coin not destroyed", ""],
+			["distance is not greater than 100", "global_position.distance_to(get_parent().global_position) <= maxf(100, 0.0)"],
 			["if not score", ""], ["is not falling and moving", ""], ["score is not 0 or speed is 5", ""]]:
 		for selected: bool in [false, true]:
 			var written: String = _written(picker, root, script_path, selected, row[0])
@@ -700,7 +706,7 @@ static func _match_of(dock: EventSheetDock, typed: String) -> String:
 static func _box(registry: EventSheetACERegistry, root: Node, script_path: String, selected: bool) -> Dictionary:
 	EventSheetAceUsageStats.reset_for_tests()
 	var dock: EventSheetDock = EventSheetEditor.new() as EventSheetDock
-	var sheet: EventSheetResource = SUPPORT.reopen(SOURCE, true, script_path)
+	var sheet: EventSheetResource = SUPPORT.reopen(FileAccess.get_file_as_string(script_path), true, script_path)
 	sheet.external_source_path = script_path
 	var event: EventRow = null
 	if selected:
