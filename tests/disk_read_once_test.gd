@@ -34,18 +34,22 @@ static func _a_refresh_reads_a_rewritten_script() -> bool:
 	var path: String = SUPPORT.own_path("zz_read_once_provider.gd")
 	var written: String = "extends Node\n\n\n## @ace_action\n## @ace_name(\"Hop Once\")\nfunc hop() -> void:\n\tpass\n"
 	var rewritten: String = written.replace("extends Node", "extends Nodf").replace("Hop Once", "Hop Also")
+	# Both writes land in one second, so the stamp of the second is the stamp of the first.
+	while fmod(Time.get_unix_time_from_system(), 1.0) > 0.2:
+		OS.delay_msec(10)
 	_write(path, written)
 	var stats: Dictionary = {}
-	var passed: bool = SUPPORT.check(TEST_NAME, "a script extending an engine class cannot be a block kind",
-		EventSheetBlockRegistry._could_extend_block_kind(path, {}, stats), false)
-	passed = SUPPORT.check(TEST_NAME, "and publishes what it declares",
+	var before: bool = EventSheetBlockRegistry._could_extend_block_kind(path, {}, stats)
+	_write(path, rewritten)
+	var after: bool = EventSheetBlockRegistry._could_extend_block_kind(path, {}, {})
+	var passed: bool = SUPPORT.check(TEST_NAME,
+		"rewritten in the same second at the same length, its extends line is read again", [before, after], [false, true])
+	_write(path, written)
+	passed = SUPPORT.check(TEST_NAME, "a script publishes what it declares",
 		_names(EventSheetPackVocabularyCache.definitions_for([path] as Array[String], stats)).has("Hop Once"), true) and passed
 	_write(path, rewritten)
-	var next: Dictionary = {}
-	passed = SUPPORT.check(TEST_NAME, "rewritten at the same length, its extends line is read again",
-		EventSheetBlockRegistry._could_extend_block_kind(path, {}, next), true) and passed
-	var names: Array = _names(EventSheetPackVocabularyCache.definitions_for([path] as Array[String], next))
-	return SUPPORT.check(TEST_NAME, "and so is what it declares", [names.has("Hop Also"), names.has("Hop Once")],
+	var names: Array = _names(EventSheetPackVocabularyCache.definitions_for([path] as Array[String], {}))
+	return SUPPORT.check(TEST_NAME, "and after a rewrite, what it declares now", [names.has("Hop Also"), names.has("Hop Once")],
 		[true, false]) and passed
 
 
