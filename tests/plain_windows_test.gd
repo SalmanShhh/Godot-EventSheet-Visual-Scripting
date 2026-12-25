@@ -20,11 +20,11 @@ const WORD_LIMITS: Dictionary = {"Welcome": 45, "Replace Object References": 8, 
 	"Rename receipt": 6, "Sheet Type": 30,
 	"Compare": 20, "Edit Enum": 25, "Match": 30, "Create Function": 30, "Add Variable": 60,
 	"Theme Editor": 25, "Recolour All": 12,
-	"Saving your game": 40, "Inspector Designer": 25}
+	"Saving your game": 40, "Inspector Designer": 25, "Words": 8, "Docs Housekeeping": 6,
+	"Write this file?": 6}
 
 ## Every window that did not keep the rules when they were written, and is not redone yet.
 const NOT_YET_REDONE: Array[String] = [
-	"Words", "Docs Housekeeping",
 	"Lift Workbench", "Project View", "Optimise this sheet",
 	"Your game in other languages", "Scripts in event sheets",
 	"States", "Tidy behaviours",
@@ -91,6 +91,7 @@ static func run() -> bool:
 	ok = _theme_editor() and ok
 	ok = _saving_your_game() and ok
 	ok = _inspector_designer() and ok
+	ok = _words_and_chores() and ok
 	host.free()
 	return ok
 
@@ -195,6 +196,25 @@ static func _inspector_designer() -> bool:
 	var tallest: float = designer.get_contents_minimum_size().y + 33.0
 	ok = SUPPORT.pins(NAME, [["Inspector Designer: fits at 720 with a choice of every kind", tallest <= TALLEST, true]]) and ok
 	designer.free()
+	return ok
+
+
+## Words, Docs Housekeeping and the window that shows the CI file before writing it.
+static func _words_and_chores() -> bool:
+	var words: EventSheetWordsSettingsDialog = EventSheetWordsSettingsDialog.new()
+	var ok: bool = _measure("Words", words)
+	words.free()
+	var chores: EventSheetDocsHousekeepingDialog = EventSheetDocsHousekeepingDialog.new()
+	chores.show_results({"ran": [{"id": "check", "ok": true, "look": true, "said": "Things that need a look: 2"}],
+		"lines": PackedStringArray(["Check coverage and drift:", "  2"])})
+	ok = _measure("Docs Housekeeping", chores) and ok
+	ok = SUPPORT.pins(NAME, [["a result takes the row's words and offers the report",
+		[(chores._rows["check"] as TreeItem).get_text(1), chores._report_button.visible],
+		["Things that need a look: 2", true]]]) and ok
+	chores.free()
+	var workflow: ConfirmationDialog = EventSheetDocsHousekeepingDialog.workflow_window()
+	ok = _measure("Write this file?", workflow) and ok
+	workflow.free()
 	return ok
 
 

@@ -2146,22 +2146,19 @@ is instantiated to answer a question.
   ones and reading the diff version control shows you: a verb the new version retires keeps its id,
   its template and its place in the picker, so rows written on it compile to the same line as ever,
   and the Project Doctor names any row whose verb is gone altogether.
-- **The words are yours.** **Menu ▸ Tools ▸ Words…** is every word the sheet lets you choose, on one
-  page: an inheritance set, a scene, `_process`, an attached pack, a Godot group,
-  Array/Dictionary, `queue_free`, and the reader. Each row shows the word it reads as with
-  Familiar Words on and the word it reads as with it off, as a dropdown of the two defaults plus
-  any extra offered word (*Kind* for an inheritance set) plus **custom…** for a word you type.
-  Under the table, one event rendered in the words currently chosen, so the page never asks you
-  to imagine the result, and **Reset to defaults**. The choices are yours alone - they are stored
-  with the editor settings rather than in the project - so a Godot user and someone arriving from
-  another event-sheet editor can read the same sheet in different words.
-- **A preset sets the whole vocabulary at once.** Above the table, one dropdown: **Godot words**
-  (the engine's own nouns and verbs), **Familiar words** (the nouns table below it, which is the
-  same thing **View ▸ Familiar Words** has always switched), and **Event-sheet-editor words** (those
-  nouns *and* a handful of verbs). The row shows *custom* when the switches and the words you typed
-  do not add up to one of the three - that is a reading rather than a thing to pick, and picking it
-  changes nothing. Because the row follows the switches rather than remembering a choice of its own,
-  flipping Familiar Words from the View menu shows up here as the vocabulary it actually produced.
+- **The words are yours.** **Menu ▸ Tools ▸ Words…** is one list of every word the sheet lets you
+  choose, in the words in use now: the per-frame triggers, the scene and node triggers, the body
+  signals, `queue_free`, rotation, inheritance, a block of rows, a shared sheet and the built-in
+  rows. A word's cell opens a menu of the offered words plus **Custom…** for one you type. A changed
+  row has Godot's revert arrow (the Delete key does the same), and **Reset All** clears every change
+  after asking. The sheet behind the window changes at once. The choices are yours alone - they are
+  stored with the editor settings rather than in the project - so a Godot user and someone arriving
+  from another event-sheet editor can read the same sheet in different words.
+- **Use sets the whole vocabulary at once.** Above the list: **Godot words** (the engine's own nouns
+  and verbs), **Familiar words** (the nouns, which is what **View ▸ Familiar Words** switches), and
+  **Event-sheet-editor words** (those nouns *and* a handful of verbs). It follows those switches, so
+  flipping Familiar Words from the View menu shows up here. A word you changed does not move it;
+  Familiar words and Event-sheet-editor words share the words you change.
 - **The third preset renames a handful of VERBS.** With it on a row says *Create object* where Godot
   says *Instantiate* (and *Clone object* where it says *Duplicate*), *is overlapping in family* where it says *is touching*, *Set disabled*
   where a hand-written `set_process(false)` reads *Set On process deactivated*, and a loop
@@ -2185,7 +2182,7 @@ is instantiated to answer a question.
   applies through the same operation the dock already owns, and the audit re-runs immediately, so
   the finding's disappearance is proven rather than assumed.
 
-<img src="images/words-settings.png" alt="The Words page: a preset row for the whole vocabulary, then a scrolling table headed what it names, with Familiar Words on and off - an inheritance set as Family or Base class, a scene as Layout or Scene, _process as Every tick or On process, an attached pack as Behavior, a Godot group as Family (group) or Group - above a live preview of one event and a Reset to defaults button." width="560">
+<img src="images/words-settings.png" alt="The Words window: a Use dropdown reading Godot words, a filter box, and a list of meanings beside what the sheet says, with Reset All and Close" width="560">
 
 - **The Scene dock and the sheet share one selection.** Pick a node in the Scene dock and its entry
   lights up on the Object bar, with the status line offering `Filter events to Enemy` - an offer,
@@ -2354,7 +2351,7 @@ entry: the base on top, the scripts that extend it as its members, and the base'
 functions as what they share.
 
 **The word is a setting.** It is `Family` with Familiar Words on, `Base class` with it off, and
-`Kind` or anything else you type on the Words page (Menu ▸ Tools ▸ Words…). One helper answers - it asks
+`Kind` or anything else you type in the Words window (Menu ▸ Tools ▸ Words…). One helper answers - it asks
 the Words registry for the word and adds the plural the headings need - and every user-facing use
 goes through it, so the Object bar's section, the head bar's folder and the object page change
 together and can never drift apart.

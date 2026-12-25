@@ -44,15 +44,15 @@ const READING_CALLS: Array[String] = [".set_reading(", "help_strip(\""]
 ## dialog holds the message and the send), and each of them is allowed its own strip - never two.
 const DIALOG_CALLS: Array[String] = ["ConfirmationDialog.new()", "AcceptDialog.new()", "panel_window(", "action_window("]
 
-## The dialogs with NO reads-as line, and why: the Words page
-## draws its live preview and Ask its Proposed card, which are their reading; and the shortcuts window
+## The dialogs with NO reads-as line, and why: Ask draws
+## its Proposed card, which is its reading; and the shortcuts window
 ## and Generate write no row they could name before it exists; and the Theme Editor writes no row at
 ## all: its strip's two lines are the pointed token (THIS FIELD) and the line it writes into a preset
 ## (IN FILE). Bookmarks, History and the Sheet map name a mark, a step and a box: none of them is a
 ## row being written, so their strips name the picked line and the keys, not a reading. Deliberate,
 ## and therefore written down rather than quietly passing.
 const NO_READING_BY_DESIGN: Array[String] = ["command_palette.gd",
-	"repeated_rows.gd", "words_settings_dialog.gd", "ask_window.gd",
+	"repeated_rows.gd", "ask_window.gd",
 	"ai_generate_window.gd", "bookmarks_panel.gd", "sheet_map_panel.gd"]
 
 ## The result windows, whose strip describes the PICKED line of a list (a hit, a use, a run) rather
@@ -116,8 +116,7 @@ static func _test_dialogs_are_found() -> bool:
 		"res://addons/eventsheet/editor/dock/struct_row_dialogs.gd",
 		"res://addons/eventsheet/editor/dock/variable_retype_dialog.gd",
 		"res://addons/eventsheet/editor/mod_template_dialog.gd",
-		"res://addons/eventsheet/editor/new_sheet_dialog.gd",
-		"res://addons/eventsheet/editor/words_settings_dialog.gd"
+		"res://addons/eventsheet/editor/new_sheet_dialog.gd"
 	]))
 
 

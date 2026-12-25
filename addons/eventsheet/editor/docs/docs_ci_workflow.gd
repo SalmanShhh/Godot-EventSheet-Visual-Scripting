@@ -55,7 +55,7 @@ static func workflow_text(tag: String) -> String:
 	var lines: PackedStringArray = PackedStringArray([
 		"# %s - the documentation chores, run on every push." % WORKFLOW_NAME,
 		"#",
-		"# This file is yours. It was written by the EventSheets Housekeeping dialog and is not",
+		"# This file is yours. It was written by Godot EventSheets and is not",
 		"# read, updated or needed by the plugin afterwards - edit it, move it or delete it freely.",
 		"#",
 		"# It runs the same two commands a person runs by hand, and publishes nothing: the exported",

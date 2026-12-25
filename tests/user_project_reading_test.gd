@@ -82,7 +82,6 @@ static func run() -> bool:
 	ok = _the_save_studio_reads_types_and_globals(sheet) and ok
 	ok = _the_packs_are_not_the_game() and ok
 	ok = _opening_twice_keeps_one_tab() and ok
-	ok = _the_words_preview_says_what_the_page_says() and ok
 	return ok
 
 
@@ -198,18 +197,6 @@ static func _opening_twice_keeps_one_tab() -> bool:
 		[after_one, dock._open_tabs.size()], [after_one, after_one])
 	dock.free()
 	return ok
-
-
-## The Words page's preview reads the `_process` word the table above it sets.
-static func _the_words_preview_says_what_the_page_says() -> bool:
-	var page: EventSheetWordsSettingsDialog = EventSheetWordsSettingsDialog.new()
-	page.refresh()
-	var said: String = page._preview_verbs.text
-	var word: String = EventSheetWords.word_for("every_tick", EventSheetWords.familiar_words_enabled(),
-		EventSheetWords.overrides())
-	page.free()
-	return _check("the Words preview's trigger is the _process word the table sets",
-		said.begins_with("System ▸ %s " % word), true)
 
 
 static func _check(label: String, actual: Variant, expected: Variant) -> bool:

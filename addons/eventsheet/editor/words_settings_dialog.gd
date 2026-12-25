@@ -2,242 +2,352 @@
 class_name EventSheetWordsSettingsDialog
 extends AcceptDialog
 
-# The plugin's settings window: a General page (how the editor behaves, plus the rows extensions
-# register) and a Words page with every word the sheet lets you choose and a live preview.
+# The Words window: one list of the words the sheet lets you choose, in the words in use now.
 #
-# On the Words page:
+# "Use" at the top picks a named vocabulary, which decides which of the two sets the list shows and
+# edits (Familiar Words on, or off). A cell opens a menu of the offered words, each saying what it is,
+# and Custom... turns the cell into a text field. A changed row has Godot's revert arrow (the Delete
+# key does the same), and Reset All clears every change in both sets after asking.
 #
-# One row per choosable word: what it names on the left ("an inheritance set"), then the word it
-# reads as with Familiar Words ON and the word it reads as with Familiar Words OFF - a dropdown
-# each, offering the two defaults, any extra offered word, and "custom…" for a word you type.
-# Under the table, one event rendered in the words currently chosen, so the page never asks
-# anyone to imagine the result.
-#
-# The page only WRITES the choices; every reader goes through EventSheetWords.word(key), which
-# is why nothing here knows what a family or a layout is.
+# The window only WRITES the choices; every reader goes through EventSheetWords.word(key), which is
+# why nothing here knows what a family or a layout is. The sheet behind it changes at once.
 
-const CUSTOM_LABEL := "custom…"
-const _CUSTOM_ID := 9000
-## The words table's visible height; the rest of it scrolls.
-const TABLE_HEIGHT := 220.0
+## Emitted whenever a word changes, so the dock can rebuild the open views (words are baked into
+## row text at build time - a redraw is not enough).
+signal words_changed
 
-var _rows: Dictionary = {}
-var _preview_condition: Label = null
-var _preview_action: Label = null
-var _preset_option: OptionButton = null
-var _preview_verbs: Label = null
-var _strip: EventSheetPopupUI.HelpStrip = null
-var _tabs: TabContainer = null
-var _general: VBoxContainer = null
+const MEANING_COLUMN := 0
+const WORD_COLUMN := 1
+
+## The words the window offers: the ones some row, menu or window of the editor actually says, in the
+## order the list shows them. The rest of the table (the other game nouns and the editor-building
+## glossary) keeps its keys, so a choice saved under one still reads back, but a row for a word nothing
+## prints would change nothing on screen.
+const READ_KEYS: Array[String] = [
+	"every_tick", "every_physics_tick", "scene_ready", "scene_exit", "node_enter", "node_exit",
+	"body_entered", "body_exited", "overlaps", "destroy", "angle", "inheritance_set",
+	"section_block", "shared_sheet", "system_card",
+]
+## The three named vocabularies Use offers. The fourth reading, a mixture, is not a thing to pick.
+const USE_PRESETS: Array[String] = [EventSheetWords.PRESET_GODOT, EventSheetWords.PRESET_FAMILIAR, EventSheetWords.PRESET_SHEET]
+
+var _use: OptionButton = null
+var _filter: LineEdit = null
+var _list: Tree = null
+var _menu: PopupMenu = null
+var _typed: LineEdit = null
 var _reset: Button = null
-## The dock, whose Simple Mode the General page switches; null leaves that row out.
-var dock: Object = null
-
-const GENERAL_TAB := 0
-const WORDS_TAB := 1
-const GENERAL_PATH := "res://addons/eventsheet/editor/dock/general_settings_tab.gd"
+var _ask: ConfirmationDialog = null
+## Which key the menu or the text field is open on.
+var _choosing: String = ""
 
 
 func _init() -> void:
-	title = EventSheetL10n.translate("EventSheets Settings")
+	title = EventSheetL10n.translate("Words")
 	ok_button_text = EventSheetL10n.translate("Close")
 	EventSheetPopupUI.main_button(get_ok_button())
-	var reset: Button = add_button("Reset to defaults", false)
-	_reset = reset
-	reset.tooltip_text = EventSheetL10n.translate("Drops every word you chose and goes back to the two defaults. The Familiar Words toggle itself is left alone.")
-	reset.pressed.connect(_on_reset_pressed)
-	_tabs = TabContainer.new()
-	_general = VBoxContainer.new()
-	_general.name = "General"
-	_tabs.add_child(_general)
-	var words: Control = _build_body()
-	words.name = "Words"
-	_tabs.add_child(words)
-	_tabs.set_tab_title(GENERAL_TAB, EventSheetL10n.translate("General"))
-	_tabs.set_tab_title(WORDS_TAB, EventSheetL10n.translate("Words"))
-	_tabs.current_tab = WORDS_TAB
-	_tabs.tab_changed.connect(func(tab: int) -> void: _reset.visible = tab == WORDS_TAB)
-	add_child(EventSheetPopupUI.margined(_tabs))
+	_reset = add_button(EventSheetL10n.translate("Reset All"), false)
+	_reset.pressed.connect(_ask_reset)
+	add_child(EventSheetPopupUI.margined(_build_body()))
+	refresh()
 
 
-## Turns to a page. The General page is rebuilt each time, so it reads the stored choices as they
-## are now and shows the rows registered since it was last open.
-func show_tab(tab: int) -> void:
-	for child: Node in _general.get_children():
-		_general.remove_child(child)
-		child.queue_free()
-	_general.add_child(load(GENERAL_PATH).build(dock))
-	_tabs.current_tab = tab
-	_reset.visible = tab == WORDS_TAB
+## The keys the window shows, in its own order.
+static func page_keys() -> Array[String]:
+	var out: Array[String] = []
+	out.assign(READ_KEYS)
+	return out
+
+
+## What a row is called: the Godot name where there is one, else a few plain words.
+static func meaning_of(key: String) -> String:
+	match key:
+		"every_tick":
+			return EventSheetL10n.translate("Every frame (_process)")
+		"every_physics_tick":
+			return EventSheetL10n.translate("Every physics frame (_physics_process)")
+		"scene_ready":
+			return EventSheetL10n.translate("When the scene starts (_ready)")
+		"scene_exit":
+			return EventSheetL10n.translate("When the scene ends (_exit_tree)")
+		"node_enter":
+			return EventSheetL10n.translate("When a node enters (_enter_tree)")
+		"node_exit":
+			return EventSheetL10n.translate("When a node leaves (_exit_tree)")
+		"inheritance_set":
+			return EventSheetL10n.translate("Inheritance")
+		"section_block":
+			return EventSheetL10n.translate("A block of rows")
+		"shared_sheet":
+			return EventSheetL10n.translate("A sheet other sheets include")
+		"system_card":
+			return EventSheetL10n.translate("The built-in rows")
+	return EventSheetWords.names_what(key)
 
 
 func _build_body() -> Control:
 	var page: VBoxContainer = EventSheetPopupUI.form_box()
-	_strip = EventSheetPopupUI.help_strip("", "", "", "", 620.0)
-	page.add_child(EventSheetPopupUI.hint_label(
-		EventSheetL10n.translate("A few things have two honest names: the Godot one and the one every other event-sheet editor uses. Choose either, or type your own - the sheet reads the same word everywhere at once."), 620.0))
-	page.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("The whole vocabulary at once"), _build_presets()))
-	# The table holds a row per choosable word - dozens of them - so it scrolls inside a bounded
-	# height; unscrolled, its minimum size grew the window past the bottom of the screen.
-	var table_scroll: ScrollContainer = ScrollContainer.new()
-	table_scroll.name = "WordsTableScroll"
-	table_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	table_scroll.custom_minimum_size = Vector2(0.0, TABLE_HEIGHT)
-	table_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	table_scroll.add_child(_build_table())
-	var table_card: PanelContainer = EventSheetPopupUI.titled_card(EventSheetL10n.translate("How the sheet talks"), table_scroll)
-	table_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_child(table_card)
-	page.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("Live preview"), _build_preview()))
-	# The choices are the reader's alone, which is worth saying wherever the pointer is.
-	var stored: Label = _strip.add_line(EventSheetL10n.translate("Stored"))
-	_strip.set_line(stored, EventSheetL10n.translate("with your editor settings, not the project - two people can read one sheet in different words"))
-	page.add_child(_strip)
+	page.custom_minimum_size.x = EventSheetPalette.scaled_f(560.0)
+	var use_row: HBoxContainer = HBoxContainer.new()
+	var use_label: Label = Label.new()
+	use_label.text = EventSheetL10n.translate("Use:")
+	use_row.add_child(use_label)
+	_use = OptionButton.new()
+	_use.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_use.accessibility_name = EventSheetL10n.translate("Use:")
+	for index: int in USE_PRESETS.size():
+		_use.add_item(EventSheetWords.preset_label(USE_PRESETS[index]), index)
+		_use.get_popup().set_item_tooltip(index, EventSheetPopupUI.wrapped_tooltip(_preset_description(USE_PRESETS[index])))
+	_use.tooltip_text = EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate("The words follow you, not the project. Familiar words and Event-sheet-editor words share the words you change here."))
+	use_label.tooltip_text = _use.tooltip_text
+	use_label.mouse_filter = Control.MOUSE_FILTER_STOP
+	_use.item_selected.connect(_on_use_selected)
+	use_row.add_child(_use)
+	page.add_child(use_row)
+	_filter = LineEdit.new()
+	_filter.placeholder_text = EventSheetL10n.translate("Filter Words")
+	_filter.accessibility_name = _filter.placeholder_text
+	_filter.clear_button_enabled = true
+	_filter.right_icon = EventSheetEditorIcons.icon("Search")
+	_filter.text_changed.connect(func(_text: String) -> void: _apply_filter())
+	page.add_child(_filter)
+	_list = EventSheetPopupUI.table(PackedStringArray([EventSheetL10n.translate("Meaning"),
+		EventSheetL10n.translate("The sheet says")]), 384.0)
+	_list.select_mode = Tree.SELECT_ROW
+	_list.set_column_expand_ratio(MEANING_COLUMN, 3)
+	_list.set_column_expand_ratio(WORD_COLUMN, 2)
+	for column: int in [MEANING_COLUMN, WORD_COLUMN]:
+		_list.set_column_clip_content(column, true)
+	# A click on the word, or Enter on the row, opens the offered words.
+	_list.custom_popup_edited.connect(func(_arrow: bool) -> void: open_choices(_list.get_edited()))
+	_list.item_mouse_selected.connect(func(at: Vector2, _button: int) -> void:
+		if _list.get_column_at_position(at) == WORD_COLUMN:
+			open_choices.call_deferred(_list.get_selected()))
+	_list.item_activated.connect(func() -> void: open_choices(_list.get_selected()))
+	_list.button_clicked.connect(func(item: TreeItem, _column: int, _id: int, button: int) -> void:
+		if button == MOUSE_BUTTON_LEFT:
+			revert(str(item.get_metadata(MEANING_COLUMN))))
+	_list.gui_input.connect(_on_list_input)
+	page.add_child(_list)
+	_menu = PopupMenu.new()
+	_menu.id_pressed.connect(choose)
+	add_child(_menu)
+	_typed = LineEdit.new()
+	_typed.visible = false
+	_typed.placeholder_text = EventSheetL10n.translate("Your word")
+	_typed.accessibility_name = _typed.placeholder_text
+	_typed.text_submitted.connect(func(_text: String) -> void: close_typed(true))
+	_typed.focus_exited.connect(func() -> void: close_typed(true))
+	_typed.gui_input.connect(func(event: InputEvent) -> void:
+		if event.is_action_pressed("ui_cancel"):
+			_typed.accept_event()
+			close_typed(false))
+	_list.add_child(_typed)
 	return page
 
 
-## The preset row: three named vocabularies and the reading the page falls back on when the
-## switches say none of them. Godot words is the plain editor; Familiar words is the nouns table
-## below (the View menu's own toggle); the third adds the VERB aliases, so a row reads the sentence
-## a reader arriving from another event-sheet editor already types. Every one of them is reversible
-## and none of them moves a byte of a sheet.
-func _build_presets() -> Control:
-	_preset_option = EventSheetPopupUI.described_option()
-	_preset_option.custom_minimum_size = Vector2(230.0, 0.0)
-	for preset: String in EventSheetWords.PRESETS:
-		EventSheetPopupUI.add_described_item(_preset_option, EventSheetWords.preset_label(preset), _preset_description(preset))
-	_preset_option.item_selected.connect(_on_preset_selected)
-	_strip.follow(_preset_option, EventSheetL10n.translate("Words"),
-		EventSheetL10n.translate("Sets both halves at once: whether the nouns read in the sheet's words, and whether the verbs do."))
-	return EventSheetPopupUI.form_row("Words", EventSheetPopupUI.described_field(_preset_option, 400.0), 150.0)
-
-
-## The words the page offers: the ones some row, menu or window of the editor actually says. The rest
-## of the table (the other game nouns and the editor-building glossary) keeps its keys, so a choice
-## saved under one still reads back, but a row for a word nothing prints would change nothing on screen.
-const READ_KEYS: Array[String] = [
-	"inheritance_set", "every_tick", "destroy", "angle", "overlaps", "body_entered", "body_exited",
-	"scene_ready", "scene_exit", "node_enter", "node_exit", "every_physics_tick",
-	"section_block", "shared_sheet", "system_card",
-]
-
-
-## The table's keys, in page order, that the page shows.
-static func page_keys() -> Array[String]:
-	var out: Array[String] = []
-	for key: String in EventSheetWords.keys():
-		if READ_KEYS.has(key):
-			out.append(key)
-	return out
-
-
-func _build_table() -> Control:
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 6)
-	grid.add_child(EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("What it names")))
-	grid.add_child(EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("With Familiar Words on")))
-	grid.add_child(EventSheetPopupUI.small_caps_label(EventSheetL10n.translate("Off")))
-	for key: String in page_keys():
-		var label: Label = Label.new()
-		label.text = EventSheetL10n.translate(EventSheetWords.names_what(key))
-		label.custom_minimum_size = Vector2(170.0, 0.0)
-		grid.add_child(label)
-		var familiar_field: Control = _build_field(key, true)
-		var plain_field: Control = _build_field(key, false)
-		grid.add_child(familiar_field)
-		grid.add_child(plain_field)
-	return grid
-
-
-## One state's picker for one key: a dropdown of the offered words plus "custom…", with a line
-## edit that appears only when a typed word is in play.
-func _build_field(key: String, familiar: bool) -> Control:
-	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 2)
-	var option: OptionButton = OptionButton.new()
-	option.custom_minimum_size = Vector2(150.0, 0.0)
-	var offered: PackedStringArray = EventSheetWords.choices(key)
-	for index: int in offered.size():
-		option.add_item(offered[index], index)
-	option.add_separator()
-	option.add_item(CUSTOM_LABEL, _CUSTOM_ID)
-	var edit: LineEdit = LineEdit.new()
-	edit.placeholder_text = "your word"
-	edit.visible = false
-	option.item_selected.connect(func(_index: int) -> void: _on_choice(key, familiar))
-	edit.text_submitted.connect(func(_text: String) -> void: _on_choice(key, familiar))
-	edit.focus_exited.connect(func() -> void: _on_choice(key, familiar))
-	var told: String = EventSheetL10n.translate("with Familiar Words on: the word every row says. custom… lets you type your own.") if familiar 		else EventSheetL10n.translate("with Familiar Words off: the word every row says. custom… lets you type your own.")
-	var heading: String = EventSheetL10n.translate(EventSheetWords.names_what(key))
-	_strip.follow(option, heading, told)
-	_strip.follow(edit, heading, told)
-	box.add_child(option)
-	box.add_child(edit)
-	_rows["%s|%s" % [key, EventSheetWords.state_key(familiar)]] = {"option": option, "edit": edit}
-	return box
-
-
-func _build_preview() -> Control:
-	var box: VBoxContainer = EventSheetPopupUI.form_box()
-	var band: HBoxContainer = HBoxContainer.new()
-	band.add_theme_constant_override("separation", 12)
-	_preview_condition = Label.new()
-	_preview_condition.custom_minimum_size = Vector2(300.0, 0.0)
-	_preview_action = Label.new()
-	_preview_action.custom_minimum_size = Vector2(200.0, 0.0)
-	band.add_child(EventSheetPopupUI.panel_section(_preview_condition))
-	band.add_child(EventSheetPopupUI.panel_section(_preview_action))
-	box.add_child(band)
-	# The VERBS, on their own line: the nouns above change with the toggle, and these two change
-	# with the preset - a trigger read by its name and an action read by its row.
-	_preview_verbs = Label.new()
-	box.add_child(EventSheetPopupUI.panel_section(_preview_verbs))
-	box.add_child(EventSheetPopupUI.hint_label(
-		EventSheetL10n.translate("One event, in the words you have chosen for the state the toggle is in right now."), 620.0))
-	return box
-
-
-## Rebuilds every field from the store and re-renders the preview. Called on open and after any
-## change, so the page never drifts from what the sheet will actually read.
+## Makes Use and the list again from the store. Called on open and after any change, so the window
+## never drifts from what the sheet will actually read.
 func refresh() -> void:
-	var familiar_now: bool = EventSheetWords.familiar_words_enabled()
+	close_typed(false)
+	var familiar: bool = EventSheetWords.familiar_words_enabled()
+	_use.select(USE_PRESETS.find(use_shown(familiar, EventSheetWords.verb_words_enabled())))
+	var chosen: TreeItem = _list.get_selected()
+	var before: String = str(chosen.get_metadata(MEANING_COLUMN)) if chosen != null else ""
+	var overrides: Dictionary = EventSheetWords.overrides()
+	_list.clear()
+	var root: TreeItem = _list.create_item()
 	for key: String in page_keys():
-		for familiar: bool in [true, false]:
-			var entry: Variant = _rows.get("%s|%s" % [key, EventSheetWords.state_key(familiar)], null)
-			if not (entry is Dictionary):
-				continue
-			var option: OptionButton = (entry as Dictionary)["option"]
-			var edit: LineEdit = (entry as Dictionary)["edit"]
-			var current: String = EventSheetWords.word_for(key, familiar, EventSheetWords.overrides())
-			var offered: PackedStringArray = EventSheetWords.choices(key)
-			var found: int = -1
-			for index: int in offered.size():
-				if offered[index] == current:
-					found = index
-					break
-			if found >= 0:
-				option.select(option.get_item_index(found))
-				edit.visible = false
-			else:
-				option.select(option.get_item_index(_CUSTOM_ID))
-				edit.visible = true
-				edit.text = current
-	_refresh_preset()
-	_refresh_preview(familiar_now)
+		var item: TreeItem = _list.create_item(root)
+		var meaning: String = meaning_of(key)
+		var word: String = EventSheetWords.word_for(key, familiar, overrides)
+		item.set_text(MEANING_COLUMN, meaning)
+		item.set_metadata(MEANING_COLUMN, key)
+		var about: String = EventSheetL10n.translate(EventSheetWords.names_what(key))
+		if key == "section_block":
+			about += "\n" + EventSheetL10n.translate("A new block takes this word as its name in the file.")
+		item.set_tooltip_text(MEANING_COLUMN, "%s\n%s" % [meaning, EventSheetPopupUI.wrapped_tooltip(about)])
+		item.set_cell_mode(WORD_COLUMN, TreeItem.CELL_MODE_CUSTOM)
+		item.set_editable(WORD_COLUMN, true)
+		item.set_text(WORD_COLUMN, word)
+		item.set_tooltip_text(WORD_COLUMN, EventSheetPopupUI.wrapped_tooltip(_choice_description(key, word)))
+		item.set_description(WORD_COLUMN, "%s: %s" % [meaning, word])
+		if word != EventSheetWords.default_word(key, familiar):
+			var revert_words: String = EventSheetL10n.translate("Revert")
+			item.add_button(MEANING_COLUMN, _revert_icon(), 0, false, revert_words)
+			item.set_button_description(MEANING_COLUMN, 0, revert_words)
+		if key == before:
+			item.select(WORD_COLUMN)
+	_apply_filter()
 
 
-## The preset row follows the switches rather than remembering a choice of its own, so a Familiar
-## Words flip made from the View menu shows up here as the vocabulary it actually produced.
-func _refresh_preset() -> void:
-	if _preset_option == null:
+## Which vocabulary Use shows: it follows the two switches and ignores changed words. Verb words
+## without Familiar Words shows as Godot's own.
+static func use_shown(familiar: bool, verbs: bool) -> String:
+	if not familiar:
+		return EventSheetWords.PRESET_GODOT
+	return EventSheetWords.PRESET_SHEET if verbs else EventSheetWords.PRESET_FAMILIAR
+
+
+## Opens the offered words under `item`'s own cell.
+func open_choices(item: TreeItem) -> void:
+	if item == null or _menu.visible or _typed.visible:
 		return
-	var current: String = EventSheetWords.preset()
-	var index: int = EventSheetWords.PRESETS.find(current)
-	if index >= 0:
-		_preset_option.select(index)
-		EventSheetPopupUI.follow_description(_preset_option)
+	_choosing = str(item.get_metadata(MEANING_COLUMN))
+	item.select(WORD_COLUMN)
+	fill_menu(_choosing)
+	_menu.reset_size()
+	if _list.is_inside_tree():
+		var cell: Rect2 = _list.get_item_area_rect(item, WORD_COLUMN)
+		_menu.position = Vector2i(_list.get_screen_position() + Vector2(cell.position.x, cell.end.y))
+		_menu.popup()
+		# The keyboard starts on the word in use.
+		for index: int in _menu.item_count:
+			if _menu.is_item_checked(index):
+				_menu.set_focused_item(index)
+
+
+## The menu for `key`: each offered word, then Custom..., every one saying what it is.
+func fill_menu(key: String) -> void:
+	_menu.clear()
+	var offered: PackedStringArray = EventSheetWords.choices(key)
+	var current: String = EventSheetWords.word_for(key, EventSheetWords.familiar_words_enabled(), EventSheetWords.overrides())
+	for index: int in offered.size():
+		_menu.add_radio_check_item(offered[index], index)
+		_menu.set_item_auto_translate_mode(index, Node.AUTO_TRANSLATE_MODE_DISABLED)
+		_menu.set_item_tooltip(index, EventSheetPopupUI.wrapped_tooltip(_choice_description(key, offered[index])))
+		_menu.set_item_checked(index, offered[index] == current)
+	_menu.add_separator()
+	_menu.add_radio_check_item(EventSheetL10n.translate("Custom…"), offered.size())
+	var last: int = _menu.item_count - 1
+	_menu.set_item_tooltip(last, EventSheetL10n.translate("Type your own word."))
+	_menu.set_item_checked(last, not offered.has(current))
+
+
+## A pick from the menu: an offered word is written, Custom... opens the text field.
+func choose(id: int) -> void:
+	var offered: PackedStringArray = EventSheetWords.choices(_choosing)
+	if id >= 0 and id < offered.size():
+		_write(_choosing, offered[id])
+		return
+	var item: TreeItem = _item_of(_choosing)
+	if item == null:
+		return
+	_typed.text = item.get_text(WORD_COLUMN)
+	_typed.visible = true
+	if _list.is_inside_tree():
+		_list.scroll_to_item(item)
+		var cell: Rect2 = _list.get_item_area_rect(item, WORD_COLUMN)
+		_typed.position = cell.position
+		_typed.size = Vector2(cell.size.x, maxf(cell.size.y, _typed.get_combined_minimum_size().y))
+		_typed.grab_focus()
+		_typed.select_all()
+
+
+## Puts the text field away, writing what was typed when `keep`. An empty word goes back to the
+## default.
+func close_typed(keep: bool) -> void:
+	if _typed == null or not _typed.visible:
+		return
+	var had_focus: bool = _typed.has_focus()
+	_typed.visible = false
+	if keep:
+		_write(_choosing, _typed.text)
+	if had_focus:
+		_list.grab_focus()
+
+
+func revert(key: String) -> void:
+	_write(key, "")
+
+
+func _write(key: String, word: String) -> void:
+	var familiar: bool = EventSheetWords.familiar_words_enabled()
+	var before: String = EventSheetWords.word_for(key, familiar, EventSheetWords.overrides())
+	EventSheetWords.set_word(key, familiar, word)
+	if EventSheetWords.word_for(key, familiar, EventSheetWords.overrides()) == before:
+		return
+	refresh()
+	words_changed.emit()
+
+
+func _on_use_selected(index: int) -> void:
+	EventSheetWords.apply_preset(USE_PRESETS[index])
+	refresh()
+	words_changed.emit()
+
+
+func _ask_reset() -> void:
+	if _ask == null:
+		_ask = ConfirmationDialog.new()
+		_ask.title = EventSheetL10n.translate("Reset All")
+		_ask.ok_button_text = EventSheetL10n.translate("Reset All")
+		_ask.dialog_text = EventSheetL10n.translate("Clear every word you changed, in both sets?")
+		_ask.confirmed.connect(reset_all)
+		add_child(_ask)
+	_ask.popup_centered()
+
+
+func reset_all() -> void:
+	EventSheetWords.reset()
+	refresh()
+	words_changed.emit()
+
+
+func _on_list_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		# A wheel turn moves the cell from under the field.
+		close_typed(true)
+		return
+	var key: InputEventKey = event as InputEventKey
+	if key == null or not key.pressed or key.echo or _list.get_selected() == null:
+		return
+	if key.keycode == KEY_DELETE:
+		_list.accept_event()
+		revert(str(_list.get_selected().get_metadata(MEANING_COLUMN)))
+	elif key.keycode == KEY_MENU or (key.keycode == KEY_F10 and key.shift_pressed):
+		_list.accept_event()
+		open_choices(_list.get_selected())
+
+
+func _apply_filter() -> void:
+	var wanted: String = _filter.text.strip_edges().to_lower()
+	if _list.get_root() == null:
+		return
+	for item: TreeItem in _list.get_root().get_children():
+		item.visible = wanted.is_empty() or item.get_text(MEANING_COLUMN).to_lower().contains(wanted) \
+			or item.get_text(WORD_COLUMN).to_lower().contains(wanted)
+
+
+func _item_of(key: String) -> TreeItem:
+	for item: TreeItem in _list.get_root().get_children():
+		if str(item.get_metadata(MEANING_COLUMN)) == key:
+			return item
+	return null
+
+
+## Godot's own revert arrow; a plain block where there is no editor to ask.
+static func _revert_icon() -> Texture2D:
+	var icon: Texture2D = EventSheetEditorIcons.icon("ReloadSmall")
+	if icon != null:
+		return icon
+	var image: Image = Image.create_empty(12, 12, false, Image.FORMAT_RGBA8)
+	image.fill(EventSheetPopupUI.muted_text_color())
+	return ImageTexture.create_from_image(image)
+
+
+## What an offered word is, on hover.
+static func _choice_description(key: String, word: String) -> String:
+	var godot: bool = word == EventSheetWords.plain_default(key)
+	var familiar: bool = word == EventSheetWords.familiar_default(key)
+	if godot and familiar:
+		return EventSheetL10n.translate("Godot's word, and the word other event-sheet editors use.")
+	if godot:
+		return EventSheetL10n.translate("Godot's word.")
+	if familiar:
+		return EventSheetL10n.translate("The word other event-sheet editors use.")
+	return EventSheetL10n.translate("Another word for the same thing.") if EventSheetWords.choices(key).has(word) \
+		else EventSheetL10n.translate("A word you typed.")
 
 
 func _preset_description(preset: String) -> String:
@@ -246,65 +356,4 @@ func _preset_description(preset: String) -> String:
 			return EventSheetL10n.translate("The default: Godot's own words throughout - the callbacks, nouns and verbs the engine uses.")
 		EventSheetWords.PRESET_FAMILIAR:
 			return EventSheetL10n.translate("The words other event-sheet editors use for the nouns and the callbacks (Family, Layout, On start of layout, Every tick, Destroy, Angle); the other verbs stay Godot's.")
-		EventSheetWords.PRESET_SHEET:
-			return EventSheetL10n.translate("The nouns AND the verbs in the sheet's words - a row reads Create object where Godot says Instantiate. The Godot spelling stays beside it in the picker, and the code panel and the tooltips never change.")
-	return EventSheetL10n.translate("Your own mixture - a word you typed, or one half of a preset. Pick one above to go back to a named vocabulary.")
-
-
-func _on_preset_selected(index: int) -> void:
-	if index < 0 or index >= EventSheetWords.PRESETS.size():
-		return
-	var chosen: String = EventSheetWords.PRESETS[index]
-	# "custom" is what the switches ADD UP TO, never a thing to apply: picking it changes nothing
-	# and the row snaps back to whatever the vocabulary actually is.
-	if chosen != EventSheetWords.PRESET_CUSTOM:
-		EventSheetWords.apply_preset(chosen)
-	refresh()
-	words_changed.emit()
-
-
-func _refresh_preview(familiar: bool) -> void:
-	if _preview_condition == null or _preview_action == null:
-		return
-	var override_map: Dictionary = EventSheetWords.overrides()
-	var set_word: String = EventSheetWords.word_for("inheritance_set", familiar, override_map)
-	var destroy_word: String = EventSheetWords.word_for("destroy", familiar, override_map)
-	_preview_condition.text = "⟳  System ▸ For each  Enemy  %s" % set_word.to_lower()
-	_preview_action.text = "Enemy ▸ %s" % destroy_word
-	if _preview_verbs != null:
-		# The trigger reads in the `_process` word the table above sets, so the preview says what the
-		# page says: "On process" by default and "Every tick" in the Familiar words.
-		_preview_verbs.text = "System ▸ %s      Player ▸ %s Bullet" % [
-			EventSheetWords.word_for("every_tick", familiar, override_map),
-			EventSheetWords.verb_row_words_for("Core::SpawnNewCopy", "Instantiate", EventSheetWords.verb_words_enabled()),
-		]
-
-
-func _on_choice(key: String, familiar: bool) -> void:
-	var entry: Variant = _rows.get("%s|%s" % [key, EventSheetWords.state_key(familiar)], null)
-	if not (entry is Dictionary):
-		return
-	var option: OptionButton = (entry as Dictionary)["option"]
-	var edit: LineEdit = (entry as Dictionary)["edit"]
-	var chosen_id: int = option.get_selected_id()
-	if chosen_id == _CUSTOM_ID:
-		edit.visible = true
-		EventSheetWords.set_word(key, familiar, edit.text)
-	else:
-		var offered: PackedStringArray = EventSheetWords.choices(key)
-		if chosen_id >= 0 and chosen_id < offered.size():
-			edit.visible = false
-			EventSheetWords.set_word(key, familiar, offered[chosen_id])
-	_refresh_preview(EventSheetWords.familiar_words_enabled())
-	words_changed.emit()
-
-
-func _on_reset_pressed() -> void:
-	EventSheetWords.reset()
-	refresh()
-	words_changed.emit()
-
-
-## Emitted whenever a word changes, so the dock can rebuild the open views (words are baked into
-## row text at build time - a redraw is not enough).
-signal words_changed
+	return EventSheetL10n.translate("The nouns AND the verbs in the sheet's words - a row reads Create object where Godot says Instantiate. The Godot spelling stays beside it in the picker, and the code panel and the tooltips never change.")

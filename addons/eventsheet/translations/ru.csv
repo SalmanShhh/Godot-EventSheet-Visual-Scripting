@@ -12245,3 +12245,69 @@ Show groups as:,Показывать группы как:
 "It also turns Stay within limits off under Check: with no limits left, there is nothing to stay within.",Также выключает «Держать в пределах» в разделе «Проверить»: без пределов держать нечего.
 Makes this a @tool script.,Делает скрипт @tool-скриптом.
 Move this variable down in the Inspector (one undo step),Переместить переменную ниже в инспекторе (один шаг отмены)
+Reset All,Сбросить все
+Every frame (_process),Каждый кадр (_process)
+Every physics frame (_physics_process),Каждый шаг физики (_physics_process)
+When the scene starts (_ready),При запуске сцены (_ready)
+When the scene ends (_exit_tree),При завершении сцены (_exit_tree)
+When a node enters (_enter_tree),Когда узел входит (_enter_tree)
+When a node leaves (_exit_tree),Когда узел выходит (_exit_tree)
+Inheritance,Наследование
+A block of rows,Блок строк
+A sheet other sheets include,"Лист, который включают другие"
+The built-in rows,Встроенные строки
+Use:,Использовать:
+"The words follow you, not the project. Familiar words and Event-sheet-editor words share the words you change here.","Слова следуют за вами, а не за проектом. Привычные слова и слова редакторов листов событий разделяют то, что вы меняете здесь."
+Filter Words,Фильтр слов
+Meaning,Значение
+The sheet says,Лист пишет
+Your word,Ваше слово
+A new block takes this word as its name in the file.,Новый блок получает это слово как имя в файле.
+Custom…,Свое…
+Type your own word.,Введите свое слово.
+"Clear every word you changed, in both sets?",Стереть все измененные слова в обоих наборах?
+"Godot's word, and the word other event-sheet editors use.","Слово Godot, его же используют другие редакторы листов событий."
+Godot's word.,Слово Godot.
+The word other event-sheet editors use.,Слово других редакторов листов событий.
+Another word for the same thing.,Другое слово для того же самого.
+A word you typed.,"Слово, которое вы ввели."
+Rewrite the project manual,Переписать справку проекта
+Replaces its earlier pages,Заменяет прежние страницы
+List Godot's classes,Составить список классов Godot
+Once for each Godot version,Один раз для каждой версии Godot
+Get Godot's class reference,Получить справочник классов Godot
+Downloads it once,Скачивает один раз
+Draft your missing descriptions,Набросать недостающие описания
+Replaces the last drafts file,Заменяет прошлый файл черновиков
+Check the guides,Проверить руководства
+Only reports,Только сообщает
+Export the Manual as a website,Экспортировать справку как сайт
+Replaces the last export,Заменяет прошлый экспорт
+List missing translations,Список недостающих переводов
+Replaces the last list,Заменяет прошлый список
+No sheets to document,Нет листов для описания
+Already up to date,Уже актуально
+Pages written: %d,Записано страниц: %d
+Did not finish,Не завершено
+Downloaded,Скачано
+Already downloaded,Уже скачано
+Already listed,Уже составлен
+Classes listed: %d,Классов в списке: %d
+Nothing to draft,Нечего набрасывать
+Drafts written,Черновики записаны
+Nothing needs a look,Проверять нечего
+Things that need a look: %d,Требуют внимания: %d
+Pages exported: %d,Экспортировано страниц: %d
+List written,Список записан
+Nothing missing,Ничего не пропущено
+Docs Housekeeping,Уход за документацией
+Show Report,Показать отчет
+Nothing is ticked.,Ничего не отмечено.
+Report,Отчет
+Wrote %s. It is yours now.,Файл %s записан. Теперь он ваш.
+Replace it,Заменить
+Write it,Записать
+Write this file?,Записать этот файл?
+"It runs on your repository's own runners, and the plugin never reads it again - edit it or delete it whenever you like.","Он выполняется на раннерах вашего репозитория, и плагин его больше не читает - меняйте или удаляйте когда угодно."
+Write a CI Workflow…,Создать CI-процесс…
+"Every word the sheet lets you choose, in one list.","Все слова, которые можно выбрать для листа, в одном списке."

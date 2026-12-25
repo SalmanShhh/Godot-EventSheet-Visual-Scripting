@@ -8816,26 +8816,22 @@ var _behaviour_library_window: ConfirmationDialog = null
 var _docs_housekeeping_dialog: AcceptDialog = null
 
 
-## Tools ▸ Words: the settings window on its Words page. A word change is baked into row TEXT at
-## build time, so every open view is rebuilt rather than redrawn.
+## Tools ▸ Words. A word change is baked into row TEXT, so every open view is rebuilt.
 func open_words_settings() -> void:
 	open_settings(1)
 
 
-## Tools ▸ Settings: the plugin's settings window, on the page asked for.
+## Tools ▸ Settings (0) and Words (1), each a window of its own.
 func open_settings(tab: int = 0) -> void:
+	if tab != 1:
+		load("res://addons/eventsheet/editor/dock/general_settings_tab.gd").open(self)
+		return
 	if _words_settings_dialog == null:
 		_words_settings_dialog = load(WORDS_SETTINGS_DIALOG_PATH).new()
 		_words_settings_dialog.words_changed.connect(_on_words_changed)
 		add_child(_words_settings_dialog)
-	_words_settings_dialog.dock = self
 	_words_settings_dialog.refresh()
-	_words_settings_dialog.show_tab(tab)
-	# The Words page holds a long table; the General page is as tall as its few choices.
-	if tab == 0:
-		EventSheetPopupUI.popup_fitted(_words_settings_dialog, Vector2i(420, 0))
-	else:
-		EventSheetWindowPlacement.popup_centered(_words_settings_dialog, Vector2i(680, 560))
+	EventSheetPopupUI.popup_fitted(_words_settings_dialog, Vector2i(580, 0))
 
 
 func _on_words_changed() -> void:
@@ -8857,7 +8853,7 @@ func open_docs_housekeeping() -> void:
 		_docs_housekeeping_dialog = load(DOCS_HOUSEKEEPING_DIALOG_PATH).new()
 		_docs_housekeeping_dialog.configure(func() -> Dictionary: return _open_sheets_by_path())
 		add_child(_docs_housekeeping_dialog)
-	EventSheetWindowPlacement.popup_centered(_docs_housekeeping_dialog, Vector2i(720, 560))
+	EventSheetPopupUI.popup_fitted(_docs_housekeeping_dialog)
 
 
 ## Every "Add behavior…" door (the Objects list's right-click, the head's Behaviors folder, the

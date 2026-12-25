@@ -39,7 +39,7 @@ static func run() -> bool:
 			"Einfache Ereignisse auf dem Node, an den dieses Blatt angehängt ist."],
 		["a shortcut's name", EventSheetL10n.translate(EventSheetShortcuts.label_for("add_comment")), "Kommentar hinzufügen"],
 		["what a word names", EventSheetL10n.translate(EventSheetWords.names_what("group")), "eine Godot-Gruppe"],
-		["the settings window's title", words_title, "EventSheets-Einstellungen"],
+		["the Words window's title", words_title, "Wörter"],
 		["a preset's name", EventSheetWords.preset_label(EventSheetWords.PRESET_FAMILIAR), "Vertraute Wörter"],
 	]
 	EventSheetL10n.set_locale(before)

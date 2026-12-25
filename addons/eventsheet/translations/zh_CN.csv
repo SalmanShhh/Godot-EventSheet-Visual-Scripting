@@ -12245,3 +12245,69 @@ Show groups as:,分组显示为:
 "It also turns Stay within limits off under Check: with no limits left, there is nothing to stay within.",同时会关闭“检查”下的保持在限制内:没有限制就无需保持。
 Makes this a @tool script.,会使其成为 @tool 脚本。
 Move this variable down in the Inspector (one undo step),在检查器中将此变量下移(一步撤销)
+Reset All,全部重置
+Every frame (_process),每一帧 (_process)
+Every physics frame (_physics_process),每个物理帧 (_physics_process)
+When the scene starts (_ready),场景开始时 (_ready)
+When the scene ends (_exit_tree),场景结束时 (_exit_tree)
+When a node enters (_enter_tree),节点进入时 (_enter_tree)
+When a node leaves (_exit_tree),节点离开时 (_exit_tree)
+Inheritance,继承
+A block of rows,一组行
+A sheet other sheets include,被其他表包含的表
+The built-in rows,内置行
+Use:,使用：
+"The words follow you, not the project. Familiar words and Event-sheet-editor words share the words you change here.",这些用词跟随你本人，而不是项目。“熟悉的用词”和“事件表编辑器用词”共用你在这里修改的词。
+Filter Words,筛选用词
+Meaning,含义
+The sheet says,表中写作
+Your word,你的用词
+A new block takes this word as its name in the file.,新块会用这个词作为它在文件中的名称。
+Custom…,自定义…
+Type your own word.,输入你自己的用词。
+"Clear every word you changed, in both sets?",清除两套用词中所有修改过的词？
+"Godot's word, and the word other event-sheet editors use.",Godot 的用词，其他事件表编辑器也这样叫。
+Godot's word.,Godot 的用词。
+The word other event-sheet editors use.,其他事件表编辑器的用词。
+Another word for the same thing.,同一事物的另一种叫法。
+A word you typed.,你输入的词。
+Rewrite the project manual,重写项目手册
+Replaces its earlier pages,替换之前的页面
+List Godot's classes,列出 Godot 的类
+Once for each Godot version,每个 Godot 版本一次
+Get Godot's class reference,获取 Godot 类参考
+Downloads it once,只下载一次
+Draft your missing descriptions,起草缺少的说明
+Replaces the last drafts file,替换上次的草稿文件
+Check the guides,检查指南
+Only reports,只报告
+Export the Manual as a website,将手册导出为网站
+Replaces the last export,替换上次导出
+List missing translations,列出缺少的翻译
+Replaces the last list,替换上次的清单
+No sheets to document,没有可记录的表
+Already up to date,已是最新
+Pages written: %d,已写页面：%d
+Did not finish,未完成
+Downloaded,已下载
+Already downloaded,此前已下载
+Already listed,清单已存在
+Classes listed: %d,已列出类：%d
+Nothing to draft,没有需要起草的内容
+Drafts written,草稿已写入
+Nothing needs a look,没有需要查看的内容
+Things that need a look: %d,需要查看：%d
+Pages exported: %d,已导出页面：%d
+List written,清单已写入
+Nothing missing,没有缺少
+Docs Housekeeping,文档维护
+Show Report,查看报告
+Nothing is ticked.,未勾选任何项。
+Report,报告
+Wrote %s. It is yours now.,已写入 %s。现在它归你管理。
+Replace it,替换
+Write it,写入
+Write this file?,写入此文件？
+"It runs on your repository's own runners, and the plugin never reads it again - edit it or delete it whenever you like.",它在你仓库自己的运行器上运行，插件不会再读取它，可随时修改或删除。
+Write a CI Workflow…,编写 CI 工作流…
+"Every word the sheet lets you choose, in one list.",把表中可自选的用词集中在一个列表里。

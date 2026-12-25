@@ -112,25 +112,57 @@ static func run() -> bool:
 	all_passed = _check("the state's store name is the one already written to disk",
 		EventSheetWords.state_key(true), "familiar") and all_passed
 
-	# The page's table scrolls, so a vocabulary of dozens of words never grows the window past the
-	# screen: the whole page asks for less height than the 560 it opens at.
-	var page_dialog: EventSheetWordsSettingsDialog = EventSheetWordsSettingsDialog.new()
-	var table_scroll: Node = page_dialog.find_child("WordsTableScroll", true, false)
-	var page_body: Control = page_dialog.get_child(0) as Control
-	all_passed = _check("the words table sits in a scroll box and the page fits the window it opens in",
-		[table_scroll is ScrollContainer, page_body.get_combined_minimum_size().y <= 560.0],
-		[true, true]) and all_passed
-	# Every choice of the vocabulary dropdown says what it means, and the chosen one's sentence stays
-	# under it; the one help strip at the foot follows every field and says where the words are kept.
-	var probe: Dictionary = EventSheetPopupUI.probe_help_dialog(page_body)
-	var preset_note: Label = page_dialog._preset_option.get_meta("chosen_note") as Label \
-		if page_dialog._preset_option.has_meta("chosen_note") else null
-	all_passed = _check("the vocabulary choices are described and the page's one strip follows every field",
-		[page_dialog._preset_option.get_item_tooltip(0).is_empty(), preset_note != null, int(probe.get("strips", 0)),
-			probe.get("unwired", PackedStringArray())],
-		[false, true, 1, PackedStringArray()]) and all_passed
-	page_dialog.free()
+	all_passed = _the_window_edits_the_words_in_use() and all_passed
 	return all_passed
+
+
+## The Words window: one list in the words in use now, a menu per cell, revert and Reset All.
+static func _the_window_edits_the_words_in_use() -> bool:
+	EventSheetWords.forget_session()
+	var window: EventSheetWordsSettingsDialog = EventSheetWordsSettingsDialog.new()
+	var heard: Array[int] = [0]
+	window.words_changed.connect(func() -> void: heard[0] += 1)
+	var destroy: Callable = func() -> TreeItem: return window._item_of("destroy")
+	var ok: bool = _check("it starts on Godot's words",
+		[window._use.selected, destroy.call().get_text(1), destroy.call().get_button_count(0)], [0, "Queue free", 0])
+	window.open_choices(destroy.call())
+	var offered: Array = []
+	for index: int in window._menu.item_count:
+		offered.append([window._menu.get_item_text(index), window._menu.get_item_tooltip(index).is_empty()])
+	ok = _check("its menu offers each word and a typed one, every one with a tooltip", offered,
+		[["Destroy", false], ["Queue free", false], ["", true], ["Custom…", false]]) and ok
+	window.choose(0)
+	ok = _check("a pick is written to the set in use, and the row has its revert arrow",
+		[EventSheetWords.word("destroy"), destroy.call().get_text(1), destroy.call().get_button_count(0), heard[0]],
+		["Destroy", "Destroy", 1, 1]) and ok
+	window.open_choices(destroy.call())
+	window.choose(2)
+	window._typed.text = "Remove, then free"
+	window.close_typed(true)
+	ok = _check("a typed word may hold a comma", EventSheetWords.word("destroy"), "Remove, then free") and ok
+	window.revert("destroy")
+	ok = _check("revert goes back to the default", [EventSheetWords.word("destroy"), EventSheetWords.overrides()],
+		["Queue free", {}]) and ok
+	window._on_use_selected(2)
+	ok = _check("picking a vocabulary sets both switches",
+		[EventSheetWords.familiar_words_enabled(), EventSheetWords.verb_words_enabled(), destroy.call().get_text(1)],
+		[true, true, "Destroy"]) and ok
+	EventSheetWords.set_word("destroy", true, "Vanish")
+	window.refresh()
+	ok = _check("a changed word does not move Use off its vocabulary", window._use.selected, 2) and ok
+	ok = _check("verb words without Familiar Words show as Godot words",
+		EventSheetWordsSettingsDialog.use_shown(false, true), EventSheetWords.PRESET_GODOT) and ok
+	EventSheetWords.set_word("destroy", false, "Gone")
+	window.reset_all()
+	ok = _check("Reset All clears both sets and leaves the switches",
+		[EventSheetWords.overrides(), EventSheetWords.familiar_words_enabled()], [{}, true]) and ok
+	window._filter.text = "queue_free"
+	window._apply_filter()
+	ok = _check("the filter keeps the rows that say what is typed", window._list.get_root().get_children().filter(
+		func(item: TreeItem) -> bool: return item.visible).size(), 1) and ok
+	window.free()
+	EventSheetWords.forget_session()
+	return ok
 
 
 static func _check(label: String, actual: Variant, expected: Variant) -> bool:

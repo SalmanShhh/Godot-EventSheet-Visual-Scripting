@@ -22,10 +22,8 @@ const NOT_READERS: Array[String] = [
 static func run() -> bool:
 	var page: EventSheetWordsSettingsDialog = EventSheetWordsSettingsDialog.new()
 	var shown: Array[String] = []
-	for row_key: String in page._rows:
-		var key: String = row_key.get_slice("|", 0)
-		if not shown.has(key):
-			shown.append(key)
+	for item: TreeItem in page._list.get_root().get_children():
+		shown.append(str(item.get_metadata(0)))
 	page.free()
 	var sources: PackedStringArray = PackedStringArray()
 	for path: String in _scripts("res://addons/"):

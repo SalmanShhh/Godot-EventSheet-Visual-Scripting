@@ -12245,3 +12245,69 @@ Show groups as:,Mostra i gruppi come:
 "It also turns Stay within limits off under Check: with no limits left, there is nothing to stay within.",Disattiva anche Resta nei limiti in Controllo: senza limiti non c'è nulla da rispettare.
 Makes this a @tool script.,Lo rende uno script @tool.
 Move this variable down in the Inspector (one undo step),Sposta questa variabile in basso nell'Ispettore (un passo di annullamento)
+Reset All,Reimposta tutto
+Every frame (_process),Ogni fotogramma (_process)
+Every physics frame (_physics_process),Ogni passo fisico (_physics_process)
+When the scene starts (_ready),All'avvio della scena (_ready)
+When the scene ends (_exit_tree),Alla fine della scena (_exit_tree)
+When a node enters (_enter_tree),Quando entra un nodo (_enter_tree)
+When a node leaves (_exit_tree),Quando esce un nodo (_exit_tree)
+Inheritance,Ereditarietà
+A block of rows,Un blocco di righe
+A sheet other sheets include,Un foglio incluso da altri
+The built-in rows,Le righe integrate
+Use:,Usa:
+"The words follow you, not the project. Familiar words and Event-sheet-editor words share the words you change here.","Le parole seguono te, non il progetto. Parole familiari e parole da editor di fogli eventi condividono quelle che cambi qui."
+Filter Words,Filtra parole
+Meaning,Significato
+The sheet says,Il foglio dice
+Your word,La tua parola
+A new block takes this word as its name in the file.,Un nuovo blocco prende questa parola come nome nel file.
+Custom…,Personalizzato…
+Type your own word.,Scrivi una parola tua.
+"Clear every word you changed, in both sets?","Cancellare tutte le parole cambiate, in entrambi i gruppi?"
+"Godot's word, and the word other event-sheet editors use.","La parola di Godot, usata anche da altri editor di fogli eventi."
+Godot's word.,La parola di Godot.
+The word other event-sheet editors use.,La parola usata da altri editor di fogli eventi.
+Another word for the same thing.,Un'altra parola per la stessa cosa.
+A word you typed.,Una parola scritta da te.
+Rewrite the project manual,Riscrivi il manuale del progetto
+Replaces its earlier pages,Sostituisce le pagine precedenti
+List Godot's classes,Elenca le classi di Godot
+Once for each Godot version,Una volta per versione di Godot
+Get Godot's class reference,Scarica il riferimento classi di Godot
+Downloads it once,Lo scarica una volta
+Draft your missing descriptions,Abbozza le descrizioni mancanti
+Replaces the last drafts file,Sostituisce l'ultimo file di bozze
+Check the guides,Controlla le guide
+Only reports,Segnala soltanto
+Export the Manual as a website,Esporta il manuale come sito web
+Replaces the last export,Sostituisce l'ultima esportazione
+List missing translations,Elenca le traduzioni mancanti
+Replaces the last list,Sostituisce l'ultimo elenco
+No sheets to document,Nessun foglio da documentare
+Already up to date,Già aggiornato
+Pages written: %d,Pagine scritte: %d
+Did not finish,Non completato
+Downloaded,Scaricato
+Already downloaded,Già scaricato
+Already listed,Già elencate
+Classes listed: %d,Classi elencate: %d
+Nothing to draft,Niente da abbozzare
+Drafts written,Bozze scritte
+Nothing needs a look,Niente da controllare
+Things that need a look: %d,Cose da controllare: %d
+Pages exported: %d,Pagine esportate: %d
+List written,Elenco scritto
+Nothing missing,Non manca nulla
+Docs Housekeeping,Manutenzione documentazione
+Show Report,Mostra rapporto
+Nothing is ticked.,Niente è selezionato.
+Report,Rapporto
+Wrote %s. It is yours now.,Scritto %s. Ora è tuo.
+Replace it,Sostituisci
+Write it,Scrivi
+Write this file?,Scrivere questo file?
+"It runs on your repository's own runners, and the plugin never reads it again - edit it or delete it whenever you like.",Gira sui runner del tuo repository e il plugin non lo rilegge mai: modificalo o eliminalo quando vuoi.
+Write a CI Workflow…,Scrivi un workflow CI…
+"Every word the sheet lets you choose, in one list.","Tutte le parole che il foglio ti fa scegliere, in un elenco."

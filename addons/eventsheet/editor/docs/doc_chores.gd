@@ -62,29 +62,43 @@ const DRAFTS_TITLE := "Drafts: descriptions nothing has written yet"
 const COVERAGE_READ_LIMIT: int = 4096
 
 
-## Every chore, in run order: {id, label, note}. `note` is what the chore would cost a person to do
-## by hand, which is the only honest way to describe automation.
+## Every chore, in run order: {id, name, about, label, note}. `name` and `about` are the window's row,
+## `note` its tooltip (what the chore would cost a person to do by hand), `label` the report's heading.
 static func chores() -> Array[Dictionary]:
 	return [
 		{"id": CHORE_MANUAL,
+			"name": EventSheetL10n.translate("Rewrite the project manual"),
+			"about": EventSheetL10n.translate("Replaces its earlier pages"),
 			"label": EventSheetL10n.translate("Rewrite the project manual and refresh the search"),
 			"note": EventSheetL10n.translate("Writes the page each sheet writes about itself, then re-reads the Manual so the new pages are searchable. It replaces the pages it wrote before, and Ctrl+Z does not take that back.")},
 		{"id": CHORE_HARVEST,
+			"name": EventSheetL10n.translate("List Godot's classes"),
+			"about": EventSheetL10n.translate("Once for each Godot version"),
 			"label": EventSheetL10n.translate("Harvest the engine's documentation"),
 			"note": EventSheetL10n.translate("Only when this version of Godot has not been harvested yet. Nothing is downloaded: the engine writes out every class and member it has, without their descriptions.")},
 		{"id": CHORE_ENGINE_TEXT,
+			"name": EventSheetL10n.translate("Get Godot's class reference"),
+			"about": EventSheetL10n.translate("Downloads it once"),
 			"label": EventSheetL10n.translate("Fetch the engine's reference text"),
 			"note": EventSheetL10n.translate("The descriptions the harvest cannot write, because the engine keeps them inside the editor rather than in a file. This is the one chore that downloads anything: the class reference for this exact version of Godot, once, kept on this machine. It never runs on its own.")},
 		{"id": CHORE_DRAFTS,
+			"name": EventSheetL10n.translate("Draft your missing descriptions"),
+			"about": EventSheetL10n.translate("Replaces the last drafts file"),
 			"label": EventSheetL10n.translate("Draft the descriptions nothing has written yet"),
 			"note": EventSheetL10n.translate("Collected into one drafts file. Nothing is applied to a sheet or a guide - a draft stays a draft until you move it. It replaces the last drafts file, and Ctrl+Z does not take that back.")},
 		{"id": CHORE_CHECK,
+			"name": EventSheetL10n.translate("Check the guides"),
+			"about": EventSheetL10n.translate("Only reports"),
 			"label": EventSheetL10n.translate("Check coverage and drift"),
 			"note": EventSheetL10n.translate("Reports what the guides do not answer and where a shipped copy has drifted from the page it was copied from.")},
 		{"id": CHORE_SITE,
+			"name": EventSheetL10n.translate("Export the Manual as a website"),
+			"about": EventSheetL10n.translate("Replaces the last export"),
 			"label": EventSheetL10n.translate("Export the Manual as a site"),
 			"note": EventSheetL10n.translate("The whole Manual as plain HTML files, with its search, that open in a browser with no server. It replaces the files the last export wrote and leaves your own.")},
 		{"id": CHORE_KEYS,
+			"name": EventSheetL10n.translate("List missing translations"),
+			"about": EventSheetL10n.translate("Replaces the last list"),
 			"label": EventSheetL10n.translate("Write out the translator's missing keys"),
 			"note": EventSheetL10n.translate("One spreadsheet of every key your game asks for that a catalog does not answer yet. It replaces the last file it wrote, and Ctrl+Z does not take that back.")},
 	]
@@ -127,7 +141,8 @@ static func run(ids: PackedStringArray, options: Dictionary = {}) -> Dictionary:
 	return report
 
 
-## One chore. Always answers {id, ok, lines, wrote} - a chore that could not run says why in its
+## One chore. Always answers {id, ok, lines, wrote, said} - `said` is the few words the window puts on
+## its row, with `look` when a person should look. A chore that could not run says why in its
 ## lines and is not an error the caller has to catch.
 static func run_one(id: String, options: Dictionary = {}) -> Dictionary:
 	match id:
@@ -202,7 +217,8 @@ static func _run_manual(options: Dictionary) -> Dictionary:
 	var sheets: Dictionary = collected_sheets(options)
 	if sheets.is_empty():
 		lines.append("No sheets to document.")
-		return {"id": CHORE_MANUAL, "ok": true, "lines": lines, "wrote": wrote}
+		return {"id": CHORE_MANUAL, "ok": true, "lines": lines, "wrote": wrote,
+			"said": EventSheetL10n.translate("No sheets to document")}
 	DirAccess.make_dir_recursive_absolute(manual_dir())
 	var pages: Dictionary = EventSheetProjectManual.pages_for(sheets)
 	for key: Variant in pages:
@@ -215,7 +231,9 @@ static func _run_manual(options: Dictionary) -> Dictionary:
 	EventSheetDocSearch.reload()
 	lines.append("%d page(s) for %d sheet(s), in %s." % [wrote.size(),
 		pages.size(), manual_dir()])
-	return {"id": CHORE_MANUAL, "ok": true, "lines": lines, "wrote": wrote}
+	return {"id": CHORE_MANUAL, "ok": true, "lines": lines, "wrote": wrote,
+		"said": EventSheetL10n.translate("Already up to date") if wrote.is_empty() \
+			else EventSheetL10n.translate("Pages written: %d") % wrote.size()}
 
 
 ## The one chore that downloads anything, and it downloads it once.
@@ -237,7 +255,10 @@ static func _run_manual(options: Dictionary) -> Dictionary:
 static func _run_engine_text(options: Dictionary) -> Dictionary:
 	var report: Dictionary = EventSheetDocEngineFetch.fetch_now(
 		int(options.get("engine_text_limit", 0)))
+	var fetched: bool = int(report.get("fetched", 0)) > 0
 	return {"id": CHORE_ENGINE_TEXT, "ok": bool(report.get("ok", false)),
+		"said": EventSheetL10n.translate("Did not finish") if not bool(report.get("ok", false)) \
+			else (EventSheetL10n.translate("Downloaded") if fetched else EventSheetL10n.translate("Already downloaded")),
 		"lines": report.get("lines", PackedStringArray()), "wrote": PackedStringArray(
 			[] if int(report.get("fetched", 0)) <= 0
 			else [EventSheetDocEngineReference.cache_dir()])}
@@ -255,14 +276,17 @@ static func _run_harvest(_options: Dictionary) -> Dictionary:
 	var lines: PackedStringArray = PackedStringArray()
 	if EventSheetDocEngineReference.is_harvested():
 		lines.append("Already harvested for this version of Godot - nothing to do.")
-		return {"id": CHORE_HARVEST, "ok": true, "lines": lines, "wrote": PackedStringArray()}
+		return {"id": CHORE_HARVEST, "ok": true, "lines": lines, "wrote": PackedStringArray(),
+			"said": EventSheetL10n.translate("Already listed")}
 	var classes: int = EventSheetDocEngineReference.harvest_now()
 	if classes <= 0:
 		lines.append("The harvest did not finish - the engine wrote nothing.")
-		return {"id": CHORE_HARVEST, "ok": false, "lines": lines, "wrote": PackedStringArray()}
+		return {"id": CHORE_HARVEST, "ok": false, "lines": lines, "wrote": PackedStringArray(),
+			"said": EventSheetL10n.translate("Did not finish")}
 	lines.append("%d engine class(es) harvested." % classes)
 	lines.append(EventSheetDocEngineReference.CREDIT_LINE)
 	return {"id": CHORE_HARVEST, "ok": true, "lines": lines,
+		"said": EventSheetL10n.translate("Classes listed: %d") % classes,
 		"wrote": PackedStringArray([EventSheetDocEngineReference.cache_dir()])}
 
 
@@ -276,14 +300,16 @@ static func _run_drafts(options: Dictionary) -> Dictionary:
 	var text: String = drafts_markdown(sheets)
 	if text.is_empty():
 		lines.append("Everything already has a description.")
-		return {"id": CHORE_DRAFTS, "ok": true, "lines": lines, "wrote": PackedStringArray()}
+		return {"id": CHORE_DRAFTS, "ok": true, "lines": lines, "wrote": PackedStringArray(),
+			"said": EventSheetL10n.translate("Nothing to draft")}
 	DirAccess.make_dir_recursive_absolute(docs_dir())
 	var path: String = drafts_path()
 	var wrote: PackedStringArray = PackedStringArray()
 	if _write_if_changed(path, text):
 		wrote.append(path)
 	lines.append("Drafts written to %s. They stay drafts until you move them." % path)
-	return {"id": CHORE_DRAFTS, "ok": true, "lines": lines, "wrote": wrote}
+	return {"id": CHORE_DRAFTS, "ok": true, "lines": lines, "wrote": wrote,
+		"said": EventSheetL10n.translate("Drafts written")}
 
 
 ## The drafts file itself, as Markdown. Pure over the sheets it is given, so the suite pins the words
@@ -343,7 +369,10 @@ static func _run_check(options: Dictionary) -> Dictionary:
 	lines.append("%d thing(s) a guide does not answer, %d page(s) drifted." % [
 		problems, drifted.size()])
 	var ok: bool = drifted.is_empty()
-	return {"id": CHORE_CHECK, "ok": ok, "lines": lines, "wrote": PackedStringArray()}
+	var wanting: int = problems + drifted.size()
+	return {"id": CHORE_CHECK, "ok": ok, "lines": lines, "wrote": PackedStringArray(), "look": wanting > 0,
+		"said": EventSheetL10n.translate("Nothing needs a look") if wanting == 0 \
+			else EventSheetL10n.translate("Things that need a look: %d") % wanting}
 
 
 ## Every shipped page whose bytes differ from the source it was copied from, sorted. Empty on an
@@ -380,12 +409,14 @@ static func _run_site(options: Dictionary) -> Dictionary:
 	var written: Dictionary = EventSheetDocSiteExport.export_site(out_dir, settings)
 	if not str(written.get("error", "")).is_empty():
 		lines.append(str(written["error"]))
-		return {"id": CHORE_SITE, "ok": false, "lines": lines, "wrote": PackedStringArray()}
+		return {"id": CHORE_SITE, "ok": false, "lines": lines, "wrote": PackedStringArray(),
+			"said": EventSheetL10n.translate("Did not finish")}
 	lines.append("%d page(s) and %d figure(s) written to %s." % [
 		int(written.get("pages", 0)), int(written.get("figures", 0)), out_dir])
 	if int(written.get("undrawn", 0)) > 0:
 		lines.append("%d figure(s) have no picture yet and are shown as their code." % int(written.get("undrawn", 0)))
 	return {"id": CHORE_SITE, "ok": true, "lines": lines,
+		"said": EventSheetL10n.translate("Pages exported: %d") % int(written.get("pages", 0)),
 		"wrote": written.get("files", PackedStringArray()) as PackedStringArray}
 
 
@@ -393,7 +424,10 @@ static func _run_site(options: Dictionary) -> Dictionary:
 ## fill in a spreadsheet. The same file the Doctor's own one-click fix writes, from the same code.
 static func _run_keys(_options: Dictionary) -> Dictionary:
 	var result: Dictionary = export_missing_keys()
+	var listed: bool = not (result.get("wrote", PackedStringArray()) as PackedStringArray).is_empty()
 	return {"id": CHORE_KEYS, "ok": bool(result.get("ok", false)),
+		"said": EventSheetL10n.translate("Did not finish") if not bool(result.get("ok", false)) \
+			else (EventSheetL10n.translate("List written") if listed else EventSheetL10n.translate("Nothing missing")),
 		"lines": PackedStringArray([str(result.get("message", ""))]),
 		"wrote": result.get("wrote", PackedStringArray()) as PackedStringArray}
 

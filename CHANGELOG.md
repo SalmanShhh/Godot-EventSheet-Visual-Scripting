@@ -4,6 +4,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: a plain Words window and a plain Docs Housekeeping
+
+- Words is one list of meanings beside what the sheet says, in the words in use now. Use picks Godot, Familiar or Event-sheet-editor words; a cell opens the offered words or Custom; a changed row has a revert arrow; Reset All asks first. The preview is gone, the sheet behind the window changes at once.
+- Tools > Settings is a window of its own.
+- Docs Housekeeping is the seven chores with a few words each. After Run each row says what came of it, and Show Report opens the whole text.
+- Write a CI Workflow is its own entry in the Tools menu.
+
 ### Changed: a plain Inspector Designer
 
 - The fields are a tree under their groups, with Filter Fields, edit, move up and move down above it. The picked field has a preview of its control, one dropdown for each of Look, Layout, Show when, Check, Help and Button, and its code. The same choice writes the same code as before.

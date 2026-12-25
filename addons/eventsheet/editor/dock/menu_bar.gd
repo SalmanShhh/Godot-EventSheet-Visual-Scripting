@@ -893,6 +893,7 @@ func build(root: Node) -> void:
 	tools_popup.add_item("Vocabulary Doc", 8)
 	tools_popup.set_item_tooltip(tools_popup.get_item_index(8), EventSheetL10n.translate("Writes EVENTSHEETS-VOCABULARY.md in the project folder, replacing the one there. Ctrl+Z does not take it back."))
 	tools_popup.add_item("Docs Housekeeping…", 25)
+	tools_popup.add_item("Write a CI Workflow…", 65)
 	tools_popup.add_separator()
 	tools_popup.add_item("Sheet Backups…", 9)
 	tools_popup.add_item("Save as Template", 10)
@@ -907,14 +908,11 @@ func build(root: Node) -> void:
 	tools_popup.add_separator()
 	tools_popup.add_item("Welcome…", 13)
 	tools_popup.add_item("Start the Tour…", 17)
-	# Words is the reader's own vocabulary choice, and it sits beside Welcome because both
-	# are "how the editor answers to me". It is the whole of what the retired Settings menu carried;
-	# id 63 is the next number the Tools menu has never used, because an id belongs to its menu and a
-	# moved item cannot bring its old number into a menu that already spent it.
+	# Words is the reader's own vocabulary choice: "how the editor answers to me", beside Welcome.
 	tools_popup.add_item("Settings…", 64)
 	tools_popup.set_item_tooltip(tools_popup.get_item_index(64), "Simple mode, the code beside each sheet, and the settings extensions add.")
 	tools_popup.add_item("Words…", 63)
-	tools_popup.set_item_tooltip(tools_popup.get_item_index(63), "Every word the sheet lets you choose, on one page, with a live preview of an event in them.")
+	tools_popup.set_item_tooltip(tools_popup.get_item_index(63), "Every word the sheet lets you choose, in one list.")
 	tools_popup.add_item("Report an Issue…", 20)
 	tools_popup.id_pressed.connect(func(id: int) -> void:
 		match id:
@@ -929,6 +927,7 @@ func build(root: Node) -> void:
 			7: _dock._open_project_doctor()
 			8: _dock._generate_vocabulary_doc()
 			25: _dock.open_docs_housekeeping()
+			65: load(_dock.DOCS_HOUSEKEEPING_DIALOG_PATH).ask_workflow(_dock)
 			9: _dock._open_sheet_backups()
 			10: _dock._save_as_project_template()
 			11: _dock._attach_behavior_to_selection()
@@ -944,7 +943,7 @@ func build(root: Node) -> void:
 			64: _dock.open_settings()
 	)
 	tools_popup.set_item_tooltip(tools_popup.get_item_index(24), "Every open sheet on one page - how big each is, how much of it is described, what the Doctor said about it - plus a search that reaches all of them and the page each sheet writes about itself.")
-	tools_popup.set_item_tooltip(tools_popup.get_item_index(25), "The documentation chores in one window: rewrite the page each sheet writes about itself, check what the guides do not answer, export the Manual as a browsable site, write out a translator's missing keys. Nothing is published - drafts stay drafts.")
+	tools_popup.set_item_tooltip(tools_popup.get_item_index(25), "The documentation chores in one window: rewrite the page each sheet writes about itself, check the guides, export the Manual as a website, list a translator's missing keys. Nothing is published - drafts stay drafts.")
 	tools_popup.set_item_tooltip(tools_popup.get_item_index(21), "The whole handoff to a translator in one window: sweep the project for the text your game shows, read the note each key travels with, merge a returned file. Godot turns a finished language on, under Project Settings > Localization.")
 	tools_popup.set_item_tooltip(tools_popup.get_item_index(14), "Lint every ƒx expression + script block; flag the offending rows and jump to the first.")
 	tools_popup.set_item_tooltip(tools_popup.get_item_index(0), "Toggle breakpoint emission: debug-compiled sheets pause at rows with breakpoints.")

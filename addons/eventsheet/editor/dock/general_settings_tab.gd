@@ -1,4 +1,4 @@
-# Godot EventSheets - the General page of the plugin's settings window: the few choices about how the
+# Godot EventSheets - the plugin's settings window (Tools > Settings): the few choices about how the
 # editor behaves, and under them the rows extensions add with EventSheets.register_preference.
 #
 # Built fresh each time the window opens, so every control reads the stored choice as it is now and an
@@ -11,7 +11,27 @@ const CODE_PANEL_SETTING := "eventsheets/editor/open_code_panel_by_default"
 const EVENTSHEETS_API_PATH := "res://addons/eventsheet/api/eventsheets.gd"
 
 
-## The page. `dock` owns Simple Mode, which View > Simple Mode flips too; null leaves that row out.
+## Opens the window over `dock`, which keeps it as a child and builds it on first use.
+static func open(dock: Node) -> AcceptDialog:
+	var window: AcceptDialog = dock.get_node_or_null("EventSheetSettings") as AcceptDialog
+	if window == null:
+		window = AcceptDialog.new()
+		window.name = "EventSheetSettings"
+		window.title = EventSheetL10n.translate("EventSheets Settings")
+		window.ok_button_text = EventSheetL10n.translate("Close")
+		EventSheetPopupUI.main_button(window.get_ok_button())
+		window.add_child(EventSheetPopupUI.margined(VBoxContainer.new()))
+		dock.add_child(window)
+	var held: Node = window.find_children("*", "VBoxContainer", true, false)[0]
+	for child: Node in held.get_children():
+		held.remove_child(child)
+		child.queue_free()
+	held.add_child(build(dock))
+	EventSheetPopupUI.popup_fitted(window, Vector2i(420, 0))
+	return window
+
+
+## The window's rows. `dock` owns Simple Mode, which View > Simple Mode flips too; null leaves that row out.
 static func build(dock: Object) -> VBoxContainer:
 	var page: VBoxContainer = EventSheetPopupUI.form_box()
 	if dock != null and dock.has_method("set_simple_mode"):

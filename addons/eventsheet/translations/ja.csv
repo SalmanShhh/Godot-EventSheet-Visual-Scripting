@@ -12245,3 +12245,69 @@ Show groups as:,グループの表示:
 "It also turns Stay within limits off under Check: with no limits left, there is nothing to stay within.",「チェック」の範囲内に保つ設定もオフになります。範囲がなければ保つ対象がありません。
 Makes this a @tool script.,@tool スクリプトになります。
 Move this variable down in the Inspector (one undo step),この変数をインスペクターで下へ移動(元に戻す 1 回分)
+Reset All,すべてリセット
+Every frame (_process),毎フレーム (_process)
+Every physics frame (_physics_process),毎物理フレーム (_physics_process)
+When the scene starts (_ready),シーン開始時 (_ready)
+When the scene ends (_exit_tree),シーン終了時 (_exit_tree)
+When a node enters (_enter_tree),ノード追加時 (_enter_tree)
+When a node leaves (_exit_tree),ノード削除時 (_exit_tree)
+Inheritance,継承
+A block of rows,行のブロック
+A sheet other sheets include,他のシートが取り込むシート
+The built-in rows,組み込みの行
+Use:,使用:
+"The words follow you, not the project. Familiar words and Event-sheet-editor words share the words you change here.",言葉の設定はプロジェクトではなくあなたに付きます。ここで変えた言葉は、なじみの言葉とイベントシートエディターの言葉で共通です。
+Filter Words,言葉を絞り込み
+Meaning,意味
+The sheet says,シートの表示
+Your word,あなたの言葉
+A new block takes this word as its name in the file.,新しいブロックは、この言葉をファイル内の名前にします。
+Custom…,カスタム…
+Type your own word.,好きな言葉を入力します。
+"Clear every word you changed, in both sets?",両方のセットで変えた言葉をすべて消しますか？
+"Godot's word, and the word other event-sheet editors use.",Godotの言葉であり、他のイベントシートエディターでも使う言葉です。
+Godot's word.,Godotの言葉です。
+The word other event-sheet editors use.,他のイベントシートエディターで使う言葉です。
+Another word for the same thing.,同じものを指す別の言葉です。
+A word you typed.,あなたが入力した言葉です。
+Rewrite the project manual,プロジェクトのマニュアルを書き直す
+Replaces its earlier pages,以前のページを置き換えます
+List Godot's classes,Godotのクラスを一覧にする
+Once for each Godot version,Godotのバージョンごとに一度
+Get Godot's class reference,Godotのクラスリファレンスを取得
+Downloads it once,一度だけダウンロードします
+Draft your missing descriptions,足りない説明の下書きを作る
+Replaces the last drafts file,前回の下書きファイルを置き換えます
+Check the guides,ガイドを確認する
+Only reports,報告のみ
+Export the Manual as a website,マニュアルをウェブサイトとして書き出す
+Replaces the last export,前回の書き出しを置き換えます
+List missing translations,足りない翻訳を一覧にする
+Replaces the last list,前回の一覧を置き換えます
+No sheets to document,対象のシートがありません
+Already up to date,すでに最新です
+Pages written: %d,書いたページ: %d
+Did not finish,完了しませんでした
+Downloaded,ダウンロードしました
+Already downloaded,ダウンロード済みです
+Already listed,一覧は作成済みです
+Classes listed: %d,一覧にしたクラス: %d
+Nothing to draft,下書きするものはありません
+Drafts written,下書きを書きました
+Nothing needs a look,確認が必要なものはありません
+Things that need a look: %d,確認が必要な項目: %d
+Pages exported: %d,書き出したページ: %d
+List written,一覧を書きました
+Nothing missing,不足はありません
+Docs Housekeeping,ドキュメントの手入れ
+Show Report,レポートを表示
+Nothing is ticked.,何も選ばれていません。
+Report,レポート
+Wrote %s. It is yours now.,%s を書き込みました。自由に使えます。
+Replace it,置き換える
+Write it,書き込む
+Write this file?,このファイルを書き込みますか？
+"It runs on your repository's own runners, and the plugin never reads it again - edit it or delete it whenever you like.",リポジトリのランナーで実行され、プラグインは二度と読みません。いつでも編集や削除ができます。
+Write a CI Workflow…,CIワークフローを作成…
+"Every word the sheet lets you choose, in one list.",シートで選べる言葉を一覧にまとめています。

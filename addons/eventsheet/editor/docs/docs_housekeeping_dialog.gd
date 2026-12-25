@@ -14,9 +14,11 @@
 # run found, and a panel that scrolls while you read it is a panel nobody reads. The report is the
 # chores' own text, unchanged, so it can be pasted next to the terminal's output and compared.
 #
-# THE HONESTY LINE IS ON SCREEN, not just in this comment: every chore says what it would cost a
-# person to do by hand, the drafting chore says out loud that its drafts stay drafts, and the CI
-# button shows the exact file it would write before writing it.
+# A row is a tick, the chore's name and a few muted words; the full sentence is the row's tooltip.
+# After a run the words are the result, and Show Report opens the whole text.
+#
+# The CI file is not a chore: Tools > Write a CI Workflow asks for it on its own, and shows the exact
+# file before writing it.
 @tool
 class_name EventSheetDocsHousekeepingDialog
 extends AcceptDialog
@@ -40,18 +42,30 @@ const SETTINGS_SECTION := "chores"
 ## the button does not work.
 const DEFAULT_CHORES: PackedStringArray = ["manual", "check"]
 
-var _boxes: Dictionary = {}
-var _report: TextEdit = null
-var _status: Label = null
+const CHECK_COLUMN := 0
+const ABOUT_COLUMN := 1
+## The order the rows stand in: the two that are ticked by default first. The run order is the chores' own.
+const ROW_ORDER: PackedStringArray = ["manual", "check", "harvest", "engine_text", "drafts", "site", "keys"]
+
+var _list: Tree = null
+## Chore id -> its row.
+var _rows: Dictionary = {}
 var _run_button: Button = null
-var _ci_confirm: ConfirmationDialog = null
-var _ci_text: String = ""
+var _report_button: Button = null
+var _report_window: AcceptDialog = null
+var _report_text: String = ""
 var _sheets_provider: Callable = Callable()
 
 
 func _init() -> void:
-	title = "Docs Housekeeping"
-	ok_button_text = "Close"
+	title = EventSheetL10n.translate("Docs Housekeeping")
+	ok_button_text = EventSheetL10n.translate("Close")
+	# A button added on the left goes before the ones already there: Show Report, Run, Close.
+	_run_button = add_button(EventSheetL10n.translate("Run"), false)
+	_run_button.pressed.connect(_on_run_pressed)
+	_report_button = add_button(EventSheetL10n.translate("Show Report"), false)
+	_report_button.pressed.connect(_show_report)
+	_report_button.visible = false
 	add_child(EventSheetPopupUI.margined(_build_body()))
 	_load_ticked()
 
@@ -64,87 +78,98 @@ func configure(sheets_provider: Callable) -> void:
 
 
 func _build_body() -> Control:
-	var page: VBoxContainer = EventSheetPopupUI.form_box()
-	page.custom_minimum_size = Vector2(680.0, 480.0)
-	page.add_child(EventSheetPopupUI.hint_label(
-		"Chores you could do by hand, done in one go. Nothing here is published: drafted prose is written to a drafts file and stays a draft, and every file it writes is one you can read and change.",
-		640.0))
-	var list: VBoxContainer = VBoxContainer.new()
-	list.add_theme_constant_override("separation", 8)
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for entry: Dictionary in EventSheetDocChores.chores():
-		list.add_child(_chore_row(entry))
-	# The list scrolls inside its card. Every chore carries a sentence saying what it would cost by
-	# hand, which is the whole point of the window and also more text than a dialog can show at once;
-	# without this the Run button falls off the bottom of the screen on a laptop.
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(640.0, 260.0)
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.add_child(list)
-	page.add_child(EventSheetPopupUI.titled_card("what to run", scroll))
-	var actions: HBoxContainer = HBoxContainer.new()
-	actions.add_theme_constant_override("separation", EventSheetPopupUI.ROW_SEPARATION)
-	_run_button = Button.new()
-	_run_button.text = "Run the ticked chores"
-	_run_button.tooltip_text = "Runs them in order and shows one report at the end."
-	_run_button.pressed.connect(_on_run_pressed)
-	actions.add_child(_run_button)
-	var ci: Button = Button.new()
-	ci.text = "Write a CI workflow…"
-	ci.tooltip_text = "Shows you a GitHub Actions file that runs the checks and the export on every push, pinned to this project's Godot version. The file is yours; the plugin never reads it again."
-	ci.pressed.connect(_on_ci_pressed)
-	actions.add_child(ci)
-	page.add_child(actions)
-	_status = Label.new()
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.custom_minimum_size = Vector2(640.0, 0.0)
-	page.add_child(_status)
-	_report = TextEdit.new()
-	_report.editable = false
-	_report.custom_minimum_size = Vector2(640.0, 180.0)
-	_report.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_report.placeholder_text = "The report lands here."
-	page.add_child(EventSheetPopupUI.titled_card("report", _report))
-	return page
+	_list = EventSheetPopupUI.table(PackedStringArray(), 200.0)
+	_list.columns = 2
+	_list.select_mode = Tree.SELECT_SINGLE
+	_list.custom_minimum_size.x = EventSheetPalette.scaled_f(600.0)
+	for column: int in [CHECK_COLUMN, ABOUT_COLUMN]:
+		_list.set_column_clip_content(column, true)
+	var root: TreeItem = _list.create_item()
+	for id: String in ROW_ORDER:
+		var entry: Dictionary = EventSheetDocChores.chore(id)
+		var item: TreeItem = _list.create_item(root)
+		item.set_cell_mode(CHECK_COLUMN, TreeItem.CELL_MODE_CHECK)
+		item.set_editable(CHECK_COLUMN, true)
+		item.set_text(CHECK_COLUMN, str(entry.get("name", id)))
+		item.set_text(ABOUT_COLUMN, str(entry.get("about", "")))
+		item.set_custom_color(ABOUT_COLUMN, EventSheetPopupUI.muted_text_color())
+		item.set_selectable(ABOUT_COLUMN, false)
+		var full: String = EventSheetPopupUI.wrapped_tooltip(str(entry.get("note", "")))
+		item.set_tooltip_text(CHECK_COLUMN, full)
+		item.set_tooltip_text(ABOUT_COLUMN, full)
+		item.set_description(CHECK_COLUMN, "%s. %s" % [entry.get("name", id), entry.get("note", "")])
+		_rows[id] = item
+	_list.item_edited.connect(_on_ticked)
+	# Enter flips the tick, as a click does.
+	_list.item_activated.connect(func() -> void:
+		var item: TreeItem = _list.get_selected()
+		if item != null:
+			item.set_checked(CHECK_COLUMN, not item.is_checked(CHECK_COLUMN))
+			_on_ticked())
+	return _list
 
 
-func _chore_row(entry: Dictionary) -> Control:
-	var id: String = str(entry.get("id", ""))
-	var box: CheckBox = CheckBox.new()
-	box.text = str(entry.get("label", id))
-	box.tooltip_text = str(entry.get("note", ""))
-	box.toggled.connect(func(_pressed: bool) -> void: _save_ticked())
-	_boxes[id] = box
-	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 2)
-	column.add_child(box)
-	column.add_child(EventSheetPopupUI.hint_label(str(entry.get("note", "")), 600.0))
-	return column
+## Ticks or unticks a chore, as a click on its row does.
+func set_ticked(id: String, on: bool) -> void:
+	(_rows[id] as TreeItem).set_checked(CHECK_COLUMN, on)
+	_on_ticked()
 
 
 ## The chores whose box is ticked, in the chores module's own order.
 func ticked() -> PackedStringArray:
 	var ids: PackedStringArray = PackedStringArray()
 	for id: String in EventSheetDocChores.CHORE_ORDER:
-		var box: CheckBox = _boxes.get(id) as CheckBox
-		if box != null and box.button_pressed:
+		var item: TreeItem = _rows.get(id) as TreeItem
+		if item != null and item.is_checked(CHECK_COLUMN):
 			ids.append(id)
 	return ids
+
+
+func _on_ticked() -> void:
+	_allow_run()
+	_save_ticked()
+
+
+func _allow_run() -> void:
+	_run_button.disabled = ticked().is_empty()
+	_run_button.tooltip_text = EventSheetL10n.translate("Nothing is ticked.") if _run_button.disabled else ""
 
 
 func _on_run_pressed() -> void:
 	var ids: PackedStringArray = ticked()
 	if ids.is_empty():
-		_status.text = "Nothing is ticked."
 		return
-	_status.text = "Running…"
-	var options: Dictionary = {"sheets": _open_sheets()}
-	var report: Dictionary = EventSheetDocChores.run(ids, options)
-	_report.text = EventSheetDocChores.report_text(report)
-	var wrote: int = (report.get("wrote", PackedStringArray()) as PackedStringArray).size()
-	_status.text = "%d chore(s) ran, %d file(s) changed%s." % [ids.size(), wrote,
-		"" if bool(report.get("ok", true)) else ", and something wants a person"]
+	show_results(EventSheetDocChores.run(ids, {"sheets": _open_sheets()}))
+
+
+## Puts each chore's result on its row and offers the whole report.
+func show_results(report: Dictionary) -> void:
+	for entry: Dictionary in report.get("ran", []):
+		var item: TreeItem = _rows.get(str(entry.get("id", ""))) as TreeItem
+		if item == null:
+			continue
+		var wants_look: bool = bool(entry.get("look", false)) or not bool(entry.get("ok", false))
+		item.set_text(ABOUT_COLUMN, str(entry.get("said", "")))
+		item.set_custom_color(ABOUT_COLUMN, EventSheetPopupUI.readable_on_panel(EventSheetPopupUI.tone_color(
+			EventSheetPopupUI.TONE_WARNING if wants_look else EventSheetPopupUI.TONE_OK)))
+	_report_text = EventSheetDocChores.report_text(report)
+	_report_button.visible = true
+
+
+func _show_report() -> void:
+	if _report_window == null:
+		_report_window = AcceptDialog.new()
+		_report_window.title = EventSheetL10n.translate("Report")
+		_report_window.ok_button_text = EventSheetL10n.translate("Close")
+		var view: TextEdit = TextEdit.new()
+		view.name = "ReportView"
+		view.editable = false
+		view.accessibility_name = EventSheetL10n.translate("Report")
+		view.custom_minimum_size = EventSheetPalette.scaled_f(1.0) * Vector2(640.0, 360.0)
+		_report_window.add_child(EventSheetPopupUI.margined(view))
+		add_child(_report_window)
+	(_report_window.find_child("ReportView", true, false) as TextEdit).text = _report_text
+	EventSheetPopupUI.popup_fitted(_report_window)
 
 
 func _open_sheets() -> Dictionary:
@@ -157,40 +182,46 @@ func _open_sheets() -> Dictionary:
 # ── The CI file ───────────────────────────────────────────────────────────────────────────────
 
 
-## Shows the workflow BEFORE writing it. A plugin that added a file to somebody's repository without
-## showing it to them first would have taken a decision that is not its to take.
-func _on_ci_pressed() -> void:
-	_ci_text = EventSheetDocsCiWorkflow.workflow_text(EventSheetDocsCiWorkflow.version_tag())
-	if _ci_confirm == null:
-		_ci_confirm = ConfirmationDialog.new()
-		_ci_confirm.title = "Write this file?"
-		_ci_confirm.ok_button_text = "Write it"
-		var body: VBoxContainer = EventSheetPopupUI.form_box()
-		body.custom_minimum_size = Vector2(680.0, 420.0)
-		body.add_child(EventSheetPopupUI.hint_label(
-			"This is the whole file. It goes to %s, it runs on your repository's own runners, and the plugin never reads it again - edit it or delete it whenever you like." % EventSheetDocsCiWorkflow.WORKFLOW_PATH,
-			640.0))
-		var view: TextEdit = TextEdit.new()
-		view.editable = false
-		view.custom_minimum_size = Vector2(640.0, 320.0)
-		view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		view.name = "WorkflowView"
-		body.add_child(view)
-		_ci_confirm.add_child(EventSheetPopupUI.margined(body))
-		_ci_confirm.confirmed.connect(_on_ci_confirmed)
-		add_child(_ci_confirm)
-	var shown: TextEdit = _ci_confirm.find_child("WorkflowView", true, false) as TextEdit
-	if shown != null:
-		shown.text = _ci_text
-	_ci_confirm.ok_button_text = "Replace it" if EventSheetDocsCiWorkflow.exists() else "Write it"
-	EventSheetPopupUI.popup_fitted(_ci_confirm)
+## Tools > Write a CI Workflow: shows the file BEFORE writing it. A plugin that added a file to
+## somebody's repository without showing it to them first would have taken a decision that is not its
+## to take. `dock` keeps the window as a child and says in its status bar what became of it.
+static func ask_workflow(dock: Node) -> ConfirmationDialog:
+	var window: ConfirmationDialog = dock.get_node_or_null("EventSheetCiWorkflow") as ConfirmationDialog
+	if window == null:
+		window = workflow_window()
+		window.confirmed.connect(func() -> void:
+			var written: bool = EventSheetDocsCiWorkflow.write((window.find_child("WorkflowView", true, false) as TextEdit).text)
+			dock.call("_set_status", EventSheetL10n.translate("Wrote %s. It is yours now." if written \
+				else "Could not write %s.") % EventSheetDocsCiWorkflow.WORKFLOW_PATH, not written))
+		dock.add_child(window)
+	(window.find_child("WorkflowView", true, false) as TextEdit).text = EventSheetDocsCiWorkflow.workflow_text(
+		EventSheetDocsCiWorkflow.version_tag())
+	window.ok_button_text = EventSheetL10n.translate("Replace it" if EventSheetDocsCiWorkflow.exists() else "Write it")
+	EventSheetPopupUI.popup_fitted(window)
+	return window
 
 
-func _on_ci_confirmed() -> void:
-	if EventSheetDocsCiWorkflow.write(_ci_text):
-		_status.text = "Wrote %s. It is yours now." % EventSheetDocsCiWorkflow.WORKFLOW_PATH
-	else:
-		_status.text = "Could not write %s." % EventSheetDocsCiWorkflow.WORKFLOW_PATH
+## The confirm window on its own: where the file goes, and the whole of it.
+static func workflow_window() -> ConfirmationDialog:
+	var window: ConfirmationDialog = ConfirmationDialog.new()
+	window.name = "EventSheetCiWorkflow"
+	window.title = EventSheetL10n.translate("Write this file?")
+	var body: VBoxContainer = EventSheetPopupUI.form_box()
+	var where: Label = Label.new()
+	where.text = EventSheetDocsCiWorkflow.WORKFLOW_PATH
+	where.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
+	where.mouse_filter = Control.MOUSE_FILTER_STOP
+	where.tooltip_text = EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate("It runs on your repository's own runners, and the plugin never reads it again - edit it or delete it whenever you like."))
+	body.add_child(where)
+	var view: TextEdit = TextEdit.new()
+	view.name = "WorkflowView"
+	view.editable = false
+	view.accessibility_name = EventSheetDocsCiWorkflow.WORKFLOW_PATH
+	view.custom_minimum_size = EventSheetPalette.scaled_f(1.0) * Vector2(680.0, 400.0)
+	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(view)
+	window.add_child(EventSheetPopupUI.margined(body))
+	return window
 
 
 # ── Remembering the boxes ─────────────────────────────────────────────────────────────────────
@@ -210,14 +241,14 @@ func _load_ticked() -> void:
 	var config: ConfigFile = ConfigFile.new()
 	config.load(SETTINGS_PATH)
 	var wanted: PackedStringArray = ticked_in(config)
-	for id: Variant in _boxes:
-		var box: CheckBox = _boxes[id] as CheckBox
-		box.set_pressed_no_signal(wanted.has(str(id)))
+	for id: Variant in _rows:
+		(_rows[id] as TreeItem).set_checked(CHECK_COLUMN, wanted.has(str(id)))
+	_allow_run()
 
 
 func _save_ticked() -> void:
 	var config: ConfigFile = ConfigFile.new()
 	config.load(SETTINGS_PATH)
-	for id: Variant in _boxes:
-		config.set_value(SETTINGS_SECTION, str(id), (_boxes[id] as CheckBox).button_pressed)
+	for id: Variant in _rows:
+		config.set_value(SETTINGS_SECTION, str(id), (_rows[id] as TreeItem).is_checked(CHECK_COLUMN))
 	config.save(SETTINGS_PATH)
