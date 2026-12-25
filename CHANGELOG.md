@@ -4,6 +4,20 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a rename changes only what it names
+
+- Renaming a class leaves node paths ($Player/Sprite, %Player), text over several lines and a name the script declares itself as they are. A file keeps its byte order mark, and the count in the window is the count written.
+- Renaming a function or a variable renames it on this object: bare, after self, on a variable typed as this class, and in call_deferred("name") and Callable(self, "name"). The same name on another object stays, and the status line says how many were left. The Rename window lists them.
+- Renaming a parameter leaves a dictionary key of that name alone.
+- The class rename says which open tab Ctrl+Z will not bring back.
+
+### Fixed: a variable that belongs to This event always loads
+
+- When the event's own condition or For each uses it, it is declared above the if.
+- Two events in one function that keep the same name each get their own: the second is written as near_2.
+
+### Fixed: Create Function leaves no gap where a warning line was
+
 ### Removed: a Settings tick that did nothing
 
 - "Show the Start window when nothing is open" had no effect. The Start window opens from Sheet > Start page.

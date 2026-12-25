@@ -28,7 +28,7 @@ static func run() -> bool:
 	local.type_name = "Hero"
 	event.local_variables.append(local)
 	sheet.events.append(event)
-	EventSheetRefactor.rename_symbol(sheet, "Hero", "Champion", true)
+	EventSheetRefactor.rename_class(sheet, "Hero", "Champion")
 	return SUPPORT.pins("rename_windows_fixes_test", [
 		["a use on a typed variable is certain, another is offered, a comment is not", found, [[3, true], [4, false]]],
 		["only the ticked line changes, and not its quoted words", after.split("\n")[3], "\tprint(\"health \", player.hit_points)"],

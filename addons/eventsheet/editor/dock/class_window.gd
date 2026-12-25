@@ -238,15 +238,8 @@ func _rename_places(old_name: String, new_name: String) -> Array:
 	# The walk is read once per window: any other name touches the same places.
 	if not _places.is_empty():
 		return _places
-	var places: Array = []
-	for entry: Dictionary in EventSheetHeadActions.rename_class_across(old_name, old_name + "_",
-			EventSheetFindReferences.open_sheets_of(_dock), _heads._generated_paths(),
-			EventSheetProjectFind.list_all_project_sheets(), false):
-		var count: int = int(entry.get("count", 0))
-		places.append([str(entry.get("path", "")).get_file(),
-			EventSheetL10n.translate("1 place") if count == 1 else EventSheetL10n.translate("%d places") % count])
-	_places = places
-	return places
+	_places = _heads.class_rename_places(old_name)
+	return _places
 
 
 ## Writes every line that changed, in one undo step. A rename walks the project like Rename

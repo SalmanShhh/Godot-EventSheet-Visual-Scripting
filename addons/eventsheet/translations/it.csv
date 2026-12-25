@@ -12169,6 +12169,11 @@ Accepts any kind of value.,Accetta qualsiasi tipo di valore.
 "A colour, like #ff8800.","Un colore, come #ff8800."
 Not renamed in %s: check the calls to %s() there.,Non rinominato in %s: controlla lì le chiamate a %s().
 Unsaved changes in its tab: not changed,Modifiche non salvate nella sua scheda: invariato
-"Ctrl+Z undoes it, the other files included. A tab with unsaved changes is renamed and stays unsaved.","Ctrl+Z lo annulla, anche negli altri file. Una scheda con modifiche non salvate viene rinominata e resta non salvata."
+"Ctrl+Z undoes it, except in a tab with unsaved changes.","Ctrl+Z lo annulla, tranne in una scheda con modifiche non salvate."
 Allow typing above the max,Consenti di digitare sopra il massimo
 Allow typing below the min,Consenti di digitare sotto il minimo
+Left as they are: %d use(s) of %s on other objects or in quotes.,Lasciati invariati: %d uso/i di %s su altri oggetti o tra virgolette.
+"Left as it is, not this one: %s","Lasciato com'è, non è questo: %s"
+not changed: not UTF-8 text,non modificato: non è testo UTF-8
+%s - Ctrl+Z will not undo it (unsaved tab),%s - Ctrl+Z non lo annullerà (scheda non salvata)
+Ctrl+Z will not undo it in %s (unsaved tab).,Ctrl+Z non lo annullerà in %s (scheda non salvata).

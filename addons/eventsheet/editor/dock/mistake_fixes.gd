@@ -582,12 +582,7 @@ static func _rename_local(dock: Control, finding: Dictionary) -> bool:
 	if event_row == null or new_name.is_empty():
 		return false
 	var done: bool = bool(dock.call("_perform_undoable_sheet_edit", EventSheetL10n.translate("Rename the local to %s") % new_name, func() -> bool:
-		var counter: Dictionary = {"count": 0, "skip_string_literals": true}
-		var whole_word: RegEx = RegEx.create_from_string("\\b%s\\b" % old_name)
-		for local: Variant in event_row.local_variables:
-			EventSheetRefactor._rename_in_rows([local], whole_word, new_name, counter)
-		EventSheetRefactor._rename_in_rows([event_row], whole_word, new_name, counter)
-		return int(counter["count"]) > 0))
+		return EventSheetRefactor.rename_local([event_row], old_name, new_name) > 0))
 	if done:
 		_say(dock, EventSheetL10n.translate("The local is now %s.") % new_name, false)
 	return true

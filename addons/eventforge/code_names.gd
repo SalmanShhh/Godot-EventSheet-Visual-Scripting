@@ -1,0 +1,746 @@
+# Godot EventSheets - which words of a piece of GDScript are one class, one member of a class or one
+# parameter, and the rename that rewrites exactly those.
+#
+# A name in code is not a word in a text. `$Player/Sprite` and `%Player` name nodes, `"Player"` is a
+# text, `{Player = 1}` is a key, `body.health` is whatever body has. So the code is read first (texts,
+# comments and node paths blanked, every offset kept) and each word is then asked what stands before it.
+# The same reading serves a script file and one value of a row, so an open sheet and a file on disk
+# answer alike. One object holds one rename: what it changed and what it left are counted as it goes.
+# Loaded by path, so nothing that never renames compiles it.
+@tool
+extends RefCounted
+
+## A class: types, `Player.new()`, `is Player`. Never a member after a dot.
+const CLASS := 0
+## A variable or function of the open script: bare, on self, or on a value typed as this class.
+const MEMBER := 1
+## A parameter or a variable of one event: only the bare name.
+const LOCAL := 2
+
+const _TEXT := "(?:\"\"\"(?:[^\"\\\\]|\\\\[\\s\\S]|\"(?!\"\"))*+(?:\"\"\"|\\z)|'''(?:[^'\\\\]|\\\\[\\s\\S]|'(?!''))*+(?:'''|\\z)" \
+	+ "|\"(?:[^\"\\\\]|\\\\[\\s\\S])*+\"|'(?:[^'\\\\]|\\\\[\\s\\S])*+'|[\"'][^\\n]*)"
+const _STEP := "(?:%%?(?:%s|\\.\\.?|\\w+))" % _TEXT
+const _PATH_REST := "(?:[ \\t]*/[ \\t]*%s)*" % _STEP
+const _TOKENS := "(?<note>#[^\\n]*)|(?<text>%s)|(?<path>\\$/?%s%s)|(?<unique>%%(?:%s|[^\\W\\d]\\w*)%s)" % [
+	_TEXT, _STEP, _PATH_REST, _TEXT, _PATH_REST]
+## The marks a text and a node path leave in the blanked code.
+const _TEXT_MARK := "\u0001"
+const _PATH_MARK := "\u0002"
+## Words a value can follow, so a `%` after one of them starts a node name.
+const _BEFORE_VALUE := ["return", "in", "and", "or", "not", "if", "elif", "while", "await", "is", "as", "else", "match", "when", "assert"]
+## Calls whose first text names a member of the object they are called on.
+const _NAMES_OWN := ["call", "call_deferred", "callv", "has_method", "rpc", "rpc_id", "set", "get", "set_deferred"]
+## Calls that take a member's name as text somewhere: what is not certainly this one is counted as left.
+const _NAMES_ANY := ["call", "call_deferred", "callv", "has_method", "rpc", "rpc_id", "set", "get", "set_deferred",
+	"Callable", "create", "connect", "disconnect", "is_connected", "emit_signal", "call_group", "call_group_flags",
+	"propagate_call", "tween_property", "add_do_method", "add_undo_method", "add_do_property", "add_undo_property",
+	"set_indexed", "get_indexed", "set_group", "set_group_flags"]
+const _TEXT_TYPES := ["String", "StringName", "NodePath"]
+## What a variable's attributes hold that is words for a person, never a name of the script.
+const _WORDS := ["tooltip", "category", "group", "group_prefix", "subgroup", "label", "action_label", "suffix", "description"]
+
+static var _tokens: RegEx = null
+## What an opened file's own lines for an event are kept under.
+const _FILE_LINES: Array[StringName] = [&"__source_trigger_header", &"__source_connect_line", &"__source_lambda_connect",
+	&"__source_lambda_in_place"]
+static var _slots: RegEx = null
+
+var old_name: String = ""
+var new_name: String = ""
+var kind: int = MEMBER
+## The class the member belongs to, "" when the script has no name.
+var class_word: String = ""
+## False when the code read is another script that is not one of this class: a bare name is not ours then.
+var own: bool = true
+## True rewrites the words inside texts too.
+var in_texts: bool = false
+## False leaves the words of comments alone.
+var in_notes: bool = true
+var count: int = 0
+var left: int = 0
+## Where the code being read stands: what is declared around it. `_scopes` covers a whole text.
+var _scope: Dictionary = {}
+var _scopes: Array[Dictionary] = []
+var _map: Dictionary = {}
+## What the sheet read by look() compiles to.
+var echo: Dictionary = {}
+var _word: RegEx = null
+var _said: RegEx = null
+
+
+static func of(rename_kind: int, from: String, to: String, of_class: String = "") -> RefCounted:
+	var made: RefCounted = new()
+	made.kind = rename_kind
+	made.old_name = from
+	made.new_name = to
+	made.class_word = of_class
+	made._word = RegEx.create_from_string("\\b%s\\b" % from)
+	made._said = RegEx.create_from_string("(?<![\\w.$%%/])%s\\b" % from)
+	return made
+
+
+## The code with its texts, comments and node paths blanked, every other character where it was:
+## {"plain", "texts": [Vector2i(start, end)], "notes": the same for comments}.
+static func read(code: String) -> Dictionary:
+	if _tokens == null:
+		_tokens = RegEx.create_from_string(_TOKENS)
+	var plain: PackedStringArray = PackedStringArray()
+	var texts: Array[Vector2i] = []
+	var notes: Array[Vector2i] = []
+	var from: int = 0
+	var at: int = 0
+	while true:
+		var found: RegExMatch = _tokens.search(code, at)
+		if found == null:
+			break
+		var start: int = found.get_start()
+		var end: int = found.get_end()
+		if not found.get_string("unique").is_empty() and _follows_value(code, start):
+			at = start + 1  # `total % amount`: a remainder
+			continue
+		plain.append(code.substr(from, start - from))
+		if not found.get_string("note").is_empty():
+			notes.append(Vector2i(start, end))
+			plain.append(" ".repeat(end - start))
+		elif not found.get_string("text").is_empty():
+			texts.append(Vector2i(start, end))
+			plain.append(_TEXT_MARK.repeat(end - start))
+		else:
+			plain.append(_PATH_MARK.repeat(end - start))
+		from = end
+		at = end
+	plain.append(code.substr(from))
+	return {"plain": "".join(plain), "texts": texts, "notes": notes}
+
+
+## True when what stands before `at` is a value, which makes a `%` there the remainder of a division.
+static func _follows_value(code: String, at: int) -> bool:
+	var index: int = at - 1
+	while index >= 0 and (code[index] == " " or code[index] == "\t"):
+		index -= 1
+	if index < 0:
+		return false
+	if code[index] in [")", "]", "}", "\"", "'"]:
+		return true
+	return _is_word(code[index]) and not _BEFORE_VALUE.has(_word_ending_at(code, index))
+
+
+static func _is_word(character: String) -> bool:
+	return character == "_" or character.is_valid_int() or character.to_upper() != character.to_lower() \
+		or character.unicode_at(0) > 127
+
+
+static func _word_ending_at(plain: String, index: int) -> String:
+	var start: int = index
+	while start >= 0 and _is_word(plain[start]):
+		start -= 1
+	return plain.substr(start + 1, index - start)
+
+
+## The last character before `at` that is not a space, a line break or a `\` at a line's end, or -1.
+static func _before(plain: String, at: int) -> int:
+	var index: int = at - 1
+	while index >= 0 and plain[index] in [" ", "\t", "\n", "\r", "\\"]:
+		index -= 1
+	return index
+
+
+## The bracket `at` stands in, or -1.
+static func _open_bracket(plain: String, at: int) -> int:
+	var depth: int = 0
+	for index: int in range(at - 1, -1, -1):
+		var character: String = plain[index]
+		if character in [")", "]", "}"]:
+			depth += 1
+		elif character in ["(", "[", "{"]:
+			if depth == 0:
+				return index
+			depth -= 1
+	return -1
+
+
+static func _closing(plain: String, open: int) -> int:
+	var depth: int = 0
+	for index: int in range(open, plain.length()):
+		if plain[index] in ["(", "[", "{"]:
+			depth += 1
+		elif plain[index] in [")", "]", "}"]:
+			depth -= 1
+			if depth == 0:
+				return index
+	return plain.length()
+
+
+# -- what a script declares ------------------------------------------------------------------------
+
+
+## Reads what a whole script declares, so the words of its functions are read against it. Call before
+## text() on a file, or before sheet() with what the sheet compiles to.
+func read_script(code: String) -> void:
+	_scopes.clear()
+	var plain: String = str(read(code)["plain"])
+	var top: Dictionary = {"start": 0, "end": plain.length(), "declares": "", "param": false, "mine": {}}
+	for found: RegExMatch in RegEx.create_from_string("(?m)^(?:@\\w+(?:\\([^\\n]*?\\))?[ \\t]+)*(?:static[ \\t]+)?(var|const|func|signal|class|enum)[ \\t]+([^\\n]*)").search_all(plain):
+		var word: String = found.get_string(1)
+		var rest: String = found.get_string(2)
+		if word in ["var", "const"]:
+			_declare(top, "%s %s" % [word, rest])
+		elif RegEx.create_from_string("^%s\\b" % old_name).search(rest) != null:
+			top["declares"] = "type" if word in ["class", "enum"] else "value"
+	for found: RegExMatch in RegEx.create_from_string("(?m)^enum\\s*\\{([^}]*)\\}").search_all(plain):
+		if RegEx.create_from_string("(?:^|,)\\s*%s\\b" % old_name).search(found.get_string(1)) != null:
+			top["declares"] = "value"
+	_scopes.append(top)
+	var starts: RegEx = RegEx.create_from_string("(?m)^([ \\t]*)[^\\s\\)\\]\\}]")
+	for found: RegExMatch in RegEx.create_from_string("(?m)^([ \\t]*)(?:@\\w+(?:\\([^\\n]*?\\))?[ \\t]*)*(?:static[ \\t]+)?func[ \\t]+(\\w+)[ \\t]*\\(").search_all(plain):
+		var close: int = _closing(plain, found.get_end() - 1)
+		var end: int = plain.length()
+		var line: int = plain.find("\n", close)
+		while line >= 0:
+			var next: RegExMatch = starts.search(plain, line + 1)
+			if next == null:
+				break
+			if next.get_string(1).length() <= found.get_string(1).length():
+				end = next.get_start()
+				break
+			line = plain.find("\n", next.get_end())
+		var scope: Dictionary = {"name": found.get_string(2), "start": found.get_start(), "end": end, "declares": top["declares"],
+			"param": false, "mine": (top["mine"] as Dictionary).duplicate()}
+		var inner: Dictionary = {"declares": top["declares"], "param": false, "mine": {}}
+		_declare(inner, plain.substr(found.get_start(), end - found.get_start()))
+		(scope["mine"] as Dictionary).merge(inner["mine"], true)
+		scope["declares"] = inner["declares"]
+		var header: RegEx = RegEx.create_from_string("(?:^|,)\\s*%s\\b" % old_name)
+		scope["param"] = header.search(plain.substr(found.get_end(), close - found.get_end())) != null
+		_scopes.append(scope)
+	_scope = top
+
+
+## Adds the variables, constants, loop variables and parameters one stretch of code declares: whether
+## each is typed as the class, and whether one of them wears the name being renamed.
+func _declare(scope: Dictionary, plain: String) -> void:
+	var mine: Dictionary = scope["mine"]
+	var value_is_mine: RegEx = RegEx.create_from_string("^%s\\s*\\.\\s*new\\s*\\([^()\\n]*\\)\\s*$|\\bas\\s+%s\\s*$" % [class_word, class_word]) \
+		if not class_word.is_empty() else null
+	var declared: Array[Array] = []
+	for found: RegExMatch in RegEx.create_from_string("\\b(var|const)[ \\t]+(\\w+)[ \\t]*(?::[ \\t]*([\\w.]+(?:\\[[^\\n=]*\\])?))?[ \\t]*(:?=[ \\t]*([^\\n;]*))?").search_all(plain):
+		var typed: String = found.get_string(3)
+		var is_mine: bool = typed == class_word if not typed.is_empty() \
+			else found.get_string(4).begins_with(":") and value_is_mine != null and value_is_mine.search(found.get_string(5)) != null
+		declared.append([found.get_string(2), is_mine, found.get_string(1) == "const"])
+	for found: RegExMatch in RegEx.create_from_string("\\bfor[ \\t]+(\\w+)[ \\t]*(?::[ \\t]*([\\w.]+(?:\\[[^\\n]*?\\])?))?[ \\t]+in\\b").search_all(plain):
+		declared.append([found.get_string(1), found.get_string(2) == class_word, false])
+	for found: RegExMatch in RegEx.create_from_string("\\bfunc\\b[ \\t]*\\w*[ \\t]*\\(").search_all(plain):
+		var inside: String = plain.substr(found.get_end(), _closing(plain, found.get_end() - 1) - found.get_end())
+		for parameter: RegExMatch in RegEx.create_from_string("(?:^|,)\\s*(\\w+)\\s*(?::\\s*([\\w.]+(?:\\[[^\\n]*?\\])?))?\\s*(?=[,=:]|$)").search_all(inside):
+			declared.append([parameter.get_string(1), parameter.get_string(2) == class_word, false])
+	for entry: Array in declared:
+		var name: String = str(entry[0])
+		mine[name] = bool(entry[1]) and not class_word.is_empty() and bool(mine.get(name, true))
+		if name == old_name:
+			scope["declares"] = "type" if bool(entry[2]) else "value"
+
+
+## True when the script read declares the name itself.
+func declares_it() -> bool:
+	return not _scopes.is_empty() and not str(_scopes[0]["declares"]).is_empty()
+
+
+func _scope_at(offset: int) -> Dictionary:
+	for index: int in range(_scopes.size() - 1, 0, -1):
+		if offset >= int(_scopes[index]["start"]) and offset < int(_scopes[index]["end"]):
+			return _scopes[index]
+	return _scopes[0] if not _scopes.is_empty() else {}
+
+
+# -- which words are the name ----------------------------------------------------------------------
+
+
+## Where `code` says the name as what is renamed, and where it says it as something else:
+## {"mine": offsets, "left": offsets, "left_texts": the same for a name in quotes}. `whole` reads each function against its own declarations.
+func uses(code: String, whole: bool = false) -> Dictionary:
+	var mine: PackedInt32Array = PackedInt32Array()
+	var others: PackedInt32Array = PackedInt32Array()
+	var quoted: PackedInt32Array = PackedInt32Array()
+	if _word.search(code) == null:
+		return {"mine": mine, "left": others, "left_texts": quoted}
+	var parts: Dictionary = read(code)
+	var plain: String = parts["plain"]
+	for found: RegExMatch in _word.search_all(plain):
+		var at: int = found.get_start()
+		if whole:
+			_scope = _scope_at(at)
+		match _reads_as(plain, at):
+			1: mine.append(at)
+			2: others.append(at)
+	for note: Vector2i in (parts["notes"] if in_notes else []):
+		if code.substr(note.x, note.y - note.x).lstrip("# ").begins_with("@"):
+			continue  # a mark the editor reads back, not words
+		for found: RegExMatch in _said.search_all(code.substr(note.x, note.y - note.x)):
+			mine.append(note.x + found.get_start())
+	for text: Vector2i in parts["texts"]:
+		if in_texts:
+			for found: RegExMatch in _said.search_all(code.substr(text.x, text.y - text.x)):
+				mine.append(text.x + found.get_start())
+		elif kind == MEMBER and code.substr(text.x + 1, text.y - text.x - 2) == old_name:
+			if whole:
+				_scope = _scope_at(text.x)
+			match _text_reads_as(plain, text.x):
+				1: mine.append(text.x + 1)
+				2: quoted.append(text.x + 1)
+	mine.sort()
+	return {"mine": mine, "left": others, "left_texts": quoted}
+
+
+## 1 the name being renamed, 2 the same word on something else, 0 no use of it at all.
+func _reads_as(plain: String, at: int) -> int:
+	var before: int = _before(plain, at)
+	var last: String = plain[before] if before >= 0 else ""
+	if last == "." and (before == 0 or plain[before - 1] != "."):
+		if kind != MEMBER:
+			return 0
+		return 1 if _is_this_object(plain, before) else 2
+	if (last == "{" or last == ",") and _is_key(plain, at, before):
+		return 0
+	if kind == LOCAL:
+		return 1
+	if kind == MEMBER:
+		return 1 if own and not bool(_scope.get("param", false)) else 2 if not own else 0
+	var word: String = _word_ending_at(plain, before) if before >= 0 and _is_word(last) else ""
+	if word in ["var", "const", "func", "signal", "class", "enum", "for"]:
+		return 0
+	match str(_scope.get("declares", "")):
+		"type":
+			return 0
+		"value":
+			if word in ["is", "as", "extends"] or (word == "not" and _word_ending_at(plain, _before(plain, before - 2)) == "is"):
+				return 1
+			if last == ">" and before > 0 and plain[before - 1] == "-":
+				return 1
+			if last == ":":
+				if plain.substr(before, at - before).contains("\n"):
+					return 0  # the first word of a block, not a type
+				var open: int = _open_bracket(plain, at)
+				return 1 if open < 0 or plain[open] != "{" else 0
+			if last == "[" or last == ",":
+				var bracket: int = _open_bracket(plain, at)
+				return 1 if bracket > 0 and plain[bracket] == "[" and _word_ending_at(plain, bracket - 1) in ["Array", "Dictionary"] else 0
+			return 0
+	return 1
+
+
+## `{name = 1}` and a value an enum declares: the word is a key there, not the name.
+static func _is_key(plain: String, at: int, before: int) -> bool:
+	var open: int = before if plain[before] == "{" else _open_bracket(plain, at)
+	if open < 0 or plain[open] != "{":
+		return false
+	var after: RegExMatch = RegEx.create_from_string("\\G\\w+\\s*=(?!=)").search(plain, at)
+	return after != null or RegEx.create_from_string("\\benum\\b\\s*\\w*\\s*$").search(plain.substr(maxi(open - 80, 0), mini(open, 80))) != null
+
+
+## Whether what stands before the dot at `dot` is this object, or a value typed as its class.
+func _is_this_object(plain: String, dot: int) -> bool:
+	var end: int = _before(plain, dot)
+	if end < 0:
+		return false
+	var mine: Dictionary = _scope.get("mine", {})
+	if plain[end] == ")":
+		var open: int = _open_bracket(plain, end)
+		if class_word.is_empty() or open < 0:
+			return false
+		if RegEx.create_from_string("\\bas\\s+%s\\s*$" % class_word).search(plain.substr(open + 1, end - open - 1)) != null:
+			return true
+		return RegEx.create_from_string("(?<![\\w.])%s\\s*\\.\\s*new\\s*$" % class_word).search(plain.substr(0, open)) != null
+	if not _is_word(plain[end]):
+		return false
+	var name: String = _word_ending_at(plain, end)
+	var further: int = _before(plain, end - name.length() + 1)
+	if further >= 0 and plain[further] == ".":
+		# `self.friend.name`, and nothing deeper.
+		return own and bool((_scopes[0]["mine"] as Dictionary).get(name, false) if not _scopes.is_empty() else false) \
+			and _word_ending_at(plain, _before(plain, further)) == "self"
+	if name == "self":
+		return own
+	return bool(mine.get(name, name == class_word and not class_word.is_empty()))
+
+
+## The same question for a text that is exactly the name: `call_deferred("name")`, `Callable(self, "name")`.
+func _text_reads_as(plain: String, at: int) -> int:
+	var start: int = at - 1 if at > 0 and plain[at - 1] in ["&", "^"] else at
+	var open: int = _open_bracket(plain, start)
+	if open <= 0 or plain[open] != "(":
+		return 0
+	var end: int = _before(plain, open)
+	var callee: String = _word_ending_at(plain, end) if end >= 0 else ""
+	if not _NAMES_ANY.has(callee):
+		return 0
+	var given: String = plain.substr(open + 1, start - open - 1).strip_edges()
+	var dot: int = _before(plain, end - callee.length() + 1)
+	var on_something: bool = dot >= 0 and plain[dot] == "."
+	if callee in _NAMES_OWN and given.is_empty():
+		if on_something:
+			return 1 if _is_this_object(plain, dot) else 2
+		return 1 if own else 2
+	if callee in ["Callable", "create", "tween_property"] and given.ends_with(",") and given.count(",") == 1:
+		return 1 if _is_this_object(given.trim_suffix(",") + ".", given.length() - 1) else 2
+	return 2
+
+
+# -- rewriting ------------------------------------------------------------------------------------
+
+
+## `code` with the name rewritten where it is the name. `whole` for a whole script, after read_script().
+func text(code: String, whole: bool = false) -> String:
+	return value("", code, whole)
+
+
+## The same for a value that stands behind `lead` in the code, which says what it is there.
+func value(lead: String, code: String, whole: bool = false) -> String:
+	if code.is_empty() or _word.search(code) == null:
+		return code
+	var found: Dictionary = uses(lead + code, whole)
+	left += (found["left"] as PackedInt32Array).size() + (found["left_texts"] as PackedInt32Array).size()
+	return _written(code, found["mine"], lead.length())
+
+
+func _written(code: String, offsets: PackedInt32Array, shift: int) -> String:
+	var out: String = code
+	for index: int in range(offsets.size() - 1, -1, -1):
+		var at: int = offsets[index] - shift
+		if at < 0 or at >= code.length():
+			continue
+		count += 1
+		out = out.substr(0, at) + new_name + out.substr(at + old_name.length())
+	return out
+
+
+## A comment or a description: words, so the name changes and a node path or a member keeps its own.
+func words(said: String) -> String:
+	var offsets: PackedInt32Array = PackedInt32Array()
+	for found: RegExMatch in _said.search_all(said):
+		offsets.append(found.get_start())
+	return _written(said, offsets, 0)
+
+
+## Reads what a sheet compiles to, so each of its rows is read where its lines stand.
+func look(target: EventSheetResource) -> void:
+	echo = EventSheetCompiler.echo(target)
+	var output: String = str(echo.get("output", ""))
+	read_script(output)
+	var starts: PackedInt32Array = PackedInt32Array([0])
+	var break_at: int = output.find("\n")
+	while break_at >= 0:
+		starts.append(break_at + 1)
+		break_at = output.find("\n", break_at + 1)
+	for entry: Variant in echo.get("source_map", []):
+		var line: int = int((entry as Dictionary).get("start", 1)) - 1
+		if line >= 0 and line < starts.size():
+			_map[str((entry as Dictionary).get("uid", ""))] = _scope_at(starts[line])
+
+
+## Reads what follows as code of this row.
+func at_row(row: Resource) -> void:
+	_scope = _map.get(str(row.get_instance_id()), _scopes[0] if not _scopes.is_empty() else {}) if row != null else {}
+
+
+## Every place the name is written in one sheet. The declaration goes with it, except that of a class,
+## whose line the caller writes.
+func sheet(target: EventSheetResource) -> int:
+	if target == null:
+		return 0
+	look(target)
+	var top: Dictionary = _scope
+	if kind == MEMBER and target.variables.has(old_name):
+		var rebuilt: Dictionary = {}
+		for key: Variant in target.variables:
+			rebuilt[new_name if str(key) == old_name else key] = target.variables[key]
+		target.variables = rebuilt
+		count += 1
+	for key: Variant in target.variables:
+		if target.variables[key] is Dictionary:
+			_described(target.variables[key])
+	for entry: Variant in target.functions:
+		if entry is EventFunction:
+			_scope = _function_scope(entry as EventFunction, top)
+			_function(entry as EventFunction)
+	_scope = top
+	if kind == CLASS and target.host_class == old_name:
+		target.host_class = new_name
+		count += 1
+	rows(target.events)
+	return count
+
+
+func _function_scope(function: EventFunction, top: Dictionary) -> Dictionary:
+	for scope: Dictionary in _scopes:
+		if str(scope.get("name", "")) == function.function_name:
+			return scope
+	# The function as its own line says it: its parameters are what it declares.
+	var made: Dictionary = {"declares": top.get("declares", ""), "param": false, "mine": (top.get("mine", {}) as Dictionary).duplicate()}
+	for parameter: ACEParam in function.params:
+		if parameter == null:
+			continue
+		(made["mine"] as Dictionary)[parameter.id] = parameter.type_name == class_word and not class_word.is_empty()
+		if parameter.id == old_name:
+			made["param"] = true
+			made["declares"] = "value"
+	return made
+
+
+func _function(function: EventFunction) -> void:
+	if kind == MEMBER and function.function_name == old_name:
+		function.function_name = new_name
+		count += 1
+	if kind == CLASS:
+		function.return_type_name = value("func _() -> ", function.return_type_name)
+	for parameter: ACEParam in function.params:
+		if parameter != null:
+			if kind == CLASS:
+				parameter.type_name = value("var _: ", parameter.type_name)
+			parameter.gdscript_default = text(parameter.gdscript_default)
+	rows(function.events if not function.events.is_empty() else function.rows)
+
+
+## One variable as a sheet keeps it in its table.
+func _described(descriptor: Dictionary) -> void:
+	var type_name: String = str(descriptor.get("type", ""))
+	if kind == CLASS and descriptor.get("type") is String:
+		descriptor["type"] = value("var _: ", type_name)
+	if descriptor.get("default") is String and (bool(descriptor.get("expression", false)) or not _TEXT_TYPES.has(type_name)):
+		descriptor["default"] = text(str(descriptor["default"]))
+	if descriptor.get("attributes") is Dictionary:
+		_attributes(descriptor["attributes"])
+
+
+func _attributes(attributes: Dictionary) -> void:
+	if kind != MEMBER:
+		return
+	for key: Variant in attributes:
+		if attributes[key] is String and not _WORDS.has(str(key)):
+			attributes[key] = text(str(attributes[key]))
+		elif attributes[key] is Dictionary:
+			_attributes(attributes[key])
+
+
+func _variable(variable: LocalVariable) -> void:
+	if kind != CLASS and variable.name == old_name:
+		variable.name = new_name
+		count += 1
+	if kind == CLASS:
+		variable.type_name = value("var _: ", variable.type_name)
+	if variable.default_value is String and (variable.expression_default or not _TEXT_TYPES.has(variable.type_name)):
+		variable.default_value = text(str(variable.default_value))
+		if not variable.written_value.is_empty():
+			variable.written_value = _laid_out(variable.written_value)
+	variable.setter_body = text(variable.setter_body)
+	variable.getter_body = text(variable.getter_body)
+	if kind == MEMBER:
+		variable.setter_name = text(variable.setter_name)
+		variable.getter_name = text(variable.getter_name)
+	_attributes(variable.attributes)
+
+
+## The lines a value was written over follow the value, so the row keeps its line breaks.
+func _laid_out(layout: Dictionary) -> Dictionary:
+	var counted: Vector2i = Vector2i(count, left)
+	var moved: Dictionary = EventForgeValueLines.rewritten(layout, text)
+	count = counted.x
+	left = counted.y
+	return moved
+
+
+func rows(entries: Array) -> void:
+	for entry: Variant in entries:
+		if entry is Resource:
+			_row(entry as Resource)
+
+
+func _row(row: Resource) -> void:
+	var around: Dictionary = _scope
+	if kind != LOCAL and _map.has(str(row.get_instance_id())):
+		_scope = _map[str(row.get_instance_id())]
+	if row is CommentRow:
+		(row as CommentRow).text = words((row as CommentRow).text)
+	elif row is RawCodeRow:
+		(row as RawCodeRow).code = text((row as RawCodeRow).code)
+	elif row is LocalVariable:
+		_variable(row as LocalVariable)
+	elif row is EventGroup:
+		var group: EventGroup = row as EventGroup
+		group.description = words(group.description)
+		rows(group.local_variables)
+		rows(group.events if not group.events.is_empty() else group.rows)
+	elif row is EventRow:
+		_event(row as EventRow)
+	elif row is SignalRow:
+		if kind == CLASS:
+			for index: int in range((row as SignalRow).params.size()):
+				(row as SignalRow).params[index] = value("func _(", (row as SignalRow).params[index])
+	elif row is InnerClassRow:
+		if (row as InnerClassRow).body != null:
+			(row as InnerClassRow).header = text((row as InnerClassRow).header)
+			rows((row as InnerClassRow).body.events)
+			for function: Variant in (row as InnerClassRow).body.functions:
+				if function is EventFunction:
+					rows((function as EventFunction).events)
+	elif row is CollectionDeclRow:
+		(row as CollectionDeclRow).rewrite_text(text)
+	elif row is MatchRow:
+		(row as MatchRow).match_expression = text((row as MatchRow).match_expression)
+		(row as MatchRow).branches_text = text((row as MatchRow).branches_text)
+		for branch: MatchCase in (row as MatchRow).cases:
+			if branch != null:
+				branch.pattern = text(branch.pattern)
+				rows(branch.events)
+	elif row is TimelineRow:
+		for step: TimelineStep in (row as TimelineRow).steps:
+			if step != null and step.action != null:
+				rows([step.action])
+	elif row is ACEAction or row is ACECondition:
+		_ace(row)
+	_scope = around
+
+
+func _event(event: EventRow) -> void:
+	if not bool(_scope.get("param", false)):
+		event.trigger_args = value("func _(", event.trigger_args)
+	if event.trigger != null:
+		_ace(event.trigger)
+	event.debug_break_condition = text(event.debug_break_condition)
+	event.with_node_target = text(event.with_node_target)
+	for local: LocalVariable in event.local_variables:
+		if local != null:
+			_variable(local)
+	_file_lines(event)
+	rows(event.conditions)
+	for pick: PickFilter in event.pick_filters:
+		if pick != null:
+			pick.iterator_name = value("for ", pick.iterator_name) if kind != CLASS else value("", pick.iterator_name)
+			if kind == CLASS:
+				pick.iterator_type = value("var _: ", pick.iterator_type)
+			pick.collection_value = text(pick.collection_value)
+			pick.source_expression = text(pick.source_expression)
+			pick.predicate_expression = text(pick.predicate_expression)
+			pick.order_by_expression = text(pick.order_by_expression)
+			rows(pick.filter_conditions)
+	rows(event.actions)
+	rows(event.sub_events)
+
+
+## The lines an opened file wrote for the event, kept with it: its handler's own line and its connect.
+func _file_lines(event: EventRow) -> void:
+	var counted: Vector2i = Vector2i(count, left)
+	for key: StringName in _FILE_LINES:
+		if not event.has_meta(key):
+			continue
+		var held: Variant = event.get_meta(key)
+		if held is String:
+			event.set_meta(key, text(held))
+		elif held is Dictionary:
+			var spelled: Dictionary = (held as Dictionary).duplicate()
+			for part: Variant in spelled:
+				if spelled[part] is String:
+					spelled[part] = text(spelled[part])
+			event.set_meta(key, spelled)
+	if kind == CLASS:
+		# A type in that line is the one the event's own parameters already counted.
+		count = counted.x
+		left = counted.y
+
+
+## One action or condition. Its values are read where its line puts them: `{target}.{method}(...)` says
+## the method is the target's, and a value between quotes is a text.
+func _ace(row: Resource) -> void:
+	var params: Dictionary = row.get("params")
+	if row.get("comment") is String:
+		row.set("comment", words(str(row.get("comment"))))
+	var template: String = str(row.get("codegen_template"))
+	if template.strip_edges().is_empty():
+		var descriptor: ACEDescriptor = ACERegistry.find_descriptor(str(row.get("provider_id")), str(row.get("ace_id")))
+		template = descriptor.codegen_template if descriptor != null else ""
+	else:
+		var settled: String = _template(template)
+		if settled != template:
+			row.set("codegen_template", settled)
+			template = settled
+	var spelled: Dictionary = _spelled(template, params)
+	var places: Dictionary = spelled["places"]
+	var found: Dictionary = uses(str(spelled["line"]))
+	for key: Variant in params:
+		if not (params[key] is String) or _word.search(str(params[key])) == null:
+			continue
+		if not places.has(str(key)):
+			params[key] = text(str(params[key]))
+			continue
+		var start: int = int(places[str(key)])
+		var end: int = start + str(params[key]).length()
+		var here: PackedInt32Array = PackedInt32Array()
+		for at: int in found["mine"]:
+			if at >= start and at < end:
+				here.append(at)
+		for at: int in Array(found["left"]) + Array(found["left_texts"]):
+			left += 1 if at >= start and at < end else 0
+		params[key] = _written(str(params[key]), here, start)
+	if row is ACEAction:
+		var written: Dictionary = (row as ACEAction).written_params
+		for key: Variant in written.keys():
+			if written[key] is Dictionary:
+				written[key] = _laid_out(written[key])
+
+
+## The line a row's values make, and where each value starts in it: {"line", "places"}.
+static func _spelled(template: String, params: Dictionary) -> Dictionary:
+	if _slots == null:
+		_slots = RegEx.create_from_string("\\{(,?)\\s*([A-Za-z_]\\w*)(\\.?)\\}")
+	var line: String = ""
+	var places: Dictionary = {}
+	var from: int = 0
+	template = EventSheetActionCodegen.collapse_optional_segments(template, params)
+	for slot: RegExMatch in _slots.search_all(template):
+		line += template.substr(from, slot.get_start() - from)
+		from = slot.get_end()
+		var key: String = slot.get_string(2)
+		var held: String = str(params.get(key, ""))
+		if held.strip_edges().is_empty():
+			continue
+		if slot.get_string(1) == ",":
+			line += ", "
+		if not places.has(key):
+			places[key] = line.length()
+		line += held
+		if slot.get_string(3) == ".":
+			line += "."
+	line += template.substr(from)
+	return {"line": line, "places": places}
+
+
+## What one value of a row holds: {"mine", "left"}, how many uses of each.
+func in_value(row: Resource, key: String) -> Dictionary:
+	var copy: Resource = row.duplicate()
+	var held: Dictionary = row.get("params")
+	copy.set("params", {}.merged(held))
+	if copy is ACEAction:
+		(copy as ACEAction).written_params = {}
+	for other: Variant in held:
+		if str(other) != key and held[other] is String and _word.search(str(held[other])) != null:
+			(copy.get("params") as Dictionary)[other] = _word.sub(str(held[other]), "_", true)
+	var counted: Vector2i = Vector2i(count, left)
+	count = 0
+	left = 0
+	copy.set("comment", "")
+	_ace(copy)
+	var said: Dictionary = {"mine": count, "left": left}
+	count = counted.x
+	left = counted.y
+	return said
+
+
+## A line kept with the row can say the name itself, between its slots.
+func _template(template: String) -> String:
+	var plain: String = template
+	for slot: RegExMatch in RegEx.create_from_string("\\{[^{}\\n]*?(\\.?)\\}").search_all(template):
+		var size: int = slot.get_end() - slot.get_start()
+		var mark: String = _PATH_MARK.repeat(size) if slot.get_string(1).is_empty() else _PATH_MARK.repeat(size - 1) + "."
+		plain = plain.substr(0, slot.get_start()) + mark + plain.substr(slot.get_end())
+	var moved: Dictionary = uses(plain)
+	return _written(template, moved["mine"], 0)

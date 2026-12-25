@@ -231,9 +231,10 @@ static func write_all(texts: Dictionary) -> String:
 	for path: Variant in texts:
 		var previous: String = FileAccess.get_file_as_string(str(path)) if FileAccess.file_exists(str(path)) else ""
 		EventSheetBackups.backup_sheet(str(path))
-		if not load(SHEET_COMPILER_PATH)._write_output_if_changed(str(path), str(texts[path])):
+		# A byte order mark is not part of the text that was read: the file keeps the one it has.
+		if not load(SHEET_COMPILER_PATH)._write_output_if_changed(str(path), str(texts[path]), _marked(str(path))):
 			for done: Variant in written:
-				load(SHEET_COMPILER_PATH)._write_output_if_changed(str(done), str(written[done]))
+				load(SHEET_COMPILER_PATH)._write_output_if_changed(str(done), str(written[done]), _marked(str(done)))
 			return str(path)
 		written[path] = previous
 	if Engine.is_editor_hint():
@@ -258,6 +259,10 @@ static func write_all(texts: Dictionary) -> String:
 				for scene: String in open_scenes:
 					EditorInterface.reload_scene_from_path.call_deferred(scene), CONNECT_ONE_SHOT)
 	return ""
+
+
+static func _marked(path: String) -> bool:
+	return FileAccess.file_exists(path) and load("res://addons/eventforge/file_layout.gd").starts_with_bom(path)
 
 
 ## Every text and binary scene/resource file under a folder, never entering a folder that starts with a

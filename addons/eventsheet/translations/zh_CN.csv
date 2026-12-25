@@ -12169,6 +12169,11 @@ Accepts any kind of value.,接受任何类型的值。
 "A colour, like #ff8800.",颜色，例如 #ff8800。
 Not renamed in %s: check the calls to %s() there.,%s 中未改名：请检查那里对 %s() 的调用。
 Unsaved changes in its tab: not changed,其标签页有未保存的更改：未修改
-"Ctrl+Z undoes it, the other files included. A tab with unsaved changes is renamed and stays unsaved.",Ctrl+Z 可撤销，其他文件也一并撤销。有未保存更改的标签页会改名并保持未保存。
+"Ctrl+Z undoes it, except in a tab with unsaved changes.",Ctrl+Z 可撤销，有未保存更改的标签页除外。
 Allow typing above the max,允许输入超过最大值
 Allow typing below the min,允许输入低于最小值
+Left as they are: %d use(s) of %s on other objects or in quotes.,保持不变：%d 处（其他对象上的 %s，或引号中的）。
+"Left as it is, not this one: %s",保持不变，不是这一个：%s
+not changed: not UTF-8 text,未更改：不是 UTF-8 文本
+%s - Ctrl+Z will not undo it (unsaved tab),%s - Ctrl+Z 无法撤销（未保存的标签页）
+Ctrl+Z will not undo it in %s (unsaved tab).,在 %s 中 Ctrl+Z 无法撤销（未保存的标签页）。

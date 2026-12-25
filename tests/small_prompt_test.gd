@@ -111,7 +111,7 @@ static func _test_class_rename_question() -> bool:
 			["Rename SmallPromptProbe to Hero?", "Hero will be the class name everywhere SmallPromptProbe is used.", false]],
 		# Only this sheet's edit is an undo step: the other open tabs change unsaved, closed files saved.
 		["the note says what Ctrl+Z reaches", head.class_rename_note(),
-			"Ctrl+Z undoes it, the other files included. A tab with unsaved changes is renamed and stays unsaved."],
+			"Ctrl+Z undoes it, except in a tab with unsaved changes."],
 	])
 	dock.free()
 	return _test_places_follow_the_question() and ok

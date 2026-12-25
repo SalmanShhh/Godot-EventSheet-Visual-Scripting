@@ -661,10 +661,11 @@ func _tool_rename(arguments: Dictionary) -> Dictionary:
 			refused = "A variable named \"%s\" already exists." % new_name
 		if not refused.is_empty():
 			return {"error": refused}
-		var count: int = EventSheetRefactor.rename_symbol(sheet, old_name, new_name)
+		var renamed: Dictionary = EventSheetRefactor.rename_member(sheet, old_name, new_name)
+		var count: int = int(renamed["count"])
 		if count == 0:
 			return {"error": "%s is not named anywhere on this sheet." % old_name}
-		return {"renamed": old_name, "to": new_name, "places": count})
+		return {"renamed": old_name, "to": new_name, "places": count, "left": int(renamed["left"])})
 
 
 ## The Project Doctor through the public API, so extension-registered checks

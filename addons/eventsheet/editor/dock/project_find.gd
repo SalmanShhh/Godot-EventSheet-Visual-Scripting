@@ -366,10 +366,13 @@ static func is_pack_script(path: String) -> bool:
 
 ## Writes a closed `.gd` sheet's new text over it. True only when the write landed.
 static func write_script_text(script_path: String, text: String) -> bool:
+	# A byte order mark is not part of the text that was read, so it is put back by hand.
+	var files: GDScript = load("res://addons/eventforge/safe_file.gd")
+	var marked: bool = files.starts_with_bom(FileAccess.get_file_as_bytes(script_path))
 	var handle: FileAccess = FileAccess.open(script_path, FileAccess.WRITE)
 	if handle == null:
 		return false
-	handle.store_string(text)
+	handle.store_buffer(files.text_bytes(text, marked))
 	var landed: bool = handle.get_error() == OK
 	handle.close()
 	return landed

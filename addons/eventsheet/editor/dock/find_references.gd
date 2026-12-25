@@ -32,6 +32,10 @@ static func find_in_sheet(sheet: EventSheetResource, symbol: String) -> Array:
 				# The ROW the hit sits on, so a Find result can jump to it. Additive: callers that
 				# only read kind/count/preview are untouched.
 				"row": fragment.get("row", null),
+				# The whole text the hit is in and, for a value, the row and the field that hold it.
+				"text": str(fragment.get("text", "")),
+				"ace": fragment.get("ace", null),
+				"field": str(fragment.get("field", "")),
 				"preview": _preview(str(fragment.get("text", "")), (hits[0] as RegExMatch).get_start())
 			})
 	return results
@@ -316,9 +320,10 @@ static func _collect(rows: Array, into: Array) -> void:
 				elif ace is Resource and ace.get("params") is Dictionary:
 					if ace.get("comment") is String and not str(ace.get("comment")).is_empty():
 						into.append({"text": str(ace.get("comment")), "kind": "comment", "row": event_row})
-					for value: Variant in (ace.get("params") as Dictionary).values():
-						if value is String:
-							into.append({"text": value, "kind": "param", "row": event_row})
+					var params: Dictionary = ace.get("params")
+					for field: Variant in params:
+						if params[field] is String:
+							into.append({"text": params[field], "kind": "param", "row": event_row, "ace": ace, "field": str(field)})
 			for pick: Variant in event_row.pick_filters:
 				if pick is PickFilter:
 					into.append({"text": (pick as PickFilter).collection_value + " " + (pick as PickFilter).predicate_expression, "kind": "pick", "row": event_row})

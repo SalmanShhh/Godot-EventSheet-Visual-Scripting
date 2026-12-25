@@ -285,9 +285,10 @@ func _apply_function_data(data: Dictionary) -> void:
 ## snapshot that replaces every resource. Only the dialog-owned fields are written; the body
 ## (events/local_variables) and the tool-button label stay untouched. Confirming with nothing changed
 ## returns false so the sheet is not dirtied - an accidental open-and-OK on a lifted helper stays
-## byte-safe. Call sites are NOT rewritten on rename (same as renaming via the Functions dialog list).
+## byte-safe. Renaming it renames its calls on this object; a call on another object stays and is counted.
 func _apply_function_edit(data: Dictionary) -> bool:
 	var original_name: String = str(data.get("editing"))
+	var left: Array[int] = [0]
 	var changed: bool = _dock._perform_undoable_sheet_edit("Edit Function", func() -> bool:
 		var target: EventFunction = null
 		for function_entry: Variant in _dock._current_sheet.functions:
@@ -321,7 +322,7 @@ func _apply_function_edit(data: Dictionary) -> bool:
 		for old_id: Variant in renamed:
 			EventSheetRefactor.rename_in_function(target, str(old_id), str(renamed[old_id]))
 		if str(data.get("name")) != original_name:
-			EventSheetRefactor.rename_symbol(_dock._current_sheet, original_name, str(data.get("name")), true)
+			left[0] = int(EventSheetRefactor.rename_member(_dock._current_sheet, original_name, str(data.get("name")))["left"])
 		target.function_name = str(data.get("name"))
 		target.return_type = int(data.get("return_type", TYPE_NIL))
 		# return_type_name (a custom / engine class like HealthPool) wins over the int return type in codegen,
@@ -347,6 +348,7 @@ func _apply_function_edit(data: Dictionary) -> bool:
 		var said: String = "Edited function %s()." % str(data.get("name"))
 		# Scripts written by hand are not this editor's to rewrite: they are named in one line.
 		if str(data.get("name")) != original_name:
+			said += EventSheetRenameRefactor.left_text(original_name, left[0])
 			var callers: PackedStringArray = EventSheetRenameRefactor.hand_written_callers(original_name,
 				str(_dock._current_sheet.external_source_path))
 			if not callers.is_empty():

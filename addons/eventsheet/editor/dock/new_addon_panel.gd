@@ -537,7 +537,7 @@ func write_settings(name: String) -> void:
 	var write: Callable = func() -> bool:
 		var changed: bool = write_answers(_dock._current_sheet, before, after, _dock._head_actions)
 		if _global and name != current:
-			EventSheetRefactor.rename_symbol(_dock._current_sheet, current, name, true)
+			EventSheetRefactor.rename_class(_dock._current_sheet, current, name)
 			changed = true
 		return changed
 	var written: bool = false

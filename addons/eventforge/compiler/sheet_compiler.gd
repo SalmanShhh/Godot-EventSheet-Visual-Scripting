@@ -127,6 +127,8 @@ const PAUSE_REQUESTS_META: String = "pause_requests"
 ## cosmetic marker with zero runtime weight, exactly like the `# @group:` row tags: it is what lets an
 ## opened file hand the member back to the row instead of reading it as an ordinary private member.
 const STATIC_LOCAL_MARKER: String = "# @static_local:%s"
+## Where the variables one event keeps are declared, and their names when two events keep the same one.
+const KEPT_VARIABLES_PATH: String = "res://addons/eventforge/compiler/kept_variables.gd"
 
 ## An event lifted from `signal.connect(func(…): …)` carries the kept spelling of that statement
 ## (LAMBDA_CONNECT_META) and a token of its own (LAMBDA_CONNECT_ID_META). Wiring and handler are one
@@ -2497,12 +2499,17 @@ static func _emit_ready_connections(ready_connections: Array, lines: PackedStrin
 ## One connect lambda written out: `body_events` emitted one level under the kept spelling's open line
 ## and put between its two halves.
 static func _emit_lambda_connect(body_events: Array, spelling: Dictionary, lines: PackedStringArray,
-		source_map: Array, warnings: Array) -> void:
+		source_map: Array, warnings: Array, kept_around: PackedStringArray = PackedStringArray()) -> void:
 	var body: PackedStringArray = PackedStringArray()
 	var body_map: Array = []
 	var open: String = str(spelling.get("open", "\t"))
 	var depth: int = open.length() - open.lstrip("\t").length()
-	_emit_event_body(body_events, body, body_map, depth + 1, warnings)
+	# A body of its own: the names the lines around it declare are taken, the lines themselves are not here.
+	var kept: GDScript = load(KEPT_VARIABLES_PATH)
+	var around: PackedStringArray = kept_around
+	if kept.any_kept(body_events):
+		around = around + kept.names_above(lines + PackedStringArray(["\t".repeat(depth)]), lines.size()) + kept.declared(open.strip_edges(), true)
+	_emit_event_body(body_events, body, body_map, depth + 1, warnings, "", "", null, around)
 	var written: PackedStringArray = EventForgeConnectLambdaLift.emitted_lines(spelling, body)
 	var start_index: int = lines.size()
 	lines.append_array(written)
@@ -2527,7 +2534,7 @@ static func _emit_lambda_connect(body_events: Array, spelling: Dictionary, lines
 ## conditions guard its handler. Only an else has no place there (the connect is a statement, not a
 ## branch), and that one is named in the warnings instead of vanishing.
 static func _emit_lambda_in_place(event_row: EventRow, depth: int, lines: PackedStringArray,
-		source_map: Array, warnings: Array) -> void:
+		source_map: Array, warnings: Array, kept_around: PackedStringArray = PackedStringArray()) -> void:
 	var spelling: Dictionary = (event_row.get_meta(LAMBDA_IN_PLACE_META, {}) as Dictionary).duplicate()
 	spelling["open"] = "\t".repeat(depth) + str(spelling.get("open", "")).lstrip("\t")
 	if not bool(spelling.get("inline", false)) and not bool(spelling.get("glued", false)):
@@ -2543,7 +2550,7 @@ static func _emit_lambda_in_place(event_row: EventRow, depth: int, lines: Packed
 	body_row.local_variables = event_row.local_variables
 	body_row.actions = event_row.actions
 	body_row.sub_events = event_row.sub_events
-	_emit_lambda_connect([body_row], spelling, lines, source_map, warnings)
+	_emit_lambda_connect([body_row], spelling, lines, source_map, warnings, kept_around)
 
 
 ## The names of the functions the sheet writes twice: a function row and the handler of a trigger row
@@ -2997,7 +3004,9 @@ static func _emit_event_body(
 	depth: int = 1,
 	warnings: Array = [],
 	inherited_node_target: String = "",
-	inherited_gesture: String = ""
+	inherited_gesture: String = "",
+	kept_names: Variant = null,
+	kept_around: PackedStringArray = PackedStringArray()
 ) -> bool:
 	var had_body: bool = false
 	var indent: String = "\t".repeat(depth)
@@ -3011,6 +3020,14 @@ static func _emit_event_body(
 	# The closers the previous event carries are written once its lines are done: at the top of the
 	# next turn of this loop, or after it.
 	var closers_owed: Array = []
+	# What the events here keep is settled once, by the outermost call, over the lines of the whole body:
+	# `kept_names` gathers it on the way, `kept_around` is what the code around a body of its own declares.
+	var settles_names: bool = kept_names == null
+	if settles_names:
+		kept_names = []
+	# The kept variables already declared above an if / elif chain, for the events later in it.
+	var kept_above: Dictionary = {}
+	var keeps_any: bool = events.any(func(row: Variant) -> bool: return row is EventRow and not (row as EventRow).local_variables.is_empty())
 	for event_item: Variant in events:
 		_claim_warnings(warnings, warning_mark, warned_event)
 		warned_event = null
@@ -3083,7 +3100,7 @@ static func _emit_event_body(
 		_emit_leading_body_blanks(event_row, lines)
 		# A connect lambda read in place is its connect statement, written where the event sits.
 		if event_row.has_meta(LAMBDA_IN_PLACE_META):
-			_emit_lambda_in_place(event_row, depth, lines, source_map, warnings)
+			_emit_lambda_in_place(event_row, depth, lines, source_map, warnings, kept_around)
 			had_body = true
 			chain_open = false
 			continue
@@ -3177,6 +3194,11 @@ static func _emit_event_body(
 				stateful_on_true.append_array(_substitute_params(on_true_text, condition.params).split("\n"))
 			if not condition.codegen_on_exit.is_empty():
 				stateful_on_exit.append_array(_substitute_params(condition.codegen_on_exit, condition.params).split("\n"))
+		# A variable of this event that its own condition or For each says is declared above them - and one
+		# an Else If further down says stands up here too, since nothing can be written inside a chain.
+		if keeps_any:
+			had_body = load(KEPT_VARIABLES_PATH).declare_above(events, event_row, _behavior_host_default, _keeps_off_rows,
+				kept_above, indent, lines, source_map) or had_body
 		# Group breadcrumb: a `# @group:<slug>` line before a grouped event's block, so the importer can
 		# reconstruct the EventGroup. Only top-of-group events (else_mode NONE) are tagged - chained
 		# else/elif rows belong to the same group as the `if` they continue.
@@ -3256,6 +3278,12 @@ static func _emit_event_body(
 			lines.append("%s__eventsheets_fired.append(\"%s\")" % [body_indent, event_row.event_uid])
 			lines.append("%s__eventsheets_timed.append(Time.get_ticks_usec())" % body_indent)
 			had_body = true
+		# The variables of this event, declared where its body starts. A Static local is a class member
+		# written elsewhere; an opened file's own `var` lines are rows of the body, never these.
+		var kept_here: Array = []
+		if not event_row.local_variables.is_empty():
+			kept_here = load(KEPT_VARIABLES_PATH).declare_here(event_row, kept_above, body_indent, lines, source_map)
+			had_body = had_body or not kept_here.is_empty()
 		if _emit_breakpoints_flag and event_row.debug_break:
 			var break_condition: String = event_row.debug_break_condition.strip_edges()
 			# Announce WHICH row is about to pause before the breakpoint statement: the editor-side
@@ -3270,29 +3298,6 @@ static func _emit_event_body(
 				lines.append("%sif %s:" % [body_indent, break_condition])
 				lines.append("%s	%s" % [body_indent, announce])
 				lines.append("%s	breakpoint" % body_indent)
-			had_body = true
-		# The variables of this event, declared where its body starts. A Static local is a class member
-		# written elsewhere; an opened file's own `var` lines are rows of the body, never these.
-		# A name a code row of this event declares itself is left to that line: two would not parse.
-		var declared_by_code: Dictionary = {}
-		if not event_row.local_variables.is_empty():
-			var declaration: RegEx = RegEx.create_from_string("(?m)^(?:var|const)[ \\t]+(\\w+)")
-			for action: Variant in event_row.actions:
-				if action is RawCodeRow:
-					for found: RegExMatch in declaration.search_all((action as RawCodeRow).code):
-						declared_by_code[found.get_string(1)] = true
-		for local_variable: LocalVariable in event_row.local_variables:
-			if local_variable == null or local_variable.static_local or local_variable.name.strip_edges().is_empty() \
-					or declared_by_code.has(local_variable.name):
-				continue
-			var literal: String = str(local_variable.default_value) if local_variable.expression_default \
-				else _to_code_literal(local_variable.default_value)
-			var declared_type: String = local_variable.type_name.strip_edges()
-			if not local_variable.description.strip_edges().is_empty():
-				lines.append("%s## %s" % [body_indent, local_variable.description.strip_edges().replace("\n", " ")])
-			lines.append("%s%s %s: %s = %s" % [body_indent, "const" if local_variable.is_constant else "var",
-				local_variable.name, declared_type if not declared_type.is_empty() else "Variant", literal])
-			source_map.append({"uid": str(local_variable.get_instance_id()), "start": lines.size(), "end": lines.size(), "kind": "variable"})
 			had_body = true
 		var body_start_size: int = lines.size()
 
@@ -3330,6 +3335,9 @@ static func _emit_event_body(
 		if gesture_around_loop:
 			lines.insert(pick_start_size, "\t".repeat(loop_open_depth) + EventForgeUndoableEdits.create_line(gesture_words))
 			body_start_size += 1
+			for one: Dictionary in kept_here:
+				if int(one["line"]) >= pick_start_size:
+					one["line"] = int(one["line"]) + 1
 		var action_slot: int = -1
 
 		for action_item: Variant in event_row.actions:
@@ -3490,7 +3498,7 @@ static func _emit_event_body(
 
 		# Sub-events run inside the parent's block (under its conditions).
 		if not event_row.sub_events.is_empty():
-			had_body = _emit_event_body(event_row.sub_events, lines, source_map, body_depth, warnings, effective_node_target, gesture_words) or had_body
+			had_body = _emit_event_body(event_row.sub_events, lines, source_map, body_depth, warnings, effective_node_target, gesture_words, kept_names, kept_around) or had_body
 
 		if gesture_around_loop:
 			lines.append("\t".repeat(loop_open_depth) + EventForgeUndoableEdits.COMMIT_LINE)
@@ -3524,6 +3532,10 @@ static func _emit_event_body(
 		# says the member's name instead of the row's. The rewrite happens on the emitted TEXT, never
 		# on the row model: what the author typed stays what the author typed.
 		_rewrite_static_local_uses(event_row, lines, event_start_line - 1)
+		for one: Dictionary in kept_here:
+			one["from"] = event_start_line - 1
+			one["to"] = lines.size()
+			(kept_names as Array).append(one)
 		if lines.size() >= event_start_line:
 			source_map.append({"uid": str(event_row.get_instance_id()), "start": event_start_line, "end": lines.size(), "kind": "event"})
 		# A bare `else:` ENDS the chain - nothing may follow it but a fresh `if`. Left open, a second
@@ -3532,6 +3544,8 @@ static func _emit_event_body(
 		chain_open = emitted_block and not (wants_chain and condition_texts.is_empty())
 	_claim_warnings(warnings, warning_mark, warned_event)
 	_emit_riding_fences(closers_owed, indent, lines, source_map)
+	if settles_names and not (kept_names as Array).is_empty():
+		load(KEPT_VARIABLES_PATH).settle(lines, kept_names, kept_around)
 	return had_body
 
 
@@ -3557,8 +3571,20 @@ static func _rewrite_static_local_uses(event_row: EventRow, lines: PackedStringA
 			continue
 		var local_var: LocalVariable = local_entry as LocalVariable
 		var member: String = LocalVariable.static_local_member(local_var.name)
-		for index: int in range(maxi(from_index, 0), lines.size()):
-			lines[index] = EventSheetRefactor.rename_in_code(lines[index], local_var.name, member)
+		_rename_in_lines(lines, maxi(from_index, 0), lines.size(), local_var.name, member)
+
+
+## Rewrites a variable of one event over the lines `from` to `to` (not included), read as one piece so
+## a text written over several lines is a text.
+static func _rename_in_lines(lines: PackedStringArray, from: int, to: int, old_name: String, new_name: String) -> void:
+	var before: String = "\n".join(lines.slice(from, to))
+	var after: String = EventSheetRefactor.rename_in_code(before, old_name, new_name)
+	if after == before:
+		return
+	var index: int = from
+	for line: String in after.split("\n"):
+		lines[index] = line
+		index += 1
 
 
 ## Emits one structured match branch's body (the action-lane items of a MatchCase) at `indent`, reusing the

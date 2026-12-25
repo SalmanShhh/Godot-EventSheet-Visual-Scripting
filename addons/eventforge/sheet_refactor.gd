@@ -7,10 +7,9 @@
 # deliberately (a rename should keep prose honest; the opposite trade from the
 # doctor's usage detection, which excludes comments).
 #
-# What it never touches: codegen templates, preludes and member declarations -
-# those are machine-baked from descriptors and substitute params at compile time;
-# a variable named "value" must not rewrite a `{value}` placeholder (covenant:
-# refactors rewrite sheet model text, never baked machinery).
+# What it never touches: the shipped templates, a `{value}` placeholder, a node path
+# (`$health`), and a member of something else (`body.health`) - code_names.gd reads
+# each word where it stands and says which it is.
 @tool
 class_name EventSheetRefactor
 extends RefCounted
@@ -30,58 +29,69 @@ static func validate_new_name(sheet: EventSheetResource, old_name: String, new_n
 	return ""
 
 
-## Renames a variable or function across the sheet. Returns the replacement count
-## (0 = the symbol appears nowhere, including as a declaration).
-##
+## What reads a name in code: which words are the class, the member or the parameter being renamed.
+## Loaded by path, the first time something is renamed.
+const CODE_NAMES_PATH: String = "res://addons/eventforge/code_names.gd"
+
+static var _code_names: GDScript = null
+
+
+static func code_names() -> GDScript:
+	if _code_names == null:
+		_code_names = load(CODE_NAMES_PATH)
+	return _code_names
+
+
 ## A parameter renamed in the one function that declares it: the uses in its body, never a member of
-## something else spelled the same (`other.amount`), never text inside quotes. Returns how many.
+## something else spelled the same (`other.amount`), a key (`{amount = 1}`) or text inside quotes.
+## Returns how many.
 static func rename_in_function(event_function: EventFunction, old_name: String, new_name: String) -> int:
-	var counter: Dictionary = {"count": 0, "skip_string_literals": true}
-	var regex: RegEx = RegEx.create_from_string("(?<![\\w.$%%])%s\\b" % old_name)
-	_rename_in_rows(event_function.events, regex, new_name, counter)
-	_rename_in_rows(event_function.rows, regex, new_name, counter)
-	return int(counter["count"])
+	return rename_local(event_function.events, old_name, new_name) + rename_local(event_function.rows, old_name, new_name)
 
 
-## `skip_string_literals` leaves text INSIDE quotes alone. Rename Everywhere wants the default
-## (an author renaming a concept means the prose too), but a caller substituting a value - inlining
-## a verb's parameter with the argument passed at the call site - must not rewrite the sentences the
-## body prints: `print("who is out")` is displayed text, not a reference to the parameter.
+## The same for a name that belongs to some rows alone: a variable of one event, a parameter that is
+## replaced by the value a call passed.
+static func rename_local(rows: Array, old_name: String, new_name: String) -> int:
+	var names: GDScript = code_names()
+	var renamer: RefCounted = names.of(names.LOCAL, old_name, new_name)
+	renamer.rows(rows)
+	return renamer.count
+
+
+## Renames a variable or function across the sheet. Returns the replacement count
+## (0 = the symbol appears nowhere, including as a declaration). A use on another object
+## (`body.health`) and a node path (`$health`) are left alone: rename_member() says how many.
+##
+## `skip_string_literals` leaves text INSIDE quotes alone, except a text that certainly names this
+## object's own member (`call_deferred("take_damage")`).
 static func rename_symbol(sheet: EventSheetResource, old_name: String, new_name: String, skip_string_literals: bool = false) -> int:
+	return int(rename_member(sheet, old_name, new_name, not skip_string_literals)["count"])
+
+
+## The same, answering {"count": what was renamed, "left": how many uses on another object, or names
+## in quotes that may be this one, were left as they are}.
+static func rename_member(sheet: EventSheetResource, old_name: String, new_name: String, in_texts: bool = false) -> Dictionary:
 	if sheet == null or old_name.is_empty():
-		return 0
-	var counter: Dictionary = {"count": 0, "skip_string_literals": skip_string_literals}
-	var regex: RegEx = RegEx.create_from_string("\\b%s\\b" % old_name)
-	# The declaration itself: a sheet-variables key (order preserved - Dictionaries
-	# keep insertion order, so rebuild in place)…
-	if sheet.variables.has(old_name):
-		var rebuilt: Dictionary = {}
-		for key: Variant in sheet.variables:
-			rebuilt[new_name if str(key) == old_name else key] = sheet.variables[key]
-		sheet.variables = rebuilt
-		counter["count"] = int(counter["count"]) + 1
-	# …or a function name.
-	for function_entry: Variant in sheet.functions:
-		if function_entry is EventFunction:
-			var event_function: EventFunction = function_entry
-			if event_function.function_name == old_name:
-				event_function.function_name = new_name
-				counter["count"] = int(counter["count"]) + 1
-			_rename_in_rows(event_function.events if not event_function.events.is_empty() else event_function.rows, regex, new_name, counter)
-			event_function.return_type_name = _rename_text(event_function.return_type_name, regex, new_name, counter)
-			for param: ACEParam in event_function.params:
-				if param != null:
-					param.type_name = _rename_text(param.type_name, regex, new_name, counter)
-	if sheet.host_class == old_name:
-		sheet.host_class = new_name
-		counter["count"] = int(counter["count"]) + 1
-	# Attribute strings on every variable may reference the symbol (show_if, on_changed…).
-	for key: Variant in sheet.variables:
-		var descriptor: Variant = sheet.variables[key]
-		if descriptor is Dictionary:
-			_rename_in_dictionary(descriptor, regex, new_name, counter)
-	_rename_in_rows(sheet.events, regex, new_name, counter)
-	return int(counter["count"])
+		return {"count": 0, "left": 0}
+	var names: GDScript = code_names()
+	var renamer: RefCounted = names.of(names.MEMBER, old_name, new_name, sheet.custom_class_name.strip_edges())
+	renamer.in_texts = in_texts
+	renamer.sheet(sheet)
+	return {"count": renamer.count, "left": renamer.left}
+
+
+## Renames a class where one sheet uses it: types, `Player.new()`, `is Player`. Returns how many.
+static func rename_class(sheet: EventSheetResource, old_name: String, new_name: String) -> int:
+	var names: GDScript = code_names()
+	return names.of(names.CLASS, old_name, new_name).sheet(sheet)
+
+
+## The same for the text of a script: {"text", "count"}.
+static func rename_class_in_script(source: String, old_name: String, new_name: String) -> Dictionary:
+	var names: GDScript = code_names()
+	var renamer: RefCounted = names.of(names.CLASS, old_name, new_name)
+	renamer.read_script(source)
+	return {"text": renamer.text(source, true), "count": renamer.count}
 
 
 ## The node-reference token grammar shared by collect + replace: $Path, $"Quoted/Path",
@@ -305,68 +315,26 @@ static func _rename_in_dictionary(values: Dictionary, regex: RegEx, new_name: St
 			_rename_in_dictionary(value, regex, new_name, counter)
 
 
-## One line of GDScript with every whole-word `old_name` rewritten to `new_name`, leaving anything
-## inside a string literal alone (a printed sentence is displayed text, not a reference). The
-## compiler rewrites a Static local's uses onto its hoisted member through here, and the importer
-## rewrites them back - one implementation, so the two directions cannot drift.
+## GDScript with every use of a variable of one event rewritten to `new_name`, leaving a text, a node
+## path, a key and a member of something else alone.
 static func rename_in_code(code: String, old_name: String, new_name: String) -> String:
-	if code.is_empty() or not old_name.is_valid_identifier() or old_name == new_name:
+	if not code.contains(old_name) or not old_name.is_valid_identifier() or old_name == new_name:
 		return code
-	return _rename_text(code, RegEx.create_from_string("\\b%s\\b" % old_name), new_name,
-		{"count": 0, "skip_string_literals": true})
+	var names: GDScript = code_names()
+	return names.of(names.LOCAL, old_name, new_name).text(code)
 
 
 static func _rename_text(text: String, regex: RegEx, new_name: String, counter: Dictionary) -> String:
-	var found: Array[RegExMatch] = regex.search_all(text)
-	if found.is_empty():
-		return text
-	# The mask is only computed when a caller asked for literal-safety, so the everyday rename pays
-	# nothing for it.
-	var mask: PackedByteArray = _string_literal_mask(text) if bool(counter.get("skip_string_literals", false)) else PackedByteArray()
 	# Manual back-to-front splice instead of regex.sub: sub() treats "$" in the
 	# replacement as a backreference marker, which would eat node references like
 	# "$EliteEnemy". Renames are always literal here.
+	var found: Array[RegExMatch] = regex.search_all(text)
 	var out: String = text
 	for match_index: int in range(found.size() - 1, -1, -1):
 		var found_match: RegExMatch = found[match_index]
-		var start: int = found_match.get_start()
-		if start < mask.size() and mask[start] == 1:
-			continue
 		counter["count"] = int(counter["count"]) + 1
-		out = out.substr(0, start) + new_name + out.substr(found_match.get_end())
+		out = out.substr(0, found_match.get_start()) + new_name + out.substr(found_match.get_end())
 	return out
-
-
-## One byte per character: 1 where the character sits inside a quoted string literal (the quotes
-## themselves included), 0 everywhere else. Single and double quotes both open a literal, a
-## backslash escapes the next character, and an unterminated quote runs to the end of the text -
-## which is the safe direction, since the point is to leave displayed prose alone.
-static func _string_literal_mask(text: String) -> PackedByteArray:
-	var mask: PackedByteArray = PackedByteArray()
-	mask.resize(text.length())
-	var quote: String = ""
-	var index: int = 0
-	while index < text.length():
-		var character: String = text[index]
-		if quote.is_empty():
-			if character == "\"" or character == "'":
-				quote = character
-				mask[index] = 1
-			elif character == "#":
-				# A comment is not a text: an apostrophe in one opens nothing, and its words still rename.
-				var line_end: int = text.find("\n", index)
-				index = text.length() if line_end < 0 else line_end
-				continue
-		else:
-			mask[index] = 1
-			if character == "\\":
-				index += 1
-				if index < text.length():
-					mask[index] = 1
-			elif character == quote:
-				quote = ""
-		index += 1
-	return mask
 
 
 # ── a region and a group are the same idea said two ways ───────────────────────────────────────

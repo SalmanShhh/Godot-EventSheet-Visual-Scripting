@@ -69,6 +69,8 @@ var _chosen: Dictionary = {}
 var _scenes_left: int = 0
 ## The outside-rename door's finding, held only while its own confirm is open.
 var _finding: Dictionary = {}
+## Reads this sheet's rows for the rename, made when the window opens.
+var _reader: RefCounted = null
 ## The sheets that INCLUDE this one and say the name - the files the button will rewrite and save.
 ## Re-read whenever the typed name changes, because a name nothing over there says is a file this
 ## will not write.
@@ -102,6 +104,7 @@ func open(function_name: String, typed: String = "") -> void:
 	if _old_name.is_empty():
 		return
 	_finding = {}
+	_reader = reader_of(_dock._current_sheet, _old_name)
 	var split: Dictionary = split_elsewhere(EventSheetFindReferences.find_in_project_rows(_old_name),
 		str(_dock._current_sheet_path), own_markers(_dock._current_sheet, str(_dock._current_sheet_path)),
 		func(path: String) -> String: return FileAccess.get_file_as_string(path))
@@ -146,7 +149,7 @@ func open_for_finding(finding: Dictionary) -> void:
 ## Every row of one sheet that says `old_name`, as the words it says now beside the words it would
 ## say. Two lines never merge into one: a receipt whose rows are counted but not shown is a count.
 static func row_lines(sheet: EventSheetResource, old_name: String,
-		new_name: String) -> PackedStringArray:
+		new_name: String, reader: RefCounted = null) -> PackedStringArray:
 	var lines: PackedStringArray = PackedStringArray()
 	if sheet == null or old_name.strip_edges().is_empty():
 		return lines
@@ -161,66 +164,112 @@ static func row_lines(sheet: EventSheetResource, old_name: String,
 		if event_function != null and event_function.function_name == old_name:
 			var head: String = EventSheetCompiler._function_header_line(event_function)
 			lines.append("%s → %s" % [head, EventSheetRefactor.rename_in_code(head, old_name, new_name)])
-	for reference: Dictionary in EventSheetFindReferences.find_in_sheet(sheet, old_name):
-		var before: String = str(reference.get("preview", "")).strip_edges()
-		if before.is_empty():
-			continue
-		var after: String = EventSheetRefactor.rename_in_code(before, old_name, new_name)
-		# A row that only says the name inside a text in quotes reads the same after the rename: it is
-		# not rewritten, so it is not listed here (mention_lines lists it under its own heading).
-		if not _only_in_text(before, old_name):
-			lines.append("%s → %s" % [before, after])
+	# A row that says the name in quotes, or on another object, is not rewritten, so it is not listed
+	# here (mention_lines lists it under its own heading).
+	for reference: Dictionary in _references(sheet, old_name, reader):
+		if str(reference["reads"]) == RENAMED:
+			var before: String = str(reference["preview"]).strip_edges()
+			lines.append("%s → %s" % [before, EventSheetRefactor.rename_in_code(before, old_name, new_name)])
 	return lines
 
 
-## The rows of one sheet that say the name only inside a text in quotes, as written: the rename leaves
-## them exactly as they are, so they are listed apart from the rows it rewrites.
-static func mention_lines(sheet: EventSheetResource, old_name: String) -> PackedStringArray:
+## The rows of one sheet that say the name and are left exactly as they are, as written: only inside a
+## text in quotes, or with `elsewhere` only on another object or in a node path.
+static func mention_lines(sheet: EventSheetResource, old_name: String, elsewhere: bool = false,
+		reader: RefCounted = null) -> PackedStringArray:
 	var lines: PackedStringArray = PackedStringArray()
 	if sheet == null or old_name.strip_edges().is_empty():
 		return lines
-	for reference: Dictionary in EventSheetFindReferences.find_in_sheet(sheet, old_name):
-		var before: String = str(reference.get("preview", "")).strip_edges()
-		if not before.is_empty() and _only_in_text(before, old_name):
-			lines.append(before)
+	for reference: Dictionary in _references(sheet, old_name, reader):
+		if str(reference["reads"]) == (ELSEWHERE if elsewhere else QUOTED):
+			lines.append(_shown_where(reference))
 	return lines
 
 
-## True when `line` says `old_name` only inside a text in quotes. Asked with a spelling nobody typed, so
-## the answer is the same before a new name is typed (the field holds the old one) and after.
-static func _only_in_text(line: String, old_name: String) -> bool:
-	var probe: String = old_name + "_renamed"
-	return EventSheetRefactor.rename_in_code(line, old_name, probe) == line
+## A value that is only the name reads as nothing by itself: the row's whole line is shown for it.
+static func _shown_where(reference: Dictionary) -> String:
+	var said: String = str(reference["preview"]).strip_edges()
+	if reference.get("ace") == null or said != str(reference["symbol"]):
+		return said
+	var ace: Resource = reference["ace"]
+	var line: String = EventSheetActionCodegen.generate_action(ace as ACEAction) if ace is ACEAction \
+		else EventSheetConditionCodegen.generate_condition(ace as ACECondition)
+	return said if line.is_empty() else line
+
+
+## What a rename does to one place that says the name.
+const RENAMED := "renamed"
+const QUOTED := "quoted"
+const ELSEWHERE := "elsewhere"
+
+
+## Every place of the sheet that says the name, each with what the rename makes of it under "reads" -
+## asked of the reading the button's rename uses, with the row's own declarations around it.
+static func _references(sheet: EventSheetResource, old_name: String, reader: RefCounted) -> Array:
+	var found: Array = []
+	var asked: RefCounted = reader if reader != null else reader_of(sheet, old_name)
+	for reference: Dictionary in EventSheetFindReferences.find_in_sheet(sheet, old_name):
+		if str(reference.get("preview", "")).strip_edges().is_empty():
+			continue
+		reference["symbol"] = old_name
+		asked.at_row(reference.get("row") as Resource)
+		if str(reference.get("kind", "")) in ["comment", "group", "local"]:
+			reference["reads"] = RENAMED
+		elif reference.get("ace") != null:
+			var held: Dictionary = asked.in_value(reference["ace"], str(reference["field"]))
+			reference["reads"] = RENAMED if int(held["mine"]) > 0 else ELSEWHERE if int(held["left"]) > 0 \
+				and not _only_in_text(str(reference["text"]), old_name) else QUOTED if _only_in_text(str(reference["text"]), old_name) else ELSEWHERE
+		else:
+			var said: Dictionary = asked.uses(str(reference["text"]))
+			reference["reads"] = RENAMED if not (said["mine"] as PackedInt32Array).is_empty() \
+				else QUOTED if _only_in_text(str(reference["text"]), old_name) else ELSEWHERE
+		found.append(reference)
+	return found
+
+
+## What reads this sheet's rows for a rename of `old_name`: made once per window, it compiles the sheet.
+static func reader_of(sheet: EventSheetResource, old_name: String) -> RefCounted:
+	var names: GDScript = EventSheetRefactor.code_names()
+	var reader: RefCounted = names.of(names.MEMBER, old_name, old_name, sheet.custom_class_name.strip_edges())
+	reader.look(sheet)
+	return reader
+
+
+## True when `text` says `old_name` only inside quotes, never in code.
+static func _only_in_text(text: String, old_name: String) -> bool:
+	var plain: String = str(EventSheetRefactor.code_names().read(text)["plain"])
+	return RegEx.create_from_string("\\b%s\\b" % old_name).search(plain) == null \
+		and RegEx.create_from_string("[\"'][^\"']*\\b%s\\b" % old_name).search(text) != null
 
 
 ## The same matches as row_lines, one for one, each spoken as the line of code its row writes: a match
 ## held in one value of a row reads as the bare name otherwise, four times over. A match whose row has no
 ## line of its own keeps the words row_lines gave it.
-static func shown_lines(sheet: EventSheetResource, old_name: String, new_name: String) -> PackedStringArray:
-	var lines: PackedStringArray = row_lines(sheet, old_name, new_name)
+static func shown_lines(sheet: EventSheetResource, old_name: String, new_name: String, reader: RefCounted = null) -> PackedStringArray:
+	var asked: RefCounted = reader if reader != null else reader_of(sheet, old_name)
+	var lines: PackedStringArray = row_lines(sheet, old_name, new_name, asked)
 	var rows: Array = []
-	for reference: Dictionary in EventSheetFindReferences.find_in_sheet(sheet, old_name):
-		var before: String = str(reference.get("preview", "")).strip_edges()
-		if not before.is_empty() and not _only_in_text(before, old_name):
+	for reference: Dictionary in _references(sheet, old_name, asked):
+		if str(reference["reads"]) == RENAMED:
 			rows.append(reference.get("row", null))
 	if rows.is_empty():
 		return lines
-	var echo: Dictionary = EventSheetCompiler.echo(sheet)
-	var code: PackedStringArray = str(echo.get("output", "")).split("\n")
-	var source_map: Array = echo.get("source_map", []) as Array
+	var code: PackedStringArray = str(asked.echo.get("output", "")).split("\n")
+	var source_map: Array = asked.echo.get("source_map", []) as Array
 	var taken: Dictionary = {}
 	var first: int = lines.size() - rows.size()
+	asked.new_name = new_name
 	for index: int in rows.size():
 		if not (rows[index] is Resource):
 			continue
+		asked.at_row(rows[index] as Resource)
 		var span: Vector2i = EventSheetLineRowMapper.range_for_resource(source_map, rows[index] as Resource)
 		for line_number: int in range(maxi(span.x, 1), mini(span.y, code.size()) + 1):
 			var said: String = code[line_number - 1].strip_edges()
-			var after: String = EventSheetRefactor.rename_in_code(said, old_name, new_name)
-			if taken.has(line_number) or EventSheetRefactor.rename_in_code(said, old_name, old_name + "_renamed") == said:
+			if taken.has(line_number) or (asked.uses(said)["mine"] as PackedInt32Array).is_empty():
 				continue
 			taken[line_number] = true
-			lines[first + index] = "%s → %s" % [said, after]
+			lines[first + index] = "%s → %s" % [said, asked.text(said)]
 			break
 	return lines
 
@@ -473,7 +522,7 @@ func _fill() -> void:
 	var new_name: String = _name_edit.text.strip_edges()
 	var node_gesture: bool = _is_node_gesture()
 	var lines: PackedStringArray = node_lines(_dock._current_sheet, _old_name, new_name) \
-		if node_gesture else row_lines(_dock._current_sheet, _old_name, new_name)
+		if node_gesture else row_lines(_dock._current_sheet, _old_name, new_name, _reader)
 	# Worked out per NAME rather than once: a name nothing over there says is a file this will not
 	# write, and listing it ticked anyway would be a receipt for an edit that does not happen.
 	_includers = PackedStringArray() if node_gesture or new_name.is_empty() \
@@ -510,11 +559,13 @@ func _draw_tree(lines: PackedStringArray) -> void:
 		else EventSheetL10n.translate("%s (this sheet)") % own_path.get_file()
 	var here: TreeItem = _match(root, own, not lines.is_empty(), own_path, "GDScript")
 	for line: String in (lines if node_gesture or lines.is_empty()
-			else shown_lines(_dock._current_sheet, _old_name, _name_edit.text.strip_edges())):
+			else shown_lines(_dock._current_sheet, _old_name, _name_edit.text.strip_edges(), _reader)):
 		_match(here, line, true)
 	if not node_gesture:
-		for line: String in mention_lines(_dock._current_sheet, _old_name):
+		for line: String in mention_lines(_dock._current_sheet, _old_name, false, _reader):
 			_match(here, EventSheetL10n.translate("Left as it is, in quotes: %s") % line, false)
+		for line: String in mention_lines(_dock._current_sheet, _old_name, true, _reader):
+			_match(here, EventSheetL10n.translate("Left as it is, not this one: %s") % line, false)
 	for path: String in _includers:
 		var included: TreeItem = _match(root, path.get_file(), true, path, "Object")
 		_match(included, EventSheetL10n.translate("Includes this sheet: rewritten and saved, not undone by Ctrl+Z"), true)
@@ -605,7 +656,8 @@ func other_file_edits(new_name: String) -> Dictionary:
 	var edits: Dictionary = {}
 	for path: Variant in ticked:
 		var before: String = FileAccess.get_file_as_string(str(path))
-		var after: String = load(OTHER_FILES_PATH).rewritten(before, _old_name, new_name, ticked[path])
+		var after: String = load(OTHER_FILES_PATH).rewritten(before, _old_name, new_name, ticked[path],
+			_dock._current_sheet.custom_class_name.strip_edges())
 		if after != before:
 			edits[path] = {"before": before, "after": after}
 	return edits

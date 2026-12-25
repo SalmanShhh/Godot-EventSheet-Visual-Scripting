@@ -12169,6 +12169,11 @@ Accepts any kind of value.,Принимает значение любого ви
 "A colour, like #ff8800.","Цвет, например #ff8800."
 Not renamed in %s: check the calls to %s() there.,В %s не переименовано: проверьте там вызовы %s().
 Unsaved changes in its tab: not changed,Несохранённые изменения на вкладке: не изменено
-"Ctrl+Z undoes it, the other files included. A tab with unsaved changes is renamed and stays unsaved.","Ctrl+Z отменяет это, включая другие файлы. Вкладка с несохранёнными изменениями переименовывается и остаётся несохранённой."
+"Ctrl+Z undoes it, except in a tab with unsaved changes.","Ctrl+Z отменяет это, кроме вкладки с несохранёнными изменениями."
 Allow typing above the max,Разрешить ввод выше максимума
 Allow typing below the min,Разрешить ввод ниже минимума
+Left as they are: %d use(s) of %s on other objects or in quotes.,Оставлено без изменений: %d (использования %s у других объектов или в кавычках).
+"Left as it is, not this one: %s","Оставлено как есть, это не оно: %s"
+not changed: not UTF-8 text,не изменено: не текст UTF-8
+%s - Ctrl+Z will not undo it (unsaved tab),%s - Ctrl+Z это не отменит (несохранённая вкладка)
+Ctrl+Z will not undo it in %s (unsaved tab).,В %s Ctrl+Z это не отменит (несохранённая вкладка).

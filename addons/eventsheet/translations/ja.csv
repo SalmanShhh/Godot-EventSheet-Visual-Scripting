@@ -12169,6 +12169,11 @@ Accepts any kind of value.,どんな種類の値も受け付けます。
 "A colour, like #ff8800.",#ff8800 のような色。
 Not renamed in %s: check the calls to %s() there.,%s では名前を変更していません。そこの %s() の呼び出しを確認してください。
 Unsaved changes in its tab: not changed,タブに未保存の変更があるため変更しません
-"Ctrl+Z undoes it, the other files included. A tab with unsaved changes is renamed and stays unsaved.",Ctrl+Z で他のファイルも含めて元に戻ります。未保存の変更があるタブは名前を変え、未保存のままです。
+"Ctrl+Z undoes it, except in a tab with unsaved changes.",Ctrl+Z で元に戻ります。未保存の変更があるタブは戻りません。
 Allow typing above the max,最大値を超える入力を許可
 Allow typing below the min,最小値を下回る入力を許可
+Left as they are: %d use(s) of %s on other objects or in quotes.,そのまま：%d 件（他のオブジェクトの %s、または引用符の中）。
+"Left as it is, not this one: %s",そのまま（これではない）：%s
+not changed: not UTF-8 text,変更なし：UTF-8 テキストではありません
+%s - Ctrl+Z will not undo it (unsaved tab),%s - Ctrl+Z では元に戻りません（未保存のタブ）
+Ctrl+Z will not undo it in %s (unsaved tab).,%s では Ctrl+Z で元に戻りません（未保存のタブ）。

@@ -281,15 +281,14 @@ static func _test_handed_on_literals() -> bool:
 	# A whole-sheet text edit follows the lines a structured table writes, as it does a verbatim row's:
 	# a variable rename, and Replace All.
 	var edited: EventSheetResource = SUPPORT.reopen(HANDED_ON_SOURCE)
-	var rename_counter: Dictionary = {"count": 0}
+	var renamed: int = 0
 	var replace_counter: Dictionary = {"count": 0}
 	for function_entry: Variant in edited.functions:
-		EventSheetRenameRefactor.new()._rename_in_rows((function_entry as EventFunction).events,
-			RegEx.create_from_string("\\bhandler\\b"), "slot", rename_counter)
+		renamed += EventSheetRefactor.rename_local((function_entry as EventFunction).events, "handler", "slot")
 		EventSheetFindBar.new()._replace_in_rows((function_entry as EventFunction).events,
 			"\"scene\"", "\"level\"", replace_counter)
 	ok = _check("a rename reaches the head of a structured table",
-		[(_decls(edited)[2] as CollectionDeclRow).head, int(rename_counter["count"])],
+		[(_decls(edited)[2] as CollectionDeclRow).head, renamed],
 		["connections[slot] = {", 1]) and ok
 	ok = _check("Replace All reaches its entries",
 		[(_decls(edited)[0] as CollectionDeclRow).entry_values[1], int(replace_counter["count"])],

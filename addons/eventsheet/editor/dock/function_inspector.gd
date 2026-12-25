@@ -535,7 +535,7 @@ func name_problem(text: String) -> Array:
 func call_count() -> int:
 	if _call_count < 0:
 		var copy: EventSheetResource = _dock._current_sheet.duplicate(true) if _dock != null and _dock._current_sheet != null else null
-		_call_count = maxi(EventSheetRefactor.rename_symbol(copy, _function_name, "__name_probe__") - 1, 0) if copy != null else 0
+		_call_count = maxi(EventSheetRefactor.rename_symbol(copy, _function_name, "__name_probe__", true) - 1, 0) if copy != null else 0
 	return _call_count
 
 

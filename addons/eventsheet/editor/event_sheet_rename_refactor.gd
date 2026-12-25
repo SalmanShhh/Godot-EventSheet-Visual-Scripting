@@ -2,9 +2,7 @@
 class_name EventSheetRenameRefactor
 extends RefCounted
 # Rename refactoring across the whole sheet model. Two surfaces, bundled because both are "renaming":
-#  - the regex whole-word VARIABLE rename (rename_variable_references + its row / param / template
-#    walkers) which rewrites every embedded GDScript surface (ACE params, code blocks, pick-filter
-#    expressions) so a variable rename never silently breaks compiled code; called by the variables tree.
+#  - rename_variable_references, the uses of a variable whose declaration the variables tree just renamed.
 #  - the "Rename Everywhere" writer (rename_everywhere) which renames a symbol via the EventSheetRefactor
 #    core in the open sheet AND every project sheet that includes it (rename_in_includers). The window
 #    in front of it is the rename receipt (dock/rename_receipt.gd), for a variable and a function alike;
@@ -23,109 +21,12 @@ func init(dock: Control) -> void:
 	_dock = dock
 
 
-## Whole-word renames a variable across everything that embeds GDScript text - ACE params, GDScript
-## blocks (class-level, in-flow, function bodies), and pick-filter expressions - so a rename never
-## silently breaks compiled code (event-sheet-style refactor safety). Returns the number of replacements.
-## Call inside the same undoable edit as the rename.
+## Renames a variable everywhere the sheet uses it, so a rename never silently breaks compiled code.
+## Returns the number of replacements. Call inside the same undoable edit as the rename.
 func rename_variable_references(old_name: String, new_name: String) -> int:
 	if old_name.is_empty() or old_name == new_name or _dock._current_sheet == null:
 		return 0
-	var regex: RegEx = RegEx.new()
-	if regex.compile("\\b%s\\b" % old_name) != OK:  # names are sanitized identifiers - regex-safe
-		return 0
-	var counter: Dictionary = {"count": 0}
-	_rename_in_rows(_dock._current_sheet.events, regex, new_name, counter)
-	for function_resource: Variant in _dock._current_sheet.functions:
-		if function_resource is EventFunction:
-			var function_rows: Array = (function_resource as EventFunction).events if not (function_resource as EventFunction).events.is_empty() else (function_resource as EventFunction).rows
-			_rename_in_rows(function_rows, regex, new_name, counter)
-	return int(counter.get("count", 0))
-
-
-func _rename_in_rows(rows: Array, regex: RegEx, new_name: String, counter: Dictionary) -> void:
-	for row: Variant in rows:
-		if row is RawCodeRow:
-			(row as RawCodeRow).code = _regex_rename(regex, (row as RawCodeRow).code, new_name, counter)
-		elif row is EventGroup:
-			var group: EventGroup = row as EventGroup
-			_rename_in_rows(group.events if not group.events.is_empty() else group.rows, regex, new_name, counter)
-		elif row is InnerClassRow and (row as InnerClassRow).body != null:
-			# A class written inside the file: its body's rows and its functions' rows.
-			var inner_body: EventSheetResource = (row as InnerClassRow).body
-			_rename_in_rows(inner_body.events, regex, new_name, counter)
-			for inner_function: Variant in inner_body.functions:
-				if inner_function is EventFunction:
-					_rename_in_rows((inner_function as EventFunction).events, regex, new_name, counter)
-		elif row is EventRow:
-			var event_row: EventRow = row as EventRow
-			if event_row.trigger != null:
-				_rename_in_params(event_row.trigger, regex, new_name, counter)
-			for condition: Variant in event_row.conditions:
-				if condition is ACECondition:
-					_rename_in_params(condition, regex, new_name, counter)
-			for action: Variant in event_row.actions:
-				if action is ACEAction:
-					_rename_in_params(action, regex, new_name, counter)
-				elif action is RawCodeRow:
-					(action as RawCodeRow).code = _regex_rename(regex, (action as RawCodeRow).code, new_name, counter)
-				elif action is CollectionDeclRow:
-					(action as CollectionDeclRow).rewrite_text(func(text: String) -> String:
-						return _regex_rename(regex, text, new_name, counter))
-			for pick: Variant in event_row.pick_filters:
-				if pick is PickFilter:
-					(pick as PickFilter).collection_value = _regex_rename(regex, (pick as PickFilter).collection_value, new_name, counter)
-					(pick as PickFilter).predicate_expression = _regex_rename(regex, (pick as PickFilter).predicate_expression, new_name, counter)
-			if not event_row.with_node_target.is_empty():
-				event_row.with_node_target = _regex_rename(regex, event_row.with_node_target, new_name, counter)
-			_rename_in_rows(event_row.sub_events, regex, new_name, counter)
-
-
-## String params hold GDScript expressions / variable references - rename inside them. Baked codegen
-## templates can embed the variable too, but their {placeholder} tokens must never be touched (they're
-## param names, not variables).
-func _rename_in_params(ace: Resource, regex: RegEx, new_name: String, counter: Dictionary) -> void:
-	var params: Dictionary = ace.get("params")
-	for key: Variant in params.keys():
-		if params[key] is String:
-			params[key] = _regex_rename(regex, params[key], new_name, counter)
-	var template: String = str(ace.get("codegen_template"))
-	if not template.is_empty():
-		ace.set("codegen_template", _rename_in_template(template, regex, new_name, counter))
-	# The lines a value was written over follow the value, so the renamed row keeps its line breaks.
-	if ace is ACEAction:
-		var written: Dictionary = (ace as ACEAction).written_params
-		for written_id: Variant in written.keys():
-			written[written_id] = EventForgeValueLines.rewritten(written[written_id], func(text: String) -> String:
-				return regex.sub(text, new_name, true))
-
-
-## Renames only OUTSIDE {placeholder} segments of a codegen template.
-func _rename_in_template(template: String, regex: RegEx, new_name: String, counter: Dictionary) -> String:
-	var output: String = ""
-	var cursor: int = 0
-	while cursor < template.length():
-		var open_brace: int = template.find("{", cursor)
-		if open_brace == -1:
-			output += _regex_rename(regex, template.substr(cursor), new_name, counter)
-			break
-		var close: int = template.find("}", open_brace)
-		if close == -1:
-			output += _regex_rename(regex, template.substr(cursor), new_name, counter)
-			break
-		output += _regex_rename(regex, template.substr(cursor, open_brace - cursor), new_name, counter)
-		output += template.substr(open_brace, close - open_brace + 1)
-		cursor = close + 1
-	return output
-
-
-func _regex_rename(regex: RegEx, text: String, new_name: String, counter: Dictionary) -> String:
-	if text.is_empty():
-		return text
-	var hits: int = regex.search_all(text).size()
-	if hits == 0:
-		return text
-	counter["count"] = int(counter.get("count", 0)) + hits
-	return regex.sub(text, new_name, true)
+	return EventSheetRefactor.rename_symbol(_dock._current_sheet, old_name, new_name, true)
 
 
 ## The full rename: validate, undoably rewrite the open sheet, then rewrite + save every project sheet
@@ -140,12 +41,14 @@ func rename_everywhere(old_name: String, new_name: String, also: Callable = Call
 	if not problem.is_empty():
 		_dock._set_status(problem, true)
 		return false
-	var moved: Array[int] = [0]
+	var moved: Array[int] = [0, 0]
 	# The scenes that store a value for an exported variable go with it, in this same undo step.
 	var scenes: Dictionary = load(SCENE_VALUES_PATH).stored_for(_dock, old_name, new_name)
 	var renamed: bool = _dock._perform_undoable_sheet_edit(
 		EventSheetL10n.translate("Rename %s") % old_name, func() -> bool:
-			moved[0] = EventSheetRefactor.rename_symbol(_dock._current_sheet, old_name, new_name, true)
+			var renaming: Dictionary = EventSheetRefactor.rename_member(_dock._current_sheet, old_name, new_name)
+			moved[0] = int(renaming["count"])
+			moved[1] = int(renaming["left"])
 			if moved[0] > 0 and also.is_valid():
 				also.call()
 			return moved[0] > 0, scenes.get("edits", {}).merged(other_files))
@@ -165,7 +68,7 @@ func rename_everywhere(old_name: String, new_name: String, also: Callable = Call
 	_last_done["callers"] = callers
 	_last_done["undone"] = other_files.keys()
 	var scene_tail: String = load(SCENE_VALUES_PATH).status_tail(scenes)
-	_dock._set_status(done_text(moved[0], touched) + ("" if scene_tail.is_empty() else " " + scene_tail) + ("" if callers.is_empty() else " " + EventSheetL10n.translate(
+	_dock._set_status(done_text(moved[0], touched) + left_text(old_name, moved[1]) + ("" if scene_tail.is_empty() else " " + scene_tail) + ("" if callers.is_empty() else " " + EventSheetL10n.translate(
 		"Hand-written code was not changed - check these, which call %s by that name: %s") % [
 			old_name, ", ".join(callers)]))
 	return true
@@ -189,6 +92,11 @@ static func done_text(moved: int, touched: PackedStringArray) -> String:
 		return EventSheetL10n.translate("%d row(s) renamed - one Ctrl+Z takes all of it back.") % moved
 	return EventSheetL10n.translate("%d row(s) renamed - one Ctrl+Z takes back this sheet's rows. Also written and saved, which Ctrl+Z does not undo: %s.") % [
 		moved, ", ".join(touched)]
+
+
+## What the status line adds when uses of the name were left as they are, "" when none were.
+static func left_text(old_name: String, left: int) -> String:
+	return "" if left <= 0 else " " + EventSheetL10n.translate("Left as they are: %d use(s) of %s on other objects or in quotes.") % [left, old_name]
 
 
 ## The receipt after the rename: what happened, and the places it happened in. The last rename's

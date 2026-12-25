@@ -12169,6 +12169,11 @@ Accepts any kind of value.,모든 종류의 값을 받습니다.
 "A colour, like #ff8800.",#ff8800 같은 색.
 Not renamed in %s: check the calls to %s() there.,%s에서는 이름을 바꾸지 않았습니다. 그곳의 %s() 호출을 확인하세요.
 Unsaved changes in its tab: not changed,탭에 저장하지 않은 변경이 있어 바꾸지 않음
-"Ctrl+Z undoes it, the other files included. A tab with unsaved changes is renamed and stays unsaved.",Ctrl+Z로 다른 파일까지 되돌립니다. 저장하지 않은 변경이 있는 탭은 이름이 바뀌고 저장하지 않은 상태로 남습니다.
+"Ctrl+Z undoes it, except in a tab with unsaved changes.",Ctrl+Z로 되돌립니다. 저장하지 않은 변경이 있는 탭은 되돌리지 않습니다.
 Allow typing above the max,최댓값보다 큰 입력 허용
 Allow typing below the min,최솟값보다 작은 입력 허용
+Left as they are: %d use(s) of %s on other objects or in quotes.,그대로 둠: %d곳(다른 오브젝트의 %s 또는 따옴표 안).
+"Left as it is, not this one: %s","그대로 둠, 이것이 아님: %s"
+not changed: not UTF-8 text,변경 안 함: UTF-8 텍스트가 아님
+%s - Ctrl+Z will not undo it (unsaved tab),%s - Ctrl+Z로 되돌릴 수 없음(저장 안 된 탭)
+Ctrl+Z will not undo it in %s (unsaved tab).,%s에서는 Ctrl+Z로 되돌릴 수 없습니다(저장 안 된 탭).

@@ -194,6 +194,9 @@ func init_dialog(parent_node: Node) -> void:
 	_button_row = _plain.row(grid, "Inspector button", _tool_button_edit,
 		EventSheetL10n.translate("Puts a clickable button on this node's Inspector panel, labelled with whatever you type here. Pressing it runs this function right there in the editor. Leave it empty (the usual case) and no button appears."))
 	_button_note = _plain.note(_button_row)
+	# A line that comes or goes takes its height with it, so no gap stays where it was.
+	for line: Control in [_button_note, _problem_label]:
+		line.visibility_changed.connect(func() -> void: _plain.refit.call_deferred(_dialog))
 
 	_preview_signature = _plain.code_line()
 	_plain.row(grid, "Code", _preview_signature)

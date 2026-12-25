@@ -17,7 +17,7 @@ extends RefCounted
 #
 # ARGUMENTS ARE THE HONEST LIMIT. A verb with parameters is inlined by RENAMING each parameter to
 # the expression the call passes - and only a plain identifier can be renamed safely, because the
-# rename is EventSheetRefactor.rename_symbol, the same whole-word rewrite "Rename Everywhere…"
+# rename is EventSheetRefactor.rename_local, the same whole-word rewrite "Rename Everywhere…"
 # runs. A call passing `speed * 2` would need real expression substitution to stay correct, so it
 # is refused with the reason rather than inlined into something that reads right and runs wrong.
 # The renames run through the two-phase sentinel dance Paste Special uses, so swapping two
@@ -164,8 +164,7 @@ static func summary(function_name: String, sites: int, rows: int) -> String:
 
 
 ## A deep copy of the verb's body actions with each parameter renamed to the argument the call
-## passes. The rename runs on a TEMPORARY sheet holding just those rows, which is what lets the
-## shipped rename_symbol (params, templates, raw code and pick filters in one pass) do the work.
+## passes, by the shipped rename_local (params, raw code and pick filters in one pass).
 static func _bound_body_copy(function: EventFunction, call_action: ACEAction) -> Array[Resource]:
 	var copies: Array[Resource] = []
 	for action: Variant in body_actions(function):
@@ -178,16 +177,12 @@ static func _bound_body_copy(function: EventFunction, call_action: ACEAction) ->
 		return copies
 	var carrier: EventRow = EventRow.new()
 	carrier.actions = copies
-	var staging: EventSheetResource = EventSheetResource.new()
-	var staging_rows: Array[Resource] = [carrier]
-	staging.events = staging_rows
-	# String literals are left alone (the fourth argument): this is a VALUE substitution, not the
-	# author renaming a concept, so a body that prints "who is out" keeps printing "who is out"
-	# after `who` is bound to the argument the call passed.
+	# A VALUE substitution, not the author renaming a concept: a body that prints "who is out" keeps
+	# printing "who is out" after `who` is bound to the argument the call passed.
 	for index: int in range(pairs.size()):
-		EventSheetRefactor.rename_symbol(staging, str((pairs[index] as Array)[0]), _PARAM_SENTINEL % index, true)
+		EventSheetRefactor.rename_local([carrier], str((pairs[index] as Array)[0]), _PARAM_SENTINEL % index)
 	for index: int in range(pairs.size()):
-		EventSheetRefactor.rename_symbol(staging, _PARAM_SENTINEL % index, str((pairs[index] as Array)[1]), true)
+		EventSheetRefactor.rename_local([carrier], _PARAM_SENTINEL % index, str((pairs[index] as Array)[1]))
 	return carrier.actions
 
 
