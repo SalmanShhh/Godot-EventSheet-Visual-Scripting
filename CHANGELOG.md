@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Removed: a Settings tick that did nothing
+
+- "Show the Start window when nothing is open" had no effect. The Start window opens from Sheet > Start page.
+
 ### Fixed: Rename and a new class name
 
 - Text inside quotes is left alone.

@@ -8,7 +8,6 @@ extends RefCounted
 
 const LOOKUP_MODES: Array[String] = ["", "path", "guarded"]
 const CODE_PANEL_SETTING := "eventsheets/editor/open_code_panel_by_default"
-const START_WINDOW_PATH := "res://addons/eventsheet/editor/dock/start_page.gd"
 const EVENTSHEETS_API_PATH := "res://addons/eventsheet/api/eventsheets.gd"
 
 
@@ -32,13 +31,6 @@ static func build(dock: Object) -> VBoxContainer:
 		if Engine.is_editor_hint():
 			ProjectSettings.save())
 	page.add_child(code_panel)
-	var start: CheckBox = CheckBox.new()
-	start.name = "StartWindow"
-	start.text = EventSheetL10n.translate("Show the Start window when nothing is open")
-	start.tooltip_text = EventSheetL10n.translate("The Start window is always in the Sheet menu, under Start page.")
-	start.button_pressed = load(START_WINDOW_PATH).opens_on_startup()
-	start.toggled.connect(func(on: bool) -> void: load(START_WINDOW_PATH).set_opens_on_startup(on))
-	page.add_child(start)
 	var lookups: OptionButton = OptionButton.new()
 	lookups.name = "BehaviourLookups"
 	for words: String in ["Automatic", "$Name", "get_node_or_null"]:
