@@ -107,7 +107,7 @@ static func server_info() -> Dictionary:
 ## written back as `1.0` for a request sent as `1`; a whole number goes back whole.
 static func request_id(message: Dictionary) -> Variant:
 	var id: Variant = message.get("id")
-	if id is float and is_equal_approx(float(id), floorf(float(id))) and absf(float(id)) < 9.0e15:
+	if id is float and float(id) == floorf(float(id)) and absf(float(id)) <= 9007199254740992.0:
 		return int(id)
 	return id
 
@@ -151,7 +151,7 @@ static func _error(message: Dictionary, code: int, error_text: String) -> Dictio
 
 
 static func tool_descriptors() -> Array:
-	var path_property: Dictionary = {"type": "string", "description": "res:// path to the sheet (.tres or .gd)"}
+	var path_property: Dictionary = {"type": "string", "description": "path to the sheet (.tres or .gd) in this project, as in res://player.gd"}
 	var row_property: Dictionary = {"type": "string", "description": "a row address from read_sheet, e.g. \"3\", \"3/0\", or \"fn:take_damage/0\" inside a function"}
 	var parent_property: Dictionary = {"type": "string", "description": "address of the event, group or function (\"fn:name\") to insert into; omit for the top level"}
 	var position_property: Dictionary = {"type": "integer", "description": "index among that level's rows; omit to append"}
@@ -210,11 +210,13 @@ static func tool_descriptors() -> Array:
 		{
 			"name": "variable_properties",
 			"description": "Read a variable's export options (exported, export_hint, options, attributes such as group/range/tooltip, description); pass set to change them.",
-			"inputSchema": {"type": "object", "properties": {"path": path_property, "name": {"type": "string"}, "set": {"type": "object", "description": "fields to change: exported, export_hint, options, attributes, description"}}, "required": ["path", "name"]}
+			"inputSchema": {"type": "object", "properties": {"path": path_property, "name": {"type": "string"}, "set": {"type": "object", "description": "fields to change: exported, export_hint, options, attributes, description", "properties": {
+				"exported": {"type": "boolean"}, "export_hint": {"type": "string"}, "options": {"type": "array", "items": {"type": "string"}},
+				"attributes": {"type": "object"}, "description": {"type": "string"}}}}, "required": ["path", "name"]}
 		},
 		{
 			"name": "rename",
-			"description": "Rename a variable or function across the sheet: its declaration and every place the sheet names it.",
+			"description": "Rename a variable or function across the sheet: its declaration and every place the sheet names it. A use on another object (player.speed) is left as it is and counted in left; left_note names those rows. Refused when a function that uses the name has the new one as a parameter or variable of its own.",
 			"inputSchema": {"type": "object", "properties": {"path": path_property, "from": {"type": "string"}, "to": {"type": "string"}}, "required": ["path", "from", "to"]}
 		},
 		{

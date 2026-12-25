@@ -16,6 +16,17 @@ What changed in the build you have installed (v0.21.0), in the words the release
 - The count at the bottom right includes the rows drawn red, so it never says No problems beside a broken row. \"Fix its errors first\" has a button that goes to the first one.
 - Godot could close when a button of a message or of the Attach window played or saved the scene: the message was freed while its button was still being answered. It is freed afterwards now.
 
+### Fixed: an AI assistant's calls are read once, and a rename keeps its meaning
+
+- A script is known by one path. Sent as its full path on the disk, without `res://` or in other letters, a script with a `class_name` could be saved in a state Godot does not load, and with the editor open it opened a second tab. Files outside the project are no longer read or written.
+- `rename` refuses a name that a function using the old one has as a parameter, a variable, a loop variable or a lambda's parameter: `health -= amount` became `amount -= amount`. When a name is used but not renamed, as in `player.speed`, the answer says so with its rows. It used to say the name was not on the sheet.
+- A null or a value of the wrong kind is refused by the argument's name. It used to answer `{}` as a success, and on a stored sheet it could drop a variable's export.
+- With the editor open, request ids and error codes stay whole numbers (`1`, not `1.0`), which strict clients need.
+
+### Fixed: `not bag.is_empty()` no longer reads as \"bag hit something\"
+
+- The ray's words stay on a variable the script keeps a ray's answer in. On a list, a text or a dictionary the row is the emptiness question, inverted.
+
 ### Fixed: an AI assistant's GDScript becomes events, joined to the trigger that is there
 
 - A whole function sent to the MCP server is read as if it stood in the script. `func _process(delta: float) -> void:` becomes events without an `extends` line; it used to become one code block.

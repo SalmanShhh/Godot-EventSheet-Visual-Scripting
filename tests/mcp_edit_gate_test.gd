@@ -9,6 +9,7 @@ class_name McpEditGateTest
 extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
+const ARGUMENTS := preload("res://addons/eventsheet/mcp/mcp_arguments.gd")
 const LOAD_CHECK := preload("res://addons/eventsheet/mcp/mcp_load_check.gd")
 const STATEMENTS := preload("res://addons/eventsheet/mcp/mcp_statements.gd")
 
@@ -69,6 +70,7 @@ class OneTab:
 
 
 static func run() -> bool:
+	ARGUMENTS.user_files_allowed = true
 	var server: EventSheetMCPServer = EventSheetMCPServer.new()
 	var all_passed: bool = _check_reading_statements()
 	all_passed = _check_load_check() and all_passed
@@ -78,6 +80,7 @@ static func run() -> bool:
 	all_passed = _check_already_broken(server) and all_passed
 	all_passed = _check_stored_sheet(server) and all_passed
 	all_passed = _check_live(server) and all_passed
+	ARGUMENTS.user_files_allowed = false
 	return all_passed
 
 

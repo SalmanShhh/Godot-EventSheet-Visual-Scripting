@@ -105,8 +105,24 @@ func _answer(line: String, parsed: Variant) -> void:
 	else:
 		var refused: String = file_edit_refusal(message, _live and _editor_listening())
 		response = _serve(message) if refused.is_empty() else PROTOCOL.seal(message, PROTOCOL.tool_error(message, refused))
-	if response is Dictionary:
-		printraw(JSON.stringify(response) + "\n")
+	var written: String = answer_text(response)
+	if not written.is_empty():
+		printraw(written + "\n")
+
+
+## What goes to the client for one answer, or "" for none. The editor's comes as text and goes on as that
+## text: read and written again, every whole number in it, the request's id first, would become `1.0`.
+static func answer_text(response: Variant) -> String:
+	if response is String:
+		return response
+	return JSON.stringify(response) if response is Dictionary else ""
+
+
+## What goes on to the client of a line the editor answered: the line itself, or "" when it is not a
+## whole object. It is read only to know that: written out again, every whole number in it would come
+## out as a decimal.
+static func relayed(line: String) -> String:
+	return line if JSON.parse_string(line) is Dictionary else ""
 
 
 ## Why an edit must not be served from the files, or "": when an editor is listening for this project
@@ -199,16 +215,17 @@ func _join(text: String) -> StreamPeerTCP:
 	return peer
 
 
-## One message through the editor. A message that expects no reply (a notification) gets none. If the
-## editor goes away mid-call, that call is answered with an error saying so and the files serve every
-## call after it - re-running the call on the files could do twice what the editor already did.
+## One message through the editor, answered with the editor's own line. A message that expects no reply
+## (a notification) gets none. If the editor goes away mid-call, that call is answered with an error
+## saying so and the files serve every call after it - re-running the call on the files could do twice
+## what the editor already did.
 func _relay(message: Dictionary, line: String) -> Variant:
 	_link.put_data((line + "\n").to_utf8_buffer())
 	var expects_reply: bool = message.has("id") and not str(message.get("method", "")).begins_with("notifications/")
 	if not expects_reply:
 		return null
-	var reply: Variant = JSON.parse_string(_read_line(_link, REPLY_WAIT_MSEC))
-	if reply is Dictionary:
+	var reply: String = relayed(_read_line(_link, REPLY_WAIT_MSEC))
+	if not reply.is_empty():
 		return reply
 	_link.disconnect_from_host()
 	_link = null

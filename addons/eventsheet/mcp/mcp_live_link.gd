@@ -188,7 +188,10 @@ func _open_for_edit(message: Dictionary) -> String:
 	var params: Dictionary = message.get("params", {}) if message.get("params") is Dictionary else {}
 	if not load(SERVER_PATH).edits_sheet(str(params.get("name", ""))):
 		return ""
-	var arguments: Dictionary = params.get("arguments", {}) if params.get("arguments") is Dictionary else {}
+	var read: Dictionary = load(SERVER_PATH).ARGUMENTS.of(params)
+	if read.has("error"):
+		return read["error"]
+	var arguments: Dictionary = read["arguments"]
 	if bool(arguments.get("dry_run", false)):
 		return ""
 	var path: String = str(arguments.get("path", ""))

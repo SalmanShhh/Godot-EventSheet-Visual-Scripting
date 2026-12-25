@@ -10,6 +10,7 @@ extends RefCounted
 
 
 const SUPPORT := preload("res://tests/support.gd")
+const ARGUMENTS := preload("res://addons/eventsheet/mcp/mcp_arguments.gd")
 const LIVE_LINK := preload("res://addons/eventsheet/mcp/mcp_live_link.gd")
 
 const TOOL_NAMES: Array = ["list_sheets", "read_sheet", "list_aces", "compile_sheet", "lint_block",
@@ -50,6 +51,7 @@ class FakeEditor:
 
 
 static func run() -> bool:
+	ARGUMENTS.user_files_allowed = true
 	var all_passed: bool = true
 	var server: EventSheetMCPServer = EventSheetMCPServer.new()
 
@@ -147,6 +149,7 @@ static func run() -> bool:
 	all_passed = _check_relay_refusal() and all_passed
 	all_passed = _check_live_link_on_a_dock() and all_passed
 	all_passed = _check_live_link_socket(fixture_path) and all_passed
+	ARGUMENTS.user_files_allowed = false
 	return all_passed
 
 
@@ -163,6 +166,8 @@ static func _check_stdio_framing() -> bool:
 	])
 	var answered: Dictionary = EventSheetMCPServer.new().handle_message(JSON.parse_string("{\"jsonrpc\": \"2.0\", \"id\": 4, \"method\": \"ping\"}"))
 	all_passed = _check("a whole-number id is answered whole", JSON.stringify(answered.get("id")), "4") and all_passed
+	all_passed = _check("so is the largest one JSON keeps whole", JSON.stringify(EventSheetMCPServer.request_id(JSON.parse_string("{\"id\": 9007199254740991}"))), "9007199254740991") and all_passed
+	all_passed = _check("half a number stays half", EventSheetMCPServer.request_id({"id": 1.5}), 1.5) and all_passed
 	all_passed = _check("a string id is answered as it was sent", EventSheetMCPServer.request_id({"id": "abc"}), "abc") and all_passed
 	return all_passed
 
@@ -226,7 +231,7 @@ static func _check_script_writes(server: EventSheetMCPServer) -> bool:
 		var last: RawCodeRow = RawCodeRow.new()
 		last.code = ""
 		sheet.events.append(last)
-		return {})
+		return {"probe": true})
 	var written: String = FileAccess.get_file_as_string(SCRIPT_PATH)
 	all_passed = _check("whatever the edit wrote saves back byte for byte",
 		outcome.has("error") or EventSheets.round_trips(written), true) and all_passed
@@ -361,7 +366,15 @@ static func _check_live_link_socket(fixture_path: String) -> bool:
 	var client: StreamPeerTCP = _client(link, int(details.get("port", 0)))
 	client.put_data((JSON.stringify({"token": str(details.get("token", ""))}) + "\n").to_utf8_buffer())
 	client.put_data((JSON.stringify({"jsonrpc": "2.0", "id": 7, "method": "tools/list"}) + "\n").to_utf8_buffer())
-	var replies: Array = _replies(link, client, 2)
+	var texts: Array = []
+	var replies: Array = _replies(link, client, 2, texts)
+	var relay: Script = load("res://addons/eventsheet/mcp/run_mcp_server.gd")
+	all_passed = _check("the editor's line goes to the client as it came",
+		relay.call("answer_text", relay.call("relayed", texts[1] if texts.size() > 1 else "")), texts[1] if texts.size() > 1 else "none") and all_passed
+	all_passed = _check("with every number as it was written", relay.call("relayed", "{\"id\": 9007199254740991, \"error\": {\"code\": -32601}}"), "{\"id\": 9007199254740991, \"error\": {\"code\": -32601}}") and all_passed
+	all_passed = _check("half a line is no answer", relay.call("relayed", "{\"id\": 7,"), "") and all_passed
+	all_passed = _check("with the id as it was sent", str(texts[1] if texts.size() > 1 else "").contains("\"id\":7,"), true) and all_passed
+	all_passed = _check("a notification has no answer to send", relay.call("answer_text", null), "") and all_passed
 	all_passed = _check("the token is answered with linked", replies[0] if replies.size() > 0 else {}, {"linked": true}) and all_passed
 	all_passed = _check("then the call is answered with the same tools",
 		(((replies[1] as Dictionary).get("result", {}) as Dictionary).get("tools", []) as Array).size() if replies.size() > 1 else 0, 14) and all_passed
@@ -458,7 +471,7 @@ static func _pump(link: Node, peer: StreamPeerTCP, frames: int) -> void:
 		OS.delay_msec(5)
 
 
-static func _replies(link: Node, peer: StreamPeerTCP, count: int) -> Array:
+static func _replies(link: Node, peer: StreamPeerTCP, count: int, texts: Array = []) -> Array:
 	var text: String = ""
 	var replies: Array = []
 	for attempt: int in range(400):
@@ -467,7 +480,8 @@ static func _replies(link: Node, peer: StreamPeerTCP, count: int) -> Array:
 		if available > 0:
 			text += (peer.get_data(available)[1] as PackedByteArray).get_string_from_utf8()
 		while text.contains("\n"):
-			replies.append(JSON.parse_string(text.get_slice("\n", 0)))
+			texts.append(text.get_slice("\n", 0))
+			replies.append(JSON.parse_string(texts[texts.size() - 1]))
 			text = text.substr(text.find("\n") + 1)
 		if replies.size() >= count:
 			break

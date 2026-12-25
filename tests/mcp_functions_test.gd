@@ -8,6 +8,7 @@ class_name McpFunctionsTest
 extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
+const ARGUMENTS := preload("res://addons/eventsheet/mcp/mcp_arguments.gd")
 const TEST_NAME := "mcp_functions_test"
 
 const HEAD := """extends CharacterBody2D
@@ -56,6 +57,7 @@ const CONNECT := "\t$Timer.timeout.connect(_on_timer_timeout)\n"
 
 
 static func run() -> bool:
+	ARGUMENTS.user_files_allowed = true
 	var server: EventSheetMCPServer = EventSheetMCPServer.new()
 	var all_passed: bool = _check_new_functions(server)
 	all_passed = _check_joining(server) and all_passed
@@ -65,6 +67,7 @@ static func run() -> bool:
 	all_passed = _check_refusals(server) and all_passed
 	all_passed = _check_answers(server) and all_passed
 	all_passed = _check_stored_and_live(server) and all_passed
+	ARGUMENTS.user_files_allowed = false
 	return all_passed
 
 

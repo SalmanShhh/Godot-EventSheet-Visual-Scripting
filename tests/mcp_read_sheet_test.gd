@@ -9,6 +9,7 @@ class_name McpReadSheetTest
 extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
+const ARGUMENTS := preload("res://addons/eventsheet/mcp/mcp_arguments.gd")
 const SHEET_READ := preload("res://addons/eventsheet/mcp/mcp_sheet_read.gd")
 
 const SCRIPT := """extends Node2D
@@ -41,9 +42,11 @@ func take_damage(amount: int) -> int:
 
 
 static func run() -> bool:
+	ARGUMENTS.user_files_allowed = true
 	var all_passed: bool = _check_every_property_answered()
 	all_passed = _check_reading() and all_passed
 	all_passed = _check_editing_function_rows() and all_passed
+	ARGUMENTS.user_files_allowed = false
 	return all_passed
 
 

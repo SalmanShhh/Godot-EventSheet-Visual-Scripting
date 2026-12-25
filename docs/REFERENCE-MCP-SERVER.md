@@ -70,7 +70,9 @@ Notes:
 
 ## 3. Tool Reference
 
-Every tool that takes a `path` accepts a `.tres` sheet or a `.gd` script.
+Every tool that takes a `path` accepts a `.tres` sheet or a `.gd` script of the project. `res://player.gd`, `player.gd` and the file's full path on the disk all name the same file. A path outside the project is refused.
+
+An optional argument sent as `null` counts as left out. `"true"`, `"false"` and whole numbers sent as text are read as what they say. Any other value of the wrong kind is refused, and the answer names the argument.
 
 | Tool | What it does |
 | --- | --- |
@@ -84,7 +86,7 @@ Every tool that takes a `path` accepts a `.tres` sheet or a `.gd` script.
 | `delete_row {path, row}` | Deletes one row and every row under it. An If whose Else or Else If follows is refused: delete the branches first, from the last one up. |
 | `comment {path, text, row?, parent?, position?}` | Adds a comment row (placed like `apply_snippet`), or with `row`, rewrites that comment's text. |
 | `variable_properties {path, name, set?}` | Reads a variable's export options - `exported`, `export_hint` (an annotation such as `@export_range(0, 10)`), `options` (a combo's values), `attributes` (Inspector group, subgroup, range, tooltip and the rest) and `description`. `set` changes any of those fields. A `.gd` sheet's variables are rows; a `.tres` sheet's variable table is answered too. |
-| `rename {path, from, to}` | Renames a variable or function across the sheet - its declaration and every place the sheet names it. A name already taken is refused. |
+| `rename {path, from, to}` | Renames a variable or function across the sheet - its declaration and every place the sheet names it. A name already taken is refused, and so is one that a function using the old name has as a parameter or a variable of its own. A use on another object (`player.speed`) or in quotes stays as it is: `left` counts those and `left_note` names them with their rows. |
 | `explain {path, line}` | Which row one line of a `.gd` file becomes when the file opens as a sheet: its `row` address, `kind` and the `lines` it is written on. A file that does not save back byte for byte is told so, because its line numbers no longer map. Reads the file on disk. |
 | `verify {paths?}` | The standing-contract checks the command-line gate runs: each file parses, opens as a sheet and saves back byte for byte, holds no doubled baked local, and has no migration row waiting on a person. Returns `passed`, each failure, and the verdict line. Name the files you changed - with no paths it reads the whole project, which is slow. Read-only. |
 | `run_doctor` | The Project Doctor health audit over every sheet: stale generated outputs, compile failures, debug residue, wiring gaps, vocabulary hygiene - plus any pack-registered checks. Returns findings (`{severity, check, path, message}`) and error/warning/info counts. Read-only. |
@@ -99,7 +101,7 @@ A function's body is addressed from its name: `"fn:take_damage"` is the function
 | --- | --- |
 | `else` | `"else"` or `"else_if"`: the event continues the If above it. |
 | `condition_mode: "or"` | Any one condition is enough. Without it, all of them must hold. |
-| `negated`, `enabled: false` | A condition that is inverted, or a condition or action that is switched off. A condition written as `not x` carries the `not` in its parameters instead. |
+| `negated`, `enabled: false` | A condition that is inverted, or a condition or action that is switched off. A condition written as `not x` mostly carries the `not` in its parameters instead. |
 | `picks` | What a loop or pick goes over (`collection_value`, `iterator_name`, its own filters). `pick_filters` is how many there are. |
 | `local_variables`, `comment`, `with_node_target` | The event's own variables, its comment, and the node its rows act on. |
 | `trigger.params`, `trigger.source`, `trigger.args` | What the trigger is given, the node it is connected from, and the handler's arguments. |
@@ -184,7 +186,7 @@ It works by toggling a **marker file** (`user://eventsheets_mcp_disabled`) that 
   - the bytes about to be written open as a sheet and save back byte for byte themselves.
 - A `.gd` still holding merge conflict markers, marked to stay code, or not saved as UTF-8 text is never edited.
 - Every file write keeps the previous bytes in the backup ring first (Tools → Sheet Backups…).
-- The server only sees the project it was launched with (`--path`), and the editor link answers only on `127.0.0.1`, to a caller holding the key in the project's user folder.
+- The server only sees the project it was launched with (`--path`): a path outside it is neither read nor written. The editor link answers only on `127.0.0.1`, to a caller holding the key in the project's user folder.
 
 ---
 
@@ -192,6 +194,8 @@ It works by toggling a **marker file** (`user://eventsheets_mcp_disabled`) that 
 
 - `addons/eventsheet/mcp/mcp_server.gd` - transport-free server core (`handle_message(Dictionary) -> Variant`) and the tools, covered by `tests/mcp_server_test.gd`.
 - `addons/eventsheet/mcp/mcp_protocol.gd` - the handshake, the per-request protocol and the tool list, answered without loading the compiler.
+- `addons/eventsheet/mcp/mcp_arguments.gd` - checks a call's arguments against the tool's own schema, and turns every path into its one `res://` spelling.
+- `addons/eventsheet/mcp/mcp_renames.gd` - what a rename would reach, and why it is refused.
 - `addons/eventsheet/mcp/mcp_ace_list.gd` - what `list_aces` answers.
 - `addons/eventsheet/mcp/mcp_sheet_read.gd` and `mcp_row_words.gd` - what `read_sheet` says about a row, and the sheet's own words for it.
 - `addons/eventsheet/mcp/mcp_row_edits.gd` - row addresses, and the insert / replace / delete edits on a sheet.

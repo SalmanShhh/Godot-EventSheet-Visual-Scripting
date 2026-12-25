@@ -506,6 +506,67 @@ func _text_reads_as(plain: String, at: int) -> int:
 	return 2
 
 
+## After look(): the functions that use the member by its bare name and have the new name as a parameter, a
+## variable, a loop variable or a lambda's parameter of their own. Renamed, those uses would say that one,
+## and Godot would load it. A variable whose own `set` or `get` does so is named too.
+func taken_in() -> PackedStringArray:
+	var script: String = str(echo.get("output", ""))
+	var plain: String = str(read(script)["plain"])
+	var taken: PackedStringArray = PackedStringArray()
+	for at: int in uses(script, true)["mine"]:
+		var before: int = _before(plain, at)
+		if plain.substr(at, old_name.length()) != old_name or (before >= 0 and plain[before] == "."):
+			continue
+		if _word_ending_at(plain, before) in ["var", "const", "func", "signal"]:
+			continue
+		var scope: Dictionary = _scope_at(at)
+		var is_function: bool = scope.has("around") and not scope.has("base")
+		var code: String = plain.substr(int(scope["start"]), int(scope["end"]) - int(scope["start"])) if is_function \
+			else _member_at(plain, at, scope)
+		var declared: Dictionary = {"mine": {}}
+		_declare(declared, code)
+		if not (declared["mine"] as Dictionary).has(new_name) and (is_function
+				or _re("\\bset[ \\t]*\\([ \\t]*%s\\b[^\\n]*\\)[ \\t]*:" % new_name).search(code) == null):
+			continue
+		var variable: RegExMatch = _re("\\bvar[ \\t]+(\\w+)").search(code)
+		var place: String = str(scope["name"]) if is_function else "the set or get of %s" % variable.get_string(1) if variable != null else ""
+		if not place.is_empty() and not taken.has(place):
+			taken.append(place)
+	return taken
+
+
+## The whole member of the script, or of a class written in it, that `at` stands in: its first line and
+## every line under it that is further in.
+func _member_at(plain: String, at: int, scope: Dictionary) -> String:
+	var indent: String = ""
+	if scope.has("base"):
+		var first: RegExMatch = _re("\\n([ \\t]*)[^\\s]").search(plain, int(scope["start"]))
+		indent = first.get_string(1) if first != null else "\t"
+	var start: int = 0
+	for found: RegExMatch in _re("(?m)^%s[^\\s\\)\\]\\}]" % indent).search_all(plain):
+		if found.get_start() > at:
+			return plain.substr(start, found.get_start() - start)
+		start = found.get_start()
+	return plain.substr(start)
+
+
+## Every place the word stands in the code, whatever it means there.
+func named_at(code: String) -> Array:
+	return _word.search_all(str(read(code)["plain"])).map(func(found: RegExMatch) -> int: return found.get_start())
+
+
+## What the code says at `at`, with what it is said on: `player.speed`, or the word in its quotes.
+func said_at(code: String, at: int) -> String:
+	var start: int = at
+	while start > 0 and (_is_word(code[start - 1]) or code[start - 1] in [".", "$", "%", "/"]):
+		start -= 1
+	if start < at and code[start] == ".":
+		return code.substr(code.rfind("\n", at) + 1).get_slice("\n", 0).strip_edges()  # on the answer of a call
+	if start > 0 and code[start - 1] in ["\"", "'"]:
+		return "\"%s\"" % code.substr(start, at + old_name.length() - start)
+	return code.substr(start, at + old_name.length() - start)
+
+
 # -- rewriting ------------------------------------------------------------------------------------
 
 

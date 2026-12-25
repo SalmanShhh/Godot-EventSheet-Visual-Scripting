@@ -22,10 +22,12 @@ extends RefCounted
 const PROTOCOL_VERSION := "2024-11-05"
 ## The handshake, the per-request protocol and the tool list: what is answered without this file.
 const PROTOCOL := preload("res://addons/eventsheet/mcp/mcp_protocol.gd")
+const ARGUMENTS := preload("res://addons/eventsheet/mcp/mcp_arguments.gd")
 const ACE_LIST := preload("res://addons/eventsheet/mcp/mcp_ace_list.gd")
 const ROW_EDITS := preload("res://addons/eventsheet/mcp/mcp_row_edits.gd")
 const STATEMENTS := preload("res://addons/eventsheet/mcp/mcp_statements.gd")
 const FUNCTIONS := preload("res://addons/eventsheet/mcp/mcp_functions.gd")
+const RENAMES := preload("res://addons/eventsheet/mcp/mcp_renames.gd")
 const SHEET_READ := preload("res://addons/eventsheet/mcp/mcp_sheet_read.gd")
 const LOAD_CHECK := preload("res://addons/eventsheet/mcp/mcp_load_check.gd")
 ## Loaded by path: it builds rows with the canvas's builder, which only read_sheet needs.
@@ -96,7 +98,10 @@ func handle_message(message: Dictionary) -> Variant:
 
 func _handle_tool_call(message: Dictionary) -> Dictionary:
 	var params: Dictionary = message.get("params", {}) if message.get("params") is Dictionary else {}
-	var arguments: Dictionary = params.get("arguments", {}) if params.get("arguments") is Dictionary else {}
+	var read: Dictionary = ARGUMENTS.of(params)
+	if read.has("error"):
+		return PROTOCOL.tool_error(message, read["error"])
+	var arguments: Dictionary = read["arguments"]
 	var outcome: Dictionary
 	match str(params.get("name", "")):
 		"list_sheets":
@@ -129,11 +134,11 @@ func _handle_tool_call(message: Dictionary) -> Dictionary:
 			outcome = _tool_run_doctor()
 		_:
 			outcome = {"error": "Unknown tool: %s" % str(params.get("name", ""))}
+	if outcome.is_empty():
+		# Every tool answers something: nothing at all means it stopped on a script error.
+		outcome = {"error": "%s stopped before it had an answer. Read the sheet again to see how it stands." % str(params.get("name", ""))}
 	if outcome.has("error"):
-		return _result(message, {
-			"content": [{"type": "text", "text": str(outcome.get("error"))}],
-			"isError": true
-		})
+		return PROTOCOL.tool_error(message, str(outcome.get("error")))
 	return _result(message, {
 		"content": [{"type": "text", "text": JSON.stringify(outcome, "  ")}]
 	})
@@ -671,16 +676,19 @@ func _tool_rename(arguments: Dictionary) -> Dictionary:
 	var old_name: String = str(arguments.get("from", ""))
 	var new_name: String = str(arguments.get("to", ""))
 	return _mutate(path, "Rename %s" % old_name, func(sheet: EventSheetResource) -> Dictionary:
-		var refused: String = EventSheetRefactor.validate_new_name(sheet, old_name, new_name)
+		var ahead: Dictionary = RENAMES.look_ahead(sheet, old_name, new_name)
+		var refused: String = ahead["refused"]
 		if refused.is_empty() and _variable_row(sheet, new_name) != null:
 			refused = "A variable named \"%s\" already exists." % new_name
 		if not refused.is_empty():
 			return {"error": refused}
 		var renamed: Dictionary = EventSheetRefactor.rename_member(sheet, old_name, new_name)
-		var count: int = int(renamed["count"])
-		if count == 0:
-			return {"error": "%s is not named anywhere on this sheet." % old_name}
-		return {"renamed": old_name, "to": new_name, "places": count, "left": int(renamed["left"])})
+		if int(renamed["count"]) == 0:
+			return {"error": ahead["none"]}
+		var answer: Dictionary = {"renamed": old_name, "to": new_name, "places": int(renamed["count"]), "left": int(renamed["left"])}
+		if int(renamed["left"]) > 0:
+			answer["left_note"] = ahead["left_note"]
+		return answer)
 
 
 ## The Project Doctor through the public API, so extension-registered checks
@@ -771,6 +779,8 @@ func _try(path: String, sheet: EventSheetResource, change: Callable) -> Dictiona
 	var owners: Dictionary = ROW_EDITS.else_owners(trial)
 	var places: Dictionary = ROW_EDITS.places(trial)
 	var answer: Dictionary = change.call(trial)
+	if answer.is_empty():
+		return {"error": "The edit stopped before it was done, so nothing was changed."}
 	if answer.has("error"):
 		return answer
 	var lines_sent: String = str(answer.get("wrote", ""))
