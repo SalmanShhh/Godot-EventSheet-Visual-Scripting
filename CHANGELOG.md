@@ -4,6 +4,16 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: what a newcomer meets in Simple mode, and a crash when a button plays the scene
+
+- Simple mode is still there after a restart: the menus are short, the entry is ticked and the Add toolbar shows. Only the first session had it, and pressing the unticked entry then turned it off.
+- Only "I'm new to event sheets" in Welcome turns Simple mode on. "I use another event sheet editor" did too, without saying so.
+- The first tour and the shooter tour send the reader to **Both** above the sheet instead of a menu entry Simple mode hides, and **Add > Declare** stays in the short menu for the tours that name it.
+- Run Scene on a behaviour offers **Test Bench** as a button. The bench now also runs a behaviour whose class name the project already knows; Godot refused its copy for having the same name.
+- **Attach to Selected Node** attaches an ordinary sheet too, as one undo step. A node of another class, or one that has a script, is left alone; the message says why and offers the nodes that can take it.
+- The count at the bottom right includes the rows drawn red, so it never says No problems beside a broken row. "Fix its errors first" has a button that goes to the first one.
+- Godot could close when a button of a message or of the Attach window played or saved the scene: the message was freed while its button was still being answered. It is freed afterwards now.
+
 ### Fixed: an AI assistant's GDScript becomes events, joined to the trigger that is there
 
 - A whole function sent to the MCP server is read as if it stood in the script. `func _process(delta: float) -> void:` becomes events without an `extends` line; it used to become one code block.

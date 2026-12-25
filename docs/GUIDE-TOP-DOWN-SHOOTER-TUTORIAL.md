@@ -119,7 +119,7 @@ The script says it the other way round, and skips every monster that still has h
 		$Hud.text = "Score %d    arrows move, click to fire" % [score]
 ```
 
-**9. Read what you wrote.** Menu ▸ View ▸ GDScript Panel shows every line above; clicking a line jumps to its row.
+**9. Read what you wrote.** **Both** above the sheet shows every line beside the rows; clicking a line jumps to its row.
 
 **10. Play the finished game.** Open the Start page's **Top-Down Shooter** and press the play button. Arrows move, clicking fires.
 

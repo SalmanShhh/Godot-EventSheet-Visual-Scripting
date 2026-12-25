@@ -269,7 +269,7 @@ that disagree about what is on them help nobody. What it does do, all of it:
 - **Shortens the Menu.** Each group shows its everyday entries and ends in **Show everything**, which
   turns Simple Mode off. Sheet keeps New, Open, Save, Save As, Sheet Type, Behaviour library and Start
   page; Add keeps events, conditions, actions, sections, comments, signal events, variables,
-  functions, sub-events, Or and Else; Edit keeps Copy, Paste, Undo, Redo and Find References; View
+  Declare, functions, sub-events, Or and Else; Edit keeps Copy, Paste, Undo, Redo and Find References; View
   keeps Simple Mode, Sheet theme, Manual beside the sheet, Collapse and expand and Zoom; Tools keeps
   Find in Project, Check Sheet for Errors, Attach to Selected Node, Welcome, the Tour and Report an
   Issue. Every key still works.
