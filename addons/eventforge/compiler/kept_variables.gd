@@ -13,13 +13,18 @@ extends RefCounted
 const CODE_NAMES_PATH := "res://addons/eventforge/code_names.gd"
 
 
+## A pattern in which the letters of every language count as letters, as they do in a name.
+static func _re(pattern: String) -> RegEx:
+	return RegEx.create_from_string("(*UCP)" + pattern)
+
+
 ## Declares, above the event, its variables that its own condition or For each says, and those an Else If
-## further down its chain says. `kept_above` remembers them, {variable: line}. True when it wrote one.
-static func declare_above(events: Array, event: EventRow, host_default: String, keeps_off: bool,
-		kept_above: Dictionary, indent: String, lines: PackedStringArray, source_map: Array) -> bool:
+## further down its chain says when it `heads_chain`. `kept_above` remembers them, {variable: line}. True when it wrote one.
+static func declare_above(events: Array, event: EventRow, heads_chain: bool, host_default: String,
+		keeps_off: bool, kept_above: Dictionary, indent: String, lines: PackedStringArray, source_map: Array) -> bool:
 	var wrote: bool = false
 	var asked: Array[EventRow] = [event]
-	if event.else_mode == EventRow.ElseMode.NONE:
+	if heads_chain:
 		asked.append_array(chained_after(events, events.find(event), keeps_off))
 	for keeper: EventRow in asked:
 		for early: LocalVariable in said_above(keeper, host_default):
@@ -55,7 +60,7 @@ static func _declare(local: LocalVariable, event: EventRow, indent: String, line
 		source_map: Array) -> bool:
 	if local.static_local or local.name.strip_edges().is_empty():
 		return false
-	var declares: RegEx = RegEx.create_from_string("(?m)^(?:var|const)[ \\t]+%s\\b" % local.name.strip_edges())
+	var declares: RegEx = _re("(?m)^(?:var|const)[ \\t]+%s\\b" % local.name.strip_edges())
 	for action: Variant in event.actions:
 		if action is RawCodeRow and declares.search((action as RawCodeRow).code) != null:
 			return false
@@ -134,7 +139,7 @@ static func any_kept(rows: Array) -> bool:
 
 
 ## Gives each kept variable a name of its own where the function already has it. `kept` is one
-## {"name", "line", "from", "to"} per declaration: its line, and the lines of its event. `around` are
+## {"name", "line", "event", "from", "to"} per declaration: its line, its event and that event's lines. `around` are
 ## names declared outside `lines`.
 static func settle(lines: PackedStringArray, kept: Array, around: PackedStringArray = PackedStringArray()) -> void:
 	# An event inside another first, so the outer one still finds its own name alone; then top to bottom.
@@ -146,20 +151,39 @@ static func settle(lines: PackedStringArray, kept: Array, around: PackedStringAr
 		return int(a["line"]) < int(b["line"]))
 	var kept_lines: Dictionary = {}
 	for one: Dictionary in kept:
-		kept_lines[int(one["line"])] = true
+		kept_lines[int(one["line"])] = one
 	for one: Dictionary in kept:
 		var name: String = str(one["name"])
 		var line: int = int(one["line"])
 		var above: PackedStringArray = names_above(lines, line)
-		if not above.has(name) and not around.has(name) and not _declared_below(lines, line, name, kept_lines):
+		if not above.has(name) and not around.has(name) and not _declared_below(lines, line, name, kept_lines) \
+				and not _read_by_others(lines, one, kept):
 			continue
 		var start: int = _function_start(lines, line)
 		var whole: String = "\n".join(lines.slice(start, _block_end(lines, start, 0)))
 		var number: int = 2
-		while around.has("%s_%d" % [name, number]) or RegEx.create_from_string("\\b%s_%d\\b" % [name, number]).search(whole) != null:
+		while around.has("%s_%d" % [name, number]) or _re("\\b%s_%d\\b" % [name, number]).search(whole) != null:
 			number += 1
-		_rename(lines, line, line + 1, line, name, "%s_%d" % [name, number])
-		_rename(lines, int(one["from"]), int(one["to"]), line, name, "%s_%d" % [name, number])
+		_rename(lines, one, "%s_%d" % [name, number], kept_lines)
+		one["name"] = "%s_%d" % [name, number]
+
+
+## True when a variable declared above a chain for an event further down it would be read by the lines
+## of another event, which mean something else by that name.
+static func _read_by_others(lines: PackedStringArray, one: Dictionary, kept: Array) -> bool:
+	var line: int = int(one["line"])
+	if line >= int(one["from"]):
+		return false
+	var others: PackedStringArray = PackedStringArray()
+	for index: int in range(line + 1, _block_end(lines, line, _depth(lines[line]))):
+		var is_theirs: bool = kept.any(func(other: Dictionary) -> bool:
+			return other["name"] == one["name"] and (index == int(other["line"]) or (index >= int(other["from"]) and index < int(other["to"]))))
+		others.append("" if is_theirs or _is_kept_by(kept, index, one["event"]) else lines[index])
+	return _says("\n".join(others), str(one["name"]))
+
+
+static func _is_kept_by(kept: Array, line: int, event: int) -> bool:
+	return kept.any(func(other: Dictionary) -> bool: return int(other["line"]) == line and other["event"] == event)
 
 
 ## The names a line of a function can already see: declared above it in its own block or in one around it.
@@ -189,14 +213,14 @@ static func _open_head(lines: PackedStringArray, start: int) -> bool:
 ## what a match pattern takes.
 static func declared(said: String, header: bool) -> PackedStringArray:
 	var names: PackedStringArray = PackedStringArray()
-	var own: RegExMatch = RegEx.create_from_string("^(?:static\\s+)?(?:var|const)\\s+(\\w+)").search(said)
+	var own: RegExMatch = _re("^(?:static\\s+)?(?:var|const)\\s+(\\w+)").search(said)
 	if own != null:
 		names.append(own.get_string(1))
 	if header:
-		for found: RegExMatch in RegEx.create_from_string("^for\\s+(\\w+)|\\bvar\\s+(\\w+)").search_all(said):
+		for found: RegExMatch in _re("^for\\s+(\\w+)|\\bvar\\s+(\\w+)").search_all(said):
 			names.append(found.get_string(1) + found.get_string(2))
-		for head: RegExMatch in RegEx.create_from_string("\\bfunc\\b\\s*\\w*\\s*\\(([^)]*)\\)?").search_all(said):
-			for parameter: RegExMatch in RegEx.create_from_string("(?:^|,)\\s*(\\w+)").search_all(head.get_string(1)):
+		for head: RegExMatch in _re("\\bfunc\\b\\s*\\w*\\s*\\(([^)]*)\\)?").search_all(said):
+			for parameter: RegExMatch in _re("(?:^|,)\\s*(\\w+)").search_all(head.get_string(1)):
 				names.append(parameter.get_string(1))
 	return names
 
@@ -257,22 +281,36 @@ static func _inside_texts(lines: PackedStringArray, from: int, to: int) -> Dicti
 	return inside
 
 
-## Rewrites the lines `from` to `to`, all but a block inside them that declares the name again.
-static func _rename(lines: PackedStringArray, from: int, to: int, declared_at: int, name: String, new_name: String) -> void:
+## Rewrites one kept variable's name in its declaration, in what the event declares after it and in the
+## event's lines, all but a block among them that declares the name again and what another event of the
+## chain declares above it.
+static func _rename(lines: PackedStringArray, one: Dictionary, new_name: String, kept_lines: Dictionary) -> void:
 	var names: GDScript = load(CODE_NAMES_PATH)
+	var name: String = str(one["name"])
 	var renamer: RefCounted = names.of(names.LOCAL, name, new_name)
 	renamer.in_notes = false
-	var pieces: Array[Vector2i] = []
-	var at: int = from
-	for block: Vector2i in _taken_blocks(lines, from - 1, to, name, {declared_at: true}):
-		if block.x >= at:
-			pieces.append(Vector2i(at, block.x))
-			at = block.y
-	pieces.append(Vector2i(at, to))
-	for piece: Vector2i in pieces:
-		if piece.y <= piece.x:
+	var from: int = int(one["from"])
+	var to: int = int(one["to"])
+	var left_alone: Dictionary = {}
+	for line: int in kept_lines:
+		var other: Dictionary = kept_lines[line]
+		if other["event"] == one["event"]:
+			if line < int(one["line"]):
+				left_alone[line] = true
+			elif line < from:
+				lines[line] = renamer.text(lines[line])
+		elif int(other["from"]) < from or int(other["to"]) > to:
+			left_alone[line] = true
+	for block: Vector2i in _taken_blocks(lines, from - 1, to, name, kept_lines):
+		for line: int in range(block.x, block.y):
+			left_alone[line] = true
+	var start: int = from
+	for line: int in range(from, to + 1):
+		if line < to and not left_alone.has(line):
 			continue
-		var index: int = piece.x
-		for line: String in str(renamer.text("\n".join(lines.slice(piece.x, piece.y)))).split("\n"):
-			lines[index] = line
-			index += 1
+		if line > start:
+			var index: int = start
+			for said: String in str(renamer.text("\n".join(lines.slice(start, line)))).split("\n"):
+				lines[index] = said
+				index += 1
+		start = line + 1

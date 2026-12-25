@@ -3230,7 +3230,9 @@ static func _emit_event_body(
 		# A variable of this event that its own condition or For each says is declared above them - and one
 		# an Else If further down says stands up here too, since nothing can be written inside a chain.
 		if keeps_any:
-			had_body = load(KEPT_VARIABLES_PATH).declare_above(events, event_row, _behavior_host_default, _keeps_off_rows,
+			# The first event that is really written heads the chain, whatever stands above it switched off.
+			var heads_chain: bool = event_row.else_mode == EventRow.ElseMode.NONE or not chain_open or not stateful_preludes.is_empty()
+			had_body = load(KEPT_VARIABLES_PATH).declare_above(events, event_row, heads_chain, _behavior_host_default, _keeps_off_rows,
 				kept_above, indent, lines, source_map) or had_body
 		# Group breadcrumb: a `# @group:<slug>` line before a grouped event's block, so the importer can
 		# reconstruct the EventGroup. Only top-of-group events (else_mode NONE) are tagged - chained
@@ -3566,6 +3568,7 @@ static func _emit_event_body(
 		# on the row model: what the author typed stays what the author typed.
 		_rewrite_static_local_uses(event_row, lines, event_start_line - 1)
 		for one: Dictionary in kept_here:
+			one["event"] = event_row.get_instance_id()
 			one["from"] = event_start_line - 1
 			one["to"] = lines.size()
 			(kept_names as Array).append(one)

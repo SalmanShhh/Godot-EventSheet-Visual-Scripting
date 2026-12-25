@@ -231,14 +231,16 @@ static func _action_to_dict(action: ACEAction) -> Dictionary:
 
 
 static func _variable_to_dict(local_variable: LocalVariable) -> Dictionary:
-	return {
+	# A starting value written as code travels with the mark that says so, else it is pasted as a text.
+	var as_code: Dictionary = {"default_is_code": true} if local_variable.expression_default else {}
+	return as_code.merged({
 		"name": local_variable.name,
 		"type_name": local_variable.type_name,
 		"default_value": local_variable.default_value,
 		"is_constant": local_variable.is_constant,
 		"exported": local_variable.exported,
 		"description": local_variable.description
-	}
+	})
 
 # ── Deserialization (whitelisted kinds only) ─────────────────────────────────
 
@@ -347,6 +349,7 @@ static func _dict_to_variable(data: Dictionary) -> LocalVariable:
 	variable.name = str(data.get("name", ""))
 	variable.type_name = str(data.get("type_name", "Variant"))
 	variable.default_value = data.get("default_value", null)
+	variable.expression_default = bool(data.get("default_is_code", false))
 	variable.is_constant = bool(data.get("is_constant", false))
 	variable.exported = bool(data.get("exported", false))
 	variable.description = str(data.get("description", ""))

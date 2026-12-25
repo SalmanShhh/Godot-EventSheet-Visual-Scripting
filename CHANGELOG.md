@@ -9,12 +9,17 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Renaming a class leaves node paths ($Player/Sprite, %Player), text over several lines and a name the script declares itself as they are. A file keeps its byte order mark, and the count in the window is the count written.
 - Renaming a function or a variable renames it on this object: bare, after self, on a variable typed as this class, and in call_deferred("name") and Callable(self, "name"). The same name on another object stays, and the status line says how many were left. The Rename window lists them.
 - Renaming a parameter leaves a dictionary key of that name alone.
+- A class written inside the script keeps its own variables and functions of that name.
+- Names with accents or letters of another alphabet are renamed everywhere they are used, and a longer name that starts the same is left alone.
+- Renaming a function that replaces its parent's writes `super.take_damage(...)` where it said `super(...)`, and the function stays where it is in the file.
 - The class rename says which open tab Ctrl+Z will not bring back.
 
 ### Fixed: a variable that belongs to This event always loads
 
 - When the event's own condition or For each uses it, it is declared above the if.
-- Two events in one function that keep the same name each get their own: the second is written as near_2.
+- Two events in one function that keep the same name each get their own: the second is written as near_2. An If and its Else If do too.
+- An Else If that uses its own variable loads when the first event of the chain is switched off.
+- A copied event keeps a starting value written as code.
 
 ### Fixed: Create Function leaves no gap where a warning line was
 

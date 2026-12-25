@@ -47,7 +47,7 @@ func rename_everywhere(old_name: String, new_name: String, also: Callable = Call
 	var renamed: bool = _dock._perform_undoable_sheet_edit(
 		EventSheetL10n.translate("Rename %s") % old_name, func() -> bool:
 			var renaming: Dictionary = EventSheetRefactor.rename_member(_dock._current_sheet, old_name, new_name)
-			moved[0] = int(renaming["count"])
+			moved[0] = int(renaming["count"]) + int(renaming["supers"])
 			moved[1] = int(renaming["left"])
 			if moved[0] > 0 and also.is_valid():
 				also.call()

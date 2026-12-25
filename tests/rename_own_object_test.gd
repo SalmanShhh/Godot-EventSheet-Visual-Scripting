@@ -44,6 +44,9 @@ static func run() -> bool:
 		rows.append(["%s, left" % line[0], renamed["left"], line[3]])
 	rows.append_array(_variables())
 	rows.append_array(_parameters())
+	rows.append_array(_classes_inside())
+	rows.append_array(_letters())
+	rows.append_array(_parent_calls())
 	rows.append(["the status line says how many were left", EventSheetRenameRefactor.left_text("take_damage", 2),
 		" Left as they are: 2 use(s) of take_damage on other objects or in quotes."])
 	rows.append(["and nothing when none were", EventSheetRenameRefactor.left_text("take_damage", 0), ""])
@@ -66,6 +69,103 @@ static func _variables() -> Array:
 		wired.replace("clock_time", "?").replace("clock", "beat").replace("?", "clock_time")],
 		["a variable on this object only", SUPPORT.compile_output(sheet, path),
 		source.replace("var health", "var hp").replace("\thealth -=", "\thp -=").replace("self.health", "self.hp")]]
+
+
+## One rename of an opened script: what it is saved as, whether that loads, and what the window listed.
+static func _renamed(label: String, source: String, from: String, to: String, expected: String, listed: Variant = null) -> Array:
+	var path: String = SUPPORT.own_path("renamed.gd")
+	var sheet: EventSheetResource = SUPPORT.reopen(source)
+	sheet.external_source_path = path
+	var receipt: GDScript = load("res://addons/eventsheet/editor/dock/rename_receipt.gd")
+	var shown: PackedStringArray = receipt.shown_lines(sheet, from, to)
+	EventSheetRefactor.rename_member(sheet, from, to, false)
+	var output: String = SUPPORT.compile_output(sheet, path)
+	var script: GDScript = GDScript.new()
+	script.source_code = output
+	var rows: Array = [[label, output, expected], ["%s: loads" % label, script.reload(), OK]]
+	if listed != null:
+		rows.append(["%s: the window lists it" % label, Array(shown), listed])
+	return rows
+
+
+## A class written inside the script has its own variables and functions. It sees this script's only
+## through an object, or when it extends it; a constant it sees by its bare name.
+static func _classes_inside() -> Array:
+	var gun: String = "class_name TestGunHost\nextends Node2D\n\n@export var speed: float = 100.0\n\n\nclass Bullet extends RefCounted:\n\t# speed of the bullet\n\tvar speed := 5.0\n\tvar at := Vector2.ZERO\n\n\tfunc step(delta: float) -> void:\n\t\tat.x += speed * delta\n\t\tself.speed += 1.0\n\n\nfunc fire() -> void:\n\tvar one := Bullet.new()\n\tone.speed = speed * 2.0\n"
+	var part: String = "extends Node\n\n\nclass Part:\n\tvar left := 1\n\n\tfunc take_damage(amount: int) -> void:\n\t\tleft -= amount\n\n\tfunc explode() -> void:\n\t\ttake_damage(left)\n\t\tcall(\"take_damage\", left)\n\n\nfunc take_damage(amount: int) -> void:\n\tprint(amount)\n\n\nfunc _ready() -> void:\n\ttake_damage(1)\n"
+	var lent: String = "extends Node\n\nconst TOP = 3\n\n\nclass Part:\n\tfunc reach() -> int:\n\t\treturn TOP\n\n\nclass Own:\n\tvar TOP := 1\n\n\tfunc reach() -> int:\n\t\treturn TOP\n\n\nfunc _ready() -> void:\n\tprint(TOP)\n"
+	var two_deep: String = "extends Node\n\nvar speed := 1\n\n\nclass Outer:\n\tclass Inner:\n\t\tvar speed := 2\n\n\t\tfunc read() -> int:\n\t\t\treturn speed\n\n\tvar speed := 3\n\n\tfunc read() -> int:\n\t\treturn speed\n\n\nfunc _ready() -> void:\n\tprint(speed)\n"
+	var rows: Array = _renamed("a variable of a class inside", gun, "speed", "pace",
+		gun.replace("@export var speed", "@export var pace").replace("= speed * 2.0", "= pace * 2.0"))
+	rows.append_array(_renamed("a function of a class inside", part, "take_damage", "hurt",
+		part.replace("\nfunc take_damage", "\nfunc hurt").replace("\n\ttake_damage(1)", "\n\thurt(1)")))
+	rows.append_array(_renamed("a constant a class inside reads", lent, "TOP", "MOST",
+		lent.replace("const TOP", "const MOST").replace("print(TOP)", "print(MOST)").replace("return TOP\n\n\nclass Own", "return MOST\n\n\nclass Own"),
+		["return TOP → return MOST", "const TOP = 3 → const MOST = 3", "print(TOP) → print(MOST)"]))
+	rows.append_array(_renamed("a class inside a class", two_deep, "speed", "pace",
+		two_deep.replace("\n\nvar speed", "\n\nvar pace").replace("print(speed)", "print(pace)")))
+	# The same classes held as code, which a row reads as one piece.
+	var held: EventSheetResource = EventSheetResource.new()
+	var code: RawCodeRow = RawCodeRow.new()
+	code.code = "class Bullet:\n\tvar speed := 5.0\n\tfunc step() -> float:\n\t\treturn speed\n\nclass Big extends TestGunHost:\n\tfunc read() -> float:\n\t\treturn speed + self.speed\n\nfunc read() -> float:\n\treturn speed"
+	held.custom_class_name = "TestGunHost"
+	held.variables = {"speed": {"type": "float", "default": 1.0}}
+	held.events.append(code)
+	EventSheetRefactor.rename_member(held, "speed", "pace")
+	rows.append(["a class held as code", code.code,
+		"class Bullet:\n\tvar speed := 5.0\n\tfunc step() -> float:\n\t\treturn speed\n\nclass Big extends TestGunHost:\n\tfunc read() -> float:\n\t\treturn pace + self.pace\n\nfunc read() -> float:\n\treturn pace"])
+	return rows
+
+
+## A name is whole up to the last of its letters, whatever alphabet they are from.
+static func _letters() -> Array:
+	var energy: String = "extends Node\n\nvar énergie: int = 10\n\n\nfunc _ready() -> void:\n\ténergie -= 1\n\tprint(énergie)\n"
+	var year: String = "extends Node\n\nvar a: int = 1\nvar año: int = 2024\n\n\nfunc _ready() -> void:\n\tprint(a, año)\n\taño += a\n"
+	var life: String = "extends Node\n\nvar жизнь: int = 10\n\n\nfunc _ready() -> void:\n\tжизнь -= 1\n"
+	var rows: Array = _renamed("an accent", energy, "énergie", "force", energy.replace("énergie", "force"),
+		["var énergie: int = 10 → var force: int = 10", "énergie -= 1 → force -= 1", "print(énergie) → print(force)"])
+	rows.append_array(_renamed("a longer name with an accent stays", year, "a", "first",
+		year.replace("var a:", "var first:").replace("print(a,", "print(first,").replace("+= a", "+= first")))
+	rows.append_array(_renamed("another alphabet", life, "жизнь", "life", life.replace("жизнь", "life")))
+	var roll: EventSheetResource = SUPPORT.reopen("extends Node\n\n\nfunc roll(dé: int, amount: int) -> int:\n\tprint(dé)\n\treturn dé * amount\n")
+	var code: String = ""
+	EventSheetRefactor.rename_in_function(roll.functions[0], "dé", "sides")
+	(roll.functions[0] as EventFunction).params[0].id = "sides"
+	code = SUPPORT.compile_output(roll, SUPPORT.own_path("roll.gd"))
+	rows.append(["a parameter with an accent", code.substr(code.find("func ")), "func roll(sides: int, amount: int) -> int:\n\tprint(sides)\n\treturn sides * amount\n"])
+	return rows
+
+
+## A function that replaces its parent's runs that one with `super(...)`, which goes by the function's own
+## name: renamed, it says the parent's name.
+static func _parent_calls() -> Array:
+	var player: GDScript = GDScript.new()
+	player.source_code = "extends Node\n\n\nfunc take_damage(amount: int, source: String) -> int:\n\treturn amount\n"
+	var parent: String = SUPPORT.own_path("parent_player.gd")
+	ResourceSaver.save(player, parent)
+	var boss: String = "extends \"%s\"\n\n\nfunc take_damage(amount: int, source: String) -> int:\n\tsuper(amount, source)\n\tprint(\"super(1)\")\n\treturn super(amount * 2, source)\n\n\nfunc _ready() -> void:\n\ttake_damage(1, \"x\")\n" % parent
+	# As rows: the action that runs the parent's function, and a value that asks it.
+	var held: EventSheetResource = EventSheetResource.new()
+	var takes: EventFunction = EventFunction.new()
+	takes.function_name = "take_damage"
+	var event: EventRow = EventRow.new()
+	for made: Array in [["CallParentFunction", {"args": "4"}, ""], ["SetVar", {"var_name": "left", "value": "super(4) + 1"}, ""], ["", {"said": "super(4)"}, "print(\"{said}\")"]]:
+		var action: ACEAction = ACEAction.new()
+		action.provider_id = "Core"
+		action.ace_id = made[0]
+		action.params = made[1]
+		action.codegen_template = made[2]
+		event.actions.append(action)
+	takes.events.append(event)
+	held.functions.append(takes)
+	EventSheetRefactor.rename_member(held, "take_damage", "hurt")
+	var written: String = str(EventSheetCompiler.echo(held)["output"])
+	return [["a call of the parent's function in rows", written.substr(written.find("func hurt")),
+		"func hurt() -> void:\n\tsuper.take_damage(4)\n\tleft = super.take_damage(4) + 1\n\tprint(\"super(4)\")\n"]] + _renamed("a call of the parent's function", boss, "take_damage", "hurt",
+		boss.replace("func take_damage", "func hurt").replace("\tsuper(", "\tsuper.take_damage(").replace("return super(", "return super.take_damage(").replace("\ttake_damage(1", "\thurt(1"),
+		["func take_damage(amount: int, source: String) -> int: → func hurt(amount: int, source: String) -> int:",
+			"super(amount, source) → super.take_damage(amount, source)",
+			"return super(amount * 2, source) → return super.take_damage(amount * 2, source)", "take_damage(1, \"x\") → hurt(1, \"x\")"])
 
 
 ## A parameter is renamed in its own function, where a key of that name is a word of its own.

@@ -15,7 +15,7 @@ static func find_in_sheet(sheet: EventSheetResource, symbol: String) -> Array:
 	var results: Array = []
 	if sheet == null or symbol.strip_edges().is_empty():
 		return results
-	var regex: RegEx = RegEx.create_from_string("\\b%s\\b" % _escape(symbol.strip_edges()))
+	var regex: RegEx = RegEx.create_from_string("(*UCP)\\b%s\\b" % _escape(symbol.strip_edges()))
 	if regex == null:
 		return results
 	var fragments: Array = []
@@ -91,7 +91,7 @@ static func _find_in_unopened_scripts(symbol: String, seen: Dictionary) -> Array
 	var wanted: String = symbol.strip_edges()
 	if wanted.is_empty():
 		return found
-	var regex: RegEx = RegEx.create_from_string("\\b%s\\b" % _escape(wanted))
+	var regex: RegEx = RegEx.create_from_string("(*UCP)\\b%s\\b" % _escape(wanted))
 	if regex == null:
 		return found
 	var importer: EventSheetGDScriptImporter = EventSheetGDScriptImporter.new()

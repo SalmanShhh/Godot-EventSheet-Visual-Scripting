@@ -164,9 +164,12 @@ static func row_lines(sheet: EventSheetResource, old_name: String,
 		if event_function != null and event_function.function_name == old_name:
 			var head: String = EventSheetCompiler._function_header_line(event_function)
 			lines.append("%s → %s" % [head, EventSheetRefactor.rename_in_code(head, old_name, new_name)])
+	var asked: RefCounted = reader if reader != null else reader_of(sheet, old_name)
+	asked.new_name = new_name
+	lines.append_array(asked.lines_apart(sheet))
 	# A row that says the name in quotes, or on another object, is not rewritten, so it is not listed
 	# here (mention_lines lists it under its own heading).
-	for reference: Dictionary in _references(sheet, old_name, reader):
+	for reference: Dictionary in _references(sheet, old_name, asked):
 		if str(reference["reads"]) == RENAMED:
 			var before: String = str(reference["preview"]).strip_edges()
 			lines.append("%s → %s" % [before, EventSheetRefactor.rename_in_code(before, old_name, new_name)])
@@ -238,8 +241,8 @@ static func reader_of(sheet: EventSheetResource, old_name: String) -> RefCounted
 ## True when `text` says `old_name` only inside quotes, never in code.
 static func _only_in_text(text: String, old_name: String) -> bool:
 	var plain: String = str(EventSheetRefactor.code_names().read(text)["plain"])
-	return RegEx.create_from_string("\\b%s\\b" % old_name).search(plain) == null \
-		and RegEx.create_from_string("[\"'][^\"']*\\b%s\\b" % old_name).search(text) != null
+	return RegEx.create_from_string("(*UCP)\\b%s\\b" % old_name).search(plain) == null \
+		and RegEx.create_from_string("(*UCP)[\"'][^\"']*\\b%s\\b" % old_name).search(text) != null
 
 
 ## The same matches as row_lines, one for one, each spoken as the line of code its row writes: a match

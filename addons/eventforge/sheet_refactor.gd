@@ -69,15 +69,16 @@ static func rename_symbol(sheet: EventSheetResource, old_name: String, new_name:
 
 
 ## The same, answering {"count": what was renamed, "left": how many uses on another object, or names
-## in quotes that may be this one, were left as they are}.
+## in quotes that may be this one, were left as they are, "supers": how many bare `super(...)` calls in the
+## renamed function were given the parent's name for it}.
 static func rename_member(sheet: EventSheetResource, old_name: String, new_name: String, in_texts: bool = false) -> Dictionary:
 	if sheet == null or old_name.is_empty():
-		return {"count": 0, "left": 0}
+		return {"count": 0, "left": 0, "supers": 0}
 	var names: GDScript = code_names()
 	var renamer: RefCounted = names.of(names.MEMBER, old_name, new_name, sheet.custom_class_name.strip_edges())
 	renamer.in_texts = in_texts
 	renamer.sheet(sheet)
-	return {"count": renamer.count, "left": renamer.left}
+	return {"count": renamer.count, "left": renamer.left, "supers": renamer.supers}
 
 
 ## Renames a class where one sheet uses it: types, `Player.new()`, `is Player`. Returns how many.
@@ -318,7 +319,7 @@ static func _rename_in_dictionary(values: Dictionary, regex: RegEx, new_name: St
 ## GDScript with every use of a variable of one event rewritten to `new_name`, leaving a text, a node
 ## path, a key and a member of something else alone.
 static func rename_in_code(code: String, old_name: String, new_name: String) -> String:
-	if not code.contains(old_name) or not old_name.is_valid_identifier() or old_name == new_name:
+	if not code.contains(old_name) or not old_name.is_valid_unicode_identifier() or old_name == new_name:
 		return code
 	var names: GDScript = code_names()
 	return names.of(names.LOCAL, old_name, new_name).text(code)

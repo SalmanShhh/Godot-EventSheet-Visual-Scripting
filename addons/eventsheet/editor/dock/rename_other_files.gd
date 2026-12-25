@@ -42,7 +42,7 @@ static func _reader(source: String, old_name: String, new_name: String, class_wo
 	reader.in_notes = false
 	reader.read_script(source)
 	reader.own = not class_word.is_empty() and not reader.declares_it() \
-		and RegEx.create_from_string("(?m)^(?:class_name\\s+\\w+\\s+)?extends\\s+%s\\b" % class_word).search(source) != null
+		and RegEx.create_from_string("(*UCP)(?m)^(?:class_name\\s+\\w+\\s+)?extends\\s+%s\\b" % class_word).search(source) != null
 	return reader
 
 

@@ -35,6 +35,7 @@ const _NAMES_ANY := ["call", "call_deferred", "callv", "has_method", "rpc", "rpc
 	"Callable", "create", "connect", "disconnect", "is_connected", "emit_signal", "call_group", "call_group_flags",
 	"propagate_call", "tween_property", "add_do_method", "add_undo_method", "add_do_property", "add_undo_property",
 	"set_indexed", "get_indexed", "set_group", "set_group_flags"]
+const _BARE_SUPER := "(?<![\\w.])super(?=[ \\t]*\\()"
 const _TEXT_TYPES := ["String", "StringName", "NodePath"]
 ## What a variable's attributes hold that is words for a person, never a name of the script.
 const _WORDS := ["tooltip", "category", "group", "group_prefix", "subgroup", "label", "action_label", "suffix", "description"]
@@ -58,14 +59,23 @@ var in_texts: bool = false
 var in_notes: bool = true
 var count: int = 0
 var left: int = 0
+## How many bare `super(...)` calls were given the name they run.
+var supers: int = 0
 ## Where the code being read stands: what is declared around it. `_scopes` covers a whole text.
 var _scope: Dictionary = {}
 var _scopes: Array[Dictionary] = []
+## The classes whose bare names are this class's: itself, and those written inside the file that extend it.
+var _ours: PackedStringArray = PackedStringArray()
 var _map: Dictionary = {}
 ## What the sheet read by look() compiles to.
 var echo: Dictionary = {}
 var _word: RegEx = null
 var _said: RegEx = null
+
+
+## A pattern in which a word is a whole GDScript name: the letters of every language count as letters.
+static func _re(pattern: String) -> RegEx:
+	return RegEx.create_from_string("(*UCP)" + pattern)
 
 
 static func of(rename_kind: int, from: String, to: String, of_class: String = "") -> RefCounted:
@@ -74,8 +84,8 @@ static func of(rename_kind: int, from: String, to: String, of_class: String = ""
 	made.old_name = from
 	made.new_name = to
 	made.class_word = of_class
-	made._word = RegEx.create_from_string("\\b%s\\b" % from)
-	made._said = RegEx.create_from_string("(?<![\\w.$%%/])%s\\b" % from)
+	made._word = _re("\\b%s\\b" % from)
+	made._said = _re("(?<![\\w.$%%/])%s\\b" % from)
 	return made
 
 
@@ -83,7 +93,7 @@ static func of(rename_kind: int, from: String, to: String, of_class: String = ""
 ## {"plain", "texts": [Vector2i(start, end)], "notes": the same for comments}.
 static func read(code: String) -> Dictionary:
 	if _tokens == null:
-		_tokens = RegEx.create_from_string(_TOKENS)
+		_tokens = _re(_TOKENS)
 	var plain: PackedStringArray = PackedStringArray()
 	var texts: Array[Vector2i] = []
 	var notes: Array[Vector2i] = []
@@ -177,23 +187,58 @@ static func _closing(plain: String, open: int) -> int:
 ## Reads what a whole script declares, so the words of its functions are read against it. Call before
 ## text() on a file, or before sheet() with what the sheet compiles to.
 func read_script(code: String) -> void:
-	_scopes.clear()
 	var plain: String = str(read(code)["plain"])
+	_ours = PackedStringArray([class_word]) if not class_word.is_empty() else PackedStringArray()
 	var top: Dictionary = {"start": 0, "end": plain.length(), "declares": "", "param": false, "mine": {}}
-	for found: RegExMatch in RegEx.create_from_string("(?m)^(?:@\\w+(?:\\([^\\n]*?\\))?[ \\t]+)*(?:static[ \\t]+)?(var|const|func|signal|class|enum)[ \\t]+([^\\n]*)").search_all(plain):
+	_members(top, plain, "")
+	top["shared"] = top["lends"]
+	top["unknown"] = not bool(top["owns"])
+	_scopes.clear()
+	_scopes.append(top)
+	_scopes.append_array(_blocks(plain, top))
+	_scope = top
+
+
+## What the lines at `indent` declare for a script or a class: "owns" when one of them is the name, and
+## "lends" when a class written inside can say it too (a constant, an enum, a class).
+func _members(scope: Dictionary, plain: String, indent: String) -> void:
+	scope["owns"] = false
+	scope["lends"] = false
+	for found: RegExMatch in _re("(?m)^%s(?:@\\w+(?:\\([^\\n]*?\\))?[ \\t]+)*(?:static[ \\t]+)?(var|const|func|signal|class|enum)[ \\t]+([^\\n]*)" % indent).search_all(plain):
 		var word: String = found.get_string(1)
 		var rest: String = found.get_string(2)
 		if word in ["var", "const"]:
-			_declare(top, "%s %s" % [word, rest])
-		elif RegEx.create_from_string("^%s\\b" % old_name).search(rest) != null:
-			top["declares"] = "type" if word in ["class", "enum"] else "value"
-	for found: RegExMatch in RegEx.create_from_string("(?m)^enum\\s*\\{([^}]*)\\}").search_all(plain):
-		if RegEx.create_from_string("(?:^|,)\\s*%s\\b" % old_name).search(found.get_string(1)) != null:
-			top["declares"] = "value"
-	_scopes.append(top)
-	var starts: RegEx = RegEx.create_from_string("(?m)^([ \\t]*)[^\\s\\)\\]\\}]")
-	for found: RegExMatch in RegEx.create_from_string("(?m)^([ \\t]*)(?:@\\w+(?:\\([^\\n]*?\\))?[ \\t]*)*(?:static[ \\t]+)?func[ \\t]+(\\w+)[ \\t]*\\(").search_all(plain):
-		var close: int = _closing(plain, found.get_end() - 1)
+			_declare(scope, "%s %s" % [word, rest])
+		if _re("^%s\\b" % old_name).search(rest) == null:
+			continue
+		scope["owns"] = true
+		scope["lends"] = word in ["const", "class", "enum"]
+		if not word in ["var", "const"]:
+			scope["declares"] = "type" if word in ["class", "enum"] else "value"
+	for found: RegExMatch in _re("(?m)^%senum\\s*\\{([^}]*)\\}" % indent).search_all(plain):
+		if _re("(?:^|,)\\s*%s\\b" % old_name).search(found.get_string(1)) != null:
+			scope["declares"] = "value"
+			scope["owns"] = true
+			scope["lends"] = true
+
+
+## The functions of a script and the classes written inside it with theirs, in the order they start.
+## Each is {"name", "start", "end", "around": what it stands in, "declares", "param", "mine"}. A class also
+## says "foreign": a bare name in it is its own, never this script's, save one the script lends ("shared").
+func _blocks(plain: String, around: Dictionary) -> Array[Dictionary]:
+	var blocks: Array[Dictionary] = []
+	_find_ours(plain)
+	var starts: RegEx = _re("(?m)^([ \\t]*)[^\\s\\)\\]\\}]")
+	for found: RegExMatch in _re("(?m)^([ \\t]*)(?:@\\w+(?:\\([^\\n]*?\\))?[ \\t]*)*(?:static[ \\t]+)?(?:func[ \\t]+(\\w+)[ \\t]*\\(|class[ \\t]+(\\w+)([^\\n]*))").search_all(plain):
+		var parent: Dictionary = around
+		for index: int in range(blocks.size() - 1, -1, -1):
+			if found.get_start() < int(blocks[index]["end"]):
+				parent = blocks[index]
+				break
+		if not is_same(parent, around) and not parent.has("base"):
+			continue
+		var is_class: bool = not found.get_string(3).is_empty()
+		var close: int = found.get_end() if is_class else _closing(plain, found.get_end() - 1)
 		var end: int = plain.length()
 		var line: int = plain.find("\n", close)
 		while line >= 0:
@@ -204,35 +249,88 @@ func read_script(code: String) -> void:
 				end = next.get_start()
 				break
 			line = plain.find("\n", next.get_end())
-		var scope: Dictionary = {"name": found.get_string(2), "start": found.get_start(), "end": end, "declares": top["declares"],
-			"param": false, "mine": (top["mine"] as Dictionary).duplicate()}
-		var inner: Dictionary = {"declares": top["declares"], "param": false, "mine": {}}
-		_declare(inner, plain.substr(found.get_start(), end - found.get_start()))
-		(scope["mine"] as Dictionary).merge(inner["mine"], true)
-		scope["declares"] = inner["declares"]
-		var header: RegEx = RegEx.create_from_string("(?:^|,)\\s*%s\\b" % old_name)
-		scope["param"] = header.search(plain.substr(found.get_end(), close - found.get_end())) != null
-		_scopes.append(scope)
-	_scope = top
+		var block: Dictionary = {"name": found.get_string(2) + found.get_string(3), "start": found.get_start(), "end": end,
+			"around": parent, "declares": parent.get("declares", ""), "param": false, "mine": {}}
+		if is_class:
+			_read_class(block, found.get_string(4), plain.substr(close, end - close), starts)
+		else:
+			for key: String in ["foreign", "shared", "unknown", "fields"]:
+				if parent.has(key):
+					block[key] = parent[key]
+			_declare(block, plain.substr(found.get_start(), end - found.get_start()))
+			block["mine"] = (parent.get("mine", {}) as Dictionary).merged(block["mine"], true)
+			var header: RegEx = _re("(?:^|,)\\s*%s\\b" % old_name)
+			block["param"] = header.search(plain.substr(found.get_end(), close - found.get_end())) != null
+		blocks.append(block)
+	return blocks
+
+
+## Adds the classes written in this code that extend this one, in whatever order they stand.
+func _find_ours(plain: String) -> void:
+	if _ours.is_empty() or not plain.contains("class "):
+		return
+	var heads: Array[RegExMatch] = _re("(?m)^[ \\t]*class[ \\t]+(\\w+)[ \\t]+extends[ \\t]+([\\w.]+)").search_all(plain)
+	var grew: bool = true
+	while grew:
+		grew = false
+		for head: RegExMatch in heads:
+			if _ours.has(head.get_string(2)) and not _ours.has(head.get_string(1)):
+				_ours.append(head.get_string(1))
+				grew = true
+
+
+func _read_class(block: Dictionary, header: String, body: String, starts: RegEx) -> void:
+	var around: Dictionary = block["around"]
+	var first: RegExMatch = starts.search(body, body.find("\n") + 1)
+	var indent: String = first.get_string(1) if first != null else "\t"
+	_members(block, body, indent)
+	var base: RegExMatch = _re("^[ \\t]*extends[ \\t]+([\\w.]+)").search(header)
+	if base == null:
+		base = _re("(?m)^%sextends[ \\t]+([\\w.]+)" % indent).search(body)
+	block["base"] = base.get_string(1) if base != null else ""
+	block["foreign"] = not _ours.has(str(block["base"]))
+	if not bool(block["foreign"]):
+		_ours.append(str(block["name"]))
+	block["shared"] = bool(around.get("shared", false)) and not bool(block["owns"])
+	block["unknown"] = bool(around.get("unknown", false)) and not bool(block["owns"])
+	block["fields"] = block["mine"]
+
+
+## True where a bare name is not this script's: inside a class written in the file that does not extend it.
+func _is_foreign() -> bool:
+	return kind == MEMBER and bool(_scope.get("foreign", false)) and not bool(_scope.get("shared", false))
+
+
+## What a piece of code declares around its own lines, when it holds whole functions or classes.
+func _pieces(plain: String) -> Array[Dictionary]:
+	if kind == LOCAL or _re("(?m)^[ \\t]*(?:static[ \\t]+)?(?:func|class)[ \\t]+\\w").search(plain) == null:
+		return []
+	var around: Dictionary = _scope
+	var first: RegExMatch = _re("(?m)^(?:static[ \\t]+)?(?:func|class)[ \\t]+(\\w+)").search(plain)
+	if first != null and _scope.has("around") and str(_scope["name"]) == first.get_string(1):
+		around = _scope["around"]
+	var blocks: Array[Dictionary] = _blocks(plain, around)
+	blocks.push_front(around)
+	return blocks
 
 
 ## Adds the variables, constants, loop variables and parameters one stretch of code declares: whether
 ## each is typed as the class, and whether one of them wears the name being renamed.
 func _declare(scope: Dictionary, plain: String) -> void:
 	var mine: Dictionary = scope["mine"]
-	var value_is_mine: RegEx = RegEx.create_from_string("^%s\\s*\\.\\s*new\\s*\\([^()\\n]*\\)\\s*$|\\bas\\s+%s\\s*$" % [class_word, class_word]) \
+	var value_is_mine: RegEx = _re("^%s\\s*\\.\\s*new\\s*\\([^()\\n]*\\)\\s*$|\\bas\\s+%s\\s*$" % [class_word, class_word]) \
 		if not class_word.is_empty() else null
 	var declared: Array[Array] = []
-	for found: RegExMatch in RegEx.create_from_string("\\b(var|const)[ \\t]+(\\w+)[ \\t]*(?::[ \\t]*([\\w.]+(?:\\[[^\\n=]*\\])?))?[ \\t]*(:?=[ \\t]*([^\\n;]*))?").search_all(plain):
+	for found: RegExMatch in _re("\\b(var|const)[ \\t]+(\\w+)[ \\t]*(?::[ \\t]*([\\w.]+(?:\\[[^\\n=]*\\])?))?[ \\t]*(:?=[ \\t]*([^\\n;]*))?").search_all(plain):
 		var typed: String = found.get_string(3)
 		var is_mine: bool = typed == class_word if not typed.is_empty() \
 			else found.get_string(4).begins_with(":") and value_is_mine != null and value_is_mine.search(found.get_string(5)) != null
 		declared.append([found.get_string(2), is_mine, found.get_string(1) == "const"])
-	for found: RegExMatch in RegEx.create_from_string("\\bfor[ \\t]+(\\w+)[ \\t]*(?::[ \\t]*([\\w.]+(?:\\[[^\\n]*?\\])?))?[ \\t]+in\\b").search_all(plain):
+	for found: RegExMatch in _re("\\bfor[ \\t]+(\\w+)[ \\t]*(?::[ \\t]*([\\w.]+(?:\\[[^\\n]*?\\])?))?[ \\t]+in\\b").search_all(plain):
 		declared.append([found.get_string(1), found.get_string(2) == class_word, false])
-	for found: RegExMatch in RegEx.create_from_string("\\bfunc\\b[ \\t]*\\w*[ \\t]*\\(").search_all(plain):
+	for found: RegExMatch in _re("\\bfunc\\b[ \\t]*\\w*[ \\t]*\\(").search_all(plain):
 		var inside: String = plain.substr(found.get_end(), _closing(plain, found.get_end() - 1) - found.get_end())
-		for parameter: RegExMatch in RegEx.create_from_string("(?:^|,)\\s*(\\w+)\\s*(?::\\s*([\\w.]+(?:\\[[^\\n]*?\\])?))?\\s*(?=[,=:]|$)").search_all(inside):
+		for parameter: RegExMatch in _re("(?:^|,)\\s*(\\w+)\\s*(?::\\s*([\\w.]+(?:\\[[^\\n]*?\\])?))?\\s*(?=[,=:]|$)").search_all(inside):
 			declared.append([parameter.get_string(1), parameter.get_string(2) == class_word, false])
 	for entry: Array in declared:
 		var name: String = str(entry[0])
@@ -247,10 +345,14 @@ func declares_it() -> bool:
 
 
 func _scope_at(offset: int) -> Dictionary:
-	for index: int in range(_scopes.size() - 1, 0, -1):
-		if offset >= int(_scopes[index]["start"]) and offset < int(_scopes[index]["end"]):
-			return _scopes[index]
-	return _scopes[0] if not _scopes.is_empty() else {}
+	return _innermost(_scopes, offset)
+
+
+static func _innermost(blocks: Array[Dictionary], offset: int) -> Dictionary:
+	for index: int in range(blocks.size() - 1, 0, -1):
+		if offset >= int(blocks[index]["start"]) and offset < int(blocks[index]["end"]):
+			return blocks[index]
+	return blocks[0] if not blocks.is_empty() else {}
 
 
 # -- which words are the name ----------------------------------------------------------------------
@@ -258,7 +360,7 @@ func _scope_at(offset: int) -> Dictionary:
 
 ## Where `code` says the name as what is renamed, and where it says it as something else:
 ## {"mine": offsets, "left": offsets, "left_texts": the same for a name in quotes}. `whole` reads each function against its own declarations.
-func uses(code: String, whole: bool = false) -> Dictionary:
+func uses(code: String, whole: bool = false, in_pieces: bool = true) -> Dictionary:
 	var mine: PackedInt32Array = PackedInt32Array()
 	var others: PackedInt32Array = PackedInt32Array()
 	var quoted: PackedInt32Array = PackedInt32Array()
@@ -266,29 +368,42 @@ func uses(code: String, whole: bool = false) -> Dictionary:
 		return {"mine": mine, "left": others, "left_texts": quoted}
 	var parts: Dictionary = read(code)
 	var plain: String = parts["plain"]
+	var stands: Dictionary = _scope
+	var blocks: Array[Dictionary] = []
+	if whole:
+		blocks = _scopes
+	elif in_pieces:
+		blocks = _pieces(plain)
 	for found: RegExMatch in _word.search_all(plain):
 		var at: int = found.get_start()
-		if whole:
-			_scope = _scope_at(at)
+		if not blocks.is_empty():
+			_scope = _innermost(blocks, at)
 		match _reads_as(plain, at):
 			1: mine.append(at)
 			2: others.append(at)
 	for note: Vector2i in (parts["notes"] if in_notes else []):
+		if not blocks.is_empty():
+			_scope = _innermost(blocks, note.x)
+		if _is_foreign():
+			continue
 		if code.substr(note.x, note.y - note.x).lstrip("# ").begins_with("@"):
 			continue  # a mark the editor reads back, not words
 		for found: RegExMatch in _said.search_all(code.substr(note.x, note.y - note.x)):
 			mine.append(note.x + found.get_start())
 	for text: Vector2i in parts["texts"]:
+		if not blocks.is_empty():
+			_scope = _innermost(blocks, text.x)
 		if in_texts:
+			if _is_foreign():
+				continue
 			for found: RegExMatch in _said.search_all(code.substr(text.x, text.y - text.x)):
 				mine.append(text.x + found.get_start())
 		elif kind == MEMBER and code.substr(text.x + 1, text.y - text.x - 2) == old_name:
-			if whole:
-				_scope = _scope_at(text.x)
 			match _text_reads_as(plain, text.x):
 				1: mine.append(text.x + 1)
 				2: quoted.append(text.x + 1)
 	mine.sort()
+	_scope = stands
 	return {"mine": mine, "left": others, "left_texts": quoted}
 
 
@@ -299,12 +414,16 @@ func _reads_as(plain: String, at: int) -> int:
 	if last == "." and (before == 0 or plain[before - 1] != "."):
 		if kind != MEMBER:
 			return 0
+		if _is_foreign() and _word_ending_at(plain, _before(plain, before)) == "self":
+			return 0
 		return 1 if _is_this_object(plain, before) else 2
 	if (last == "{" or last == ",") and _is_key(plain, at, before):
 		return 0
 	if kind == LOCAL:
 		return 1
 	if kind == MEMBER:
+		if _is_foreign():
+			return 2 if bool(_scope.get("unknown", false)) else 0
 		return 1 if own and not bool(_scope.get("param", false)) else 2 if not own else 0
 	var word: String = _word_ending_at(plain, before) if before >= 0 and _is_word(last) else ""
 	if word in ["var", "const", "func", "signal", "class", "enum", "for"]:
@@ -334,8 +453,8 @@ static func _is_key(plain: String, at: int, before: int) -> bool:
 	var open: int = before if plain[before] == "{" else _open_bracket(plain, at)
 	if open < 0 or plain[open] != "{":
 		return false
-	var after: RegExMatch = RegEx.create_from_string("\\G\\w+\\s*=(?!=)").search(plain, at)
-	return after != null or RegEx.create_from_string("\\benum\\b\\s*\\w*\\s*$").search(plain.substr(maxi(open - 80, 0), mini(open, 80))) != null
+	var after: RegExMatch = _re("\\G\\w+\\s*=(?!=)").search(plain, at)
+	return after != null or _re("\\benum\\b\\s*\\w*\\s*$").search(plain.substr(maxi(open - 80, 0), mini(open, 80))) != null
 
 
 ## Whether what stands before the dot at `dot` is this object, or a value typed as its class.
@@ -348,19 +467,20 @@ func _is_this_object(plain: String, dot: int) -> bool:
 		var open: int = _open_bracket(plain, end)
 		if class_word.is_empty() or open < 0:
 			return false
-		if RegEx.create_from_string("\\bas\\s+%s\\s*$" % class_word).search(plain.substr(open + 1, end - open - 1)) != null:
+		if _re("\\bas\\s+%s\\s*$" % class_word).search(plain.substr(open + 1, end - open - 1)) != null:
 			return true
-		return RegEx.create_from_string("(?<![\\w.])%s\\s*\\.\\s*new\\s*$" % class_word).search(plain.substr(0, open)) != null
+		return _re("(?<![\\w.])%s\\s*\\.\\s*new\\s*$" % class_word).search(plain.substr(0, open)) != null
 	if not _is_word(plain[end]):
 		return false
 	var name: String = _word_ending_at(plain, end)
 	var further: int = _before(plain, end - name.length() + 1)
 	if further >= 0 and plain[further] == ".":
 		# `self.friend.name`, and nothing deeper.
-		return own and bool((_scopes[0]["mine"] as Dictionary).get(name, false) if not _scopes.is_empty() else false) \
+		var fields: Dictionary = _scope.get("fields", _scopes[0]["mine"] if not _scopes.is_empty() else {})
+		return own and bool(fields.get(name, false)) \
 			and _word_ending_at(plain, _before(plain, further)) == "self"
 	if name == "self":
-		return own
+		return own and not bool(_scope.get("foreign", false))
 	return bool(mine.get(name, name == class_word and not class_word.is_empty()))
 
 
@@ -380,7 +500,7 @@ func _text_reads_as(plain: String, at: int) -> int:
 	if callee in _NAMES_OWN and given.is_empty():
 		if on_something:
 			return 1 if _is_this_object(plain, dot) else 2
-		return 1 if own else 2
+		return 1 if own and not bool(_scope.get("foreign", false)) else 2
 	if callee in ["Callable", "create", "tween_property"] and given.ends_with(",") and given.count(",") == 1:
 		return 1 if _is_this_object(given.trim_suffix(",") + ".", given.length() - 1) else 2
 	return 2
@@ -396,11 +516,39 @@ func text(code: String, whole: bool = false) -> String:
 
 ## The same for a value that stands behind `lead` in the code, which says what it is there.
 func value(lead: String, code: String, whole: bool = false) -> String:
-	if code.is_empty() or _word.search(code) == null:
+	if code.is_empty():
 		return code
-	var found: Dictionary = uses(lead + code, whole)
+	if _word.search(code) == null:
+		return _with_named_super(code)
+	var found: Dictionary = uses(lead + code, whole, lead.is_empty())
 	left += (found["left"] as PackedInt32Array).size() + (found["left_texts"] as PackedInt32Array).size()
-	return _written(code, found["mine"], lead.length())
+	return _with_named_super(_written(code, found["mine"], lead.length()))
+
+
+## Inside the function being renamed a bare `super(...)` runs the parent's function of the same name, so
+## it is given that name: `super.take_damage(...)`.
+func _with_named_super(code: String) -> String:
+	if kind != MEMBER or not code.contains("super"):
+		return code
+	var plain: String = str(read(code)["plain"])
+	var found: Array[RegExMatch] = _re(_BARE_SUPER).search_all(plain)
+	if found.is_empty():
+		return code
+	var blocks: Array[Dictionary] = _pieces(plain)
+	var out: String = code
+	for index: int in range(found.size() - 1, -1, -1):
+		var scope: Dictionary = _scope if blocks.is_empty() else _innermost(blocks, found[index].get_start())
+		if _runs_parent_of_old_name(scope):
+			out = out.insert(found[index].get_end(), "." + old_name)
+			supers += 1
+	return out
+
+
+## True in the script's own function of the old name. A class written inside the file that extends this one
+## is renamed with it, so its `super(...)` stays right.
+func _runs_parent_of_old_name(scope: Dictionary) -> bool:
+	return str(scope.get("name", "")) in [old_name, new_name] and not scope.has("base") \
+		and not (scope.get("around", {}) as Dictionary).has("base")
 
 
 func _written(code: String, offsets: PackedInt32Array, shift: int) -> String:
@@ -416,6 +564,8 @@ func _written(code: String, offsets: PackedInt32Array, shift: int) -> String:
 
 ## A comment or a description: words, so the name changes and a node path or a member keeps its own.
 func words(said: String) -> String:
+	if _is_foreign():
+		return said
 	var offsets: PackedInt32Array = PackedInt32Array()
 	for found: RegExMatch in _said.search_all(said):
 		offsets.append(found.get_start())
@@ -473,10 +623,14 @@ func sheet(target: EventSheetResource) -> int:
 
 func _function_scope(function: EventFunction, top: Dictionary) -> Dictionary:
 	for scope: Dictionary in _scopes:
-		if str(scope.get("name", "")) == function.function_name:
+		if str(scope.get("name", "")) == function.function_name and is_same(scope.get("around"), top) and not scope.has("base"):
 			return scope
 	# The function as its own line says it: its parameters are what it declares.
-	var made: Dictionary = {"declares": top.get("declares", ""), "param": false, "mine": (top.get("mine", {}) as Dictionary).duplicate()}
+	var made: Dictionary = {"name": function.function_name, "around": top, "declares": top.get("declares", ""), "param": false,
+		"mine": (top.get("mine", {}) as Dictionary).duplicate()}
+	for key: String in ["foreign", "shared", "unknown", "fields"]:
+		if top.has(key):
+			made[key] = top[key]
 	for parameter: ACEParam in function.params:
 		if parameter == null:
 			continue
@@ -488,7 +642,7 @@ func _function_scope(function: EventFunction, top: Dictionary) -> Dictionary:
 
 
 func _function(function: EventFunction) -> void:
-	if kind == MEMBER and function.function_name == old_name:
+	if kind == MEMBER and function.function_name == old_name and not bool(_scope.get("foreign", false)):
 		function.function_name = new_name
 		count += 1
 	if kind == CLASS:
@@ -523,7 +677,7 @@ func _attributes(attributes: Dictionary) -> void:
 
 
 func _variable(variable: LocalVariable) -> void:
-	if kind != CLASS and variable.name == old_name:
+	if kind != CLASS and variable.name == old_name and not (kind == MEMBER and bool(_scope.get("foreign", false))):
 		variable.name = new_name
 		count += 1
 	if kind == CLASS:
@@ -542,10 +696,11 @@ func _variable(variable: LocalVariable) -> void:
 
 ## The lines a value was written over follow the value, so the row keeps its line breaks.
 func _laid_out(layout: Dictionary) -> Dictionary:
-	var counted: Vector2i = Vector2i(count, left)
+	var counted: Vector3i = Vector3i(count, left, supers)
 	var moved: Dictionary = EventForgeValueLines.rewritten(layout, text)
 	count = counted.x
 	left = counted.y
+	supers = counted.z
 	return moved
 
 
@@ -572,6 +727,10 @@ func _row(row: Resource) -> void:
 		rows(group.events if not group.events.is_empty() else group.rows)
 	elif row is EventRow:
 		_event(row as EventRow)
+	elif row is FunctionAnchorRow:
+		# Where the function stands in an opened file: without it the renamed one is written at the end.
+		if kind == MEMBER and (row as FunctionAnchorRow).function_name == old_name and not bool(_scope.get("foreign", false)):
+			(row as FunctionAnchorRow).function_name = new_name
 	elif row is SignalRow:
 		if kind == CLASS:
 			for index: int in range((row as SignalRow).params.size()):
@@ -579,10 +738,7 @@ func _row(row: Resource) -> void:
 	elif row is InnerClassRow:
 		if (row as InnerClassRow).body != null:
 			(row as InnerClassRow).header = text((row as InnerClassRow).header)
-			rows((row as InnerClassRow).body.events)
-			for function: Variant in (row as InnerClassRow).body.functions:
-				if function is EventFunction:
-					rows((function as EventFunction).events)
+			_inner_class(row as InnerClassRow)
 	elif row is CollectionDeclRow:
 		(row as CollectionDeclRow).rewrite_text(text)
 	elif row is MatchRow:
@@ -599,6 +755,22 @@ func _row(row: Resource) -> void:
 	elif row is ACEAction or row is ACECondition:
 		_ace(row)
 	_scope = around
+
+
+## The rows of a class written inside the file, read as that class's own code.
+func _inner_class(inner: InnerClassRow) -> void:
+	if not _scope.has("base") or str(_scope["name"]) != inner.inner_class_name():
+		var blocks: Array[Dictionary] = _blocks(str(read("\n".join(EventSheetCompiler.inner_class_lines(inner)))["plain"]), _scope)
+		if blocks.is_empty():
+			return
+		_scope = blocks[0]
+	var its: Dictionary = _scope
+	rows(inner.body.events)
+	for entry: Variant in inner.body.functions:
+		if entry is EventFunction:
+			_scope = _function_scope(entry as EventFunction, its)
+			_function(entry as EventFunction)
+	_scope = its
 
 
 func _event(event: EventRow) -> void:
@@ -663,6 +835,11 @@ func _ace(row: Resource) -> void:
 		if settled != template:
 			row.set("codegen_template", settled)
 			template = settled
+	if row is ACEAction:
+		var named: String = _with_named_super(template)
+		if named != template:
+			row.set("codegen_template", named)
+			template = named
 	var spelled: Dictionary = _spelled(template, params)
 	var places: Dictionary = spelled["places"]
 	var found: Dictionary = uses(str(spelled["line"]))
@@ -681,6 +858,7 @@ func _ace(row: Resource) -> void:
 		for at: int in Array(found["left"]) + Array(found["left_texts"]):
 			left += 1 if at >= start and at < end else 0
 		params[key] = _written(str(params[key]), here, start)
+	_name_supers(template, params)
 	if row is ACEAction:
 		var written: Dictionary = (row as ACEAction).written_params
 		for key: Variant in written.keys():
@@ -688,10 +866,48 @@ func _ace(row: Resource) -> void:
 				written[key] = _laid_out(written[key])
 
 
+## The same for a `super(...)` one of a row's values says, where it is code in the row's line.
+func _name_supers(template: String, params: Dictionary) -> void:
+	if kind != MEMBER or not _runs_parent_of_old_name(_scope) or not str(params.values()).contains("super"):
+		return
+	var spelled: Dictionary = _spelled(template, params)
+	var found: Array[RegExMatch] = _re(_BARE_SUPER).search_all(str(read(str(spelled["line"]))["plain"]))
+	for index: int in range(found.size() - 1, -1, -1):
+		for key: String in spelled["places"]:
+			var at: int = found[index].get_end() - int(spelled["places"][key])
+			if found[index].get_start() >= int(spelled["places"][key]) and at <= str(params[key]).length():
+				params[key] = str(params[key]).insert(at, "." + old_name)
+				supers += 1
+
+
+## The lines of a sheet a rename writes that no row shows under the name: the bare `super(...)` of the
+## function itself, and the code of a class written inside the file. Each as "before → after".
+func lines_apart(target: EventSheetResource) -> PackedStringArray:
+	var listed: PackedStringArray = PackedStringArray()
+	var inner: Dictionary = {}
+	for row: Variant in target.events:
+		if row is InnerClassRow:
+			inner[str((row as InnerClassRow).get_instance_id())] = true
+	var spans: Array = (echo.get("source_map", []) as Array).filter(func(entry: Dictionary) -> bool: return inner.has(str(entry.get("uid", ""))))
+	var at: int = 0
+	var number: int = 0
+	for line: String in str(echo.get("output", "")).split("\n"):
+		number += 1
+		var in_class: bool = spans.any(func(entry: Dictionary) -> bool: return number >= int(entry["start"]) and number <= int(entry["end"]))
+		if line.contains(old_name if in_class else "super"):
+			_scope = _scope_at(at)
+			var said: String = line.strip_edges()
+			var named: bool = not (uses(said)["mine"] as PackedInt32Array).is_empty()
+			if named if in_class else not named and _with_named_super(said) != said:
+				listed.append("%s → %s" % [said, text(said)])
+		at += line.length() + 1
+	return listed
+
+
 ## The line a row's values make, and where each value starts in it: {"line", "places"}.
 static func _spelled(template: String, params: Dictionary) -> Dictionary:
 	if _slots == null:
-		_slots = RegEx.create_from_string("\\{(,?)\\s*([A-Za-z_]\\w*)(\\.?)\\}")
+		_slots = _re("\\{(,?)\\s*([A-Za-z_]\\w*)(\\.?)\\}")
 	var line: String = ""
 	var places: Dictionary = {}
 	var from: int = 0
@@ -724,7 +940,7 @@ func in_value(row: Resource, key: String) -> Dictionary:
 	for other: Variant in held:
 		if str(other) != key and held[other] is String and _word.search(str(held[other])) != null:
 			(copy.get("params") as Dictionary)[other] = _word.sub(str(held[other]), "_", true)
-	var counted: Vector2i = Vector2i(count, left)
+	var counted: Vector3i = Vector3i(count, left, supers)
 	count = 0
 	left = 0
 	copy.set("comment", "")
@@ -732,13 +948,14 @@ func in_value(row: Resource, key: String) -> Dictionary:
 	var said: Dictionary = {"mine": count, "left": left}
 	count = counted.x
 	left = counted.y
+	supers = counted.z
 	return said
 
 
 ## A line kept with the row can say the name itself, between its slots.
 func _template(template: String) -> String:
 	var plain: String = template
-	for slot: RegExMatch in RegEx.create_from_string("\\{[^{}\\n]*?(\\.?)\\}").search_all(template):
+	for slot: RegExMatch in _re("\\{[^{}\\n]*?(\\.?)\\}").search_all(template):
 		var size: int = slot.get_end() - slot.get_start()
 		var mark: String = _PATH_MARK.repeat(size) if slot.get_string(1).is_empty() else _PATH_MARK.repeat(size - 1) + "."
 		plain = plain.substr(0, slot.get_start()) + mark + plain.substr(slot.get_end())

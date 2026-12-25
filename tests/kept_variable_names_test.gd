@@ -21,6 +21,7 @@ static func run() -> bool:
 		rows.append_array(_pins(case[0], sheet, case[2]))
 	rows.append_array(_function_parameter())
 	rows.append_array(_window())
+	rows.append_array(_copied())
 	return SUPPORT.pins(NAME, rows)
 
 
@@ -65,6 +66,20 @@ static func _cases() -> Array:
 			"func _ready() -> void:\n\tvar near: int = 3\n\tvar near_2: int = 3\n\tprint(near, near_2)\n\tvar near_3: int = 3\n\tprint(near_3)"],
 		["one starts from another, and a condition says it", [_event([_kept("near"), _kept("far", "near * 2", true)], ["print(far)"], ["far > 2"])],
 			"func _ready() -> void:\n\tvar near: int = 3\n\tvar far: int = near * 2\n\tif far > 2:\n\t\tprint(far)"],
+		["an If and its Else If each keep one", [_event([_kept("near", 2)], ["print(near)"], ["visible"]), _event([_kept("near", 9)], ["print(near)"], ["near > 5"], ELIF)],
+			"func _ready() -> void:\n\tvar near: int = 9\n\tif visible:\n\t\tvar near_2: int = 2\n\t\tprint(near_2)\n\telif near > 5:\n\t\tprint(near)"],
+		["an Else If starts one from the other", [_event([_kept("near", 1)], ["print(near)"]), _event([], ["print(1)"], ["visible"]),
+				_event([_kept("near", 9), _kept("far", "near * 2", true)], ["print(near, far)"], ["far > 3"], ELIF)],
+			"func _ready() -> void:\n\tvar near: int = 1\n\tprint(near)\n\tvar near_2: int = 9\n\tvar far: int = near_2 * 2\n\tif visible:\n\t\tprint(1)\n\telif far > 3:\n\t\tprint(near_2, far)"],
+		["the If has the other's starting name too", [_event([_kept("near", 1)], ["print(near)"], ["visible"]),
+				_event([_kept("near", 9), _kept("far", "near * 2", true)], ["print(near, far)"], ["far > 3"], ELIF)],
+			"func _ready() -> void:\n\tvar near: int = 9\n\tvar far: int = near * 2\n\tif visible:\n\t\tvar near_2: int = 1\n\t\tprint(near_2)\n\telif far > 3:\n\t\tprint(near, far)"],
+		["the first of a chain is off", [_off(_event([], ["print(0)"], ["visible"])), _event([], ["print(1)"], ["rotation > 1"], ELIF), _event([_kept("near", 9)], ["print(near)"], ["near > 3"], ELIF)],
+			"func _ready() -> void:\n\tvar near: int = 9\n\tif rotation > 1:\n\t\tprint(1)\n\telif near > 3:\n\t\tprint(near)"],
+		["an If that reads the script's own of that name", [_event([], ["print(rotation)"], ["visible"]), _event([_kept("rotation", 9)], ["print(rotation)"], ["rotation > 3"], ELIF)],
+			"func _ready() -> void:\n\tvar rotation_2: int = 9\n\tif visible:\n\t\tprint(rotation)\n\telif rotation_2 > 3:\n\t\tprint(rotation_2)"],
+		["two of one name with an accent", [_event([_kept("été")], ["print(été)"]), _event([_kept("été")], ["print(été)"])],
+			"func _ready() -> void:\n\tvar été: int = 3\n\tprint(été)\n\tvar été_2: int = 3\n\tprint(été_2)"],
 		["a For each says it", [_for_each()],
 			"func _ready() -> void:\n\tvar near: int = 3\n\tfor one in range(near):\n\t\tvar far: int = 3\n\t\tprint(one, far)"],
 	]
@@ -86,6 +101,15 @@ static func _function_parameter() -> Array:
 	event_function.events.append(event)
 	sheet.functions.append(event_function)
 	return _pins("a parameter has it", sheet, "func aim(near: int) -> void:\n\tvar near_2: int = 3\n\tprint(near_2)")
+
+
+## A copied event brings the variable whose starting value is code, still as code.
+static func _copied() -> Array:
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.host_class = "Node2D"
+	var event: EventRow = _event([_kept("near", 2), _kept("far", "near * 2", true)], ["print(far)"])
+	sheet.events.append_array(EventSheetSnippet.deserialize(EventSheetSnippet.serialize_rows([event], sheet))["rows"])
+	return _pins("a copied event", sheet, "func _ready() -> void:\n\tvar near: int = 2\n\tvar far: int = near * 2\n\tprint(far)")
 
 
 ## Add Variable refuses a name an event already keeps, wherever that event is.
