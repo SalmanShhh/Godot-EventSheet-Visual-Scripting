@@ -255,6 +255,32 @@ and plays nothing. Save as file keeps a Sound card like every other card, becaus
 all of them. A Skip does not play a sound late: a sound is not a place the beat can jump to. For several
 different takes of one sound, put a Godot AudioStreamRandomizer in a file and pick that.
 
+### The Bus Effect card
+
+**Bus Effect For A Time** changes an audio bus for a moment and puts it back. Pick the **Bus**, pick the
+**Way**, give the way's one number **To**, and say how long it lasts **For** and how long it takes to go
+**Back over**. The card shows only the settings of the way you picked, and picking a way writes a number to
+start from.
+
+| Way | To | What it is for |
+| --- | --- | --- |
+| Muffle | cutoff in Hz (400) | behind a wall or a door |
+| Dive | level in dB (-12) | everything drops away under a big hit |
+| Wash | reverb wet, 0 to 1 (0.5) | a big room for a moment |
+| Switch an effect on | the effect's number on the bus | an effect you set up yourself |
+| Thin | high-pass cutoff in Hz (2000) | a radio voice, or ringing ears after a blast |
+| Crunch | distortion drive, 0 to 1 (0.6) | grit on a heavy hit |
+| Echo | echo level, 0 to 1 (0.5), with **Delay** in ms (250) | a shout in a cave, a thought that repeats |
+| Pan sweep | where it ends, -1 to 1 (1) | something rushes past, left to right |
+| Wobble | chorus wet, 0 to 1 (0.6) | dizzy, stunned or under water |
+| Pitch | pitch scale, 1 unchanged (0.7) | the effects bus sags in a slow moment |
+
+A bus that lacks the effect gets one at its end while the card holds, and loses it again. A bus that already
+has that kind of effect has that one moved and put back exactly, switched off again if it was. Two cards on
+one bus share the effect, and it goes home when the last one lets go. The project's bus layout file is never
+written. Pitch is the heaviest way for the computer, so give it a bus of its own. From code:
+`juice.bus_effect_for("SFX", JuicePlayer.BusWay.PAN_SWEEP, 1.0, 0.4)`.
+
 Each card head wears a small tile in its family's colour (Sound, Scene, Object, Device, Camera,
 Screen, Time or Flow), the way a variable row shows its type, and the Add box groups by the same
 names. A card is still saved and muted by the family word it always had.

@@ -26,6 +26,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Optimise Sheet on a `.gd` still open as a preview reads the whole sheet instead of saying there is nothing in it.
 - Edit States never translates your state names in **Starts as**, and Add State, Move Up and Move Down scroll the state into sight.
 - After Save, the Scripts window names the sentence it wrote instead of saying the members are shown again.
+### Added: six more ways for the Bus Effect card
+
+- **Thin**, **Crunch**, **Echo** (with its own delay), **Pan sweep**, **Wobble** and **Pitch**, each through one of Godot's audio effects. A missing effect is added at the end of the bus and removed afterwards; one the project has is moved and put back exactly. Saved cards and the four old ways keep their numbers.
+- Picking a way on the card writes a number that suits it.
+- Fixed: two muffle, dive or wash cards overlapping on an effect the project has could leave it at the first card's value, and a switched-off effect stayed switched on.
 
 ### Fixed: a typed sentence that states something is a condition, and typed values keep their letters
 
