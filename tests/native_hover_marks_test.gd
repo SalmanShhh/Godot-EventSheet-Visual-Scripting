@@ -123,10 +123,17 @@ static func _test_status_counts() -> bool:
 	var clean: int = view.attention_row_count()
 	(view._root_rows[1] as EventRowData).attention_note = "a finding"
 	var flagged: int = view.attention_row_count()
+	var broken: int = view.set_row_diagnostics([{"uid": str(sheet.events[0].get_instance_id()), "message": "an error"}])
+	(view._root_rows[1] as EventRowData).attention_note = "a finding"
+	var red_and_amber: int = view.attention_row_count()
+	(view._root_rows[0] as EventRowData).attention_note = "a finding on the row with the error"
+	var both_on_one: int = view.attention_row_count()
 	view.free()
 	return SUPPORT.pins(TEST_NAME, [
 		["a sheet with nothing amber", clean, 0],
 		["one amber row is one problem", flagged, 1],
+		["a red row is one too", [broken, red_and_amber], [1, 2]],
+		["a row that is red and amber counts once", both_on_one, 2],
 		["no problems, said as a count", EventSheetDock.problem_count_text(0), "No problems in this sheet"],
 		["one", EventSheetDock.problem_count_text(1), "1 problem"],
 		["many", EventSheetDock.problem_count_text(4), "4 problems"],

@@ -3964,9 +3964,9 @@ func _walk_branch_numbers(rows: Array, event_numbers: Dictionary, state: Diction
 		_walk_branch_numbers(row_data.children, event_numbers, state, shifts)
 
 
-## How many rows of this sheet are in the quiet amber state - the rows the Doctor's findings were
-## joined onto when the sheet was built, folded ones included. A count read off the rows the canvas
-## already holds, so it can never disagree with what the sheet draws amber.
+## How many rows of this sheet are drawn red for an error or amber for a finding of the Doctor, folded
+## ones included, a row that is both once. A count read off the rows the canvas
+## already holds, so it can never disagree with what the sheet draws.
 func attention_row_count() -> int:
 	return _count_attention_rows(_root_rows)
 
@@ -3976,7 +3976,7 @@ func _count_attention_rows(rows: Array) -> int:
 	for row_data: EventRowData in rows:
 		if row_data == null:
 			continue
-		if not row_data.attention_note.is_empty():
+		if not row_data.attention_note.is_empty() or not row_data.error_message.is_empty():
 			counted += 1
 		counted += _count_attention_rows(row_data.children)
 	return counted

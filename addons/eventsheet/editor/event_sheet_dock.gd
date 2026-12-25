@@ -7803,7 +7803,7 @@ func _set_status(text: String, is_error: bool = false) -> void:
 ## that is not an event (a comment, a group bar, a variable) keeps the last event's address
 ## empty rather than inventing one, so the bar never names a row the margin does not number.
 ## The status bar's two sheet counts, refreshed whenever the rows are built and whenever the open
-## sheet changes. The problem count is the number of rows drawn amber; the event count is the one the
+## sheet changes. The problem count is the number of rows drawn red or amber; the event count is the one the
 ## address's "of N" uses.
 func _update_sheet_counts_status() -> void:
 	if _problem_count_label == null or _event_count_label == null:
@@ -7816,7 +7816,7 @@ func _update_sheet_counts_status() -> void:
 	var problems: int = _viewport.attention_row_count()
 	_problem_count_label.text = problem_count_text(problems)
 	_problem_count_label.tooltip_text = EventSheetL10n.translate(
-		"Rows the Doctor has something to say about on this sheet. Each is drawn amber; select one to read why.")
+		"Rows drawn red have an error: point at one to read it. The Doctor has something to say about rows drawn amber: select one to read why.")
 	var chrome: EventSheetChromeStyle = EventSheetActiveTheme.chrome()
 	# "No problems" in the ok colour when the theme gives one (status_ok_color); quiet otherwise.
 	var quiet: Color = chrome.status_ok_color if chrome.status_ok_color.a > 0.0 else chrome.row_address_color
