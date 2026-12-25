@@ -121,6 +121,26 @@ static func run() -> bool:
 	ok = _check("every raycast verb carries a plain-language description", undescribed, [] as Array[String]) and ok
 	ok = _check("the 3D overlap queries got their own category", categories.has("Overlap 3D"), true) and ok
 
+	return _check_emptiness_questions() and ok
+
+
+## `not x.is_empty()` is the ray's question only about a name the file keeps a ray's answer in. About a
+## list, a text or a dictionary it asks whether there is something in it, and the row says that.
+static func _check_emptiness_questions() -> bool:
+	var ok: bool = true
+	var cast: String = "\thit = get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(Vector2.ZERO, Vector2.ONE))\n"
+	for asked: Array in [["a ray's answer", "hit", cast, ["RayResultHit2D", "hit", false]], ["on self too", "self.hit", cast, ["RayResultHit2D", "self.hit", false]],
+			["the cast itself", "get_world_2d().direct_space_state.intersect_ray(query)", "", ["RayResultHit2D", "get_world_2d().direct_space_state.intersect_ray(query)", false]],
+			["a list beside a ray", "bag", cast, ["DictIsEmpty", "bag", true]], ["a list", "bag", "", ["DictIsEmpty", "bag", true]],
+			["a dictionary no ray fills", "hit", "", ["DictIsEmpty", "hit", true]]]:
+		var source: String = "extends Node2D\n\nvar bag: Array = []\nvar hit: Dictionary = {}\n\n\nfunc _process(_delta: float) -> void:\n%s\tif not %s.is_empty():\n\t\thide()\n" % [asked[2], asked[1]]
+		var read: Array = []
+		for row: Resource in SUPPORT.reopen(source).events:
+			if row is EventRow and not (row as EventRow).conditions.is_empty():
+				var condition: ACECondition = (row as EventRow).conditions[0]
+				read = [condition.ace_id, condition.params.values()[0], condition.negated]
+		ok = _check("%s is asked about as what it is" % asked[0], read, asked[3]) and ok
+		ok = _check("%s keeps its line" % asked[0], SUPPORT.reemit(source, SUPPORT.own_path("emptiness.gd")), source) and ok
 	return ok
 
 

@@ -133,6 +133,8 @@ const RUN_FAMILIES: Array[GDScript] = [
 const SpawnRunLift := preload("res://addons/eventforge/importer/spawn_run_lift.gd")
 ## A guarded plain number read back as the same verb as the guarded spelling.
 const LiteralFold := preload("res://addons/eventforge/compiler/literal_fold.gd")
+## When `not x` needs no brackets, as the compiler writes it.
+const PlainNegation := preload("res://addons/eventforge/compiler/plain_negation.gd")
 ## How the compiler spells a handler's unread parameters (`_delta`), read back here.
 const UnusedParams := preload("res://addons/eventforge/compiler/unused_params.gd")
 
@@ -654,6 +656,9 @@ static func _attempt_lift_body(sheet: EventSheetResource, source: String, lift_f
 	# And its own function names, for the same reason: `restart()` beside a `func restart():` is the
 	# author's own call, not whichever verb of the vocabulary is spelled the same way.
 	_note_own_functions(source)
+	# And the names it keeps a ray's answer in: `not hit.is_empty()` only means "hit something" on one of
+	# those. On a list, a text or a dictionary it asks whether anything is in it.
+	_note_ray_results(source)
 	# And its network peers, for the same reason: `peer.create_server(…)` only means "host a
 	# game" when `peer` really is a multiplayer peer this file declared.
 	EventForgeMultiplayerLift.note_source(source)
@@ -5042,6 +5047,21 @@ static func _note_own_functions(source: String) -> void:
 			_own_function_names[found.get_string(1)] = true
 
 
+## The names the file under lift puts the answer of a ray cast in, `self.` left off. Filled once per file.
+static var _ray_result_names: Dictionary = {}
+static var _ray_result_regex: RegEx = null
+
+
+static func _note_ray_results(source: String) -> void:
+	_ray_result_names.clear()
+	if not source.contains("intersect_ray("):
+		return
+	if _ray_result_regex == null:
+		_ray_result_regex = RegEx.create_from_string("(?m)^[ \\t]*(?:var[ \\t]+)?(?:self\\.)?([\\w.]+)[ \\t]*(?::[ \\t]*\\w+[ \\t]*)?:?=[^=\\n][^\\n]*\\bintersect_ray\\(")
+	for found: RegExMatch in _ray_result_regex.search_all(source):
+		_ray_result_names[found.get_string(1)] = true
+
+
 ## True when the line is a bare call to one of this file's own functions - `restart()`, `heal(5)` -
 ## and nothing else. A receiver in front of it (`$Timer.restart()`) is a call on something else and
 ## is left to the vocabulary, which is what knows about other objects.
@@ -5163,6 +5183,13 @@ static func _parse_conditions(expression: String, event: EventRow, reverse_entri
 		if matched.is_empty():
 			return false
 		var condition: ACECondition = ACECondition.new()
+		# `not bag.is_empty()` is the question about `bag` turned round, not one about something called `not bag`.
+		var emptied: String = str((matched.get("params", {}) as Dictionary).get("var_name", ""))
+		if not negated and str(matched.get("ace_id", "")) in ["DictIsEmpty", "ArrayIsEmpty"] \
+				and emptied.begins_with("not ") and PlainNegation.is_plain(emptied.substr(4)):
+			(matched["params"] as Dictionary)["var_name"] = emptied.substr(4)
+			negated = true
+			condition.plain_negation = true
 		condition.provider_id = str(matched.get("provider", ""))
 		condition.ace_id = str(matched.get("ace_id", ""))
 		condition.params = matched.get("params", {})
@@ -6680,6 +6707,13 @@ static func _match_entry(line: String, reverse_entries: Array, kind: String, in_
 		# Also Run Parent Function (`super(...)`) is held to the same rule: a file that already calls super
 		# keeps the words its call rows have.
 		if str((entry as Dictionary).get("ace_id", "")) in ["IsAKindOf", "CallParentFunction"]:
+			continue
+		# Ray Result Hit Something writes `not {result}.is_empty()`, which is how any list, text or dictionary
+		# is asked whether it holds something. It only claims a ray's answer: the cast itself, or a name the
+		# file keeps one in (see _note_ray_results).
+		if str((entry as Dictionary).get("ace_id", "")) in ["RayResultHit2D", "RayResultHit3D"] \
+				and not str(params.get("result", "")).contains("intersect_ray(") \
+				and not _ray_result_names.has(str(params.get("result", "")).trim_prefix("self.")):
 			continue
 		# A keycard is a name in a list, so `keys.append("red_key")` is Push Back's spelling
 		# exactly. Push Back steps aside for the one shape that is unmistakably about keys - a list
