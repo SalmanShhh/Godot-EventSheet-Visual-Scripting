@@ -41,7 +41,9 @@ const MEASURED_FILES: int = 284
 ## both in files of the set.
 ## Raised by 240 for a save comparing the file with what was opened before it writes, and asking where they differ,
 ## all in files of the set.
-const MEASURED_LINES: int = 159177
+## Raised by 83 for an opened file keeping its line endings and indentation, an old quoted signal name written
+## by name, and a long line scanned without copying it, all in files of the set.
+const MEASURED_LINES: int = 159260
 ## How far past the measured figure the closure may grow before the test fails. Room for
 ## ordinary growth of the files already in the set; not room for a new subtree. A flat margin, not a
 ## percentage, so the next overrun is caught while it is still small.
