@@ -116,7 +116,11 @@ and a jump becomes a link only if the flight comes down over the landing cell. S
 tile climb that a 2.5 tile jump cannot make is not a link, and a hop off the end of a platform
 that the old coarse test refused (it clipped the corner) is one. A jump the early release of a
 variable jump would cut short is flown holding the button the whole way, so reach is kept
-where the drive can still make it. A jump whose flight scrapes a wall or a ceiling is kept only
+where the drive can still make it. Double jumps and coyote jumps are flown the same way: a double
+jump presses again the moment the first arc stops rising, and a coyote jump first runs off the
+ledge for 0.8 of the coyote window (less for a long window) and leaps from there. Neither is let
+go early, a double jump takes a running start when it needs one, and a solid cell in its way drops
+the link unless it is the wall of the ledge being climbed. A jump whose flight scrapes a wall or a ceiling is kept only
 if the coarse test allows it, and costs a little more than a clean one, so the router takes the
 clean way up when there is one. A Jump Height Override or Jump Distance Override (Set Movement
 Limit) is believed instead, with the old box.
@@ -188,7 +192,7 @@ taken when there is one.
 **Link kinds.** Every route is a list of waypoints, and each says how it is reached (Waypoint
 Action): `walk`; `jump`; `double_jump` (only built when the movement sibling has `max_jumps` of 2
 or more - the second jump fires at the top of the first); `coyote_jump` (run off a ledge and leap
-half way through the coyote window, for gaps a standing jump cannot clear - only built when the
+late in the coyote window, for gaps a jump from the ledge cannot clear - only built when the
 window is long enough to matter and Ledge Restriction is off); `fall`; `fall_through` (drop
 straight down through a one-way tile - one-way collision polygons are read as jump-through
 platforms you can stand on, jump up through, and drop through; a one-way polygon whose top edge
@@ -1004,9 +1008,9 @@ Debug    -> Enemy | Pathfinding: Tile State  gx, gy
 - **A shared Map Tag shares everything.** Portals, hazards and platforms one agent registers on a
   tag apply to every agent on it - which is the point for a horde, and a surprise for a guard who
   was meant to ignore a door. Give it its own tag (or none).
-- **Coyote links need a real window.** They are built only when half the coyote window (capped by
-  the movement sibling's own coyote time) adds at least a tile of run - the 0.1 s default adds
-  none.
+- **Coyote links need a real window.** They are built only when the run past the ledge (0.8 of the
+  coyote window, capped by the movement sibling's own coyote time) adds at least a tile of reach -
+  the 0.1 s default usually adds none.
 - **Does it work with nav meshes? No - on purpose.** A navmesh describes walkable SURFACES and
   has no concept of a jump, so it cannot express "leap this gap, climb that ledge" - which is
   the whole problem in a side-view platformer. This pack builds its own jump graph from your

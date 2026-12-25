@@ -308,6 +308,20 @@ const FLIGHT_TICKS: int = 240
 const RUN_UP_CELLS: int = 6
 ## Seconds a running start may take before the host gives up on it and just jumps.
 const RUN_UP_TIME_LIMIT: float = 4.0
+
+## A jump flown through empty air is one of three: a single jump, a double jump (the second press at
+## the top of the first arc) or a coyote jump (a leap made after running off a ledge).
+const FLIGHT_JUMP: int = 0
+
+## The double jump flight.
+const FLIGHT_DOUBLE: int = 1
+
+## The coyote jump flight.
+const FLIGHT_COYOTE: int = 2
+
+## How much of the coyote window the body spends running on past a ledge before it leaps, both in
+## the flight that judges a coyote jump link and in the drive that makes it (less for a long window).
+const COYOTE_LEAP: float = 0.8
 ## The bottom of a body is drawn in by this many pixels when it is checked against the tiles, so standing on a floor is not hitting it.
 const FLIGHT_SKIN: float = 1.0
 ## A body's sides and top are grown by this many pixels when a flight is checked against the tiles, so one that only just clears a corner is not clean.
@@ -821,6 +835,9 @@ var _link_double: bool = false
 var _link_double_reach: Vector2i = Vector2i.ONE
 ## How many cells a coyote jump may cover while links are made; 0 when there are none.
 var _link_coyote_cells: int = 0
+
+## Physics ticks a coyote jump runs on past its ledge before it leaps.
+var _link_coyote_ticks: int = 0
 ## Half the width and height of the body in pixels, for the flight of a jump.
 var _link_body_half: Vector2 = Vector2(11.0, 14.0)
 ## How many open cells above the floor the links being made or judged ask for.
@@ -1236,9 +1253,9 @@ func _own_jump(from_cell: Vector2i, edge: NavEdge) -> Vector3i:
 				plan = Vector3i.ZERO
 	elif edge.kind == "double_jump":
 		if _link_double and absi(dx) <= _link_double_reach.x and dy >= -_link_double_reach.y:
-			plan = Vector3i.ZERO
-	elif absi(dx) <= _link_coyote_cells and dy >= -(_link_reach.y - 1):
-		plan = Vector3i.ZERO
+			plan = _air_plan(from_cell, dx, dy, FLIGHT_DOUBLE) if _link_fly else Vector3i.ZERO
+	elif absi(dx) <= _link_coyote_cells and dy >= -(_link_reach.y if _link_fly else _link_reach.y - 1):
+		plan = _air_plan(from_cell, dx, dy, FLIGHT_COYOTE) if _link_fly else Vector3i.ZERO
 	_jump_checks[key] = plan
 	return plan
 
@@ -1648,6 +1665,35 @@ func _jump_plan(cell: Vector2i, dx: int, dy: int) -> Vector3i:
 		if run > runway:
 			break
 	return Vector3i(-1, 0, 0)
+# @ace_hidden
+## How a double or coyote jump from this cell is made, in the shape of Jump Plan: (cells of running
+## start, 1, 1 when it meets the face of the ledge it climbs else 0), or (-1, 0, 0) when it cannot be
+## made. The button is held all the way. A double jump asks for the least running start that gets it
+## there; a coyote jump is running already. It can be made when the flight comes down over the
+## landing cell and passes through free cells, or meets only the wall under the landing (a body
+## pressed against that wall slides up it).
+func _air_plan(cell: Vector2i, dx: int, dy: int, style: int) -> Vector3i:
+	var runway: int = -1
+	var run: int = 0
+	while true:
+		var flight: Variant = _flights.get(Vector3i(dx, dy, run * 2 + 1 + style * 1000))
+		if flight == null:
+			flight = _flight(dx, dy, run, true, style)
+		if (flight as Dictionary)["lands"]:
+			if _flight_clear(cell, flight as Dictionary):
+				return Vector3i(run, 1, 0)
+			if _only_meets_the_wall(cell, dx, dy, flight as Dictionary):
+				return Vector3i(run, 1, 1)
+			# More run would fly much the same way into the same thing.
+			break
+		if style == FLIGHT_COYOTE:
+			break
+		run += 1
+		if runway < 0:
+			runway = _runway_cells(cell, dx)
+		if run > runway:
+			break
+	return Vector3i(-1, 0, 0)
 
 func _physics_process(delta: float) -> void:
 	_step_graph_build()
@@ -1739,12 +1785,12 @@ func _physics_process(delta: float) -> void:
 	# A coyote jump runs off the ledge first and leaps half way through the coyote window.
 	var wants_jump: bool = action == "jump" or action == "double_jump"
 	if action == "coyote_jump":
-		wants_jump = not host.is_on_floor() and _floor_grace >= _coyote_window() * 0.5
+		wants_jump = not host.is_on_floor() and _floor_grace >= _coyote_leap_after()
 	if not wants_jump and action == "walk":
 		wants_jump = target.y < host.global_position.y - 8.0 and absf(dx) < _tile_wide() * 1.5 and not _slope_ahead(waypoint.cell, signi(int(dx)))
 	# A jump that needs a running start: back up along the runway, run at the takeoff, and leap as the
 	# body crosses it, so it leaves the ground with the speed the graph counted on.
-	var runs_up: bool = action == "jump" and waypoint.run_up > 0 and not _jumped_this_segment and _path_index > 0 and not _portal_traversing
+	var runs_up: bool = (action == "jump" or action == "double_jump") and waypoint.run_up > 0 and not _jumped_this_segment and _path_index > 0 and not _portal_traversing
 	if runs_up:
 		wants_jump = _steer_run_up(waypoint, delta)
 	# Strict jump positioning: walk onto the exact takeoff spot before leaping (relaxed
@@ -1859,8 +1905,10 @@ func _physics_process(delta: float) -> void:
 			var full_rise: float = absf(float(movement.get("jump_velocity"))) if movement != null else absf(fallback_jump_velocity)
 			if _jump_release_velocity >= full_rise * 0.85 or action == "double_jump" or action == "coyote_jump" or action == "platform" or waypoint.hold_jump:
 				_jump_release_velocity = 0.0
-		# Double jump: the second leap fires at the top of the first.
-		var second_jump: bool = action == "double_jump" and _jumped_this_segment and not _second_jump_done and not host.is_on_floor() and host.velocity.y >= -40.0
+		# Double jump: the second leap fires at the top of the first, the moment the flight that judged
+		# the link presses it. A jump box set by hand has no flight and keeps its slightly early press.
+		var top_speed: float = 0.0 if _jumps_are_flown() else -40.0
+		var second_jump: bool = action == "double_jump" and _jumped_this_segment and not _second_jump_done and not host.is_on_floor() and host.velocity.y >= top_speed
 		if second_jump:
 			_second_jump_done = true
 		# Variable jump: once remaining upward speed is just enough for THIS arc's rise,
@@ -4039,13 +4087,13 @@ func path_wants_jump() -> bool:
 	if _path.is_empty() or _jumped_this_segment or host == null:
 		return false
 	var waypoint: NavWaypoint = _path[_path_index]
-	if waypoint.action == "jump" and waypoint.run_up > 0 and _path_index > 0:
+	if (waypoint.action == "jump" or waypoint.action == "double_jump") and waypoint.run_up > 0 and _path_index > 0:
 		# A jump that needs a running start is due only once the run has reached the takeoff.
 		return _run_jump_due
 	if waypoint.action == "jump" or waypoint.action == "double_jump":
 		return true
 	if waypoint.action == "coyote_jump":
-		return not host.is_on_floor() and _floor_grace >= _coyote_window() * 0.5
+		return not host.is_on_floor() and _floor_grace >= _coyote_leap_after()
 	# Step assist: a close-and-higher walk waypoint needs a hop on full-block stairs.
 	var target: Vector2 = waypoint.world
 	return waypoint.action == "walk" and target.y < host.global_position.y - 8.0 and absf(target.x - host.global_position.x) < _tile_wide() * 1.5 and not _slope_ahead(waypoint.cell, signi(int(target.x - host.global_position.x)))
@@ -4927,7 +4975,7 @@ func _segment_hazard(from_cell: Vector2i, to_cell: Vector2i, link: NavEdge = nul
 	var step: Vector2i = to_cell - from_cell
 	if absi(step.x) <= 1 and absi(step.y) <= 1:
 		return verdict
-	if link != null and link.kind == "jump":
+	if link != null and (link.kind == "jump" or link.kind == "double_jump" or link.kind == "coyote_jump"):
 		var arc: int = _arc_hazard(from_cell, step, link)
 		if arc >= 0:
 			return maxi(arc, verdict)
@@ -4949,7 +4997,8 @@ func _segment_hazard(from_cell: Vector2i, to_cell: Vector2i, link: NavEdge = nul
 func _arc_hazard(from_cell: Vector2i, step: Vector2i, link: NavEdge) -> int:
 	if not _link_fly:
 		return -1
-	var flight: Dictionary = _flight(step.x, step.y, link.run_up, link.hold_jump)
+	var style: int = FLIGHT_DOUBLE if link.kind == "double_jump" else (FLIGHT_COYOTE if link.kind == "coyote_jump" else FLIGHT_JUMP)
+	var flight: Dictionary = _flight(step.x, step.y, link.run_up, link.hold_jump or style != FLIGHT_JUMP, style)
 	if not flight.has("trace"):
 		return -1
 	var trace: PackedVector2Array = flight["trace"]
@@ -5033,6 +5082,23 @@ func _coyote_window() -> float:
 	if movement != null and movement.get("coyote_time") != null:
 		return minf(coyote_time, float(movement.get("coyote_time")))
 	return coyote_time
+
+# @ace_hidden
+## Whether jump links are judged by flying them: always, unless the jump box was set by hand.
+func _jumps_are_flown() -> bool:
+	return jump_height_override <= 0.0 and jump_distance_override <= 0.0
+
+# @ace_hidden
+## Seconds off a ledge at which a coyote jump leaps. A flown one takes most of the window, but with
+## a long window not so late that it has fallen more than half the height a jump climbs.
+func _coyote_leap_after() -> float:
+	if not _jumps_are_flown():
+		return _coyote_window() * 0.5
+	var movement: Node = _find_movement()
+	var jump: float = absf(fallback_jump_velocity)
+	if movement != null and movement.get("jump_velocity") != null:
+		jump = absf(float(movement.get("jump_velocity")))
+	return minf(_coyote_window() * COYOTE_LEAP, jump / (maxf(_drive_gravity(), 1.0) * sqrt(2.0)))
 
 # @ace_hidden
 ## True when the sibling can double jump and Double Jump Links is on.
@@ -6023,7 +6089,7 @@ func _route(x: float, y: float, mode: String) -> void:
 			waypoint.ride_id = edge.ride_id
 			waypoint.run_up = edge.run_up
 			waypoint.hold_jump = edge.hold_jump
-			if _check_jumps and edge.kind == "jump":
+			if _check_jumps and (edge.kind == "jump" or edge.kind == "double_jump"):
 				var own: Vector3i = _own_jump(cells[index - 1], edge)
 				waypoint.run_up = own.x
 				waypoint.hold_jump = own.y == 1
@@ -7130,7 +7196,7 @@ func _update_cells(region: Rect2i) -> Array:
 	if _double_jump_ready():
 		across = maxi(across, int(_jump_reach_px().x * 1.7 / _tile_wide()) + 1)
 	if _coyote_window() > 0.0 and not ledge_restriction:
-		across = maxi(across, int((_jump_reach_px().x + _run_speed() * _coyote_window() * 0.5) / _tile_wide()) + 1)
+		across = maxi(across, int((_jump_reach_px().x + _run_speed() * _coyote_window() * COYOTE_LEAP) / _tile_wide()) + 2)
 	var down: int = _fall_cells()
 	var up: int = reach.y + 1
 	if _double_jump_ready():
@@ -7324,13 +7390,18 @@ func _begin_links(tall: int = 0) -> void:
 	_link_coyote_cells = 0
 	# Run off a ledge for half the coyote window, then leap - the extra run reaches gaps a
 	# standing takeoff cannot. Never with Ledge Restriction (it never runs off).
+	_link_coyote_ticks = 0
 	if _coyote_window() > 0.0 and not ledge_restriction:
-		var cells: int = int((_link_reach_px.x + _run_speed() * _coyote_window() * 0.5) / _link_wide)
+		var run_on: float = _run_speed() * _coyote_leap_after()
+		var cells: int = int((_link_reach_px.x + run_on) / _link_wide)
 		if cells > _link_reach.x:
-			_link_coyote_cells = cells
+			# A flown coyote jump decides for itself; its count only bounds how far one is looked for.
+			_link_coyote_cells = cells + (1 if _jumps_are_flown() else 0)
+			if _jumps_are_flown():
+				_link_coyote_ticks = ceili(_coyote_leap_after() * 60.0 - 0.001)
 	# The numbers a flown jump uses: the movement sibling's own, or the fallback driver's.
 	var movement: Node = _find_movement()
-	_link_fly = jump_height_override <= 0.0 and jump_distance_override <= 0.0
+	_link_fly = _jumps_are_flown()
 	_link_slot_stride = _link_reach.y + _link_fall + 1
 	_link_can_land.resize((_link_reach.x * 2 + 1) * _link_slot_stride)
 	_link_can_land.fill(0)
@@ -7360,7 +7431,7 @@ func _begin_links(tall: int = 0) -> void:
 	if run_up_jumps and _link_accel > 0.0:
 		_link_run_cap = clampi(int(ceil(_link_speed * _link_speed / (2.0 * _link_accel) / _link_wide)), 0, RUN_UP_CELLS)
 	# Flights depend on these numbers only, so every agent and every rebuild with the same ones shares the table.
-	var signature: String = "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [_link_wide, _link_tile, _link_speed, _link_accel, _link_decel, _link_gravity, _link_jump, _link_fall_cap, _link_cut, _link_variable, _link_body_half, _link_run_cap]
+	var signature: String = "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [_link_wide, _link_tile, _link_speed, _link_accel, _link_decel, _link_gravity, _link_jump, _link_fall_cap, _link_cut, _link_variable, _link_body_half, _link_run_cap, _link_coyote_ticks]
 	_link_signature = "%s|%s|%s|%s" % [signature, _link_double, _link_coyote_cells, _link_tall]
 	if not _flight_tables.has(signature):
 		if _flight_tables.size() >= FLIGHT_TABLES_KEPT:
@@ -7432,26 +7503,44 @@ func _link_cell(link_pass: int, cell: Vector2i) -> void:
 				link.hold_jump = plan.y == 1
 	elif link_pass == LINK_PASS_DOUBLE_JUMP:
 		# DOUBLE JUMP links: a sibling with two jumps reaches about twice as high and 1.7x as far;
-		# only targets the single jump cannot reach get one.
+		# only targets no single link reaches get one. Each is flown, unless the jump box was set by
+		# hand, which is believed.
 		for dx in range(-_link_double_reach.x, _link_double_reach.x + 1):
 			for dy in range(-_link_double_reach.y, _link_fall + 1):
 				if absi(dx) <= _link_reach.x and dy >= -_link_reach.y:
 					continue
 				var to: Vector2i = cell + Vector2i(dx, dy)
-				if not _nodes.has(to) or _has_edge(cell, to) or not _arc_clear(cell, to, _blocking_down if dy > 0 else _blocking):
+				if not _nodes.has(to) or _has_edge(cell, to):
 					continue
-				_add_edge(cell, to, "double_jump", Vector2(float(dx), float(dy)).length() * 1.8)
+				var plan: Vector3i = Vector3i.ZERO
+				if _link_fly:
+					plan = _air_plan(cell, dx, dy, FLIGHT_DOUBLE)
+					if plan.x < 0:
+						continue
+				elif not _arc_clear(cell, to, _blocking_down if dy > 0 else _blocking):
+					continue
+				var link: NavEdge = _add_edge(cell, to, "double_jump", Vector2(float(dx), float(dy)).length() * 1.8 + float(plan.x) * 0.25 + float(plan.z) * LINK_SCRAPE_COST)
+				link.run_up = plan.x
+				link.hold_jump = plan.y == 1
 	elif link_pass == LINK_PASS_COYOTE:
 		# COYOTE JUMP links: only from a ledge, only in the direction of its drop.
 		for direction in [-1, 1]:
 			if not _is_ledge_toward(cell, direction):
 				continue
 			for distance in range(_link_reach.x + 1, _link_coyote_cells + 1):
-				for dy in range(-(_link_reach.y - 1), _link_fall + 1):
+				for dy in range(-_link_reach.y if _link_fly else -(_link_reach.y - 1), _link_fall + 1):
 					var to: Vector2i = cell + Vector2i(direction * distance, dy)
-					if not _nodes.has(to) or _has_edge(cell, to) or not _arc_clear(cell, to, _blocking_down if dy > 0 else _blocking):
+					if not _nodes.has(to) or _has_edge(cell, to):
 						continue
-					_add_edge(cell, to, "coyote_jump", Vector2(float(distance), float(dy)).length() * 1.6)
+					var plan: Vector3i = Vector3i.ZERO
+					if _link_fly:
+						plan = _air_plan(cell, direction * distance, dy, FLIGHT_COYOTE)
+						if plan.x < 0:
+							continue
+					elif not _arc_clear(cell, to, _blocking_down if dy > 0 else _blocking):
+						continue
+					var link: NavEdge = _add_edge(cell, to, "coyote_jump", Vector2(float(distance), float(dy)).length() * 1.6 + float(plan.z) * LINK_SCRAPE_COST)
+					link.hold_jump = plan.y == 1
 	else:
 		# FALL-THROUGH drops: standing on a jump-through platform, drop straight down to the first
 		# node below it.
@@ -7464,6 +7553,26 @@ func _link_cell(link_pass: int, cell: Vector2i) -> void:
 			if _nodes.has(below) and depth > 1:
 				_add_edge(cell, below, "fall_through", float(depth) * 1.1)
 				break
+
+# @ace_hidden
+## Whether every solid cell a flight passes through belongs to the face of the ledge it climbs:
+## on the landing's side, below the landing, and solid all the way up to the floor it lands on. A
+## ceiling, or anything sticking out over the way up, is none of those.
+func _only_meets_the_wall(cell: Vector2i, dx: int, dy: int, flight: Dictionary) -> bool:
+	if dx == 0 or dy >= 0:
+		return false
+	for offset: Vector2i in (flight["swept"] as Array):
+		if not _blocking.has(cell + offset):
+			continue
+		if offset.y <= dy or signi(offset.x) != signi(dx):
+			return false
+		for row in range(dy + 1, offset.y):
+			if not _blocking.has(cell + Vector2i(offset.x, row)):
+				return false
+	for offset: Vector2i in (flight["tops"] as Array):
+		if _blocking_down.has(cell + offset):
+			return false
+	return true
 
 # @ace_hidden
 ## Whether a jump of this size lands for any running start and either way of letting go of the
@@ -7508,9 +7617,11 @@ func _flight_clear(cell: Vector2i, flight: Dictionary) -> bool:
 ## 24 px, then easing off), the jump letting go early when the drive would (unless `hold` keeps the
 ## button down all the way). Returns whether it lands over the landing cell, the cells the body
 ## passed through (relative to the takeoff cell) and the cells whose top it came down through on
-## the way. The flight does not depend on the level, so every jump of the same size shares one.
-func _flight(dx: int, dy: int, run: int, hold: bool) -> Dictionary:
-	var key: Vector3i = Vector3i(dx, dy, run * 2 + (1 if hold else 0))
+## the way. A double jump presses again in the first tick the body no longer rises; a coyote jump
+## first runs off the ledge at full speed, falling, and leaps after its share of the coyote window.
+## The flight does not depend on the level, so every jump of the same size and kind shares one.
+func _flight(dx: int, dy: int, run: int, hold: bool, style: int = FLIGHT_JUMP) -> Dictionary:
+	var key: Vector3i = Vector3i(dx, dy, run * 2 + (1 if hold else 0) + style * 1000)
 	if _flights.has(key):
 		return _flights[key]
 	var tile: float = _link_tile
@@ -7518,9 +7629,13 @@ func _flight(dx: int, dy: int, run: int, hold: bool) -> Dictionary:
 	# What no flight can do, whatever the numbers: climb past the top of the jump, or cross more
 	# ground than top speed covers in the air time that climb leaves. Worked out in one line each,
 	# so a jump that is out of reach costs nothing to rule out.
-	var apex: float = _link_jump * _link_jump / (2.0 * _link_gravity)
-	var air_time: float = _link_jump / _link_gravity + sqrt(maxf(2.0 * (apex + float(dy) * tile) / _link_gravity, 0.0))
-	if float(-dy) * tile >= apex or absf(float(dx)) * wide - wide * 0.5 > _link_speed * air_time:
+	var rises: float = 2.0 if style == FLIGHT_DOUBLE else 1.0
+	var apex: float = rises * _link_jump * _link_jump / (2.0 * _link_gravity)
+	var air_time: float = rises * _link_jump / _link_gravity + sqrt(maxf(2.0 * (apex + float(dy) * tile) / _link_gravity, 0.0))
+	var head_start: float = 0.0
+	if style == FLIGHT_COYOTE:
+		head_start = wide * 0.5 + _link_body_half.x + FLIGHT_MARGIN + _link_speed * float(_link_coyote_ticks) / 60.0
+	if float(-dy) * tile >= apex or absf(float(dx)) * wide - wide * 0.5 > _link_speed * air_time + head_start:
 		_flights[key] = FLIGHT_NEVER
 		return FLIGHT_NEVER
 	var half: Vector2 = _link_body_half
@@ -7541,10 +7656,23 @@ func _flight(dx: int, dy: int, run: int, hold: bool) -> Dictionary:
 			release = 0.0
 	var released: bool = false
 	var trace: PackedVector2Array = PackedVector2Array()
+	if style == FLIGHT_COYOTE and side != 0.0:
+		# Off the ledge at full speed, falling until the leap. It starts with the whole body past the edge.
+		pos.x = side * (wide * 0.5 + half.x + FLIGHT_MARGIN)
+		vx = side * _link_speed
+		var fall: float = 0.0
+		for tick in range(_link_coyote_ticks):
+			fall = minf(fall + _link_gravity * step, _link_fall_cap)
+			pos += Vector2(vx, fall) * step
+			trace.append(pos)
+	var again: bool = style == FLIGHT_DOUBLE
 	var lands: bool = false
 	var feet: float = pos.y + half.y
 	var give_up_y: float = maxf(land_y, tile * 0.5) + tile
 	for tick in range(FLIGHT_TICKS):
+		if again and vy >= 0.0:
+			again = false
+			vy = -_link_jump
 		var gap: float = target.x - pos.x
 		var axis: float = clampf(gap / 24.0, -1.0, 1.0) if absf(gap) > 2.0 else 0.0
 		if _link_accel <= 0.0:

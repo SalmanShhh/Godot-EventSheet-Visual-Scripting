@@ -23,6 +23,8 @@ static func run() -> bool:
 	ok = _default_numbers(script) and ok
 	ok = _running_start(script) and ok
 	ok = _overrides(script) and ok
+	ok = _double_jump(script) and ok
+	ok = _coyote_jump(script) and ok
 	return ok
 
 
@@ -138,6 +140,68 @@ static func _overrides(script: GDScript) -> bool:
 		ok = _check("method %s exists" % method_name, nav.has_method(method_name), true) and ok
 	nav.free()
 	map.free()
+	return ok
+
+
+# ── Double jump: two arcs, flown, the second press at the top of the first ──────────────────────
+static func _double_jump(script: GDScript) -> bool:
+	var ok: bool = true
+	var take: Vector2i = Vector2i(5, 9)
+	var land: Vector2i = Vector2i(8, 5)
+	var body: CharacterBody2D = CharacterBody2D.new()
+	var movement: Node = (load(MOVEMENT) as GDScript).new()
+	movement.set("max_jumps", 2)
+	body.add_child(movement)
+	var nav: Node = script.new()
+	body.add_child(nav)
+	nav.set("host", body)
+	_two_floors(nav, [])
+	ok = _check("a ledge four up is a double jump", _kind(nav, take, land), "double_jump") and ok
+	_two_floors(nav, [Vector2i(7, 4)])
+	ok = _check("the coarse chord passes under a ceiling over the second arc", nav._arc_clear(take, land, nav.get("_blocking")), true) and ok
+	ok = _check("the flight does not, so there is no link", _kind(nav, take, land), "") and ok
+	_two_floors(nav, [Vector2i(7, 6)])
+	ok = _check("the coarse chord refuses the block under the way up", nav._arc_clear(take, land, nav.get("_blocking")), false) and ok
+	ok = _check("the flight goes over it, so it is a link now", _kind(nav, take, land), "double_jump") and ok
+	nav.call("_begin_links")
+	ok = _check("one jump does not climb four cells", nav.call("_flight", 3, -4, 0, true)["lands"], false) and ok
+	ok = _check("two do", nav.call("_flight", 3, -4, 0, true, 1)["lands"], true) and ok
+	body.free()
+	return ok
+
+
+static func _two_floors(nav: Node, blocks: Array) -> void:
+	nav.create_obstacle_map(16, 12, 32.0)
+	for x in range(0, 6):
+		nav.set_tile_state(x, 10, "solid")
+	for x in range(8, 12):
+		nav.set_tile_state(x, 6, "solid")
+	for block: Vector2i in blocks:
+		nav.set_tile_state(block.x, block.y, "solid")
+	nav.regenerate_nav_graph()
+
+
+# ── Coyote jump: run off the ledge, then leap ───────────────────────────────────────────────────
+static func _coyote_jump(script: GDScript) -> bool:
+	var ok: bool = true
+	var body: CharacterBody2D = CharacterBody2D.new()
+	var nav: Node = script.new()
+	body.add_child(nav)
+	nav.set("host", body)
+	nav.set("coyote_time", 0.3)
+	# Floor x 0..2, five empty columns, floor again: the fallback driver's numbers.
+	nav.create_obstacle_map(20, 8, 32.0)
+	for x in range(0, 20):
+		if x < 3 or x > 7:
+			nav.set_tile_state(x, 4, "solid")
+	nav.regenerate_nav_graph()
+	ok = _check("a gap past a jump's reach is a coyote jump", _kind(nav, Vector2i(2, 3), Vector2i(8, 3)), "coyote_jump") and ok
+	nav.call("_begin_links")
+	ok = _check("it runs on for 0.8 of the window before leaping (ticks)", nav.get("_link_coyote_ticks"), 15) and ok
+	ok = _check("and the drive leaps at the same moment", "%.3f" % nav.call("_coyote_leap_after"), "0.240") and ok
+	nav.set_movement_limit("jump_distance", 240.0)
+	ok = _check("a jump box set by hand keeps the early leap", "%.3f" % nav.call("_coyote_leap_after"), "0.150") and ok
+	body.free()
 	return ok
 
 

@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: double jump and coyote jump links in Platformer Pathfinding are flown
+
+- A **double jump** or **coyote jump** link is now flown with the movement's own numbers, like a jump, in place of a box around the takeoff. Corners the body cannot reach are no longer links, a ceiling over the second arc refuses one, and jumps the box was too coarse for are found.
+- The second press of a double jump comes at the top of the first arc, and a coyote jump leaps late in the window (before: half way), so it crosses wider gaps. A double jump may back up for a running start.
+- A jump box set by hand (Set Movement Limit) keeps the old rules.
+
 ### Fixed: the new window lines in nine languages
 
 - The new lines of these windows are translated.
@@ -32,6 +38,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Expressions lists the object under its own name with types, then the nodes of the open scene; behaviours the object does not carry come last.
 - A wrong value is said once, in plain words, under its own box. The line and its buttons stay until the value is right, and the completion list closes over a refused value.
 - A scene field has a folder button, code of several lines is shown whole, and generated property rows have a real sentence.
+
 
 ### Added: hazard groups, headroom and giving up in Platformer Pathfinding
 
