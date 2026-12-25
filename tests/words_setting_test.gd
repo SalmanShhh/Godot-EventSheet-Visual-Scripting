@@ -152,6 +152,16 @@ static func _the_window_edits_the_words_in_use() -> bool:
 	ok = _check("a changed word does not move Use off its vocabulary", window._use.selected, 2) and ok
 	ok = _check("verb words without Familiar Words show as Godot words",
 		EventSheetWordsSettingsDialog.use_shown(false, true), EventSheetWords.PRESET_GODOT) and ok
+	EventSheetWords.set_familiar_words_enabled(false)
+	window.refresh()
+	var shown: int = window._use.selected
+	# A button outside a scene tree tells nobody of a pick, so its own answer to picking the entry already
+	# shown is asked here, and the pick is sent by hand.
+	window._use.item_selected.emit(0)
+	ok = _check("with only the verb words left on, a pick of the Godot words shown turns them off",
+		[shown, window._use.allow_reselect, EventSheetWords.familiar_words_enabled(), EventSheetWords.verb_words_enabled()],
+		[0, true, false, false]) and ok
+	window._on_use_selected(2)
 	EventSheetWords.set_word("destroy", false, "Gone")
 	window.reset_all()
 	ok = _check("Reset All clears both sets and leaves the switches",

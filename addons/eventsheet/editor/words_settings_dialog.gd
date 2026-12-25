@@ -101,6 +101,9 @@ func _build_body() -> Control:
 	_use.tooltip_text = EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate("The words follow you, not the project. Familiar words and Event-sheet-editor words share the words you change here."))
 	use_label.tooltip_text = _use.tooltip_text
 	use_label.mouse_filter = Control.MOUSE_FILTER_STOP
+	# View > Familiar Words can leave the verb words on by themselves, which Use shows as Godot words. A
+	# pick of the entry already shown must then still write both switches.
+	_use.allow_reselect = true
 	_use.item_selected.connect(_on_use_selected)
 	use_row.add_child(_use)
 	page.add_child(use_row)
