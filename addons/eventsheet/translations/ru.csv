@@ -12530,3 +12530,11 @@ Pan sweep,Проход по панораме
 Wobble,Колебание
 The time between echoes.,Время между отзвуками.
 "What happens to the bus: one setting of one audio effect moves, or one of its effects is switched on.",Что происходит с шиной: меняется один параметр аудиоэффекта или включается один из её эффектов.
+Sound Speed,Скорость звука
+"Plays every sound of the game slower or faster for a time, music too, then gives back the speed the game had: the tape stop under a slow motion moment. To slow the effects and leave the music, use Bus Effect with Pitch on the effects bus. Never shown in the editor.","Проигрывает все звуки игры, включая музыку, медленнее или быстрее в течение некоторого времени, а затем возвращает скорость, которая была в игре: остановка плёнки под замедление. Чтобы замедлить эффекты и оставить музыку, используйте эффект шины «Высота тона» на шине эффектов. В редакторе не показывается."
+Follow time,Следовать времени
+Match Slowmo and Hitstop,В такт замедлению и стоп-кадру
+"How fast every sound of the game plays. 1 is unchanged, 0.5 half as fast and an octave lower.","С какой скоростью звучат все звуки игры. 1 без изменений, 0.5 вдвое медленнее и на октаву ниже."
+How long it holds that speed.,Сколько держится эта скорость.
+How long it takes to walk back to the speed the game had.,"За сколько скорость возвращается к той, что была в игре."
+"On: the sound keeps to the game's time scale, so a Slowmo or a Hitstop is heard. Speed is not read.","Включено: звук следует масштабу времени игры, поэтому замедление и стоп-кадр слышны. Скорость не читается."

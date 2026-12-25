@@ -1,6 +1,6 @@
 # Godot EventSheets - a juice card turned into a typed card plays exactly as the step it came from.
 #
-# For each of the sixty kinds, a step with every word missing, a step with every word set and a step with each single word
+# For each of the sixty-one kinds, a step with every word missing, a step with every word set and a step with each single word
 # missing in turn is played two ways by a Juice Player whose every effect is a recording: as the plain step (the way a list kept
 # the older way plays) and as the step its typed card writes back (the way a typed list plays). The two recordings have to be
 # the same text, call for call and number for number, with the same random seed. A word a card leaves out plays as something,
@@ -29,7 +29,7 @@ static func run() -> bool:
 	var passed: bool = true
 	var rows: Array = []
 	var kinds: Array = EventSheetFeedbackCardSchema.schema().get("kinds", []) as Array
-	rows.append(["all sixty kinds are written", kinds.size(), 60])
+	rows.append(["all sixty-one kinds are written", kinds.size(), 61])
 	var failures: PackedStringArray = PackedStringArray()
 	var plays: int = 0
 	for entry: Variant in kinds:

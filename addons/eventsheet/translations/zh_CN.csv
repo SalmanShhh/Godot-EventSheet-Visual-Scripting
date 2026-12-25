@@ -12530,3 +12530,11 @@ Pan sweep,声像扫动
 Wobble,摇晃
 The time between echoes.,两次回声之间的时间。
 "What happens to the bus: one setting of one audio effect moves, or one of its effects is switched on.",总线发生什么变化：移动某个音频效果的一项设置，或开启总线上的一个效果。
+Sound Speed,声音速度
+"Plays every sound of the game slower or faster for a time, music too, then gives back the speed the game had: the tape stop under a slow motion moment. To slow the effects and leave the music, use Bus Effect with Pitch on the effects bus. Never shown in the editor.",让游戏里的所有声音（包括音乐）在一段时间内变慢或变快，然后恢复游戏原来设定的速度：慢动作下的磁带停转效果。若只想放慢音效而保留音乐，请在音效总线上使用带“音高”的总线效果。编辑器中从不显示。
+Follow time,跟随时间
+Match Slowmo and Hitstop,与慢动作和顿帧同步
+"How fast every sound of the game plays. 1 is unchanged, 0.5 half as fast and an octave lower.",游戏所有声音的播放速度。1 为原速，0.5 为一半速度并低一个八度。
+How long it holds that speed.,保持该速度的时长。
+How long it takes to walk back to the speed the game had.,回到游戏原速度所需的时间。
+"On: the sound keeps to the game's time scale, so a Slowmo or a Hitstop is heard. Speed is not read.",开启：声音跟随游戏的时间缩放，因此能听到慢动作和顿帧。不读取速度值。

@@ -12530,3 +12530,11 @@ Pan sweep,Spazzata stereo
 Wobble,Ondeggia
 The time between echoes.,Il tempo tra un eco e l'altro.
 "What happens to the bus: one setting of one audio effect moves, or one of its effects is switched on.","Cosa succede al bus: si sposta un'impostazione di un effetto audio, oppure si attiva uno dei suoi effetti."
+Sound Speed,Velocità del suono
+"Plays every sound of the game slower or faster for a time, music too, then gives back the speed the game had: the tape stop under a slow motion moment. To slow the effects and leave the music, use Bus Effect with Pitch on the effects bus. Never shown in the editor.","Riproduce ogni suono del gioco più lento o più veloce per un po', anche la musica, poi restituisce la velocità che aveva il gioco: il nastro che si ferma sotto un rallentatore. Per rallentare gli effetti e lasciare la musica, usa l'effetto bus con Intonazione sul bus degli effetti. Mai mostrato nell'editor."
+Follow time,Segui il tempo
+Match Slowmo and Hitstop,Segui il rallentatore e l'hitstop
+"How fast every sound of the game plays. 1 is unchanged, 0.5 half as fast and an octave lower.","A che velocità suona ogni suono del gioco. 1 è invariato, 0.5 a metà e un'ottava sotto."
+How long it holds that speed.,Per quanto tempo tiene quella velocità.
+How long it takes to walk back to the speed the game had.,Quanto ci mette a tornare alla velocità che aveva il gioco.
+"On: the sound keeps to the game's time scale, so a Slowmo or a Hitstop is heard. Speed is not read.","Attivo: il suono segue la scala temporale del gioco, così si sentono il rallentatore e l'hitstop. La velocità non viene letta."

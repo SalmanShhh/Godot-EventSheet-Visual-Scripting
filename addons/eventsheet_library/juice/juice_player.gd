@@ -408,6 +408,7 @@ const CATEGORY_OF: Dictionary = {
 	"light": "scene",
 	"scene_look": "screen",
 	"bus_effect": "audio",
+	"sound_speed": "audio",
 	"spring": "transform",
 	"slow_object": "pause",
 	"animation_parameter": "transform",
@@ -512,6 +513,8 @@ const LIGHT: String = "light"
 const SCENE_LOOK: String = "scene_look"
 ## Step word: hold an effect of an audio bus for a time.
 const BUS_EFFECT: String = "bus_effect"
+## Step word: play every sound of the game slower or faster for a time.
+const SOUND_SPEED: String = "sound_speed"
 ## Step word: kick a value of a 2D node and let its Spring node settle it.
 const SPRING: String = "spring"
 ## Step word: slow the animations and particles under a node for a time.
@@ -531,7 +534,7 @@ const WORLD_WORDS: PackedStringArray = [
 	"force_for_a_time", "gravity_for_a_time", "freeze_body", "squash_stretch", "punch_position",
 	"punch_rotation", "pop", "fade", "grab_focus", "count_to", "reveal_text", "fill_bar", "shader_value", "pause_player",
 	"collision_for", "collision_layer_for", "remove_node", "draw_order", "switch_node", "look_at", "rotate_by",
-	"rotate_to", "rotation_shake", "light", "scene_look", "bus_effect", "spring", "slow_object", "animation_parameter", "chromatic_shake", "grayscale", "position_shake"
+	"rotate_to", "rotation_shake", "light", "scene_look", "bus_effect", "sound_speed", "spring", "slow_object", "animation_parameter", "chromatic_shake", "grayscale", "position_shake"
 ]
 
 ## Particles word: play the burst again from the start.
@@ -674,7 +677,7 @@ const SHAKE_HERTZ: float = 12.0
 
 ## The words whose effect a skip to the end leaves out, because they last only a time and the skip is already past it.
 const LASTS_ONLY_A_TIME: PackedStringArray = [
-	"collision_for", "collision_layer_for", "draw_order", "switch_node", "rotation_shake", "light", "scene_look", "bus_effect",
+	"collision_for", "collision_layer_for", "draw_order", "switch_node", "rotation_shake", "light", "scene_look", "bus_effect", "sound_speed",
 	"spring", "slow_object", "animation_parameter", "chromatic_shake", "position_shake"
 ]
 
@@ -832,6 +835,18 @@ const SILENT_ECHO_DB: float = -60.0
 static var _turned_effects: Dictionary = {}
 ## Where a muffle, a dive or a wash found its bus, by bus and way, for as long as any card holds it or walks it back.
 static var _bus_rests: Dictionary = {}
+
+## The slowest the sound plays: the audio server refuses a speed of nothing.
+const SLOWEST_SOUND: float = 0.01
+
+## The cards holding the speed of the sound right now, in the order they came.
+static var _speed_holds: Array[Dictionary] = []
+## The speed the game had before the first of them.
+static var _speed_rest: float = 1.0
+## The walk back to that speed, while it runs.
+static var _speed_walk: Tween = null
+## The number the next hold of the speed takes.
+static var _speed_tickets: int = 0
 
 ## The card being played this instant, so a typed function says what is wrong in its words; empty when code called it.
 var _card_in_play: Dictionary = {}
@@ -2448,7 +2463,7 @@ static func card_length(card: Dictionary) -> float:
 		return _own_length(card)
 	if (word_of(card) == LIGHT or word_of(card) == ANIMATION_PARAMETER) and bool(card.get("back", true)):
 		return maxf(float(card.get("seconds", 0.0)), 0.0) + maxf(float(card.get("back_seconds", 0.2)), 0.0)
-	if word_of(card) == SCENE_LOOK or word_of(card) == BUS_EFFECT:
+	if word_of(card) == SCENE_LOOK or word_of(card) == BUS_EFFECT or word_of(card) == SOUND_SPEED:
 		return maxf(float(card.get("seconds", 0.0)), 0.0) + maxf(float(card.get("back_seconds", 0.3)), 0.0)
 	if word_of(card) != SOUND:
 		return maxf(float(card.get("seconds", 0.0)), 0.0)
@@ -2686,6 +2701,8 @@ static func editor_kind(word: String) -> String:
 			return "skipped:it would change the look the editor saves"
 		BUS_EFFECT:
 			return "skipped:the editor's buses are the project's own"
+		SOUND_SPEED:
+			return "skipped:it would change the sound of the whole editor"
 		SPRING:
 			return "skipped:a spring needs the running game's Spring node"
 		SLOW_OBJECT:
@@ -2973,6 +2990,8 @@ func _play_world_card(word: String, card: Dictionary, at: float, seconds: float,
 			_scene_look(card, seconds)
 		BUS_EFFECT:
 			_bus_effect(card, seconds)
+		SOUND_SPEED:
+			_sound_speed(card, seconds)
 		SPRING:
 			_spring(card, at)
 		SLOW_OBJECT:
@@ -4474,6 +4493,77 @@ func _bus_effect(card: Dictionary, seconds: float) -> void:
 		way = how as BusWay
 	bus_effect_for(str(card.get("bus", "Master")), way, float(card.get("to", 400.0)), seconds,
 			float(card.get("back_seconds", 0.2)), int(card.get("slot", 0)), float(card.get("delay_ms", 250.0)))
+
+# @ace_hidden
+## Plays every sound of the game, music too, at `speed` times its own for `seconds` (1 is unchanged, 0.5 half as fast
+## and an octave lower), then walks back over `back_seconds` to the speed the game had. With `follow_time` the sound keeps
+## to Engine.time_scale while it holds, so a slowmo or a hitstop is heard, and `speed` is not read. This is
+## AudioServer.playback_speed_scale.
+func sound_speed_for(speed: float = 0.5, seconds: float = 0.5, back_seconds: float = 0.3, follow_time: bool = false) -> void:
+	if not is_inside_tree():
+		_miss("has to be in the scene tree to change the speed of the sound")
+		return
+	var id: int = _speed_hold(speed, follow_time)
+	_way_back_in(seconds, _speed_let_go.bind(id, maxf(back_seconds, 0.0)))
+
+## A Sound Speed card.
+func _sound_speed(card: Dictionary, seconds: float) -> void:
+	sound_speed_for(float(card.get("speed", 0.5)), seconds, float(card.get("back_seconds", 0.3)), bool(card.get("follow_time", false)))
+
+## Takes one card's hold of the speed of the sound and gives its number. The first hold writes down the speed the game
+## had; the card that came last is the one heard.
+static func _speed_hold(speed: float, follow_time: bool) -> int:
+	if _speed_walk != null and _speed_walk.is_valid():
+		_speed_walk.kill()
+	elif _speed_holds.is_empty():
+		_speed_rest = AudioServer.playback_speed_scale
+	_speed_walk = null
+	_speed_tickets += 1
+	_speed_holds.append({"id": _speed_tickets, "speed": speed, "follow": follow_time})
+	_speed_apply()
+	_speed_watch()
+	return _speed_tickets
+
+## Writes the speed the last card asks for. Godot refuses a speed of nothing, which is what a hitstop's freeze would ask.
+static func _speed_apply() -> void:
+	if _speed_holds.is_empty():
+		return
+	var last: Dictionary = _speed_holds.back()
+	var wanted: float = maxf(Engine.time_scale if bool(last["follow"]) else float(last["speed"]), SLOWEST_SOUND)
+	AudioServer.playback_speed_scale = wanted
+
+## Looks at the game's time scale every frame while the card heard follows it, and at no other time.
+static func _speed_watch() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return
+	var follows: bool = not _speed_holds.is_empty() and bool(_speed_holds.back()["follow"])
+	if follows and not tree.process_frame.is_connected(_speed_apply):
+		tree.process_frame.connect(_speed_apply)
+	elif not follows and tree.process_frame.is_connected(_speed_apply):
+		tree.process_frame.disconnect(_speed_apply)
+
+## Gives back one card's hold. A card still holding is heard again; after the last one the speed walks back to the game's
+## own over `over` seconds, on a tween of the tree, which a pause does not stop and no scene change can free.
+static func _speed_let_go(id: int, over: float) -> void:
+	var at: int = -1
+	for index: int in range(_speed_holds.size()):
+		if int(_speed_holds[index]["id"]) == id:
+			at = index
+	if at < 0:
+		return
+	_speed_holds.remove_at(at)
+	_speed_watch()
+	if not _speed_holds.is_empty():
+		_speed_apply()
+		return
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if over <= 0.0 or tree == null:
+		AudioServer.playback_speed_scale = _speed_rest
+		return
+	_speed_walk = tree.create_tween()
+	_speed_walk.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_speed_walk.tween_property(AudioServer, "playback_speed_scale", _speed_rest, over)
 
 ## Notes where a muffle, a dive or a wash found its bus, once however many cards hold it, and whether the effect the
 ## project keeps there was switched on (asked before the value is, because reading it through `mix` switches it on). Gives the

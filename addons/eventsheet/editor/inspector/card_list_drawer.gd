@@ -2720,6 +2720,8 @@ func _build_field_editor(card: Dictionary, field: Dictionary, write: Callable, i
 		"bool":
 			var check: CheckBox = CheckBox.new()
 			check.button_pressed = bool(card.get(key, false))
+			# A tick may say what it switches on beside itself.
+			check.text = _said(str(field.get("tick_word", "")))
 			check.disabled = not editable
 			check.toggled.connect(func(pressed: bool) -> void: write.call(pressed))
 			return check

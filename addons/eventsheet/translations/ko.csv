@@ -12530,3 +12530,11 @@ Pan sweep,팬 이동
 Wobble,일렁임
 The time between echoes.,에코 사이의 시간입니다.
 "What happens to the bus: one setting of one audio effect moves, or one of its effects is switched on.","버스에 일어나는 일: 오디오 효과의 설정 하나가 바뀌거나, 버스의 효과 하나가 켜집니다."
+Sound Speed,사운드 속도
+"Plays every sound of the game slower or faster for a time, music too, then gives back the speed the game had: the tape stop under a slow motion moment. To slow the effects and leave the music, use Bus Effect with Pitch on the effects bus. Never shown in the editor.",음악을 포함한 게임의 모든 소리를 잠시 느리거나 빠르게 재생한 뒤 게임이 정해 둔 속도로 되돌립니다. 슬로 모션에 어울리는 테이프 정지 효과입니다. 음악은 두고 효과음만 늦추려면 효과음 버스에 피치 버스 효과를 쓰세요. 에디터에서는 보이지 않습니다.
+Follow time,시간 따르기
+Match Slowmo and Hitstop,슬로 모션과 히트스톱에 맞추기
+"How fast every sound of the game plays. 1 is unchanged, 0.5 half as fast and an octave lower.","게임의 모든 소리가 재생되는 속도. 1은 그대로, 0.5는 절반 속도에 한 옥타브 낮습니다."
+How long it holds that speed.,그 속도를 유지하는 시간.
+How long it takes to walk back to the speed the game had.,게임이 정해 둔 속도로 돌아가는 데 걸리는 시간.
+"On: the sound keeps to the game's time scale, so a Slowmo or a Hitstop is heard. Speed is not read.",켜면 소리가 게임의 타임 스케일을 따라 슬로 모션과 히트스톱이 들립니다. 속도 값은 쓰지 않습니다.

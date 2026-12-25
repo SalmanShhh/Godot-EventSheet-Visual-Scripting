@@ -308,7 +308,16 @@ static func _light_look_sound_kinds(family_of: Dictionary) -> Array:
 				_over("For", 0.5),
 				{"key": "back_seconds", "label": "Back over", "drawer": "unit:time", "default": 0.2, "visible_when": bus_has_a_value}
 			], {"bus": "Master", "how": "muffle", "to": 400.0, "seconds": 0.5, "back_seconds": 0.2}, [],
-			["muffle", "low pass", "underwater", "reverb", "duck", "audio effect", "thin", "high pass", "radio", "crunch", "distortion", "echo", "delay", "pan", "wobble", "chorus", "dizzy", "pitch"])
+			["muffle", "low pass", "underwater", "reverb", "duck", "audio effect", "thin", "high pass", "radio", "crunch", "distortion", "echo", "delay", "pan", "wobble", "chorus", "dizzy", "pitch"]),
+		_kind("sound_speed", "Sound Speed",
+			"Plays every sound of the game slower or faster for a time, music too, then gives back the speed the game had: the tape stop under a slow motion moment. To slow the effects and leave the music, use Bus Effect with Pitch on the effects bus. Never shown in the editor.",
+			family_of, [
+				{"key": "speed", "label": "Speed", "drawer": "num", "default": 0.5, "visible_when": sound_has_own_speed},
+				_over("For", 0.5),
+				{"key": "back_seconds", "label": "Back over", "drawer": "unit:time", "default": 0.3},
+				{"key": "follow_time", "label": "Follow time", "tick_word": "Match Slowmo and Hitstop", "drawer": "bool", "default": false, "redraw": true}
+			], {"speed": 0.5, "seconds": 0.5, "back_seconds": 0.3}, [],
+			["slow motion", "slowmo", "hitstop", "tape stop", "playback speed", "pitch", "music", "audio", "time scale"])
 	]
 
 
@@ -628,6 +637,11 @@ static func look_choices() -> String:
 				if str(property) != GLOW_STRENGTH:
 					made.append("%s=%s" % [property, str(word.get("word", property)).capitalize()])
 	return ",".join(made)
+
+
+## Whether a Sound Speed card reads its own speed, which it does not while it keeps to the game's time.
+static func sound_has_own_speed(card: Dictionary) -> bool:
+	return not bool(card.get("follow_time", false))
 
 
 ## Picking a way writes that way's starting number.

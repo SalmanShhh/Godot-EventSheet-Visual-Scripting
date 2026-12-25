@@ -86,8 +86,8 @@ const ICONS_PATH: String = "res://addons/eventsheet/editor/inspector/juice_card_
 const STRIP_PATH: String = "res://addons/eventsheet/editor/inspector/feedback_player_strip.gd"
 
 ## The words whose length is not their Seconds alone: a Sound is as long as its stream, and a Light, a Scene Look, an Animation Parameter and a
-## Bus Effect card take a time to go back after the Seconds they hold for. The pack answers for these.
-const WORDS_WITH_A_WAY_BACK: PackedStringArray = ["sound", "light", "scene_look", "bus_effect", "animation_parameter"]
+## Bus Effect and a Sound Speed card take a time to go back after the Seconds they hold for. The pack answers for these.
+const WORDS_WITH_A_WAY_BACK: PackedStringArray = ["sound", "light", "scene_look", "bus_effect", "sound_speed", "animation_parameter"]
 
 ## The file that teaches Godot from a card: the Godot name under a field, a card as a row and as plain GDScript.
 const LEARNING_PATH: String = "res://addons/eventsheet/editor/inspector/juice_card_learning.gd"

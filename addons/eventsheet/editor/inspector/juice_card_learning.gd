@@ -70,6 +70,7 @@ const GODOT_NAMES: Dictionary = {
 	"light": {"energy_from": "Light2D.energy", "energy_to": "Light2D.energy", "colour_from": "Light2D.color", "colour_to": "Light2D.color"},
 	"scene_look": {"node": "WorldEnvironment.environment"},
 	"bus_effect": {"bus": "AudioServer.get_bus_index"},
+	"sound_speed": {"speed": "AudioServer.playback_speed_scale", "follow_time": "Engine.time_scale"},
 	"slow_object": {"speed": "AnimationPlayer.speed_scale"},
 	"animation_parameter": {"parameter": "Object.set"}
 }
@@ -454,6 +455,9 @@ static func as_gdscript(card: Dictionary, player: Node = null) -> String:
 			var effect_class: Dictionary = {"thin": ["AudioEffectHighPassFilter", "cutoff_hz", "20.0"], "crunch": ["AudioEffectDistortion", "drive", "0.0"], "echo": ["AudioEffectDelay", "tap1_level_db", "-60.0"], "wobble": ["AudioEffectChorus", "wet", "0.0"], "pitch": ["AudioEffectPitchShift", "pitch_scale", "1.0"], "muffle": ["AudioEffectLowPassFilter", "cutoff_hz", "20500.0"], "dive": ["AudioEffectAmplify", "volume_db", "0.0"], "wash": ["AudioEffectReverb", "wet", "0.0"]}
 			var entry: Array = effect_class.get(how, effect_class["muffle"])
 			return EventSheetL10n.agree_article("# The bus must already carry a %s.\nvar bus := AudioServer.get_bus_index(\"%s\")\nvar effect: %s\nfor slot in AudioServer.get_bus_effect_count(bus):\n\tif AudioServer.get_bus_effect(bus, slot) is %s:\n\t\teffect = AudioServer.get_bus_effect(bus, slot)\neffect.%s = %s\nawait get_tree().create_timer(%s).timeout\neffect.%s = %s" % [entry[0], bus, entry[0], entry[0], entry[1], _n(card.get("to", 400.0)) if how != "echo" else "linear_to_db(%s)\neffect.tap1_delay_ms = %s" % [_n(card.get("to", 0.5)), _n(card.get("delay_ms", 250.0))], seconds, entry[1], entry[2]], str(entry[0]))
+		"sound_speed":
+			var wanted: String = "maxf(Engine.time_scale, 0.01)" if bool(card.get("follow_time", false)) else _n(card.get("speed", 0.5))
+			return "var before := AudioServer.playback_speed_scale\nAudioServer.playback_speed_scale = %s\nawait get_tree().create_timer(%s).timeout\nvar tween := create_tween()\ntween.tween_property(AudioServer, \"playback_speed_scale\", before, %s)" % [wanted, seconds, _n(card.get("back_seconds", 0.3))]
 		"chromatic_shake":
 			return _chromatic_shake_by_hand(card, seconds)
 		"position_shake":

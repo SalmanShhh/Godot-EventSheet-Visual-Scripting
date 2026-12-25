@@ -6,6 +6,10 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Added: a Sound Speed card
+
+- **Sound Speed** plays every sound of the game slower or faster for a time, music too, then gives back the speed the game had. **Match Slowmo and Hitstop** keeps the sound to the game's time scale while the card holds. From code: `sound_speed_for`.
+
 ### Added: six more ways for the Bus Effect card
 
 - **Thin**, **Crunch**, **Echo** (with its own delay), **Pan sweep**, **Wobble** and **Pitch**, each through one of Godot's audio effects. A missing effect is added at the end of the bus and removed afterwards; one the project has is moved and put back exactly. Saved cards and the four old ways keep their numbers.

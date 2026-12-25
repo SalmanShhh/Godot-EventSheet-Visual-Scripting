@@ -12530,3 +12530,11 @@ Pan sweep,パンの移動
 Wobble,ゆらぎ
 The time between echoes.,エコーの間隔です。
 "What happens to the bus: one setting of one audio effect moves, or one of its effects is switched on.",バスに起きること。オーディオエフェクトの設定を 1 つ動かすか、バスのエフェクトを 1 つオンにします。
+Sound Speed,サウンド速度
+"Plays every sound of the game slower or faster for a time, music too, then gives back the speed the game had: the tape stop under a slow motion moment. To slow the effects and leave the music, use Bus Effect with Pitch on the effects bus. Never shown in the editor.",ゲームのすべての音を、音楽も含めて一定時間遅くまたは速く再生し、その後ゲームが設定していた速度に戻します。スローモーションのテープストップです。音楽はそのままで効果音だけ遅くするには、効果音バスで「ピッチ」のバスエフェクトを使います。エディターでは表示されません。
+Follow time,時間に合わせる
+Match Slowmo and Hitstop,スローモーションとヒットストップに合わせる
+"How fast every sound of the game plays. 1 is unchanged, 0.5 half as fast and an octave lower.",ゲームのすべての音の再生速度。1 はそのまま、0.5 は半分の速さで 1 オクターブ低くなります。
+How long it holds that speed.,その速度を保つ時間。
+How long it takes to walk back to the speed the game had.,ゲームが設定していた速度に戻るまでの時間。
+"On: the sound keeps to the game's time scale, so a Slowmo or a Hitstop is heard. Speed is not read.",オン: 音がゲームのタイムスケールに合わせるので、スローモーションやヒットストップが聞こえます。速度は使いません。

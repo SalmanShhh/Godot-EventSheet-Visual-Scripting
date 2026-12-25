@@ -281,6 +281,25 @@ one bus share the effect, and it goes home when the last one lets go. The projec
 written. Pitch is the heaviest way for the computer, so give it a bus of its own. From code:
 `juice.bus_effect_for("SFX", JuicePlayer.BusWay.PAN_SWEEP, 1.0, 0.4)`.
 
+### The Sound Speed card
+
+**Sound Speed** plays every sound of the game slower or faster for a moment, music too, then gives back the
+speed the game had. Godot does not slow sound when the game's time scale drops, so without this card a
+Slowmo leaves the music at full speed.
+
+| Setting | Starts at | What it is for |
+| --- | --- | --- |
+| Speed | 0.5 | the tape stop under a knockout: half as fast and an octave lower. Above 1 for a rush, such as a power-up |
+| For | 0.5 s | how long it holds, as long as the moment on screen |
+| Back over | 0.3 s | the slide home, long enough to hear the music wind back up |
+| Match Slowmo and Hitstop | off | bullet time and hit freezes that are heard: the sound keeps to the game's time scale while the card holds, and Speed is not asked for |
+
+To follow a Slowmo, put a Sound Speed card with the tick next to it and give both the same length. The card
+counts game time, like the other cards, unless its Timing says real time. Godot takes no speed of nothing, so
+a freeze to 0 is heard at 0.01. Two cards at once: the one that started last is heard, and the game's own
+speed comes back after the last one. To slow the effects and leave the music alone, use Bus Effect with
+**Pitch** on the effects bus instead. From code: `juice.sound_speed_for(0.5, 0.5)`.
+
 Each card head wears a small tile in its family's colour (Sound, Scene, Object, Device, Camera,
 Screen, Time or Flow), the way a variable row shows its type, and the Add box groups by the same
 names. A card is still saved and muted by the family word it always had.
