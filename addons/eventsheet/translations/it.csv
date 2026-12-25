@@ -12332,3 +12332,28 @@ No problems in this sheet,Nessun problema in questo foglio
 Nothing is called “%s”.,Non c'è nulla che si chiami «%s».
 The nearest rows:,Le righe più vicine:
 Search every row,Cerca in tutte le righe
+%s can't be attached yet: fix its errors first.,%s non può ancora essere collegato: correggi prima gli errori.
+"%s extends %s, which is not a node, so no scene can carry it.","%s estende %s, che non è un nodo, quindi nessuna scena può portarlo."
+%s is an autoload: it runs with every scene. Open a scene and press F6.,%s è un autoload: viene eseguito con ogni scena. Apri una scena e premi F6.
+%s is not on a node yet.,%s non è ancora su nessun nodo.
+Attach to %s and run,Collega a %s ed esegui
+Choose a node…,Scegli un nodo…
+Add a %s and run,Aggiungi un %s ed esegui
+"%s is not on a node, and no node in %s can take it: it needs a %s with no script.",%s non è su nessun nodo e nessun nodo in %s può riceverlo: serve un %s senza script.
+Attach and run,Collega ed esegui
+Make a scene and run,Crea una scena ed esegui
+Open a scene…,Apri una scena…
+"%s is not on a node yet, and no scene is open.",%s non è ancora su nessun nodo e nessuna scena è aperta.
+"The scene changed, so nothing was attached. Press Run Scene again.","La scena è cambiata, quindi non è stato collegato nulla. Premi di nuovo Esegui scena."
+"%s already has a script, so nothing was attached.","%s ha già uno script, quindi non è stato collegato nulla."
+Couldn't make %s.,Impossibile creare %s.
+"%s has a script that is not a GDScript file, so it can't be shown as events.","%s ha uno script che non è un file GDScript, quindi non si può mostrare come eventi."
+Attach Event Sheet,Collega foglio eventi
+%s already has a script.,%s ha già uno script.
+Open %s as events,Apri %s come eventi
+%s has no script yet.,%s non ha ancora uno script.
+Attach a sheet,Collega un foglio
+"%s, on %s","%s, su %s"
+A new sheet on %s,Un nuovo foglio su %s
+Connect Signal,Connetti segnale
+%s has no sheet yet.,%s non ha ancora un foglio.

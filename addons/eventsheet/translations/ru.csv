@@ -12332,3 +12332,28 @@ No problems in this sheet,В этом листе нет проблем
 Nothing is called “%s”.,Нет ничего с названием «%s».
 The nearest rows:,Ближайшие строки:
 Search every row,Искать во всех строках
+%s can't be attached yet: fix its errors first.,%s пока нельзя прикрепить: сначала исправьте ошибки.
+"%s extends %s, which is not a node, so no scene can carry it.","%s расширяет %s, а это не узел, поэтому ни одна сцена не может его нести."
+%s is an autoload: it runs with every scene. Open a scene and press F6.,%s - это автозагрузка: он работает с любой сценой. Откройте сцену и нажмите F6.
+%s is not on a node yet.,%s пока не стоит ни на одном узле.
+Attach to %s and run,Прикрепить к %s и запустить
+Choose a node…,Выбрать узел…
+Add a %s and run,Добавить %s и запустить
+"%s is not on a node, and no node in %s can take it: it needs a %s with no script.","%s не стоит ни на одном узле, и ни один узел в %s не может его принять: нужен %s без скрипта."
+Attach and run,Прикрепить и запустить
+Make a scene and run,Создать сцену и запустить
+Open a scene…,Открыть сцену…
+"%s is not on a node yet, and no scene is open.","%s пока не стоит ни на одном узле, и ни одна сцена не открыта."
+"The scene changed, so nothing was attached. Press Run Scene again.","Сцена изменилась, поэтому ничего не прикреплено. Нажмите «Запустить сцену» ещё раз."
+"%s already has a script, so nothing was attached.","У %s уже есть скрипт, поэтому ничего не прикреплено."
+Couldn't make %s.,Не удалось создать %s.
+"%s has a script that is not a GDScript file, so it can't be shown as events.","У %s скрипт не из файла GDScript, поэтому его нельзя показать как события."
+Attach Event Sheet,Прикрепить лист событий
+%s already has a script.,У %s уже есть скрипт.
+Open %s as events,Открыть %s как события
+%s has no script yet.,У %s пока нет скрипта.
+Attach a sheet,Прикрепить лист
+"%s, on %s","%s, на %s"
+A new sheet on %s,Новый лист на %s
+Connect Signal,Подключить сигнал
+%s has no sheet yet.,У %s пока нет листа.

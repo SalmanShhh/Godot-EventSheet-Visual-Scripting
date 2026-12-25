@@ -12332,3 +12332,28 @@ No problems in this sheet,이 시트에는 문제가 없습니다
 Nothing is called “%s”.,“%s”(이)라는 항목이 없습니다.
 The nearest rows:,가장 가까운 행:
 Search every row,모든 행 검색
+%s can't be attached yet: fix its errors first.,%s은(는) 아직 붙일 수 없습니다. 먼저 오류를 고치세요.
+"%s extends %s, which is not a node, so no scene can carry it.",%s은(는) 노드가 아닌 %s을(를) 상속하므로 어떤 씬에도 넣을 수 없습니다.
+%s is an autoload: it runs with every scene. Open a scene and press F6.,%s은(는) 오토로드라서 모든 씬에서 실행됩니다. 씬을 열고 F6을 누르세요.
+%s is not on a node yet.,%s은(는) 아직 어떤 노드에도 없습니다.
+Attach to %s and run,%s에 붙이고 실행
+Choose a node…,노드 선택…
+Add a %s and run,%s 추가하고 실행
+"%s is not on a node, and no node in %s can take it: it needs a %s with no script.",%s은(는) 어떤 노드에도 없고 %s에는 받을 수 있는 노드가 없습니다. 스크립트가 없는 %s이(가) 필요합니다.
+Attach and run,붙이고 실행
+Make a scene and run,씬을 만들고 실행
+Open a scene…,씬 열기…
+"%s is not on a node yet, and no scene is open.","%s은(는) 아직 어떤 노드에도 없고, 열린 씬도 없습니다."
+"The scene changed, so nothing was attached. Press Run Scene again.",씬이 바뀌어 아무것도 붙이지 않았습니다. 씬 실행을 다시 누르세요.
+"%s already has a script, so nothing was attached.",%s에는 이미 스크립트가 있어 아무것도 붙이지 않았습니다.
+Couldn't make %s.,%s을(를) 만들 수 없습니다.
+"%s has a script that is not a GDScript file, so it can't be shown as events.",%s의 스크립트는 GDScript 파일이 아니라서 이벤트로 표시할 수 없습니다.
+Attach Event Sheet,이벤트 시트 붙이기
+%s already has a script.,%s에는 이미 스크립트가 있습니다.
+Open %s as events,%s을(를) 이벤트로 열기
+%s has no script yet.,%s에는 아직 스크립트가 없습니다.
+Attach a sheet,시트 붙이기
+"%s, on %s",%s (%s)
+A new sheet on %s,%s에 새 시트
+Connect Signal,시그널 연결
+%s has no sheet yet.,%s에는 아직 시트가 없습니다.

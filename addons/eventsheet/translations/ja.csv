@@ -12332,3 +12332,28 @@ No problems in this sheet,このシートに問題はありません
 Nothing is called “%s”.,「%s」という名前のものはありません。
 The nearest rows:,いちばん近い行:
 Search every row,すべての行を検索
+%s can't be attached yet: fix its errors first.,%s はまだアタッチできません。先にエラーを直してください。
+"%s extends %s, which is not a node, so no scene can carry it.",%s は %s を継承しています。ノードではないため、どのシーンにも置けません。
+%s is an autoload: it runs with every scene. Open a scene and press F6.,%s は自動読み込みです。どのシーンでも実行されます。シーンを開いて F6 を押してください。
+%s is not on a node yet.,%s はまだどのノードにも付いていません。
+Attach to %s and run,%s にアタッチして実行
+Choose a node…,ノードを選ぶ…
+Add a %s and run,%s を追加して実行
+"%s is not on a node, and no node in %s can take it: it needs a %s with no script.",%s はどのノードにも付いておらず、%s には付けられるノードがありません。スクリプトのない %s が必要です。
+Attach and run,アタッチして実行
+Make a scene and run,シーンを作って実行
+Open a scene…,シーンを開く…
+"%s is not on a node yet, and no scene is open.",%s はまだどのノードにも付いておらず、シーンも開いていません。
+"The scene changed, so nothing was attached. Press Run Scene again.",シーンが変わったため、何もアタッチしませんでした。もう一度「シーンを実行」を押してください。
+"%s already has a script, so nothing was attached.",%s にはすでにスクリプトがあるため、何もアタッチしませんでした。
+Couldn't make %s.,%s を作れませんでした。
+"%s has a script that is not a GDScript file, so it can't be shown as events.",%s のスクリプトは GDScript ファイルではないため、イベントとして表示できません。
+Attach Event Sheet,イベントシートをアタッチ
+%s already has a script.,%s にはすでにスクリプトがあります。
+Open %s as events,%s をイベントとして開く
+%s has no script yet.,%s にはまだスクリプトがありません。
+Attach a sheet,シートをアタッチ
+"%s, on %s",%s（%s）
+A new sheet on %s,%s に新しいシート
+Connect Signal,シグナルを接続
+%s has no sheet yet.,%s にはまだシートがありません。

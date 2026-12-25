@@ -492,13 +492,14 @@ func _run_from_sheet() -> void:
 	if _dock._current_sheet.behavior_mode:
 		_dock._set_status("Behaviors run on a host - use Tools → Test Bench.", true)
 		return
-	_dock._sheet_io._on_save_requested()
+	if not _dock._current_sheet.read_only:  # A file only being viewed has nothing to save.
+		_dock._sheet_io._on_save_requested()
 	if _dock._current_sheet_path.is_empty():
 		return  # Unsaved sheet: the Save As flow took over.
 	var script_path: String = _run_target_script_path()
 	var scenes: PackedStringArray = EventSheetProjectDoctor.scenes_attaching(script_path)
 	if scenes.is_empty():
-		_dock._set_status("No scene attaches %s yet - attach it to a scene and run again." % script_path.get_file(), true)
+		load("res://addons/eventsheet/editor/attach_and_run.gd").offer_run(_dock, script_path)
 		return
 	if scenes.size() == 1:
 		_play_scene_path(scenes[0])

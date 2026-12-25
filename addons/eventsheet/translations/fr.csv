@@ -12332,3 +12332,28 @@ No problems in this sheet,Aucun problème dans cette feuille
 Nothing is called “%s”.,Rien ne s'appelle « %s ».
 The nearest rows:,Les lignes les plus proches :
 Search every row,Chercher dans toutes les lignes
+%s can't be attached yet: fix its errors first.,%s ne peut pas encore être attaché : corrigez d'abord ses erreurs.
+"%s extends %s, which is not a node, so no scene can carry it.","%s étend %s, qui n'est pas un nœud : aucune scène ne peut le porter."
+%s is an autoload: it runs with every scene. Open a scene and press F6.,%s est un autoload : il s'exécute avec toutes les scènes. Ouvrez une scène et appuyez sur F6.
+%s is not on a node yet.,%s n'est encore sur aucun nœud.
+Attach to %s and run,Attacher à %s et lancer
+Choose a node…,Choisir un nœud…
+Add a %s and run,Ajouter un %s et lancer
+"%s is not on a node, and no node in %s can take it: it needs a %s with no script.","%s n'est sur aucun nœud, et aucun nœud de %s ne peut le recevoir : il faut un %s sans script."
+Attach and run,Attacher et lancer
+Make a scene and run,Créer une scène et lancer
+Open a scene…,Ouvrir une scène…
+"%s is not on a node yet, and no scene is open.","%s n'est encore sur aucun nœud, et aucune scène n'est ouverte."
+"The scene changed, so nothing was attached. Press Run Scene again.","La scène a changé, rien n'a été attaché. Appuyez de nouveau sur Lancer la scène."
+"%s already has a script, so nothing was attached.","%s a déjà un script, rien n'a été attaché."
+Couldn't make %s.,Impossible de créer %s.
+"%s has a script that is not a GDScript file, so it can't be shown as events.","%s a un script qui n'est pas un fichier GDScript, il ne peut pas être affiché en événements."
+Attach Event Sheet,Attacher une feuille d'événements
+%s already has a script.,%s a déjà un script.
+Open %s as events,Ouvrir %s en événements
+%s has no script yet.,%s n'a pas encore de script.
+Attach a sheet,Attacher une feuille
+"%s, on %s","%s, sur %s"
+A new sheet on %s,Une nouvelle feuille sur %s
+Connect Signal,Connecter un signal
+%s has no sheet yet.,%s n'a pas encore de feuille.

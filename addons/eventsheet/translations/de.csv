@@ -12332,3 +12332,28 @@ No problems in this sheet,Keine Probleme in diesem Blatt
 Nothing is called “%s”.,Es gibt nichts namens „%s“.
 The nearest rows:,Die nächstliegenden Zeilen:
 Search every row,Alle Zeilen durchsuchen
+%s can't be attached yet: fix its errors first.,%s kann noch nicht angehängt werden: Behebe zuerst die Fehler.
+"%s extends %s, which is not a node, so no scene can carry it.","%s erweitert %s, das kein Node ist, daher kann keine Szene es tragen."
+%s is an autoload: it runs with every scene. Open a scene and press F6.,%s ist ein Autoload: Es läuft mit jeder Szene. Öffne eine Szene und drücke F6.
+%s is not on a node yet.,%s ist noch an keinem Node.
+Attach to %s and run,An %s anhängen und starten
+Choose a node…,Node auswählen…
+Add a %s and run,%s hinzufügen und starten
+"%s is not on a node, and no node in %s can take it: it needs a %s with no script.","%s ist an keinem Node, und kein Node in %s kann es aufnehmen: Es braucht einen %s ohne Skript."
+Attach and run,Anhängen und starten
+Make a scene and run,Szene erstellen und starten
+Open a scene…,Szene öffnen…
+"%s is not on a node yet, and no scene is open.","%s ist noch an keinem Node, und keine Szene ist geöffnet."
+"The scene changed, so nothing was attached. Press Run Scene again.","Die Szene hat sich geändert, daher wurde nichts angehängt. Drücke erneut Szene starten."
+"%s already has a script, so nothing was attached.","%s hat bereits ein Skript, daher wurde nichts angehängt."
+Couldn't make %s.,%s konnte nicht erstellt werden.
+"%s has a script that is not a GDScript file, so it can't be shown as events.","%s hat ein Skript, das keine GDScript-Datei ist, daher kann es nicht als Ereignisse gezeigt werden."
+Attach Event Sheet,Ereignisblatt anhängen
+%s already has a script.,%s hat bereits ein Skript.
+Open %s as events,%s als Ereignisse öffnen
+%s has no script yet.,%s hat noch kein Skript.
+Attach a sheet,Blatt anhängen
+"%s, on %s","%s, an %s"
+A new sheet on %s,Neues Blatt an %s
+Connect Signal,Signal verbinden
+%s has no sheet yet.,%s hat noch kein Blatt.

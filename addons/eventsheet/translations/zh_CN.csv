@@ -12332,3 +12332,28 @@ No problems in this sheet,此表没有问题
 Nothing is called “%s”.,没有名为“%s”的项。
 The nearest rows:,最接近的行：
 Search every row,搜索所有行
+%s can't be attached yet: fix its errors first.,%s 还不能附加：请先修复它的错误。
+"%s extends %s, which is not a node, so no scene can carry it.",%s 继承自 %s，它不是节点，所以任何场景都无法承载它。
+%s is an autoload: it runs with every scene. Open a scene and press F6.,%s 是自动加载脚本：它随每个场景运行。打开一个场景并按 F6。
+%s is not on a node yet.,%s 还没有挂到任何节点上。
+Attach to %s and run,附加到 %s 并运行
+Choose a node…,选择节点…
+Add a %s and run,添加 %s 并运行
+"%s is not on a node, and no node in %s can take it: it needs a %s with no script.",%s 不在任何节点上，%s 中也没有节点能接收它：需要一个没有脚本的 %s。
+Attach and run,附加并运行
+Make a scene and run,创建场景并运行
+Open a scene…,打开场景…
+"%s is not on a node yet, and no scene is open.",%s 还没有挂到任何节点上，也没有打开的场景。
+"The scene changed, so nothing was attached. Press Run Scene again.",场景已改变，所以没有附加任何内容。请再次按“运行场景”。
+"%s already has a script, so nothing was attached.",%s 已经有脚本，所以没有附加任何内容。
+Couldn't make %s.,无法创建 %s。
+"%s has a script that is not a GDScript file, so it can't be shown as events.",%s 的脚本不是 GDScript 文件，所以无法显示为事件。
+Attach Event Sheet,附加事件表
+%s already has a script.,%s 已经有脚本。
+Open %s as events,以事件方式打开 %s
+%s has no script yet.,%s 还没有脚本。
+Attach a sheet,附加事件表到节点
+"%s, on %s",%s，位于 %s
+A new sheet on %s,在 %s 上新建事件表
+Connect Signal,连接信号
+%s has no sheet yet.,%s 还没有事件表。

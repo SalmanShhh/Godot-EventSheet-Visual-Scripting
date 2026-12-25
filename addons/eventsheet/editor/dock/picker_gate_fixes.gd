@@ -106,6 +106,7 @@ func _open_sheet_kind() -> void:
 ## A sheet no scene carries can attach to the OPEN scene's root in one step, through the editor's
 ## own undo. With no scene open, the one honest answer is to say what attaching means.
 func _attach_scene() -> void:
+	var _here: RefCounted = load("res://addons/eventsheet/editor/said_here.gd").here(_dock, "menu")
 	var sheet: EventSheetResource = _dock._current_sheet
 	var script_path: String = str(sheet.external_source_path).strip_edges() if sheet != null else ""
 	var scene_root: Node = EditorInterface.get_edited_scene_root() if Engine.is_editor_hint() else null
