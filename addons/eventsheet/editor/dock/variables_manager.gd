@@ -628,7 +628,7 @@ func _on_variable_dialog_confirmed(
 				var anchor_index: int = int(location.get("index", container.size() - 1))
 				container.insert(anchor_index + 1, tree_var)
 			else:
-				_dock._current_sheet.events.append(tree_var)
+				EventForgeRowPlace.add(_dock._current_sheet, tree_var)
 			_place_field_button(tree_var, field_button, field_button_tool)
 			message["text"] = "Added variable %s." % var_name
 			return true

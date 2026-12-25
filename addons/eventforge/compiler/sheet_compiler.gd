@@ -63,6 +63,8 @@ const VERSION: String = "0.21.0"
 ## How many blank lines an opened file ended with under its last lifted function, as transient meta
 ## on the sheet. The lift writes it and the external path writes the lines back.
 const TRAILING_BLANKS_META: StringName = &"__source_trailing_blanks"
+## The handlers an opened file ended with, in its order: [name, blank lines above, `_ready` header].
+const HANDLER_ORDER_META := "__source_handler_order"
 ## The uid an opened group's header line was read from, as transient meta on the EventGroup, so a
 ## renamed group still finds its own line (the group headers pass, compiler/group_headers.gd).
 const SOURCE_GROUP_SLUG_META: StringName = &"__source_group_slug"
@@ -1179,6 +1181,7 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 	var source_map: Array = result["source_map"]
 	var added_event_rows: Array = []
 	var deferred_comment_lines_external: PackedStringArray = PackedStringArray()
+	var closing_comments: PackedStringArray = PackedStringArray()
 	# Lifted MID-FILE lifecycle handlers (EventAnchorRow): the events they own emit as one function
 	# at the anchor's slot below, so the trailing grouped section must not claim them a second time.
 	var anchored_event_uids: Dictionary = {}
@@ -1222,18 +1225,6 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 		if known_function is EventFunction:
 			external_function_names[(known_function as EventFunction).function_name] = true
 	_warn_unread_reactions(external_variables, external_function_names, external_raw_rows, result["warnings"])
-	var table_lines: PackedStringArray = _emit_variables(table_variables, result["warnings"], external_function_names, external_controllers)
-	# Where they land: straight after the file's last variable row, or - a file with none - after the
-	# header lines the file opens with (its class_name / extends / description), under a blank line.
-	var table_slot: Variant = null
-	if not table_lines.is_empty():
-		if not external_variables.is_empty():
-			table_slot = external_variables.back()
-		else:
-			for lead_entry: Variant in sheet.events:
-				if not lead_entry is RawCodeRow:
-					break
-				table_slot = lead_entry
 	for entry: Variant in sheet.events:
 		if entry is LocalVariable:
 			# The declaration can be MULTI-LINE (a `## doc` comment above the `@export var` line).
@@ -1246,8 +1237,6 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 				lines.append(declaration_line)
 			source_map.append({"uid": str((entry as LocalVariable).get_instance_id()), "start": variable_start, "end": lines.size(), "kind": "variable"})
 			if entry == external_variables.back():
-				if table_slot == entry:
-					lines.append_array(table_lines)
 				lines.append_array(inspector_conditions_function(external_conditions))
 		elif entry is CollectionDeclRow:
 			# A top-level structured collection declaration (a const table, a var default set): the
@@ -1262,11 +1251,6 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 			for code_line: String in (entry as RawCodeRow).code.split("\n"):
 				lines.append(code_line)
 			source_map.append({"uid": str((entry as RawCodeRow).get_instance_id()), "start": block_start, "end": lines.size(), "kind": "raw"})
-			if table_slot == entry:
-				if not lines.is_empty() and not lines[lines.size() - 1].strip_edges().is_empty():
-					lines.append("")
-				lines.append_array(table_lines)
-				lines.append("")
 		elif entry is InnerClassRow:
 			# A class written inside the file: its header and its body, one tab deeper, written by
 			# _write_inner_class_bodies before this compile. The body's own rows keep their map
@@ -1299,6 +1283,12 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 				source_map.append({"uid": str(slot_comment.get_instance_id()), "start": slot_start, "end": lines.size(), "kind": "comment"})
 			for _blank_below: int in range(maxi(slot_comment.blank_lines_after, 0)):
 				lines.append("")
+		elif entry is CommentRow and (entry as CommentRow).has_meta(EventForgeRowPlace.CLOSES_FILE_META) \
+				and not (entry as CommentRow).written_in_place:
+			# A comment that closed the opened file stays under the last function.
+			var closing: PackedStringArray = _comment_written_lines(entry as CommentRow)
+			if not closing.is_empty():
+				closing_comments.append("\n".join(closing))
 		elif entry is CommentRow and anchored_comments.has(entry):
 			pass  # emitted in place by its EventAnchorRow, above the event it sits over
 		elif entry is CommentRow and class_level_comments.has(entry):
@@ -1373,6 +1363,7 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 		# Opened-file path: honor each lifted function's source blank-line spacing (the main/generated path
 		# omits this flag, so packs keep the fixed single blank and stay byte-identical).
 		"external": true,
+		"handler_order": sheet.get_meta(HANDLER_ORDER_META, []),
 	}
 	_emit_grouped_trigger_functions(added_event_rows, lines, source_map, result, external_connect_context, deferred_comment_lines_external)
 	# Anchored functions (FunctionAnchorRow) already emitted at their in-file slot above - the
@@ -1402,6 +1393,7 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 		_emit_function_block(event_function, sheet, lines, source_map, result)
 
 	# Comments with no event after them emit last, one blank above each row (the main path's format).
+	deferred_comment_lines_external.append_array(closing_comments)
 	for deferred_comment: String in deferred_comment_lines_external:
 		lines.append("")
 		lines.append_array(deferred_comment.split("
@@ -1432,6 +1424,15 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 	_append_saved_variables(lines, sheet, result)
 	UnusedParams.finish(lines)
 	_write_node_variables(lines, sheet, result)
+	# The sheet's own variables, each on the line a person would declare it on.
+	for exported_ones: bool in [true, false]:
+		var held: Dictionary = {}
+		for table_name: Variant in table_variables:
+			if bool((table_variables[table_name] as Dictionary).get("exported", (table_variables[table_name] as Dictionary).get("exposed", true))) == exported_ones:
+				held[table_name] = table_variables[table_name]
+		if not held.is_empty():
+			_insert_declarations(lines, _emit_variables(held, result["warnings"], external_function_names, external_controllers),
+				exported_ones, source_map)
 	var output: String = _spelled(sheet, "\n".join(lines) + "\n")
 	result["output"] = output
 	var final_output_path: String = output_path if not output_path.is_empty() else sheet.external_source_path
@@ -1441,6 +1442,71 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 		result["success"] = false
 		(result["errors"] as Array[String]).append(unwritten)
 	return result
+
+
+## Puts the lines of new member variables into an opened file's header (row_place.gd says where).
+static func _insert_declarations(lines: PackedStringArray, declared: PackedStringArray, exported: bool, source_map: Array) -> void:
+	var added: PackedStringArray = "\n".join(declared).split("\n")
+	var place: Dictionary = EventForgeRowPlace.slot(lines, exported)
+	if place["blank_above"]:
+		added.insert(0, "")
+	if place["blank_below"]:
+		added.append("")
+	var at: int = int(place["line"])
+	for offset: int in added.size():
+		lines.insert(at + offset, added[offset])
+	_shift_source_map(source_map, at + 1, added.size())
+
+
+## How many lines sit above the first one an event added to `function_name` landed on.
+static func _first_difference_after(before: PackedStringArray, after: PackedStringArray, function_name: String) -> int:
+	var index: int = 0
+	while index < before.size() and not before[index].begins_with("func %s(" % function_name):
+		index += 1
+	index += 1
+	while index < before.size() and before[index] == after[index]:
+		index += 1
+	return index
+
+
+## Writes into a function the opened file already has what a new event would otherwise have written as a
+## second function of that name: the connections at its top, the event's lines at its end. False when the
+## file has no such function, or one written on a single line.
+static func _write_into_existing(lines: PackedStringArray, function_name: String, top: Array, body: PackedStringArray, source_map: Array) -> bool:
+	var head: int = -1
+	for index: int in lines.size():
+		if lines[index].begins_with("func %s(" % function_name):
+			head = index
+			break
+	if head < 0 or not lines[head].get_slice("#", 0).strip_edges().ends_with(":"):
+		return false
+	var last: int = head
+	for index: int in range(head + 1, lines.size()):
+		var line: String = lines[index]
+		if line.begins_with("\t") or line.begins_with(" "):
+			if not line.strip_edges().is_empty():
+				last = index
+		elif not line.is_empty() and not line.begins_with("#"):
+			break
+	if not body.is_empty():
+		var word: RegEx = RegEx.create_from_string("(?<![A-Za-z0-9_.])delta(?![A-Za-z0-9_])")
+		if lines[head].contains("_delta") and word.search("\n".join(body)) != null:
+			lines[head] = lines[head].replace("_delta", "delta")
+		if last > head and lines[last].strip_edges() == "pass" and lines[last].count("\t") == 1:
+			lines.remove_at(last)
+			_shift_source_map(source_map, last + 2, -1)
+			last -= 1
+		for offset: int in body.size():
+			lines.insert(last + 1 + offset, body[offset])
+		_shift_source_map(source_map, last + 2, body.size())
+	var missing: PackedStringArray = PackedStringArray()
+	for connection: Variant in top:
+		if not lines.slice(head + 1, last + 1).has(str(connection)):
+			missing.append(str(connection))
+	for offset: int in missing.size():
+		lines.insert(head + 1 + offset, missing[offset])
+	_shift_source_map(source_map, head + 2, missing.size())
+	return true
 
 
 ## The typed variables for the nodes the sheet calls, for a sheet that keeps them (compiler/node_variables.gd
@@ -1865,7 +1931,7 @@ static func emit_function_block_text(event_function: EventFunction, sheet: Event
 ## error deep-links) land a few rows off - exactly the bug this fixes. A range that STRADDLES the
 ## insertion grows (its end shifts, its start doesn't).
 static func _shift_source_map(source_map: Array, first_inserted_line: int, count: int) -> void:
-	if count <= 0:
+	if count == 0:
 		return
 	for entry: Variant in source_map:
 		if not (entry is Dictionary):
@@ -2641,45 +2707,38 @@ static func _emit_grouped_trigger_functions(event_rows: Array, lines: PackedStri
 		ready_connections.append("\t%s%s.connect(%s)" % [source_prefix, signal_name,
 			function_name if header_name.is_empty() else header_name])
 
+	# The handlers an opened file had keep their order and the blank lines above each, whatever was
+	# deleted from them or added: the order and the gaps belong to the functions, not to their events.
+	var source_order: Dictionary = {}
+	for recorded: Variant in connect_context.get("handler_order", []):
+		source_order[str((recorded as Array)[0])] = [source_order.size(), int((recorded as Array)[1]), str((recorded as Array)[2])]
+	if not source_order.is_empty():
+		var places: Array = []
+		for position: int in trigger_order.size():
+			var name_here: String = str((signatures.get(trigger_order[position], {}) as Dictionary).get("function_name", ""))
+			places.append([int((source_order.get(name_here, [source_order.size() + position]) as Array)[0]), position, trigger_order[position]])
+		places.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+		trigger_order = PackedStringArray()
+		for placed_key: Array in places:
+			trigger_order.append(str(placed_key[2]))
+
 	var has_ready_group: bool = false
 	for key: String in trigger_order:
 		if str((signatures.get(key, {}) as Dictionary).get("function_name", "")) == "_ready":
 			has_ready_group = true
-	# No OnReady events but connections/receiver needed → synthesize a `_ready`.
-	if not has_ready_group and (not ready_connections.is_empty() or _live_values_receiver_pending \
-			or _error_reporter_pending or _trouble_reporter_pending):
-		# On the external (opened-file) path, honor the SOURCE's own spacing and header spelling
-		# when the lift recorded them: a connects-only `_ready` leaves no OnReady event to carry
-		# the usual __source_leading_blanks, so its gap (and a non-canonical header) ride the first
-		# lifted event instead. Defaults - one blank, canonical header - keep authored sheets
-		# byte-identical to what they always emitted.
-		var ready_blanks: int = 1
-		var ready_header: String = "func _ready() -> void:"
-		if bool(connect_context.get("external", false)):
-			for entry: Variant in flattened:
-				if not (entry is EventRow):
-					continue
-				var flat_event: EventRow = entry as EventRow
-				if flat_event.has_meta("__source_ready_blanks") or flat_event.has_meta("__source_ready_header"):
-					ready_blanks = maxi(int(flat_event.get_meta("__source_ready_blanks", 1)), 1)
-					ready_header = str(flat_event.get_meta("__source_ready_header", ready_header))
-					break
-		for _ready_blank_index: int in range(ready_blanks):
-			lines.append("")
-		lines.append(ready_header)
-		if _live_values_receiver_pending:
-			lines.append("\tif EngineDebugger.is_active() and not EngineDebugger.has_capture(\"eventsheets\"):")
-			lines.append("\t\tEngineDebugger.register_message_capture(&\"eventsheets\", _eventsheets_debug_set)")
-			_live_values_receiver_pending = false
-		if _error_reporter_pending:
-			_emit_error_reporter_arming(lines)
-			_error_reporter_pending = false
-		if _trouble_reporter_pending:
-			_emit_trouble_reporter_arming(lines)
-			_trouble_reporter_pending = false
-		_emit_ready_connections(ready_connections, lines, source_map, result)
-
+	var opened: bool = bool(connect_context.get("external", false))
+	# No OnReady events but connections/receiver needed → synthesize a `_ready`: above the handlers, or
+	# where the opened file had it among them.
+	var ready_owed: bool = not has_ready_group and (not ready_connections.is_empty() or _live_values_receiver_pending \
+			or _error_reporter_pending or _trouble_reporter_pending)
+	if ready_owed and opened and _write_into_existing(lines, "_ready", ready_connections, PackedStringArray(), source_map):
+		ready_owed = false
+	var ready_place: int = int((source_order.get("_ready", [0]) as Array)[0])
 	for key: String in trigger_order:
+		var here: String = str((signatures.get(key, {}) as Dictionary).get("function_name", ""))
+		if ready_owed and (not source_order.has(here) or int((source_order[here] as Array)[0]) > ready_place):
+			_emit_synthesized_ready(flattened, ready_connections, lines, source_map, result, connect_context)
+			ready_owed = false
 		var events: Array = grouped.get(key, [])
 		if events.is_empty():
 			continue
@@ -2691,6 +2750,24 @@ static func _emit_grouped_trigger_functions(event_rows: Array, lines: PackedStri
 		if function_name.is_empty():
 			(result["warnings"] as Array[String]).append("Unsupported trigger %s" % key)
 			continue
+		# A function the file already has takes the event where it stands, never a second copy of it.
+		if opened and not function_name in ["_notification"]:
+			var into: PackedStringArray = PackedStringArray()
+			var into_map: Array = []
+			var top: Array = ready_connections if function_name == "_ready" else []
+			var head_found: bool = false
+			for line: String in lines:
+				if line.begins_with("func %s(" % function_name):
+					head_found = true
+					break
+			if head_found:
+				_emit_event_body(events, into, into_map, 1, result["warnings"])
+				var at: PackedStringArray = lines.duplicate()
+				if _write_into_existing(lines, function_name, top, into, source_map):
+					var first: int = _first_difference_after(at, lines, function_name)
+					_shift_source_map(into_map, 1, first)
+					source_map.append_array(into_map)
+					continue
 		var args: String = str(signature.get("args", ""))
 		# One blank line before each trigger func on the generated path. On the EXTERNAL (opened-file) path,
 		# honor the source's own inter-function spacing captured at lift time (__source_leading_blanks on the
@@ -2699,7 +2776,8 @@ static func _emit_grouped_trigger_functions(event_rows: Array, lines: PackedStri
 		var spoken_for: EventRow = (load(SCENE_WIRING_PATH) as GDScript).speaker(events)
 		var leading_blanks: int = 1
 		if bool(connect_context.get("external", false)):
-			leading_blanks = maxi(int(spoken_for.get_meta("__source_leading_blanks", 1)), 1)
+			leading_blanks = maxi(int((source_order[function_name] as Array)[1]) if source_order.has(function_name) \
+					else int(spoken_for.get_meta("__source_leading_blanks", 1)), 1)
 		for _blank_index: int in range(leading_blanks):
 			lines.append("")
 		# A lifted handler whose SOURCE spelled the signature differently (beginner-style
@@ -2831,6 +2909,35 @@ static func _emit_grouped_trigger_functions(event_rows: Array, lines: PackedStri
 			_emit_event_body([event_entry], lines, source_map, 1, result["warnings"])
 			if not _has_statement(lines, async_body_start):
 				lines.append("\tpass")
+
+
+## The `_ready` written for connections alone, with no OnReady event of its own.
+static func _emit_synthesized_ready(flattened: Array, ready_connections: Array, lines: PackedStringArray, source_map: Array, result: Dictionary, connect_context: Dictionary) -> void:
+	var ready_blanks: int = 1
+	var ready_header: String = "func _ready() -> void:"
+	if bool(connect_context.get("external", false)):
+		for entry: Variant in flattened:
+			if not (entry is EventRow):
+				continue
+			var flat_event: EventRow = entry as EventRow
+			if flat_event.has_meta("__source_ready_blanks") or flat_event.has_meta("__source_ready_header"):
+				ready_blanks = maxi(int(flat_event.get_meta("__source_ready_blanks", 1)), 1)
+				ready_header = str(flat_event.get_meta("__source_ready_header", ready_header))
+				break
+	for _ready_blank_index: int in range(ready_blanks):
+		lines.append("")
+	lines.append(ready_header)
+	if _live_values_receiver_pending:
+		lines.append("\tif EngineDebugger.is_active() and not EngineDebugger.has_capture(\"eventsheets\"):")
+		lines.append("\t\tEngineDebugger.register_message_capture(&\"eventsheets\", _eventsheets_debug_set)")
+		_live_values_receiver_pending = false
+	if _error_reporter_pending:
+		_emit_error_reporter_arming(lines)
+		_error_reporter_pending = false
+	if _trouble_reporter_pending:
+		_emit_trouble_reporter_arming(lines)
+		_trouble_reporter_pending = false
+	_emit_ready_connections(ready_connections, lines, source_map, result)
 
 
 ## Emits the condition/action body for a list of event rows, appending to lines.

@@ -7508,7 +7508,7 @@ func _on_replace_ace_key() -> void:
 ## (undoing a Cut restores the rows and the clipboard still holds the copy - the event-sheet behaviour).
 func _cut_selected_rows() -> void:
 	_on_copy_requested()
-	_row_edit_ops._delete_selected_rows()
+	_row_edit_ops._delete_selected_rows(false)
 
 
 # ── Per-ACE comments (condition/action notes) ──────────────────────────────────────

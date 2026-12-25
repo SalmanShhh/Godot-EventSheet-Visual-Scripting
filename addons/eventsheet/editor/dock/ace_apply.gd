@@ -548,7 +548,7 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 					# guard is a CONDITION on an event inside the verb, authored like every other one.
 					(insert_into as EventFunction).events.append(condition_event)
 				elif insert_into is EventSheetResource:
-					(insert_into as EventSheetResource).events.append(condition_event)
+					EventForgeRowPlace.append(insert_into as EventSheetResource, condition_event)
 				else:
 					_insert_row_below_selection(condition_event)
 				_give_input_trigger(condition_event, definition)
@@ -787,7 +787,7 @@ func add_blank_event(context: Dictionary) -> void:
 		elif insert_into is EventFunction:
 			(insert_into as EventFunction).events.append(blank_event)
 		elif insert_into is EventSheetResource:
-			(insert_into as EventSheetResource).events.append(blank_event)
+			EventForgeRowPlace.append(insert_into as EventSheetResource, blank_event)
 		else:
 			_insert_row_below_selection(blank_event)
 		return true)
@@ -1228,7 +1228,7 @@ func _insert_row_at_selection(row_resource: Resource, explicit_selected_resource
 		return
 	var selected_resource: Resource = explicit_selected_resource if explicit_selected_resource != null else _dock._active_view().get_selected_context().get("source_resource", null)
 	if selected_resource == null:
-		_dock._current_sheet.events.append(row_resource)
+		EventForgeRowPlace.append(_dock._current_sheet, row_resource)
 		return
 	# Anchoring on a published-verb header (its source_resource is the EventFunction) targets that verb's own
 	# body on an AUTHORED sheet, so adding an event with the header selected grows the function - including
@@ -1238,7 +1238,7 @@ func _insert_row_at_selection(row_resource: Resource, explicit_selected_resource
 		if _sheet_is_authored():
 			(selected_resource as EventFunction).events.append(row_resource)
 		else:
-			_dock._current_sheet.events.append(row_resource)
+			EventForgeRowPlace.append(_dock._current_sheet, row_resource)
 		return
 	var location: Dictionary = _find_resource_location(selected_resource)
 	var container: Array = location.get("container", _dock._current_sheet.events)

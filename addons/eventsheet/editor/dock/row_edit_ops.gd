@@ -585,7 +585,11 @@ func _delete_context_row() -> void:
 	if index < 0 or index >= container.size():
 		return
 	var deleted: bool = _dock._perform_undoable_sheet_edit("Delete Row", func() -> bool:
-		container.remove_at(index)
+		if container == _dock._current_sheet.events and target_resource is EventRow:
+			for gone: Resource in EventForgeRowPlace.with_own_comments(container, [target_resource]):
+				container.erase(gone)
+		else:
+			container.remove_at(index)
 		return true
 	)
 	if deleted:
@@ -646,7 +650,8 @@ func _delete_selected_spans() -> bool:
 	return true
 
 
-func _delete_selected_rows() -> void:
+## `own_comments` false leaves the comments above a deleted event: a cut holds only what was selected.
+func _delete_selected_rows(own_comments: bool = true) -> void:
 	var selected_rows: Array[EventRowData] = _dock._queries.get_selected_rows_from_context()
 	if selected_rows.is_empty():
 		_delete_context_row()
@@ -686,9 +691,15 @@ func _delete_selected_rows() -> void:
 	for resource_entry in resources_to_delete:
 		if not _dock._ace_apply._find_resource_location(resource_entry).is_empty():
 			deletable.append(resource_entry)
-	if deletable.is_empty() or _asked_about_scenes(deletable, _delete_selected_rows):
+	if deletable.is_empty() or _asked_about_scenes(deletable, _delete_selected_rows.bind(own_comments)):
 		return
 	var deleted: bool = _dock._perform_undoable_sheet_edit("Delete Row", func() -> bool:
+		var taken: Array[Resource] = []
+		if own_comments:
+			taken = EventForgeRowPlace.with_own_comments(_dock._current_sheet.events, deletable)
+		for comment: Resource in taken:
+			if not deletable.has(comment):
+				deletable.append(comment)
 		deletable.sort_custom(func(a: Resource, b: Resource) -> bool:
 			return _resource_sort_key(a) > _resource_sort_key(b)
 		)

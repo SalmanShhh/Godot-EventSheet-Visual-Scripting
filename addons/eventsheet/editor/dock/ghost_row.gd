@@ -294,7 +294,7 @@ func _apply_picking(offer: Dictionary) -> void:
 		if joins:
 			(selected_resource as EventRow).pick_filters.append(EventSheetPickingOffer.pick_filter_for(offer))
 		else:
-			_dock._current_sheet.events.append(EventSheetPickingOffer.event_for(offer, _dock._fresh_uid_token()))
+			EventForgeRowPlace.append(_dock._current_sheet, EventSheetPickingOffer.event_for(offer, _dock._fresh_uid_token()))
 		return true)
 
 
@@ -339,7 +339,7 @@ func _apply_recipe(offer: Dictionary) -> void:
 		if selected_resource is EventRow:
 			(selected_resource as EventRow).sub_events.append(built)
 		else:
-			_dock._current_sheet.events.append(built)
+			EventForgeRowPlace.append(_dock._current_sheet, built)
 		return true)
 
 

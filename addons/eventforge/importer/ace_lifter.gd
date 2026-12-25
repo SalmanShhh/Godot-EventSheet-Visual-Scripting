@@ -747,6 +747,7 @@ static func _attempt_lift_body(sheet: EventSheetResource, source: String, lift_f
 	var lifted_events: Array = []
 	var lifted_functions: Array = []
 	var lifted_comments: Array = []
+	var handler_order: Array = []
 	var saw_function: bool = false
 	var anchor_index: int = first_run_index
 	# The blank-line count separating the previous lifted function from the next one. Emission re-adds a
@@ -938,6 +939,8 @@ static func _attempt_lift_body(sheet: EventSheetResource, source: String, lift_f
 							if lifted_events.is_empty() and lifted_functions.is_empty():
 								first_section_blanks = pending_blank_count
 							lifted_events.append_array(lift_events)
+							handler_order.append([_header_function_name(header), pending_blank_count,
+								header if header.begins_with("func _ready(") else ""])
 						else:
 							failed = true
 				else:
@@ -1002,6 +1005,7 @@ static func _attempt_lift_body(sheet: EventSheetResource, source: String, lift_f
 			# This row (and everything collected before it) stays raw; restart the run after it.
 			lifted_events.clear()
 			lifted_functions.clear()
+			handler_order.clear()
 			lifted_comments.clear()
 			pending_annotations = {}
 			pending_annotation_lines = PackedStringArray()
@@ -1084,11 +1088,14 @@ static func _attempt_lift_body(sheet: EventSheetResource, source: String, lift_f
 		for event: Variant in lifted_events:
 			sheet.events.append(event)
 		for comment: Variant in lifted_comments:
+			(comment as Resource).set_meta(EventForgeRowPlace.CLOSES_FILE_META, true)
 			sheet.events.append(comment)
 		for function: Variant in lifted_functions:
 			sheet.functions.append(function)
 		if trailing_blanks > 0:
 			sheet.set_meta(EventSheetCompiler.TRAILING_BLANKS_META, trailing_blanks)
+		if not handler_order.is_empty():
+			sheet.set_meta(EventSheetCompiler.HANDLER_ORDER_META, handler_order)
 
 	# MID-FILE helper functions: the trailing run above can only lift functions at the file's
 	# end (they emit in the trailing functions section). A helper stranded between raw blocks
@@ -1417,6 +1424,7 @@ static func _revert_lift(sheet: EventSheetResource, backup: Array[Resource], fun
 	sheet.events = backup
 	sheet.functions = functions_backup
 	sheet.remove_meta(EventSheetCompiler.TRAILING_BLANKS_META)
+	sheet.remove_meta(EventSheetCompiler.HANDLER_ORDER_META)
 	sheet.remove_meta(EventSheetCompiler.SOURCE_GROUP_SLUGS_META)
 	if boundary != null:
 		boundary.code = boundary_code

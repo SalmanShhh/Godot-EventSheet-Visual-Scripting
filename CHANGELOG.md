@@ -56,6 +56,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - The library's row no longer comes before yours when the sentence names a variable or node it says nothing about, or when your row is the verb itself (**bounce**).
 - The type-to-add box keeps what it has read while it is open and makes its list when the typing pauses, so letters do not arrive late. Enter and the arrow keys make the list first.
 
+### Fixed: a small edit to an opened script changes only the lines of that edit
+
+- A new exported variable goes after the last exported one that is outside a group, not under `@onready` or inside your last export group. With no exported one, it goes where the GDScript style guide puts it.
+- An event added for a function the file already has goes into that function, and adding On ready no longer moves a `_ready` that only connects signals.
+- Deleting an event leaves the order and the blank lines of the other functions as they were. A comment above a deleted event is removed with it when keeping it would hand it to another function.
+- A comment that closes the file stays at the end when a row is added.
+
 ### Fixed: Ctrl+Z after Use the file on disk says what happened
 
 - It said the step belonged to a closed tab, though none was closed.
@@ -179,7 +186,6 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Expressions lists the object under its own name with types, then the nodes of the open scene; behaviours the object does not carry come last.
 - A wrong value is said once, in plain words, under its own box. The line and its buttons stay until the value is right, and the completion list closes over a refused value.
 - A scene field has a folder button, code of several lines is shown whole, and generated property rows have a real sentence.
-
 
 ### Added: hazard groups, headroom and giving up in Platformer Pathfinding
 
