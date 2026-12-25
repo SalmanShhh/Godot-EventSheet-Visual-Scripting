@@ -819,8 +819,7 @@ func _open_slot_menu(at: Vector2) -> void:
 		EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate("Adds an Open Save Folder action. A button in your menu can then show players the folder that holds their saves in their own file manager (Explorer, Finder, Files), so they can back up, share or delete them.")),
 		EventSheetPopupUI.wrapped_tooltip(players_detail(shown, _save_directory()))])
 	_slot_menu.reset_size()
-	_slot_menu.position = Vector2i(_slots.get_screen_position() + at)
-	_slot_menu.popup()
+	EventSheetWindowPlacement.popup_at(_slot_menu, Vector2i(_slots.get_screen_position() + at))
 
 
 ## Shows or hides the pack's Open Save Folder row in Add Action - the reader's own hide, the same
@@ -1034,8 +1033,7 @@ func _open_choices(item: TreeItem) -> void:
 	_choice_menu.set_item_checked(current, true)
 	_choice_menu.reset_size()
 	var cell: Rect2 = _variables.get_item_area_rect(item, 2)
-	_choice_menu.position = Vector2i(_variables.get_screen_position() + Vector2(cell.position.x, cell.end.y))
-	_choice_menu.popup()
+	EventSheetWindowPlacement.popup_at(_choice_menu, Vector2i(_variables.get_screen_position() + Vector2(cell.position.x, cell.end.y)))
 	_choice_menu.set_focused_item(current)
 
 

@@ -331,7 +331,7 @@ func open_picker(item: TreeItem, column: int) -> void:
 	_window._pick_sessions += 1
 	_window._pick_session = _window._pick_sessions
 	if tree.is_inside_tree():
-		picker_popup.popup(Rect2i(_cell_position(item, column), Vector2i.ZERO))
+		EventSheetWindowPlacement.popup_at(picker_popup, _cell_position(item, column))
 
 
 ## A colour picked for the cell the picker is open on.
@@ -362,7 +362,7 @@ func open_menu(item: TreeItem, column: int) -> void:
 	menu.set_item_disabled(2, not bool(side["own"]))
 	menu.reset_size()
 	if tree.is_inside_tree():
-		menu.popup(Rect2i(_cell_position(item, column), Vector2i.ZERO))
+		EventSheetWindowPlacement.popup_at(menu, _cell_position(item, column))
 
 
 func choose(id: int) -> void:

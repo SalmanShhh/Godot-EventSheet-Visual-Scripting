@@ -199,8 +199,7 @@ func open_choices(item: TreeItem) -> void:
 	_menu.reset_size()
 	if _list.is_inside_tree():
 		var cell: Rect2 = _list.get_item_area_rect(item, WORD_COLUMN)
-		_menu.position = Vector2i(_list.get_screen_position() + Vector2(cell.position.x, cell.end.y))
-		_menu.popup()
+		EventSheetWindowPlacement.popup_at(_menu, Vector2i(_list.get_screen_position() + Vector2(cell.position.x, cell.end.y)))
 		# The keyboard starts on the word in use.
 		for index: int in _menu.item_count:
 			if _menu.is_item_checked(index):
@@ -285,7 +284,7 @@ func _ask_reset() -> void:
 		_ask.dialog_text = EventSheetL10n.translate("Clear every word you changed, in both sets?")
 		_ask.confirmed.connect(reset_all)
 		add_child(_ask)
-	_ask.popup_centered()
+	EventSheetWindowPlacement.popup_centered(_ask)
 
 
 func reset_all() -> void:
