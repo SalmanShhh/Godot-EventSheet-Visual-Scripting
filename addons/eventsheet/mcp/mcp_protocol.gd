@@ -152,8 +152,8 @@ static func _error(message: Dictionary, code: int, error_text: String) -> Dictio
 
 static func tool_descriptors() -> Array:
 	var path_property: Dictionary = {"type": "string", "description": "res:// path to the sheet (.tres or .gd)"}
-	var row_property: Dictionary = {"type": "string", "description": "a row address from read_sheet, e.g. \"3\" or \"3/0\""}
-	var parent_property: Dictionary = {"type": "string", "description": "address of the event or group to insert into; omit for the top level"}
+	var row_property: Dictionary = {"type": "string", "description": "a row address from read_sheet, e.g. \"3\", \"3/0\", or \"fn:take_damage/0\" inside a function"}
+	var parent_property: Dictionary = {"type": "string", "description": "address of the event, group or function (\"fn:name\") to insert into; omit for the top level"}
 	var position_property: Dictionary = {"type": "integer", "description": "index among that level's rows; omit to append"}
 	return [
 		{
@@ -163,7 +163,7 @@ static func tool_descriptors() -> Array:
 		},
 		{
 			"name": "read_sheet",
-			"description": "Read an event sheet as structured JSON (rows, variables, enums, functions). Every row carries its address for the editing tools; a .gd sheet's rows also carry the file lines they are written on. In the editor, a sheet open in a tab is read as the tab holds it, unsaved edits included.",
+			"description": "Read an event sheet as structured JSON (rows, variables, enums, functions with their body rows). Every row carries its address for the editing tools, and every event the words the sheet shows for it (words.when / words.do). A key left out of a row is at its default; a .gd sheet's rows also carry the file lines they are written on. In the editor, a sheet open in a tab is read as the tab holds it, unsaved edits included.",
 			"inputSchema": {"type": "object", "properties": {"path": path_property}, "required": ["path"]}
 		},
 		{

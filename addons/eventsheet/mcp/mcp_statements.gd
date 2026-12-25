@@ -97,13 +97,20 @@ static func _first_word(line: String) -> String:
 
 ## The statements inside `text` (tidied) when it is one whole function and `event` is written in that very
 ## function, or "": sent for a place in it, the function's own line only says where its body goes.
-static func body_for(text: String, event: EventRow) -> String:
+static func body_for(text: String, place: Resource) -> String:
 	var outer: PackedStringArray = _outer_lines(text)
-	var opening: String = "func %s(" % str(EventSheetTriggerResolver.resolve_trigger(event).get("function_name", ""))
-	if outer.size() != 1 or not outer[0].begins_with(opening) or not _without_texts(outer[0]).strip_edges().ends_with(":"):
+	var opening: String = "func %s(" % _function_name(place)
+	if outer.size() != 1 or not outer[0].trim_prefix("static ").begins_with(opening) or not _without_texts(outer[0]).strip_edges().ends_with(":"):
 		return ""
 	var body: String = tidy(text.substr(text.find(outer[0]) + outer[0].length() + 1))
 	return "" if body.strip_edges().is_empty() else body
+
+
+## The name of the function `place` is written in: an event's handler, or an event function's own.
+static func _function_name(place: Resource) -> String:
+	if place is EventFunction:
+		return (place as EventFunction).function_name
+	return str(EventSheetTriggerResolver.resolve_trigger(place as EventRow).get("function_name", ""))
 
 
 ## The names of the functions `text` (tidied) declares at its outermost level.
@@ -140,12 +147,20 @@ static func _indented(text: String) -> String:
 	return "\n".join(lines)
 
 
+## Whose function statements sent for `address` are read in: the event function the address opens in,
+## the event of a handler (see event_around), or null.
+static func around(sheet: EventSheetResource, address: String) -> Resource:
+	if address.strip_edges().begins_with(ROW_EDITS.FUNCTION_PREFIX):
+		return ROW_EDITS.function_of(sheet, address)
+	return event_around(sheet, address)
+
+
 ## The top-level event whose function holds the place `address` names, or null: the event itself, the
 ## outermost event around a nested row, or - for a comment written between the lines of a function - an
 ## event of that function.
 static func event_around(sheet: EventSheetResource, address: String) -> EventRow:
 	var indices: Variant = ROW_EDITS.parse_address(address)
-	if indices == null:
+	if indices == null or address.strip_edges().begins_with(ROW_EDITS.FUNCTION_PREFIX):
 		return null
 	var current: Object = sheet
 	for step: int in indices as Array[int]:
@@ -175,12 +190,14 @@ static func _event_of_comment(sheet: EventSheetResource, comment: CommentRow) ->
 ## The rows `statements` (tidied) open as inside the function `event` is written in: {"rows": Array,
 ## "error": String}. Read in the sheet's own text with that function's body replaced by them. Lines no
 ## event can say come back as one code row, so nothing is lost.
-static func rows_in(sheet: EventSheetResource, event: EventRow, statements: String) -> Dictionary:
+static func rows_in(sheet: EventSheetResource, event: Resource, statements: String) -> Dictionary:
 	if event.has_meta(EventSheetCompiler.LAMBDA_CONNECT_META) or event.has_meta(EventSheetCompiler.LAMBDA_IN_PLACE_META):
 		return {"error": "This event is the function written inside a connect() call, so single statements cannot be read into it. Edit it with a whole snippet, or in the editor. Nothing was changed."}
 	var opener: String = CHAIN_OPENER if _first_word(statements) in ["elif", "else"] else ""
 	var body: String = _indented((opener + statements).strip_edges(false, true))
 	var placed: Dictionary = _with_body(sheet, event, body)
+	if placed.is_empty():
+		return {"error": "The function %s is not written in this script, so lines cannot be read into it. Nothing was changed." % _function_name(event)}
 	var first: int = int(placed["first"]) + opener.count("\n")
 	var last: int = int(placed["first"]) + body.count("\n")
 	var text: String = str(placed["text"])
@@ -210,14 +227,16 @@ static func rows_in(sheet: EventSheetResource, event: EventRow, statements: Stri
 
 ## The sheet's text with the body of `event`'s function replaced by `body`, or with that function added
 ## at the end when the sheet writes none yet: {"text", "first": the 1-based line the body starts on}.
-static func _with_body(sheet: EventSheetResource, event: EventRow, body: String) -> Dictionary:
+static func _with_body(sheet: EventSheetResource, event: Resource, body: String) -> Dictionary:
 	var lines: PackedStringArray = str(FILE_LAYOUT.read(str(EventSheetCompiler.echo(sheet).get("output", "")))["text"]).split("\n")
-	var signature: Dictionary = EventSheetTriggerResolver.resolve_trigger(event)
-	var opening: String = "func %s(" % str(signature.get("function_name", ""))
+	var opening: String = "func %s(" % _function_name(event)
 	var at: int = 0
-	while at < lines.size() and not (lines[at].begins_with(opening) and _without_texts(lines[at]).strip_edges().ends_with(":")):
+	while at < lines.size() and not (lines[at].trim_prefix("static ").begins_with(opening) and _without_texts(lines[at]).strip_edges().ends_with(":")):
 		at += 1
 	if at == lines.size():
+		if event is EventFunction:
+			return {}
+		var signature: Dictionary = EventSheetTriggerResolver.resolve_trigger(event as EventRow)
 		var added: String = "\n".join(lines).strip_edges(false, true) + "\n\n\n%s%s) -> %s:\n" % [
 			opening, str(signature.get("args", "")), str(signature.get("return_type", "void"))]
 		return {"text": added + body + "\n", "first": added.count("\n") + 1}

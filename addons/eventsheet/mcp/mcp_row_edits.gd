@@ -3,7 +3,8 @@
 # A row is named by its ADDRESS: the indices from the top of the sheet down to it, joined with "/".
 # "3" is the fourth top-level row; "3/0" is the first row inside it (an event's first sub-event, or a
 # group's first child). The empty address is the sheet itself, which is what "insert at the top level"
-# names. read_sheet hands every row its address, so an assistant reads one and passes it straight
+# names. A function's body is addressed from its name: "fn:take_damage" is the function and
+# "fn:take_damage/0" its first row. read_sheet hands every row its address, so an assistant reads one and passes it straight
 # back. An address is a place, not a handle: an insert or a delete above a row moves it, so a client
 # reads the sheet again after a structural edit rather than reusing addresses it held from before.
 #
@@ -12,6 +13,9 @@
 # disk) and what happens to it afterwards.
 @tool
 extends RefCounted
+
+## What opens an address inside a function's body. No index can be read as it.
+const FUNCTION_PREFIX := "fn:"
 
 
 ## The rows directly under `container`: a sheet's top level, an event's sub-events, or a group's
@@ -25,6 +29,25 @@ static func children_of(container: Object) -> Variant:
 	if container is EventGroup:
 		var group: EventGroup = container as EventGroup
 		return group.rows if group.events.is_empty() and not group.rows.is_empty() else group.events
+	if container is EventFunction:
+		var event_function: EventFunction = container as EventFunction
+		return event_function.rows if event_function.events.is_empty() and not event_function.rows.is_empty() else event_function.events
+	return null
+
+
+static func child_address(prefix: String, index: int) -> String:
+	return str(index) if prefix.is_empty() else "%s/%d" % [prefix, index]
+
+
+## The function an address opens in, or null when it names none.
+static func function_of(sheet: EventSheetResource, address: String) -> EventFunction:
+	var trimmed: String = address.strip_edges()
+	if not trimmed.begins_with(FUNCTION_PREFIX):
+		return null
+	var name: String = trimmed.trim_prefix(FUNCTION_PREFIX).get_slice("/", 0)
+	for entry: Variant in sheet.functions:
+		if entry is EventFunction and (entry as EventFunction).function_name == name:
+			return entry as EventFunction
 	return null
 
 
@@ -32,6 +55,14 @@ static func children_of(container: Object) -> Variant:
 static func parse_address(address: String) -> Variant:
 	var indices: Array[int] = []
 	var trimmed: String = address.strip_edges()
+	if trimmed.begins_with(FUNCTION_PREFIX):
+		# The steps under the function; the function itself is named, not counted.
+		var cut: int = trimmed.find("/")
+		if cut < 0:
+			return indices
+		trimmed = trimmed.substr(cut + 1)
+		if trimmed.is_empty():
+			return null
 	if trimmed.is_empty():
 		return indices
 	for part: String in trimmed.split("/"):
@@ -51,6 +82,11 @@ static func resolve(sheet: EventSheetResource, address: String) -> Dictionary:
 	var list: Variant = null
 	var index: int = -1
 	var parent: Object = null
+	if address.strip_edges().begins_with(FUNCTION_PREFIX):
+		current = function_of(sheet, address)
+		if current == null:
+			return {"error": "There is no function %s on this sheet." % address.strip_edges().get_slice("/", 0).trim_prefix(FUNCTION_PREFIX)}
+		parent = sheet
 	for step: int in indices as Array[int]:
 		var children: Variant = children_of(current)
 		if children == null:
@@ -69,27 +105,36 @@ static func _address_before(address: String) -> String:
 	return "the sheet" if cut < 0 else address.left(cut)
 
 
-## The address of `row` in `sheet`, or "" when the row is not in the event tree (a function's body
-## row, or a row of another sheet). Found by identity, so it is the row object itself.
+## The address of `row` in `sheet`, or "" when the sheet does not hold it. Found by identity, so it is
+## the row object itself. A function is "fn:name" and its body rows go on from there.
 static func address_of(sheet: EventSheetResource, row: Object) -> String:
 	if sheet == null or row == null:
 		return ""
-	return _find(sheet.events, row, "")
+	return str(places(sheet).get(row, ""))
 
 
-static func _find(rows: Array, target: Object, prefix: String) -> String:
+## {row: address} for every row of the sheet and of its functions, the functions themselves included.
+static func places(sheet: EventSheetResource) -> Dictionary:
+	var found: Dictionary = {}
+	_collect_places(sheet.events, "", found)
+	for entry: Variant in sheet.functions:
+		if entry is EventFunction:
+			var address: String = FUNCTION_PREFIX + (entry as EventFunction).function_name
+			found[entry] = address
+			_collect_places(children_of(entry as EventFunction) as Array, address, found)
+	return found
+
+
+static func _collect_places(rows: Array, prefix: String, into: Dictionary) -> void:
 	for index: int in range(rows.size()):
-		var here: String = str(index) if prefix.is_empty() else "%s/%d" % [prefix, index]
 		var row: Variant = rows[index]
-		if row == target:
-			return here
-		if row is Object:
-			var children: Variant = children_of(row as Object)
-			if children != null:
-				var found: String = _find(children as Array, target, here)
-				if not found.is_empty():
-					return found
-	return ""
+		if not (row is Object):
+			continue
+		var here: String = child_address(prefix, index)
+		into[row] = here
+		var children: Variant = children_of(row as Object)
+		if children != null:
+			_collect_places(children as Array, here, into)
 
 
 ## Puts `rows` under the row at `parent_address` (empty = the top level), starting at `position`.
@@ -116,6 +161,8 @@ static func delete(sheet: EventSheetResource, address: String) -> String:
 	var target: Dictionary = resolve(sheet, address)
 	if target.has("error"):
 		return str(target.get("error"))
+	if target.get("row") is EventFunction:
+		return _whole_function(address)
 	(target.get("list") as Array).remove_at(int(target.get("index")))
 	return ""
 
@@ -129,6 +176,8 @@ static func replace(sheet: EventSheetResource, address: String, rows: Array) -> 
 	var target: Dictionary = resolve(sheet, address)
 	if target.has("error"):
 		return str(target.get("error"))
+	if target.get("row") is EventFunction:
+		return _whole_function(address)
 	var list: Array = target.get("list") as Array
 	var at: int = int(target.get("index"))
 	list.remove_at(at)
@@ -136,6 +185,10 @@ static func replace(sheet: EventSheetResource, address: String, rows: Array) -> 
 		list.insert(at, row)
 		at += 1
 	return ""
+
+
+static func _whole_function(address: String) -> String:
+	return "%s is the function itself. Name one of its rows (%s/0), or add to it with apply_snippet and parent %s. Nothing was changed." % [address, address, address]
 
 
 ## The rows `text` stands for: EventSheet snippet text read as a snippet, anything else read as
@@ -226,29 +279,13 @@ static func else_refusal(before: Dictionary, places: Dictionary, sheet: EventShe
 	return ""
 
 
-## {row: address} for every event of the sheet, as it is now.
-static func event_places(sheet: EventSheetResource) -> Dictionary:
-	var places: Dictionary = {}
-	_collect_places(sheet.events, "", places)
-	return places
-
-
-static func _collect_places(rows: Array, prefix: String, into: Dictionary) -> void:
-	for index: int in range(rows.size()):
-		var row: Variant = rows[index]
-		var here: String = str(index) if prefix.is_empty() else "%s/%d" % [prefix, index]
-		if row is EventRow:
-			into[row] = here
-		var children: Variant = children_of(row as Object) if row is Object else null
-		if children != null:
-			_collect_places(children as Array, here, into)
-
-
 ## Each row's kind, the way read_sheet names it.
 static func kinds_of(rows: Array) -> Array:
 	var kinds: Array = []
 	for row: Variant in rows:
-		if row is Object and (row as Object).has_method("get_row_kind"):
+		if row is EventFunction:
+			kinds.append("function")
+		elif row is Object and (row as Object).has_method("get_row_kind"):
 			kinds.append(str((row as Object).call("get_row_kind")))
 		elif row is Object:
 			kinds.append(str((row as Object).get_class()))

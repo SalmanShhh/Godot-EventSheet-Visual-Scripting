@@ -25,7 +25,10 @@ const PROTOCOL := preload("res://addons/eventsheet/mcp/mcp_protocol.gd")
 const ACE_LIST := preload("res://addons/eventsheet/mcp/mcp_ace_list.gd")
 const ROW_EDITS := preload("res://addons/eventsheet/mcp/mcp_row_edits.gd")
 const STATEMENTS := preload("res://addons/eventsheet/mcp/mcp_statements.gd")
+const SHEET_READ := preload("res://addons/eventsheet/mcp/mcp_sheet_read.gd")
 const LOAD_CHECK := preload("res://addons/eventsheet/mcp/mcp_load_check.gd")
+## Loaded by path: it builds rows with the canvas's builder, which only read_sheet needs.
+const ROW_WORDS_PATH := "res://addons/eventsheet/mcp/mcp_row_words.gd"
 const SHIPPED_PACKS := preload("res://addons/eventforge/shipped_pack_folders.gd")
 const EVENT_SHEET_EDITOR_PATH := "res://addons/eventforge/editor/event_sheet_editor.gd"
 ## The contract gate behind `verify`, loaded by path when first asked: it reads the migration report,
@@ -194,7 +197,7 @@ func _tool_read_sheet(arguments: Dictionary) -> Dictionary:
 	var sheet: EventSheetResource = _sheet_for_reading(path)
 	if sheet == null:
 		return {"error": "Not an event sheet: %s" % path}
-	var lines: Dictionary = _row_lines(sheet)
+	var context: SHEET_READ.Context = _read_context(sheet)
 	var payload: Dictionary = {
 		"path": path,
 		"host_class": sheet.host_class,
@@ -202,114 +205,31 @@ func _tool_read_sheet(arguments: Dictionary) -> Dictionary:
 		"custom_class_name": sheet.custom_class_name,
 		"includes": Array(sheet.includes),
 		"variables": sheet.variables,
-		"functions": _serialize_functions(sheet.functions),
-		"rows": _serialize_rows(sheet.events, "", lines)
+		"functions": SHEET_READ.functions(sheet.functions, context),
+		"rows": SHEET_READ.rows(sheet.events, "", context)
 	}
 	if live_host != null:
 		payload["read_from"] = "editor" if _live_sheet(path) != null else "disk"
 	return payload
 
 
-## {row instance id: [start, end]} for a sheet written to a `.gd`, from the source map of what it
-## saves to - written nowhere. Empty for a stored sheet, whose generated file is not its source.
-func _row_lines(sheet: EventSheetResource) -> Dictionary:
-	var lines: Dictionary = {}
+## What read_sheet needs beside the rows: the canvas's words for them, and for a sheet written to a
+## `.gd` the script it saves to (written nowhere) and the lines each row is on. A stored sheet's
+## generated file is not its source, so it is given no line numbers.
+func _read_context(sheet: EventSheetResource) -> SHEET_READ.Context:
+	var context: SHEET_READ.Context = SHEET_READ.Context.new()
+	_ensure_registry()
+	context.words = load(ROW_WORDS_PATH).of(sheet, _registry)
 	if sheet.external_source_path.is_empty():
-		return lines
-	for entry: Variant in EventSheetCompiler.echo(sheet).get("source_map", []):
+		return context
+	var emitted: Dictionary = EventSheetCompiler.echo(sheet)
+	context.written = str(emitted.get("output", "")).split("\n")
+	for entry: Variant in emitted.get("source_map", []):
 		if entry is Dictionary:
 			var key: String = str((entry as Dictionary).get("uid", ""))
-			if not lines.has(key):
-				lines[key] = [int((entry as Dictionary).get("start", 0)), int((entry as Dictionary).get("end", 0))]
-	return lines
-
-
-func _serialize_functions(functions: Array) -> Array:
-	var serialized: Array = []
-	for entry: Variant in functions:
-		if entry is EventFunction:
-			var event_function: EventFunction = entry as EventFunction
-			var params: Array = []
-			for param: Variant in event_function.params:
-				if param is ACEParam:
-					params.append({"id": (param as ACEParam).id, "type": (param as ACEParam).type_name})
-			serialized.append({
-				"name": event_function.function_name,
-				"params": params,
-				"exposed": event_function.expose_as_ace
-			})
-	return serialized
-
-
-func _serialize_rows(rows: Array, prefix: String = "", lines: Dictionary = {}) -> Array:
-	var serialized: Array = []
-	for index: int in range(rows.size()):
-		var row: Variant = rows[index]
-		var address: String = str(index) if prefix.is_empty() else "%s/%d" % [prefix, index]
-		var entry: Dictionary = _serialize_row(row, address, lines)
-		if entry.is_empty():
-			continue
-		entry["address"] = address
-		if row is Object and lines.has(str((row as Object).get_instance_id())):
-			entry["lines"] = lines[str((row as Object).get_instance_id())]
-		serialized.append(entry)
-	return serialized
-
-
-func _serialize_row(row: Variant, address: String, lines: Dictionary) -> Dictionary:
-	if row is EventRow:
-		var event_row: EventRow = row as EventRow
-		var conditions: Array = []
-		for condition: Variant in event_row.conditions:
-			if condition is ACECondition:
-				conditions.append(_serialize_ace(condition))
-		var actions: Array = []
-		for action: Variant in event_row.actions:
-			if action is ACEAction:
-				actions.append(_serialize_ace(action))
-			elif action is RawCodeRow:
-				actions.append({"kind": "gdscript", "code": (action as RawCodeRow).code})
-		return {
-			"kind": "event",
-			"trigger": {"provider": event_row.trigger_provider_id, "id": event_row.trigger_id},
-			"conditions": conditions,
-			"actions": actions,
-			"pick_filters": event_row.pick_filters.size(),
-			"sub_events": _serialize_rows(event_row.sub_events, address, lines),
-			"enabled": event_row.enabled
-		}
-	if row is EventGroup:
-		var group: EventGroup = row as EventGroup
-		return {
-			"kind": "group",
-			"name": group.group_name,
-			"description": group.description,
-			"enabled": group.enabled,
-			"children": _serialize_rows(ROW_EDITS.children_of(group) as Array, address, lines)
-		}
-	if row is CommentRow:
-		return {"kind": "comment", "text": (row as CommentRow).text}
-	if row is LocalVariable:
-		return {"kind": "variable", "name": (row as LocalVariable).name, "type": (row as LocalVariable).type_name, "default": (row as LocalVariable).default_value}
-	if row is EnumRow:
-		return {"kind": "enum", "name": (row as EnumRow).enum_name, "members": Array((row as EnumRow).members)}
-	if row is RawCodeRow:
-		return {"kind": "gdscript", "code": (row as RawCodeRow).code}
-	# Every other row kind (signals, anchors, custom blocks, ...) is still a row with an address, so
-	# a client counting rows counts the same rows the editing tools do.
-	if row is Object:
-		return {"kind": ROW_EDITS.kinds_of([row])[0]}
-	return {}
-
-
-func _serialize_ace(ace: Resource) -> Dictionary:
-	return {
-		"kind": "ace",
-		"provider": str(ace.get("provider_id")),
-		"id": str(ace.get("ace_id")),
-		"params": ace.get("params"),
-		"codegen_template": str(ace.get("codegen_template"))
-	}
+			if not context.lines.has(key):
+				context.lines[key] = [int((entry as Dictionary).get("start", 0)), int((entry as Dictionary).get("end", 0))]
+	return context
 
 
 ## Composition-policy enforcement over MCP: when the
@@ -405,11 +325,11 @@ func _tool_explain(arguments: Dictionary) -> Dictionary:
 	answer["row"] = address if not address.is_empty() else null
 	answer["kind"] = ROW_EDITS.kinds_of([row])[0]
 	answer["lines"] = [range_lines.x, range_lines.y]
-	var detail: Dictionary = _serialize_row(row, address, {})
+	var detail: Dictionary = SHEET_READ.row(row, address, SHEET_READ.Context.new())
 	if not detail.is_empty():
 		answer["detail"] = detail
 	if address.is_empty():
-		answer["reason"] = "the row is inside a function body, not in the event tree"
+		answer["reason"] = "the row has no address of its own"
 	return answer
 
 
@@ -457,7 +377,8 @@ func _tool_apply_snippet(arguments: Dictionary) -> Dictionary:
 	var parent: String = str(arguments.get("parent", ""))
 	var position: int = int(arguments.get("position", -1))
 	var sent: Dictionary = _sent_text(str(arguments.get("text", "")))
-	if (sent["rows"] as Array).is_empty() and not bool(sent["statements"]):
+	# A whole function sent into itself converts to no rows on its own; its body is read in _rows_for.
+	if (sent["rows"] as Array).is_empty() and not bool(sent["statements"]) and not parent.begins_with(ROW_EDITS.FUNCTION_PREFIX):
 		return {"error": "Nothing to apply: not a snippet and no convertible GDScript rows."}
 	var change: Callable = func(sheet: EventSheetResource) -> Dictionary:
 		var target: Dictionary = ROW_EDITS.resolve(sheet, parent)
@@ -510,7 +431,7 @@ func _tool_edit_row(arguments: Dictionary) -> Dictionary:
 	var path: String = str(arguments.get("path", ""))
 	var address: String = str(arguments.get("row", ""))
 	var sent: Dictionary = _sent_text(str(arguments.get("text", "")))
-	if (sent["rows"] as Array).is_empty() and not bool(sent["statements"]):
+	if (sent["rows"] as Array).is_empty() and not bool(sent["statements"]) and not address.begins_with(ROW_EDITS.FUNCTION_PREFIX):
 		return {"error": "Nothing to put in its place: not a snippet and no convertible GDScript rows."}
 	return _mutate(path, "Edit Row", func(sheet: EventSheetResource) -> Dictionary:
 		if address.strip_edges().is_empty():
@@ -555,9 +476,14 @@ func _sent_text(text: String) -> Dictionary:
 ## function that place is in}, or {"error"}. `inside` is the event they go into, or null. A whole
 ## function, a signal and the like cannot go inside an event; the event's own function is read as its body.
 func _rows_for(sheet: EventSheetResource, sent: Dictionary, address: String, inside: EventRow) -> Dictionary:
-	var around: EventRow = STATEMENTS.event_around(sheet, address)
-	if not bool(sent["statements"]) and around != null and not EventSheetSnippet.is_snippet_text(str(sent["text"])):
+	var around: Resource = STATEMENTS.around(sheet, address)
+	var snippet: bool = EventSheetSnippet.is_snippet_text(str(sent["text"]))
+	var member: String = "" if snippet else STATEMENTS.member_line(str(sent["text"]))
+	if not bool(sent["statements"]) and around != null and not snippet:
 		var body: String = STATEMENTS.body_for(str(sent["text"]), around)
+		# In a function's body a `var` line is a local, not a member of the script.
+		if body.is_empty() and around is EventFunction and member.is_empty():
+			body = str(sent["text"])
 		if not body.is_empty():
 			sent.merge({"statements": true, "text": body, "wrote": body}, true)
 	if bool(sent["statements"]):
@@ -567,9 +493,10 @@ func _rows_for(sheet: EventSheetResource, sent: Dictionary, address: String, ins
 			sent["read"] = STATEMENTS.rows_in(sheet, around, str(sent["text"]))
 		var read: Dictionary = sent["read"]
 		return read if read.has("error") else {"rows": _copies(read["rows"] as Array), "in_function": true}
-	var member: String = "" if inside == null or EventSheetSnippet.is_snippet_text(str(sent["text"])) else STATEMENTS.member_line(str(sent["text"]))
-	if not member.is_empty():
-		return {"error": "`%s` belongs to the whole script, so it cannot go inside an event. Send it for the top level, or send only the lines to run here. Nothing was changed." % member}
+	if not member.is_empty() and (inside != null or around is EventFunction):
+		return {"error": "`%s` belongs to the whole script, so it cannot go inside an event or a function. Send it for the top level, or send only the lines to run here. Nothing was changed." % member}
+	if around is EventFunction and (sent["rows"] as Array).any(func(row: Variant) -> bool: return row is EventRow and not (row as EventRow).trigger_id.is_empty()):
+		return {"error": "An event with a trigger cannot go inside a function: the function would never say it. Send it for the top level. Nothing was changed."}
 	return {"rows": _copies(sent["rows"] as Array), "in_function": false}
 
 
@@ -803,7 +730,7 @@ func _try(path: String, sheet: EventSheetResource, change: Callable) -> Dictiona
 		# The dock writes a sheet in the newer spelling from its first edit on, so that is what is asked about.
 		trial.typed_node_variables = true
 	var owners: Dictionary = ROW_EDITS.else_owners(trial)
-	var places: Dictionary = ROW_EDITS.event_places(trial)
+	var places: Dictionary = ROW_EDITS.places(trial)
 	var answer: Dictionary = change.call(trial)
 	if answer.has("error"):
 		return answer

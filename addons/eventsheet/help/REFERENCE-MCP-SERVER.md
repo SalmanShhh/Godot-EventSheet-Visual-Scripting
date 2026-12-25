@@ -75,11 +75,11 @@ Every tool that takes a `path` accepts a `.tres` sheet or a `.gd` script.
 | Tool | What it does |
 | --- | --- |
 | `list_sheets` | Every event sheet in the project: stored `.tres` sheets and `.gd` scripts (any script opens as a sheet). The plugin's own code - `addons/` and the behaviour packs it ships under `eventsheet_addons/` - is left out; a pack you made yourself is listed. With the editor open, `open_in_editor` also names each open tab and whether it has unsaved edits. |
-| `read_sheet {path}` | Structured JSON of a sheet - rows (events/groups/comments/variables/enums/GDScript blocks and every other row kind), variables, functions, identity. Every row carries its **address** (see below); a `.gd` sheet's rows also carry the `lines` of the file they are written on. Variable JSON carries every value type (incl. Vector2/Color/Texture2D/Curve) and the `attributes.{drawer, group, subgroup, range, tooltip}` Inspector fields verbatim. With the editor open, a sheet open in a tab is read as the tab holds it, unsaved edits included (`read_from: "editor"`). |
+| `read_sheet {path}` | Structured JSON of a sheet - rows (events/groups/comments/variables/enums/GDScript blocks and every other row kind), variables, functions, identity. Every row carries its **address** (see below), each function carries its body as rows, and each event carries the words the sheet shows for it (see **What a row says** below); a `.gd` sheet's rows also carry the `lines` of the file they are written on. Variable JSON carries every value type (incl. Vector2/Color/Texture2D/Curve) and the `attributes.{drawer, group, subgroup, range, tooltip}` Inspector fields verbatim. With the editor open, a sheet open in a tab is read as the tab holds it, unsaved edits included (`read_from: "editor"`). |
 | `list_aces {query?, category?, type?, limit?, full?}` | The ACE vocabulary, builtins **plus zero-config addons**. With no `query` or `category` it answers `categories`, each with its `count` (the whole vocabulary is too large to read at once). With either, `aces` holds the best matches first - the name itself, then names that start with it or contain it, then the category, then the description - in short entries (`provider`, `id`, `type`, `display_name`, `category`, parameter ids), at most `limit` of them (25). `matched` counts every match and `left_out` the ones not sent. `type` is `trigger`, `condition`, `action` or `expression`. `full: true` adds each entry's `codegen_template`, `tags` and parameter hints. |
 | `compile_sheet {path, write_output?}` | Compiles a sheet. **Dry-run by default** (returns the generated GDScript without touching files; with the editor open it compiles the tab as it is); `write_output: true` compiles the file to its real output. |
 | `lint_block {code, in_flow?, sheet_path?}` | Compile-checks GDScript against a sheet's context (its variables, enums, host class). |
-| `apply_snippet {path, text, parent?, position?, dry_run?}` | Inserts rows from EventSheet snippet text **or plain GDScript** (auto-converted through the same lossless lift pipeline the editor's paste uses). At the end of the top level by default; `parent` (an event or group address) puts them inside it, and `position` is the index among that level's rows. Bare statements such as `health += 1` go inside an event (`parent`), after what it already does; at the top level they are refused, because nothing would run them. With `dry_run: true` nothing is written, and `refused` gives the reason when the rows would not go in. |
+| `apply_snippet {path, text, parent?, position?, dry_run?}` | Inserts rows from EventSheet snippet text **or plain GDScript** (auto-converted through the same lossless lift pipeline the editor's paste uses). At the end of the top level by default; `parent` (an event, group or function address) puts them inside it, and `position` is the index among that level's rows. Bare statements such as `health += 1` go inside an event or a function (`parent`), after what it already does; at the top level they are refused, because nothing would run them. With `dry_run: true` nothing is written, and `refused` gives the reason when the rows would not go in. |
 | `edit_row {path, row, text}` | Replaces one row with the rows `text` converts to (snippet text or GDScript), in the same place. An event keeps its trigger and its If / Else If / Else place - see **Editing an event** below. |
 | `delete_row {path, row}` | Deletes one row and every row under it. An If whose Else or Else If follows is refused: delete the branches first, from the last one up. |
 | `comment {path, text, row?, parent?, position?}` | Adds a comment row (placed like `apply_snippet`), or with `row`, rewrites that comment's text. |
@@ -90,6 +90,23 @@ Every tool that takes a `path` accepts a `.tres` sheet or a `.gd` script.
 | `run_doctor` | The Project Doctor health audit over every sheet: stale generated outputs, compile failures, debug residue, wiring gaps, vocabulary hygiene - plus any pack-registered checks. Returns findings (`{severity, check, path, message}`) and error/warning/info counts. Read-only. |
 
 **Row addresses.** A row is named by the indices from the top of the sheet down to it, joined with `/`: `"3"` is the fourth top-level row, and `"3/0"` is the first row inside it (an event's first sub-event, or a group's first child). The empty address is the sheet itself. An address is a place, not a handle - inserting or deleting a row above another moves it - so read the sheet again after a structural edit.
+
+A function's body is addressed from its name: `"fn:take_damage"` is the function and `"fn:take_damage/0"` its first row. `edit_row`, `delete_row`, `comment` and `apply_snippet` take these like any other address, and `fn:take_damage` alone is a place to insert into. The function itself is not deleted or replaced through them.
+
+**What a row says.** A row is answered with what it is (`kind`, and for an event its `trigger`, `conditions`, `actions`, `sub_events`), and with everything else that is not at its default, under the row's own property names. A key that is absent is at its default. The ones met most:
+
+| Key | Meaning |
+| --- | --- |
+| `else` | `"else"` or `"else_if"`: the event continues the If above it. |
+| `condition_mode: "or"` | Any one condition is enough. Without it, all of them must hold. |
+| `negated`, `enabled: false` | A condition that is inverted, or a condition or action that is switched off. A condition written as `not x` carries the `not` in its parameters instead. |
+| `picks` | What a loop or pick goes over (`collection_value`, `iterator_name`, its own filters). `pick_filters` is how many there are. |
+| `local_variables`, `comment`, `with_node_target` | The event's own variables, its comment, and the node its rows act on. |
+| `trigger.params`, `trigger.source`, `trigger.args` | What the trigger is given, the node it is connected from, and the handler's arguments. |
+| `code` | For a signal and other declaration rows, the lines it writes. |
+| `words` | `{when, do}`: the cells the sheet shows for the event, in order, as text. |
+
+A function's entry has `address`, `name`, `params`, `returns`, `rows` and `words`.
 
 **Editing an event.** `edit_row` on an event takes plain statements, without the function around them:
 
@@ -160,6 +177,7 @@ It works by toggling a **marker file** (`user://eventsheets_mcp_disabled`) that 
 - `addons/eventsheet/mcp/mcp_server.gd` - transport-free server core (`handle_message(Dictionary) -> Variant`) and the tools, covered by `tests/mcp_server_test.gd`.
 - `addons/eventsheet/mcp/mcp_protocol.gd` - the handshake, the per-request protocol and the tool list, answered without loading the compiler.
 - `addons/eventsheet/mcp/mcp_ace_list.gd` - what `list_aces` answers.
+- `addons/eventsheet/mcp/mcp_sheet_read.gd` and `mcp_row_words.gd` - what `read_sheet` says about a row, and the sheet's own words for it.
 - `addons/eventsheet/mcp/mcp_row_edits.gd` - row addresses, and the insert / replace / delete edits on a sheet.
 - `addons/eventsheet/mcp/mcp_statements.gd` - reads bare statements as the rows of the event they are sent for.
 - `addons/eventsheet/mcp/mcp_load_check.gd` and `run_load_check.gd` - ask a second Godot whether a script text loads, before it is written.

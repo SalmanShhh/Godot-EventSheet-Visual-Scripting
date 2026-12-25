@@ -4,6 +4,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: an AI assistant reading a sheet is told what each event really does
+
+- `read_sheet` now says Else and Else If, Or between conditions, inverted and switched-off conditions and actions, what a loop or pick goes over, an event's own variables and comment, a trigger's parameters and source node, and what signal and other declaration rows write. Each event also carries the words the sheet shows for it.
+- Function bodies are read as rows with addresses (`fn:take_damage/0`), and the editing tools take those addresses, so an assistant can change a line inside a function. The first `read_sheet` of a session takes longer, because it builds the words.
+
 ### Changed: the MCP server answers sooner and smaller, and speaks protocol 2026-07-28
 
 - The handshake and the tool list are answered as soon as Godot is up. The compiler and the vocabulary load on the first tool call.
