@@ -12410,3 +12410,24 @@ Remove State,ステートを削除
 Used by,使用箇所
 Starts as,開始ステート
 Safe to apply together,まとめて適用しても安全
+Changed the scripts of this sheet,このシートのスクリプトを変更しました
+"%s is no longer on disk, so nothing was written to it.",%s はディスク上にないため、何も書き込まれていません。
+"%s changed on disk since this window read it. It has been read again: check its rows, then press Save.",%s はこのウィンドウが読み込んだ後にディスク上で変更されました。読み直したので、行を確認してから保存を押してください。
+"%s is not UTF-8 text, so it is left alone.",%s は UTF-8 テキストではないため、そのままにします。
+%s could not be written and may be incomplete. The new text is in %s.,%s を書き込めず、不完全な可能性があります。新しいテキストは %s にあります。
+Scripts in Event Sheets,イベントシートのスクリプト
+Filter Rows,行を絞り込み
+Add Script...,スクリプトを追加...
+%s is not a script sheets can use.,%s はシートで使えるスクリプトではありません。
+No row matches.,一致する行はありません。
+Remove from every sheet,すべてのシートから削除
+Save keeps %s working.,保存すると %s は引き続き動作します。
+"%s has no return type, so it is shown as an action.",%s には戻り値の型がないため、アクションとして表示されます。
+"%s have no return type, so they are shown as actions.",%s には戻り値の型がないため、アクションとして表示されます。
+Save removes %s from every sheet.,保存すると %s はすべてのシートから削除されます。
+The unsaved changes to %s are dropped with it.,%s への未保存の変更も破棄されます。
+Go to the Line,行へ移動
+Removed %s.,%s を削除しました。
+The sheet's list of scripts could not be changed.,シートのスクリプト一覧を変更できませんでした。
+"%s no longer has %s, so that change was dropped.",%s に %s はもうないため、その変更は破棄されました。
+Written into %s when you press Save.,保存を押すと %s に書き込まれます。

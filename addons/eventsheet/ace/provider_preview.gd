@@ -158,6 +158,7 @@ static func _warnings_for(scan_result: Dictionary, source: String, script: Scrip
 	if not untyped.is_empty():
 		warnings.append({
 			"kind": "untyped",
+			"names": ", ".join(untyped),
 			"text": "%s %s not say what %s gives back, so sheets read %s as an action. To make a function a condition, say so on its first line, for example func is_alive() -⁠> bool. Write float or String there instead and it reads as a value." % [
 				" and ".join(untyped) if untyped.size() <= 2 else ", ".join(untyped), "does" if untyped.size() == 1 else "do",
 				"it" if untyped.size() == 1 else "each", "it" if untyped.size() == 1 else "them"],

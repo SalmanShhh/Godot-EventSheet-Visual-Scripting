@@ -15,6 +15,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - `read_sheet` now says Else and Else If, Or between conditions, inverted and switched-off conditions and actions, what a loop or pick goes over, an event's own variables and comment, a trigger's parameters and source node, and what signal and other declaration rows write. Each event also carries the words the sheet shows for it.
 - Function bodies are read as rows with addresses (`fn:take_damage/0`), and the editing tools take those addresses, so an assistant can change a line inside a function. The first `read_sheet` of a session takes longer, because it builds the words.
 
+### Changed: a plain Scripts in Event Sheets window that writes nothing until Save
+
+- **Sheet > Custom Actions...** is one list: each script, and under it what sheets can use from it, ticked. Filter Rows, Add Script..., and icons to open or remove a script and to change how a row reads. Go to the Line and Keep Old Name are in a row's right-click menu.
+- **Nothing is written until Save.** Ticks, sentences, old names and added or removed scripts are held in the window, and Cancel drops them all. Before, scripts were added and removed, sentences written and old names added at once.
+- Ticks not saved yet are no longer dropped when a script is added or removed or a sentence is changed, and the rows of one variable tick and untick together.
+- Fixed: Save leaves a script with unsaved changes in Godot's script editor, a read-only one and one changed on disk alone and names it, and writes through a temporary file so a script is never left half written. Ticking only the Set, Add or Subtract row of a variable now finds it.
+
 ### Changed: a plain Optimise Sheet window and a plain Edit States window
 
 - **Optimise Sheet** is one list: the safe fixes, ticked, and the ones that change how the game runs, each with its event number. Double-click one of those, or press Enter on it, to open its row. The reasoning is each row's tooltip, the Code box shows the line after the fix, and Apply is off when nothing is ticked. The one-row form is called Optimise Row and shows Now and After.

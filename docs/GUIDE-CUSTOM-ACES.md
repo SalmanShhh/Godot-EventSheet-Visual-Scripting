@@ -518,34 +518,31 @@ dropdown), and **Is Dead** (condition). `_internal_recalc` stays private.
 
 ### The scripts window: see what a script gives sheets, and change how it reads
 
-**Sheet > Custom Actions...** opens the **Scripts in event sheets** window, the in-editor front end for
-everything above. It lists the scripts this sheet reads (and the project's own, added with **Use in event
-sheets** on a script in the FileSystem) and, for the one you pick, every row it gives sheets as a plain
-sentence with a tick, so what you see is what you will actually get. A row the script already leaves
-out (`# @ace_hidden`) is listed too, marked **left out**, so unticking is never a one-way door.
+**Sheet > Custom Actions...** opens the **Scripts in Event Sheets** window, the in-editor front end for
+everything above. It is one list: each script this sheet reads (marked **This sheet**) and each the project
+reads (**Every sheet**, added with **Use in event sheets** on a script in the FileSystem), and under each
+script every row it gives sheets as a plain sentence with a tick, so what you see is what you will actually
+get. A row the script already leaves out (`# @ace_hidden`) is listed too, unticked, so unticking is never a
+one-way door. **Filter Rows** narrows the list, **Add Script...** adds a script to this sheet, and the icons
+on a script's line open it or remove it.
 
-Untick what sheets should not see, then press **Done**: the window writes `# @ace_hidden` above those
-members straight into your script, after a backup (**Tools > Sheet Backups** restores it), and its status
-line names the lines it wrote. Ticking a left-out member again removes only that line, and every other
-`##` word you wrote stays. Only `##` comments above a declaration are ever added or removed - never a
-signature or a body, which is why a wrong kind is fixed with `@ace_condition` rather than by editing
-someone's function. A shipped behaviour is shown but never written here: its words are changed in the
-behaviour itself.
+**Nothing is written until you press Save.** Ticks, sentences, old names and added or removed scripts are
+held in the window, and **Cancel** drops all of them. Save writes each script that changed, after a backup
+(**Tools > Sheet Backups** restores it): an unticked member gets `# @ace_hidden` written above it, and ticking
+it again removes only that line, so every other `##` word you wrote stays. A script with unsaved changes in
+Godot's script editor, one marked read-only and one that changed on disk while the window was open are left
+as they are and named under the list, and the window stays open with your choices. Removing a script marked
+**Every sheet** takes it away from every sheet, and the window says so before you save. A shipped behaviour
+is shown greyed and never written here: its words are changed in the behaviour itself.
 
-- **Click a sentence** (or press Enter or F2 on it) to open **How should this read?**: type the sentence
-  with `{slot}` gaps, see what it reads as with the row's starting values, and press **Done**; the
-  `# @ace_display_template` line is written above the function and every row that uses it, in every
-  sheet, follows. A slot the function does not have is named before anything is written. The same box
-  opens from **Change how this reads...** on a placed row's right-click menu and from F2 on a row of your
-  script in the picker.
-- **Go to the line** opens Godot's script editor on the selected function.
-- **Keep Old Name...** is the fix for a member you RENAMED. A rename changes the ace_id and orphans every
-  row that used it, silently: the compiler prefers the template baked onto the row, so the sheet still
-  emits the old call, compiles clean, and fails when the player triggers it. Select the member under its
-  new name, type what it used to be called, and a deprecated forwarding shim of the old name is
-  appended - existing rows resolve again, while the old name stays out of the picker. Nothing existing
-  is edited. (The Project Doctor's **orphaned-verb** check reports the same failure across the project
-  when it has already happened.)
+- **The pencil on a row** (or Enter, F2 or a double click) opens **How should this read?**: type the
+  sentence with `{slot}` gaps, see what it reads as with the row's starting values, and press **Done**. Save
+  then writes the `# @ace_display_template` line above the function, and every row that uses it, in every
+  sheet, follows. A slot the function does not have is named before you can accept it. The same box opens
+  from **Change how this reads...** on a placed row's right-click menu and from F2 on a row of your script in
+  the picker, where it writes at once.
+- **Right-click a row** (or press the Menu key) for **Go to the Line** and **Keep Old Name...**. Keep Old
+  Name is for a function you renamed: Save adds a deprecated stand-in under the old name.
 
 ---
 

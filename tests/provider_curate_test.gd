@@ -29,8 +29,10 @@ static func run() -> bool:
 		"subtract:difficulty", "method:start_wave", "method:is_wave_active"]) and ok
 	ok = _check("an untouched window has nothing to write", window.collect_edits(), []) and ok
 	var is_active: TreeItem = _row_for(window, "is_wave_active")
-	ok = _check("the untyped method reads as an Action", is_active.get_text(2), "Action") and ok
-	_row_for(window, "difficulty").set_checked(0, false)
+	ok = _check("the untyped method reads as an Action", is_active.get_text(1), "Action") and ok
+	var difficulty: TreeItem = _row_for(window, "difficulty")
+	difficulty.set_checked(0, false)
+	window._on_ticked(difficulty)
 	var edits: Array = window.collect_edits()
 	ok = _check("unticking a row writes an opt-out for its member", edits.size() > 0 and bool((edits[0] as Dictionary).get("hidden", false)), true) and ok
 	ok = _check("and for that member only", (edits[0] as Dictionary).get("member", ""), "difficulty") and ok
@@ -76,18 +78,18 @@ static func run() -> bool:
 ## Every row's ace_id, in table order - more useful than a count when it disagrees.
 static func _members(window: RefCounted) -> Array:
 	var output: Array = []
-	var item: TreeItem = window.tree().get_root().get_first_child()
+	var item: TreeItem = window.tree().get_root().get_first_child().get_first_child()
 	while item != null:
-		output.append(str((item.get_metadata(0) as Dictionary).get("ace_id", "")))
+		output.append(str(((item.get_metadata(0) as Dictionary).get("row", {}) as Dictionary).get("ace_id", "")))
 		item = item.get_next()
 	return output
 
 
 static func _row_for(window: RefCounted, member: String) -> TreeItem:
-	var item: TreeItem = window.tree().get_root().get_first_child()
+	var item: TreeItem = window.tree().get_root().get_first_child().get_first_child()
 	while item != null:
-		var row: Dictionary = item.get_metadata(0) as Dictionary
-		if row != null and str(row.get("member", "")) == member:
+		var row: Dictionary = (item.get_metadata(0) as Dictionary).get("row", {})
+		if str(row.get("member", "")) == member:
 			return item
 		item = item.get_next()
 	return null

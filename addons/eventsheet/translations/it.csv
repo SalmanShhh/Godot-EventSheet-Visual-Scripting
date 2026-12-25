@@ -12410,3 +12410,24 @@ Remove State,Rimuovi stato
 Used by,Usato da
 Starts as,Inizia come
 Safe to apply together,Applicabili insieme in sicurezza
+Changed the scripts of this sheet,Script di questo foglio modificati
+"%s is no longer on disk, so nothing was written to it.","%s non è più sul disco, quindi non vi è stato scritto nulla."
+"%s changed on disk since this window read it. It has been read again: check its rows, then press Save.","%s è cambiato sul disco da quando questa finestra lo ha letto. È stato riletto: controlla le righe, poi premi Salva."
+"%s is not UTF-8 text, so it is left alone.","%s non è testo UTF-8, quindi resta com'è."
+%s could not be written and may be incomplete. The new text is in %s.,"Impossibile scrivere %s, che potrebbe essere incompleto. Il nuovo testo è in %s."
+Scripts in Event Sheets,Script nei fogli eventi
+Filter Rows,Filtra righe
+Add Script...,Aggiungi script...
+%s is not a script sheets can use.,%s non è uno script utilizzabile dai fogli.
+No row matches.,Nessuna riga corrisponde.
+Remove from every sheet,Rimuovi da tutti i fogli
+Save keeps %s working.,"Salvando, %s continua a funzionare."
+"%s has no return type, so it is shown as an action.","%s non ha un tipo di ritorno, quindi appare come azione."
+"%s have no return type, so they are shown as actions.","%s non hanno un tipo di ritorno, quindi appaiono come azioni."
+Save removes %s from every sheet.,"Salvando, %s viene rimosso da tutti i fogli."
+The unsaved changes to %s are dropped with it.,Le modifiche non salvate a %s vengono scartate con esso.
+Go to the Line,Vai alla riga
+Removed %s.,%s rimosso.
+The sheet's list of scripts could not be changed.,Impossibile modificare l'elenco degli script del foglio.
+"%s no longer has %s, so that change was dropped.","%s non ha più %s, quindi quella modifica è stata scartata."
+Written into %s when you press Save.,Viene scritto in %s quando premi Salva.

@@ -70,15 +70,13 @@ static func run() -> bool:
 	var rows_window: RefCounted = load("res://addons/eventsheet/editor/dock/script_rows_window.gd").new()
 	dock._providers_glue._script_rows = rows_window
 	rows_window.open(dock, "")
-	var taught_row: int = -1
-	for row_index in range(rows_window._scripts.item_count):
-		var entry: Variant = rows_window._scripts.get_item_metadata(row_index)
-		if entry is Dictionary and bool((entry as Dictionary).get("project_wide", false)):
-			taught_row = row_index
-	ok = _check("the providers dialog lists the taught script", taught_row >= 0, true) and ok
-	if taught_row >= 0:
-		rows_window._scripts.select(taught_row)
-		rows_window._remove_selected()
+	var head: TreeItem = rows_window.tree().get_root().get_first_child()
+	ok = _check("the providers dialog lists the taught script",
+		[head.get_text(0), head.get_text(1)], [SHEET_PATH.get_file(), "Every sheet"]) and ok
+	rows_window.remove_script(SHEET_PATH)
+	ok = _check("removing writes nothing until Save",
+		PackedStringArray(ProjectSettings.get_setting(EventSheetDock.TAUGHT_PROVIDERS_SETTING, PackedStringArray())).size(), 1) and ok
+	rows_window._apply()
 	ok = _check("un-teach clears the setting",
 		PackedStringArray(ProjectSettings.get_setting(EventSheetDock.TAUGHT_PROVIDERS_SETTING, PackedStringArray())).is_empty(), true) and ok
 	ok = _check("un-teach removes the verb from the vocabulary",

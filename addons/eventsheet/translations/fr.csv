@@ -12410,3 +12410,24 @@ Remove State,Supprimer l'état
 Used by,Utilisé par
 Starts as,Commence par
 Safe to apply together,Applicables ensemble sans risque
+Changed the scripts of this sheet,Scripts de cette feuille modifiés
+"%s is no longer on disk, so nothing was written to it.","%s n'est plus sur le disque, rien n'y a donc été écrit."
+"%s changed on disk since this window read it. It has been read again: check its rows, then press Save.","%s a changé sur le disque depuis que cette fenêtre l'a lu. Il a été relu : vérifiez ses lignes, puis appuyez sur Enregistrer."
+"%s is not UTF-8 text, so it is left alone.","%s n'est pas du texte UTF-8, il reste donc tel quel."
+%s could not be written and may be incomplete. The new text is in %s.,%s n'a pas pu être écrit et peut être incomplet. Le nouveau texte est dans %s.
+Scripts in Event Sheets,Scripts dans les feuilles d'événements
+Filter Rows,Filtrer les lignes
+Add Script...,Ajouter un script...
+%s is not a script sheets can use.,%s n'est pas un script utilisable par les feuilles.
+No row matches.,Aucune ligne ne correspond.
+Remove from every sheet,Retirer de toutes les feuilles
+Save keeps %s working.,L'enregistrement garde %s fonctionnel.
+"%s has no return type, so it is shown as an action.","%s n'a pas de type de retour, il s'affiche donc comme une action."
+"%s have no return type, so they are shown as actions.","%s n'ont pas de type de retour, ils s'affichent donc comme des actions."
+Save removes %s from every sheet.,L'enregistrement retire %s de toutes les feuilles.
+The unsaved changes to %s are dropped with it.,Les modifications non enregistrées de %s sont abandonnées avec lui.
+Go to the Line,Aller à la ligne
+Removed %s.,%s retiré.
+The sheet's list of scripts could not be changed.,La liste des scripts de la feuille n'a pas pu être modifiée.
+"%s no longer has %s, so that change was dropped.","%s n'a plus %s, ce changement a donc été abandonné."
+Written into %s when you press Save.,Écrit dans %s quand vous appuyez sur Enregistrer.

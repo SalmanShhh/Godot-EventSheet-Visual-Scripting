@@ -22,16 +22,17 @@ const WORD_LIMITS: Dictionary = {"Welcome": 45, "Replace Object References": 8, 
 	"Theme Editor": 25, "Recolour All": 12,
 	"Saving your game": 40, "Inspector Designer": 25, "Words": 8, "Docs Housekeeping": 6,
 	"Write this file?": 6,
-	"Optimise Sheet": 6, "Edit States": 20}
+	"Optimise Sheet": 6, "Edit States": 20,
+	"Scripts in Event Sheets": 30}
 
 ## Every window that did not keep the rules when they were written, and is not redone yet.
 const NOT_YET_REDONE: Array[String] = [
 	"Lift Workbench", "Project View",
-	"Your game in other languages", "Scripts in event sheets",
+	"Your game in other languages",
 	"Tidy behaviours",
 ]
 ## How long that list was at its longest.
-const MOST_NOT_REDONE := 8
+const MOST_NOT_REDONE := 7
 
 
 static func run() -> bool:
@@ -94,6 +95,7 @@ static func run() -> bool:
 	ok = _inspector_designer() and ok
 	ok = _words_and_chores() and ok
 	ok = _optimise_and_states() and ok
+	ok = _scripts_in_sheets() and ok
 	host.free()
 	return ok
 
@@ -270,6 +272,18 @@ static func _optimise_and_states() -> bool:
 	said.append((states._entries[0] as Dictionary)["note"])
 	ok = SUPPORT.pins(NAME, [["Edit States: the title, the list, and a cell kept or put away", said,
 		["Edit States: state", 3, false, "PURSUE", "PURSUE", true, ""]]]) and ok
+	dock.free()
+	return ok
+
+
+## The scripts window over one script of the project's, its findings line included.
+static func _scripts_in_sheets() -> bool:
+	var dock: EventSheetDock = EventSheetEditor.new() as EventSheetDock
+	dock.setup(EventSheetResource.new())
+	var scripts: RefCounted = load("res://addons/eventsheet/editor/dock/script_rows_window.gd").new()
+	scripts.open(dock, "res://tests/fixtures/untyped_provider_fixture.gd")
+	var ok: bool = _measure("Scripts in Event Sheets", scripts.window())
+	scripts.window().free()
 	dock.free()
 	return ok
 

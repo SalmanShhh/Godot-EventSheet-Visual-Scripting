@@ -12410,3 +12410,24 @@ Remove State,删除状态
 Used by,使用处
 Starts as,初始为
 Safe to apply together,可一起安全应用
+Changed the scripts of this sheet,已更改此表的脚本
+"%s is no longer on disk, so nothing was written to it.",%s 已不在磁盘上，因此未写入任何内容。
+"%s changed on disk since this window read it. It has been read again: check its rows, then press Save.",%s 在此窗口读取后已在磁盘上更改。已重新读取：请检查各行，然后按保存。
+"%s is not UTF-8 text, so it is left alone.",%s 不是 UTF-8 文本，因此保持原样。
+%s could not be written and may be incomplete. The new text is in %s.,无法写入 %s，它可能不完整。新文本在 %s 中。
+Scripts in Event Sheets,事件表中的脚本
+Filter Rows,筛选行
+Add Script...,添加脚本...
+%s is not a script sheets can use.,%s 不是事件表可用的脚本。
+No row matches.,没有匹配的行。
+Remove from every sheet,从所有表中移除
+Save keeps %s working.,保存后 %s 仍可使用。
+"%s has no return type, so it is shown as an action.",%s 没有返回类型，因此显示为动作。
+"%s have no return type, so they are shown as actions.",%s 没有返回类型，因此显示为动作。
+Save removes %s from every sheet.,保存后 %s 将从所有表中移除。
+The unsaved changes to %s are dropped with it.,对 %s 的未保存更改将一并丢弃。
+Go to the Line,转到该行
+Removed %s.,已移除 %s。
+The sheet's list of scripts could not be changed.,无法更改此表的脚本列表。
+"%s no longer has %s, so that change was dropped.",%s 中已没有 %s，因此该更改已丢弃。
+Written into %s when you press Save.,按保存时写入 %s。

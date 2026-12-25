@@ -91,8 +91,9 @@ static func script_path_for(definition: ACEDefinition) -> String:
 
 ## Opens the box on `definition`. `host` is any node in the editor to parent the window to. `on_written` is called with the sentence to say once the
 ## script was written; `open_behaviour` with the path of a shipped behaviour the reader chose to open.
+## With `take`, nothing is written: it is handed the typed sentence, when it differs from the one shown.
 static func open(host: Node, definition: ACEDefinition, on_written: Callable = Callable(),
-		open_behaviour: Callable = Callable(), script_path: String = "") -> Window:
+		open_behaviour: Callable = Callable(), script_path: String = "", take: Callable = Callable()) -> Window:
 	var path: String = script_path if not script_path.is_empty() else script_path_for(definition)
 	if path.is_empty():
 		return _refuse(host, EventSheetL10n.translate("This row does not come from a script of yours, so there is no script to write its words into."), "", Callable())
@@ -114,7 +115,10 @@ static func open(host: Node, definition: ACEDefinition, on_written: Callable = C
 	form.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Reads as"), reads_as))
 	var note: EventSheetPopupUI.StateNote = EventSheetPopupUI.StateNote.new()
 	form.add_child(note)
-	form.add_child(EventSheetPopupUI.hint_label(EventSheetL10n.translate("Kept in %s. Every row that uses it follows.") % path.get_file()))
+	var kept_in: String = EventSheetL10n.translate("Written into %s when you press Save.") if take.is_valid() \
+		else EventSheetL10n.translate("Kept in %s. Every row that uses it follows.")
+	form.add_child(EventSheetPopupUI.hint_label(kept_in % path.get_file()))
+	var shown_text: String = edit.text
 	var refresh: Callable = func(_typed: String = "") -> void:
 		var finding: String = finding_for(definition, edit.text)
 		reads_as.text = preview(definition, edit.text) if finding.is_empty() else ""
@@ -125,6 +129,11 @@ static func open(host: Node, definition: ACEDefinition, on_written: Callable = C
 		if not window.get_ok_button().disabled:
 			window.get_ok_button().pressed.emit())
 	window.confirmed.connect(func() -> void:
+		if take.is_valid():
+			if edit.text != shown_text:
+				take.call(edit.text.strip_edges())
+			window.queue_free()
+			return
 		var edits: Array = [{"source_kind": str(definition.metadata.get("source_kind", "method")),
 			"member": str(definition.metadata.get("source_name", "")), "display_template": edit.text.strip_edges()}]
 		var result: Dictionary = load(EVENTSHEETS_API_PATH).curate_provider(path, edits)

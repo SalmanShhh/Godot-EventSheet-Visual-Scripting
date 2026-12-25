@@ -45,9 +45,10 @@ static func run() -> bool:
 	all_passed = _check("block popup has an 'Open in Godot' button",
 		_find_button(dock._raw_code_dialog, "Open in Godot Script Editor") != null, true) and all_passed
 	var rows_window: RefCounted = load("res://addons/eventsheet/editor/dock/script_rows_window.gd").new()
-	rows_window.open(dock, "")
-	all_passed = _check("the scripts window has an 'Open in Godot' button",
-		_find_button(rows_window.window(), "Open in Godot Script Editor") != null, true) and all_passed
+	rows_window.open(dock, "res://tests/fixtures/typed_provider_fixture.gd")
+	var head: TreeItem = rows_window.tree().get_root().get_first_child()
+	all_passed = _check("the scripts window has an 'Open in Godot' button on each script",
+		head.get_button_tooltip_text(1, head.get_button_by_id(1, rows_window.OPEN_BUTTON)), "Open in Godot Script Editor") and all_passed
 	all_passed = _check("generated panel has an 'Open in Godot' button",
 		_find_button(dock._side_panel, "Open in Godot Script Editor") != null, true) and all_passed
 

@@ -12410,3 +12410,24 @@ Remove State,Удалить состояние
 Used by,Используется
 Starts as,Начинает с
 Safe to apply together,Можно применить вместе
+Changed the scripts of this sheet,Скрипты этого листа изменены
+"%s is no longer on disk, so nothing was written to it.","%s больше нет на диске, поэтому в него ничего не записано."
+"%s changed on disk since this window read it. It has been read again: check its rows, then press Save.","%s изменился на диске после того, как это окно его прочитало. Он прочитан заново: проверьте строки и нажмите «Сохранить»."
+"%s is not UTF-8 text, so it is left alone.",%s не является текстом UTF-8 и остаётся без изменений.
+%s could not be written and may be incomplete. The new text is in %s.,"Не удалось записать %s, файл может быть неполным. Новый текст находится в %s."
+Scripts in Event Sheets,Скрипты в листах событий
+Filter Rows,Фильтр строк
+Add Script...,Добавить скрипт...
+%s is not a script sheets can use.,"%s не является скриптом, который могут использовать листы."
+No row matches.,Нет подходящих строк.
+Remove from every sheet,Убрать из всех листов
+Save keeps %s working.,После сохранения %s продолжит работать.
+"%s has no return type, so it is shown as an action.","У %s нет возвращаемого типа, поэтому это показано как действие."
+"%s have no return type, so they are shown as actions.","У %s нет возвращаемого типа, поэтому они показаны как действия."
+Save removes %s from every sheet.,При сохранении %s будет убран из всех листов.
+The unsaved changes to %s are dropped with it.,Несохранённые изменения в %s будут отброшены вместе с ним.
+Go to the Line,Перейти к строке
+Removed %s.,%s убран.
+The sheet's list of scripts could not be changed.,Не удалось изменить список скриптов листа.
+"%s no longer has %s, so that change was dropped.","В %s больше нет %s, поэтому это изменение отброшено."
+Written into %s when you press Save.,Будет записано в %s при нажатии «Сохранить».

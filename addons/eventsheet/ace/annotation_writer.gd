@@ -156,7 +156,7 @@ static func find_declaration(lines: PackedStringArray, source_kind: String, memb
 	match source_kind:
 		"signal":
 			pattern.compile("^signal\\s+%s\\s*[(:]?" % _escaped(member))
-		"property", "set", "add", "subtract":
+		"property", "property_action", "set", "add", "subtract":
 			# `var speed`, `@export var speed`, `@export_range(0, 9) var speed` - the annotation may
 			# sit on the same line as the declaration or on its own line above it.
 			#
@@ -475,7 +475,7 @@ static func _shim(source: String, old_member: String, new_member: String, messag
 	if note.is_empty():
 		note = "Renamed to %s." % new_name
 	shim.append("## @ace_deprecated(\"%s\", \"method:%s\")" % [_quoted(note), new_name])
-	shim.append("func %s(%s)%s" % [old_name, argument_text, (" " + tail) if not tail.is_empty() else ":"])
+	shim.append("func %s(%s)%s" % [old_name, argument_text, (" " + tail) if tail.begins_with("->") else ":"])
 	shim.append("\t%s%s(%s)" % [call_prefix, new_name, ", ".join(_argument_names(argument_text))])
 
 	var rebuilt: PackedStringArray = lines.duplicate()

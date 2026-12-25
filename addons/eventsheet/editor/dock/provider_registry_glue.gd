@@ -125,6 +125,27 @@ func remove_ace_provider_script(path: String) -> bool:
 	return changed
 
 
+## Adds and removes several of the sheet's scripts as ONE undo step: what Save of the scripts window does.
+func change_provider_scripts(added: PackedStringArray, removed: PackedStringArray) -> bool:
+	if not _dock._ensure_sheet_for_editing():
+		return false
+	var label: String = "Change Sheet Scripts"
+	if added.size() + removed.size() == 1:
+		label = "Add ACE Provider" if removed.is_empty() else "Remove ACE Provider"
+	var changed: bool = _dock._perform_undoable_sheet_edit(label, func() -> bool:
+		for path: String in removed:
+			_dock._current_sheet.ace_provider_scripts.erase(path)
+		for path: String in added:
+			if not _dock._current_sheet.ace_provider_scripts.has(path):
+				_dock._current_sheet.ace_provider_scripts.append(path)
+		return true
+	)
+	if changed:
+		_dock._refresh_ace_registry()
+		_dock._mark_dirty(EventSheetL10n.translate("Changed the scripts of this sheet"))
+	return changed
+
+
 func get_ace_provider_scripts() -> PackedStringArray:
 	var output: PackedStringArray = PackedStringArray()
 	if _dock._current_sheet == null:
@@ -153,20 +174,25 @@ func refresh_provider_list() -> void:
 ## The Keep old events working question. Renaming a function changes the action's identity, so
 ## sheets that already use it break - silently, because the old call is baked into each row and
 ## still compiles. Naming what it used to be called shows the exact stand-in that would be added
-## before anything is written, and the button stays greyed until there is one to add.
-func open_shim_question(path: String, new_member: String) -> ConfirmationDialog:
+## before anything is written, and the button stays greyed until there is one to add. With `take`,
+## nothing is written: it is handed the old name. `host` is the window the question opens over.
+func open_shim_question(path: String, new_member: String, take: Callable = Callable(), host: Node = null) -> ConfirmationDialog:
 	# One line ending, so the added lines are exactly the text after the file's own.
 	var source: String = FileAccess.get_file_as_string(path).replace("\r\n", "\n")
 	var edit: LineEdit = LineEdit.new()
 	edit.placeholder_text = EventSheetL10n.translate("the previous function name")
-	var dialog: ConfirmationDialog = load(_dock.SMALL_PROMPT_PATH).open(_dock, {
+	var dialog: ConfirmationDialog = load(_dock.SMALL_PROMPT_PATH).open(host if host != null else _dock, {
 		"title": EventSheetL10n.translate("Keep old events working?"),
 		"body": EventSheetPopupUI.form_row(EventSheetL10n.translate("Used to be"), edit),
 		"note": EventSheetL10n.translate("Adds this small function to the script and hides it from the picker. Nothing existing is edited."),
 		"glyph": "i",
 		"main": EventSheetL10n.translate("Keep them working"),
 		"cancel": EventSheetL10n.translate("No thanks"),
-		"on_main": func() -> void: on_provider_keep_old_name(edit.text.strip_edges(), path, new_member),
+		"on_main": func() -> void:
+			if take.is_valid():
+				take.call(edit.text.strip_edges())
+			else:
+				on_provider_keep_old_name(edit.text.strip_edges(), path, new_member),
 	})
 	var sync: Callable = func(typed: String) -> void:
 		var old_name: String = typed.strip_edges()

@@ -1532,15 +1532,20 @@ static func curate_provider(script_path: String, edits: Array) -> Dictionary:
 		result["reason"] = "Already up to date."
 		return result
 	result["backup"] = EventSheetBackups.backup_sheet(clean_path)
-	var handle: FileAccess = FileAccess.open(clean_path, FileAccess.WRITE)
-	if handle == null:
-		result["reason"] = load("res://addons/eventforge/failure_words.gd").save_failed(clean_path, FileAccess.get_open_error())
+	if not _write_own_script(clean_path, str(result["source"])):
+		result["reason"] = load("res://addons/eventforge/failure_words.gd").save_failed(clean_path, ERR_FILE_CANT_WRITE)
 		return result
-	handle.store_string(str(result["source"]))
-	handle.close()
 	result["ok"] = true
 	_script_was_written(clean_path)
 	return result
+
+
+## Writes a script of the reader's through a temporary file, so it is never left half written. False,
+## with the file as it was, for one marked read-only or that cannot be replaced.
+static func _write_own_script(script_path: String, text: String) -> bool:
+	var safe_file: GDScript = load("res://addons/eventforge/safe_file.gd")
+	var bom: bool = safe_file.starts_with_bom(FileAccess.get_file_as_bytes(script_path))
+	return safe_file.write(script_path, safe_file.text_bytes(text, bom)) == safe_file.WRITTEN
 
 
 ## Tells the editor and the open workspace that a script was just rewritten from here: Godot's
@@ -1607,12 +1612,9 @@ static func keep_old_verb_working(script_path: String, old_member: String, new_m
 		result["reason"] = str(written.get("reason", "Could not build the shim."))
 		return result
 	result["backup"] = EventSheetBackups.backup_sheet(clean_path)
-	var handle: FileAccess = FileAccess.open(clean_path, FileAccess.WRITE)
-	if handle == null:
-		result["reason"] = load("res://addons/eventforge/failure_words.gd").save_failed(clean_path, FileAccess.get_open_error())
+	if not _write_own_script(clean_path, str(result["source"])):
+		result["reason"] = load("res://addons/eventforge/failure_words.gd").save_failed(clean_path, ERR_FILE_CANT_WRITE)
 		return result
-	handle.store_string(str(result["source"]))
-	handle.close()
 	result["ok"] = true
 	return result
 
