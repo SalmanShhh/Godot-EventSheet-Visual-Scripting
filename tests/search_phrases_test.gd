@@ -12,6 +12,8 @@ extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
 const NAME := "search_phrases_test"
+const RowSearch := preload("res://addons/eventsheet/editor/row_search.gd")
+const SearchWords := preload("res://addons/eventsheet/editor/search_words.gd")
 const SOURCE := "extends CharacterBody2D\n\n@export var speed: float = 200.0\nvar score: int = 0\n"
 
 ## Add event: [typed, the highlighted row].
@@ -131,6 +133,7 @@ static func run() -> bool:
 	var ok: bool = SUPPORT.pins(NAME, [["phrases that get their row", EVENTS.size() + ACTIONS.size() - MISSES.size(), 57]])
 	ok = _typed(picker, "new_event", EVENTS) and ok
 	ok = _typed(picker, "append_action", ACTIONS) and ok
+	ok = _no_help_text_is_passed_over(picker) and ok
 	var names: Array = []
 	for row: Array in GODOT_NAMES:
 		picker.open(row[1], false, null)
@@ -224,6 +227,25 @@ static func _nothing_highlighted_adds_nothing(picker: ACEPickerDialog) -> bool:
 		["a row is offered for a word a row says", was_on, true],
 		["the button is off when no row says it", picker._add_button.disabled, true],
 		["Enter and Add then add nothing", added, []],
+	])
+
+
+## A help text is cut into words only when it holds one that could be cut to the word typed. Every word every
+## help text is cut to has to pass that first look, or a row would silently stop being found.
+static func _no_help_text_is_passed_over(picker: ACEPickerDialog) -> bool:
+	var tags: RegEx = RegEx.create_from_string("\\[[^\\]]*\\]")
+	var first_said_in: Dictionary = {}
+	for definition: ACEDefinition in picker._registry.get_all_definitions():
+		var text: String = definition.get_search_text().to_lower()
+		for cut: String in SearchWords.stems_of(tags.sub(text, " ", true)):
+			first_said_in.get_or_add(cut, text)
+	var passed_over: PackedStringArray = PackedStringArray()
+	for cut: String in first_said_in:
+		if RowSearch._word_that_could_be(cut).search(first_said_in[cut]) == null:
+			passed_over.append(cut)
+	return SUPPORT.pins(NAME, [
+		["the help texts were read", first_said_in.size() > 1000, true],
+		["no word of one is passed over", passed_over, PackedStringArray()],
 	])
 
 

@@ -318,6 +318,8 @@ const WORD_PATTERN := "\\p{N}+[dD](?![\\p{Ll}])|\\p{Lu}*\\p{Ll}+(?:\\p{N}+(?![dD
 static var _word_pattern: RegEx = null
 ## Every word cut so far: the vocabulary's words are few and said by many rows.
 static var _stems: Dictionary = {}
+## A run of text between spaces -> its words.
+static var _cuts: Dictionary = {}
 
 
 ## `word` cut to the part its endings share, so "touches", "touched" and "touching" are one word. The same cut
@@ -350,8 +352,16 @@ static func words_of(text: String) -> PackedStringArray:
 	if _word_pattern == null:
 		_word_pattern = RegEx.create_from_string(WORD_PATTERN)
 	var out: PackedStringArray = PackedStringArray()
-	for found: RegExMatch in _word_pattern.search_all(text):
-		out.append(found.get_string().to_lower())
+	# No word crosses a space, so each run between spaces is cut once and remembered.
+	for chunk: String in text.split(" ", false):
+		var cut: Variant = _cuts.get(chunk)
+		if cut == null:
+			var words: PackedStringArray = PackedStringArray()
+			for found: RegExMatch in _word_pattern.search_all(chunk):
+				words.append(found.get_string().to_lower())
+			_cuts[chunk] = words
+			cut = words
+		out.append_array(cut)
 	return out
 
 

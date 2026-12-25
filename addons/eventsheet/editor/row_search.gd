@@ -52,8 +52,12 @@ const INDEX_LIMIT := 20000
 ## A word of a row's name as it was written -> the stem of its parts run together, "" when it is one part.
 ## The same few hundred words are asked of thousands of rows while the index is filled.
 static var _run_together: Dictionary = {}
+## A class and category -> their words.
+static var _classes: Dictionary = {}
 static var _paren: RegEx = null
 static var _bbcode: RegEx = null
+## A stem -> the pattern that finds a word which could be cut to it.
+static var _starts: Dictionary = {}
 
 
 # --- reading what was typed ---------------------------------------------------------------------------
@@ -331,12 +335,7 @@ static func _entry_of(definition: ACEDefinition) -> Dictionary:
 	search_text += " " + EventSheetWords.verb_alias_word(row_key(definition))
 	for cut: String in Words.stems_of(search_text):
 		search[cut] = true
-	var classes: Dictionary = {}
-	for cut: String in Words.stems_of("%s %s" % [str(definition.metadata.get("node_type", "")), definition.category]):
-		classes[cut] = true
-	var node_type: String = str(definition.metadata.get("node_type", "")).to_lower()
-	if not node_type.is_empty():
-		classes[Words.stem(node_type.trim_suffix("2d").trim_suffix("3d"))] = true
+	var classes: Dictionary = _class_words(str(definition.metadata.get("node_type", "")), definition.category)
 	# The help text is long and most rows are never asked about it: it is cut into words only when a word typed
 	# appears in it at all.
 	var help_text: String = definition.get_search_text().to_lower()
@@ -351,16 +350,49 @@ static func _entry_of(definition: ACEDefinition) -> Dictionary:
 	return made
 
 
+## The words of a row's class and category. Thousands of rows share a few hundred, so each is read once.
+static func _class_words(node_type: String, category: String) -> Dictionary:
+	var key: String = "%s\n%s" % [node_type, category]
+	var known: Variant = _classes.get(key)
+	if known != null:
+		return known
+	var classes: Dictionary = {}
+	for cut: String in Words.stems_of("%s %s" % [node_type, category]):
+		classes[cut] = true
+	if not node_type.is_empty():
+		classes[Words.stem(node_type.to_lower().trim_suffix("2d").trim_suffix("3d"))] = true
+	_classes[key] = classes
+	return classes
+
+
 static func _help_says(entry: Dictionary, stemmed: String) -> bool:
 	# "carried" is cut to "carry", which the text does not hold as written.
 	if not (entry["help_text"] as String).contains(stemmed.trim_suffix("y")):
 		return false
 	if entry["help"] == null:
+		# One or two letters are inside nearly every help text, and cutting them all is a second's work on the
+		# first key. Only a text holding a word that could be cut to this one is cut.
+		if _word_that_could_be(stemmed).search(entry["help_text"]) == null:
+			return false
 		var help: Dictionary = {}
 		for cut: String in Words.stems_of(_bbcode.sub(entry["help_text"], " ", true)):
 			help[cut] = true
 		entry["help"] = help
 	return (entry["help"] as Dictionary).has(stemmed)
+
+
+## Finds a word `stem()` could cut to `stemmed`: it starts that way and has at most five letters more (an "ee",
+## then "s", "es", "ed" or "ing", or a doubled letter before "ing"; "ied" for a stem ending in "y").
+static func _word_that_could_be(stemmed: String) -> RegEx:
+	var known: RegEx = _starts.get(stemmed)
+	if known == null:
+		# A number's word may follow a letter ("x3d" is "x" and "3d"), so only a letter's word asks what is before.
+		var before: String = "(?<!\\p{Ll})" if stemmed.unicode_at(0) > 57 else ""
+		# A number's word may be followed by letters ("8direction", "atan2value"), so only a letter's word asks after.
+		var after: String = "(?!\\p{Ll})" if stemmed.unicode_at(stemmed.length() - 1) > 57 else ""
+		known = RegEx.create_from_string("%s\\Q%s\\E\\p{Ll}{0,5}%s" % [before, stemmed.trim_suffix("y"), after])
+		_starts[stemmed] = known
+	return known
 
 
 ## Where a row says an idea: {level, family} - family is 1 when another word than the typed one said it.

@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: the first key typed in a search answers sooner
+
+- On the first key a short word no longer cuts every row's help text into words, and a row's words are read with less work. With no row read ahead yet, the first key took about 1.5 s and now takes about 1.1 s; what is found is unchanged.
+
 ### Fixed: changing the editor's colour preset no longer freezes or closes Godot
 
 - Switching Editor Settings > Interface > Theme between dark and light with the plugin on could freeze or close Godot 4.7 and 4.8, losing unsaved sheets.
