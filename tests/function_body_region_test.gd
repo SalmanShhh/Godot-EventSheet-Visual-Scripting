@@ -44,7 +44,8 @@ static func run() -> bool:
 		["and saves again byte for byte too", str(styled.get("resaved", "")), str(styled.get("saved", ""))],
 		["a sheet-native compile writes it in the body as well", _body_of(sheet_native),
 			["\t#region Setup", "\tif is_on_floor():", "\t\tscore = 0", "\t#endregion", "\tprint(score)"]],
-		["a handler's own #region lines still read as comments", _handler_comment_rows(), ["region Loop", "action", "endregion"]],
+		["a handler's own #region lines read as its region and save as written", _handler_region(),
+			[["#region Loop", "event", "#endregion"], true]],
 		["a fence below a blank line stays a comment, and the file saves as written", _blank_above_fence(), [["event"], true]],
 		["a region around the whole body ends on the body's last line", _body_of(str(whole.get("saved", ""))),
 			["	#region All", "	if is_on_floor():", "		score = 0", "	print(score)", "	#endregion"]],
@@ -135,17 +136,14 @@ func tally() -> void:
 	return [_shape_rows(tally.events) if tally != null else [], FileAccess.get_file_as_string(FILE_PATH) == source]
 
 
-## A hand-written handler with `#region` lines of its own, opened: its rows' actions as words.
-static func _handler_comment_rows() -> Array:
+## A hand-written handler with `#region` lines of its own, opened: [the sheet's shape, saves as written].
+static func _handler_region() -> Array:
 	var source: String = "extends Node2D\n\nvar score: int = 0\n\n\nfunc _process(delta: float) -> void:\n\t#region Loop\n\tscore += 1\n\t#endregion\n"
 	_write(FILE_PATH, source)
 	var sheet: EventSheetResource = EventSheetGDScriptImporter.new().import_external(FILE_PATH)
-	var words: Array = []
-	for row: Variant in sheet.events:
-		if row is EventRow:
-			for action: Variant in (row as EventRow).actions:
-				words.append((action as CommentRow).text if action is CommentRow else "action")
-	return words
+	var rows: Array = sheet.events.filter(func(row: Variant) -> bool: return row is EventRow or EventSheetRegionFacts.is_fence(row))
+	EventSheetCompiler.compile(sheet, FILE_PATH)
+	return [_shape_rows(rows), FileAccess.get_file_as_string(FILE_PATH) == source]
 
 
 ## A hand-written helper whose fence sits below a blank line: [its body's shape, saves as written].

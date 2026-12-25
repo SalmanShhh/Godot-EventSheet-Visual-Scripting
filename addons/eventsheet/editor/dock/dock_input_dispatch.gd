@@ -383,6 +383,9 @@ func unhandled_key_input(event: InputEvent) -> void:
 ## live in, so rows inside a group get a region inside that group. A region is one run of rows: when
 ## the selection skips rows, the gesture asks rather than swallowing them (`skipped` is that answer,
 ## SURROUND_INCLUDE or SURROUND_SPLIT).
+const REGION_IN_FUNCTION_PATH := "res://addons/eventsheet/editor/dock/region_in_function.gd"
+
+
 func surround_selection_with_region(skipped: String = "") -> void:
 	var plan: Dictionary = _surround_plan()
 	if plan.has("problem"):
@@ -396,14 +399,22 @@ func surround_selection_with_region(skipped: String = "") -> void:
 		runs = [[runs[0][0], runs[runs.size() - 1][1]]]
 	var container: Array = plan["container"]
 	var opener_rank: Array[int] = []
+	# On an opened script a region around events goes inside their function, or not at all.
+	var in_function: GDScript = load(REGION_IN_FUNCTION_PATH)
+	var problem: String = in_function.problem(_dock._current_sheet, container, runs)
+	if not problem.is_empty():
+		_dock._set_status(problem, true)
+		return
+	var unread: Array[bool] = []
 	var changed: bool = _dock._perform_undoable_sheet_edit("Surround with Region", func() -> bool:
-		# Back to front, so each pair's indices are still true when it lands.
-		for run_index: int in range(runs.size() - 1, -1, -1):
-			container.insert(int(runs[run_index][1]) + 1, EventSheetRegionFacts.make_fence("", true))
-			container.insert(int(runs[run_index][0]), EventSheetRegionFacts.make_fence("New Region"))
+		if not in_function.surround(_dock._current_sheet, container, runs, "New Region"):
+			unread.append(true)
+			return false
 		opener_rank.append(_opening_fences(_dock._current_sheet.events).find(container[int(runs[0][0])]))
 		return true)
 	if not changed:
+		if not unread.is_empty():
+			_dock._set_status(EventSheetL10n.translate("Not grouped: this file cannot keep a region around those events."), true)
 		return
 	_dock._refresh_after_edit()
 	_dock._mark_dirty(EventSheetL10n.translate("Surrounded the selection with a region.") if runs.size() == 1

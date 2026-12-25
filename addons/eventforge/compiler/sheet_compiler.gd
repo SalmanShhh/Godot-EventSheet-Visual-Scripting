@@ -211,6 +211,11 @@ static var _flatten_only: Dictionary = {}
 # filled by _flatten_trigger_rows, written by _emit_event_body, read back by the lifter.
 static var _row_fences_before: Dictionary = {}
 static var _row_fences_after: Dictionary = {}
+# The regions drawn around events of an opened file (compiler/body_regions.gd): the comments that stay
+# above each one's opener, and the rows its events carry, which are written nowhere else.
+const BodyRegions = preload("res://addons/eventforge/compiler/body_regions.gd")
+static var _row_comments_above_fences: Dictionary = {}
+static var _body_region_rows: Dictionary = {}
 # A comment row among a sheet's top-level or grouped rows is written right above the event it sits
 # over, at that event's indent, inside the function the event lands in. Each such EventRow maps to the
 # comment rows it carries: the OUTER ones (they sit outside the event's group, so they are written above
@@ -291,6 +296,8 @@ static func _reset_per_compile_state(sheet: EventSheetResource = null) -> void:
 	_flatten_only = {}
 	_row_fences_before = {}
 	_row_fences_after = {}
+	_row_comments_above_fences = {}
+	_body_region_rows = {}
 	_row_comments_outer = {}
 	_row_comments_inner = {}
 	_comments_in_place = false
@@ -1175,6 +1182,7 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 	# preserved prelude rows, and the group headers pass below rewrites only the ones whose group changed.
 	var group_decls: Array = []
 	_collect_groups(sheet.events, group_decls, {}, _group_slugs)
+	_body_region_rows = BodyRegions.ride(sheet.events, _row_fences_before, _row_fences_after, _row_comments_above_fences)
 	if not sheet.includes.is_empty() or not sheet.uses_addons.is_empty() or not sheet.requires_behaviors.is_empty():
 		(result["warnings"] as Array).append("GDScript-backed sheets ignore Includes/Uses/Requires - the .gd file is the source of truth (write the equivalent code directly).")
 	var lines: PackedStringArray = PackedStringArray()
@@ -1226,7 +1234,9 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 			external_function_names[(known_function as EventFunction).function_name] = true
 	_warn_unread_reactions(external_variables, external_function_names, external_raw_rows, result["warnings"])
 	for entry: Variant in sheet.events:
-		if entry is LocalVariable:
+		if _body_region_rows.has(entry):
+			pass  # written inside the function, by the events it goes around
+		elif entry is LocalVariable:
 			# The declaration can be MULTI-LINE (a `## doc` comment above the `@export var` line).
 			# Append each output line separately so lines.size() - and every row's map range after
 			# this one - counts the true line total; appending the whole string as one element would
@@ -2319,6 +2329,8 @@ static func _flatten_trigger_rows(rows: Array, into_events: Array, deferred_comm
 	var first_here: int = into_events.size()
 	var openers_waiting: Array = []
 	for row: Variant in rows:
+		if _body_region_rows.has(row):
+			continue
 		# An event an anchored handler writes in place is not written again here; while a handler collects
 		# its own events (`_flatten_only`), only the uids it names are taken.
 		if row is EventRow:
@@ -3002,6 +3014,7 @@ static func _emit_event_body(
 			_emit_riding_fences([event_item], indent, lines, source_map)
 			continue
 		if event_item is EventRow:
+			_emit_riding_comments(_row_comments_above_fences.get(event_item, []), indent, lines, source_map)
 			_emit_riding_fences(_row_fences_before.get(event_item, []), indent, lines, source_map)
 			# The same openers as the lift carries them, before the group is rebuilt around them.
 			_emit_riding_fences((event_item as EventRow).get_meta("__region_before", []), indent, lines, source_map)

@@ -56,6 +56,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - The library's row no longer comes before yours when the sentence names a variable or node it says nothing about, or when your row is the verb itself (**bounce**).
 - The type-to-add box keeps what it has read while it is open and makes its list when the typing pauses, so letters do not arrive late. Enter and the arrow keys make the list first.
 
+### Fixed: "+ Group" around events of a script keeps the group
+
+- The region is written inside the function, around the events, and reopens as that region. It used to be saved empty above the function, and the group was lost on reopening.
+- Events of different functions cannot share a region. The editor says so when you group them and makes none.
+- A `#region` you wrote inside `_ready` or another callback now reads as a region on the sheet, as it already did inside your own functions. The file is saved as written.
+
 ### Fixed: a small edit to an opened script changes only the lines of that edit
 
 - A new exported variable goes after the last exported one that is outside a group, not under `@onready` or inside your last export group. With no exported one, it goes where the GDScript style guide puts it.

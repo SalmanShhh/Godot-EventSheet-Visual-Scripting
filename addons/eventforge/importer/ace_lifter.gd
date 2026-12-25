@@ -351,7 +351,13 @@ static func _lift_body_reading_comments(sheet: EventSheetResource, source: Strin
 	_ungated_comment_rows_taken = false
 	_ungated_comment_handlers = {}
 	_ungated_comment_seam = false
+	_handler_fences_taken = false
 	var lifted: bool = _attempt_lift_body(sheet, source, lift_functions)
+	# A region read as rows out of a handler the gate does not ask is left as text if the file refuses.
+	if not lifted and _handler_fences_taken:
+		_handler_fences_ride = false
+		lifted = _attempt_lift_body(sheet, source, lift_functions)
+		_handler_fences_ride = true
 	if lifted or not _ungated_comment_rows_taken or not _ungated_comment_seam:
 		return lifted
 	comment_retries += 1
@@ -909,7 +915,9 @@ static func _attempt_lift_body(sheet: EventSheetResource, source: String, lift_f
 									_group_guards_for(lift.get("events", [])), sheet.tool_mode)) != _strip_group_markers(row.code):
 							# Once more with the comments left in the events, before the handler stays raw.
 							_comment_rows_ride = false
+							_handler_fences_ride = false
 							lift = _lift_handler(row.code.split("\n"), claimable)
+							_handler_fences_ride = true
 							if bool(lift.get("ok", false)) and _strip_group_markers(EventSheetCompiler.emit_anchored_trigger_text(lift.get("events", []),
 									_group_guards_for(lift.get("events", [])), sheet.tool_mode)) != _strip_group_markers(row.code):
 								lift = {"ok": false}
@@ -2973,7 +2981,13 @@ static func _anchored_handler_try(mid_row: RawCodeRow, connections: Dictionary, 
 ## A handler read as its events, with the clock line of every Every X Seconds row folded into the row so the
 ## rows the clocks sit between are neighbours (a group of them is one group).
 static func _lift_handler(function_lines: PackedStringArray, connections: Dictionary) -> Dictionary:
+	_fence_body_lift = _handler_fences_ride and _handler_fences_read_as_rows(function_lines)
 	var lifted: Dictionary = _lift_function(function_lines, connections, true)
+	# Half a pair read as a row would be half a region: the handler is read again with both left as text.
+	if _fence_body_lift and EventSheetRegionFacts.pairing(lifted.get("events", [])).values().slice(1) != [[], []]:
+		_fence_body_lift = false
+		lifted = _lift_function(function_lines, connections, true)
+	_fence_body_lift = false
 	if bool(lifted.get("ok", false)):
 		(load(EVERY_CLOCK_LIFT_PATH) as GDScript).call("fold_list", lifted.get("events", []))
 	return lifted
@@ -2990,7 +3004,7 @@ static func _anchored_handler_read(mid_row: RawCodeRow, connections: Dictionary,
 	var handler_events: Array = handler_lift.get("events", [])
 	var has_event: bool = false
 	for handler_event: Variant in handler_events:
-		if not (handler_event is EventRow or handler_event is CommentRow):
+		if not (handler_event is EventRow or handler_event is CommentRow or EventSheetRegionFacts.is_fence(handler_event)):
 			return []
 		has_event = has_event or handler_event is EventRow
 	if not has_event:
@@ -3357,7 +3371,9 @@ static func _lift_function(function_lines: PackedStringArray, connections: Dicti
 	if not bool(parsed.get("ok", false)) or int(parsed.get("next", 0)) < function_lines.size():
 		return {"ok": false}  # dedented/blank content inside a function - not our shape
 	var events: Array = parsed.get("rows", [])
-	for event: Variant in events:
+	# A handler's region lines sit among its events as fence rows; what is stamped here goes on the events.
+	var handler_rows: Array = events.filter(func(row: Variant) -> bool: return row is EventRow)
+	for event: Variant in handler_rows:
 		if _is_plain_collector(event as EventRow) and (event as EventRow).actions.is_empty() \
 				and (event as EventRow).sub_events.is_empty():
 			return {"ok": false}
@@ -3366,10 +3382,10 @@ static func _lift_function(function_lines: PackedStringArray, connections: Dicti
 	if read_a_retire_guard:
 		# What the source spelled, kept on every event of the handler so the section emitter finds it
 		# on whichever event leads the group - exactly as the group filter's own guard is kept.
-		for event: Variant in events:
+		for event: Variant in handler_rows:
 			(event as EventRow).set_meta(EventSheetTriggerResolver.SOURCE_RETIRE_GUARD_META, retire_guard)
 	if not filter_group.is_empty():
-		for event: Variant in events:
+		for event: Variant in handler_rows:
 			(event as EventRow).trigger_params[CollisionFilters.GROUP_PARAM] = filter_group
 			(event as EventRow).set_meta(CollisionFilters.SOURCE_GUARD_META, filter_guard)
 	if not source_header.is_empty():
@@ -3378,26 +3394,26 @@ static func _lift_function(function_lines: PackedStringArray, connections: Dicti
 		# A head the file already spelled the compiler's way is kept with its parameters named as
 		# the trigger names them, and marked so the compiler spells it again against the body.
 		var spelled_again: bool = head_spelled and source_header == head
-		for event: Variant in events:
+		for event: Variant in handler_rows:
 			(event as EventRow).set_meta("__source_trigger_header", source_header)
 			if spelled_again:
 				(event as EventRow).set_meta(EventSheetCompiler.UNUSED_PARAMS_SPELLED_META, true)
 	if not handler_name.is_empty():
 		# A file that already names the handler for its path alone (`_on_services_settings_setting_changed`) opens as
 		# a handler placed that way, so writing it back reproduces the name; a numbered name is the default.
-		for event: Variant in events:
+		for event: Variant in handler_rows:
 			if event is EventRow and EventSheetTriggerResolver.spells_plain_name(event as EventRow, handler_name):
 				(event as EventRow).readable_handler_name = true
 	if not connect_line.is_empty():
 		# The handler carries the exact connect line that wired it, so the regenerated ready
 		# handler reproduces the author's spelling rather than the canonical get_node() one.
-		for event: Variant in events:
+		for event: Variant in handler_rows:
 			(event as EventRow).set_meta("__source_connect_line", connect_line)
 	if scene_connected:
 		# The .tscn already holds this wiring. Emission must add NOTHING: a generated
 		# `<node>.<signal>.connect(<handler>)` would both duplicate the connection at runtime and
 		# fail the byte-verify, reverting the whole file to code blocks.
-		for event: Variant in events:
+		for event: Variant in handler_rows:
 			(event as EventRow).set_meta("__scene_connected", true)
 			if not source_class.is_empty():
 				(event as EventRow).set_meta("__scene_source_class", source_class)
@@ -3439,7 +3455,11 @@ static func _comment_rows_out(events: Array) -> Array:
 	var out: Array = []
 	for index: int in range(events.size()):
 		var event: Variant = events[index]
-		var next: Variant = events[index + 1] if index + 1 < events.size() else null
+		# A region opening between the two does not part a comment from the event it sits over.
+		var after: int = index + 1
+		while after < events.size() and EventSheetRegionFacts.is_opening_fence(events[after]):
+			after += 1
+		var next: Variant = events[after] if after < events.size() else null
 		if index > 0:
 			_head_comments_out(event, out)
 		if not (event is EventRow) or not (next is EventRow) or not _is_plain_collector(event as EventRow) \
@@ -3691,6 +3711,11 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 					var body_fence: CustomBlockRow = CustomBlockRow.new()
 					body_fence.kind_id = EventSheetRegionFacts.KIND_ID
 					body_fence.fields = body_claim["fields"]
+					if not _sheet_function_body_lift:
+						# A handler's events are rows of the sheet, so the compiler is told this fence
+						# is written inside their function.
+						body_fence.set_meta(EventSheetCompiler.BodyRegions.IN_BODY_META, true)
+						_handler_fences_taken = true
 					rows.append(body_fence)
 					index += int(body_claim["consumed"])
 					continue
@@ -4316,6 +4341,28 @@ static var _ungated_comment_seam: bool = false
 ## How many times a file was read a second time with its ungated handlers' comments left in their
 ## events. A count, so a test can tell one full lift from two.
 static var comment_retries: int = 0
+
+
+# Whether a handler's `#region` lines are read as rows, and whether any were in the lift running now.
+static var _handler_fences_ride: bool = true
+static var _handler_fences_taken: bool = false
+
+
+## True when a handler's top-level fence lines pair up, each pair holds a statement, and every one can be
+## written back where it sits (_fences_read_as_rows).
+static func _handler_fences_read_as_rows(function_lines: PackedStringArray) -> bool:
+	var holds_statement: Array[bool] = []
+	var pairs: int = 0
+	for line: String in function_lines.slice(1):
+		if line.begins_with("\t#region"):
+			holds_statement.append(false)
+		elif line == "\t#endregion":
+			if holds_statement.is_empty() or not holds_statement.pop_back():
+				return false
+			pairs += 1
+		elif not line.strip_edges().is_empty() and not line.strip_edges().begins_with("#"):
+			holds_statement.fill(true)
+	return pairs > 0 and holds_statement.is_empty() and _fences_read_as_rows(function_lines)
 
 
 ## True when every top-level fence line of a function's body is one the compiler could have written:
