@@ -12512,3 +12512,8 @@ Read as,Letta come
 Derives,Ricava
 Drafts,Bozze
 As Rows,Come eventi
+Action: %s,Azione: %s
+Condition: %s,Condizione: %s
+Event: %s,Evento: %s
+"Nothing added: no condition or event says ""%s"". To add an action, say what to do.","Nessuna aggiunta: nessuna condizione o evento dice ""%s"". Per aggiungere un'azione, scrivi cosa fare."
+"Added as %s. It can also be %s: undo, type it again and choose that line under the field.","Aggiunto come %s. Può anche essere %s: annulla, riscrivilo e scegli quella riga sotto il campo."

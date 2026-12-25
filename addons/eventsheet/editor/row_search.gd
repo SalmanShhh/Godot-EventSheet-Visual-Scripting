@@ -395,6 +395,9 @@ static func _things_of_yours(context: Dictionary) -> Array:
 			continue
 		bare[" ".join(thing["stems"])] = true
 		out.append(thing)
+		# "MyScore" is typed as one word too.
+		if Words.stems_of(name.to_lower()) != thing["stems"]:
+			out.append(thing.merged({"stems": Words.stems_of(name.to_lower())}, true))
 	for thing: Dictionary in theirs:
 		# "GameState score" is typed in one case or another.
 		for spelt: String in [str(thing["insert"]), str(thing["insert"]).to_lower()]:
@@ -1188,7 +1191,7 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 			level = IN_NAME if _prefilled(definition).has(kind) else NOWHERE
 		elif str(idea["typed"]) == "mouse" and str(_prefilled(definition).get("target", "")) == MOUSE_PLACE:
 			level = IN_NAME
-		elif kind == "thing" and str(_prefilled(definition).get("group", "")) == "\"%s\"" % str(idea["typed"]):
+		elif kind == "thing" and str(_prefilled(definition).get("group", "")).to_lower() == "\"%s\"" % str(idea["typed"]):
 			# The row asks for the group of this very thing, whatever else in the project says its word.
 			level = IN_NAME
 		elif turned_for == str(idea["typed"]):
@@ -1615,8 +1618,14 @@ static func _add_rows_of_things(pool: Array, reading: Dictionary, context: Dicti
 			for id: String in GROUP_TRIGGERS:
 				var trigger: ACEDefinition = registry.find_definition("Core", id)
 				if trigger != null:
-					pool.append(_with_values(trigger, {"group": "\"%s\"" % str(idea["typed"])}, ""))
+					pool.append(_with_values(trigger, {"group": "\"%s\"" % _as_typed(str(idea["typed"]), str(reading["typed"]))}, ""))
 					_drop(pool, trigger)
+
+
+## A word of the sentence with the letters it was typed with: a group's name is told apart by them.
+static func _as_typed(word: String, typed: String) -> String:
+	var at: int = typed.findn(word)
+	return word if at < 0 else typed.substr(at, word.length())
 
 
 ## Adds the rows that say every idea somewhere. A thing of yours and a word that names no row are not asked

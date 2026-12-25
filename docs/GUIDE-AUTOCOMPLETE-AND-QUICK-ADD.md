@@ -90,9 +90,14 @@ The Add window and the Quick add box run one search, so the same words give the 
   opens Add behaviour on it; nothing is added from the Add window.
 - A condition that reads the input event, such as a key press, is added together with On Input.
   Under another trigger it is not offered: **space pressed** there is Key Is Down.
-- With an event selected, a sentence that tests something (`pressed`, `clicked`, `held`, or one
-  starting with `if`, `when` or `is`) is a condition, which Quick add puts in its own event. Other
-  sentences are actions on the selected event.
+- In the Quick add box, a sentence that states or asks something (`player touches coin`,
+  `animation playing`, `is on floor`, `button clicked`, one starting with `if`, `when` or `on`) is a
+  condition or an event, also with an event selected. A condition joins the selected event; an event
+  it has no room for starts after it. A sentence that tells something to happen (`destroy coin`,
+  `add 1 to score`) is an action on the selected event.
+- A sentence that could be either, such as `coin visible`, shows both lines under the box, each saying
+  which it is. Enter takes the first, and the line under the sheet names the other.
+- A value keeps the letters you typed: `print "Hello!"`, `print MyScore`.
 - A signal your sheet's class does not have, such as **button clicked**, is aimed at a node of the
   scene that has it.
 

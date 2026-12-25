@@ -12512,3 +12512,8 @@ Read as,読み取り結果
 Derives,生成結果
 Drafts,下書き
 As Rows,イベント表示
+Action: %s,アクション: %s
+Condition: %s,条件: %s
+Event: %s,イベント: %s
+"Nothing added: no condition or event says ""%s"". To add an action, say what to do.",何も追加されませんでした。「%s」にあたる条件もイベントもありません。アクションを追加するには、何をするかを入力してください。
+"Added as %s. It can also be %s: undo, type it again and choose that line under the field.",%s として追加しました。%s とも読めます。元に戻してもう一度入力し、欄の下のその行を選んでください。

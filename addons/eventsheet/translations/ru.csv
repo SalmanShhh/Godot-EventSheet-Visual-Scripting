@@ -12512,3 +12512,8 @@ Read as,Читается как
 Derives,Получается
 Drafts,Черновики
 As Rows,События
+Action: %s,Действие: %s
+Condition: %s,Условие: %s
+Event: %s,Событие: %s
+"Nothing added: no condition or event says ""%s"". To add an action, say what to do.","Ничего не добавлено: ни одно условие или событие не означает «%s». Чтобы добавить действие, напишите, что сделать."
+"Added as %s. It can also be %s: undo, type it again and choose that line under the field.","Добавлено как %s. Это может быть и %s: отмените, введите снова и выберите эту строку под полем."

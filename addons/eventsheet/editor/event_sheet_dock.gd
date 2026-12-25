@@ -5865,8 +5865,8 @@ func _quick_reset() -> void:  # dock/ghost_row.gd as it opens
 	_author_actions._quick_reset()
 
 
-func _quick_add(query: String) -> bool:  # menu_bar.gd quick-add closure + intellisense_test
-	return _author_actions._quick_add(query)
+func _quick_add(query: String, side: String = "") -> bool:  # menu_bar.gd quick-add closure + intellisense_test
+	return _author_actions._quick_add(query, side)
 
 
 func _quick_match_ranked(query: String, limit: int = 5, prefer_type: int = -1) -> Array:  # dock/ghost_row.gd suggestion list

@@ -45,6 +45,16 @@ func entries(query: String) -> Array[Dictionary]:
 	if typed.is_empty():
 		return []
 	var list: Array[Dictionary] = [_add_entry(typed)]
+	# A sentence that could be an action or a condition shows both lines, each saying which it is.
+	var readings: Array = _dock._author_actions.readings(typed)
+	for at: int in readings.size():
+		var entry: Dictionary = _add_entry(typed, str(readings[at]["side"]))
+		# In the line itself: the list shows only the highlighted line's detail.
+		entry["text"] = _dock._author_actions.reading_said(readings[at]["definition"])
+		if at == 0:
+			list[0] = entry
+		else:
+			list.append(entry)
 	var offered: Array[Dictionary] = EventSheetAskAnswers.answers(typed, shelf())
 	var last_row: int = last_of_kind(offered, EventSheetCompletions.KIND_ROW)
 	for at: int in range(offered.size()):
@@ -76,14 +86,14 @@ static func last_of_kind(page: Array[Dictionary], kind: String) -> int:
 ## The add line: the sentence as typed, and the door that adds it. Deliberately the FIRST thing in
 ## the list and deliberately the same call the field's Enter already made - answering is something
 ## the field does as well, never instead.
-func _add_entry(typed: String) -> Dictionary:
+func _add_entry(typed: String, side: String = "") -> Dictionary:
 	return {
 		"text": typed,
 		"detail": "%s %s %s" % [EventSheetL10n.translate("Add row"),
 			EventSheetCompletions.SEPARATOR,
 			EventSheetAskAnswers.home_of(_dock._current_sheet_path, _dock._current_sheet)],
 		"kind": KIND_ADD,
-		"open": func() -> void: _run_add(typed),
+		"open": func() -> void: _run_add(typed, side),
 	}
 
 
@@ -102,8 +112,8 @@ func _find_entry(typed: String) -> Dictionary:
 
 ## The add, run exactly as the field's own Enter runs it: the sentence goes in, and the field empties
 ## only when a row landed.
-func _run_add(typed: String) -> void:
-	if _dock._quick_add(typed):
+func _run_add(typed: String, side: String = "") -> void:
+	if _dock._quick_add(typed, side):
 		_clear_field()
 
 

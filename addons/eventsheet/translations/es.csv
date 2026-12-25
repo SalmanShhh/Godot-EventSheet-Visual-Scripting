@@ -12512,3 +12512,8 @@ Read as,Se lee como
 Derives,Deriva
 Drafts,Borradores
 As Rows,Como eventos
+Action: %s,Acción: %s
+Condition: %s,Condición: %s
+Event: %s,Evento: %s
+"Nothing added: no condition or event says ""%s"". To add an action, say what to do.","No se añadió nada: ninguna condición ni evento dice ""%s"". Para añadir una acción, escribe qué hacer."
+"Added as %s. It can also be %s: undo, type it again and choose that line under the field.","Añadido como %s. También puede ser %s: deshaz, vuelve a escribirlo y elige esa línea bajo el campo."

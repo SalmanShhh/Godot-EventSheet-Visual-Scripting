@@ -75,6 +75,11 @@ static func scene_asked(typed: String, context: Dictionary) -> String:
 ## The typed sentence as it is read: another scene asked for, "score - 5" as taking away, and "no longer" as
 ## "not", unless it compares ("no longer than").
 static func as_read(typed: String, context: Dictionary) -> String:
+	# Something that "stops touching" or "leaves" a thing exits it: that is the trigger for leaving, not a row
+	# that switches touching off.
+	typed = RegEx.create_from_string(
+		"(?i)(?<=\\w )((stops|no longer) (touching|overlapping|colliding with|hitting)|leaves)\\b(?! (the )?(layer|group))") \
+		.sub(typed, "exits", true)
 	typed = RegEx.create_from_string("(?i)\\bno longer\\b(?! than\\b)").sub(typed, "not", true)
 	return scene_asked(taken_away(typed), context)
 

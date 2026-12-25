@@ -12512,3 +12512,8 @@ Read as,Gelesen als
 Derives,Ergibt
 Drafts,Entwürfe
 As Rows,Als Ereignisse
+Action: %s,Aktion: %s
+Condition: %s,Bedingung: %s
+Event: %s,Ereignis: %s
+"Nothing added: no condition or event says ""%s"". To add an action, say what to do.","Nichts hinzugefügt: Keine Bedingung und kein Ereignis besagt ""%s"". Für eine Aktion schreibe, was geschehen soll."
+"Added as %s. It can also be %s: undo, type it again and choose that line under the field.","Hinzugefügt als %s. Es kann auch %s sein: rückgängig machen, erneut tippen und diese Zeile unter dem Feld wählen."

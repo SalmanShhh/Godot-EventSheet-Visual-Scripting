@@ -27,6 +27,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Edit States never translates your state names in **Starts as**, and Add State, Move Up and Move Down scroll the state into sight.
 - After Save, the Scripts window names the sentence it wrote instead of saying the members are shown again.
 
+### Fixed: a typed sentence that states something is a condition, and typed values keep their letters
+
+- With an event selected, Quick add reads `player touches coin` as Coin's On Body Entered and `animation playing` as the question, not as an action; `player stops touching coin` is On Body Exited, and a sentence that could be either shows both. `Hello!` and `MyScore` are written as typed, and the E box no longer asks for the trigger's `body`.
+
 ### Fixed: what a newcomer meets in Simple mode, and a crash when a button plays the scene
 
 - Simple mode is still there after a restart: the menus are short, the entry is ticked and the Add toolbar shows. Only the first session had it, and pressing the unticked entry then turned it off.

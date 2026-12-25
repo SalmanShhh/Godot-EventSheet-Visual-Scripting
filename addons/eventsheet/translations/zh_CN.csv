@@ -12512,3 +12512,8 @@ Read as,读作
 Derives,生成
 Drafts,草稿
 As Rows,事件视图
+Action: %s,动作: %s
+Condition: %s,条件: %s
+Event: %s,事件: %s
+"Nothing added: no condition or event says ""%s"". To add an action, say what to do.",未添加任何内容：没有条件或事件表示“%s”。要添加动作，请输入要做什么。
+"Added as %s. It can also be %s: undo, type it again and choose that line under the field.",已添加为 %s。它也可以是 %s：请撤销，重新输入，并在输入框下方选择那一行。

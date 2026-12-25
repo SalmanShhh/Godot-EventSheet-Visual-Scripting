@@ -48,6 +48,9 @@ var _dock: Control = null
 ## Every row the quick add box offers as [row, name, id], lowered, and the search cache it was made beside.
 var _names: Array = []
 var _names_of: Dictionary = {}
+## The verbs the rows do and the words their triggers say, read beside _names (see sentence_mood.gd).
+var _verbs: Dictionary = {}
+var _happenings: Dictionary = {}
 
 
 func init(dock: Control) -> void:
@@ -91,10 +94,14 @@ func _quick_match_ranked(query: String, limit: int = 5, prefer_type: int = -1) -
 	return _ranked(query, text, limit, prefer_type)["rows"]
 
 
-## {rows, library}: the ranked candidates, and the behaviour library's row when it answers better.
-func _ranked(query: String, text: String, limit: int, prefer_type: int) -> Dictionary:
-	# Only what was typed names a row; other words for it are the search's business.
-	var queries: Array[String] = [text]
+## {rows, library, mood}: the ranked candidates, the behaviour library's row when it answers better, and
+## whether the sentence tells or says something. With no add key, `side` asks for one of the two readings:
+## TELLS for the action, SAYS for the condition or event; "" reads the sentence for itself.
+func _ranked(query: String, text: String, limit: int, prefer_type: int, side: String = "") -> Dictionary:
+	# Only what was typed names a row; other words for it are the search's business. Its letters are kept:
+	# a value is cut out of it.
+	var typed: String = query.strip_edges()
+	var queries: Array[String] = [typed]
 	# The importer's names answer here too, by verb id - the quick-add bar compares ids as well as
 	# names, so "go to layout" lands on ChangeScene exactly as it does in the picker. The phrase is
 	# REPLACED by the id inside what was typed rather than added bare: "set value greeting 5" must
@@ -104,17 +111,21 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int) -> Dicti
 	var foreign: Dictionary = ACEPickerDialog.foreign_query_matches(text) \
 		if RowSearch.counted_verb(text, "delete").is_empty() else {}
 	for ace_id: String in foreign:
-		var phrase: String = str(foreign[ace_id]).to_lower()
-		if text.contains(phrase):
-			var swapped: String = text.replace(phrase, ace_id.to_lower())
+		var phrase: String = str(foreign[ace_id])
+		if typed.containsn(phrase):
+			var swapped: String = typed.replacen(phrase, ace_id)
 			if not queries.has(swapped):
 				queries.append(swapped)
 	var named: Dictionary = {}
 	var by_name: Array[ACEDefinition] = []
 	if _names.is_empty() or not is_same(_names_of, _dock._ace_picker._quick_cache):
 		_names = []
+		_verbs = {}
+		_happenings = {}
 		for definition: ACEDefinition in _dock._ace_registry.get_all_definitions():
 			if _offered(definition):
+				load(MOOD_PATH).add_verb(definition, _verbs)
+				load(MOOD_PATH).add_happening(definition, _happenings)
 				_names.append([definition, definition.display_name.to_lower(), definition.id.to_lower()])
 		_names_of = _dock._ace_picker._quick_cache
 	for entry: Array in _names:
@@ -122,8 +133,11 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int) -> Dicti
 		if not form.is_empty():
 			named[RowSearch.row_key(entry[0])] = form
 			by_name.append(entry[0])
+	var mood: String = side
+	if mood.is_empty():
+		mood = _mood_of(typed) if prefer_type < 0 else ""
 	# One or two letters say nothing the add window could be asked: they are matched against names alone.
-	var found: Dictionary = _asked_of_the_window(query, prefer_type) if text.length() > 2 else {}
+	var found: Dictionary = _asked_of_the_window(query, prefer_type, mood) if text.length() > 2 else {}
 	var lead: ACEDefinition = found.get("lead")
 	var reading: Dictionary = found.get("reading", {})
 	var has_values: bool = not (reading.get("values", PackedStringArray()) as PackedStringArray).is_empty()
@@ -154,6 +168,11 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int) -> Dicti
 			continue
 		var form: Dictionary = named.get(RowSearch.row_key(definition), {})
 		var score: int = int(form.get("score", 0))
+		# A sentence that states or asks is never an action, unless it is the action's own name; and asked
+		# for its action, nothing else is offered.
+		var is_action: bool = definition.ace_type == ACEDefinition.ACEType.ACTION
+		if mood == "says" and is_action and score < 90 or side == "tells" and not is_action:
+			continue
 		var followed_by_values: bool = score == 90 and _are_values(str(form.get("rest", "")), definition, variables) \
 			and (lead == null or definition == lead or not _needs_its_node(definition, str(form.get("rest", ""))))
 		# A row's name followed by more words is a command only when those words are values, or when the
@@ -171,7 +190,7 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int) -> Dicti
 		if definition == lead:
 			lead_at = rows.size()
 		var params: Dictionary = {}
-		var values: PackedStringArray = tokenize_quick_params(str(form.get("rest", "")))
+		var values: PackedStringArray = _as_written(tokenize_quick_params(str(form.get("rest", ""))), variables)
 		# Plain words are a sentence, not values: written into a field they would not parse. With no other
 		# reading of them they are still the row's values, as typed.
 		if not values.is_empty() and lead != null and not _any_value(values, variables):
@@ -225,43 +244,59 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int) -> Dicti
 				return first.parameters.size() < second.parameters.size()
 			return RowSearch.row_key(first) < RowSearch.row_key(second)
 		return int(a["order"]) < int(b["order"]))
-	return {"rows": rows.slice(0, limit), "library": found.get("library", {})}
+	return {"rows": rows.slice(0, limit), "library": found.get("library", {}), "mood": mood}
+
+
+## Whether the sentence tells something to happen, states or asks something, or could be either.
+func _mood_of(typed: String) -> String:
+	var things: PackedStringArray = PackedStringArray()
+	var comparison: bool = false
+	for name: String in _variable_names():
+		things.append(name.to_lower())
+		comparison = comparison or typed.to_lower().contains(name.to_lower())
+	var reading: Dictionary = RowSearch.read(typed, {"variables": EventSheetVariableOwners.catalog(_dock._current_sheet)})
+	return load(MOOD_PATH).of(typed, _verbs, _happenings, things,
+		not (reading["comparison"] as Dictionary).is_empty())
 
 
 ## What the add window would be asked for this sentence. The add key that opened the box says which
-## window; without one, a selected event takes an action first, as Add action would, and anything else is
-## asked of Add event. With nothing highlighted there, Add event is asked.
-func _asked_of_the_window(query: String, prefer_type: int) -> Dictionary:
+## window. Without one, what states or asks something is asked of Add event and what tells something to
+## happen of Add action first; what could be either of Add action first only with an event selected. With
+## nothing highlighted in Add action, Add event is asked.
+func _asked_of_the_window(query: String, prefer_type: int, mood: String) -> Dictionary:
 	var selected: Resource = null
 	var view: EventSheetViewport = _dock._active_view()
 	if view != null:
 		selected = view.get_selected_context().get("source_resource", null)
 	var modes: PackedStringArray = ["new_event"]
-	var tests: bool = prefer_type < 0 and _reads_as_a_test(query)
-	if prefer_type == ACEDefinition.ACEType.ACTION or prefer_type < 0 and selected is EventRow and not tests:
+	if prefer_type == ACEDefinition.ACEType.ACTION or prefer_type < 0 and (mood == "tells" \
+			or mood != "says" and selected is EventRow):
 		modes = ["append_action", "new_event"]
 	elif prefer_type == ACEDefinition.ACEType.CONDITION and selected is EventRow:
 		modes = ["append_condition", "new_event"]
 	return _dock._ace_picker.quick_find(query, modes, selected)
 
 
-static func _reads_as_a_test(query: String) -> bool:
-	var words: PackedStringArray = query.to_lower().split(" ", false)
-	if words.is_empty():
-		return false
-	if (RowSearch.Words.TEST_FIRST_WORDS["en"] as Array).has(words[0]):
-		return true
-	for word: String in words:
-		if (RowSearch.Words.TEST_WORDS["en"] as Array).has(word) or word == "is":
-			return true
-	return RowSearch.says_it_happened(query)
-
-
 func _variable_names() -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	for entry: Dictionary in EventSheetVariableOwners.catalog(_dock._current_sheet):
-		out.append(str(entry.get("name", "")).to_lower())
+		out.append(str(entry.get("name", "")))
 	return out
+
+
+## The values as typed, but a variable of the sheet and true, false and null spelt as the script has them.
+static func _as_written(tokens: PackedStringArray, variables: PackedStringArray) -> PackedStringArray:
+	for index: int in tokens.size():
+		var lowered: String = tokens[index].to_lower()
+		if lowered in ["true", "false", "null"]:
+			tokens[index] = lowered
+			continue
+		if variables.has(tokens[index]):
+			continue
+		for name: String in variables:
+			if name.to_lower() == lowered:
+				tokens[index] = name
+	return tokens
 
 
 ## True when the words after a row's name read as what its fields take: numbers, quoted text, variables
@@ -288,10 +323,12 @@ static func _any_value(tokens: PackedStringArray, variables: PackedStringArray) 
 
 
 ## The fields words after a row's name fill in turn. A number or a variable is never the node a row acts on.
+## A trigger's own value is given by the trigger, so no word is written into it.
 static func _fields_for(definition: ACEDefinition, tokens: PackedStringArray, variables: PackedStringArray) -> Array:
 	var plain: bool = not tokens.is_empty() and (tokens[0].is_valid_float() or variables.has(tokens[0]))
 	return definition.parameters.filter(func(parameter: Variant) -> bool:
-		return parameter is Dictionary and not (plain and str((parameter as Dictionary).get("id", "")) == "target"))
+		return parameter is Dictionary and not (plain and str((parameter as Dictionary).get("id", "")) == "target") \
+			and not load(TRIGGER_VALUES_PATH).is_handed_over(definition, parameter as Dictionary))
 
 
 ## True when a row is for a node of another class than this sheet's and the values do not start with a node:
@@ -346,14 +383,16 @@ static func _name_form(display_name: String, id: String, queries: Array[String])
 	for candidate_name: String in [display_name, id]:
 		if candidate_name.is_empty():
 			continue
-		for candidate_query: String in queries:
+		# Matched in lower case; what follows the name is cut from what was typed.
+		for typed: String in queries:
+			var candidate_query: String = typed.to_lower()
 			var score: int = 0
 			var rest: String = ""
 			if candidate_query == candidate_name:
 				score = 100
 			elif candidate_query.begins_with(candidate_name + " "):
 				score = 90
-				rest = candidate_query.substr(candidate_name.length() + 1)
+				rest = typed.substr(candidate_name.length() + 1)
 			elif candidate_name.begins_with(candidate_query):
 				score = 60
 			elif candidate_name.contains(candidate_query):
@@ -418,11 +457,45 @@ func suggested_definitions(origin: String, limit: int = 4) -> Array:
 
 
 const SAID_HERE_PATH := "res://addons/eventsheet/editor/said_here.gd"
+const MOOD_PATH := "res://addons/eventsheet/editor/sentence_mood.gd"
+const TRIGGER_VALUES_PATH := "res://addons/eventsheet/editor/trigger_values.gd"
+
+
+## The two readings of a sentence that could be either, [{definition, params, side}], the one Enter adds
+## first; [] for a sentence with one reading. Each is the row its own add window highlights.
+func readings(query: String) -> Array:
+	var typed: String = query.strip_edges()
+	if typed.length() < 3 or _dock._ace_registry == null or EventSheetCodeLine.looks_like_code(typed):
+		return []
+	var out: Array = []
+	var first: Dictionary = _ranked(query, typed.to_lower(), 1, -1)
+	if str(first["mood"]) != "unclear" or (first["rows"] as Array).is_empty() or not bool(first["rows"][0]["lead"]):
+		return []
+	var is_action: bool = (first["rows"][0]["definition"] as ACEDefinition).ace_type == ACEDefinition.ACEType.ACTION
+	var other: Dictionary = _ranked(query, typed.to_lower(), 1, -1, "says" if is_action else "tells")
+	var rows: Array = other["rows"]
+	if rows.is_empty() or not bool(rows[0]["lead"]) \
+			or ((rows[0]["definition"] as ACEDefinition).ace_type == ACEDefinition.ACEType.ACTION) == is_action:
+		return []
+	for row: Dictionary in [first["rows"][0], rows[0]]:
+		out.append({"definition": row["definition"], "params": row["params"],
+			"side": "tells" if (row["definition"] as ACEDefinition).ace_type == ACEDefinition.ACEType.ACTION else "says"})
+	return out
+
+
+## "Action: Show", "Condition: Is Visible", "Event: On Timeout".
+static func reading_said(definition: ACEDefinition) -> String:
+	var words: String = EventSheetL10n.translate("Action: %s")
+	if definition.ace_type == ACEDefinition.ACEType.CONDITION:
+		words = EventSheetL10n.translate("Condition: %s")
+	elif definition.ace_type == ACEDefinition.ACEType.TRIGGER:
+		words = EventSheetL10n.translate("Event: %s")
+	return words % definition.display_name
 
 
 ## Applies the best match: triggers/conditions become a new event; actions append via the
 ## standard apply flow (below the current selection). Returns true when something landed.
-func _quick_add(query: String) -> bool:
+func _quick_add(query: String, side: String = "") -> bool:
 	if not _dock._ensure_sheet_for_editing():
 		return false
 	var _here: RefCounted = load(SAID_HERE_PATH).here(_dock, "quick_add")
@@ -442,7 +515,7 @@ func _quick_add(query: String) -> bool:
 				{"mode": "append_action", "selected_resource": target, "must_parse": true})
 			return not _dock._last_edit_refused
 	_quick_reset()
-	var answer: Dictionary = _ranked(query, query.strip_edges().to_lower(), 1, -1) \
+	var answer: Dictionary = _ranked(query, query.strip_edges().to_lower(), 1, -1, side) \
 		if _dock._ace_registry != null and not query.strip_edges().is_empty() else {}
 	var pack: Dictionary = answer.get("library", {})
 	var rows: Array = answer.get("rows", [])
@@ -456,27 +529,114 @@ func _quick_add(query: String) -> bool:
 	var matched: Dictionary = rows[0] if not rows.is_empty() else {}
 	if matched.is_empty():
 		if not load(SAID_HERE_PATH).quick_add_missed(_dock, query.strip_edges()):
-			_dock._set_status("Quick add: nothing matches \"%s\"." % query.strip_edges(), true)
+			_dock._set_status((EventSheetL10n.translate("Nothing added: no condition or event says \"%s\". To add an action, say what to do.") \
+				if str(answer.get("mood", "")) == "says" else "Quick add: nothing matches \"%s\".") % query.strip_edges(), true)
 		return false
 	var definition: ACEDefinition = matched.get("definition")
 	var refused: String = why_not_added(definition, matched.get("params", {}), query)
 	if not refused.is_empty():
 		_dock._set_status(refused, true)
 		return false
-	var selected_resource: Resource = _dock._active_view().get_selected_context().get("source_resource", null)
-	# An action lands ON the selected event (append_action - same as the toolbar's Add Action);
-	# "" was falling into the apply's default branch, which wraps the action in a NEW event -
-	# the fallback that's only right when nothing is selected.
+	var params: Dictionary = matched.get("params", {})
+	var said_after: String = ""
+	# What a trigger hands over is not asked for, and the line under the sheet says what it is.
+	if load(TRIGGER_VALUES_PATH).asks_nothing(definition):
+		params = load(TRIGGER_VALUES_PATH).untouched(definition)
+		said_after = load(TRIGGER_VALUES_PATH).added_note(definition)
+	# A sentence that could be either is added one way, and the other way is said.
+	if side.is_empty() and str(answer.get("mood", "")) == "unclear":
+		var both: Array = readings(query)
+		if both.size() == 2:
+			definition = both[0]["definition"]
+			params = both[0]["params"]
+			said_after = EventSheetL10n.translate("Added as %s. It can also be %s: undo, type it again and choose that line under the field.") \
+				% [reading_said(definition), reading_said(both[1]["definition"])]
+	_add_where_it_goes(definition, params, said_after)
+	return not _dock._last_edit_refused
+
+
+## Adds the row where it belongs beside the selection, in one undo step, and selects what was added. An
+## action goes into the selected event. A condition joins it, as one added there does, and so does a trigger
+## the event has room for; otherwise the row starts an event after the selected one.
+func _add_where_it_goes(definition: ACEDefinition, params: Dictionary, said_after: String) -> void:
+	var view: EventSheetViewport = _dock._active_view()
+	var selected_resource: Resource = view.get_selected_context().get("source_resource", null)
+	# "" wraps an action in a new event, which is only right with no event selected.
 	var mode: String = "new_condition_event"
+	var insert_into: Variant = null
 	if definition.ace_type == ACEDefinition.ACEType.ACTION:
 		mode = "append_action" if selected_resource is EventRow else ""
+	elif selected_resource is EventRow:
+		var sheet: EventSheetResource = _dock._current_sheet
+		var event: EventRow = selected_resource as EventRow
+		var root: Array = RowSearch._root_of(sheet.events, event, null)
+		var is_top: bool = not root.is_empty() and root[0] == event
+		if definition.ace_type == ACEDefinition.ACEType.TRIGGER:
+			if is_top and event.trigger == null and event.trigger_id.is_empty():
+				mode = "append_condition"
+			elif root.is_empty():
+				insert_into = sheet
+			elif not is_top:
+				view.reveal_resource(root[0])
+		elif not RowSearch.reads_the_event(definition) or RowSearch.has_the_event(sheet, event, false):
+			mode = "append_condition"
+	var target_uid: String = (selected_resource as EventRow).event_uid \
+		if mode in ["append_action", "append_condition"] else ""
+	var before: Dictionary = {}
+	for event: EventRow in _events_of(_dock._current_sheet):
+		before[event.event_uid] = true
 	var context: Dictionary = {
 		"mode": mode,
-		"selected_resource": selected_resource,
-		"must_parse": true
+		"selected_resource": view.get_selected_context().get("source_resource", null),
+		"must_parse": true,
+		"said_after": said_after
 	}
-	_dock._ace_apply._apply_ace_definition(definition, matched.get("params", {}), context)
-	return not _dock._last_edit_refused
+	if insert_into != null:
+		context["insert_into"] = insert_into
+	_dock._ace_apply._apply_ace_definition(definition, params, context)
+	if _dock._last_edit_refused:
+		return
+	for event: EventRow in _events_of(_dock._current_sheet):
+		if event.event_uid == target_uid or target_uid.is_empty() and not before.has(event.event_uid):
+			_select_added(event, definition, not target_uid.is_empty())
+			return
+
+
+## Selects the event that was added, or the cell that was added to one.
+func _select_added(event: EventRow, definition: ACEDefinition, joined: bool) -> void:
+	var view: EventSheetViewport = _dock._active_view()
+	if not view.reveal_resource(event) or not joined:
+		return
+	var kind: String = "action"
+	var index: int = event.actions.size() - 1
+	if definition.ace_type != ACEDefinition.ACEType.ACTION:
+		kind = "trigger" if event.trigger != null and event.trigger.ace_id == definition.id else "condition"
+		index = event.conditions.size() - 1
+	var row_data: EventRowData = view.get_selected_row_data()
+	for span_index: int in row_data.spans.size():
+		var span: EventSheetSemanticSpan = row_data.spans[span_index]
+		var metadata: Dictionary = span.metadata if span.metadata is Dictionary else {}
+		if str(metadata.get("kind", "")) == kind and (kind == "trigger" or int(metadata.get("ace_index", -1)) == index):
+			view._select_row(view.get_selected_row_index(), span_index)
+			return
+
+
+## Every event of the sheet: in groups, under other events and in functions.
+static func _events_of(sheet: EventSheetResource) -> Array[EventRow]:
+	var out: Array[EventRow] = []
+	var waiting: Array = sheet.events.duplicate()
+	for function: Variant in sheet.functions:
+		if function is EventFunction:
+			waiting.append_array((function as EventFunction).events)
+	while not waiting.is_empty():
+		var entry: Variant = waiting.pop_back()
+		if entry is EventGroup:
+			waiting.append_array((entry as EventGroup).events)
+			waiting.append_array((entry as EventGroup).rows)
+		elif entry is EventRow:
+			out.append(entry)
+			waiting.append_array((entry as EventRow).sub_events)
+	return out
 
 # ── Run Scene - sheet → playing game in one click ──────────────────────────
 var _run_scene_menu: PopupMenu = null

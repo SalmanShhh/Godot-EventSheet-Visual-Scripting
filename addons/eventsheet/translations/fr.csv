@@ -12512,3 +12512,8 @@ Read as,Lue comme
 Derives,Produit
 Drafts,Brouillons
 As Rows,En événements
+Action: %s,Action : %s
+Condition: %s,Condition : %s
+Event: %s,Événement : %s
+"Nothing added: no condition or event says ""%s"". To add an action, say what to do.","Rien n'a été ajouté : aucune condition ni aucun événement ne dit « %s ». Pour ajouter une action, dites quoi faire."
+"Added as %s. It can also be %s: undo, type it again and choose that line under the field.","Ajouté comme %s. Cela peut aussi être %s : annulez, retapez-le et choisissez cette ligne sous le champ."
