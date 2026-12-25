@@ -124,6 +124,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - A signal row the sheet's class cannot hear (**touching**, **button clicked**, **animation finished**, **timer**) is aimed at a node of the scene that can. With no such node it is highlighted only when the window's button can add one first, and nothing writes a handler that would never run.
 - With an event selected, quick add adds a sentence that tests something (**space pressed**, **is on floor**, **if** and **when**) as a condition in its own event. It added an action that shared a word to the selected one.
 - The library's row no longer comes before yours when the sentence names a variable or node it says nothing about, or when your row is the verb itself (**bounce**).
+- Four translated lines in German, Korean and Russian are no longer cut at their first comma.
 - The type-to-add box keeps what it has read while it is open and makes its list when the typing pauses, so letters do not arrive late. Enter and the arrow keys make the list first.
 
 ### Fixed: a script's comment window offers only what the file keeps

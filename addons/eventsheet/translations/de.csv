@@ -11491,7 +11491,7 @@ Switch to %s,Zu %s wechseln
 type here or in the boxes; each follows the other,hier oder in den Feldern tippen; jedes folgt dem anderen
 Couldn't locate that variable.,Diese Variable wurde nicht gefunden.
 %s is written the safe way now.,%s wird jetzt auf die sichere Weise geschrieben.
-Lists saved in this variable can be lost when the file is opened in the editor.,In dieser Variable gespeicherte Listen können verloren gehen, wenn die Datei im Editor geöffnet wird.
+Lists saved in this variable can be lost when the file is opened in the editor.,"In dieser Variable gespeicherte Listen können verloren gehen, wenn die Datei im Editor geöffnet wird."
 Write it the safe way,Auf die sichere Weise schreiben
 Write them the safe way,Auf die sichere Weise schreiben
 Write all %d scripts the safe way,Alle %d Skripte auf die sichere Weise schreiben

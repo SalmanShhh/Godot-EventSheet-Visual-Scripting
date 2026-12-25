@@ -11491,7 +11491,7 @@ Switch to %s,Перейти к %s
 type here or in the boxes; each follows the other,наберите здесь или в полях; каждое следует за другим
 Couldn't locate that variable.,Не удалось найти эту переменную.
 %s is written the safe way now.,%s теперь записано безопасным способом.
-Lists saved in this variable can be lost when the file is opened in the editor.,Списки, сохранённые в этой переменной, могут быть потеряны при открытии файла в редакторе.
+Lists saved in this variable can be lost when the file is opened in the editor.,"Списки, сохранённые в этой переменной, могут быть потеряны при открытии файла в редакторе."
 Write it the safe way,Записать безопасным способом
 Write them the safe way,Записать безопасным способом
 Write all %d scripts the safe way,Записать все %d скриптов безопасным способом

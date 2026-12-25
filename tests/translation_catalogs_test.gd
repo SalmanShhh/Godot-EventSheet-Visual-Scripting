@@ -35,6 +35,7 @@ static func run() -> bool:
 	all_passed = _run_table() and all_passed
 	all_passed = _run_view() and all_passed
 	all_passed = _run_no_em_dash() and all_passed
+	all_passed = _run_every_line_has_every_column() and all_passed
 	_clean()
 	return all_passed
 
@@ -50,6 +51,32 @@ static func _run_no_em_dash() -> bool:
 			if FileAccess.get_file_as_string(path).contains(em_dash):
 				dashed.append(path)
 	return SUPPORT.pins(NAME, [["no shipped translation catalog holds an em-dash", ", ".join(dashed), ""]])
+
+
+## A text that holds a comma is quoted, or it is cut there: every line of every shipped .csv has the columns
+## its header has.
+static func _run_every_line_has_every_column() -> bool:
+	var uneven: PackedStringArray = PackedStringArray()
+	for root: String in ["res://addons/eventsheet", "res://eventsheet_addons"]:
+		for path: String in BEFORE_PUSH.csv_files(root):
+			uneven.append_array(_uneven_lines(path))
+	_write(own_returned, "keys,fr\nOne,Un\nTwo,Deux, trois\nThree\n\"Four, five\",\"Quatre, cinq\"\n")
+	return SUPPORT.pins(NAME, [
+		["every line of a shipped catalog has the columns of its header", uneven, PackedStringArray()],
+		["a line cut at a comma and a line with no second cell are both found", _uneven_lines(own_returned),
+			PackedStringArray(["%s: 3 of 2 columns: Two" % own_returned, "%s: 1 of 2 columns: Three" % own_returned])],
+	])
+
+
+static func _uneven_lines(path: String) -> PackedStringArray:
+	var uneven: PackedStringArray = PackedStringArray()
+	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+	var columns: int = file.get_csv_line().size()
+	while not file.eof_reached():
+		var row: PackedStringArray = file.get_csv_line()
+		if row.size() != columns and not (row.size() == 1 and row[0].is_empty()):
+			uneven.append("%s: %d of %d columns: %s" % [path, row.size(), columns, row[0]])
+	return uneven
 
 
 static func _run_folders() -> bool:
