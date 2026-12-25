@@ -116,7 +116,11 @@ and a jump becomes a link only if the flight comes down over the landing cell. S
 tile climb that a 2.5 tile jump cannot make is not a link, and a hop off the end of a platform
 that the old coarse test refused (it clipped the corner) is one. A jump the early release of a
 variable jump would cut short is flown holding the button the whole way, so reach is kept
-where the drive can still make it. A jump whose flight scrapes a wall or a ceiling is kept only
+where the drive can still make it. Double jumps and coyote jumps are flown the same way: a double
+jump presses again the moment the first arc stops rising, and a coyote jump first runs off the
+ledge for 0.8 of the coyote window (less for a long window) and leaps from there. Neither is let
+go early, a double jump takes a running start when it needs one, and a solid cell in its way drops
+the link unless it is the wall of the ledge being climbed. A jump whose flight scrapes a wall or a ceiling is kept only
 if the coarse test allows it, and costs a little more than a clean one, so the router takes the
 clean way up when there is one. A Jump Height Override or Jump Distance Override (Set Movement
 Limit) is believed instead, with the old box.
@@ -188,7 +192,7 @@ taken when there is one.
 **Link kinds.** Every route is a list of waypoints, and each says how it is reached (Waypoint
 Action): `walk`; `jump`; `double_jump` (only built when the movement sibling has `max_jumps` of 2
 or more - the second jump fires at the top of the first); `coyote_jump` (run off a ledge and leap
-half way through the coyote window, for gaps a standing jump cannot clear - only built when the
+late in the coyote window, for gaps a jump from the ledge cannot clear - only built when the
 window is long enough to matter and Ledge Restriction is off); `fall`; `fall_through` (drop
 straight down through a one-way tile - one-way collision polygons are read as jump-through
 platforms you can stand on, jump up through, and drop through; a one-way polygon whose top edge
@@ -212,8 +216,8 @@ as Obstacle Map JSON keeps the new words.
 Strategy re-prices the airborne links. `balanced` (default) uses the built-in weights;
 `shortest` counts raw distance plus a small landing fee per jump, so long leaps win; `safest`
 makes long leaps and deep drops cost more the bigger they are, so chains of short hops win;
-`ground_hugging` puts a heavy fee on every jump and fall, so it walks whenever any walking route
-exists; `no_falling` never descends by jump or fall (Max Traversal Drop raises the allowance);
+`ground_hugging` puts a heavy fee on every jump and fall, which grows with the length of the jump
+and the depth of the drop, so it walks round, or takes two short hops, before one long leap; `no_falling` never descends by jump or fall (Max Traversal Drop raises the allowance);
 `walk_only` never leaves its platform except by portal or moving platform. Max Traversal Drop
 also works alone, with any strategy.
 
@@ -258,6 +262,11 @@ the next level starts empty while the doors survive every agent dying. Links are
 agent that jumps furthest, and each other agent leaves out the jumps it cannot make; separate
 tags are still the faster way for very different jumpers. An empty tag (the default) keeps the
 graph per agent.
+
+**Saved games.** The Save System picks up an agent in its persist group: the settings rows have
+changed, the patrol and its settings, a follow (the node's path from the scene root) and the route
+under way, which is planned again once there is a graph. The graph, portals, hazards and moving
+platforms are not saved: register them On Ready as the game always does.
 
 **Pathfinding plans with straight-down gravity.** The graph, jump arcs, and steering all
 reason in screen x/y with gravity pulling down. PlatformerMovement's `gravity_angle` knob
@@ -334,8 +343,8 @@ they are placed on.
 | Jump Toward | `x`, `y` (float) | A full-strength leap at a point with no route - lunges and pounces. Fires On Jump Toward Launched. |
 | Teleport To | `x`, `y` (float) | Moves the agent without throwing its route away. |
 | Start Patrol / Stop Patrol | `dwell`, `edge_distance` (float) / (none) | Walks the platform end to end, waiting `dwell` seconds at each end, `edge_distance` px back from it. |
-| Find Path To Nearest Ledge | `direction` (`left`/`right`), `distance` (float) | Routes to the nearest edge of its platform, stopping `distance` px short. |
-| Find Path To Node Side | `target` (Node), `side` (`any`/`left`/`right`), `distance` (float) | Routes to a spot beside a node instead of onto it. Fires On Node Side Reached. |
+| Find Path To Nearest Ledge | `direction` (`left`/`right`/`any`), `distance` (float) | Routes to the nearest edge of its platform, stopping `distance` px short (`any`: the nearer side). |
+| Find Path To Node Side | `target` (Node), `side` (`any`/`left`/`right`), `distance` (float) | Routes to a spot beside a node instead of onto it, `distance` px between the two bodies' edges. Fires On Node Side Reached. |
 | Set Crowd Arrivals / Set Multi Agent Avoidance | `enabled` (bool) | Spread arrivals over neighbouring nodes / fan routes away from other agents' cells. |
 | Set Separation Setting | `setting` (`distance`/`cooldown`/`give_up_time`), `value` (float) | Idle separation tuning. |
 | Create Obstacle Map | `width`, `height` (int), `cell_size` (float) | An empty map with no TileMapLayer. |
@@ -411,13 +420,14 @@ they are placed on.
 | Condition | Is Position Hazardous | A world position is inside any hazard. |
 | Condition | Is At Portal / Is Traversing Portal | Held at a portal; moving through a gradual portal. |
 | Condition | Graph Node Exists / Graph Node Exists At / Is Ledge Node | Graph inspection by cell or world position. |
-| Condition | Tile Has State / Tile Has State At | A cell's obstacle state is the given one. |
+| Condition | Tile Has State / Tile Has State At | A cell's obstacle state is the given one (`slope`: any of the four slopes). |
 | Expression | Waypoint Position / Waypoint Cell / Waypoint Action (index) | Any waypoint of the route. |
 | Expression | Path Cost / Path End / Path Target / Path Goal Cell | The route's price, where it really ends, what was asked for, and the goal cell. |
 | Expression | Path Fail Reason / Path Queue Size | Why the last route failed; how many agents wait on the shared budget. |
 | Expression | Distance To Waypoint / Angle To Waypoint | Pixels and degrees to the current waypoint. |
 | Expression | Patrol Direction / Reached Side / Jump Toward Target | -1/1 (0 while dwelling); the side arrived on; the leap's aim. |
-| Expression | Coyote Timer / Estimated Velocity X | Coyote grace left; the speed the route asks for. |
+| Expression | Coyote Timer / Estimated Velocity X | Coyote grace left; the speed the route asks for (the body's own `velocity.x` is the real one). |
+| Expression | Stopping Distance | Pixels the body needs to stop from its present speed (0 when it stops at once). |
 | Expression | Nearby Agent Count (radius) / Nearest Ledge (direction) / Node On Platform (group, which) | Crowd and platform questions; Node On Platform returns the Node. |
 | Expression | Obstacle Map JSON / Obstacle Map Source / Tile State / World To Grid / Grid To World / Grid Size / Grid Tile Size | The obstacle map. |
 | Expression | Graph Node Count / Graph Node Cell / Graph Node Position / Ledge Side / Nearest Graph Node / Nearest Graph Node Cell | Graph inspection. |
@@ -517,6 +527,11 @@ dropdown actions are separate verbs or a word dropdown:
 | Run-up jumps checked by simulating the flight | built into every jump link; Graph Node Connection Run Up, Run Up Jumps |
 | Crushers: danger areas over moving obstacles, waiting at them | Add Crusher From Node, Is Waiting For Crusher |
 | Moving hazard objects cover their whole range | Hazards Cover Travel, Set Hazard Travel, Hazard Area |
+| Any slope in the tile check | the `slope` choice of Tile Has State and Tile Has State At |
+| Nearest ledge: left, right or any | Find Path To Nearest Ledge and Nearest Ledge take `left`, `right` or `any` |
+| Stopping distance | Stopping Distance |
+| Estimated velocity (measured from the change of position) | Estimated Velocity X is what the route asks for; the real speed is the body's `velocity.x` |
+| Max fall distance 0 (no drops) | Max Fall Distance `0` still drops one cell; a negative number means no limit |
 
 The jump simulation here flies one body through empty air with the movement sibling's numbers and
 asks the coarse tile test about walls and ceilings, rather than replaying every tile along the way;
@@ -937,6 +952,11 @@ Debug    -> Enemy | Pathfinding: Tile State  gx, gy
 
 ## Tips and common mistakes
 
+- **Large worlds: build once.** Build Nav Graph once, call Regenerate Region for the part that
+  streams in or changes, and let Build Budget Ms bound what a build costs each frame. The map has no
+  fixed bounds: it is read from where the tiles are.
+- **The fallback driver does not pull an idle body down.** It moves the body only while there is a
+  route. Add Platformer Movement, or apply your own gravity.
 - **A movement sibling is best, not required.** The pathfinder finds the movement pack among
   the host's children (anything with a `move_speed` and a `jump()`), derives jump reach from
   it, and steers it through the standard AI drive seam (`ai_controlled` + `ai_move_axis` -
@@ -1004,9 +1024,9 @@ Debug    -> Enemy | Pathfinding: Tile State  gx, gy
 - **A shared Map Tag shares everything.** Portals, hazards and platforms one agent registers on a
   tag apply to every agent on it - which is the point for a horde, and a surprise for a guard who
   was meant to ignore a door. Give it its own tag (or none).
-- **Coyote links need a real window.** They are built only when half the coyote window (capped by
-  the movement sibling's own coyote time) adds at least a tile of run - the 0.1 s default adds
-  none.
+- **Coyote links need a real window.** They are built only when the run past the ledge (0.8 of the
+  coyote window, capped by the movement sibling's own coyote time) adds at least a tile of reach -
+  the 0.1 s default usually adds none.
 - **Does it work with nav meshes? No - on purpose.** A navmesh describes walkable SURFACES and
   has no concept of a jump, so it cannot express "leap this gap, climb that ledge" - which is
   the whole problem in a side-view platformer. This pack builds its own jump graph from your
