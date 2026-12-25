@@ -145,6 +145,8 @@ static func rows_from_text(text: String) -> Array:
 	var rows: Array = []
 	if EventSheetSnippet.is_snippet_text(text):
 		return EventSheetSnippet.deserialize(text).get("rows", []) as Array
+	if text.strip_edges().is_empty():
+		return rows
 	var converted: EventSheetResource = EventSheetGDScriptImporter.new().import_external_source(text)
 	if converted == null:
 		return rows
@@ -153,6 +155,93 @@ static func rows_from_text(text: String) -> Array:
 			continue
 		rows.append(row)
 	return rows
+
+
+## Every top-level event, the ones inside groups included, in the sheet's order.
+static func top_events(sheet: EventSheetResource) -> Array[EventRow]:
+	var found: Array[EventRow] = []
+	_collect_top_events(sheet.events, found)
+	return found
+
+
+static func _collect_top_events(rows: Array, into: Array[EventRow]) -> void:
+	for row: Variant in rows:
+		if row is EventRow:
+			into.append(row as EventRow)
+		elif row is EventGroup:
+			_collect_top_events(children_of(row as EventGroup) as Array, into)
+
+
+## Which If each Else and Else If continues: {the else row: its If, or null when it has none}. Read the
+## way the compiler writes a chain - top-level events by the function they share, a nested list as it
+## stands, comments looked through, anything else ending the chain, and an Else ending it for good.
+static func else_owners(sheet: EventSheetResource) -> Dictionary:
+	var owners: Dictionary = {}
+	var by_function: Dictionary = {}
+	for event: EventRow in top_events(sheet):
+		(by_function.get_or_add(EventSheetTriggerResolver.get_trigger_key(event), []) as Array).append(event)
+	for key: Variant in by_function:
+		_read_chains(by_function[key] as Array, owners)
+	for function: Variant in sheet.functions:
+		if function is EventFunction:
+			_read_chains((function as EventFunction).events, owners)
+	return owners
+
+
+static func _read_chains(rows: Array, owners: Dictionary) -> void:
+	var open: EventRow = null
+	for row: Variant in rows:
+		if row is CommentRow:
+			continue
+		var event: EventRow = row as EventRow
+		if event == null:
+			open = null
+			continue
+		if event.else_mode == EventRow.ElseMode.NONE:
+			open = event if event.conditions.any(func(condition: ACECondition) -> bool: return condition != null and condition.enabled) else null
+		else:
+			owners[event] = open
+			if event.conditions.is_empty():
+				open = null
+		_read_chains(event.sub_events, owners)
+
+
+## Why an edit is refused for what it does to an Else, or "". An Else left without its If compiles - it
+## just runs every time, or joins the If above - so neither the compiler nor Godot would say a word.
+## `before` is else_owners from before the edit, with `places` naming those rows' addresses then.
+static func else_refusal(before: Dictionary, places: Dictionary, sheet: EventSheetResource) -> String:
+	var after: Dictionary = else_owners(sheet)
+	for row: EventRow in after:
+		var word: String = "Else" if row.conditions.is_empty() else "Else If"
+		if not before.has(row):
+			if after[row] == null:
+				return "An %s needs an If right above it, and there is none there. Nothing was changed." % word
+			continue
+		if before[row] == null or after[row] == before[row]:
+			continue
+		var replaced: bool = after[row] != null and address_of(sheet, before[row]).is_empty() and not places.has(after[row])
+		if not replaced:
+			return "Row %s is the %s of row %s, and this edit would take it away from that If. Edit or delete the %s first (from the last branch up), or replace row %s with edit_row. Nothing was changed." \
+				% [str(places.get(row, "")), word, str(places.get(before[row], "")), word, str(places.get(before[row], ""))]
+	return ""
+
+
+## {row: address} for every event of the sheet, as it is now.
+static func event_places(sheet: EventSheetResource) -> Dictionary:
+	var places: Dictionary = {}
+	_collect_places(sheet.events, "", places)
+	return places
+
+
+static func _collect_places(rows: Array, prefix: String, into: Dictionary) -> void:
+	for index: int in range(rows.size()):
+		var row: Variant = rows[index]
+		var here: String = str(index) if prefix.is_empty() else "%s/%d" % [prefix, index]
+		if row is EventRow:
+			into[row] = here
+		var children: Variant = children_of(row as Object) if row is Object else null
+		if children != null:
+			_collect_places(children as Array, here, into)
 
 
 ## Each row's kind, the way read_sheet names it.

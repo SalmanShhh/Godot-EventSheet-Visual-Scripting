@@ -9,6 +9,7 @@
 # WHERE A SHEET COMES FROM, and where an edit goes. With `live_host` unset (the headless stdio server,
 # CI, the tests) every tool reads the file on disk and every edit writes it: a `.tres` through
 # ResourceSaver, a `.gd` only when the bytes it would write open as a sheet and save back unchanged.
+# Either way the script the edited sheet writes must be one Godot loads, asked before anything changes.
 # With `live_host` set (the running editor answering through its live link) a sheet open in a tab is
 # read as the tab holds it, unsaved edits included, and an edit goes through the dock's own undo
 # funnel - the open tab redraws, the step lands in the editor's history, Ctrl+Z takes it back, and
@@ -19,6 +20,8 @@ extends RefCounted
 
 const PROTOCOL_VERSION := "2024-11-05"
 const ROW_EDITS := preload("res://addons/eventsheet/mcp/mcp_row_edits.gd")
+const STATEMENTS := preload("res://addons/eventsheet/mcp/mcp_statements.gd")
+const LOAD_CHECK := preload("res://addons/eventsheet/mcp/mcp_load_check.gd")
 const SHIPPED_PACKS := preload("res://addons/eventforge/shipped_pack_folders.gd")
 const EVENT_SHEET_EDITOR_PATH := "res://addons/eventforge/editor/event_sheet_editor.gd"
 ## The contract gate behind `verify`, loaded by path when first asked: it reads the migration report,
@@ -26,6 +29,8 @@ const EVENT_SHEET_EDITOR_PATH := "res://addons/eventforge/editor/event_sheet_edi
 const VERIFY_PATH := "res://addons/eventforge/verify.gd"
 ## The public API, for the Doctor - loaded by path for the same reason: it names most of the plugin.
 const API_PATH := "res://addons/eventsheet/api/eventsheets.gd"
+const SAFE_FILE_PATH := "res://addons/eventforge/safe_file.gd"
+const FAILURE_WORDS_PATH := "res://addons/eventforge/failure_words.gd"
 
 ## Off-switch marker. The editor (View ▸ MCP Server) creates/removes this; the stdio server is a
 ## SEPARATE long-lived process, so it re-checks the file live per request rather than caching a
@@ -491,42 +496,132 @@ func _tool_verify(arguments: Dictionary) -> Dictionary:
 ## Inserts rows from snippet text OR plain GDScript (converted through the same lossless lift the
 ## editor's paste uses). With no `parent` they go at the top level; `parent` names an event or a group
 ## by address and they go inside it. `position` is the index among that level's rows (default: the
-## end). dry_run previews the row kinds and writes nothing.
+## end). Bare statements go inside an event, as what it does. dry_run answers what the call would do -
+## the row kinds, and the reason when it would be refused - and writes nothing.
 func _tool_apply_snippet(arguments: Dictionary) -> Dictionary:
 	var path: String = str(arguments.get("path", ""))
-	var rows: Array = ROW_EDITS.rows_from_text(str(arguments.get("text", "")))
-	if rows.is_empty():
-		return {"error": "Nothing to apply: not a snippet and no convertible GDScript rows."}
-	var kinds: Array = ROW_EDITS.kinds_of(rows)
-	if bool(arguments.get("dry_run", false)):
-		if _sheet_for_reading(path) == null:
-			return {"error": "Not an event sheet: %s" % path}
-		return {"dry_run": true, "rows": kinds.size(), "kinds": kinds}
 	var parent: String = str(arguments.get("parent", ""))
 	var position: int = int(arguments.get("position", -1))
-	var outcome: Dictionary = _mutate(path, "Add Rows", func(sheet: EventSheetResource) -> Dictionary:
+	var sent: Dictionary = _sent_text(str(arguments.get("text", "")))
+	if (sent["rows"] as Array).is_empty() and not bool(sent["statements"]):
+		return {"error": "Nothing to apply: not a snippet and no convertible GDScript rows."}
+	var change: Callable = func(sheet: EventSheetResource) -> Dictionary:
+		var target: Dictionary = ROW_EDITS.resolve(sheet, parent)
+		if target.has("error"):
+			return {"error": str(target.get("error"))}
+		var holder: EventRow = target.get("row") as EventRow
+		var placed: Dictionary = _rows_for(sheet, sent, parent, holder)
+		if placed.has("error"):
+			return placed
+		var rows: Array = placed["rows"]
+		var kinds: Array = ROW_EDITS.kinds_of(rows)
+		if bool(placed["in_function"]) and holder != null:
+			STATEMENTS.pour_into(holder, rows, position)
+			return {"applied": kinds.size(), "kinds": kinds, "wrote": sent["wrote"]}
 		var refused: String = ROW_EDITS.insert(sheet, parent, position, rows)
 		if not refused.is_empty():
 			return {"error": refused}
-		return {"applied": kinds.size(), "kinds": kinds})
+		return {"applied": kinds.size(), "kinds": kinds, "functions": sent["functions"]}
+	if bool(arguments.get("dry_run", false)):
+		return _preview(path, change, sent)
+	var outcome: Dictionary = _mutate(path, "Add Rows", change)
 	if not outcome.has("error") and not outcome.has("undo"):
 		outcome["hint"] = "Run compile_sheet to regenerate the script."
 	return outcome
 
 
-## Replaces the row at `row` with the rows `text` converts to (snippet text or GDScript), in place.
+## What an apply_snippet call would do, on a copy: the row kinds, with `refused` when it would not go in.
+func _preview(path: String, change: Callable, sent: Dictionary) -> Dictionary:
+	var sheet: EventSheetResource = _sheet_for_reading(path)
+	if sheet == null:
+		return {"error": "Not an event sheet: %s" % path}
+	var refused: String = script_edit_refusal(path)
+	if refused.is_empty():
+		refused = round_trip_refusal(path)
+	var tried: Dictionary = {}
+	if refused.is_empty():
+		tried = _try(path, sheet, change)
+		refused = str(tried.get("error", ""))
+	var kinds: Array = (tried.get("answer", {}) as Dictionary).get("kinds", ROW_EDITS.kinds_of(sent["rows"] as Array))
+	var preview: Dictionary = {"dry_run": true, "rows": kinds.size(), "kinds": kinds}
+	if not refused.is_empty():
+		preview["refused"] = refused
+	return preview
+
+
+## Replaces the row at `row` with the rows `text` converts to (snippet text or GDScript), in place. For
+## an event, statements - alone, or in the function the event belongs to - keep its trigger and its If /
+## Else If / Else place.
 func _tool_edit_row(arguments: Dictionary) -> Dictionary:
 	var path: String = str(arguments.get("path", ""))
 	var address: String = str(arguments.get("row", ""))
-	var rows: Array = ROW_EDITS.rows_from_text(str(arguments.get("text", "")))
-	if rows.is_empty():
+	var sent: Dictionary = _sent_text(str(arguments.get("text", "")))
+	if (sent["rows"] as Array).is_empty() and not bool(sent["statements"]):
 		return {"error": "Nothing to put in its place: not a snippet and no convertible GDScript rows."}
-	var kinds: Array = ROW_EDITS.kinds_of(rows)
 	return _mutate(path, "Edit Row", func(sheet: EventSheetResource) -> Dictionary:
+		if address.strip_edges().is_empty():
+			return {"error": ROW_EDITS.replace(sheet, address, [sheet])}
+		var target: Dictionary = ROW_EDITS.resolve(sheet, address)
+		if target.has("error"):
+			return {"error": str(target.get("error"))}
+		var placed: Dictionary = _rows_for(sheet, sent, address, target.get("parent") as EventRow)
+		if placed.has("error"):
+			return placed
+		var rows: Array = placed["rows"]
+		if bool(placed["in_function"]) and target.get("row") is EventRow:
+			var edited: Dictionary = STATEMENTS.edit_event(sheet, address, rows)
+			if edited.has("error"):
+				return edited
+			var answer: Dictionary = {"edited": address, "kinds": edited["kinds"], "wrote": sent["wrote"]}
+			if bool(edited["kept_conditions"]):
+				answer["kept"] = "The row keeps its conditions, and these lines are now what it does. To change the conditions too, send the whole if."
+			return answer
+		if bool(placed["in_function"]):
+			for row: Variant in rows:
+				STATEMENTS.place_under(row, null if target.get("parent") is EventRow else STATEMENTS.event_around(sheet, address))
 		var refused: String = ROW_EDITS.replace(sheet, address, rows)
 		if not refused.is_empty():
 			return {"error": refused}
-		return {"edited": address, "kinds": kinds})
+		return {"edited": address, "kinds": ROW_EDITS.kinds_of(rows), "functions": sent["functions"]})
+
+
+## What a call's `text` holds: {"rows": what it converts to on its own, "statements": whether it is bare
+## statements, which only mean something inside an event, "text": it, tidied, "wrote" and "functions":
+## the statements and the function names the edited sheet must end up writing, see _try}.
+func _sent_text(text: String) -> Dictionary:
+	if EventSheetSnippet.is_snippet_text(text):
+		return {"rows": ROW_EDITS.rows_from_text(text), "statements": false, "text": text, "wrote": "", "functions": []}
+	var tidied: String = STATEMENTS.tidy(text)
+	if STATEMENTS.are_statements(tidied):
+		return {"rows": [], "statements": true, "text": tidied, "wrote": tidied, "functions": []}
+	return {"rows": ROW_EDITS.rows_from_text(tidied), "statements": false, "text": tidied, "wrote": "", "functions": STATEMENTS.function_names(tidied)}
+
+
+## The rows a call puts at `address`: {"rows": fresh copies, "in_function": whether they are rows of the
+## function that place is in}, or {"error"}. `inside` is the event they go into, or null. A whole
+## function, a signal and the like cannot go inside an event; the event's own function is read as its body.
+func _rows_for(sheet: EventSheetResource, sent: Dictionary, address: String, inside: EventRow) -> Dictionary:
+	var around: EventRow = STATEMENTS.event_around(sheet, address)
+	if not bool(sent["statements"]) and around != null and not EventSheetSnippet.is_snippet_text(str(sent["text"])):
+		var body: String = STATEMENTS.body_for(str(sent["text"]), around)
+		if not body.is_empty():
+			sent.merge({"statements": true, "text": body, "wrote": body}, true)
+	if bool(sent["statements"]):
+		if around == null:
+			return {"error": STATEMENTS.no_place("the top level of the sheet" if address.strip_edges().is_empty() else "row %s" % address, str(sent["text"]))}
+		if not sent.has("read"):
+			sent["read"] = STATEMENTS.rows_in(sheet, around, str(sent["text"]))
+		var read: Dictionary = sent["read"]
+		return read if read.has("error") else {"rows": _copies(read["rows"] as Array), "in_function": true}
+	var member: String = "" if inside == null or EventSheetSnippet.is_snippet_text(str(sent["text"])) else STATEMENTS.member_line(str(sent["text"]))
+	if not member.is_empty():
+		return {"error": "`%s` belongs to the whole script, so it cannot go inside an event. Send it for the top level, or send only the lines to run here. Nothing was changed." % member}
+	return {"rows": _copies(sent["rows"] as Array), "in_function": false}
+
+
+## `rows` as objects of their own, so an edit tried on a copy of the sheet and then made shares nothing.
+static func _copies(rows: Array) -> Array:
+	return rows.map(func(row: Variant) -> Variant: return (row as Resource).duplicate(true))
 
 
 ## Deletes the row at `row`, with every row under it.
@@ -691,52 +786,111 @@ func _sheet_for_reading(path: String) -> EventSheetResource:
 
 ## Runs `change` (sheet -> {"error"} or the answer) on the sheet at `path` and keeps what it did.
 ##
+## Whatever the sheet, the edit is tried first and kept only when Godot loads the script it leads to and
+## no Else loses its If (see _try). Any gate failing refuses the edit and leaves everything as it was.
+##
 ## In the editor: through the dock's undo funnel, as one step named `label` - the open tab redraws,
 ## Ctrl+Z takes it back, and the file is written when the person saves it.
 ##
-## Headless: on the file. A `.tres` is saved through ResourceSaver. A `.gd` is written only when it is
-## safe to: the file must open as a sheet and save back byte for byte BEFORE the edit (otherwise
-## rows the edit never touched could come out different), the edited sheet must compile, and the
-## bytes about to be written must themselves open and save back unchanged. Any of those failing
-## refuses the edit and leaves the file exactly as it was.
+## Headless: on the file. A `.tres` is saved through ResourceSaver. A `.gd` is written only when it also
+## opens as a sheet and saves back byte for byte before the edit, or rows the edit never touched could
+## come out different.
 func _mutate(path: String, label: String, change: Callable) -> Dictionary:
+	if live_host == null and path.get_extension() not in ["gd", "tres"]:
+		return {"error": "Not an event sheet: %s (a .tres sheet or a .gd script)." % path}
+	if live_host == null and not FileAccess.file_exists(path):
+		return {"error": "Not an event sheet: %s" % path}
+	var refused: String = script_edit_refusal(path)
+	if refused.is_empty():
+		refused = round_trip_refusal(path)
+	if not refused.is_empty():
+		return {"error": refused}
+	var sheet: EventSheetResource = _live_sheet(path) if live_host != null else _load_sheet(path)
+	if sheet == null:
+		return {"error": "%s is not open in the editor." % path if live_host != null else "Not an event sheet: %s" % path}
+	var tried: Dictionary = _try(path, sheet, change)
+	if tried.has("error"):
+		return {"error": tried["error"]}
+	var outcome: Dictionary = tried["answer"]
 	if live_host != null:
-		# The tab is edited and the person's next save writes it, so a `.gd` must pass the same gates
-		# the file path does first: not mid-merge, not marked to stay code, and saving back byte for
-		# byte, or that save would change lines the edit never touched.
-		var refused: String = script_edit_refusal(path)
-		if refused.is_empty():
-			refused = round_trip_refusal(path)
-		if not refused.is_empty():
-			return {"error": refused}
-		var answer: Dictionary = {}
-		var done: Dictionary = live_host.call("edit_sheet", path, label, func(sheet: EventSheetResource) -> bool:
-			answer.merge(change.call(sheet) as Dictionary, true)
-			return not answer.has("error"))
-		if answer.has("error"):
-			return answer
+		var done: Dictionary = live_host.call("edit_sheet", path, label, func(open_sheet: EventSheetResource) -> bool:
+			return not change.call(open_sheet).has("error"))
 		if done.has("error"):
 			return done
-		answer["where"] = "editor"
-		answer["undo"] = label
-		answer["saved"] = false
-		return answer
-	if path.ends_with(".gd"):
-		return _mutate_script(path, change)
-	if not path.ends_with(".tres"):
-		return {"error": "Not an event sheet: %s (a .tres sheet or a .gd script)." % path}
-	var sheet: EventSheetResource = _load_sheet(path)
-	if sheet == null:
-		return {"error": "Not an event sheet: %s" % path}
-	var outcome: Dictionary = change.call(sheet)
-	if outcome.has("error"):
+		outcome.merge({"where": "editor", "undo": label, "saved": false}, true)
 		return outcome
 	EventSheetBackups.backup_sheet(path)
-	var save_error: Error = ResourceSaver.save(sheet, path)
-	if save_error != OK:
-		return {"error": load("res://addons/eventforge/failure_words.gd").save_failed(path, save_error)}
+	if path.ends_with(".gd"):
+		var files: GDScript = load(SAFE_FILE_PATH)
+		var bytes: PackedByteArray = files.text_bytes(str(tried["text"]), bool(sheet.file_layout.get("bom", false)))
+		var written: int = files.write(path, bytes)
+		if written != files.WRITTEN:
+			return {"error": load(FAILURE_WORDS_PATH).write_failed(path, written == files.DAMAGED)}
+	else:
+		# The sheet that was loaded, not the copy: its rows keep the ids the file knows them by.
+		change.call(sheet)
+		var save_error: Error = ResourceSaver.save(sheet, path)
+		if save_error != OK:
+			return {"error": load(FAILURE_WORDS_PATH).save_failed(path, save_error)}
 	outcome["saved"] = true
 	return outcome
+
+
+## Makes `change` on a copy of `sheet` and asks every gate about the result, writing nothing:
+## {"answer", "text": the script it writes} or {"error"}.
+##
+## A sheet whose script Godot already refused before the edit is held to the other gates only, and the
+## answer says so in `loads` and `note`: it may be the very thing being repaired.
+func _try(path: String, sheet: EventSheetResource, change: Callable) -> Dictionary:
+	var is_script: bool = not sheet.external_source_path.is_empty()
+	var before: Dictionary = EventSheetCompiler.echo(sheet)
+	var trial: EventSheetResource = sheet.duplicate(true)
+	if live_host != null and is_script:
+		# The dock writes a sheet in the newer spelling from its first edit on, so that is what is asked about.
+		trial.typed_node_variables = true
+	var owners: Dictionary = ROW_EDITS.else_owners(trial)
+	var places: Dictionary = ROW_EDITS.event_places(trial)
+	var answer: Dictionary = change.call(trial)
+	if answer.has("error"):
+		return answer
+	var lines_sent: String = str(answer.get("wrote", ""))
+	var functions_sent: Array = answer.get("functions", [])
+	answer.erase("wrote")
+	answer.erase("functions")
+	var lost_else: String = ROW_EDITS.else_refusal(owners, places, trial)
+	if not lost_else.is_empty():
+		return {"error": lost_else}
+	var emitted: Dictionary = EventSheetCompiler.echo(trial)
+	if not bool(emitted.get("success", false)) and (is_script or bool(before.get("success", false))):
+		return {"error": "The edited sheet does not compile, so nothing was written: %s" % "; ".join(PackedStringArray(emitted.get("errors", [])))}
+	var text: String = str(emitted.get("output", ""))
+	if is_script:
+		var reopened: EventSheetResource = EventSheetGDScriptImporter.new().import_external_source(text, true, path)
+		if reopened == null:
+			return {"error": "The edited file would not open as a sheet again, so nothing was written."}
+		reopened.external_source_path = path
+		if str(EventSheetCompiler.echo(reopened).get("output", "")) != text:
+			return {"error": "The edited file would not save back byte for byte, so nothing was written."}
+	var lost: String = STATEMENTS.lost_line(lines_sent, text)
+	if not lost.is_empty():
+		return {"error": "No row here would write the line `%s`, so nothing was changed. Send the whole function instead." % lost}
+	for function_name: String in functions_sent:
+		if not text.contains("func %s(" % function_name):
+			return {"error": "The function %s would not be written: it is not one this edit can add. Nothing was changed." % function_name}
+	var script_path: String = path if is_script else EventSheetCompiler._resolve_output_path(sheet, "")
+	var before_text: String = str(before.get("output", ""))
+	var problems: Array = LOAD_CHECK.ask(script_path, [text, before_text])
+	if problems.is_empty():
+		return {"error": "Godot could not be asked whether the edited script loads, so nothing was changed. Try again."}
+	var now: String = LOAD_CHECK.words(problems[0] as Array, script_path, text)
+	var then: String = LOAD_CHECK.words(problems[1] as Array, script_path, before_text)
+	if not now.is_empty() and then.is_empty():
+		return {"error": "%s would not load in Godot with this edit, so nothing was changed. In the script it would write, %s" % [path, now]}
+	answer["loads"] = now.is_empty()
+	if not then.is_empty():
+		answer["note"] = "Godot did not load this script before the edit either (%s), so the edit was not refused for that. %s" \
+			% [then, "It loads now." if now.is_empty() else ("It still does not load." if now == then else "It still does not load: %s." % now)]
+	return {"answer": answer, "text": text}
 
 
 ## Why a `.gd` is never edited as a sheet, or "": a file a merge has not finished with is not
@@ -749,6 +903,8 @@ static func script_edit_refusal(path: String) -> String:
 		return "%s still holds merge conflict markers - finish the merge before editing it." % path
 	if EventSheetInteropDoctor.stays_code(path):
 		return "%s is marked to stay code, so it is not edited as a sheet." % path
+	if load(SAFE_FILE_PATH).is_foreign_text(path):
+		return load(FAILURE_WORDS_PATH).not_utf8(path)
 	return ""
 
 
@@ -765,41 +921,6 @@ static func round_trip_refusal(path: String) -> String:
 	if str(EventSheetCompiler.echo(sheet).get("output", "")) != source:
 		return "%s does not save back byte for byte as a sheet, so editing it here could change lines the edit never touched. Nothing was written." % path
 	return ""
-
-
-func _mutate_script(path: String, change: Callable) -> Dictionary:
-	if not FileAccess.file_exists(path):
-		return {"error": "Not an event sheet: %s" % path}
-	var refused: String = script_edit_refusal(path)
-	if refused.is_empty():
-		refused = round_trip_refusal(path)
-	if not refused.is_empty():
-		return {"error": refused}
-	var sheet: EventSheetResource = EventSheetGDScriptImporter.new().import_external_source(FileAccess.get_file_as_string(path), true, path)
-	if sheet == null:
-		return {"error": "%s does not open as a sheet." % path}
-	sheet.external_source_path = path
-	var outcome: Dictionary = change.call(sheet)
-	if outcome.has("error"):
-		return outcome
-	var emitted: Dictionary = EventSheetCompiler.echo(sheet)
-	if not bool(emitted.get("success", false)):
-		return {"error": "The edited sheet does not compile, so nothing was written: %s" % "; ".join(PackedStringArray(emitted.get("errors", [])))}
-	var written: String = str(emitted.get("output", ""))
-	var reopened: EventSheetResource = EventSheetGDScriptImporter.new().import_external_source(written, true, path)
-	if reopened == null:
-		return {"error": "The edited file would not open as a sheet again, so nothing was written."}
-	reopened.external_source_path = path
-	if str(EventSheetCompiler.echo(reopened).get("output", "")) != written:
-		return {"error": "The edited file would not save back byte for byte, so nothing was written."}
-	EventSheetBackups.backup_sheet(path)
-	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-	if file == null:
-		return {"error": load("res://addons/eventforge/failure_words.gd").save_failed(path, FileAccess.get_open_error())}
-	file.store_string(written)
-	file.close()
-	outcome["saved"] = true
-	return outcome
 
 
 ## Loads a sheet from a .tres resource or any .gd file, off disk.
@@ -855,17 +976,17 @@ func _tool_descriptors() -> Array:
 		},
 		{
 			"name": "apply_snippet",
-			"description": "Insert rows into a sheet (.tres or .gd) from EventSheet snippet text OR plain GDScript (auto-converted to events/variables/comments). Top level by default; parent + position insert inside an event or group. Set dry_run=true to preview. A .gd file is written only if it saves back byte for byte; in the editor the edit is one undo step in the open tab.",
+			"description": "Insert rows into a sheet (.tres or .gd) from EventSheet snippet text OR plain GDScript (auto-converted to events/variables/comments). Top level by default; parent + position insert inside an event or group. Bare statements (health = 9) need an event as parent, or a function around them. Set dry_run=true to preview, with the reason under refused when it would not go in. Nothing is changed if Godot would not load the result, and a .gd file is written only if it saves back byte for byte; in the editor the edit is one undo step in the open tab.",
 			"inputSchema": {"type": "object", "properties": {"path": path_property, "text": {"type": "string"}, "parent": parent_property, "position": position_property, "dry_run": {"type": "boolean"}}, "required": ["path", "text"]}
 		},
 		{
 			"name": "edit_row",
-			"description": "Replace one row with the rows that snippet text or GDScript converts to, in the same place.",
+			"description": "Replace one row with the rows that snippet text or GDScript converts to, in the same place. An event keeps its trigger and its If / Else If / Else place: send one if (or if/elif/else, or a loop) to replace its conditions and what it does, or plain statements to replace only what it does. Nothing is changed if Godot would not load the result.",
 			"inputSchema": {"type": "object", "properties": {"path": path_property, "row": row_property, "text": {"type": "string"}}, "required": ["path", "row", "text"]}
 		},
 		{
 			"name": "delete_row",
-			"description": "Delete one row and every row under it.",
+			"description": "Delete one row and every row under it. Refused when an Else would be left without its If, or Godot would not load the result.",
 			"inputSchema": {"type": "object", "properties": {"path": path_property, "row": row_property}, "required": ["path", "row"]}
 		},
 		{

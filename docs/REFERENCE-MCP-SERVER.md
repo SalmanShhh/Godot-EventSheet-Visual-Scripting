@@ -72,9 +72,9 @@ Every tool that takes a `path` accepts a `.tres` sheet or a `.gd` script.
 | `list_aces {query?}` | The full ACE vocabulary - builtins **plus zero-config addons** - with categories, codegen templates, and param hints. |
 | `compile_sheet {path, write_output?}` | Compiles a sheet. **Dry-run by default** (returns the generated GDScript without touching files; with the editor open it compiles the tab as it is); `write_output: true` compiles the file to its real output. |
 | `lint_block {code, in_flow?, sheet_path?}` | Compile-checks GDScript against a sheet's context (its variables, enums, host class). |
-| `apply_snippet {path, text, parent?, position?, dry_run?}` | Inserts rows from EventSheet snippet text **or plain GDScript** (auto-converted through the same lossless lift pipeline the editor's paste uses). At the end of the top level by default; `parent` (an event or group address) puts them inside it, and `position` is the index among that level's rows. |
-| `edit_row {path, row, text}` | Replaces one row with the rows `text` converts to (snippet text or GDScript), in the same place. |
-| `delete_row {path, row}` | Deletes one row and every row under it. |
+| `apply_snippet {path, text, parent?, position?, dry_run?}` | Inserts rows from EventSheet snippet text **or plain GDScript** (auto-converted through the same lossless lift pipeline the editor's paste uses). At the end of the top level by default; `parent` (an event or group address) puts them inside it, and `position` is the index among that level's rows. Bare statements such as `health += 1` go inside an event (`parent`), after what it already does; at the top level they are refused, because nothing would run them. With `dry_run: true` nothing is written, and `refused` gives the reason when the rows would not go in. |
+| `edit_row {path, row, text}` | Replaces one row with the rows `text` converts to (snippet text or GDScript), in the same place. An event keeps its trigger and its If / Else If / Else place - see **Editing an event** below. |
+| `delete_row {path, row}` | Deletes one row and every row under it. An If whose Else or Else If follows is refused: delete the branches first, from the last one up. |
 | `comment {path, text, row?, parent?, position?}` | Adds a comment row (placed like `apply_snippet`), or with `row`, rewrites that comment's text. |
 | `variable_properties {path, name, set?}` | Reads a variable's export options - `exported`, `export_hint` (an annotation such as `@export_range(0, 10)`), `options` (a combo's values), `attributes` (Inspector group, subgroup, range, tooltip and the rest) and `description`. `set` changes any of those fields. A `.gd` sheet's variables are rows; a `.tres` sheet's variable table is answered too. |
 | `rename {path, from, to}` | Renames a variable or function across the sheet - its declaration and every place the sheet names it. A name already taken is refused. |
@@ -83,6 +83,14 @@ Every tool that takes a `path` accepts a `.tres` sheet or a `.gd` script.
 | `run_doctor` | The Project Doctor health audit over every sheet: stale generated outputs, compile failures, debug residue, wiring gaps, vocabulary hygiene - plus any pack-registered checks. Returns findings (`{severity, check, path, message}`) and error/warning/info counts. Read-only. |
 
 **Row addresses.** A row is named by the indices from the top of the sheet down to it, joined with `/`: `"3"` is the fourth top-level row, and `"3/0"` is the first row inside it (an event's first sub-event, or a group's first child). The empty address is the sheet itself. An address is a place, not a handle - inserting or deleting a row above another moves it - so read the sheet again after a structural edit.
+
+**Editing an event.** `edit_row` on an event takes plain statements, without the function around them:
+
+- One `if` with what is under it (or one loop) replaces the event's conditions and what it does. Sent for an Else If, it stays the Else If.
+- Any other statements replace only what the event does. Its conditions stay, and the answer says so under `kept`.
+- Text that opens with `elif` or `else:` becomes that branch of the If above.
+
+**When an edit is refused.** Every editing tool tries the edit first and asks Godot whether the script it leads to loads. If it does not, nothing is changed, and the answer names the line and Godot's reason. A script that already did not load can still be edited: the answer then has `loads: false` and a `note` that says why.
 
 **Where an edit goes.** With the editor open, an edit goes into the open tab (the sheet is opened in a tab first if it was not) as one undo step, unsaved; the answer says `where: "editor"` and names the `undo` step. Without the editor, it is written to the file (`saved: true`): a `.tres` through Godot's resource saver, a `.gd` only when it is safe to - see [Safety Model](#7-safety-model).
 
@@ -129,11 +137,12 @@ It works by toggling a **marker file** (`user://eventsheets_mcp_disabled`) that 
 
 - Read tools never write anything; `compile_sheet` only writes when explicitly asked.
 - The editing tools are `apply_snippet`, `edit_row`, `delete_row`, `comment`, `variable_properties` and `rename`. With the editor open they change the open tab only, as undoable unsaved edits.
+- With the editor open or closed, an edit is kept only when Godot loads the script it leads to and no Else is left without its If. The check runs in a second Godot for a moment, so it touches neither your open scripts nor the Output panel, and starts none of your autoloads.
 - Without the editor, a `.gd` is written only when every one of these holds, and otherwise the file is left exactly as it was and the answer says why:
   - the file opens as a sheet and saves back **byte for byte** before the edit, so rows the edit never touched cannot come out different;
   - the edited sheet compiles;
   - the bytes about to be written open as a sheet and save back byte for byte themselves.
-- A `.gd` still holding merge conflict markers, or marked to stay code, is never edited.
+- A `.gd` still holding merge conflict markers, marked to stay code, or not saved as UTF-8 text is never edited.
 - Every file write keeps the previous bytes in the backup ring first (Tools → Sheet Backups…).
 - The server only sees the project it was launched with (`--path`), and the editor link answers only on `127.0.0.1`, to a caller holding the key in the project's user folder.
 
@@ -143,6 +152,8 @@ It works by toggling a **marker file** (`user://eventsheets_mcp_disabled`) that 
 
 - `addons/eventsheet/mcp/mcp_server.gd` - transport-free protocol core (`handle_message(Dictionary) -> Variant`), fully covered by `tests/mcp_server_test.gd`.
 - `addons/eventsheet/mcp/mcp_row_edits.gd` - row addresses, and the insert / replace / delete edits on a sheet.
+- `addons/eventsheet/mcp/mcp_statements.gd` - reads bare statements as the rows of the event they are sent for.
+- `addons/eventsheet/mcp/mcp_load_check.gd` and `run_load_check.gd` - ask a second Godot whether a script text loads, before it is written.
 - `addons/eventsheet/mcp/mcp_live_link.gd` - the editor's link: the same core served on `127.0.0.1`, reading open tabs and editing through the dock's undo funnel.
 - `addons/eventsheet/mcp/run_mcp_server.gd` - the stdio loop (newline-delimited JSON-RPC, per the MCP stdio transport); relays to the editor when it answers, else serves the files.
 - The ACE registry is bootstrapped exactly like the editor (builtin descriptors + the zero-config addon scan), so `list_aces` always matches what the picker shows.
@@ -163,6 +174,7 @@ It works by toggling a **marker file** (`user://eventsheets_mcp_disabled`) that 
 - **Read the sheet again after a structural edit.** Row addresses are places: an insert or delete above a row moves it.
 - **With the editor open, edits are unsaved until you save.** The assistant's change waits in the tab like your own; save it, or Ctrl+Z it.
 - **A `.gd` that does not save back byte for byte is refused, not "fixed".** Run `verify` on it to see why, then open it in the editor and save it there first.
+- **Send statements for an event, functions for the sheet.** `health = 9` needs an event to stand in: use `edit_row` on it, or `apply_snippet` with it as `parent`.
 - **`compile_sheet` writes nothing unless you say so.** Dry-run is the default; pass `write_output: true` deliberately.
 - **Preview before applying.** `apply_snippet {dry_run: true}` reports the row kinds a snippet would add without touching the file - use it as the review step in a generation loop.
 - **The off switch works without a reconnect.** The server re-checks the marker file on each request, so the dock checkbox takes effect immediately - but the marker is per-machine and not committed, so teammates gate their own machines.

@@ -6,6 +6,13 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Fixed: an AI assistant's edit can no longer leave a script Godot does not load
+
+- Every editing tool of the MCP server now asks Godot whether the script an edit leads to loads, before anything is written or a tab changes. If it does not, nothing is changed and the answer names the line and the reason. A script that already did not load can still be edited, and the answer says so.
+- Plain statements sent for an event (`health = 9`, `if health > 4:`) become that event's own rows. The event keeps its trigger and its If, Else If or Else place. They used to be written outside every function.
+- Deleting an If, or putting a row between it and its Else, is refused while an Else or Else If hangs on it. The Else used to run every time, or to join the If above.
+- A file with a byte order mark keeps it, and a file that is not UTF-8 text is left alone.
+
 ### Changed: a plain Words window and a plain Docs Housekeeping
 
 - Words is one list of meanings beside what the sheet says, in the words in use now. Use picks Godot, Familiar or Event-sheet-editor words; a cell opens the offered words or Custom; a changed row has a revert arrow; Reset All asks first. The preview is gone, the sheet behind the window changes at once.

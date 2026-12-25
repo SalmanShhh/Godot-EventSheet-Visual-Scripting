@@ -51,9 +51,9 @@ static func _whole_sheet_compiles(sheet: EventSheetResource) -> bool:
 	var output: String = str(EventSheetCompiler.echo(sheet).get("output", ""))
 	if output.strip_edges().is_empty():
 		return false
-	var probe: GDScript = GDScript.new()
-	probe.source_code = RegEx.create_from_string("(?m)^class_name\\s.*$").sub(output, "", true)
-	return probe.reload(true) == OK
+	# Asked quietly: a script that hands itself to another class does not load without its own path, and
+	# the rows are then checked one by one, so nothing said here is about the reader's work.
+	return EventSheetGDScriptLint.quietly_loads(RegEx.create_from_string("(?m)^class_name\\s.*$").sub(output, "", true))
 
 
 static func _scan_entries(entries: Array, sheet: EventSheetResource, registry: EventSheetACERegistry, diagnostics: Array) -> void:
