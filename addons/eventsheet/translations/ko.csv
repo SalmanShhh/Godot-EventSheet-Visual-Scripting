@@ -12189,3 +12189,4 @@ The event now runs On Physics Process.,이제 이 이벤트는 On Physics Proces
 "This moves a body on every frame, out of step with physics, so it can stutter against walls: run the event On Physics Process.",이것은 물리 주기와 맞지 않게 매 프레임 몸체를 움직여 벽에서 떨릴 수 있습니다. 이벤트를 On Physics Process에서 실행하세요.
 "This sound is not heard, because Queue Free removes the node that is playing it: put a Wait as long as the sound before Queue Free.",이 소리는 들리지 않습니다. Queue Free가 소리를 재생하는 노드를 없애기 때문입니다. Queue Free 앞에 소리 길이만큼 Wait를 넣으세요.
 Check %s: hand-written code still uses %s there and was not changed.,"%s 파일을 확인하세요. 직접 작성한 코드가 아직 %s 이름을 사용하며, 바꾸지 않았습니다."
+The script would not load that way. Nothing was changed.,그렇게 하면 스크립트를 불러올 수 없습니다. 아무것도 바꾸지 않았습니다.

@@ -12189,3 +12189,4 @@ The event now runs On Physics Process.,このイベントは On Physics Process 
 "This moves a body on every frame, out of step with physics, so it can stutter against walls: run the event On Physics Process.",これは物理の刻みと合わずに毎フレーム本体を動かすため、壁際でがたつくことがあります。イベントを On Physics Process で実行してください。
 "This sound is not heard, because Queue Free removes the node that is playing it: put a Wait as long as the sound before Queue Free.",この音は聞こえません。Queue Free が音を再生しているノードを削除するためです。Queue Free の前に、音の長さだけ Wait を置いてください。
 Check %s: hand-written code still uses %s there and was not changed.,%s を確認してください。手書きのコードがまだ %s を使っていますが、変更していません。
+The script would not load that way. Nothing was changed.,そうするとスクリプトを読み込めなくなります。何も変更していません。

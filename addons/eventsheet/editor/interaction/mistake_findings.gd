@@ -159,6 +159,9 @@ static var _group_scan_scope: PackedStringArray = PackedStringArray()
 ## script path -> the scene facts that script's sheet is judged against, held for the session.
 static var _scene_cache: Dictionary = {}
 
+## "script|handler" -> whether a scene or a script outside it calls the handler (see unrun_findings.gd), for the session.
+static var held_outside: Dictionary = {}
+
 
 ## Drops everything held. The editor calls this when the filesystem changes; tests call it between
 ## fixtures so one project's groups cannot answer for the next one's.
@@ -166,6 +169,7 @@ static func clear_cache() -> void:
 	_project_groups.clear()
 	_project_groups_built = false
 	_scene_cache.clear()
+	held_outside.clear()
 	EventSheetTypeCheck.forget_lines()
 
 
@@ -444,7 +448,7 @@ static func _collect_declarations(items: Array, walk: Dictionary) -> void:
 			var variable: LocalVariable = item as LocalVariable
 			(walk["sheet_variables"] as Dictionary)[variable.name.strip_edges()] = variable.type_name
 			var written: String = str(variable.default_value)
-			if written.contains("res://"):
+			if written.contains("res://") or (variable.onready and (written.contains("$") or written.contains("%") or written.contains("get_node("))):
 				(walk["variable_rows"] as Array).append({"variable": variable, "block": null, "text": written})
 		elif item is CustomBlockRow:
 			# `const COIN := preload("res://scenes/coin.tscn")` lifts to a preload block.
@@ -678,13 +682,14 @@ static func scene_facts(script_path: String) -> Dictionary:
 	var facts: Dictionary = {"known": false, "scenes": [] as Array[String], "tables": []}
 	var withheld: int = EventSheetSceneConnections.withheld_count
 	var scenes: PackedStringArray = EventSheetSceneReplication.scenes_using(script_path)
-	var host: String = str(EventSheetSceneReplication.host_node(script_path).get("node_path", "."))
 	for scene_path: String in scenes:
-		var table: Dictionary = _scene_table(scene_path, host)
-		if table.is_empty():
-			continue
-		(facts["scenes"] as Array).append(scene_path)
-		(facts["tables"] as Array).append(table)
+		# Each scene is read from its own node for the script, and a scene that puts it on several from each (the
+		# first eight): what one of them has is not missing.
+		var hosts: Array = EventSheetSceneConnections.nodes_of_scene(scene_path).filter(func(node: Dictionary) -> bool:
+			return str(node.get("script_path", "")) == script_path)
+		for node: Dictionary in hosts.slice(0, 8):
+			(facts["scenes"] as Array).append(scene_path)
+			(facts["tables"] as Array).append(_scene_table(scene_path, str(node.get("path", ""))))
 	facts["known"] = not (facts["tables"] as Array).is_empty()
 	# Asked while the first read of the project's scenes is still going, the answer is "not yet": kept, it
 	# would stand for the whole session, and a node gone since last time would never be reported.
@@ -742,7 +747,8 @@ static func _scene_table(scene_path: String, host: String) -> Dictionary:
 ## True when a `$Path` / `%Name` is certainly NOT in this scene: the node is not there, no ancestor of
 ## it is an instanced scene (whose inside this file cannot see), and the scene is not inherited.
 static func _node_missing(table: Dictionary, reference: String) -> bool:
-	if bool(table.get("inherited", false)):
+	# A script on an instanced scene has the nodes inside it as its own, and this file does not list them.
+	if bool(table.get("inherited", false)) or (table["instanced"] as PackedStringArray).has("."):
 		return false
 	if reference.begins_with("%"):
 		return not (table["unique"] as Dictionary).has(reference.substr(1))

@@ -34,6 +34,10 @@ static var _step_regex: RegEx = null
 static var _slide_regex: RegEx = null
 static var _quoted_regex: RegEx = null
 
+## How many project files the question "does anything outside call it" has read, for the tests: asked again with
+## nothing changed on disk, it reads none.
+static var files_read: int = 0
+
 
 ## The three rules over a sheet already read (`walk` and `rows` are the mistake checks' own).
 static func findings(sheet: EventSheetResource, own_path: String, walk: Dictionary,
@@ -41,7 +45,7 @@ static func findings(sheet: EventSheetResource, own_path: String, walk: Dictiona
 	var found: Array[Dictionary] = []
 	_dead_touch_handlers(sheet, own_path, walk, found)
 	_bodies_moved_every_frame(sheet, walk, rows, found)
-	_sounds_cut_off(rows, found)
+	_sounds_cut_off(sheet, rows, found)
 	return found
 
 
@@ -145,7 +149,8 @@ static func _named_in_file(function_name: String, own_path: String, walk: Dictio
 		pieces.append(str(event_row.get_meta("__source_connect_line", "")))
 	if not own_path.is_empty() and FileAccess.file_exists(own_path):
 		pieces.append(FileAccess.get_file_as_string(own_path))
-	var mention: RegEx = RegEx.create_from_string("(?<!func )(?<![\\w])%s(?![\\w])" % function_name)
+	# A name put together while the game runs (`"_on_" + sig`, `"_on_%s" % sig`) may be this one.
+	var mention: RegEx = RegEx.create_from_string("(?<!func )(?<![\\w])%s(?![\\w])|[\"']_on_(?:[\"']\\s*\\+|%%s)" % function_name)
 	return mention.search(EventSheetMistakeFindings.strip_comments("\n".join(pieces))) != null
 
 
@@ -168,7 +173,13 @@ static func _wired_from_outside(own_path: String, signal_name: String, function_
 			var node_class: String = str(node.get("type", ""))
 			if node_class.is_empty() or (ClassDB.class_exists(node_class) and ClassDB.class_has_signal(node_class, signal_name)):
 				return true
-	return _wired_by_a_holding_scene(scenes, function_name) or _named_by_another_script(own_path, function_name)
+	# The two that read the project's files are answered once and kept until the filesystem changes: the canvas asks
+	# again on every edit.
+	var held: Dictionary = EventSheetMistakeFindings.held_outside
+	var key: String = "%s|%s" % [own_path, function_name]
+	if not held.has(key):
+		held[key] = _wired_by_a_holding_scene(scenes, function_name) or _named_by_another_script(own_path, function_name)
+	return held[key]
 
 
 ## A scene that instances one of the script's scenes can wire the handler from outside it.
@@ -186,6 +197,7 @@ static func _wired_by_a_holding_scene(scenes: PackedStringArray, function_name: 
 			if held.has(scene_path):
 				continue
 			var text: String = FileAccess.get_file_as_string(scene_path)
+			files_read += 1
 			for inner: Variant in held.keys():
 				if text.contains("path=\"%s\"" % str(inner)):
 					if text.contains(method):
@@ -196,24 +208,28 @@ static func _wired_by_a_holding_scene(scenes: PackedStringArray, function_name: 
 	return false
 
 
-## Another script that connects it (`player._on_body_entered`, `Callable(player, "_on_body_entered")`), or one
-## built on this script, which may connect what it inherits.
+## Another script that connects or calls it on something other than itself (`player._on_body_entered`,
+## `get_parent()._on_body_entered`, `Callable(player, "_on_body_entered")`, `call_group("players", "_on_body_entered")`),
+## or one built on this script, which may connect what it inherits.
 static func _named_by_another_script(own_path: String, function_name: String) -> bool:
 	var class_line: RegEx = RegEx.create_from_string("(?m)^class_name\\s+(?<name>\\w+)")
 	var own_class: RegExMatch = class_line.search(FileAccess.get_file_as_string(own_path))
 	var built_on: PackedStringArray = PackedStringArray(["extends \"%s\"" % own_path])
 	if own_class != null:
 		built_on.append("extends %s" % own_class.get_string("name"))
-	# `player._on_body_entered` or `Callable(player, "_on_body_entered")`: an object other than the speaker.
-	var named: RegEx = RegEx.create_from_string("(?<![\\w\"'])(?!self\\.)[A-Za-z_$%%][\\w$%%/]*\\.%s(?![\\w])|Callable\\(\\s*(?!self\\b)[^,()\"]+,\\s*&?\"%s\"" % [function_name, function_name])
+	# The other script speaking of its own handler, taken out before the name is looked for.
+	var of_itself: RegEx = RegEx.create_from_string("(?<![\\w.)\\]\"'])(?:self\\.)?(?:call|callv|call_deferred|has_method)\\(\\s*&?[\"']%s[\"']|\\bCallable\\(\\s*self\\s*,\\s*&?[\"'](?:%s[\"']|_on_)|(?<!\\.)\\b(?:self|super)\\.%s\\b" % [function_name, function_name, function_name])
+	var named: RegEx = RegEx.create_from_string("\\.%s(?!\\w)|\\b(?:Callable|call|callv|call_deferred|call_group|call_group_flags|connect|has_method|rpc|rpc_id)\\([\\s\\S]{0,200}?[\"'](?:%s[\"']|_on_(?:[\"']\\s*\\+|%%s))" % [function_name, function_name])
 	for script_path: String in preload("res://addons/eventforge/project_files.gd").all_scripts():
 		if script_path == own_path:
 			continue
 		var source: String = FileAccess.get_file_as_string(script_path)
+		files_read += 1
 		for words: String in built_on:
 			if source.contains(words):
 				return true
-		if source.contains(function_name) and named.search(EventSheetMistakeFindings.strip_comments(source)) != null:
+		if (source.contains(function_name) or source.contains("\"_on_\"") or source.contains("\"_on_%s")) \
+				and named.search(of_itself.sub(EventSheetMistakeFindings.strip_comments(source), "", true)) != null:
 			return true
 	return false
 
@@ -253,20 +269,55 @@ static func missing_written_paths(walk: Dictionary, rows: Array[Dictionary], sce
 		for source: String in sources:
 			lines.append(line)
 			asked.append({"path": source, "context": {}, "event": event_row})
+	for entry: Variant in walk["variable_rows"]:
+		var variable: LocalVariable = (entry as Dictionary)["variable"] as LocalVariable
+		if variable == null:
+			continue
+		var written: String = str((entry as Dictionary)["text"])
+		lines.append(written)
+		# Only an @onready looks the node up once it is in the scene; no other reading judges what it reaches.
+		if variable.onready:
+			for path: String in quoted_paths(written) + EventSheetMistakeFindings.node_references_in(_without_long_texts(written)):
+				asked.append({"path": path, "variable": variable, "event": null, "context": {"lane": "variable"}})
+	lines.append_array(PackedStringArray(walk["verbatim"] as Array))
 	var seen: Dictionary = {}
 	for entry: Dictionary in asked:
 		var path: String = entry["path"]
 		var event_row: EventRow = entry["event"] as EventRow
+		var variable: LocalVariable = entry.get("variable") as LocalVariable
 		if seen.has(path) or remembered.has(EventSheetMistakeFindings.memory_key(EventSheetMistakeFindings.KIND_MISSING_NODE, path)) \
-				or not (scene["tables"] as Array).all(func(table: Dictionary) -> bool: return _reaches_nothing(table, path)) \
-				or EventSheetMistakeFindings._asked_about_first("\n".join(lines), path):
+				or not (scene["tables"] as Array).all(func(table: Dictionary) -> bool: return _reaches_nothing(table, path.trim_prefix("$"))) \
+				or EventSheetMistakeFindings._asked_about_first("\n".join(lines), path.trim_prefix("$")) \
+				or _named_at_run_time("\n".join(lines), path.trim_prefix("$")):
 			continue
 		seen[path] = true
 		var sentence: String = EventSheetL10n.translate("There is no node %s in %s. Godot prints \"Node not found\" and hands back nothing, so the next line that uses it stops. Fine if it is spawned at run time.") % [
 			path, str((scene["scenes"] as Array)[0]).get_file()]
-		found.append(EventSheetMistakeFindings._finding(EventSheetMistakeFindings.KIND_MISSING_NODE, "warning", event_row,
+		var finding: Dictionary = EventSheetMistakeFindings._finding(EventSheetMistakeFindings.KIND_MISSING_NODE, "warning", event_row,
 			path, sentence, EventSheetMistakeFindings.FIX_RUN_TIME, EventSheetL10n.translate("It is spawned at run time"),
-			entry["context"], {}))
+			entry["context"], {})
+		if variable != null:
+			finding.merge({"anchor": EventSheetMistakeFindings.ANCHOR_VARIABLE, "subject": variable.name.strip_edges(), "path": path}, true)
+		found.append(finding)
+
+
+## True when the script writes one of the path's names in quotes anywhere but in a path (`n.name = "New Coin"`): it
+## makes, copies or renames the node itself.
+static func _named_at_run_time(text: String, path: String) -> bool:
+	for step: String in path.trim_prefix("%").split("/", false):
+		if step == ".." or step == "." or not text.contains(step):
+			continue
+		var written: RegEx = RegEx.create_from_string("(?<![$%%^])(?<!get_node\\()(?<!get_node\\(\\s)([\"'])\\Q%s\\E\\1" % step)
+		if written.search(text) != null:
+			return true
+	return false
+
+
+## A line without the texts written over several lines between triple quotes: what they say is not code.
+static func _without_long_texts(line: String) -> String:
+	if not line.contains("\"\"\"") and not line.contains("'''"):
+		return line
+	return RegEx.create_from_string("\"\"\"[\\s\\S]*?\"\"\"|'''[\\s\\S]*?'''").sub(line, "\"\"", true)
 
 
 ## The literal paths a line quotes after `$` or inside `get_node(...)`, on the script's own node.
@@ -277,7 +328,7 @@ static func quoted_paths(line: String) -> PackedStringArray:
 	if _quoted_regex == null:
 		# Strings and comments are matched first, so a `$"` inside one is never read as a path.
 		_quoted_regex = RegEx.create_from_string("(?<![\\w.\"'])(?:\\$\"(?<dollar>[^\"\\n]+)\"|(?:self\\.)?get_node\\(\\s*\"(?<called>[^\"\\n]+)\"\\s*\\))|\"(?:\\\\.|[^\"\\\\\\n])*\"|#[^\\n]*")
-	for hit: RegExMatch in _quoted_regex.search_all(line):
+	for hit: RegExMatch in _quoted_regex.search_all(_without_long_texts(line)):
 		var path: String = hit.get_string("dollar") + hit.get_string("called")
 		if path.is_empty() or path.begins_with("/") or path.contains(":"):
 			continue
@@ -290,7 +341,8 @@ static func quoted_paths(line: String) -> PackedStringArray:
 
 ## True when this scene certainly has no node at `path`, read from the script's own node.
 static func _reaches_nothing(table: Dictionary, path: String) -> bool:
-	if bool(table.get("inherited", false)):
+	# A script on an instanced scene has the nodes inside that scene as its own, and this file does not list them.
+	if bool(table.get("inherited", false)) or (not path.begins_with("..") and (table["every_instance"] as Dictionary).has(str(table["host"]))):
 		return false
 	if path.begins_with("%"):
 		return not path.contains("/") and not (table["unique"] as Dictionary).has(path.substr(1))
@@ -303,10 +355,9 @@ static func _reaches_nothing(table: Dictionary, path: String) -> bool:
 				return false
 			at.remove_at(at.size() - 1)
 		elif step != ".":
-			at.append(step)
-			var so_far: String = "/".join(at)
-			if (table["every_instance"] as Dictionary).has(so_far):
+			if (table["every_instance"] as Dictionary).has("/".join(at)):
 				return false
+			at.append(step)
 	return not at.is_empty() and not (table["every"] as Dictionary).has("/".join(at))
 
 
@@ -334,9 +385,21 @@ static func _bodies_moved_every_frame(sheet: EventSheetResource, walk: Dictionar
 		else:
 			lines.append("")
 	# A sheet that asks which tick it is on has sorted this out itself.
-	for line: String in lines:
-		if line.contains("is_in_physics_frame"):
-			return
+	var frame_text: String = "\n".join(lines)
+	if frame_text.contains("is_in_physics_frame"):
+		return
+	# A position is not what moves the body when the file already moves it with Move And Slide on another tick, or
+	# when it follows a player on another computer: that is how a remote body is smoothed.
+	var elsewhere: String = "\n".join(walk["verbatim"] as Array)
+	for index: int in range(rows.size()):
+		if lines[index].is_empty():
+			elsewhere += "\n" + str(rows[index].get("line", ""))
+	elsewhere = EventSheetMistakeFindings.code_only(elsewhere)
+	var steps_judged: bool = _slide_regex.search(elsewhere) == null and not frame_text.contains("multiplayer_authority")
+	var previews: Array = []
+	if frame_text.contains("is_editor_hint"):
+		_editor_only_events(sheet.events, false, previews)
+	var one_click: bool = _can_run_on_physics(sheet, frame_text, elsewhere)
 	# A change of position is said first: it is the worse of the two and an event is told once.
 	var told: Dictionary = {}
 	for stepping: bool in [true, false]:
@@ -345,63 +408,164 @@ static func _bodies_moved_every_frame(sheet: EventSheetResource, walk: Dictionar
 			var pattern: RegEx = _step_regex if stepping else _slide_regex
 			if lines[index].is_empty() or told.has(event_row) or pattern.search(lines[index]) == null:
 				continue
+			if stepping and (not steps_judged or previews.has(event_row) or _in_editor(lines[index]) == 1):
+				continue
 			told[event_row] = true
+			# Run on the physics tick, a step of the position still goes through walls: no click is offered for it.
+			one_click = one_click and not stepping
 			var sentence: String = EventSheetL10n.agree_article(EventSheetL10n.translate("This moves a %s by changing its position on every frame, so it goes straight through walls: set its velocity and use Move And Slide, On Physics Process.") % host, host) \
 				if stepping else EventSheetL10n.translate("This moves a body on every frame, out of step with physics, so it can stutter against walls: run the event On Physics Process.")
 			found.append(EventSheetMistakeFindings._finding(EventSheetMistakeFindings.KIND_BODY_IN_PROCESS, "warning",
-				event_row, "move-on-every-frame", sentence, EventSheetMistakeFindings.FIX_ON_PHYSICS,
-				EventSheetL10n.translate("Run it On Physics Process"), rows[index], {}))
+				event_row, "move-on-every-frame", sentence, EventSheetMistakeFindings.FIX_ON_PHYSICS if one_click else "",
+				EventSheetL10n.translate("Run it On Physics Process") if one_click else "", rows[index], {}))
+
+
+## Whether everything the sheet does on every frame can run on the physics tick instead, as it stands: nothing runs
+## there yet (two bodies joined into one can clash, or stop at the other's return), and nothing in it waits, calls
+## the parent's own, or is switched on and off as `_process`.
+static func _can_run_on_physics(sheet: EventSheetResource, frame_text: String, elsewhere: String) -> bool:
+	if RegEx.create_from_string("(?<!\\w)(?:await|super|get_process_delta_time)(?!\\w)").search(frame_text) != null \
+			or (frame_text + elsewhere).contains("set_process(") or elsewhere.contains("func _physics_process(") \
+			or elsewhere.contains("func _process("):
+		return false
+	for entry: Variant in sheet.functions:
+		if entry is EventFunction and (entry as EventFunction).function_name in ["_physics_process", "_process"]:
+			return false
+	return events_of_tick(sheet.events, "OnPhysicsProcess").is_empty()
+
+
+## The top-level events, groups walked through, that are written into one tick's function (`OnProcess`, which an
+## event with no trigger is too, or `OnPhysicsProcess`).
+static func events_of_tick(items: Array, tick: String) -> Array[EventRow]:
+	var events: Array[EventRow] = []
+	for item: Variant in items:
+		if item is EventGroup:
+			events.append_array(events_of_tick(EventSheetGroupFacts.children(item as EventGroup), tick))
+		elif item is EventRow and EventSheetTriggerResolver.get_trigger_key(item as EventRow).get_slice("::", 1) == tick:
+			events.append(item as EventRow)
+	return events
+
+
+## Moves everything the sheet does in `_process` to `_physics_process`, in order and together: a guard, a local and
+## the movement that needs them stay in one function, and the file keeps its own name for delta.
+static func move_to_physics(sheet: EventSheetResource) -> void:
+	for event_row: EventRow in events_of_tick(sheet.events, "OnProcess"):
+		event_row.trigger = null
+		event_row.trigger_provider_id = "Core"
+		event_row.trigger_id = "OnPhysicsProcess"
+		var head: String = str(event_row.get_meta("__source_trigger_header", ""))
+		if not head.is_empty():
+			event_row.set_meta("__source_trigger_header", head.replace("func _process(", "func _physics_process("))
+
+
+## The events that run only while the scene is open in the editor: under `if Engine.is_editor_hint()`, in the Else of
+## its opposite, or after that opposite returned.
+static func _editor_only_events(items: Array, inside: bool, into: Array) -> void:
+	var rest: bool = inside
+	var opposite_above: bool = false
+	for item: Variant in items:
+		if item is EventGroup:
+			_editor_only_events(EventSheetGroupFacts.children(item as EventGroup), rest, into)
+			continue
+		var event_row: EventRow = item as EventRow
+		if event_row == null:
+			continue
+		var asked: int = 0
+		for condition: Variant in event_row.conditions:
+			var says: int = _in_editor(EventSheetMistakeFindings.emitted_line(condition))
+			asked = says if says != 0 else asked
+		var here: bool = rest or asked == 1 or (opposite_above and event_row.else_mode != EventRow.ElseMode.NONE)
+		if here:
+			into.append(event_row)
+		_editor_only_events(event_row.sub_events, here, into)
+		opposite_above = asked == -1
+		rest = rest or (asked == -1 and event_row.actions.any(func(action: Variant) -> bool:
+			return EventSheetMistakeFindings.emitted_line(action).strip_edges() == "return"))
+
+
+## 1 when a line asks whether this is the editor, -1 when it asks whether it is not, 0 when it does not ask.
+static func _in_editor(line: String) -> int:
+	if not line.contains("is_editor_hint"):
+		return 0
+	return -1 if RegEx.create_from_string("(?:\\bnot\\s+|!\\s*)\\(?\\s*Engine\\.is_editor_hint").search(line) != null else 1
 
 
 # -- A sound cut off by Queue Free ------------------------------------------------------------------------
 
 
-## Play Sound and a Queue Free of this node in one event, in either order, with no wait between them. A file read
-## back from text holds one event as several under the same trigger, so an unconditional Play Sound followed by an
-## unconditional Queue Free under one trigger is the same thing.
-static func _sounds_cut_off(rows: Array[Dictionary], found: Array[Dictionary]) -> void:
-	var events: Array[EventRow] = []
-	var facts: Dictionary = {}
-	for index: int in range(rows.size()):
-		var context: Dictionary = rows[index]
-		if str(context["lane"]) != "action":
-			continue
-		var event_row: EventRow = context["event"] as EventRow
-		if not facts.has(event_row):
-			events.append(event_row)
-			facts[event_row] = {"sound": {}, "sound_at": -1, "free_at": -1, "waits": []}
-		var held: Dictionary = facts[event_row]
-		var line: String = str(context["line"]).strip_edges()
-		if _starts_a_sound(context["row"] as Resource):
-			held["sound"] = context
-			held["sound_at"] = index
-		elif line == "queue_free()" or line == "self.queue_free()":
-			held["free_at"] = index
-		elif line.contains("await ") and EventSheetMistakeFindings.code_only(line).contains("await "):
-			(held["waits"] as Array).append(index)
-	# The Play Sound still waiting for a Queue Free, under each trigger.
-	var playing: Dictionary = {}
-	for event_row: EventRow in events:
-		var held: Dictionary = facts[event_row]
-		var sound_at: int = held["sound_at"]
-		var free_at: int = held["free_at"]
-		var waits: Array = held["waits"]
-		var trigger: String = "" if event_row.trigger_id.is_empty() \
-			else "%s|%s|%s" % [event_row.trigger_id, event_row.trigger_args, event_row.trigger_source_path]
-		var unconditional: bool = event_row.conditions.is_empty() and event_row.else_mode == EventRow.ElseMode.NONE
-		if sound_at >= 0 and free_at >= 0:
-			if not waits.any(func(at: int) -> bool: return at > sound_at and at < free_at):
-				_say_cut_off(held["sound"], found)
-			continue
-		if trigger.is_empty():
-			continue
-		if not waits.is_empty():
-			playing.erase(trigger)
-		elif sound_at >= 0 and unconditional:
-			playing[trigger] = held["sound"]
-		elif free_at >= 0 and unconditional and playing.has(trigger):
-			_say_cut_off(playing[trigger], found)
-			playing.erase(trigger)
+## Play Sound and a Queue Free of this node in one block of code, in either order, with no wait and no return between
+## them. Judged by the block, not the row: a file read back from text holds one event as several, the sound's opening
+## line in one and the Queue Free in an unconditional event beside or under it. A Queue Free under a condition of its
+## own is left alone.
+static func _sounds_cut_off(sheet: EventSheetResource, rows: Array[Dictionary], found: Array[Dictionary]) -> void:
+	var sounds: Dictionary = {}
+	for context: Dictionary in rows:
+		if str(context["lane"]) == "action" and _starts_a_sound(context["row"] as Resource):
+			sounds[context["row"]] = context
+	if sounds.is_empty():
+		return
+	_sounds_under_triggers(sheet.events, sounds, {}, found)
+	for entry: Variant in sheet.functions:
+		var event_function: EventFunction = entry as EventFunction
+		if event_function != null:
+			_sounds_in_block(event_function.events if not event_function.events.is_empty() else event_function.rows, sounds, {}, found)
+
+
+## The top of the sheet: events under one trigger are one function, whatever stands between them.
+static func _sounds_under_triggers(items: Array, sounds: Dictionary, blocks: Dictionary, found: Array[Dictionary]) -> void:
+	for item: Variant in items:
+		if item is EventGroup:
+			_sounds_under_triggers(EventSheetGroupFacts.children(item as EventGroup), sounds, blocks, found)
+		elif item is EventRow and (item as EventRow).enabled:
+			var event_row: EventRow = item as EventRow
+			var trigger: String = "%s|%s|%s" % [EventSheetTriggerResolver.effective_trigger_id(event_row), event_row.trigger_args, event_row.trigger_source_path]
+			if not blocks.has(trigger):
+				blocks[trigger] = {}
+			_sounds_in_event(event_row, sounds, blocks[trigger], found)
+
+
+## `block` is what the lines above did: "sound" (the Play Sound still sounding), "freed", and "stops" once a line
+## waited or returned.
+static func _sounds_in_block(items: Array, sounds: Dictionary, block: Dictionary, found: Array[Dictionary]) -> void:
+	for item: Variant in items:
+		if item is EventGroup:
+			_sounds_in_block(EventSheetGroupFacts.children(item as EventGroup), sounds, block, found)
+		elif item is EventRow and (item as EventRow).enabled:
+			_sounds_in_event(item as EventRow, sounds, block, found)
+		elif item is RawCodeRow:
+			_sound_line(item as Resource, sounds, block, found)
+
+
+static func _sounds_in_event(event_row: EventRow, sounds: Dictionary, block: Dictionary, found: Array[Dictionary]) -> void:
+	var unconditional: bool = event_row.conditions.is_empty() and event_row.pick_filters.is_empty() \
+		and event_row.else_mode == EventRow.ElseMode.NONE
+	var here: Dictionary = block if unconditional else {}
+	for action: Variant in event_row.actions:
+		if action is Resource and (action as Resource).get("enabled") != false:
+			_sound_line(action as Resource, sounds, here, found)
+	_sounds_in_block(event_row.sub_events, sounds, here, found)
+	# A branch that waits or returns may be what keeps the Queue Free away from the sound.
+	if not unconditional and here.has("stops"):
+		_stop_block(block)
+
+
+static func _sound_line(row: Resource, sounds: Dictionary, block: Dictionary, found: Array[Dictionary]) -> void:
+	if sounds.has(row):
+		block["sound"] = sounds[row]
+	else:
+		var line: String = EventSheetMistakeFindings.emitted_line(row).strip_edges()
+		if line == "queue_free()" or line == "self.queue_free()":
+			block["freed"] = true
+		elif (line.contains("await") or line.contains("return")) and RegEx.create_from_string("(?<!\\w)(?:await|return)(?!\\w)").search(EventSheetMistakeFindings.code_only(line)) != null:
+			_stop_block(block)
+	if block.has("sound") and block.has("freed"):
+		_say_cut_off(block["sound"], found)
+		block.erase("sound")
+
+
+static func _stop_block(block: Dictionary) -> void:
+	block.clear()
+	block["stops"] = true
 
 
 ## A Play Sound row, or the line it opens with when the file was read back from text.

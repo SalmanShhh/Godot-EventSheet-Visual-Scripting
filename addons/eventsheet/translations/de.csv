@@ -12189,3 +12189,4 @@ The event now runs On Physics Process.,Das Ereignis läuft jetzt bei On Physics 
 "This moves a body on every frame, out of step with physics, so it can stutter against walls: run the event On Physics Process.","Das bewegt einen Körper in jedem Bild, nicht im Takt der Physik, und kann an Wänden ruckeln: Führe das Ereignis bei On Physics Process aus."
 "This sound is not heard, because Queue Free removes the node that is playing it: put a Wait as long as the sound before Queue Free.","Dieser Ton ist nicht zu hören, weil Queue Free den Node entfernt, der ihn abspielt: Setze vor Queue Free ein Wait, das so lange dauert wie der Ton."
 Check %s: hand-written code still uses %s there and was not changed.,Prüfe %s: Dort verwendet handgeschriebener Code noch %s und wurde nicht geändert.
+The script would not load that way. Nothing was changed.,So würde das Skript nicht mehr laden. Es wurde nichts geändert.

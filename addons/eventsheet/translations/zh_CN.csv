@@ -12189,3 +12189,4 @@ The event now runs On Physics Process.,该事件现在在 On Physics Process 中
 "This moves a body on every frame, out of step with physics, so it can stutter against walls: run the event On Physics Process.",这是在每帧移动物体，与物理步调不一致，靠墙时可能抖动：请让该事件在 On Physics Process 中运行。
 "This sound is not heard, because Queue Free removes the node that is playing it: put a Wait as long as the sound before Queue Free.",这个声音听不到，因为 Queue Free 会移除正在播放它的节点：在 Queue Free 之前放一个与声音一样长的 Wait。
 Check %s: hand-written code still uses %s there and was not changed.,请检查 %s：那里的手写代码仍在使用 %s，没有改动。
+The script would not load that way. Nothing was changed.,这样脚本将无法加载。没有做任何更改。

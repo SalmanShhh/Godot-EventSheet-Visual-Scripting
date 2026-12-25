@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[node name="Model" type="Node2D"]
+
+[node name="Body Mesh" type="Node2D" parent="."]
+
+[node name="Anim" type="Node2D" parent="Body Mesh"]
+
+[node name="Mesh" type="Node2D" parent="."]
+
+[node name="Mark" type="Node2D" parent="."]
+unique_name_in_owner = true

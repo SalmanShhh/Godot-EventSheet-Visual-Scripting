@@ -6,18 +6,18 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Fixed: a silent sound, a renamed variable other scripts use, and a wrong translation note
 
-- Play Sound, Play Sound At or Play Sound With Caption with Queue Free in the same event is marked: the sound goes with the node and is never heard. The three rows' help says so.
+- Play Sound, Play Sound At or Play Sound With Caption with Queue Free in the same event is marked: the sound goes with the node and is never heard. The saved file is read the same way, also under a condition, in an Else and in a function. The three rows' help says so.
 - After a rename, scripts that still use the old name are listed by file, for a variable as well as a function, whether you renamed in the window or typed over the name. They are not changed.
 - The Doctor no longer says a sheet translates text because it writes str(...). A call of atr() counts.
 
 ### Added: two mistakes the sheet now tells you about
 
 - A touch handler nothing calls (`_on_body_entered` on a node whose class has no such signal, with no connection in a scene or a script) is marked, counted and reported by the Doctor.
-- A CharacterBody moved on every frame is marked, with a one-click change to On Physics Process. Move's help now says it goes through walls, and the README sample uses Move And Slide on the physics tick.
+- A CharacterBody moved on every frame is marked. Where Move And Slide runs there, one click moves everything in `_process` to On Physics Process together, and nothing changes when the script would not load. A remote player being smoothed and a preview in the editor are left alone. Move's help now says it goes through walls, and the README sample uses Move And Slide on the physics tick.
 
 ### Fixed: a node that went missing is reported after a restart
 
-- A sheet opened while the project's scenes were still being read no longer keeps "nothing to say" for the rest of the session. A path the script asks about first, with has_node or get_node_or_null, is left alone.
+- A sheet opened while the project's scenes were still being read no longer keeps "nothing to say" for the rest of the session. A path the script asks about first, with has_node or get_node_or_null, is left alone, and so is a node the script names itself or one inside an instanced scene. A missing node in an `@onready` variable is marked on the variable.
 
 ### Fixed: a rename changes only what it names
 

@@ -309,7 +309,7 @@ static func _remember(dock: Control, finding: Dictionary) -> bool:
 		return false
 	var path: String = sheet.external_source_path if not sheet.external_source_path.is_empty() else sheet.resource_path
 	var kind: String = str(finding.get("kind", ""))
-	var subject: String = str(finding.get("subject", ""))
+	var subject: String = _word_of(finding)
 	EventSheetMistakeFindings.remember(path, kind, subject)
 	if Engine.is_editor_hint() and Engine.has_singleton("EditorInterface"):
 		ProjectSettings.save()
@@ -407,36 +407,25 @@ static func _make_if(dock: Control, finding: Dictionary) -> bool:
 	return true
 
 
-## The event holding a body's movement runs On Physics Process: the event at the top of the sheet that holds
-## the row, its conditions, actions and sub-events with it.
-static func _run_on_physics(dock: Control, finding: Dictionary) -> bool:
+## Everything the sheet does on every frame runs On Physics Process: the movement and all it needs, in one function.
+## Tried on a copy first, and refused when the script it makes would not load.
+static func _run_on_physics(dock: Control, _finding: Dictionary) -> bool:
 	var sheet: EventSheetResource = dock.get("_current_sheet") as EventSheetResource
-	var event_row: EventRow = finding.get("event") as EventRow
-	var top: EventRow = _top_event(sheet.events, event_row) if sheet != null and event_row != null else null
-	if top == null:
+	if sheet == null:
 		return false
+	var rules: GDScript = load("res://addons/eventsheet/editor/interaction/unrun_findings.gd")
+	var tidy: GDScript = load("res://addons/eventsheet/editor/dock/tidy_script.gd")
+	var copy: EventSheetResource = tidy._copy_of(sheet)
+	rules.move_to_physics(copy)
+	if not tidy._parses(tidy._text(copy), sheet.external_source_path):
+		_say(dock, EventSheetL10n.translate("The script would not load that way. Nothing was changed."), true)
+		return true
 	var done: bool = bool(dock.call("_perform_undoable_sheet_edit", EventSheetL10n.translate("Run it On Physics Process"), func() -> bool:
-		load(EventSheetCompiler.SCENE_WIRING_PATH).forget(top)
-		top.trigger = null
-		top.trigger_provider_id = "Core"
-		top.trigger_id = "OnPhysicsProcess"
-		top.trigger_args = ""
+		rules.move_to_physics(dock.get("_current_sheet"))
 		return true))
 	if done:
 		_say(dock, EventSheetL10n.translate("The event now runs On Physics Process."), false)
 	return true
-
-
-## The top-level event (inside groups or not) that is, or holds, `target`.
-static func _top_event(items: Array, target: EventRow) -> EventRow:
-	for item: Variant in items:
-		if item is EventGroup:
-			var inside: EventRow = _top_event(EventSheetGroupFacts.children(item as EventGroup), target)
-			if inside != null:
-				return inside
-		elif item is EventRow and (item == target or _list_holding((item as EventRow).sub_events, target) != null):
-			return item as EventRow
-	return null
 
 
 ## The list that holds an event, among the sheet's events and every function's.

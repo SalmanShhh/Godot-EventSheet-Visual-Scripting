@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://tests/fixtures/unrun_instanced.gd" id="1"]
+[ext_resource type="PackedScene" path="res://tests/fixtures/unrun_model.tscn" id="2"]
+
+[node name="Room" type="Node2D"]
+
+[node name="Model" parent="." instance=ExtResource("2")]
+script = ExtResource("1")
