@@ -12431,3 +12431,14 @@ Removed %s.,%s rimosso.
 The sheet's list of scripts could not be changed.,Impossibile modificare l'elenco degli script del foglio.
 "%s no longer has %s, so that change was dropped.","%s non ha più %s, quindi quella modifica è stata scartata."
 Written into %s when you press Save.,Viene scritto in %s quando premi Salva.
+Go to the first error,Vai al primo errore
+Open or create a sheet first.,Prima apri o crea un foglio.
+Select a node in the Scene dock first.,Prima seleziona un nodo nel pannello Scena.
+%s is already on %s.,%s è già su %s.
+"%s goes on a %s, and %s is a %s.","%s va su un %s, e %s è un %s."
+Attached %s to %s.,%s collegato a %s.
+Attach,Collega
+"The scene changed, so nothing was attached.","La scena è cambiata, quindi non è stato collegato nulla."
+Rows drawn red have an error: point at one to read it. The Doctor has something to say about rows drawn amber: select one to read why.,Le righe in rosso hanno un errore: puntane una per leggerlo. Sulle righe in ambra il Dottore ha qualcosa da dire: selezionane una per leggere il perché.
+A behaviour runs on another node. The Test Bench makes a scene with one and plays it.,Un comportamento agisce su un altro nodo. Il Banco di prova crea una scena con un nodo adatto e la avvia.
+Press Both above the sheet and find the line your action just added.,Premi Entrambi sopra il foglio e trova la riga che la tua azione ha appena aggiunto.

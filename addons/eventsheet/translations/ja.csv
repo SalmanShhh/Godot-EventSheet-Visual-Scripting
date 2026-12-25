@@ -12431,3 +12431,14 @@ Removed %s.,%s を削除しました。
 The sheet's list of scripts could not be changed.,シートのスクリプト一覧を変更できませんでした。
 "%s no longer has %s, so that change was dropped.",%s に %s はもうないため、その変更は破棄されました。
 Written into %s when you press Save.,保存を押すと %s に書き込まれます。
+Go to the first error,最初のエラーへ移動
+Open or create a sheet first.,先にシートを開くか作成してください。
+Select a node in the Scene dock first.,先にシーンドックでノードを選択してください。
+%s is already on %s.,%s はすでに %s に付いています。
+"%s goes on a %s, and %s is a %s.",%s を付けられるのは %s ですが、%s は %s です。
+Attached %s to %s.,%s を %s にアタッチしました。
+Attach,アタッチ
+"The scene changed, so nothing was attached.",シーンが変わったため、何もアタッチしませんでした。
+Rows drawn red have an error: point at one to read it. The Doctor has something to say about rows drawn amber: select one to read why.,赤い行にはエラーがあります。ポインターを合わせると読めます。琥珀色の行は Doctor が指摘している行です。選択すると理由を読めます。
+A behaviour runs on another node. The Test Bench makes a scene with one and plays it.,ビヘイビアは別のノードの上で動きます。テストベンチは、そのノードを入れたシーンを作って実行します。
+Press Both above the sheet and find the line your action just added.,シートの上にある「両方」を押し、アクションが追加した行を探しましょう。

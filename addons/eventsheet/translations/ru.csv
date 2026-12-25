@@ -12431,3 +12431,14 @@ Removed %s.,%s убран.
 The sheet's list of scripts could not be changed.,Не удалось изменить список скриптов листа.
 "%s no longer has %s, so that change was dropped.","В %s больше нет %s, поэтому это изменение отброшено."
 Written into %s when you press Save.,Будет записано в %s при нажатии «Сохранить».
+Go to the first error,Перейти к первой ошибке
+Open or create a sheet first.,Сначала откройте или создайте лист.
+Select a node in the Scene dock first.,Сначала выберите узел в панели «Сцена».
+%s is already on %s.,%s уже стоит на %s.
+"%s goes on a %s, and %s is a %s.","%s ставится на %s, а %s - это %s."
+Attached %s to %s.,%s прикреплён к %s.
+Attach,Прикрепить
+"The scene changed, so nothing was attached.","Сцена изменилась, поэтому ничего не прикреплено."
+Rows drawn red have an error: point at one to read it. The Doctor has something to say about rows drawn amber: select one to read why.,"В красных строках есть ошибка: наведите указатель, чтобы её прочитать. О янтарных строках Doctor может что-то сказать: выберите строку, чтобы прочитать причину."
+A behaviour runs on another node. The Test Bench makes a scene with one and plays it.,Поведение работает на другом узле. Испытательный стенд создаёт сцену с таким узлом и запускает её.
+Press Both above the sheet and find the line your action just added.,"Нажмите «Оба» над листом и найдите строку, которую только что добавило ваше действие."

@@ -12431,3 +12431,14 @@ Removed %s.,已移除 %s。
 The sheet's list of scripts could not be changed.,无法更改此表的脚本列表。
 "%s no longer has %s, so that change was dropped.",%s 中已没有 %s，因此该更改已丢弃。
 Written into %s when you press Save.,按保存时写入 %s。
+Go to the first error,转到第一个错误
+Open or create a sheet first.,请先打开或创建一个事件表。
+Select a node in the Scene dock first.,请先在场景面板中选择一个节点。
+%s is already on %s.,%s 已经在 %s 上。
+"%s goes on a %s, and %s is a %s.",%s 要放在 %s 上，而 %s 是 %s。
+Attached %s to %s.,已将 %s 附加到 %s。
+Attach,附加
+"The scene changed, so nothing was attached.",场景已改变，所以没有附加任何内容。
+Rows drawn red have an error: point at one to read it. The Doctor has something to say about rows drawn amber: select one to read why.,红色的行有错误: 指向它即可查看。琥珀色的行是 Doctor 有话要说的行: 选中一行即可查看原因。
+A behaviour runs on another node. The Test Bench makes a scene with one and plays it.,行为要在另一个节点上运行。测试台会创建一个带有该节点的场景并运行它。
+Press Both above the sheet and find the line your action just added.,按事件表上方的“两者”，找到你的动作刚添加的那一行。
