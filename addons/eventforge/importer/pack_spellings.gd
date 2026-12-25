@@ -127,8 +127,9 @@ static func note_source(script_path: String) -> void:
 
 static var _scene_script: String = ""
 static var _scene_players: Variant = null
-static var _by_kind: Array = []
-static var _kinds_built: bool = false
+## [[actions, conditions], [their gram indexes]], empty until a line is first claimed. Files are also lifted
+## on worker threads, so it is built aside and assigned whole.
+static var _claim_tables: Array = []
 
 ## The node name the example spellings are written with: a line on any other player of the scene is
 ## claimed as if it were written on this one, and its own receiver is put back on the template.
@@ -136,13 +137,30 @@ const STAND_IN_RECEIVER: String = "$FeedbackPlayer"
 const NAMES_PATH: String = "res://addons/eventsheet/editor/inspector/juice_player_names.gd"
 
 
-static func _claim(condition: bool, line: String) -> Dictionary:
-	if not _kinds_built:
-		_kinds_built = true
-		_by_kind = [[], []]
+static func _claim_index() -> Array:
+	var held: Array = _claim_tables
+	if held.is_empty():
+		var by_kind: Array = [[], []]
 		for entry: Variant in entries():
-			(_by_kind[1 if str((entry as Dictionary).get("kind", "")) == KIND_CONDITION else 0] as Array).append(entry)
-	var own: Dictionary = EventForgeLiftTable.match_line(_by_kind[1 if condition else 0], line)
+			(by_kind[1 if str((entry as Dictionary).get("kind", "")) == KIND_CONDITION else 0] as Array).append(entry)
+		held = [by_kind, [EventForgeLiftTable.gram_index(by_kind[0], EventForgeLiftTable.MARK_KEY),
+			EventForgeLiftTable.gram_index(by_kind[1], EventForgeLiftTable.MARK_KEY)]]
+		_claim_tables = held
+	return held
+
+
+## The spellings of one kind whose mark this line holds, in the table's own order.
+static func _possible(condition: bool, line: String) -> Array:
+	var held: Array = _claim_index()
+	var which: int = 1 if condition else 0
+	var possible: Array = []
+	for position: int in EventForgeLiftTable.gram_positions(held[1][which], line):
+		possible.append(held[0][which][position])
+	return possible
+
+
+static func _claim(condition: bool, line: String) -> Dictionary:
+	var own: Dictionary = EventForgeLiftTable.match_line(_possible(condition, line), line)
 	if not own.is_empty() or _scene_script.is_empty() or not line.contains("$"):
 		return own
 	return _claim_on_scene_player(condition, line)
@@ -161,8 +179,8 @@ static func _claim_on_scene_player(condition: bool, line: String) -> Dictionary:
 		_scene_players = load(NAMES_PATH).player_node_names(_scene_script)
 	if not (_scene_players as PackedStringArray).has(receiver.substr(1).split("/")[-1]):
 		return {}
-	var claimed: Dictionary = EventForgeLiftTable.match_line(_by_kind[1 if condition else 0],
-		lead + STAND_IN_RECEIVER + rest.substr(dot))
+	var stand_in: String = lead + STAND_IN_RECEIVER + rest.substr(dot)
+	var claimed: Dictionary = EventForgeLiftTable.match_line(_possible(condition, stand_in), stand_in)
 	if claimed.is_empty():
 		return {}
 	var named: Dictionary = claimed.duplicate()
@@ -262,7 +280,7 @@ static func reset_cache_for_tests() -> void:
 	_tables = {}
 	_entries = []
 	_built = false
-	_kinds_built = false
+	_claim_tables = []
 	_scene_script = ""
 
 
@@ -276,7 +294,7 @@ static func override_tables_for_tests(pack_tables: Dictionary) -> void:
 	for path: String in _sorted_keys(_tables):
 		_entries.append_array(_tables[path])
 	_built = true
-	_kinds_built = false
+	_claim_tables = []
 
 
 ## The entries one pack SOURCE teaches, without touching the disk - the parser itself, so a test (or a

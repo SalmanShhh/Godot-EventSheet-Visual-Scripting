@@ -2001,6 +2001,8 @@ static func _insert_provider_member_declarations(lines: PackedStringArray, resul
 ## lines of a triple-quoted literal are out of scope for a per-line scan (the declared-member dedup
 ## in the provider pass backstops that shape).
 static func _without_string_literals(line: String) -> String:
+	if not line.contains("\"") and not line.contains("'"):
+		return line
 	var kept: String = ""
 	var open_quote: String = ""
 	var index: int = 0
@@ -6553,6 +6555,9 @@ static func _resolve_output_path(sheet: EventSheetResource, output_path: String)
 ## ones the rows wrote, and the ones that rode through inside a verbatim block. Subtracting the
 ## second from the first is what tells them apart (see _verbatim_code_lines).
 static func _count_calls_outside_strings(line: String, needle: String) -> int:
+	# Most lines do not hold the needle at all, and the walk below reads every character of the ones it is given.
+	if not line.contains(needle):
+		return 0
 	var found: int = 0
 	var in_string: bool = false
 	var quote: String = ""
@@ -6568,7 +6573,7 @@ static func _count_calls_outside_strings(line: String, needle: String) -> int:
 		elif character == "\"" or character == "'":
 			in_string = true
 			quote = character
-		elif line.substr(index).begins_with(needle):
+		elif line.substr(index, needle.length()) == needle:
 			found += 1
 			index += needle.length()
 			continue

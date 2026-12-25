@@ -196,6 +196,42 @@ static func match_line(entries: Array, line: String) -> Dictionary:
 	return {}
 
 
+## Which entries a line can match at all, found by one text every match has to hold (`literal_key` names it).
+## Entries are filed under that text's first three letters, so a line is asked only about the texts it can hold.
+## An entry without such a text, or with one too short to file, is asked about every line.
+## Returns {"always": [positions], "grams": {three letters: {text: [positions]}}}, built whole and then handed
+## over, never filled where another thread could read it half made.
+static func gram_index(entries: Array, literal_key: String) -> Dictionary:
+	var always: Array = []
+	var grams: Dictionary = {}
+	for position: int in entries.size():
+		var literal: String = str((entries[position] as Dictionary).get(literal_key, ""))
+		if literal.length() < 3:
+			always.append(position)
+		else:
+			var by_literal: Dictionary = grams.get_or_add(literal.substr(0, 3), {})
+			(by_literal.get_or_add(literal, []) as Array).append(position)
+	return {"always": always, "grams": grams}
+
+
+## The positions of the entries this line can match, in the list's own order.
+static func gram_positions(index: Dictionary, line: String) -> Array:
+	var found: Array = (index["always"] as Array).duplicate()
+	var grams: Dictionary = index["grams"]
+	var seen: Dictionary = {}
+	for at: int in line.length() - 2:
+		var gram: String = line.substr(at, 3)
+		if not grams.has(gram) or seen.has(gram):
+			continue
+		seen[gram] = true
+		var by_literal: Dictionary = grams[gram]
+		for literal: String in by_literal:
+			if line.contains(literal):
+				found.append_array(by_literal[literal])
+	found.sort()
+	return found
+
+
 ## The row a RUN of statements means, or {} when no entry claims it. `lines` is the function body as
 ## the lifter holds it, `index` the statement the run would open on, and `depth` the indentation that
 ## statement is written at - the same three arguments every hand-written run matcher took, so a
@@ -209,11 +245,15 @@ static func match_line(entries: Array, line: String) -> Dictionary:
 ## the run swallowed, and `template` the whole run as one text, with the author's own spelling of every
 ## line but the param spans kept verbatim.
 static func match_run(entries: Array, lines: PackedStringArray, index: int, depth: int) -> Dictionary:
+	# The statement a run opens on is part of this line, so a mark the line lacks rules the entry out at once.
+	var opening: String = lines[index] if index >= 0 and index < lines.size() else ""
 	for entry: Variant in entries:
 		if not (entry is Dictionary):
 			continue
 		var table_entry: Dictionary = entry
 		if table_entry.has(REFUSAL_KEY) or not table_entry.has(STATEMENTS_KEY):
+			continue
+		if not _marked(table_entry, opening):
 			continue
 		var claimed: Dictionary = _match_statements(table_entry, lines, index, depth)
 		if not claimed.is_empty():

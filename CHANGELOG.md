@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Faster: opening, compiling and checking scripts
+
+- A line is asked only about the rows it could be, so opening a script as a sheet, running the Doctor and renaming across a project take a fraction of the time. What each line reads as is unchanged.
+
 ### Faster: searching the add window
 
 - One and two typed letters answer sooner, and so does every key after the first in Add event: what a listed row says is written once while the window is open. The rows and their order are unchanged.

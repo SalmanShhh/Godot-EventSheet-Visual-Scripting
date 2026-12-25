@@ -282,6 +282,9 @@ static var scene_source_path: String = ""
 ## set and handed out by reference. Keyed on the descriptor count so a rescan that publishes new ACEs
 ## rebuilds it.
 static var _cached_reverse_entries: Array = []
+## [an entry list, its size, {kind: [that kind's entries, their gram index]}] - what _possible_entries reads.
+## Files are also lifted on worker threads, so it is only ever replaced whole.
+static var _kind_index: Array = []
 ## The loop-index prelude probe, compiled once (see _parse_body). Built on the main thread by
 ## warm_registries' reverse-index pass before the worker ever reads it.
 static var _loop_index_probe: RegEx = null
@@ -6066,6 +6069,7 @@ static func _build_reverse_entries() -> Array:
 		return _cached_reverse_entries
 	var descriptors: Array = ACERegistry.get_all_descriptors()
 	var built: Array = _compose_reverse_entries(descriptors)
+	_kind_index = _index_by_kind(built)
 	_cached_reverse_entries = built
 	_cached_reverse_count = descriptors.size()
 	return built
@@ -6325,6 +6329,7 @@ static func build_reverse_entries_step(budget_usec: int) -> bool:
 			_stepped_build["at"] = at
 			return false
 	var built: Array = _finish_reverse_entries(_stepped_build["entries"])
+	_kind_index = _index_by_kind(built)
 	_cached_reverse_entries = built
 	_cached_reverse_count = descriptors.size()
 	_stepped_build = {}
@@ -6481,6 +6486,32 @@ static func _note_dimension_twins(entries: Array) -> void:
 			winner["twin_3d"] = {"provider": (first_3d_of[key] as Dictionary)["provider"], "ace_id": (first_3d_of[key] as Dictionary)["ace_id"]}
 
 
+static func _index_by_kind(reverse_entries: Array) -> Array:
+	var by_kind: Dictionary = {}
+	for entry: Variant in reverse_entries:
+		(by_kind.get_or_add(str((entry as Dictionary).get("kind", "")), []) as Array).append(entry)
+	for kind: String in by_kind:
+		var of_kind: Array = by_kind[kind]
+		by_kind[kind] = [of_kind, EventForgeLiftTable.gram_index(of_kind, "required_literal")]
+	return [reverse_entries, reverse_entries.size(), by_kind]
+
+
+## The entries of one kind whose required text the line holds, in the reverse index's own order. Every other
+## test an entry has to pass is still asked by the caller.
+static func _possible_entries(line: String, reverse_entries: Array, kind: String) -> Array:
+	var held: Array = _kind_index
+	if held.is_empty() or not is_same(held[0], reverse_entries) or int(held[1]) != reverse_entries.size():
+		held = _index_by_kind(reverse_entries)
+		_kind_index = held
+	var of_kind: Array = (held[2] as Dictionary).get(kind, [])
+	var possible: Array = []
+	if of_kind.is_empty():
+		return possible
+	for position: int in EventForgeLiftTable.gram_positions(of_kind[1], line):
+		possible.append((of_kind[0] as Array)[position])
+	return possible
+
+
 static func _match_entry(line: String, reverse_entries: Array, kind: String, in_loop: bool = true, scope_trigger: String = "") -> Dictionary:
 	# A call to a function THIS FILE declares is that call, whatever else in the vocabulary happens to
 	# spell the same words. `restart()` beside a `func restart():` in the same script means the
@@ -6488,7 +6519,7 @@ static func _match_entry(line: String, reverse_entries: Array, kind: String, in_
 	# character count and used to win, so the row said "Restart particles" about a call that restarts
 	# a menu. The emitted line is identical either way - only the sentence was wrong.
 	var own_call: bool = kind == "action" and _is_own_function_call(line)
-	for entry: Variant in reverse_entries:
+	for entry: Variant in _possible_entries(line, reverse_entries, kind):
 		if str((entry as Dictionary).get("kind", "")) != kind:
 			continue
 		if own_call and str((entry as Dictionary).get("ace_id", "")) != "CallFunction":
