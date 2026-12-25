@@ -4,6 +4,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: Replace Object References
+
+- A node the open scene does not hold is said under the box and Replace stays off.
+- The node button lists every node with its icon, without the one being replaced, and can be reached with Tab. The box stays editable after a refused Enter.
+
 ### Fixed: the Parameters window
 
 - Tab and Shift+Tab move between fields when the completion list is closed, and Enter presses Done when Done is on.
