@@ -6,8 +6,12 @@ const SUPPORT := preload("res://tests/support.gd")
 
 
 static func run() -> bool:
-	var sheet: EventSheetResource = ResourceLoader.load("res://tests/fixtures/quoted_signal_name_sheet.tres", "",
-		ResourceLoader.CACHE_MODE_IGNORE) as EventSheetResource
+	# Kept as text in the tree, so nothing that lists the project's sheets takes the fixture for one.
+	var path: String = SUPPORT.own_path("quoted_signal_name_sheet.tres")
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(FileAccess.get_file_as_string("res://tests/fixtures/quoted_signal_name_sheet.tres.txt"))
+	file.close()
+	var sheet: EventSheetResource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as EventSheetResource
 	if not SUPPORT.check("quoted_signal_name", "the old sheet loads", sheet != null, true):
 		return false
 	var output: String = str(EventSheetCompiler.echo(sheet).get("output", ""))

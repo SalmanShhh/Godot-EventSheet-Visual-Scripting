@@ -3,6 +3,9 @@
 extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
+## Writing the line back, and dropping one open to start another.
+const WRITE_BUDGET_MS: int = 2000
+const DROP_BUDGET_MS: int = 500
 
 
 static func run() -> bool:
@@ -17,7 +20,7 @@ static func run() -> bool:
 	var taken: int = Time.get_ticks_msec() - started
 	print("[measure] writing a 100 KB line: %d ms" % taken)
 	var ok := SUPPORT.check("long_line", "the line is written back unchanged", written == source, true)
-	ok = SUPPORT.check("long_line", "and in under two seconds", taken < 2000, true) and ok
+	ok = SUPPORT.check("long_line", "and in under two seconds", taken < WRITE_BUDGET_MS, true) and ok
 	ok = SUPPORT.check("long_line", "a scan sets string contents aside as before",
 		EventSheetCompiler._without_string_literals("a(\"x\\\"y\", 'z') + b"), "a(\"\", '') + b") and ok
 	ok = SUPPORT.check("long_line", "and keeps a quote left open",
@@ -33,6 +36,6 @@ static func run() -> bool:
 	var second := EventSheetOpenJob.new()
 	second.start(path)
 	ok = SUPPORT.check("long_line", "dropping an open and starting another returns at once",
-		Time.get_ticks_msec() - started < 500, true) and ok
+		Time.get_ticks_msec() - started < DROP_BUDGET_MS, true) and ok
 	ok = SUPPORT.check("long_line", "and the second still opens", second.finish() != null, true) and ok
 	return ok

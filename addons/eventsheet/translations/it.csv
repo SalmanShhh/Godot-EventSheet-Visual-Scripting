@@ -12037,5 +12037,5 @@ This event,Questo evento
 "Else If with nothing above it, so it is checked on its own.","Altrimenti se senza nulla sopra, quindi viene controllato da solo."
 Shown as code: two kinds of line ending,Mostrato come codice: due tipi di fine riga
 "Some lines of this file end the Windows way and some do not, so its functions are shown as code. Give every line the same ending and open it again.","Alcune righe di questo file finiscono alla maniera di Windows e altre no, quindi le sue funzioni sono mostrate come codice. Dai a ogni riga la stessa fine e riaprilo."
-Shown as code: unusual line layout,Mostrato come codice: disposizione delle righe insolita
+Shown as code: unusual line endings or indentation,Mostrato come codice: disposizione delle righe insolita
 "The sheet could not read this file's line endings or indentation and write them back unchanged, so its functions are shown as code.","Il foglio non è riuscito a leggere le fini di riga o il rientro di questo file e a riscriverli senza cambiamenti, quindi le sue funzioni sono mostrate come codice."

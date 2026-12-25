@@ -179,7 +179,7 @@ static func layout_reason(sheet: EventSheetResource) -> PackedStringArray:
 	if sheet.file_layout.has("mixed"):
 		return PackedStringArray([EventSheetL10n.translate("Shown as code: two kinds of line ending"),
 			EventSheetL10n.translate("Some lines of this file end the Windows way and some do not, so its functions are shown as code. Give every line the same ending and open it again.")])
-	return PackedStringArray([EventSheetL10n.translate("Shown as code: unusual line layout"),
+	return PackedStringArray([EventSheetL10n.translate("Shown as code: unusual line endings or indentation"),
 		EventSheetL10n.translate("The sheet could not read this file's line endings or indentation and write them back unchanged, so its functions are shown as code.")])
 
 

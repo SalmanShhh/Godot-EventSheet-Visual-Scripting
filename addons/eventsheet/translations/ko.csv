@@ -12037,5 +12037,5 @@ This event,이 이벤트
 "Else If with nothing above it, so it is checked on its own.",위에 아무것도 없는 '아니면 만약'이라 따로 검사됩니다.
 Shown as code: two kinds of line ending,코드로 표시: 줄 끝 방식이 두 가지
 "Some lines of this file end the Windows way and some do not, so its functions are shown as code. Give every line the same ending and open it again.",이 파일은 Windows 방식으로 끝나는 줄과 그렇지 않은 줄이 섞여 있어 함수가 코드로 표시됩니다. 모든 줄의 끝을 같게 한 뒤 다시 여세요.
-Shown as code: unusual line layout,코드로 표시: 특이한 줄 구성
+Shown as code: unusual line endings or indentation,코드로 표시: 특이한 줄 구성
 "The sheet could not read this file's line endings or indentation and write them back unchanged, so its functions are shown as code.",시트가 이 파일의 줄 끝이나 들여쓰기를 읽어 그대로 다시 쓸 수 없어 함수가 코드로 표시됩니다.
