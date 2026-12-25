@@ -9,11 +9,17 @@ set -u
 LOG="$1"
 LABEL="$2"
 FAILURES=$(grep -F '[FAIL]' "$LOG" | grep -v 'deliberate_probe_not_a_failure' || true)
-echo "$LABEL - PASS: $(grep -cE '^\[PASS\]' "$LOG")  FAIL: $(printf '%s' "$FAILURES" | grep -c . || true)"
+PASSES=$(grep -cE '^\[PASS\]' "$LOG" || true)
+echo "$LABEL - PASS: $PASSES  FAIL: $(printf '%s' "$FAILURES" | grep -c . || true)"
 VERDICT_OK=true
 # The verdict line is the only always-right signal: a test that crashes mid-run prints zero [FAIL]
 # lines, so the absence of failures alone does not make a run green.
 grep -qxF 'All tests passed.' "$LOG" || VERDICT_OK=false
+# And a run that was handed no test also says 'All tests passed.', so a green run has to have passed something.
+if [ -z "$FAILURES" ] && $VERDICT_OK && [ "$PASSES" -eq 0 ]; then
+  echo "::error::$LABEL: the run is green but checked nothing (0 passes)."
+  exit 1
+fi
 if [ -z "$FAILURES" ] && $VERDICT_OK; then exit 0; fi
 # Say WHY in annotations: they are readable on the run page without repo access, the raw log is not.
 if [ -n "$FAILURES" ]; then

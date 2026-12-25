@@ -9,7 +9,8 @@
 # themselves, and the tests that only need the checkout to themselves on another. The whole-tree gates
 # get one more, and reading every script of the plugin as a sheet for rows drawn as code
 # (tests/code_rows_test.gd) is dealt out to seven more, two processes each. Twenty jobs; the run takes
-# as long as its slowest one.
+# as long as its slowest one, plus a last small job that reads from their trails that every test ran.
+# A timing job that failed on a slow machine is run again on another before the run is called red.
 #
 # What the split gives up is one serial process running every test, which is what once exposed a
 # test leaking state into a later one; serial-suite.yml keeps that run, nightly and on demand.
@@ -93,39 +94,70 @@ jobs:
         with:
           name: shard-${{ matrix.index }}
 
-  # The tail, in its two halves. "timing": the tests that measure (a *BUDGET_MS* or PARALLEL_UNSAFE
-  # constant in their own source), alone on their machine. "own": the tests that only need the checkout
-  # to themselves (NEEDS_OWN_CHECKOUT), which would otherwise wait behind the measurements.
+  # The tail, in its two halves. This one: the tests that only need the checkout to themselves
+  # (NEEDS_OWN_CHECKOUT), which would otherwise wait behind the measurements.
   tail:
-    name: suite tail (${{ matrix.part }})
+    name: suite tail (own)
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [timing, own]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-godot
-      - name: The ${{ matrix.part }} half of the tail
-        shell: bash
-        run: |
-          EVENTFORGE_TEST_SHARD="tail-${{ matrix.part }}" \
-            ~/godot/godot --headless --path . --script tests/run_tests.gd > tail.log 2>&1 || true
-          # The real-editor boot numbers (and any WARN past their tighter line) in the run's summary,
-          # so they can be compared across runs; the whole log is kept with the run as well.
-          grep "\[boot\]" tail.log >> "$GITHUB_STEP_SUMMARY" || true
-          bash .github/scripts/suite_verdict.sh tail.log "suite tail (${{ matrix.part }})"
-      - name: Keep the tail log
-        if: always()
-        uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/tail-half
         with:
-          name: suite-tail-log-${{ matrix.part }}
-          path: tail.log
-      - uses: ./.github/actions/keep-trails
-        if: always()
+          half: own
+
+  # The other half: the tests that measure (a *BUDGET_MS* or PARALLEL_UNSAFE constant in their own
+  # source), alone on their machine. The machines differ by two thirds in speed, and a slow one fails the
+  # budgets of a tree nobody slowed down. So the job times a fixed piece of work, and when the machine was
+  # slow and nothing but checks of a time failed (tools/machine_speed.gd), it hands over: the whole half
+  # runs again on the next machine, with the same limits. The third has no one to hand over to.
+  timing:
+    name: suite tail (timing)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      again: ${{ steps.half.outputs.again }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-godot
+      - uses: ./.github/actions/tail-half
+        id: half
         with:
-          name: tail-${{ matrix.part }}
+          half: timing
+          may-hand-over: "true"
+
+  timing-second:
+    name: suite tail (timing, second machine)
+    needs: timing
+    if: needs.timing.outputs.again == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      again: ${{ steps.half.outputs.again }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-godot
+      - uses: ./.github/actions/tail-half
+        id: half
+        with:
+          half: timing
+          machine: "-second"
+          may-hand-over: "true"
+
+  timing-third:
+    name: suite tail (timing, third machine)
+    needs: timing-second
+    if: needs.timing-second.outputs.again == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-godot
+      - uses: ./.github/actions/tail-half
+        with:
+          half: timing
+          machine: "-third"
 
   # Every script of the plugin opened as a sheet, read for any row drawn as code and any variable row that says a
   # value its code does not hold (tests/code_rows_test.gd). The whole population is minutes of reading, so it is
@@ -209,3 +241,32 @@ jobs:
           ~/godot/godot --headless --path . --script tools/harvest_translations.gd 2>&1 | tee harvest.log
           grep -qi 'nothing owed' harvest.log
           git diff --exit-code -- addons/eventsheet/translations/
+
+  # What no single job can see: that between them they ran everything. A number missing from a matrix, or
+  # a job that never started, leaves a run that is green and has read less. The trails every job keeps say
+  # which tests finished.
+  every-test-ran:
+    name: every test ran
+    needs: [shard, tail, timing, timing-second, timing-third, code-rows, gates]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tests
+            .github
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: trails-*
+          path: trails
+      - name: Every test file and every code rows slice finished somewhere
+        shell: bash
+        run: bash .github/scripts/every_test_ran.sh trails
+      - name: A timing job that handed over was taken over
+        shell: bash
+        run: |
+          taken() { [ "$1" != true ] || [ "$2" = success ] || { echo "::error::the $3 timing run was asked for and is $2"; exit 1; }; }
+          taken "${{ needs.timing.outputs.again }}" "${{ needs.timing-second.result }}" second
+          taken "${{ needs.timing-second.outputs.again }}" "${{ needs.timing-third.result }}" third

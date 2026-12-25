@@ -39,7 +39,19 @@ static func run() -> bool:
 	ok = _test_the_halves_of_the_tail() and ok
 	ok = _test_nothing_that_measures_is_in_the_untimed_half() and ok
 	ok = _test_the_code_rows_slices() and ok
+	ok = _test_a_name_with_no_file_is_said() and ok
 	return ok
+
+
+## A test asked for by a name no file has: the run used to be empty, and green.
+static func _test_a_name_with_no_file_is_said() -> bool:
+	return SUPPORT.pins("shard_split_test", [
+		["a name that matches no file is named",
+			EventForgeTestRunner.names_without_a_file("a_test, renamed_test ,b_test.gd,", SAMPLE_FILES),
+			PackedStringArray(["renamed_test.gd"])],
+		["and nothing asked for is nothing missing", EventForgeTestRunner.names_without_a_file("", SAMPLE_FILES),
+			PackedStringArray()],
+	])
 
 
 ## The two tail machines between them run the tail, and a file is on one of them only.
@@ -78,11 +90,31 @@ static func _test_nothing_that_measures_is_in_the_untimed_half() -> bool:
 	for half: String in ["tail-timing", "tail-own"]:
 		seen.append_array(EventForgeTestRunner._shard_of(files, half, timing, table, own))
 	var workflow: String = FileAccess.get_file_as_string(TIMES_TOOL.WORKFLOW_PATH)
+	var halves: PackedStringArray = PackedStringArray()
+	for started: RegExMatch in RegEx.create_from_string(r"\n +half: (\w+)").search_all(workflow):
+		halves.append(started.get_string(1))
 	return SUPPORT.pins("shard_split_test", [
 		["no file in the untimed half starts a clock or holds a budget", measuring, PackedStringArray()],
 		["the suite jobs and the two tail jobs run every file on disk once", _sorted(seen), _sorted(files)],
-		["and the workflow starts both halves", workflow.contains("part: [timing, own]"), true],
+		["and the workflow starts both halves", halves, PackedStringArray(["own", "timing", "timing", "timing"])],
+		["with the trail check waiting for every other job", _waited_for(workflow), _other_jobs(workflow)],
 	])
+
+
+## The jobs `every-test-ran` waits for: one it did not wait for could be missing without a word.
+static func _waited_for(workflow: String) -> PackedStringArray:
+	var found: RegExMatch = RegEx.create_from_string(
+		r"(?s)\n  every-test-ran:\n.*?\n    needs: \[([a-z0-9, -]+)\]").search(workflow)
+	return PackedStringArray() if found == null else _sorted(found.get_string(1).replace(" ", "").split(","))
+
+
+static func _other_jobs(workflow: String) -> PackedStringArray:
+	var names: PackedStringArray = PackedStringArray()
+	for job: RegExMatch in RegEx.create_from_string(r"\n  ([a-z0-9-]+):\n").search_all(
+			workflow.substr(workflow.find("\njobs:"))):
+		if job.get_string(1) != "every-test-ran":
+			names.append(job.get_string(1))
+	return _sorted(names)
 
 
 ## Each code rows job reads slices 2k and 2k+1, so the matrix must cover half the slices and the

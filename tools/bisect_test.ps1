@@ -41,7 +41,7 @@ Remove-Item Env:\EVENTFORGE_TEST_ONLY -ErrorAction SilentlyContinue
 
 $text = ($output | Out-String)
 # A test file that does not exist at this commit ran nothing, and "nothing failed" is not "good".
-if ($text -notmatch "\[(PASS|FAIL)\]") { "cannot test this commit: $Test ran no assertions"; exit 125 }
+if ($text -notmatch "\[(PASS|FAIL)\]" -or $text.Contains("names no test file")) { "cannot test this commit: $Test ran no assertions"; exit 125 }
 if ($text.Contains("All tests passed.")) { "good: $Test passes here"; exit 0 }
 "bad: $Test fails here"
 $text -split "`n" | Where-Object { $_ -match "\[FAIL\]" } | Select-Object -First 4

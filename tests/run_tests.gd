@@ -57,6 +57,9 @@ func _init() -> void:
 	_start_progress()
 	var metadata_before: String = _read_project_metadata()
 	var shared_names: Dictionary = {}
+	for missing: String in names_without_a_file(OS.get_environment(ONLY_VARIABLE), listed_files()):
+		print("[FAIL] run_tests: %s names no test file: %s" % [ONLY_VARIABLE, missing])
+		passed = false
 	for test_file: String in _test_files():
 		_mark_started(test_file)
 		var script: GDScript = load(TESTS_DIR + test_file)
@@ -452,20 +455,37 @@ static func _shard_of(files: PackedStringArray, shard: String,
 ## The explicit list a caller asked for (EVENTFORGE_TEST_ONLY, comma-separated file names), or
 ## `files` unchanged. This is what the launcher's iteration mode runs first, and what a single-test
 ## rerun uses; it is deliberately a filter of the discovered list rather than a second discovery, so
-## a name that is not a test is dropped rather than half-run.
+## a name that is not a test is never half-run; the run fails on it (see names_without_a_file).
 static func _only_requested(files: PackedStringArray) -> PackedStringArray:
 	var requested: String = OS.get_environment(ONLY_VARIABLE).strip_edges()
 	if requested.is_empty():
 		return files
-	var wanted: Dictionary = {}
-	for name: String in requested.split(",", false):
-		var trimmed: String = name.strip_edges()
-		wanted[trimmed if trimmed.ends_with(".gd") else trimmed + ".gd"] = true
+	var wanted: PackedStringArray = _file_names(requested)
 	var picked: PackedStringArray = PackedStringArray()
 	for file: String in files:
 		if wanted.has(file):
 			picked.append(file)
 	return picked
+
+
+## The names asked for that no listed file has. Without this a renamed test left a run of nothing, which
+## says "All tests passed.".
+static func names_without_a_file(requested: String, files: PackedStringArray) -> PackedStringArray:
+	var missing: PackedStringArray = PackedStringArray()
+	for file: String in _file_names(requested):
+		if not files.has(file):
+			missing.append(file)
+	return missing
+
+
+## A comma-separated list of tests as file names, with or without the `.gd`.
+static func _file_names(requested: String) -> PackedStringArray:
+	var names: PackedStringArray = PackedStringArray()
+	for entry: String in requested.split(",", false):
+		var trimmed: String = entry.strip_edges()
+		if not trimmed.is_empty():
+			names.append(trimmed if trimmed.ends_with(".gd") else trimmed + ".gd")
+	return names
 
 
 ## True when the loaded script declares a run method (the test contract: static func run() -> bool).

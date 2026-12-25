@@ -1,0 +1,52 @@
+# One half of the suite's tail on one machine: run it, read the verdict, keep the log and the trail.
+name: Run one half of the suite tail
+description: Run the timing half or the own-checkout half, and say whether another machine should be asked.
+inputs:
+  half:
+    description: timing or own.
+    required: true
+  machine:
+    description: What to add to the names of what this machine leaves behind, when it is not the first.
+    default: ""
+  may-hand-over:
+    description: "true when a job waits to run the half again on another machine."
+    default: "false"
+outputs:
+  again:
+    description: "true when this machine was slow and only checks of a time failed, so the next one decides."
+    value: ${{ steps.verdict.outputs.again }}
+runs:
+  using: composite
+  steps:
+    - name: The ${{ inputs.half }} half of the tail
+      id: verdict
+      shell: bash
+      run: |
+        label="suite tail (${{ inputs.half }}${{ inputs.machine }})"
+        speed() { ~/godot/godot --headless --path . --script tools/machine_speed.gd 2>&1 | grep -F '[machine]' || true; }
+        speed > tail.log
+        EVENTFORGE_TEST_SHARD="tail-${{ inputs.half }}" \
+          ~/godot/godot --headless --path . --script tests/run_tests.gd >> tail.log 2>&1 || true
+        speed >> tail.log
+        # The real-editor boot numbers (and any WARN past their tighter line) and the machine's speed in the
+        # run's summary, so they can be compared across runs; the whole log is kept with the run as well.
+        grep -E '\[(boot|machine)\]' tail.log | tee -a "$GITHUB_STEP_SUMMARY" || true
+        if [ "${{ inputs.may-hand-over }}" = true ]; then
+          judged=$(~/godot/godot --headless --path . --script tools/machine_speed.gd -- --judge tail.log 2>&1 | grep '^run again:' || true)
+          if [ "$judged" = "run again: yes" ]; then
+            echo "again=true" >> "$GITHUB_OUTPUT"
+            { grep -F '[FAIL]' tail.log | while IFS= read -r line; do echo "::warning::$label: slow machine, asked again on another: $line"; done; } || true
+            exit 0
+          fi
+        fi
+        bash .github/scripts/suite_verdict.sh tail.log "$label"
+    - name: Keep the tail log
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: suite-tail-log-${{ inputs.half }}${{ inputs.machine }}
+        path: tail.log
+    - uses: ./.github/actions/keep-trails
+      if: always()
+      with:
+        name: tail-${{ inputs.half }}${{ inputs.machine }}
