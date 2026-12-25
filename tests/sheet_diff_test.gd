@@ -50,6 +50,14 @@ static func run() -> bool:
 		EventSheetSheetDiff.line_hunks(PackedStringArray(["a", "b"]), PackedStringArray(["c"])),
 		[{"old_start": 0, "old_count": 2, "new_start": 0, "new_count": 1}]) and ok
 
+	ok = _check("a line that only moved out of a block says so, not two equal texts",
+		EventSheetSheetDiff.changed_lines(PackedStringArray(["\tscore = 0"]), PackedStringArray(["\t\tscore = 0"]))
+			.map(EventSheetSheetDiff.change_text),
+		["Line 1 is indented differently, yours: 2 tab(s) | on disk: 1 tab(s) | the line: score = 0"]) and ok
+	ok = _check("and one that differs after its last word says that",
+		EventSheetSheetDiff.changed_lines(PackedStringArray(["score = 0"]), PackedStringArray(["score = 0 "]))
+			.map(EventSheetSheetDiff.change_text), ["Line 1 differs only in the spaces at its end: score = 0"]) and ok
+
 	# ── saved_path_for ──
 	ok = _check("an unsaved sheet has no saved file", EventSheetSheetDiff.saved_path_for(EventSheetResource.new()), "") and ok
 

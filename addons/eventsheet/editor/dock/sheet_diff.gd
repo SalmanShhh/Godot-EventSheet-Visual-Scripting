@@ -137,10 +137,28 @@ static func changed_lines(disk_lines: PackedStringArray, your_lines: PackedStrin
 			var yours: String = your_lines[int(hunk["new_start"]) + at] if at < new_count else ""
 			if disk.strip_edges().is_empty() and yours.strip_edges().is_empty():
 				continue
-			found.append({"yours": yours.strip_edges(), "disk": disk.strip_edges(),
+			var change: Dictionary = {"yours": yours.strip_edges(), "disk": disk.strip_edges(),
 				"line": int(hunk["new_start"]) + at + 1 if at < new_count else 0,
-				"disk_line": int(hunk["old_start"]) + at + 1 if at < old_count else 0})
+				"disk_line": int(hunk["old_start"]) + at + 1 if at < old_count else 0}
+			# The same words on both sides: the difference is in the spaces around them, which decide
+			# what a line belongs to, so it is said.
+			if at < old_count and at < new_count and change["yours"] == change["disk"]:
+				change["indent"] = [_indent_words(yours), _indent_words(disk)]
+			found.append(change)
 	return found
+
+
+## The indentation in front of a line, in words.
+static func _indent_words(line: String) -> String:
+	var lead: String = line.left(line.length() - line.lstrip(" \t").length())
+	if lead.is_empty():
+		return EventSheetL10n.translate("none")
+	var parts: PackedStringArray = PackedStringArray()
+	if lead.count("\t") > 0:
+		parts.append(EventSheetL10n.translate("%d tab(s)") % lead.count("\t"))
+	if lead.count(" ") > 0:
+		parts.append(EventSheetL10n.translate("%d space(s)") % lead.count(" "))
+	return ", ".join(parts)
 
 
 ## The event-language summary: which rows the changed region touches (deduped, in order, each with a
@@ -251,6 +269,11 @@ func _show_outside(output: String, source_map: Array, saved_path: String) -> voi
 
 ## One differing line, both sides named.
 static func change_text(change: Dictionary) -> String:
+	if change.has("indent"):
+		var indent: Array = change["indent"]
+		if indent[0] == indent[1]:
+			return EventSheetL10n.translate("Line %d differs only in the spaces at its end: %s") % [int(change["line"]), str(change["yours"])]
+		return EventSheetL10n.translate("Line %d is indented differently, yours: %s | on disk: %s | the line: %s") % [int(change["line"]), indent[0], indent[1], str(change["yours"])]
 	if int(change.get("disk_line", 0)) == 0:
 		return EventSheetL10n.translate("Line %d, only in yours: %s") % [int(change["line"]), str(change["yours"])]
 	if int(change.get("line", 0)) == 0:

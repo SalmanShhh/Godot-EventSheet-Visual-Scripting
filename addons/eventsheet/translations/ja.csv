@@ -12045,3 +12045,7 @@ Eight-way movement on the arrow keys - the shape every top-down game starts from
 "Could not write %s, and the file on disk may now be missing or changed. Your version is still in the tab and in %s, and the version before is in Sheet Backups. Close whatever has the file open, then save again.",%s に書き込めませんでした。ディスク上のファイルは消えたか変わった可能性があります。あなたの版はタブと %s に残っていて、以前の版はシートのバックアップにあります。ファイルを開いているものを閉じてから、もう一度保存してください。
 Left as they were because they are not UTF-8 text: %s.,UTF-8 のテキストではないため、変更していません: %s。
 "%s is not UTF-8 text, so nothing was written: saving would change other lines. Resolve it in another editor.",%s は UTF-8 のテキストではないため、何も書き込みませんでした。保存すると他の行が変わってしまいます。別のエディターで解決してください。
+%d tab(s),タブ %d 個
+%d space(s),空白 %d 個
+Line %d differs only in the spaces at its end: %s,%d 行目は末尾の空白だけが違います: %s
+"Line %d is indented differently, yours: %s | on disk: %s | the line: %s",%d 行目はインデントが違います。あなた: %s | ディスク: %s | 行: %s

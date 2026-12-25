@@ -12029,3 +12029,7 @@ Eight-way movement on the arrow keys - the shape every top-down game starts from
 "Could not write %s, and the file on disk may now be missing or changed. Your version is still in the tab and in %s, and the version before is in Sheet Backups. Close whatever has the file open, then save again.",
 Left as they were because they are not UTF-8 text: %s.,
 "%s is not UTF-8 text, so nothing was written: saving would change other lines. Resolve it in another editor.",
+%d tab(s),
+%d space(s),
+Line %d differs only in the spaces at its end: %s,
+"Line %d is indented differently, yours: %s | on disk: %s | the line: %s",

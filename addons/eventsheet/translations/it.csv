@@ -12045,3 +12045,7 @@ Eight-way movement on the arrow keys - the shape every top-down game starts from
 "Could not write %s, and the file on disk may now be missing or changed. Your version is still in the tab and in %s, and the version before is in Sheet Backups. Close whatever has the file open, then save again.","Impossibile scrivere %s, e il file sul disco potrebbe mancare o essere cambiato. La tua versione è ancora nella scheda e in %s, e quella precedente è nei backup del foglio. Chiudi ciò che tiene aperto il file, poi salva di nuovo."
 Left as they were because they are not UTF-8 text: %s.,Lasciati com'erano perché non sono testo UTF-8: %s.
 "%s is not UTF-8 text, so nothing was written: saving would change other lines. Resolve it in another editor.","%s non è testo UTF-8, quindi non è stato scritto nulla: salvando cambierebbero altre righe. Risolvilo in un altro editor."
+%d tab(s),%d tabulazione/i
+%d space(s),%d spazio/i
+Line %d differs only in the spaces at its end: %s,La riga %d differisce solo per gli spazi alla fine: %s
+"Line %d is indented differently, yours: %s | on disk: %s | the line: %s","La riga %d ha un rientro diverso, la tua: %s | sul disco: %s | la riga: %s"

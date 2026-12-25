@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: What Changed shows an indentation difference
+
+- A line moved out of an `if` by one tab was listed with the same text for yours and on disk. It now says how each side is indented.
+
 ### Fixed: Save As .tres from a script sheet writes a script Godot reads
 
 - The .tres kept the script's own header lines as code rows and wrote its own header too, so the generated script said `extends` twice and Godot refused it. Those lines are now left out of the .tres.
