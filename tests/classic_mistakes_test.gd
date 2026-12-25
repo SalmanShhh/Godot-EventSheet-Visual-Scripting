@@ -76,14 +76,41 @@ static func _space_pins() -> bool:
 		["on the physics tick it is quiet", _space_rows(physics), []],
 		["a tick that asks which frame it is in is quiet", _space_rows(handed), []],
 		["a 3D ray is judged by the 3D setting", _space_rows(every_frame.replace("get_world_2d", "get_world_3d")), []],
+		["a new event with no trigger runs on every frame, so its ray is a finding", _made_space_rows("", false), [SPACE]],
+		["an event with no trigger inside a physics event is quiet", _made_space_rows("OnPhysicsProcess", true), []],
 	]
 	ProjectSettings.set_setting(setting, held)
 	return SUPPORT.pins(TEST_NAME, rows)
 
 
+## Whether a new event holding a ray condition is a finding, with the trigger it was given and, with
+## `inside`, under an event of that trigger instead.
+static func _made_space_rows(trigger_id: String, inside: bool) -> Array:
+	var ray: ACECondition = ACECondition.new()
+	ray.provider_id = "Core"
+	ray.ace_id = "WorldRaycastHit2D"
+	ray.params = {"from": "Vector2.ZERO", "to": "Vector2.RIGHT"}
+	var asks: EventRow = EventRow.new()
+	asks.conditions.append(ray)
+	var outer: EventRow = asks
+	if inside:
+		outer = EventRow.new()
+		outer.sub_events.append(asks)
+	outer.trigger_id = trigger_id
+	outer.trigger_provider_id = "Core" if trigger_id != "" else ""
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.host_class = "Node2D"
+	sheet.events = [outer]
+	return _space_kinds(EventSheetMistakeFindings.findings(sheet, ""))
+
+
 static func _space_rows(source: String) -> Array:
+	return _space_kinds(EventSheetMistakeFindings.findings(SUPPORT.reopen(source, true, ""), ""))
+
+
+static func _space_kinds(found: Array[Dictionary]) -> Array:
 	var kinds: Array = []
-	for finding: Dictionary in EventSheetMistakeFindings.findings(SUPPORT.reopen(source, true, ""), ""):
+	for finding: Dictionary in found:
 		if str(finding["kind"]) == SPACE:
 			kinds.append(SPACE)
 	return kinds

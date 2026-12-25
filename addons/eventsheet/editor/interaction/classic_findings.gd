@@ -237,7 +237,7 @@ static func space_from_process(sheet: EventSheetResource, rows: Array[Dictionary
 	if not threaded_2d and not threaded_3d:
 		return found
 	var every_frame: Array = []
-	_every_frame_events(sheet.events, false, every_frame)
+	_every_frame_events(sheet.events, false, true, every_frame)
 	for context: Dictionary in rows:
 		if every_frame.has(context["event"]) and str(context.get("line", "")).contains("is_in_physics_frame"):
 			return found
@@ -256,16 +256,19 @@ static func space_from_process(sheet: EventSheetResource, rows: Array[Dictionary
 	return found
 
 
-static func _every_frame_events(items: Array, inside: bool, into: Array) -> void:
+## The events that run on every frame, into `into`. An event at the top of the sheet with no trigger is one:
+## the compiler puts it in _process. Inside another event it runs when that one does.
+static func _every_frame_events(items: Array, inside: bool, top: bool, into: Array) -> void:
 	for item: Variant in items:
 		if item is EventGroup:
-			_every_frame_events(EventSheetGroupFacts.children(item as EventGroup), inside, into)
+			_every_frame_events(EventSheetGroupFacts.children(item as EventGroup), inside, top, into)
 		elif item is EventRow:
 			var event_row: EventRow = item as EventRow
-			var here: bool = inside or event_row.trigger_id == "OnProcess"
+			var here: bool = inside or (event_row.trigger_id == "OnProcess" if not top
+				else EventSheetTriggerResolver.effective_trigger_id(event_row) == "OnProcess")
 			if here:
 				into.append(event_row)
-			_every_frame_events(event_row.sub_events, here, into)
+			_every_frame_events(event_row.sub_events, here, false, into)
 
 
 # -- The shape every family speaks ------------------------------------------------------------------------
