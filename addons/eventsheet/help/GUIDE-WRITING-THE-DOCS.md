@@ -632,17 +632,19 @@ includes both steps.
 
 ## Housekeeping: the chores, and the three doors to them
 
-![The Docs Housekeeping dialog: a checkbox per chore, each with a sentence saying what it would cost to do by hand, a Run button, a button that writes a CI workflow, and the report panel underneath](images/docs-housekeeping.png)
+![The Docs Housekeeping window: seven chores with a tick each and a few words on what each replaces or downloads, then Run and Close](images/docs-housekeeping.png)
 
-Six chores keep documentation from rotting, and every one of them is something a person can do by
-hand: rewrite the page each sheet writes about itself, harvest the engine's own class reference for the hover,
-draft the descriptions nothing has written yet, check coverage and drift, export the Manual as a
+Seven chores keep documentation from rotting, and every one of them is something a person can do by
+hand: rewrite the page each sheet writes about itself, harvest the engine's own class reference for the hover, fetch
+its text, draft the descriptions nothing has written yet, check coverage and drift, export the Manual as a
 site, write out a translator's missing keys. They are tedious rather than hard, which is exactly the
 kind of work that gets forgotten.
 
 They live in one place and have three doors:
 
-- **Tools > Docs Housekeeping…** - checkboxes, remembered per project, and one report at the end.
+- **Tools > Docs Housekeeping…** - a tick per chore, remembered per project. Each row's tooltip says
+  the whole of what it does. After **Run** the row says what came of it, and **Show Report** opens
+  the same text the command line prints.
 - **The command line**, for a commit hook or a build:
 
   ```
@@ -655,7 +657,7 @@ They live in one place and have three doors:
   which is the only thing a hook can read. `--limit=<n>` reads only the first n guides, which is
   worth it locally: outside the editor a pack's verbs are reflected off its scripts rather than read
   from the live vocabulary, and that is seconds per guide.
-- **CI**, written for you. The dialog's *Write a CI workflow…* button shows you the exact file
+- **CI**, written for you. **Tools > Write a CI Workflow…** shows you the exact file
   first, then writes it to `.github/workflows/eventsheets-docs.yml`. It is pinned to the Godot
   version this project is open in, it runs the check and the export, and it attaches the site to the
   run as an artifact. After that the file is yours: the plugin never reads it again, and deleting it

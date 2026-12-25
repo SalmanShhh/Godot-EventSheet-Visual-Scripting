@@ -213,7 +213,7 @@ shows it - and Godot's own play bar keeps F5 and F6.
 
 **Sentences** holds two choices that already exist elsewhere: how a variable row reads (the
 sentence on its own, the sentence with its GDScript declaration beside it, or the declaration
-alone - the same dial as *Menu > View > Variable rows*) and **Words...**, the page of every word the
+alone - the same dial as *Menu > View > Variable rows*) and **Words...**, the list of every word the
 sheet lets you choose.
 
 Until you pick, the sheet's theme decides: the **Editor Native** starter arrives with text labels

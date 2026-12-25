@@ -6,6 +6,13 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Changed: a plain Words window and a plain Docs Housekeeping
+
+- Words is one list of meanings beside what the sheet says, in the words in use now. Use picks Godot, Familiar or Event-sheet-editor words; a cell opens the offered words or Custom; a changed row has a revert arrow; Reset All asks first. The preview is gone, the sheet behind the window changes at once.
+- Tools > Settings is a window of its own.
+- Docs Housekeeping is the seven chores with a few words each. After Run each row says what came of it, and Show Report opens the whole text.
+- Write a CI Workflow is its own entry in the Tools menu.
+
 ### Changed: a plain Inspector Designer
 
 - The fields are a tree under their groups, with Filter Fields, edit, move up and move down above it. The picked field has a preview of its control, one dropdown for each of Look, Layout, Show when, Check, Help and Button, and its code. The same choice writes the same code as before.
@@ -26,18 +33,18 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ### Fixed: a silent sound, a renamed variable other scripts use, and a wrong translation note
 
-- Play Sound, Play Sound At or Play Sound With Caption with Queue Free in the same event is marked: the sound goes with the node and is never heard. The three rows' help says so.
+- Play Sound, Play Sound At or Play Sound With Caption with Queue Free in the same event is marked: the sound goes with the node and is never heard. The saved file is read the same way, also under a condition, in an Else and in a function. The three rows' help says so.
 - After a rename, scripts that still use the old name are listed by file, for a variable as well as a function, whether you renamed in the window or typed over the name. They are not changed.
 - The Doctor no longer says a sheet translates text because it writes str(...). A call of atr() counts.
 
 ### Added: two mistakes the sheet now tells you about
 
 - A touch handler nothing calls (`_on_body_entered` on a node whose class has no such signal, with no connection in a scene or a script) is marked, counted and reported by the Doctor.
-- A CharacterBody moved on every frame is marked, with a one-click change to On Physics Process. Move's help now says it goes through walls, and the README sample uses Move And Slide on the physics tick.
+- A CharacterBody moved on every frame is marked. Where Move And Slide runs there, one click moves everything in `_process` to On Physics Process together, and nothing changes when the script would not load. A remote player being smoothed and a preview in the editor are left alone. Move's help now says it goes through walls, and the README sample uses Move And Slide on the physics tick.
 
 ### Fixed: a node that went missing is reported after a restart
 
-- A sheet opened while the project's scenes were still being read no longer keeps \"nothing to say\" for the rest of the session. A path the script asks about first, with has_node or get_node_or_null, is left alone.
+- A sheet opened while the project's scenes were still being read no longer keeps \"nothing to say\" for the rest of the session. A path the script asks about first, with has_node or get_node_or_null, is left alone, and so is a node the script names itself or one inside an instanced scene. A missing node in an `@onready` variable is marked on the variable.
 
 ### Fixed: a rename changes only what it names
 
