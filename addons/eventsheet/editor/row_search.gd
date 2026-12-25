@@ -49,6 +49,9 @@ static var _index: Dictionary = {}
 static var _index_locale: String = ""
 ## Past this many rows the index is started again, so copies of rows cannot pile up over a long session.
 const INDEX_LIMIT := 20000
+## A word of a row's name as it was written -> the stem of its parts run together, "" when it is one part.
+## The same few hundred words are asked of thousands of rows while the index is filled.
+static var _run_together: Dictionary = {}
 static var _paren: RegEx = null
 static var _bbcode: RegEx = null
 
@@ -288,7 +291,8 @@ static func _entry_of(definition: ACEDefinition) -> Dictionary:
 	var small: Array = Words.SMALL_WORDS["en"]
 	var exact: PackedStringArray = PackedStringArray()
 	var extra: int = 0
-	for word: String in Words.words_of(bare):
+	var bare_words: PackedStringArray = Words.words_of(bare)
+	for word: String in bare_words:
 		var cut: String = Words.stem(word)
 		name_words[cut] = true
 	# A word written as one is also said as one: "RayCast" answers "raycast" as well as "ray cast".
@@ -296,13 +300,18 @@ static func _entry_of(definition: ACEDefinition) -> Dictionary:
 	var run_together: PackedStringArray = bare.split(" ", false)
 	run_together.append(bare)
 	for written: String in run_together:
-		var parts: PackedStringArray = Words.words_of(written)
-		if parts.size() > 1:
-			name_words[Words.stem("".join(parts))] = true
-	for word: String in Words.words_of(plain):
+		var joined_stem: Variant = _run_together.get(written)
+		if joined_stem == null:
+			var parts: PackedStringArray = Words.words_of(written)
+			joined_stem = Words.stem("".join(parts)) if parts.size() > 1 else ""
+			_run_together[written] = joined_stem
+		if not (joined_stem as String).is_empty():
+			name_words[joined_stem] = true
+	var plain_words: PackedStringArray = bare_words if plain == bare else Words.words_of(plain)
+	for word: String in plain_words:
 		if not small.has(word) and word != "x" and word != "on":
 			extra += 1
-	for word: String in Words.words_of(plain):
+	for word: String in plain_words:
 		if not (Words.UNSAID_IN_A_NAME["en"] as Array).has(word) \
 				and not (exact.is_empty() and word == "on" and definition.ace_type == ACEDefinition.ACEType.TRIGGER):
 			exact.append(Words.stem(word))
@@ -335,7 +344,7 @@ static func _entry_of(definition: ACEDefinition) -> Dictionary:
 	for phrase: String in called:
 		phrases.append(" ".join(Words.stems_of(phrase)))
 	var made: Dictionary = {"name": name_words, "search": search, "class": classes, "help_text": help_text, "help": null,
-		"exact": " ".join(exact), "extra": extra, "phrases": phrases,
+		"exact": " ".join(exact), "extra": extra, "phrases": phrases, "key": row_key(definition),
 		"blob": "%s %s %s %s" % [" ".join(PackedStringArray(name_words.keys())), " ".join(PackedStringArray(search.keys())),
 			" ".join(PackedStringArray(classes.keys())), help_text]}
 	_index[key] = made
@@ -463,9 +472,10 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 	var ranked: Dictionary = {}
 	var order: PackedInt64Array = PackedInt64Array()
 	order.resize(pool.size())
+	var class_ranks: Dictionary = {}
 	for index: int in pool.size():
 		var item: Dictionary = _rank(pool[index], index, reading, context, shipped, named_classes,
-			partner if node_named else {}, unknown)
+			partner if node_named else {}, unknown, class_ranks)
 		var packed: int = _packed(item["rank"])
 		order[index] = packed
 		ranked[packed] = item
@@ -552,7 +562,8 @@ static func _before(first: Array, second: Array) -> bool:
 
 ## One row's place: {definition, rank, says_it}.
 static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, context: Dictionary,
-		shipped: Dictionary, named_classes: PackedStringArray, partner: Dictionary, unknown: Dictionary) -> Dictionary:
+		shipped: Dictionary, named_classes: PackedStringArray, partner: Dictionary, unknown: Dictionary,
+		class_ranks: Dictionary) -> Dictionary:
 	var entry: Dictionary = _entry_of(definition)
 	var ideas: Array = reading["ideas"]
 	var worst: int = IN_NAME
@@ -603,7 +614,7 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 			said += 1
 		if level >= IN_HELP and not unknown.has(str(idea["typed"])):
 			said_all = false
-	var key: String = row_key(definition)
+	var key: String = entry["key"]
 	# A row a taught phrase leads to ("vignette" for the screen's effect row) is said by it.
 	if (context.get("taught", {}) as Dictionary).has(key) and level_is_weak(worst, missing):
 		missing = 0
@@ -651,13 +662,23 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 		phrase = mini(phrase, PHRASE)
 	var object_rank: int = 3
 	var host_class: String = str(context.get("host_class", "Node"))
-	if about_named or _is_named_class(node_type, named_classes):
+	if about_named:
 		object_rank = 0
-	elif node_type.is_empty():
-		object_rank = 2
-	elif node_type == host_class or ClassDB.class_exists(node_type) and ClassDB.class_exists(host_class) \
-			and ClassDB.is_parent_class(host_class, node_type):
-		object_rank = 1
+	else:
+		# Thousands of rows name a few dozen classes, and nothing else here differs between two of one class.
+		var known: Variant = class_ranks.get(node_type)
+		if known == null:
+			if _is_named_class(node_type, named_classes):
+				known = 0
+			elif node_type.is_empty():
+				known = 2
+			elif node_type == host_class or ClassDB.class_exists(node_type) and ClassDB.class_exists(host_class) \
+					and ClassDB.is_parent_class(host_class, node_type):
+				known = 1
+			else:
+				known = 3
+			class_ranks[node_type] = known
+		object_rank = known
 	var mode: String = mode_of(context)
 	var is_action: bool = definition.ace_type == ACEDefinition.ACEType.ACTION
 	var out_of_window: int = 0

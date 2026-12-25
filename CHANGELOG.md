@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Faster: searching the add window
+
+- One and two typed letters answer sooner, and so does every key after the first in Add event: what a listed row says is written once while the window is open. The rows and their order are unchanged.
+
 ### Fixed: scaled and oblong tiles
 
 - A scaled tile layer is measured as it is drawn: jumps, drops, gaps and arrival distances follow the size a tile has on screen, not the size in its TileSet.

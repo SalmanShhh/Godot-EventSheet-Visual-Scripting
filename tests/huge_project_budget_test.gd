@@ -121,6 +121,11 @@ const PICKER_FIRST_OPEN_BUDGET_MS: int = 7100
 ## filter, and this is the number a change to them moves. Measured 113, 116 and 116 ms.
 const PICKER_KEYSTROKE_BUDGET_MS: int = 350
 
+## The first of those keys alone, when no row's words have been read yet (the window reads them ahead of the
+## first key once it is up, so this is the worst a reader meets). The average above would hide it growing.
+## Measured 2,143 to 2,451 ms on a loaded computer.
+const PICKER_FIRST_KEY_BUDGET_MS: int = 6000
+
 ## A sheet of this repository whose attached scene really wears shader materials. The huge fixture
 ## cannot answer this one: its scenes live under `user://` and the readers behind the shelves follow
 ## `res://`, which is fixed when the process starts.
@@ -380,14 +385,20 @@ static func _pin_the_picker(editor: EventSheetEditor) -> bool:
 	# And the tree built again per typed character, which is what the search box costs: the shelves
 	# are rebuilt from the scene every time, so a keystroke pays for them however narrow the filter.
 	var typed_start_usec: int = Time.get_ticks_usec()
+	var first_key_ms: float = 0.0
 	for prefix: String in TYPED_PREFIXES:
 		picker._search.text = prefix
 		picker._refresh_tree()
+		if first_key_ms == 0.0:
+			first_key_ms = float(Time.get_ticks_usec() - typed_start_usec) / 1000.0
 	var per_keystroke_ms: float = float(Time.get_ticks_usec() - typed_start_usec) / 1000.0 \
 		/ float(TYPED_PREFIXES.size())
 	passed = _check("a search keystroke rebuilds the tree under %d ms (took %.1f ms)" % [
 		PICKER_KEYSTROKE_BUDGET_MS, per_keystroke_ms],
 		per_keystroke_ms <= float(PICKER_KEYSTROKE_BUDGET_MS), true) and passed
+	passed = _check("the first key typed, with no row read yet, under %d ms (took %.1f ms)" % [
+		PICKER_FIRST_KEY_BUDGET_MS, first_key_ms],
+		first_key_ms <= float(PICKER_FIRST_KEY_BUDGET_MS), true) and passed
 	passed = _pin_an_empty_answer(host, registry) and passed
 	host.free()
 	return passed

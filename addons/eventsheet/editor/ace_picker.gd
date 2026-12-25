@@ -2666,12 +2666,17 @@ func _refresh_tree() -> void:
 	# pre-selects it, and the mode filter below drops the trigger where it is not a valid choice.
 	if filtering:
 		var reactive_twins: Array[ACEDefinition] = []
+		# Asked of thousands of rows, so the list is looked up as a table and never walked per row.
+		var listed: Dictionary = {}
+		for matched: ACEDefinition in definitions:
+			listed[matched] = true
 		for matched: ACEDefinition in definitions:
 			var twin_id: String = _reactive_twin_id(matched)
 			if twin_id.is_empty():
 				continue
 			var twin_def: ACEDefinition = _registry.find_definition(matched.provider_id, twin_id)
-			if twin_def != null and not definitions.has(twin_def) and not reactive_twins.has(twin_def):
+			if twin_def != null and not listed.has(twin_def):
+				listed[twin_def] = true
 				reactive_twins.append(twin_def)
 		definitions.append_array(reactive_twins)
 	# A typed search is read and put in order by the one search; an untyped list keeps its browsing order.
@@ -2697,11 +2702,13 @@ func _refresh_tree() -> void:
 	var lead: ACEDefinition = found.get("lead")
 	# Add event asks what happens: its conditions and triggers are listed first, and the actions after them.
 	var later: Array[ACEDefinition] = [] as Array[ACEDefinition]
+	var held_back: Dictionary = {}
 	if filtering and mode == "new_event" and not signals_only:
 		var sooner: Array[ACEDefinition] = [] as Array[ACEDefinition]
 		for definition: ACEDefinition in definitions:
 			if definition.ace_type == ACEDefinition.ACEType.ACTION and definition != lead:
 				later.append(definition)
+				held_back[definition] = true
 			else:
 				sooner.append(definition)
 		definitions = sooner
@@ -2753,7 +2760,7 @@ func _refresh_tree() -> void:
 		if not named_group.is_empty():
 			group_key = named_group
 			is_node_type_group = false
-		if not later.is_empty() and later.has(definition):
+		if held_back.has(definition):
 			group_key = EventSheetL10n.translate("Actions")
 			is_node_type_group = false
 		var group_item: TreeItem = _resolve_group_item(root, group_nodes, group_key, is_node_type_group)
@@ -2763,7 +2770,8 @@ func _refresh_tree() -> void:
 		var featured: bool = _is_featured(definition)
 		# Featured rows lead with a star so the highlight is legible even where bold barely
 		# differs from regular (small font sizes / some system fonts).
-		item.set_text(0, ("★ " + _item_label(definition)) if featured else _item_label(definition))
+		var words: PackedStringArray = _row_words(definition)
+		item.set_text(0, ("★ " + words[0]) if featured else words[0])
 		var item_icon: Texture2D = resolve_definition_icon(definition)
 		if item_icon != null:
 			item.set_icon(0, item_icon)
@@ -2774,7 +2782,7 @@ func _refresh_tree() -> void:
 		if group_item.get_icon(0) == null and definition.icon.strip_edges().begins_with("res://") and item_icon != null:
 			group_item.set_icon(0, item_icon)
 			group_item.set_icon_max_width(0, 16)
-		item.set_tooltip_text(0, _item_tooltip(definition))
+		item.set_tooltip_text(0, words[1])
 		item.set_metadata(0, definition)
 		# A gated entry is greyed, never gone: the tooltip leads with the reason, and selecting it
 		# turns the Add button into the fix (see _on_definition_selected).
@@ -2860,6 +2868,25 @@ func _refresh_tree() -> void:
 	if blank_item != null and not filtering:
 		blank_item.select(0)
 		_on_blank_event_highlighted()
+
+
+## A listed row's [label, tooltip]. While the window is open a row says the same on every key, so both are
+## written once; a search for a line of code puts that line's words in the labels, so those are never kept.
+func _row_words(definition: ACEDefinition) -> PackedStringArray:
+	var said_in: String = "%s %s %s" % [TranslationServer.get_tool_locale(), EventSheetWords.verb_words_enabled(),
+		_code_query]
+	if str(_search_cache.get("row_words_in", "")) != said_in:
+		_search_cache["row_words_in"] = said_in
+		_search_cache["row_words"] = {}
+	var kept: Dictionary = _search_cache["row_words"]
+	var key: int = definition.get_instance_id()
+	var known: Variant = kept.get(key)
+	if known != null:
+		return known
+	var words: PackedStringArray = PackedStringArray([_item_label(definition), _item_tooltip(definition)])
+	if _code_query.is_empty():
+		kept[key] = words
+	return words
 
 
 ## The behaviour library's rows beside the project's own, at most three: "<pack> · <the row that says it>".
@@ -3808,6 +3835,8 @@ func _prompt_override(definition: ACEDefinition, field: String, title: String, s
 			window.queue_free()
 			return
 		EventSheetVocabularyCatalog.set_override(definition.provider_id, definition.id, {field: edit.text})
+		_search_cache.erase("row_words")
+		_search_cache.erase("row_words_in")
 		_refresh_tree()
 		_say(definition.display_name, EventSheetL10n.translate("Updated %s - right-click it again to reset, or delete eventsheet_vocabulary.tres to undo every override.") % definition.display_name)
 		window.queue_free()
@@ -3823,6 +3852,9 @@ func _on_tree_context_menu_pressed(item_id: int) -> void:
 	var definition: ACEDefinition = _tree_context_definition
 	if definition == null:
 		return
+	# Renaming, resetting or rewording a row changes what it says in the list.
+	_search_cache.erase("row_words")
+	_search_cache.erase("row_words_in")
 	match item_id:
 		0:
 			var pinned: bool = toggle_favorite(definition.provider_id, definition.id)
