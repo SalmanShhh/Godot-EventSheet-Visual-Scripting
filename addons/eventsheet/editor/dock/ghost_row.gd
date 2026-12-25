@@ -13,6 +13,7 @@ extends RefCounted
 # While its LineEdit has focus the dock's single-key reflexes suppress themselves exactly as they do
 # for any focused text field, so typing "e" into the query never re-triggers Add Event.
 
+const TRIGGER_VALUES_PATH := "res://addons/eventsheet/editor/trigger_values.gd"
 ## The several-rows answers to a few typed words, read by path so the boot path names no new class.
 const GhostRecipes := preload("res://addons/eventsheet/editor/dock/ghost_recipes.gd")
 
@@ -190,7 +191,8 @@ func _refresh(query: String) -> void:
 		for parameter: Variant in definition.parameters:
 			if parameter is Dictionary:
 				var param_id: String = str((parameter as Dictionary).get("id", ""))
-				if not param_id.is_empty() and not params.has(param_id):
+				if not param_id.is_empty() and not params.has(param_id) \
+						and not load(TRIGGER_VALUES_PATH).is_handed_over(definition, parameter as Dictionary):
 					var param_name: String = str((parameter as Dictionary).get("name", "")).strip_edges()
 					needs = "  · %s…" % (param_name if not param_name.is_empty() else param_id)
 					break
@@ -361,6 +363,10 @@ func _apply_definition(definition: ACEDefinition, params: Dictionary, from_code:
 		"mode": mode,
 		"selected_resource": selected_resource
 	}
+	# What a trigger hands over is not asked for, and the line under the sheet says what it is.
+	if load(TRIGGER_VALUES_PATH).asks_nothing(definition):
+		context["said_after"] = load(TRIGGER_VALUES_PATH).added_note(definition)
+		params = load(TRIGGER_VALUES_PATH).untouched(definition)
 	if not from_code.is_empty():
 		context["from_code"] = from_code
 	if _popup != null:
@@ -391,7 +397,8 @@ func _continue_into_params(definition: ACEDefinition, filled: Dictionary) -> voi
 		if not (parameter is Dictionary):
 			continue
 		var param_id: String = str((parameter as Dictionary).get("id", ""))
-		if param_id.is_empty() or filled.has(param_id):
+		if param_id.is_empty() or filled.has(param_id) \
+				or load(TRIGGER_VALUES_PATH).is_handed_over(definition, parameter as Dictionary):
 			continue
 		_last_follow_up = {"ace": ace, "param_id": param_id}
 		if not Engine.is_editor_hint() and DisplayServer.get_name() == "headless":
