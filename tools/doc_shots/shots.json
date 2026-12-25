@@ -8628,8 +8628,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "3064a34cc16eb3067587863ae2e72aa329e3ad8f5e708936896e322f45e2bd90",
-				"reading": "bd5f5a250be3fd39c32e1f12181ad2b02dcf95066669b63af1e6a7275b37a53d"
+				"png": "dd2ee799a7644cb8ee6b8f1ec237fe15a13f0de1347dc7849e4de840c9e3b111",
+				"reading": "32cfb954454a26ba7b9c72843b4d11f7a817353e0d872dbe6150037e9e269aa0"
 			},
 			"name": "editor-hero",
 			"source": "res://demo/readme_example/player.gd",
@@ -8702,8 +8702,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "6ebe3da4a8b735e2846af11eb3c319de74a76fdc71b83e13a5f8cc454b8adf58",
-				"reading": "bd5f5a250be3fd39c32e1f12181ad2b02dcf95066669b63af1e6a7275b37a53d"
+				"png": "7da5ee7b31d34d4086d60fd1d94877b7c198ce916166d6f0a864d185926ddf16",
+				"reading": "32cfb954454a26ba7b9c72843b4d11f7a817353e0d872dbe6150037e9e269aa0"
 			},
 			"name": "editor-generated-code",
 			"source": "res://demo/readme_example/player.gd",
@@ -8840,8 +8840,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "76652586ece5a6ff287684bba1d200765e0b9bc1dafcceb87470e68a2abe57f3",
-				"reading": "bd5f5a250be3fd39c32e1f12181ad2b02dcf95066669b63af1e6a7275b37a53d"
+				"png": "ba8d4fd6d44ceb8468ad9af20f5f57e9c2bc4e5db8f1977221f867adeaf00f34",
+				"reading": "32cfb954454a26ba7b9c72843b4d11f7a817353e0d872dbe6150037e9e269aa0"
 			},
 			"name": "editor-hero-light",
 			"source": "res://demo/readme_example/player.gd",
@@ -8914,8 +8914,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "32ef11a9f3b8f2c429b8a7f79a028bd0e9da072be4fd9365fbc51afbd8c9ecf3",
-				"reading": "bd5f5a250be3fd39c32e1f12181ad2b02dcf95066669b63af1e6a7275b37a53d"
+				"png": "665fa0ad920b50a70649f32cd0856ff10d7d83e6351b9eaf704f92e793490ac5",
+				"reading": "32cfb954454a26ba7b9c72843b4d11f7a817353e0d872dbe6150037e9e269aa0"
 			},
 			"name": "editor-generated-code-light",
 			"source": "res://demo/readme_example/player.gd",
