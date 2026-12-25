@@ -12311,3 +12311,5 @@ Write this file?,このファイルを書き込みますか？
 "It runs on your repository's own runners, and the plugin never reads it again - edit it or delete it whenever you like.",リポジトリのランナーで実行され、プラグインは二度と読みません。いつでも編集や削除ができます。
 Write a CI Workflow…,CIワークフローを作成…
 "Every word the sheet lets you choose, in one list.",シートで選べる言葉を一覧にまとめています。
+no node,ノードなし
+This sheet's node is a %s. Choose a %s.,このシートのノードは %s です。%s を選んでください。

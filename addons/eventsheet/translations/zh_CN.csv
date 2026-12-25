@@ -12311,3 +12311,5 @@ Write this file?,写入此文件？
 "It runs on your repository's own runners, and the plugin never reads it again - edit it or delete it whenever you like.",它在你仓库自己的运行器上运行，插件不会再读取它，可随时修改或删除。
 Write a CI Workflow…,编写 CI 工作流…
 "Every word the sheet lets you choose, in one list.",把表中可自选的用词集中在一个列表里。
+no node,没有节点
+This sheet's node is a %s. Choose a %s.,此表的节点是 %s。请选择一个 %s。

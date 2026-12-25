@@ -12311,3 +12311,5 @@ Write this file?,Écrire ce fichier ?
 "It runs on your repository's own runners, and the plugin never reads it again - edit it or delete it whenever you like.",Il tourne sur les runners de votre dépôt et le plugin ne le relit jamais - modifiez-le ou supprimez-le quand vous voulez.
 Write a CI Workflow…,Écrire un workflow CI…
 "Every word the sheet lets you choose, in one list.","Tous les mots que la feuille vous laisse choisir, en une liste."
+no node,aucun nœud
+This sheet's node is a %s. Choose a %s.,Le nœud de cette feuille est un %s. Choisissez un %s.

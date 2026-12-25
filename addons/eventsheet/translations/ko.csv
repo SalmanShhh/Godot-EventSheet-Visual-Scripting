@@ -12311,3 +12311,5 @@ Write this file?,이 파일을 쓸까요?
 "It runs on your repository's own runners, and the plugin never reads it again - edit it or delete it whenever you like.",저장소의 러너에서 실행되며 플러그인은 다시 읽지 않습니다. 언제든 고치거나 지우세요.
 Write a CI Workflow…,CI 워크플로 쓰기…
 "Every word the sheet lets you choose, in one list.",시트에서 고를 수 있는 모든 단어를 한 목록에 담았습니다.
+no node,노드 없음
+This sheet's node is a %s. Choose a %s.,이 시트의 노드는 %s입니다. %s 노드를 선택하세요.

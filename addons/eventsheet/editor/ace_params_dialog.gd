@@ -4692,6 +4692,10 @@ func _blocking_expression_field() -> Dictionary:
 		# Said once, under the field: the strip and the reason beside OK stay quiet about it.
 		return {"field": _focus_target_of(_fields[SWAP_SECOND_FIELD] as Control), "message": "✗ %s" % str(swap_note["body"]),
 			"reason": "", "quiet": true}
+	var no_node: Dictionary = _node_missing_note()
+	if not no_node.is_empty():
+		return {"field": _focus_target_of(_fields["target"] as Control), "message": "✗ %s" % str(no_node["body"]),
+			"reason": "", "quiet": true}
 	return _blocking_param_note()
 
 
@@ -5302,6 +5306,10 @@ func _note_for(key: String) -> Dictionary:
 	var param: Dictionary = _param_dict(key)
 	if param.is_empty() or not is_instance_valid(_fields.get(key, null)):
 		return {}
+	if key == "target":
+		var no_node: Dictionary = _node_missing_note()
+		if not no_node.is_empty():
+			return no_node
 	# Swap's two lists must hold the same kind of item: said on the second field, in one line.
 	if key == SWAP_SECOND_FIELD:
 		var swap_note: Dictionary = _swap_type_note()
@@ -5338,6 +5346,27 @@ func _swap_type_note() -> Dictionary:
 		"level": EventSheetParamFieldFactory.LEVEL_ERROR,
 		"heading": EventSheetL10n.translate("different types"),
 		"body": sentence,
+		"reason": "",
+		"fixes": [],
+		"row_only": true,
+	}
+
+
+## What an empty "On node" says when the row is for a class this sheet's node is not one of: which class to
+## choose. Only while a row is being added, so one that is already in the sheet can always be edited.
+func _node_missing_note() -> Dictionary:
+	var field: Variant = _fields.get("target", null)
+	var sheet: EventSheetResource = _lint_sheet()
+	if _definition == null or sheet == null or _is_reedit_flow() or not (field is Control) or not is_instance_valid(field) \
+			or not str(_extract_value(field as Control)).strip_edges().is_empty() \
+			or not load("res://addons/eventsheet/editor/row_search.gd").is_for_another_class(_definition, str(sheet.host_class)):
+		return {}
+	var node_type: String = str(_definition.metadata["node_type"])
+	return {
+		"level": EventSheetParamFieldFactory.LEVEL_ERROR,
+		"heading": EventSheetL10n.translate("no node"),
+		"body": EventSheetL10n.agree_article(EventSheetL10n.agree_article(EventSheetL10n.translate("This sheet's node is a %s. Choose a %s.")
+			% [sheet.host_class, node_type], node_type), str(sheet.host_class)),
 		"reason": "",
 		"fixes": [],
 		"row_only": true,
