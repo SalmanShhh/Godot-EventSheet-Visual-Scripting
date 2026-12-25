@@ -560,7 +560,8 @@ func ensure_code_panel() -> void:
 	_dock._side_panel.add_child(header)
 	# Orientation for non-programmers: say what this panel even is before the code scares them off.
 	var code_hint: Label = Label.new()
-	code_hint.text = "The plain GDScript your sheet compiles to - read-only, refreshed live as you edit. Your game ships this, with no runtime dependency."
+	code_hint.name = "EventSheetPanelHint"
+	code_hint.text = EventSheetL10n.translate("The plain GDScript your sheet compiles to, refreshed as you edit. Your game ships this, with no runtime dependency.")
 	code_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	code_hint.modulate = Color(1.0, 1.0, 1.0, 0.6)
 	_dock._side_panel.add_child(code_hint)

@@ -17,10 +17,8 @@ extends RefCounted
 
 const CHECK_PATH := "res://addons/eventsheet/editor/interaction/practice_check.gd"
 const LINT_PATH := "res://addons/eventsheet/ace/gdscript_lint.gd"
-const HINT_TEXT := "The selected event's lines are editable; the rest stay read only. Ctrl+Enter or clicking away applies."
 
 var _dock: Control = null
-var _hint: Label = null
 ## The event being edited, by uid (an edit elsewhere replaces every resource with a copy).
 var _uid: String = ""
 ## The editable lines, 0-based and inclusive, in the panel's text as it is now.
@@ -123,14 +121,16 @@ func clear() -> void:
 	_show_hint(false)
 
 
+## The panel says one thing about itself at a time, in the line above it: what it is, or which lines of it
+## can be typed in.
 func _show_hint(on: bool) -> void:
 	if _dock._side_panel == null:
 		return
-	if _hint == null:
-		_hint = EventSheetPopupUI.hint_label(EventSheetL10n.translate("The selected event's lines are editable; the rest stay read only. Ctrl+Enter or clicking away applies."), 340.0)
-		_hint.name = "EventSheetPanelEditHint"
-		_dock._side_panel.add_child(_hint)
-	_hint.visible = on
+	var hint: Label = _dock._side_panel.get_node_or_null("EventSheetPanelHint") as Label
+	if hint == null:
+		return
+	hint.text = EventSheetL10n.translate("The selected event's lines are editable; the rest stay read only. Ctrl+Enter or clicking away applies.") if on \
+		else EventSheetL10n.translate("The plain GDScript your sheet compiles to, refreshed as you edit. Your game ships this, with no runtime dependency.")
 
 
 func _wire(edit: CodeEdit) -> void:

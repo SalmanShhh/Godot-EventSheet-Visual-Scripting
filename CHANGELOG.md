@@ -56,6 +56,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - The library's row no longer comes before yours when the sentence names a variable or node it says nothing about, or when your row is the verb itself (**bounce**).
 - The type-to-add box keeps what it has read while it is open and makes its list when the typing pauses, so letters do not arrive late. Enter and the arrow keys make the list first.
 
+### Fixed: a script's comment window offers only what the file keeps
+
+- On a `.gd` sheet the comment window has no colour and no formatting bar, since neither is kept by the file. A comment that already holds them is left as it is. `.tres` sheets keep both.
+- The GDScript panel no longer says it is read only above and editable below: one sentence says which it is.
+
 ### Fixed: a long condition no longer pushes the editor under the Inspector
 
 - The line under the sheet that says what is selected ends in an ellipsis. Hover it for the whole of it.

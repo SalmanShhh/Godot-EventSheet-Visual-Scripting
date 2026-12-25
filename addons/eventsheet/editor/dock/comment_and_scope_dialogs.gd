@@ -31,6 +31,9 @@ var _comment_strip: EventSheetPopupUI.HelpStrip = null
 # swatch button per name, in EventSheetEventStyle.COMMENT_COLOR_TAGS order.
 var _comment_color_tag: String = ""
 var _comment_swatches: Array[Button] = []
+# False while the window is built for a script: its comments are plain lines of the file, so no colour and no
+# formatting is offered, and any the comment already holds is left alone.
+var _comment_keeps_looks: bool = true
 
 
 ## Dialog editor for comments: multiline comment rows, action-cell comments, and the row
@@ -39,6 +42,12 @@ func open_comment_dialog(comment_resource: Resource) -> void:
 	var comment_row: CommentRow = comment_resource as CommentRow
 	if comment_row == null:
 		return
+	var sheet: EventSheetResource = _dock._current_sheet
+	var keeps_looks: bool = sheet == null or sheet.external_source_path.get_extension() != "gd"
+	if _comment_dialog != null and keeps_looks != _comment_keeps_looks:
+		_comment_dialog.queue_free()
+		_comment_dialog = null
+	_comment_keeps_looks = keeps_looks
 	_ensure_comment_dialog()
 	_comment_dialog_target = comment_row
 	_comment_text_edit.text = comment_row.text
@@ -90,12 +99,16 @@ func _ensure_comment_dialog() -> void:
 	# Wrap long lines to the box width so the whole comment is readable without a horizontal scroll
 	# (event-sheet style); Enter still inserts a newline.
 	_comment_text_edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
-	_comment_text_edit.placeholder_text = EventSheetL10n.translate("Comment text (multiline supported; highlight text to format it)")
+	_comment_text_edit.placeholder_text = EventSheetL10n.translate("Comment text (multiline supported; highlight text to format it)") \
+		if _comment_keeps_looks else EventSheetL10n.translate("Comment text (multiline supported)")
+	var about: String = EventSheetL10n.translate("Highlight text to format it; comments render BBCode in the sheet.") \
+		if _comment_keeps_looks else EventSheetL10n.translate("Each line is written to the script as a comment.")
 	_comment_text_edit.text_changed.connect(_refresh_comment)
 	card.add_child(_comment_text_edit)
 	# Discord-style formatting: highlight text and a small unfocused bar floats above the
 	# selection to wrap it in BBCode (comments render BBCode in the sheet).
-	EventSheetBBCodeSelectionBar.attach(_comment_text_edit)
+	if _comment_keeps_looks:
+		EventSheetBBCodeSelectionBar.attach(_comment_text_edit)
 	# The named colours first, each the theme's own (so a comment reads right in a dark theme and a light
 	# one), then the free picker under More colours. The colour belongs to the sheet: it is never written
 	# to the code. The free swatch says "theme default" beside it while its alpha is 0.
@@ -126,7 +139,10 @@ func _ensure_comment_dialog() -> void:
 	_comment_color_label = Label.new()
 	_comment_color_label.add_theme_color_override("font_color", EventSheetPopupUI.muted_text_color())
 	swatch_row.add_child(_comment_color_label)
-	card.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate("Colour"), swatch_row))
+	var colour_row: Control = EventSheetPopupUI.form_row(EventSheetL10n.translate("Colour"), swatch_row)
+	colour_row.name = "CommentColourRow"
+	colour_row.visible = _comment_keeps_looks
+	card.add_child(colour_row)
 	# The ONE control that decides which of GDScript's two comment spellings this row writes.
 	# Ticked, the row writes `##` - the documentation form the engine renders and the project manual
 	# sets as prose. Unticked, it writes `#` and never leaves this sheet. The marker in the file IS
@@ -136,12 +152,10 @@ func _ensure_comment_dialog() -> void:
 	_comment_manual_check.toggled.connect(func(_on: bool) -> void: _refresh_comment())
 	card.add_child(_comment_manual_check)
 	form.add_child(EventSheetPopupUI.titled_card(EventSheetL10n.translate("Comment"), card))
-	_comment_strip = EventSheetPopupUI.help_strip(EventSheetL10n.translate("Comment"),
-		EventSheetL10n.translate("Highlight text to format it; comments render BBCode in the sheet."),
+	_comment_strip = EventSheetPopupUI.help_strip(EventSheetL10n.translate("Comment"), about,
 		"", "", EventSheetPalette.scaled_f(480.0))
 	form.add_child(_comment_strip)
-	_comment_strip.follow(_comment_text_edit, EventSheetL10n.translate("Comment"),
-		EventSheetL10n.translate("Highlight text to format it; comments render BBCode in the sheet."))
+	_comment_strip.follow(_comment_text_edit, EventSheetL10n.translate("Comment"), about)
 	for swatch: Button in _comment_swatches:
 		_comment_strip.follow(swatch, EventSheetL10n.translate("Colour"),
 			EventSheetL10n.translate("Named colours from the theme, so a comment reads right in dark and light. The colour is for the sheet only and is not written to the code."))
@@ -199,12 +213,13 @@ func _on_comment_dialog_confirmed() -> void:
 	var changed: bool = _dock._perform_undoable_sheet_edit("Edit Comment", func() -> bool:
 		# An OK that changed nothing is not an edit: no undo step, and the sheet stays clean (for an
 		# opened .gd that means no rewrite at all).
-		if target.text == new_text and target.custom_color == new_color and target.color_tag == new_tag \
-				and target.is_documentation() == documentation:
+		var same_looks: bool = not _comment_keeps_looks or (target.custom_color == new_color and target.color_tag == new_tag)
+		if target.text == new_text and same_looks and target.is_documentation() == documentation:
 			return false
 		target.text = new_text
-		target.custom_color = new_color
-		target.color_tag = new_tag
+		if _comment_keeps_looks:
+			target.custom_color = new_color
+			target.color_tag = new_tag
 		# Leaves the marker completely alone when the side has not changed, so a comment lifted as
 		# `##` (no trailing space) is not silently respelled and re-emits byte for byte.
 		target.set_documentation(documentation)
