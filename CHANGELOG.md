@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a script that is not UTF-8 is read-only
+
+- One added row turned letters on other lines into replacement characters without a word. Such a script now says so when it opens and stays read-only until it is converted.
+
 ### Fixed: What Changed shows an indentation difference
 
 - A line moved out of an `if` by one tab was listed with the same text for yours and on disk. It now says how each side is indented.

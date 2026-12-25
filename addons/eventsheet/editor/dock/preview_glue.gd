@@ -163,7 +163,7 @@ func can_inspect_function() -> bool:
 		return false
 	if not sheet.read_only:
 		return true
-	return sheet.external_source_path.get_extension() == "gd" and not sheet.blocked_by_conflict() \
+	return sheet.external_source_path.get_extension() == "gd" and not sheet.blocked_by_conflict() and not sheet.foreign_text \
 		and _dock._current_sheet_path == sheet.external_source_path
 
 
@@ -179,6 +179,9 @@ func _on_preview_edit_requested() -> void:
 	if _dock._current_sheet.blocked_by_conflict():
 		_dock._set_status(EventSheetConflictGuard.save_refusal(
 			_dock._current_sheet.external_source_path.get_file()), true)
+		return
+	if _dock._current_sheet.foreign_text:
+		_dock._set_status(load("res://addons/eventforge/failure_words.gd").not_utf8(_dock._current_sheet.external_source_path), true)
 		return
 	_dock._current_sheet.read_only = false
 	_refresh_preview_banner()

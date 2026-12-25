@@ -12049,3 +12049,4 @@ Left as they were because they are not UTF-8 text: %s.,"Оставлены бе�
 %d space(s),пробелов: %d
 Line %d differs only in the spaces at its end: %s,Строка %d отличается только пробелами в конце: %s
 "Line %d is indented differently, yours: %s | on disk: %s | the line: %s","Строка %d имеет другой отступ, у вас: %s | на диске: %s | строка: %s"
+"%s is not UTF-8 text, so it is open to read only: saving would change lines you did not edit. Convert it to UTF-8 in another editor, then open it again.","%s - не текст в UTF-8, поэтому открыт только для чтения: сохранение изменило бы строки, которые вы не трогали. Переведите файл в UTF-8 в другом редакторе и откройте снова."

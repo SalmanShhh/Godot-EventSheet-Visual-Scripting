@@ -8675,6 +8675,9 @@ func _perform_undoable_sheet_edit(action_name: String, operation: Callable, file
 	# own sheet never hits a "click Edit Events" wall. Saving keeps its own read-only guard, so a
 	# casual look + Ctrl+S still can't overwrite a file you only opened to view.
 	_ace_apply._unlock_preview_for_edit()
+	# A script that is not UTF-8 stays locked, and the unlock has just said why.
+	if _current_sheet.foreign_text:
+		return false
 	_last_edit_refused = false
 	var before: EventSheetResource = _capture_sheet_snapshot()
 	var changed: bool = bool(operation.call())

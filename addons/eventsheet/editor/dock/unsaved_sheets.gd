@@ -135,6 +135,9 @@ static func refusal_reason(sheet: Variant, tab_path: String) -> String:
 	if resource.blocked_by_conflict() or (not resource.external_source_path.is_empty() \
 			and EventSheetConflictGuard.blocks_file(resource.external_source_path)):
 		return EventSheetL10n.translate("its file still holds unresolved merge markers - finish the merge first")
+	if not resource.external_source_path.is_empty() \
+			and load("res://addons/eventforge/safe_file.gd").is_foreign_text(resource.external_source_path):
+		return load("res://addons/eventforge/failure_words.gd").not_utf8(resource.external_source_path)
 	if resource.read_only:
 		return EventSheetL10n.translate("it is open read-only - press Edit Events, or use Save As to keep a copy")
 	return ""

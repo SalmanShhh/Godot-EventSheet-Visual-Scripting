@@ -187,6 +187,11 @@ var conflict_marker_lines: PackedInt32Array = PackedInt32Array()
 var gone_file_path: String = ""
 
 
+## True for a sheet read from a script that is not UTF-8 text: saving it would change lines nobody edited,
+## so it stays read-only until the file is converted. Like the gone path above, never saved with a sheet.
+var foreign_text: bool = false
+
+
 ## True while this sheet is blocked by unfinished merge markers - the one question every write path
 ## asks before it writes. A method rather than a bare read of the array, so the reason a sheet is
 ## blocked can grow without every caller learning about it.

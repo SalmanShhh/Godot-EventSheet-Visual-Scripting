@@ -12049,3 +12049,4 @@ Left as they were because they are not UTF-8 text: %s.,"Unverändert gelassen, w
 %d space(s),%d Leerzeichen
 Line %d differs only in the spaces at its end: %s,Zeile %d unterscheidet sich nur durch Leerraum am Ende: %s
 "Line %d is indented differently, yours: %s | on disk: %s | the line: %s","Zeile %d ist anders eingerückt, deine: %s | auf der Festplatte: %s | die Zeile: %s"
+"%s is not UTF-8 text, so it is open to read only: saving would change lines you did not edit. Convert it to UTF-8 in another editor, then open it again.","%s ist kein UTF-8-Text und daher nur zum Lesen geöffnet: Speichern würde Zeilen ändern, die du nicht bearbeitet hast. Wandle die Datei in einem anderen Editor in UTF-8 um und öffne sie erneut."

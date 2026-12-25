@@ -27,6 +27,8 @@ const TEXT_LISTING_PATH := "res://addons/eventsheet/editor/dock/text_listing.gd"
 const GDSCRIPT_IMPORTER_PATH := "res://addons/eventforge/importer/gdscript_importer.gd"
 const SHEET_COMPILER_PATH := "res://addons/eventforge/compiler/sheet_compiler.gd"
 const RESOURCE_FILE_PATH := "res://addons/eventsheet/editor/dock/sheet_resource_file.gd"
+const SAFE_FILE_PATH := "res://addons/eventforge/safe_file.gd"
+const FAILURE_WORDS_PATH := "res://addons/eventforge/failure_words.gd"
 const KNOWN_SHEETS_PATH := "res://addons/eventforge/known_sheets.gd"
 const SAVE_CHECKS_PATH := "res://addons/eventsheet/editor/dock/save_checks.gd"
 ## The list the public API keeps its lifecycle listeners on, in a file that names nothing: asking
@@ -199,12 +201,15 @@ func _begin_async_gd_open(resolved_path: String) -> void:
 	# Open a .gd as a SAFE read-only PREVIEW by default - a casual look can never
 	# overwrite the hand-written script. "Edit Events" in the banner unlocks editing.
 	raw.read_only = true
+	raw.foreign_text = load(SAFE_FILE_PATH).is_foreign_text(resolved_path)
 	_seat_opened(raw, resolved_path)
 	_dock._current_sheet_path = resolved_path
 	_dock._dirty = false
 	_dock._refresh_title_strip()
 	_dock._external_watcher.remember(read)
 	_dock._preview_glue._refresh_preview_banner()
+	if raw.foreign_text:
+		_dock._set_status(load(FAILURE_WORDS_PATH).not_utf8(resolved_path), true)
 	# A script its owner marked to stay code is shown and never worked on: no lift, no offers, and
 	# the read-only open above is the whole of it. The mark is a comment line in the file, so this is
 	# a decision the file itself carries rather than one this plugin remembers about it.
@@ -374,6 +379,7 @@ func _finish_gd_open(sheet: EventSheetResource, raw_sheet: EventSheetResource, r
 	# "Edit Events" during the open is a real answer to "is this a preview?" - carry it across
 	# rather than snapping the sheet back to read-only under the user.
 	sheet.read_only = raw_sheet.read_only if raw_sheet != null else true
+	sheet.foreign_text = raw_sheet != null and raw_sheet.foreign_text
 	sheet.external_source_path = resolved_path
 	var read: String = str(_dock._open_tabs[tab_index].get(EventSheetExternalWatcher.BASELINE_KEY, ""))
 	_dock._open_tabs[tab_index] = {"sheet": sheet, "path": resolved_path, "dirty": false,
@@ -397,6 +403,8 @@ func _finish_gd_open(sheet: EventSheetResource, raw_sheet: EventSheetResource, r
 	# The status line names the file and nothing more: what it is, its counts and the door to the
 	# script editor are the head bar's name card.
 	_dock._set_status(resolved_path.get_file())
+	if sheet.foreign_text:
+		_dock._set_status(load(FAILURE_WORDS_PATH).not_utf8(resolved_path), true)
 	# Deferred, so the rows are on screen before the suggestion is worked out: it is a census of the
 	# sheet put through the Manual's search, and on a session's first open it compiled the Manual's
 	# scripts inside the wait for the sheet.
@@ -465,6 +473,9 @@ func _open_new_sheet(path: String) -> void:
 ## refuse to open a stale source when the sheet doesn't currently compile.
 func _save_backed_sheet() -> bool:
 	_last_warning_summary = ""
+	if load(SAFE_FILE_PATH).is_foreign_text(_dock._current_sheet.external_source_path):
+		_dock._set_status(load(FAILURE_WORDS_PATH).not_utf8(_dock._current_sheet.external_source_path), true)
+		return false
 	if _dock._external_watcher.refuse_save():
 		return false
 	# The .gd IS the sheet on this path - it deserves the same backup ring a .tres save
@@ -575,6 +586,9 @@ func _on_save_requested(after_save_as: Callable = Callable()) -> void:
 				and EventSheetConflictGuard.blocks_file(_dock._current_sheet.external_source_path)):
 		_dock._set_status(EventSheetConflictGuard.save_refusal(
 			_dock._current_sheet.external_source_path.get_file()), true)
+		return
+	if _dock._current_sheet.foreign_text:
+		_dock._set_status(load(FAILURE_WORDS_PATH).not_utf8(_dock._current_sheet.external_source_path), true)
 		return
 	if _dock._current_sheet.read_only:
 		var source_name: String = _dock._current_sheet.external_source_path.get_file()

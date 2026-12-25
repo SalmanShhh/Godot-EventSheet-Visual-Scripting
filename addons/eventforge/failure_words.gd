@@ -51,6 +51,11 @@ static func write_failed(path: String, damaged: bool) -> String:
 	return write_damaged(path) if damaged else write_blocked(path)
 
 
+## A script that is not UTF-8 text is read with its other letters replaced, so it is never written.
+static func not_utf8(path: String) -> String:
+	return EventSheetL10n.translate("%s is not UTF-8 text, so it is open to read only: saving would change lines you did not edit. Convert it to UTF-8 in another editor, then open it again.") % path.get_file()
+
+
 ## The status line for a script sheet whose Save did not compile. When the only thing wrong is that the
 ## file could not be written there is nothing for the reader to fix in a row, so the line is the
 ## write failure alone; otherwise it is the compiler's errors after "fix the error, then save again".
