@@ -16,6 +16,7 @@ static func run() -> bool:
 	var ok: bool = true
 	ok = _titles() and ok
 	ok = _undo_and_revert() and ok
+	ok = _an_opened_number_is_not_an_edit() and ok
 	ok = _buttons_by_kind() and ok
 	ok = _close_question() and ok
 	ok = _theme_field() and ok
@@ -95,6 +96,47 @@ static func _titles() -> bool:
 	])
 	window._dialog.free()
 	editor_window._dialog.free()
+	dock.free()
+	return ok
+
+
+## A number cell rounds to its step. Opening one and leaving it writes nothing, whatever the theme holds;
+## a number typed into it is one edit.
+static func _an_opened_number_is_not_an_edit() -> bool:
+	var dock: Control = recorder_dock()
+	var window: EventSheetThemeEditor = open_window("", dock)
+	var block: Resource = block_of(window, "condition_lane_ratio")
+	block.set("condition_lane_ratio", 0.425)
+	block.set("minimum_conditions_lane_width", 5000.0)
+	window._tree.refresh()
+	var moved: Array[String] = []
+	var numbers: int = 0
+	for item: TreeItem in window._tree._items.values():
+		if int(item.get_meta("type")) != TYPE_FLOAT and int(item.get_meta("type")) != TYPE_INT:
+			continue
+		numbers += 1
+		var held: Variant = item.get_meta("block").get(item.get_meta("token"))
+		window._tree.write_cell(item)
+		if item.get_meta("block").get(item.get_meta("token")) != held:
+			moved.append(str(item.get_meta("token")))
+	var left: Array = [block.get("condition_lane_ratio"), window._edits.size(), window.is_changed()]
+	var lane: TreeItem = row(window, "condition_lane_ratio")
+	lane.set_range(window._tree.DARK_COLUMN, 0.44)
+	window._tree.write_cell(lane)
+	var typed: Array = [snappedf(block.get("condition_lane_ratio"), 0.001), window._edits.size()]
+	var head: TreeItem = lane.get_parent()
+	head.select(window._tree.NAME_COLUMN)
+	window._tree._on_item_activated()
+	var folded: bool = head.collapsed
+	window._tree._on_item_activated()
+	var ok: bool = SUPPORT.pins(P + ": numbers", [
+		["there are number rows to ask", numbers > 10, true],
+		["no number moves when its cell is opened and left", moved, [] as Array[String]],
+		["the ratio keeps its third digit, with no edit", left, [0.425, 0, false]],
+		["a typed number is one edit", typed, [0.44, 1]],
+		["Enter on a group folds and unfolds it", [folded, head.collapsed], [true, false]],
+	])
+	window._dialog.free()
 	dock.free()
 	return ok
 

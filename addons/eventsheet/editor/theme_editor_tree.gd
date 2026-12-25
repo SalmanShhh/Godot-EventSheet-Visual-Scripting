@@ -74,7 +74,7 @@ func build(into: VBoxContainer, beside: Control, host: Window) -> void:
 	tree.set_column_clip_content(NAME_COLUMN, true)
 	for column: int in [DARK_COLUMN, LIGHT_COLUMN]:
 		tree.set_column_clip_content(column, true)
-	tree.item_edited.connect(_on_item_edited)
+	tree.item_edited.connect(func() -> void: write_cell(tree.get_edited()))
 	tree.item_activated.connect(_on_item_activated)
 	tree.item_mouse_selected.connect(_on_item_clicked)
 	tree.button_clicked.connect(func(item: TreeItem, column: int, _id: int, button: int) -> void:
@@ -182,6 +182,8 @@ func _show(item: TreeItem) -> void:
 			item.set_checked(DARK_COLUMN, bool(value))
 		TYPE_INT, TYPE_FLOAT:
 			item.set_range(DARK_COLUMN, float(value))
+			# The cell rounds to its step, so what it holds may not be the theme's own number.
+			item.set_meta("shown", item.get_range(DARK_COLUMN))
 		TYPE_COLOR:
 			item.set_icon(DARK_COLUMN, swatch(value))
 			if not has_light(item):
@@ -262,12 +264,16 @@ func apply_filter() -> void:
 		head.collapsed = false if not wanted.is_empty() else bool(_folded.get(group, group != "Rows"))
 
 
-func _on_item_edited() -> void:
-	var item: TreeItem = tree.get_edited()
+## Writes what an edited number or tick now holds into the theme.
+func write_cell(item: TreeItem) -> void:
 	if item == null or not item.has_meta("token"):
 		return
 	var block: Resource = item.get_meta("block")
 	var token_name: String = str(item.get_meta("token"))
+	# A number that was opened and left as it was is not an edit: the theme keeps its unrounded value.
+	if item.has_meta("shown") and absf(item.get_range(DARK_COLUMN) - float(item.get_meta("shown"))) \
+			< float(item.get_range_config(DARK_COLUMN)["step"]) * 0.5:
+		return
 	match int(item.get_meta("type")):
 		TYPE_BOOL:
 			_window._on_token_edited(block, token_name, item.is_checked(DARK_COLUMN))
@@ -277,8 +283,18 @@ func _on_item_edited() -> void:
 			_window._on_token_edited(block, token_name, int(item.get_range(DARK_COLUMN)))
 
 
+## Folds or unfolds `item` when it is the head of a group, and says whether it was.
+func _fold(item: TreeItem) -> bool:
+	if item == null or not item.has_meta("group"):
+		return false
+	item.collapsed = not item.collapsed
+	return true
+
+
 func _on_item_activated() -> void:
 	var item: TreeItem = tree.get_selected()
+	if _fold(item):
+		return
 	if item == null or not item.has_meta("token"):
 		return
 	var column: int = maxi(tree.get_selected_column(), DARK_COLUMN)
@@ -301,6 +317,9 @@ func _on_item_clicked(_at: Vector2, button: int) -> void:
 
 
 func _on_tree_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_select") and _fold(tree.get_selected()):
+		tree.accept_event()
+		return
 	var key: InputEventKey = event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
