@@ -12328,3 +12328,7 @@ Godot would not take %s as a global name.,Godot가 %s 을(를) 전역 이름으�
 This makes a new global sheet and adds it to Project Settings > Globals. Edit > Undo in Godot takes the global out again. The new file stays.,새 전역 시트를 만들고 프로젝트 설정 > Globals에 추가합니다. Godot의 편집 > 실행 취소로 전역을 다시 뺄 수 있습니다. 새 파일은 남습니다.
 Add a variable to this sheet. Its Scope list also offers Global.,이 시트에 변수를 추가합니다. 범위 목록에서 Global도 고를 수 있습니다.
 Nothing added: the event this was for is no longer in the sheet.,아무것도 추가하지 않았습니다. 대상 이벤트가 더 이상 시트에 없습니다.
+No problems in this sheet,이 시트에는 문제가 없습니다
+Nothing is called “%s”.,“%s”(이)라는 항목이 없습니다.
+The nearest rows:,가장 가까운 행:
+Search every row,모든 행 검색

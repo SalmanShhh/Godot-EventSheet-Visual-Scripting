@@ -766,6 +766,7 @@ func handle_mouse_button(event: InputEventMouseButton) -> void:
 			_viewport._drag.clear_row_drag()
 			_viewport.queue_redraw()
 			return
+	var _here: RefCounted = load("res://addons/eventsheet/editor/said_here.gd").here(_viewport, "pointer")
 	if _viewport._drag_row_index >= 0 and _viewport._drag_target_index >= 0 and not _viewport._drag_row_indices.has(_viewport._drag_target_index):
 		var target_row: EventRowData = _viewport._row_at(_viewport._drag_target_index)
 		# A drop onto another reading of a statement already being dragged is the same no-op as a drop

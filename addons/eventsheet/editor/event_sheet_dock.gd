@@ -40,6 +40,7 @@ const FIRST_OPEN_PATHS: PackedStringArray = [
 	"res://addons/eventsheet/editor/dock/comment_door_open.gd",
 	"res://addons/eventsheet/editor/bbcode_selection_bar.gd",
 ]
+const SAID_HERE_PATH := "res://addons/eventsheet/editor/said_here.gd"
 const MISTAKE_FIXES_PATH := "res://addons/eventsheet/editor/dock/mistake_fixes.gd"
 const SHEET_COMPILER_PATH := "res://addons/eventforge/compiler/sheet_compiler.gd"
 ## The Inspector drawer plugin, reached by path: naming its class here would compile it into the first open.
@@ -7349,6 +7350,7 @@ func start_practice_tour(tour_id: String) -> void:  # the Start page's Learn col
 func _attach_behavior_to_selection() -> void:
 	if not Engine.is_editor_hint() or not is_inside_tree():
 		return
+	var _here: RefCounted = load(SAID_HERE_PATH).here(self, "menu")
 	if _current_sheet != null and _current_sheet.behavior_mode and not load("res://addons/eventsheet/editor/dock/unsaved_sheets.gd").save_current_first(self):
 		return
 	# Attaching writes a script sheet's own file, clean tab or not.
@@ -7751,8 +7753,9 @@ func _set_status_notice(text: String) -> void:
 
 
 func _set_status(text: String, is_error: bool = false) -> void:
-	if _status_label == null:
+	if _status_label == null or is_error and load(SAID_HERE_PATH).took(self, text):
 		return
+	load(SAID_HERE_PATH).fit_line(_status_label, is_error)
 	# A notice painted a font colour of its own; every other message goes back to the ordinary one.
 	_status_label.remove_theme_color_override("font_color")
 	# A leading ⚠ marks errors textually (not just by colour - colour-blind-safe and more salient so
@@ -7807,10 +7810,10 @@ func _update_sheet_counts_status() -> void:
 	load(READABLE_INK_PATH).paint_label(_event_count_label, chrome.row_address_color)
 
 
-## "No problems", "1 problem" or "N problems".
+## "No problems in this sheet", "1 problem" or "N problems".
 static func problem_count_text(count: int) -> String:
 	if count <= 0:
-		return EventSheetL10n.translate("No problems")
+		return EventSheetL10n.translate("No problems in this sheet")
 	if count == 1:
 		return EventSheetL10n.translate("1 problem")
 	return EventSheetL10n.translate("%d problems") % count

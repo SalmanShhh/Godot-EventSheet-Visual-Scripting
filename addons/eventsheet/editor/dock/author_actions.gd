@@ -417,11 +417,15 @@ func suggested_definitions(origin: String, limit: int = 4) -> Array:
 	return out
 
 
+const SAID_HERE_PATH := "res://addons/eventsheet/editor/said_here.gd"
+
+
 ## Applies the best match: triggers/conditions become a new event; actions append via the
 ## standard apply flow (below the current selection). Returns true when something landed.
 func _quick_add(query: String) -> bool:
 	if not _dock._ensure_sheet_for_editing():
 		return false
+	var _here: RefCounted = load(SAID_HERE_PATH).here(_dock, "quick_add")
 	# A line of GDScript typed instead of words lands as the row it reads as (and says so on the strip);
 	# one no row writes stays a line of code in the selected event.
 	if EventSheetCodeLine.looks_like_code(query):
@@ -445,11 +449,14 @@ func _quick_add(query: String) -> bool:
 	# A row of the project named in full, or followed by its values, is never refused for the library's.
 	if not pack.is_empty() and (rows.is_empty() or int((rows[0] as Dictionary)["score"]) < 90 \
 			or bool((rows[0] as Dictionary)["lead"])):
-		_dock._set_status(EventSheetL10n.translate("Quick add: %s is in the behaviour library, not in this project yet. Add behaviour… adds it.") % ("%s · %s" % [pack["name"], pack["said"]]), true)
+		var missing: String = EventSheetL10n.translate("Quick add: %s is in the behaviour library, not in this project yet. Add behaviour… adds it.") % ("%s · %s" % [pack["name"], pack["said"]])
+		if not load(SAID_HERE_PATH).library_missed(_dock, pack, missing):
+			_dock._set_status(missing, true)
 		return false
 	var matched: Dictionary = rows[0] if not rows.is_empty() else {}
 	if matched.is_empty():
-		_dock._set_status("Quick add: nothing matches \"%s\"." % query.strip_edges(), true)
+		if not load(SAID_HERE_PATH).quick_add_missed(_dock, query.strip_edges()):
+			_dock._set_status("Quick add: nothing matches \"%s\"." % query.strip_edges(), true)
 		return false
 	var definition: ACEDefinition = matched.get("definition")
 	var refused: String = why_not_added(definition, matched.get("params", {}), query)
@@ -481,6 +488,7 @@ var _run_scene_menu: PopupMenu = null
 func _run_from_sheet() -> void:
 	if _dock._current_sheet == null:
 		return
+	var _here: RefCounted = load(SAID_HERE_PATH).here(_dock, "run")
 	if _dock._current_sheet.behavior_mode:
 		_dock._set_status("Behaviors run on a host - use Tools → Test Bench.", true)
 		return

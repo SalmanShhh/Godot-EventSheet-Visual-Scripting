@@ -12328,3 +12328,7 @@ Godot would not take %s as a global name.,Godot は %s をグローバル名と�
 This makes a new global sheet and adds it to Project Settings > Globals. Edit > Undo in Godot takes the global out again. The new file stays.,新しいグローバルシートを作成し、プロジェクト設定 > Globals に追加します。Godot の「編集 > 元に戻す」でグローバルを取り消せます。新しいファイルは残ります。
 Add a variable to this sheet. Its Scope list also offers Global.,このシートに変数を追加します。スコープの一覧から Global も選べます。
 Nothing added: the event this was for is no longer in the sheet.,何も追加していません。対象のイベントはもうシートにありません。
+No problems in this sheet,このシートに問題はありません
+Nothing is called “%s”.,「%s」という名前のものはありません。
+The nearest rows:,いちばん近い行:
+Search every row,すべての行を検索

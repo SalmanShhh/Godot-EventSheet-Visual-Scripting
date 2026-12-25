@@ -332,6 +332,7 @@ func _on_viewport_ace_edit_requested(row_data: EventRowData, span_index: int, me
 
 
 func _on_ace_params_confirmed(definition: ACEDefinition, values: Dictionary, context: Dictionary) -> void:
+	var _here: RefCounted = load("res://addons/eventsheet/editor/said_here.gd").here(_dock, "row")
 	_apply_ace_definition(definition, values, context)
 	_list_spawn_scene_if_needed(definition, values)
 	_add_notifier_if_needed(definition, values)

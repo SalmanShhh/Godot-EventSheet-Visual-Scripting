@@ -48,7 +48,9 @@ const MEASURED_FILES: int = 284
 ## all in files of the set.
 ## Raised by 840 for a small edit to an opened file changing only its own lines, and a region drawn around
 ## events being written inside their function: where each goes is asked by the compiler, the lift and the dock.
-const MEASURED_LINES: int = 160300
+## Raised by 20 for a failure being said where it happened: one line in each operation that says where it was
+## asked for, the message itself being a file reached by path, and the help strip reading a rebuilt row again.
+const MEASURED_LINES: int = 160320
 ## How far past the measured figure the closure may grow before the test fails. Room for
 ## ordinary growth of the files already in the set; not room for a new subtree. A flat margin, not a
 ## percentage, so the next overrun is caught while it is still small.

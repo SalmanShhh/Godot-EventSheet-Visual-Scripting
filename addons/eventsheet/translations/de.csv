@@ -12328,3 +12328,7 @@ Godot would not take %s as a global name.,Godot nimmt %s nicht als globalen Name
 This makes a new global sheet and adds it to Project Settings > Globals. Edit > Undo in Godot takes the global out again. The new file stays.,Das legt ein neues globales Sheet an und trägt es in Projekteinstellungen > Globals ein. Bearbeiten > Rückgängig in Godot nimmt das Global wieder heraus. Die neue Datei bleibt.
 Add a variable to this sheet. Its Scope list also offers Global.,Fügt diesem Sheet eine Variable hinzu. Die Liste für den Geltungsbereich bietet auch Global an.
 Nothing added: the event this was for is no longer in the sheet.,"Nichts hinzugefügt: Das Ereignis, für das dies war, ist nicht mehr im Blatt."
+No problems in this sheet,Keine Probleme in diesem Blatt
+Nothing is called “%s”.,Es gibt nichts namens „%s“.
+The nearest rows:,Die nächstliegenden Zeilen:
+Search every row,Alle Zeilen durchsuchen

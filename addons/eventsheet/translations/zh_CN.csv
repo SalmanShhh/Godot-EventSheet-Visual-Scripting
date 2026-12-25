@@ -12328,3 +12328,7 @@ Godot would not take %s as a global name.,Godot 不接受 %s 作为全局名称�
 This makes a new global sheet and adds it to Project Settings > Globals. Edit > Undo in Godot takes the global out again. The new file stays.,这会新建一个全局表，并添加到项目设置 > Globals。在 Godot 中使用编辑 > 撤销即可再次移除该全局项。新文件会保留。
 Add a variable to this sheet. Its Scope list also offers Global.,向此事件表添加变量。作用域列表中也可以选 Global。
 Nothing added: the event this was for is no longer in the sheet.,未添加任何内容：对应的事件已不在表中。
+No problems in this sheet,此表没有问题
+Nothing is called “%s”.,没有名为“%s”的项。
+The nearest rows:,最接近的行：
+Search every row,搜索所有行

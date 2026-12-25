@@ -184,6 +184,7 @@ func _top_level_selected_resources() -> Array:
 
 
 func _on_paste_requested() -> void:
+	var _here: RefCounted = load("res://addons/eventsheet/editor/said_here.gd").here(_dock, "row")
 	# Paste priority: portable snippets (in-app copies refresh them too) → raw GDScript
 	# copied from anywhere (auto-converted to events/rows) → the internal clipboard for
 	# same-session rich pastes.

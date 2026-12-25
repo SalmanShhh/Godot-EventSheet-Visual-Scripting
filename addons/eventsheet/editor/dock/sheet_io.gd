@@ -563,6 +563,7 @@ func _left_out_tail() -> String:
 
 
 func _on_save_requested(after_save_as: Callable = Callable()) -> void:
+	var _here: RefCounted = load("res://addons/eventsheet/editor/said_here.gd").here(_dock, "save")
 	if _dock._current_sheet == null:
 		_dock._set_status("Nothing to save.", true)
 		return

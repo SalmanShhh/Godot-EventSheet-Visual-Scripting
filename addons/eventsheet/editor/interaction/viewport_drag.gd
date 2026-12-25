@@ -321,6 +321,7 @@ func update_ace_drag_target(hit: Dictionary, position: Vector2) -> void:
 func complete_ace_drag() -> bool:
 	if _viewport._drag_ace_entries.is_empty():
 		return false
+	var _here: RefCounted = load("res://addons/eventsheet/editor/said_here.gd").here(_viewport, "pointer")
 	if _viewport._drag_ace_target_row_index < 0:
 		return true
 	if not _viewport._drag_ace_drop_valid:

@@ -127,7 +127,7 @@ static func _test_status_counts() -> bool:
 	return SUPPORT.pins(TEST_NAME, [
 		["a sheet with nothing amber", clean, 0],
 		["one amber row is one problem", flagged, 1],
-		["no problems, said as a count", EventSheetDock.problem_count_text(0), "No problems"],
+		["no problems, said as a count", EventSheetDock.problem_count_text(0), "No problems in this sheet"],
 		["one", EventSheetDock.problem_count_text(1), "1 problem"],
 		["many", EventSheetDock.problem_count_text(4), "4 problems"],
 		["the events, as a group head counts them", [EventSheetDock.event_count_text(1),

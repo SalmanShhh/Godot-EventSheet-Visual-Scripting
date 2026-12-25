@@ -6913,6 +6913,7 @@ func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
 
 
 func _drop_data(at_position: Vector2, data: Variant) -> void:
+	var _here: RefCounted = load("res://addons/eventsheet/editor/said_here.gd").here(self, "pointer")
 	# An Input Map action dropped on the canvas starts the event it is for: "On <action>
 	# pressed". Where it lands only decides where the new event goes.
 	if is_input_action_drag(data):

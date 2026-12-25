@@ -71,6 +71,16 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - Half-typed text is checked without a word into Output. A value of the wrong kind is still said under its field.
 
+### Changed: a failure is said where it happened
+
+- A quick add that finds nothing, a Run with nowhere to run, a refused save, paste, drop, attach or row now opens a message beside what you pressed, whole, until you do something else. Tab reaches its buttons.
+- The quick add message offers the nearest rows and Search every row, or Add behaviour… when the row is in the behaviour library.
+- A failure that still uses the bottom line wraps instead of being cut off, and the count there now reads No problems in this sheet.
+
+### Fixed: the sentence under the sheet goes away once it is fixed
+
+- After a one-click fix such as Run it On Physics Process, the sentence and its button no longer stay under the sheet.
+
 ### Fixed: a silent sound, a renamed variable other scripts use, and a wrong translation note
 
 - Play Sound, Play Sound At or Play Sound With Caption with Queue Free in the same event is marked: the sound goes with the node and is never heard. The saved file is read the same way, also under a condition, in an Else and in a function. The three rows' help says so.
