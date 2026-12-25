@@ -145,20 +145,34 @@ static func _run_diff() -> bool:
 	return all_passed
 
 
-## A long batch scrolls inside the window rather than making it taller: forty findings used to
+## A long batch scrolls inside its list rather than making the window taller: forty findings used to
 ## open a window taller than the editor, with its Apply button below the screen.
 static func _run_long_batch() -> bool:
-	var host: Control = Control.new()
-	var dialog: EventSheetOptimiseDialog = EventSheetOptimiseDialog.new()
-	dialog.init(host)
-	dialog._build()
+	var dock: EventSheetDock = EventSheetEditor.new() as EventSheetDock
+	var rows: Array = []
 	for index: int in range(40):
-		var check: CheckBox = CheckBox.new()
-		check.text = "Player/PlatformerMovement is looked up every frame and never moves. Remember it once."
-		dialog._body.add_child(check)
-	var tall: float = dialog._dialog.get_contents_minimum_size().y
-	host.free()
-	return _check("forty findings leave the window shorter than the editor", tall < EventSheetPalette.scaled_f(700.0), true)
+		rows.append(_tick_row([_action("{target}.value = 1", {"target": "get_node(\"UI/Bar%d\")" % index})]))
+	var sheet: EventSheetResource = _sheet(rows)
+	sheet.host_class = "Node2D"
+	dock.setup(sheet)
+	var dialog: EventSheetOptimiseDialog = EventSheetOptimiseDialog.new()
+	dialog.init(dock)
+	dialog.open_batch()
+	var apply: Button = dialog._dialog.get_ok_button()
+	var passed: bool = _check("forty findings leave the window shorter than the editor",
+		dialog._dialog.get_contents_minimum_size().y < EventSheetPalette.scaled_f(700.0), true)
+	passed = _check("all forty are ticked and Apply is on",
+		[dialog._checks.size(), dialog._ticked().size(), apply.disabled], [40, 40, false]) and passed
+	passed = _check("a row says what it does in a few words, and which event it is on",
+		[dialog._checks[1].get_text(0), dialog._checks[1].get_text(1)], ["Find UI/Bar1 once, not every frame", "Event 2"]) and passed
+	passed = _check("the code box shows the line after the fix of the picked row",
+		dialog._code.text, "ui_bar_0.value = 1") and passed
+	for item: TreeItem in dialog._checks:
+		item.set_checked(0, false)
+	dialog._show_apply()
+	passed = _check("Apply is off when nothing is ticked", apply.disabled, true) and passed
+	dock.free()
+	return passed
 
 
 # ── 4. The two repairs, on a real sheet through the real dock ─────────────────────────────
