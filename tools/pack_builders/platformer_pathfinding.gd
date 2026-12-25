@@ -109,6 +109,10 @@ static func build() -> bool:
 			"attributes": {"tooltip": "Plan jumps that only land with a running start, and have the agent back up along the runway and run at them. Off = every jump leaves from a standstill."}},
 		"hazards_cover_travel": {"type": "bool", "default": false, "exported": true,
 			"attributes": {"tooltip": "A hazard added from a node covers every place the node has moved through, not only where it is now. Off = it covers where it is."}},
+		"headroom": {"type": "int", "default": 2, "exported": true,
+			"attributes": {"tooltip": "Open tiles an agent wants above the ground. A taller body always gets what it needs. 1 lets a body shorter than one tile use one tile tunnels.", "range": {"min": "1", "max": "8", "step": "1"}}},
+		"give_up_after": {"type": "int", "default": 0, "exported": true,
+			"attributes": {"tooltip": "Re-plans without getting a tile closer before the agent gives up. 0 never gives up."}},
 	}
 
 	src.note("Platformer pathfinding: attach as a SIBLING of PlatformerMovement under a CharacterBody2D. Build Nav Graph from your TileMapLayer once, then Find Path To - the behavior derives jump reach from the movement pack and drives it through the ai_move_axis seam. Stairs and tile slopes walk (adjacent cells one step up/down are WALK links); gaps and ledges route through jump, double jump and coyote jump arcs, fall drops, fall-through drops off one-way platforms, portals and moving platforms.")
@@ -187,10 +191,24 @@ static func build() -> bool:
 		[])
 	src.verb("add_hazard", "Add Hazard",
 		"Marks a world-space rectangle as hazardous. Deadly: routes NEVER pass through it (spikes, lava). Not deadly: routes pay Danger Cost Multiplier to cross, so it is taken only when no clean way exists (fire patches, slow mud). Applies to routing instantly - no rebuild - and On Hazard Entered fires if the agent ends up inside one anyway. Last Hazard Id names it for Remove Hazard.",
-		[["x", "float"], ["y", "float"], ["width", "float"], ["height", "float"], ["deadly", "bool"]])
+		[["x", "float", "World X of the top-left corner."], ["y", "float", "World Y of the top-left corner."], ["width", "float"], ["height", "float"], ["deadly", "bool"]])
 	src.verb("clear_hazards", "Clear Hazards",
-		"Removes every hazard of every kind (routing sees the change immediately).",
+		"Removes every hazard of every kind and forgets the hazard groups (routing sees the change immediately).",
 		[])
+	src.verb("add_hazard_group", "Add Hazard Group",
+		"Treats every node of a group as a hazard shaped like its collision shapes (one tile when it has none), looked at about four times a second: nodes that join are added, nodes that leave the group or are freed are removed, and agents whose way goes through a new one plan again. A node with a hazard added by hand keeps that one. Run it again to change Deadly.",
+		[["group", "String", "The group of hazard nodes, in quotes."], ["deadly", "bool", "Deadly blocks routes; off only makes them costly."]])
+	_code_default(sheet, "group", "\"\"")
+	_hint(sheet, "group", "group_reference")
+	src.verb("remove_hazard_group", "Remove Hazard Group",
+		"Stops treating a group as hazards and removes the hazards it added.",
+		[["group", "String", "The group, in quotes."]])
+	_code_default(sheet, "group", "\"\"")
+	_hint(sheet, "group", "group_reference")
+	src.verb("clear_hazards_of_kind", "Clear Hazards Of Kind",
+		"Removes the hazards of one kind: areas (rectangles and circles), tiles (marked cells), from_nodes (node hazards, hazard groups included) or crushers.",
+		[["kind", "String", "Which hazards to remove."]])
+	_word(sheet, "kind", ["areas", "tiles", "from_nodes", "crushers"], "clear_hazards_of_kind(\"{kind}\")")
 	src.verb("add_moving_platform", "Add Moving Platform",
 		"Registers a moving platform (an AnimatableBody2D you animate) by its two travel endpoints: the graph gains a PLATFORM link between the ledges beside the deck at each end, and an agent routed across it WAITS on the ledge, boards, rides, and walks off at the far side. The deck is measured from the node's collision shapes. A ledge must be level with the deck top (within half a tile) and at most half a tile from its edge, and each stop should last about a second. Survives Regenerate. The pack never moves the platform - your sheet animates it between exactly these endpoints.",
 		[["platform", "Node"], ["from_x", "float"], ["from_y", "float"], ["to_x", "float"], ["to_y", "float"]])
@@ -224,7 +242,7 @@ static func build() -> bool:
 	src.verb("set_movement_limit", "Set Movement Limit",
 		"Overrides a movement limit the graph is built from instead of deriving it from the movement sibling: jump_height, jump_distance (pixels, 0 = derive again) or max_fall (pixels, negative = no limit). Regenerate Nav Graph afterwards.",
 		[["limit", "String", "Which limit to override."], ["value", "float", "The new limit in pixels."]])
-	_word(sheet, "limit", ["jump_height", "jump_distance", "max_fall"], "set_movement_limit(\"{limit}\", {value})")
+	_word(sheet, "limit", ["jump_height", "jump_distance", "max_fall", "headroom"], "set_movement_limit(\"{limit}\", {value})")
 	src.verb("jump_toward", "Jump Toward",
 		"A full-strength jump straight at a point with no route at all - a lunge, a pounce, a boss leap. Works from the ground (or mid-air when the movement sibling has a jump left). Ends any route or patrol. Fires On Jump Toward Launched as it leaves the ground.",
 		[["x", "float", "World X to leap toward."], ["y", "float", "World Y to leap toward."]])
@@ -278,7 +296,7 @@ static func build() -> bool:
 		"The grid cell the last route ended on (the asked-for spot snapped to walkable ground).",
 		[], TYPE_VECTOR2I)
 	src.expression("path_fail_reason", "Path Fail Reason",
-		"Why the last route failed: no_graph, no_start_node, no_goal_node, no_path, max_nodes_reached, no_ledge or no_target. Empty after a success.",
+		"Why the last route failed: no_graph, no_start_node, no_goal_node, no_path, max_nodes_reached, no_ledge, no_target or no_progress (Give Up After). Empty after a success.",
 		[], TYPE_STRING)
 	src.expression("path_queue_size", "Path Queue Size",
 		"How many agents are waiting on the shared per-tick route budget right now.",
@@ -656,6 +674,7 @@ static func build() -> bool:
 		"start_patrol": "Patrol the platform, waiting [b]{dwell}[/b] s at each end, [b]{edge_distance}[/b] px back from it",
 		"jump_toward": "Jump toward ([b]{x}[/b], [b]{y}[/b])",
 		"set_path_strategy": "Pick routes by [b]{strategy}[/b]",
+		"add_hazard_group": "Treat group [b]{group}[/b] as hazards, deadly [b]{deadly}[/b]",
 		"add_gradual_portal": "Add gradual portal ([b]{from_x}[/b], [b]{from_y}[/b]) to ([b]{to_x}[/b], [b]{to_y}[/b]) at [b]{speed}[/b] px/s",
 	})
 	Lib.feature_verbs(sheet, ["build_nav_graph", "find_path_to"])
@@ -671,6 +690,14 @@ static func build() -> bool:
 static func _quoted_argument(sheet: EventSheetResource, call: String) -> void:
 	var fn: EventFunction = sheet.functions[sheet.functions.size() - 1]
 	fn.codegen_template_override = "$%s.%s" % [sheet.custom_class_name, call]
+
+
+## Names the picker the last-appended ACE's parameter is filled with.
+static func _hint(sheet: EventSheetResource, param_id: String, hint: String) -> void:
+	var fn: EventFunction = sheet.functions[sheet.functions.size() - 1]
+	for parameter: ACEParam in fn.params:
+		if parameter.id == param_id:
+			parameter.hint = hint
 
 
 ## Pre-fills the last-appended ACE's parameter default (authoring-time metadata only).

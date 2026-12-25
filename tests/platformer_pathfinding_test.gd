@@ -107,9 +107,13 @@ static func run() -> bool:
 		all_passed = _check("knob %s exists" % p2_knob, behavior.get(p2_knob) != null, true) and all_passed
 
 	# ── Hazards: deadly blocks routing, danger costs through, both are instant ─
-	# A deadly strip over the gap-jump corridor severs the only crossing.
-	behavior.add_hazard(240.0, 128.0, 100.0, 34.0, true)
+	# A deadly wall of fire over the gap, higher than any jump, severs the only crossing.
+	behavior.add_hazard(240.0, 0.0, 100.0, 162.0, true)
 	all_passed = _check("a deadly hazard over the only crossing severs the route", behavior._astar(Vector2i(0, 4), Vector2i(15, 4)).is_empty(), true) and all_passed
+	behavior.clear_hazards()
+	# A low strip in the same place is cleared by a jump that flies over it.
+	behavior.add_hazard(264.0, 128.0, 48.0, 34.0, true)
+	all_passed = _check("a low deadly strip is jumped over", behavior._astar(Vector2i(0, 4), Vector2i(15, 4)).is_empty(), false) and all_passed
 	behavior.clear_hazards()
 	all_passed = _check("Clear Hazards restores the route instantly (no rebuild)", behavior._astar(Vector2i(0, 4), Vector2i(15, 4)).is_empty(), false) and all_passed
 	behavior.add_hazard(240.0, 128.0, 100.0, 34.0, false)

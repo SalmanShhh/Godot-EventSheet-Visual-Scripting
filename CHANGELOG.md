@@ -4,6 +4,23 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Added: hazard groups, headroom and giving up in Platformer Pathfinding
+
+- **Add Hazard Group** and **Remove Hazard Group** treat the nodes of a Godot group as hazards; an agent whose way goes through a new one plans again. **Clear Hazards Of Kind** removes one kind. Clear Hazards also forgets the groups.
+- **Headroom** (Inspector, and in Set Movement Limit): 1 lets a body shorter than one tile use one tile tunnels.
+- **Give Up After** (Inspector, off by default): after that many re-plans with no tile gained the agent stops with On Path Failed, reason `no_progress`.
+- With Debug Log on, a finished build prints how many separate regions the graph has.
+
+### Fixed: Platformer Pathfinding bodies, hazards, patrols and portals
+
+- A body taller than two tiles is no longer routed where it cannot fit.
+- A flown jump is judged by the body along its arc against hazards: a hazard at the top of the arc now blocks it, and one the jump clears no longer does.
+- A route to the nearest reachable spot no longer ends under a crusher. A hazard that covers its node's travel shrinks back once the node has stopped for good.
+- An agent held up by another body waits up to three Stuck Timeouts before On Waypoint Stuck.
+- A patrolling guard knocked to another floor patrols that one. Patrollers turn when a quarter tile is left between their bodies, so wide ones no longer press into each other. Patrol Direction works on marker patrols.
+- Idle separation starts afresh once the body has been moved.
+- Set Portal Position holds on a portal that followed nodes. A portal with an end off the ground warns once.
+
 ### Faster: opening, compiling and checking scripts
 
 - A line is asked only about the rows it could be, so opening a script as a sheet, running the Doctor and renaming across a project take a fraction of the time. What each line reads as is unchanged.

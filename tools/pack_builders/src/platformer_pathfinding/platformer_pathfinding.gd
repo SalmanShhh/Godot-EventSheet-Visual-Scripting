@@ -202,6 +202,8 @@ class NavPortal extends RefCounted:
 	var linked_from: Vector2 = Vector2.ZERO
 	## Where the exit was when the graph was last linked.
 	var linked_to: Vector2 = Vector2.ZERO
+	## True once an end with no ground near it has been reported.
+	var warned: bool = false
 
 ## One stop of an elevator group: a fixed spot, or a node the stop follows.
 class NavStop extends RefCounted:
@@ -240,6 +242,12 @@ class NavHazard extends RefCounted:
 	var fixed: bool = false
 	## True for a crusher: a moving obstacle an agent waits out as well as keeps away from.
 	var crusher: bool = false
+	## The group that added it (Add Hazard Group); empty for a hazard added by hand.
+	var group: String = ""
+	## How long the node has stood still, in seconds.
+	var rest: float = 0.0
+	## The longest it has rested before moving on again, in seconds.
+	var longest_rest: float = 0.0
 	## The area the node's shapes cover right now (rect is the whole range when the hazard sweeps).
 	var live: Rect2 = Rect2()
 	## Where the node's origin was at the last read.
@@ -371,12 +379,18 @@ class NavSharedMap extends RefCounted:
 	var hazards: Array[NavHazard] = []
 	## Registered moving platforms.
 	var platforms: Array[NavRide] = []
+	## Groups treated as hazards: group name -> deadly.
+	var hazard_groups: Dictionary = {}
+	## The physics frame the groups are next looked through, so several agents look once.
+	var group_frame: int = 0
 	## Elevator groups: group name -> stops (a position, or a node the stop follows).
 	var elevators: Dictionary = {}
 	## The id the next portal added on this map gets, so two agents never hand out the same one.
 	var next_portal_id: int = 1
 	## The id the next hazard added on this map gets.
 	var next_hazard_id: int = 1
+	## How many open cells above the floor the shared graph was built for: the smallest of its builders'.
+	var headroom: int = 0
 	## True while one agent is still building the graph over several frames.
 	var building: bool = false
 	## The instance id of the agent building it.
@@ -518,6 +532,12 @@ var _next_hazard_id: int = 1
 var _last_hazard_id: int = 0
 ## True if the host was inside a hazard on the previous frame.
 var _was_in_hazard: bool = false
+## The hazard verdict of the link last judged, so a search looks at each link once.
+var _link_verdict: int = 0
+## Groups treated as hazards: group name -> deadly.
+var _hazard_groups: Dictionary = {}
+## The physics frame the groups are next looked through, for an agent with a map of its own.
+var _group_frame: int = 0
 ## Registered moving platforms, each a link the agent waits for, boards and rides.
 var _moving_platforms: Array[NavRide] = []
 ## The number the next registered platform gets, shared so two maps never repeat one.
@@ -613,6 +633,12 @@ var _link_double_reach: Vector2i = Vector2i.ONE
 var _link_coyote_cells: int = 0
 ## Half the width and height of the body in pixels, for the flight of a jump.
 var _link_body_half: Vector2 = Vector2(11.0, 14.0)
+## How many open cells above the floor the links being made or judged ask for.
+var _link_tall: int = 2
+## The headroom the graph of an agent with a map of its own was built for.
+var _built_headroom: int = 2
+## The headroom this agent's own body asks for, worked out at each route.
+var _agent_headroom: int = 2
 ## The run speed a flight is simulated with, in pixels per second.
 var _link_speed: float = 200.0
 ## How fast the body speeds up, in pixels per second squared; 0 when it reaches full speed at once.
@@ -693,6 +719,14 @@ var _floor_grace: float = 0.0
 var _best_waypoint_distance: float = INF
 ## Seconds the host has made no progress toward the current point.
 var _stuck_clock: float = 0.0
+## Stuck Timeouts already waited out for a body in the way of this waypoint.
+var _body_waits: int = 0
+## The goal Give Up After is counting against.
+var _trouble_goal: Vector2 = Vector2.INF
+## The nearest the agent has been to that goal at a re-plan, in pixels.
+var _trouble_best: float = INF
+## The re-plans since it last got a tile nearer.
+var _trouble_count: int = 0
 ## True for a moment after the host is moved by hand, so it is not counted as stuck.
 var _teleport_grace: bool = false
 # Budget-deferred request (this agent is queued for a later tick).
@@ -707,6 +741,10 @@ var _pending_goal_mode: String = "nearest"
 var _patrolling: bool = false
 ## The two points the host patrols between.
 var _patrol_ends: Array = []
+## The height the host stood at when the ends were measured.
+var _patrol_level: float = 0.0
+## The map revision the ends were measured at.
+var _patrol_measured: int = 0
 ## Walking direction: 1 toward the second end, -1 toward the first, 0 when not patrolling.
 var _patrol_dir: int = 0
 ## Seconds the host rests at each end.
@@ -772,6 +810,8 @@ var _reached_side: int = 0
 var _separation_clock: float = 0.0
 ## Seconds still to rest after giving up on separating.
 var _separation_rest: float = 0.0
+## Where the host was when it began that rest.
+var _rest_spot: Vector2 = Vector2.ZERO
 ## True while the host is stepping away from a neighbour.
 var _separating: bool = false
 # Crowd arrivals: the goal-claim key this agent holds.
@@ -1363,12 +1403,13 @@ func _use_shared_map() -> NavSharedMap:
 		_shared_maps[map_tag] = shared
 	if not is_same(_portals, shared.portals):
 		# What was registered before there was a tag goes along when the store has nothing of its own.
-		if _bound_tag == "" and shared.portals.is_empty() and shared.hazards.is_empty() and shared.platforms.is_empty() and shared.elevators.is_empty() and shared.overrides.is_empty():
+		if _bound_tag == "" and shared.portals.is_empty() and shared.hazards.is_empty() and shared.platforms.is_empty() and shared.elevators.is_empty() and shared.overrides.is_empty() and shared.hazard_groups.is_empty():
 			shared.portals.append_array(_portals)
 			shared.hazards.append_array(_hazards)
 			shared.platforms.append_array(_moving_platforms)
 			shared.elevators.merge(_elevator_stops)
 			shared.overrides.merge(_tile_overrides)
+			shared.hazard_groups.merge(_hazard_groups)
 			shared.next_portal_id = maxi(shared.next_portal_id, _next_portal_id)
 			shared.next_hazard_id = maxi(shared.next_hazard_id, _next_hazard_id)
 		if _bound_tag != "":
@@ -1387,6 +1428,7 @@ func _use_shared_map() -> NavSharedMap:
 		_hazards = shared.hazards
 		_moving_platforms = shared.platforms
 		_elevator_stops = shared.elevators
+		_hazard_groups = shared.hazard_groups
 		_dirty_blocks = shared.dirty
 		_relink = shared.relink
 		_relink_areas = shared.relink_areas
@@ -1431,6 +1473,7 @@ func _leave_shared_map() -> void:
 	_hazards = no_hazards
 	_moving_platforms = no_platforms
 	_elevator_stops = {}
+	_hazard_groups = {}
 
 ## Records which node a store belongs to.
 ## @ace_hidden
@@ -1488,13 +1531,17 @@ func _fit_shared_links() -> void:
 	if shared == null or _nodes.is_empty() or _graph_building() or not _has_grid():
 		return
 	var reach: Vector2 = _jumper_reach()
-	if shared.moves != "" and (reach.x > shared.reach.x + 0.5 or reach.y > shared.reach.y + 0.5):
-		shared.for_stronger = true
-		shared.reach = shared.reach.max(reach)
+	var stronger: bool = reach.x > shared.reach.x + 0.5 or reach.y > shared.reach.y + 0.5
+	# The graph holds every cell the smallest body on the tag can stand in.
+	var smaller: bool = _headroom_cells() < shared.headroom
+	if shared.moves != "" and (stronger or smaller):
+		if stronger:
+			shared.for_stronger = true
+			shared.reach = shared.reach.max(reach)
 		regenerate_nav_graph()
 		if _graph_building():
 			return
-	_begin_links()
+	_begin_links(_headroom_cells())
 	_check_jumps = shared.moves != "" and shared.moves != _link_signature
 	if _jump_checks_revision != _map_revision:
 		_jump_checks_revision = _map_revision
@@ -1603,7 +1650,7 @@ func _build_layers(tilemap: TileMapLayer, extras: Array[TileMapLayer]) -> void:
 ## @ace_hidden
 func _point_in_hazard(world: Vector2, deadly_only: bool) -> bool:
 	for hazard in _hazards:
-		if (not deadly_only or hazard.deadly) and _hazard_hit(hazard, world, 0.0):
+		if (not deadly_only or hazard.deadly) and (hazard.group == "" or not is_same(hazard.node, host)) and _hazard_hit(hazard, world, 0.0):
 			return true
 	return false
 
@@ -1638,6 +1685,103 @@ func _prune_tracked_hazards() -> void:
 				_record_crusher_tick(hazard)
 		elif hazard.sweep and not hazard.fixed:
 			_sweep_tracked_hazard(hazard)
+
+## Looks through the hazard groups about four times a second.
+## @ace_hidden
+func _step_hazard_groups() -> void:
+	if _hazard_groups.is_empty():
+		return
+	var shared: NavSharedMap = _shared_maps.get(map_tag, null) as NavSharedMap if map_tag != "" else null
+	var frame: int = Engine.get_physics_frames()
+	if frame < (shared.group_frame if shared != null else _group_frame):
+		return
+	var due: int = frame + maxi(int(Engine.physics_ticks_per_second / 4.0), 1)
+	if shared != null:
+		shared.group_frame = due
+	else:
+		_group_frame = due
+	_scan_hazard_groups()
+
+## Reads who is in the hazard groups now and matches the hazards to them.
+## @ace_hidden
+func _scan_hazard_groups() -> void:
+	if not is_inside_tree():
+		return
+	var wanted: Dictionary = {}
+	for group: String in _hazard_groups:
+		for member: Node in get_tree().get_nodes_in_group(group):
+			if member is Node2D and not member.is_queued_for_deletion() and (not wanted.has(member) or bool(_hazard_groups[group])):
+				wanted[member] = group
+	_match_group_hazards(wanted)
+
+## Makes the group hazards match the members given (node -> group): a node that joined becomes a
+## moving hazard shaped like its collision shapes, one that left or was freed stops being one, and a
+## node with a hazard added by hand is left to that one. Agents whose way goes through a new one plan again.
+## @ace_hidden
+func _match_group_hazards(wanted: Dictionary) -> void:
+	var by_hand: Dictionary = {}
+	for hazard: NavHazard in _hazards:
+		if hazard.group == "" and (hazard.kind == "shape" or hazard.kind == "tracked") and is_instance_valid(hazard.node):
+			by_hand[hazard.node] = true
+	var changed: Array[NavHazard] = []
+	var removed: bool = false
+	for index in range(_hazards.size() - 1, -1, -1):
+		var hazard: NavHazard = _hazards[index]
+		if hazard.group == "":
+			continue
+		if not is_instance_valid(hazard.node) or not wanted.has(hazard.node) or by_hand.has(hazard.node):
+			_hazards.remove_at(index)
+			removed = true
+			continue
+		hazard.group = wanted[hazard.node]
+		if hazard.deadly != bool(_hazard_groups[hazard.group]):
+			hazard.deadly = bool(_hazard_groups[hazard.group])
+			changed.append(hazard)
+		by_hand[hazard.node] = true
+	for member: Variant in wanted:
+		if by_hand.has(member):
+			continue
+		var fresh: NavHazard = NavHazard.new()
+		fresh.id = _take_hazard_id()
+		fresh.kind = "shape"
+		fresh.node = member
+		fresh.group = wanted[member]
+		fresh.deadly = bool(_hazard_groups[fresh.group])
+		fresh.sweep = hazards_cover_travel
+		_refresh_shape_hazard(fresh)
+		_hazards.append(fresh)
+		changed.append(fresh)
+	if changed.is_empty() and not removed:
+		return
+	_map_revision += 1
+	var agents: Array[PlatformerPathfinding] = _other_agents()
+	agents.append(self)
+	for agent in agents:
+		for hazard: NavHazard in changed:
+			var serial: int = agent._route_serial
+			var low: Vector2i = _world_to_cell(hazard.rect.position + Vector2.ONE)
+			var high: Vector2i = _world_to_cell(hazard.rect.end - Vector2.ONE)
+			agent._replan_through(Rect2i(low, (high - low).max(Vector2i.ZERO) + Vector2i.ONE))
+			if serial != agent._route_serial:
+				break
+
+## A hazard that covers its node's travel goes back to where the node is once it has stood still far
+## longer than it ever rests: it has stopped, not paused. A crusher and a travel that was given stay.
+## @ace_hidden
+func _watch_hazard_rest(hazard: NavHazard, moved: bool) -> void:
+	if not hazard.sweep or hazard.fixed or hazard.crusher:
+		return
+	if moved:
+		hazard.longest_rest = maxf(hazard.longest_rest, hazard.rest)
+		hazard.rest = 0.0
+		return
+	hazard.rest += get_physics_process_delta_time()
+	if hazard.rest > 5.0 and hazard.rest > hazard.longest_rest * 2.0 and hazard.rect != hazard.live:
+		hazard.rect = hazard.live
+		hazard.end_a = hazard.last_origin
+		hazard.end_b = hazard.last_origin
+		hazard.top_speed = 0.0
+		_map_revision += 1
 
 ## Adds where a crusher's node is to the trail of its last few seconds, once per physics tick.
 ## @ace_hidden
@@ -1703,9 +1847,11 @@ func _sweep_tracked_hazard(hazard: NavHazard) -> void:
 		return
 	var here: Vector2 = _world_transform_of(followed).origin
 	var box: Rect2 = Rect2(here - Vector2(hazard.radius, hazard.radius), Vector2(hazard.radius, hazard.radius) * 2.0)
+	var moved: bool = hazard.ends_ready and here.distance_to(hazard.last_origin) > 0.05
 	hazard.live = box
 	hazard.rect = box if hazard.rect.size == Vector2.ZERO else hazard.rect.merge(box)
 	_follow_hazard_travel(hazard, here)
+	_watch_hazard_rest(hazard, moved)
 
 ## Keeps what a node's movement says about it: its speed, and the two ends it has travelled between.
 ## @ace_hidden
@@ -1734,7 +1880,9 @@ func _refresh_shape_hazard(hazard: NavHazard) -> void:
 	var now: Transform2D = _world_transform_of(followed)
 	if hazard.seen_at == now and hazard.rect.size != Vector2.ZERO:
 		hazard.velocity = Vector2.ZERO
+		_watch_hazard_rest(hazard, false)
 		return
+	_watch_hazard_rest(hazard, true)
 	hazard.seen_at = now
 	var bounds: Rect2 = _node_shape_bounds(followed)
 	hazard.live = bounds
@@ -1977,11 +2125,11 @@ func _hazard_touches(hazard: NavHazard, box: Rect2, margin: float) -> bool:
 	return hazard.rect.grow(margin).intersects(box)
 
 ## Hazard verdict for one link: 0 = clear, 1 = danger, 2 = deadly. Each end is judged as the whole
-## tile-sized patch of ground it stands on (so a hazard narrower than a tile is never missed); the
-## middle of a jump or fall arc, which is in the air, is judged as the point it passes through.
-## Hazard Margin grows every hazard into a danger buffer.
+## tile-sized patch of ground it stands on (so a hazard narrower than a tile is never missed). A
+## flown jump is judged by the body along its flight; any other leap by the middle of the straight
+## line. Hazard Margin grows every hazard into a danger buffer.
 ## @ace_hidden
-func _segment_hazard(from_cell: Vector2i, to_cell: Vector2i) -> int:
+func _segment_hazard(from_cell: Vector2i, to_cell: Vector2i, link: NavEdge = null) -> int:
 	if _hazards.is_empty():
 		return 0
 	var verdict: int = 0
@@ -1991,6 +2139,8 @@ func _segment_hazard(from_cell: Vector2i, to_cell: Vector2i) -> int:
 	for sample in [from_world, to_world]:
 		var box: Rect2 = Rect2(sample - reach, reach * 2.0)
 		for hazard in _hazards:
+			if hazard.group != "" and is_same(hazard.node, host):
+				continue
 			if _hazard_touches(hazard, box, 0.0):
 				if hazard.deadly:
 					return 2
@@ -1998,14 +2148,49 @@ func _segment_hazard(from_cell: Vector2i, to_cell: Vector2i) -> int:
 			elif hazard_margin > 0.0 and _hazard_touches(hazard, box, hazard_margin):
 				verdict = 1
 	var step: Vector2i = to_cell - from_cell
-	if absi(step.x) > 1 or absi(step.y) > 1:
-		var middle: Vector2 = (from_world + to_world) * 0.5
-		for hazard in _hazards:
-			if _hazard_hit(hazard, middle, 0.0):
+	if absi(step.x) <= 1 and absi(step.y) <= 1:
+		return verdict
+	if link != null and link.kind == "jump":
+		var arc: int = _arc_hazard(from_cell, step, link)
+		if arc >= 0:
+			return maxi(arc, verdict)
+	var middle: Vector2 = (from_world + to_world) * 0.5
+	for hazard in _hazards:
+		if hazard.group != "" and is_same(hazard.node, host):
+			continue
+		if _hazard_hit(hazard, middle, 0.0):
+			if hazard.deadly:
+				return 2
+			verdict = 1
+		elif hazard_margin > 0.0 and _hazard_hit(hazard, middle, hazard_margin):
+			verdict = 1
+	return verdict
+
+## The hazard verdict of the body along a flown jump, or -1 when there is no flight to judge it by
+## (a jump box set by hand).
+## @ace_hidden
+func _arc_hazard(from_cell: Vector2i, step: Vector2i, link: NavEdge) -> int:
+	if not _link_fly:
+		return -1
+	var flight: Dictionary = _flight(step.x, step.y, link.run_up, link.hold_jump)
+	if not flight.has("trace"):
+		return -1
+	var trace: PackedVector2Array = flight["trace"]
+	var half: Vector2 = flight["half"]
+	var takeoff: Vector2 = _cell_world(from_cell)
+	var bounds: Rect2 = flight["bounds"]
+	bounds.position += takeoff
+	var verdict: int = 0
+	for hazard in _hazards:
+		if (hazard.group != "" and is_same(hazard.node, host)) or not _hazard_touches(hazard, bounds, hazard_margin):
+			continue
+		for point: Vector2 in trace:
+			var body: Rect2 = Rect2(takeoff + point - half, half * 2.0)
+			if _hazard_touches(hazard, body, 0.0):
 				if hazard.deadly:
 					return 2
 				verdict = 1
-			elif hazard_margin > 0.0 and _hazard_hit(hazard, middle, hazard_margin):
+			elif hazard_margin > 0.0 and _hazard_touches(hazard, body, hazard_margin):
 				verdict = 1
 	return verdict
 
@@ -2221,6 +2406,10 @@ func _apply_portal(portal: NavPortal) -> void:
 	var from_node: Vector2i = _nearest_node(portal.from, 2)
 	var to_node: Vector2i = _nearest_node(portal.to, 2)
 	if from_node == Vector2i.MAX or to_node == Vector2i.MAX:
+		if not portal.warned:
+			portal.warned = true
+			var entrance: bool = from_node == Vector2i.MAX
+			push_warning("[PlatformerPathfinding] Portal %d does not link: there is no standing cell within 2 cells of its %s at %s. It links once there is ground." % [portal.id, "entrance" if entrance else "exit", str(portal.from if entrance else portal.to)])
 		return
 	var scale: float = maxf(portal.cost, 0.01)
 	var kind: String = "portal"
@@ -2950,6 +3139,8 @@ func _replan_missed_leg() -> bool:
 	if _missed_legs.has(leg):
 		return false
 	_missed_legs[leg] = true
+	if _gives_up():
+		return true
 	_route(_path_goal.x, _path_goal.y, _goal_mode)
 	repathed.emit()
 	return true
@@ -3040,6 +3231,51 @@ func _wake() -> void:
 		_floor_grace = INF
 		set_physics_process(true)
 
+## Whether a body that can move stands right ahead, on a cell the map itself has clear.
+## @ace_hidden
+func _body_in_the_way(target: Vector2) -> bool:
+	var heading: float = signf(target.x - host.global_position.x)
+	if heading == 0.0 or not host.is_inside_tree():
+		return false
+	var hit: KinematicCollision2D = KinematicCollision2D.new()
+	if not host.test_move(host.global_transform, Vector2(heading * 4.0, 0.0), hit):
+		return false
+	var other: Object = hit.get_collider()
+	if not (other is CharacterBody2D or other is RigidBody2D or other is AnimatableBody2D):
+		return false
+	return not _blocking.has(_world_to_cell(Vector2(hit.get_position().x + heading * 2.0, host.global_position.y)))
+
+## Counts a re-plan against Give Up After. True when this trouble is one too many: the agent has then
+## stopped and said why.
+## @ace_hidden
+func _gives_up() -> bool:
+	if give_up_after <= 0:
+		return false
+	if _trouble_goal.distance_to(_path_goal) > _tile_wide():
+		_trouble_goal = _path_goal
+		_trouble_best = INF
+	var gap: float = host.global_position.distance_to(_path_goal)
+	if gap < _trouble_best - _tile_wide():
+		_trouble_best = gap
+		_trouble_count = 0
+	if _trouble_count < give_up_after:
+		_trouble_count += 1
+		return false
+	_forget_trouble()
+	_end_patrol()
+	_patrol_memory_kind = ""
+	_side_request = null
+	_release_claim()
+	_finish_path()
+	_fail("no_progress")
+	return true
+
+## @ace_hidden
+func _forget_trouble() -> void:
+	_trouble_goal = Vector2.INF
+	_trouble_best = INF
+	_trouble_count = 0
+
 ## Records why a route failed and fires On Path Failed.
 ## @ace_hidden
 func _fail(reason: String) -> void:
@@ -3128,6 +3364,7 @@ func _route(x: float, y: float, mode: String) -> void:
 		_follow_asked = Vector2(x, y)
 		_follow_revision = _map_revision
 	_prune_rides()
+	_agent_headroom = _headroom_cells()
 	var start: Vector2i = _standing_node()
 	# Standing on a deck at one of its ends: the route starts from a ledge of that end.
 	var deck_ride: NavRide = _parked_under_host()
@@ -3140,13 +3377,18 @@ func _route(x: float, y: float, mode: String) -> void:
 			if _nodes.has(cell) and away < nearest:
 				nearest = away
 				start = cell
-	var goal: Vector2i = _nearest_node(Vector2(x, y), 2 if mode == "reach" else 1000000)
+	var goal: Vector2i = _nearest_node(Vector2(x, y), 2 if mode == "reach" else 1000000, _agent_headroom if _agent_headroom > _graph_headroom() else 0)
 	if start == Vector2i.MAX or goal == Vector2i.MAX:
 		_finish_path()
 		_fail("no_start_node" if start == Vector2i.MAX else "no_goal_node")
 		return
 	if crowd_arrivals and not _patrolling:
 		goal = _claim_goal(goal)
+	# A spot out of reach can have its nearest node under a crusher: unless that very cell was asked
+	# for, the search then aims at the spot itself and ends short of the crusher's area.
+	var asked: Vector2i = _world_to_cell(Vector2(x, y))
+	if mode != "reach" and asked != goal and _in_crusher_way(goal) and not _in_crusher_way(start):
+		goal = asked
 	# "nearest" never fails on a cut-off goal: it routes to the closest node it can reach.
 	var cells: Array = _astar(start, goal, mode != "reach")
 	if cells.is_empty():
@@ -3226,16 +3468,60 @@ func _smooth_path() -> void:
 			index += 1
 
 ## Coarse clearance for a jump/fall arc: the cells along the chord, lifted one cell for
-## the rise, must be free. Coarse on purpose - it favours routing in open layouts.
+## the rise, must be free. Coarse on purpose - it favours routing in open layouts. A tall body
+## needs the rows above as well; a drop that needs one cell only is judged along the chord itself.
 ## @ace_hidden
-func _arc_clear(from_cell: Vector2i, to_cell: Vector2i, solid: Dictionary) -> bool:
-	if solid.has(from_cell + Vector2i(0, -1)) or solid.has(to_cell + Vector2i(0, -1)):
-		return false
+func _arc_clear(from_cell: Vector2i, to_cell: Vector2i, solid: Dictionary, drop: bool = false, tall: int = 0) -> bool:
+	var rows: int = tall if tall > 0 else _link_tall
+	for above in range(1, rows):
+		if solid.has(from_cell + Vector2i(0, -above)) or solid.has(to_cell + Vector2i(0, -above)):
+			return false
+	var lifts: Array = range(1, maxi(rows, 2))
+	if drop and rows == 1:
+		lifts = [0]
 	for step in [0.25, 0.5, 0.75]:
-		var sample: Vector2 = Vector2(from_cell).lerp(Vector2(to_cell), step) + Vector2(0.0, -1.0)
-		if solid.has(Vector2i(roundi(sample.x), roundi(sample.y))):
+		for lift: int in lifts:
+			var sample: Vector2 = Vector2(from_cell).lerp(Vector2(to_cell), step) + Vector2(0.0, -lift)
+			if solid.has(Vector2i(roundi(sample.x), roundi(sample.y))):
+				return false
+	return true
+
+## How many open cells above the floor this agent needs: the Headroom setting, or more when its
+## collision shapes are taller than that many cells.
+## @ace_hidden
+func _headroom_cells() -> int:
+	var wanted: int = maxi(headroom, 1)
+	if host == null:
+		return wanted
+	var box: Rect2 = _body_box()
+	if box.size == Vector2.ZERO:
+		return wanted
+	return maxi(wanted, int(ceil(box.size.y / _tile_px() - 0.05)))
+
+## The headroom the graph in use was built for.
+## @ace_hidden
+func _graph_headroom() -> int:
+	var shared: NavSharedMap = _shared_maps.get(map_tag, null) as NavSharedMap if map_tag != "" else null
+	if shared != null and shared.headroom > 0:
+		return shared.headroom
+	return _built_headroom
+
+## Whether the cells above a standing cell are free for a body that many cells tall.
+## @ace_hidden
+func _fits(cell: Vector2i, tall: int) -> bool:
+	for above in range(1, tall):
+		if _blocking.has(cell + Vector2i(0, -above)):
 			return false
 	return true
+
+## Whether a step up or down has room for the body to rise past the corner. Two cells tall, the
+## usual size, is not asked about it.
+## @ace_hidden
+func _step_fits(from_cell: Vector2i, to_cell: Vector2i, tall: int) -> bool:
+	if tall == 2 or from_cell.y == to_cell.y:
+		return true
+	var lower: Vector2i = from_cell if from_cell.y > to_cell.y else to_cell
+	return not _blocking.has(lower + Vector2i(0, -tall))
 
 ## @ace_hidden
 func _add_edge(from_cell: Vector2i, to_cell: Vector2i, kind: String, cost: float) -> NavEdge:
@@ -3268,7 +3554,7 @@ func _add_node(cell: Vector2i) -> void:
 ## are searched outward from the position's own cell; only a position with nothing near it walks
 ## every node.
 ## @ace_hidden
-func _nearest_node(world: Vector2, max_cells: int) -> Vector2i:
+func _nearest_node(world: Vector2, max_cells: int, tall: int = 0) -> Vector2i:
 	if not _has_grid():
 		return Vector2i.MAX
 	var around: Vector2i = _world_to_cell(world)
@@ -3292,7 +3578,7 @@ func _nearest_node(world: Vector2, max_cells: int) -> Vector2i:
 				if distance > best_distance or (distance == best_distance and (best == Vector2i.MAX or order > best_order)):
 					continue
 				# A node inside a deadly hazard is never a start or goal.
-				if _point_in_hazard(_cell_world(cell), true):
+				if _point_in_hazard(_cell_world(cell), true) or (tall > 0 and not _fits(cell, tall)):
 					continue
 				best = cell
 				best_distance = distance
@@ -3304,7 +3590,7 @@ func _nearest_node(world: Vector2, max_cells: int) -> Vector2i:
 	best = Vector2i.MAX
 	best_distance = limit
 	for cell in _nodes:
-		if _point_in_hazard(_cell_world(cell), true):
+		if _point_in_hazard(_cell_world(cell), true) or (tall > 0 and not _fits(cell, tall)):
 			continue
 		var cell_distance: float = Vector2(cell - around).length()
 		if cell_distance < best_distance:
@@ -3433,6 +3719,8 @@ func _astar(start: Vector2i, goal: Vector2i, allow_partial: bool = false) -> Arr
 	var cost_so_far: Dictionary = {start: 0.0}
 	var closest: Vector2i = start
 	var closest_gap: float = Vector2(goal - start).length()
+	# A route that only gets near its goal does not end where a crusher comes down.
+	var under_crusher: bool = _in_crusher_way(start)
 	var expanded: int = 0
 	while not open_order.is_empty():
 		if expanded >= maxi(max_search_nodes, 1):
@@ -3451,7 +3739,7 @@ func _astar(start: Vector2i, goal: Vector2i, allow_partial: bool = false) -> Arr
 			break
 		expanded += 1
 		var gap: float = Vector2(goal - current).length()
-		if gap < closest_gap:
+		if gap < closest_gap and (under_crusher or not _in_crusher_way(current)):
 			closest_gap = gap
 			closest = current
 		if current == goal:
@@ -3462,7 +3750,7 @@ func _astar(start: Vector2i, goal: Vector2i, allow_partial: bool = false) -> Arr
 			var next_cell: Vector2i = edge.to
 			# Danger (non-deadly) hazards stay traversable but cost Danger Cost Multiplier -
 			# taken only when no clean route exists.
-			var danger: bool = not _ignores_hazards(edge) and _segment_hazard(current, next_cell) == 1
+			var danger: bool = _link_verdict == 1
 			var next_cost: float = cost_so_far[current] + _edge_cost(current, edge) * (danger_cost_multiplier if danger else 1.0) + float(avoid.get(next_cell, 0.0))
 			if not cost_so_far.has(next_cell) or next_cost < float(cost_so_far[next_cell]):
 				cost_so_far[next_cell] = next_cost
@@ -3477,6 +3765,16 @@ func _astar(start: Vector2i, goal: Vector2i, allow_partial: bool = false) -> Arr
 	if allow_partial:
 		return _reconstruct(closest, came_from, came_edge)
 	return []
+
+## Whether a body standing in a cell is inside the area a crusher moves through.
+## @ace_hidden
+func _in_crusher_way(cell: Vector2i) -> bool:
+	for hazard in _hazards:
+		if hazard.crusher and is_instance_valid(hazard.node):
+			var size: Vector2 = _cell_size()
+			if hazard.rect.intersects(Rect2(_cell_world(cell) - size * 0.5, size)):
+				return true
+	return false
 
 ## Puts an entry on a binary min-heap kept in an Array: [estimate, order, cell], smallest estimate
 ## first and the lower order first among equal estimates.
@@ -3562,10 +3860,19 @@ func _edge_cost(from_cell: Vector2i, edge: NavEdge) -> float:
 ## least 0) removes airborne links that land too far down.
 ## @ace_hidden
 func _edge_allowed(from_cell: Vector2i, edge: NavEdge) -> bool:
-	if not _ignores_hazards(edge) and _segment_hazard(from_cell, edge.to) == 2:
+	_link_verdict = 0 if _ignores_hazards(edge) else _segment_hazard(from_cell, edge.to, edge)
+	if _link_verdict == 2:
 		return false
 	if edge.ride_id >= 0 and float(_avoided_rides.get(edge.ride_id, 0.0)) > _nav_clock:
 		return false
+	# On a map built for smaller bodies, a taller one leaves out the cells and steps it does not fit.
+	if _agent_headroom > _graph_headroom():
+		if not _fits(edge.to, _agent_headroom):
+			return false
+		if edge.kind == "walk" and not _step_fits(from_cell, edge.to, _agent_headroom):
+			return false
+		if edge.kind == "fall" and not _arc_clear(from_cell, edge.to, _blocking_down, true, _agent_headroom):
+			return false
 	if _check_jumps and (edge.kind == "jump" or edge.kind == "double_jump" or edge.kind == "coyote_jump") and _own_jump(from_cell, edge).x < 0:
 		return false
 	var kind: String = edge.kind
@@ -3725,6 +4032,9 @@ func _stop_separating() -> void:
 ## Give Up Time and rests for Separation Cooldown. Returns true while it is pushing.
 ## @ace_hidden
 func _separate(delta: float) -> bool:
+	# A rest is about one crowded place: a body that has been moved elsewhere starts afresh.
+	if _separation_rest > 0.0 and host.global_position.distance_to(_rest_spot) > _tile_px() * 1.5:
+		_separation_rest = 0.0
 	if _separation_rest > 0.0:
 		_separation_rest -= delta
 		_stop_separating()
@@ -3752,6 +4062,7 @@ func _separate(delta: float) -> bool:
 	if _separation_clock >= separation_give_up_time:
 		_separation_clock = 0.0
 		_separation_rest = separation_cooldown
+		_rest_spot = host.global_position
 		_stop_separating()
 		return false
 	var ahead: Vector2 = host.global_position + Vector2(float(push) * _tile_wide() * 0.5, 0.0)
@@ -3906,7 +4217,23 @@ func _measure_patrol_ends() -> bool:
 			right = cell
 	var inset: float = minf(maxf(_patrol_edge, 0.0), absf(_cell_world(right).x - _cell_world(left).x) * 0.5)
 	_patrol_ends = [_cell_world(left) + Vector2(inset, 0.0), _cell_world(right) - Vector2(inset, 0.0)]
+	_patrol_level = host.global_position.y
+	_patrol_measured = _map_revision
 	return true
+
+## Measures the ends again when the guard stands on another height (knocked off its platform) or the
+## map has changed, and turns a walk under way to the new ends.
+## @ace_hidden
+func _refit_patrol() -> void:
+	if not _platform_patrolling() or not host.is_on_floor():
+		return
+	if absf(host.global_position.y - _patrol_level) <= _tile_px() * 1.5 and _patrol_measured == _map_revision:
+		return
+	var before: Array = _patrol_ends
+	if not _measure_patrol_ends() or before == _patrol_ends:
+		return
+	if not _patrol_dwelling:
+		_patrol_walk()
 
 ## Starts a patrol over a list of markers, beginning at the one nearest the host.
 ## @ace_hidden
@@ -4013,13 +4340,23 @@ func _patrol_danger_ahead(direction: int) -> bool:
 		return false
 	return _cell_hazard_level(here + Vector2i(direction, 0)) > _cell_hazard_level(here)
 
-## True when another agent stands close ahead of the host, in a direction.
+## True when another agent stands close ahead of the host, in a direction: a quarter of a tile or
+## less between the two bodies, at the same height. Bodies without shapes are judged by their middles.
 ## @ace_hidden
 func _patrol_blocked_by_agent(direction: int) -> bool:
 	var tile: float = _tile_px()
+	var mine: Rect2 = _body_box()
 	for agent in _other_agents():
-		var gap: Vector2 = agent.host.global_position - host.global_position
-		if signi(int(gap.x)) == direction and absf(gap.x) <= _tile_wide() * 1.2 and absf(gap.y) <= tile * 1.5:
+		var apart: Vector2 = agent.host.global_position - host.global_position
+		var theirs: Rect2 = agent._body_box()
+		if mine.size == Vector2.ZERO or theirs.size == Vector2.ZERO:
+			if signi(int(apart.x)) == direction and absf(apart.x) <= _tile_wide() * 1.2 and absf(apart.y) <= tile * 1.5:
+				return true
+			continue
+		if signf(theirs.get_center().x - mine.get_center().x) != float(direction) or theirs.position.y >= mine.end.y or mine.position.y >= theirs.end.y:
+			continue
+		var between: float = theirs.position.x - mine.end.x if direction > 0 else mine.position.x - theirs.end.x
+		if between <= _tile_wide() * 0.25:
 			return true
 	return false
 
@@ -4293,11 +4630,11 @@ func _update_cells(region: Rect2i) -> Array:
 			else:
 				_blocking.erase(cell)
 	# A cell changes the standing nodes of its own row and the rows just above and below it.
-	var nodes_area: Rect2i = region.grow(1)
+	var nodes_area: Rect2i = region.grow_individual(1, 1, 1, maxi(_graph_headroom() - 1, 1))
 	for column in range(nodes_area.position.x, nodes_area.end.x):
 		for row in range(nodes_area.position.y, nodes_area.end.y):
 			var stand: Vector2i = Vector2i(column, row)
-			if _states.has(stand + Vector2i(0, 1)) and not _blocking.has(stand) and not _blocking.has(stand + Vector2i(0, -1)):
+			if _states.has(stand + Vector2i(0, 1)) and not _blocking.has(stand) and _fits(stand, _graph_headroom()):
 				_add_node(stand)
 			else:
 				_nodes.erase(stand)
@@ -4345,8 +4682,9 @@ func _after_cells_changed(areas: Array[Rect2i]) -> void:
 	var size: Vector2 = _cell_size()
 	for area: Rect2i in areas:
 		# A portal with an end beside the area may now land on a different node.
-		var world_low: Vector2 = _cell_world(area.position) - size
-		var world_box: Rect2 = Rect2(world_low, _cell_world(area.end) - world_low + size)
+		# Three cells round it: an end links to a standing cell up to two cells away.
+		var world_low: Vector2 = _cell_world(area.position) - size * 3.0
+		var world_box: Rect2 = Rect2(world_low, _cell_world(area.end) - world_low + size * 3.0)
 		for portal in _portals:
 			if world_box.has_point(portal.from) or world_box.has_point(portal.to):
 				_relink_portal(portal)
@@ -4490,7 +4828,8 @@ func _build_links(scope: Array) -> void:
 ## Works out what every link pass reads: the cell size, the jump reach, how deep a fall may go and
 ## which of the optional passes (double jump, coyote jump) run at all.
 ## @ace_hidden
-func _begin_links() -> void:
+func _begin_links(tall: int = 0) -> void:
+	_link_tall = tall if tall > 0 else _graph_headroom()
 	_link_tile = _tile_px()
 	_link_wide = _tile_wide()
 	_link_reach_px = _jump_reach_px()
@@ -4538,7 +4877,7 @@ func _begin_links() -> void:
 		_link_run_cap = clampi(int(ceil(_link_speed * _link_speed / (2.0 * _link_accel) / _link_wide)), 0, RUN_UP_CELLS)
 	# Flights depend on these numbers only, so every agent and every rebuild with the same ones shares the table.
 	var signature: String = "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [_link_wide, _link_tile, _link_speed, _link_accel, _link_decel, _link_gravity, _link_jump, _link_fall_cap, _link_cut, _link_variable, _link_body_half, _link_run_cap]
-	_link_signature = "%s|%s|%s" % [signature, _link_double, _link_coyote_cells]
+	_link_signature = "%s|%s|%s|%s" % [signature, _link_double, _link_coyote_cells, _link_tall]
 	if not _flight_tables.has(signature):
 		if _flight_tables.size() >= FLIGHT_TABLES_KEPT:
 			_flight_tables.clear()
@@ -4581,7 +4920,7 @@ func _link_cell(link_pass: int, cell: Vector2i) -> void:
 		for dx in [-1, 1]:
 			for dy in [-1, 0, 1]:
 				var to: Vector2i = cell + Vector2i(dx, dy)
-				if _nodes.has(to):
+				if _nodes.has(to) and _step_fits(cell, to, _link_tall):
 					_add_edge(cell, to, "walk", Vector2(float(dx), float(dy)).length())
 	elif link_pass == LINK_PASS_JUMP:
 		# JUMP arcs + FALL drops within the derived reach, clearance-checked coarsely. A drop
@@ -4601,7 +4940,7 @@ func _link_cell(link_pass: int, cell: Vector2i) -> void:
 					plan = _jump_plan(cell, dx, dy)
 					if plan.x < 0:
 						continue
-				elif not _arc_clear(cell, to, _blocking_down if dy > 0 else _blocking):
+				elif not _arc_clear(cell, to, _blocking_down if dy > 0 else _blocking, kind == "fall"):
 					continue
 				var span: float = Vector2(float(dx), float(dy)).length()
 				var link: NavEdge = _add_edge(cell, to, kind, span * (1.5 if kind == "jump" else 1.1) + float(plan.x) * 0.25 + float(plan.z) * LINK_SCRAPE_COST)
@@ -4809,7 +5148,17 @@ func _flight(dx: int, dy: int, run: int, hold: bool) -> Dictionary:
 				for column in range(first_column, last_column + 1):
 					tops[Vector2i(column, row)] = true
 		before = after
-	var result: Dictionary = {"lands": true, "swept": swept.keys(), "tops": tops.keys()}
+	# A few of the body's places, for judging the flight against hazards.
+	# Every fourth tick, closer together for a body so small that it would skip over something.
+	var stride: int = clampi(int(minf(half.x, half.y) * 2.0 / maxf(maxf(_link_jump, _link_speed) * step, 1.0)), 1, 4)
+	var places: PackedVector2Array = PackedVector2Array()
+	for index in range(0, trace.size(), stride):
+		places.append(trace[index])
+	places.append(trace[trace.size() - 1])
+	var bounds: Rect2 = Rect2(places[0] - half, half * 2.0)
+	for place: Vector2 in places:
+		bounds = bounds.merge(Rect2(place - half, half * 2.0))
+	var result: Dictionary = {"lands": true, "swept": swept.keys(), "tops": tops.keys(), "trace": places, "half": half, "bounds": bounds}
 	_flights[key] = result
 	return result
 
@@ -4907,7 +5256,7 @@ func _run_build_phase(deadline: int) -> bool:
 		elif phase == BUILD_NODES:
 			if _states.has(cell):
 				var stand: Vector2i = cell + Vector2i(0, -1)
-				if not _blocking.has(stand) and not _blocking.has(stand + Vector2i(0, -1)):
+				if not _blocking.has(stand) and _fits(stand, _graph_headroom()):
 					_add_node(stand)
 					_build_nodes.append(stand)
 		handled += 1
@@ -4929,6 +5278,15 @@ func _step_build(budget_ms: float) -> bool:
 		if _build_phase != BUILD_DONE and _build_timeup(deadline):
 			return false
 	return true
+
+## Debug Log's line after a build: how many parts of the map cannot reach each other, the five largest.
+## @ace_hidden
+func _print_region_count() -> void:
+	var regions: Array = _separate_regions()
+	var sizes: PackedStringArray = PackedStringArray()
+	for index in range(mini(regions.size(), 5)):
+		sizes.append(str((regions[index] as Array).size()))
+	print("[PlatformerPathfinding] graph built: %d separate region(s), largest first: %s nodes%s" % [regions.size(), ", ".join(sizes), "" if regions.size() <= 5 else ", ..."])
 
 ## Whether the graph is still being built, by this agent or by another one on the same map tag. A
 ## builder that was freed half way leaves a half-made graph, which this agent then builds again.
@@ -4970,8 +5328,10 @@ func _begin_build() -> void:
 	_build_tiles.assign(_painted_cells(_read_layers()))
 	_build_active = true
 	_build_waiting = false
+	_built_headroom = _headroom_cells()
 	var shared: NavSharedMap = _shared_maps.get(map_tag, null) as NavSharedMap if map_tag != "" else null
 	if shared != null:
+		shared.headroom = mini(shared.headroom, _built_headroom) if shared.headroom > 0 else _built_headroom
 		shared.building = true
 		shared.builder_id = get_instance_id()
 	_enter_build_phase(BUILD_SCAN)
@@ -5027,6 +5387,8 @@ func _finish_build() -> void:
 	for ride in _moving_platforms:
 		_apply_moving_platform(ride)
 	_refresh_graph_overlay()
+	if debug_log:
+		_print_region_count()
 	# Routes whose links are gone are planned again, within Max Paths Per Tick.
 	var agents: Array[PlatformerPathfinding] = _other_agents()
 	agents.append(self)
@@ -5106,6 +5468,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_floor_grace += delta
 	# Hazard presence (any kind) fires On Hazard Entered on the way in - the damage hook.
+	_step_hazard_groups()
 	_prune_tracked_hazards()
 	_nav_clock += delta
 	_prune_rides()
@@ -5146,6 +5509,7 @@ func _physics_process(delta: float) -> void:
 		if _patrol_clock <= 0.0:
 			_finish_patrol_dwell()
 	_resume_patrol_tick(delta)
+	_refit_patrol()
 	_apply_patrol_speed()
 	if _check_patrol_way(delta):
 		return
@@ -5156,7 +5520,7 @@ func _physics_process(delta: float) -> void:
 		# No route, no deferred request, nobody being followed, no patrol, no spacing to keep
 		# and no hazard to watch means there is nothing this tick could do - a parked agent
 		# costs nothing per frame until a path verb or Add Hazard turns processing back on.
-		if not _path_pending and not _ride_held and not _following and _hazards.is_empty() and not _patrolling and idle_separation <= 0.0 and not _has_followed_portals() and _patrol_memory_kind == "" and _learning.is_empty() and not watch_tile_edits and not _build_active and not _build_waiting and _dirty_blocks.is_empty() and _relink.is_empty():
+		if not _path_pending and not _ride_held and not _following and _hazards.is_empty() and _hazard_groups.is_empty() and not _patrolling and idle_separation <= 0.0 and not _has_followed_portals() and _patrol_memory_kind == "" and _learning.is_empty() and not watch_tile_edits and not _build_active and not _build_waiting and _dirty_blocks.is_empty() and _relink.is_empty():
 			set_physics_process(false)
 		return
 	_scan_clock += delta
@@ -5247,6 +5611,8 @@ func _physics_process(delta: float) -> void:
 		var leg_start: Vector2 = _path[_path_index - 1].world
 		if _distance_to_segment(host.global_position, leg_start, target) > drift_repath_distance:
 			_repath_clock = 0.0
+			if _gives_up():
+				return
 			_route(_path_goal.x, _path_goal.y, _goal_mode)
 			repathed.emit()
 			return
@@ -5269,14 +5635,22 @@ func _physics_process(delta: float) -> void:
 	if waypoint_gap < _best_waypoint_distance - 1.0:
 		_best_waypoint_distance = waypoint_gap
 		_stuck_clock = 0.0
+		_body_waits = 0
 	else:
 		_stuck_clock += delta
 		if _stuck_clock >= maxf(stuck_timeout, 0.1):
 			_stuck_clock = 0.0
-			_best_waypoint_distance = INF
-			waypoint_stuck.emit()
-			_route(_path_goal.x, _path_goal.y, _goal_mode)
-			repathed.emit()
+			# Someone standing in the way may move on: two more timeouts before it counts as stuck.
+			if _body_waits < 2 and _body_in_the_way(target):
+				_body_waits += 1
+			else:
+				_body_waits = 0
+				_best_waypoint_distance = INF
+				waypoint_stuck.emit()
+				if _gives_up():
+					return
+				_route(_path_goal.x, _path_goal.y, _goal_mode)
+				repathed.emit()
 	if auto_control:
 		var takeoff_window: float = coyote_time if action != "coyote_jump" else _coyote_window()
 		var start_jump: bool = wants_jump and not _jumped_this_segment and (host.is_on_floor() or _floor_grace <= takeoff_window)
@@ -5415,6 +5789,7 @@ func stop_pathfinding() -> void:
 	_held = false
 	_ride_held = false
 	_stop_following()
+	_forget_trouble()
 	_patrol_memory_kind = ""
 	_after_build = Callable()
 	_end_patrol()
@@ -5481,6 +5856,46 @@ func clear_hazards() -> void:
 	_use_shared_map()
 	_map_revision += 1
 	_hazards.clear()
+	_hazard_groups.clear()
+
+func clear_hazards_of_kind(kind: String) -> void:
+	_use_shared_map()
+	if not ["areas", "tiles", "from_nodes", "crushers"].has(kind):
+		push_warning("[PlatformerPathfinding] Clear Hazards Of Kind: unknown kind '%s' (areas, tiles, from_nodes, crushers)." % kind)
+		return
+	_map_revision += 1
+	# Groups would put their nodes straight back.
+	if kind == "from_nodes":
+		_hazard_groups.clear()
+	for index in range(_hazards.size() - 1, -1, -1):
+		var hazard: NavHazard = _hazards[index]
+		var its_kind: String = "areas"
+		if hazard.crusher:
+			its_kind = "crushers"
+		elif hazard.kind == "tile":
+			its_kind = "tiles"
+		elif hazard.kind == "shape" or hazard.kind == "tracked":
+			its_kind = "from_nodes"
+		if its_kind == kind:
+			_hazards.remove_at(index)
+
+func add_hazard_group(group: String, deadly: bool) -> void:
+	_use_shared_map()
+	if group == "":
+		return
+	_hazard_groups[group] = deadly
+	_scan_hazard_groups()
+	set_physics_process(true)
+
+func remove_hazard_group(group: String) -> void:
+	_use_shared_map()
+	if not _hazard_groups.erase(group):
+		return
+	_map_revision += 1
+	for index in range(_hazards.size() - 1, -1, -1):
+		if _hazards[index].group == group:
+			_hazards.remove_at(index)
+	_scan_hazard_groups()
 
 func add_moving_platform(platform: Node, from_x: float, from_y: float, to_x: float, to_y: float) -> void:
 	_use_shared_map()
@@ -5575,8 +5990,16 @@ func set_movement_limit(limit: String, value: float) -> void:
 		jump_distance_override = value
 	elif limit == "max_fall":
 		max_fall_distance = value
+	elif limit == "headroom":
+		headroom = clampi(roundi(value), 1, 8)
+		# The standing cells themselves change, so a built graph is built again.
+		if not _nodes.is_empty():
+			var shared: NavSharedMap = _shared_maps.get(map_tag, null) as NavSharedMap if map_tag != "" else null
+			if shared != null:
+				shared.headroom = 0
+			regenerate_nav_graph()
 	else:
-		push_warning("[PlatformerPathfinding] Set Movement Limit: unknown limit '%s' (jump_height, jump_distance, max_fall)." % limit)
+		push_warning("[PlatformerPathfinding] Set Movement Limit: unknown limit '%s' (jump_height, jump_distance, max_fall, headroom)." % limit)
 
 func set_crowd_arrivals(enabled: bool) -> void:
 	crowd_arrivals = enabled
@@ -5992,6 +6415,11 @@ func set_portal_position(portal_id: int, from_x: float, from_y: float, to_x: flo
 	_use_shared_map()
 	var portal: NavPortal = _portal_by_id(portal_id)
 	if portal != null:
+		# A place given by hand holds: ends that followed nodes let go of them.
+		portal.from_node = null
+		portal.from_follows = false
+		portal.to_node = null
+		portal.to_follows = false
 		portal.from = Vector2(from_x, from_y)
 		portal.to = Vector2(to_x, to_y)
 		_relink_portal(portal)
@@ -6048,6 +6476,7 @@ func add_hazard_from_node(target: Node, deadly: bool) -> void:
 	# One hazard per node: asking again changes its deadly flag instead of stacking a copy.
 	for existing in _hazards:
 		if existing.kind == "shape" and existing.node == target:
+			existing.group = ""
 			existing.deadly = deadly
 			_last_hazard_id = existing.id
 			return
@@ -6102,6 +6531,7 @@ func add_crusher_from_node(target: Node) -> void:
 	# A node that is already a hazard becomes a crusher and keeps its deadly flag.
 	for existing in _hazards:
 		if existing.kind == "shape" and existing.node == target:
+			existing.group = ""
 			existing.crusher = true
 			existing.sweep = true
 			_last_hazard_id = existing.id
@@ -6429,7 +6859,14 @@ func jump_toward_target() -> Vector2:
 	return _jump_toward_target if _jump_toward_active else Vector2.ZERO
 
 func patrol_direction() -> int:
-	return _patrol_dir if _patrolling and not _patrol_dwelling else 0
+	if not _patrolling or _patrol_dwelling:
+		return 0
+	if _patrol_markers.is_empty():
+		return _patrol_dir
+	var marker: Node2D = _patrol_markers[_patrol_marker_index] if _patrol_marker_index >= 0 and _patrol_marker_index < _patrol_markers.size() else null
+	if host == null or not is_instance_valid(marker):
+		return 0
+	return int(signf(marker.global_position.x - host.global_position.x))
 
 func hazard_count() -> int:
 	_use_shared_map()
