@@ -12177,4 +12177,7 @@ Left as they are: %d use(s) of %s on other objects or in quotes.,そのまま：
 not changed: not UTF-8 text,変更なし：UTF-8 テキストではありません
 %s - Ctrl+Z will not undo it (unsaved tab),%s - Ctrl+Z では元に戻りません（未保存のタブ）
 Ctrl+Z will not undo it in %s (unsaved tab).,%s では Ctrl+Z で元に戻りません（未保存のタブ）。
+"%s is still named in your code, so change that line before saving.",%s はまだコード内で使われています。保存する前にその行を直してください。
+Also took out the line that connected %s.,%s を接続していた行も削除しました。
+Deleted row.,行を削除しました。
 A group with nothing in it is not written to the file.,中身のないグループはファイルに書き込まれません。

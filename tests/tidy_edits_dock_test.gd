@@ -103,6 +103,20 @@ static func run() -> bool:
 	ok = SUPPORT.check(NAME, "and reopens to the same bytes", back, filled) and ok
 	grouping.free()
 
+	# Deleting the only event a connect line names.
+	var wired: EventSheetDock = _dock(WIRED)
+	var row_data: EventRowData = EventRowData.new()
+	row_data.source_resource = wired._current_sheet.events.filter(func(row: Variant) -> bool:
+		return row is EventRow and (row as EventRow).trigger_id != "OnReady")[0]
+	wired._context_row = row_data
+	wired._row_edit_ops._delete_context_row()
+	var left: String = Edits.saved(wired._current_sheet, WIRED)
+	ok = SUPPORT.check(NAME, "the handler is gone", left.contains("_on_start_pressed"), false) and ok
+	ok = SUPPORT.check(NAME, "an emptied block says pass", left.contains("\tif is_inside_tree():\n\t\tpass\n"), true) and ok
+	ok = SUPPORT.check(NAME, "the script loads", _loads(left), true) and ok
+	ok = SUPPORT.check(NAME, "and the status says what else went",
+		wired._status_label.text.contains("_on_start_pressed"), true) and ok
+	wired.free()
 	return ok
 
 

@@ -12177,4 +12177,7 @@ Left as they are: %d use(s) of %s on other objects or in quotes.,Lasciati invari
 not changed: not UTF-8 text,non modificato: non è testo UTF-8
 %s - Ctrl+Z will not undo it (unsaved tab),%s - Ctrl+Z non lo annullerà (scheda non salvata)
 Ctrl+Z will not undo it in %s (unsaved tab).,Ctrl+Z non lo annullerà in %s (scheda non salvata).
+"%s is still named in your code, so change that line before saving.","%s è ancora nominato nel tuo codice, quindi cambia quella riga prima di salvare."
+Also took out the line that connected %s.,È stata tolta anche la riga che collegava %s.
+Deleted row.,Riga eliminata.
 A group with nothing in it is not written to the file.,Un gruppo vuoto non viene scritto nel file.

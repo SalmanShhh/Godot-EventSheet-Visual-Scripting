@@ -12177,4 +12177,7 @@ Left as they are: %d use(s) of %s on other objects or in quotes.,保持不变：
 not changed: not UTF-8 text,未更改：不是 UTF-8 文本
 %s - Ctrl+Z will not undo it (unsaved tab),%s - Ctrl+Z 无法撤销（未保存的标签页）
 Ctrl+Z will not undo it in %s (unsaved tab).,在 %s 中 Ctrl+Z 无法撤销（未保存的标签页）。
+"%s is still named in your code, so change that line before saving.",你的代码里仍在使用 %s，请在保存前修改那一行。
+Also took out the line that connected %s.,同时删除了连接 %s 的那一行。
+Deleted row.,已删除行。
 A group with nothing in it is not written to the file.,空的分组不会写入文件。

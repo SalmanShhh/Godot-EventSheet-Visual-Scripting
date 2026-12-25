@@ -68,6 +68,9 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Fixed: a first exported variable is not written under the generated @onready lines
 
+### Fixed: deleting a signal handler's last event takes its connect line with it
+
+- The status line says which line went, or which name your code still uses.
 
 ### Changed: Add Variable and Edit Variable are one plain form
 

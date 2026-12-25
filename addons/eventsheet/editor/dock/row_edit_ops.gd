@@ -44,6 +44,9 @@ extends RefCounted
 
 var _dock: Control = null
 
+## The connect lines a deleted handler leaves behind.
+const HANDLER_CONNECTIONS_PATH := "res://addons/eventsheet/editor/dock/handler_connections.gd"
+
 ## The "keep as every tick?" prompt and the event it is about, addressed by uid because the undo
 ## funnel replaces resources on every commit.
 var _every_tick_dialog: ConfirmationDialog = null
@@ -584,16 +587,25 @@ func _delete_context_row() -> void:
 	var index: int = int(location.get("index", -1))
 	if index < 0 or index >= container.size():
 		return
+	var said: Array[String] = [""]
 	var deleted: bool = _dock._perform_undoable_sheet_edit("Delete Row", func() -> bool:
+		var wiring: GDScript = load(HANDLER_CONNECTIONS_PATH)
+		var names: PackedStringArray = wiring.names_of([target_resource])
 		if container == _dock._current_sheet.events and target_resource is EventRow:
 			for gone: Resource in EventForgeRowPlace.with_own_comments(container, [target_resource]):
 				container.erase(gone)
 		else:
 			container.remove_at(index)
+		said[0] = wiring.drop(_dock._current_sheet, names)
 		return true
 	)
 	if deleted:
-		_dock._mark_dirty("Deleted row.")
+		_say_deleted(said[0])
+
+
+## "Deleted row.", with what the delete did to the file's own connect lines when it did anything.
+func _say_deleted(more: String) -> void:
+	_dock._mark_dirty("Deleted row." if more.is_empty() else "%s %s" % [EventSheetL10n.translate("Deleted row."), more])
 
 
 func _delete_selected_content() -> void:
@@ -693,7 +705,10 @@ func _delete_selected_rows(own_comments: bool = true) -> void:
 			deletable.append(resource_entry)
 	if deletable.is_empty() or _asked_about_scenes(deletable, _delete_selected_rows.bind(own_comments)):
 		return
+	var said: Array[String] = [""]
 	var deleted: bool = _dock._perform_undoable_sheet_edit("Delete Row", func() -> bool:
+		var wiring: GDScript = load(HANDLER_CONNECTIONS_PATH)
+		var names: PackedStringArray = wiring.names_of(deletable)
 		var taken: Array[Resource] = []
 		if own_comments:
 			taken = EventForgeRowPlace.with_own_comments(_dock._current_sheet.events, deletable)
@@ -711,11 +726,12 @@ func _delete_selected_rows(own_comments: bool = true) -> void:
 			var index: int = int(location.get("index", -1))
 			if index >= 0 and index < container.size():
 				container.remove_at(index)
+		said[0] = wiring.drop(_dock._current_sheet, names)
 		return true
 	)
 	if deleted:
 		_dock._viewport.clear_selection()
-		_dock._mark_dirty("Deleted row.")
+		_say_deleted(said[0])
 
 
 ## The resources a delete or cut acts on, widened so a state row takes its whole machine with it: the
