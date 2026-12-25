@@ -7368,7 +7368,10 @@ func _attach_behavior_to_selection() -> void:
 	if not Engine.is_editor_hint() or not is_inside_tree():
 		return
 	var _here: RefCounted = load(SAID_HERE_PATH).here(self, "menu")
-	if _current_sheet != null and _current_sheet.behavior_mode and not load("res://addons/eventsheet/editor/dock/unsaved_sheets.gd").save_current_first(self):
+	if _current_sheet == null or not _current_sheet.behavior_mode:
+		load("res://addons/eventsheet/editor/attach_and_run.gd").attach_to_selected(self)
+		return
+	if not load("res://addons/eventsheet/editor/dock/unsaved_sheets.gd").save_current_first(self):
 		return
 	# Attaching writes a script sheet's own file, clean tab or not.
 	if _external_watcher.refuse_save():

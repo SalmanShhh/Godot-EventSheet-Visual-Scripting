@@ -11,6 +11,7 @@ extends RefCounted
 const WORKFLOW_PATH := "res://addons/eventforge/editor/workflow_entry_points.gd"
 const SAID_HERE_PATH := "res://addons/eventsheet/editor/said_here.gd"
 const UNDO_STEPS_PATH := "res://addons/eventforge/editor/undo_steps.gd"
+const UNSAVED_SHEETS_PATH := "res://addons/eventsheet/editor/dock/unsaved_sheets.gd"
 const CONNECT_DIALOG_PATH := "res://addons/eventsheet/editor/connect_signal_dialog.gd"
 const WINDOW_NAME := "EventSheetAttachWindow"
 ## How many nodes a list shows before it scrolls inside itself.
@@ -83,17 +84,8 @@ static func offer_run(dock: Control, script_path: String) -> void:
 	if not Engine.is_editor_hint() or not dock.is_inside_tree():
 		dock.call("_set_status", "No scene attaches %s yet - attach it to a scene and run again." % file, true)
 		return
-	var script: Script = load(script_path) as Script
-	# A script Godot read while it had an error is still held broken after the file is mended.
-	if script != null and str(script.get_instance_base_type()).is_empty():
-		script.source_code = FileAccess.get_file_as_string(script_path)
-		script.reload(true)
-	var base_type: String = str(script.get_instance_base_type()) if script != null else ""
+	var base_type: String = _node_class_of(dock, script_path, "run")
 	if base_type.is_empty():
-		dock.call("_set_status", EventSheetL10n.translate("%s can't be attached yet: fix its errors first.") % file, true)
-		return
-	if not ClassDB.is_parent_class(base_type, "Node"):
-		dock.call("_set_status", EventSheetL10n.translate("%s extends %s, which is not a node, so no scene can carry it.") % [file, base_type], true)
 		return
 	if _is_autoload(script_path):
 		dock.call("_set_status", EventSheetL10n.translate("%s is an autoload: it runs with every scene. Open a scene and press F6.") % file, true)
@@ -126,6 +118,93 @@ static func offer_run(dock: Control, script_path: String) -> void:
 		none.append([EventSheetL10n.translate("Sheet Type…"), func() -> void: dock.call("_open_sheet_type_dialog")])
 		_ask(dock, title, EventSheetL10n.agree_article(EventSheetL10n.translate("%s is not on a node, and no node in %s can take it: it needs a %s with no script.")
 			% [file, scene_name, base_type], base_type), none)
+
+
+## The native class of node the script goes on, or "" once it is said, at `place`, why it goes on none.
+static func _node_class_of(dock: Control, script_path: String, place: String) -> String:
+	var file: String = script_path.get_file()
+	var script: Script = load(script_path) as Script
+	# A script Godot read while it had an error is still held broken after the file is mended.
+	if script != null and str(script.get_instance_base_type()).is_empty():
+		script.source_code = FileAccess.get_file_as_string(script_path)
+		script.reload(true)
+	var base_type: String = str(script.get_instance_base_type()) if script != null else ""
+	if base_type.is_empty():
+		_say(dock, place, EventSheetL10n.translate("%s can't be attached yet: fix its errors first.") % file,
+			[[EventSheetL10n.translate("Go to the first error"), _go_to_first_error.bind(dock)]])
+		return ""
+	if not ClassDB.is_parent_class(base_type, "Node"):
+		_say(dock, place, EventSheetL10n.translate("%s extends %s, which is not a node, so no scene can carry it.") % [file, base_type])
+		return ""
+	return base_type
+
+
+## The rows marked when the file was read or saved know the first error; with none marked, the sheet is
+## checked now.
+static func _go_to_first_error(dock: Control) -> void:
+	if not dock.call("_active_view").reveal_and_select_first_diagnostic():
+		dock.call("_run_diagnostics_action")
+
+
+static func _say(dock: Control, place: String, text: String, doors: Array = []) -> void:
+	if load(SAID_HERE_PATH).say(dock, place, text, doors) == null:
+		dock.call("_set_status", text, true)
+
+
+# -- Attach to Selected Node ---------------------------------------------------------------------------
+
+
+## The open sheet's script goes on the node selected in the Scene dock. A node that can't take it keeps
+## what it has, and the nodes that can are offered instead.
+static func attach_to_selected(dock: Control) -> void:
+	var sheet: EventSheetResource = dock.get("_current_sheet")
+	if sheet == null:
+		_say(dock, "menu", EventSheetL10n.translate("Open or create a sheet first."))
+		return
+	# A sheet only being viewed has nothing to save; one never saved opens Save As and stops here.
+	if not sheet.read_only and not load(UNSAVED_SHEETS_PATH).save_current_first(dock):
+		return
+	if sheet.external_source_path.is_empty() and str(dock.get("_current_sheet_path")).is_empty():
+		dock.get("_sheet_io")._on_save_requested()
+		return
+	var script_path: String = dock.get("_author_actions")._run_target_script_path()
+	var base_type: String = _node_class_of(dock, script_path, "menu")
+	if base_type.is_empty():
+		return
+	var selected: Array[Node] = EditorInterface.get_selection().get_selected_nodes()
+	var node: Node = selected[0] if not selected.is_empty() else null
+	var refused: String = why_not_attached(node, script_path, base_type)
+	if refused.is_empty():
+		_attach(dock, node, script_path)
+		return
+	var root: Node = EditorInterface.get_edited_scene_root()
+	var nodes: Array[Node] = attachable(root, base_type) if root != null else ([] as Array[Node])
+	var doors: Array = []
+	if not nodes.is_empty():
+		doors.append([EventSheetL10n.translate("Choose a node…"), _choose.bind(dock, root, nodes, script_path, false)])
+	_say(dock, "menu", refused, doors)
+
+
+## Why `node` can't take the script, "" when it can. A node that has a script is never given another.
+static func why_not_attached(node: Node, script_path: String, base_type: String) -> String:
+	if node == null:
+		return EventSheetL10n.translate("Select a node in the Scene dock first.")
+	var script: Script = node.get_script() as Script
+	if script != null:
+		if script.resource_path == script_path:
+			return EventSheetL10n.translate("%s is already on %s.") % [script_path.get_file(), node.name]
+		return EventSheetL10n.translate("%s already has a script, so nothing was attached.") % node.name
+	if not node.is_class(base_type):
+		var said: String = EventSheetL10n.translate("%s goes on a %s, and %s is a %s.") % [script_path.get_file(), base_type, node.name, node.get_class()]
+		return EventSheetL10n.agree_article(EventSheetL10n.agree_article(said, base_type), node.get_class())
+	return ""
+
+
+## One step of Godot's own undo.
+static func _attach(dock: Control, node: Node, script_path: String) -> void:
+	load(UNDO_STEPS_PATH).set_property_step(node, "script", load(script_path),
+		EventSheetL10n.translate("Attach %s to %s") % [script_path.get_file(), node.name])
+	dock.call("_set_status", EventSheetL10n.translate("Attached %s to %s.") % [script_path.get_file(), node.name])
 
 
 ## Welcome's "my open scene": the nodes with no script, and a sheet made on the one chosen.
@@ -169,14 +248,17 @@ static func _node_list(root: Node, nodes: Array[Node]) -> ItemList:
 
 
 ## The list of nodes that can take the script, those of its own class first.
-static func _choose(dock: Control, root: Node, nodes: Array[Node], script_path: String) -> void:
+static func _choose(dock: Control, root: Node, nodes: Array[Node], script_path: String, run: bool = true) -> void:
 	var list: ItemList = _node_list(root, nodes)
 	var pick: Callable = func() -> void:
 		var chosen: PackedInt32Array = list.get_selected_items()
 		if not chosen.is_empty():
-			_attach_and_run(dock, root, nodes[chosen[0]], script_path)
-	var window: ConfirmationDialog = _ask(dock, EventSheetL10n.translate("Run Scene"), EventSheetL10n.translate("%s is not on a node yet.") % script_path.get_file(),
-		[[EventSheetL10n.translate("Attach and run"), pick]], list)
+			_attach_and_run(dock, root, nodes[chosen[0]], script_path, run)
+	var title: String = EventSheetL10n.translate("Run Scene") if run else EventSheetL10n.translate("Attach to Selected Node")
+	var question: String = EventSheetL10n.translate("%s is not on a node yet.") % script_path.get_file() if run \
+		else EventSheetL10n.translate("Which node gets the sheet?")
+	var answer: String = EventSheetL10n.translate("Attach and run") if run else EventSheetL10n.translate("Attach")
+	var window: ConfirmationDialog = _ask(dock, title, question, [[answer, pick]], list)
 	list.item_activated.connect(func(_index: int) -> void: window.get_ok_button().pressed.emit())
 	list.grab_focus()
 
@@ -197,17 +279,18 @@ static func _offer_scene(dock: Control, script_path: String, base_type: String) 
 	_ask(dock, EventSheetL10n.translate("Run Scene"), EventSheetL10n.translate("%s is not on a node yet, and no scene is open.") % script_path.get_file(), doors)
 
 
-static func _attach_and_run(dock: Control, root: Node, node: Node, script_path: String) -> void:
-	var _here: RefCounted = load(SAID_HERE_PATH).here(dock, "run")
+static func _attach_and_run(dock: Control, root: Node, node: Node, script_path: String, run: bool = true) -> void:
+	var _here: RefCounted = load(SAID_HERE_PATH).here(dock, "run" if run else "menu")
 	if not is_instance_valid(node) or not is_instance_valid(root) or root != EditorInterface.get_edited_scene_root():
-		dock.call("_set_status", EventSheetL10n.translate("The scene changed, so nothing was attached. Press Run Scene again."), true)
+		dock.call("_set_status", EventSheetL10n.translate("The scene changed, so nothing was attached. Press Run Scene again.") if run
+			else EventSheetL10n.translate("The scene changed, so nothing was attached."), true)
 		return
 	if node.get_script() != null:
 		dock.call("_set_status", EventSheetL10n.translate("%s already has a script, so nothing was attached.") % node.name, true)
 		return
-	load(UNDO_STEPS_PATH).set_property_step(node, "script", load(script_path),
-		EventSheetL10n.translate("Attach %s to %s") % [script_path.get_file(), node.name])
-	_run_open_scene(dock, root)
+	_attach(dock, node, script_path)
+	if run:
+		_run_open_scene(dock, root)
 
 
 static func _add_node_and_run(dock: Control, root: Node, base_type: String, script_path: String) -> void:
@@ -249,13 +332,15 @@ static func _make_scene_and_run(dock: Control, base_type: String, script_path: S
 	_attach_and_run(dock, root, root, script_path)
 
 
-## Saves the open scene, so the game that starts has the attachment in it, and plays it. A scene with no
-## file yet goes through Godot's own Run Current Scene, which asks where to save it.
+## Plays the open scene. Godot saves it first, as its own Play does, so the game that starts has the
+## attachment in it; only with that setting off is it saved here. A scene with no file yet goes through
+## Godot's own Run Current Scene, which asks where to save it.
 static func _run_open_scene(dock: Control, root: Node) -> void:
 	if root.scene_file_path.is_empty():
 		EditorInterface.play_current_scene()
 		return
-	EditorInterface.save_scene()
+	if not bool(EditorInterface.get_editor_settings().get_setting("run/auto_save/save_before_running")):
+		EditorInterface.save_scene()
 	dock.get("_author_actions")._play_scene_path(root.scene_file_path)
 
 
@@ -319,17 +404,19 @@ static func _toast(text: String) -> void:
 static func _ask(host: Node, title: String, text: String, doors: Array, body: Control = null) -> ConfirmationDialog:
 	var old: Node = host.get_node_or_null(WINDOW_NAME)
 	if old != null:
-		host.remove_child(old)
+		# Perhaps the window whose button is being answered right now: it only gives up its name.
+		(old as Window).hide()
+		old.name = "%sAnswered" % WINDOW_NAME
 		old.queue_free()
 	var window: ConfirmationDialog = ConfirmationDialog.new()
 	window.name = WINDOW_NAME
 	window.title = title
 	window.ok_button_text = str(doors[0][0])
-	window.confirmed.connect(_next_frame.bind(doors[0][1] as Callable))
+	window.confirmed.connect(_take.bind(window, doors[0][1] as Callable))
+	window.canceled.connect(window.queue_free)
 	for index: int in range(1, doors.size()):
 		var button: Button = window.add_button(str(doors[index][0]), false)
-		button.pressed.connect(func() -> void: window.hide())
-		button.pressed.connect(_next_frame.bind(doors[index][1] as Callable))
+		button.pressed.connect(_take.bind(window, doors[index][1] as Callable))
 	var column: VBoxContainer = EventSheetPopupUI.form_box()
 	var line: Label = Label.new()
 	line.text = text
@@ -339,9 +426,6 @@ static func _ask(host: Node, title: String, text: String, doors: Array, body: Co
 	if body != null:
 		column.add_child(body)
 	window.add_child(column)
-	window.visibility_changed.connect(func() -> void:
-		if not window.visible:
-			_next_frame(window.queue_free))
 	host.add_child(window)
 	EventSheetL10n.apply_to(window)
 	if window.is_inside_tree():
@@ -350,7 +434,17 @@ static func _ask(host: Node, title: String, text: String, doors: Array, body: Co
 	return window
 
 
-## A button's step runs on the next frame: saving a scene draws frames of its own, which Godot does not
-## allow while a signal or a deferred call is still running.
+## A button's step runs straight from the press, where Godot's own Save and Play run theirs. Saving a scene
+## can draw frames of its own, so the window is only let go once the step is over: freed in one of those
+## frames, it would go while its button is still being answered.
+static func _take(window: ConfirmationDialog, step: Callable) -> void:
+	window.hide()
+	step.call()
+	if is_instance_valid(window):
+		window.queue_free()
+
+
+## For what must wait until another window has closed. Never for a step that saves: a frame drawn from
+## inside this signal is a frame inside a frame.
 static func _next_frame(step: Callable) -> void:
 	(Engine.get_main_loop() as SceneTree).process_frame.connect(step, CONNECT_ONE_SHOT)

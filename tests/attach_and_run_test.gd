@@ -38,7 +38,19 @@ static func run() -> bool:
 		["the open scene's own attachment is seen", ATTACH.carries(root, path), true],
 		["the node above with a script hears the signal", ATTACH.host_above(coin) == root, true],
 		["the root has nobody above it", ATTACH.host_above(root) == null, true],
+		["Attach to Selected Node refuses, and says why", [
+			ATTACH.why_not_attached(null, path, "Node2D"),
+			ATTACH.why_not_attached(root, path, "Node2D"),
+			ATTACH.why_not_attached(root, "res://other.gd", "Node2D"),
+			ATTACH.why_not_attached(coin, "res://player.gd", "CharacterBody2D")], [
+			"Select a node in the Scene dock first.",
+			"attach_host.gd is already on Level.",
+			"Level already has a script, so nothing was attached.",
+			"player.gd goes on a CharacterBody2D, and Coin is an Area2D."]],
+		["and takes a node of the class, or of one below it", [
+			ATTACH.why_not_attached(plain, path, "Node2D"), ATTACH.why_not_attached(coin, path, "Node2D")], ["", ""]],
 	]) and passed
+	passed = _window_outlives_its_answer() and passed
 
 	var dialog: GDScript = load("res://addons/eventsheet/editor/connect_signal_dialog.gd")
 	var heard: EventRow = dialog.trigger_for("body_entered", "body: Node", "Coin")
@@ -57,6 +69,29 @@ static func run() -> bool:
 	]) and passed
 	root.free()
 	return passed and SUPPORT.check(TEST_NAME, "the sprite went with the scene", is_instance_valid(sprite), false)
+
+
+## A step can save a scene, which draws frames: the window whose button is being answered is let go after
+## the step, and a window the step opens takes its name.
+static func _window_outlives_its_answer() -> bool:
+	var host: Control = Control.new()
+	var seen: Array = []
+	var asked: ConfirmationDialog = ATTACH._ask(host, "Run Scene", "", [["Attach", func() -> void:
+		var window: Node = host.get_node(ATTACH.WINDOW_NAME)
+		seen.append([(window as Window).visible, window.is_queued_for_deletion()])
+		seen.append(ATTACH._ask(host, "Another", "", [["Go", func() -> void: pass]]).name)]])
+	asked.confirmed.emit()
+	seen.append(asked.is_queued_for_deletion())
+	host.free()
+	var message: PanelContainer = load("res://addons/eventsheet/editor/said_here.gd").new()
+	var message_seen: Array = []
+	message.call("_pick", func() -> void: message_seen.append(message.is_queued_for_deletion()))
+	message_seen.append(message.is_queued_for_deletion())
+	return SUPPORT.pins(TEST_NAME, [
+		["the step runs from the press, before its window is freed", seen,
+			[[false, false], StringName(ATTACH.WINDOW_NAME), true]],
+		["a message's step runs before the message is freed", message_seen, [false, true]],
+	])
 
 
 static func _child(parent: Node, scene_owner: Node, node: Node, node_name: String) -> Node:

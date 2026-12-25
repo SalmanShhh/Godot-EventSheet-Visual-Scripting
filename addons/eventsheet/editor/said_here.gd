@@ -170,6 +170,12 @@ static func _search_every_row(dock: Control, query: String) -> void:
 
 
 func close() -> void:
+	_leave()
+	queue_free()
+
+
+## Off the screen, and the focus back where it was.
+func _leave() -> void:
 	if is_instance_valid(_pressed):
 		_pressed.focus_next = _pressed_focus_next
 		if is_inside_tree() and get_viewport().gui_get_focus_owner() != null \
@@ -177,7 +183,6 @@ func close() -> void:
 			_pressed.grab_focus()
 	if get_parent() != null:
 		get_parent().remove_child(self)
-	queue_free()
 
 
 func _build(dock: Control, place: String, text: String, doors: Array) -> void:
@@ -220,9 +225,12 @@ func _build(dock: Control, place: String, text: String, doors: Array) -> void:
 	_place.call_deferred()
 
 
+## The step can play or save a scene, which draws frames of its own: a message freed in one of those would
+## go while its button is still being answered, and Godot crashes on that. So it is freed after the step.
 func _pick(step: Callable) -> void:
-	close()
+	_leave()
 	step.call()
+	queue_free()
 
 
 static func _control_at(dock: Control, place: String) -> Control:
