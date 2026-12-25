@@ -51,6 +51,28 @@ func _on_timer_timeout() -> void:
 """
 
 
+# A handler the file named its own way (not the name a new one would be given) keeps its place.
+const OWN_NAMES := """extends Area2D
+
+
+func _ready() -> void:
+	$Timer.timeout.connect(_on_timeout)
+	body_entered.connect(_on_body_entered)
+
+
+func _process(_delta: float) -> void:
+	push_warning("low health")
+
+
+func _on_timeout() -> void:
+	print("wave spawns")
+
+
+func _on_body_entered(_body: Node) -> void:
+	push_warning("hit taken")
+"""
+
+
 static func run() -> bool:
 	var ok: bool = true
 	for source: String in [PLAIN, WIRED, PLAIN.replace("\n", "\r\n"), PLAIN.replace("\t", "    "), "\uFEFF" + PLAIN,
@@ -64,6 +86,10 @@ static func run() -> bool:
 			var plain: String = source.replace("\r\n", "\n")
 			ok = SUPPORT.check(NAME, "%s: lines outside the edit" % kind, Edits.lines_outside(plain, written, kind), 0) and ok
 			ok = SUPPORT.check(NAME, "%s: in its place" % kind, Edits.misplaced(plain, written, kind), 0) and ok
+	var own: EventSheetResource = Edits.opened(OWN_NAMES)
+	ok = SUPPORT.check(NAME, "own handler names open as events", own.events.filter(func(row: Variant) -> bool:
+		return row is RawCodeRow and (row as RawCodeRow).code.contains("func ")).size(), 0) and ok
+	ok = SUPPORT.check(NAME, "own handler names save as written", Edits.saved(own, OWN_NAMES), OWN_NAMES) and ok
 	# A new exported variable follows the last one outside a group; a new On ready event goes into `_ready`.
 	ok = SUPPORT.check(NAME, "export place", _after(PLAIN, "add export"),
 		PLAIN.replace("speed: int = 5\n", "speed: int = 5\n@export var tidy_edit_value: int = 3\n")) and ok

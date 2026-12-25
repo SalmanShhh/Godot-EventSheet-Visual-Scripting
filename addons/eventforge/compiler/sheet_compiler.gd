@@ -1454,6 +1454,16 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 	return result
 
 
+## The name a handler is written under: the one in the head its file spelled, else the trigger's own.
+static func _written_name(signature: Dictionary, events: Array) -> String:
+	if not events.is_empty():
+		var spoken: EventRow = (load(SCENE_WIRING_PATH) as GDScript).speaker(events)
+		var head: String = str(spoken.get_meta("__source_trigger_header", ""))
+		if not head.is_empty():
+			return head.get_slice("(", 0).trim_prefix("func ").strip_edges()
+	return str(signature.get("function_name", ""))
+
+
 ## Puts the lines of new member variables into an opened file's header (row_place.gd says where).
 static func _insert_declarations(lines: PackedStringArray, declared: PackedStringArray, exported: bool, source_map: Array) -> void:
 	var added: PackedStringArray = "\n".join(declared).split("\n")
@@ -2727,7 +2737,7 @@ static func _emit_grouped_trigger_functions(event_rows: Array, lines: PackedStri
 	if not source_order.is_empty():
 		var places: Array = []
 		for position: int in trigger_order.size():
-			var name_here: String = str((signatures.get(trigger_order[position], {}) as Dictionary).get("function_name", ""))
+			var name_here: String = _written_name(signatures.get(trigger_order[position], {}), grouped.get(trigger_order[position], []))
 			places.append([int((source_order.get(name_here, [source_order.size() + position]) as Array)[0]), position, trigger_order[position]])
 		places.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
 		trigger_order = PackedStringArray()
@@ -2747,7 +2757,7 @@ static func _emit_grouped_trigger_functions(event_rows: Array, lines: PackedStri
 		ready_owed = false
 	var ready_place: int = int((source_order.get("_ready", [0]) as Array)[0])
 	for key: String in trigger_order:
-		var here: String = str((signatures.get(key, {}) as Dictionary).get("function_name", ""))
+		var here: String = _written_name(signatures.get(key, {}), grouped.get(key, []))
 		if ready_owed and (not source_order.has(here) or int((source_order[here] as Array)[0]) > ready_place):
 			_emit_synthesized_ready(flattened, ready_connections, lines, source_map, result, connect_context)
 			ready_owed = false
@@ -2769,14 +2779,14 @@ static func _emit_grouped_trigger_functions(event_rows: Array, lines: PackedStri
 			var top: Array = ready_connections if function_name == "_ready" else []
 			var head_found: bool = false
 			for line: String in lines:
-				if line.begins_with("func %s(" % function_name):
+				if line.begins_with("func %s(" % here):
 					head_found = true
 					break
 			if head_found:
 				_emit_event_body(events, into, into_map, 1, result["warnings"])
 				var at: PackedStringArray = lines.duplicate()
-				if _write_into_existing(lines, function_name, top, into, source_map):
-					var first: int = _first_difference_after(at, lines, function_name)
+				if _write_into_existing(lines, here, top, into, source_map):
+					var first: int = _first_difference_after(at, lines, here)
 					_shift_source_map(into_map, 1, first)
 					source_map.append_array(into_map)
 					continue
@@ -2788,7 +2798,7 @@ static func _emit_grouped_trigger_functions(event_rows: Array, lines: PackedStri
 		var spoken_for: EventRow = (load(SCENE_WIRING_PATH) as GDScript).speaker(events)
 		var leading_blanks: int = 1
 		if bool(connect_context.get("external", false)):
-			leading_blanks = maxi(int((source_order[function_name] as Array)[1]) if source_order.has(function_name) \
+			leading_blanks = maxi(int((source_order[here] as Array)[1]) if source_order.has(here) \
 					else int(spoken_for.get_meta("__source_leading_blanks", 1)), 1)
 		for _blank_index: int in range(leading_blanks):
 			lines.append("")
