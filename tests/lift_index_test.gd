@@ -4,8 +4,8 @@
 # so most are never asked. This test keeps the full walk and holds the filed answer against it, over the line
 # every shipped row writes, every lift table's own line and every pack spelling.
 @tool
-extends RefCounted
 class_name LiftIndexTest
+extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
 const TEST_NAME := "lift_index_test"
