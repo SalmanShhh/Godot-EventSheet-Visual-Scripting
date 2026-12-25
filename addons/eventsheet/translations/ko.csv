@@ -12181,3 +12181,4 @@ Ctrl+Z will not undo it in %s (unsaved tab).,%s에서는 Ctrl+Z로 되돌릴 수
 Also took out the line that connected %s.,%s을(를) 연결하던 줄도 삭제했습니다.
 Deleted row.,행을 삭제했습니다.
 A group with nothing in it is not written to the file.,비어 있는 그룹은 파일에 기록되지 않습니다.
+Nothing added: the scene has no node called %s. Use Add action to pick one.,아무것도 추가하지 않았습니다. 씬에 %s(이)라는 노드가 없습니다. '액션 추가'에서 선택하세요.

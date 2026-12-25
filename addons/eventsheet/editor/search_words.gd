@@ -9,7 +9,8 @@ extends RefCounted
 
 ## Words a row need not have. Never "on": every trigger's name starts with it.
 const SMALL_WORDS: Dictionary = {
-	"en": ["the", "a", "an", "to", "my", "when", "if", "is", "are", "with", "of", "it", "its", "this", "be", "make", "then", "i", "me", "do", "does"],
+	"en": ["the", "a", "an", "to", "my", "when", "if", "is", "are", "with", "of", "it", "its", "this", "be", "make", "then", "i", "me",
+		"self", "myself", "itself", "do", "does"],
 }
 
 ## The words an exact name is compared without. "to" and "of" stay: "Jump To" is not "jump".
@@ -122,11 +123,22 @@ const UPWARD_WORDS: Dictionary = {"en": ["vertical", "vertically", "upside", "do
 ## Things a sentence can mention that are not rows and not nodes of the scene.
 const THINGS: Dictionary = {"en": ["mouse", "player", "enemy", "object", "node", "game"]}
 
+## Words that say not, and what is left of each without it: "isn't" is "is not". Written without the apostrophe.
+const NOT_WORDS: Dictionary = {
+	"en": {
+		"not": "", "isnt": "is", "arent": "are", "wasnt": "was", "werent": "were", "doesnt": "does", "dont": "do",
+		"didnt": "did", "hasnt": "has", "havent": "have", "cant": "can", "cannot": "can", "wont": "will",
+	},
+}
+
+## Words that join two questions: with one of them left over, a "not" may belong to either.
+const JOINING_WORDS: Dictionary = {"en": ["and", "or", "but"]}
+
 ## Words that compare, by the operator they mean. Longer phrases are read first.
 const COMPARISONS: Dictionary = {
 	"en": [
 		["greater than or equal to", ">="], ["less than or equal to", "<="], ["at least", ">="], ["at most", "<="],
-		["not equal to", "!="], ["greater than", ">"], ["more than", ">"], ["bigger than", ">"],
+		["greater than", ">"], ["more than", ">"], ["bigger than", ">"],
 		["higher than", ">"], ["less than", "<"], ["lower than", "<"], ["smaller than", "<"],
 		["equal to", "=="], ["equals", "=="], ["above", ">"], ["below", "<"],
 		[">=", ">="], ["<=", "<="], ["!=", "!="], ["==", "=="], [">", ">"], ["<", "<"], ["=", "=="],

@@ -114,7 +114,9 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Quick add never writes a line that stops the script parsing: a name the sheet does not have (**health is zero**, **print hello**) or a row for a node of another class (**show text** on a body) adds nothing and says what is missing. So does a row the add window adds without asking for fields.
 - A comparison is answered by Compare variable only when it names a variable or no other row says the words: **distance less than 100** is Is Within Distance again.
 - **if speed is 0** and **score is 10** compare the variable in both boxes. Quick add set it.
-- A verb done to a thing that is not in the scene (**destroy zombie**, **kill boss**) reads as the verb alone, whatever the thing is called, unless a row's own name says the word (**delete key**). What is made may be called anything (**spawn timer**, **spawn 5 enemies**).
+- A sentence said with "not" keeps it: **score is not 0** compares with !=, **speed is not greater than 5** with <=, and **is not on floor** adds Is On Floor inverted. A row that cannot be inverted is not highlighted or added. It wrote the opposite of what was typed.
+- Deleting a thing the scene has no node for (**destroy zombie**, **remove health**, **delete enemies**) highlights Free Node, which asks which node, and quick add adds nothing and says so. It removed the sheet's own node. A row whose own name says the word still leads (**delete key**).
+- Another verb done to a thing that is not in the scene (**hide zombie**) reads as the verb alone, whatever the thing is called. What is made may be called anything (**spawn timer**, **spawn 5 enemies**).
 - A number after a verb for deleting is an amount: **remove 5 score** subtracts from the variable, and **remove 10 health** without one adds nothing. In Add event, **destroyed** is On Exit Tree.
 - **random chance 50%** highlights Chance and writes 50, and **flip sprite** mirrors left to right unless the sentence says upside down or vertically.
 - **set score to 10** sets your variable, **print score** prints it, and a small word like "to" no longer puts an engine property first.

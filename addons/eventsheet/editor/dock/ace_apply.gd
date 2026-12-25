@@ -82,7 +82,7 @@ func _on_ace_picker_selected(definition: ACEDefinition, context: Dictionary) -> 
 	# what an author decides is what to compare, how, and to what, and the ACE that gets written is a
 	# consequence of the middle answer rather than a choice of its own.
 	if _opens_compare(definition):
-		_dock._compare.open(context, definition.id, initial_values, false)
+		_dock._compare.open(context, definition.id, initial_values, definition.metadata.has(RowSearch.INVERTED_META))
 		return
 	# And every Send goes to the ONE Send dialog, whichever of the three the picker offered: what
 	# an author decides is which message, with what, and to whom, and the ACE that gets written is a
@@ -91,6 +91,9 @@ func _on_ace_picker_selected(definition: ACEDefinition, context: Dictionary) -> 
 		_dock._messages.open_send(context, definition.id, initial_values)
 		return
 	context["from_picker"] = true
+	# The row that asks which node to remove opens with none: confirmed like that, it is not written.
+	if definition.metadata.has(RowSearch.NO_NODE_META):
+		context["must_parse"] = true
 	_dock._ace_params.open_with_values(definition, context, initial_values)
 
 
@@ -722,7 +725,7 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 					event_row.trigger = _create_condition_from_definition(definition, params)
 					_bake_trigger_signature(event_row, definition)
 				elif definition.ace_type == ACEDefinition.ACEType.CONDITION:
-					_append_condition_entry(event_row, definition, params)
+					_append_condition_entry(event_row, definition, params, _context_negated(context))
 				elif definition.ace_type == ACEDefinition.ACEType.ACTION:
 					event_row.actions.append(_create_action_from_definition(definition, params))
 				_insert_row_below_selection(event_row)
@@ -1056,13 +1059,12 @@ static func build_looping_collection(definition: ACEDefinition, resolved_params:
 	return template
 
 
-## `negated` is the Compare dialog's Invert tick (and nothing else's): every other caller leaves it
-## alone, so a condition is created uninverted exactly as it always was.
+## Inverted by the Compare dialog's Invert tick (`negated`), or by a search that said the row with "not".
 func _create_condition_from_definition(definition: ACEDefinition, params: Dictionary, negated: bool = false) -> ACECondition:
 	var condition: ACECondition = ACECondition.new()
 	condition.provider_id = definition.provider_id
 	condition.ace_id = definition.id
-	condition.negated = negated
+	condition.negated = negated or definition.metadata.has(RowSearch.INVERTED_META)
 	condition.params = _resolve_definition_params(definition, params)
 	# A row placed now writes a plain number where the template only guards it (`>= 2.0`, not
 	# `>= maxf(2.0, 0.001)`). The compiler decides from the value each time it writes the line. A row read

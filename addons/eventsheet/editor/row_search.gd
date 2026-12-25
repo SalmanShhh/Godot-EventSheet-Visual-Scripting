@@ -24,6 +24,11 @@ const SceneObjects := preload("res://addons/eventsheet/editor/dock/scene_objects
 const GROUP_META := "eventsheet_search_group"
 ## What an aimed copy is called in the list, when its own name does not say what it is about.
 const LABEL_META := "eventsheet_search_label"
+## On the copy of a condition that is added inverted, because the sentence said it with "not".
+const INVERTED_META := "eventsheet_inverted"
+## On the row that asks which node to remove: what was typed, which is no node of the scene.
+const NO_NODE_META := "eventsheet_no_such_node"
+const OPPOSITES: Dictionary = {"==": "!=", "!=": "==", ">": "<=", "<=": ">", "<": ">=", ">=": "<"}
 ## The most rows of the behaviour library listed beside the project's own.
 const LIBRARY_LIMIT := 3
 
@@ -68,7 +73,8 @@ static var _starts: Dictionary = {}
 
 
 ## The typed text as ideas. `context` gives the things of yours: "entries" (the scene's nodes), "variables"
-## and "host_class". Returns {ideas, key, residue, values, percents, comparison, read_as}.
+## and "host_class". Returns {ideas, key, residue, values, percents, comparison, negated, unclear}: a "not" is
+## taken out of the sentence, and a comparison said with one is the opposite comparison.
 static func read(typed: String, context: Dictionary) -> Dictionary:
 	var split: Dictionary = EventSheetQuickAdd.split(typed)
 	var values: PackedStringArray = split["values"]
@@ -77,10 +83,15 @@ static func read(typed: String, context: Dictionary) -> Dictionary:
 	var counted: int = written.find(counted_verb(typed, "delete"))
 	if counted >= 0:
 		written[counted] = "subtract"
-	var text: String = " ".join(written).to_lower()
+	var denied: Dictionary = without_not(" ".join(written).to_lower())
+	var negated: bool = int(denied["count"]) > 0
+	var text: String = denied["text"]
 	var comparison: Dictionary = _comparison_in(text, values, context)
 	if not comparison.is_empty():
 		text = str(comparison["rest"])
+		comparison["typed_op"] = comparison["op"]
+		if negated:
+			comparison["op"] = OPPOSITES[comparison["op"]]
 	var raw: PackedStringArray = Words.words_of(text)
 	var tokens: PackedStringArray = PackedStringArray()
 	for word: String in raw:
@@ -181,7 +192,63 @@ static func read(typed: String, context: Dictionary) -> Dictionary:
 				residue.append(part)
 	return {"ideas": ideas, "key": " ".join(key), "residue": " ".join(residue), "values": values,
 		"percents": split["percents"], "comparison": comparison, "typed": typed, "mouse": mouse, "presses": presses, "held": held,
+		"negated": negated, "said_with_not": denied["said"], "unclear": negated and (int(denied["count"]) > 1
+			or Array(raw).any(func(word: String) -> bool: return (Words.JOINING_WORDS["en"] as Array).has(word))
+			or comparison.is_empty() and ideas.all(func(idea: Dictionary) -> bool:
+				return idea.has("things") or small.has(str(idea["typed"])))),
 		"asks": not raw.is_empty() and (Words.ASKING_WORDS["en"] as Array).has(raw[0])}
+
+
+## A sentence with its "not" taken out: {text, count, said}. `said` is the stems of the whole of it, "isn't"
+## as "is not", to hold against a row whose own name says not. "not" alone is only a word.
+static func without_not(text: String) -> Dictionary:
+	var left: PackedStringArray = PackedStringArray()
+	var said: PackedStringArray = PackedStringArray()
+	var count: int = 0
+	for word: String in text.split(" ", false):
+		var bare: String = word.to_lower().replace("'", "").replace("\u2019", "")
+		var says_not: bool = (Words.NOT_WORDS["en"] as Dictionary).has(bare)
+		var kept: String = str(Words.NOT_WORDS["en"][bare]) if says_not else word
+		count += int(says_not)
+		if not kept.is_empty():
+			left.append(kept)
+			said.append(kept)
+		if says_not:
+			said.append("not")
+	if left.is_empty():
+		return {"text": text, "count": 0, "said": ""}
+	var unsaid: Array = Words.UNSAID_IN_A_NAME["en"]
+	return {"text": " ".join(left), "count": count, "said": " ".join(Words.stems_of(" ".join(
+		Array(said).filter(func(word: String) -> bool: return not unsaid.has(word)))))}
+
+
+## The row a sentence said with "not" adds: itself when its own name says not or its comparison was turned
+## round, a copy added inverted for any other condition, and null when it can only be added as it stands.
+static func with_not(definition: ACEDefinition, reading: Dictionary) -> ACEDefinition:
+	if bool(reading["unclear"]):
+		return null
+	if (_entry_of(definition)["name"] as Dictionary).has("not"):
+		return definition
+	var comparison: Dictionary = reading["comparison"]
+	if definition.id == "CompareVar":
+		return definition if not comparison.is_empty() else null
+	# A loop has no opposite, and a row that keeps a clock of its own is written the same either way.
+	if definition.ace_type != ACEDefinition.ACEType.CONDITION or bool(definition.metadata.get("looping", false)) \
+			or not str(definition.metadata.get("member_template", "")).is_empty():
+		return null
+	# "distance not less than 100" is the opposite of a row that asks for less, and of no other.
+	if not comparison.is_empty():
+		var way: String = str(comparison["typed_op"]).left(1)
+		var template: String = str(definition.metadata.get("codegen_template", "")).replace("->", "")
+		if not way in ["<", ">"] or not template.contains(way) or template.contains("<" if way == ">" else ">"):
+			return null
+	var copy: ACEDefinition = definition.copy()
+	copy.metadata[INVERTED_META] = true
+	# The list and the window's title say it; the sheet draws its own mark, so the row's words stay as they are.
+	if str(copy.metadata.get("display_template", "")).is_empty():
+		copy.metadata["display_template"] = copy.display_name
+	copy.display_name = "%s %s" % [EventSheetL10n.translate("not"), EventSheetL10n.translate(copy.display_name)]
+	return copy
 
 
 ## The first verb meaning `meaning` with a number right after it, as it was typed: "remove 10 health",
@@ -565,6 +632,10 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 			if bool(thing["is_host"]):
 				for part: String in Words.words_of(str((thing["entry"] as Dictionary).get("engine_class", ""))):
 					partner[Words.stem(part)] = true
+	# "space not pressed" asks how the key is, which the device answers and an input event does not.
+	if bool(reading["negated"]):
+		context = context.merged({"no_event": true}, true)
+	_read_what_is_deleted(reading, pool)
 	if not narrowed:
 		_aim_signals_the_sheet_lacks(pool, context)
 		if bool(context.get("no_event", false)):
@@ -590,6 +661,8 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 		for run: PackedStringArray in (carrying[0] as Dictionary)["alts"]:
 			said_as[" ".join(run)] = true
 	said_as[str(reading["residue"])] = true
+	if bool(reading["negated"]):
+		said_as[str(reading["said_with_not"])] = true
 	# So may one word of a longer one: "show text" is the name "Set Text", and "restart level" "Reload Scene".
 	for idea: Dictionary in carrying:
 		var typed_word: String = " %s " % " ".join(Words.stems_of(str(idea["typed"])))
@@ -632,6 +705,10 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 	for index: int in order.size():
 		var item: Dictionary = ranked[order[index]]
 		var definition: ACEDefinition = item["definition"]
+		if bool(item["says_it"]) and bool(reading["negated"]):
+			var denied: ACEDefinition = with_not(definition, reading)
+			item["says_it"] = denied != null
+			definition = denied if denied != null else definition
 		rows[index] = definition
 		if bool(item["says_it"]):
 			said[definition.get_instance_id()] = true
@@ -641,6 +718,17 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 			if bool(item["says_it"]):
 				lead = definition
 				lead_item = item
+	var which: ACEDefinition = registry.find_definition("Core", "QueueFreeNode")
+	if reading.has("asks_which") and not happened and which != null \
+			and (not allowed.is_valid() or bool(allowed.call(which))):
+		rows.erase(which)
+		lead = which.copy()
+		lead.metadata[NO_NODE_META] = reading["asks_which"]
+		# Its field opens empty: with this node in it, a second Enter would remove what nobody named.
+		lead.metadata[ACEPickerDialog.SCENE_PREFILL_META] = {"target": ""}
+		lead_item = {"rank": [EXACT]}
+		rows.push_front(lead)
+		said[lead.get_instance_id()] = true
 	var read_as: PackedStringArray = PackedStringArray()
 	if lead != null:
 		for idea: Dictionary in ideas:
@@ -654,6 +742,40 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 				read_as.append(str(idea["typed"]))
 	return {"rows": rows, "lead": lead, "lead_rank": lead_item.get("rank", []), "read_as": read_as,
 		"said": said if not withheld else {}, "withheld": withheld, "reading": reading}
+
+
+## "destroy zombie" names a thing to remove. When it is no node of the scene, no row that frees a node is right
+## as it stands and the row that asks which node leads ("asks_which", what was typed), unless a row that
+## removes something says it in its own name ("delete file"), or says where from ("remove enemy from group").
+static func _read_what_is_deleted(reading: Dictionary, pool: Array) -> void:
+	if bool(reading["negated"]) or not (reading["comparison"] as Dictionary).is_empty():
+		return
+	var verb: Dictionary = {}
+	var named: Array = []
+	var where: Array = []
+	var after: bool = false
+	for idea: Dictionary in reading["ideas"]:
+		if verb.is_empty() and (idea["alts"] as Array).has(Words.stems_of("delete")):
+			verb = idea
+		elif not verb.is_empty() and (Words.AFTER_THE_OBJECT["en"] as Array).has(str(idea["typed"])):
+			after = true
+		elif after:
+			if not bool(idea["optional"]):
+				where.append(idea)
+		elif idea.has("things") and not bool(idea["optional"]):
+			return
+		elif not idea.has("things") and not (Words.SMALL_WORDS["en"] as Array).has(str(idea["typed"])) \
+				and not (Words.ANY_NODE["en"] as Array).has(str(idea["typed"])):
+			named.append(idea)
+	if verb.is_empty() or named.is_empty():
+		return
+	for row: ACEDefinition in pool:
+		var entry: Dictionary = _entry_of(row)
+		var in_name: Callable = func(idea: Dictionary) -> bool: return int(_level(idea, entry)["level"]) == IN_NAME
+		if int(_level(verb, entry)["level"]) <= IN_SEARCH_WORDS \
+				and (named.all(in_name) or not where.is_empty() and where.all(in_name)):
+			return
+	reading["asks_which"] = " ".join(named.map(func(idea: Dictionary) -> String: return str(idea["typed"])))
 
 
 ## The words of a sentence no row's name, search words or category says at all.
@@ -1017,6 +1139,7 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 	unfit = unfit or bool(reading.get("happened", false)) and definition.ace_type == ACEDefinition.ACEType.ACTION \
 		or not (reading["percents"] as PackedStringArray).is_empty() and not definition.parameters.any(
 			func(parameter: Variant) -> bool: return parameter is Dictionary and EventSheetQuickAdd.is_percentage(parameter))
+	unfit = unfit or reading.has("asks_which") and only_deletes(definition)
 	# "score" typed as the variable is written is not the label "Score": its bare engine members stay down.
 	unfit = unfit or definition.id.contains(":") and _named_things(ideas).any(func(thing: Dictionary) -> bool:
 		return str(thing["kind"]) == "variable" and str(reading["typed"]).contains(str(thing["name"])))
@@ -1088,7 +1211,7 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 		or ACEPickerDialog.FEATURED.has("%s/%s" % [definition.provider_id, definition.id]) else 1
 	# A row that deletes is not highlighted when a number was typed that it has no field for ("free 3 coins",
 	# "destroy coin 5"). It keeps its place, so no weaker row is highlighted instead of it.
-	var withheld: bool = says_it and not (reading["values"] as PackedStringArray).is_empty() and _only_deletes(definition)
+	var withheld: bool = says_it and not (reading["values"] as PackedStringArray).is_empty() and only_deletes(definition)
 	return {"definition": definition, "says_it": says_it and not withheld, "withheld": withheld, "rank": [phrase, 0 if says_it else 1, out_of_window,
 		engine_member, missing, beside, group_word, called, object_rank, case_hit, worst, family, greyed, other_dimension,
 		reflected, -partner_words,
@@ -1096,7 +1219,7 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 
 
 ## True for a row that frees a node and has no field a number goes in.
-static func _only_deletes(definition: ACEDefinition) -> bool:
+static func only_deletes(definition: ACEDefinition) -> bool:
 	var template: String = str(definition.metadata.get("codegen_template", ""))
 	return (template.contains("queue_free(") or template.contains(".free(")) and not definition.parameters.any(
 		func(parameter: Variant) -> bool:
@@ -1531,7 +1654,8 @@ static func library_hits(reading: Dictionary, index: Array, context: Dictionary)
 
 ## True when the library's best row names what was typed better than any row of the project.
 static func library_leads(hits: Array[Dictionary], found: Dictionary) -> bool:
-	if hits.is_empty() or bool(found.get("withheld", false)):
+	if hits.is_empty() or bool(found.get("withheld", false)) \
+			or bool((found.get("reading", {}) as Dictionary).get("negated", false)):
 		return false
 	# A variable or a node the sentence names, that the library's row says nothing about, is this project's.
 	var said_there: PackedStringArray = Words.stems_of("%s %s" % [hits[0]["name"], hits[0]["said"]])

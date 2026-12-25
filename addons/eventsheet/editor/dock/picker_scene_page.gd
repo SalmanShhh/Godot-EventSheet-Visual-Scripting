@@ -9,6 +9,7 @@ extends RefCounted
 
 const SceneObjects := preload("res://addons/eventsheet/editor/dock/scene_objects.gd")
 const Rows := preload("res://addons/eventsheet/editor/dock/scene_object_rows.gd")
+const RowSearch := preload("res://addons/eventsheet/editor/row_search.gd")
 
 ## The first page's entries: a node by its path in the scene, or a scene to read the nodes of.
 const NODE_PREFIX := "node:"
@@ -229,6 +230,9 @@ func fill_scope(tree: Tree, root: TreeItem, query: String, mode: String) -> void
 	var event: EventRow = _picker._context.get("selected_resource") as EventRow
 	var has_trigger: bool = event != null and (event.trigger != null or not event.trigger_id.is_empty())
 	var makes_event: bool = mode in ["new_event", "new_condition_event", "new_sub_condition_event"]
+	var denied: Dictionary = RowSearch.without_not(query)
+	if int(denied["count"]) > 0:
+		query = denied["text"]
 	var found: Dictionary = {}
 	if not query.is_empty():
 		for definition: ACEDefinition in _picker._registry.search(query):
@@ -247,7 +251,10 @@ func fill_scope(tree: Tree, root: TreeItem, query: String, mode: String) -> void
 		if not words.is_empty() and not found.has(definition.get_identifier()) \
 				and not _holds_every_word(definition.display_name.to_lower(), words):
 			continue
-		offered.append(definition)
+		if int(denied["count"]) > 0:
+			definition = RowSearch.with_not(definition, {"unclear": int(denied["count"]) > 1, "comparison": {}})
+		if definition != null:
+			offered.append(definition)
 	if not query.is_empty():
 		offered = EventSheetACERegistry.rank_for_query(offered, query)
 	var groups: Dictionary = {}

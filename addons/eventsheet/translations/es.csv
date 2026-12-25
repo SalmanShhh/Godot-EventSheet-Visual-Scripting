@@ -12181,3 +12181,4 @@ Ctrl+Z will not undo it in %s (unsaved tab).,Ctrl+Z no lo deshará en %s (pesta�
 Also took out the line that connected %s.,También se quitó la línea que conectaba %s.
 Deleted row.,Fila eliminada.
 A group with nothing in it is not written to the file.,Un grupo vacío no se escribe en el archivo.
+Nothing added: the scene has no node called %s. Use Add action to pick one.,No se añadió nada: la escena no tiene ningún nodo llamado %s. Usa Añadir acción para elegir uno.

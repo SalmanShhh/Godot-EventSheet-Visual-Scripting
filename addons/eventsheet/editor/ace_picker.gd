@@ -4093,7 +4093,7 @@ static func _reactive_twin_id(definition: ACEDefinition) -> String:
 ## a twin AND the user did not type the condition's exact display name - so an explicit pick of the
 ## poll is respected, while a concept query ("overlap") lands on the reactive trigger.
 static func _prefer_reactive_twin(query: String, definition: ACEDefinition) -> bool:
-	if definition == null or _reactive_twin_id(definition).is_empty():
+	if definition == null or definition.metadata.has(RowSearch.INVERTED_META) or _reactive_twin_id(definition).is_empty():
 		return false
 	return query.to_lower().strip_edges() != definition.display_name.to_lower().strip_edges()
 

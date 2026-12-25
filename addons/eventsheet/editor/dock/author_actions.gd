@@ -146,6 +146,10 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int) -> Dicti
 			continue
 		if not _offered(definition):
 			continue
+		# A row found by its name alone would leave out the "not", or remove this node for a thing it is not.
+		if definition != lead and not said.has(definition.get_instance_id()) and (bool(reading.get("negated", false)) \
+				or reading.has("asks_which") and RowSearch.only_deletes(definition)):
+			continue
 		var form: Dictionary = named.get(RowSearch.row_key(definition), {})
 		var score: int = int(form.get("score", 0))
 		var followed_by_values: bool = score == 90 and _are_values(str(form.get("rest", "")), definition, variables) \
@@ -314,6 +318,8 @@ static func lacks_its_variable(definition: ACEDefinition, params: Dictionary) ->
 func why_not_added(definition: ACEDefinition, params: Dictionary, query: String) -> String:
 	if lacks_its_variable(definition, params):
 		return EventSheetL10n.translate("Nothing added: \"%s\" names no variable of this sheet. Add the variable first, then type it by its name.") % query.strip_edges()
+	if definition != null and definition.metadata.has(RowSearch.NO_NODE_META):
+		return EventSheetL10n.translate("Nothing added: the scene has no node called %s. Use Add action to pick one.") % definition.metadata[RowSearch.NO_NODE_META]
 	var sheet: EventSheetResource = _dock._current_sheet
 	if definition != null and sheet != null and RowSearch.never_heard(definition, str(sheet.host_class)):
 		return EventSheetL10n.translate("Nothing added: nothing here would ever run %s. Add a node that sends it to the scene, or use Add event to pick one.") % definition.display_name

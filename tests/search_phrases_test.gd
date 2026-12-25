@@ -206,6 +206,8 @@ static func run() -> bool:
 	ok = _quick_add_never_breaks_the_script(picker, root, script_path) and ok
 	ok = _a_row_with_a_helper_script_is_checked_too(picker, root, script_path) and ok
 	ok = _a_number_is_an_amount(picker, root, script_path) and ok
+	ok = _not_is_never_dropped(picker, root, script_path) and ok
+	ok = _what_is_not_there_is_asked_for(picker, root, script_path) and ok
 	ok = _what_has_happened_is_no_action(picker, root, script_path) and ok
 	ok = _a_percentage_is_written(picker, root, script_path) and ok
 	ok = _this_node_and_free(picker, root, script_path) and ok
@@ -395,9 +397,8 @@ static func _quick_add_refuses_and_reads(picker: ACEPickerDialog, root: Node, sc
 	for verb: String in SearchWords.OBJECT_TAKING["en"]:
 		if (SearchWords.TOUCHING["en"] as Array).has(verb):
 			continue
-		var bare_verb: String = _highlighted(picker, verb)
+		var bare_verb: String = "Core::QueueFreeNode target=" if RowSearch._means(verb, "delete") else _highlighted(picker, verb)
 		pins.append(["%s enemy reads as %s" % [verb, verb], _highlighted(picker, "%s enemy" % verb), bare_verb])
-	pins.append(["destroy enemy", _highlighted(picker, "destroy enemy"), "Core::QueueFree"])
 	return SUPPORT.pins(NAME, pins)
 
 
@@ -406,13 +407,12 @@ static func _quick_add_refuses_and_reads(picker: ACEPickerDialog, root: Node, sc
 static func _a_thing_of_any_name_leaves_the_verb(picker: ACEPickerDialog) -> bool:
 	var pins: Array = []
 	picker.open("append_action", false, null)
-	for row: Array in [["kill", "boss"], ["delete", "bullet"], ["remove", "monster"], ["destroy", "zombie"],
-			["kill", "wibble"], ["delete", "frobnicator"], ["remove", "gribble"], ["destroy", "snorf"],
-			["hide", "quux"], ["spawn", "blarg"]]:
+	for row: Array in [["hide", "quux"], ["spawn", "blarg"], ["shoot", "wibble"]]:
 		var alone: String = _highlighted(picker, row[0])
 		pins.append(["%s %s reads as %s" % [row[0], row[1], row[0]], _highlighted(picker, "%s %s" % row), alone])
 	for row: Array in [["delete key", "Core::DictDeleteKey"], ["remove from group", "Core::RemoveFromGroup"],
-			["destroy children", "Core::RemoveBuiltNodes"], ["remove ability", "library Abilities · Remove Ability"],
+			["delete file", "Core::DeleteFile"], ["remove child", "Core::RemoveChild"],
+			["remove enemy from group", "Core::RemoveFromGroup"], ["remove ability", "library Abilities · Remove Ability"],
 			["hide overlay", "library Debug Overlay · Hide Overlay"], ["destroy coin", "Core::QueueFreeNode @ ../Coin"],
 			["hide coin", "Core::HideNode @ ../Coin"], ["spawn a coin", "Core::SpawnNewCopy"]]:
 		pins.append([row[0], _highlighted(picker, row[0]), row[1]])
@@ -502,6 +502,85 @@ static func _a_number_is_an_amount(picker: ACEPickerDialog, root: Node, script_p
 	for row: Array in [["remove 5 score", "score -= 5"], ["remove 10 health", ""], ["destroy 2 coins", ""],
 			["destroy coin 5", ""], ["free 3 coins", ""], ["destroy 10", ""], ["destroy coin", "$\"../Coin\".queue_free()"]]:
 		pins.append(["quick add: %s" % row[0], _written(picker, root, script_path, true, row[0]), row[1]])
+	return SUPPORT.pins(NAME, pins)
+
+
+## A sentence said with "not" is the opposite comparison or the condition inverted, and where a row cannot be
+## inverted nothing is highlighted or added. A row whose own name says not is itself.
+static func _not_is_never_dropped(picker: ACEPickerDialog, root: Node, script_path: String) -> bool:
+	var pins: Array = []
+	for row: Array in [["score is not 0", "score != 0"], ["score isn't 0", "score != 0"], ["score isnt 0", "score != 0"],
+			["score not equal to 10", "score != 10"], ["speed is not greater than 5", "speed <= 5"],
+			["score is not at least 5", "score < 5"], ["score is not less than or equal to 5", "score > 5"],
+			["speed is not zero", "speed != 0"], ["is not on floor", "not is_on_floor()"],
+			["not on wall", "not is_on_wall()"], ["isn't falling", "not (velocity.y > 0)"],
+			["player is not moving", "not (velocity.x != 0)"], ["coin is not visible", "not ($\"../Coin\".visible)"],
+			["space not pressed", "not Input.is_physical_key_pressed(KEY_SPACE)"],
+			["not every second", ""], ["coin not destroyed", ""], ["distance is not greater than 100", ""],
+			["if not score", ""], ["is not falling and moving", ""], ["score is not 0 or speed is 5", ""]]:
+		for selected: bool in [false, true]:
+			var written: String = _written(picker, root, script_path, selected, row[0])
+			pins.append(["quick add: %s, an event selected: %s" % [row[0], selected], written.trim_prefix(
+				"func _process(_delta: float) -> void: / "), "" if row[1].is_empty() else "if %s: / pass" % row[1]])
+		pins.append(["the window says it the same way: %s" % row[0], _added_from_the_window(picker, root, script_path, row[0]),
+			row[1]])
+	pins.append(["quick add: distance not less than 100", _written(picker, root, script_path, true, "distance not less than 100"),
+		"if not (global_position.distance_to(get_parent().global_position) <= maxf(100, 0.0)): / pass"])
+	picker.open("new_event", false, null)
+	pins.append(["a row that says not itself", [_highlighted(picker, "hit is not my owner"),
+		picker._selected_definition.metadata.has(RowSearch.INVERTED_META)], ["Core::HitIsNotMyOwner", false]])
+	_highlighted(picker, "is not on floor")
+	pins.append(["the list says it", picker._tree.get_selected().get_text(0).contains("not Is On Floor"), true])
+	picker._enter_scene_node("Coin")
+	picker._search.text = "is not visible"
+	picker._refresh_tree()
+	var of_the_coin: ACEDefinition = picker._best_match_item().get_metadata(0)
+	pins.append(["in the rows of one node", [_said(of_the_coin), of_the_coin.metadata.has(RowSearch.INVERTED_META)],
+		["Core::IsVisible @ ../Coin", true]])
+	picker.open("append_action", false, null)
+	for typed: String in ["don't destroy", "do not hide", "not visible"]:
+		pins.append(["Add action highlights nothing for %s" % typed, _highlighted(picker, typed), ""])
+	return SUPPORT.pins(NAME, pins)
+
+
+## The test the add window's highlighted row writes, with the fields as they open. "" with none highlighted.
+static func _added_from_the_window(picker: ACEPickerDialog, root: Node, script_path: String, typed: String) -> String:
+	picker.open("new_event", false, null)
+	if _highlighted(picker, typed).is_empty():
+		return ""
+	var definition: ACEDefinition = picker._selected_definition
+	var values: Dictionary = ACEPickerDialog.answered_by_row(definition)
+	values.merge(RowSearch.values_for(typed, definition.parameters, values))
+	var dock: EventSheetDock = _box(picker._registry, root, script_path, false)["dock"]
+	dock._ace_apply._apply_ace_definition(definition, values, {"mode": "new_event"})
+	var output: String = str(EventSheetCompiler.echo(dock.get_current_sheet()).get("output", ""))
+	dock.free()
+	return output.get_slice("\tif ", 1).get_slice(":\n", 0)
+
+
+## A deleting verb on a thing the scene has no node for never removes this one: the window leads with the row
+## that asks which node, and quick add says there is none and writes nothing.
+static func _what_is_not_there_is_asked_for(picker: ACEPickerDialog, root: Node, script_path: String) -> bool:
+	var pins: Array = []
+	for row: Array in [["destroy zombie", "zombie"], ["kill boss", "boss"], ["remove health", "health"],
+			["delete letters", "letters"], ["delete everything", "everything"], ["delete enemies", "enemies"],
+			["queue free gribble", "gribble"], ["remove the last enemy", "last enemy"], ["delete label", "label"],
+			["destroy children", "children"], ["destroy zombie in 2 seconds", "zombie"], ["destroy enemy on touch", "enemy"]]:
+		for mode: String in ["append_action", "new_event"]:
+			picker.open(mode, false, null)
+			pins.append(["%s: %s" % [mode, row[0]], _highlighted(picker, row[0]).get_slice(" ", 0), "Core::QueueFreeNode"])
+			pins.append(["%s: the node is left to be picked for %s" % [mode, row[0]],
+				ACEPickerDialog.answered_by_row(picker._selected_definition), {"target": ""}])
+		for selected: bool in [false, true]:
+			var dock: EventSheetDock = _box(picker._registry, root, script_path, selected)["dock"]
+			var before: String = str(EventSheetCompiler.echo(dock.get_current_sheet()).get("output", ""))
+			pins.append(["quick add says there is no %s" % row[1], [dock._quick_add(row[0]),
+				str(EventSheetCompiler.echo(dock.get_current_sheet()).get("output", "")) == before,
+				dock._status_label.text.contains("no node called %s." % row[1])], [false, true, true]])
+			dock.free()
+	for typed: String in ["destroy", "delete it", "remove this", "delete me", "delete self", "destroy object",
+			"delete node", "destroy player", "remove the player"]:
+		pins.append(["this node: %s" % typed, _written(picker, root, script_path, true, typed), "queue_free()"])
 	return SUPPORT.pins(NAME, pins)
 
 
