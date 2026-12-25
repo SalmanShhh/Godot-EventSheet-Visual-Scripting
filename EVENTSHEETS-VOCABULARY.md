@@ -12,6 +12,13 @@ Node script extending `CharacterBody2D`.
 - `health: int` (default `100`)
 - `speed: float` (default `200.0`)
 
+### quoted_signal_name_sheet (`res://tests/fixtures/quoted_signal_name_sheet.tres`)
+Node script extending `CharacterBody2D`.
+
+#### Properties
+- `health: int` (default `100`)
+- `speed: float` (default `200.0`)
+
 ## Script packs
 
 ### SimpleAbilitiesBehavior (`res://eventsheet_addons/abilities/abilities_behavior.gd`)
