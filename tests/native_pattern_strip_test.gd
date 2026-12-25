@@ -192,6 +192,8 @@ static func _shooter(theme_path: String, help_strip: bool = true, collision_spaw
 				parents = parents or str(action.get("ace_id")) == "AddChild"
 			if parents:
 				event_row.trigger_id = "OnBodyEntered"
+				# A class with the signal: on any other the strip would also say the handler never runs.
+				sheet.host_class = "Area2D"
 				break
 	if not theme_path.is_empty():
 		sheet.editor_style = (load(theme_path) as EventSheetEditorStyle).duplicate(true)

@@ -520,6 +520,8 @@ static func _test_the_strip_reads_the_stamp() -> bool:
 	var dock: EventSheetDock = EventSheetEditor.new() as EventSheetDock
 	dock.set_undo_redo_manager(EventSheetEditorTest.FakeEditorUndoRedoManager.new())
 	var sheet: EventSheetResource = _sheet()
+	# A class with the signal: on any other the strip would also say the handler never runs.
+	sheet.host_class = "Area2D"
 	sheet.events.append(_event("OnBodyEntered", [_raw("add_child(Bullet.instantiate())")]))
 	dock.setup(sheet)
 	var passed: bool = true
