@@ -121,11 +121,17 @@ from `tools/build_help_bundle.gd`).
 - Test harness: `tests/run_tests.gd` auto-discovers `tests/*_test.gd` files exposing
   `static func run() -> bool`. The verdict is ONLY the literal `All tests passed.` /
   `Some tests failed.` line - never grep `[FAIL]` lines in either direction (probes print
-  deliberate ones; crashed tests print none). `tools/run_tests_parallel.ps1` shards the suite
-  (~6-9 min), names crashed tests, and stamps green verdicts per tree identity;
+  deliberate ones; crashed tests print none). `tools/run_tests_parallel.ps1` shards the suite,
+  names crashed tests, and stamps green verdicts per tree identity;
   `tools/test_daemon.ps1` answers a single test in under a second while iterating;
   `tools/test_report.gd` pre-investigates a red run. A tail segfault AFTER the verdict line is a
   known harmless teardown flake.
+- Before a push, `tools/before_push.gd` names every file that was not refreshed and every broken text
+  rule, with the command that repairs each. The full suite runs on GitHub on every push: ten shards
+  dealt by measured time (`tests/test_times.txt`), the tail in two halves (tests that measure, and
+  tests declaring `NEEDS_OWN_CHECKOUT`), the code rows, the whole-tree gates, and a last job that
+  fails when a test file finished nowhere. If only checks of a time failed on a slow machine
+  (`tools/machine_speed.gd`), the timing half is asked again on another, with the same limits.
 - The assertion vocabulary is ONE file, `tests/support.gd` (`EventSheetTestSupport`): `check` and
   `pins` print the suite's `[PASS]` / `[FAIL]` lines and the `expected:` / `actual:` pair the
   report tool parses, `pin_table` / `pin_value` are the quieter table form, and `compile_output` /
