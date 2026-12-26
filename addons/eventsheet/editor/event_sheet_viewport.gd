@@ -3703,6 +3703,9 @@ var navigation_probe: Callable = Callable()
 # project-wide walk, so it is asked ONCE as the field opens and never per keystroke; unwired, the
 # field opens without a count rather than not opening.
 var rename_note_provider: Callable = Callable()
+## Why a name typed on a variable row cannot be written, or "": (old_name, new_name) -> String. The
+## field stays open with the line beside it.
+var rename_refusal_provider: Callable = Callable()
 
 
 ## True when a hover/press landed on an EVENT row but NOT on one of its ACE cells (span_index < 0) -
@@ -5291,8 +5294,14 @@ func _commit_edit() -> void:
 	# characters the file holds, so what it held before is that text, not the reading.
 	if str(metadata.get("kind", "")) == "variable" and not str(metadata.get("edit_text", "")).is_empty():
 		previous_value = str(metadata["edit_text"])
-	span.text = _editing_buffer
 	var edit_kind: String = str(metadata.get("edit_kind", ""))
+	if edit_kind == "variable_rename" and rename_refusal_provider.is_valid():
+		var refusal: String = str(rename_refusal_provider.call(previous_value, _editing_buffer.strip_edges()))
+		if not refusal.is_empty():
+			_editing_note = refusal
+			queue_redraw()
+			return
+	span.text = _editing_buffer
 	if _external_span_edit_handler_enabled:
 		span_edit_requested.emit(row_data, edit_kind, previous_value, _editing_buffer)
 	else:

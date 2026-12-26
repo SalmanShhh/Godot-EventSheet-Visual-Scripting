@@ -48,6 +48,9 @@ var _params: Array[Dictionary] = []
 ## The verb being edited and which of its parameters (-1 while adding a fresh one).
 var _function_name: String = ""
 var _param_index: int = -1
+## Why the parameter's new name would change what a line of the function means, or "":
+## (function_name, old_name, new_name) -> String. Set by the dock.
+var clash_provider: Callable = Callable()
 
 
 func init_dialog(parent_node: Node) -> void:
@@ -253,6 +256,9 @@ func problem() -> String:
 	var name_problem: String = param_name_problem(_name_edit.text.strip_edges(), _taken_param_names)
 	if not name_problem.is_empty():
 		return name_problem
+	var clash: String = _name_clash()
+	if not clash.is_empty():
+		return clash
 	var seen_default: bool = false
 	for param: Dictionary in _params_now():
 		if not str(param.get("default", "")).is_empty():
@@ -269,11 +275,19 @@ func _refresh() -> void:
 	var typed: String = _name_edit.text.strip_edges()
 	var bad_name: String = param_name_problem(typed, _taken_param_names)
 	# Nothing is wrong with a name not typed yet; the button waits for it all the same.
-	_problem_label.say("" if typed.is_empty() else bad_name, EventSheetPopupUI.TONE_ERROR)
+	var clash: String = _name_clash() if bad_name.is_empty() else ""
+	_problem_label.say("" if typed.is_empty() else (bad_name + clash), EventSheetPopupUI.TONE_ERROR)
 	var said: String = problem()
-	_default_note.say(said if bad_name.is_empty() else "", EventSheetPopupUI.TONE_ERROR)
+	_default_note.say(said if bad_name.is_empty() and clash.is_empty() else "", EventSheetPopupUI.TONE_ERROR)
 	_code_line.text = func_line(_function_name, params) if bad_name.is_empty() else ""
 	_dialog.get_ok_button().disabled = not said.is_empty()
+
+
+## The clash line for a typed name of an existing parameter, "" for a new one.
+func _name_clash() -> String:
+	if not clash_provider.is_valid() or _param_index < 0 or _param_index >= _params.size():
+		return ""
+	return str(clash_provider.call(_function_name, str(_params[_param_index]["id"]), _name_edit.text.strip_edges()))
 
 
 ## Every parameter name of `event_function` except the one at `skip_index` (-1 skips none).

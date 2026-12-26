@@ -116,6 +116,8 @@ static func lost_members(used_text: String, old_base: String, new_base: String) 
 
 ## Opens the window on the open sheet. Every field starts on what the file says now.
 func open() -> void:
+	if _dock != null and _dock._current_sheet != null:
+		_dock._head_actions.forget_class_scripts()
 	if _dock == null or _dock._current_sheet == null:
 		return
 	var facts: Dictionary = _heads.head_facts()
@@ -185,7 +187,7 @@ func _problem() -> String:
 			base_problem(str(wanted["extends"])), icon_problem(str(wanted["icon"]))]:
 		if not text.is_empty():
 			return text
-	return ""
+	return _heads.class_clash_line(str(_current["name"]), str(wanted["name"]))
 
 
 func _sync() -> void:

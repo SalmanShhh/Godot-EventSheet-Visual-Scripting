@@ -604,6 +604,11 @@ static func _rename_local(dock: Control, finding: Dictionary) -> bool:
 	var new_name: String = str(finding.get("new_name", ""))
 	if event_row == null or new_name.is_empty():
 		return false
+	var clash: String = load("res://addons/eventsheet/editor/rename_clash.gd").event_local_line(
+		dock.get("_current_sheet") as EventSheetResource, event_row, old_name, new_name)
+	if not clash.is_empty():
+		_say(dock, clash, true)
+		return true
 	var done: bool = bool(dock.call("_perform_undoable_sheet_edit", EventSheetL10n.translate("Rename the local to %s") % new_name, func() -> bool:
 		return EventSheetRefactor.rename_local([event_row], old_name, new_name) > 0))
 	if done:

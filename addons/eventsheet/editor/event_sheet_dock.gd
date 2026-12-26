@@ -2708,6 +2708,13 @@ func _variable_rename_note(variable_name: String) -> String:
 			variable_name, load(FIND_REFERENCES_PATH).open_sheets_of(self)))
 
 
+func _variable_rename_refusal(old_name: String, new_name: String) -> String:
+	var refusal: String = _rename.clash_line(old_name, new_name)
+	if not refusal.is_empty():
+		_set_status(refusal, true)
+	return refusal
+
+
 func _rename_in_includers(old_name: String, new_name: String, candidate_paths: PackedStringArray) -> PackedStringArray:  # tedium_test
 	return _rename.rename_in_includers(old_name, new_name, candidate_paths)
 
@@ -6640,6 +6647,8 @@ func _apply_variable_note_fix(note_row: EventRowData) -> void:
 		_retarget_variable_row(note_meta, right)
 		return
 	if wrong.is_empty() or right.is_empty() or wrong == right:
+		return
+	if not _variable_rename_refusal(wrong, right).is_empty():
 		return
 	var counted: Dictionary = {"renamed": 0}
 	# One undo step, through the funnel every other mutation takes - nothing is held across it.

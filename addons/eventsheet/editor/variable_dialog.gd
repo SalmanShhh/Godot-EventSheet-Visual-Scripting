@@ -211,6 +211,9 @@ var _section_window: AcceptDialog = null
 var _change_window: AcceptDialog = null
 var _code_edit: LineEdit = null
 var _value_problem_note: EventSheetPopupUI.StateNote = null
+## What reads the sheet for the name clash of this window's variable, and what it was made for.
+var _clash_reader: RefCounted = null
+var _clash_key: String = ""
 var _change_note: EventSheetPopupUI.StateNote = null
 var _type_note: EventSheetPopupUI.StateNote = null
 var _sync_note: EventSheetPopupUI.StateNote = null
@@ -1507,6 +1510,7 @@ func open_for_edit(
 	_look_values.clear()
 	_name_edit.text = name
 	_taken = null
+	_clash_key = ""
 	_own_name = name.strip_edges() if is_editing or context.has("promote_from_event") \
 		else str(context.get("original_name", "")).strip_edges()
 	var is_tree: bool = _scope == "tree"
@@ -2398,7 +2402,22 @@ func name_problem(typed: String) -> String:
 	# A global is written into an autoload, so this script's names are not in its way.
 	var sheet: EventSheetResource = _sheet()
 	var host: String = "" if sheet == null else EventSheetVariableOwners.variable_scope_class(sheet)
-	return load(NAMES_PATH).problem(typed, {} if _writes_project_global else _taken_names(), host)
+	var said: String = load(NAMES_PATH).problem(typed, {} if _writes_project_global else _taken_names(), host)
+	return said if not said.is_empty() or _writes_project_global else _clash_line(typed)
+
+
+## Why renaming the variable this window opened on to `typed` would change what a line means, "" when not.
+func _clash_line(typed: String) -> String:
+	var sheet: EventSheetResource = _sheet()
+	if sheet == null or _own_name.is_empty() or not typed.is_valid_unicode_identifier():
+		return ""
+	var key: String = "%d %s" % [sheet.get_instance_id(), _own_name]
+	if key != _clash_key:
+		_clash_key = key
+		var names: GDScript = EventSheetRefactor.code_names()
+		_clash_reader = names.of(names.MEMBER, _own_name, _own_name, sheet.custom_class_name.strip_edges())
+		_clash_reader.look(sheet)
+	return load("res://addons/eventsheet/editor/rename_clash.gd").member_line(sheet, _own_name, typed, "", _clash_reader)
 
 
 func _taken_names() -> Dictionary:

@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a rename is refused where the new name already means something else
+
+- Renaming a variable, function or class to a name that a function already uses for a parameter, local, loop variable, lambda parameter, pattern binding or `set` value, where the old name is used, used to change what the code meant without a word. It now stays open with the typed name and says which function in which file uses it.
+
 ### Changed: Project View is one list
 
 - One tree of the open sheets: **Class**, **Events**, **Described**, **Problems** and **Time**. Notes to do and search hits sit under their sheet, and a double-click or Enter opens the sheet at the row.

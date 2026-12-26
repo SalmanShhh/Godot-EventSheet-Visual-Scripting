@@ -132,9 +132,11 @@ func refresh_notes() -> void:
 		(object_field["note"] as Label).text = EventSheetPasteSpecial.describe_object_target(
 			(object_field.get("edit") as LineEdit).text.strip_edges())
 	for field: Dictionary in _variable_fields:
-		(field["note"] as Label).text = EventSheetPasteSpecial.describe_variable_target(
-			_dock._current_sheet if _dock != null else null,
-			(field.get("edit") as LineEdit).text.strip_edges(), _snippet, str(field.get("from", "")))
+		var target: String = (field.get("edit") as LineEdit).text.strip_edges()
+		var clash: String = EventSheetPasteSpecial.clash_line(_snippet, str(field.get("from", "")), target)
+		field["clash"] = clash
+		(field["note"] as Label).text = clash if not clash.is_empty() else EventSheetPasteSpecial.describe_variable_target(
+			_dock._current_sheet if _dock != null else null, target, _snippet, str(field.get("from", "")))
 	# What the paste will change, said in one line: every name that points somewhere else.
 	var changes: PackedStringArray = PackedStringArray()
 	for field: Dictionary in _object_fields + _variable_fields:
@@ -160,7 +162,12 @@ func mapping() -> Dictionary:
 func confirm() -> bool:
 	if _dock == null or not _dock._ensure_sheet_for_editing():
 		return false
-	var remapped: Dictionary = EventSheetPasteSpecial.remap(_snippet, mapping())
+	var wanted: Dictionary = mapping()
+	for field: Dictionary in _variable_fields:
+		if not str(field.get("clash", "")).is_empty():
+			_dock._set_status(str(field["clash"]), true)
+			return false
+	var remapped: Dictionary = EventSheetPasteSpecial.remap(_snippet, wanted)
 	var rows: Array = remapped.get("rows", [])
 	if rows.is_empty():
 		_dock._set_status("That snippet has no rows to paste.", true)

@@ -284,6 +284,48 @@ static func rename_reach_text(reach: Dictionary) -> String:
 	return "%s %s" % [use_words, sheet_words]
 
 
+## The scripts a rename of the class reaches, {file name: code}, read once until forgotten.
+var _class_scripts: Dictionary = {}
+var _class_scripts_of: String = ""
+
+
+func forget_class_scripts() -> void:
+	_class_scripts_of = ""
+
+
+## The line that stops a rename of the class, "" when the new name is free wherever the old one is said:
+## this sheet and every sheet and script that names the class.
+func class_clash_line(old_name: String, new_name: String) -> String:
+	if _dock._current_sheet == null or old_name.is_empty() or old_name == new_name \
+			or not new_name.is_valid_unicode_identifier() or not old_name.is_valid_identifier():
+		return ""
+	var clash: GDScript = load("res://addons/eventsheet/editor/rename_clash.gd")
+	if old_name != _class_scripts_of:
+		_class_scripts_of = old_name
+		_class_scripts = {clash.file_of(_dock._current_sheet): str(EventSheetCompiler.echo(_dock._current_sheet).get("output", ""))}
+		var held: Dictionary = _sheets_in_memory()
+		for entry: Dictionary in rename_class_across(old_name, old_name + "_", held, _generated_paths(),
+				EventSheetProjectFind.list_all_project_sheets(), false):
+			var path: String = str(entry["path"])
+			var sheet: EventSheetResource = held.get(path) as EventSheetResource
+			if sheet == null and path.get_extension().to_lower() != "gd":
+				sheet = load(path) as EventSheetResource
+			if sheet != _dock._current_sheet:
+				_class_scripts[path.get_file()] = FileAccess.get_file_as_string(path) if sheet == null \
+					else str(EventSheetCompiler.echo(sheet).get("output", ""))
+	var names: GDScript = EventSheetRefactor.code_names()
+	for file: String in _class_scripts:
+		if not str(_class_scripts[file]).contains(new_name):
+			continue
+		var reader: RefCounted = names.of(names.CLASS, old_name, new_name)
+		reader.in_notes = false
+		reader.read_script(_class_scripts[file])
+		var said: String = clash.line(clash.taken(reader, _class_scripts[file], new_name), file, new_name)
+		if not said.is_empty():
+			return said
+	return ""
+
+
 ## The head's name band, renamed everywhere: the class line of this file plus every row of every
 ## sheet that names the class.
 ## The question names every file the rename will change before it changes any of them, and refuses
@@ -292,6 +334,7 @@ static func rename_reach_text(reach: Dictionary) -> String:
 ## unless given - a global's is its autoload name), `seed` the name the field starts on, and
 ## `on_rename` what Rename does with the typed name (the class rename unless given).
 func open_class_rename(current: String = "", seed: String = "", on_rename: Callable = Callable()) -> void:
+	forget_class_scripts()
 	if current.is_empty():
 		current = _current_class_name()
 	var edit: LineEdit = LineEdit.new()
@@ -550,6 +593,8 @@ func _sync_class_rename(current: String, typed: String) -> void:
 		problem = EventSheetL10n.translate("\"%s\" cannot be a class name.") % wanted
 	elif wanted != current and class_name_taken(wanted, class_name_own_paths()):
 		problem = EventSheetL10n.translate("\"%s\" is already the name of another class.") % wanted
+	elif wanted != current:
+		problem = class_clash_line(current, wanted)
 	var renaming: bool = problem.is_empty() and not wanted.is_empty() and wanted != current
 	_rename_dialog.title = EventSheetL10n.translate("Rename %s to %s?") % [current, wanted] if renaming and not current.is_empty() \
 		else EventSheetL10n.translate("Rename %s?") % current if not current.is_empty() \
@@ -598,6 +643,11 @@ func apply_class_rename_to(new_name_text: String, action_name: String = "Rename 
 	var own_paths: PackedStringArray = _own_paths()
 	if class_name_taken(new_name, class_name_own_paths()):
 		_dock._set_status(EventSheetL10n.translate("\"%s\" is already the name of another class.") % new_name, true)
+		return false
+	forget_class_scripts()
+	var clash: String = class_clash_line(old_name, new_name)
+	if not clash.is_empty():
+		_dock._set_status(clash, true)
 		return false
 	# Every OTHER sheet that names the class. A file on disk - open in a clean tab or not - is written
 	# inside this step, so Ctrl+Z puts it back; a tab with unsaved changes is renamed in memory.

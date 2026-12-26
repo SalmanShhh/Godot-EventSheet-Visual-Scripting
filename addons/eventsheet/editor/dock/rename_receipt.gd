@@ -478,7 +478,8 @@ func _build_dialog() -> void:
 		var item: TreeItem = _tree.get_edited()
 		var place: Dictionary = item.get_metadata(0)
 		_chosen["%s:%d" % [place["path"], int(place["line"])]] = item.is_checked(0)
-		_draw_warnings(_scenes_left))
+		_draw_warnings(_scenes_left)
+		_refresh_problem())
 	var theme: Theme = EventSheetPopupUI.editor_theme()
 	if theme != null and theme.has_stylebox("panel", "TreeSecondary"):
 		_tree.theme_type_variation = &"TreeSecondary"
@@ -543,9 +544,51 @@ func _fill() -> void:
 		return
 	_name_edit.tooltip_text = EventSheetPopupUI.wrapped_tooltip(EventSheetL10n.translate("A snake_case name nothing else in this sheet uses."))
 	# The name it opened with is no problem yet - nothing has been typed - so it only keeps the button off.
+	_refresh_problem()
+
+
+## What is wrong with the typed name, under the field: a name Rename cannot write keeps its button off.
+func _refresh_problem() -> void:
+	if _is_node_gesture():
+		return
+	var new_name: String = _name_edit.text.strip_edges()
 	var problem: String = "" if new_name == _old_name else EventSheetRefactor.validate_new_name(_dock._current_sheet, _old_name, new_name)
+	if problem.is_empty() and new_name != _old_name:
+		# The outside-rename door made no reader of its own, so the writer makes one.
+		problem = _dock._rename.clash_line(_old_name, new_name, _reader if _finding.is_empty() else null, _includers)
+		if problem.is_empty():
+			problem = _other_files_clash(new_name)
 	_problem.say(problem)
 	_dialog.get_ok_button().disabled = new_name == _old_name or not problem.is_empty()
+
+
+## The same question for the ticked lines of the other scripts.
+func _other_files_clash(new_name: String) -> String:
+	if not new_name.is_valid_unicode_identifier():
+		return ""
+	var reader: GDScript = load(OTHER_FILES_PATH)
+	var clash: GDScript = load(_dock._rename.CLASH_PATH)
+	var ticked: Dictionary = _ticked_lines()
+	for path: Variant in ticked:
+		var source: String = FileAccess.get_file_as_string(str(path))
+		var said: String = clash.line(clash.at_offsets(source, reader.places_of(source, _old_name, ticked[path],
+			_dock._current_sheet.custom_class_name.strip_edges()), _old_name, new_name), str(path).get_file(), new_name)
+		if not said.is_empty():
+			return said
+	return ""
+
+
+## The lines of the other scripts that are ticked: {path: [line numbers]}.
+func _ticked_lines() -> Dictionary:
+	var ticked: Dictionary = {}
+	for item: TreeItem in _other_lines:
+		if not item.is_checked(0):
+			continue
+		var place: Dictionary = item.get_metadata(0)
+		if not ticked.has(place["path"]):
+			ticked[place["path"]] = []
+		(ticked[place["path"]] as Array).append(place["line"])
+	return ticked
 
 
 ## One group per file, its matches under it. Ticked rows are written by Rename; unticked ones are named
@@ -648,14 +691,7 @@ func _draw_other_files(root: TreeItem, others: Array[Dictionary]) -> void:
 
 ## The ticked lines of the other scripts, as the files the rename's one step writes: {path: {before, after}}.
 func other_file_edits(new_name: String) -> Dictionary:
-	var ticked: Dictionary = {}
-	for item: TreeItem in _other_lines:
-		if not item.is_checked(0):
-			continue
-		var place: Dictionary = item.get_metadata(0)
-		if not ticked.has(place["path"]):
-			ticked[place["path"]] = []
-		(ticked[place["path"]] as Array).append(place["line"])
+	var ticked: Dictionary = _ticked_lines()
 	var edits: Dictionary = {}
 	for path: Variant in ticked:
 		var before: String = FileAccess.get_file_as_string(str(path))

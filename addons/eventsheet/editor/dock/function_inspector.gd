@@ -505,6 +505,10 @@ func name_problem(text: String) -> Array:
 	var refused: String = EventSheetPopupUI.TONE_ERROR
 	if wanted.is_empty():
 		return [refused, EventSheetL10n.translate("A function needs a name, so callers can find it. Nothing was changed.")]
+	if EventSheetIdentifierRules.is_valid(wanted) and _dock._current_sheet != null:
+		var clash: String = _dock._rename.clash_line(_function_name, wanted)
+		if not clash.is_empty():
+			return [refused, clash]
 	var suggestion: String = free_name(wanted)
 	if EventSheetIdentifierRules.RESERVED.has(wanted):
 		return [refused, EventSheetL10n.translate("\"%s\" is a word GDScript keeps for itself. Try %s. Nothing was changed.") % [wanted, suggestion]]

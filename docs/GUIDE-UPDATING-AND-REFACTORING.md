@@ -379,6 +379,14 @@ from yours. The sentence above the lists says how many files were left out and w
 The button under the list is the only place a rename happens, it goes through the sheet's own undo
 funnel, and one Ctrl+Z takes all of it back.
 
+**A name a function already uses for something of its own is refused.** Renaming `health` to `amount`
+would turn `health -= amount` into `amount -= amount` in a function that takes an `amount`: it loads and
+means something else. The window keeps what you typed and says which function of which file uses the
+name, and nothing is written. The same goes for a local, a loop variable, a lambda's parameter, a
+pattern's binding and a `set` value, in every file the rename would write, and for F2 on a row, the
+variable, function, parameter and class windows, and Paste Special. A use written `self.health`, or on
+another object, is no clash.
+
 The one thing Ctrl+Z does not reach is another sheet that includes this one: the rename rewrites and saves
 it, listed in its own card first. Each such sheet gets a backup before it is written, so you do not need
 version control to get its old version back: open that sheet and use **Tools > Sheet Backups**.

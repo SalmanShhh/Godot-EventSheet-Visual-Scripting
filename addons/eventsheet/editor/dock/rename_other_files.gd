@@ -19,16 +19,22 @@ static func uses(source: String, old_name: String, class_word: String) -> Array[
 	return found
 
 
+## Where `rewritten` writes the new name for the lines numbered in `lines`, in order.
+static func places_of(source: String, old_name: String, lines: Array, class_word: String = "") -> PackedInt32Array:
+	var said: Dictionary = _reader(source, old_name, old_name + "_", class_word).uses(source, true)
+	var certain: Dictionary = _lines_of(source, said["mine"])
+	var offered: Dictionary = _lines_of(source, said["left"])
+	var places: PackedInt32Array = PackedInt32Array()
+	for index: Variant in lines:
+		places.append_array(PackedInt32Array(certain.get(int(index), offered.get(int(index), []))))
+	places.sort()
+	return places
+
+
 ## `source` with `old_name` rewritten on the lines numbered in `lines`, everything else untouched. A line
 ## that uses it for certain changes there only; one that was offered and ticked changes every use it has.
 static func rewritten(source: String, old_name: String, new_name: String, lines: Array, class_word: String = "") -> String:
-	var said: Dictionary = _reader(source, old_name, new_name, class_word).uses(source, true)
-	var certain: Dictionary = _lines_of(source, said["mine"])
-	var offered: Dictionary = _lines_of(source, said["left"])
-	var places: Array = []
-	for index: Variant in lines:
-		places.append_array(certain.get(int(index), offered.get(int(index), [])))
-	places.sort()
+	var places: PackedInt32Array = places_of(source, old_name, lines, class_word)
 	var out: String = source
 	for at: int in range(places.size() - 1, -1, -1):
 		out = out.substr(0, places[at]) + new_name + out.substr(int(places[at]) + old_name.length())

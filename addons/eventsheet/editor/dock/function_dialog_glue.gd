@@ -132,12 +132,19 @@ func _ensure_param_dialog() -> void:
 	_param_dialog.set_enum_provider(func() -> PackedStringArray:
 		return EventSheetFunctionDialog.enum_names_of(_dock._current_sheet))
 	_param_dialog.param_confirmed.connect(_apply_param_edit)
+	_param_dialog.clash_provider = _param_clash
 	# Its escape hatch: the reader wanted the verb, not the parameter. Route by NAME rather than by a
 	# captured resource - an undo-funnel commit replaces resources, so a held reference would go stale.
 	_param_dialog.full_editor_requested.connect(func(function_name: String) -> void:
 		var target: EventFunction = _find_function(function_name)
 		if target != null:
 			_open_function_dialog_for(target))
+
+
+## Why a parameter's new name would change what a line of its function means, "" when not.
+func _param_clash(function_name: String, old_id: String, new_id: String) -> String:
+	return load("res://addons/eventsheet/editor/rename_clash.gd").parameter_line(_dock._current_sheet,
+		function_name, old_id, new_id)
 
 
 ## The verb of this name on the live sheet, or null. Always re-fetched: the undo funnel REPLACES
@@ -168,6 +175,8 @@ func _apply_param_edit(data: Dictionary) -> void:
 		var taken: PackedStringArray = EventSheetParamDialog.other_param_names(target_now, param_index) \
 			if target_now != null else PackedStringArray()
 		var problem: String = EventSheetParamDialog.param_name_problem(new_id, taken)
+		if problem.is_empty() and target_now != null and param_index >= 0 and param_index < target_now.params.size():
+			problem = _param_clash(function_name, target_now.params[param_index].id, new_id)
 		if not problem.is_empty():
 			_dock._set_status(problem, true)
 			return

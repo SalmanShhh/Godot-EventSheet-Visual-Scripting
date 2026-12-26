@@ -11,6 +11,7 @@ extends RefCounted
 # refresh it needs stay on the dock, reached through _dock.
 
 const SCENE_VALUES_PATH: String = "res://addons/eventsheet/editor/dock/scene_values.gd"
+const CLASH_PATH: String = "res://addons/eventsheet/editor/rename_clash.gd"
 
 var _dock: Control = null
 ## The last rename's places - {moved, touched, callers, scenes} - which the receipt after it lists.
@@ -40,6 +41,10 @@ func rename_everywhere(old_name: String, new_name: String, also: Callable = Call
 	var problem: String = EventSheetRefactor.validate_new_name(_dock._current_sheet, old_name, new_name)
 	if not problem.is_empty():
 		_dock._set_status(problem, true)
+		return false
+	var clash: String = clash_line(old_name, new_name)
+	if not clash.is_empty():
+		_dock._set_status(clash, true)
 		return false
 	var moved: Array[int] = [0, 0]
 	# The scenes that store a value for an exported variable go with it, in this same undo step.
@@ -78,6 +83,22 @@ func rename_everywhere(old_name: String, new_name: String, also: Callable = Call
 	_dock._set_status(scripts_left + done_text(moved[0], touched) + left_text(old_name, moved[1])
 		+ ("" if scene_tail.is_empty() else " " + scene_tail))
 	return true
+
+
+## The line that stops a rename of a member of the open sheet, "" when the new name is free: in its own
+## script and in every sheet that includes it, which the rename rewrites too. `reader` is one already
+## made for the open sheet; `includers` the sheets already known to be rewritten.
+func clash_line(old_name: String, new_name: String, reader: RefCounted = null, includers: Variant = null) -> String:
+	var sheet: EventSheetResource = _dock._current_sheet
+	if sheet == null or old_name == new_name or not new_name.is_valid_unicode_identifier():
+		return ""
+	var clash: GDScript = load(CLASH_PATH)
+	var file: String = "" if not sheet.external_source_path.is_empty() else _dock._current_sheet_path.get_file()
+	var said: String = clash.member_line(sheet, old_name, new_name, file, reader)
+	if not said.is_empty() or _dock._current_sheet_path.is_empty():
+		return said
+	return clash.includers_line(includers if includers is PackedStringArray
+		else includers_of(old_name, new_name, EventSheetProjectFind.list_project_sheets()), old_name, new_name)
 
 
 ## The inline name field's commit. A name no scene stores a value under is renamed on the spot; an exported

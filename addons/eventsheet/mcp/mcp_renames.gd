@@ -8,6 +8,7 @@
 extends RefCounted
 
 const ROW_EDITS := preload("res://addons/eventsheet/mcp/mcp_row_edits.gd")
+const CLASH := preload("res://addons/eventsheet/editor/rename_clash.gd")
 ## How many places an answer names before it only counts them.
 const NAMED_PLACES := 6
 
@@ -31,7 +32,9 @@ static func look_ahead(sheet: EventSheetResource, old_name: String, new_name: St
 	# A sheet that writes no script has nothing to be read in: the rename itself then says whether it found any.
 	if (found["mine"] as PackedInt32Array).is_empty() and bool(reader.echo.get("success", false)):
 		return {"refused": none}
-	var taken: PackedStringArray = reader.taken_in()
+	var taken: PackedStringArray = PackedStringArray()
+	for place: String in CLASH.taken(reader, script, new_name):
+		taken.append("the set or get of %s" % place.substr(1) if place.begins_with(CLASH.ACCESSOR) else place)
 	if not taken.is_empty():
 		refused = "%s is already a parameter or a variable of its own in %s, where %s is used: after this rename those lines would mean that one instead. Choose another name. Nothing was changed." \
 			% [new_name, ", ".join(taken), old_name]

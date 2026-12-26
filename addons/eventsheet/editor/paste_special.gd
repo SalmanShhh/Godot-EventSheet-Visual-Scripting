@@ -93,6 +93,22 @@ static func remap(snippet: Dictionary, mapping: Dictionary) -> Dictionary:
 	}
 
 
+## The line that stops a copied variable being retargeted to a name the copied rows already use for
+## something of their own where the old one is used, "" when the name is free.
+static func clash_line(snippet: Dictionary, from_name: String, to_name: String) -> String:
+	if from_name == to_name or not to_name.is_valid_identifier():
+		return ""
+	var staging: EventSheetResource = EventSheetResource.new()
+	for row: Variant in (snippet.get("rows", []) if snippet.get("rows") is Array else []):
+		if row is Resource:
+			staging.events.append((row as Resource).duplicate(true))
+	var required: Dictionary = snippet.get("required_variables", {}) if snippet.get("required_variables") is Dictionary else {}
+	if required.get(from_name) is Dictionary:
+		staging.variables[from_name] = (required[from_name] as Dictionary).duplicate(true)
+	return load("res://addons/eventsheet/editor/rename_clash.gd").member_line(staging, from_name, to_name,
+		EventSheetL10n.translate("the copied rows"))
+
+
 ## The object retargets that will really be applied, as [from, to] pairs in a stable order. Blank,
 ## unchanged and UNUSABLE targets drop out here: the header promises a half-filled dialog cannot
 ## corrupt a paste, and `not a node!` pasted verbatim produces a row that will not even parse.

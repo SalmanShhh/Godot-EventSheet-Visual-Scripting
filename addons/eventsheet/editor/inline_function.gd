@@ -84,6 +84,11 @@ static func inline_refusal(sheet: EventSheetResource, event: EventRow, call_inde
 	var argument_problem: String = _argument_refusal(function, event.actions[call_index] as ACEAction)
 	if not argument_problem.is_empty():
 		return argument_problem
+	var clash: GDScript = load("res://addons/eventsheet/editor/rename_clash.gd")
+	for pair: Array in _argument_pairs(function, event.actions[call_index] as ACEAction):
+		var taken: String = clash.argument_line(sheet, function_name, str(pair[0]), str(pair[1]).strip_edges())
+		if not taken.is_empty():
+			return taken
 	return ""
 
 

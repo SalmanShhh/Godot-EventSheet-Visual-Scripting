@@ -636,6 +636,20 @@ func _show_problem(problem: String) -> void:
 	_problem_label.visible = not problem.is_empty()
 
 
+## Why a new name of the function or of a parameter would change what a line of it means, "" when not.
+func _clash_line(function_name: String) -> String:
+	var sheet: EventSheetResource = _sheet()
+	if sheet == null or _original_name.is_empty():
+		return ""
+	var clash: GDScript = load("res://addons/eventsheet/editor/rename_clash.gd")
+	var renamed: Dictionary = renamed_params()
+	for old_id: Variant in renamed:
+		var said: String = clash.parameter_line(sheet, _original_name, str(old_id), str(renamed[old_id]))
+		if not said.is_empty():
+			return said
+	return clash.member_line(sheet, _original_name, function_name)
+
+
 ## Validated window state -> {name, return_type, params, guards, description, expose,
 ## ace_display_name, ace_category} or {problem}. Names are snake_cased; the return type is derived
 ## from the chosen kind.
@@ -652,6 +666,9 @@ func build_function_data() -> Dictionary:
 		if not clash.is_empty():
 			return {"problem": clash}
 	var params: Array[Dictionary] = collect_params()
+	var taken_line: String = _clash_line(function_name)
+	if not taken_line.is_empty():
+		return {"problem": taken_line}
 	# GDScript requires defaulted parameters to be trailing - refuse a gap so the generated
 	# function never fails to parse.
 	var seen_default: bool = false

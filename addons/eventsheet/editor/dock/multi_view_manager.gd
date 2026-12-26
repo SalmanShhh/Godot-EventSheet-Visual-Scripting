@@ -88,6 +88,7 @@ func _connect_view_signals(view: EventSheetViewport) -> void:
 	view.group_action_requested.connect(_dock._on_group_action_requested)
 	view.variable_note_fix_requested.connect(_dock._apply_variable_note_fix)
 	view.rename_note_provider = _dock._variable_rename_note
+	view.rename_refusal_provider = _dock._variable_rename_refusal
 	view.rows_drop_requested.connect(_dock._ui_builder.later("_ace_apply", "_on_rows_drop_requested"))
 	view.ace_picker_requested.connect(_dock._ui_builder.later("_ace_apply", "_on_viewport_ace_picker_requested"))
 	view.span_edit_requested.connect(_dock._on_viewport_span_edit_requested)

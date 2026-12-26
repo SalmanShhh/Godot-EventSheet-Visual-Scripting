@@ -516,6 +516,9 @@ func _save_settings() -> void:
 	var current: String = str(_editing["name"])
 	var typed: String = _name_edit.text.strip_edges()
 	var problem: String = name_problem(typed, _global, current)
+	if problem.is_empty() and typed != current:
+		_dock._head_actions.forget_class_scripts()
+		problem = _dock._head_actions.class_clash_line(current, typed)
 	if not problem.is_empty():
 		_name_note.say(problem)
 		return

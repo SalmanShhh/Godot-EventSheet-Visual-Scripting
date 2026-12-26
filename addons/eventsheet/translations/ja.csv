@@ -12541,3 +12541,6 @@ How long it takes to walk back to the speed the game had.,ゲームが設定し�
 English,英語
 Said at,使われている場所
 Write %s for a line break.,改行は %s と書きます。
+the copied rows,コピーした行
+the set or get of %s,%s の set または get
+%s in %s already uses the name %s.,%s（%s）はすでに %s という名前を使っています。

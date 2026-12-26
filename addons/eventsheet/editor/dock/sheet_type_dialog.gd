@@ -145,6 +145,8 @@ func init(dock: Control) -> void:
 
 
 func open() -> void:
+	if _dock != null and _dock._current_sheet != null:
+		_dock._head_actions.forget_class_scripts()
 	if not _dock._ensure_sheet_for_editing():
 		return
 	_ensure_sheet_type_dialog()
@@ -718,8 +720,15 @@ func _refresh_identity_preview() -> void:
 	_name_problem.say(preview.trim_prefix("x ") if blocked and not host_bad else "")
 	EventSheetPopupUI.mark_field(_sheet_type_host_edit, host_bad)
 	EventSheetPopupUI.mark_field(_sheet_type_name_edit, blocked and not host_bad)
-	_sheet_type_dialog.get_ok_button().disabled = blocked
-	_refresh_rename_reach(own_class_name, blocked)
+	# A new name a function already uses for something of its own is not written.
+	var clash: String = ""
+	if not blocked and bool(field_visibility(_selected_type()).get("name", false)):
+		clash = _dock._head_actions.class_clash_line(own_class_name.strip_edges(), _sheet_type_name_edit.text.strip_edges())
+		if not clash.is_empty():
+			_name_problem.say(clash)
+			EventSheetPopupUI.mark_field(_sheet_type_name_edit, true)
+	_sheet_type_dialog.get_ok_button().disabled = blocked or not clash.is_empty()
+	_refresh_rename_reach(own_class_name, blocked or not clash.is_empty())
 	_refit()
 
 
