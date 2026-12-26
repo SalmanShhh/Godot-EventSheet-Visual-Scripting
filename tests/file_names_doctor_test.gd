@@ -13,7 +13,7 @@ const DOCTOR_PATH := "res://addons/eventforge/file_names_doctor.gd"
 const FIX_PATH := "res://addons/eventsheet/editor/dock/file_name_fix.gd"
 const FILES: PackedStringArray = [
 	"res://Art/Hero.png", "res://Art/It.fr.png", "res://Levels/Start.tscn", "res://Scripts/Helper.gd", "res://Scripts/main.gd",
-	"res://Shaders/Lib.gdshaderinc", "res://v1.2/data.json", "res://right.png", "res://Art/King's.png",
+	"res://Shaders/Lib.gdshaderinc", "res://pack.old/data.json", "res://right.png", "res://Art/King's.png",
 ]
 
 
@@ -44,7 +44,7 @@ static func run() -> bool:
 	rows.append(["after a text that ends in a backslash", gd.call("var a := \"\\\\\"\nload(\"res://art/hero.png\")").size(), 1])
 	rows.append(["a preload beside the script", gd.call("const H := preload(\"helper.gd\")"), [[1, "helper.gd", "res://Scripts/Helper.gd", true]]])
 	rows.append(["and one a folder up", gd.call("const H := preload(\"../art/hero.png\")"), [[1, "../art/hero.png", "res://Art/Hero.png", true]]])
-	rows.append(["a file inside a folder with a dot in its name", gd.call("load(\"res://V1.2/data.json\")").size(), 1])
+	rows.append(["a file inside a folder with a dot in its name", gd.call("load(\"res://PACK.old/data.json\")").size(), 1])
 
 	# Scripts: what must stay silent.
 	rows.append(["the right name", gd.call("load(\"res://Art/Hero.png\")\npreload(\"Helper.gd\")"), []])
