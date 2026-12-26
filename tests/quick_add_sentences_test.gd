@@ -58,9 +58,12 @@ static func run() -> bool:
 	ok = _both_are_shown(picker, root, script_path) and ok
 	ok = _the_e_box_asks_nothing(picker, root, script_path) and ok
 	ok = _letters_are_kept(picker, root, script_path) and ok
+	ok = _questions_and_statements(picker, root, script_path) and ok
+	ok = _one_word_with_nothing_selected(picker, root, script_path) and ok
 	(made["host"] as Node).free()
 	root.free()
-	return ok
+	ok = _a_thing_called_leaves() and ok
+	return _in_3d() and ok
 
 
 static func _box(picker: ACEPickerDialog, root: Node, script_path: String, selected: bool) -> Dictionary:
@@ -211,4 +214,145 @@ static func _letters_are_kept(picker: ACEPickerDialog, root: Node, script_path: 
 	pins.append(["what is written", str(EventSheetCompiler.echo(dock.get_current_sheet()).get("output", ""))
 		.contains("print(\"Hello!\")"), true])
 	dock.free()
+	return SUPPORT.pins(NAME, pins)
+
+
+## The row quick add takes for a sentence, "" for none, asked of one dock.
+static func _taken(dock: EventSheetDock, typed: String) -> String:
+	var matched: Dictionary = dock._quick_match(typed)
+	return "" if matched.is_empty() else BOX._said(matched["definition"])
+
+
+## [the rows a box opened with an add key offers for a sentence that are actions].
+static func _actions_offered(dock: EventSheetDock, typed: String, prefer_type: int) -> Array:
+	return dock._quick_match_ranked(typed, 5, prefer_type).filter(func(row: Dictionary) -> bool:
+		return (row["definition"] as ACEDefinition).ace_type == ACEDefinition.ACEType.ACTION).map(
+		func(row: Dictionary) -> String: return BOX._said(row["definition"]))
+
+
+## A question and a statement never change anything, in quick add or in the boxes for an event and a condition.
+static func _questions_and_statements(picker: ACEPickerDialog, root: Node, script_path: String) -> bool:
+	var music := AudioStreamPlayer.new()
+	music.name = "Music"
+	root.add_child(music)
+	music.owner = root
+	var dock: EventSheetDock = _box(picker, root, script_path, true)["dock"]
+	var pins: Array = []
+	for row: Array in [
+		["does the coin hide", "Core::IsVisible @ ../Coin"],
+		["did player touch coin", "Core::OnBodyEntered @ ../Coin"],
+		["does player touch coin", "Core::OnBodyEntered @ ../Coin"],
+		["coin hidden?", "CanvasItem::signal:hidden @ ../Coin"],
+		["player got hit", "Core::OnBodyEntered @ Hitbox"],
+		["destroy coin?", "Core::OnRetired @ ../Coin"],
+		["do the coins hide", "Core::IsVisible @ ../Coin"],
+		["overlaps coin", "Core::OnBodyEntered @ ../Coin"],
+		["MyScore increases", ""],
+		["music stops", ""],
+		["timer starts", ""],
+		["print \"what?\"", "Core::Print"],
+		["grab focus shop", "Control::method:grab_focus @ ../Shop"],
+	]:
+		pins.append([row[0], _taken(dock, row[0]), row[1]])
+		pins.append(["%s: one reading" % row[0], dock._author_actions.readings(row[0]), []])
+	for typed: String in ["music stops", "timer starts", "MyScore changes", "MyScore increases", "does the coin hide"]:
+		for prefer_type: int in [ACEDefinition.ACEType.TRIGGER, ACEDefinition.ACEType.CONDITION]:
+			pins.append(["box %d: %s" % [prefer_type, typed], _actions_offered(dock, typed, prefer_type), []])
+	pins.append(["the box for an action still offers one",
+		_actions_offered(dock, "music stops", ACEDefinition.ACEType.ACTION).is_empty(), false])
+	dock.free()
+	return SUPPORT.pins(NAME, pins)
+
+
+## "start" alone, with no event selected, is the moment the Add Event window highlights, and the order is named.
+static func _one_word_with_nothing_selected(picker: ACEPickerDialog, root: Node, script_path: String) -> bool:
+	var dock: EventSheetDock = _box(picker, root, script_path, false)["dock"]
+	var pins: Array = []
+	for typed: String in ["start", "start game", "begin", "begin game"]:
+		pins.append([typed, _taken(dock, typed), "Core::OnReady"])
+	pins.append(["both are named", dock._author_actions.readings("start").map(func(reading: Dictionary) -> String:
+		return str(reading["side"])), ["says", "tells"]])
+	for row: Array in [["show", "Core::ShowNode"], ["destroy", "Core::QueueFree"], ["quit game", "Core::QuitGame"]]:
+		pins.append(["no moment is highlighted: %s" % row[0], _taken(dock, row[0]), row[1]])
+	pins.append(["an order with a thing is an order", _taken(dock, "destroy coin"), "Core::QueueFreeNode @ ../Coin"])
+	dock.free()
+	return SUPPORT.pins(NAME, pins)
+
+
+## Opens a script on a scene: {dock, made, root}.
+static func _open(source: String, file_name: String, root: Node, player: Node) -> Dictionary:
+	var script_path: String = SUPPORT.own_path("quick_add_sentences/" + file_name)
+	var file: FileAccess = FileAccess.open(script_path, FileAccess.WRITE)
+	file.store_string(source)
+	file.close()
+	player.set_script(load(script_path))
+	var sheet: EventSheetResource = SUPPORT.reopen(source, true, script_path)
+	sheet.external_source_path = script_path
+	var made: Dictionary = BOX._picker(sheet, root)
+	return {"made": made, "root": root, "path": script_path,
+		"dock": _box(made["picker"], root, script_path, true)["dock"]}
+
+
+static func _close(opened: Dictionary) -> void:
+	(opened["dock"] as EventSheetDock).free()
+	((opened["made"] as Dictionary)["host"] as Node).free()
+	(opened["root"] as Node).free()
+
+
+## "leaves" is what the player does to the coin, and never a node or a variable of that name.
+static func _a_thing_called_leaves() -> bool:
+	var root: Node = BOX._level(null)
+	var leaves := Sprite2D.new()
+	leaves.name = "Leaves"
+	root.add_child(leaves)
+	leaves.owner = root
+	var opened: Dictionary = _open("extends CharacterBody2D\n\nvar leaves: int = 0\n", "leaves.gd", root, root.get_node("Player"))
+	var pins: Array = []
+	for row: Array in [
+		["hide leaves", "Core::HideNode @ ../Leaves"],
+		["show the leaves", "Core::ShowNode @ ../Leaves"],
+		["destroy leaves", "Core::QueueFreeNode @ ../Leaves"],
+		["add 1 to leaves", "Core::AddVar var_name=leaves"],
+		["set leaves to 5", "Core::SetVar var_name=leaves"],
+		["player leaves coin", "Core::OnBodyExited @ ../Coin"],
+		["coin leaves", "Core::OnBodyExited @ ../Coin"],
+	]:
+		pins.append([row[0], _taken(opened["dock"], row[0]), row[1]])
+	for typed: String in ["hide leaves", "destroy leaves"]:
+		pins.append(["the box for an event: %s" % typed, _actions_offered(opened["dock"], typed,
+			ACEDefinition.ACEType.TRIGGER).slice(0, 1), ["Core::HideNode @ ../Leaves" if typed.begins_with("hide") else "Core::QueueFreeNode @ ../Leaves"]])
+	_close(opened)
+	return SUPPORT.pins(NAME, pins)
+
+
+## A 3D area is touched by the player as a 2D one is: no group nobody named is waited for.
+static func _in_3d() -> bool:
+	var root := Node3D.new()
+	root.name = "Level"
+	var player := CharacterBody3D.new()
+	player.name = "Player"
+	var coin := Area3D.new()
+	coin.name = "Coin"
+	for node: Node in [player, coin]:
+		root.add_child(node)
+		node.owner = root
+	var opened: Dictionary = _open("extends CharacterBody3D\n", "player_3d.gd", root, player)
+	var dock: EventSheetDock = opened["dock"]
+	var pins: Array = []
+	for row: Array in [
+		["player touches coin", "Core::OnBodyEntered @ ../Coin"],
+		["did player touch coin", "Core::OnBodyEntered @ ../Coin"],
+		["player overlaps coin", "Core::OnBodyEntered @ ../Coin"],
+		["player collides with coin", "Core::OnBodyEntered @ ../Coin"],
+		["player stops touching coin", "Core::OnBodyExited @ ../Coin"],
+	]:
+		pins.append(["3D: %s" % row[0], _taken(dock, row[0]), row[1]])
+		pins.append(["3D box for an event: %s" % row[0],
+			BOX._said(dock._quick_match_ranked(row[0], 1, ACEDefinition.ACEType.TRIGGER)[0]["definition"]), row[1]])
+	dock._quick_add("player touches coin")
+	var written: String = str(EventSheetCompiler.echo(dock.get_current_sheet()).get("output", ""))
+	pins.append(["what is written asks for this node, and parses",
+		[written.contains("$\"../Coin\".body_entered.connect(_on_coin_body_entered)"), written.contains("if body == self:"),
+			written.contains("is_in_group"), BOX._parses(dock)], [true, true, false, true]])
+	_close(opened)
 	return SUPPORT.pins(NAME, pins)

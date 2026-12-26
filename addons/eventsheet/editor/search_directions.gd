@@ -78,10 +78,53 @@ static func as_read(typed: String, context: Dictionary) -> String:
 	# Something that "stops touching" or "leaves" a thing exits it: that is the trigger for leaving, not a row
 	# that switches touching off.
 	typed = RegEx.create_from_string(
-		"(?i)(?<=\\w )((stops|no longer) (touching|overlapping|colliding with|hitting)|leaves)\\b(?! (the )?(layer|group))") \
+		"(?i)(?<=\\w )(stops|no longer) (touching|overlapping|colliding with|hitting)\\b(?! (the )?(layer|group))") \
 		.sub(typed, "exits", true)
+	typed = left_by(typed, context)
+	# "did player touch coin" asks what "does player touch coin" asks.
+	typed = RegEx.create_from_string("(?i)^\\s*did\\b").sub(typed, "does")
+	# "player got hit" says that the player was hit.
+	typed = RegEx.create_from_string("(?i)(?<=\\w )(got|gets) (?=(hit|\\w+ed)\\b)").sub(typed, "")
+	# The question mark is no part of the last word.
+	typed = RegEx.create_from_string("\\s*\\?+\\s*$").sub(typed, "")
 	typed = RegEx.create_from_string("(?i)\\bno longer\\b(?! than\\b)").sub(typed, "not", true)
 	return scene_asked(taken_away(typed), context)
+
+
+## "player leaves coin" is read as "player exits coin", and only where "leaves" is what a subject does: "hide
+## leaves" and "add 1 to leaves" speak of leaves. Beside a node or a variable called that, what leaves and what
+## is left have to be things of the reader's, and "coin leaves" no name of one.
+static func left_by(typed: String, context: Dictionary) -> String:
+	var found: RegExMatch = RegEx.create_from_string(
+		"(?i)([\\w']+) (leaves)\\b(?! (?:the )?(?:layer|group))(?: (?:(?:the|a|an|my) )?([\\w']+))?").search(typed)
+	if found == null:
+		return typed
+	var before: String = found.get_string(1).to_lower()
+	if (Words.SMALL_WORDS["en"] as Array).has(before) or _is_done_to_a_thing(before):
+		return typed
+	var yours: Dictionary = {}
+	var is_a_name: bool = false
+	for key: String in ["variables", "entries"]:
+		for thing: Dictionary in context.get(key, []):
+			var words: PackedStringArray = Words.words_of(str(thing.get("name", "")))
+			is_a_name = is_a_name or (" %s " % " ".join(words)).contains(" %s leaves " % before)
+			for word: String in words:
+				yours[word] = true
+	var is_yours: Callable = func(word: String) -> bool: return yours.has(word) or (Words.THINGS["en"] as Array).has(word)
+	var after: String = found.get_string(3).to_lower()
+	if is_a_name or (yours.has("leaves") or after.is_empty()) and not is_yours.call(before) \
+			or yours.has("leaves") and not after.is_empty() and not is_yours.call(after):
+		return typed
+	return typed.left(found.get_start(2)) + "exits" + typed.substr(found.get_end(2))
+
+
+## True for a verb whose object follows it: "hide", "destroy", "add", "play".
+static func _is_done_to_a_thing(word: String) -> bool:
+	var cut: String = Words.stem(word)
+	for verbs: Array in [Words.CHANGING_WORDS["en"], Words.OBJECT_TAKING["en"], (Words.LEADS_TO_NAMES["en"] as Dictionary).keys()]:
+		if verbs.any(func(verb: String) -> bool: return Words.stem(verb) == cut):
+			return true
+	return _all_sides().any(func(side: Dictionary) -> bool: return side.has(cut))
 
 
 ## "score - 5" says to take five away: it is read as "subtract 5 score". "score -5" is a number below zero.

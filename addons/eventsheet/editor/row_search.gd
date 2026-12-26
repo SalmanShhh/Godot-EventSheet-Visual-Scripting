@@ -1241,6 +1241,10 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 	elif (reading["phrase_keys"] as Dictionary).has(key) \
 			or (context.get("named_by_code", {}) as Dictionary).has(key):
 		phrase = PHRASE
+	# "overlaps" is the question a 2D area answers, and its moment. A 3D area has the moment only.
+	elif key == "Core::OnBodyEntered" and str(definition.metadata.get("node_type", "")) == "Area3D" \
+			and (reading["phrase_keys"] as Dictionary).has("Core::OverlapsBody") and not bool(reading["negated"]):
+		phrase = PHRASE
 	var comparison: Dictionary = reading["comparison"]
 	if not comparison.is_empty() and definition.id == "CompareVar" and bool(reading.get("compare_leads", true)):
 		phrase = PHRASE
@@ -1290,6 +1294,8 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 	# "score" typed as the variable is written is not the label "Score": its bare engine members stay down.
 	unfit = unfit or definition.id.contains(":") and _named_things(ideas).any(func(thing: Dictionary) -> bool:
 		return str(thing["kind"]) == "variable" and str(reading["typed"]).contains(str(thing["name"])))
+	# Nor a touch from a group nobody named, for a sentence about a node: it would wait for a made up one.
+	unfit = unfit or not (reading["other_nodes"] as Array).is_empty() and _waits_for_a_group(definition, reading)
 	# Nor a row the sheet's node cannot run and that has no field to name another in.
 	unfit = unfit or says_it and not has_its_node and (not _takes(definition, "target")
 		or _is_of_the_other_dimension(definition, host_class))
@@ -1375,6 +1381,18 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 		engine_member, missing, beside, group_word, called, object_rank, case_hit, worst, family, greyed, other_dimension,
 		reflected, -partner_words,
 		maxi(int(entry["extra"]) - ideas.size(), 0), featured, index]}
+
+
+## True for a touch row that is about one group, when the sentence names no group.
+static func _waits_for_a_group(definition: ACEDefinition, reading: Dictionary) -> bool:
+	if definition.ace_type == ACEDefinition.ACEType.ACTION or not _takes(definition, "group") \
+			or _prefilled(definition).has("group") or not (reading["values"] as PackedStringArray).is_empty():
+		return false
+	var ideas: Array = reading["ideas"]
+	return not ideas.any(func(idea: Dictionary) -> bool: return str(idea["typed"]) == "group") \
+		and (definition.ace_type == ACEDefinition.ACEType.TRIGGER
+			or ideas.any(func(idea: Dictionary) -> bool: return Array(TOUCH_WORDS).any(
+				func(word: String) -> bool: return Words.stem(word) == Words.stem(str(idea["typed"])))))
 
 
 ## True for a row that frees a node when the sentence names another node of the scene: "kill enemy" never
@@ -1534,13 +1552,29 @@ static func tell_apart(entries: Array) -> void:
 static func node_rows(node: Dictionary, registry: EventSheetACERegistry, cache: Dictionary) -> Array:
 	var cache_key: String = "node:" + str(node.get("path", ""))
 	if not cache.has(cache_key):
-		var made: Array[ACEDefinition] = NodeRows.for_entry(node, registry)
+		var made: Array[ACEDefinition] = _touches_of_a_3d_area(node, registry)
+		made.append_array(NodeRows.for_entry(node, registry))
 		# The rows are this search's own copies, so what they are filed under is written once.
 		for row: ACEDefinition in made:
 			row.metadata[GROUP_META] = "%s  ·  %s" % [str(node.get("shown", node.get("name", ""))), str(node.get("class", ""))]
 			_entry_of(row)
 		cache[cache_key] = made
 	return cache[cache_key]
+
+
+## The plain "something arrived" rows are filed under the 2D area and are written the same for a 3D one, whose
+## own rows all wait for a group.
+static func _touches_of_a_3d_area(node: Dictionary, registry: EventSheetACERegistry) -> Array[ACEDefinition]:
+	var out: Array[ACEDefinition] = []
+	if not ClassDB.is_parent_class(str(node.get("engine_class", "")), "Area3D"):
+		return out
+	for id: String in ["OnBodyEntered", "OnBodyExited"]:
+		var plain: ACEDefinition = registry.find_definition("Core", id)
+		var row: ACEDefinition = NodeRows._aimed(plain, node) if plain != null else null
+		if row != null:
+			row.metadata["node_type"] = "Area3D"
+			out.append(row)
+	return out
 
 
 ## Adds to `pool` the copies of rows that are about what the sentence names, each with it filled in.

@@ -47,6 +47,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 ### Fixed: a typed sentence that states something is a condition, and typed values keep their letters
 
 - With an event selected, Quick add reads `player touches coin` as Coin's On Body Entered and `animation playing` as the question, not as an action; `player stops touching coin` is On Body Exited, and a sentence that could be either shows both. `Hello!` and `MyScore` are written as typed, and the E box no longer asks for the trigger's `body`.
+- A question (`does the coin hide`, `coin hidden?`) and a statement (`score increases`, `music stops`) change nothing, in the E and C boxes too. `hide leaves` finds your Leaves, `start` with no event selected is On Ready, and in 3D `player touches coin` no longer waits for a group.
 
 ### Fixed: what a newcomer meets in Simple mode, and a crash when a button plays the scene
 

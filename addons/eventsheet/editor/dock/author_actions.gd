@@ -135,7 +135,8 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int, side: St
 			by_name.append(entry[0])
 	var mood: String = side
 	if mood.is_empty():
-		mood = _mood_of(typed) if prefer_type < 0 else ""
+		# The A box asks for an action whatever the sentence says.
+		mood = _mood_of(typed, prefer_type < 0) if prefer_type != ACEDefinition.ACEType.ACTION else ""
 	# One or two letters say nothing the add window could be asked: they are matched against names alone.
 	var found: Dictionary = _asked_of_the_window(query, prefer_type, mood) if text.length() > 2 else {}
 	var lead: ACEDefinition = found.get("lead")
@@ -168,10 +169,10 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int, side: St
 			continue
 		var form: Dictionary = named.get(RowSearch.row_key(definition), {})
 		var score: int = int(form.get("score", 0))
-		# A sentence that states or asks is never an action, unless it is the action's own name; and asked
-		# for its action, nothing else is offered.
+		# A sentence that states or asks is never an action, unless it is the action's own name and no
+		# question; and asked for its action, nothing else is offered.
 		var is_action: bool = definition.ace_type == ACEDefinition.ACEType.ACTION
-		if mood == "says" and is_action and score < 90 or side == "tells" and not is_action:
+		if mood == "says" and is_action and (score < 90 or typed.ends_with("?")) or side == "tells" and not is_action:
 			continue
 		var followed_by_values: bool = score == 90 and _are_values(str(form.get("rest", "")), definition, variables) \
 			and (lead == null or definition == lead or not _needs_its_node(definition, str(form.get("rest", ""))))
@@ -247,16 +248,31 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int, side: St
 	return {"rows": rows.slice(0, limit), "library": found.get("library", {}), "mood": mood}
 
 
-## Whether the sentence tells something to happen, states or asks something, or could be either.
-func _mood_of(typed: String) -> String:
+## Whether the sentence tells something to happen, states or asks something, or could be either. In a box
+## that `takes_both`, "start" typed with no event selected could be the moment as well as the order.
+func _mood_of(typed: String, takes_both: bool) -> String:
 	var things: PackedStringArray = PackedStringArray()
 	var comparison: bool = false
 	for name: String in _variable_names():
 		things.append(name.to_lower())
 		comparison = comparison or typed.to_lower().contains(name.to_lower())
-	var reading: Dictionary = RowSearch.read(typed, {"variables": EventSheetVariableOwners.catalog(_dock._current_sheet)})
-	return load(MOOD_PATH).of(typed, _verbs, _happenings, things,
-		not (reading["comparison"] as Dictionary).is_empty())
+	var entries: Array = _dock._ace_picker._scene_page.outline().get("entries", [])
+	var nodes: PackedStringArray = PackedStringArray()
+	for entry: Dictionary in entries:
+		nodes.append(str(entry.get("name", "")).to_lower())
+	var context: Dictionary = {"variables": EventSheetVariableOwners.catalog(_dock._current_sheet), "entries": entries}
+	var reading: Dictionary = RowSearch.read(typed, context)
+	var mood: String = load(MOOD_PATH).of(RowSearch.directions().left_by(typed, context), _verbs, _happenings, things,
+		nodes, not (reading["comparison"] as Dictionary).is_empty())
+	if not takes_both or mood != "tells" or _selected() is EventRow or not load(MOOD_PATH).is_one_word(typed):
+		return mood
+	var moment: ACEDefinition = _dock._ace_picker.quick_find(typed, ["new_event"] as PackedStringArray, null).get("lead")
+	return "unclear" if moment != null and moment.ace_type == ACEDefinition.ACEType.TRIGGER else mood
+
+
+func _selected() -> Resource:
+	var view: EventSheetViewport = _dock._active_view()
+	return view.get_selected_context().get("source_resource", null) if view != null else null
 
 
 ## What the add window would be asked for this sentence. The add key that opened the box says which
@@ -264,10 +280,7 @@ func _mood_of(typed: String) -> String:
 ## happen of Add action first; what could be either of Add action first only with an event selected. With
 ## nothing highlighted in Add action, Add event is asked.
 func _asked_of_the_window(query: String, prefer_type: int, mood: String) -> Dictionary:
-	var selected: Resource = null
-	var view: EventSheetViewport = _dock._active_view()
-	if view != null:
-		selected = view.get_selected_context().get("source_resource", null)
+	var selected: Resource = _selected()
 	var modes: PackedStringArray = ["new_event"]
 	if prefer_type == ACEDefinition.ACEType.ACTION or prefer_type < 0 and (mood == "tells" \
 			or mood != "says" and selected is EventRow):
