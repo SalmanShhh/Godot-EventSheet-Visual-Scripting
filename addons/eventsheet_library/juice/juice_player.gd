@@ -4611,7 +4611,7 @@ static func _slot_of(index: int, effect: Variant) -> int:
 ## Takes one card's hold of the effect of a way after SWITCH and sets its number. The first card moves the last effect of
 ## that kind on the bus, or adds one at the end of the bus, and notes how it was. A pan sweep walks from the far side over
 ## `seconds`; every other way is at its value at once.
-static func _turn_hold(bus: String, way: String, to: float, delay_ms: float, seconds: float, host: Node) -> void:
+static func _turn_hold(bus: String, way: String, to: float, delay_ms: float, seconds: float, tree_root: Node) -> void:
 	var index: int = AudioServer.get_bus_index(bus)
 	if index < 0:
 		return
@@ -4645,8 +4645,8 @@ static func _turn_hold(bus: String, way: String, to: float, delay_ms: float, sec
 			var moved: PackedStringArray = PackedStringArray([property])
 			if found is AudioEffectDelay:
 				moved.append_array(PackedStringArray(["tap1_active", "tap1_delay_ms"]))
-			for name: String in moved:
-				turn["rest"][name] = found.get(name)
+			for member: String in moved:
+				turn["rest"][member] = found.get(member)
 		_turned_effects[key] = turn
 	turn["holds"] = holds + 1
 	var effect: AudioEffect = turn["effect"]
@@ -4659,7 +4659,7 @@ static func _turn_hold(bus: String, way: String, to: float, delay_ms: float, sec
 		effect.tap1_level_db = maxf(linear_to_db(to), SILENT_ECHO_DB)
 	elif effect is AudioEffectPanner and seconds > 0.0:
 		effect.pan = -to
-		var walk: Tween = host.create_tween()
+		var walk: Tween = tree_root.create_tween()
 		walk.tween_property(effect, property, to, seconds)
 		turn["walk"] = walk
 	else:
@@ -4673,7 +4673,7 @@ static func _stop_walk(turn: Dictionary) -> void:
 
 ## Gives back one card's hold of a way after SWITCH. The last card to let go walks the number home over `over` seconds, on
 ## the root of the tree, which no scene change can free.
-static func _turn_let_go(bus: String, way: String, over: float, host: Node) -> void:
+static func _turn_let_go(bus: String, way: String, over: float, tree_root: Node) -> void:
 	var turn: Dictionary = _turned_effects.get(bus + "|" + way, {})
 	if turn.is_empty():
 		return
@@ -4682,8 +4682,8 @@ static func _turn_let_go(bus: String, way: String, over: float, host: Node) -> v
 		return
 	_stop_walk(turn)
 	var property: String = BUS_TURNS[way][1]
-	if over > 0.0 and host != null:
-		var walk: Tween = host.create_tween()
+	if over > 0.0 and tree_root != null:
+		var walk: Tween = tree_root.create_tween()
 		walk.tween_property(turn["effect"], property, BUS_TURNS[way][2] if turn["added"] else turn["rest"][property], over)
 		walk.tween_callback(_turn_end.bind(bus, way))
 		turn["walk"] = walk
@@ -4703,8 +4703,8 @@ static func _turn_end(bus: String, way: String) -> void:
 		if slot >= 0:
 			AudioServer.remove_bus_effect(index, slot)
 		return
-	for name: String in turn["rest"]:
-		turn["effect"].set(name, turn["rest"][name])
+	for member: String in turn["rest"]:
+		turn["effect"].set(member, turn["rest"][member])
 	if slot >= 0:
 		AudioServer.set_bus_effect_enabled(index, slot, bool(turn["enabled"]))
 
