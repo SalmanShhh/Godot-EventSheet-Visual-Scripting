@@ -333,12 +333,11 @@ func build_ui() -> void:
 
 	# The runtime-error strip, ABOVE the status line and hidden until something goes wrong: a
 	# failure in the running game, re-said as the row said it, with the two gestures the reader
-	# actually wants next - land on the row, and read the page about why it happens. Godot's own
-	# message sits on the third button rather than behind an expander, because it is what every
-	# search and every issue tracker speaks.
-	var error_strip: HBoxContainer = HBoxContainer.new()
+	# actually wants next - land on the row, and read the page about why it happens. Godot's own message
+	# is on the third button, for searches and issue trackers. It all wraps, so a narrow dock cuts none of it.
+	var error_strip: HFlowContainer = HFlowContainer.new()
 	error_strip.name = "EventSheetRuntimeErrorStrip"
-	error_strip.add_theme_constant_override("separation", 8)
+	error_strip.add_theme_constant_override("h_separation", 8)
 	error_strip.visible = false
 	_dock._runtime_error_strip = error_strip
 	var error_dot: Label = Label.new()
@@ -349,7 +348,6 @@ func build_ui() -> void:
 	_dock._runtime_error_label = Label.new()
 	_dock._runtime_error_label.name = "EventSheetRuntimeError"
 	_dock._runtime_error_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_dock._runtime_error_label.clip_text = true
 	_dock._runtime_error_label.modulate = EventSheetActiveTheme.reading().runtime_error_color
 	error_strip.add_child(_dock._runtime_error_label)
 	_dock._runtime_error_jump_button = Button.new()

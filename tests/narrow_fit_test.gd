@@ -2,7 +2,8 @@
 #
 # The status line asked for about 390 px and held the whole workspace that wide, so in a narrower dock the right end of
 # the toolbar was outside. Pinned here: the workspace asks for no more than the dock it is in, the Quick add field gives
-# way before a line is added and never below half its width, and with room for everything nothing is changed.
+# way before a line is added and never below half its width, and with room for everything nothing is changed. The bar after
+# a game error wraps too.
 @tool
 extends RefCounted
 
@@ -73,6 +74,13 @@ static func _the_workspace() -> bool:
 	editor._pack_notice_button.text = "Attach a sheet"
 	editor._pack_notice.visible = true
 	rows.append(["nor do a warning, its buttons and a notice", _asks(root) <= NARROW[0], true])
+	# What a crash of the game puts above the status line: the sentence and four buttons.
+	editor.report_runtime_error("Invalid call. Nonexistent function 'hit' in base 'Nil'.", "res://player.gd", 12)
+	rows.append(["nor does the bar after a game error", [editor._runtime_error_strip.visible, _asks(root) <= NARROW[1]], [true, true]])
+	var sentence: Label = editor._runtime_error_label
+	rows.append(["whose sentence wraps, to three lines at most", [sentence.clip_text, sentence.autowrap_mode, sentence.max_lines_visible], [false, TextServer.AUTOWRAP_WORD_SMART, 3]])
+	rows.append(["and the hover has all of it", [sentence.tooltip_text.contains(sentence.text), sentence.tooltip_text.contains("Nonexistent function")], [true, true]])
+	editor.clear_runtime_error()
 	# A selected Juice Player row adds its buttons, which take one line when there is room and wrap when there is not.
 	var player_row: ACEAction = ACEAction.new()
 	player_row.provider_id = EventSheetMomentSegment.PLAYER_PROVIDER

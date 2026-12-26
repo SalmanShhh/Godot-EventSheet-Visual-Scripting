@@ -3906,7 +3906,7 @@ func reveal_event_row(uid: String) -> bool:
 ## action)" - in the Output panel and on the strip under the sheet, with Jump to event, Explain,
 ## and Godot's own words one button away. Nothing is hidden and nothing is invented: a message the
 ## table does not recognise is repeated verbatim and gets no Explain.
-var _runtime_error_strip: HBoxContainer = null
+var _runtime_error_strip: HFlowContainer = null
 var _runtime_error_label: Label = null
 var _runtime_error_jump_button: Button = null
 var _runtime_error_explain_button: Button = null
@@ -3936,7 +3936,7 @@ func report_runtime_error(message: String, script_path: String, line: int = 0) -
 	_set_status(str(report.get("sentence", "")), true)
 	if _runtime_error_strip != null and _runtime_error_label != null:
 		_runtime_error_label.text = str(report.get("sentence", ""))
-		_runtime_error_label.tooltip_text = str(report.get("original", ""))
+		_runtime_error_label.tooltip_text = "%s\n%s" % [report.get("sentence", ""), report.get("original", "")]
 		_runtime_error_strip.visible = true
 	if _runtime_error_jump_button != null:
 		_runtime_error_jump_button.disabled = report.get("row_resource") == null and str(report["open_path"]).is_empty()

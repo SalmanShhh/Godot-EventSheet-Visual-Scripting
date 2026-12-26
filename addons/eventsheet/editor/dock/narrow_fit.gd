@@ -15,6 +15,10 @@ extends RefCounted
 ## The smallest share of its full width the Quick add field is drawn at.
 const FIELD_FLOOR: float = 0.5
 
+## The most lines the sentence after a game error takes, and the width it keeps beside the buttons, at 1x.
+const ERROR_LINES: int = 3
+const ERROR_WIDTH: float = 160.0
+
 ## What the panel of generated code leaves of a narrow dock for the sheet and the side rail.
 const CODE_LEAVES: float = 166.0
 
@@ -31,6 +35,18 @@ static func follow(dock: Control) -> void:
 	for child: Node in toolbar.get_children():
 		if child is HFlowContainer:
 			follow_group(dock, child as HFlowContainer)
+	wrap_error_bar(dock.get("_runtime_error_strip"), dock.get("_runtime_error_label"))
+
+
+## The bar after a game error: its sentence takes up to three lines and ends in an ellipsis after that (the hover has all
+## of it, and so has the Output panel), and its buttons go to the next line where there is no room beside it.
+static func wrap_error_bar(bar: HFlowContainer, sentence: Label) -> void:
+	sentence.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sentence.max_lines_visible = ERROR_LINES
+	sentence.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	sentence.custom_minimum_size.x = EventSheetPalette.scaled_f(ERROR_WIDTH)
+	for child: Node in bar.get_children():
+		(child as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 
 ## The same for a wrapping group on the toolbar: the Juice buttons, and the find bar once it is built.
