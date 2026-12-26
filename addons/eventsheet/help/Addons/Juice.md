@@ -367,7 +367,7 @@ arrow, a tick box, its label, a badge saying how long it takes, and a menu. Unde
   | Loop Start
   | Pulse Post Effect  chromatic 0.6   0.15 s     (unticked - skipped)
   | Loop Back          2 times         0.25 s
-  Add a juice card  |  Play  Stop  Skip  Restore  Debug view  Save as file  Load from file
+  Add a juice card  |  Play  Stop  Skip  Debug view  Save as file  Load from file
 ```
 
 ![The Juice Player's Inspector: four cards, one of them unfolded](../images/juice-player-inspector.png)
@@ -440,8 +440,8 @@ underneath is left exactly as it was.
 ### Playing it without running the game
 
 The strip under the list is a row of icon buttons; rest the pointer on one to read its name. The
-**Play** button samples the list in the editor and applies it to the object, and **Stop** and
-**Restore** put the object back the way they found it - the scene's saved bytes are never touched.
+**Play** button samples the list in the editor and applies it to the object, and **Stop** stops
+the preview and puts everything back as it was - the scene's saved bytes are never touched.
 Only the three things an editor can honestly show are drawn: a shake as a wobble, a punch as a
 swell, and a tweened property walking to its value. A hitstop and a flash are things a running game
 does to time and to the screen, so they are left out rather than guessed at. **Debug view** draws
@@ -562,12 +562,12 @@ A settings screen is **For Each Juice Card** over the list, one switch per label
 ### Where the buttons are
 
 The sheet never grows one. Select a row about a beat - a player row, a Moment row, a Moment block's
-head - and the resting toolbar shows a **Moment** segment: Play, Stop, Skip, Restore, Open, and a
+head - and the resting toolbar shows a **Moment** segment: Play, Stop, Skip, Open, and a
 strength. It plays through the very same preview the Inspector strip drives, on the player selected
 in the Scene dock (or the first one in the open scene), so the two can never show different pictures
 of one list. The segment goes away when the selection moves.
 
-![The resting toolbar with a player row selected: a Moment segment of Play, Stop, Skip, Restore, Open and a strength](../images/toolbar-moment-segment.png)
+![The resting toolbar with a player row selected: a Moment segment of Play, Stop, Skip, Open and a strength](../images/toolbar-moment-segment.png)
 
 ### When a label names nothing
 

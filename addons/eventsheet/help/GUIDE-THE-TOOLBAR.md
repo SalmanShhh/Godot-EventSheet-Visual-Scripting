@@ -1,7 +1,7 @@
 # The Toolbar: The Strip Across The Top
 
 The event-sheet workspace has one strip along its top edge. At rest it carries **seven controls**,
-in one row that never wraps (once a sheet is open, the Events / Code / Both switch joins the end of it):
+in one row (once a sheet is open, the Events / Code / Both switch joins the end of it):
 
 ![The editor strip at rest: a Menu button, the Save, Undo and Redo icons, the play button with its dropdown arrow, the Quick add field, a chevron, and the Events, Code and Both buttons.](images/resting-toolbar.png)
 
@@ -75,7 +75,8 @@ editor's source. Rebind one in *Editor Settings > Shortcuts* and the tooltip and
 say the new key with nothing else to change. The keys quoted on this page are the shipped defaults.
 
 The row has to fit on one line in an editor of ordinary width, which is the whole point of it
-resting: a suite test builds the strip, measures it, and fails if it outgrows its budget, so a
+resting. In a narrower one the Quick add field gives way first, then the row wraps, so no button is
+ever outside. As for ordinary width: a suite test builds the strip, measures it, and fails if it outgrows its budget, so a
 future pass that wants a resting control has to come here, re-measure, and say why. The headless
 figure is smaller than the real strip, because a headless run has no editor theme to lend an icon,
 so the icon faces wear a one-character glyph and the play face wears no icon at all. The number from
