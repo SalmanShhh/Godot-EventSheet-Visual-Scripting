@@ -3,7 +3,7 @@
 # `timer_clock_probe.gd` runs as a process of its own with a real main loop and a fixed 60 frames
 # a second, builds Timer behaviors under real hosts and prints what each scenario saw: frames to
 # fire, how often, what `remaining` and `running` read, what a pause, a time scale, leaving the
-# tree or being freed does to the countdown. This test holds the expected value of every line. A
+# tree, being started out of it or being freed does to the countdown. This test holds the expected value of every line. A
 # value that moves is a change in how a clock a game relies on behaves, so it is changed here on
 # purpose, with the reason beside it, and listed in the guide.
 @tool
@@ -61,6 +61,35 @@ const EXPECTED: Dictionary = {
 	"tree.remaining_while_out": "0.35",
 	"tree.fired_after_return": "1",
 	"tree.running_after_return": "false",
+	"out.started_remaining": "0.52",
+	"out.started_fired_while_out": "0",
+	"out.started_remaining_after_return": "0.35",
+	"out.started_fired": "1",
+	"out.started_frames_to_fire": "31",
+	"out.started_running_after": "false",
+	"out.restarted_remaining": "0.52",
+	"out.restarted_fired": "1",
+	"out.restarted_frames_to_fire": "31",
+	"out.twice_remaining_while_out": "0.35",
+	"out.twice_fired": "1",
+	"out.twice_frames_to_fire": "31",
+	"out.reparent_remaining": "0.19",
+	"out.reparent_fired": "1",
+	"out.reparent_frames_to_fire": "31",
+	"out.reparent_inside_fired": "1",
+	"out.reparent_inside_running": "false",
+	"out.stopped_remaining": "0.35",
+	"out.stopped_fired": "0",
+	"out.started_and_stopped_fired": "0",
+	"out.started_and_stopped_remaining": "0.3",
+	"out.repeat_gaps": "[16, 17, 17, 17]",
+	"out.physics_fired": "1",
+	"out.physics_frames_to_fire": "31",
+	"out.paused_fired": "0",
+	"out.paused_fired_after_resume": "1",
+	"out.before_ready_fired_while_out": "0",
+	"out.before_ready_fired": "1",
+	"out.loaded_fired": "1",
 	"freed.fired": "0",
 	"early.running_before_tree": "true",
 	"early.remaining_before_tree": "0.2",

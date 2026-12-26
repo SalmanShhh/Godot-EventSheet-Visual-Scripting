@@ -71,16 +71,12 @@ var running: bool = false:
 
 ## The Timer node that counts, made the first time it is needed and kept as a hidden child.
 var _clock: Timer = null
-## The seconds left while the clock is not counting (stopped, or not in the tree yet).
+## The seconds left while the clock is not counting (stopped, or started while out of the tree).
 var _left: float = 0.0
 ## Backs `running`: true while the countdown is counting.
 var _running: bool = false
 ## Goes up on every (re)start, so On Timer's own handlers can be told apart from the end of a lap.
 var _starts: int = 0
-
-func _ready() -> void:
-	if _running:
-		_arm(_left)
 
 # @ace_action
 # @ace_name("Start Timer")
@@ -109,10 +105,16 @@ func _arm(seconds: float) -> void:
 		_clock.process_callback = Timer.TIMER_PROCESS_PHYSICS if run_on_physics else Timer.TIMER_PROCESS_IDLE
 		_clock.timeout.connect(_on_clock_timeout)
 		add_child(_clock, false, Node.INTERNAL_MODE_FRONT)
-	# Out of the tree a Timer cannot start; _ready or the next enter picks the countdown up from _left.
 	# A Timer waits at least a millisecond, so zero or less ends on the next frame, as it always did.
+	_clock.wait_time = maxf(seconds, 0.001)
 	if _clock.is_inside_tree():
-		_clock.start(maxf(seconds, 0.001))
+		_clock.start()
+	else:
+		# Out of the tree a Timer cannot start, so it starts by itself when it comes in. Autostart is read
+		# only when a node gets ready, which happens once unless it is asked for again.
+		_clock.stop()
+		_clock.autostart = true
+		_clock.request_ready()
 
 # @ace_hidden
 func _on_clock_timeout() -> void:

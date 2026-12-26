@@ -78,7 +78,7 @@ static func build() -> bool:
 		"",
 		"## The Timer node that counts, made the first time it is needed and kept as a hidden child.",
 		"var _clock: Timer = null",
-		"## The seconds left while the clock is not counting (stopped, or not in the tree yet).",
+		"## The seconds left while the clock is not counting (stopped, or started while out of the tree).",
 		"var _left: float = 0.0",
 		"## Backs `running`: true while the countdown is counting.",
 		"var _running: bool = false",
@@ -96,10 +96,16 @@ static func build() -> bool:
 		"\t\t_clock.process_callback = Timer.TIMER_PROCESS_PHYSICS if run_on_physics else Timer.TIMER_PROCESS_IDLE",
 		"\t\t_clock.timeout.connect(_on_clock_timeout)",
 		"\t\tadd_child(_clock, false, Node.INTERNAL_MODE_FRONT)",
-		"\t# Out of the tree a Timer cannot start; _ready or the next enter picks the countdown up from _left.",
 		"\t# A Timer waits at least a millisecond, so zero or less ends on the next frame, as it always did.",
+		"\t_clock.wait_time = maxf(seconds, 0.001)",
 		"\tif _clock.is_inside_tree():",
-		"\t\t_clock.start(maxf(seconds, 0.001))",
+		"\t\t_clock.start()",
+		"\telse:",
+		"\t\t# Out of the tree a Timer cannot start, so it starts by itself when it comes in. Autostart is read",
+		"\t\t# only when a node gets ready, which happens once unless it is asked for again.",
+		"\t\t_clock.stop()",
+		"\t\t_clock.autostart = true",
+		"\t\t_clock.request_ready()",
 		"",
 		"## @ace_hidden",
 		"func _on_clock_timeout() -> void:",
@@ -117,15 +123,6 @@ static func build() -> bool:
 		"\t\t_running = false"
 	]))
 	sheet.events.append(clock)
-
-	# Back in the tree after a countdown was loaded or started out of it: begin counting.
-	var ready_row: EventRow = EventRow.new()
-	ready_row.trigger_provider_id = "Core"
-	ready_row.trigger_id = "OnReady"
-	var ready_body: RawCodeRow = RawCodeRow.new()
-	ready_body.code = "if _running:\n\t_arm(_left)"
-	ready_row.actions.append(ready_body)
-	sheet.events.append(ready_row)
 
 	# start_timer(seconds): start / restart the countdown.
 	var start_timer: EventFunction = EventFunction.new()

@@ -228,6 +228,153 @@ func _scenarios() -> void:
 	_obs("tree.fired_after_return", l.fired.size())
 	_obs("tree.running_after_return", l.clock.running)
 
+	# Started, or started again, while the node is out of the tree: it counts once the node is back.
+	var os: Dictionary = _make()
+	await _skip(5)
+	root.remove_child(os.host)
+	os.clock.start_timer(0.52)
+	await _skip(60)
+	_obs("out.started_remaining", _r(os.clock.remaining))
+	_obs("out.started_fired_while_out", os.fired.size())
+	start = _frame
+	root.add_child(os.host)
+	await _skip(10)
+	_obs("out.started_remaining_after_return", _r(os.clock.remaining))
+	await _skip(50)
+	_obs("out.started_fired", os.fired.size())
+	_obs("out.started_frames_to_fire", os.fired[0] - start if os.fired.size() > 0 else -1)
+	_obs("out.started_running_after", os.clock.running)
+	var oa: Dictionary = _make()
+	oa.clock.start_timer(2.02)
+	await _skip(10)
+	root.remove_child(oa.host)
+	oa.clock.start_timer(0.52)
+	_obs("out.restarted_remaining", _r(oa.clock.remaining))
+	start = _frame
+	root.add_child(oa.host)
+	await _skip(60)
+	_obs("out.restarted_fired", oa.fired.size())
+	_obs("out.restarted_frames_to_fire", oa.fired[0] - start if oa.fired.size() > 0 else -1)
+
+	# Out and back twice: the time that was left goes on, it does not begin again.
+	var ot: Dictionary = _make()
+	await _skip(2)
+	root.remove_child(ot.host)
+	ot.clock.start_timer(0.52)
+	start = _frame
+	root.add_child(ot.host)
+	await _skip(10)
+	root.remove_child(ot.host)
+	_obs("out.twice_remaining_while_out", _r(ot.clock.remaining))
+	await _skip(20)
+	root.add_child(ot.host)
+	await _skip(60)
+	_obs("out.twice_fired", ot.fired.size())
+	_obs("out.twice_frames_to_fire", ot.fired[0] - start - 20 if ot.fired.size() > 0 else -1)
+
+	# Moved to another parent while it runs: the same time left.
+	var om: Dictionary = _make()
+	var new_home: Node = Node.new()
+	root.add_child(new_home)
+	start = _frame
+	om.clock.start_timer(0.52)
+	await _skip(20)
+	om.host.reparent(new_home)
+	_obs("out.reparent_remaining", _r(om.clock.remaining))
+	await _skip(40)
+	_obs("out.reparent_fired", om.fired.size())
+	_obs("out.reparent_frames_to_fire", om.fired[0] - start if om.fired.size() > 0 else -1)
+
+	# Moved to another parent by its own On Timer: it still fires once.
+	var oh: Dictionary = _make()
+	oh.clock.connect("timer_finished", func() -> void: oh.host.reparent(new_home))
+	oh.clock.start_timer(0.2)
+	await _skip(60)
+	_obs("out.reparent_inside_fired", oh.fired.size())
+	_obs("out.reparent_inside_running", oh.clock.running)
+
+	# Stopped while out: nothing fires, whether it was started in the tree or out of it.
+	var op: Dictionary = _make()
+	op.clock.start_timer(0.52)
+	await _skip(10)
+	root.remove_child(op.host)
+	op.clock.stop_timer()
+	_obs("out.stopped_remaining", _r(op.clock.remaining))
+	root.add_child(op.host)
+	await _skip(60)
+	_obs("out.stopped_fired", op.fired.size())
+	root.remove_child(op.host)
+	op.clock.start_timer(0.3)
+	op.clock.stop_timer()
+	root.add_child(op.host)
+	await _skip(60)
+	_obs("out.started_and_stopped_fired", op.fired.size())
+	_obs("out.started_and_stopped_remaining", _r(op.clock.remaining))
+
+	# Repeating, started out there: every beat after the first comes as always.
+	var orp: Dictionary = _make(true, 0.27)
+	await _skip(2)
+	root.remove_child(orp.host)
+	orp.clock.start_timer(0.27)
+	start = _frame
+	root.add_child(orp.host)
+	await _skip(70)
+	var ogaps: Array[int] = []
+	for i in orp.fired.size():
+		ogaps.append(orp.fired[i] - (start if i == 0 else orp.fired[i - 1]))
+	_obs("out.repeat_gaps", ogaps)
+	orp.clock.stop_timer()
+
+	# The physics option switched on out there counts on physics frames once it is back.
+	var oy: Dictionary = _make()
+	await _skip(2)
+	root.remove_child(oy.host)
+	oy.clock.start_timer(0.52)
+	oy.clock.run_on_physics = true
+	start = _frame
+	root.add_child(oy.host)
+	await _skip(45)
+	_obs("out.physics_fired", oy.fired.size())
+	_obs("out.physics_frames_to_fire", oy.fired[0] - start if oy.fired.size() > 0 else -1)
+
+	# Back in a paused tree it waits for the pause to end.
+	var oz: Dictionary = _make()
+	await _skip(2)
+	root.remove_child(oz.host)
+	oz.clock.start_timer(0.2)
+	paused = true
+	root.add_child(oz.host)
+	await _skip(40)
+	_obs("out.paused_fired", oz.fired.size())
+	paused = false
+	await _skip(40)
+	_obs("out.paused_fired_after_resume", oz.fired.size())
+
+	# Taken out before it was ever ready, then put back.
+	var early: Node = Node.new()
+	var early_clock: Node = (load(PACK) as GDScript).new()
+	var early_fired: Array[int] = [0]
+	early_clock.connect("timer_finished", func() -> void: early_fired[0] += 1)
+	early.add_child(early_clock)
+	early_clock.tree_entered.connect(func() -> void:
+		early_clock.start_timer(0.2)
+		root.remove_child.call_deferred(early), CONNECT_ONE_SHOT)
+	root.add_child(early)
+	await _skip(30)
+	_obs("out.before_ready_fired_while_out", early_fired[0])
+	root.add_child(early)
+	await _skip(30)
+	_obs("out.before_ready_fired", early_fired[0])
+
+	# A state loaded while out runs on from the time it came with.
+	var ol: Dictionary = _make()
+	await _skip(2)
+	root.remove_child(ol.host)
+	ol.clock.load_state({"remaining": 0.2, "running": true, "duration": 1.0, "repeating": false})
+	root.add_child(ol.host)
+	await _skip(30)
+	_obs("out.loaded_fired", ol.fired.size())
+
 	# Freed while running: nothing fires, nothing complains.
 	var f: Dictionary = _make()
 	f.clock.start_timer(0.2)
