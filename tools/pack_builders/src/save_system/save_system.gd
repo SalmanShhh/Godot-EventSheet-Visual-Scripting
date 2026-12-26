@@ -58,7 +58,7 @@ signal save_needs_upgrade(save_data: Dictionary, from_version: int)
 ## @ace_trigger
 ## @ace_name("On Save Is From A Newer Version")
 ## @ace_category("Save System")
-signal save_is_from_newer_version(slot_index: int, game_version: String, from_version: int)
+signal save_is_from_a_newer_version(slot_index: int, game_version: String, from_version: int)
 
 ## Fires when Load Game meets a file it cannot read - a wrong encryption key, a
 ## truncated write from an older build, a hand-edited JSON. The reason is a plain
@@ -245,8 +245,12 @@ func _newer_because(data: Dictionary) -> String:
 		return "its Save Version is %d, and this game's is %d" % [from_version, save_version]
 	return ""
 
+# Why the save at this path is left alone, or "" when it may be written. Once its file is gone,
+# whoever took it away, the next one is this game's own.
 func _left_alone_because(path: String) -> String:
-	return str(_newer_saves.get(path, "")) if FileAccess.file_exists(path) else ""
+	if not FileAccess.file_exists(path):
+		_newer_saves.erase(path)
+	return str(_newer_saves.get(path, ""))
 
 # Asked before every write to the active slot: a newer save whose load was stopped is not
 # written over until the game goes on with that slot.
@@ -895,14 +899,14 @@ func _run_save_game() -> void:
 # left alone while they answer, so none of them can write over it first. With nothing connected
 # the load goes on as it always did, and says so once in the Output panel.
 func _newer_save_may_load(path: String, data: Dictionary, reason: String) -> bool:
-	if save_is_from_newer_version.get_connections().is_empty():
+	if save_is_from_a_newer_version.get_connections().is_empty():
 		push_warning("Save System: slot %d holds a newer save and was loaded anyway (%s). On Save Is From A Newer Version lets a sheet stop the load." % [slot, reason])
 	else:
 		_newer_saves[path] = reason
 		var outer_answer: bool = _load_stopped
 		_load_stopped = false
 		_newer_questions += 1
-		save_is_from_newer_version.emit(slot, _newest_version(_last_saved_by), int(data.get(VERSION_KEY, 1)))
+		save_is_from_a_newer_version.emit(slot, _newest_version(_last_saved_by), int(data.get(VERSION_KEY, 1)))
 		_newer_questions -= 1
 		var stopped: bool = _load_stopped
 		_load_stopped = outer_answer
@@ -1072,7 +1076,7 @@ func slot_saved_time(slot_index: int) -> int:
 	_read_path(_slot_path(slot_index), format)
 	return int(_last_saved_by.get("time", 0))
 
-func slot_is_from_newer_version(slot_index: int) -> bool:
+func slot_is_from_a_newer_version(slot_index: int) -> bool:
 	return not _newer_because(_read_path(_slot_path(slot_index), format)).is_empty()
 
 func stop_this_load() -> void:

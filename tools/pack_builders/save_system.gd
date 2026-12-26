@@ -171,7 +171,7 @@ static func build() -> bool:
 	src.expression("slot_saved_time", "Slot Saved Time",
 		"When that slot was last saved, as a Unix time like Slot Modified Time (0 when the file has no record). It is stored in the save, so a copied or synced file keeps it. Feed it to Date Parts to write it out.",
 		[["slot_index", "int"]], TYPE_INT)
-	src.condition("slot_is_from_newer_version", "Slot Is From A Newer Version",
+	src.condition("slot_is_from_a_newer_version", "Slot Is From A Newer Version",
 		"Whether that slot was saved by a newer version of the game than this one: its game version is above this game's, or its Save Version is above this one's. Versions compare number by number (1.10.0 is newer than 1.9.0), and a slot with no record is not newer. Nothing is loaded - grey out the tile with it.",
 		[["slot_index", "int"]])
 	src.verb("stop_this_load", "Stop This Load",
@@ -255,7 +255,7 @@ static func build() -> bool:
 		"copy_slot": "copy slot [b]{from_slot}[/b] onto slot [b]{to_slot}[/b]",
 		"delay_autosave_by": "put the autosave off for [b]{seconds}[/b] more seconds",
 		"use_upgraded_save": "use [b]{save_data}[/b] as the save from here on",
-		"slot_is_from_newer_version": "slot [b]{slot_index}[/b] is from a newer version",
+		"slot_is_from_a_newer_version": "slot [b]{slot_index}[/b] is from a newer version",
 		"slot_is_readable": "slot [b]{slot_index}[/b] can be read",
 		"save_all_addons": "save every addon that saves itself",
 		"never_save_key": "never put [b]{key}[/b] in a save",

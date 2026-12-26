@@ -40,7 +40,7 @@ signal save_needs_upgrade(save_data: Dictionary, from_version: int)
 ## above this game's (Project Settings > Application > Config > Version), or its Save Version is
 ## above this one's. Nothing has been applied yet. Stop This Load leaves the save alone; without
 ## it the load goes on, and On Save Needs Upgrade follows if the file still needs it.
-signal save_is_from_newer_version(slot_index: int, game_version: String, from_version: int)
+signal save_is_from_a_newer_version(slot_index: int, game_version: String, from_version: int)
 # @ace_trigger
 # @ace_name("On Load Failed")
 # @ace_category("Save System")
@@ -689,8 +689,8 @@ func slot_saved_time(slot_index: int) -> int:
 # @ace_category("Save System")
 # @ace_description("Whether that slot was saved by a newer version of the game than this one: its game version is above this game's, or its Save Version is above this one's. Versions compare number by number (1.10.0 is newer than 1.9.0), and a slot with no record is not newer. Nothing is loaded - grey out the tile with it.")
 # @ace_display_template("slot [b]{slot_index}[/b] is from a newer version")
-# @ace_codegen_template("SaveSystem.slot_is_from_newer_version({slot_index})")
-func slot_is_from_newer_version(slot_index: int) -> bool:
+# @ace_codegen_template("SaveSystem.slot_is_from_a_newer_version({slot_index})")
+func slot_is_from_a_newer_version(slot_index: int) -> bool:
 	return not _newer_because(_read_path(_slot_path(slot_index), format)).is_empty()
 
 # @ace_action
@@ -1125,7 +1125,11 @@ func _newer_because(data: Dictionary) -> String:
 	return ""
 
 func _left_alone_because(path: String) -> String:
-	return str(_newer_saves.get(path, "")) if FileAccess.file_exists(path) else ""
+	# Why the save at this path is left alone, or "" when it may be written. Once its file is gone,
+	# whoever took it away, the next one is this game's own.
+	if not FileAccess.file_exists(path):
+		_newer_saves.erase(path)
+	return str(_newer_saves.get(path, ""))
 
 func _refuses_newer_save() -> bool:
 	# Asked before every write to the active slot: a newer save whose load was stopped is not
@@ -1714,14 +1718,14 @@ func _newer_save_may_load(path: String, data: Dictionary, reason: String) -> boo
 	# Asks the rows of On Save Is From A Newer Version whether the load goes on. The save is already
 	# left alone while they answer, so none of them can write over it first. With nothing connected
 	# the load goes on as it always did, and says so once in the Output panel.
-	if save_is_from_newer_version.get_connections().is_empty():
+	if save_is_from_a_newer_version.get_connections().is_empty():
 		push_warning("Save System: slot %d holds a newer save and was loaded anyway (%s). On Save Is From A Newer Version lets a sheet stop the load." % [slot, reason])
 	else:
 		_newer_saves[path] = reason
 		var outer_answer: bool = _load_stopped
 		_load_stopped = false
 		_newer_questions += 1
-		save_is_from_newer_version.emit(slot, _newest_version(_last_saved_by), int(data.get(VERSION_KEY, 1)))
+		save_is_from_a_newer_version.emit(slot, _newest_version(_last_saved_by), int(data.get(VERSION_KEY, 1)))
 		_newer_questions -= 1
 		var stopped: bool = _load_stopped
 		_load_stopped = outer_answer

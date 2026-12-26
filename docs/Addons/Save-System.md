@@ -689,6 +689,8 @@ On Button Pressed "Load anyway"
 
 After Stop This Load the newer save is safe: Save Game, the autosave, Save Value and the other writes to that slot are refused with **On Save Failed**, and **Safe To Save Now** is false. The game goes on with a load that is not stopped, **Start New Run**, **Delete Slot**, **Restore Slot From Backup** or a copy onto the slot. Any other slot saves as usual.
 
+A save can also be newer by its Save Version alone. `game_version` is then empty or no higher than this game's, so a message that names it fits only when it is above your own.
+
 ### Other use cases
 
 **Roguelike meta-progression.** Permanent unlocks - new characters, starting items, discovered recipes - are saved the moment a run ends and read back at the start of the next one, so death wipes the run but never the account.

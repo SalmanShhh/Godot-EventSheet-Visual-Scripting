@@ -98,7 +98,7 @@ A load menu needs no Load Game for any of this. Inside **For Each Saved Slot**, 
 
 If the player loads a newer save anyway, **On Save Is From A Newer Version** fires inside Load Game before anything is applied. **Stop This Load** in that event leaves the save alone: nothing is loaded, **On After Load** does not fire, and nothing writes over that slot until the game goes on with it (a load that is not stopped, Start New Run, Delete Slot, Restore Slot From Backup or a copy onto the slot). Run it in the event itself, before any wait. Without it the load goes on, and **On Save Needs Upgrade** comes next when the file has a lower Save Version. A game that does not use the trigger loads a newer save as it always did, with one warning in Output.
 
-One value saved from the main menu, such as the volume, makes this game the last one that wrote the file, but the slot still counts as newer until the game loads it or saves in full with Save Game. Saves made before the pack kept this record answer with an empty version and a time of 0, and are never newer by game version.
+One value saved from the main menu, such as the volume, makes this game the last one that wrote the file, but the slot still counts as newer until the game loads it or saves in full with Save Game. A higher Save Version stays in the file whoever saves it, so such a slot counts as newer until **Start New Run**, **Delete Slot** or an update of the game. Saves made before the pack kept this record answer with an empty version and a time of 0, and are never newer by game version.
 
 ### When a save goes wrong, out loud
 

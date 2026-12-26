@@ -26,6 +26,8 @@ static func run() -> bool:
 	ok = _stopping_a_load("config", "a pass") and ok
 	ok = _stopping_a_load("binary", "a pass") and ok
 	ok = _going_on() and ok
+	ok = _a_file_removed_from_outside() and ok
+	ok = _a_higher_save_version_stays() and ok
 	ok = _nothing_connected() and ok
 	ok = _both_triggers() and ok
 	ok = _a_value_saved_before_the_load() and ok
@@ -70,7 +72,7 @@ static func _what_a_write_records() -> bool:
 		system.copy_slot(0, 1)
 		ok = _check("%s: a copy keeps the record" % fmt, [system.slot_game_version(1), system.slot_saved_time(1)], ["1.5.0", system.slot_saved_time(0)]) and ok
 		_play_version("")
-		ok = _check("%s: a game with no version finds nothing newer" % fmt, system.slot_is_from_newer_version(0), false) and ok
+		ok = _check("%s: a game with no version finds nothing newer" % fmt, system.slot_is_from_a_newer_version(0), false) and ok
 		system.save_value("coins", 9)
 		ok = _check("%s: and records the time only" % fmt, [system.slot_game_version(0), system.slot_saved_time(0) >= before], ["", true]) and ok
 		system.slot = 1
@@ -129,13 +131,13 @@ static func _older_files() -> bool:
 	_write_text(system.slot_path(0), "[save]\n\ncoins=12\n__card={\n\"playtime\": 4.5\n}\n")
 	ok = _check("no record: no version", system.slot_game_version(0), "") and ok
 	ok = _check("no record: no time", system.slot_saved_time(0), 0) and ok
-	ok = _check("no record: not newer", system.slot_is_from_newer_version(0), false) and ok
-	ok = _check("no file: nothing, zero, false", [system.slot_game_version(5), system.slot_saved_time(5), system.slot_is_from_newer_version(5)], ["", 0, false]) and ok
+	ok = _check("no record: not newer", system.slot_is_from_a_newer_version(0), false) and ok
+	ok = _check("no file: nothing, zero, false", [system.slot_game_version(5), system.slot_saved_time(5), system.slot_is_from_a_newer_version(5)], ["", 0, false]) and ok
 	var log: Array = _listen(system, true)
 	system.load_game()
 	ok = _check("it loads without a question", log, ["loaded 0"]) and ok
 	_write_text(system.slot_path(0), "[save]\n\ncoins=12\n__saved_by={\"game_version\": \"next one\"}\n")
-	ok = _check("an odd version is shown and is not newer", [system.slot_game_version(0), system.slot_is_from_newer_version(0)], ["next one", false]) and ok
+	ok = _check("an odd version is shown and is not newer", [system.slot_game_version(0), system.slot_is_from_a_newer_version(0)], ["next one", false]) and ok
 	_cleanup(system)
 	return ok
 
@@ -152,7 +154,7 @@ static func _stopping_a_load(fmt: String, encryption_key: String) -> bool:
 	var backups: int = system.slot_backup_count(0)
 
 	_play_version("1.9.0")
-	ok = _check("%s: the slot is from a newer version" % label, system.slot_is_from_newer_version(0), true) and ok
+	ok = _check("%s: the slot is from a newer version" % label, system.slot_is_from_a_newer_version(0), true) and ok
 	var log: Array = _listen(system, true)
 	system.load_game()
 	ok = _check("%s: the load asks, and stops" % label, log, ["newer 0 1.10.0 1"]) and ok
@@ -207,7 +209,7 @@ static func _going_on() -> bool:
 		_play_version("2.0")
 		system.save_version = 2
 		var answer: Array = [true]
-		system.save_is_from_newer_version.connect(func(_slot: int, _version: String, _from: int) -> void:
+		system.save_is_from_a_newer_version.connect(func(_slot: int, _version: String, _from: int) -> void:
 			if answer[0]:
 				system.stop_this_load())
 		system.load_game()
@@ -228,7 +230,7 @@ static func _going_on() -> bool:
 		system.save_value("coins", 9)
 		ok = _check("%s: and a save lands" % act, [system.load_value("coins", -1), system.slot_game_version(0)], [9, "2.0"]) and ok
 		if act == "new run":
-			ok = _check("a new run is this game's from here on", system.slot_is_from_newer_version(0), false) and ok
+			ok = _check("a new run is this game's from here on", system.slot_is_from_a_newer_version(0), false) and ok
 		_cleanup(system)
 	return ok
 
@@ -246,7 +248,42 @@ static func _nothing_connected() -> bool:
 	ok = _check("the load goes on as it always did", log, ["loaded 0"]) and ok
 	ok = _check("saving stays safe", system.can_save_now(), true) and ok
 	system.save_value("coins", 8)
-	ok = _check("and the next save is this game's", [system.load_value("coins", -1), system.slot_game_version(0), system.slot_is_from_newer_version(0)], [8, "2.0", false]) and ok
+	ok = _check("and the next save is this game's", [system.load_value("coins", -1), system.slot_game_version(0), system.slot_is_from_a_newer_version(0)], [8, "2.0", false]) and ok
+	_cleanup(system)
+	return ok
+
+
+## A file taken away by something else than Delete Slot, such as a file row or the player's file manager.
+static func _a_file_removed_from_outside() -> bool:
+	var ok: bool = true
+	var system: Node = _system("removed")
+	_play_version("3.0")
+	system.save_value("coins", 7)
+	_play_version("2.0")
+	var log: Array = _listen(system, true)
+	system.load_game()
+	DirAccess.remove_absolute(system.slot_path(0))
+	log.clear()
+	system.save_value("coins", 1)
+	system.save_value("coins", 2)
+	ok = _check("a slot whose newer file is gone is written again and again", log, []) and ok
+	ok = _check("and holds the last value", [system.load_value("coins", -1), system.can_save_now()], [2, true]) and ok
+	_cleanup(system)
+	return ok
+
+
+## An ordinary write keeps the file's Save Version, so a load the game allowed is asked about again.
+static func _a_higher_save_version_stays() -> bool:
+	var ok: bool = true
+	var system: Node = _system("stays")
+	_play_version("2.0")
+	_write_text(system.slot_path(0), "[save]\n\ncoins=12\n__version=5\n")
+	var log: Array = _listen(system, false)
+	system.load_game()
+	system.save_game()
+	system.load_game()
+	ok = _check("the next load asks again", log, ["newer 0  5", "loaded 0", "newer 0 2.0 5", "loaded 0"]) and ok
+	ok = _check("and the slot is still newer", [system.slot_save_version(0), system.slot_is_from_a_newer_version(0)], [5, true]) and ok
 	_cleanup(system)
 	return ok
 
@@ -280,7 +317,7 @@ static func _both_triggers() -> bool:
 	var stamped_log: Array = _listen(stamped, true)
 	stamped.load_game()
 	ok = _check("a higher Save Version alone is newer", stamped_log, ["newer 0  5"]) and ok
-	ok = _check("and the load menu knows", stamped.slot_is_from_newer_version(0), true) and ok
+	ok = _check("and the load menu knows", stamped.slot_is_from_a_newer_version(0), true) and ok
 	stamped_log.clear()
 	stamped.save_value("coins", 1)
 	ok = _check("the refusal names the Save Versions", stamped_log, ["failed 0 slot 0 holds a newer save and was left alone (its Save Version is 5, and this game's is 2)."]) and ok
@@ -298,7 +335,7 @@ static func _a_value_saved_before_the_load() -> bool:
 	system.save_value("volume", 5)
 	system.save_value("volume", 6)
 	ok = _check("the last writer is recorded", system.slot_game_version(0), "2.0") and ok
-	ok = _check("the slot still counts as newer", system.slot_is_from_newer_version(0), true) and ok
+	ok = _check("the slot still counts as newer", system.slot_is_from_a_newer_version(0), true) and ok
 	var log: Array = _listen(system, true)
 	system.load_game()
 	ok = _check("and Load Game still asks", log, ["newer 0 3.0 1"]) and ok
@@ -306,9 +343,9 @@ static func _a_value_saved_before_the_load() -> bool:
 	system.load_game()
 	system.save_value("volume", 4)
 	_play_version("2.0")
-	ok = _check("the newer game's own save is newer as before", [system.slot_game_version(0), system.slot_is_from_newer_version(0)], ["3.0", true]) and ok
+	ok = _check("the newer game's own save is newer as before", [system.slot_game_version(0), system.slot_is_from_a_newer_version(0)], ["3.0", true]) and ok
 	_play_version("3.1")
-	ok = _check("and not to a game that has caught up", system.slot_is_from_newer_version(0), false) and ok
+	ok = _check("and not to a game that has caught up", system.slot_is_from_a_newer_version(0), false) and ok
 	_cleanup(system)
 	return ok
 
@@ -325,10 +362,10 @@ static func _answers_that_are_not_a_stop() -> bool:
 	system.save_failed.connect(func(index: int, _reason: String) -> void: log.append("refused %d" % index))
 	# A row that writes while the question is open cannot reach the newer file.
 	var write: Callable = func(_index: int, _version: String, _from: int) -> void: system.save_value("coins", 0)
-	system.save_is_from_newer_version.connect(write)
+	system.save_is_from_a_newer_version.connect(write)
 	system.load_game()
 	ok = _check("a stop from before the question does not count, and a write inside it is refused", log, ["refused 0", "loaded 0 with 7"]) and ok
-	system.save_is_from_newer_version.disconnect(write)
+	system.save_is_from_a_newer_version.disconnect(write)
 	# Stop, then load another slot from the same row: the first load stays stopped.
 	log.clear()
 	system.copy_slot(0, 1)
@@ -345,14 +382,14 @@ static func _answers_that_are_not_a_stop() -> bool:
 		system.stop_this_load()
 		system.slot = 1
 		system.load_game()
-	system.save_is_from_newer_version.connect(elsewhere)
+	system.save_is_from_a_newer_version.connect(elsewhere)
 	system.load_game()
 	ok = _check("another slot can be loaded from the answer", log, ["loaded 1 with 11"]) and ok
-	system.save_is_from_newer_version.disconnect(elsewhere)
+	system.save_is_from_a_newer_version.disconnect(elsewhere)
 	# Delete the slot without stopping: the load goes on with what is there now, which is nothing.
 	system.slot = 0
 	log.clear()
-	system.save_is_from_newer_version.connect(func(_index: int, _version: String, _from: int) -> void: system.delete_slot())
+	system.save_is_from_a_newer_version.connect(func(_index: int, _version: String, _from: int) -> void: system.delete_slot())
 	system.load_game()
 	ok = _check("a slot deleted in the answer loads as an empty one", log, ["loaded 0 with 0"]) and ok
 	_cleanup(system)
@@ -361,7 +398,7 @@ static func _answers_that_are_not_a_stop() -> bool:
 
 static func _listen(system: Node, stops: bool) -> Array:
 	var log: Array = []
-	system.save_is_from_newer_version.connect(func(index: int, game_version: String, from_version: int) -> void:
+	system.save_is_from_a_newer_version.connect(func(index: int, game_version: String, from_version: int) -> void:
 		log.append("newer %d %s %d" % [index, game_version, from_version])
 		if stops:
 			system.stop_this_load())

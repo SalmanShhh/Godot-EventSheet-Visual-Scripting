@@ -63,7 +63,7 @@ static func _emitted_code_pins() -> bool:
 	# in the block above shipped five headline triggers with nothing under their names - and the
 	# emission pins above could not see it, because the prose was still in the file.
 	var described: Dictionary = (EventSheetSemanticAnalyzer.new().parse_source_metadata(load(PACK)).get("signals", {}) as Dictionary)
-	for signal_name: String in ["autosave_due", "save_needs_upgrade", "save_is_from_newer_version", "load_failed", "save_failed", "new_run_started"]:
+	for signal_name: String in ["autosave_due", "save_needs_upgrade", "save_is_from_a_newer_version", "load_failed", "save_failed", "new_run_started"]:
 		var entry: Dictionary = described.get(signal_name, {})
 		ok = _check("the picker describes %s" % signal_name, str(entry.get("description", "")).begins_with("Fires "), true) and ok
 	return ok
