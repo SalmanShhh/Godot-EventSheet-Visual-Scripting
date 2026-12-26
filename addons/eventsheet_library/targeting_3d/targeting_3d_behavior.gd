@@ -105,6 +105,16 @@ func _camera() -> Camera3D:
 		return null
 	return host.get_viewport().get_camera_3d()
 # @ace_hidden
+## The nodes of a group that can be a target. A node freed with queue_free stays in its group until the
+## end of the frame, so one that is waiting to be deleted is left out here.
+func _targets_in(group: StringName) -> Array[Node3D]:
+	var targets: Array[Node3D] = []
+	for member: Node in _group_members(group):
+		var candidate: Node3D = member as Node3D
+		if candidate != null and candidate != host and not candidate.is_queued_for_deletion():
+			targets.append(candidate)
+	return targets
+# @ace_hidden
 ## The group members inside the cone and the reach, ordered left to right by their angle from the
 ## facing. That order is what makes Cycle Target predictable: the next target is the next one
 ## along, not whichever the tree happened to list second.
@@ -115,10 +125,7 @@ func _ring_of(group: StringName, cone_degrees: float, reach: float) -> Array[Nod
 	var half: float = deg_to_rad(cone_degrees) * 0.5
 	var facing: Vector3 = _facing().normalized()
 	var origin: Vector3 = _place_of(host).origin
-	for member: Node in _group_members(group):
-		var candidate: Node3D = member as Node3D
-		if candidate == null or candidate == host or not is_instance_valid(candidate):
-			continue
+	for candidate: Node3D in _targets_in(group):
 		var offset: Vector3 = _place_of(candidate).origin - origin
 		if offset.length() > reach or offset.is_zero_approx():
 			continue
@@ -152,10 +159,7 @@ func _nearest_under(aim: Vector3) -> Node3D:
 	var origin: Vector3 = _place_of(host).origin
 	var best: Node3D = null
 	var best_along: float = INF
-	for member: Node in _group_members(&""):
-		var candidate: Node3D = member as Node3D
-		if candidate == null or candidate == host or not is_instance_valid(candidate):
-			continue
+	for candidate: Node3D in _targets_in(&""):
 		var offset: Vector3 = _place_of(candidate).origin - origin
 		var along: float = offset.dot(ray)
 		if along <= 0.0 or along > lock_range or along >= best_along:
@@ -181,7 +185,7 @@ func _physics_process(_delta: float) -> void:
 	if _looking:
 		_look_around()
 	# With the check on drawn frames, the physics tick only answers for the wall.
-	if _holding and (process_callback == TargetingProcessCallback.PHYSICS or require_line_of_sight):
+	if _holding and (process_callback != TargetingProcessCallback.IDLE or require_line_of_sight):
 		_check_lock()
 
 # @ace_action
@@ -197,6 +201,7 @@ func lock_nearest(group: StringName, cone_degrees: float, max_range: float) -> v
 		_waiting_calls.append(lock_nearest.bind(group, cone_degrees, max_range))
 		_wait_for_tick()
 		return
+	_drop_if_dead()
 	var cone: float = cone_degrees if cone_degrees > 0.0 else lock_cone_degrees
 	var reach: float = max_range if max_range > 0.0 else lock_range
 	_ring = _ring_of(group, cone, reach)
@@ -216,8 +221,9 @@ func lock_nearest(group: StringName, cone_degrees: float, max_range: float) -> v
 # @ace_display_template("lock on to [i]{node}[/i]")
 # @ace_codegen_template("$Targeting3DBehavior.lock_on_to({node})")
 func lock_on_to(node: Node3D) -> void:
-	if node == null:
+	if node == null or node.is_queued_for_deletion():
 		return
+	_drop_if_dead()
 	_waiting_calls = []
 	var only: Array[Node3D] = [node]
 	_ring = only
@@ -239,6 +245,7 @@ func cycle_target() -> void:
 	if not _waiting_calls.is_empty():
 		_waiting_calls.append(cycle_target)
 		return
+	_drop_if_dead()
 	var living: Array[Node3D] = []
 	for candidate: Node3D in _ring:
 		if is_instance_valid(candidate) and not candidate.is_queued_for_deletion():
@@ -448,10 +455,7 @@ func _look_around() -> void:
 	if host == null:
 		return
 	var origin: Vector3 = _place_of(host).origin
-	for member: Node in _group_members(&""):
-		var candidate: Node3D = member as Node3D
-		if candidate == null or candidate == host:
-			continue
+	for candidate: Node3D in _targets_in(&""):
 		var place: Vector3 = _place_of(candidate).origin
 		if origin.distance_to(place) <= lock_range and _view_is_clear(origin, place):
 			_in_view.append(candidate)
@@ -506,14 +510,20 @@ func _tick_while_needed() -> void:
 	set_physics_process(_looking or (_holding and (not on_frames or _physics_has_own_thread())))
 
 # @ace_hidden
+## Ends the held lock when its target died, and says whether it did. Every row that takes a target asks
+## this first, so a death is said even when that row meets it ahead of the lock's own check.
+func _drop_if_dead() -> bool:
+	if not _holding or (is_instance_valid(_target) and not _target.is_queued_for_deletion()):
+		return false
+	_drop(&"died")
+	return true
+
+# @ace_hidden
 ## Ends the held lock when its target died, left the reach or went behind a wall.
 func _check_lock() -> void:
 	# A freed target is lost the frame it dies, which is why this check comes before every other
 	# one: reading a position off a freed node is the crash this row exists to prevent.
-	if not is_instance_valid(_target) or _target.is_queued_for_deletion():
-		_drop(&"died")
-		return
-	if host == null:
+	if _drop_if_dead() or host == null:
 		return
 	if _place_of(host).origin.distance_to(_place_of(_target).origin) > _held_reach:
 		_drop(&"out_of_range")

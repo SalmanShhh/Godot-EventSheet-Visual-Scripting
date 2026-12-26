@@ -31,6 +31,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - Targeting and Targeting 3D have **Process Callback** in the Inspector: Physics checks a held lock on the physics tick, as before, and Idle checks it on every drawn frame, for targets moved in On Process or by a Tween. It can be changed while the game runs.
 
+### Fixed: Targeting no longer locks a target that is being deleted
+
+- An enemy freed with Queue Free is still in its group until the end of the frame, so a Lock On To Nearest under **On Target Lost** took the dying one again, and one death was announced two or three times. A target waiting to be deleted is now stepped over by Lock On To Nearest, Lock On To, Cycle Target, Snap On Aim Down Sights, Assisted Aim and Magnetism, in Targeting and in Targeting 3D. One that is put away in a pool counts as before.
+- A search on every frame could take the next target before the death of the held one was noticed, and **On Target Lost** never fired. It fires once now, before the next **On Target Locked**.
+
 ### Changed: icons instead of words under a Juice Player's list and at the end of the toolbar
 
 - The buttons under a Juice Player's list are one row of flat icons, as Godot draws them in its own panels: **Play**, **Stop**, **Skip**, **Repeat the preview**, then **Debug view**, then **Save as file**, **Load from file** and **Find what plays this**. Repeat and Debug view stay lit while they are on. **Restore** is gone, here and on the event sheet toolbar, because **Stop** does the same: it stops the preview and puts everything back as it was. **Try at strength** keeps its name beside its number.
