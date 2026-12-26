@@ -74,9 +74,16 @@ jump height, wall jump - all the juice).
    event: **On Physics Process** with the condition **On Action Just Pressed** (`ui_accept`) → the pack's **Jump**
    action. **Save** - the sheet *is* the `.gd`; set it as the body's script.
 
-Want it from the ground up instead of the pack? Three events, all **On Physics Process** (the step a moving
-body belongs in): set horizontal velocity from input; *Is on floor* + *jump pressed* → set `velocity.y`;
-then Move And Slide.
+Want it from the ground up instead of the pack? Leave the pack off, make a sheet for the same body as in
+step 4, and add four events, all **On Physics Process** (the step a moving body belongs in), in the order of
+Godot's own `CharacterBody2D` template:
+
+1. **Fall:** condition **Is On Floor**, then right-click it ▸ **Invert Condition** → **Add To Velocity**, Amount
+   `get_gravity() * delta`. This is what brings a jump back down.
+2. **Jump:** conditions **Is On Floor** and **On Action Just Pressed** (`ui_accept`) → **Set Velocity Y** to
+   `-400.0`. Up is negative.
+3. **Run:** **Set Velocity X** to `Input.get_axis("ui_left", "ui_right") * 300.0`.
+4. **Move:** **Move And Slide**, once and last, because it moves the body by the velocity the others set.
 
 ---
 

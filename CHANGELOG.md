@@ -692,7 +692,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Fixed: the Recipes platformer ran at double speed
 
-- The Platformer pack moves its body itself, so "Hello, Jump" no longer adds Move And Slide on top of it: the pack needs no sheet to walk, and one event calls Jump. The from-the-ground-up version moves on the physics step.
+- The Platformer pack moves its body itself, so "Hello, Jump" no longer adds Move And Slide on top of it: the pack needs no sheet to walk, and one event calls Jump. The version from the ground up is now four events on the physics step, in the order of Godot's own CharacterBody2D template. Gravity is one of them, so its jump lands.
 
 ### Fixed: scaled and oblong tiles
 
