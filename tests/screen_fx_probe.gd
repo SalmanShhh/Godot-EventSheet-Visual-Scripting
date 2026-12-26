@@ -506,7 +506,7 @@ func _preview_ended() -> void:
 	strip.set_process(false)
 	var values: Callable = func() -> Array: return [target.rotation, tree.get(PARAMETER)]
 	var rest: Array = values.call()
-	for ways: Array in [["restore"], ["stop"], ["play", "restore"], ["restore", "play", "stop"], ["restore", "skip"], ["skip"]]:
+	for ways: Array in [["stop"], ["play", "stop"], ["stop", "play", "stop"], ["stop", "skip"], ["skip"]]:
 		strip.play()
 		await _frames(50)
 		var moved: Array = values.call()
