@@ -1253,7 +1253,8 @@ func hitstop(freeze_duration: float, freeze_scale: float) -> void:
 		return
 	_hitstop_active = true
 	_hitstop_prev_scale = Engine.time_scale
-	if _slowmo_tween != null and is_instance_valid(_slowmo_tween) and _slowmo_tween.is_running():
+	var slowmo_held: bool = _slowmo_tween != null and _slowmo_tween.is_running()
+	if slowmo_held:
 		_slowmo_tween.pause()
 	Engine.time_scale = maxf(freeze_scale, 0.0)
 	await get_tree().create_timer(maxf(freeze_duration, 0.0), true, false, true).timeout
@@ -1261,7 +1262,8 @@ func hitstop(freeze_duration: float, freeze_scale: float) -> void:
 		return
 	_hitstop_active = false
 	Engine.time_scale = _hitstop_prev_scale
-	if _slowmo_tween != null and is_instance_valid(_slowmo_tween):
+	# Only a slowmo this freeze paused is let go on: Godot reports an error when a finished tween is played.
+	if slowmo_held and _slowmo_tween != null and _slowmo_tween.is_valid():
 		_slowmo_tween.play()
 	hitstop_finished.emit()
 

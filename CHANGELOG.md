@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a Hitstop after a Slowmo has ended no longer prints an error
+
+- The Juice behaviour, and the time steps of a Juice 3D moment, resumed the last slowmo after every freeze, also one that was already over, and Godot printed "Tween invalid". A freeze now resumes only a slowmo it paused itself.
+
 ### Changed: the first press on the EventSheet tab no longer loads the Manual
 
 - The first sheet shown in an editor session loaded all of the Manual's scripts to suggest one page to read next. The suggestion now comes from a small list of page titles and headings. Same suggestion, same sheet, and the frame the rows appear in went from about 5.1 s to 3.5 s, the whole press from 21.9 s to 20.4 s on the boomer level.
