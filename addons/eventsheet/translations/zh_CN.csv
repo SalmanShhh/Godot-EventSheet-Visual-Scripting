@@ -12578,3 +12578,20 @@ Nothing added: that cannot be done to %s. Use Add action to pick a row for it.,�
 "Nothing added: the row found has no field for ""%s"". Use Add action to pick another.",未添加任何内容：找到的行没有可填写“%s”的字段。请使用“添加动作”选择另一行。
 "Nothing added: %s needs a node called %s, and the scene has none. Use Add action to fill it in.",未添加任何内容：%s 需要名为 %s 的节点，而场景中没有。请使用“添加动作”填写。
 Moment File,时刻文件
+"The file as the GDScript it is, byte for byte.",该文件原本的 GDScript，逐字节一致。
+"The events and the lines they write, side by side.",事件和它们写出的代码行并排显示。
+"Rests the toolbar: Menu, Save, Undo, Redo, play and Quick add.",将工具栏收起，只留菜单、保存、撤销、重做、播放和快速添加。
+Shows every button of the toolbar.,显示工具栏的所有按钮。
+Press the Both button above the sheet and find the line your action just added.,按事件表上方的“两者”按钮，找到你的动作刚添加的那一行。
+Plays the list here in the editor.,在编辑器中播放此列表。
+Ends the preview and puts back what it moved.,结束预览，并把它移动过的内容放回原处。
+Jumps to the last moment of the list.,跳到列表的最后一刻。
+Puts everything back as it was before the preview.,将一切恢复到预览之前的样子。
+Plays it again and again while you tune; the game's own loop is the Loop tick on the node.,在你调整时反复播放；游戏自身的循环是节点上的 Loop 勾选项。
+Debug view,调试视图
+"Shows when each card plays, and what the editor does with it.",显示每张卡片何时播放，以及编辑器如何处理它。
+Save as file,保存为文件
+Writes these cards to a file other Juice Players can play.,将这些卡片写入其他 Juice Player 也能播放的文件。
+Load from file,从文件加载
+Plays the cards of a file in place of this list.,播放某个文件中的卡片来代替此列表。
+Lists the event sheets that play this Juice Player.,列出播放此 Juice Player 的事件表。

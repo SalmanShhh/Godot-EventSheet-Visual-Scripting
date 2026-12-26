@@ -26,6 +26,8 @@ const LINT_PATH := "res://addons/eventsheet/ace/gdscript_lint.gd"
 var _dock: Control = null
 ## The Sheet | Code | Side by side switch, once a behaviour or a global has been shown.
 var _view_switch: EventSheetPopupUI.ViewSwitch = null
+## What draws a toolbar button as an icon. By path, so the first open does not compile it.
+const ICON_FACES_PATH: String = "res://addons/eventsheet/editor/dock/icon_faces.gd"
 
 
 func init(dock: Control) -> void:
@@ -385,9 +387,9 @@ static func view_switch_words() -> Dictionary:
 		EventSheetPopupUI.ViewSwitch.SHEET: [EventSheetL10n.translate("Events"),
 			EventSheetL10n.translate("The file read as events.")],
 		EventSheetPopupUI.ViewSwitch.CODE: [EventSheetL10n.translate("Code"),
-			EventSheetL10n.translate("The file as the GDScript it is, byte for byte. Click a line to select the row that writes it.")],
+			EventSheetL10n.translate("The file as the GDScript it is, byte for byte.")],
 		EventSheetPopupUI.ViewSwitch.BOTH: [EventSheetL10n.translate("Both"),
-			EventSheetL10n.translate("The events and the lines they write, side by side. Selecting either highlights the other.")],
+			EventSheetL10n.translate("The events and the lines they write, side by side.")],
 	}
 
 
@@ -407,6 +409,7 @@ func refresh_view_switch() -> void:
 		_view_switch.name = "EventSheetViewSwitch"
 		_view_switch.view_chosen.connect(set_sheet_view)
 		holder.add_child(_view_switch)
+		face_view_switch()
 		# One of the controls the strip rests with, in either layout: the switch is the reading door.
 		if _dock._menu_bar != null and not _dock._menu_bar._resting_controls.has(_view_switch):
 			_dock._menu_bar._resting_controls.append(_view_switch)
@@ -416,6 +419,12 @@ func refresh_view_switch() -> void:
 		set_sheet_view(EventSheetPopupUI.ViewSwitch.SHEET)
 		return
 	_view_switch.choose(current_sheet_view(), false)
+
+
+## The switch as three icons, or as words while the strip is laid out as words.
+func face_view_switch() -> void:
+	if _view_switch != null:
+		load(ICON_FACES_PATH).call("wear_switch", _view_switch, view_switch_words(), _dock._menu_bar != null and _dock._menu_bar.text_labels())
 
 
 ## Which of the three the dock shows now.

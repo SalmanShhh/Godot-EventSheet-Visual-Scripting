@@ -317,7 +317,8 @@ writes nothing until you change a number, so a card you never open stores nothin
 hold up that card only; to make everything under a card wait, put a Pause card above them. While the game
 runs, the values the play is writing back are shown greyed, through Godot's own remote Inspector.
 
-The strip of buttons sits under the cards. **Play** samples the list in the editor and applies it to
+The strip of icon buttons sits under the cards; rest the pointer on one to read its name. The **Play** button
+samples the list in the editor and applies it to
 the object, and **Stop** and **Restore** put the object back the way they found it. What it moves is
 written down before it starts (the object's position, rotation, scale and colour, and every property a
 Tween Property card names) and put back on Stop, on Restore, at the end of each pass and when the
@@ -332,7 +333,7 @@ late, and writes one line under it per card: played, shown as time, or not shown
 
 To hear or see one card, press the play mark on its head; it plays alone on the real object (whether
 or not its box is ticked) and turns into a stop mark while it sounds. The menu of an open card adds
-**Play from here**, which plays that card and everything under it. **Repeat** plays the list again each
+**Play from here**, which plays that card and everything under it. **Repeat the preview**, on the strip, is a toggle that plays the list again each
 time it ends and reads the list as it is then, so a number you change while it repeats is the number the
 next pass uses. **Try at strength** plays at any strength; it is the same number the toolbar's "at" box
 sets, and neither is saved on the player.
@@ -346,7 +347,7 @@ setting, including sounds, timing words, loops, signals and the cards that reach
 moment file holds only the ten moment words; a Juice list holds everything.
 
 1. In the FileSystem dock, right-click, choose **Create New > Resource** and pick **JuiceList**, or
-   press **Save as file** under a Juice Player's list. The second one writes the player's list out as
+   press the **Save as file** button under a Juice Player's list. The second one writes the player's list out as
    a Juice list with every card in it.
 2. Double-click the file. Its Inspector is the same card editor a Juice Player has: add cards, drag
    them into order, open one to tune it, tick it off. A file has nothing to play on by itself, so it

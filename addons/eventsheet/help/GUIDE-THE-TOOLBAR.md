@@ -59,8 +59,9 @@ that used it keeps running it: the new `.tres` writes a script of its own (`name
 nothing uses until you attach it. The status line says so and names that script. If the save fails the
 sheet stays linked to its `.gd`, and the line gives the file and Godot's reason.
 
-After the chevron, once a sheet is open, comes the **Events | Code | Both** switch: the rows, the GDScript
-the file is, or both side by side. It is offered for every open sheet and is not part of the seven.
+After the chevron, once a sheet is open, come the **Events**, **Code** and **Both** buttons, three icons of which one is
+always on: the rows, the GDScript the file is, or both side by side. Rest the pointer on one to read its name. They
+are offered for every open sheet and are not part of the seven.
 
 ![The resting strip drawn with the editor's own icons: the Menu, the Save / Undo / Redo icons, the play button, Quick add, the chevron and the Events, Code and Both buttons.](images/resting-toolbar-icons.png)
 
@@ -208,7 +209,7 @@ migrate, so nothing was.
 (the same Menu, under its first group's name), **Save**, the Undo and Redo arrows, **Add Event** as
 the one filled button, **Add Condition** and **Add Action** as plain words, the Quick add field
 moved to the right edge to be the strip's **Find** (it still adds a row on Enter), and a
-**Sentences** menu beside it. The play button rests on the full strip in this layout - the chevron
+**Sentences** menu beside it. The **Events**, **Code** and **Both** buttons read as words here too. The play button rests on the full strip in this layout - the chevron
 shows it - and Godot's own play bar keeps F5 and F6.
 
 **Sentences** holds two choices that already exist elsewhere: how a variable row reads (the

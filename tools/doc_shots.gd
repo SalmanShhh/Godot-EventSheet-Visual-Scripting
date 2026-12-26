@@ -214,17 +214,25 @@ func _take(shot: Dictionary) -> void:
 func _show_events() -> void:
 	for node: Node in _all_of("Button", EventSheets._dock):
 		var button: Button = node as Button
-		if button.is_visible_in_tree() and button.text.strip_edges() == "Events" and button.toggle_mode and not button.button_pressed:
+		if button.is_visible_in_tree() and _name_of(button) == "Events" and button.toggle_mode and not button.button_pressed:
 			var rect: Rect2 = button.get_global_rect()
 			await _click_at(rect.position + rect.size * 0.5, MOUSE_BUTTON_LEFT)
 
 
-## The strip at rest (a chevron reading "»"): the plugin remembers an expanded strip in the project's
+## What a button is called: its word, or the name it says when it wears an icon.
+func _name_of(control: Control) -> String:
+	var word: String = str(control.get("text")).strip_edges() if "text" in control else ""
+	return control.accessibility_name if word.is_empty() else word
+
+
+## The strip at rest (its chevron pointing outward): the plugin remembers an expanded strip in the project's
 ## editor metadata, so an earlier picture must not leave it open for the next.
 func _rest_toolbar() -> void:
+	if not EventSheets._dock._menu_bar.full_toolbar():
+		return
 	for node: Node in _all_of("Button", EventSheets._dock):
 		var button: Button = node as Button
-		if button.is_visible_in_tree() and button.text.strip_edges() == "«":
+		if button.is_visible_in_tree() and _name_of(button) == "Full toolbar":
 			var rect: Rect2 = button.get_global_rect()
 			await _click_at(rect.position + rect.size * 0.5, MOUSE_BUTTON_LEFT)
 			return
@@ -1080,7 +1088,7 @@ func _click_control(class_name_: String, text: String) -> bool:
 		var control: Control = node as Control
 		if not control.is_visible_in_tree():
 			continue
-		if text != "" and str(control.get("text")).strip_edges() != text:
+		if text != "" and _name_of(control) != text:
 			continue
 		var rect: Rect2 = control.get_global_rect()
 		await _click_at(rect.position + rect.size * 0.5, MOUSE_BUTTON_LEFT)

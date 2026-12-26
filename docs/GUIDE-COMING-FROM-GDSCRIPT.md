@@ -108,7 +108,7 @@ undo step.
 
 ## Editing an event in the GDScript panel
 
-Open **View ▸ GDScript Panel** (or the **Both** switch above the sheet) and select an event (a sub-event too). The lines it
+Open **View ▸ GDScript Panel** (or the **Both** button above the sheet) and select an event (a sub-event too). The lines it
 writes are highlighted and become editable; the rest of the file stays read only, and a
 change outside the highlighted lines is put back. **Ctrl+Enter**, or clicking away, reads your lines back the
 way a `.gd` file is read and replaces the event's rows with what they now say, as one undo step. A line that

@@ -71,22 +71,15 @@ static func label_pins() -> bool:
 	return ok
 
 
-## The two lines of the strip that read alike on the node: the preview's tick says it repeats the PREVIEW, and
+## The two words of the strip that read alike on the node: the preview's toggle says it repeats the PREVIEW, and
 ## the head says its time is one pass. The node's own loop is a different thing and the tooltip says which.
 static func strip_words_pins() -> bool:
 	var strip: VBoxContainer = STRIP.new()
-	var ticks: Array = strip.find_children("*", "CheckBox", true, false)
-	var words: PackedStringArray = PackedStringArray()
-	for tick: Node in ticks:
-		words.append((tick as CheckBox).text)
-	var labels: PackedStringArray = PackedStringArray()
-	for label: Node in strip.find_children("*", "Label", true, false):
-		labels.append((label as Label).text)
+	var repeat: Button = strip._repeat_button
 	var head: Label = strip._head
-	var tip: String = ((ticks[0] as CheckBox).tooltip_text) if not ticks.is_empty() else ""
+	var tip: String = repeat.tooltip_text
 	var rows: Array = [
-		["the preview's tick says it repeats the preview", words, PackedStringArray(["Repeat the preview"])],
-		["under the label Preview, not the node's Loop", labels.has("Preview") and not labels.has("Repeat"), true],
+		["the preview's toggle says it repeats the preview", [repeat.accessibility_name, repeat.toggle_mode], ["Repeat the preview", true]],
 		["its tooltip names the Loop tick as the game's own loop", tip.contains("Loop tick on the node"), true],
 		["the head line explains its number in a tooltip", head.tooltip_text.begins_with("How long one pass of the list takes"), true],
 		["and the number is one pass, not a sum of the cards", head.tooltip_text.contains("start together, so their times do not add up"), true],

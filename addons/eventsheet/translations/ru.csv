@@ -12578,3 +12578,20 @@ Nothing added: that cannot be done to %s. Use Add action to pick a row for it.,�
 "Nothing added: the row found has no field for ""%s"". Use Add action to pick another.",Ничего не добавлено: у найденной строки нет поля для «%s». Выберите другую через «Добавить действие».
 "Nothing added: %s needs a node called %s, and the scene has none. Use Add action to fill it in.","Ничего не добавлено: для %s нужен узел с именем %s, а в сцене его нет. Заполните поле через «Добавить действие»."
 Moment File,Файл момента
+"The file as the GDScript it is, byte for byte.","Файл как GDScript, которым он является, байт в байт."
+"The events and the lines they write, side by side.","События и строки, которые они пишут, рядом."
+"Rests the toolbar: Menu, Save, Undo, Redo, play and Quick add.","Сворачивает панель до меню, сохранения, отмены, повтора, запуска и быстрого добавления."
+Shows every button of the toolbar.,Показывает все кнопки панели инструментов.
+Press the Both button above the sheet and find the line your action just added.,"Нажмите кнопку «Оба» над листом и найдите строку, которую только что добавило ваше действие."
+Plays the list here in the editor.,"Проигрывает список здесь, в редакторе."
+Ends the preview and puts back what it moved.,"Завершает предпросмотр и возвращает на место то, что он сдвинул."
+Jumps to the last moment of the list.,Переходит к последнему моменту списка.
+Puts everything back as it was before the preview.,Возвращает всё как было до предпросмотра.
+Plays it again and again while you tune; the game's own loop is the Loop tick on the node.,"Проигрывает снова и снова, пока вы настраиваете; повтор в самой игре - это флажок Loop на узле."
+Debug view,Отладочный вид
+"Shows when each card plays, and what the editor does with it.","Показывает, когда играет каждая карточка и что с ней делает редактор."
+Save as file,Сохранить в файл
+Writes these cards to a file other Juice Players can play.,"Записывает эти карточки в файл, который могут проигрывать другие Juice Player."
+Load from file,Загрузить из файла
+Plays the cards of a file in place of this list.,Проигрывает карточки из файла вместо этого списка.
+Lists the event sheets that play this Juice Player.,"Перечисляет листы событий, которые запускают этот Juice Player."

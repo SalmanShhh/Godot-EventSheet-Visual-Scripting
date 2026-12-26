@@ -4,6 +4,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: icons instead of words under a Juice Player's list and at the end of the toolbar
+
+- The buttons under a Juice Player's list are one row of flat icons, as Godot draws them in its own panels: **Play**, **Stop**, **Skip**, **Restore**, **Repeat the preview**, then **Debug view**, then **Save as file**, **Load from file** and **Find what plays this**. Repeat and Debug view stay lit while they are on. **Try at strength** keeps its name beside its number.
+- The toolbar's **Events**, **Code** and **Both** are three icons with the chosen one lit, and the chevron is an icon too. **View > Text labels** still shows them as words.
+- Rest the pointer on any of them to read its name and what it does. Tab still reaches each one, and a theme without an icon shows the word.
+- Fixed: after Ctrl+Z a Juice Player's list kept showing cards the player no longer had, over a line that said "0 juice cards". The list now follows undo and redo. With a file in the Moment File slot, that line names the file whose cards it counts.
+
 ### Fixed: a Hitstop after a Slowmo has ended no longer prints an error
 
 - The Juice behaviour, and the time steps of a Juice 3D moment, resumed the last slowmo after every freeze, also one that was already over, and Godot printed "Tween invalid". A freeze now resumes only a slowmo it paused itself.

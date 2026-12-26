@@ -12578,3 +12578,20 @@ Nothing added: that cannot be done to %s. Use Add action to pick a row for it.,�
 "Nothing added: the row found has no field for ""%s"". Use Add action to pick another.","아무것도 추가하지 않았습니다. 찾은 행에는 ""%s""을(를) 넣을 칸이 없습니다. 액션 추가에서 다른 행을 고르세요."
 "Nothing added: %s needs a node called %s, and the scene has none. Use Add action to fill it in.",아무것도 추가하지 않았습니다. %s에는 %s(이)라는 노드가 필요하지만 씬에 없습니다. 액션 추가에서 채워 주세요.
 Moment File,모멘트 파일
+"The file as the GDScript it is, byte for byte.","파일을 있는 그대로의 GDScript로, 바이트 단위로 똑같이 보여 줍니다."
+"The events and the lines they write, side by side.",이벤트와 그 이벤트가 쓰는 줄을 나란히 보여 줍니다.
+"Rests the toolbar: Menu, Save, Undo, Redo, play and Quick add.","도구 모음을 메뉴, 저장, 실행 취소, 다시 실행, 재생, 빠른 추가만 남기고 접습니다."
+Shows every button of the toolbar.,도구 모음의 모든 버튼을 보여 줍니다.
+Press the Both button above the sheet and find the line your action just added.,"시트 위의 둘 다 버튼을 누르고, 방금 액션이 추가한 줄을 찾아보세요."
+Plays the list here in the editor.,목록을 여기 에디터에서 재생합니다.
+Ends the preview and puts back what it moved.,미리보기를 끝내고 움직인 것을 되돌립니다.
+Jumps to the last moment of the list.,목록의 마지막 순간으로 건너뜁니다.
+Puts everything back as it was before the preview.,모든 것을 미리보기 전 상태로 되돌립니다.
+Plays it again and again while you tune; the game's own loop is the Loop tick on the node.,조정하는 동안 계속 반복해서 재생합니다. 게임 자체의 반복은 노드의 Loop 체크입니다.
+Debug view,디버그 보기
+"Shows when each card plays, and what the editor does with it.","각 카드가 언제 재생되는지, 에디터가 그것으로 무엇을 하는지 보여 줍니다."
+Save as file,파일로 저장
+Writes these cards to a file other Juice Players can play.,이 카드들을 다른 Juice Player도 재생할 수 있는 파일로 저장합니다.
+Load from file,파일에서 불러오기
+Plays the cards of a file in place of this list.,이 목록 대신 파일의 카드를 재생합니다.
+Lists the event sheets that play this Juice Player.,이 Juice Player를 재생하는 이벤트 시트를 나열합니다.

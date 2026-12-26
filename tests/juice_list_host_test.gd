@@ -200,9 +200,9 @@ static func _the_strip_without_a_host_says_how_to_get_one() -> bool:
 	var own: VBoxContainer = STRIP.new((scene["players"] as Array)[0])
 	var own_note: Label = own.get("_no_host_note")
 	var answer: bool = SUPPORT.pins("juice list host strip", [
-		["the four playing doors are there to be shown", doors.size(), 4],
-		["with no player: the line is shown, the doors and the try rows are not", shown_without, [true, false, false, false, false, false]],
-		["with a player: the line is gone and the doors are back", shown_with, [false, true, true, true, true, true]],
+		["the four playing doors and Repeat are there to be shown", doors.size(), 5],
+		["with no player: the line is shown, the doors and the try rows are not", shown_without, [true, false, false, false, false, false, false]],
+		["with a player: the line is gone and the doors are back", shown_with, [false, true, true, true, true, true, true]],
 		["a player's own strip never shows the line", own_note.visible, false],
 		["the line says what to do", note.text.contains("Moment File slot"), true],
 	])

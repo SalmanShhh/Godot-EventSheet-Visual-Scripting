@@ -12578,3 +12578,20 @@ Nothing added: that cannot be done to %s. Use Add action to pick a row for it.,N
 "Nothing added: the row found has no field for ""%s"". Use Add action to pick another.",Nichts hinzugefügt: Die gefundene Zeile hat kein Feld für „%s“. Wähle über Aktion hinzufügen eine andere.
 "Nothing added: %s needs a node called %s, and the scene has none. Use Add action to fill it in.","Nichts hinzugefügt: %s braucht einen Node namens %s, und die Szene hat keinen. Fülle ihn über Aktion hinzufügen aus."
 Moment File,Momentdatei
+"The file as the GDScript it is, byte for byte.","Die Datei als das GDScript, das sie ist, Byte für Byte."
+"The events and the lines they write, side by side.","Die Ereignisse und die Zeilen, die sie schreiben, nebeneinander."
+"Rests the toolbar: Menu, Save, Undo, Redo, play and Quick add.","Verkleinert die Werkzeugleiste auf Menü, Speichern, Rückgängig, Wiederholen, Abspielen und Schnell hinzufügen."
+Shows every button of the toolbar.,Zeigt jede Schaltfläche der Werkzeugleiste.
+Press the Both button above the sheet and find the line your action just added.,"Drücke die Schaltfläche Beides über dem Blatt und finde die Zeile, die deine Aktion gerade hinzugefügt hat."
+Plays the list here in the editor.,Spielt die Liste hier im Editor ab.
+Ends the preview and puts back what it moved.,"Beendet die Vorschau und stellt zurück, was sie bewegt hat."
+Jumps to the last moment of the list.,Springt zum letzten Moment der Liste.
+Puts everything back as it was before the preview.,"Stellt alles wieder so her, wie es vor der Vorschau war."
+Plays it again and again while you tune; the game's own loop is the Loop tick on the node.,"Spielt sie immer wieder ab, während du abstimmst; die Schleife des Spiels ist das Häkchen Loop am Node."
+Debug view,Debug-Ansicht
+"Shows when each card plays, and what the editor does with it.","Zeigt, wann jede Karte spielt und was der Editor damit macht."
+Save as file,Als Datei speichern
+Writes these cards to a file other Juice Players can play.,"Schreibt diese Karten in eine Datei, die andere Juice Player abspielen können."
+Load from file,Aus Datei laden
+Plays the cards of a file in place of this list.,Spielt die Karten einer Datei anstelle dieser Liste.
+Lists the event sheets that play this Juice Player.,"Listet die Ereignisblätter auf, die diesen Juice Player abspielen."

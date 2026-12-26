@@ -12578,3 +12578,20 @@ Nothing added: that cannot be done to %s. Use Add action to pick a row for it.,N
 "Nothing added: the row found has no field for ""%s"". Use Add action to pick another.",Non è stato aggiunto nulla: la riga trovata non ha un campo per «%s». Usa Aggiungi azione per sceglierne un'altra.
 "Nothing added: %s needs a node called %s, and the scene has none. Use Add action to fill it in.",Non è stato aggiunto nulla: %s richiede un nodo chiamato %s e la scena non ne ha. Usa Aggiungi azione per compilarlo.
 Moment File,File momento
+"The file as the GDScript it is, byte for byte.","Il file come il GDScript che è, byte per byte."
+"The events and the lines they write, side by side.","Gli eventi e le righe che scrivono, uno accanto all'altro."
+"Rests the toolbar: Menu, Save, Undo, Redo, play and Quick add.","Riduce la barra a Menu, Salva, Annulla, Ripeti, riproduzione e Aggiunta rapida."
+Shows every button of the toolbar.,Mostra tutti i pulsanti della barra degli strumenti.
+Press the Both button above the sheet and find the line your action just added.,Premi il pulsante Entrambi sopra il foglio e trova la riga che la tua azione ha appena aggiunto.
+Plays the list here in the editor.,"Riproduce la lista qui, nell'editor."
+Ends the preview and puts back what it moved.,Termina l'anteprima e rimette a posto ciò che ha mosso.
+Jumps to the last moment of the list.,Salta all'ultimo istante della lista.
+Puts everything back as it was before the preview.,Riporta tutto com'era prima dell'anteprima.
+Plays it again and again while you tune; the game's own loop is the Loop tick on the node.,La riproduce più volte mentre regoli; il ciclo del gioco è la casella Loop del nodo.
+Debug view,Vista di debug
+"Shows when each card plays, and what the editor does with it.",Mostra quando viene riprodotta ogni scheda e cosa ne fa l'editor.
+Save as file,Salva come file
+Writes these cards to a file other Juice Players can play.,Scrive queste schede in un file che altri Juice Player possono riprodurre.
+Load from file,Carica da file
+Plays the cards of a file in place of this list.,Riproduce le schede di un file al posto di questa lista.
+Lists the event sheets that play this Juice Player.,Elenca i fogli eventi che riproducono questo Juice Player.

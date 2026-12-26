@@ -1021,8 +1021,8 @@ func build(root: Node) -> void:
 	# choices that already exist, never a second copy of either.
 	_sentences_button = _build_sentences_menu(_toolbar)
 	# ── THE CHEVRON ────────────────────────────────────────────────────────────────────────────
-	# The whole strip, one click away, and back again. It is a plain Button carrying a glyph rather
-	# than an editor icon, so it reads the same on a build whose editor theme has no arrow to lend.
+	# The whole strip, one click away, and back again. It wears the editor's own arrow, and the glyph
+	# where the running theme has none to lend.
 	_expander = _add_toolbar_button(_toolbar, "»", _toggle_full_toolbar_from_chevron, "", "")
 	_expander.name = "EventSheetToolbarExpander"
 	# The resting seven, in reading order, plus the contextual segment. The play slot is empty until
@@ -1479,9 +1479,8 @@ func _apply_toolbar_expansion() -> void:
 			else Control.SIZE_FILL)
 	_apply_text_label_faces()
 	if _expander != null:
-		_expander.text = "«" if _full_toolbar else "»"
-		_expander.tooltip_text = ("Rest the toolbar - Menu, Save, Undo, Redo, play and Quick add."
-			if _full_toolbar else "Show every button on the toolbar.")
+		load(EventSheetCodePanelGlue.ICON_FACES_PATH).call("wear_chevron", _expander, _full_toolbar)
+	_dock._code_panel_glue.face_view_switch()
 	if _view_popup_ref != null:
 		var index: int = _view_popup_ref.get_item_index(FULL_TOOLBAR_VIEW_ID)
 		if index >= 0:

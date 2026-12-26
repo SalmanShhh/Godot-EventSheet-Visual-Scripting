@@ -42,6 +42,9 @@ const MORE_PATH: String = "res://addons/eventsheet/editor/inspector/juice_more_p
 ## Which player a list opened on its own is played on. By path, like the rest of the editor-only files.
 const HOST_PATH: String = "res://addons/eventsheet/editor/inspector/juice_list_host.gd"
 
+## What draws a button as an icon with its name in the tooltip. By path as well.
+const ICON_FACES_PATH: String = "res://addons/eventsheet/editor/dock/icon_faces.gd"
+
 ## The moment file's own class, written when a list is saved out. Also by path, and also for the
 ## same reason.
 const MOMENT_RESOURCE_PATH: String = "res://eventsheet_addons/moment_resource/moment_resource.gd"
@@ -78,7 +81,7 @@ var _host_row: HBoxContainer = null
 var _host_menu: OptionButton = null
 ## The one quiet line a list with no player to play on shows in place of the buttons.
 var _no_host_note: Label = null
-## The doors that need a player to play on, and the lines under them.
+## The buttons that need a player to play on, and the strength they are tried at.
 var _play_doors: Array[Button] = []
 var _try_rows: Control = null
 ## The scene this strip last looked in, so a change of scene tab looks again.
@@ -106,11 +109,12 @@ var _run_positions: PackedInt32Array = PackedInt32Array()
 var _did: Dictionary = {}
 ## Repeat: when a pass ends, read the live list again and play the same part again.
 var _repeat: bool = false
-var _repeat_box: CheckBox = null
+var _repeat_button: Button = null
 ## Set while a pass has ended and Repeat is about to start the next one, so a Stop in between wins.
 var _repeat_pending: bool = false
 ## The strength to try the beat at. Untouched, the preview plays at the player's own strength.
 var _try_box: SpinBox = null
+var _try_label: Label = null
 ## Which plan entries have already started a sound this pass.
 var _sounded: Dictionary = {}
 var _voices: Array[AudioStreamPlayer] = []
@@ -122,6 +126,7 @@ var _shown_key: int = 0
 var _find_note: Label = null
 var _find_menu: PopupMenu = null
 var _find_button: Button = null
+var _debug_button: Button = null
 ## The quiet line that says Loop is ticked on a list with nothing in it that takes time.
 var _loop_note: Label = null
 ## What the cards that reach other nodes may move, written down before the first frame: each entry is
@@ -150,35 +155,34 @@ func _init(source: Object = null, drawer: Control = null) -> void:
 	# together, so their times do not add up, and what a Loop Back or the node's Loop repeats comes on top.
 	_head.mouse_filter = Control.MOUSE_FILTER_PASS
 	_head.tooltip_text = EventSheetL10n.translate("How long one pass of the list takes. Cards between two Pauses or Holds start together, so their times do not add up. What a Loop Back or the Loop tick repeats comes on top.")
+	# A long file name is cut, never a reason for the Inspector to be wide.
+	_head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	add_child(_head)
 	add_child(_build_host_row())
 	add_child(_build_buttons())
 	_no_host_note = Label.new()
 	_no_host_note.text = EventSheetL10n.translate("To play this list here, drop it on the Moment File slot of a Juice Player in the open scene.")
 	_no_host_note.add_theme_font_size_override("font_size", EventSheetPalette.scaled(10))
-	_no_host_note.add_theme_color_override("font_color", EventSheetLookStyle.quiet())
 	_no_host_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_no_host_note.hide()
 	add_child(_no_host_note)
 	_find_note = Label.new()
 	_find_note.hide()
 	_find_note.add_theme_font_size_override("font_size", EventSheetPalette.scaled(10))
-	_find_note.add_theme_color_override("font_color", EventSheetLookStyle.warning())
 	_find_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_find_note)
 	_loop_note = Label.new()
 	_loop_note.hide()
 	_loop_note.add_theme_font_size_override("font_size", EventSheetPalette.scaled(10))
-	_loop_note.add_theme_color_override("font_color", EventSheetLookStyle.warning())
 	_loop_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_loop_note)
-	_try_rows = _build_try_rows()
-	add_child(_try_rows)
 	_timeline = _build_timeline()
 	add_child(_timeline)
 	_lines = VBoxContainer.new()
 	_lines.hide()
 	add_child(_lines)
+	_ink_lines()
+	theme_changed.connect(_ink_lines)
 	_look_for_hosts()
 	refresh()
 	if _source != null:
@@ -193,6 +197,14 @@ func _init(source: Object = null, drawer: Control = null) -> void:
 		undo.version_changed.connect(_on_history_moved)
 	# A list file asks the open scene who plays it, so a change of scene tab has to ask again.
 	set_process(_is_list_file() and Engine.is_editor_hint())
+
+
+## The colours of the strip's lines, asked for again when the editor goes from dark to light or back.
+func _ink_lines() -> void:
+	for line: Label in [_head, _try_label, _no_host_note]:
+		line.add_theme_color_override("font_color", EventSheetLookStyle.quiet())
+	for line: Label in [_find_note, _loop_note]:
+		line.add_theme_color_override("font_color", EventSheetLookStyle.warning())
 
 
 ## A tick or a number edited in the Inspector: the Loop line may have to appear or go.
@@ -430,62 +442,103 @@ static func file_steps_of(list: Array) -> Dictionary:
 	return {"steps": carried, "left_behind": left_behind}
 
 
-## The row of doors: the four that play, the one that draws, and the two that move the list between
-## this node and a file.
+## The strip's one row, drawn as Godot draws the buttons of its own panels: flat icons in three groups, the preview, the
+## debug view and the file, with the strength to try after them. Each entry is [name, what it does, icon, what it runs],
+## and an empty entry is the rule between two groups.
 func _build_buttons() -> Control:
-	# Godot's own wrapping row: the doors drop to a second line when the Inspector is narrow, instead of
-	# their combined width holding the whole Inspector open.
+	# Godot's own wrapping row: what does not fit drops to a second line when the Inspector is narrow, instead of
+	# the combined width holding the whole Inspector open.
 	var row: HFlowContainer = HFlowContainer.new()
-	row.add_theme_constant_override("h_separation", 3)
-	row.add_theme_constant_override("v_separation", 3)
-	for entry: Array in [["Play", play], ["Stop", stop], ["Skip", skip],
-			["Restore", restore], ["Debug view", _on_debug], ["Save as file", _on_save],
-			["Load from file", _on_load], ["Find what plays this", _on_find_plays]]:
-		var button: Button = Button.new()
-		button.text = EventSheetL10n.translate(str(entry[0]))
-		button.pressed.connect(entry[1] as Callable)
+	row.add_theme_constant_override("h_separation", EventSheetPalette.scaled(4))
+	row.add_theme_constant_override("v_separation", EventSheetPalette.scaled(4))
+	var faces: GDScript = load(ICON_FACES_PATH)
+	for entry: Array in [
+			[EventSheetL10n.translate("Play"), EventSheetL10n.translate("Plays the list here in the editor."), "Play", play],
+			[EventSheetL10n.translate("Stop"), EventSheetL10n.translate("Ends the preview and puts back what it moved."), "Stop", stop],
+			[EventSheetL10n.translate("Skip"), EventSheetL10n.translate("Jumps to the last moment of the list."), "TransitionEnd", skip],
+			[EventSheetL10n.translate("Restore"), EventSheetL10n.translate("Puts everything back as it was before the preview."), "UndoRedo", restore],
+			[EventSheetL10n.translate("Repeat the preview"), EventSheetL10n.translate("Plays it again and again while you tune; the game's own loop is the Loop tick on the node."), "Loop", _on_repeat],
+			[],
+			[EventSheetL10n.translate("Debug view"), EventSheetL10n.translate("Shows when each card plays, and what the editor does with it."), "Debug", _on_debug],
+			[],
+			[EventSheetL10n.translate("Save as file"), EventSheetL10n.translate("Writes these cards to a file other Juice Players can play."), "Save", _on_save],
+			[EventSheetL10n.translate("Load from file"), EventSheetL10n.translate("Plays the cards of a file in place of this list."), "Load", _on_load],
+			[EventSheetL10n.translate("Find what plays this"), EventSheetL10n.translate("Lists the event sheets that play this Juice Player."), "Search", _on_find_plays]]:
+		if entry.is_empty():
+			_rule_after_the_last(row)
+			continue
+		var runs: Callable = entry[3]
 		# A Juice list file is the file already: saving and loading belong to the player that holds it, and the
 		# play doors need a player to play on and a sheet that plays it.
-		if _is_list_file() and (entry[1] == _on_save or entry[1] == _on_load or entry[1] == _on_find_plays):
+		if _is_list_file() and (runs == _on_save or runs == _on_load or runs == _on_find_plays):
 			continue
-		if entry[1] == play or entry[1] == stop or entry[1] == skip or entry[1] == restore:
+		var button: Button = Button.new()
+		faces.call("wear", button, entry[0], entry[1], entry[2])
+		button.pressed.connect(runs)
+		if runs == play or runs == stop or runs == skip or runs == restore or runs == _on_repeat:
 			_play_doors.append(button)
-		if entry[1] == _on_find_plays:
+		if runs == _on_repeat:
+			button.toggle_mode = true
+			_repeat_button = button
+		elif runs == _on_debug:
+			button.toggle_mode = true
+			_debug_button = button
+		elif runs == _on_find_plays:
 			_find_button = button
 		row.add_child(button)
+	_try_rows = _build_try_row()
+	row.add_child(_try_rows)
+	row.sort_children.connect(_rest_loose_rules.bind(row))
 	return row
 
 
-## Repeat and Try at strength: two lines that belong to the strip alone. They are view state, never
-## an export and never saved, so a scene's bytes are not touched by tuning with them.
-func _build_try_rows() -> Control:
-	var rows: VBoxContainer = VBoxContainer.new()
-	rows.add_theme_constant_override("separation", 2)
-	var repeat_row: HBoxContainer = HBoxContainer.new()
-	var repeat_label: Label = Label.new()
-	repeat_label.text = EventSheetL10n.translate("Preview")
-	repeat_label.custom_minimum_size = Vector2(EventSheetPalette.scaled(108), 0.0)
-	repeat_row.add_child(repeat_label)
-	_repeat_box = CheckBox.new()
-	_repeat_box.text = EventSheetL10n.translate("Repeat the preview")
-	_repeat_box.tooltip_text = EventSheetL10n.translate("Keeps playing the preview in the editor while you tune. Each pass reads the list as it is then, so a number you change is the number the next pass uses. The game's own loop is the Loop tick on the node.")
-	_repeat_box.toggled.connect(func(pressed: bool) -> void: _repeat = pressed)
-	repeat_row.add_child(_repeat_box)
-	rows.add_child(repeat_row)
-	var strength_row: HBoxContainer = HBoxContainer.new()
-	var strength_label: Label = Label.new()
-	strength_label.text = EventSheetL10n.translate("Try at strength")
-	strength_label.custom_minimum_size = Vector2(EventSheetPalette.scaled(108), 0.0)
-	strength_row.add_child(strength_label)
+## The rule between two groups, held to the button before it, so a line never starts with one.
+func _rule_after_the_last(row: Control) -> void:
+	var button: Node = row.get_child(-1)
+	var pair: HBoxContainer = HBoxContainer.new()
+	pair.add_theme_constant_override("separation", EventSheetPalette.scaled(4))
+	row.remove_child(button)
+	pair.add_child(button)
+	pair.add_child(VSeparator.new())
+	row.add_child(pair)
+
+
+## A rule is drawn only when another button follows it on its own line: after a wrap it would stand at the end of a
+## line, and on a Juice list file it would stand beside nothing.
+func _rest_loose_rules(row: Control) -> void:
+	for index: int in row.get_child_count() - 1:
+		var pair: Control = row.get_child(index) as Control
+		var next: Control = row.get_child(index + 1) as Control
+		if pair is HBoxContainer:
+			var parts: bool = next != _try_rows and next.position.y == pair.position.y
+			(pair.get_child(-1) as Control).self_modulate.a = 1.0 if parts else 0.0
+
+
+## Repeat: keeps playing until it is switched off or stopped. Each pass reads the list as it is then, so a number changed
+## while it plays is the number the next pass uses.
+func _on_repeat() -> void:
+	_repeat = _repeat_button.button_pressed
+
+
+## Try at strength: a number with its name, since a number alone says nothing. View state like Repeat, never an export and
+## never saved, so a scene's bytes are not touched by tuning with it.
+func _build_try_row() -> Control:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", EventSheetPalette.scaled(6))
+	var label: Label = Label.new()
+	label.text = EventSheetL10n.translate("Try at strength")
+	label.add_theme_font_size_override("font_size", EventSheetPalette.scaled(11))
+	_try_label = label
+	row.add_child(label)
 	_try_box = SpinBox.new()
 	_try_box.min_value = 0.0
 	_try_box.max_value = 4.0
 	_try_box.step = 0.05
 	_try_box.value = 1.0
 	_try_box.tooltip_text = EventSheetL10n.translate("What the preview scales every amount by. The same number the toolbar's \"at\" box sets.")
-	strength_row.add_child(_try_box)
-	rows.add_child(strength_row)
-	return rows
+	_try_box.get_line_edit().accessibility_name = label.text
+	row.add_child(_try_box)
+	return row
 
 
 ## The strength the preview plays at: the one tried here (or set from the toolbar) times the player's own,
@@ -546,6 +599,7 @@ func _on_debug() -> void:
 	if _timeline != null:
 		_timeline.visible = not _timeline.visible
 		_timeline.queue_redraw()
+		_debug_button.set_pressed_no_signal(_timeline.visible)
 	if _lines != null:
 		_lines.visible = _timeline.visible
 		if _lines.visible:

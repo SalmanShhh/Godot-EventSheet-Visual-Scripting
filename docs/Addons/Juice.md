@@ -439,7 +439,8 @@ underneath is left exactly as it was.
 
 ### Playing it without running the game
 
-**Play** on the strip samples the list in the editor and applies it to the object, and **Stop** and
+The strip under the list is a row of icon buttons; rest the pointer on one to read its name. The
+**Play** button samples the list in the editor and applies it to the object, and **Stop** and
 **Restore** put the object back the way they found it - the scene's saved bytes are never touched.
 Only the three things an editor can honestly show are drawn: a shake as a wobble, a punch as a
 swell, and a tweened property walking to its value. A hitstop and a flash are things a running game

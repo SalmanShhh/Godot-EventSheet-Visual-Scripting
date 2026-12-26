@@ -253,7 +253,8 @@ static func _try_pins() -> bool:
 	var tried: float = strip.call("_strength")
 	player.set("strength", 2.0)
 	var scaled: float = strip.call("_strength")
-	(strip.get("_repeat_box") as CheckBox).toggled.emit(true)
+	(strip.get("_repeat_button") as Button).set_pressed_no_signal(true)
+	(strip.get("_repeat_button") as Button).pressed.emit()
 	var repeating: bool = strip.get("_repeat")
 	var exports: PackedStringArray = PackedStringArray()
 	for property: Dictionary in player.get_property_list():

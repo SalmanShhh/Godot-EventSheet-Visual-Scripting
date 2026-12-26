@@ -12578,3 +12578,20 @@ Nothing added: that cannot be done to %s. Use Add action to pick a row for it.,N
 "Nothing added: the row found has no field for ""%s"". Use Add action to pick another.",No se añadió nada: la fila encontrada no tiene un campo para «%s». Usa Añadir acción para elegir otra.
 "Nothing added: %s needs a node called %s, and the scene has none. Use Add action to fill it in.",No se añadió nada: %s necesita un nodo llamado %s y la escena no tiene ninguno. Usa Añadir acción para rellenarlo.
 Moment File,Archivo de momento
+"The file as the GDScript it is, byte for byte.","El archivo como el GDScript que es, byte a byte."
+"The events and the lines they write, side by side.","Los eventos y las líneas que escriben, uno junto al otro."
+"Rests the toolbar: Menu, Save, Undo, Redo, play and Quick add.","Reduce la barra a Menú, Guardar, Deshacer, Rehacer, reproducir y Añadir rápido."
+Shows every button of the toolbar.,Muestra todos los botones de la barra de herramientas.
+Press the Both button above the sheet and find the line your action just added.,Pulsa el botón Ambos encima de la hoja y busca la línea que acaba de añadir tu acción.
+Plays the list here in the editor.,"Reproduce la lista aquí, en el editor."
+Ends the preview and puts back what it moved.,Termina la vista previa y devuelve a su sitio lo que movió.
+Jumps to the last moment of the list.,Salta al último momento de la lista.
+Puts everything back as it was before the preview.,Deja todo como estaba antes de la vista previa.
+Plays it again and again while you tune; the game's own loop is the Loop tick on the node.,La reproduce una y otra vez mientras ajustas; el bucle del juego es la casilla Loop del nodo.
+Debug view,Vista de depuración
+"Shows when each card plays, and what the editor does with it.",Muestra cuándo se reproduce cada tarjeta y qué hace el editor con ella.
+Save as file,Guardar como archivo
+Writes these cards to a file other Juice Players can play.,Escribe estas tarjetas en un archivo que otros Juice Player pueden reproducir.
+Load from file,Cargar desde archivo
+Plays the cards of a file in place of this list.,Reproduce las tarjetas de un archivo en lugar de esta lista.
+Lists the event sheets that play this Juice Player.,Enumera las hojas de eventos que reproducen este Juice Player.

@@ -1,8 +1,9 @@
 # Godot EventSheets - the Feedback Player's row of doors wraps instead of widening the Inspector.
 #
-# The seven buttons under the list (Play, Stop, Skip, Restore, Debug view, Save as file, Load from file)
-# used to sit in one row that asked for about 520 px, which pushed the Inspector that wide. They sit in
-# Godot's wrapping row now, so the row asks for no more than its widest button.
+# The buttons under the list used to be words in one row that asked for about 520 px, which pushed the Inspector that
+# wide. They are icons in Godot's wrapping row now, so the row asks for no more than the widest thing in it. Each says
+# its name first in its tooltip and to a screen reader, the keyboard reaches it, and a theme without its icon (here, no
+# editor at all) leaves the word on it.
 @tool
 class_name FeedbackStripWrapTest
 extends RefCounted
@@ -16,20 +17,27 @@ static func run() -> bool:
 	var rows: Array = strip.find_children("*", "HFlowContainer", true, false)
 	var row: Control = rows[0] as Control if not rows.is_empty() else null
 	var widest: float = 0.0
-	var buttons: int = 0
+	var names: PackedStringArray = PackedStringArray()
+	var unsaid: PackedStringArray = PackedStringArray()
 	var total: float = 0.0
 	if row != null:
 		for child: Node in row.get_children():
-			if child is Button:
-				buttons += 1
-				var wanted: float = (child as Button).get_combined_minimum_size().x
-				widest = maxf(widest, wanted)
-				total += wanted
+			var wanted: float = (child as Control).get_combined_minimum_size().x
+			widest = maxf(widest, wanted)
+			total += wanted
+		for node: Node in row.find_children("*", "Button", true, false):
+			var button: Button = node as Button
+			names.append(button.text)
+			if button.accessibility_name != button.text or not button.tooltip_text.begins_with(button.text + "\n") \
+					or button.focus_mode != Control.FOCUS_ALL:
+				unsaid.append(button.text)
 	var asked: float = row.get_combined_minimum_size().x if row != null else -1.0
 	strip.free()
 	return SUPPORT.pins("feedback strip wrap", [
 		["the doors sit in one wrapping row", rows.size(), 1],
-		["all eight doors are there", buttons, 8],
-		["the row asks for no more than its widest door", asked <= widest + 1.0, true],
+		["every door is there, in groups", names, PackedStringArray(["Play", "Stop", "Skip", "Restore", "Repeat the preview",
+			"Debug view", "Save as file", "Load from file", "Find what plays this"])],
+		["each says its name first, and the keyboard reaches it", unsaid, PackedStringArray()],
+		["the row asks for no more than the widest thing in it", asked <= widest + 1.0, true],
 		["and that is far less than the doors side by side", asked < total * 0.5, true],
 	])

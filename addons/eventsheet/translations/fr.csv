@@ -12578,3 +12578,20 @@ Nothing added: that cannot be done to %s. Use Add action to pick a row for it.,R
 "Nothing added: the row found has no field for ""%s"". Use Add action to pick another.",Rien n’a été ajouté : la ligne trouvée n’a pas de champ pour « %s ». Utilisez Ajouter une action pour en choisir une autre.
 "Nothing added: %s needs a node called %s, and the scene has none. Use Add action to fill it in.",Rien n’a été ajouté : %s a besoin d’un nœud nommé %s et la scène n’en a pas. Utilisez Ajouter une action pour le renseigner.
 Moment File,Fichier de moment
+"The file as the GDScript it is, byte for byte.","Le fichier tel que le GDScript qu'il est, octet pour octet."
+"The events and the lines they write, side by side.","Les événements et les lignes qu'ils écrivent, côte à côte."
+"Rests the toolbar: Menu, Save, Undo, Redo, play and Quick add.","Réduit la barre à Menu, Enregistrer, Annuler, Rétablir, lecture et Ajout rapide."
+Shows every button of the toolbar.,Affiche tous les boutons de la barre d'outils.
+Press the Both button above the sheet and find the line your action just added.,Appuyez sur le bouton Les deux au-dessus de la feuille et trouvez la ligne que votre action vient d'ajouter.
+Plays the list here in the editor.,"Joue la liste ici, dans l'éditeur."
+Ends the preview and puts back what it moved.,Termine l'aperçu et remet en place ce qu'il a déplacé.
+Jumps to the last moment of the list.,Va au dernier instant de la liste.
+Puts everything back as it was before the preview.,Remet tout comme avant l'aperçu.
+Plays it again and again while you tune; the game's own loop is the Loop tick on the node.,Le joue encore et encore pendant vos réglages ; la boucle du jeu est la case Loop du nœud.
+Debug view,Vue de débogage
+"Shows when each card plays, and what the editor does with it.",Montre quand chaque carte est jouée et ce que l'éditeur en fait.
+Save as file,Enregistrer dans un fichier
+Writes these cards to a file other Juice Players can play.,Écrit ces cartes dans un fichier que d'autres Juice Players peuvent jouer.
+Load from file,Charger depuis un fichier
+Plays the cards of a file in place of this list.,Joue les cartes d'un fichier à la place de cette liste.
+Lists the event sheets that play this Juice Player.,Liste les feuilles d'événements qui jouent ce Juice Player.

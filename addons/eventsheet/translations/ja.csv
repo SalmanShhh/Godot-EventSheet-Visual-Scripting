@@ -12578,3 +12578,20 @@ Nothing added: that cannot be done to %s. Use Add action to pick a row for it.,�
 "Nothing added: the row found has no field for ""%s"". Use Add action to pick another.",何も追加していません。見つかった行には「%s」を入れる欄がありません。「アクションを追加」で別の行を選んでください。
 "Nothing added: %s needs a node called %s, and the scene has none. Use Add action to fill it in.",何も追加していません。%s には %s という名前のノードが必要ですが、シーンにありません。「アクションを追加」で指定してください。
 Moment File,モーメントファイル
+"The file as the GDScript it is, byte for byte.",ファイルをそのままの GDScript として、1 バイトも変えずに表示します。
+"The events and the lines they write, side by side.",イベントと、それが書く行を並べて表示します。
+"Rests the toolbar: Menu, Save, Undo, Redo, play and Quick add.",ツールバーをメニュー、保存、元に戻す、やり直し、再生、クイック追加だけに戻します。
+Shows every button of the toolbar.,ツールバーのすべてのボタンを表示します。
+Press the Both button above the sheet and find the line your action just added.,シートの上にある「両方」ボタンを押し、アクションが追加した行を探しましょう。
+Plays the list here in the editor.,このリストをエディター上で再生します。
+Ends the preview and puts back what it moved.,プレビューを終了し、動かしたものを元に戻します。
+Jumps to the last moment of the list.,リストの最後の瞬間へ移動します。
+Puts everything back as it was before the preview.,すべてをプレビュー前の状態に戻します。
+Plays it again and again while you tune; the game's own loop is the Loop tick on the node.,調整している間くり返し再生します。ゲーム側のループはノードの Loop のチェックです。
+Debug view,デバッグ表示
+"Shows when each card plays, and what the editor does with it.",各カードがいつ再生され、エディターがそれをどう扱うかを表示します。
+Save as file,ファイルとして保存
+Writes these cards to a file other Juice Players can play.,これらのカードを、ほかの Juice Player でも再生できるファイルに書き出します。
+Load from file,ファイルから読み込む
+Plays the cards of a file in place of this list.,このリストの代わりにファイルのカードを再生します。
+Lists the event sheets that play this Juice Player.,この Juice Player を再生するイベントシートを一覧表示します。
