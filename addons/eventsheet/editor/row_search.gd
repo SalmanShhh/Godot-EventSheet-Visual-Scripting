@@ -319,7 +319,16 @@ static func values_for(typed: String, parameters: Array, already: Dictionary) ->
 	if numbers > 0 and numbers == (split["values"] as PackedStringArray).size() and held.size() >= numbers \
 			and (split["percents"] as PackedStringArray).is_empty():
 		parameters = held
-	return EventSheetQuickAdd.prefill(typed, parameters, already)
+	var filled: Dictionary = EventSheetQuickAdd.prefill(typed, parameters, already)
+	for choice: String in Words.FOUND_BY_CHOICE["en"]:
+		if not typed.containsn(choice):
+			continue
+		for parameter: Variant in parameters:
+			if parameter is Dictionary and not already.has(str(parameter.get("id", ""))) \
+					and ((parameter as Dictionary).get("options", []) as Array).any(func(option: Variant) -> bool:
+						return option is Dictionary and str((option as Dictionary).get("key", "")) == choice):
+				filled[str(parameter["id"])] = choice
+	return filled
 
 
 ## True when a verb that may be done to anything is said as something that has happened or happens: "coin

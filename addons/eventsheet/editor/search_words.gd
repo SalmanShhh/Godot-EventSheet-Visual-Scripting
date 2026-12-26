@@ -122,8 +122,13 @@ const CHANGING_WORDS: Dictionary = {
 const ALSO_CALLED: Dictionary = {
 	"en": {
 		"Core::OnProcess": ["each frame", "update"],
+		"ScreenFx::method:add_post_effect": ["ghosting", "double vision", "drunk", "dizzy", "dazed"],
+		"ScreenFx::method:pulse_post_effect": ["pulse ghosting", "pulse double vision", "ghosting", "double vision", "drunk", "dizzy", "dazed"],
 	},
 }
+
+## Choices of a row's list that the row is found by: typed, the choice is made too, so "ghosting" does not add a vignette.
+const FOUND_BY_CHOICE: Dictionary = {"en": ["ghosting", "double vision"]}
 
 ## Words for starting: beside one of these, "game" says when and not what.
 const START_WORDS: Dictionary = {"en": ["start", "begin", "ready"]}

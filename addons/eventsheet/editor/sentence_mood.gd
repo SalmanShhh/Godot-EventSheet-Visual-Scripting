@@ -133,7 +133,7 @@ static func _ends_as_a_statement(word: String) -> bool:
 ## True for a word in the form a statement gives a verb: "playing", "entered", and after a subject "touches".
 static func _is_said_of_something(word: String, index: int, verbs: Dictionary, happenings: Dictionary,
 		things: PackedStringArray) -> bool:
-	if things.has(word) or word in ["thing", "something", "nothing", "ceiling", "string", "spring"]:
+	if things.has(word) or word in ["thing", "something", "nothing", "ceiling", "string", "spring", "ghosting"]:
 		return false
 	if word.length() > 4 and (word.ends_with("ing") or word.ends_with("ed")):
 		return true

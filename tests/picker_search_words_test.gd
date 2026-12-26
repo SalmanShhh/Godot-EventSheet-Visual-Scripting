@@ -28,6 +28,7 @@ static func run() -> bool:
 	ok = _words_are_data_beside_the_row() and ok
 	ok = _words_search_the_same_in_another_language() and ok
 	ok = _enter_adds_the_top_row() and ok
+	ok = _the_dizzy_effects_are_found_by_their_words() and ok
 	return ok
 
 
@@ -193,4 +194,41 @@ static func _enter_adds_the_top_row() -> bool:
 	picker._select_first_match()
 	rows.append(["nothing typed leaves the list with no row selected", picker._tree.get_selected() == null, true])
 	parent.free()
+	return SUPPORT.pins("picker_search_words_test", rows)
+
+
+## Ghosting and Double vision are words of the effect list, not rows, so typing one puts the row that adds it first, in the
+## picker and in quick add, with the effect filled in. Beside a Juice pack, whose Ghost Trail is another thing.
+static func _the_dizzy_effects_are_found_by_their_words() -> bool:
+	var sources: Array[Object] = []
+	for path: String in ["res://eventsheet_addons/screen_fx/screen_fx.gd", "res://eventsheet_addons/juice/juice_behavior.gd"]:
+		sources.append(load(path).new())
+	var registry: EventSheetACERegistry = EventSheetACERegistry.new()
+	registry.refresh_from_sources(sources, true)
+	var dock: EventSheetDock = EventSheetEditor.new() as EventSheetDock
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.host_class = "Node2D"
+	dock.setup(sheet)
+	dock._ace_registry = registry
+	dock._ace_picker._registry = registry
+	const ADD: String = "ScreenFx::method:add_post_effect"
+	const PULSE: String = "ScreenFx::method:pulse_post_effect"
+	var rows: Array = []
+	for expected: Array in [["ghosting", ADD, "ghosting"], ["double vision", ADD, "double vision"], ["drunk", ADD, ""], ["dizzy", ADD, ""],
+			["add ghosting", ADD, "ghosting"], ["pulse ghosting", PULSE, "ghosting"], ["pulse double vision", PULSE, "double vision"]]:
+		var word: String = expected[0]
+		dock._ace_picker._context = {"mode": "append_action", "signals_only": false, "selected_resource": null}
+		dock._ace_picker._search.text = word
+		dock._ace_picker._refresh_tree()
+		dock._ace_picker._select_first_match()
+		var chosen: ACEDefinition = dock._ace_picker._selected_definition
+		rows.append(["the picker's row for " + word, "none" if chosen == null else "%s::%s" % [chosen.provider_id, chosen.id], expected[1]])
+		var quick: Array = dock._quick_match_ranked(word)
+		var first: Dictionary = {} if quick.is_empty() else quick[0]
+		var taken: ACEDefinition = first.get("definition")
+		rows.append(["quick add's row for " + word, "none" if taken == null else "%s::%s" % [taken.provider_id, taken.id], expected[1]])
+		rows.append(["and the effect it fills in", str((first.get("params", {}) as Dictionary).get("effect", "")), expected[2]])
+	dock.free()
+	for source: Object in sources:
+		(source as Node).free()
 	return SUPPORT.pins("picker_search_words_test", rows)
