@@ -12,6 +12,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - A Juice list opened from the FileSystem dock, with no Juice Player in the open scene to play it, shows the **Debug view** icon alone at the left edge, with no rule before it.
 - Fixed: after Ctrl+Z a Juice Player's list kept showing cards the player no longer had, over a line that said "0 juice cards". The list now follows undo and redo. With a file in the Moment File slot, that line names the file whose cards it counts.
 
+### Fixed: no toolbar icon stays pale after the editor theme is switched
+
+- **Save**, **Undo**, **Redo** and the Add buttons of the event sheet toolbar kept the icons of the old theme when Godot was switched between a dark and a light theme. They now wear the new theme's icons at once. The lines under a Juice Player's **Debug view** change with it too.
+
 ### Fixed: a Hitstop after a Slowmo has ended no longer prints an error
 
 - The Juice behaviour, and the time steps of a Juice 3D moment, resumed the last slowmo after every freeze, also one that was already over, and Godot printed "Tween invalid". A freeze now resumes only a slowmo it paused itself.

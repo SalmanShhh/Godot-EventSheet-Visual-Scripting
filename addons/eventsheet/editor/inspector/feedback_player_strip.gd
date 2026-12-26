@@ -201,7 +201,7 @@ func _init(source: Object = null, drawer: Control = null) -> void:
 
 ## The colours of the strip's lines, asked for again when the editor goes from dark to light or back.
 func _ink_lines() -> void:
-	for line: Label in [_head, _try_label, _no_host_note]:
+	for line: Label in [_head, _try_label, _no_host_note] + _lines.get_children():
 		line.add_theme_color_override("font_color", EventSheetLookStyle.quiet())
 	for line: Label in [_find_note, _loop_note]:
 		line.add_theme_color_override("font_color", EventSheetLookStyle.warning())

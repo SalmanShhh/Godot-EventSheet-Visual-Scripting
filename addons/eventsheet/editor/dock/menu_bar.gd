@@ -198,9 +198,8 @@ var _find_field: LineEdit = null
 ## The Find field's face as it was built (placeholder, icon, width), put back when the layout leaves.
 var _find_built: Dictionary = {}
 
-## Each re-faced button's own face (text, icon, flat) as it was built, so leaving the Text labels
-## layout puts back exactly what the icon-led strip wore - an editor icon in the editor, a glyph
-## headless - rather than a second guess at it.
+## Each re-faced button's own words and flatness as it was built, so leaving the Text labels layout puts
+## back what the icon-led strip wore. Its icon is asked for by name.
 var _built_faces: Dictionary = {}
 
 ## The split play button that fills the strip's play slot: one face for the run this project chose,
@@ -1583,11 +1582,11 @@ func _apply_text_label_faces() -> void:
 			continue
 		var face_button: Button = button as Button
 		if not _built_faces.has(face_button):
-			_built_faces[face_button] = {"text": face_button.text, "icon": face_button.icon,
-				"flat": face_button.flat}
+			_built_faces[face_button] = {"text": face_button.text, "flat": face_button.flat}
 		var built: Dictionary = _built_faces[face_button]
 		face_button.text = str(built["text"])
-		face_button.icon = built["icon"]
+		# Asked for by name each time: a picture kept from the build is the old theme's after a live switch.
+		face_button.icon = EventSheetEditorIcons.icon(str(face_button.get_meta(ICON_META_KEY, "")))
 		face_button.flat = bool(built["flat"])
 		if not _text_labels:
 			continue
@@ -1961,6 +1960,8 @@ func _open_run_tests() -> void:
 ## The words an icon-only button stands for, kept in its own meta so anything that addresses a
 ## toolbar control by its label (a tutorial's pulse) still finds it once the words come off the face.
 const LABEL_META_KEY: String = "eventsheets_toolbar_label"
+## The name of the editor icon a strip button was built with.
+const ICON_META_KEY: StringName = &"eventsheets_toolbar_icon"
 
 
 ## Adds a one-click toolbar button wired to `callable`, with an optional editor icon.
@@ -1979,6 +1980,7 @@ func _add_toolbar_button(toolbar: HFlowContainer, text: String, callable: Callab
 	# The words stay on the button's own meta whatever the face ends up wearing, so anything that
 	# addresses a toolbar control by its label (a tutorial's pulse) still finds it.
 	button.set_meta(LABEL_META_KEY, text)
+	button.set_meta(ICON_META_KEY, editor_icon)
 	# Editor icons make the toolbar read as part of Godot. The seam answers null headlessly and for
 	# a name the running theme does not carry, and derives the one arrow Godot ships without a twin.
 	var icon: Texture2D = EventSheetEditorIcons.icon(editor_icon)

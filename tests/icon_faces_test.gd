@@ -19,11 +19,19 @@ const STRIP_ICONS: Dictionary = {
 }
 
 
+## A list with one card, for the lines Debug view writes.
+class _ListStub:
+	extends RefCounted
+
+	var steps: Array = [{"verb": "shake", "amount": 0.4, "seconds": 0.2}]
+
+
 static func run() -> bool:
 	var outer: Theme = EventSheetEditorIcons.stand_in_theme
 	EventSheetEditorIcons.stand_in_theme = _theme_with(STRIP_ICONS.values() + ["Script", "Panels2Alt", "Forward", "Back"])
 	var ok: bool = _the_strip()
 	ok = _the_toolbar() and ok
+	ok = _a_live_switch() and ok
 	EventSheetEditorIcons.stand_in_theme = _theme_with(["Play"])
 	ok = _a_theme_without_the_icon() and ok
 	EventSheetEditorIcons.stand_in_theme = outer
@@ -61,8 +69,14 @@ static func _the_strip() -> bool:
 		distinct[icon_name] = true
 	var debug: Button = strip._debug_button
 	var before: bool = debug.button_pressed
+	strip._source = _ListStub.new()
 	strip._on_debug()
+	var line: Label = strip._lines.get_child(0) as Label
+	# The ink a line was given under another theme, as a live switch leaves it.
+	line.add_theme_color_override("font_color", Color.MAGENTA)
+	strip._ink_lines()
 	var rows: Array = [
+		["Debug view's lines take the ink of the theme now", line.get_theme_color("font_color"), EventSheetLookStyle.quiet()],
 		["the icon each button asks for", asked, STRIP_ICONS],
 		["no two ask for the same", distinct.size(), asked.size()],
 		["each wears its icon and shows no word", _faces_of(strip), worn],
@@ -92,6 +106,37 @@ static func _the_toolbar() -> bool:
 	rows.append(["and has its icons back after", _faces_of(switch)["Both"], ["", true]])
 	editor.free()
 	return SUPPORT.pins(P, rows)
+
+
+## The editor going from dark to light hands out new pictures for the same names. The buttons the toolbar gives another
+## face (Save, Undo, Redo and the three Add buttons) kept the pictures they were built with, and Debug view its old ink.
+static func _a_live_switch() -> bool:
+	var dark: Theme = EventSheetEditorIcons.stand_in_theme
+	var names: Array = ["Save", "Redo", "Add"]
+	EventSheetEditorIcons.stand_in_theme = _theme_with(names)
+	EventSheetActiveTheme.publish(null)
+	var editor: EventSheetEditor = EventSheetEditor.new()
+	editor.setup(EventSheetResource.new())
+	var bar: EventSheetMenuBar = editor._menu_bar
+	var rows: Array = []
+	for turn: String in ["the switch", "the switch back"]:
+		EventSheetEditorIcons.stand_in_theme = _theme_with(names)
+		EventSheetEditorIcons.retarget(editor)
+		bar.apply_theme_chrome()
+		rows.append(["after %s the refaced buttons wear the new pictures" % turn, _wears_now(bar), [true, true, true]])
+		bar.set_full_toolbar(true)
+		bar.set_full_toolbar(false)
+		bar.set_text_labels(true)
+		bar.set_text_labels(false)
+		rows.append(["after %s and every layout too" % turn, _wears_now(bar), [true, true, true]])
+	editor.free()
+	EventSheetEditorIcons.stand_in_theme = dark
+	return SUPPORT.pins(P, rows)
+
+
+static func _wears_now(bar: EventSheetMenuBar) -> Array:
+	return [bar._save_button.icon == EventSheetEditorIcons.icon("Save"), bar._undo_button.icon == EventSheetEditorIcons.icon("Undo"),
+		bar._redo_button.icon == EventSheetEditorIcons.icon("Redo")]
 
 
 static func _a_theme_without_the_icon() -> bool:
