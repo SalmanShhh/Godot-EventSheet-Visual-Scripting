@@ -78,6 +78,7 @@ static func _honest() -> bool:
 		["a default before the parameter", _line("func hit(by: int = health, amount: int = 1) -> void:\n\tprint(by + amount)\n", "health", "amount"), ""],
 		["a default before a lambda's parameter", _line("func wired() -> void:\n\tvar run: Callable = func(by: int = health, why: int = 1) -> void: print(by + why)\n\trun.call()\n", "health", "why"), ""],
 		["a binding of another branch", _line("func pick(it: Variant) -> void:\n\tmatch it:\n\t\t[var found]:\n\t\t\tprint(found)\n\t\t_:\n\t\t\thealth = 1\n", "health", "found"), ""],
+		["a misspelled name put right", _line("var points: int = 1\n\n\nfunc hit() -> void:\n\tpoimts -= 1\n", "poimts", "points"), ""],
 		["a member of a class that never says it", _line("class Part:\n\tvar cap: int = 9\n\n\nconst MOST := 5\n", "MOST", "cap"), ""],
 		["a name nobody has", _line("func hit(amount: int) -> void:\n\thealth -= amount\n", "health", "hit_points"), ""],
 	])

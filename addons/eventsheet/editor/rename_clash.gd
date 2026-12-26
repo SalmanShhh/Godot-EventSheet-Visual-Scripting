@@ -19,23 +19,28 @@ const BODY := "#"
 
 ## The places of a script, read as `reader` (code_names.gd) reads it, where a use of the name it renames
 ## would come to mean a declaration of `new_name`. A function's name, ACCESSOR and a variable's, or BODY
-## and a class's.
+## and a class's. A name the script never declares is a misspelling, and giving it the name of a member puts
+## it right, so the bodies are only asked where it is declared.
 static func taken(reader: RefCounted, script: String, new_name: String) -> PackedStringArray:
-	return at_offsets(script, reader.uses(script, true)["mine"], reader.old_name, new_name)
+	return at_offsets(script, reader.uses(script, true)["mine"], reader.old_name, new_name,
+		reader.kind == reader.CLASS or reader.declares_it())
 
 
-## The same for the offsets of `script` that will be rewritten.
-static func at_offsets(script: String, offsets: PackedInt32Array, old_name: String, new_name: String) -> PackedStringArray:
+## The same for the offsets of `script` that will be rewritten, `in_bodies` asking its classes too.
+static func at_offsets(script: String, offsets: PackedInt32Array, old_name: String, new_name: String,
+		in_bodies: bool = true) -> PackedStringArray:
 	var places: PackedStringArray = PackedStringArray()
 	if offsets.is_empty() or not script.contains(new_name):
 		return places
 	var code: Dictionary = _code(script)
 	var declared: Array[Dictionary] = _declared(code, new_name)
-	var bodies: Array[Dictionary] = _bodies(code, new_name)
+	var bodies: Array[Dictionary] = []
+	if in_bodies:
+		bodies = _bodies(code, new_name)
 	for at: int in offsets:
 		if _is_use(code, at, old_name) and _innermost(declared, at) >= 0:
 			_add(places, _place(code, at))
-		else:
+		elif in_bodies:
 			_add(places, _body_over(code, bodies, at, old_name))
 	return places
 
@@ -331,7 +336,8 @@ static func _declared(code: Dictionary, name: String) -> Array[Dictionary]:
 			from = end + 1
 	for found: RegExMatch in _re("\\b(var|const|for)[ \\t]+(%s)\\b" % name).search_all(plain):
 		var around: Vector2i = _function_around(code, found.get_start())
-		if around.y > 0:  # else a member of the script or of a class in it
+		# In no function it is a member of the script or of a class in it.
+		if around.y > 0:
 			var span: Vector2i = _held(code, found.get_start(), found.get_end(), found.get_string(1), around)
 			declared.append({"at": found.get_start(2), "span": Vector2i(span.x, mini(span.y, around.y)), "parameter": false})
 	return declared
@@ -343,7 +349,8 @@ static func _held(code: Dictionary, at: int, name_end: int, word: String, around
 	var plain: String = code["plain"]
 	var from: int = at
 	var open: int = EventSheetRefactor.code_names()._open_bracket(plain, at) if _depth_at(code, at) > 0 else -1
-	while open > around.x and plain[open] != "(":  # inside a pattern: `[var a, {"k": var b}]`
+	# Inside a pattern, as in `[var a, {"k": var b}]`, it is the whole pattern that counts.
+	while open > around.x and plain[open] != "(":
 		from = open
 		open = EventSheetRefactor.code_names()._open_bracket(plain, open)
 	var line_start: int = (code["starts"] as PackedInt32Array)[_line_of(code, from)]
@@ -353,7 +360,8 @@ static func _held(code: Dictionary, at: int, name_end: int, word: String, around
 		var walked: RegExMatch = _re("\\bin\\b").search(plain, name_end)
 		return Vector2i(_until(plain, name_end if walked == null else walked.get_end(), ":"), _block_end(code, at, true))
 	var end: int = _until(plain, name_end, ";\n")
-	for block: Dictionary in code["blocks"]:  # a value that is a lambda over lines ends with it
+	# A value that is a lambda over lines ends with it.
+	for block: Dictionary in code["blocks"]:
 		var span: Vector2i = block["span"]
 		if span.x > at and span.x < end and span.y > end:
 			end = span.y
