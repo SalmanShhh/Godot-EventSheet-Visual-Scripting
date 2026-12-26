@@ -22,7 +22,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Fixed: the end of the event sheet toolbar is never cut off
 
-- In a narrow editor window **Events**, **Code** and **Both** could be partly or wholly outside the sheet. The Quick add field now gives way first and then the toolbar wraps. The buttons of a selected Juice row, the status line and the head of the generated code wrap as well. With room for everything the toolbar looks as before.
+- In a narrow editor window **Events**, **Code** and **Both** could be partly or wholly outside the sheet. The Quick add field now gives way first and then the toolbar wraps. The find bar, the buttons of a selected Juice row, the status line and the head of the generated code wrap as well. With room for everything the toolbar looks as before. The chevron and **View > Text labels** no longer bring back a find bar you closed, or hide one that is open.
 
 ### Fixed: a Hitstop after a Slowmo has ended no longer prints an error
 

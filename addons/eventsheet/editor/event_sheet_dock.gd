@@ -3464,7 +3464,7 @@ func _toggle_linked_views() -> void:
 
 
 # ── Godot-feel: find bar, keyboard row ops, editor-native defaults ─# ── Godot-feel: find bar, keyboard row ops, editor-native defaults ─# ── Godot-feel: find bar, keyboard row ops, editor-native defaults ────────────────────
-var _find_bar: HBoxContainer = null
+var _find_bar: HFlowContainer = null
 var _lens_button: Button = null
 
 

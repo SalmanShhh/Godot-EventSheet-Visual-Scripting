@@ -57,7 +57,7 @@ func _show_find_bar() -> void:
 func _ensure_find_bar() -> void:
 	if _dock._find_bar != null:
 		return
-	_dock._find_bar = HBoxContainer.new()
+	_dock._find_bar = HFlowContainer.new()
 	_dock._find_bar.name = "EventSheetFindBar"
 	_dock._find_edit = LineEdit.new()
 	_dock._find_edit.placeholder_text = "Find in sheet…  (Enter: next, Esc: close)"
@@ -103,6 +103,7 @@ func _ensure_find_bar() -> void:
 	close_button.pressed.connect(func() -> void: _dock._find_bar.visible = false)
 	_dock._find_bar.add_child(close_button)
 	_dock._toolbar.add_child(_dock._find_bar)
+	load(EventSheetDockUIBuilder.NARROW_FIT_PATH).call("follow_group", _dock, _dock._find_bar)
 
 
 func _on_find_text_changed(text: String) -> void:

@@ -84,7 +84,28 @@ static func _the_workspace() -> bool:
 	_fit(editor, NARROW[0])
 	rows.append(["the Juice buttons are one line with room", one_line > 300.0, true])
 	rows.append(["and hold no narrow dock open", _asks(root) <= NARROW[0], true])
+	_fit(editor, 1600.0)
+	rows.append(["on one line they are as high as the toolbar's line", _heights(segment, 41.0), [41.0]])
 	editor._moment_segment.follow(null)
+	# The find bar sits on the toolbar too, and is open only from its shortcut to its own close button.
+	editor._show_find_bar()
+	for width: float in [NARROW[0], NARROW[1], 180.0]:
+		_fit(editor, width)
+		rows.append(["%d px, the find bar holds no narrow dock open" % width, _asks(editor._toolbar) <= width, true])
+	_fit(editor, 1600.0)
+	rows.append(["the find bar is one line with room", _asks(editor._find_bar) > 500.0, true])
+	rows.append(["and its field is back at its own width", editor._find_edit.custom_minimum_size.x, 220.0])
+	rows.append(["as high as the toolbar's line", _heights(editor._find_bar, 41.0), [41.0]])
+	menu_bar._apply_toolbar_expansion()
+	rows.append(["a change of the toolbar's layout leaves an open find bar", editor._find_bar.visible, true])
+	editor._find_bar.visible = false
+	menu_bar._full_toolbar = true
+	menu_bar._apply_toolbar_expansion()
+	rows.append(["and the full toolbar never brings back a closed one", editor._find_bar.visible, false])
+	_fit(editor, NARROW[0])
+	rows.append(["which holds no narrow dock open after a search", _asks(root) <= NARROW[0], true])
+	menu_bar._full_toolbar = false
+	menu_bar._apply_toolbar_expansion()
 	_fit(editor, 1600.0)
 	rows.append(["and wide again everything is back", editor._quick_add_edit.custom_minimum_size.x, full])
 	editor.free()
@@ -96,6 +117,21 @@ static func _fit(editor: EventSheetEditor, width: float) -> void:
 	# Absent before the fit existed: the pins then say what the workspace asked for.
 	if ResourceLoader.exists(FIT_PATH):
 		load(FIT_PATH).call("fit_toolbar", editor)
+
+
+## The different heights the shown buttons and fields of a group have in a toolbar line of `height`. Outside the
+## tree Godot lays nothing out: what follows its layout is run alone, and the offsets hold what was given.
+static func _heights(group: Container, height: float) -> Array:
+	group.size.y = height
+	group.sort_children.emit()
+	var heights: Array = []
+	for child: Node in group.get_children():
+		var control: Control = child as Control
+		if control != null and control.visible and not control is Label:
+			var given: float = control.offset_bottom - control.offset_top
+			if not heights.has(given):
+				heights.append(given)
+	return heights
 
 
 ## The width a control asks for, worked out from its children now: outside the tree Godot keeps the first answer.

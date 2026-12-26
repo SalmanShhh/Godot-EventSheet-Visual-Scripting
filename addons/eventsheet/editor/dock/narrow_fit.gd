@@ -18,12 +18,39 @@ const FIELD_FLOOR: float = 0.5
 ## What the panel of generated code leaves of a narrow dock for the sheet and the side rail.
 const CODE_LEAVES: float = 166.0
 
+## Where a control of a group remembers the width it asks for when there is room.
+const FULL_WIDTH: StringName = &"narrow_fit_full_width"
+
 
 ## Fits the toolbar whenever the dock or what the toolbar holds changes size.
 static func follow(dock: Control) -> void:
 	var again: Callable = fit_toolbar.bind(dock)
 	dock.resized.connect(again)
-	(dock.get("_toolbar") as Container).pre_sort_children.connect(again)
+	var toolbar: Container = dock.get("_toolbar")
+	toolbar.pre_sort_children.connect(again)
+	for child: Node in toolbar.get_children():
+		if child is HFlowContainer:
+			follow_group(dock, child as HFlowContainer)
+
+
+## The same for a wrapping group on the toolbar: the Juice buttons, and the find bar once it is built.
+static func follow_group(dock: Control, group: HFlowContainer) -> void:
+	for child: Node in group.get_children():
+		if child is Control and (child as Control).custom_minimum_size.x > 0.0:
+			child.set_meta(FULL_WIDTH, (child as Control).custom_minimum_size.x)
+	group.pre_sort_children.connect(fit_toolbar.bind(dock))
+	group.sort_children.connect(fill_line.bind(group))
+
+
+## A flow container keeps its line as low as its own controls. On one line they are as high as the toolbar's line
+## instead, like every control beside them.
+static func fill_line(group: HFlowContainer) -> void:
+	if group.get_line_count() > 1:
+		return
+	for child: Node in group.get_children():
+		var control: Control = child as Control
+		if control != null and control.visible:
+			group.fit_child_in_rect(control, Rect2(control.position.x, 0.0, control.size.x, group.size.y))
 
 
 ## The same for the panel of generated code, which is built the first time it is shown. `button` is its widest one.
@@ -65,7 +92,10 @@ static func fit_toolbar(dock: Control) -> void:
 			widths.append(full)
 			at_rest += full + gap
 		elif control is HFlowContainer:
-			# A wrapping group asks only for its widest button, so it is told to take the room of all of them.
+			# A wrapping group asks only for its widest control, so it is told to take the room of all of them.
+			for part: Node in control.get_children():
+				if part.has_meta(FULL_WIDTH):
+					_set_width(part as Control, minf(part.get_meta(FULL_WIDTH), room))
 			widths.append(minf(_on_one_line(control as Container), room))
 			_set_width(control, widths[-1])
 		else:

@@ -1464,9 +1464,9 @@ func _apply_toolbar_expansion() -> void:
 		_add_action_button, _find_spacer, _sentences_button]
 	for child: Node in _toolbar_ref.get_children():
 		var control: Control = child as Control
-		if control == null:
+		# The find bar is opened by its shortcut and closed by its own button, never by the layout.
+		if control == null or control == _dock._find_bar:
 			continue
-		# The word-led strip rests without the play button; the full strip still shows it.
 		# The word-led strip rests without the play button and the chevron; the full strip still shows
 		# both, and View > Full toolbar is the door to it.
 		var resting: bool = _resting_controls.has(control) \
