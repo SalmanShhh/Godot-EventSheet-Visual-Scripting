@@ -6,7 +6,7 @@ extends Resource
 ## When and how often one juice card plays: how long it waits, how many times it is felt, the gap between those times, which clock it counts and how often the dice let it through.
 
 ## Which clock the card counts its seconds on.
-enum Clock {
+enum TimeSource {
 	## The game's own time: it slows with a Slow Motion card and stops when the game is paused.
 	GAME,
 	## Real time: a hitstop or a pause does not slow it.
@@ -34,7 +34,7 @@ const KEYS: PackedStringArray = ["delay", "repeat", "interval", "clock", "chance
 		interval = value
 		emit_changed()
 ## Which clock the delay and the gap count on.
-@export var clock: Clock = Clock.GAME:
+@export var clock: TimeSource = TimeSource.GAME:
 	set(value):
 		clock = value
 		emit_changed()
@@ -59,7 +59,7 @@ static func from_step(step: Dictionary) -> JuiceTiming:
 	made.delay = float(step.get("delay", 0.0))
 	made.repeat = int(step.get("repeat", 1))
 	made.interval = float(step.get("interval", 0.0))
-	made.clock = Clock.REAL if str(step.get("clock", "")) == "real" else Clock.GAME
+	made.clock = TimeSource.REAL if str(step.get("clock", "")) == "real" else TimeSource.GAME
 	made.chance = float(step.get("chance", 100.0))
 	made.min_strength = float(step.get("min_strength", 0.0))
 	made.max_strength = float(step.get("max_strength", 0.0))
@@ -75,7 +75,7 @@ func write_into(step: Dictionary) -> void:
 		step["repeat"] = repeat
 	if interval > 0.0:
 		step["interval"] = interval
-	if clock == Clock.REAL:
+	if clock == TimeSource.REAL:
 		step["clock"] = CLOCK_WORDS[clock]
 	if chance < 100.0:
 		step["chance"] = chance

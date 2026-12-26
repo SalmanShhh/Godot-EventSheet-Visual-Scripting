@@ -25,6 +25,7 @@ static func run() -> bool:
 	passed = _test_a_player_reads_both() and passed
 	passed = _test_sharing() and passed
 	passed = _test_the_base() and passed
+	passed = _test_the_clock_choice() and passed
 	passed = _test_every_kind_has_a_class() and passed
 	passed = _test_every_field_is_described() and passed
 	passed = _test_a_list_is_read_once() and passed
@@ -191,6 +192,23 @@ static func _test_sharing() -> bool:
 	first.free()
 	second.free()
 	return SUPPORT.pins(NAME, rows)
+
+
+## A script's own enum loses to an autoload of the same name: Godot reads the word as the autoload and refuses the
+## script. `Clock` is a likely name for a game's day and night, so the choice of clock goes by a rarer one. The two
+## numbers are what a saved scene keeps.
+static func _test_the_clock_choice() -> bool:
+	var timing: GDScript = load("res://eventsheet_addons/juice/juice_timing.gd")
+	var constants: Dictionary = timing.get_script_constant_map()
+	var saved: Resource = timing.new()
+	saved.set("clock", 1)
+	var step: Dictionary = {}
+	saved.call("write_into", step)
+	return SUPPORT.pins(NAME, [
+		["no enum here is named Clock, a likely autoload", constants.has("Clock"), false],
+		["the choice of clock keeps its two numbers", constants.get("TimeSource"), {"GAME": 0, "REAL": 1}],
+		["a clock saved as 1 is still real time", step, {"clock": "real"}],
+	])
 
 
 static func _test_the_base() -> bool:
