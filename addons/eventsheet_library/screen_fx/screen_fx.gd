@@ -14,7 +14,8 @@ const RECT_NAME: String = "Screen"
 # which is the moment it is worth switching off. fade_color and shock_center are not here:
 # they say what an effect looks like rather than whether one is happening.
 ## Every dial screen_fx.gdshader declares that can be RUNNING, with the value that means it is not.
-const AT_REST: Dictionary = {"blur": 0.0, "fade_amount": 0.0, "shock_strength": 0.0, "chromatic": 0.0}
+const AT_REST: Dictionary = {"blur": 0.0, "fade_amount": 0.0, "shock_strength": 0.0, "chromatic": 0.0,
+	"blur_pulse": 0.0, "streak": 0.0, "motion_amount": 0.0, "zoom_streak": 0.0, "invert": 0.0, "dim": 0.0}
 
 ## Seconds a shockwave ring takes to cross the screen.
 @export_range(0.05, 3.0, 0.05) var ring_seconds: float = 0.55
@@ -26,6 +27,24 @@ var _screen: ShaderMaterial = null
 
 ## Dial changes running now, by dial name; a new call replaces the old.
 var _walks: Dictionary = {}
+
+## Node the radial blur keeps its centre on while it plays, or null for the middle of the screen.
+var _zoom_follow: Node = null
+
+## Camera the motion blur measured on the last frame; a change of camera is not a movement.
+var _motion_camera: Object = null
+
+## Place of the 3D camera on the last frame, which the motion blur measures the move from.
+var _motion_from_3d: Transform3D = Transform3D.IDENTITY
+
+## Middle of the 2D view in the world on the last frame, which the motion blur measures the move from.
+var _motion_from_2d: Vector2 = Vector2.ZERO
+
+## The last move the camera made, in pixels, kept over the frames that fall between two physics steps.
+var _motion_last: Vector2 = Vector2.ZERO
+
+## Seconds the camera has been still.
+var _motion_still: float = 0.0
 ## Walks one dial to a value over a number of seconds, hands the tween back, and re-checks the
 ## rectangle when it lands. No time at all is a straight set rather than a tween nobody sees.
 func _walk_dial(dial: String, to_value: float, seconds: float) -> Tween:
@@ -183,6 +202,9 @@ func _ready() -> void:
 		return
 	_screen = _rect.material as ShaderMaterial
 	_seed_dials()
+	# The camera and a followed node are read after they have moved, and only while something needs them.
+	process_priority = 1000
+	set_process(false)
 	# Whatever the scene was saved with, a layer starts at rest: nothing is running yet, so
 	# nothing should be drawing.
 	_rect.visible = false
@@ -259,6 +281,89 @@ func chromatic_pulse(strength: float = 0.6, seconds: float = 0.35) -> void:
 	_walk_dial("chromatic", 0.0, maxf(seconds, 0.0))
 
 # @ace_action
+# @ace_name("Pulse Blur")
+# @ace_display_template("Pulse blur [b]{amount}[/b] for [b]{seconds}[/b] s")
+# @ace_param(amount, default: 2.0, desc: "How soft, 0 to 6. The effect-strength dial scales it.")
+# @ace_param(seconds, default: 0.3, desc: "How long the whole effect lasts, in and out, on the game clock.")
+# @ace_param(real_time, default: false, desc: "On: the seconds are real ones, whatever the game's time scale is.")
+# @ace_codegen_template("$ScreenFx.pulse_blur({amount}, {seconds}, {real_time})")
+## Makes the whole screen go soft for a moment and come back sharp: a knock to the head, a menu opening over the game.
+## The amount is the one Blur takes, and a Blur that is being held is left as it is.
+func pulse_blur(amount: float = 2.0, seconds: float = 0.3, real_time: bool = false) -> void:
+	_pulse_dial("blur_pulse", clampf(amount, 0.0, 6.0) * _strength(), seconds, real_time)
+
+# @ace_action
+# @ace_name("Pulse Directional Blur")
+# @ace_display_template("Pulse directional blur [b]{amount}[/b] px at [b]{angle}[/b] degrees for [b]{seconds}[/b] s")
+# @ace_param(amount, default: 12.0, desc: "Length of the smear in screen pixels. The effect-strength dial scales it.")
+# @ace_param(angle, default: 30.0, desc: "Which way it smears, in degrees: 0 is sideways, 90 is up and down.")
+# @ace_param(seconds, default: 0.25, desc: "How long the whole effect lasts, in and out, on the game clock.")
+# @ace_param(real_time, default: false, desc: "On: the seconds are real ones, whatever the game's time scale is.")
+# @ace_codegen_template("$ScreenFx.pulse_directional_blur({amount}, {angle}, {seconds}, {real_time})")
+## Smears everything one way for a moment: a dash, a sideways hit, a fast lift.
+func pulse_directional_blur(amount: float = 12.0, angle: float = 30.0, seconds: float = 0.25, real_time: bool = false) -> void:
+	if _screen == null:
+		return
+	_screen.set_shader_parameter("streak_way", Vector2.from_angle(deg_to_rad(angle)))
+	_pulse_dial("streak", maxf(amount, 0.0) * _strength(), seconds, real_time)
+
+# @ace_action
+# @ace_name("Pulse Motion Blur")
+# @ace_display_template("Pulse motion blur [b]{amount}[/b], up to [b]{longest}[/b] px, for [b]{seconds}[/b] s")
+# @ace_param(amount, default: 1.0, desc: "How much of the camera's move in one frame becomes smear. 1 is the whole move. The effect-strength dial scales it.")
+# @ace_param(longest, default: 24.0, desc: "The longest the smear may get, in screen pixels.")
+# @ace_param(seconds, default: 0.6, desc: "How long the whole effect lasts, in and out, on the game clock.")
+# @ace_param(real_time, default: false, desc: "On: the seconds are real ones, whatever the game's time scale is.")
+# @ace_codegen_template("$ScreenFx.pulse_motion_blur({amount}, {longest}, {seconds}, {real_time})")
+## Smears the screen along the way the current camera moves, longer the faster it goes: a boost, a fall, a whip pan.
+## A camera standing still smears nothing. It follows the 3D camera when there is one, and the 2D view otherwise.
+func pulse_motion_blur(amount: float = 1.0, longest: float = 24.0, seconds: float = 0.6, real_time: bool = false) -> void:
+	if _screen == null:
+		return
+	if _dial_now("motion_amount") <= 0.0:
+		_motion_camera = null
+		_screen.set_shader_parameter("motion_move", Vector2.ZERO)
+	_screen.set_shader_parameter("motion_longest", maxf(longest, 0.0) * _strength())
+	_pulse_dial("motion_amount", maxf(amount, 0.0) * _strength(), seconds, real_time)
+	set_process(true)
+
+# @ace_action
+# @ace_name("Pulse Radial Blur")
+# @ace_display_template("Pulse radial blur [b]{amount}[/b] from [b]{from}[/b] for [b]{seconds}[/b] s")
+# @ace_param(amount, default: 0.08, desc: "How far it reaches towards the point, as a part of the distance, 0 to 1. The effect-strength dial scales it.")
+# @ace_param(from, default: null, desc: "The node it rushes out from (a Node2D, a Node3D or a Control). null is the middle of the screen.")
+# @ace_param(seconds, default: 0.3, desc: "How long the whole effect lasts, in and out, on the game clock.")
+# @ace_param(real_time, default: false, desc: "On: the seconds are real ones, whatever the game's time scale is.")
+# @ace_codegen_template("$ScreenFx.pulse_radial_blur({amount}, {from}, {seconds}, {real_time})")
+## Rushes out from one point for a moment: a charge, a warp, a big hit seen from where it landed. Give it a node
+## and the point stays on that node while the effect plays, in 2D or in 3D; give it nothing for the middle of the screen.
+func pulse_radial_blur(amount: float = 0.08, from: Node = null, seconds: float = 0.3, real_time: bool = false) -> void:
+	if _screen == null:
+		return
+	_zoom_follow = from
+	_screen.set_shader_parameter("zoom_centre", _place_of(from))
+	_pulse_dial("zoom_streak", clampf(amount, 0.0, 1.0) * _strength(), seconds, real_time)
+	set_process(from != null or is_processing())
+
+# @ace_action
+# @ace_name("Pulse Invert")
+# @ace_display_template("Invert the colours to [b]{amount}[/b] for [b]{seconds}[/b] s")
+# @ace_param(amount, default: 1.0, desc: "How far the colours flip, 0 to 1. The effect-strength dial scales it.")
+# @ace_param(seconds, default: 0.08, desc: "How long the colours stay flipped, on the game clock.")
+# @ace_param(real_time, default: false, desc: "On: the seconds are real ones, whatever the game's time scale is.")
+# @ace_codegen_template("$ScreenFx.pulse_invert({amount}, {seconds}, {real_time})")
+## Flips the colours of the screen for a moment: the classic heavy hit, or a world that turns wrong. A player who has
+## asked for no flashing never gets the flip: the screen dims slowly instead, at most half way, over 0.4 s each way.
+func pulse_invert(amount: float = 1.0, seconds: float = 0.08, real_time: bool = false) -> void:
+	var peak: float = clampf(amount, 0.0, 1.0) * _strength()
+	if bool(Engine.get_meta(&"no_flashing", false)):
+		_set_dial("invert", 0.0)
+		_pulse_dial("dim", peak * 0.5, maxf(seconds - 0.4, 0.0) + 0.8, real_time, 0.4, 0.4)
+		return
+	_set_dial("dim", 0.0)
+	_pulse_dial("invert", peak, seconds, real_time, 0.0, 0.0)
+
+# @ace_action
 # @ace_name("Clear Screen Effects")
 # @ace_codegen_template("$ScreenFx.clear_screen_effects()")
 ## Ends every effect at once and puts the screen back the way it was, which is the row a pause
@@ -279,6 +384,108 @@ func screen_effect_is_running() -> bool:
 		if held != null and absf(float(held) - float(AT_REST[dial])) > 0.001:
 			return true
 	return false
+
+## The player's effect-strength dial, 0 to 1 (the Engine meta effect_strength), which scales the pulsed effects.
+func _strength() -> float:
+	return clampf(float(Engine.get_meta(&"effect_strength", 1.0)), 0.0, 1.0)
+
+## What a number dial holds now.
+func _dial_now(dial: String) -> float:
+	var held: Variant = null if _screen == null else _screen.get_shader_parameter(dial)
+	return 0.0 if held == null else float(held)
+
+## Takes one dial up to a peak and back to rest inside `seconds`. Left alone the way in is short and the way out long;
+## give both (0 and 0 jumps there, holds and drops). No time at all, or no tree to run in, sets the peak and leaves it.
+func _pulse_dial(dial: String, peak: float, seconds: float, real_time: bool, way_in: float = -1.0, way_out: float = -1.0) -> void:
+	if _screen == null:
+		return
+	_stop_walk(dial)
+	if peak <= 0.0 or seconds <= 0.0 or not is_inside_tree():
+		_screen.set_shader_parameter(dial, maxf(peak, 0.0))
+		_settle()
+		return
+	var into: float = minf(seconds * 0.2, 0.1) if way_in < 0.0 else way_in
+	var out: float = seconds - into if way_out < 0.0 else way_out
+	var hold: float = maxf(seconds - into - out, 0.0)
+	var walk: Tween = create_tween()
+	walk.set_ignore_time_scale(real_time)
+	if into > 0.0:
+		walk.tween_property(_screen, "shader_parameter/" + dial, peak, into).set_trans(Tween.TRANS_SINE)
+	else:
+		_screen.set_shader_parameter(dial, peak)
+	if hold > 0.0:
+		walk.tween_interval(hold)
+	if out > 0.0:
+		walk.tween_property(_screen, "shader_parameter/" + dial, 0.0, out).set_trans(Tween.TRANS_SINE)
+	else:
+		walk.tween_callback(_screen.set_shader_parameter.bind(dial, 0.0))
+	walk.finished.connect(_settle)
+	_walks[dial] = walk
+	if _rect != null:
+		_rect.visible = true
+
+## Where a node shows on the screen, 0 to 1 across and down. The middle for no node, and for a 3D one behind the camera.
+func _place_of(node: Node) -> Vector2:
+	var middle: Vector2 = Vector2(0.5, 0.5)
+	if node == null or not is_inside_tree():
+		return middle
+	var size: Vector2 = get_viewport().get_visible_rect().size
+	if size.x <= 0.0 or size.y <= 0.0:
+		return middle
+	if node is Node3D:
+		var camera: Camera3D = get_viewport().get_camera_3d()
+		if camera == null or camera.is_position_behind((node as Node3D).global_position):
+			return middle
+		return camera.unproject_position((node as Node3D).global_position) / size
+	if node is Control:
+		var control: Control = node as Control
+		return control.get_global_transform_with_canvas() * (control.size * 0.5) / size
+	if node is Node2D:
+		return (node as Node2D).get_global_transform_with_canvas().origin / size
+	return middle
+
+## How far the view moved since the last frame, in screen pixels, along the 3D camera when there is one.
+func _camera_move() -> Vector2:
+	var view: Viewport = get_viewport()
+	var middle: Vector2 = view.get_visible_rect().size * 0.5
+	var moved: Vector2 = Vector2.ZERO
+	var camera: Camera3D = view.get_camera_3d()
+	if camera != null:
+		if _motion_camera == camera:
+			# A point that was straight ahead on the last frame, and where it shows now.
+			var ahead: Vector3 = _motion_from_3d.origin - _motion_from_3d.basis.z * 10.0
+			if not camera.is_position_behind(ahead):
+				moved = camera.unproject_position(ahead) - middle
+		_motion_camera = camera
+		_motion_from_3d = camera.global_transform
+	else:
+		var seen: Transform2D = view.get_canvas_transform()
+		if _motion_camera == view:
+			moved = seen * _motion_from_2d - middle
+		_motion_camera = view
+		_motion_from_2d = seen.affine_inverse() * middle
+	return moved * view.get_final_transform().get_scale()
+
+## Runs only while a motion blur or a followed radial blur is playing, and switches itself off after.
+func _process(delta: float) -> void:
+	var moving: bool = _dial_now("motion_amount") > 0.0
+	if moving:
+		var moved: Vector2 = _camera_move()
+		# A camera moved by physics stands still on the frames between two steps; the last move is kept
+		# over those, so the smear does not flicker on a fast screen.
+		if moved.is_zero_approx():
+			_motion_still += delta
+			if _motion_still < 1.0 / float(Engine.physics_ticks_per_second):
+				moved = _motion_last
+		else:
+			_motion_still = 0.0
+			_motion_last = moved
+		_screen.set_shader_parameter("motion_move", moved)
+	var following: bool = _zoom_follow != null and is_instance_valid(_zoom_follow) and _dial_now("zoom_streak") > 0.0
+	if following:
+		_screen.set_shader_parameter("zoom_centre", _place_of(_zoom_follow))
+	if not moving and not following:
+		set_process(false)
 
 ## A world point as the shader wants it: 0 to 1 across the viewport. The canvas transform is
 ## whatever the camera did, so the ring lands where the thing was on screen.

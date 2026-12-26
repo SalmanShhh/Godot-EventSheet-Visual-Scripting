@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Added: Screen FX has directional, motion, radial and invert effects
+
+- Five new rows: **Pulse Blur**, **Pulse Directional Blur**, **Pulse Motion Blur** (along the way the current camera moves, 2D or 3D), **Pulse Radial Blur** (from a node, which it follows) and **Pulse Invert**. Each comes and goes by itself on the game clock, or on real time when asked. A held **Blur** is left as it is.
+- They are dials on the layer's one shader, so a layer with nothing running is still hidden and costs nothing.
+- Effect strength scales all of them. With no flashing on, Pulse Invert never flips the colours: the screen dims slowly instead, at most half way.
+
 ### Fixed: a rename is refused where the new name already means something else
 
 - Renaming a variable, function or class to a name that a function already uses for a parameter, local, loop variable, lambda parameter, pattern binding or `set` value, where the old name is used, used to change what the code meant without a word. It now stays open with the typed name and says which function in which file uses it.

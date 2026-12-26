@@ -145,7 +145,9 @@ static func _the_shaders_declare_what_the_verbs_turn() -> bool:
 		"res://eventsheet_addons/grayscale/grayscale.gdshader": ["grayscale", "gray_tint"],
 		"res://eventsheet_addons/wave/wave.gdshader": ["wave_strength", "wave_length", "wave_speed"],
 		"res://eventsheet_addons/screen_fx/screen_fx.gdshader": ["screen", "blur", "fade_color",
-			"fade_amount", "shock_center", "shock_radius", "shock_strength", "chromatic"],
+			"fade_amount", "shock_center", "shock_radius", "shock_strength", "chromatic",
+			"blur_pulse", "streak", "streak_way", "motion_move", "motion_amount", "motion_longest", "zoom_streak",
+			"zoom_centre", "invert", "dim"],
 	}
 	for shader_path: String in turned:
 		all_passed = _check("%s declares its dials" % shader_path.get_file(),
