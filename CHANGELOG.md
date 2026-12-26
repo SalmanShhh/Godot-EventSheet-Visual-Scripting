@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Added: a save knows which version of the game wrote it
+
+- The Save System records the game version (Project Settings > Application > Config > Version) and the time on every save, with no row for it. **Slot Game Version**, **Slot Saved Time** and **Slot Is From A Newer Version** read them for any slot without loading it.
+- **On Save Is From A Newer Version** fires inside Load Game before anything is applied. **Stop This Load** in it leaves the save alone, and nothing writes over that slot until the game goes on with it. A project that does not use the trigger loads as before, with one warning in Output.
+- The record is one more key in the save file, `__saved_by`. Read All, List Save Keys and Save Key Count do not list it. A game built with an older Save System does list it if it opens such a file.
+
 ### Fixed: an autoload of your game no longer stops a behaviour from loading
 
 - An autoload called `ShotMode`, `Directions`, `DirectionMode`, `HoverMode` or `BounceMode` stopped Camera Rail, Camera Rail 3D, Drag & Drop or the Virtual Cursor from loading, because Godot reads a type as an autoload first. They load beside one now. The names are unchanged, so `CameraRailBehavior.ShotMode.FLY` in a script of yours works as before.

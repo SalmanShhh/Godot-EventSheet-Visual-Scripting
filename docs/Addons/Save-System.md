@@ -134,6 +134,7 @@ All ACEs live in the **Save System** category and are called on the `SaveSystem`
 | Pause Autosave | (none) | Stops the autosave clock without losing the interval - for a boss fight, a cutscene, or a scene transition. Resume Autosave starts it again. |
 | Resume Autosave | (none) | Starts the autosave clock again after Pause Autosave, from a fresh interval. |
 | Use Upgraded Save | `save_data` (Dictionary) | Writes the record the migration rows just fixed back to the slot, stamped with the current Save Version, and lets Load Game carry on with it. Run it once at the end of On Save Needs Upgrade - the stamp makes the trigger stop firing for that file. |
+| Stop This Load | (none) | Stops the load that On Save Is From A Newer Version is asking about: nothing is applied and On After Load does not fire. No save writes over that slot until the game goes on with it. Run it inside that trigger, before any wait. |
 | Load All Addons | (none) | Restores every autoload snapshot Save All Addons wrote, matched by autoload name. An addon the save knows but this build does not have is reported, never dropped in silence. |
 | Restore Slot From Backup | `slot_index` (int), `how_many_back` (int) | Puts an earlier version of the slot back (1 = the save before this one, 2 = the one before that). The CURRENT file is backed up first, so a restore is never a one-way door. Needs Backup Count above 0. |
 | Carry Value Into Next Run | `key` (String) | Marks one key to survive Start New Run - unlocked skins, a best time, the settings. Everything not marked is wiped. Marks last for the session, so declare them right before the reset. |
@@ -152,8 +153,9 @@ All ACEs live in the **Save System** category and are called on the `SaveSystem`
 | Is Saving | (none) | Whether a write is in flight right now - inside On Before Save, a Save All Addons sweep, or an autosave. The write is synchronous, so this is a re-entrancy guard, not a progress spinner. |
 | Is Loading | (none) | Whether a load is in flight right now - the read, the migration gap and the On After Load broadcast are all inside the window. |
 | Autosave Is Paused | (none) | Whether Pause Autosave is currently holding the clock. |
-| Safe To Save Now | (none) | Whether writing the active slot right now would lose nothing: the slot either has no file yet, or its file reads back cleanly. Guard Save Game with it (and read it inside On Autosave Due before you commit to a write). |
+| Safe To Save Now | (none) | Whether writing the active slot right now would lose nothing: the slot either has no file yet, or its file reads back cleanly and is not a newer save that Stop This Load left alone. Guard Save Game with it (and read it inside On Autosave Due before you commit to a write). |
 | Slot Is Readable | `slot_index` (int) | Whether that slot's file opens and parses. A slot with NO file reads as false, so pair it with Slot Exists to tell a slot with no save yet apart from a damaged one. |
+| Slot Is From A Newer Version | `slot_index` (int) | Whether that slot was saved by a newer version of the game than this one: its game version is above this game's, or its Save Version is above this one's. A slot with no record is not newer. Nothing is loaded - grey out the tile with it. |
 | Addon Saves Itself | `addon_name` (String) | Whether that autoload takes part in Save All Addons (it exposes save_state, itself or through a behavior child). Invert it to catch the pack somebody forgot to give a save seam. |
 | Can Open Save Folder | (none) | Whether this platform has a save folder to show: true on Windows, macOS and Linux, false on the web and on phones. Hide the button that opens the folder where it cannot work. |
 
@@ -178,6 +180,8 @@ All ACEs live in the **Save System** category and are called on the `SaveSystem`
 | Slot Path | `slot_index` (int) | String | Where that slot's file lives (built from the Save Directory and File Pattern properties). Feed it to Read Save File, File Size or Copy File - the paths the pack uses are no longer private. |
 | Seconds Until Autosave | (none) | float | How long until the next autosave beat - for a countdown pip in the corner. 0 when autosave is off or paused. |
 | Slot Save Version | `slot_index` (int) | int | Which Save Version wrote that slot's file. A file with no stamp counts as 1, so saves written before you ever bumped the number still answer. |
+| Slot Game Version | `slot_index` (int) | String | Which version of the game last wrote that slot's file, as text ("" when the file has no record, or the project has no version). Every save records it by itself. |
+| Slot Saved Time | `slot_index` (int) | int | When that slot was last saved, as a Unix time like Slot Modified Time (0 when the file has no record). It is stored in the save, so a copied or synced file keeps it. |
 | Slot Problem | `slot_index` (int) | String | What is wrong with that slot's file, as one readable sentence ("" when it reads fine or does not exist) - the tooltip for a greyed-out Continue button. |
 | Save Size | (none) | int | How many bytes the active slot's file takes on disk (0 when there is none) - the number nobody sees until a player reports a 40MB save. |
 | Save Report | (none) | String | A plain-text breakdown of the active save: total bytes, key count, then the heaviest keys in order. Log it, or show it in a debug overlay when a player reports a save that will not stop growing. The total is the real size of the file on disk; the per-key numbers are relative WEIGHTS (each value written out as text, measured in characters), so they rank the keys against one another rather than adding up to the total. |
@@ -196,6 +200,7 @@ All ACEs live in the **Save System** category and are called on the `SaveSystem`
 | On Save Key Missing | A key was asked for and the slot does not hold it: Check Save Key came up empty, or Remove Save Key had nothing to remove. |
 | On Autosave Due | Fires when the autosave clock comes round, INSTEAD of saving - so the conditions on this event decide whether now is a good moment (mid boss phase, mid scene change, mid death animation). With nothing connected the pack saves itself on the interval, exactly as it always did, so an existing project does not change behaviour. |
 | On Save Needs Upgrade | Fires inside Load Game when the file on disk was written by an older Save Version, BEFORE anything reads it - so migration rows (Data Is Older Than Version, Rename Field, Stamp Data Version) rewrite the record in the gap. Hand it back with Use Upgraded Save. Nothing connected? Load Game behaves exactly as it does today. |
+| On Save Is From A Newer Version | Fires inside Load Game when a newer version of the game wrote the file, before anything is applied and before On Save Needs Upgrade. It passes the slot, the `game_version` that wrote it ("" when the file does not say) and its Save Version as `from_version`. Stop This Load leaves the save alone. Nothing connected? The game loads it as before, with one warning in Output. |
 | On Load Failed | Fires when Load Game meets a file it cannot read - a wrong encryption key, a truncated write from an older build, a hand-edited JSON. The reason is a plain sentence, ready to drop straight into a label. |
 | On New Run Started | Fires when Start New Run has written the fresh slot - where the NG+ banner, the difficulty curve and the seeded map generation hang, instead of on whichever button happened to be pressed. |
 
@@ -653,6 +658,37 @@ On Save Key Missing
   -> SaveSystem: Save Text  "profile_name", "Player"
 ```
 
+### 32. A load menu that shows the version and date, and greys out newer saves
+
+Every save records the game version (Project Settings > Application > Config > Version) and the time, with no row for it. The tile reads both without loading the save.
+
+```
+On Menu Opened
+  -> For Each Saved Slot
+       -> SlotButton: set text to  "Version " + SaveSystem.Slot Game Version(slot_index) + ", " + Time.get_datetime_string_from_unix_time(SaveSystem.Slot Saved Time(slot_index), true)
+       Condition: SaveSystem  Slot Is From A Newer Version  slot_index
+         -> SlotButton: disable
+```
+
+The time is UTC, as Unix times are. For the player's own clock add `Time.get_time_zone_from_system().bias * 60` to it. A save from before the pack kept this record answers "" and 0, so show **Slot Modified Time** for those.
+
+### 33. Stop a save from a newer version, and let the player decide
+
+A player who goes back to an older version of the game can still press Continue. The trigger fires before anything is applied, so the row can stop the load and say why.
+
+```
+On Save Is From A Newer Version  (slot_index, game_version, from_version)
+  Condition: load_anyway is false
+    -> SaveSystem: Stop This Load
+    -> Popup: show  "This save was made by version " + game_version + ". Update the game to load it."
+
+On Button Pressed "Load anyway"
+  -> Set load_anyway to  true
+  -> SaveSystem: Load Game
+```
+
+After Stop This Load the newer save is safe: Save Game, the autosave, Save Value and the other writes to that slot are refused with **On Save Failed**, and **Safe To Save Now** is false. The game goes on with a load that is not stopped, **Start New Run**, **Delete Slot**, **Restore Slot From Backup** or a copy onto the slot. Any other slot saves as usual.
+
 ### Other use cases
 
 **Roguelike meta-progression.** Permanent unlocks - new characters, starting items, discovered recipes - are saved the moment a run ends and read back at the start of the next one, so death wipes the run but never the account.
@@ -673,7 +709,7 @@ On Save Key Missing
 
 Save Studio is an editor window on the Tools menu (Tools > Save Studio..., or the Command Palette) for working with saves without leaving Godot. It has three tabs. **What Gets Saved** gives each variable of the open sheet a Save and Load choice (Never, Auto, Load only, Save only, Manually) and writes the `save_state` / `load_state` pair for it, so a sheet you wrote joins the same seam the built-in behaviors use. **Save File** holds this node's own settings (file format, folder, encryption key, backups to keep, autosave) and the *Keep Them in a Scene* button. **Save Slots** lists the slot files in `user://` with what each holds, opens the save folder and copies a slot out. The **Options and Quick Save** showcase (`demo/showcase/options_and_quick_save/`) is the whole story on one screen: coins, player_spot and picked_coins set to Manually, F5 as Save Game and F9 as Load Game.
 
-**Joining an existing project.** The pack writes only the files named by `save_directory` and `file_pattern` (`user://save_0.cfg` and so on) and never touches anything else, and a variable is saved only when you give it a Save choice. A teammate's loader needs nothing from the plugin: in the default `config` format the file is a Godot ConfigFile (`ConfigFile.load`), your values sit under the section `save`, the nodes in the persist group under `__persist` keyed by node path, and the pack's own bookkeeping under the reserved `__card`, `__version`, `__addons` and `__run` keys. A sheet that already writes its own `save_state()` / `load_state()` pair keeps it.
+**Joining an existing project.** The pack writes only the files named by `save_directory` and `file_pattern` (`user://save_0.cfg` and so on) and never touches anything else, and a variable is saved only when you give it a Save choice. A teammate's loader needs nothing from the plugin: in the default `config` format the file is a Godot ConfigFile (`ConfigFile.load`), your values sit under the section `save`, the nodes in the persist group under `__persist` keyed by node path, and the pack's own bookkeeping under the reserved `__card`, `__version`, `__addons`, `__run` and `__saved_by` keys. `__saved_by` holds the game version and the time of the last write; it is in the file, and **Read All**, **List Save Keys** and **Save Key Count** leave it out. A sheet that already writes its own `save_state()` / `load_state()` pair keeps it.
 
 - **Save Number / Save Text / Save Value are already on disk.** You do not need Save Game to persist a single key - the direct actions flush immediately. Save Game is the coordinator that asks every sheet to write via On Before Save and then confirms with On Save Written; reach for it when you want a full "save the game now" moment.
 - **Load Game does not fill your objects by itself.** It broadcasts On After Load. If nothing seems to load, check that each sheet actually reads its keys back with Load Number / Load Text / Load Value inside an On After Load event - the pack cannot know where your values belong.

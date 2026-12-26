@@ -12,6 +12,7 @@ The whole system is built on one small idea, the save-state seam, and one drop-i
   - [The lifecycle broadcast](#the-lifecycle-broadcast)
   - [Targeted saving vs whole-game saving](#targeted-saving-vs-whole-game-saving)
   - [The six save formats](#the-six-save-formats)
+  - [Is this save newer or older?](#is-this-save-newer-or-older)
   - [The first time in THIS save](#the-first-time-in-this-save)
   - [Save Studio](#save-studio)
   - [Where a file goes: user:// and res://](#where-a-file-goes-user-and-res)
@@ -84,6 +85,20 @@ Connect **On Autosave Due** and the interval stops saving by itself: the trigger
 ### Shipping an update that changes the save
 
 Bump `save_version` whenever your saved data changes shape. Load Game then fires **On Save Needs Upgrade** for every older file BEFORE anything reads it, handing your rows the raw record and the version that wrote it. Fix it with the record rows (**Data Is Older Than Version**, **Rename Field**, **Stamp Data Version**), then finish with **Use Upgraded Save** - the one write that stamps the file as current, so the trigger stops firing for it. **Slot Save Version** asks what wrote a slot. An ordinary write never stamps: a settings save from the main menu cannot mark an un-migrated file as migrated.
+
+### Is this save newer or older?
+
+"Newer" has three meanings, and each has its own row:
+
+- **The shape of the data.** `save_version` in the Save System's Inspector is a number you raise by hand when saved data changes shape. **Slot Save Version** reads it, and **On Save Needs Upgrade** fires for an older one.
+- **The version of the game.** Set it once in **Project Settings > Application > Config > Version**, for example `1.4.0`, and raise it for each release. Every save records it by itself, also a single Save Value. **Slot Game Version** reads it. Versions compare number by number: `1.10.0` is newer than `1.9.0`, `1.2` equals `1.2.0`, and `1.0.0-beta` is older than `1.0.0`. An empty version, or a text that is not a version like these, is never newer.
+- **The time.** Every save records it too. **Slot Saved Time** gives it as a Unix time, like **Slot Modified Time**. The difference: the recorded time stays right when the file is copied or synced.
+
+A load menu needs no Load Game for any of this. Inside **For Each Saved Slot**, write **Slot Game Version** and **Slot Saved Time** on the tile, and disable the button when **Slot Is From A Newer Version** is true. That condition is true when the game version or the Save Version in the file is above this game's. It never looks at the time.
+
+If the player loads a newer save anyway, **On Save Is From A Newer Version** fires inside Load Game before anything is applied. **Stop This Load** in that event leaves the save alone: nothing is loaded, **On After Load** does not fire, and nothing writes over that slot until the game goes on with it (a load that is not stopped, Start New Run, Delete Slot, Restore Slot From Backup or a copy onto the slot). Run it in the event itself, before any wait. Without it the load goes on, and **On Save Needs Upgrade** comes next when the file has a lower Save Version. A game that does not use the trigger loads a newer save as it always did, with one warning in Output.
+
+One value saved from the main menu, such as the volume, makes this game the last one that wrote the file, but the slot still counts as newer until the game loads it or saves in full with Save Game. Saves made before the pack kept this record answer with an empty version and a time of 0, and are never newer by game version.
 
 ### When a save goes wrong, out loud
 

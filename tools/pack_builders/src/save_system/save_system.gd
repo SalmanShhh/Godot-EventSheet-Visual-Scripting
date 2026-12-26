@@ -51,6 +51,15 @@ signal autosave_due(slot_index: int)
 ## @ace_category("Save System")
 signal save_needs_upgrade(save_data: Dictionary, from_version: int)
 
+## Fires inside Load Game when a newer version of the game wrote the file: its game version is
+## above this game's (Project Settings > Application > Config > Version), or its Save Version is
+## above this one's. Nothing has been applied yet. Stop This Load leaves the save alone; without
+## it the load goes on, and On Save Needs Upgrade follows if the file still needs it.
+## @ace_trigger
+## @ace_name("On Save Is From A Newer Version")
+## @ace_category("Save System")
+signal save_is_from_newer_version(slot_index: int, game_version: String, from_version: int)
+
 ## Fires when Load Game meets a file it cannot read - a wrong encryption key, a
 ## truncated write from an older build, a hand-edited JSON. The reason is a plain
 ## sentence, ready to drop straight into a label.
@@ -77,7 +86,8 @@ signal new_run_started(slot_index: int, run_number: int)
 # Reserved keys. Everything the pack writes for itself lives under a "__" name so it
 # cannot collide with a game's own keys: __persist (the scene-tree snapshot), __card
 # (the load-menu header), __version (which build wrote the file), __addons (the
-# autoload snapshot) and __run (the New Game Plus counter).
+# autoload snapshot), __run (the New Game Plus counter) and __saved_by (the game version and
+# the time of the last write).
 ## Key under which a save file stores its slot card.
 const CARD_KEY: String = "__card"
 ## Key under which a save file stores its format version.
@@ -86,6 +96,8 @@ const VERSION_KEY: String = "__version"
 const ADDONS_KEY: String = "__addons"
 ## Key under which a save file stores the run state.
 const RUN_KEY: String = "__run"
+## Key under which a save file stores the game version and the time of its last write.
+const SAVED_BY_KEY: String = "__saved_by"
 ## Message given when a save file cannot be opened.
 const READ_OPEN_PROBLEM: String = "the file could not be opened (a wrong encryption key is the usual cause)"
 
@@ -181,6 +193,69 @@ var _carried: PackedStringArray = PackedStringArray()
 # Set by Use Upgraded Save so Load Game knows to pick the migrated record back up.
 ## True once an old save has been brought up to the current format.
 var _upgrade_applied: bool = false
+# Every write records the game version and the time. The record is taken out of the data as the
+# file is read, so Read All, List Save Keys and Save Key Count list what they always listed.
+## Record of the last write, from the file read most recently.
+var _last_saved_by: Dictionary = {}
+## Save files of a newer version, by path: why each is left alone, or "" once the game goes on with it.
+var _newer_saves: Dictionary = {}
+## How many loads are waiting for the rows of On Save Is From A Newer Version.
+var _newer_questions: int = 0
+## True once Stop This Load has answered the load that is waiting.
+var _load_stopped: bool = false
+
+func _game_version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", "")).strip_edges()
+
+# Number by number, so 1.10.0 is above 1.9.0 and 1.2 equals 1.2.0. A pre-release such as
+# 1.0.0-beta is below 1.0.0. A text that is not a version like these is never newer.
+func _version_is_newer(version: String, than: String) -> bool:
+	var pattern: RegEx = RegEx.create_from_string("^[vV]?([0-9]+(?:\\.[0-9]+)*)(?:-([0-9A-Za-z.-]+))?(?:\\+.*)?$")
+	var first: RegExMatch = pattern.search(version.strip_edges())
+	var second: RegExMatch = pattern.search(than.strip_edges())
+	if first == null or second == null:
+		return false
+	var first_numbers: PackedStringArray = first.get_string(1).split(".")
+	var second_numbers: PackedStringArray = second.get_string(1).split(".")
+	for index: int in range(maxi(first_numbers.size(), second_numbers.size())):
+		# Compared as digits without leading zeros: the longer one is the larger number.
+		var first_number: String = first_numbers[index].lstrip("0") if index < first_numbers.size() else ""
+		var second_number: String = second_numbers[index].lstrip("0") if index < second_numbers.size() else ""
+		if first_number.length() != second_number.length():
+			return first_number.length() > second_number.length()
+		if first_number != second_number:
+			return first_number > second_number
+	var first_pre: String = first.get_string(2)
+	var second_pre: String = second.get_string(2)
+	if first_pre.is_empty() or second_pre.is_empty():
+		return first_pre.is_empty() and not second_pre.is_empty()
+	return first_pre.naturalnocasecmp_to(second_pre) > 0
+
+# The newest game version a file has values from: normally the one that wrote it last.
+func _newest_version(saved_by: Dictionary) -> String:
+	return str(saved_by.get("newer_version", saved_by.get("game_version", "")))
+
+# Why the data just read is from a newer version than this game, or "" when it is not.
+func _newer_because(data: Dictionary) -> String:
+	var written_by: String = _newest_version(_last_saved_by)
+	if _version_is_newer(written_by, _game_version()):
+		return "it was saved by version %s, and this game is version %s" % [written_by, _game_version()]
+	var from_version: int = int(data.get(VERSION_KEY, 1))
+	if from_version > save_version:
+		return "its Save Version is %d, and this game's is %d" % [from_version, save_version]
+	return ""
+
+func _left_alone_because(path: String) -> String:
+	return str(_newer_saves.get(path, "")) if FileAccess.file_exists(path) else ""
+
+# Asked before every write to the active slot: a newer save whose load was stopped is not
+# written over until the game goes on with that slot.
+func _refuses_newer_save() -> bool:
+	var reason: String = _left_alone_because(_slot_path())
+	if reason.is_empty():
+		return false
+	_fail_save(slot, "slot %d holds a newer save and was left alone (%s)." % [slot, reason])
+	return true
 
 func _read_failed(reason: String) -> Dictionary:
 	_last_read_ok = false
@@ -250,6 +325,22 @@ func _backups_for(target_slot: int) -> PackedStringArray:
 	found.sort_custom(func(first: String, second: String) -> bool: return _backup_index_of(first) > _backup_index_of(second))
 	return PackedStringArray(found)
 
+# Whether a backup and a save hold the same values. Only the time of the write differs when the same
+# values are saved twice, and that alone is not worth a place in the ring.
+func _holds_same_save(backup_path: String, save_path: String) -> bool:
+	var backup_bytes: PackedByteArray = FileAccess.get_file_as_bytes(backup_path)
+	var save_bytes: PackedByteArray = FileAccess.get_file_as_bytes(save_path)
+	if backup_bytes == save_bytes:
+		return true
+	# A backup is named after its save, so one kept under an earlier file name is never the same.
+	if backup_bytes.size() != save_bytes.size() or not backup_path.ends_with(save_path.get_file()):
+		return false
+	var backup_data: Dictionary = _read_path(backup_path, format)
+	if not _last_read_ok:
+		return false
+	var save_data: Dictionary = _read_path(save_path, format)
+	return _last_read_ok and backup_data == save_data
+
 func _push_backup(target_slot: int) -> String:
 	var chosen: int = slot if target_slot < 0 else target_slot
 	var source: String = _slot_path(chosen)
@@ -261,8 +352,8 @@ func _push_backup(target_slot: int) -> String:
 	var current_bytes: PackedByteArray = FileAccess.get_file_as_bytes(source)
 	var next_index: int = 1
 	if not existing.is_empty():
-		# Identical to the newest entry: nothing new to protect, so the ring does not churn.
-		if FileAccess.get_file_as_bytes(existing[0]) == current_bytes:
+		# The same as the newest entry: nothing new to protect, so the ring does not churn.
+		if _holds_same_save(existing[0], source):
 			return existing[0]
 		next_index = _backup_index_of(existing[0]) + 1
 	var backup_path: String = dir_path.path_join("%04d.%s" % [next_index, source.get_file()])
@@ -291,6 +382,14 @@ func _read_all() -> Dictionary:
 # Reads any save file at `path` in `fmt` (the same six backends). Reused by the
 # active-slot read and by Read Save File, so tooling can open a file from anywhere.
 func _read_path(path: String, fmt: String) -> Dictionary:
+	var data: Dictionary = _parse_path(path, fmt)
+	_last_saved_by = {}
+	if data.get(SAVED_BY_KEY, null) is Dictionary:
+		_last_saved_by = data[SAVED_BY_KEY]
+		data.erase(SAVED_BY_KEY)
+	return data
+
+func _parse_path(path: String, fmt: String) -> Dictionary:
 	_last_read_ok = true
 	_last_read_problem = ""
 	if not FileAccess.file_exists(path):
@@ -483,28 +582,37 @@ func _detect_format(path: String) -> String:
 		return "csv"
 	return ""
 
+# The record of this write. One value saved over a newer file the game has not loaded yet, such as
+# a volume set in the main menu, keeps that newer version in the record, so Load Game still asks.
+func _saved_by_now(path: String) -> Dictionary:
+	var saved_by: Dictionary = {"time": int(Time.get_unix_time_from_system())}
+	if not _game_version().is_empty():
+		saved_by["game_version"] = _game_version()
+	if not _newer_saves.has(path) and _version_is_newer(_newest_version(_last_saved_by), _game_version()):
+		saved_by["newer_version"] = _newest_version(_last_saved_by)
+	return saved_by
+
 # Atomic write: every backend writes a .tmp sibling then renames it over the slot,
 # so a crash mid-write leaves the previous good save intact, never a half-file.
 # Reached through _write_all, which is the door that opens and closes the write window.
 func _write_file(data: Dictionary, stamp_current_version: bool = false) -> bool:
 	var path: String = _slot_path()
 	var tmp: String = path + ".tmp"
-	# Two facts get applied on the way out, both no-ops at their defaults so a project
-	# that uses neither writes byte-identical files to the ones it wrote before:
-	# keys marked Never Save This Key are dropped whichever row wrote them, and a build
-	# past Save Version 1 stamps which SHAPE the file holds (no stamp = version 1).
-	if not _never_save.is_empty() or save_version > 1:
-		data = data.duplicate()
-		for skipped: String in _never_save:
-			data.erase(skipped)
-		# The stamp says what shape the FILE is in, never which build last touched it. An
-		# ordinary write passes an older save through with its shape unchanged, so it keeps
-		# its own stamp and On Save Needs Upgrade still fires for it - otherwise one settings
-		# write from the menu would mark an un-migrated file as migrated, permanently. Only a
-		# brand-new file (current by definition) and the record Use Upgraded Save just fixed
-		# carry this build's version.
-		if save_version > 1 and (stamp_current_version or not FileAccess.file_exists(path)):
-			data[VERSION_KEY] = save_version
+	# Three facts get applied on the way out, to a copy: keys marked Never Save This Key are
+	# dropped whichever row wrote them, a build past Save Version 1 stamps which SHAPE the file
+	# holds (no stamp = version 1), and every file records the game version and the time.
+	data = {}.merged(data)
+	for skipped: String in _never_save:
+		data.erase(skipped)
+	# The stamp says what shape the FILE is in, never which build last touched it. An
+	# ordinary write passes an older save through with its shape unchanged, so it keeps
+	# its own stamp and On Save Needs Upgrade still fires for it - otherwise one settings
+	# write from the menu would mark an un-migrated file as migrated, permanently. Only a
+	# brand-new file (current by definition) and the record Use Upgraded Save just fixed
+	# carry this build's version.
+	if save_version > 1 and (stamp_current_version or not FileAccess.file_exists(path)):
+		data[VERSION_KEY] = save_version
+	data[SAVED_BY_KEY] = _saved_by_now(path)
 	if backup_count > 0:
 		_push_backup(slot)
 	if format == "json":
@@ -761,6 +869,10 @@ func _write_all(data: Dictionary, stamp_current_version: bool = false) -> bool:
 # Save Game's body, held one call away so the whole broadcast - On Before Save included -
 # sits inside the write window, without threading a flag through its early returns.
 func _run_save_game() -> void:
+	if _refuses_newer_save():
+		return
+	# A full save makes the slot this game's own.
+	_newer_saves[_slot_path()] = ""
 	before_save.emit(slot)
 	var data: Dictionary = _read_all()
 	if not _last_read_ok:
@@ -779,6 +891,26 @@ func _run_save_game() -> void:
 	else:
 		_fail_save(slot, "slot %d could not be written - is the save folder writable?" % slot)
 
+# Asks the rows of On Save Is From A Newer Version whether the load goes on. The save is already
+# left alone while they answer, so none of them can write over it first. With nothing connected
+# the load goes on as it always did, and says so once in the Output panel.
+func _newer_save_may_load(path: String, data: Dictionary, reason: String) -> bool:
+	if save_is_from_newer_version.get_connections().is_empty():
+		push_warning("Save System: slot %d holds a newer save and was loaded anyway (%s). On Save Is From A Newer Version lets a sheet stop the load." % [slot, reason])
+	else:
+		_newer_saves[path] = reason
+		var outer_answer: bool = _load_stopped
+		_load_stopped = false
+		_newer_questions += 1
+		save_is_from_newer_version.emit(slot, _newest_version(_last_saved_by), int(data.get(VERSION_KEY, 1)))
+		_newer_questions -= 1
+		var stopped: bool = _load_stopped
+		_load_stopped = outer_answer
+		if stopped:
+			return false
+	_newer_saves[path] = ""
+	return true
+
 # Load Game's body, held one call away for the same reason: Is Loading stays true across
 # the read, the migration gap and the On After Load broadcast, so a row that fires during
 # the restore can tell it is looking at a game mid-load.
@@ -787,6 +919,19 @@ func _run_load_game() -> void:
 	if not _last_read_ok:
 		_fail_load(slot, "slot %d could not be read - %s." % [slot, _last_read_problem])
 		return
+	# A newer save asks first, before anything is upgraded or applied.
+	var path: String = _slot_path()
+	var newer: String = _newer_because(data)
+	if newer.is_empty():
+		_newer_saves.erase(path)
+	else:
+		if not _newer_save_may_load(path, data, newer):
+			return
+		# Read again: a row may have reset, restored or deleted the slot as its answer.
+		data = _read_path(path, format)
+		if not _last_read_ok:
+			_fail_load(slot, "slot %d could not be read - %s." % [slot, _last_read_problem])
+			return
 	# The migration seam: a file written by an older Save Version is handed to the sheet
 	# BEFORE anything reads it, and Use Upgraded Save writes the fixed record back. With
 	# no handler connected none of this runs, so an existing project is untouched.
@@ -813,6 +958,8 @@ func _run_load_game() -> void:
 #endregion
 
 func save_value(key: String, value) -> void:
+	if _refuses_newer_save():
+		return
 	var data: Dictionary = _read_all()
 	if not _last_read_ok:
 		_fail_save(slot, "slot %d exists but could not be read - refusing to overwrite it (%s)." % [slot, _last_read_problem])
@@ -866,6 +1013,7 @@ func save_format_is(expected_format: String) -> bool:
 func delete_slot() -> void:
 	if FileAccess.file_exists(_slot_path()):
 		DirAccess.remove_absolute(_slot_path())
+	_newer_saves.erase(_slot_path())
 	if FileAccess.file_exists(_thumbnail_path()):
 		DirAccess.remove_absolute(_thumbnail_path())
 
@@ -916,7 +1064,26 @@ func list_slots() -> Array:
 func slot_modified_time(slot_index: int) -> int:
 	return FileAccess.get_modified_time(_slot_path(slot_index)) if FileAccess.file_exists(_slot_path(slot_index)) else 0
 
+func slot_game_version(slot_index: int) -> String:
+	_read_path(_slot_path(slot_index), format)
+	return str(_last_saved_by.get("game_version", ""))
+
+func slot_saved_time(slot_index: int) -> int:
+	_read_path(_slot_path(slot_index), format)
+	return int(_last_saved_by.get("time", 0))
+
+func slot_is_from_newer_version(slot_index: int) -> bool:
+	return not _newer_because(_read_path(_slot_path(slot_index), format)).is_empty()
+
+func stop_this_load() -> void:
+	if _newer_questions == 0:
+		push_warning("Save System: Stop This Load answers On Save Is From A Newer Version while it runs. No load is waiting, so nothing was stopped.")
+		return
+	_load_stopped = true
+
 func set_slot_detail(detail_name: String, value) -> void:
+	if _refuses_newer_save():
+		return
 	var data: Dictionary = _read_all()
 	if not _last_read_ok:
 		_fail_save(slot, "slot %d exists but could not be read - refusing to overwrite it (%s)." % [slot, _last_read_problem])
@@ -940,6 +1107,9 @@ func capture_slot_thumbnail(width: int, height: int) -> void:
 		# A headless run has nothing to photograph: warn and keep the old picture rather
 		# than leaving a black PNG beside the save.
 		push_warning("Save System: there is no viewport to photograph - the slot keeps its previous picture.")
+		return
+	if not _left_alone_because(_slot_path()).is_empty():
+		push_warning("Save System: slot %d holds a newer save that was left alone - it keeps its previous picture." % slot)
 		return
 	var shot: Image = get_viewport().get_texture().get_image()
 	if shot == null:
@@ -989,6 +1159,7 @@ func copy_slot(from_slot: int, to_slot: int) -> void:
 	if DirAccess.copy_absolute(source, _slot_path(to_slot)) != Error.OK:
 		_fail_save(to_slot, "slot %d could not be copied to slot %d." % [from_slot, to_slot])
 		return
+	_newer_saves.erase(_slot_path(to_slot))
 	if FileAccess.file_exists(_thumbnail_path(from_slot)):
 		DirAccess.copy_absolute(_thumbnail_path(from_slot), _thumbnail_path(to_slot))
 	_last_problem = ""
@@ -1020,6 +1191,8 @@ func autosave_is_paused() -> bool:
 func can_save_now() -> bool:
 	if not FileAccess.file_exists(_slot_path()):
 		return true
+	if not _left_alone_because(_slot_path()).is_empty():
+		return false
 	_read_all()
 	return _last_read_ok
 
@@ -1027,6 +1200,9 @@ func use_upgraded_save(save_data: Dictionary) -> void:
 	# THE deliberate stamp: an ordinary write leaves an older file's version alone, so this is
 	# the one call that says "this record is the current shape now" and makes the trigger stop
 	# firing for that file.
+	if _refuses_newer_save():
+		return
+	_newer_saves[_slot_path()] = ""
 	_upgrade_applied = _write_all(save_data, true)
 	if not _upgrade_applied:
 		_fail_save(slot, "the upgraded save for slot %d could not be written." % slot)
@@ -1118,6 +1294,7 @@ func restore_slot_from_backup(slot_index: int, how_many_back: int) -> void:
 	if DirAccess.rename_absolute(tmp, _slot_path(slot_index)) != Error.OK:
 		_fail_load(slot_index, "slot %d could not be replaced by its backup." % slot_index)
 		return
+	_newer_saves.erase(_slot_path(slot_index))
 	_last_problem = ""
 
 func slot_backup_count(slot_index: int) -> int:
@@ -1140,9 +1317,11 @@ func start_new_run(slot_index: int) -> void:
 	if previous.get(CARD_KEY, null) is Dictionary:
 		kept[CARD_KEY] = previous[CARD_KEY]
 	# The carried keys came out of the OLD file, so the new run holds the old shape: its stamp
-	# travels with them and a pending migration still runs on the next load.
+	# travels with them and a pending migration still runs on the next load. A stamp above this
+	# build's comes down to it: from here on the run is this game's, not a newer one's.
 	if previous.has(VERSION_KEY):
-		kept[VERSION_KEY] = previous[VERSION_KEY]
+		kept[VERSION_KEY] = mini(int(previous[VERSION_KEY]), save_version)
+	_newer_saves[_slot_path(slot_index)] = ""
 	# _write_all always writes the ACTIVE slot, so the target is borrowed and handed
 	# straight back - the trigger fires with the sheet's normal active slot restored.
 	var previous_slot: int = slot
@@ -1158,6 +1337,8 @@ func run_number() -> int:
 	return int(_read_all().get(RUN_KEY, 1))
 
 func remove_save_key(key: String) -> void:
+	if _refuses_newer_save():
+		return
 	var data: Dictionary = _read_all()
 	if not _last_read_ok:
 		_fail_save(slot, "slot %d exists but could not be read - refusing to overwrite it (%s)." % [slot, _last_read_problem])
@@ -1172,6 +1353,8 @@ func remove_save_key(key: String) -> void:
 		_fail_save(slot, "%s could not be removed from slot %d - is the save folder writable?" % [key, slot])
 
 func clear_slot_keys() -> void:
+	if _refuses_newer_save():
+		return
 	var data: Dictionary = _read_all()
 	if not _last_read_ok:
 		_fail_save(slot, "slot %d could not be read - refusing to clear it (%s)." % [slot, _last_read_problem])

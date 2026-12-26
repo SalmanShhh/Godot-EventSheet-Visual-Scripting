@@ -63,7 +63,7 @@ static func _emitted_code_pins() -> bool:
 	# in the block above shipped five headline triggers with nothing under their names - and the
 	# emission pins above could not see it, because the prose was still in the file.
 	var described: Dictionary = (EventSheetSemanticAnalyzer.new().parse_source_metadata(load(PACK)).get("signals", {}) as Dictionary)
-	for signal_name: String in ["autosave_due", "save_needs_upgrade", "load_failed", "save_failed", "new_run_started"]:
+	for signal_name: String in ["autosave_due", "save_needs_upgrade", "save_is_from_newer_version", "load_failed", "save_failed", "new_run_started"]:
 		var entry: Dictionary = described.get(signal_name, {})
 		ok = _check("the picker describes %s" % signal_name, str(entry.get("description", "")).begins_with("Fires "), true) and ok
 	return ok
@@ -87,10 +87,10 @@ static func _pins() -> PackedStringArray:
 		"const RUN_KEY: String = \"__run\"",
 		# The autosave tick: the trigger REPLACES the save only when somebody is listening.
 		"\t\tif autosave_due.get_connections().is_empty():\n\t\t\tsave_game()\n\t\telse:\n\t\t\tautosave_due.emit(slot)",
-		# The write path: never-save keys and the version stamp are both no-ops at defaults, and the
-		# stamp marks the file's SHAPE - a plain write leaves an older file's version alone.
-		"\tif not _never_save.is_empty() or save_version > 1:\n\t\tdata = data.duplicate()\n\t\tfor skipped: String in _never_save:\n\t\t\tdata.erase(skipped)",
-		"\t\tif save_version > 1 and (stamp_current_version or not FileAccess.file_exists(path)):\n\t\t\tdata[VERSION_KEY] = save_version",
+		# The write path works on a copy. The version stamp marks the file's SHAPE - a plain write
+		# leaves an older file's version alone - and the record of who wrote it goes in last.
+		"\tdata = {}.merged(data)\n\tfor skipped: String in _never_save:\n\t\tdata.erase(skipped)",
+		"\tif save_version > 1 and (stamp_current_version or not FileAccess.file_exists(path)):\n\t\tdata[VERSION_KEY] = save_version\n\tdata[SAVED_BY_KEY] = _saved_by_now(path)",
 		"func _write_all(data: Dictionary, stamp_current_version: bool = false) -> bool:",
 		"\tif backup_count > 0:\n\t\t_push_backup(slot)",
 		# The migration gap inside Load Game, gated on a connected handler.

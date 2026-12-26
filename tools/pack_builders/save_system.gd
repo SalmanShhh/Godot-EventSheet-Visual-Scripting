@@ -91,7 +91,7 @@ static func build() -> bool:
 		"Broadcasts On Before Save (every sheet writes its state), snapshots every node in the persist group, stamps the slot card, then fires On Save Written (or On Save Failed).",
 		[])
 	src.verb("load_game", "Load Game",
-		"Reads the slot, gives migration rows their moment (On Save Needs Upgrade) when an older build wrote it, restores every persist-group snapshot, then broadcasts On After Load. A file it cannot read fires On Load Failed instead.",
+		"Reads the slot, asks On Save Is From A Newer Version when a newer version of the game wrote it, gives migration rows their moment (On Save Needs Upgrade) when an older build did, restores every persist-group snapshot, then broadcasts On After Load. A file it cannot read fires On Load Failed instead.",
 		[])
 	src.verb("save_node_state", "Save Node State",
 		"Snapshots a node and its behaviors (any child with save_state) under the key.",
@@ -157,7 +157,7 @@ static func build() -> bool:
 		"Whether Pause Autosave is currently holding the clock.",
 		[])
 	src.condition("can_save_now", "Safe To Save Now",
-		"Whether writing the active slot right now would lose nothing: the slot either has no file yet, or its file reads back cleanly. Guard Save Game with it (and read it inside On Autosave Due before you commit to a write).",
+		"Whether writing the active slot right now would lose nothing: the slot either has no file yet, or its file reads back cleanly and is not a newer save that Stop This Load left alone. Guard Save Game with it (and read it inside On Autosave Due before you commit to a write).",
 		[])
 	src.verb("use_upgraded_save", "Use Upgraded Save",
 		"Writes the record the migration rows just fixed back to the slot, stamped with the current Save Version, and lets Load Game carry on with it. Run it once at the end of On Save Needs Upgrade - the stamp makes the trigger stop firing for that file.",
@@ -165,6 +165,18 @@ static func build() -> bool:
 	src.expression("slot_save_version", "Slot Save Version",
 		"Which Save Version wrote that slot's file. A file with no stamp counts as 1, so saves written before you ever bumped the number still answer.",
 		[["slot_index", "int"]], TYPE_INT)
+	src.expression("slot_game_version", "Slot Game Version",
+		"Which version of the game last wrote that slot's file, as text: what Project Settings > Application > Config > Version said at the time (\"\" when the file has no record, or the project has no version). Every save records it by itself. Nothing is loaded, so a load menu can show it on every tile.",
+		[["slot_index", "int"]], TYPE_STRING)
+	src.expression("slot_saved_time", "Slot Saved Time",
+		"When that slot was last saved, as a Unix time like Slot Modified Time (0 when the file has no record). It is stored in the save, so a copied or synced file keeps it. Feed it to Date Parts to write it out.",
+		[["slot_index", "int"]], TYPE_INT)
+	src.condition("slot_is_from_newer_version", "Slot Is From A Newer Version",
+		"Whether that slot was saved by a newer version of the game than this one: its game version is above this game's, or its Save Version is above this one's. Versions compare number by number (1.10.0 is newer than 1.9.0), and a slot with no record is not newer. Nothing is loaded - grey out the tile with it.",
+		[["slot_index", "int"]])
+	src.verb("stop_this_load", "Stop This Load",
+		"Stops the load that On Save Is From A Newer Version is asking about: nothing is applied and On After Load does not fire. No save writes over that slot until the game goes on with it - a load that is not stopped, Start New Run, Delete Slot, Restore Slot From Backup or a copy onto it - and another slot saves as usual. Run it inside that trigger, before any wait.",
+		[])
 	src.condition("slot_is_readable", "Slot Is Readable",
 		"Whether that slot's file opens and parses. A slot with NO file reads as false, so pair it with Slot Exists to tell a slot with no save yet apart from a damaged one.",
 		[["slot_index", "int"]])
@@ -243,6 +255,7 @@ static func build() -> bool:
 		"copy_slot": "copy slot [b]{from_slot}[/b] onto slot [b]{to_slot}[/b]",
 		"delay_autosave_by": "put the autosave off for [b]{seconds}[/b] more seconds",
 		"use_upgraded_save": "use [b]{save_data}[/b] as the save from here on",
+		"slot_is_from_newer_version": "slot [b]{slot_index}[/b] is from a newer version",
 		"slot_is_readable": "slot [b]{slot_index}[/b] can be read",
 		"save_all_addons": "save every addon that saves itself",
 		"never_save_key": "never put [b]{key}[/b] in a save",
