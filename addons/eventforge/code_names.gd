@@ -181,6 +181,26 @@ static func _closing(plain: String, open: int) -> int:
 	return plain.length()
 
 
+## The parameters written between two offsets of blanked code, a comma inside a default's own brackets being
+## part of that default: {"name", "type", "at": where the name stands, "value_at": where its default starts, or
+## -1, "end": where it ends}. A parameter is known from its "end" on, which is how GDScript reads the head.
+static func parameters(plain: String, from: int, to: int) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var head: RegEx = _re("\\G[\\s.]*(\\w+)\\s*(?::\\s*([\\w.]+(?:\\[[^\\n=]*\\])?))?[^=]*(=)?")
+	while from < to:
+		var end: int = from
+		var depth: int = 0
+		while end < to and (depth > 0 or plain[end] != ","):
+			depth += 1 if plain[end] in ["(", "[", "{"] else -1 if plain[end] in [")", "]", "}"] else 0
+			end += 1
+		var said: RegExMatch = head.search(plain, from, end)
+		if said != null:
+			found.append({"name": said.get_string(1), "type": said.get_string(2), "at": said.get_start(1),
+				"value_at": said.get_end(3), "end": end})
+		from = end + 1
+	return found
+
+
 # -- what a script declares ------------------------------------------------------------------------
 
 
@@ -223,7 +243,8 @@ func _members(scope: Dictionary, plain: String, indent: String) -> void:
 
 
 ## The functions of a script and the classes written inside it with theirs, in the order they start.
-## Each is {"name", "start", "end", "around": what it stands in, "declares", "param", "mine"}. A class also
+## Each is {"name", "start", "end", "around": what it stands in, "declares", "param", "mine"}, and one with a
+## parameter of the name also "head": what _at() reads its own line by. A class also
 ## says "foreign": a bare name in it is its own, never this script's, save one the script lends ("shared").
 func _blocks(plain: String, around: Dictionary) -> Array[Dictionary]:
 	var blocks: Array[Dictionary] = []
@@ -259,8 +280,12 @@ func _blocks(plain: String, around: Dictionary) -> Array[Dictionary]:
 					block[key] = parent[key]
 			_declare(block, plain.substr(found.get_start(), end - found.get_start()))
 			block["mine"] = (parent.get("mine", {}) as Dictionary).merged(block["mine"], true)
-			var header: RegEx = _re("(?:^|,)\\s*%s\\b" % old_name)
-			block["param"] = header.search(plain.substr(found.get_end(), close - found.get_end())) != null
+			for parameter: Dictionary in parameters(plain, found.get_end(), close):
+				if parameter["name"] == old_name:
+					block["head"] = {"before": block.duplicate().merged({"declares": parent.get("declares", "")}, true),
+						"name_at": parameter["at"], "known_from": parameter["end"]}
+					block["param"] = true
+					break
 		blocks.append(block)
 	return blocks
 
@@ -329,9 +354,8 @@ func _declare(scope: Dictionary, plain: String) -> void:
 	for found: RegExMatch in _re("\\bfor[ \\t]+(\\w+)[ \\t]*(?::[ \\t]*([\\w.]+(?:\\[[^\\n]*?\\])?))?[ \\t]+in\\b").search_all(plain):
 		declared.append([found.get_string(1), found.get_string(2) == class_word, false])
 	for found: RegExMatch in _re("\\bfunc\\b[ \\t]*\\w*[ \\t]*\\(").search_all(plain):
-		var inside: String = plain.substr(found.get_end(), _closing(plain, found.get_end() - 1) - found.get_end())
-		for parameter: RegExMatch in _re("(?:^|,)\\s*(\\w+)\\s*(?::\\s*([\\w.]+(?:\\[[^\\n]*?\\])?))?\\s*(?=[,=:]|$)").search_all(inside):
-			declared.append([parameter.get_string(1), parameter.get_string(2) == class_word, false])
+		for parameter: Dictionary in parameters(plain, found.get_end(), _closing(plain, found.get_end() - 1)):
+			declared.append([parameter["name"], parameter["type"] == class_word, false])
 	for entry: Array in declared:
 		var name: String = str(entry[0])
 		mine[name] = bool(entry[1]) and not class_word.is_empty() and bool(mine.get(name, true))
@@ -353,6 +377,16 @@ static func _innermost(blocks: Array[Dictionary], offset: int) -> Dictionary:
 		if offset >= int(blocks[index]["start"]) and offset < int(blocks[index]["end"]):
 			return blocks[index]
 	return blocks[0] if not blocks.is_empty() else {}
+
+
+## The scope a word at `offset` is read in. A default is read before its own parameter and the ones after it
+## are there, so in `func hit(amount = health, health = 1)` the first `health` is the script's.
+static func _at(blocks: Array[Dictionary], offset: int) -> Dictionary:
+	var scope: Dictionary = _innermost(blocks, offset)
+	var head: Dictionary = scope.get("head", {})
+	if head.is_empty() or offset == int(head["name_at"]) or offset >= int(head["known_from"]):
+		return scope
+	return head["before"]
 
 
 # -- which words are the name ----------------------------------------------------------------------
@@ -377,13 +411,13 @@ func uses(code: String, whole: bool = false, in_pieces: bool = true) -> Dictiona
 	for found: RegExMatch in _word.search_all(plain):
 		var at: int = found.get_start()
 		if not blocks.is_empty():
-			_scope = _innermost(blocks, at)
+			_scope = _at(blocks, at)
 		match _reads_as(plain, at):
 			1: mine.append(at)
 			2: others.append(at)
 	for note: Vector2i in (parts["notes"] if in_notes else []):
 		if not blocks.is_empty():
-			_scope = _innermost(blocks, note.x)
+			_scope = _at(blocks, note.x)
 		if _is_foreign():
 			continue
 		if code.substr(note.x, note.y - note.x).lstrip("# ").begins_with("@"):
@@ -392,7 +426,7 @@ func uses(code: String, whole: bool = false, in_pieces: bool = true) -> Dictiona
 			mine.append(note.x + found.get_start())
 	for text: Vector2i in parts["texts"]:
 		if not blocks.is_empty():
-			_scope = _innermost(blocks, text.x)
+			_scope = _at(blocks, text.x)
 		if in_texts:
 			if _is_foreign():
 				continue
@@ -531,13 +565,14 @@ func text(code: String, whole: bool = false) -> String:
 	return value("", code, whole)
 
 
-## The same for a value that stands behind `lead` in the code, which says what it is there.
-func value(lead: String, code: String, whole: bool = false) -> String:
+## The same for a value that stands behind `lead` in the code, which says what it is there. `in_pieces` when
+## the two together are the head of a function.
+func value(lead: String, code: String, whole: bool = false, in_pieces: bool = lead.is_empty()) -> String:
 	if code.is_empty():
 		return code
 	if _word.search(code) == null:
 		return _with_named_super(code)
-	var found: Dictionary = uses(lead + code, whole, lead.is_empty())
+	var found: Dictionary = uses(lead + code, whole, in_pieces)
 	left += (found["left"] as PackedInt32Array).size() + (found["left_texts"] as PackedInt32Array).size()
 	return _with_named_super(_written(code, found["mine"], lead.length()))
 
@@ -652,7 +687,8 @@ func _function_scope(function: EventFunction, top: Dictionary) -> Dictionary:
 		if parameter == null:
 			continue
 		(made["mine"] as Dictionary)[parameter.id] = parameter.type_name == class_word and not class_word.is_empty()
-		if parameter.id == old_name:
+		if parameter.id == old_name and not bool(made["param"]):
+			made["head"] = {"before": made.duplicate(), "name_at": -1, "known_from": 0}
 			made["param"] = true
 			made["declares"] = "value"
 	return made
@@ -664,12 +700,42 @@ func _function(function: EventFunction) -> void:
 		count += 1
 	if kind == CLASS:
 		function.return_type_name = value("func _() -> ", function.return_type_name)
+	var body: Dictionary = _scope
+	_scope = (body.get("head", {}) as Dictionary).get("before", body)
 	for parameter: ACEParam in function.params:
 		if parameter != null:
 			if kind == CLASS:
 				parameter.type_name = value("var _: ", parameter.type_name)
-			parameter.gdscript_default = text(parameter.gdscript_default)
+			_default(parameter)
+			if _name_of(parameter) == old_name:
+				_scope = body
+	_scope = body
 	rows(function.events if not function.events.is_empty() else function.rows)
+
+
+## The defaults of the parameters after the one renamed, which is what may say it. It may already wear its new name.
+func later_defaults(parameters_of: Array[ACEParam]) -> void:
+	var known: bool = false
+	for parameter: ACEParam in parameters_of:
+		if parameter == null:
+			continue
+		if known:
+			_default(parameter)
+		known = known or _name_of(parameter) in [old_name, new_name]
+
+
+## A default written `a := 3` or `a: int=3` in an opened file is held with the name or with the type.
+func _default(parameter: ACEParam) -> void:
+	parameter.gdscript_default = text(parameter.gdscript_default)
+	var before_it: bool = not bool(_scope.get("param", false))
+	if parameter.id.contains("="):
+		parameter.id = value("func _(", parameter.id, false, before_it)
+	elif parameter.type_name.contains("="):
+		parameter.type_name = value("func _(_: ", parameter.type_name, false, before_it)
+
+
+static func _name_of(parameter: ACEParam) -> String:
+	return parameter.id if not parameter.id.contains("=") else parameter.id.get_slice("=", 0).trim_suffix(" ").trim_suffix(":").strip_edges()
 
 
 ## One variable as a sheet keeps it in its table.
@@ -791,8 +857,7 @@ func _inner_class(inner: InnerClassRow) -> void:
 
 
 func _event(event: EventRow) -> void:
-	if not bool(_scope.get("param", false)):
-		event.trigger_args = value("func _(", event.trigger_args)
+	event.trigger_args = value("func _(", event.trigger_args, false, true)
 	if event.trigger != null:
 		_ace(event.trigger)
 	event.debug_break_condition = text(event.debug_break_condition)
@@ -919,6 +984,23 @@ func lines_apart(target: EventSheetResource) -> PackedStringArray:
 				listed.append("%s → %s" % [said, text(said)])
 		at += line.length() + 1
 	return listed
+
+
+## The defaults a function's own line gives its parameters that say the name: [{"text": the default, "said":
+## the parameter as it is written, "span": where the default stands in the line}].
+static func defaults_in(head: String, said_by: RegEx) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	if not head.contains("=") or said_by.search(head) == null:
+		return found
+	var plain: String = str(read(head)["plain"])
+	var open: int = plain.find("(")
+	for parameter: Dictionary in (parameters(plain, open + 1, _closing(plain, open)) if open >= 0 else []):
+		var from: int = int(parameter["value_at"])
+		var held: String = head.substr(from, int(parameter["end"]) - from).strip_edges() if from >= 0 else ""
+		if said_by.search(held) != null:
+			found.append({"text": held, "span": Vector2i(from, int(parameter["end"])),
+				"said": head.substr(int(parameter["at"]), int(parameter["end"]) - int(parameter["at"])).strip_edges()})
+	return found
 
 
 ## The line a row's values make, and where each value starts in it: {"line", "places"}.

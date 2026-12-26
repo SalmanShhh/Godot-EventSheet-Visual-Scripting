@@ -330,6 +330,7 @@ func _apply_function_edit(data: Dictionary) -> bool:
 		var renamed: Dictionary = data.get("renamed_params", {})
 		for old_id: Variant in renamed:
 			EventSheetRefactor.rename_in_function(target, str(old_id), str(renamed[old_id]))
+			EventSheetRefactor.rename_in_defaults(new_params, str(old_id), str(renamed[old_id]))
 		if str(data.get("name")) != original_name:
 			left[0] = int(EventSheetRefactor.rename_member(_dock._current_sheet, original_name, str(data.get("name")))["left"])
 		target.function_name = str(data.get("name"))

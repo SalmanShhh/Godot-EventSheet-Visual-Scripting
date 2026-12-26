@@ -222,6 +222,12 @@ static func _references(sheet: EventSheetResource, old_name: String, reader: Ref
 		asked.at_row(reference.get("row") as Resource)
 		if str(reference.get("kind", "")) in ["comment", "group", "local"]:
 			reference["reads"] = RENAMED
+		elif str(reference.get("kind", "")) == "default":
+			# Read in the function's whole line, because a parameter before it may wear the name.
+			var span: Vector2i = reference["span"]
+			var written: Array = Array(asked.uses(str(reference["head"]))["mine"]).filter(func(at: int) -> bool: return at >= span.x and at < span.y)
+			reference["reads"] = RENAMED if not written.is_empty() \
+				else QUOTED if _only_in_text(str(reference["text"]), old_name) else ELSEWHERE
 		elif reference.get("ace") != null:
 			var held: Dictionary = asked.in_value(reference["ace"], str(reference["field"]))
 			reference["reads"] = RENAMED if int(held["mine"]) > 0 else ELSEWHERE if int(held["left"]) > 0 \
@@ -258,7 +264,7 @@ static func shown_lines(sheet: EventSheetResource, old_name: String, new_name: S
 	var rows: Array = []
 	for reference: Dictionary in _references(sheet, old_name, asked):
 		if str(reference["reads"]) == RENAMED:
-			rows.append(reference.get("row", null))
+			rows.append(reference)
 	if rows.is_empty():
 		return lines
 	var code: PackedStringArray = str(asked.echo.get("output", "")).split("\n")
@@ -267,10 +273,13 @@ static func shown_lines(sheet: EventSheetResource, old_name: String, new_name: S
 	var first: int = lines.size() - rows.size()
 	asked.new_name = new_name
 	for index: int in rows.size():
-		if not (rows[index] is Resource):
+		var row: Resource = (rows[index] as Dictionary).get("row", null) as Resource
+		if row == null:
 			continue
-		asked.at_row(rows[index] as Resource)
-		var span: Vector2i = EventSheetLineRowMapper.range_for_resource(source_map, rows[index] as Resource)
+		asked.at_row(row)
+		var span: Vector2i = EventSheetLineRowMapper.range_for_resource(source_map, row)
+		if str((rows[index] as Dictionary)["kind"]) == "default":
+			span = _head_lines(code, str((rows[index] as Dictionary)["head"]))
 		for line_number: int in range(maxi(span.x, 1), mini(span.y, code.size()) + 1):
 			var said: String = code[line_number - 1].strip_edges()
 			if taken.has(line_number) or (asked.uses(said)["mine"] as PackedInt32Array).is_empty():
@@ -279,6 +288,15 @@ static func shown_lines(sheet: EventSheetResource, old_name: String, new_name: S
 			lines[first + index] = "%s → %s" % [said, asked.text(said)]
 			break
 	return lines
+
+
+## The first and last line of the code that a function's own line takes, counted from 1.
+static func _head_lines(code: PackedStringArray, head: String) -> Vector2i:
+	var written: PackedStringArray = head.split("\n")
+	for index: int in range(code.size() - written.size() + 1):
+		if code.slice(index, index + written.size()) == written:
+			return Vector2i(index + 1, index + written.size())
+	return Vector2i.ZERO
 
 
 ## The node half of the same receipt: the reference as the rows write it, the reference they would

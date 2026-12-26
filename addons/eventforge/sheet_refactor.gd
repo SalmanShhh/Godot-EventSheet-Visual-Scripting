@@ -42,11 +42,19 @@ static func code_names() -> GDScript:
 	return _code_names
 
 
-## A parameter renamed in the one function that declares it: the uses in its body, never a member of
+## A parameter renamed in the one function that declares it: the uses in its body and in the defaults of the
+## parameters after it, never a member of
 ## something else spelled the same (`other.amount`), a key (`{amount = 1}`) or text inside quotes.
 ## Returns how many.
 static func rename_in_function(event_function: EventFunction, old_name: String, new_name: String) -> int:
+	rename_in_defaults(event_function.params, old_name, new_name)
 	return rename_local(event_function.events, old_name, new_name) + rename_local(event_function.rows, old_name, new_name)
+
+
+## The same in the defaults alone. The parameter may already wear its new name.
+static func rename_in_defaults(params: Array[ACEParam], old_name: String, new_name: String) -> void:
+	var names: GDScript = code_names()
+	names.of(names.LOCAL, old_name, new_name).later_defaults(params)
 
 
 ## The same for a name that belongs to some rows alone: a variable of one event, a parameter that is

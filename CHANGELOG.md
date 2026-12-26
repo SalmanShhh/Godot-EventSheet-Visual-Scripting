@@ -344,6 +344,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - Renaming a class leaves node paths ($Player/Sprite, %Player), text over several lines and a name the script declares itself as they are. A file keeps its byte order mark, and the count in the window is the count written.
 - Renaming a function or a variable renames it on this object: bare, after self, on a variable typed as this class, and in call_deferred("name") and Callable(self, "name"). The same name on another object stays, and the status line says how many were left. The Rename window lists them.
+- A name used in the default of a parameter is renamed wherever it stands in it, as in `func g(a: int = maxi(1, health))`, and the Rename window lists the line. It is left where an earlier parameter has the same name. Renaming a parameter is followed by the defaults after it.
 - Renaming a parameter leaves a dictionary key of that name alone.
 - A class written inside the script keeps its own variables and functions of that name.
 - Names with accents or letters of another alphabet are renamed everywhere they are used, and a longer name that starts the same is left alone.

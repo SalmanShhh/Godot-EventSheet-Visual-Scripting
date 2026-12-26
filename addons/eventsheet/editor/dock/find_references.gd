@@ -23,6 +23,7 @@ static func find_in_sheet(sheet: EventSheetResource, symbol: String) -> Array:
 	for function_entry: Variant in sheet.functions:
 		if function_entry is EventFunction:
 			_collect((function_entry as EventFunction).events if not (function_entry as EventFunction).events.is_empty() else (function_entry as EventFunction).rows, fragments)
+	_collect_defaults(sheet, regex, fragments)
 	for fragment: Dictionary in fragments:
 		var hits: Array = regex.search_all(str(fragment.get("text", "")))
 		if not hits.is_empty():
@@ -36,7 +37,11 @@ static func find_in_sheet(sheet: EventSheetResource, symbol: String) -> Array:
 				"text": str(fragment.get("text", "")),
 				"ace": fragment.get("ace", null),
 				"field": str(fragment.get("field", "")),
-				"preview": _preview(str(fragment.get("text", "")), (hits[0] as RegExMatch).get_start())
+				# For a parameter's default, the line of the function it is written in and where it stands there.
+				"head": str(fragment.get("head", "")),
+				"span": fragment.get("span", Vector2i.ZERO),
+				"preview": str(fragment["said"]) if fragment.has("said")
+					else _preview(str(fragment.get("text", "")), (hits[0] as RegExMatch).get_start())
 			})
 	return results
 
@@ -280,6 +285,29 @@ static func _scan_definitions(rows: Array, name: String, into: Dictionary) -> vo
 			_scan_definitions((row as EventGroup).events if not (row as EventGroup).events.is_empty() else (row as EventGroup).rows, name, into)
 		elif row is EventRow:
 			_scan_definitions((row as EventRow).sub_events, name, into)
+
+
+## The defaults of parameters that say the symbol. They stand in a function's own line, which no row of its
+## body holds: the functions of the sheet, and the functions an opened file's events were read from.
+static func _collect_defaults(sheet: EventSheetResource, regex: RegEx, into: Array) -> void:
+	var heads: Array[Array] = []
+	for entry: Variant in sheet.functions:
+		if entry is EventFunction and not (entry as EventFunction).params.is_empty():
+			heads.append([EventSheetCompiler._function_header_line(entry as EventFunction), entry])
+	_collect_event_heads(sheet.events, heads)
+	for head: Array in heads:
+		for said: Dictionary in EventSheetRefactor.code_names().defaults_in(str(head[0]), regex):
+			into.append(said.merged({"kind": "default", "row": head[1], "head": head[0]}))
+
+
+static func _collect_event_heads(rows: Array, into: Array[Array]) -> void:
+	for row: Variant in rows:
+		if row is EventGroup:
+			_collect_event_heads((row as EventGroup).events if not (row as EventGroup).events.is_empty() else (row as EventGroup).rows, into)
+		elif row is EventRow and (row as EventRow).has_meta(&"__source_trigger_header"):
+			into.append([str((row as EventRow).get_meta(&"__source_trigger_header")), row])
+		elif row is EventRow and (row as EventRow).trigger_args.contains("="):
+			into.append(["func _(%s)" % (row as EventRow).trigger_args, row])
 
 
 ## Every findable text fragment of a sheet, tagged with its surface - the one walker anything that
