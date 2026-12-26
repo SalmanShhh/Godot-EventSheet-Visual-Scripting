@@ -36,6 +36,7 @@ const VISION_DIAL := "vision"
 
 static func run() -> bool:
 	var passed: bool = _the_stack_is_a_list()
+	passed = _each_draws_over_the_ones_under_it() and passed
 	passed = _a_pulse_puts_it_back() and passed
 	passed = _looks_are_files() and passed
 	passed = _no_flashing_is_a_ceiling() and passed
@@ -91,6 +92,39 @@ static func _the_stack_is_a_list() -> bool:
 	rows.append(["and clearing takes every one of them away at once", _order(layer), ""])
 	layer.free()
 	return SUPPORT.pins(P, rows)
+
+
+## EVERY EFFECT IS SEEN. Godot copies the screen for a layer once, so an effect without a copy of its own starts from
+## the plain game and hides the ones under it. The pictures themselves are compared by screen_fx_pictures_probe.gd,
+## which needs a window; this asks for the copy each one draws from, just before it.
+static func _each_draws_over_the_ones_under_it() -> bool:
+	var layer: Node = _a_layer()
+	layer.add_post_effect("vignette", "", 0.4)
+	layer.add_post_effect("desaturate", "", 0.4)
+	var rows: Array = [["each effect has a copy of the screen just before it", _drawn(layer),
+		"copy PostVignette copy PostDesaturate"]]
+	layer.move_post_effect_before("desaturate", "vignette")
+	rows.append(["which moves with it", _drawn(layer), "copy PostDesaturate copy PostVignette"])
+	layer.set_post_strength("desaturate", 0.0)
+	rows.append(["an effect at nothing takes no copy", _drawn(layer), "copy PostVignette"])
+	layer.set_post_strength("desaturate", 0.4)
+	layer._stack[0].rect.free()
+	layer.set_post_strength("desaturate", 0.5)
+	rows.append(["a rectangle made again goes back to its place", _drawn(layer), "copy PostDesaturate copy PostVignette"])
+	var copy: Node = layer._stack[0].copy
+	layer.remove_post_effect("desaturate")
+	rows.append(["and a removed effect takes its copy with it", copy.is_queued_for_deletion(), true])
+	layer.free()
+	return SUPPORT.pins(P, rows)
+
+
+## What the layer draws, from the bottom up.
+static func _drawn(layer: Node) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for child: Node in layer.get_children():
+		if (child is ColorRect or child is BackBufferCopy) and (child as CanvasItem).visible:
+			names.append("copy" if child is BackBufferCopy else str(child.name))
+	return " ".join(names)
 
 
 ## THE ONE-SHOT. A pulse is the jam form - one row, no setup - and the whole of its promise is that

@@ -158,6 +158,9 @@ class PostEntry extends RefCounted:
 	var params: Dictionary = {}
 	## The full-screen ColorRect wearing it, once there is one.
 	var rect: ColorRect = null
+	## Takes the screen as it is just before this effect, so the effect draws over the ones under it. Godot copies the
+	## screen for a layer once; without this every effect would start from the plain game and only the last would show.
+	var copy: BackBufferCopy = null
 
 ## THE STACK, in the order the effects are drawn: the first entry is applied to the screen first and the last one has the last word.
 var _stack: Array[PostEntry] = []
@@ -209,6 +212,10 @@ func _ready() -> void:
 	if _rect == null:
 		push_warning("Screen FX expects a ColorRect named %s under it - add the pack's own screen_fx.tscn rather than a bare CanvasLayer." % RECT_NAME)
 		return
+	# Every layer of the pack's scene is given the same material, so each takes one of its own: what one plays
+	# never shows on another, and nothing is left in it for the next scene.
+	if _rect.material is ShaderMaterial:
+		_rect.material = _rect.material.duplicate()
 	_screen = _rect.material as ShaderMaterial
 	_seed_dials()
 	_rest_dials()
@@ -413,21 +420,15 @@ func end_pulse(effect: String, number: int) -> void:
 	for dial: String in PULSE_DIALS.get(effect, []):
 		_set_dial(dial, 0.0)
 
-## The scene's material outlives the scene, so a layer that leaves in the middle of a pulse ends it: the next one
-## would otherwise start with the screen still blurred or inverted.
+## A layer that leaves in the middle of a pulse ends it, so one that comes back does not start blurred or inverted.
 func _exit_tree() -> void:
 	for effect: String in PULSE_DIALS:
 		for dial: String in PULSE_DIALS[effect]:
 			if _walk_runs(dial):
 				_set_dial(dial, 0.0)
 
-## Puts every dial to rest when the layer starts, since the scene's material may still hold what the layer before it
-## was playing. A layer already in the tree that draws with the same material is left to play on.
+## Puts every dial to rest when the layer starts, whatever the scene was saved with.
 func _rest_dials() -> void:
-	if is_inside_tree():
-		for other: Node in get_tree().get_nodes_in_group(POST_STACK_GROUP):
-			if other != self and other.get("_screen") == _screen:
-				return
 	for dial: String in AT_REST:
 		_screen.set_shader_parameter(dial, AT_REST[dial])
 	_screen.set_shader_parameter("motion_move", Vector2.ZERO)
@@ -639,7 +640,6 @@ func add_post_effect(effect: String = "vignette", called: String = "", strength:
 	added.strength = clampf(strength, 0.0, 1.0)
 	_stack.append(added)
 	_apply(_stack.size() - 1)
-	_reorder()
 
 # @ace_action
 # @ace_name("Remove Post Effect")
@@ -655,6 +655,8 @@ func remove_post_effect(called: String = "vignette") -> void:
 	var rect: ColorRect = _stack[at].rect if is_instance_valid(_stack[at].rect) else null
 	if rect != null and is_instance_valid(rect):
 		rect.queue_free()
+	if is_instance_valid(_stack[at].copy):
+		_stack[at].copy.queue_free()
 	_stack.remove_at(at)
 
 # @ace_action
@@ -1131,8 +1133,13 @@ func _apply(at: int) -> void:
 		rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rect.material = ShaderMaterial.new()
+		if not is_instance_valid(entry.copy):
+			entry.copy = BackBufferCopy.new()
+			entry.copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+			add_child(entry.copy)
 		add_child(rect)
 		entry.rect = rect
+		_reorder()
 	var worn: ShaderMaterial = rect.material as ShaderMaterial
 	if worn == null:
 		return
@@ -1146,15 +1153,23 @@ func _apply(at: int) -> void:
 	var dials: Dictionary = entry.params
 	for dial: Variant in dials:
 		worn.set_shader_parameter(str(dial), dials[dial])
-	rect.visible = shader != null and showing > 0.001
+	_show_entry(entry, shader != null and showing > 0.001)
+
+## Draws an entry or not: its rectangle, and the copy of the screen it starts from.
+func _show_entry(entry: PostEntry, on: bool) -> void:
+	entry.rect.visible = on
+	if is_instance_valid(entry.copy):
+		entry.copy.visible = on
 
 ## Puts the rectangles back in stack order. Each one is moved to the end in turn, so the stack's own
-## order becomes the tail of this layer's children - and the pack's Screen rectangle, which the six
-## older verbs draw on, keeps its place underneath them all.
+## order becomes the tail of this layer's children, each with its copy of the screen just before it - and the
+## pack's Screen rectangle, which the six older verbs draw on, keeps its place underneath them all.
 func _reorder() -> void:
 	for entry: PostEntry in _stack:
 		var rect: ColorRect = entry.rect if is_instance_valid(entry.rect) else null
 		if rect != null and is_instance_valid(rect) and rect.get_parent() == self:
+			if is_instance_valid(entry.copy) and entry.copy.get_parent() == self:
+				move_child(entry.copy, get_child_count() - 1)
 			move_child(rect, get_child_count() - 1)
 
 ## Ends the walk on one entry, if there is one, leaving it wherever it had got to.

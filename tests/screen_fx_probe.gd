@@ -29,6 +29,7 @@ func _run() -> void:
 	await _stretched()
 	await _scene_changed()
 	await _layer_that_stays()
+	await _two_layers()
 	await _player_stopped()
 	await _preview_ended()
 	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
@@ -149,7 +150,7 @@ func _scene_changed() -> void:
 	change_scene_to_packed(_packed_again(scene))
 	await _frames(3)
 	var next: Node = current_scene.get_node("Fx")
-	_check("the next scene is another layer on the same material", [next != layer, _turned(next), next._rect.visible], [true, "", false])
+	_check("the next scene has a layer of its own", [next != layer, _turned(next), next._rect.visible], [true, "", false])
 	next.pulse_radial_blur(0.1, null, 0.1)
 	await _frames(4)
 	_check("which plays only what it is asked", _turned(next), "zoom_streak")
@@ -157,7 +158,7 @@ func _scene_changed() -> void:
 	_check("and hides again", [_turned(next), next._rect.visible], ["", false])
 
 
-## The same scene as a new file would load it: its layer comes from the pack's scene, with that scene's one material.
+## The same scene as a new file would load it: its layer comes from the pack's scene, which hands every layer the same material.
 func _packed_again(scene: Node) -> PackedScene:
 	var packed: PackedScene = PackedScene.new()
 	packed.pack(scene)
@@ -174,6 +175,20 @@ func _layer_that_stays() -> void:
 	_check("a fade held outside the scene stays held", [_turned(kept), kept._rect.visible], ["fade_amount", true])
 	kept.clear_screen_effects()
 	kept.free()
+
+
+## Two layers in one scene: what one plays never shows on the other.
+func _two_layers() -> void:
+	var scene: Node = await _open_scene()
+	var first: Node = scene.get_node("Fx")
+	var second: Node = (load(LAYER) as PackedScene).instantiate()
+	scene.add_child(second)
+	first.blur(2.0, 0.0)
+	second.pulse_invert(1.0, 0.5)
+	await _frames(3)
+	_check("each layer plays its own", [_turned(first), _turned(second)], ["blur", "invert"])
+	first.clear_screen_effects()
+	_check("and clearing one leaves the other", [first._rect.visible, second._rect.visible, _turned(second)], [false, true, "invert"])
 
 
 func _a_player(scene: Node) -> Node:

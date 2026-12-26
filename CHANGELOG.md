@@ -15,6 +15,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - The Juice behaviour, and the time steps of a Juice 3D moment, resumed the last slowmo after every freeze, also one that was already over, and Godot printed "Tween invalid". A freeze now resumes only a slowmo it paused itself.
 
+### Fixed: two screen effects at once are both seen
+
+- With two effects on the post stack only the top one showed: a vignette over a desaturate hid the desaturate, and any stack effect hid a Blur, a Fade or a Pulse under it. Each effect now starts from the picture the ones under it made, in all three renderers, whichever is added first. One effect alone looks exactly as before. A second effect costs about 0.1 ms of graphics card time a frame at 1920x1080 on a laptop RTX 3060.
+- Two Screen FX layers in one scene shared one material, so a blur on one also blurred the other. Each layer now has its own.
+
 ### Changed: the first press on the EventSheet tab no longer loads the Manual
 
 - The first sheet shown in an editor session loaded all of the Manual's scripts to suggest one page to read next. The suggestion now comes from a small list of page titles and headings. Same suggestion, same sheet, and the frame the rows appear in went from about 5.1 s to 3.5 s, the whole press from 21.9 s to 20.4 s on the boomer level.

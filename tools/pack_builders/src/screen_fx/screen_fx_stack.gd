@@ -97,6 +97,9 @@ class PostEntry extends RefCounted:
 	var params: Dictionary = {}
 	## The full-screen ColorRect wearing it, once there is one.
 	var rect: ColorRect = null
+	## Takes the screen as it is just before this effect, so the effect draws over the ones under it. Godot copies the
+	## screen for a layer once; without this every effect would start from the plain game and only the last would show.
+	var copy: BackBufferCopy = null
 
 ## THE STACK, in the order the effects are drawn: the first entry is applied to the screen first and the last one has the last word.
 var _stack: Array[PostEntry] = []
@@ -147,7 +150,6 @@ func add_post_effect(effect: String = "vignette", called: String = "", strength:
 	added.strength = clampf(strength, 0.0, 1.0)
 	_stack.append(added)
 	_apply(_stack.size() - 1)
-	_reorder()
 
 
 ## Takes one effect off the stack and frees its rectangle, so it stops costing anything at all.
@@ -164,6 +166,8 @@ func remove_post_effect(called: String = "vignette") -> void:
 	var rect: ColorRect = _stack[at].rect if is_instance_valid(_stack[at].rect) else null
 	if rect != null and is_instance_valid(rect):
 		rect.queue_free()
+	if is_instance_valid(_stack[at].copy):
+		_stack[at].copy.queue_free()
 	_stack.remove_at(at)
 
 
@@ -704,8 +708,13 @@ func _apply(at: int) -> void:
 		rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		rect.material = ShaderMaterial.new()
+		if not is_instance_valid(entry.copy):
+			entry.copy = BackBufferCopy.new()
+			entry.copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+			add_child(entry.copy)
 		add_child(rect)
 		entry.rect = rect
+		_reorder()
 	var worn: ShaderMaterial = rect.material as ShaderMaterial
 	if worn == null:
 		return
@@ -719,16 +728,25 @@ func _apply(at: int) -> void:
 	var dials: Dictionary = entry.params
 	for dial: Variant in dials:
 		worn.set_shader_parameter(str(dial), dials[dial])
-	rect.visible = shader != null and showing > 0.001
+	_show_entry(entry, shader != null and showing > 0.001)
+
+
+## Draws an entry or not: its rectangle, and the copy of the screen it starts from.
+func _show_entry(entry: PostEntry, on: bool) -> void:
+	entry.rect.visible = on
+	if is_instance_valid(entry.copy):
+		entry.copy.visible = on
 
 
 ## Puts the rectangles back in stack order. Each one is moved to the end in turn, so the stack's own
-## order becomes the tail of this layer's children - and the pack's Screen rectangle, which the six
-## older verbs draw on, keeps its place underneath them all.
+## order becomes the tail of this layer's children, each with its copy of the screen just before it - and the
+## pack's Screen rectangle, which the six older verbs draw on, keeps its place underneath them all.
 func _reorder() -> void:
 	for entry: PostEntry in _stack:
 		var rect: ColorRect = entry.rect if is_instance_valid(entry.rect) else null
 		if rect != null and is_instance_valid(rect) and rect.get_parent() == self:
+			if is_instance_valid(entry.copy) and entry.copy.get_parent() == self:
+				move_child(entry.copy, get_child_count() - 1)
 			move_child(rect, get_child_count() - 1)
 
 
