@@ -52,7 +52,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - **Pulse Post Effect** played again before it was over, such as a vignette on two quick hits, left the effect on the screen for good at about half its strength. However many pulses overlap, the screen now ends as it was before the first. A pulse over a **Fade Post Strength** or a **Blend To Look** ends where that one was going.
 - **Add Post Effect** for an effect that was being pulsed was undone when the pulse ended. It now stays, at the strength the row gave it, and also ends a fade that was running. **See As** and **Correct Colours For** do the same.
 - A **Fade Post Strength** there and back, started during a pulse or another fade, goes back to what was there before both.
-- **Stop Juice**, **Restore Initial Values** and **Revert** no longer undo what a row has set on an effect of a **Pulse** card, such as a vignette set to 0.5 during the card or long after it. They end the card's own pulse and nothing else, so another player's pulse of the same effect plays on, and an effect the card had only borrowed is gone.
+- **Stop Juice**, **Restore Initial Values** and **Revert** no longer undo what a row has set on an effect of a **Pulse** card, such as a vignette set to 0.5 during the card or long after it. They end the card's own pulse and nothing else, so another player's pulse of the same effect plays on, and an effect the card had only borrowed is gone. **Restore Moment Values**, **Skip Moment To End** and **Revert Moment** do the same for a pulse step of a moment, and now also end a blur, a motion blur or an invert that a moment pulsed.
 
 ### Fixed: two screen effects at once are both seen
 

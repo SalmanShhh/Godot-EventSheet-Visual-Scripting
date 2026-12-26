@@ -2,8 +2,8 @@
 #
 # screen_fx_dials_test starts this file in a process of its own: an effect started from every stage of a frame, a
 # camera moved by physics on a faster screen, both ways the project can stretch its window, a scene changed in the
-# middle of an effect, a Juice Player stopped in the middle of one, and the Inspector's preview of a list ended by each
-# of its buttons. It is started with --fixed-fps 144, so a slow machine sees the same frames in the same order.
+# middle of an effect, a Juice Player or a moment stopped in the middle of one, and the Inspector's preview of a list ended by each of its buttons. It is
+# started with --fixed-fps 144, so a slow machine sees the same frames in the same order.
 extends SceneTree
 
 const RESULT_PREFIX: String = "screen_fx_probe"
@@ -36,6 +36,7 @@ func _run() -> void:
 	await _pulses_give_back()
 	await _rows_during_a_pulse()
 	await _own_pulses_end()
+	await _moments_end()
 	await _preview_ended()
 	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
 	quit(0)
@@ -566,6 +567,115 @@ func _own_pulses_end() -> void:
 	_check("the card plays through the Juice node for 3D", layer.pulse_number("vignette") > 0, true)
 	in_3d.stop()
 	_check("and Stop ends it too", _entry(layer, "vignette"), [])
+
+
+## A moment file with one Pulse step ends the way a Pulse card does: its own pulse and nothing else.
+func _moments_end() -> void:
+	var scene: Node = await _open_scene()
+	var layer: Node = scene.get_node("Fx")
+	var juice: Node = (load("res://eventsheet_addons/juice/juice_behavior.gd") as GDScript).new()
+	scene.get_node("Target").add_child(juice)
+	var endings: Dictionary = {"Restore": juice.moment_restore_values, "Skip": juice.moment_skip_to_end, "Revert": juice.moment_revert}
+	var rows: Array = [
+		["no row", func(_word: String) -> void: pass, [], [0.25, {"linger": 0.7}, true]],
+		["Set Post Strength", func(word: String) -> void: layer.set_post_strength(word, 0.5), [0.5, {}, true], [0.5, {"linger": 0.7}, true]],
+		["Set Post Dial", func(word: String) -> void: layer.set_post_dial(word, "linger", 1.5), [], [0.25, {"linger": 1.5}, true]],
+		["Remove Post Effect", func(word: String) -> void: layer.remove_post_effect(word), [], []],
+	]
+	for word: String in ["vignette", "ghosting", "double vision"]:
+		juice.define_moment("hit", _moment_of([{"verb": "pulse", "effect": word, "amount": 0.6, "seconds": 0.3}]))
+		for row: Array in rows:
+			for on: bool in [false, true]:
+				for ending: String in endings:
+					layer.clear_look()
+					if on:
+						layer.add_post_effect(word, "", 0.25)
+						layer.set_post_dial(word, "linger", 0.7)
+					juice.moment("hit", 1.0)
+					await _frames(10)
+					(row[1] as Callable).call(word)
+					(endings[ending] as Callable).call("hit")
+					var after: Array = row[3] if on else row[2]
+					var what: String = "%s after %s during a moment's pulse of %s that was %s" % [ending, row[0], word, "on" if on else "not there"]
+					if ending != "Revert":
+						_check(what, _entry(layer, word), after)
+					# A Revert lets the pulse fall, which is its way home, and has ended it when it is home itself.
+					await _frames(45)
+					_check("%s, and it stays so" % what, _entry(layer, word), after)
+	for word: String in WORDS:
+		juice.define_moment("hit", _moment_of([{"verb": "pulse", "effect": word, "amount": 1.0, "seconds": 0.6}]))
+		for ending: String in ["Restore", "Skip"]:
+			juice.moment("hit", 1.0)
+			await _frames(10)
+			_check("a moment's pulse of %s plays" % word, _turned(layer).is_empty(), false)
+			(endings[ending] as Callable).call("hit")
+			_check("%s ends a moment's pulse of %s" % [ending, word], _turned(layer), "")
+	layer.clear_look()
+	juice.define_moment("hit", _moment_of([{"verb": "pulse", "effect": "ghosting", "amount": 0.6}]))
+	juice.moment("hit", 1.0)
+	await _frames(30)
+	_check("a pulse can outlast its moment", [juice.moment_is_playing("hit"), layer.pulse_number("ghosting") > 0], [false, true])
+	juice.moment_restore_values("")
+	_check("and Restore of every moment still ends it", _entry(layer, "ghosting"), [])
+	juice.moment("hit", 1.0)
+	await _frames(10)
+	layer.pulse_post_effect("ghosting", 0.4, 0.5)
+	juice.moment_restore_values("hit")
+	_check("a row's own pulse since then plays on", layer.pulse_number("ghosting") > 0, true)
+	layer.clear_look()
+	layer.add_post_effect("vignette", "", 0.25)
+	juice.define_moment("hit", _moment_of([{"verb": "hold", "effect": "vignette", "amount": 0.8, "seconds": 0.2},
+		{"verb": "pulse", "effect": "vignette", "amount": 1.0, "seconds": 0.3}]))
+	juice.moment("hit", 1.0)
+	await _frames(10)
+	juice.moment("hit", 1.0)
+	await _frames(10)
+	juice.moment_skip_to_end("hit")
+	_check("a Hold step under a Pulse step lands on Skip", _entry(layer, "vignette"), [0.8, {}, true])
+	juice.moment_restore_values("hit")
+	_check("and goes back on Restore", _entry(layer, "vignette"), [0.25, {}, true])
+	var target_3d: Node3D = Node3D.new()
+	scene.add_child(target_3d)
+	var in_3d: Node = (load("res://eventsheet_addons/juice/juice_behavior.gd") as GDScript).new()
+	target_3d.add_child(in_3d)
+	layer.clear_look()
+	in_3d.define_moment("hit", _moment_of([{"verb": "pulse", "effect": "vignette", "amount": 0.6, "seconds": 0.3}]))
+	in_3d.moment("hit", 1.0)
+	await _frames(10)
+	in_3d.moment_restore_values("hit")
+	_check("a moment on a 3D node ends its pulse too", _entry(layer, "vignette"), [])
+	# A Screen FX pack from before it could end a pulse: the strength from before the moment is written back, as it always was.
+	scene.remove_child(layer)
+	var older: Node = (load(LAYER) as PackedScene).instantiate()
+	older.set_script(_older_screen_fx())
+	scene.add_child(older)
+	juice.define_moment("hit", _moment_of([{"verb": "pulse", "effect": "vignette", "amount": 0.6, "seconds": 0.3}]))
+	for ending: String in ["Restore", "Skip"]:
+		older.add_post_effect("vignette", "", 0.25)
+		juice.moment("hit", 1.0)
+		await _frames(10)
+		(endings[ending] as Callable).call("hit")
+		_check("%s with an older Screen FX pack" % ending, _entry(older, "vignette"), [0.25, {}, true])
+	layer.free()
+
+
+func _moment_of(steps: Array[Dictionary]) -> Resource:
+	var made: Resource = (load("res://eventsheet_addons/moment_resource/moment_resource.gd") as GDScript).new()
+	made.set("steps", steps)
+	return made
+
+
+## The layer's script without the function that ends a pulse.
+func _older_screen_fx() -> GDScript:
+	var lines: PackedStringArray = FileAccess.get_file_as_string("res://eventsheet_addons/screen_fx/screen_fx.gd").split("\n")
+	for at: int in range(lines.size()):
+		if lines[at].begins_with("class_name "):
+			lines[at] = ""
+		lines[at] = lines[at].replace("func end_pulse(", "func former_end(").replace("\tend_pulse(", "\tformer_end(")
+	var made: GDScript = GDScript.new()
+	made.source_code = "\n".join(lines)
+	made.reload()
+	return made
 
 
 ## The buttons under a player's list. Whichever ends a preview, nothing moves afterwards and every value is as it was.

@@ -805,6 +805,9 @@ var _moment_plays: Dictionary = {}
 ## What every moment this node has played found its values at, the FIRST time it touched each one.
 var _moment_ledger: Dictionary = {}
 
+## The last pulse each moment started of each screen effect, [layer, number] by effect, so a Restore, a Skip or a Revert can end it.
+var _moment_pulses: Dictionary = {}
+
 ## Whether the last play of each name finished or was ended early.
 var _moment_cut: Dictionary = {}
 
@@ -1658,6 +1661,7 @@ func moment_skip_to_end(moment_name: String) -> void:
 	if not _moment_plays.has(key):
 		return
 	var play: MomentPlay = _moment_plays[key]
+	_moment_end_pulses(key)
 	var ends: Dictionary = play.end
 	for touched: String in ends.keys():
 		_moment_write_value(touched, ends[touched])
@@ -2385,7 +2389,9 @@ func _moment_walk(key: String, steps: Array, strength: float, backwards: bool) -
 		var step: Variant = steps[at]
 		if step is Dictionary:
 			_moment_stepping(key, MomentRunner.step_label(step as Dictionary, at))
+			var pulse_before: int = _moment_pulse_number(step as Dictionary)
 			_play_moment_step(step as Dictionary, strength)
+			_moment_keep_pulse(key, step as Dictionary, pulse_before)
 	_moment_launched(key)
 
 # @ace_hidden
@@ -2411,11 +2417,16 @@ func _moment_begin(key: String, steps: Array) -> void:
 ## The book a Restore reads from: for every value this beat will write, what it is worth now.
 ## The play keeps its own copy (that is what a Revert walks home to) and the node keeps the
 ## FIRST one it ever saw under that name, because a beat played twice must still put back what
-## the game had before the first play, not what the first play left behind.
+## the game had before the first play, not what the first play left behind. A pulse step is left
+## out when the Screen FX layer can end a pulse: the layer gives back what the pulse borrowed, and
+## keeps what a row has set since.
 func _moment_remember(key: String, play: MomentPlay, steps: Array) -> void:
 	var start: Dictionary = play.start
 	var ends: Dictionary = play.end
 	var kept: Dictionary = _moment_ledger.get(key, {})
+	var screen: CanvasLayer = _moment_screen_fx()
+	if screen != null and screen.has_method("end_pulse"):
+		steps = steps.filter(func(step: Variant) -> bool: return not _moment_step_pulses(step))
 	for touched: String in MomentRunner.touched_by_steps(steps):
 		var was: Variant = _moment_value_of(touched)
 		if was == null:
@@ -2425,6 +2436,39 @@ func _moment_remember(key: String, play: MomentPlay, steps: Array) -> void:
 		if not kept.has(touched):
 			kept[touched] = was
 	_moment_ledger[key] = kept
+
+# @ace_hidden
+## Whether a step is a pulse of a screen effect.
+func _moment_step_pulses(step: Variant) -> bool:
+	return step is Dictionary and str((step as Dictionary).get("verb", "")).strip_edges().to_lower() == "pulse"
+
+# @ace_hidden
+## The number of the pulse the Screen FX layer is playing of a pulse step's effect, or 0.
+func _moment_pulse_number(step: Dictionary) -> int:
+	var screen: CanvasLayer = _moment_screen_fx() if _moment_step_pulses(step) else null
+	if screen == null or not screen.has_method("end_pulse"):
+		return 0
+	return int(screen.call("pulse_number", str(step.get("effect", "")).strip_edges().to_lower()))
+
+# @ace_hidden
+## Remembers the pulse a step has just started. `before` is the number from before the step: the same
+## one still means that the step played nothing, and the pulse is somebody else's.
+func _moment_keep_pulse(key: String, step: Dictionary, before: int) -> void:
+	var number: int = _moment_pulse_number(step)
+	if number == 0 or number == before:
+		return
+	var started: Dictionary = _moment_pulses.get_or_add(key, {})
+	started[str(step.get("effect", "")).strip_edges().to_lower()] = [_moment_screen_fx(), number]
+
+# @ace_hidden
+## Ends the pulses a moment started that are still playing. One that something else has started since is left alone.
+func _moment_end_pulses(key: String) -> void:
+	var started: Dictionary = _moment_pulses.get(key, {})
+	_moment_pulses.erase(key)
+	for effect: String in started:
+		var screen: Variant = started[effect][0]
+		if is_instance_valid(screen):
+			screen.call("end_pulse", effect, started[effect][1])
 
 # @ace_hidden
 ## What one recorded value is worth right now. Every reach a moment has is here and nowhere
@@ -2542,6 +2586,7 @@ func _moment_put_back(key: String) -> void:
 	if not _moment_ledger.has(key):
 		return
 	var kept: Dictionary = _moment_ledger[key]
+	_moment_end_pulses(key)
 	_moment_let_go(kept.keys())
 	for touched: String in kept.keys():
 		_moment_write_value(touched, kept[touched])
@@ -2631,6 +2676,9 @@ func _moment_tick(delta: float) -> void:
 	for ended: String in _moment_ended:
 		var ending: MomentPlay = _moment_plays.get(ended, null) as MomentPlay
 		var cut: bool = ending != null and ending.reverting
+		if cut:
+			# A pulse falls home by itself, so a revert only ends one that would outlast it.
+			_moment_end_pulses(ended)
 		_moment_end(ended, cut)
 
 # @ace_hidden
