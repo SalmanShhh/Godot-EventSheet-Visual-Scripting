@@ -63,7 +63,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Changed: a folded Pulse or Hold Effect card names its effect
 
-- Two **Pulse** cards of a Juice Player both read "Pulse 3.00 s". The quiet text beside the title now names the effect too, as in "Ghosting - 3.00 s", on the **Hold Effect** card as well. The title and a label of your own stay, and the Inspector gets no wider: the name is cut first.
+- Two **Pulse** cards of a Juice Player both read "Pulse 3.00 s". The quiet text beside the title now names the effect too, as in "Ghosting - 3.00 s", on the **Hold Effect** card as well. The title and a label of your own stay, and the Inspector gets no wider: the time always stays, and the name is shortened, or left out where not even three letters of it fit.
 
 ### Fixed: a second pulse of a screen effect leaves nothing behind
 

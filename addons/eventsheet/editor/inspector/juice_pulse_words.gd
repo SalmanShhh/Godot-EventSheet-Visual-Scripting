@@ -81,15 +81,13 @@ static func name_badge(badge: Label, card: Dictionary) -> void:
 	badge.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	badge.set_meta("effect", shown_name(card))
 	badge.set_meta("time", badge.text)
-	badge.set_meta("alone", shown_name(card) if str(card.get("label", "")).strip_edges().is_empty() else badge.text)
 	if not badge.resized.is_connected(fit):
 		badge.resized.connect(fit)
 	_fit_badge(badge)
 
 
-## Writes both for the room the line has now. With too little for both the name is cut and the time stays whole, and where
-## not even a few letters fit beside the time only one of them is left: the name, which tells two cards apart, or the time
-## on a card with a label of its own.
+## Writes both for the room the line has now. The time always stays whole: with too little room for both the name is cut,
+## and where not even a few letters of it fit beside the time it is left out.
 static func _fit_badge(badge: Label) -> void:
 	var named: String = badge.get_meta("effect")
 	var time: String = badge.get_meta("time")
@@ -104,7 +102,7 @@ static func _fit_badge(badge: Label) -> void:
 	var kept: int = named.length()
 	while kept >= LEAST_LETTERS and badge.size.x > 0.0 and room_for.call(text) > badge.size.x:
 		kept -= 1
-		text = "%s… %s" % [named.left(kept).strip_edges(), time] if kept >= LEAST_LETTERS else str(badge.get_meta("alone"))
+		text = "%s… %s" % [named.left(kept).strip_edges(), time] if kept >= LEAST_LETTERS else time
 	badge.text = text
 
 

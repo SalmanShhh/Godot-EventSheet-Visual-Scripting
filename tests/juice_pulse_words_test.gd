@@ -102,8 +102,8 @@ static func _line_pins() -> bool:
 			"Drunk | Vignette - 0.35 s", "Hold Effect | Letterbox - 0.50 s", "Hold Effect | 0.50 s", "Hold Effect | my own - 0.50 s", "Zoom By Percent | 0.20 s"])],
 		["a named one asks for no more room", named.get_combined_minimum_size(), bare.get_combined_minimum_size()],
 		["on a narrow line the name is cut and the time is not", [half.begins_with("Do"), half.ends_with("… 3.00 s")], [true, true]],
-		["with room for one of them it is the name", room.call(time_alone + 1.0), "Double Vision"],
-		["or the time, on a card with a label of its own", labelled.text, "0.35 s"],
+		["with room for one of them it is the time", room.call(time_alone + 1.0), "3.00 s"],
+		["as on a card with a label of its own", labelled.text, "0.35 s"],
 		["and both are back on a wide line", room.call(400.0), "Double Vision - 3.00 s"]
 	]
 	drawer.free()

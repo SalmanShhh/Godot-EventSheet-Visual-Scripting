@@ -151,7 +151,7 @@ Pick the **Effect** on a Pulse card and it shows only the settings that effect t
 | **Ghosting** | Amount (`0.6`), Linger (`0.45` s until an old picture is nearly gone), Echo gap (`0.1` s between two of them), Seconds (`3.0`) | A strong drink, a flash grenade. It only shows when something moves. |
 | **Double Vision** | Amount (`0.6`), Apart (`3` % of the screen width), Seconds (`3.0`) | A blow to the head. It shows while everything stands still too. |
 
-A folded Pulse or Hold Effect card names its effect beside its time, as in `Ghosting - 3.00 s`. In a narrow Inspector the name is shortened.
+A folded Pulse or Hold Effect card names its effect beside its time, as in `Ghosting - 3.00 s`. In a narrow Inspector the name is shortened or left out, and the time stays.
 
 The other effects (vignette, film grain, scanlines, pixelate, colour grade, dither, fisheye, glitch, letterbox, bloom, saturate, desaturate) take an amount and a length. From code, `$JuicePlayer.post_effect_for("directional blur", 12.0, 0.25, 30.0)` plays one.
 
