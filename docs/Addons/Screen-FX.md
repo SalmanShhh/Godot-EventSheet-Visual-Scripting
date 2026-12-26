@@ -176,7 +176,8 @@ game drew it. Every other look in your project is one you made.
 **How a look is authored:**
 
 1. Build it live. Add effects with rows until the screen is right.
-2. **Save Look**, once, with a path and a name.
+2. **Save Look**, once, with a path and a name. An effect that is fading is saved at the strength it is
+   going to, and one that is only there for a pulse is left out.
 3. From then on, **Use Look** wears it and **Blend To Look** walks to it.
 
 Edit it afterwards in the Inspector like any other resource, rename it, put it in version control,
@@ -276,7 +277,7 @@ picks which one it means.
 | **Draw Post Effects Above** | `other` (CanvasLayer) | Draws the whole post stack over that layer, so the interface is graded along with the game. |
 | **See As** | `vision` (normal / protanopia / deuteranopia / tritanopia) | Redraws the screen the way a player with that kind of colour blindness sees it. Normal takes it off. |
 | **Correct Colours For** | `vision` (normal / protanopia / deuteranopia / tritanopia) | Redraws the screen so colours that would land on top of each other can be told apart. Normal takes it off. |
-| **Save Look** | `path` (file path), `called` (String) | Writes the live stack out as a look file: every entry, in order, with its strength and its own dials. |
+| **Save Look** | `path` (file path), `called` (String) | Writes the live stack out as a look file: every entry, in order, with its strength and its own dials. A fade is saved where it is going, and a pulse is left out. |
 | **Use Look** | `look` (ScreenLookResource) | Wears a look at once: the stack becomes exactly what the look says, in its order. |
 | **Blend To Look** | `look` (ScreenLookResource), `seconds` (float, default `1.0`) | Walks from the look on the screen to another one, crossing rather than cutting. Awaited. |
 | **Clear Look** | none | Takes every effect off the stack and puts the screen back the way the game drew it. |

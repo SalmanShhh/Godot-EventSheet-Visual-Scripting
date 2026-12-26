@@ -675,7 +675,8 @@ func correct_colours_for(vision: String = "deuteranopia") -> void:
 
 ## Writes the LIVE stack out as a look file: every entry, in order, with its strength and its own
 ## dials. That is how a look is authored - build it with rows until the screen is right, save it
-## once, and every later row picks it by file.
+## once, and every later row picks it by file. An effect that is fading is saved at the strength it
+## is going to, and a pulse is left out.
 ## @ace_action
 ## @ace_name("Save Look")
 ## @ace_display_template("Save the look as [b]{path}[/b]")
@@ -914,14 +915,27 @@ func _wear_vision(effect: String, vision: String, row_name: String) -> void:
 ## strength recorded is the one the ROWS ASKED FOR, never the one one player's accessibility dials
 ## allowed at the moment of saving - otherwise a look saved under a half-strength dial would come
 ## back at a quarter, and one saved while no flashing was on would carry that ceiling for ever.
+##
+## An entry whose strength is moving is written as the walk will leave it: at the strength it ends at, with the dials it
+## had before a pulse, and not at all when it goes at the end.
 func _look_rows() -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	for entry: PostEntry in _stack:
+		var walk: StackWalk = _stack_walks.get(entry.called, null)
+		if walk != null and walk.drops:
+			continue
+		var dials: Dictionary = entry.params.duplicate(true)
+		if walk != null:
+			for dial: String in walk.dials:
+				if walk.dials[dial] == null:
+					dials.erase(dial)
+				else:
+					dials[dial] = walk.dials[dial]
 		rows.append({
 			"called": entry.called,
 			"effect": entry.effect,
-			"strength": entry.strength,
-			"params": entry.params.duplicate(true)
+			"strength": entry.strength if walk == null else walk.ends_at,
+			"params": dials
 		})
 	return rows
 

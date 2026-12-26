@@ -2,7 +2,7 @@
 #
 # screen_fx_dials_test starts this file in a process of its own: an effect started from every stage of a frame, a
 # camera moved by physics on a faster screen, both ways the project can stretch its window, a scene changed in the
-# middle of an effect, a Juice Player or a moment stopped in the middle of one, and the Inspector's preview of a list ended by each of its buttons. It is
+# middle of an effect, a Juice Player or a moment stopped in the middle of one, a look saved in the middle of one, and the Inspector's preview of a list ended by each of its buttons. It is
 # started with --fixed-fps 144, so a slow machine sees the same frames in the same order.
 extends SceneTree
 
@@ -37,6 +37,7 @@ func _run() -> void:
 	await _rows_during_a_pulse()
 	await _own_pulses_end()
 	await _moments_end()
+	await _look_saved_on_the_way()
 	await _preview_ended()
 	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
 	quit(0)
@@ -676,6 +677,59 @@ func _older_screen_fx() -> GDScript:
 	made.source_code = "\n".join(lines)
 	made.reload()
 	return made
+
+
+## A look saved while something is moving a strength holds what the screen comes to rest at.
+func _look_saved_on_the_way() -> void:
+	var scene: Node = await _open_scene()
+	var layer: Node = scene.get_node("Fx")
+	var arriving: Resource = (load("res://eventsheet_addons/screen_look_resource/screen_look_resource.gd") as GDScript).new()
+	var arriving_rows: Array[Dictionary] = [_look_row("ghosting", 0.8, {"linger": 1.0})]
+	arriving.set("rows", arriving_rows)
+	var on: Dictionary = _look_row("vignette", 0.25, {"softness": 0.7})
+	var ghost_pulse: Callable = func() -> void: layer.pulse_dizzy_effect("ghosting", 0.9, 0.5, {"linger": 2.0, "echo_gap": 0.2})
+	# What is done, then the look it leaves to save, over scanlines at 0.1 and a vignette that is on at 0.25.
+	var cases: Array = [
+		["nothing", [], [on]],
+		["a pulse of one that was on", [layer.pulse_post_effect.bind("vignette", 0.6, 0.5)], [on]],
+		["a pulse of a borrowed one", [layer.pulse_post_effect.bind("bloom", 0.6, 0.5)], [on]],
+		["a pulse of a borrowed one that a row then sets", [layer.pulse_post_effect.bind("bloom", 0.6, 0.5), layer.set_post_strength.bind("bloom", 0.4)],
+			[on, _look_row("bloom", 0.4)]],
+		["a pulse with dials of its own, borrowed", [ghost_pulse], [on]],
+		["a pulse with dials of its own over one that was on", [layer.add_post_effect.bind("ghosting", "", 0.3), layer.set_post_dial.bind("ghosting", "linger", 0.7), ghost_pulse],
+			[on, _look_row("ghosting", 0.3, {"linger": 0.7})]],
+		["the same, and a row that sets one dial during it", [layer.add_post_effect.bind("ghosting", "", 0.3), ghost_pulse, layer.set_post_dial.bind("ghosting", "linger", 1.5)],
+			[on, _look_row("ghosting", 0.3, {"linger": 1.5})]],
+		["Fade Post Strength", [layer.fade_post_strength.bind("vignette", 0.9, 0.5)], [_look_row("vignette", 0.9, {"softness": 0.7})]],
+		["Fade Post Strength and back", [layer.fade_post_strength.bind("vignette", 0.9, 0.2, 0.5)], [on]],
+		["Hold Effect", [layer.hold_post_effect.bind("bloom", 0.8, 0.5)], [on, _look_row("bloom", 0.8)]],
+		["Blend To Look", [layer.blend_to_look.bind(arriving, 0.5)], arriving_rows],
+		["Grayscale", [layer.grayscale.bind(1.0, 1.0, 0.3)], [on]],
+	]
+	var path: String = "user://screen_fx_probe_%d.tres" % OS.get_process_id()
+	for case: Array in cases:
+		layer.clear_look()
+		if case[0] != "Blend To Look":
+			layer.add_post_effect("scanlines", "", 0.1)
+		layer.add_post_effect("vignette", "", 0.25)
+		layer.set_post_dial("vignette", "softness", 0.7)
+		for act: Callable in case[1]:
+			act.call()
+			await _frames(10)
+		var passing: Array = layer._stack.map(func(entry: Object) -> Array: return [entry.get("strength"), entry.get("params").duplicate()])
+		layer.save_look(path, "Saved")
+		_check("saving moves nothing on the screen, during %s" % case[0],
+			layer._stack.map(func(entry: Object) -> Array: return [entry.get("strength"), entry.get("params").duplicate()]), passing)
+		var wanted: Array = case[2].duplicate()
+		if case[0] != "Blend To Look":
+			wanted.push_front(_look_row("scanlines", 0.1))
+		_check("a look saved during %s" % case[0], ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE).get("rows"), wanted)
+	DirAccess.remove_absolute(path)
+	layer.clear_look()
+
+
+func _look_row(effect: String, strength: float, params: Dictionary = {}) -> Dictionary:
+	return {"called": effect, "effect": effect, "strength": strength, "params": params}
 
 
 ## The buttons under a player's list. Whichever ends a preview, nothing moves afterwards and every value is as it was.

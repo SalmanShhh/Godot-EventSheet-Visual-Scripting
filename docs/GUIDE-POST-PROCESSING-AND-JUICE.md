@@ -444,7 +444,8 @@ The recipe is three steps, and the first one is the one that matters:
 
 1. **Build it live.** Add effects with rows until the screen is right. You are looking at the game
    while you do it.
-2. **Save Look**, once, with a path and a name. The live stack is written out as a file.
+2. **Save Look**, once, with a path and a name. The live stack is written out as a file: a fade where it
+   is going, and without what is only there for a pulse.
 3. From then on, **Use Look** wears it and **Blend To Look** walks to it.
 
 <!-- caption: Save the screen you built, then wear it anywhere -->
