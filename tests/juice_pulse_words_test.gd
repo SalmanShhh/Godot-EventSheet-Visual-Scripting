@@ -55,7 +55,7 @@ static func _field_pins() -> bool:
 			{"amount": 1.0, "seconds": 0.0}],
 		["a tuned vignette keeps its numbers", words.call("picked", {"amount": 0.5, "seconds": 0.4}, null, "glitch"), {}]
 	]
-	for word: String in ["blur", "directional blur", "motion blur", "radial blur", "invert"]:
+	for word: String in words.call("names").values():
 		rows.append(["the Add box finds the Pulse card by " + word, EventSheetCardSchemas.kind_matches(_pulse_kind(), word), true])
 	var conversion: GDScript = load("res://addons/eventforge/juice_cards_conversion.gd")
 	var runner: GDScript = load("res://eventsheet_addons/juice/moment_runner.gd")

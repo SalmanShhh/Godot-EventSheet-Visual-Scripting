@@ -77,10 +77,11 @@ static func picked(card: Dictionary, _edited: Object, chosen: String) -> Diction
 
 ## The words the Add box finds the card by, in English and as the editor's language shows them.
 static func search_words() -> PackedStringArray:
-	var made: PackedStringArray = PackedStringArray(["vignette"])
-	for word: String in WORDS:
+	var made: PackedStringArray = PackedStringArray()
+	var shown_by: Dictionary = names()
+	for word: String in offered():
 		made.append(word)
-		var shown: String = EventSheetL10n.translate(str(WORDS[word]["name"]))
+		var shown: String = EventSheetL10n.translate(str(shown_by[word]))
 		if shown.to_lower() != word:
 			made.append(shown)
 	return made
