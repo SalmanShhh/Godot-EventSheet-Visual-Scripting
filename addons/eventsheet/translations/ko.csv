@@ -12573,3 +12573,6 @@ The point the blur rushes out from.,블러가 뻗어 나오는 지점입니다.
 "Moves one parameter of an AnimationTree to a value and brings it back: a blend amount, a speed, a condition. It lists only the parameters the tree really has and lets you set. The play buttons move it in the editor, and an active tree moves the scene with it.","AnimationTree의 파라미터 하나를 값까지 움직였다가 되돌립니다. 블렌드 양, 속도, 조건 같은 것입니다. 트리가 실제로 가지고 있고 설정할 수 있는 파라미터만 나열합니다. 재생 버튼은 편집기에서 값을 움직이며, 활성화된 트리는 장면도 함께 움직입니다."
 Pulse,펄스
 "Flashes one screen effect and lets it go: a vignette, a blur, a smear the way the camera moves, an invert and more. It plays through the Screen FX layer of the scene, so its effect-strength dial and its no-flashing choice hold it.","화면 효과 하나를 잠깐 나타냅니다. 비네트, 블러, 카메라가 움직이는 방향의 번짐, 반전 등이 있습니다. 장면의 Screen FX 레이어에서 재생되므로 효과 세기와 번쩍임 없음 설정이 적용됩니다."
+Nothing added: nothing here is called %s.,아무것도 추가하지 않았습니다. 여기에는 %s(이)라는 것이 없습니다.
+Nothing added: that cannot be done to %s. Use Add action to pick a row for it.,아무것도 추가하지 않았습니다. %s에는 그 동작을 할 수 없습니다. 액션 추가에서 행을 고르세요.
+"Nothing added: %s needs a node called %s, and the scene has none. Use Add action to fill it in.",아무것도 추가하지 않았습니다. %s에는 %s(이)라는 노드가 필요하지만 씬에 없습니다. 액션 추가에서 채워 주세요.

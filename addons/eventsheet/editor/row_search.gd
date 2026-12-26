@@ -70,6 +70,7 @@ const TOUCH_WORDS: PackedStringArray = ["touch", "touches", "touching", "collide
 static var _directions: GDScript = null
 static var _paren: RegEx = null
 static var _bbcode: RegEx = null
+static var _node_path: RegEx = null
 ## A stem -> the pattern that finds a word which could be cut to it.
 static var _starts: Dictionary = {}
 
@@ -657,6 +658,12 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 	var ideas: Array = reading["ideas"]
 	# A list narrowed to one object holds that object's rows and no others.
 	var narrowed: bool = bool(context.get("narrowed", false))
+	reading["entries"] = context.get("entries", [])
+	reading["said_ideas"] = ideas.duplicate()
+	# The nodes named are the ones to act on. What is made or shot at is a kind of thing, not that node.
+	reading["named_nodes"] = [] if ideas.any(func(idea: Dictionary) -> bool:
+		return _means(str(idea["typed"]), "spawn") or _means(str(idea["typed"]), "shoot")) \
+		else _named_things(ideas).filter(func(thing: Dictionary) -> bool: return str(thing["kind"]) == "node")
 	_mark_objects(reading, candidates, every, context, cache)
 	reading["other_nodes"] = _named_things(ideas).filter(func(thing: Dictionary) -> bool:
 		return str(thing["kind"]) == "node" and not bool(thing["is_host"]))
@@ -767,7 +774,7 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 			decided = true
 			withheld = bool(item["withheld"])
 			if bool(item["says_it"]):
-				lead = _aimed_at_the_only_one(definition, context)
+				lead = _aimed_at_the_only_one(definition, context, reading)
 				rows[index] = lead
 				said[lead.get_instance_id()] = true
 				lead_item = item
@@ -829,6 +836,9 @@ static func _add_turned_rows(pool: Array, reading: Dictionary, context: Dictiona
 			rows.append_array(node_rows(thing["entry"], context["registry"], cache))
 	if rows.is_empty():
 		rows = pool.duplicate()
+		for thing: Dictionary in reading["named_nodes"]:
+			if bool(thing["is_host"]) and not narrowed:
+				rows.append_array(node_rows(thing["entry"], context["registry"], cache))
 		if not narrowed:
 			for definition: ACEDefinition in (cache["every"] as Array):
 				if not pool.has(definition):
@@ -841,6 +851,9 @@ static func _add_turned_rows(pool: Array, reading: Dictionary, context: Dictiona
 	for definition: ACEDefinition in turned:
 		if not (reading["stuck"] as Dictionary).has(definition.get_instance_id()) or not pool.has(definition):
 			pool.append(definition)
+	reading["turned_ours"] = turned.any(func(row: ACEDefinition) -> bool:
+		return not row.id.contains(":") and row.ace_type == ACEDefinition.ACEType.ACTION \
+			and cannot_act_on(reading, row).is_empty())
 
 
 ## "destroy zombie" names a thing to remove. When it is no node of the scene, no row that frees a node is right
@@ -933,6 +946,7 @@ static func _mark_objects(reading: Dictionary, candidates: Array[ACEDefinition],
 			if not _a_name_says(idea, candidates, every, cache):
 				idea["kind"] = "thing"
 		elif not touch and idea.has("things") and (reading["comparison"] as Dictionary).is_empty() \
+				and directions().sides_of(Array(Words.stems_of(str((verbs[0] as Dictionary)["typed"])))).is_empty() \
 				and (idea["things"] as Array).all(func(thing: Dictionary) -> bool:
 					return str(thing["kind"]) == "node" and not bool(thing["is_host"])) \
 				and not (idea["things"] as Array).any(func(thing: Dictionary) -> bool:
@@ -1071,15 +1085,119 @@ static func _is_of_the_other_dimension(definition: ACEDefinition, host_class: St
 		or ClassDB.is_parent_class(host_class, "Node3D") and ClassDB.is_parent_class(node_type, "Node2D")
 
 
-## A row for another class, aimed at the one node of the scene that is of it. With none, or with several to
-## choose from, it stays as it is and its window asks which.
-static func _aimed_at_the_only_one(definition: ACEDefinition, context: Dictionary) -> ACEDefinition:
+## The first node named that this row cannot act on, "" when it can act on one of them or none is named.
+static func cannot_act_on(reading: Dictionary, definition: ACEDefinition) -> String:
+	var named: Array = reading.get("named_nodes", [])
+	var node_type: String = str(definition.metadata.get("node_type", "")).strip_edges()
+	# A question or a moment may be asked of a part of the node named: what its hit area touched.
+	if named.is_empty() or definition.ace_type != ACEDefinition.ACEType.ACTION:
+		return ""
+	var of_a_node: bool = ClassDB.class_exists(node_type) and ClassDB.is_parent_class(node_type, "Node")
+	# A row of no node with a field for a word has somewhere to name one ("print coin"), and a row whose own name
+	# says the word means it that way: the "level" of "restart level" is the scene.
+	if not of_a_node and _takes_a_word(definition):
+		return ""
+	var entry: Dictionary = _entry_of(definition)
+	for idea: Dictionary in reading.get("said_ideas", []):
+		if idea.has("things") and int(_level(idea, entry)["level"]) <= IN_SEARCH_WORDS:
+			return ""
+	for thing: Dictionary in named:
+		if _is_about(definition, thing):
+			return ""
+		if of_a_node and ClassDB.is_parent_class(str((thing["entry"] as Dictionary).get("engine_class", "")), node_type):
+			return ""
+		# A row that can be aimed, left as it is, acts on this node.
+		if not of_a_node and bool(thing["is_host"]) and (only_deletes(definition)
+				or str(definition.metadata.get("codegen_template", "")).contains("{target")):
+			return ""
+	return str((named[0] as Dictionary)["name"])
+
+
+## The node a row would be written with that the scene does not have, "" when there is none. Only what the row
+## brings itself is asked about: what was typed or picked is the reader's own. With no scene nothing is known.
+static func missing_node(definition: ACEDefinition, params: Dictionary, entries: Array) -> String:
+	if entries.is_empty():
+		return ""
+	var paths: Dictionary = {}
+	for entry: Dictionary in entries:
+		paths[str(entry.get("reference", "")).trim_prefix("$").replace("\"", "")] = true
+	if _node_path == null:
+		_node_path = RegEx.create_from_string("\\$(?:\"([^\"]+)\"|([A-Za-z_][\\w/]*))")
+	var written: PackedStringArray = PackedStringArray()
+	for parameter: Variant in definition.parameters:
+		if parameter is Dictionary and not params.has(str((parameter as Dictionary).get("id", ""))) \
+				and not _prefilled(definition).has(str((parameter as Dictionary).get("id", ""))):
+			written.append(str((parameter as Dictionary).get("default_value", "")))
+	for text: String in written:
+		for found: RegExMatch in _node_path.search_all(text):
+			var path: String = found.get_string(1) + found.get_string(2)
+			if not paths.has(path):
+				return path.trim_prefix("../")
+	return ""
+
+
+## The object of an order that nothing answers: "box" of "hide the box" with no such node, when the row has
+## no field for a word and says it nowhere in its name, search words or class. "" for any other sentence.
+static func object_not_found(reading: Dictionary, definition: ACEDefinition) -> String:
+	if definition.ace_type != ACEDefinition.ACEType.ACTION or not (reading["comparison"] as Dictionary).is_empty():
+		return ""
+	var verb: Dictionary = {}
+	var object: Dictionary = {}
+	for idea: Dictionary in reading.get("said_ideas", []):
+		if bool(idea["optional"]):
+			continue
+		if verb.is_empty():
+			verb = idea
+		else:
+			object = idea
+			break
+	if object.is_empty() or verb.has("things") or object.has("things") or not str(object["kind"]) in ["word", "class", "thing"]:
+		return ""
+	var action: String = str(verb["typed"])
+	# What is made need not exist, what is touched names a group, and what is deleted is asked for elsewhere.
+	if _means(action, "spawn") or _means(action, "shoot") or _is_touch(Words.stem(action)) \
+			or (verb["alts"] as Array).has(Words.stems_of("delete")):
+		return ""
+	var word: String = str(object["typed"])
+	if word in ["game", "mouse", "all", "everything"] or (Words.ANY_NODE["en"] as Array).has(word) \
+			or (Words.AFTER_THE_OBJECT["en"] as Array).has(word) or (Words.TIME_UNITS["en"] as Array).has(word) \
+			or not directions().sides_of(Array(Words.stems_of(word))).is_empty():
+		return ""
+	if _takes_a_word(definition) or int(_level(object, _entry_of(definition))["level"]) <= IN_CLASS:
+		return ""
+	# A name still being typed.
+	if bool(object.get("partial", false)):
+		for entry: Dictionary in reading.get("entries", []):
+			if str(entry.get("name", "")).to_lower().begins_with(word):
+				return ""
+	return word
+
+
+## True for a row with a field other than its node that a word can be written into.
+static func _takes_a_word(definition: ACEDefinition) -> bool:
+	for parameter: Variant in definition.parameters:
+		if not parameter is Dictionary or str((parameter as Dictionary).get("id", "")) == "target":
+			continue
+		var held: String = str((parameter as Dictionary).get("default_value", ""))
+		if not held in ["true", "false"] and not held.is_valid_float() and not held.begins_with("Vector") \
+				and not held.begins_with("$"):
+			return true
+	return false
+
+
+## A row for another class, aimed at the one node of the scene that is of it. With none, with several to
+## choose from, or when another node was named, it stays as it is and its window asks which.
+static func _aimed_at_the_only_one(definition: ACEDefinition, context: Dictionary, reading: Dictionary) -> ACEDefinition:
 	if definition.metadata.has(ACEPickerDialog.SCENE_TARGET_META) \
 			or not is_for_another_class(definition, str(context.get("host_class", "Node"))):
 		return definition
 	var node_type: String = str(definition.metadata["node_type"])
 	var fitting: Array = (context.get("entries", []) as Array).filter(func(entry: Dictionary) -> bool:
 		return not bool(entry.get("is_host", false)) and ClassDB.is_parent_class(str(entry.get("engine_class", "")), node_type))
+	var named: Array = reading.get("named_nodes", [])
+	if fitting.size() == 1 and definition.ace_type == ACEDefinition.ACEType.ACTION and not named.is_empty() and not named.any(func(thing: Dictionary) -> bool:
+			return str((thing["entry"] as Dictionary).get("path", "")) == str((fitting[0] as Dictionary).get("path", ""))):
+		return definition
 	var aimed: ACEDefinition = NodeRows._aimed(definition, fitting[0]) if fitting.size() == 1 else null
 	if aimed == null:
 		return definition
@@ -1308,6 +1426,9 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 			or directions().fit(definition, reading) == directions().OTHER_WAY \
 			or (about_named or definition.id.contains(":") or (reading["sides"] as Dictionary).has(0)) \
 				and directions().says_more(definition, has_its_node, reading)
+	unfit = unfit or not cannot_act_on(reading, definition).is_empty() \
+		or not (reading["named_nodes"] as Array).is_empty() \
+		and not missing_node(definition, {}, reading["entries"]).is_empty()
 	if unfit:
 		phrase = WORDS
 		says_it = false
@@ -1363,7 +1484,9 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 	var reflected: int = 0 if shipped.has(definition.get_instance_id()) or definition.metadata.has(LABEL_META) \
 		or definition.metadata.has(GROUP_META) else 1
 	# A bare member of the engine ("reset_physics_interpolation") stands after the vocabulary's own rows.
-	var engine_member: int = 1 if definition.id.contains(":") else 0
+	# One turned round to say the word counts as ours when no row of ours could be turned.
+	var engine_member: int = 1 if definition.id.contains(":") \
+		and (turned_for.is_empty() or bool(reading.get("turned_ours", false))) else 0
 	var group_word: int = 0
 	if not unknown.is_empty():
 		group_word = 0 if _prefilled(definition).has("group") else 1

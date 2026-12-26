@@ -29,6 +29,10 @@ What changed in the build you have installed (v0.21.0), in the words the release
 - They are dials on the layer's one shader, so a layer with nothing running is still hidden and costs nothing.
 - Effect strength scales all of them. With no flashing on, Pulse Invert never flips the colours: the screen dims slowly instead, at most half way.
 
+### Fixed: quick add acts on what you name, and adds nothing when it is not there
+
+- `hide coin` hides the coin, never another node; `hide the box` with no box adds nothing and says so, and no row is written for a node the scene does not have; `coin disappears` asks instead of changing the coin.
+
 ### Fixed: a rename is refused where the new name already means something else
 
 - Renaming a variable, function or class to a name that a function already uses for a parameter, local, loop variable, lambda parameter, pattern binding or `set` value, where the old name is used, used to change what the code meant without a word. It now stays open with the typed name and says which function in which file uses it.

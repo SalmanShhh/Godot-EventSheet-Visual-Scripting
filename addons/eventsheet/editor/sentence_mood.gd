@@ -60,9 +60,16 @@ static func of(typed: String, verbs: Dictionary, happenings: Dictionary, things:
 	if comparison:
 		return SAYS
 	for index: int in words.size():
-		if _is_said_of_something(words[index], index, verbs, happenings, things + nodes):
+		if _is_said_of_something(words[index], index, verbs, happenings, things + nodes) \
+				or index > 0 and _says_of_yours(words[index - 1], words[index], things + nodes):
 			return SAYS
 	return UNCLEAR
+
+
+## True for a thing of the reader followed by a verb as a statement gives it: "coin disappears", whatever the verb.
+static func _says_of_yours(before: String, word: String, named: PackedStringArray) -> bool:
+	return word.length() > 3 and _ends_as_a_statement(word) and not named.has(word) \
+		and (named.has(before) or (Words.THINGS["en"] as Array).has(before))
 
 
 ## True when what follows "do" is who does it: "do enemies hide" asks, and "do a flip" and "do damage" do not.

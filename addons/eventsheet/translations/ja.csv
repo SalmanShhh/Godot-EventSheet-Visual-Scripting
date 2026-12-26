@@ -12573,3 +12573,6 @@ The point the blur rushes out from.,ブラーが広がる中心点。
 "Moves one parameter of an AnimationTree to a value and brings it back: a blend amount, a speed, a condition. It lists only the parameters the tree really has and lets you set. The play buttons move it in the editor, and an active tree moves the scene with it.",AnimationTree のパラメーターを 1 つ値まで動かして戻します。ブレンド量、速度、条件など。ツリーが実際に持ち、設定できるパラメーターだけを一覧に出します。再生ボタンを押すとエディターで値が動き、有効なツリーはシーンも一緒に動かします。
 Pulse,パルス
 "Flashes one screen effect and lets it go: a vignette, a blur, a smear the way the camera moves, an invert and more. It plays through the Screen FX layer of the scene, so its effect-strength dial and its no-flashing choice hold it.",画面効果を一瞬かけて戻します。ビネット、ぼかし、カメラの動く向きへのぶれ、反転など。シーンの Screen FX レイヤーで再生されるので、効果の強さと点滅なしの設定が適用されます。
+Nothing added: nothing here is called %s.,何も追加していません。%s という名前のものはここにありません。
+Nothing added: that cannot be done to %s. Use Add action to pick a row for it.,何も追加していません。%s にはその操作ができません。「アクションを追加」で行を選んでください。
+"Nothing added: %s needs a node called %s, and the scene has none. Use Add action to fill it in.",何も追加していません。%s には %s という名前のノードが必要ですが、シーンにありません。「アクションを追加」で指定してください。

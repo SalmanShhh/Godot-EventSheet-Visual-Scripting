@@ -86,12 +86,16 @@ The Add window and the Quick add box run one search, so the same words give the 
 - **The order.** A row's exact name first, then rows that fit the window, then the thing you named,
   then this sheet's node. A word found only in a row's help text can list it and never put it first.
 - **Nothing highlighted** means no row says what you typed. Enter adds nothing until you pick one.
+- **A node you name is the node acted on.** `hide coin` hides the coin with the row its class has, and is
+  never aimed at another node. When the node has no row for it, nothing is added and the line says so.
+- **A thing that is not there** is named back to you: `hide the box` with no box adds nothing. Quick add also
+  never writes a row whose own field points at a node the scene does not have.
 - **Behaviours you do not have yet** are listed beside your own rows, three at most. Picking one
   opens Add behaviour on it; nothing is added from the Add window.
 - A condition that reads the input event, such as a key press, is added together with On Input.
   Under another trigger it is not offered: **space pressed** there is Key Is Down.
 - In the Quick add box, a sentence that states or asks something (`player touches coin`,
-  `animation playing`, `is on floor`, `button clicked`, one starting with `if`, `when`, `does` or `on`,
+  `animation playing`, `coin disappears`, `is on floor`, `button clicked`, one starting with `if`, `when`, `does` or `on`,
   or ending in `?`) is a condition or an event, also with an event selected. When none says it
   (`score increases`), nothing is added. The boxes the E and C keys open read it the same way. A
   condition joins the selected event; an event it has no room for starts after it. A sentence that

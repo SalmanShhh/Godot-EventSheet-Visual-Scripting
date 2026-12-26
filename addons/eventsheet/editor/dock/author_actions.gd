@@ -209,6 +209,29 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int, side: St
 		rows.append({"definition": definition, "params": params, "score": score, "order": order,
 			"usage": EventSheetAceUsageStats.count_for(definition.provider_id, definition.id),
 			"lead": definition == lead, "followed": followed_by_values, "form": int(form.get("score", 0))})
+	# What the sentence acts on is not there, or the row found cannot act on the node named: nothing is added,
+	# and the reason is kept for the status line.
+	var not_found: String = ""
+	var unfit_for: String = ""
+	if not rows.is_empty() and not reading.is_empty():
+		var top_score: int = 0
+		var top: ACEDefinition = null
+		for row: Dictionary in rows:
+			var score: int = int(row["score"]) + (1 if bool(row["lead"]) else 0)
+			if score > top_score:
+				top_score = score
+				top = row["definition"]
+		if top_score < 100 or top == lead:
+			not_found = RowSearch.object_not_found(reading, top)
+		if lead == null and top_score < 100:
+			unfit_for = RowSearch.cannot_act_on(reading, top)
+	var why_none: String = ""
+	if not not_found.is_empty():
+		why_none = EventSheetL10n.translate("Nothing added: nothing here is called %s.") % not_found
+	elif not unfit_for.is_empty():
+		why_none = EventSheetL10n.translate("Nothing added: that cannot be done to %s. Use Add action to pick a row for it.") % unfit_for
+	if not why_none.is_empty():
+		rows = rows.filter(func(row: Dictionary) -> bool: return int(row["score"]) >= 100)
 	# The row the add window highlights comes first, unless a row's name is followed by values, or what was
 	# typed matches another row's name as closely and the reader has been choosing that one more often.
 	if lead_at >= 0:
@@ -245,7 +268,7 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int, side: St
 				return first.parameters.size() < second.parameters.size()
 			return RowSearch.row_key(first) < RowSearch.row_key(second)
 		return int(a["order"]) < int(b["order"]))
-	return {"rows": rows.slice(0, limit), "library": found.get("library", {}), "mood": mood}
+	return {"rows": rows.slice(0, limit), "library": found.get("library", {}), "mood": mood, "why_none": why_none}
 
 
 ## Whether the sentence tells something to happen, states or asks something, or could be either. In a box
@@ -377,6 +400,12 @@ func why_not_added(definition: ACEDefinition, params: Dictionary, query: String)
 	if definition != null and definition.metadata.has(RowSearch.NO_NODE_META):
 		return EventSheetL10n.translate("Nothing added: the scene has no node called %s. Use Add action to pick one.") % definition.metadata[RowSearch.NO_NODE_META]
 	var sheet: EventSheetResource = _dock._current_sheet
+	if definition != null and _dock._ace_picker != null:
+		var missing: String = RowSearch.missing_node(definition, params,
+			_dock._ace_picker._scene_page.outline().get("entries", []))
+		if not missing.is_empty():
+			return EventSheetL10n.translate("Nothing added: %s needs a node called %s, and the scene has none. Use Add action to fill it in.") \
+				% [definition.display_name, missing]
 	if definition != null and sheet != null and RowSearch.never_heard(definition, str(sheet.host_class)):
 		return EventSheetL10n.translate("Nothing added: nothing here would ever run %s. Add a node that sends it to the scene, or use Add event to pick one.") % definition.display_name
 	# "disable" would parse on a node with nothing to disable, and do nothing.
@@ -533,6 +562,9 @@ func _quick_add(query: String, side: String = "") -> bool:
 	var pack: Dictionary = answer.get("library", {})
 	var rows: Array = answer.get("rows", [])
 	# A row of the project named in full, or followed by its values, is never refused for the library's.
+	# A behaviour of the library does not stand in for a thing that is not there.
+	if not pack.is_empty() and not str(answer.get("why_none", "")).is_empty():
+		pack = {}
 	if not pack.is_empty() and (rows.is_empty() or int((rows[0] as Dictionary)["score"]) < 90 \
 			or bool((rows[0] as Dictionary)["lead"])):
 		var missing: String = EventSheetL10n.translate("Quick add: %s is in the behaviour library, not in this project yet. Add behaviour… adds it.") % ("%s · %s" % [pack["name"], pack["said"]])
@@ -540,6 +572,9 @@ func _quick_add(query: String, side: String = "") -> bool:
 			_dock._set_status(missing, true)
 		return false
 	var matched: Dictionary = rows[0] if not rows.is_empty() else {}
+	if matched.is_empty() and not str(answer.get("why_none", "")).is_empty():
+		_dock._set_status(str(answer["why_none"]), true)
+		return false
 	if matched.is_empty():
 		if not load(SAID_HERE_PATH).quick_add_missed(_dock, query.strip_edges()):
 			_dock._set_status((EventSheetL10n.translate("Nothing added: no condition or event says \"%s\". To add an action, say what to do.") \

@@ -63,6 +63,8 @@ static func run() -> bool:
 	(made["host"] as Node).free()
 	root.free()
 	ok = _a_thing_called_leaves() and ok
+	ok = _named_missing_and_stated(false) and ok
+	ok = _named_missing_and_stated(true) and ok
 	return _in_3d() and ok
 
 
@@ -321,6 +323,59 @@ static func _a_thing_called_leaves() -> bool:
 	for typed: String in ["hide leaves", "destroy leaves"]:
 		pins.append(["the box for an event: %s" % typed, _actions_offered(opened["dock"], typed,
 			ACEDefinition.ACEType.TRIGGER).slice(0, 1), ["Core::HideNode @ ../Leaves" if typed.begins_with("hide") else "Core::QueueFreeNode @ ../Leaves"]])
+	_close(opened)
+	return SUPPORT.pins(NAME, pins)
+
+
+## On a 2D and a 3D sheet: a named node is the one acted on, a thing that is not there is named and nothing is
+## written, and a statement changes nothing.
+static func _named_missing_and_stated(three_d: bool) -> bool:
+	var root: Node = Node3D.new() if three_d else Node2D.new()
+	root.name = "Level"
+	var player: Node = CharacterBody3D.new() if three_d else CharacterBody2D.new()
+	player.name = "Player"
+	var coin: Node = Area3D.new() if three_d else Area2D.new()
+	coin.name = "Coin"
+	var leaves: Node = Sprite3D.new() if three_d else Sprite2D.new()
+	leaves.name = "Leaves"
+	# The one node of the scene that a 2D row fits on the 3D sheet.
+	var shop := Button.new()
+	shop.name = "Shop"
+	var cooldown := Timer.new()
+	cooldown.name = "Cooldown"
+	for node: Node in [player, coin, leaves, shop, cooldown]:
+		root.add_child(node)
+		node.owner = root
+	var kind: String = "3D" if three_d else "2D"
+	var opened: Dictionary = _open("extends CharacterBody%s\n" % kind, "faults_%s.gd" % kind, root, player)
+	var picker: ACEPickerDialog = opened["made"]["picker"]
+	var path: String = opened["path"]
+	var hidden: String = ".visible = false" if three_d else ".hide()"
+	var pins: Array = []
+	for row: Array in [
+		["hide coin", "$\"../Coin\"" + hidden],
+		["hide leaves", "$\"../Leaves\"" + hidden],
+		["hide shop", "$\"../Shop\".hide()"],
+		["hide player", "visible = false" if three_d else "hide()"],
+		["start timer", "$\"../Cooldown\".start(-1)"],
+		["restart level", "get_tree().reload_current_scene()"],
+		["hide the box", ""],
+		["show the door", ""],
+		["hide cooldown", ""],
+	]:
+		pins.append(["%s: %s" % [kind, row[0]], BOX._written(picker, root, path, true, row[0]), row[1]])
+	for row: Array in [["hide the box", "box"], ["show the door", "door"], ["hide cooldown", "Cooldown"]]:
+		var dock: EventSheetDock = _box(picker, root, path, true)["dock"]
+		dock._quick_add(row[0])
+		pins.append(["%s: %s says which word" % [kind, row[0]], dock._status_label.text.contains(row[1]), true])
+		pins.append(["%s: %s: the A box offers nothing" % [kind, row[0]],
+			_actions_offered(dock, row[0], ACEDefinition.ACEType.ACTION), []])
+		dock.free()
+	for typed: String in ["coin disappears", "coin spins", "leaves vanishes"]:
+		var written: String = BOX._written(picker, root, path, true, typed)
+		pins.append(["%s: %s changes nothing" % [kind, typed], written.contains(" = ") or written.contains(".hide()"), false])
+	pins.append(["%s: coin disappears asks" % kind, BOX._written(picker, root, path, true, "coin disappears")
+		.begins_with("if not ($\"../Coin\""), true])
 	_close(opened)
 	return SUPPORT.pins(NAME, pins)
 
