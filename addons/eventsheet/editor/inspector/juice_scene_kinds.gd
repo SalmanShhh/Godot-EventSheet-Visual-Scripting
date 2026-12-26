@@ -308,7 +308,7 @@ static func _light_look_sound_kinds(family_of: Dictionary) -> Array:
 				_over("For", 0.5),
 				{"key": "back_seconds", "label": "Back over", "drawer": "unit:time", "default": 0.2, "visible_when": bus_has_a_value}
 			], {"bus": "Master", "how": "muffle", "to": 400.0, "seconds": 0.5, "back_seconds": 0.2}, [],
-			["muffle", "low pass", "underwater", "reverb", "duck", "audio effect", "thin", "high pass", "radio", "crunch", "distortion", "echo", "delay", "pan", "wobble", "chorus", "dizzy", "pitch"]),
+			bus_way_names() + ["low pass", "underwater", "reverb", "duck", "audio effect", "sound", "high pass", "radio", "telephone", "ringing ears", "distortion", "grit", "delay", "cave", "stereo", "whoosh", "chorus", "dizzy", "drunk", "deep voice"]),
 		_kind("sound_speed", "Sound Speed",
 			"Plays every sound of the game slower or faster for a time, music too, then gives back the speed the game had: the tape stop under a slow motion moment. To slow the effects and leave the music, use Bus Effect with Pitch on the effects bus. Never shown in the editor.",
 			family_of, [
@@ -317,8 +317,16 @@ static func _light_look_sound_kinds(family_of: Dictionary) -> Array:
 				{"key": "back_seconds", "label": "Back over", "drawer": "unit:time", "default": 0.3},
 				{"key": "follow_time", "label": "Follow time", "tick_word": "Match Slowmo and Hitstop", "drawer": "bool", "default": false, "redraw": true}
 			], {"speed": 0.5, "seconds": 0.5, "back_seconds": 0.3}, [],
-			["slow motion", "slowmo", "hitstop", "tape stop", "playback speed", "pitch", "music", "audio", "time scale"])
+			["slow motion", "slowmo", "hitstop", "tape stop", "playback speed", "fast", "speed up", "slow sound", "slow music", "pitch", "music", "audio", "time scale"])
 	]
+
+
+## The name of every way of the Bus Effect card, so typing the word a way wears finds the card that has it.
+static func bus_way_names() -> Array:
+	var names: Array = []
+	for choice: String in BUS_WAYS.trim_prefix("options:").split(","):
+		names.append(choice.get_slice("=", 1).to_lower())
+	return names
 
 
 ## The little drawing of the split the card makes, from its amount and its direction.

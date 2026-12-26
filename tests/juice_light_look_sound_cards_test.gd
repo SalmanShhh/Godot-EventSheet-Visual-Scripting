@@ -38,6 +38,7 @@ static func run() -> bool:
 	ok = _light_pins() and ok
 	ok = _look_pins() and ok
 	ok = _bus_pins() and ok
+	ok = _search_pins() and ok
 	return ok
 
 
@@ -161,6 +162,23 @@ static func _bus_pins() -> bool:
 		["it takes its back time on top of the time it holds", script.call("card_length", {"verb": "bus_effect", "seconds": 0.5, "back_seconds": 0.2}), 0.7],
 		["it is never previewed in the editor (the editor's buses are the project's)", str(script.call("editor_kind", "bus_effect")).begins_with("skipped:"), true],
 	])
+
+
+## What the Add box finds: the card by the name of every one of its ways, and both sound cards by what they sound like.
+static func _search_pins() -> bool:
+	var bus: Dictionary = _kind("bus_effect")
+	var speed: Dictionary = _kind("sound_speed")
+	var missed: PackedStringArray = PackedStringArray()
+	for choice: String in str(_field(bus, "how").get("drawer", "")).trim_prefix("options:").split(","):
+		if not EventSheetCardSchemas.kind_matches(bus, choice.get_slice("=", 1)):
+			missed.append(choice)
+	for word: String in ["sweep", "sound", "telephone", "ringing", "grit", "cave", "stereo", "whoosh", "drunk", "deep", "radio", "underwater"]:
+		if not EventSheetCardSchemas.kind_matches(bus, word):
+			missed.append(word)
+	for word: String in ["fast", "speed up", "slow", "slow sound", "slow music", "tape", "hitstop"]:
+		if not EventSheetCardSchemas.kind_matches(speed, word):
+			missed.append(word)
+	return SUPPORT.check(TEST_NAME, "every way's name, and what it sounds like, finds its card", ",".join(missed), "")
 
 
 static func _kind(word: String) -> Dictionary:

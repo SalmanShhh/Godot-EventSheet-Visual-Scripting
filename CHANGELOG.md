@@ -34,6 +34,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Edit States never translates your state names in **Starts as**, and Add State, Move Up and Move Down scroll the state into sight.
 - After Save, the Scripts window names the sentence it wrote instead of saying the members are shown again.
 
+### Fixed: the Bus Effect card leaves a bus as it was, however it ends
+
+- **Muffle**, **Dive** and **Wash** switch your own effect off again after Stop, Restore, a freed player, a scene change or a pause, and a second card played over the first, or on its way back, is heard at its own value.
+- **Switch an effect on** no longer leaves the effect on when two cards overlap or a list loops, and a bus renamed while a card plays gets its effect back too.
+- Stop with several Bus Effect or Sound Speed cards playing gives every one of them back. When one card had already ended, another could stay on for good.
+- The Add box finds Bus Effect by the name of each way and by what it sounds like (`telephone`, `cave`, `drunk`), and Sound Speed by `fast` and `slow music`. The guide says what **Clock** changes on a Sound Speed card: Delay and Repeat, not For.
+
 ### Added: a Sound Speed card
 
 - **Sound Speed** plays every sound of the game slower or faster for a time, music too, then gives back the speed the game had. **Match Slowmo and Hitstop** keeps the sound to the game's time scale while the card holds. From code: `sound_speed_for`.

@@ -87,21 +87,20 @@ static func _bus_pins() -> bool:
 	# The card with no scene tree to count in writes at once and gives back at once, which is what runs the way back.
 	var card: Dictionary = {"verb": "bus_effect", "bus": BUS_NAME, "how": "muffle", "to": 400.0, "seconds": 0.5, "back_seconds": 0.2}
 	var count_before: int = AudioServer.get_bus_effect_count(index)
-	script.call("_bus_hold", BUS_NAME, "muffle")
+	var first: Dictionary = script.call("_turn_hold", BUS_NAME, "muffle", 400.0, 250.0, 0.0, null)
 	var added: int = AudioServer.get_bus_effect_count(index)
 	var added_is_lowpass: bool = added > 0 and AudioServer.get_bus_effect(index, added - 1) is AudioEffectLowPassFilter
-	script.call("_bus_hold", BUS_NAME, "muffle")
+	var second: Dictionary = script.call("_turn_hold", BUS_NAME, "muffle", 400.0, 250.0, 0.0, null)
 	var two_holds: int = AudioServer.get_bus_effect_count(index)
-	script.call("_bus_let_go", BUS_NAME, "muffle")
+	script.call("_turn_let_go", first, 0.0, null)
 	var after_one: int = AudioServer.get_bus_effect_count(index)
-	script.call("_bus_let_go", BUS_NAME, "muffle")
+	script.call("_turn_let_go", second, 0.0, null)
 	var after_both: int = AudioServer.get_bus_effect_count(index)
 	var resting_after: bool = Engine.has_meta(mix.get_script_constant_map()["RESTING_META"]) and (Engine.get_meta(mix.get_script_constant_map()["RESTING_META"]) as Dictionary).has(BUS_NAME)
 	# An effect the project put on the bus itself is never taken off.
 	var own: AudioEffectLowPassFilter = AudioEffectLowPassFilter.new()
 	AudioServer.add_bus_effect(index, own)
-	script.call("_bus_hold", BUS_NAME, "muffle")
-	script.call("_bus_let_go", BUS_NAME, "muffle")
+	script.call("_turn_let_go", script.call("_turn_hold", BUS_NAME, "muffle", 400.0, 250.0, 0.0, null), 0.0, null)
 	var kept: int = AudioServer.get_bus_effect_count(index)
 	var kept_is_own: bool = AudioServer.get_bus_effect(index, 0) == own
 	player.free()

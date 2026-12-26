@@ -2083,14 +2083,15 @@ static func _scene_card_lines() -> PackedStringArray:
 		"## The number the next hold takes as its ticket, so a timer that outlives a Stop can never end a later hold.",
 		"static var _next_hold: int = 0",
 		"",
-		"## The ways back of a bus effect, each a Callable, kept until its time is up or the play ends.",
-		"var _ways_back: Array[Callable] = []",
+		"# Kept by ticket, because two Callables of one function are equal whatever is bound to them. A spring's ticket names it.",
+		"## The ways back still to be taken, by ticket: each a Callable, kept until its time is up or the play ends.",
+		"var _ways_back: Dictionary = {}",
+		"",
+		"## The ticket the last way back took, so a timer that outlives a Stop can never take a later one.",
+		"var _next_way_back: int = 0",
 		"",
 		"## The lights this player has flaring and will let go back by themselves, with what each rested at, until the flare is over.",
 		"var _flares: Array[Dictionary] = []",
-		"",
-		"## The effects a Bus Effect card added because its bus lacked them, by bus and kind: the effect, and how many cards still hold it.",
-		"static var _added_effects: Dictionary = {}",
 		"",
 		"## The nodes a Remove Node card is holding back until this list has finished.",
 		"var _removals: Array[Node] = []",
@@ -2201,24 +2202,26 @@ static func _scene_card_lines() -> PackedStringArray:
 		"## Keeps a way back for a change no node holds, and takes it when the time is up. With no scene tree to count in, it",
 		"## is taken at once.",
 		"func _way_back_in(seconds: float, back: Callable) -> void:",
-		"\t_ways_back.append(back)",
 		"\tif not is_inside_tree():",
-		"\t\t_take_way_back(back)",
+		"\t\tback.call()",
 		"\t\treturn",
-		"\tget_tree().create_timer(maxf(seconds, 0.0)).timeout.connect(_take_way_back.bind(back))",
+		"\t_next_way_back += 1",
+		"\t_ways_back[_next_way_back] = back",
+		"\tget_tree().create_timer(maxf(seconds, 0.0)).timeout.connect(_take_way_back.bind(_next_way_back))",
 		"",
 		"## Takes one way back, once.",
-		"func _take_way_back(back: Callable) -> void:",
-		"\tif not _ways_back.has(back):",
+		"func _take_way_back(ticket: Variant) -> void:",
+		"\tif not _ways_back.has(ticket):",
 		"\t\treturn",
-		"\t_ways_back.erase(back)",
+		"\tvar back: Callable = _ways_back[ticket]",
+		"\t_ways_back.erase(ticket)",
 		"\tif back.is_valid():",
 		"\t\tback.call()",
 		"",
 		"## Takes every way back at once.",
 		"func _take_ways_back() -> void:",
-		"\tfor back: Callable in _ways_back.duplicate():",
-		"\t\t_take_way_back(back)",
+		"\tfor ticket: Variant in _ways_back.keys():",
+		"\t\t_take_way_back(ticket)",
 		"",
 		"## Whether a node is a collision shape or a collision polygon, in 2D or in 3D.",
 		"static func _is_shape(node: Node) -> bool:",
@@ -2325,88 +2328,22 @@ static func _scene_card_lines() -> PackedStringArray:
 		"\t\treturn PackedStringArray([\"environment\", \"attributes\"])",
 		"\treturn PackedStringArray()",
 		"",
-		"## The file that sweeps a bus, or null when the project does not carry it.",
+		"## The file behind the Muffle Bus and Restore Bus rows, or null when the project does not carry it.",
 		"static func _bus_mix() -> Script:",
 		"\tvar path: String = \"res://eventsheet_addons/bus_mix.gd\"",
 		"\treturn load(path) as Script if ResourceLoader.exists(path) else null",
 		"",
-		"## Walks a bus back to where one kind of effect rested, on the root of the tree, which no scene change can free.",
-		"## When this card added the effect, the last card to give it back takes it off the bus once the walk is done.",
-		"func _sweep_back(bus: String, how: String, resting: float, over: float) -> void:",
-		"\tvar mix: Script = _bus_mix()",
-		"\tif mix != null and is_inside_tree():",
-		"\t\tmix.call(\"sweep\", get_tree().root, bus, how, resting, over)",
-		"\tif over <= 0.0 or not is_inside_tree():",
-		"\t\t_bus_rest_let_go(bus, how)",
-		"\telse:",
-		"\t\tget_tree().create_timer(over).timeout.connect(Callable(get_script(), \"_bus_rest_let_go\").bind(bus, how))",
-		"\tif not _added_effects.has(bus + \"|\" + how):",
-		"\t\treturn",
-		"\tif over <= 0.0 or not is_inside_tree():",
-		"\t\t_bus_let_go(bus, how)",
-		"\telse:",
-		"\t\tget_tree().create_timer(over).timeout.connect(Callable(get_script(), \"_bus_let_go\").bind(bus, how))",
-		"",
-		"## Takes one card's hold of the effect a way of changing a bus runs through. An effect the bus lacks is added at its",
-		"## end for the card, and taken off again by the last card to let go.",
-		"static func _bus_hold(bus: String, how: String) -> void:",
-		"\tvar index: int = AudioServer.get_bus_index(bus)",
-		"\tif index < 0:",
-		"\t\treturn",
-		"\tvar key: String = bus + \"|\" + how",
-		"\tif not _added_effects.has(key) and not _bus_has_kind(index, how):",
-		"\t\t_added_effects[key] = {\"effect\": null, \"holds\": 0}",
-		"\tvar mix: Script = _bus_mix()",
-		"\tif mix != null:",
-		"\t\tmix.call(\"arm\", bus, how)",
-		"\tif _added_effects.has(key):",
-		"\t\tvar added: Dictionary = _added_effects[key]",
-		"\t\tif added[\"effect\"] == null:",
-		"\t\t\tadded[\"effect\"] = _last_bus_effect_of(index, how)",
-		"\t\tadded[\"holds\"] = int(added[\"holds\"]) + 1",
-		"",
-		"## Whether a bus carries an effect of the kind a way of changing it uses.",
-		"static func _bus_has_kind(index: int, how: String) -> bool:",
-		"\treturn _last_bus_effect_of(index, how) != null",
-		"",
-		"## The last effect of a bus that is the kind a way of changing it uses, or null.",
-		"static func _last_bus_effect_of(index: int, how: String) -> AudioEffect:",
-		"\tfor slot: int in range(AudioServer.get_bus_effect_count(index) - 1, -1, -1):",
-		"\t\tvar effect: AudioEffect = AudioServer.get_bus_effect(index, slot)",
-		"\t\tvar wanted: bool = effect is AudioEffectLowPassFilter",
-		"\t\tif how == \"dive\":",
-		"\t\t\twanted = effect is AudioEffectAmplify",
-		"\t\telif how == \"wash\":",
-		"\t\t\twanted = effect is AudioEffectReverb",
-		"\t\tif wanted:",
-		"\t\t\treturn effect",
-		"\treturn null",
-		"",
-		"## Gives back one card's hold of an effect it added. The last card to let go takes the effect off the bus and forgets",
-		"## where the bus rested, so the layout ends as it began.",
-		"static func _bus_let_go(bus: String, how: String) -> void:",
-		"\tvar key: String = bus + \"|\" + how",
-		"\tvar added: Dictionary = _added_effects.get(key, {})",
-		"\tif added.is_empty():",
-		"\t\treturn",
-		"\tadded[\"holds\"] = int(added[\"holds\"]) - 1",
-		"\tif int(added[\"holds\"]) > 0:",
-		"\t\treturn",
-		"\t_added_effects.erase(key)",
-		"\tvar index: int = AudioServer.get_bus_index(bus)",
-		"\tif index >= 0 and added[\"effect\"] != null:",
-		"\t\tfor slot: int in range(AudioServer.get_bus_effect_count(index)):",
-		"\t\t\tif AudioServer.get_bus_effect(index, slot) == added[\"effect\"]:",
-		"\t\t\t\tAudioServer.remove_bus_effect(index, slot)",
-		"\t\t\t\tbreak",
+		"## Forgets where the Restore Bus row would walk an effect that is no longer on the bus.",
+		"static func _forget_bus_home(bus: String, way: String) -> void:",
 		"\tvar mix: Script = _bus_mix()",
 		"\tvar book: StringName = mix.get_script_constant_map().get(\"RESTING_META\", &\"\") if mix != null else &\"\"",
-		"\tif book != &\"\" and Engine.has_meta(book):",
-		"\t\tvar resting: Dictionary = Engine.get_meta(book)",
-		"\t\tvar per_bus: Dictionary = resting.get(bus, {})",
-		"\t\tper_bus.erase(how)",
-		"\t\tif per_bus.is_empty():",
-		"\t\t\tresting.erase(bus)",
+		"\tif book == &\"\" or not Engine.has_meta(book):",
+		"\t\treturn",
+		"\tvar resting: Dictionary = Engine.get_meta(book)",
+		"\tvar per_bus: Dictionary = resting.get(bus, {})",
+		"\tper_bus.erase(way)",
+		"\tif per_bus.is_empty():",
+		"\t\tresting.erase(bus)",
 		"",
 		"## The engine nodes that have a speed of their own: what Slow One Object slows. An AnimationTree has none.",
 		"const SPEED_CLASSES: PackedStringArray = [\"AnimationPlayer\", \"AnimatedSprite2D\", \"AnimatedSprite3D\", \"GPUParticles2D\", \"CPUParticles2D\",",
@@ -2414,9 +2351,6 @@ static func _scene_card_lines() -> PackedStringArray:
 		"",
 		"## The parts of an AnimationTree parameter list that are the tree's own bookkeeping, written by the tree while it plays.",
 		"const TREE_BOOKKEEPING: PackedStringArray = [\"fade_in_remaining\", \"fade_out_remaining\", \"time_to_restart\"]",
-		"",
-		"## The springs a Spring card has kicked and not yet seen land, by spring and property: the way back that settles each.",
-		"var _springs_moving: Dictionary = {}",
 		"",
 		"## Every node at or under a node that has a speed of its own.",
 		"## @ace_hidden",
@@ -2484,9 +2418,7 @@ static func _scene_card_lines() -> PackedStringArray:
 		"## A spring landed by itself: there is nothing left for a Stop to settle.",
 		"func _spring_landed(landed: String, spring: Node) -> void:",
 		"\tvar key: String = \"%d|%s\" % [spring.get_instance_id(), landed]",
-		"\tif _springs_moving.has(key):",
-		"\t\t_ways_back.erase(_springs_moving[key])",
-		"\t\t_springs_moving.erase(key)",
+		"\t_ways_back.erase(key)",
 		"",
 		"## The parameters of an AnimationTree a card may move: numbers, whole numbers, ticks and a Vector2 that are not read-only,",
 		"## and not the playback object of a state machine or the timers a one-shot keeps for itself.",
@@ -2983,8 +2915,11 @@ enum BusWay {
 
 ## The word a card keeps for each BusWay, in the enum's order.
 const BUS_WAY_WORDS: PackedStringArray = ["muffle", "dive", "wash", "switch", "thin", "crunch", "echo", "pan_sweep", "wobble", "pitch"]
-## For each way after SWITCH: the audio effect it uses, the one property it moves, and the value that changes nothing.
+## For each way but SWITCH: the audio effect it uses, the one property it moves, and the value that changes nothing.
 const BUS_TURNS: Dictionary = {
+	"muffle": ["AudioEffectLowPassFilter", "cutoff_hz", 20500.0],
+	"dive": ["AudioEffectAmplify", "volume_db", 0.0],
+	"wash": ["AudioEffectReverb", "wet", 0.0],
 	"thin": ["AudioEffectHighPassFilter", "cutoff_hz", 20.0],
 	"crunch": ["AudioEffectDistortion", "drive", 0.0],
 	"echo": ["AudioEffectDelay", "tap1_level_db", SILENT_ECHO_DB],
@@ -2992,13 +2927,15 @@ const BUS_TURNS: Dictionary = {
 	"wobble": ["AudioEffectChorus", "wet", 0.0],
 	"pitch": ["AudioEffectPitchShift", "pitch_scale", 1.0],
 }
+## The ways that move the first effect of their kind on the bus, as the bus rows do. The others move the last.
+const FIRST_EFFECT_WAYS: PackedStringArray = ["muffle", "dive", "wash"]
 ## The quietest tap a delay effect holds, in decibels.
 const SILENT_ECHO_DB: float = -60.0
 
-## The effects the ways after SWITCH hold, by bus and way, kept until the walk back ends so a second card reads no moved value.
-static var _turned_effects: Dictionary = {}
-## Where a muffle, a dive or a wash found its bus, by bus and way, for as long as any card holds it or walks it back.
-static var _bus_rests: Dictionary = {}
+## The effects cards are moving, each with how it was, kept until its walk back ends so a second card reads no moved value.
+static var _turned_effects: Array[Dictionary] = []
+## The effects cards have switched on, each with its bus, whether it was on before the first card, and how many need it on.
+static var _lit_effects: Array[Dictionary] = []
 
 ## The slowest the sound plays: the audio server refuses a speed of nothing.
 const SLOWEST_SOUND: float = 0.01
@@ -4155,26 +4092,13 @@ func bus_effect_for(bus: String = "Master", how: BusWay = BusWay.MUFFLE, to: flo
 		if slot < 0 or slot >= AudioServer.get_bus_effect_count(index):
 			_miss("names effect %d on the bus %s, which has %d" % [slot, bus, AudioServer.get_bus_effect_count(index)])
 			return
-		var was_on: bool = AudioServer.is_bus_effect_enabled(index, slot)
-		AudioServer.set_bus_effect_enabled(index, slot, true)
-		_way_back_in(seconds, AudioServer.set_bus_effect_enabled.bind(index, slot, was_on))
+		_way_back_in(seconds, _put_out_effect.bind(_light_effect(index, slot)))
 		return
-	var wanted: float = bus_value_for(word, to)
-	if BUS_TURNS.has(word):
-		if not is_inside_tree():
-			_miss("has to be in the scene tree to change a bus")
-			return
-		_turn_hold(bus, word, wanted, clampf(delay_ms, 1.0, 1500.0), seconds, get_tree().root)
-		_way_back_in(seconds, _turn_back.bind(bus, word, back_seconds))
+	if not is_inside_tree():
+		_miss("has to be in the scene tree to change a bus")
 		return
-	var mix: Script = _bus_mix()
-	if mix == null or not is_inside_tree():
-		_miss("needs the bus mix file of the project")
-		return
-	var resting: float = _bus_rest_hold(bus, word, mix)
-	_bus_hold(bus, word)
-	mix.call("sweep", get_tree().root, bus, word, wanted, 0.0)
-	_way_back_in(seconds, _sweep_back.bind(bus, word, resting, back_seconds))
+	var turn: Dictionary = _turn_hold(bus, word, bus_value_for(word, to), clampf(delay_ms, 1.0, 1500.0), seconds, get_tree().root)
+	_way_back_in(seconds, _turn_back.bind(turn, back_seconds))
 
 ## A Bus Effect card.
 func _bus_effect(card: Dictionary, seconds: float) -> void:
@@ -4256,92 +4180,85 @@ static func _speed_let_go(id: int, over: float) -> void:
 	_speed_walk.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_speed_walk.tween_property(AudioServer, "playback_speed_scale", _speed_rest, over)
 
-## Notes where a muffle, a dive or a wash found its bus, once however many cards hold it, and whether the effect the
-## project keeps there was switched on (asked before the value is, because reading it through `mix` switches it on). Gives the
-## value to walk back to.
-static func _bus_rest_hold(bus: String, way: String, mix: Script) -> float:
-	var key: String = bus + "|" + way
-	if not _bus_rests.has(key):
-		var kind: Variant = {"muffle": AudioEffectLowPassFilter, "dive": AudioEffectAmplify, "wash": AudioEffectReverb}[way]
-		var index: int = AudioServer.get_bus_index(bus)
-		var note: Dictionary = {"value": 0.0, "holds": 0, "effect": null, "enabled": true}
+## Where an effect is, as its bus and its place on that bus, or (-1, -1) when it is on none. The bus is asked by name first,
+## and every bus after that, so an effect is still found when its bus was renamed or moved.
+static func _place_of(bus: String, effect: AudioEffect) -> Vector2i:
+	var order: Array = range(AudioServer.bus_count)
+	order.push_front(AudioServer.get_bus_index(bus))
+	for index: int in order:
+		if index < 0:
+			continue
 		for slot: int in range(AudioServer.get_bus_effect_count(index)):
-			if is_instance_of(AudioServer.get_bus_effect(index, slot), kind):
-				note["effect"] = AudioServer.get_bus_effect(index, slot)
-				note["enabled"] = AudioServer.is_bus_effect_enabled(index, slot)
-				break
-		note["value"] = float(mix.call("read", bus, way))
-		_bus_rests[key] = note
-	_bus_rests[key]["holds"] = int(_bus_rests[key]["holds"]) + 1
-	return float(_bus_rests[key]["value"])
+			if AudioServer.get_bus_effect(index, slot) == effect:
+				return Vector2i(index, slot)
+	return Vector2i(-1, -1)
 
-## Forgets one card's note of where a bus rested. The last one switches the project's effect back off if it was off.
-static func _bus_rest_let_go(bus: String, way: String) -> void:
-	var key: String = bus + "|" + way
-	var note: Dictionary = _bus_rests.get(key, {})
-	if note.is_empty():
+## Switches an effect on for one card and gives the note of it. The first card to need it writes down whether it was on.
+static func _light_effect(index: int, slot: int) -> Dictionary:
+	var effect: AudioEffect = AudioServer.get_bus_effect(index, slot)
+	var lit: Dictionary = {}
+	for note: Dictionary in _lit_effects:
+		if note["effect"] == effect and _place_of(note["bus"], effect).x == index:
+			lit = note
+	if lit.is_empty():
+		lit = {"bus": AudioServer.get_bus_name(index), "effect": effect, "was_on": AudioServer.is_bus_effect_enabled(index, slot), "holds": 0}
+		_lit_effects.append(lit)
+	lit["holds"] = int(lit["holds"]) + 1
+	AudioServer.set_bus_effect_enabled(index, slot, true)
+	return lit
+
+## Gives back one card's need of an effect. The last one puts its switch back where the first card found it.
+static func _put_out_effect(lit: Dictionary) -> void:
+	lit["holds"] = int(lit["holds"]) - 1
+	if int(lit["holds"]) > 0:
 		return
-	note["holds"] = int(note["holds"]) - 1
-	if int(note["holds"]) > 0:
-		return
-	_bus_rests.erase(key)
-	var index: int = AudioServer.get_bus_index(bus)
-	var slot: int = _slot_of(index, note["effect"])
-	if slot >= 0:
-		AudioServer.set_bus_effect_enabled(index, slot, bool(note["enabled"]))
+	_lit_effects.erase(lit)
+	var place: Vector2i = _place_of(lit["bus"], lit["effect"])
+	if place.x >= 0:
+		AudioServer.set_bus_effect_enabled(place.x, place.y, bool(lit["was_on"]))
 
-## The place of an effect on a bus, or -1 when it is not there.
-static func _slot_of(index: int, effect: Variant) -> int:
-	if index < 0 or effect == null:
-		return -1
-	for slot: int in range(AudioServer.get_bus_effect_count(index)):
-		if AudioServer.get_bus_effect(index, slot) == effect:
-			return slot
-	return -1
-
-## Takes one card's hold of the effect of a way after SWITCH and sets its number. The first card moves the last effect of
-## that kind on the bus, or adds one at the end of the bus, and notes how it was. A pan sweep walks from the far side over
+## Takes one card's hold of the effect of a way, sets its number and gives the note of it. The first card moves an effect of
+## that kind the bus has, or adds one at the end of the bus, and notes how it was. A pan sweep walks from the far side over
 ## `seconds`; every other way is at its value at once.
-static func _turn_hold(bus: String, way: String, to: float, delay_ms: float, seconds: float, tree_root: Node) -> void:
+static func _turn_hold(bus: String, way: String, to: float, delay_ms: float, seconds: float, tree_root: Node) -> Dictionary:
 	var index: int = AudioServer.get_bus_index(bus)
 	if index < 0:
-		return
-	var key: String = bus + "|" + way
+		return {}
 	var kind: String = BUS_TURNS[way][0]
 	var property: String = BUS_TURNS[way][1]
-	var turn: Dictionary = _turned_effects.get(key, {})
-	var holds: int = 0
-	if not turn.is_empty():
-		_stop_walk(turn)
-		holds = int(turn["holds"])
-		if _slot_of(index, turn["effect"]) < 0:
-			turn = {}
-	if turn.is_empty():
-		var found: AudioEffect = null
-		for slot: int in range(AudioServer.get_bus_effect_count(index) - 1, -1, -1):
-			if AudioServer.get_bus_effect(index, slot).is_class(kind):
-				found = AudioServer.get_bus_effect(index, slot)
+	var found: int = -1
+	for slot: int in range(AudioServer.get_bus_effect_count(index)):
+		if AudioServer.get_bus_effect(index, slot).is_class(kind):
+			found = slot
+			if FIRST_EFFECT_WAYS.has(way):
 				break
-		turn = {"effect": found, "added": found == null, "rest": {}, "enabled": true}
-		if found == null:
-			found = ClassDB.instantiate(kind)
-			found.set(property, BUS_TURNS[way][2])
-			if found is AudioEffectDelay:
-				found.tap2_active = false
-				found.feedback_active = true
-			AudioServer.add_bus_effect(index, found)
-			turn["effect"] = found
-		else:
-			turn["enabled"] = AudioServer.is_bus_effect_enabled(index, _slot_of(index, found))
-			var moved: PackedStringArray = PackedStringArray([property])
-			if found is AudioEffectDelay:
-				moved.append_array(PackedStringArray(["tap1_active", "tap1_delay_ms"]))
-			for member: String in moved:
-				turn["rest"][member] = found.get(member)
-		_turned_effects[key] = turn
-	turn["holds"] = holds + 1
-	var effect: AudioEffect = turn["effect"]
-	AudioServer.set_bus_effect_enabled(index, _slot_of(index, effect), true)
+	var turn: Dictionary = {}
+	if found < 0:
+		found = AudioServer.get_bus_effect_count(index)
+		var made: AudioEffect = ClassDB.instantiate(kind)
+		made.set(property, BUS_TURNS[way][2])
+		if made is AudioEffectDelay:
+			made.tap2_active = false
+			made.feedback_active = true
+		AudioServer.add_bus_effect(index, made)
+		turn = {"bus": bus, "way": way, "effect": made, "added": true, "rest": {property: BUS_TURNS[way][2]}, "holds": 0, "lit": []}
+		_turned_effects.append(turn)
+	var effect: AudioEffect = AudioServer.get_bus_effect(index, found)
+	for note: Dictionary in _turned_effects:
+		if note["effect"] == effect:
+			turn = note
+	if turn.is_empty():
+		turn = {"bus": bus, "way": way, "effect": effect, "added": false, "rest": {property: effect.get(property)}, "holds": 0, "lit": []}
+		if effect is AudioEffectDelay:
+			turn["rest"]["tap1_active"] = effect.tap1_active
+			turn["rest"]["tap1_delay_ms"] = effect.tap1_delay_ms
+		_turned_effects.append(turn)
+	_stop_walk(turn)
+	turn["lit"].append(_light_effect(index, found))
+	if int(turn["holds"]) == 0 and FIRST_EFFECT_WAYS.has(way) and _bus_mix() != null:
+		# The rows that share this effect have to learn where it rests before it moves.
+		_bus_mix().call("arm", bus, way)
+	turn["holds"] = int(turn["holds"]) + 1
 	if effect is AudioEffectDelay:
 		effect.tap1_active = true
 		effect.tap1_delay_ms = delay_ms
@@ -4355,6 +4272,7 @@ static func _turn_hold(bus: String, way: String, to: float, delay_ms: float, sec
 		turn["walk"] = walk
 	else:
 		effect.set(property, to)
+	return turn
 
 ## Stops the walk an effect is on, the sweep of a pan or a way back.
 static func _stop_walk(turn: Dictionary) -> void:
@@ -4362,46 +4280,43 @@ static func _stop_walk(turn: Dictionary) -> void:
 	if walk != null and walk.is_valid():
 		walk.kill()
 
-## Gives back one card's hold of a way after SWITCH. The last card to let go walks the number home over `over` seconds, on
-## the root of the tree, which no scene change can free.
-static func _turn_let_go(bus: String, way: String, over: float, tree_root: Node) -> void:
-	var turn: Dictionary = _turned_effects.get(bus + "|" + way, {})
+## Gives back one card's hold of an effect. The last card to let go walks the number home over `over` seconds, on the root
+## of the tree, which no scene change can free.
+static func _turn_let_go(turn: Dictionary, over: float, tree_root: Node) -> void:
 	if turn.is_empty():
 		return
 	turn["holds"] = int(turn["holds"]) - 1
 	if int(turn["holds"]) > 0:
 		return
 	_stop_walk(turn)
-	var property: String = BUS_TURNS[way][1]
-	if over > 0.0 and tree_root != null:
-		var walk: Tween = tree_root.create_tween()
-		walk.tween_property(turn["effect"], property, BUS_TURNS[way][2] if turn["added"] else turn["rest"][property], over)
-		walk.tween_callback(_turn_end.bind(bus, way))
-		turn["walk"] = walk
+	if over <= 0.0 or tree_root == null:
+		_turn_end(turn)
 		return
-	_turn_end(bus, way)
+	var property: String = BUS_TURNS[turn["way"]][1]
+	var walk: Tween = tree_root.create_tween()
+	walk.tween_property(turn["effect"], property, turn["rest"][property], over)
+	walk.tween_callback(_turn_end.bind(turn))
+	turn["walk"] = walk
 
-## Ends a way after SWITCH: the effect a card added comes off the bus, and one the project had is put back as it was.
-static func _turn_end(bus: String, way: String) -> void:
-	var key: String = bus + "|" + way
-	var turn: Dictionary = _turned_effects.get(key, {})
-	if turn.is_empty() or int(turn["holds"]) > 0:
-		return
-	_turned_effects.erase(key)
-	var index: int = AudioServer.get_bus_index(bus)
-	var slot: int = _slot_of(index, turn["effect"])
-	if turn["added"]:
-		if slot >= 0:
-			AudioServer.remove_bus_effect(index, slot)
-		return
+## Ends a walk back: the effect a card added comes off its bus, and one the project had is put back as it was.
+static func _turn_end(turn: Dictionary) -> void:
+	_turned_effects.erase(turn)
+	turn.erase("walk")
 	for member: String in turn["rest"]:
 		turn["effect"].set(member, turn["rest"][member])
-	if slot >= 0:
-		AudioServer.set_bus_effect_enabled(index, slot, bool(turn["enabled"]))
+	for lit: Dictionary in turn["lit"]:
+		_put_out_effect(lit)
+	if not turn["added"]:
+		return
+	var place: Vector2i = _place_of(turn["bus"], turn["effect"])
+	if place.x >= 0:
+		AudioServer.remove_bus_effect(place.x, place.y)
+	if FIRST_EFFECT_WAYS.has(turn["way"]):
+		_forget_bus_home(turn["bus"], turn["way"])
 
-## A card's time is up, or the player is stopping: give its hold of a way after SWITCH back.
-func _turn_back(bus: String, way: String, over: float) -> void:
-	_turn_let_go(bus, way, over, get_tree().root if is_inside_tree() else null)
+## A card's time is up, or the player is stopping: give its hold of an effect back.
+func _turn_back(turn: Dictionary, over: float) -> void:
+	_turn_let_go(turn, over, get_tree().root if is_inside_tree() else null)
 
 ## Slows the animations and particles under a node to `speed` times their own for `seconds`, and puts their speed back. A
 ## node of your own code has no speed to slow, and Godot has nothing to slow it with. The speed is the node's own, which
@@ -4443,11 +4358,7 @@ func kick_spring(node: Node, property: String = "scale", kick: Variant = null, d
 	_keep_first(node, property, current)
 	spring.call("bump_property", property, spring_kick(kick, current, at_strength))
 	var key: String = "%d|%s" % [spring.get_instance_id(), property]
-	if _springs_moving.has(key):
-		_ways_back.erase(_springs_moving[key])
-	var settle: Callable = _spring_rest.bind(spring, node, property)
-	_springs_moving[key] = settle
-	_ways_back.append(settle)
+	_ways_back[key] = _spring_rest.bind(spring, node, property)
 	var landed: Callable = _spring_landed.bind(spring)
 	if not spring.is_connected("spring_reached", landed):
 		spring.connect("spring_reached", landed)
