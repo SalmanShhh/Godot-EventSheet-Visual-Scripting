@@ -327,14 +327,15 @@ func refresh() -> void:
 	# Everything the head, the loop note and the timeline show comes from the list and the Loop tick, so a refresh that finds
 	# both as they were (the Inspector asks again after every edit it makes, and so does the edit's own signal) has nothing
 	# to work out. The open debug view is rebuilt every time, as it also shows what the last pass did.
-	var key: int = hash([list, looping])
+	var from: String = played_from(_source)
+	var key: int = hash([list, looping, from])
 	if _shown and key == _shown_key and not (_lines != null and _lines.visible):
 		return
 	_shown = true
 	_shown_key = key
 	# The pack walks every card to answer how long the beat lasts, so it is asked once for both lines.
 	var total: float = duration_of(list)
-	_head.text = head_text(list.size(), seconds_text(total))
+	_head.text = head_text(list.size(), seconds_text(total)) + from
 	_loop_note.text = loop_note_text(looping, total)
 	_loop_note.visible = not _loop_note.text.is_empty()
 	if _timeline != null:
@@ -357,6 +358,16 @@ static func head_text(count: int, total: String) -> String:
 	if count == 1:
 		return EventSheetL10n.translate("%d juice card - %s once through") % [count, total]
 	return EventSheetL10n.translate("%d juice cards - %s once through") % [count, total]
+
+
+## What the head adds when a player plays a file instead of the list above it: the file's name, so a count that is not
+## the list's own says where it comes from. Empty for a player playing its own list, and for a list file itself.
+static func played_from(player: Object) -> String:
+	var file: Variant = player.get("moment_file") if player != null else null
+	if not (file is Resource) or not ((file as Resource).get("steps") is Array):
+		return ""
+	var path: String = (file as Resource).resource_path
+	return " - %s" % (path.get_file() if not path.is_empty() and not path.contains("::") else EventSheetL10n.translate("Moment File"))
 
 
 ## The steps a player is holding: the moment file's when one is on the slot, else its own list. The

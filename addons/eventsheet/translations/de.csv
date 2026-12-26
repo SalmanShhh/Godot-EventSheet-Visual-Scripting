@@ -12577,3 +12577,4 @@ Nothing added: nothing here is called %s.,Nichts hinzugefügt: Hier heißt nicht
 Nothing added: that cannot be done to %s. Use Add action to pick a row for it.,Nichts hinzugefügt: Das lässt sich mit %s nicht machen. Wähle über Aktion hinzufügen eine passende Zeile.
 "Nothing added: the row found has no field for ""%s"". Use Add action to pick another.",Nichts hinzugefügt: Die gefundene Zeile hat kein Feld für „%s“. Wähle über Aktion hinzufügen eine andere.
 "Nothing added: %s needs a node called %s, and the scene has none. Use Add action to fill it in.","Nichts hinzugefügt: %s braucht einen Node namens %s, und die Szene hat keinen. Fülle ihn über Aktion hinzufügen aus."
+Moment File,Momentdatei

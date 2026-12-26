@@ -12577,3 +12577,4 @@ Nothing added: nothing here is called %s.,Non è stato aggiunto nulla: qui nulla
 Nothing added: that cannot be done to %s. Use Add action to pick a row for it.,Non è stato aggiunto nulla: questo non si può fare con %s. Usa Aggiungi azione per scegliere una riga.
 "Nothing added: the row found has no field for ""%s"". Use Add action to pick another.",Non è stato aggiunto nulla: la riga trovata non ha un campo per «%s». Usa Aggiungi azione per sceglierne un'altra.
 "Nothing added: %s needs a node called %s, and the scene has none. Use Add action to fill it in.",Non è stato aggiunto nulla: %s richiede un nodo chiamato %s e la scena non ne ha. Usa Aggiungi azione per compilarlo.
+Moment File,File momento

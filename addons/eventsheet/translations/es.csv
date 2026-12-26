@@ -12577,3 +12577,4 @@ Nothing added: nothing here is called %s.,No se añadió nada: aquí no hay nada
 Nothing added: that cannot be done to %s. Use Add action to pick a row for it.,No se añadió nada: eso no se puede hacer con %s. Usa Añadir acción para elegir una fila.
 "Nothing added: the row found has no field for ""%s"". Use Add action to pick another.",No se añadió nada: la fila encontrada no tiene un campo para «%s». Usa Añadir acción para elegir otra.
 "Nothing added: %s needs a node called %s, and the scene has none. Use Add action to fill it in.",No se añadió nada: %s necesita un nodo llamado %s y la escena no tiene ninguno. Usa Añadir acción para rellenarlo.
+Moment File,Archivo de momento

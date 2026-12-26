@@ -634,10 +634,18 @@ static func side_by_side_fits(object: Object, first: String, second: String) -> 
 ## the older list change in ONE undo step. A row that cannot be a card keeps the whole list as plain steps, which still play.
 class TypedCardListProperty:
 	extends CardListProperty
+	## The file that says when the holder's lists moved, and shows them. Not named: this file is loaded with the editor.
+	const READER_PATH: String = "res://addons/eventsheet/editor/inspector/juice_list_steps.gd"
 
-	func _shown() -> Array:
-		var edited: Object = get_edited_object()
-		return load("res://addons/eventsheet/editor/inspector/juice_list_steps.gd").call("steps_of", edited) as Array
+	func _ready() -> void:
+		super()
+		# The Inspector asks this field again when Steps changes, but an edit is written to Cards, so an undo is heard here.
+		if Engine.is_editor_hint():
+			EditorInterface.get_editor_undo_redo().history_changed.connect(_look_again, CONNECT_DEFERRED)
+			EditorInterface.get_editor_undo_redo().version_changed.connect(_look_again, CONNECT_DEFERRED)
+
+	func _look_again() -> void:
+		load(READER_PATH).call("follow", _list)
 
 	func _on_changed(rows: Array) -> void:
 		var edited: Object = get_edited_object()
@@ -659,22 +667,16 @@ class TypedCardListProperty:
 			undo.add_do_method(edited, "emit_changed")
 			undo.add_undo_method(edited, "emit_changed")
 		undo.commit_action()
+		# What this edit wrote is what the list shows already.
+		load(READER_PATH).call("remember", _list, edited)
 
 	## A new list of the same type as the one the holder has now, holding `items`.
 	func _typed(current: Variant, items: Array) -> Array:
 		return _list.call("typed_like", current, items) as Array
 
 	func _update_property() -> void:
-		var incoming: Array = _shown()
 		_list.call("set_edited_object", _acting_object())
-		var footer: Variant = _list.call("footer")
-		if footer is Control and (footer as Control).has_method("refresh"):
-			(footer as Control).call("refresh")
-		# The echo of our own edit reads the same as what the list already shows (a card edited in the list holds fewer words than the
-		# card it became), so it is left alone and the open card keeps its place; undo and redo read differently and redraw.
-		if bool(load(EventSheetAttributeDrawers.JUICE_CARDS_PATH).call("same_rows", incoming, _list.call("get_value"))):
-			return
-		_list.call("set_value", incoming)
+		load(READER_PATH).call("show_in", _list, get_edited_object())
 
 
 class CardListProperty:

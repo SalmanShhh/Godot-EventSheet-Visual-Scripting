@@ -12577,3 +12577,4 @@ Nothing added: nothing here is called %s.,何も追加していません。%s �
 Nothing added: that cannot be done to %s. Use Add action to pick a row for it.,何も追加していません。%s にはその操作ができません。「アクションを追加」で行を選んでください。
 "Nothing added: the row found has no field for ""%s"". Use Add action to pick another.",何も追加していません。見つかった行には「%s」を入れる欄がありません。「アクションを追加」で別の行を選んでください。
 "Nothing added: %s needs a node called %s, and the scene has none. Use Add action to fill it in.",何も追加していません。%s には %s という名前のノードが必要ですが、シーンにありません。「アクションを追加」で指定してください。
+Moment File,モーメントファイル

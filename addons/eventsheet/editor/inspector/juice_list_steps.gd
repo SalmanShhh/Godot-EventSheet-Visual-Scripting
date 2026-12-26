@@ -8,6 +8,11 @@
 extends RefCounted
 
 const RUNNER_PATH: String = "res://eventsheet_addons/juice/moment_runner.gd"
+const CONVERSION_PATH: String = "res://addons/eventforge/juice_cards_conversion.gd"
+
+## The names the card editor keeps, as metadata, for what it shows: whose cards, and those cards as they were last read.
+const HOLDER: StringName = &"juice_holder"
+const READ: StringName = &"juice_read"
 
 
 ## The steps the card editor shows for a holder: its typed cards as steps, then its plain steps.
@@ -15,3 +20,35 @@ static func steps_of(holder: Object) -> Array:
 	if holder == null or not ResourceLoader.exists(RUNNER_PATH):
 		return []
 	return load(RUNNER_PATH).call("steps_of", holder) as Array
+
+
+## Shows a holder's cards in the card editor and in the strip under it. The echo of an edit made in the list reads the same
+## as what the list already shows (a card edited there holds fewer words than the card it became), so it is left alone and
+## the open card keeps its place; a change made elsewhere reads differently and is drawn.
+static func show_in(list: Control, holder: Object) -> void:
+	remember(list, holder)
+	var strip: Variant = list.call("footer")
+	if strip is Control and (strip as Control).has_method("refresh"):
+		(strip as Control).call("refresh")
+	var incoming: Array = steps_of(holder)
+	if not bool(load(CONVERSION_PATH).call("same_rows", incoming, list.call("get_value"))):
+		list.call("set_value", incoming)
+
+
+## Notes what the holder's two lists are now, so `follow` can tell a change made elsewhere from one the list made itself.
+static func remember(list: Control, holder: Object) -> void:
+	list.set_meta(HOLDER, weakref(holder))
+	list.set_meta(READ, _read_of(holder))
+
+
+## Shows the holder's cards again when they are not the ones last read: an undo or a redo writes the typed cards, and the
+## Inspector field is the plain steps', which did not change, so nothing else tells the list.
+static func follow(list: Control) -> void:
+	var kept: Variant = list.get_meta(HOLDER) if list.has_meta(HOLDER) else null
+	var holder: Object = (kept as WeakRef).get_ref() if kept is WeakRef else null
+	if holder != null and _read_of(holder) != int(list.get_meta(READ)):
+		show_in(list, holder)
+
+
+static func _read_of(holder: Object) -> int:
+	return hash([holder.get("cards"), holder.get("steps")]) if holder != null else 0
