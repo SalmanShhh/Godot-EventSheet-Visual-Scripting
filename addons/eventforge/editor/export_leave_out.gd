@@ -46,6 +46,8 @@ var _class_paths: Dictionary[String, String] = {}
 var _class_bases: Dictionary[String, String] = {}
 ## Every path the game's own files name, up to the place where a part is filled in while the game runs.
 var _named_by_game: Dictionary[String, bool] = {}
+## True when a script of the game works out a path while the game runs, so any saved sheet can be meant.
+var _reaches_any_document: bool = false
 var _include: PackedStringArray = []
 var _exclude: PackedStringArray = []
 var _picks_files: bool = false
@@ -61,9 +63,18 @@ var _kept_for: Dictionary[String, bool] = {}
 ## Strings and comments of GDScript, so a class name in a sentence is not taken for code.
 var _quoted: RegEx = RegEx.create_from_string("(?s)\"\"\"(?:[^\"\\\\]|\\\\.|\"(?!\"\"))*+\"\"\"|'''(?:[^'\\\\]|\\\\.|'(?!''))*+'''|\"(?:[^\"\\\\]|\\\\.)*+\"|'(?:[^'\\\\]|\\\\.)*+'|#[^\\n]*+")
 var _plugin_path: RegEx = RegEx.create_from_string("addons/(?:eventforge|eventsheet)(?![A-Za-z0-9_])[^\\s\"'\\\\,;:*?<>|()\\[\\]]*")
-## The folder every plugin of a project sits in, named whole or with the plugin's name filled in later.
-var _all_addons: RegEx = RegEx.create_from_string("res://addons(?:/?$|/[%{])")
-var _any_path: RegEx = RegEx.create_from_string("(?:res|user)://[^\"'\\n\\\\%{]*")
+## The folder every plugin of a project sits in, or the start of a name in it, where the text stops and the
+## rest is added later: at a quote, at the end of a line or a cell, or at a gap.
+var _addons_start: RegEx = RegEx.create_from_string("(res://addons(?:/\\w*)?)(?:[\"'\\\\\\t\\r\\n,;<%{]|$)")
+var _any_path: RegEx = RegEx.create_from_string("(?:res|user)://[^\"'\\t\\r\\n\\\\,;<%{]*")
+## A saved resource named in data or in a scene, with or without res:// in front. It is looked for only where
+## a name can start, or one long packed value would be gone through from each of its letters.
+var _saved_resource: RegEx = RegEx.create_from_string("(?<![^\"'\\t\\r\\n\\\\,;<>=])[^\"'\\t\\r\\n\\\\,;<>=]+\\.tres")
+## Where a script, a scene or a resource is saved, and the same with another ending put on it.
+var _own_path: RegEx = RegEx.create_from_string("\\b(?:scene_file_path|resource_path|get_script\\(\\)\\.get_path\\(\\))")
+var _own_path_renamed: RegEx = RegEx.create_from_string(_own_path.get_pattern() + "\\.(?:replace|trim_suffix|get_basename)\\(")
+## The source of a script built into a scene or a resource.
+var _built_in_script: RegEx = RegEx.create_from_string("(?s)script/source = \"((?:[^\"\\\\]|\\\\.)*+)\"")
 ## The same paths, and uids, in the hex form of a binary file.
 var _packed_path: RegEx = RegEx.create_from_string("(?:7265733a2f2f|7569643a2f2f)(?:(?!22)[2-7][0-9a-f])+")
 var _document_head: RegEx = RegEx.create_from_string("^\\[gd_resource [^\\]]*script_class=\"(\\w+)\"")
@@ -235,7 +246,7 @@ func _is_editor_document(path: String) -> bool:
 
 
 func _is_named_by_game(path: String) -> bool:
-	return _named_by_game.keys().any(func(named: String) -> bool: return path.begins_with(named))
+	return _reaches_any_document or _named_by_game.keys().any(func(named: String) -> bool: return path.begins_with(named))
 
 
 func _need(path: String, reason: String) -> void:
@@ -256,7 +267,10 @@ func _read_project_settings() -> void:
 
 func _read_file(path: String, reason: String) -> void:
 	var extension: String = path.get_extension().to_lower()
-	if FileAccess.file_exists(path + ".import"):
+	if _is_kept_file(path):
+		if _is_text(path):
+			_read_text(FileAccess.get_file_as_bytes(path).get_string_from_ascii(), path, reason)
+	elif FileAccess.file_exists(path + ".import"):
 		_need_listed(path, reason)
 	elif extension == "gd":
 		_read_script(path, reason)
@@ -266,6 +280,13 @@ func _read_file(path: String, reason: String) -> void:
 		_read_text(FileAccess.get_file_as_bytes(path).get_string_from_ascii(), path, reason)
 	elif path != "res://project.godot":
 		_read_binary(path, reason)
+
+
+## True for a file imported as "Keep File (exported as is)": the game reads the file itself.
+static func _is_kept_file(path: String) -> bool:
+	var settings: ConfigFile = ConfigFile.new()
+	return FileAccess.file_exists(path + ".import") and settings.load(path + ".import") == OK \
+			and str(settings.get_value("remap", "importer", "")) == "keep"
 
 
 func _need_listed(path: String, reason: String) -> void:
@@ -311,18 +332,23 @@ static func _is_text(path: String) -> bool:
 	return file != null and not file.get_buffer(TEXT_SAMPLE).has(0)
 
 
-## A scene, a resource, a shader or data: the paths in it, and the class names when it holds a script.
+## A scene, a resource, a shader or data: the paths in it, and all that a script built into it asks for.
 func _read_text(text: String, path: String, reason: String) -> void:
 	_need_paths(text, path, reason)
+	for named: RegExMatch in _saved_resource.search_all(text):
+		_need_paths(named.get_string().strip_edges(), path, reason)
 	if text.contains("script/source"):
 		_need_classes(text, reason)
+		for built_in: RegExMatch in _built_in_script.search_all(text):
+			_read_code(built_in.get_string(1).replace("\\\"", "\"").replace("\\\\", "\\"), path, reason)
 
 
 func _read_script(path: String, reason: String) -> void:
 	var text: String = FileAccess.get_file_as_string(path)
 	# Most of a game's scripts name nothing of the plugin's, and one search says so.
 	if not is_plugin_file(path) and not text.contains("uid://") and not text.contains("res://") \
-			and not text.contains("load(") and not text.contains("eventforge") \
+			and not text.contains("load(") and not text.contains("load_threaded_request(") \
+			and not text.contains(".tres") and not text.contains("get_base_dir(") and not text.contains("eventforge") \
 			and not text.contains("eventsheet") and (_class_name == null or _class_name.search(text) == null):
 		return
 	if _is_editor_script(text):
@@ -338,14 +364,19 @@ func _read_code(text: String, path: String, reason: String) -> void:
 	for quoted: RegExMatch in _quoted.search_all(text):
 		var piece: String = quoted.get_string()
 		pieces.append(text.substr(from, quoted.get_start() - from))
-		# Blanked to the same length, so a place in the code is the same place in the text.
-		pieces.append(" ".repeat(piece.length()))
+		# Blanked to the same length, so a place in the code is the same place in the text. A string leaves
+		# quotes behind, so a line that starts with one keeps its depth.
+		pieces.append((" " if piece.begins_with("#") else "\"").repeat(piece.length()))
 		from = quoted.get_end()
 		if not piece.begins_with("#"):
 			strings.append(quoted)
 	pieces.append(text.substr(from))
 	var code: String = "".join(pieces)
 	_need_classes(code, reason)
+	# A script that works out a path from where it or its scene is saved can reach any saved sheet.
+	if (code.contains("get_base_dir(") and _own_path.search(code) != null) \
+			or (text.contains("tres") and _own_path_renamed.search(code) != null):
+		_reaches_any_document = _reaches_any_document or not is_plugin_file(path)
 	var editor_only: Array[Vector2i] = _editor_only_parts(code) if path.get_extension() == "gd" else ([] as Array[Vector2i])
 	for quoted: RegExMatch in strings:
 		var place: int = quoted.get_start()
@@ -380,8 +411,10 @@ func _need_paths(text: String, path: String, reason: String) -> void:
 		_name(used.get_string(), path)
 	for used: RegExMatch in _plugin_path.search_all(text):
 		_need_path("res://" + used.get_string(), reason)
-	if _all_addons.search(text) != null:
-		_need_path("res://addons/", reason)
+	for used: RegExMatch in _addons_start.search_all(text):
+		_need_path(used.get_string(1), reason)
+	# A slash in front is what joins a name to a folder worked out while the game runs.
+	text = text.trim_prefix("/")
 	if text.contains("://") or text.contains("\n") or not text.is_relative_path():
 		return
 	if text.contains("."):
@@ -429,9 +462,9 @@ func _is_editor_script(text: String) -> bool:
 	return false
 
 
-## The parts of a script that only run in the editor: the rest of a function after
-## `if not Engine.is_editor_hint(): return`, and the lines under `if Engine.is_editor_hint():`. A path that
-## is loaded there is never loaded by a game.
+## The parts of a script that only run in the editor: the rest of a function after an
+## `if not Engine.is_editor_hint():` with a return under it, and the lines under `if Engine.is_editor_hint():`.
+## A path that is loaded there is never loaded by a game. The return itself is what a game runs.
 static func _editor_only_parts(code: String) -> Array[Vector2i]:
 	var parts: Array[Vector2i] = []
 	if not code.contains("Engine.is_editor_hint()"):
@@ -440,28 +473,52 @@ static func _editor_only_parts(code: String) -> Array[Vector2i]:
 	var start: int = 0
 	var open_from: int = -1
 	var open_depth: int = 0
+	# Set while a return that only a game reaches is passed over, up to the first line that is not part of it.
+	var return_depth: int = -1
+	var open_brackets: int = 0
 	for index: int in lines.size():
 		var line: String = lines[index]
 		var bare: String = line.strip_edges()
 		var depth: int = line.length() - line.lstrip("\t ").length()
+		if return_depth >= 0:
+			if bare.is_empty() or open_brackets > 0 or depth > return_depth:
+				open_brackets += _brackets_left_open(bare)
+				start += line.length() + 1
+				continue
+			open_from = start
+			open_depth = return_depth
+			return_depth = -1
 		if open_from >= 0 and not bare.is_empty() and depth < open_depth:
 			parts.append(Vector2i(open_from, start))
 			open_from = -1
 		if open_from < 0 and bare.begins_with("if ") and bare.ends_with(":"):
 			var asked: String = bare.trim_prefix("if ").trim_suffix(":").strip_edges()
 			var next: String = lines[index + 1].strip_edges() if index + 1 < lines.size() else ""
-			if next.begins_with("return") and not asked.contains(" and ") and not asked.contains("(not ") \
-					and Array(asked.split(" or ")).any(func(term: String) -> bool: return term.strip_edges() == "not Engine.is_editor_hint()"):
-				open_from = start + line.length()
-				open_depth = depth
-			elif not asked.contains(" or ") and not asked.contains(" else ") \
-					and Array(asked.split(" and ")).any(func(term: String) -> bool: return term.strip_edges() == "Engine.is_editor_hint()"):
+			if (next == "return" or next.begins_with("return ") or next.begins_with("return(")) \
+					and _asks_plainly(asked, "or", "and", "not Engine.is_editor_hint()"):
+				return_depth = depth
+				open_brackets = 0
+			elif _asks_plainly(asked, "and", "or", "Engine.is_editor_hint()"):
 				open_from = start + line.length()
 				open_depth = depth + 1
 		start += line.length() + 1
 	if open_from >= 0:
 		parts.append(Vector2i(open_from, code.length()))
 	return parts
+
+
+## True when `term` is one of the parts of a condition that are joined by `joiner` alone. A joiner inside
+## brackets splits them, and a condition with such a part is not judged.
+static func _asks_plainly(asked: String, joiner: String, other_joiner: String, term: String) -> bool:
+	for word: String in [" %s " % other_joiner, " else ", "&&", "||"]:
+		if asked.contains(word):
+			return false
+	var terms: Array = Array(asked.split(" %s " % joiner)).map(func(part: String) -> String: return part.strip_edges())
+	return terms.has(term) and terms.all(func(part: String) -> bool: return _brackets_left_open(part) == 0)
+
+
+static func _brackets_left_open(code: String) -> int:
+	return code.count("(") + code.count("[") + code.count("{") - code.count(")") - code.count("]") - code.count("}")
 
 
 ## Hands out a binary resource piece by piece, unpacked. Godot packs one in blocks: the method, the size of
