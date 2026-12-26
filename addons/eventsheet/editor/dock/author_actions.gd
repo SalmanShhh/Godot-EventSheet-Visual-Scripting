@@ -191,7 +191,7 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int, side: St
 		if definition == lead:
 			lead_at = rows.size()
 		var params: Dictionary = {}
-		var values: PackedStringArray = _as_written(tokenize_quick_params(str(form.get("rest", ""))), variables)
+		var values: PackedStringArray = _as_written(_without_articles(tokenize_quick_params(str(form.get("rest", ""))), variables), variables)
 		# Plain words are a sentence, not values: written into a field they would not parse. With no other
 		# reading of them they are still the row's values, as typed.
 		if not values.is_empty() and lead != null and not _any_value(values, variables):
@@ -209,29 +209,6 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int, side: St
 		rows.append({"definition": definition, "params": params, "score": score, "order": order,
 			"usage": EventSheetAceUsageStats.count_for(definition.provider_id, definition.id),
 			"lead": definition == lead, "followed": followed_by_values, "form": int(form.get("score", 0))})
-	# What the sentence acts on is not there, or the row found cannot act on the node named: nothing is added,
-	# and the reason is kept for the status line.
-	var not_found: String = ""
-	var unfit_for: String = ""
-	if not rows.is_empty() and not reading.is_empty():
-		var top_score: int = 0
-		var top: ACEDefinition = null
-		for row: Dictionary in rows:
-			var score: int = int(row["score"]) + (1 if bool(row["lead"]) else 0)
-			if score > top_score:
-				top_score = score
-				top = row["definition"]
-		if top_score < 100 or top == lead:
-			not_found = RowSearch.object_not_found(reading, top)
-		if lead == null and top_score < 100:
-			unfit_for = RowSearch.cannot_act_on(reading, top)
-	var why_none: String = ""
-	if not not_found.is_empty():
-		why_none = EventSheetL10n.translate("Nothing added: nothing here is called %s.") % not_found
-	elif not unfit_for.is_empty():
-		why_none = EventSheetL10n.translate("Nothing added: that cannot be done to %s. Use Add action to pick a row for it.") % unfit_for
-	if not why_none.is_empty():
-		rows = rows.filter(func(row: Dictionary) -> bool: return int(row["score"]) >= 100)
 	# The row the add window highlights comes first, unless a row's name is followed by values, or what was
 	# typed matches another row's name as closely and the reader has been choosing that one more often.
 	if lead_at >= 0:
@@ -268,7 +245,15 @@ func _ranked(query: String, text: String, limit: int, prefer_type: int, side: St
 				return first.parameters.size() < second.parameters.size()
 			return RowSearch.row_key(first) < RowSearch.row_key(second)
 		return int(a["order"]) < int(b["order"]))
-	return {"rows": rows.slice(0, limit), "library": found.get("library", {}), "mood": mood, "why_none": why_none}
+	# What the sentence acts on is not there, or the row found cannot act on it: nothing is added, and the
+	# reason is kept for the status line.
+	var why_none: String = ""
+	var library: Dictionary = found.get("library", {})
+	if not reading.is_empty() and not (rows.is_empty() and not library.is_empty()):
+		why_none = RowSearch.objects().why_none(reading, rows[0] if not rows.is_empty() else {}, mood == "tells")
+	if not why_none.is_empty():
+		rows = rows.filter(func(row: Dictionary) -> bool: return int(row["form"]) >= 100)
+	return {"rows": rows.slice(0, limit), "library": library, "mood": mood, "why_none": why_none, "reading": reading}
 
 
 ## Whether the sentence tells something to happen, states or asks something, or could be either. In a box
@@ -278,11 +263,13 @@ func _mood_of(typed: String, takes_both: bool) -> String:
 	var comparison: bool = false
 	for name: String in _variable_names():
 		things.append(name.to_lower())
+		things.append(" ".join(RowSearch.Words.words_of(name)))
 		comparison = comparison or typed.to_lower().contains(name.to_lower())
 	var entries: Array = _dock._ace_picker._scene_page.outline().get("entries", [])
 	var nodes: PackedStringArray = PackedStringArray()
 	for entry: Dictionary in entries:
 		nodes.append(str(entry.get("name", "")).to_lower())
+		nodes.append(" ".join(RowSearch.Words.words_of(str(entry.get("name", "")))))
 	var context: Dictionary = {"variables": EventSheetVariableOwners.catalog(_dock._current_sheet), "entries": entries}
 	var reading: Dictionary = RowSearch.read(typed, context)
 	var mood: String = load(MOOD_PATH).of(RowSearch.directions().left_by(typed, context), _verbs, _happenings, things,
@@ -318,6 +305,12 @@ func _variable_names() -> PackedStringArray:
 	for entry: Dictionary in EventSheetVariableOwners.catalog(_dock._current_sheet):
 		out.append(str(entry.get("name", "")))
 	return out
+
+
+## The words after a row's name without "the", "a" and "an", which name nothing.
+static func _without_articles(tokens: PackedStringArray, variables: PackedStringArray) -> PackedStringArray:
+	return PackedStringArray(Array(tokens).filter(func(token: String) -> bool:
+		return not token.to_lower() in ["the", "a", "an"] or variables.has(token)))
 
 
 ## The values as typed, but a variable of the sheet and true, false and null spelt as the script has them.
@@ -583,6 +576,11 @@ func _quick_add(query: String, side: String = "") -> bool:
 	var definition: ACEDefinition = matched.get("definition")
 	var refused: String = why_not_added(definition, matched.get("params", {}), query)
 	if not refused.is_empty():
+		# What the sentence names and nothing here is called comes before what is wrong with the row.
+		var not_here: String = RowSearch.objects().missing(answer["reading"], definition) \
+			if not (answer["reading"] as Dictionary).is_empty() else ""
+		if not not_here.is_empty():
+			refused = RowSearch.objects().not_here_said(not_here)
 		_dock._set_status(refused, true)
 		return false
 	var params: Dictionary = matched.get("params", {})

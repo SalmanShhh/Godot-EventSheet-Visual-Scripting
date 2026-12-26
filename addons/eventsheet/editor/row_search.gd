@@ -21,6 +21,7 @@ const NodeNames := preload("res://addons/eventsheet/editor/interaction/node_name
 const SceneObjects := preload("res://addons/eventsheet/editor/dock/scene_objects.gd")
 ## Reached by path at the first search, so opening a sheet does not compile it.
 const DIRECTIONS_PATH := "res://addons/eventsheet/editor/search_directions.gd"
+const OBJECTS_PATH := "res://addons/eventsheet/editor/search_objects.gd"
 
 ## The section a row about a node of the scene is filed under in a search.
 const GROUP_META := "eventsheet_search_group"
@@ -68,6 +69,7 @@ static var _classes: Dictionary = {}
 const TOUCH_WORDS: PackedStringArray = ["touch", "touches", "touching", "collides", "collide", "hits", "hit", "overlaps"]
 
 static var _directions: GDScript = null
+static var _objects: GDScript = null
 static var _paren: RegEx = null
 static var _bbcode: RegEx = null
 static var _node_path: RegEx = null
@@ -221,6 +223,13 @@ static func directions() -> GDScript:
 	if _directions == null:
 		_directions = load(DIRECTIONS_PATH)
 	return _directions
+
+
+## The reading of what an order is done to.
+static func objects() -> GDScript:
+	if _objects == null:
+		_objects = load(OBJECTS_PATH)
+	return _objects
 
 
 ## A sentence with its "not" taken out: {text, count, said}. `said` is the stems of the whole of it, "isn't"
@@ -409,8 +418,12 @@ static func _things_of_yours(context: Dictionary) -> Array:
 			bare[said] = true
 			out.append(thing)
 	for entry: Dictionary in context.get("entries", []):
-		out.append({"kind": "node", "name": str(entry.get("name", "")), "entry": entry,
-			"is_host": bool(entry.get("is_host", false)), "stems": Words.stems_of(str(entry.get("name", "")))})
+		var name: String = str(entry.get("name", ""))
+		out.append({"kind": "node", "name": name, "entry": entry,
+			"is_host": bool(entry.get("is_host", false)), "stems": Words.stems_of(name)})
+		# "RedDoor" is typed as one word too.
+		if Words.stems_of(name.to_lower()) != out[-1]["stems"]:
+			out.append(out[-1].merged({"stems": Words.stems_of(name.to_lower())}, true))
 	out = out.filter(func(thing: Dictionary) -> bool: return not (thing["stems"] as PackedStringArray).is_empty())
 	for index: int in out.size():
 		out[index]["order"] = index
@@ -660,10 +673,9 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 	var narrowed: bool = bool(context.get("narrowed", false))
 	reading["entries"] = context.get("entries", [])
 	reading["said_ideas"] = ideas.duplicate()
-	# The nodes named are the ones to act on. What is made or shot at is a kind of thing, not that node.
-	reading["named_nodes"] = [] if ideas.any(func(idea: Dictionary) -> bool:
-		return _means(str(idea["typed"]), "spawn") or _means(str(idea["typed"]), "shoot")) \
-		else _named_things(ideas).filter(func(thing: Dictionary) -> bool: return str(thing["kind"]) == "node")
+	objects().read_into(reading)
+	objects().leave_descriptions_out(reading, func(idea: Dictionary) -> bool:
+		return _a_name_says(idea, candidates, every, cache))
 	_mark_objects(reading, candidates, every, context, cache)
 	reading["other_nodes"] = _named_things(ideas).filter(func(thing: Dictionary) -> bool:
 		return str(thing["kind"]) == "node" and not bool(thing["is_host"]))
@@ -708,6 +720,7 @@ static func find(typed: String, candidates: Array[ACEDefinition], context: Dicti
 	reading["compare_leads"] = _compare_leads(reading, pool)
 	# Asked of the sentence once, not of every row.
 	reading["flips"] = _flips_left_to_right(ideas)
+	reading["no_variable"] = objects().done_to_no_variable(reading)
 	var happened: bool = mode_of(context) in EVENT_MODES and says_it_happened(typed)
 	reading["happened"] = happened
 	var said_as: Dictionary = {}
@@ -1094,11 +1107,14 @@ static func cannot_act_on(reading: Dictionary, definition: ACEDefinition) -> Str
 		return ""
 	var of_a_node: bool = ClassDB.class_exists(node_type) and ClassDB.is_parent_class(node_type, "Node")
 	# A row of no node with a field for a word has somewhere to name one ("print coin"), and a row whose own name
-	# says the word means it that way: the "level" of "restart level" is the scene.
+	# says the word means it that way: the "level" of "restart level" is the scene. Not a row for a class this
+	# sheet is not: the box of a CheckBox is no answer for a node called Box.
 	if not of_a_node and _takes_a_word(definition):
 		return ""
 	var entry: Dictionary = _entry_of(definition)
-	for idea: Dictionary in reading.get("said_ideas", []):
+	var runs_here: bool = not of_a_node or (reading.get("entries", []) as Array).any(func(one: Dictionary) -> bool:
+		return bool(one.get("is_host", false)) and ClassDB.is_parent_class(str(one.get("engine_class", "")), node_type))
+	for idea: Dictionary in reading.get("said_ideas", []) if runs_here else []:
 		if idea.has("things") and int(_level(idea, entry)["level"]) <= IN_SEARCH_WORDS:
 			return ""
 	for thing: Dictionary in named:
@@ -1134,43 +1150,6 @@ static func missing_node(definition: ACEDefinition, params: Dictionary, entries:
 			if not paths.has(path):
 				return path.trim_prefix("../")
 	return ""
-
-
-## The object of an order that nothing answers: "box" of "hide the box" with no such node, when the row has
-## no field for a word and says it nowhere in its name, search words or class. "" for any other sentence.
-static func object_not_found(reading: Dictionary, definition: ACEDefinition) -> String:
-	if definition.ace_type != ACEDefinition.ACEType.ACTION or not (reading["comparison"] as Dictionary).is_empty():
-		return ""
-	var verb: Dictionary = {}
-	var object: Dictionary = {}
-	for idea: Dictionary in reading.get("said_ideas", []):
-		if bool(idea["optional"]):
-			continue
-		if verb.is_empty():
-			verb = idea
-		else:
-			object = idea
-			break
-	if object.is_empty() or verb.has("things") or object.has("things") or not str(object["kind"]) in ["word", "class", "thing"]:
-		return ""
-	var action: String = str(verb["typed"])
-	# What is made need not exist, what is touched names a group, and what is deleted is asked for elsewhere.
-	if _means(action, "spawn") or _means(action, "shoot") or _is_touch(Words.stem(action)) \
-			or (verb["alts"] as Array).has(Words.stems_of("delete")):
-		return ""
-	var word: String = str(object["typed"])
-	if word in ["game", "mouse", "all", "everything"] or (Words.ANY_NODE["en"] as Array).has(word) \
-			or (Words.AFTER_THE_OBJECT["en"] as Array).has(word) or (Words.TIME_UNITS["en"] as Array).has(word) \
-			or not directions().sides_of(Array(Words.stems_of(word))).is_empty():
-		return ""
-	if _takes_a_word(definition) or int(_level(object, _entry_of(definition))["level"]) <= IN_CLASS:
-		return ""
-	# A name still being typed.
-	if bool(object.get("partial", false)):
-		for entry: Dictionary in reading.get("entries", []):
-			if str(entry.get("name", "")).to_lower().begins_with(word):
-				return ""
-	return word
 
 
 ## True for a row with a field other than its node that a word can be written into.
@@ -1410,7 +1389,7 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 			func(parameter: Variant) -> bool: return parameter is Dictionary and EventSheetQuickAdd.is_percentage(parameter))
 	unfit = unfit or reading.has("asks_which") and only_deletes(definition) or frees_another(definition, reading)
 	# "score" typed as the variable is written is not the label "Score": its bare engine members stay down.
-	unfit = unfit or definition.id.contains(":") and _named_things(ideas).any(func(thing: Dictionary) -> bool:
+	unfit = unfit or definition.id.contains(":") and not bool(reading["no_variable"]) and _named_things(ideas).any(func(thing: Dictionary) -> bool:
 		return str(thing["kind"]) == "variable" and str(reading["typed"]).contains(str(thing["name"])))
 	# Nor a touch from a group nobody named, for a sentence about a node: it would wait for a made up one.
 	unfit = unfit or not (reading["other_nodes"] as Array).is_empty() and _waits_for_a_group(definition, reading)
@@ -1427,6 +1406,7 @@ static func _rank(definition: ACEDefinition, index: int, reading: Dictionary, co
 			or (about_named or definition.id.contains(":") or (reading["sides"] as Dictionary).has(0)) \
 				and directions().says_more(definition, has_its_node, reading)
 	unfit = unfit or not cannot_act_on(reading, definition).is_empty() \
+		or objects().is_not_what_is_done(definition, reading) \
 		or not (reading["named_nodes"] as Array).is_empty() \
 		and not missing_node(definition, {}, reading["entries"]).is_empty()
 	if unfit:

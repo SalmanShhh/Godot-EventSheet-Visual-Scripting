@@ -80,6 +80,15 @@ const AFTER_THE_OBJECT: Dictionary = {
 		"every", "each", "after", "before", "until", "while", "where"],
 }
 
+## Words before where something goes or what it turns to: "move the coin to the door".
+const BEFORE_A_GOAL: Dictionary = {"en": ["to", "toward", "towards", "at", "into", "onto"]}
+
+## Words beside a thing that only point at it or say when, and are no part of what it is called.
+const POINTING: Dictionary = {
+	"en": ["that", "those", "these", "all", "both", "every", "each", "our", "your", "his", "her", "their", "some", "any",
+		"other", "another", "current", "now", "again", "please"],
+}
+
 ## Words for any node at all: a row that says one is not about a particular thing.
 const ANY_NODE: Dictionary = {"en": ["object", "node"]}
 

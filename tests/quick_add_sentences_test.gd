@@ -37,6 +37,11 @@ const TOLD: Array = [
 ]
 
 
+const NOT_HERE := "Nothing added: nothing here is called %s."
+const NOT_DONE := "Nothing added: that cannot be done to %s. Use Add action to pick a row for it."
+const NO_GOAL := "Nothing added: the row found has no field for \"%s\". Use Add action to pick another."
+
+
 static func run() -> bool:
 	var script_path: String = SUPPORT.own_path("quick_add_sentences/player.gd")
 	var file: FileAccess = FileAccess.open(script_path, FileAccess.WRITE)
@@ -65,6 +70,10 @@ static func run() -> bool:
 	ok = _a_thing_called_leaves() and ok
 	ok = _named_missing_and_stated(false) and ok
 	ok = _named_missing_and_stated(true) and ok
+	ok = _described_and_joined(false) and ok
+	ok = _described_and_joined(true) and ok
+	ok = _a_variable_is_not_hidden() and ok
+	ok = _on_a_menu() and ok
 	return _in_3d() and ok
 
 
@@ -364,10 +373,10 @@ static func _named_missing_and_stated(three_d: bool) -> bool:
 		["hide cooldown", ""],
 	]:
 		pins.append(["%s: %s" % [kind, row[0]], BOX._written(picker, root, path, true, row[0]), row[1]])
-	for row: Array in [["hide the box", "box"], ["show the door", "door"], ["hide cooldown", "Cooldown"]]:
+	for row: Array in [["hide the box", NOT_HERE % "box"], ["show the door", NOT_HERE % "door"], ["hide cooldown", NOT_DONE % "Cooldown"]]:
 		var dock: EventSheetDock = _box(picker, root, path, true)["dock"]
 		dock._quick_add(row[0])
-		pins.append(["%s: %s says which word" % [kind, row[0]], dock._status_label.text.contains(row[1]), true])
+		pins.append(["%s: %s says why" % [kind, row[0]], _said_under(dock), row[1]])
 		pins.append(["%s: %s: the A box offers nothing" % [kind, row[0]],
 			_actions_offered(dock, row[0], ACEDefinition.ACEType.ACTION), []])
 		dock.free()
@@ -376,6 +385,104 @@ static func _named_missing_and_stated(three_d: bool) -> bool:
 		pins.append(["%s: %s changes nothing" % [kind, typed], written.contains(" = ") or written.contains(".hide()"), false])
 	pins.append(["%s: coin disappears asks" % kind, BOX._written(picker, root, path, true, "coin disappears")
 		.begins_with("if not ($\"../Coin\""), true])
+	_close(opened)
+	return SUPPORT.pins(NAME, pins)
+
+
+static func _said_under(dock: EventSheetDock) -> String:
+	return dock._status_label.text.trim_prefix("⚠  ")
+
+
+## [what quick add writes, what it says when it writes nothing], for each [typed, written, said].
+static func _answers(opened: Dictionary, kind: String, rows: Array) -> Array:
+	var picker: ACEPickerDialog = opened["made"]["picker"]
+	var pins: Array = []
+	for row: Array in rows:
+		pins.append(["%s: %s" % [kind, row[0]], BOX._written(picker, opened["root"], opened["path"], true, row[0]), row[1]])
+		if not str(row[2]).is_empty():
+			var dock: EventSheetDock = _box(picker, opened["root"], opened["path"], true)["dock"]
+			dock._quick_add(row[0])
+			pins.append(["%s: %s says why" % [kind, row[0]], _said_under(dock), row[2]])
+			dock.free()
+	return pins
+
+
+static func _with_nodes(root: Node, nodes: Dictionary) -> Node:
+	root.name = "Level"
+	for called: String in nodes:
+		(nodes[called] as Node).name = called
+		root.add_child(nodes[called])
+		(nodes[called] as Node).owner = root
+	return root
+
+
+## A word before a node's name only describes it, a name is typed as one word too, and a name half typed or a
+## thing that is not there is said and never becomes the sheet's own node or the only one that fits.
+static func _described_and_joined(three_d: bool) -> bool:
+	var player: Node = CharacterBody3D.new() if three_d else CharacterBody2D.new()
+	var root: Node = _with_nodes(Node3D.new() if three_d else Node2D.new(), {"Player": player,
+		"Coin": Area3D.new() if three_d else Area2D.new(), "Box": Sprite3D.new() if three_d else Sprite2D.new(),
+		"RedDoor": Sprite3D.new() if three_d else Sprite2D.new(), "Shop": Button.new()})
+	var kind: String = "3D" if three_d else "2D"
+	var opened: Dictionary = _open("extends CharacterBody%s\n" % kind, "described_%s.gd" % kind, root, player)
+	var hidden: String = ".visible = false" if three_d else ".hide()"
+	var shown: String = ".visible = true" if three_d else ".show()"
+	var pins: Array = _answers(opened, kind, [
+		["hide that box", "$\"../Box\"" + hidden, ""],
+		["show that box", "$\"../Box\"" + shown, ""],
+		["hide big coin", "$\"../Coin\"" + hidden, ""],
+		["hide big shop", "$\"../Shop\".hide()", ""],
+		["hide the reddoor", "$\"../RedDoor\"" + hidden, ""],
+		["hide red", "", NOT_HERE % "red"],
+		["hide coo", "", NOT_HERE % "coo"],
+		["hide the quit", "", NOT_HERE % "quit"],
+		["hide all enemies", "", NOT_HERE % "enemies"],
+		["rotate the wheel", "", NOT_HERE % "wheel"],
+		["set the banana to 5", "", NOT_HERE % "banana"],
+	])
+	_close(opened)
+	return SUPPORT.pins(NAME, pins)
+
+
+## With a variable of a node's name the node is what is hidden, and a variable alone is never hidden, changed
+## or compared instead. A node something is to go to is not the one that moves.
+static func _a_variable_is_not_hidden() -> bool:
+	var player := CharacterBody3D.new()
+	var root: Node = _with_nodes(Node3D.new(), {"Player": player, "Coin": Area3D.new(), "Spawn": Marker3D.new(),
+		"Shop": Button.new(), "Icon": Sprite2D.new()})
+	var opened: Dictionary = _open("extends CharacterBody3D\n\nvar coin: int = 0\nvar health: int = 0\n", "both.gd", root, player)
+	var pins: Array = _answers(opened, "both", [
+		["hide coin", "$\"../Coin\".visible = false", ""],
+		["show coin", "$\"../Coin\".visible = true", ""],
+		["add 1 to coin", "coin += 1", ""],
+		["hide health", "", NOT_DONE % "health"],
+		["show health", "", NOT_DONE % "health"],
+		["move player to spawn", "", NO_GOAL % "to Spawn"],
+		["teleport player to spawn", "", NO_GOAL % "to Spawn"],
+	])
+	pins.append(["the A box leads with the node", _actions_offered(opened["dock"], "hide coin",
+		ACEDefinition.ACEType.ACTION)[0].contains("../Coin"), true])
+	_close(opened)
+	return SUPPORT.pins(NAME, pins)
+
+
+## On a menu, what is said of a node whose name starts with a verb changes nothing, and a variable is not the menu.
+static func _on_a_menu() -> bool:
+	var menu := Control.new()
+	var root: Node = _with_nodes(Control.new(), {"Menu": menu, "StartButton": Button.new(), "StopSign": TextureRect.new(),
+		"PlayButton": Button.new(), "Title": Label.new()})
+	var opened: Dictionary = _open("extends Control\n\nvar score: int = 0\n", "menu.gd", root, menu)
+	var pins: Array = _answers(opened, "menu", [
+		["hide that title", "$\"../Title\".hide()", ""],
+		["hide startbutton", "$\"../StartButton\".hide()", ""],
+		["hide startb", "", NOT_HERE % "startb"],
+		["hide score text", "", NOT_DONE % "score"],
+		["show score", "", NOT_DONE % "score"],
+		["start button hides", "if not ($\"../StartButton\".visible): / pass", ""],
+		["stop sign disappears", "if not ($\"../StopSign\".visible): / pass", ""],
+		["play button hides", "if not ($\"../PlayButton\".visible): / pass", ""],
+		["hide start button", "$\"../StartButton\".hide()", ""],
+	])
 	_close(opened)
 	return SUPPORT.pins(NAME, pins)
 

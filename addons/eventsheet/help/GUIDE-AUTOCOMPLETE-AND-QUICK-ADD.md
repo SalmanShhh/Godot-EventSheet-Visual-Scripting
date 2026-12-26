@@ -88,7 +88,9 @@ The Add window and the Quick add box run one search, so the same words give the 
 - **Nothing highlighted** means no row says what you typed. Enter adds nothing until you pick one.
 - **A node you name is the node acted on.** `hide coin` hides the coin with the row its class has, and is
   never aimed at another node. When the node has no row for it, nothing is added and the line says so.
-- **A thing that is not there** is named back to you: `hide the box` with no box adds nothing. Quick add also
+  `hide that old coin` means the same coin, `reddoor` is RedDoor, and in `move player to door` the door never moves.
+- **A thing that is not there** is named back to you: `hide the box` with no box adds nothing, and nor does a
+  name typed half. `hide score` with only a variable of that name says it cannot be done. Quick add also
   never writes a row whose own field points at a node the scene does not have.
 - **Behaviours you do not have yet** are listed beside your own rows, three at most. Picking one
   opens Add behaviour on it; nothing is added from the Add window.

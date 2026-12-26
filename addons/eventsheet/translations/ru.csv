@@ -12575,4 +12575,5 @@ Pulse,Импульс
 "Flashes one screen effect and lets it go: a vignette, a blur, a smear the way the camera moves, an invert and more. It plays through the Screen FX layer of the scene, so its effect-strength dial and its no-flashing choice hold it.","Вспыхивает одним экранным эффектом и отпускает его: виньетка, размытие, смаз по ходу камеры, инверсия и другое. Играет через слой Screen FX сцены, поэтому на него действуют сила эффектов и запрет вспышек."
 Nothing added: nothing here is called %s.,Ничего не добавлено: здесь нет ничего с именем %s.
 Nothing added: that cannot be done to %s. Use Add action to pick a row for it.,Ничего не добавлено: с %s это сделать нельзя. Выберите строку через «Добавить действие».
+"Nothing added: the row found has no field for ""%s"". Use Add action to pick another.",Ничего не добавлено: у найденной строки нет поля для «%s». Выберите другую через «Добавить действие».
 "Nothing added: %s needs a node called %s, and the scene has none. Use Add action to fill it in.","Ничего не добавлено: для %s нужен узел с именем %s, а в сцене его нет. Заполните поле через «Добавить действие»."

@@ -12575,4 +12575,5 @@ Pulse,脉冲
 "Flashes one screen effect and lets it go: a vignette, a blur, a smear the way the camera moves, an invert and more. It plays through the Screen FX layer of the scene, so its effect-strength dial and its no-flashing choice hold it.",闪现一个屏幕效果然后消退：暗角、模糊、沿相机移动方向的拖影、反相等。它在场景的 Screen FX 层上播放，因此受效果强度和无闪烁设置约束。
 Nothing added: nothing here is called %s.,未添加任何内容：这里没有名为 %s 的对象。
 Nothing added: that cannot be done to %s. Use Add action to pick a row for it.,未添加任何内容：无法对 %s 执行此操作。请使用“添加动作”选择一行。
+"Nothing added: the row found has no field for ""%s"". Use Add action to pick another.",未添加任何内容：找到的行没有可填写“%s”的字段。请使用“添加动作”选择另一行。
 "Nothing added: %s needs a node called %s, and the scene has none. Use Add action to fill it in.",未添加任何内容：%s 需要名为 %s 的节点，而场景中没有。请使用“添加动作”填写。

@@ -55,6 +55,8 @@ static func of(typed: String, verbs: Dictionary, happenings: Dictionary, things:
 	for word: String in words:
 		if STATING.has(word) or (Words.TEST_WORDS["en"] as Array).has(word):
 			return SAYS
+	if _says_after_a_name(typed, things + nodes):
+		return SAYS
 	if _is_a_command(first, verbs, things):
 		return TELLS
 	if comparison:
@@ -64,6 +66,23 @@ static func of(typed: String, verbs: Dictionary, happenings: Dictionary, things:
 				or index > 0 and _says_of_yours(words[index - 1], words[index], things + nodes):
 			return SAYS
 	return UNCLEAR
+
+
+## True for a name of two words or more followed by a verb as a statement gives it: "start button hides" starts
+## nothing. `named` holds such a name with its words apart too.
+static func _says_after_a_name(typed: String, named: PackedStringArray) -> bool:
+	var left: PackedStringArray = Words.words_of(typed)
+	while not left.is_empty() and (Words.SMALL_WORDS["en"] as Array).has(left[0]):
+		left = left.slice(1)
+	var longest: int = 0
+	for name: String in named:
+		var size: int = name.split(" ", false).size()
+		if size > longest and size > 1 and " ".join(left.slice(0, size)) == name:
+			longest = size
+	if longest == 0 or longest >= left.size():
+		return false
+	var next: String = left[longest]
+	return next.length() > 3 and (_ends_as_a_statement(next) or next.ends_with("ed") or next.ends_with("ing"))
 
 
 ## True for a thing of the reader followed by a verb as a statement gives it: "coin disappears", whatever the verb.
