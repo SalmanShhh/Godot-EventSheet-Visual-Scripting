@@ -809,7 +809,7 @@ func add_post_effect(effect: String = "vignette", called: String = "", strength:
 		var changed: bool = _stack[at].effect != word
 		_stack[at].effect = word
 		_stack[at].enabled = true
-		_write_strength(name_of_it, strength)
+		set_post_strength(name_of_it, strength)
 		if changed:
 			_reorder()
 		return
@@ -924,12 +924,19 @@ func fade_post_strength(called: String = "vignette", to: float = 1.0, seconds: f
 	var at: int = _find(called)
 	if at < 0:
 		return
-	var started_at: float = _stack[at].strength
 	if seconds <= 0.0 and then_back_seconds <= 0.0:
 		set_post_strength(called, to)
 		return
-	_walk_strength(_stack[at].called, clampf(to, 0.0, 1.0), _slowed(seconds),
-		started_at, _slowed(then_back_seconds) if then_back_seconds > 0.0 else 0.0, false)
+	var name_of_it: String = _stack[at].called
+	var back_to: float = _stack[at].strength
+	var drops: bool = false
+	# Over a pulse, back is what was there before the pulse, not where its fall had got to.
+	var running: StackWalk = _stack_walks.get(name_of_it, null)
+	if running != null and then_back_seconds > 0.0:
+		back_to = running.ends_at
+		drops = running.drops
+	_walk_strength(name_of_it, clampf(to, 0.0, 1.0), _slowed(seconds),
+		back_to, _slowed(then_back_seconds) if then_back_seconds > 0.0 else 0.0, drops)
 
 # @ace_action
 # @ace_featured
@@ -966,7 +973,8 @@ func pulse_dizzy_effect(effect: String = "ghosting", strength: float = 0.6, seco
 		_pulse(word, strength, seconds, dials, real_time)
 
 ## One pulse. When it is over, or ended by its number, the entry has the strength and the dials it had before, and one that
-## was only borrowed is gone. One started over another pulse or over a fade goes to where that one was going.
+## was only borrowed is gone. One started over another pulse or over a fade goes to where that one was going. A row that sets the
+## strength ends it, and one that sets a dial keeps that dial.
 func _pulse(word: String, strength: float, seconds: float, dials: Dictionary = {}, real_time: bool = false) -> void:
 	var back_to: float = post_strength(word)
 	var borrowed: bool = _find(word) < 0
@@ -1327,14 +1335,18 @@ func _write_strength(called: String, strength: float) -> void:
 
 ## Writes an entry's own dials - the vignette's colour, the grade's table, the letterbox's depth -
 ## and pushes them at the screen. A dial the shader does not declare is kept anyway: a look saved by
-## a newer version of the pack should not lose what this one cannot draw.
+## a newer version of the pack should not lose what this one cannot draw. A dial set during a pulse is no longer the
+## pulse's to put back.
 func _write_params(called: String, dials: Dictionary) -> void:
 	var at: int = _find(called)
 	if at < 0 or dials.is_empty():
 		return
 	var held: Dictionary = _stack[at].params
+	var walk: StackWalk = _stack_walks.get(_stack[at].called, null)
 	for dial: Variant in dials:
 		held[str(dial)] = dials[dial]
+		if walk != null:
+			walk.dials.erase(str(dial))
 	_apply(at)
 
 ## Turns one entry on or off without forgetting how far up it was.
@@ -1361,7 +1373,7 @@ func _wear_vision(effect: String, vision: String, row_name: String) -> void:
 	if _find(effect) < 0:
 		add_post_effect(effect, effect, 1.0)
 	_write_params(effect, {VISION_DIAL: which})
-	_write_strength(effect, 1.0)
+	set_post_strength(effect, 1.0)
 
 ## A look's rows, whatever it was made of - the pack's own resource class, or anything else carrying
 ## a `rows` array of the same shape. Read through `get` so this pack never has to name that class.

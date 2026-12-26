@@ -649,7 +649,9 @@ shows a half-faded frame.
 - **Order decides the look.** Two entries in the other order are a different picture. Move Post
   Effect Before is how you say which, and the row reads as the sentence it is.
 - **A pulse gives back what it borrowed.** It is safe to fire from a rule that runs often, because it
-  leaves the stack exactly as it found it - unless you asked for zero seconds, which is a set.
+  leaves the stack exactly as it found it - unless you asked for zero seconds, which is a set. A row that
+  sets the strength of the same effect ends the pulse, and a dial a row sets in the middle of one stays set
+  when the effect was already on.
 - **A look is your file, not a preset.** Nothing here ships a named style. Build one live, save it,
   and it belongs to your project like any other resource. The only one that comes with the pack is
   the empty Clean.

@@ -34,6 +34,7 @@ func _run() -> void:
 	await _player_stopped()
 	await _dizzy_pulses()
 	await _pulses_give_back()
+	await _rows_during_a_pulse()
 	await _preview_ended()
 	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
 	quit(0)
@@ -394,6 +395,90 @@ func _pulses_give_back() -> void:
 		layer.pulse_post_effect(word, 0.6, 0.2)
 		await _frames(100)
 		_check("and over a look that is leaving with %s, it is gone" % word, _entry(layer, word), [])
+
+
+## A row that sets something during a pulse has the last word on it, and the pulse gives everything else back.
+func _rows_during_a_pulse() -> void:
+	var scene: Node = await _open_scene()
+	var layer: Node = scene.get_node("Fx")
+	var player: Node = _dizzy_player(scene, 0.3)
+	for word: String in ["vignette", "ghosting"]:
+		var look: Resource = (load("res://eventsheet_addons/screen_look_resource/screen_look_resource.gd") as GDScript).new()
+		var rows: Array[Dictionary] = [{"called": word, "effect": word, "strength": 0.8, "params": {"linger": 1.0}}]
+		look.set("rows", rows)
+		var clean: Resource = load("res://eventsheet_addons/screen_fx/clean.tres")
+		# Each row, then what is left when the effect was not there before, and when it was on at 0.25 with a linger of 0.7.
+		var cases: Array = [
+			["no row", func() -> void: pass, [], [0.25, {"linger": 0.7}, true]],
+			["Set Post Dial", func() -> void: layer.set_post_dial(word, "linger", 1.5), [], [0.25, {"linger": 1.5}, true]],
+			["Set Post Dial of another dial", func() -> void: layer.set_post_dial(word, "softness", 0.2), [], [0.25, {"linger": 0.7, "softness": 0.2}, true]],
+			["Set Post Strength", func() -> void: layer.set_post_strength(word, 0.5), [0.5, {}, true], [0.5, {"linger": 0.7}, true]],
+			["Add Post Effect", func() -> void: layer.add_post_effect(word, "", 0.5), [0.5, {}, true], [0.5, {"linger": 0.7}, true]],
+			["Fade Post Strength", func() -> void: layer.fade_post_strength(word, 0.9, 0.1), [0.9, {}, true], [0.9, {"linger": 0.7}, true]],
+			["Fade Post Strength and back", func() -> void: layer.fade_post_strength(word, 0.9, 0.1, 0.1), [], [0.25, {"linger": 0.7}, true]],
+			["Hold Post Effect", func() -> void: layer.hold_post_effect(word, 0.9, 0.1), [0.9, {}, true], [0.9, {"linger": 0.7}, true]],
+			["Disable Post Effect", func() -> void: layer.disable_post_effect(word), [], [0.25, {"linger": 0.7}, false]],
+			["Disable and Enable", _off_and_on.bind(layer, word), [], [0.25, {"linger": 0.7}, true]],
+			["Remove Post Effect", func() -> void: layer.remove_post_effect(word), [], []],
+			["Move Post Effect Before", func() -> void: layer.move_post_effect_before(word, "scanlines"), [], [0.25, {"linger": 0.7}, true]],
+			["Use Look", func() -> void: layer.use_look(look), [0.8, {"linger": 1.0}, true], [0.8, {"linger": 1.0}, true]],
+			["Blend To Look", func() -> void: layer.blend_to_look(look, 0.1), [0.8, {"linger": 1.0}, true], [0.8, {"linger": 1.0}, true]],
+			["Blend To a look without it", func() -> void: layer.blend_to_look(clean, 0.1), [], []],
+			["Clear Look", func() -> void: layer.clear_look(), [], []],
+		]
+		for case: Array in cases:
+			for on: bool in [false, true]:
+				for card: bool in ([false, true] if word == "ghosting" else [false]):
+					layer.clear_look()
+					layer.add_post_effect("scanlines", "", 0.1)
+					if on:
+						layer.add_post_effect(word, "", 0.25)
+						layer.set_post_dial(word, "linger", 0.7)
+					if card:
+						player.play(1.0)
+					else:
+						layer.pulse_post_effect(word, 0.6, 0.3)
+					await _frames(15)
+					(case[1] as Callable).call()
+					var after: Array = case[3] if on else case[2]
+					var what: String = "%s during a %s of %s that was %s" % [case[0], "Pulse card" if card else "pulse", word, "on" if on else "not there"]
+					await _frames(45)
+					_check(what, _entry(layer, word), after)
+					if card:
+						# Stop, after the row and long after the card.
+						player.stop()
+						_check("and Stop after %s" % what, _entry(layer, word), after)
+	for on: bool in [false, true]:
+		layer.clear_look()
+		if on:
+			layer.add_post_effect("ghosting", "", 0.25)
+		player.play(1.0)
+		await _frames(10)
+		layer.set_post_dial("ghosting", "linger", 1.5)
+		player.stop()
+		_check("Stop gives back all but the dial a row has set", _entry(layer, "ghosting"), [0.25, {"linger": 1.5}, true] if on else [])
+	for on: bool in [false, true]:
+		layer.clear_look()
+		if on:
+			layer.add_post_effect("vignette", "", 0.25)
+		layer.pulse_post_effect("vignette", 0.6, 0.3)
+		for again: int in range(2):
+			await _frames(10)
+			layer.fade_post_strength("vignette", 0.9, 0.1, 0.1)
+		await _frames(60)
+		_check("a pulse and two fades there and back, one over the other", _entry(layer, "vignette"), [0.25, {}, true] if on else [])
+	layer.clear_look()
+	layer.pulse_post_effect("see as", 0.5, 0.2)
+	await _frames(10)
+	layer.see_as("tritanopia")
+	await _frames(45)
+	_check("See As stays after a pulse of the same entry", _entry(layer, "see as"), [1.0, {"vision": 3}, true])
+	layer.clear_look()
+
+
+func _off_and_on(layer: Node, word: String) -> void:
+	layer.disable_post_effect(word)
+	layer.enable_post_effect(word)
 
 
 ## The buttons under a player's list. Whichever ends a preview, nothing moves afterwards and every value is as it was.

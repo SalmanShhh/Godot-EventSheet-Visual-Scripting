@@ -153,7 +153,7 @@ Pick the **Effect** on a Pulse card and it shows only the settings that effect t
 
 The other effects (vignette, film grain, scanlines, pixelate, colour grade, dither, fisheye, glitch, letterbox, bloom, saturate, desaturate) take an amount and a length. From code, `$JuicePlayer.post_effect_for("directional blur", 12.0, 0.25, 30.0)` plays one.
 
-When a Ghosting or Double Vision card is over, or Stop Juice, Restore Initial Values or Revert ends it, the screen has the strength and the settings it had before the card. A row that sets the strength of the same effect ends the card's pulse.
+When a Ghosting or Double Vision card is over, or Stop Juice, Restore Initial Values or Revert ends it, the screen has the strength and the settings it had before the card. A row that sets the strength of the same effect ends the card's pulse, and a setting a row changes meanwhile keeps the row's value if the effect was on before the card.
 
 **Five that the player plays itself, because they are neither a moment word nor a wait (a sound, a value walked, a word said, another player played):**
 
