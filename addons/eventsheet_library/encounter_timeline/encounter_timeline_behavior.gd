@@ -35,7 +35,7 @@ signal on_encounter_finished
 @export var auto_start: bool = false
 
 ## One beat of the plan: when it plays and what it spawns.
-class Beat extends RefCounted:
+class EncounterBeat extends RefCounted:
 	## Seconds after the start at which it plays.
 	var at: float = 0.0
 	## The scene it spawns, as a path; empty spawns nothing.
@@ -52,8 +52,8 @@ class Beat extends RefCounted:
 		return {"at": at, "scene": scene, "count": count, "group": group, "note": note}
 
 	# A beat read back from a saved state; a missing key reads as the field's default.
-	static func from_dict(data: Dictionary) -> Beat:
-		var beat: Beat = Beat.new()
+	static func from_dict(data: Dictionary) -> EncounterBeat:
+		var beat: EncounterBeat = EncounterBeat.new()
 		beat.at = float(data.get("at", 0.0))
 		beat.scene = str(data.get("scene", ""))
 		beat.count = int(data.get("count", 1))
@@ -64,7 +64,7 @@ class Beat extends RefCounted:
 # The loaded plan, kept sorted by time, one beat each.
 # _next is the index of the beat that has not played yet, so the clock never re-reads the past.
 ## The spawn rows of the loaded encounter, in time order.
-var _entries: Array[Beat] = []
+var _entries: Array[EncounterBeat] = []
 ## Seconds since the encounter started.
 var _clock: float = 0.0
 ## Index of the next row waiting to fire.
@@ -148,7 +148,7 @@ func load_encounter(resource: Resource) -> void:
 	var raw_name: Variant = resource.get("encounter_name")
 	_encounter_name = str(raw_name) if raw_name != null else ""
 	for row: Dictionary in _rows(resource, "waves", "entries"):
-		var beat: Beat = Beat.new()
+		var beat: EncounterBeat = EncounterBeat.new()
 		beat.at = maxf(_num(_cell(row, "at_seconds", 0.0)), 0.0)
 		beat.scene = str(_cell(row, "scene_path", ""))
 		beat.count = maxi(int(_num(_cell(row, "count", 1))), 0)
@@ -162,7 +162,7 @@ func load_encounter(resource: Resource) -> void:
 # @ace_display_template("Add beat at [b]{at_seconds}[/b]s: [b]{count}[/b] x [b]{scene_path}[/b] into [b]{group_name}[/b]")
 # @ace_codegen_template("$EncounterTimelineBehavior.add_entry({at_seconds}, {scene_path}, {count}, {group_name}, {note})")
 func add_entry(at_seconds: float, scene_path: String, count: int, group_name: String, note: String) -> void:
-	var beat: Beat = Beat.new()
+	var beat: EncounterBeat = EncounterBeat.new()
 	beat.at = maxf(at_seconds, 0.0)
 	beat.scene = scene_path
 	beat.count = maxi(count, 0)
@@ -299,7 +299,7 @@ func entry_count() -> int:
 # @ace_codegen_template("$EncounterTimelineBehavior.planned_spawns()")
 func planned_spawns() -> int:
 	var total: int = 0
-	for entry: Beat in _entries:
+	for entry: EncounterBeat in _entries:
 		total += int(entry.count)
 	return total
 
@@ -316,7 +316,7 @@ func spawned_count() -> int:
 # @ace_codegen_template("$EncounterTimelineBehavior.spawns_between({from_seconds}, {to_seconds})")
 func spawns_between(from_seconds: float, to_seconds: float) -> int:
 	var total: int = 0
-	for entry: Beat in _entries:
+	for entry: EncounterBeat in _entries:
 		var at: float = float(entry.at)
 		if at >= from_seconds and at < to_seconds:
 			total += int(entry.count)
@@ -367,7 +367,7 @@ func encounter_report() -> String:
 	lines.append("Beats: %d   Planned spawns: %d   Length: %s s" % [_entries.size(), planned_spawns(), String.num(duration(), 2)])
 	lines.append("")
 	lines.append("  at (s) | count | scene | group | note")
-	for entry: Beat in _entries:
+	for entry: EncounterBeat in _entries:
 		lines.append("  %s | %d | %s | %s | %s" % [
 			String.num(float(entry.at), 2),
 			int(entry.count),
@@ -410,7 +410,7 @@ func advance(delta: float) -> void:
 		set_process(false)
 		on_encounter_finished.emit()
 
-func _spawn_entry(entry: Beat) -> void:
+func _spawn_entry(entry: EncounterBeat) -> void:
 	# Plays one beat: count copies, each added to the beat's group (persistent, so the group survives
 	# being packed into a scene) and announced individually. A beat with no scene still fires nothing
 	# per node - use its note and On Encounter Finished, or give it a scene.
@@ -428,13 +428,13 @@ func _spawn_entry(entry: Beat) -> void:
 		_last_group = group_name
 		on_entry_spawned.emit(node, group_name)
 
-func _insert_sorted(entry: Beat) -> int:
+func _insert_sorted(entry: EncounterBeat) -> int:
 	# Inserts a beat in time order without a sort callable, so the plan is always ordered and
 	# equal times keep the order they were written in. Returns where it landed, which is what lets
 	# a beat added mid-encounter re-seat the cursor correctly.
 	var at: int = _entries.size()
 	var index: int = 0
-	for existing: Beat in _entries:
+	for existing: EncounterBeat in _entries:
 		if float(existing.at) > float(entry.at):
 			at = index
 			break
@@ -481,7 +481,7 @@ func _problems() -> PackedStringArray:
 	# prints these verbatim instead of quietly rounding them away.
 	var out: PackedStringArray = PackedStringArray()
 	var index: int = 0
-	for entry: Beat in _entries:
+	for entry: EncounterBeat in _entries:
 		var where: String = "beat %d at %ss" % [index + 1, String.num(float(entry.at), 2)]
 		var scene_path: String = str(entry.scene)
 		if scene_path.is_empty():
@@ -502,7 +502,7 @@ func _entries_as_dicts() -> Array:
 	# spawned nodes are NOT saved here (they are the scene's, not the timeline's).
 	# The plan as the plain records a save holds.
 	var records: Array = []
-	for beat: Beat in _entries:
+	for beat: EncounterBeat in _entries:
 		records.append(beat.to_dict())
 	return records
 
@@ -525,7 +525,7 @@ func load_state(state: Dictionary) -> void:
 	_entries.clear()
 	for saved: Variant in state.get("entries", []) as Array:
 		if saved is Dictionary:
-			_entries.append(Beat.from_dict(saved as Dictionary))
+			_entries.append(EncounterBeat.from_dict(saved as Dictionary))
 	_encounter_name = str(state.get("encounter_name", ""))
 	_clock = float(state.get("clock", 0.0))
 	_next = int(state.get("next", 0))

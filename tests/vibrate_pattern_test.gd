@@ -103,7 +103,7 @@ class Rumbler extends PLAYER_SCRIPT:
 ## pattern is the same function the card's Repeat reaches, handed a stopwatch the test ticks itself.
 static func _pulse_times(times: int, every: float, cancel_after: float = -1.0) -> Array:
 	var player: Node = PLAYER_SCRIPT.new()
-	var watch: Object = MOMENTS.Stopwatch.new(null, false)
+	var watch: Object = MOMENTS.JuiceStopwatch.new(null, false)
 	var found: Array = []
 	(player.get("_pattern_runs") as Array).append(7)
 	player.call("_pulse_rest", times, every, 7, watch, func() -> void: found.append(snappedf(watch.elapsed, 0.0001)))

@@ -268,7 +268,9 @@ static func _spec(kind: String, field: Dictionary, defaults: Dictionary) -> Dict
 			for pair: String in drawer.trim_prefix("options:").split(","):
 				words.append(pair.get_slice("=", 0))
 				members.append(_member_of(pair.get_slice("=", 1) if pair.contains("=") else pair.get_slice("=", 0), members))
-			var enum_name: String = key.capitalize().replace(" ", "")
+			# Named after the card (JuiceTweenPropertyEase): Godot reads a type as a game's autoload before it looks for the
+			# enum of the script, so an enum called plain Ease would stop the card from loading beside an autoload called Ease.
+			var enum_name: String = class_of(kind).trim_suffix("Card") + key.capitalize().replace(" ", "")
 			var header: PackedStringArray = PackedStringArray(["## The choices of %s." % key.replace("_", " "), "enum %s { %s }" % [enum_name, ", ".join(members)],
 				"const _%s_WORDS: PackedStringArray = [%s]" % [key.to_upper(), ", ".join(_quoted(words))], ""])
 			out["header"] = header

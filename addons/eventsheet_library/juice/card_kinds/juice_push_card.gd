@@ -6,7 +6,7 @@ extends JuiceCard
 ## Gives a body a shove when the list reaches this card. A RigidBody takes it as an impulse; a CharacterBody has it added to its velocity once and carries on moving itself, so a script that sets its velocity every frame will overwrite it.
 
 ## The choices of direction.
-enum Direction { AWAY_FROM_A_NODE, THE_WAY_IT_IS_MOVING, A_FIXED_DIRECTION }
+enum JuicePushDirection { AWAY_FROM_A_NODE, THE_WAY_IT_IS_MOVING, A_FIXED_DIRECTION }
 const _DIRECTION_WORDS: PackedStringArray = ["away", "along", "fixed"]
 
 ## The words this card keeps in a list saved as plain steps, besides its name and its timing.
@@ -20,7 +20,7 @@ const ABSENT: Dictionary = {"body": "", "direction": "away", "from": "", "x": 0.
 		body = value
 		emit_changed()
 ## Away from a node, the way it is already moving, or a fixed direction.
-@export var direction: Direction = Direction.AWAY_FROM_A_NODE:
+@export var direction: JuicePushDirection = JuicePushDirection.AWAY_FROM_A_NODE:
 	set(value):
 		direction = value
 		emit_changed()
@@ -63,7 +63,7 @@ const ABSENT: Dictionary = {"body": "", "direction": "away", "from": "", "x": 0.
 static func from_step(step: Dictionary) -> JuicePushCard:
 	var card: JuicePushCard = JuicePushCard.new()
 	card.body = NodePath(str(step.get("body", "")))
-	card.direction = maxi(_DIRECTION_WORDS.find(str(step.get("direction", "away"))), 0) as Direction
+	card.direction = maxi(_DIRECTION_WORDS.find(str(step.get("direction", "away"))), 0) as JuicePushDirection
 	card.from = NodePath(str(step.get("from", "")))
 	card.x = float(step.get("x", 0.0))
 	card.y = float(step.get("y", -1.0))

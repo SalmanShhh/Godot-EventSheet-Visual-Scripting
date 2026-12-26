@@ -77,9 +77,9 @@ func _find_method_anywhere(method_id: String) -> HTNMethod:
 		if found != null:
 			return found
 	return null
-## The comparison words of a condition, in the order of UHTNCondition.Comparison; they are the words the older grids used.
+## The comparison words of a condition, in the order of UHTNCondition.UHTNComparison; they are the words the older grids used.
 const _COMPARISONS: PackedStringArray = ["==", "!=", "<", "<=", ">", ">="]
-## The curve words of a scorer input, in the order of UHTNScorerInput.Shape; they are the words the older grids used.
+## The curve words of a scorer input, in the order of UHTNScorerInput.UHTNCurveShape; they are the words the older grids used.
 const _CURVES: PackedStringArray = ["linear", "inverse", "quadratic", "inverse_quadratic", "logistic", "threshold", "bell"]
 
 # @ace_action

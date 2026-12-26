@@ -86,7 +86,7 @@ enum Directions {
 }
 
 ## Per-tick movement lock (8Direction style).
-@export var directions: Directions = Directions.FREE
+@export var directions: DragDropBehavior.Directions = Directions.FREE
 ## Where the pointer is holding the host, in world pixels.
 var drag_point: Vector2 = Vector2.ZERO
 ## Where the pointer held the host on the previous frame.
@@ -224,7 +224,7 @@ func set_follow_speed(speed: float) -> void:
 # @ace_description("Direction lock: 0 free, 1 up/down, 2 left/right, 3 four-dir, 4 eight-dir.")
 # @ace_codegen_template("$DragDropBehavior.set_directions({dirs})")
 func set_directions(dirs: int) -> void:
-	directions = clampi(dirs, 0, 4) as Directions
+	directions = clampi(dirs, 0, 4) as DragDropBehavior.Directions
 
 # @ace_action
 # @ace_name("Set Break Distance")

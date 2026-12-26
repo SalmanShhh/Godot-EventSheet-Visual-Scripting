@@ -63,7 +63,7 @@ static func build() -> bool:
 		"}",
 		"",
 		"## Per-tick movement lock (8Direction style).",
-		"@export var directions: Directions = Directions.FREE",
+		"@export var directions: DragDropBehavior.Directions = Directions.FREE",
 		"## Where the pointer is holding the host, in world pixels.",
 		"var drag_point: Vector2 = Vector2.ZERO",
 		"## Where the pointer held the host on the previous frame.",
@@ -403,7 +403,7 @@ static func build() -> bool:
 	Lib.append_function(sheet, "set_directions", "Set Directions", "Drag & Drop",
 		"Direction lock: 0 free, 1 up/down, 2 left/right, 3 four-dir, 4 eight-dir.",
 		[["dirs", "int"]], "\n".join(PackedStringArray([
-		"directions = clampi(dirs, 0, 4) as Directions"
+		"directions = clampi(dirs, 0, 4) as DragDropBehavior.Directions"
 	])))
 
 	Lib.append_function(sheet, "set_break_distance", "Set Break Distance", "Drag & Drop",

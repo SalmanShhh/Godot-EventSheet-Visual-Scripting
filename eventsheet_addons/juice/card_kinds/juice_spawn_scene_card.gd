@@ -6,7 +6,7 @@ extends JuiceCard
 ## Adds a copy of a scene to the running game, at this object or at a node: a damage number, a decal, a dust puff. It takes the copy from the object pool when that scene has one.
 
 ## The choices of at.
-enum At { THIS_OBJECT, A_NODE }
+enum JuiceSpawnSceneAt { THIS_OBJECT, A_NODE }
 const _AT_WORDS: PackedStringArray = ["here", "node"]
 
 ## The words this card keeps in a list saved as plain steps, besides its name and its timing.
@@ -20,7 +20,7 @@ const ABSENT: Dictionary = {"scene": "", "at": "here", "node": ""}
 		scene = value
 		emit_changed()
 ## Where the scene appears: at this object, or at a node you pick.
-@export var at: At = At.THIS_OBJECT:
+@export var at: JuiceSpawnSceneAt = JuiceSpawnSceneAt.THIS_OBJECT:
 	set(value):
 		at = value
 		emit_changed()
@@ -38,7 +38,7 @@ const ABSENT: Dictionary = {"scene": "", "at": "here", "node": ""}
 static func from_step(step: Dictionary) -> JuiceSpawnSceneCard:
 	var card: JuiceSpawnSceneCard = JuiceSpawnSceneCard.new()
 	card.scene = (step.get("scene") as PackedScene) if step.get("scene") is PackedScene else (load(str(step.get("scene", ""))) as PackedScene if ResourceLoader.exists(str(step.get("scene", ""))) else null)
-	card.at = maxi(_AT_WORDS.find(str(step.get("at", "here"))), 0) as At
+	card.at = maxi(_AT_WORDS.find(str(step.get("at", "here"))), 0) as JuiceSpawnSceneAt
 	card.node = NodePath(str(step.get("node", "")))
 	if step.has("amount"):
 		card.unread["amount"] = step["amount"]

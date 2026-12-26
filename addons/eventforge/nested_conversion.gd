@@ -29,15 +29,15 @@ const SHAPES: Dictionary = {
 		"older": ["tasks", "methods", "conditions", "scorer_inputs"]},
 }
 
-## The rule kinds in the order of StoryletRule.Kind, as the older op word.
+## The rule kinds in the order of StoryletRule.StoryletRuleKind, as the older op word.
 const RULE_WORDS: PackedStringArray = ["gte", "gt", "lte", "lt", "eq", "neq", "chance", "recent", "not_recent"]
 ## The same, for an op written as its symbol.
 const RULE_SYMBOLS: Dictionary = {">=": 0, ">": 1, "<=": 2, "<": 3, "=": 4, "!=": 5}
-## The change kinds in the order of StoryletChange.Kind.
+## The change kinds in the order of StoryletChange.StoryletChangeKind.
 const CHANGE_WORDS: PackedStringArray = ["set", "inc", "dec", "toggle", "delete"]
-## The comparisons in the order of UHTNCondition.Comparison.
+## The comparisons in the order of UHTNCondition.UHTNComparison.
 const COMPARISONS: PackedStringArray = ["==", "!=", "<", "<=", ">", ">="]
-## The curve names in the order of UHTNScorerInput.Shape.
+## The curve names in the order of UHTNScorerInput.UHTNCurveShape.
 const CURVES: PackedStringArray = ["linear", "inverse", "quadratic", "inverse_quadratic", "logistic", "threshold", "bell"]
 
 const STORYLET_KEYS: PackedStringArray = ["id", "title", "body", "weight", "cooldown", "max_plays"]

@@ -69,7 +69,7 @@ class StoryChoice extends RefCounted:
 	var effects: Array[StoryEffect] = []
 
 ## One storylet: its text, how it is weighed and limited, its rules, its choices and its effects.
-class Storylet extends RefCounted:
+class StoryletRecord extends RefCounted:
 	## The title the game shows.
 	var title: String = ""
 	## The body text the game shows.
@@ -112,15 +112,15 @@ var _chosen: String = ""
 var _clock: float = 0.0
 ## True when picks use the shared random generator instead of the weaver's own.
 var _use_shared: bool = false
-func _story(id: String) -> Storylet:
+func _story(id: String) -> StoryletRecord:
 	if not _lib.has(id):
-		_lib[id] = Storylet.new()
+		_lib[id] = StoryletRecord.new()
 	return _lib[id]
 # The draft choice with this id on a storylet, or null. READ-ONLY: it must not create the
 # storylet (a missing id simply yields no choice), so the loader and the forecast expressions never
 # conjure a phantom storylet from an unknown reference - unlike _story(), which auto-vivifies.
 func _choice(id: String, choice_id: String) -> StoryChoice:
-	var story: Storylet = _lib.get(id, null) as Storylet
+	var story: StoryletRecord = _lib.get(id, null) as StoryletRecord
 	if story == null:
 		return null
 	for c: StoryChoice in story.choices:
@@ -136,9 +136,9 @@ func _active_choices() -> Array[StoryChoice]:
 		if _choice_ok(c, _active):
 			out.append(c)
 	return out
-## The op words of a rule, in the order of StoryletRule.Kind; they are the words the older grids used, so one loader reads both forms.
+## The op words of a rule, in the order of StoryletRule.StoryletRuleKind; they are the words the older grids used, so one loader reads both forms.
 const _RULE_WORDS: PackedStringArray = ["gte", "gt", "lte", "lt", "eq", "neq", "chance", "recent", "not_recent"]
-## The op words of a change, in the order of StoryletChange.Kind.
+## The op words of a change, in the order of StoryletChange.StoryletChangeKind.
 const _CHANGE_WORDS: PackedStringArray = ["set", "inc", "dec", "toggle", "delete"]
 # Turns one Requirements-grid row into a requirement the eligibility check understands -
 # a comparison (optionally key-vs-key), a chance gate, or a recency gate.
@@ -177,7 +177,7 @@ func _process(delta: float) -> void:
 # @ace_display_template("Define storylet [b]{id}[/b] titled [b]{title}[/b]")
 # @ace_codegen_template("Storylets.define_storylet({id}, {title}, {body})")
 func define_storylet(id: String, title: String, body: String) -> void:
-	_lib[id] = Storylet.new()
+	_lib[id] = StoryletRecord.new()
 	_lib[id].title = title
 	_lib[id].body = body
 
@@ -469,7 +469,7 @@ func has_been_played(id: String) -> bool:
 # @ace_description("Whether a storylet is still cooling down.")
 # @ace_codegen_template("Storylets.is_on_cooldown({id})")
 func is_on_cooldown(id: String) -> bool:
-	var s: Storylet = _lib.get(id, null) as Storylet
+	var s: StoryletRecord = _lib.get(id, null) as StoryletRecord
 	return s != null and s.cooldown > 0.0 and _last_played.has(id) and _clock - _last_played[id] < s.cooldown
 
 # @ace_condition
@@ -584,7 +584,7 @@ func chosen_id() -> String:
 # @ace_description("A readable preview of the quality changes a storylet applies when drawn, e.g. "gold -10, gate_open = 1". Never changes anything - put it on a button.")
 # @ace_codegen_template("Storylets.forecast_storylet_effects({id})")
 func forecast_storylet_effects(id: String) -> String:
-	return _forecast((_lib[id] as Storylet).effects) if _lib.has(id) else ""
+	return _forecast((_lib[id] as StoryletRecord).effects) if _lib.has(id) else ""
 
 # @ace_expression
 # @ace_name("Forecast Choice Effects")
@@ -629,7 +629,7 @@ func play_count(id: String) -> int:
 # @ace_description("Seconds left on a storylet's cooldown (0 if ready).")
 # @ace_codegen_template("Storylets.cooldown_remaining({id})")
 func cooldown_remaining(id: String) -> float:
-	var s: Storylet = _lib.get(id, null) as Storylet
+	var s: StoryletRecord = _lib.get(id, null) as StoryletRecord
 	if s == null or s.cooldown <= 0.0 or not _last_played.has(id):
 		return 0.0
 	return maxf(s.cooldown - (_clock - _last_played[id]), 0.0)
@@ -705,7 +705,7 @@ func _req_ok(req: StoryRequirement, id: String) -> bool:
 
 func _eligible(id: String) -> bool:
 	# Whether a storylet passes ALL requirements, its play limit, and its cooldown right now.
-	var s: Storylet = _lib[id]
+	var s: StoryletRecord = _lib[id]
 	if s.max_plays >= 0.0 and _plays.get(id, 0) >= int(s.max_plays):
 		return false
 	if s.cooldown > 0.0 and _last_played.has(id) and _clock - _last_played[id] < s.cooldown:
@@ -893,7 +893,7 @@ func _validate_book(source: Variant) -> PackedStringArray:
 	for live_id: String in _lib:
 		known[live_id] = true
 		var live_choices: Dictionary = {}
-		for c: StoryChoice in (_lib[live_id] as Storylet).choices:
+		for c: StoryChoice in (_lib[live_id] as StoryletRecord).choices:
 			live_choices[c.id] = true
 		choices[live_id] = live_choices
 	var book_ids: Dictionary = {}
@@ -1016,7 +1016,7 @@ func _activate(id: String) -> void:
 	_plays[id] = _plays.get(id, 0) + 1
 	_last_played[id] = _clock
 	_selection_order.append(id)
-	for eff: StoryEffect in (_lib[id] as Storylet).effects:
+	for eff: StoryEffect in (_lib[id] as StoryletRecord).effects:
 		_apply_effect(eff)
 	_active = id
 	on_storylet_drawn.emit()

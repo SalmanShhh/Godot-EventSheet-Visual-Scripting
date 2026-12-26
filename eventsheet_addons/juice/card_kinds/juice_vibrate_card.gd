@@ -6,7 +6,7 @@ extends JuiceCard
 ## Rumbles a controller, the weak motor and the strong one, and buzzes a phone, for a time. Does nothing on the web. Scaled by the strength of the play. For a pulse pattern, open the card's Timing foldout and set Repeat and Every: it buzzes that many times, one start every so many seconds. Stop ends the pattern and quiets the motors.
 
 ## The choices of controller.
-enum Controller { EVERY_CONTROLLER, THE_ONE_USED_LAST, CONTROLLER_1, CONTROLLER_2, CONTROLLER_3, CONTROLLER_4 }
+enum JuiceVibrateController { EVERY_CONTROLLER, THE_ONE_USED_LAST, CONTROLLER_1, CONTROLLER_2, CONTROLLER_3, CONTROLLER_4 }
 const _CONTROLLER_WORDS: PackedStringArray = ["all", "last", "0", "1", "2", "3"]
 
 ## The words this card keeps in a list saved as plain steps, besides its name and its timing.
@@ -15,7 +15,7 @@ const KEYS: PackedStringArray = ["controller", "weak", "strong", "seconds"]
 const ABSENT: Dictionary = {"controller": "all", "weak": 0.5, "strong": 0.5, "seconds": 0.0}
 
 ## Which controller buzzes: every one, the one used last, or one by number.
-@export var controller: Controller = Controller.EVERY_CONTROLLER:
+@export var controller: JuiceVibrateController = JuiceVibrateController.EVERY_CONTROLLER:
 	set(value):
 		controller = value
 		emit_changed()
@@ -42,7 +42,7 @@ const ABSENT: Dictionary = {"controller": "all", "weak": 0.5, "strong": 0.5, "se
 ## The card a plain step stands for. A word the step leaves out is given what it plays as, not what a new card starts with.
 static func from_step(step: Dictionary) -> JuiceVibrateCard:
 	var card: JuiceVibrateCard = JuiceVibrateCard.new()
-	card.controller = maxi(_CONTROLLER_WORDS.find(str(step.get("controller", "all"))), 0) as Controller
+	card.controller = maxi(_CONTROLLER_WORDS.find(str(step.get("controller", "all"))), 0) as JuiceVibrateController
 	card.weak = float(step.get("weak", 0.5))
 	card.strong = float(step.get("strong", 0.5))
 	card.seconds = float(step.get("seconds", 0.0))

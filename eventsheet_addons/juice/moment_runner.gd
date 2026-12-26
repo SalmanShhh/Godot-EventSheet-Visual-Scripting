@@ -98,7 +98,7 @@ static func hold(host: Node, longest: float, delay: float, clock: String = CLOCK
 	return wait(host, maxf(longest, 0.0) + maxf(delay, 0.0), clock)
 ## The one wait the three words go through. A zero wait is still a wait of one frame, which is what
 ## makes a Hold a beat rather than a no-op. A longer wait is measured from the moment it was asked for
-## (see Stopwatch), so a slow frame that happened BEFORE the ask can never shorten it.
+## (see JuiceStopwatch), so a slow frame that happened BEFORE the ask can never shorten it.
 static func wait(host: Node, seconds: float, clock: String = CLOCK_GAME) -> Signal:
 	var tree: SceneTree = _tree(host)
 	if tree == null:
@@ -106,17 +106,17 @@ static func wait(host: Node, seconds: float, clock: String = CLOCK_GAME) -> Sign
 		return Signal()
 	if seconds <= 0.0:
 		return tree.create_timer(0.0, true, false, clock == CLOCK_REAL).timeout
-	return Stopwatch.new(tree, clock == CLOCK_REAL).until(seconds)
+	return JuiceStopwatch.new(tree, clock == CLOCK_REAL).until(seconds)
 ## A clock that starts the moment it is made, for a run of waits that must all be measured from ONE start:
 ## the passes of a repeating card, each one `every` seconds after the first with no drift. The game clock
 ## follows the time scale and the real clock does not; neither stops while the tree is paused. A scene
 ## tree's own timer is credited the whole length of the frame it is made in, so after a slow frame (a first
 ## play loading what it needs) it fires early by that much. This one counts the time since it was made, so
 ## it cannot. It looks once a frame, and only while a wait is open.
-static func stopwatch(host: Node, clock: String = CLOCK_GAME) -> Stopwatch:
-	return Stopwatch.new(_tree(host), clock == CLOCK_REAL)
+static func stopwatch(host: Node, clock: String = CLOCK_GAME) -> JuiceStopwatch:
+	return JuiceStopwatch.new(_tree(host), clock == CLOCK_REAL)
 ## The counting behind stopwatch(). `tick` is the whole of it, so a test can drive it with chosen frame lengths.
-class Stopwatch:
+class JuiceStopwatch:
 	extends RefCounted
 	## How early, in seconds, a frame may land and still count as reaching the time: the clock reads a few
 	## thousandths either side, and a pass that falls on a frame should not wait for the next one.

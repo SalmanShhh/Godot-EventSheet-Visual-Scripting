@@ -6,7 +6,7 @@ extends JuiceCard
 ## Takes a body or an area off a collision layer, or stops it seeing one, for a time: a ghost that walks through walls, a platform you drop through. It is changed at the safe moment, so it is fine to play from a collision.
 
 ## The choices of part.
-enum Part { WHAT_IT_SEES_MASK, WHAT_IT_IS_ON_LAYER }
+enum JuiceCollisionLayerForPart { WHAT_IT_SEES_MASK, WHAT_IT_IS_ON_LAYER }
 const _PART_WORDS: PackedStringArray = ["mask", "layer"]
 
 ## The words this card keeps in a list saved as plain steps, besides its name and its timing.
@@ -20,7 +20,7 @@ const ABSENT: Dictionary = {"node": "", "part": "mask", "layer": 1, "on": false,
 		node = value
 		emit_changed()
 ## Change what it sees (its mask) or what it is on (its layer).
-@export var part: Part = Part.WHAT_IT_SEES_MASK:
+@export var part: JuiceCollisionLayerForPart = JuiceCollisionLayerForPart.WHAT_IT_SEES_MASK:
 	set(value):
 		part = value
 		emit_changed()
@@ -48,7 +48,7 @@ const ABSENT: Dictionary = {"node": "", "part": "mask", "layer": 1, "on": false,
 static func from_step(step: Dictionary) -> JuiceCollisionLayerForCard:
 	var card: JuiceCollisionLayerForCard = JuiceCollisionLayerForCard.new()
 	card.node = NodePath(str(step.get("node", "")))
-	card.part = maxi(_PART_WORDS.find(str(step.get("part", "mask"))), 0) as Part
+	card.part = maxi(_PART_WORDS.find(str(step.get("part", "mask"))), 0) as JuiceCollisionLayerForPart
 	card.layer = int(step.get("layer", 1))
 	card.on = bool(step.get("on", false))
 	card.seconds = float(step.get("seconds", 0.0))

@@ -123,7 +123,7 @@ const STATE_VERSION: int = 1
 # One walker: where it is, where it is pointing, what it stamps, and how much of its budget is
 # left. A walker is registered by Add Walker and does nothing at all until a Run or Step action
 # asks it to move, which is why registering fifty of them costs nothing.
-class Walker extends RefCounted:
+class DrunkenWalker extends RefCounted:
 	var id: String = ""
 	var start_x: int = 0
 	var start_y: int = 0
@@ -211,7 +211,7 @@ class Walker extends RefCounted:
 			index += 2
 
 ## One marked cell: where it is and the tag it was placed under.
-class Mark extends RefCounted:
+class WalkerMark extends RefCounted:
 	## Column of the marked cell.
 	var x: int = 0
 	## Row of the marked cell.
@@ -224,8 +224,8 @@ class Mark extends RefCounted:
 		return {"x": x, "y": y, "tag": tag}
 
 	# A mark read back from a saved state; a missing key reads as 0 or empty.
-	static func from_dict(data: Dictionary) -> Mark:
-		var mark: Mark = Mark.new()
+	static func from_dict(data: Dictionary) -> WalkerMark:
+		var mark: WalkerMark = WalkerMark.new()
 		mark.x = int(data.get("x", 0))
 		mark.y = int(data.get("y", 0))
 		mark.tag = str(data.get("tag", ""))
@@ -248,7 +248,7 @@ var _walkers: Dictionary = {}
 var _order: Array[String] = []
 
 ## Marked cells in placement order.
-var _marks: Array[Mark] = []
+var _marks: Array[WalkerMark] = []
 
 # The one seeded stream everything draws from, and the seed string it was last set with.
 ## Random source for every walker's choices, seeded from the seed text.
@@ -312,7 +312,7 @@ func _heading_step(heading: float) -> Vector2i:
 ## heading is within Max Turn of where the walker is already pointing. This is the difference
 ## between a scribble and a path, and it is why two directions with a small max turn draw a
 ## straight line - the other heading is 180 degrees away and simply out of reach.
-func _reachable(walker: Walker, from_heading: float) -> Array[int]:
+func _reachable(walker: DrunkenWalker, from_heading: float) -> Array[int]:
 	var found: Array[int] = []
 	for index: int in maxi(1, walker.directions):
 		var gap: float = fmod(absf(_heading_of(walker, index) - fposmod(from_heading, 360.0)), 360.0)
@@ -324,7 +324,7 @@ func _reachable(walker: Walker, from_heading: float) -> Array[int]:
 # @ace_hidden
 ## Every member of the walker's direction set, by index. The pool the border re-roll widens to
 ## when Max Turn has left it nothing in bounds to pick.
-func _all_headings(walker: Walker) -> Array[int]:
+func _all_headings(walker: DrunkenWalker) -> Array[int]:
 	var found: Array[int] = []
 	for index: int in maxi(1, walker.directions):
 		found.append(index)
@@ -332,7 +332,7 @@ func _all_headings(walker: Walker) -> Array[int]:
 # @ace_hidden
 ## Those of `choices` whose step would land inside the grid. Kept apart from the border re-roll
 ## so the narrowed pool and the widened one are filtered by one rule rather than two.
-func _in_bounds(walker: Walker, choices: Array[int]) -> Array[int]:
+func _in_bounds(walker: DrunkenWalker, choices: Array[int]) -> Array[int]:
 	var legal: Array[int] = []
 	for index: int in choices:
 		var candidate: Vector2i = _heading_step(_heading_of(walker, index))
@@ -353,13 +353,13 @@ func _weights_from_text(text: String) -> Array[float]:
 # @ace_hidden
 ## A weights list from a JSON array, under the same rules as the text spelling.
 func _weights_from_array(values: Array) -> Array[float]:
-	return Walker.weights_from_array(values)
+	return DrunkenWalker.weights_from_array(values)
 # @ace_hidden
 ## Registers a walker under an id, keeping its place in the run order when the id is already
 ## taken - because the run order is part of the seed, and replacing a walker must not reshuffle
 ## the map. Returns the walker so the caller can fill in the rest of the definition.
-func _register(id: String) -> Walker:
-	var walker: Walker = Walker.new()
+func _register(id: String) -> DrunkenWalker:
+	var walker: DrunkenWalker = DrunkenWalker.new()
 	walker.id = id
 	if not _walkers.has(id):
 		_order.append(id)
@@ -370,9 +370,9 @@ var _said_missing: Dictionary = {}
 # @ace_hidden
 ## The registered walker, or null. Every action that names a walker goes through this one door, and a
 ## name nothing answers to says so once - in every run, not only in debug mode - naming the row.
-func _walker(id: String, action: String = "") -> Walker:
+func _walker(id: String, action: String = "") -> DrunkenWalker:
 	if _walkers.has(id):
-		return _walkers[id] as Walker
+		return _walkers[id] as DrunkenWalker
 	_say_missing(action, "walker", id, _walkers.keys(), "register it with Add Walker first, or check the spelling")
 	return null
 
@@ -504,7 +504,7 @@ func inject_random(value: float) -> void:
 # @ace_codegen_template("DrunkenWalkers.add_walker({id}, {start_x}, {start_y}, {steps}, {directions}, {max_turn}, {tag}, {carve_value})")
 func add_walker(id: String, start_x: int, start_y: int, steps: int, directions: int, max_turn: float, tag: String, carve_value: int) -> void:
 	_ensure_started()
-	var walker: Walker = _register(id)
+	var walker: DrunkenWalker = _register(id)
 	walker.start_x = start_x
 	walker.start_y = start_y
 	walker.x = start_x
@@ -530,7 +530,7 @@ func add_walker_from_preset(preset: String, id: String, start_x: int, start_y: i
 		_say_once("preset:" + recipe_name, "Add Walker From Preset did nothing, because \"%s\" is not a shape recipe - use cave, corridors, river, ore vein, lightning or blob." % preset)
 		return
 	var recipe: Dictionary = PRESETS[recipe_name] as Dictionary
-	var walker: Walker = _register(id)
+	var walker: DrunkenWalker = _register(id)
 	walker.start_x = start_x
 	walker.start_y = start_y
 	walker.x = start_x
@@ -563,7 +563,7 @@ func define_walker(definition: String) -> void:
 		if debug_mode:
 			push_warning("Drunken Walkers: a walker definition with no id was skipped: %s" % definition)
 		return
-	var walker: Walker = _register(id)
+	var walker: DrunkenWalker = _register(id)
 	walker.start_x = int(_field(data, "startX", "start_x", 0))
 	walker.start_y = int(_field(data, "startY", "start_y", 0))
 	walker.steps = maxi(0, int(_field(data, "steps", "steps", 400)))
@@ -589,7 +589,7 @@ func define_walker(definition: String) -> void:
 # @ace_display_template("walker [b]{id}[/b] carves [b]{value}[/b] from now on")
 # @ace_codegen_template("DrunkenWalkers.set_walker_carve_value({id}, {value})")
 func set_walker_carve_value(id: String, value: int) -> void:
-	var walker: Walker = _walker(id, "Set Walker Carve Value")
+	var walker: DrunkenWalker = _walker(id, "Set Walker Carve Value")
 	if walker != null:
 		# Applies from the walker's next step, so anything already carved keeps its old value.
 		# That is the point: change it mid-walk and one walker lays down two materials.
@@ -601,7 +601,7 @@ func set_walker_carve_value(id: String, value: int) -> void:
 # @ace_display_template("give walker [b]{id}[/b] [b]{steps}[/b] steps left")
 # @ace_codegen_template("DrunkenWalkers.set_walker_steps({id}, {steps})")
 func set_walker_steps(id: String, steps: int) -> void:
-	var walker: Walker = _walker(id, "Set Walker Steps")
+	var walker: DrunkenWalker = _walker(id, "Set Walker Steps")
 	if walker == null:
 		return
 	# The value becomes the REMAINING budget and un-finishes a finished walker, so topping a
@@ -617,7 +617,7 @@ func set_walker_steps(id: String, steps: int) -> void:
 # @ace_display_template("walker [b]{id}[/b] considers turning [b]{chance}[/b] of the time")
 # @ace_codegen_template("DrunkenWalkers.set_walker_turn_chance({id}, {chance})")
 func set_walker_turn_chance(id: String, chance: float) -> void:
-	var walker: Walker = _walker(id, "Set Walker Turn Chance")
+	var walker: DrunkenWalker = _walker(id, "Set Walker Turn Chance")
 	if walker != null:
 		walker.turn_chance = clampf(chance, 0.0, 1.0)
 
@@ -627,7 +627,7 @@ func set_walker_turn_chance(id: String, chance: float) -> void:
 # @ace_display_template("walker [b]{id}[/b] stamps a [b]{size}[/b] cell square")
 # @ace_codegen_template("DrunkenWalkers.set_walker_brush_size({id}, {size})")
 func set_walker_brush_size(id: String, size: int) -> void:
-	var walker: Walker = _walker(id, "Set Walker Brush Size")
+	var walker: DrunkenWalker = _walker(id, "Set Walker Brush Size")
 	if walker != null:
 		walker.brush_size = maxi(1, size)
 
@@ -637,7 +637,7 @@ func set_walker_brush_size(id: String, size: int) -> void:
 # @ace_display_template("point walker [b]{id}[/b]'s direction set at [b]{degrees}[/b] degrees")
 # @ace_codegen_template("DrunkenWalkers.set_walker_start_angle({id}, {degrees})")
 func set_walker_start_angle(id: String, degrees: float) -> void:
-	var walker: Walker = _walker(id, "Set Walker Start Angle")
+	var walker: DrunkenWalker = _walker(id, "Set Walker Start Angle")
 	if walker == null:
 		return
 	# The whole direction set rotates, and the current heading rotates with it, so the walker
@@ -652,7 +652,7 @@ func set_walker_start_angle(id: String, degrees: float) -> void:
 # @ace_display_template("walker [b]{id}[/b] digs [b]{width}[/b] wide by [b]{depth}[/b] deep")
 # @ace_codegen_template("DrunkenWalkers.set_walker_dig_size({id}, {width}, {depth})")
 func set_walker_dig_size(id: String, width: int, depth: int) -> void:
-	var walker: Walker = _walker(id, "Set Walker Dig Size")
+	var walker: DrunkenWalker = _walker(id, "Set Walker Dig Size")
 	if walker != null:
 		# 0 on an axis falls back to the square brush for that axis, and 0 on both restores the
 		# plain square brush - so this action is a toggle rather than a one-way door.
@@ -665,7 +665,7 @@ func set_walker_dig_size(id: String, width: int, depth: int) -> void:
 # @ace_display_template("weight walker [b]{id}[/b]'s headings [b]{weights}[/b]")
 # @ace_codegen_template("DrunkenWalkers.set_walker_direction_weights({id}, {weights})")
 func set_walker_direction_weights(id: String, weights: String) -> void:
-	var walker: Walker = _walker(id, "Set Walker Direction Weights")
+	var walker: DrunkenWalker = _walker(id, "Set Walker Direction Weights")
 	if walker != null:
 		walker.weights = _weights_from_text(weights)
 
@@ -695,7 +695,7 @@ func run_all_walkers() -> void:
 	var running: Array[String] = _order.duplicate()
 	var unfinished: int = 0
 	for id: String in running:
-		var walker: Walker = _walkers.get(id) as Walker
+		var walker: DrunkenWalker = _walkers.get(id) as DrunkenWalker
 		if walker == null:
 			continue
 		if not walker.finished:
@@ -714,7 +714,7 @@ func run_walkers_by_tag(tag: String) -> void:
 	_ensure_started()
 	var matched: int = 0
 	for id: String in _order.duplicate():
-		var walker: Walker = _walkers.get(id) as Walker
+		var walker: DrunkenWalker = _walkers.get(id) as DrunkenWalker
 		# An empty tag is NOT a wildcard here: it runs the walkers that genuinely have no tag.
 		if walker == null or walker.tag != tag:
 			continue
@@ -733,7 +733,7 @@ func run_walkers_by_tag(tag: String) -> void:
 # @ace_codegen_template("DrunkenWalkers.run_walker({id})")
 func run_walker(id: String) -> void:
 	_ensure_started()
-	var walker: Walker = _walker(id, "Run Walker")
+	var walker: DrunkenWalker = _walker(id, "Run Walker")
 	if walker != null:
 		# One walker, to the end of its budget. On Generation Complete is deliberately NOT fired:
 		# this is one pass of a bigger generation, not the end of it.
@@ -747,7 +747,7 @@ func run_walker(id: String) -> void:
 # @ace_codegen_template("DrunkenWalkers.step_walker({id}, {steps})")
 func step_walker(id: String, steps: int) -> void:
 	_ensure_started()
-	var walker: Walker = _walker(id, "Step Walker")
+	var walker: DrunkenWalker = _walker(id, "Step Walker")
 	if walker == null:
 		return
 	for _index: int in maxi(0, steps):
@@ -762,7 +762,7 @@ func step_walker(id: String, steps: int) -> void:
 @warning_ignore("shadowed_variable")  # walker_id: ACE parameter id of this verb, frozen since it shipped
 func drop_marks_along_walk(walker_id: String, tag: String, every_steps: int, chance: float, min_spacing: float) -> void:
 	_ensure_started()
-	var walker: Walker = _walker(walker_id, "Drop Marks Along Walk")
+	var walker: DrunkenWalker = _walker(walker_id, "Drop Marks Along Walk")
 	if walker == null:
 		return
 	var stride: int = maxi(1, every_steps)
@@ -826,8 +826,8 @@ func clear_marks(tag: String) -> void:
 	if tag.is_empty():
 		_marks.clear()
 		return
-	var kept: Array[Mark] = []
-	for mark: Mark in _marks:
+	var kept: Array[WalkerMark] = []
+	for mark: WalkerMark in _marks:
 		if mark.tag != tag:
 			kept.append(mark)
 	_marks = kept
@@ -920,7 +920,7 @@ func is_inside_grid(x: int, y: int) -> bool:
 # @ace_display_template("a [b]{tag}[/b] mark sits on ([b]{x}[/b], [b]{y}[/b])")
 # @ace_codegen_template("DrunkenWalkers.has_mark_at({x}, {y}, {tag})")
 func has_mark_at(x: int, y: int, tag: String) -> bool:
-	for mark: Mark in _marks:
+	for mark: WalkerMark in _marks:
 		if mark.x == x and mark.y == y and (tag.is_empty() or mark.tag == tag):
 			return true
 	return false
@@ -1052,7 +1052,7 @@ func count_marks(tag: String) -> int:
 	if tag.is_empty():
 		return _marks.size()
 	var found: int = 0
-	for mark: Mark in _marks:
+	for mark: WalkerMark in _marks:
 		if mark.tag == tag:
 			found += 1
 	return found
@@ -1063,7 +1063,7 @@ func count_marks(tag: String) -> int:
 # @ace_codegen_template("DrunkenWalkers.mark_x_by_index({tag}, {index})")
 func mark_x_by_index(tag: String, index: int) -> int:
 	var found: int = 0
-	for mark: Mark in _marks:
+	for mark: WalkerMark in _marks:
 		if not tag.is_empty() and mark.tag != tag:
 			continue
 		if found == index:
@@ -1077,7 +1077,7 @@ func mark_x_by_index(tag: String, index: int) -> int:
 # @ace_codegen_template("DrunkenWalkers.mark_y_by_index({tag}, {index})")
 func mark_y_by_index(tag: String, index: int) -> int:
 	var found: int = 0
-	for mark: Mark in _marks:
+	for mark: WalkerMark in _marks:
 		if not tag.is_empty() and mark.tag != tag:
 			continue
 		if found == index:
@@ -1270,13 +1270,13 @@ func _write(x: int, y: int, value: int, carver_id: String) -> void:
 # @ace_hidden
 ## Heading number `index` of a walker's direction set: `directions` evenly spaced headings
 ## anchored at the start angle, so entry 0 is always the start angle.
-func _heading_of(walker: Walker, index: int) -> float:
+func _heading_of(walker: DrunkenWalker, index: int) -> float:
 	return fposmod(walker.start_angle + float(index) * 360.0 / float(maxi(1, walker.directions)), 360.0)
 
 # @ace_hidden
 ## The relative weight of direction `index`: what the weights list says, or 1 for an entry it
 ## does not reach. Negative entries are floored to 0, which is how a weight rules a heading out.
-func _weight_of(walker: Walker, index: int) -> float:
+func _weight_of(walker: DrunkenWalker, index: int) -> float:
 	if index < walker.weights.size():
 		return maxf(0.0, walker.weights[index])
 	return 1.0
@@ -1286,7 +1286,7 @@ func _weight_of(walker: Walker, index: int) -> float:
 ## weights to a walker never shifts anything downstream of it in the stream. All-zero weights
 ## fall back to an even pick rather than deadlocking, so a walker can never be stuck by its own
 ## weights.
-func _pick(walker: Walker, choices: Array[int]) -> float:
+func _pick(walker: DrunkenWalker, choices: Array[int]) -> float:
 	var roll: float = _next_random()
 	if choices.is_empty():
 		return walker.heading
@@ -1306,7 +1306,7 @@ func _pick(walker: Walker, choices: Array[int]) -> float:
 # @ace_hidden
 ## Stamps the walker's brush at its current cell: the square brush, or the oriented dig rectangle
 ## when either dig dimension is set.
-func _stamp(walker: Walker) -> void:
+func _stamp(walker: DrunkenWalker) -> void:
 	if walker.brush_width != 0 or walker.brush_height != 0:
 		_stamp_dig(walker)
 		return
@@ -1324,7 +1324,7 @@ func _stamp(walker: Walker) -> void:
 ## the heading and is signed: positive digs ahead of the walker, negative digs behind it, and both
 ## include the walker's own cell. On a diagonal the rectangle is filled solidly rather than left as
 ## the lattice of holes a naive rotation would produce.
-func _stamp_dig(walker: Walker) -> void:
+func _stamp_dig(walker: DrunkenWalker) -> void:
 	var fallback: int = maxi(1, walker.brush_size)
 	var width: int = absi(walker.brush_width) if walker.brush_width != 0 else fallback
 	var depth: int = walker.brush_height if walker.brush_height != 0 else fallback
@@ -1341,7 +1341,7 @@ func _stamp_dig(walker: Walker) -> void:
 
 # @ace_hidden
 ## Publishes a walker as the context the trigger expressions read.
-func _set_context(walker: Walker) -> void:
+func _set_context(walker: DrunkenWalker) -> void:
 	_ctx_walker_id = walker.id
 	_ctx_walker_tag = walker.tag
 	_ctx_walker_x = walker.x
@@ -1363,7 +1363,7 @@ func _clear_context() -> void:
 # @ace_hidden
 ## Ends a walker once, whatever ended it, and fires On Walker Finished with its final cell in
 ## context - so chaining logic never stalls, not even on a walker that ran out of legal moves.
-func _finish(walker: Walker) -> void:
+func _finish(walker: DrunkenWalker) -> void:
 	if walker.finished:
 		return
 	walker.finished = true
@@ -1383,7 +1383,7 @@ func _finish(walker: Walker) -> void:
 ## widening at a corner never shifts the stream. The turn check is rolled even when the turn
 ## chance is 1, on purpose: it means changing a probability changes THAT decision and leaves
 ## every later one exactly where it was in the stream.
-func _advance(walker: Walker, emit_stepped: bool) -> bool:
+func _advance(walker: DrunkenWalker, emit_stepped: bool) -> bool:
 	if walker.finished:
 		return false
 	if not walker.started:
@@ -1438,7 +1438,7 @@ func _advance(walker: Walker, emit_stepped: bool) -> bool:
 
 # @ace_hidden
 ## Runs one registered walker to the end of its budget. Batch runs skip On Walker Stepped.
-func _run_to_end(walker: Walker) -> void:
+func _run_to_end(walker: DrunkenWalker) -> void:
 	while _advance(walker, false):
 		pass
 
@@ -1462,7 +1462,7 @@ func _cells_holding(value: int) -> PackedInt32Array:
 ## by accident. Marks already on the grid count, not just the ones this pass placed.
 func _spacing_allows(x: int, y: int, tag: String, min_spacing: float) -> bool:
 	var limit: float = maxf(0.0, min_spacing)
-	for mark: Mark in _marks:
+	for mark: WalkerMark in _marks:
 		if mark.tag != tag:
 			continue
 		var dx: float = float(mark.x - x)
@@ -1475,7 +1475,7 @@ func _spacing_allows(x: int, y: int, tag: String, min_spacing: float) -> bool:
 # @ace_hidden
 ## Records a mark and fires On Mark Placed with it in context.
 func _place_mark(x: int, y: int, tag: String) -> void:
-	var mark: Mark = Mark.new()
+	var mark: WalkerMark = WalkerMark.new()
 	mark.x = x
 	mark.y = y
 	mark.tag = tag
@@ -1533,10 +1533,10 @@ func save_state() -> Dictionary:
 	_ensure_started()
 	var saved_walkers: Array[Dictionary] = []
 	var saved_marks: Array[Dictionary] = []
-	for mark: Mark in _marks:
+	for mark: WalkerMark in _marks:
 		saved_marks.append(mark.to_dict())
 	for id: String in _order:
-		saved_walkers.append((_walkers[id] as Walker).to_dict())
+		saved_walkers.append((_walkers[id] as DrunkenWalker).to_dict())
 	var remaining: Array[float] = []
 	for index: int in range(_injected_head, _injected.size()):
 		remaining.append(_injected[index])
@@ -1592,7 +1592,7 @@ func load_state(state: Dictionary) -> void:
 		_register(str(saved.get("id", ""))).from_dict(saved)
 	_marks.clear()
 	for entry: Variant in state.get("marks", []) as Array:
-		_marks.append(Mark.from_dict(entry as Dictionary))
+		_marks.append(WalkerMark.from_dict(entry as Dictionary))
 
 ## Warns once per key that a row could not do what it was asked; the row itself does nothing more.
 func _say_once(key: String, sentence: String) -> void:

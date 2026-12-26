@@ -84,7 +84,7 @@ static func build() -> bool:
 		"\tvar effects: Array[StoryEffect] = []",
 		"",
 		"## One storylet: its text, how it is weighed and limited, its rules, its choices and its effects.",
-		"class Storylet extends RefCounted:",
+		"class StoryletRecord extends RefCounted:",
 		"\t## The title the game shows.",
 		"\tvar title: String = \"\"",
 		"\t## The body text the game shows.",
@@ -137,16 +137,16 @@ static func build() -> bool:
 		"\t\t\treturn shared.random_value()",
 		"\treturn randf()",
 		"",
-		"func _story(id: String) -> Storylet:",
+		"func _story(id: String) -> StoryletRecord:",
 		"\tif not _lib.has(id):",
-		"\t\t_lib[id] = Storylet.new()",
+		"\t\t_lib[id] = StoryletRecord.new()",
 		"\treturn _lib[id]",
 		"",
 		"# The draft choice with this id on a storylet, or null. READ-ONLY: it must not create the",
 		"# storylet (a missing id simply yields no choice), so the loader and the forecast expressions never",
 		"# conjure a phantom storylet from an unknown reference - unlike _story(), which auto-vivifies.",
 		"func _choice(id: String, choice_id: String) -> StoryChoice:",
-		"\tvar story: Storylet = _lib.get(id, null) as Storylet",
+		"\tvar story: StoryletRecord = _lib.get(id, null) as StoryletRecord",
 		"\tif story == null:",
 		"\t\treturn null",
 		"\tfor c: StoryChoice in story.choices:",
@@ -195,7 +195,7 @@ static func build() -> bool:
 		"",
 		"# Whether a storylet passes ALL requirements, its play limit, and its cooldown right now.",
 		"func _eligible(id: String) -> bool:",
-		"\tvar s: Storylet = _lib[id]",
+		"\tvar s: StoryletRecord = _lib[id]",
 		"\tif s.max_plays >= 0.0 and _plays.get(id, 0) >= int(s.max_plays):",
 		"\t\treturn false",
 		"\tif s.cooldown > 0.0 and _last_played.has(id) and _clock - _last_played[id] < s.cooldown:",
@@ -270,9 +270,9 @@ static func build() -> bool:
 		"\t\t\tout.append(e)",
 		"\treturn out",
 		"",
-		"## The op words of a rule, in the order of StoryletRule.Kind; they are the words the older grids used, so one loader reads both forms.",
+		"## The op words of a rule, in the order of StoryletRule.StoryletRuleKind; they are the words the older grids used, so one loader reads both forms.",
 		"const _RULE_WORDS: PackedStringArray = [\"gte\", \"gt\", \"lte\", \"lt\", \"eq\", \"neq\", \"chance\", \"recent\", \"not_recent\"]",
-		"## The op words of a change, in the order of StoryletChange.Kind.",
+		"## The op words of a change, in the order of StoryletChange.StoryletChangeKind.",
 		"const _CHANGE_WORDS: PackedStringArray = [\"set\", \"inc\", \"dec\", \"toggle\", \"delete\"]",
 		"",
 		"# The rows one older grid would hold for a typed book (a StoryletResource's `book`, each storylet holding",
@@ -427,7 +427,7 @@ static func build() -> bool:
 		"\tfor live_id: String in _lib:",
 		"\t\tknown[live_id] = true",
 		"\t\tvar live_choices: Dictionary = {}",
-		"\t\tfor c: StoryChoice in (_lib[live_id] as Storylet).choices:",
+		"\t\tfor c: StoryChoice in (_lib[live_id] as StoryletRecord).choices:",
 		"\t\t\tlive_choices[c.id] = true",
 		"\t\tchoices[live_id] = live_choices",
 		"\tvar book_ids: Dictionary = {}",
@@ -550,7 +550,7 @@ static func build() -> bool:
 		"\t_plays[id] = _plays.get(id, 0) + 1",
 		"\t_last_played[id] = _clock",
 		"\t_selection_order.append(id)",
-		"\tfor eff: StoryEffect in (_lib[id] as Storylet).effects:",
+		"\tfor eff: StoryEffect in (_lib[id] as StoryletRecord).effects:",
 		"\t\t_apply_effect(eff)",
 		"\t_active = id",
 		"\ton_storylet_drawn.emit()"
@@ -568,7 +568,7 @@ static func build() -> bool:
 	# --- Authoring ---
 	Lib.append_function(sheet, "define_storylet", "Define Storylet", "Storylets", "Registers (or replaces) a storylet: an id plus the title + body text your game shows.",
 		[["id", "String"], ["title", "String"], ["body", "String"]],
-		"_lib[id] = Storylet.new()\n_lib[id].title = title\n_lib[id].body = body")
+		"_lib[id] = StoryletRecord.new()\n_lib[id].title = title\n_lib[id].body = body")
 	Lib.append_function(sheet, "set_storylet_weight", "Set Storylet Weight", "Storylets", "How strongly this storylet is preferred when several are eligible (higher = picked first / likelier).",
 		[["id", "String"], ["weight", "float"]],
 		"_story(id).weight = maxf(weight, 0.0)")
@@ -717,7 +717,7 @@ static func build() -> bool:
 	_condition(sheet, "has_been_played", "Has Been Played", "Storylets", "Whether a storylet has played at least once.", [["id", "String"]],
 		"return _plays.get(id, 0) > 0")
 	_condition(sheet, "is_on_cooldown", "Is On Cooldown", "Storylets", "Whether a storylet is still cooling down.", [["id", "String"]],
-		"var s: Storylet = _lib.get(id, null) as Storylet\nreturn s != null and s.cooldown > 0.0 and _last_played.has(id) and _clock - _last_played[id] < s.cooldown")
+		"var s: StoryletRecord = _lib.get(id, null) as StoryletRecord\nreturn s != null and s.cooldown > 0.0 and _last_played.has(id) and _clock - _last_played[id] < s.cooldown")
 	_condition(sheet, "is_library_empty", "Is Library Empty", "Storylets", "Whether no storylets are registered.", [],
 		"return _lib.is_empty()")
 	_condition(sheet, "book_resource_is_valid", "Book Resource Is Valid", "Storylets", "Whether a StoryletResource is free of structural problems - every requirement / choice / effect / meta row names a defined storylet, every choice-rule row names a real choice, and no storylet id is blank or duplicated. Read the specific problems with Validate Book Resource.", [["resource", "Resource"]],
@@ -754,7 +754,7 @@ static func build() -> bool:
 		"return _chosen", TYPE_STRING)
 	# --- Expressions: effect forecasts (read-only "what will this do") ---
 	_expr(sheet, "forecast_storylet_effects", "Forecast Storylet Effects", "Storylets", "A readable preview of the quality changes a storylet applies when drawn, e.g. \"gold -10, gate_open = 1\". Never changes anything - put it on a button.", [["id", "String"]],
-		"return _forecast((_lib[id] as Storylet).effects) if _lib.has(id) else \"\"", TYPE_STRING)
+		"return _forecast((_lib[id] as StoryletRecord).effects) if _lib.has(id) else \"\"", TYPE_STRING)
 	_expr(sheet, "forecast_choice_effects", "Forecast Choice Effects", "Storylets", "A readable preview of the quality changes a choice applies when picked. Pass Active Id() for the current storylet. Never changes anything.", [["id", "String"], ["choice_id", "String"]],
 		"var c: StoryChoice = _choice(id, choice_id)\nreturn _forecast(c.effects) if c != null else \"\"", TYPE_STRING)
 	# --- Expressions: meta ---
@@ -768,7 +768,7 @@ static func build() -> bool:
 	_expr(sheet, "play_count", "Play Count", "Storylets", "How many times a storylet has played.", [["id", "String"]],
 		"return _plays.get(id, 0)", TYPE_INT)
 	_expr(sheet, "cooldown_remaining", "Cooldown Remaining", "Storylets", "Seconds left on a storylet's cooldown (0 if ready).", [["id", "String"]],
-		"var s: Storylet = _lib.get(id, null) as Storylet\nif s == null or s.cooldown <= 0.0 or not _last_played.has(id):\n\treturn 0.0\nreturn maxf(s.cooldown - (_clock - _last_played[id]), 0.0)", TYPE_FLOAT)
+		"var s: StoryletRecord = _lib.get(id, null) as StoryletRecord\nif s == null or s.cooldown <= 0.0 or not _last_played.has(id):\n\treturn 0.0\nreturn maxf(s.cooldown - (_clock - _last_played[id]), 0.0)", TYPE_FLOAT)
 	_expr(sheet, "storylet_count", "Storylet Count", "Storylets", "How many storylets are registered.", [],
 		"return _lib.size()", TYPE_INT)
 	# --- Expression: authoring safety net ---

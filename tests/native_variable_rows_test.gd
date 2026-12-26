@@ -95,6 +95,8 @@ static func _test_readings() -> bool:
 		["an author's double-underscore member counts as bookkeeping", NativeVariableMarks.is_compiler_variable("__cache"), true],
 		["an enum value reads as its choice", NativeVariableMarks.enum_choice("GateState", "GateState.CLOSED"), "CLOSED"],
 		["spelled as the file spells it, never recapitalised", NativeVariableMarks.enum_choice("GateState", "GateState.HALF_OPEN"), "HALF_OPEN"],
+		["a type written through its class reads the same", NativeVariableMarks.enum_choice("Gate.GateState", "GateState.CLOSED"), "CLOSED"],
+		["and so does a value written through the class too", NativeVariableMarks.enum_choice("Gate.GateState", "Gate.GateState.CLOSED"), "CLOSED"],
 		["another type's value is left as written", NativeVariableMarks.enum_choice("GateState", "Mood.CALM"), "Mood.CALM"],
 		["a computed value too", NativeVariableMarks.enum_choice("GateState", "GateState.CLOSED if a else b"),
 			"GateState.CLOSED if a else b"],

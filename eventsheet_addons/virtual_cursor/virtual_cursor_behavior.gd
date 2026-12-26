@@ -158,11 +158,11 @@ enum BounceMode {
 			report_vel = Vector2.ZERO
 		set_physics_process(value)
 ## Which directions the cursor moves in: up_down, left_right, four (one axis at a time) or eight.
-@export var direction_mode: DirectionMode = DirectionMode.EIGHT
+@export var direction_mode: VirtualCursor.DirectionMode = DirectionMode.EIGHT
 ## Point = origin inside shape; Overlap = shapes overlap.
-@export var hover_mode: HoverMode = HoverMode.POINT
+@export var hover_mode: VirtualCursor.HoverMode = HoverMode.POINT
 ## Which surfaces reflect the cursor losslessly.
-@export var bounce_mode: BounceMode = BounceMode.NONE
+@export var bounce_mode: VirtualCursor.BounceMode = BounceMode.NONE
 ## The cursor's velocity, in pixels per second.
 var vel: Vector2 = Vector2.ZERO
 ## The velocity rows read, in pixels per second; a teleport reports its implied velocity.
@@ -551,14 +551,14 @@ func set_allow_sliding(state: bool) -> void:
 # @ace_description("0 none, 1 solids, 2 constraints, 3 both.")
 # @ace_codegen_template("$VirtualCursor.set_bounce({mode})")
 func set_bounce(mode: int) -> void:
-	bounce_mode = clampi(mode, 0, 3) as BounceMode
+	bounce_mode = clampi(mode, 0, 3) as VirtualCursor.BounceMode
 
 # @ace_action
 # @ace_name("Set Direction Mode")
 # @ace_description("0 up/down, 1 left/right, 2 four-way, 3 eight-way.")
 # @ace_codegen_template("$VirtualCursor.set_direction_mode({mode})")
 func set_direction_mode(mode: int) -> void:
-	direction_mode = clampi(mode, 0, 3) as DirectionMode
+	direction_mode = clampi(mode, 0, 3) as VirtualCursor.DirectionMode
 
 # @ace_action
 # @ace_name("Set Default Controls")
@@ -606,7 +606,7 @@ func set_constraint_bounds(left: float, top: float, right: float, bottom: float)
 # @ace_description("0 point (origin inside shape), 1 overlap (shapes overlap).")
 # @ace_codegen_template("$VirtualCursor.set_hover_mode({mode})")
 func set_hover_mode(mode: int) -> void:
-	hover_mode = clampi(mode, 0, 1) as HoverMode
+	hover_mode = clampi(mode, 0, 1) as VirtualCursor.HoverMode
 
 # @ace_condition
 # @ace_name("Is Interact Held")

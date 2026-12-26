@@ -1257,7 +1257,7 @@ static func _player_lines() -> PackedStringArray:
 		"\ton_feedback_started.emit(_label_of(card))",
 		"\t_ends_at = maxf(_ends_at, float(Time.get_ticks_msec()) / 1000.0 + card_span(card))",
 		"\t# Every pass is measured from THIS instant on the card's own clock, so a late frame moves one pass and not the ones after it.",
-		"\tvar started: MomentRunner.Stopwatch = MomentRunner.stopwatch(self, clock)",
+		"\tvar started: MomentRunner.JuiceStopwatch = MomentRunner.stopwatch(self, clock)",
 		"\t_do_step(card, at_strength)",
 		"\tawait _repeat_rest(card, at_strength, token, started)",
 		"\ton_feedback_finished.emit(_label_of(card))",
@@ -1282,12 +1282,12 @@ static func _player_lines() -> PackedStringArray:
 		"",
 		"## The repeats a card asks for after its first play, pass k a time k * Every after the first on the stopwatch",
 		"## that was started with it, so a pass that came late does not push the ones after it.",
-		"func _repeat_rest(card: Dictionary, at_strength: float, token: int, started: MomentRunner.Stopwatch) -> void:",
+		"func _repeat_rest(card: Dictionary, at_strength: float, token: int, started: MomentRunner.JuiceStopwatch) -> void:",
 		"\tawait _pulse_rest(int(card.get(\"repeat\", 1)), float(card.get(\"interval\", 0.0)), token, started, func() -> void: _do_step(card, at_strength))",
 		"",
 		"## The passes after the first of anything that repeats, a card's Repeat or a typed pattern alike: `pulse` is called",
 		"## for pass k a time k * `interval` after the first on `started`, and not at all once the token is no longer alive.",
-		"func _pulse_rest(times: int, interval: float, token: int, started: MomentRunner.Stopwatch, pulse: Callable) -> void:",
+		"func _pulse_rest(times: int, interval: float, token: int, started: MomentRunner.JuiceStopwatch, pulse: Callable) -> void:",
 		"\tinterval = maxf(interval, 0.0)",
 		"\tfor pass_index: int in range(1, maxi(times, 1)):",
 		"\t\tif not _alive(token):",
@@ -2896,7 +2896,7 @@ const TYPED_CARD_CODE: String = r"""# --- Typed functions: the work of every car
 # a Tween handle would be null whenever a target is missing, and awaiting a null is a crash, not a warning.
 
 ## The four ways bus_effect_for changes an audio bus.
-enum BusWay {
+enum JuiceBusWay {
 	## Cuts the high end of the bus, as a wall or a closed door would.
 	MUFFLE,
 	## Brings the level of the bus down.
@@ -2919,7 +2919,7 @@ enum BusWay {
 	PITCH
 }
 
-## The word a card keeps for each BusWay, in the enum's order.
+## The word a card keeps for each JuiceBusWay, in the enum's order.
 const BUS_WAY_WORDS: PackedStringArray = ["muffle", "dive", "wash", "switch", "thin", "crunch", "echo", "pan_sweep", "wobble", "pitch"]
 ## For each way but SWITCH: the audio effect it uses, the one property it moves, and the value that changes nothing.
 const BUS_TURNS: Dictionary = {
@@ -4080,13 +4080,13 @@ func tween_scene_look(property: String = "glow_intensity", to: float = 2.0, seco
 func _scene_look(card: Dictionary, seconds: float) -> void:
 	tween_scene_look(str(card.get("property", "glow_intensity")), float(card.get("to", NAN)), seconds, float(card.get("back_seconds", 0.3)), _target(card, "node", false))
 
-## Holds an effect of an audio bus for `seconds`: switches one that is already on the bus on (`BusWay.SWITCH`, with `slot`
+## Holds an effect of an audio bus for `seconds`: switches one that is already on the bus on (`JuiceBusWay.SWITCH`, with `slot`
 ## its place), or changes the bus the way `how` says, `to` being that way's one number (a cutoff in Hz, a level in dB, a
 ## wet, drive or echo level from 0 to 1, a pan or a pitch scale), and puts it back by itself over `back_seconds`. `delay_ms`
 ## is the gap between echoes. An effect the bus lacks is added at its END, which moves none of the others, and is taken off
 ## again when the way back is done.
 ## @ace_hidden
-func bus_effect_for(bus: String = "Master", how: BusWay = BusWay.MUFFLE, to: float = 400.0, seconds: float = 0.5,
+func bus_effect_for(bus: String = "Master", how: JuiceBusWay = JuiceBusWay.MUFFLE, to: float = 400.0, seconds: float = 0.5,
 		back_seconds: float = 0.2, slot: int = 0, delay_ms: float = 250.0) -> void:
 	var index: int = AudioServer.get_bus_index(bus)
 	if index < 0:
@@ -4094,7 +4094,7 @@ func bus_effect_for(bus: String = "Master", how: BusWay = BusWay.MUFFLE, to: flo
 		return
 	var word: String = BUS_WAY_WORDS[how]
 	back_seconds = maxf(back_seconds, 0.0)
-	if how == BusWay.SWITCH:
+	if how == JuiceBusWay.SWITCH:
 		if slot < 0 or slot >= AudioServer.get_bus_effect_count(index):
 			_miss("names effect %d on the bus %s, which has %d" % [slot, bus, AudioServer.get_bus_effect_count(index)])
 			return
@@ -4109,9 +4109,9 @@ func bus_effect_for(bus: String = "Master", how: BusWay = BusWay.MUFFLE, to: flo
 ## A Bus Effect card.
 func _bus_effect(card: Dictionary, seconds: float) -> void:
 	var how: int = BUS_WAY_WORDS.find(str(card.get("how", "muffle")))
-	var way: BusWay = BusWay.MUFFLE
+	var way: JuiceBusWay = JuiceBusWay.MUFFLE
 	if how >= 0:
-		way = how as BusWay
+		way = how as JuiceBusWay
 	bus_effect_for(str(card.get("bus", "Master")), way, float(card.get("to", 400.0)), seconds,
 			float(card.get("back_seconds", 0.2)), int(card.get("slot", 0)), float(card.get("delay_ms", 250.0)))
 

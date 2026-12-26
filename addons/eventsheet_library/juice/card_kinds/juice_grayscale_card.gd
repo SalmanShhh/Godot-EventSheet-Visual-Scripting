@@ -6,7 +6,7 @@ extends JuiceCard
 ## Puts the colour out of the screen: all of it, or a circle of grey that grows from this object or from a place on the screen (or the other way round, a circle of colour in a grey world). It can stay grey until told, for a death or a flashback, and Stop brings the colour back. It plays through the scene's Screen FX layer, so the no-flashing and reduced-effects choices hold it. To grey one object, use the Grayscale behaviour instead.
 
 ## The choices of shape.
-enum Shape { WHOLE_SCREEN, CIRCLE_FROM_THIS_OBJECT, CIRCLE_FROM_A_PLACE_ON_THE_SCREEN }
+enum JuiceGrayscaleShape { WHOLE_SCREEN, CIRCLE_FROM_THIS_OBJECT, CIRCLE_FROM_A_PLACE_ON_THE_SCREEN }
 const _SHAPE_WORDS: PackedStringArray = ["screen", "circle", "circle_screen"]
 
 ## The words this card keeps in a list saved as plain steps, besides its name and its timing.
@@ -20,7 +20,7 @@ const ABSENT: Dictionary = {"amount": 1.0, "shape": "screen", "seconds": 0.0, "f
 		amount = value
 		emit_changed()
 ## Grey the whole screen, or a circle that grows from this object or from a place on the screen.
-@export var shape: Shape = Shape.WHOLE_SCREEN:
+@export var shape: JuiceGrayscaleShape = JuiceGrayscaleShape.WHOLE_SCREEN:
 	set(value):
 		shape = value
 		emit_changed()
@@ -78,7 +78,7 @@ const ABSENT: Dictionary = {"amount": 1.0, "shape": "screen", "seconds": 0.0, "f
 static func from_step(step: Dictionary) -> JuiceGrayscaleCard:
 	var card: JuiceGrayscaleCard = JuiceGrayscaleCard.new()
 	card.amount = float(step.get("amount", 1.0))
-	card.shape = maxi(_SHAPE_WORDS.find(str(step.get("shape", "screen"))), 0) as Shape
+	card.shape = maxi(_SHAPE_WORDS.find(str(step.get("shape", "screen"))), 0) as JuiceGrayscaleShape
 	card.seconds = float(step.get("seconds", 0.0))
 	card.fade_in = float(step.get("fade_in", 0.2))
 	card.fade_out = float(step.get("fade_out", 0.4))

@@ -172,7 +172,7 @@ static func _parse_pins() -> bool:
 		"\tplayer.rotation_shake(node, 10.0, 0.3, false, true, curve)",
 		"\tplayer.flare_light(light, 3.0, Color.ORANGE, 0.08, true, 0.2, Tween.TRANS_SINE, Tween.EASE_OUT)",
 		"\tplayer.tween_scene_look(\"glow_intensity\", 2.0, 0.1, 0.3, null)",
-		"\tplayer.bus_effect_for(\"Master\", JuicePlayer.BusWay.MUFFLE, 400.0, 0.5, 0.2, 0)",
+		"\tplayer.bus_effect_for(\"Master\", JuicePlayer.JuiceBusWay.MUFFLE, 400.0, 0.5, 0.2, 0)",
 		"\tplayer.sound_speed_for(0.5, 0.5, 0.3, true)",
 		"\tplayer.post_effect_for(\"radial blur\", 0.08, 0.3, 30.0, 24.0, node, false)",
 		"\tplayer.slow_object(node, 0.3, 0.5)",

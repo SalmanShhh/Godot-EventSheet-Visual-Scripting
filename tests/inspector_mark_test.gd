@@ -64,6 +64,8 @@ static func run() -> bool:
 	var declared: PackedStringArray = PackedStringArray(["Directions", "HoverMode"])
 	var enum_mark: Dictionary = NativeVariableMarks.inspector_mark(typed_enum, "Directions", "Directions.FREE", declared)
 	rows.append(["a typed enum export wears the choices mark", [enum_mark["picture"], enum_mark["look_id"]], ["choices", "choices"]])
+	var through_class: Dictionary = NativeVariableMarks.inspector_mark(typed_enum, "DragDropBehavior.Directions", "Directions.FREE", declared)
+	rows.append(["the same enum written through its class wears it too", [through_class["picture"], through_class["look_id"]], ["choices", "choices"]])
 	rows.append(["a type the sheet does not declare as an enum keeps the plain mark", NativeVariableMarks.inspector_mark(typed_enum, "Directions", "Directions.FREE")["picture"], ""])
 	rows.append(["a type that is another enum keeps the plain mark", NativeVariableMarks.inspector_mark(typed_enum, "Gate", "Gate.OPEN", declared)["picture"], ""])
 	typed_enum.exported = false

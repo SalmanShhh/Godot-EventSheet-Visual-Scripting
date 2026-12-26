@@ -47,7 +47,7 @@ static func run() -> bool:
 ## `every` seconds. `time_scale` is what the game ran at; `early` is the lengths of the frames that come
 ## first, and every frame after them is `frame` long. The run gives up after 200 frames.
 static func _starts(real: bool, time_scale: float, early: Array, frame: float, every: float, count: int) -> Array:
-	var watch: Object = RUNNER.Stopwatch.new(null, real)
+	var watch: Object = RUNNER.JuiceStopwatch.new(null, real)
 	var found: Array = []
 	var state: Array = [0.0, 1]
 	watch.reached.connect(func() -> void:

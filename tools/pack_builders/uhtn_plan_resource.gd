@@ -88,7 +88,7 @@ static func build_condition() -> bool:
 	sheet.custom_class_name = "UHTNCondition"
 	sheet.class_description = "One thing that must be true of the world."
 	var comparisons: EnumRow = EnumRow.new()
-	comparisons.enum_name = "Comparison"
+	comparisons.enum_name = "UHTNComparison"
 	comparisons.members = PackedStringArray(["EQUAL_TO", "NOT_EQUAL_TO", "LESS_THAN", "AT_MOST", "MORE_THAN", "AT_LEAST"])
 	comparisons.description = "How the world's value is compared with the one written here."
 	comparisons.member_notes = {
@@ -102,7 +102,7 @@ static func build_condition() -> bool:
 	sheet.variables = {
 		"key": {"type": "String", "default": "", "exported": true,
 			"attributes": {"tooltip": "The fact about the world to look at, by name. Set World State writes it."}},
-		"comparison": {"type": "Comparison", "default": "Comparison.EQUAL_TO", "expression": true, "exported": true,
+		"comparison": {"type": "UHTNComparison", "default": "UHTNComparison.EQUAL_TO", "expression": true, "exported": true,
 			"attributes": {"tooltip": "How the fact is compared with the value."}},
 		"value": {"type": "String", "default": "", "exported": true,
 			"attributes": {"tooltip": "What the fact is compared with."}}
@@ -132,7 +132,7 @@ static func build_scorer_input() -> bool:
 	sheet.custom_class_name = "UHTNScorerInput"
 	sheet.class_description = "One fact about the world, read through a response curve."
 	var shapes: EnumRow = EnumRow.new()
-	shapes.enum_name = "Shape"
+	shapes.enum_name = "UHTNCurveShape"
 	shapes.members = PackedStringArray(["LINEAR", "INVERSE", "QUADRATIC", "INVERSE_QUADRATIC", "LOGISTIC", "THRESHOLD", "BELL"])
 	shapes.description = "How the fact (from 0 to 1) becomes a score (from 0 to 1)."
 	shapes.member_notes = {
@@ -147,7 +147,7 @@ static func build_scorer_input() -> bool:
 	sheet.variables = {
 		"input": {"type": "String", "default": "", "exported": true,
 			"attributes": {"tooltip": "The fact about the world to read, by name. Set World State writes it."}},
-		"shape": {"type": "Shape", "default": "Shape.LINEAR", "expression": true, "exported": true,
+		"shape": {"type": "UHTNCurveShape", "default": "UHTNCurveShape.LINEAR", "expression": true, "exported": true,
 			"attributes": {"tooltip": "How the fact becomes a score."}},
 		"weight": {"type": "float", "default": 1.0, "exported": true,
 			"attributes": {"tooltip": "How much this input counts next to the others of the same scorer."}},

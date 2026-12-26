@@ -100,7 +100,7 @@ static func build_choice() -> bool:
 	return Lib.save_pack(sheet, "res://eventsheet_addons/storylet_resource/storylet_choice")
 
 
-## StoryletRule: one thing that must be true. The Kind enum is a real enum so the Inspector offers a
+## StoryletRule: one thing that must be true. The StoryletRuleKind enum is a real enum so the Inspector offers a
 ## dropdown; the numbers it stores are in a fixed order.
 static func build_rule() -> bool:
 	var sheet: EventSheetResource = EventSheetResource.new()
@@ -108,7 +108,7 @@ static func build_rule() -> bool:
 	sheet.custom_class_name = "StoryletRule"
 	sheet.class_description = "One rule that must pass."
 	var kinds: EnumRow = EnumRow.new()
-	kinds.enum_name = "Kind"
+	kinds.enum_name = "StoryletRuleKind"
 	kinds.members = PackedStringArray(["AT_LEAST", "MORE_THAN", "AT_MOST", "LESS_THAN", "EQUAL_TO", "NOT_EQUAL_TO", "CHANCE", "DRAWN_RECENTLY", "NOT_DRAWN_RECENTLY"])
 	kinds.description = "The kinds of rule. The first six compare a number or flag against a value; the last three work on chance and on what was drawn lately."
 	kinds.member_notes = {
@@ -123,7 +123,7 @@ static func build_rule() -> bool:
 		"NOT_DRAWN_RECENTLY": "This storylet was not drawn within the last N draws, N being the value."}
 	sheet.events.append(kinds)
 	sheet.variables = {
-		"kind": {"type": "Kind", "default": "Kind.AT_LEAST", "expression": true, "exported": true,
+		"kind": {"type": "StoryletRuleKind", "default": "StoryletRuleKind.AT_LEAST", "expression": true, "exported": true,
 			"attributes": {"tooltip": "What sort of rule this is."}},
 		"key": {"type": "String", "default": "", "exported": true,
 			"attributes": {"tooltip": "The number or flag the rule looks at, by name. Chance and the draw rules need none."}},
@@ -142,7 +142,7 @@ static func build_change() -> bool:
 	sheet.custom_class_name = "StoryletChange"
 	sheet.class_description = "One change to a number or flag."
 	var kinds: EnumRow = EnumRow.new()
-	kinds.enum_name = "Kind"
+	kinds.enum_name = "StoryletChangeKind"
 	kinds.members = PackedStringArray(["SET_TO", "INCREASE_BY", "DECREASE_BY", "TOGGLE", "DELETE"])
 	kinds.description = "The kinds of change."
 	kinds.member_notes = {
@@ -153,7 +153,7 @@ static func build_change() -> bool:
 		"DELETE": "The key is removed."}
 	sheet.events.append(kinds)
 	sheet.variables = {
-		"kind": {"type": "Kind", "default": "Kind.SET_TO", "expression": true, "exported": true,
+		"kind": {"type": "StoryletChangeKind", "default": "StoryletChangeKind.SET_TO", "expression": true, "exported": true,
 			"attributes": {"tooltip": "What sort of change this is."}},
 		"key": {"type": "String", "default": "", "exported": true,
 			"attributes": {"tooltip": "The number or flag this changes, by name."}},

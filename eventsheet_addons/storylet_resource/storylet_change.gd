@@ -5,7 +5,7 @@ extends Resource
 ## One change to a number or flag.
 
 ## The kinds of change.
-enum Kind {
+enum StoryletChangeKind {
 	## The key becomes the value.
 	SET_TO,
 	## The value is added to the key.
@@ -19,7 +19,7 @@ enum Kind {
 }
 
 ## What sort of change this is.
-@export var kind: Kind = Kind.SET_TO
+@export var kind: StoryletChangeKind = StoryletChangeKind.SET_TO
 ## The number or flag this changes, by name.
 @export var key: String = ""
 ## The number or words to use. Toggle and Delete need none.

@@ -6,7 +6,7 @@ extends JuiceCard
 ## Flares a light to a brightness and a colour and lets it go back by itself: a muzzle flash. It works on the 2D and 3D lights, and a light that was off is switched on for the flare.
 
 ## The choices of ease.
-enum Ease { EASE_OUT, EASE_IN, EASE_IN_AND_OUT, LINEAR }
+enum JuiceLightEase { EASE_OUT, EASE_IN, EASE_IN_AND_OUT, LINEAR }
 const _EASE_WORDS: PackedStringArray = ["out", "in", "in_out", "linear"]
 
 ## The words this card keeps in a list saved as plain steps, besides its name and its timing.
@@ -55,7 +55,7 @@ const ABSENT: Dictionary = {"node": "", "energy_to": 3.0, "colour_to": Color(1.0
 		back_seconds = value
 		emit_changed()
 ## The shape of the flare.
-@export var easing: Ease = Ease.EASE_OUT:
+@export var easing: JuiceLightEase = JuiceLightEase.EASE_OUT:
 	set(value):
 		easing = value
 		emit_changed()
@@ -75,7 +75,7 @@ static func from_step(step: Dictionary) -> JuiceLightCard:
 	card.seconds = float(step.get("seconds", 0.0))
 	card.back = bool(step.get("back", true))
 	card.back_seconds = float(step.get("back_seconds", 0.2))
-	card.easing = maxi(_EASE_WORDS.find(str(step.get("ease", "out"))), 0) as Ease
+	card.easing = maxi(_EASE_WORDS.find(str(step.get("ease", "out"))), 0) as JuiceLightEase
 	if step.has("amount"):
 		card.unread["amount"] = step["amount"]
 	if step.has("effect"):

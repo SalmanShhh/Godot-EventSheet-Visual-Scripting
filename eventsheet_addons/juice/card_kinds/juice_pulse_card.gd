@@ -6,7 +6,7 @@ extends JuiceCard
 ## Turns one screen effect up and lets it fall back. Needs a Screen FX layer in the scene.
 
 ## The choices of from.
-enum From { THIS_OBJECT, MIDDLE_OF_THE_SCREEN }
+enum JuicePulseFrom { THIS_OBJECT, MIDDLE_OF_THE_SCREEN }
 const _FROM_WORDS: PackedStringArray = ["here", "middle"]
 
 ## The words this card keeps in a list saved as plain steps, besides its name and its timing.
@@ -35,7 +35,7 @@ const ABSENT: Dictionary = {"effect": "", "amount": 1.0, "angle": 30.0, "longest
 		longest = value
 		emit_changed()
 ## The point the blur rushes out from.
-@export var from: From = From.THIS_OBJECT:
+@export var from: JuicePulseFrom = JuicePulseFrom.THIS_OBJECT:
 	set(value):
 		from = value
 		emit_changed()
@@ -66,7 +66,7 @@ static func from_step(step: Dictionary) -> JuicePulseCard:
 	card.amount = float(step.get("amount", 1.0))
 	card.angle = float(step.get("angle", 30.0))
 	card.longest = float(step.get("longest", 24.0))
-	card.from = maxi(_FROM_WORDS.find(str(step.get("from", "here"))), 0) as From
+	card.from = maxi(_FROM_WORDS.find(str(step.get("from", "here"))), 0) as JuicePulseFrom
 	card.linger = float(step.get("linger", 0.45))
 	card.echo_gap = float(step.get("echo_gap", 0.1))
 	card.apart = float(step.get("apart", 3.0))

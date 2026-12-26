@@ -6,11 +6,11 @@ extends JuiceCard
 ## Splits the red, green and blue of the screen apart along a direction for a moment, then lets them close again: the colour fringe of a hit, a dash or a landing. It plays through the Juice node beside the player, with the same no-flashing and reduced-effects choices as its Chromatic Shake row. The play buttons draw the split over the editor's view.
 
 ## The choices of mode.
-enum Mode { CLOSES_STEADILY, HOLDS_THEN_SNAPS_SHUT }
+enum JuiceChromaticShakeMode { CLOSES_STEADILY, HOLDS_THEN_SNAPS_SHUT }
 const _MODE_WORDS: PackedStringArray = ["reducing", "constant"]
 
 ## The choices of direction.
-enum Direction { WANDERS, ALONG_AN_ANGLE }
+enum JuiceChromaticShakeDirection { WANDERS, ALONG_AN_ANGLE }
 const _DIRECTION_WORDS: PackedStringArray = ["wander", "angle"]
 
 ## The words this card keeps in a list saved as plain steps, besides its name and its timing.
@@ -29,12 +29,12 @@ const ABSENT: Dictionary = {"amount": 12.0, "seconds": 0.0, "mode": "reducing", 
 		seconds = value
 		emit_changed()
 ## Close steadily, or hold and then snap shut.
-@export var mode: Mode = Mode.CLOSES_STEADILY:
+@export var mode: JuiceChromaticShakeMode = JuiceChromaticShakeMode.CLOSES_STEADILY:
 	set(value):
 		mode = value
 		emit_changed()
 ## Wander in every direction, or split along one angle.
-@export var direction: Direction = Direction.WANDERS:
+@export var direction: JuiceChromaticShakeDirection = JuiceChromaticShakeDirection.WANDERS:
 	set(value):
 		direction = value
 		emit_changed()
@@ -53,8 +53,8 @@ static func from_step(step: Dictionary) -> JuiceChromaticShakeCard:
 	var card: JuiceChromaticShakeCard = JuiceChromaticShakeCard.new()
 	card.amount = float(step.get("amount", 12.0))
 	card.seconds = float(step.get("seconds", 0.0))
-	card.mode = maxi(_MODE_WORDS.find(str(step.get("mode", "reducing"))), 0) as Mode
-	card.direction = maxi(_DIRECTION_WORDS.find(str(step.get("direction", "wander"))), 0) as Direction
+	card.mode = maxi(_MODE_WORDS.find(str(step.get("mode", "reducing"))), 0) as JuiceChromaticShakeMode
+	card.direction = maxi(_DIRECTION_WORDS.find(str(step.get("direction", "wander"))), 0) as JuiceChromaticShakeDirection
 	card.angle = float(step.get("angle", 0.0))
 	if step.has("effect"):
 		card.unread["effect"] = step["effect"]

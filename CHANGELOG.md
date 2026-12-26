@@ -4,6 +4,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: an autoload of your game no longer stops a behaviour from loading
+
+- An autoload called `ShotMode`, `Directions`, `DirectionMode`, `HoverMode` or `BounceMode` stopped Camera Rail, Camera Rail 3D, Drag & Drop or the Virtual Cursor from loading, because Godot reads a type as an autoload first. They load beside one now. The names are unchanged, so `CameraRailBehavior.ShotMode.FLY` in a script of yours works as before.
+- Four private helper classes have longer names, because Godot refuses a class beside an autoload of its name: `Walker` and `Mark` of Drunken Walkers (now `DrunkenWalker` and `WalkerMark`), `Beat` of Encounter Timeline (`EncounterBeat`) and `Storylet` of the Storylet Weaver (`StoryletRecord`).
+
 ### Added: choose when Targeting checks a held lock
 
 - Targeting and Targeting 3D have **Process Callback** in the Inspector: Physics checks a held lock on the physics tick, as before, and Idle checks it on every drawn frame, for targets moved in On Process or by a Tween. It can be changed while the game runs.

@@ -5,7 +5,7 @@ extends Resource
 ## One fact about the world, read through a response curve.
 
 ## How the fact (from 0 to 1) becomes a score (from 0 to 1).
-enum Shape {
+enum UHTNCurveShape {
 	## The score is the fact itself.
 	LINEAR,
 	## The score is one minus the fact.
@@ -25,7 +25,7 @@ enum Shape {
 ## The fact about the world to read, by name. Set World State writes it.
 @export var input: String = ""
 ## How the fact becomes a score.
-@export var shape: Shape = Shape.LINEAR
+@export var shape: UHTNCurveShape = UHTNCurveShape.LINEAR
 ## How much this input counts next to the others of the same scorer.
 @export var weight: float = 1.0
 ## The middle of the logistic, threshold and bell shapes, from 0 to 1.

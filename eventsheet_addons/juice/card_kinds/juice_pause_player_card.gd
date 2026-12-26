@@ -6,7 +6,7 @@ extends JuiceCard
 ## Pauses, resumes or flips another Juice Player, or this one: a looping alarm that holds while a door is open. A paused list holds at the card it is on until it is resumed.
 
 ## The choices of mode.
-enum Mode { PAUSE, RESUME, FLIP }
+enum JuicePausePlayerMode { PAUSE, RESUME, FLIP }
 const _MODE_WORDS: PackedStringArray = ["pause", "resume", "toggle"]
 
 ## The words this card keeps in a list saved as plain steps, besides its name and its timing.
@@ -20,7 +20,7 @@ const ABSENT: Dictionary = {"player": "", "mode": "pause"}
 		other_player = value
 		emit_changed()
 ## Pause it, resume it, or flip whichever it is now.
-@export var mode: Mode = Mode.PAUSE:
+@export var mode: JuicePausePlayerMode = JuicePausePlayerMode.PAUSE:
 	set(value):
 		mode = value
 		emit_changed()
@@ -33,7 +33,7 @@ const ABSENT: Dictionary = {"player": "", "mode": "pause"}
 static func from_step(step: Dictionary) -> JuicePausePlayerCard:
 	var card: JuicePausePlayerCard = JuicePausePlayerCard.new()
 	card.other_player = NodePath(str(step.get("player", "")))
-	card.mode = maxi(_MODE_WORDS.find(str(step.get("mode", "pause"))), 0) as Mode
+	card.mode = maxi(_MODE_WORDS.find(str(step.get("mode", "pause"))), 0) as JuicePausePlayerMode
 	if step.has("amount"):
 		card.unread["amount"] = step["amount"]
 	if step.has("effect"):

@@ -5,7 +5,7 @@ extends Resource
 ## One thing that must be true of the world.
 
 ## How the world's value is compared with the one written here.
-enum Comparison {
+enum UHTNComparison {
 	## The same as the value.
 	EQUAL_TO,
 	## Anything but the value.
@@ -23,6 +23,6 @@ enum Comparison {
 ## The fact about the world to look at, by name. Set World State writes it.
 @export var key: String = ""
 ## How the fact is compared with the value.
-@export var comparison: Comparison = Comparison.EQUAL_TO
+@export var comparison: UHTNComparison = UHTNComparison.EQUAL_TO
 ## What the fact is compared with.
 @export var value: String = ""

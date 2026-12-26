@@ -6,7 +6,7 @@ extends JuiceCard
 ## Moves one value of the shader on a node to a number, a colour or a vector, over a time, and back again. Restore puts it back.
 
 ## The choices of trans.
-enum Trans { LINEAR, SINE, QUAD, CUBIC, EXPO, BACK, ELASTIC, BOUNCE }
+enum JuiceShaderValueTrans { LINEAR, SINE, QUAD, CUBIC, EXPO, BACK, ELASTIC, BOUNCE }
 const _TRANS_WORDS: PackedStringArray = ["linear", "sine", "quad", "cubic", "expo", "back", "elastic", "bounce"]
 
 ## The words this card keeps in a list saved as plain steps, besides its name and its timing.
@@ -35,7 +35,7 @@ const ABSENT: Dictionary = {"node": "", "parameter": "", "seconds": 0.0, "trans"
 		seconds = value
 		emit_changed()
 ## The shape of the movement.
-@export var trans: Trans = Trans.QUAD:
+@export var trans: JuiceShaderValueTrans = JuiceShaderValueTrans.QUAD:
 	set(value):
 		trans = value
 		emit_changed()
@@ -61,7 +61,7 @@ static func from_step(step: Dictionary) -> JuiceShaderValueCard:
 	card.parameter = str(step.get("parameter", ""))
 	card.to = step.get("to")
 	card.seconds = float(step.get("seconds", 0.0))
-	card.trans = maxi(_TRANS_WORDS.find(str(step.get("trans", "sine"))), 0) as Trans
+	card.trans = maxi(_TRANS_WORDS.find(str(step.get("trans", "sine"))), 0) as JuiceShaderValueTrans
 	card.back = bool(step.get("back", false))
 	card.only_this = bool(step.get("only_this", true))
 	if step.has("amount"):

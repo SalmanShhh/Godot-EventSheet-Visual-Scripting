@@ -6,7 +6,7 @@ extends JuiceCard
 ## Restarts, starts or stops a particles node you pick. Its length is the node's lifetime when it is one shot.
 
 ## The choices of do.
-enum Do { RESTART, START, STOP }
+enum JuiceParticlesDo { RESTART, START, STOP }
 const _DO_WORDS: PackedStringArray = ["restart", "start", "stop"]
 
 ## The words this card keeps in a list saved as plain steps, besides its name and its timing.
@@ -20,7 +20,7 @@ const ABSENT: Dictionary = {"node": "", "do": "restart", "seconds": 0.0}
 		node = value
 		emit_changed()
 ## Play the burst again from the start, start it going, or stop it.
-@export var do: Do = Do.RESTART:
+@export var do: JuiceParticlesDo = JuiceParticlesDo.RESTART:
 	set(value):
 		do = value
 		emit_changed()
@@ -38,7 +38,7 @@ const ABSENT: Dictionary = {"node": "", "do": "restart", "seconds": 0.0}
 static func from_step(step: Dictionary) -> JuiceParticlesCard:
 	var card: JuiceParticlesCard = JuiceParticlesCard.new()
 	card.node = NodePath(str(step.get("node", "")))
-	card.do = maxi(_DO_WORDS.find(str(step.get("do", "restart"))), 0) as Do
+	card.do = maxi(_DO_WORDS.find(str(step.get("do", "restart"))), 0) as JuiceParticlesDo
 	card.seconds = float(step.get("seconds", 0.0))
 	if step.has("amount"):
 		card.unread["amount"] = step["amount"]

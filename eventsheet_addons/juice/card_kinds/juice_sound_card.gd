@@ -6,7 +6,7 @@ extends JuiceCard
 ## Plays a sound when the list reaches this card. Muted with the Sound family, retimed with the rest, and scaled by the play strength when you tick Follows strength.
 
 ## The choices of heard from.
-enum HeardFrom { THIS_OBJECT, EVERYWHERE }
+enum JuiceSoundHeardFrom { THIS_OBJECT, EVERYWHERE }
 const _HEARD_FROM_WORDS: PackedStringArray = ["here", "everywhere"]
 
 ## The words this card keeps in a list saved as plain steps, besides its name and its timing.
@@ -45,7 +45,7 @@ const ABSENT: Dictionary = {"stream": "", "volume_db": 0.0, "volume_spread_db": 
 		bus = value
 		emit_changed()
 ## Where the sound is placed: at this object, so it is louder up close, or the same everywhere.
-@export var heard_from: HeardFrom = HeardFrom.THIS_OBJECT:
+@export var heard_from: JuiceSoundHeardFrom = JuiceSoundHeardFrom.THIS_OBJECT:
 	set(value):
 		heard_from = value
 		emit_changed()
@@ -68,7 +68,7 @@ static func from_step(step: Dictionary) -> JuiceSoundCard:
 	card.pitch = float(step.get("pitch", 1.0))
 	card.pitch_spread = float(step.get("pitch_spread", 0.0))
 	card.bus = str(step.get("bus", "Master"))
-	card.heard_from = maxi(_HEARD_FROM_WORDS.find(str(step.get("heard_from", "here"))), 0) as HeardFrom
+	card.heard_from = maxi(_HEARD_FROM_WORDS.find(str(step.get("heard_from", "here"))), 0) as JuiceSoundHeardFrom
 	card.follows_strength = bool(step.get("follows_strength", false))
 	if step.has("amount"):
 		card.unread["amount"] = step["amount"]

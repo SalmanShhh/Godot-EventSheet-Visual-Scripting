@@ -6,7 +6,7 @@ extends JuiceCard
 ## Godot has no active tick, so this does the three things it means, each with its own tick: hide it, stop its scripts, disable its collision. Off for a time, off for good, or back on.
 
 ## The choices of do.
-enum Do { SWITCH_OFF_FOR_A_TIME, SWITCH_OFF, SWITCH_BACK_ON }
+enum JuiceSwitchNodeDo { SWITCH_OFF_FOR_A_TIME, SWITCH_OFF, SWITCH_BACK_ON }
 const _DO_WORDS: PackedStringArray = ["for_a_time", "off", "on"]
 
 ## The words this card keeps in a list saved as plain steps, besides its name and its timing.
@@ -20,7 +20,7 @@ const ABSENT: Dictionary = {"node": "", "do": "for_a_time", "visible": true, "pr
 		node = value
 		emit_changed()
 ## Switch it off for a time, switch it off, or switch it back on.
-@export var do: Do = Do.SWITCH_OFF_FOR_A_TIME:
+@export var do: JuiceSwitchNodeDo = JuiceSwitchNodeDo.SWITCH_OFF_FOR_A_TIME:
 	set(value):
 		do = value
 		emit_changed()
@@ -53,7 +53,7 @@ const ABSENT: Dictionary = {"node": "", "do": "for_a_time", "visible": true, "pr
 static func from_step(step: Dictionary) -> JuiceSwitchNodeCard:
 	var card: JuiceSwitchNodeCard = JuiceSwitchNodeCard.new()
 	card.node = NodePath(str(step.get("node", "")))
-	card.do = maxi(_DO_WORDS.find(str(step.get("do", "for_a_time"))), 0) as Do
+	card.do = maxi(_DO_WORDS.find(str(step.get("do", "for_a_time"))), 0) as JuiceSwitchNodeDo
 	card.visible = bool(step.get("visible", true))
 	card.stops_scripts = bool(step.get("process", true))
 	card.collision = bool(step.get("collision", false))

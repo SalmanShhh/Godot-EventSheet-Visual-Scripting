@@ -6,7 +6,7 @@ extends DrawingShape
 ## A straight stroke from the shape's position to its end, with ends you pick and a dash pattern you can turn on.
 
 ## What the two ends of a line look like.
-enum Caps {
+enum DrawingCaps {
 	## Cut square at the point.
 	NONE,
 	## Half a thickness past the point.
@@ -15,7 +15,7 @@ enum Caps {
 	ROUND,
 }
 ## What each dash of a dashed line looks like.
-enum DashStyle {
+enum DrawingDashStyle {
 	## Square dashes.
 	PLAIN,
 	## Dashes that lean over by half a thickness.
@@ -40,7 +40,7 @@ enum DashStyle {
 		fixed_thickness = value
 		_touched()
 ## What the two ends look like.
-@export var caps: Caps = Caps.NONE:
+@export var caps: DrawingCaps = DrawingCaps.NONE:
 	set(value):
 		caps = value
 		_touched()
@@ -65,14 +65,14 @@ enum DashStyle {
 		dash_offset = value
 		_touched()
 ## What each dash looks like.
-@export var dash_style: DashStyle = DashStyle.PLAIN:
+@export var dash_style: DrawingDashStyle = DrawingDashStyle.PLAIN:
 	set(value):
 		dash_style = value
 		_touched()
 
-## The word each end look is written as in a step, in the order of Caps.
+## The word each end look is written as in a step, in the order of DrawingCaps.
 const _CAP_WORDS: PackedStringArray = ["none", "square", "round"]
-## The word each dash look is written as in a step, in the order of DashStyle.
+## The word each dash look is written as in a step, in the order of DrawingDashStyle.
 const _STYLE_WORDS: PackedStringArray = ["plain", "angled", "rounded"]
 
 ## Tells the drawing this shape belongs to that something changed, so every stamp showing it redraws.
@@ -81,7 +81,7 @@ func _touched() -> void:
 
 func to_step() -> Dictionary:
 	var step: Dictionary = _step("line", end.x, end.y, thickness)
-	if caps != Caps.NONE:
+	if caps != DrawingCaps.NONE:
 		step["caps"] = _CAP_WORDS[caps]
 	if fixed_thickness:
 		step["scale_mode"] = "fixed"
@@ -93,7 +93,7 @@ func to_step() -> Dictionary:
 		step["dash_spacing"] = dash_spacing
 	if dash_offset != 0.0:
 		step["dash_offset"] = dash_offset
-	if dash_style != DashStyle.PLAIN:
+	if dash_style != DrawingDashStyle.PLAIN:
 		step["dash_style"] = _STYLE_WORDS[dash_style]
 	return step
 
@@ -113,9 +113,9 @@ func read_step(step: Dictionary) -> void:
 	end = Vector2(float(step.get("p1", 0.0)), float(step.get("p2", 0.0)))
 	thickness = float(step.get("p3", 0.0))
 	fixed_thickness = str(step.get("scale_mode", "uniform")) == "fixed"
-	caps = maxi(_CAP_WORDS.find(str(step.get("caps", "none"))), 0) as Caps
+	caps = maxi(_CAP_WORDS.find(str(step.get("caps", "none"))), 0) as DrawingCaps
 	dashed = bool(step.get("dashed", false))
 	dash_size = float(step.get("dash_size", 8.0))
 	dash_spacing = float(step.get("dash_spacing", 6.0))
 	dash_offset = float(step.get("dash_offset", 0.0))
-	dash_style = maxi(_STYLE_WORDS.find(str(step.get("dash_style", "plain"))), 0) as DashStyle
+	dash_style = maxi(_STYLE_WORDS.find(str(step.get("dash_style", "plain"))), 0) as DrawingDashStyle

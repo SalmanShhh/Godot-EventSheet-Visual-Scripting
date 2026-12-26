@@ -6,7 +6,7 @@ extends JuiceCard
 ## Holds an effect of an audio bus for a time and puts it back: a low-pass that muffles the world when you are hurt. An effect the bus lacks is added at its end for the card and taken off again when the card is done, so the bus is left as it was. Never shown in the editor.
 
 ## The choices of how.
-enum How { MUFFLE, DIVE, WASH, SWITCH_AN_EFFECT_ON, THIN, CRUNCH, ECHO, PAN_SWEEP, WOBBLE, PITCH }
+enum JuiceBusEffectHow { MUFFLE, DIVE, WASH, SWITCH_AN_EFFECT_ON, THIN, CRUNCH, ECHO, PAN_SWEEP, WOBBLE, PITCH }
 const _HOW_WORDS: PackedStringArray = ["muffle", "dive", "wash", "switch", "thin", "crunch", "echo", "pan_sweep", "wobble", "pitch"]
 
 ## The words this card keeps in a list saved as plain steps, besides its name and its timing.
@@ -20,7 +20,7 @@ const ABSENT: Dictionary = {"bus": "Master", "how": "muffle", "to": 400.0, "dela
 		bus = value
 		emit_changed()
 ## What happens to the bus: one setting of one audio effect moves, or one of its effects is switched on.
-@export var how: How = How.MUFFLE:
+@export var how: JuiceBusEffectHow = JuiceBusEffectHow.MUFFLE:
 	set(value):
 		how = value
 		emit_changed()
@@ -58,7 +58,7 @@ const ABSENT: Dictionary = {"bus": "Master", "how": "muffle", "to": 400.0, "dela
 static func from_step(step: Dictionary) -> JuiceBusEffectCard:
 	var card: JuiceBusEffectCard = JuiceBusEffectCard.new()
 	card.bus = str(step.get("bus", "Master"))
-	card.how = maxi(_HOW_WORDS.find(str(step.get("how", "muffle"))), 0) as How
+	card.how = maxi(_HOW_WORDS.find(str(step.get("how", "muffle"))), 0) as JuiceBusEffectHow
 	card.to = float(step.get("to", 400.0))
 	card.delay_ms = float(step.get("delay_ms", 250.0))
 	card.slot = int(step.get("slot", 0))

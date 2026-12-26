@@ -527,29 +527,29 @@ static func _build_regular_polygon() -> bool:
 
 static func _build_line() -> bool:
 	var enums: Array = [
-		_enum_row("Caps", PackedStringArray(["NONE", "SQUARE", "ROUND"]), "What the two ends of a line look like.",
+		_enum_row("DrawingCaps", PackedStringArray(["NONE", "SQUARE", "ROUND"]), "What the two ends of a line look like.",
 			{"NONE": "Cut square at the point.", "SQUARE": "Half a thickness past the point.", "ROUND": "Rounded off with a disc at each end."}),
-		_enum_row("DashStyle", PackedStringArray(["PLAIN", "ANGLED", "ROUNDED"]), "What each dash of a dashed line looks like.",
+		_enum_row("DrawingDashStyle", PackedStringArray(["PLAIN", "ANGLED", "ROUNDED"]), "What each dash of a dashed line looks like.",
 			{"PLAIN": "Square dashes.", "ANGLED": "Dashes that lean over by half a thickness.", "ROUNDED": "Dashes with rounded ends."})]
 	var variables: Dictionary = {
 		"end": _setting("Vector2", Vector2(24.0, 0.0), "Where the line ends, measured from the drawing's origin (not from the line's position)."),
 		"thickness": _setting("float", 2.0, "How thick the line is.", {"range": _range("1.0", "50.0", "0.5", "px")}),
 		"fixed_thickness": _setting("bool", false, "On when the thickness stays the same however the drawing is scaled. Off, it grows and shrinks with the drawing."),
-		"caps": _setting("Caps", "Caps.NONE", "What the two ends look like.", {"expression": true}),
+		"caps": _setting("DrawingCaps", "DrawingCaps.NONE", "What the two ends look like.", {"expression": true}),
 		"dashed": _setting("bool", false, "On to draw the line as dashes."),
 		"dash_size": _setting("float", 8.0, "How long one dash is.", {"range": _range("0.5", "100.0", "0.5", "px")}),
 		"dash_spacing": _setting("float", 6.0, "The gap after each dash.", {"range": _range("0.0", "100.0", "0.5", "px")}),
 		"dash_offset": _setting("float", 0.0, "How far the pattern is moved along the line, in whole dashes and gaps.", {"range": _range("-10.0", "10.0", "0.05", "", true)}),
-		"dash_style": _setting("DashStyle", "DashStyle.PLAIN", "What each dash looks like.", {"expression": true})}
+		"dash_style": _setting("DrawingDashStyle", "DrawingDashStyle.PLAIN", "What each dash looks like.", {"expression": true})}
 	var code: String = "\n".join(PackedStringArray([
-		"## The word each end look is written as in a step, in the order of Caps.",
+		"## The word each end look is written as in a step, in the order of DrawingCaps.",
 		"const _CAP_WORDS: PackedStringArray = [\"none\", \"square\", \"round\"]",
-		"## The word each dash look is written as in a step, in the order of DashStyle.",
+		"## The word each dash look is written as in a step, in the order of DrawingDashStyle.",
 		"const _STYLE_WORDS: PackedStringArray = [\"plain\", \"angled\", \"rounded\"]",
 		"",
 		"func to_step() -> Dictionary:",
 		"\tvar step: Dictionary = _step(\"line\", end.x, end.y, thickness)",
-		"\tif caps != Caps.NONE:",
+		"\tif caps != DrawingCaps.NONE:",
 		"\t\tstep[\"caps\"] = _CAP_WORDS[caps]",
 		"\tif fixed_thickness:",
 		"\t\tstep[\"scale_mode\"] = \"fixed\"",
@@ -561,7 +561,7 @@ static func _build_line() -> bool:
 		"\t\tstep[\"dash_spacing\"] = dash_spacing",
 		"\tif dash_offset != 0.0:",
 		"\t\tstep[\"dash_offset\"] = dash_offset",
-		"\tif dash_style != DashStyle.PLAIN:",
+		"\tif dash_style != DrawingDashStyle.PLAIN:",
 		"\t\tstep[\"dash_style\"] = _STYLE_WORDS[dash_style]",
 		"\treturn step",
 		"",
@@ -581,12 +581,12 @@ static func _build_line() -> bool:
 		"\tend = Vector2(float(step.get(\"p1\", 0.0)), float(step.get(\"p2\", 0.0)))",
 		"\tthickness = float(step.get(\"p3\", 0.0))",
 		"\tfixed_thickness = str(step.get(\"scale_mode\", \"uniform\")) == \"fixed\"",
-		"\tcaps = maxi(_CAP_WORDS.find(str(step.get(\"caps\", \"none\"))), 0) as Caps",
+		"\tcaps = maxi(_CAP_WORDS.find(str(step.get(\"caps\", \"none\"))), 0) as DrawingCaps",
 		"\tdashed = bool(step.get(\"dashed\", false))",
 		"\tdash_size = float(step.get(\"dash_size\", 8.0))",
 		"\tdash_spacing = float(step.get(\"dash_spacing\", 6.0))",
 		"\tdash_offset = float(step.get(\"dash_offset\", 0.0))",
-		"\tdash_style = maxi(_STYLE_WORDS.find(str(step.get(\"dash_style\", \"plain\"))), 0) as DashStyle"]))
+		"\tdash_style = maxi(_STYLE_WORDS.find(str(step.get(\"dash_style\", \"plain\"))), 0) as DrawingDashStyle"]))
 	return Lib.save_pack(_shape_sheet("DrawingLine", "DrawingShape", "A straight stroke from the shape's position to its end, with ends you pick and a dash pattern you can turn on.", variables, code, enums), SHAPE_FOLDER + "drawing_line")
 
 

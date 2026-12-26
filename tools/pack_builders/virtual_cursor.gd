@@ -106,11 +106,11 @@ static func build() -> bool:
 		"\t\t\treport_vel = Vector2.ZERO",
 		"\t\tset_physics_process(value)",
 		"## Which directions the cursor moves in: up_down, left_right, four (one axis at a time) or eight.",
-		"@export var direction_mode: DirectionMode = DirectionMode.EIGHT",
+		"@export var direction_mode: VirtualCursor.DirectionMode = DirectionMode.EIGHT",
 		"## Point = origin inside shape; Overlap = shapes overlap.",
-		"@export var hover_mode: HoverMode = HoverMode.POINT",
+		"@export var hover_mode: VirtualCursor.HoverMode = HoverMode.POINT",
 		"## Which surfaces reflect the cursor losslessly.",
-		"@export var bounce_mode: BounceMode = BounceMode.NONE",
+		"@export var bounce_mode: VirtualCursor.BounceMode = BounceMode.NONE",
 		"## The cursor's velocity, in pixels per second.",
 		"var vel: Vector2 = Vector2.ZERO",
 		"## The velocity rows read, in pixels per second; a teleport reports its implied velocity.",
@@ -699,13 +699,13 @@ static func build() -> bool:
 	Lib.append_function(sheet, "set_bounce", "Set Bounce", "Virtual Cursor",
 		"0 none, 1 solids, 2 constraints, 3 both.",
 		[["mode", "int"]], "\n".join(PackedStringArray([
-		"bounce_mode = clampi(mode, 0, 3) as BounceMode"
+		"bounce_mode = clampi(mode, 0, 3) as VirtualCursor.BounceMode"
 	])))
 
 	Lib.append_function(sheet, "set_direction_mode", "Set Direction Mode", "Virtual Cursor",
 		"0 up/down, 1 left/right, 2 four-way, 3 eight-way.",
 		[["mode", "int"]], "\n".join(PackedStringArray([
-		"direction_mode = clampi(mode, 0, 3) as DirectionMode"
+		"direction_mode = clampi(mode, 0, 3) as VirtualCursor.DirectionMode"
 	])))
 
 	Lib.append_function(sheet, "set_default_controls", "Set Default Controls", "Virtual Cursor",
@@ -747,7 +747,7 @@ static func build() -> bool:
 	Lib.append_function(sheet, "set_hover_mode", "Set Hover Mode", "Virtual Cursor",
 		"0 point (origin inside shape), 1 overlap (shapes overlap).",
 		[["mode", "int"]], "\n".join(PackedStringArray([
-		"hover_mode = clampi(mode, 0, 1) as HoverMode"
+		"hover_mode = clampi(mode, 0, 1) as VirtualCursor.HoverMode"
 	])))
 
 	# The pack's hero verbs: starred + bold at the top of their picker section.

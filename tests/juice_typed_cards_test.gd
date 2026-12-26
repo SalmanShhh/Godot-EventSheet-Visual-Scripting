@@ -206,7 +206,7 @@ static func _test_the_clock_choice() -> bool:
 	saved.call("write_into", step)
 	return SUPPORT.pins(NAME, [
 		["no enum here is named Clock, a likely autoload", constants.has("Clock"), false],
-		["the choice of clock keeps its two numbers", constants.get("TimeSource"), {"GAME": 0, "REAL": 1}],
+		["the choice of clock keeps its two numbers", constants.get("JuiceTimeSource"), {"GAME": 0, "REAL": 1}],
 		["a clock saved as 1 is still real time", step, {"clock": "real"}],
 	])
 

@@ -433,10 +433,12 @@ static func gdscript_type_word(type_name: String, default_value: Variant, expres
 ## An enum value as a choice: `GateState.CLOSED` on a `GateState` variable reads "CLOSED", the type
 ## already standing at the row's left. The choice keeps the file's own spelling - an identifier is
 ## never recapitalised. A value that does not start with its own type's name (a computed one,
-## another enum's) is returned as it was.
+## another enum's) is returned as it was. A type written through its class (`Gate.State`) takes both spellings.
 static func enum_choice(type_name: String, value_text: String) -> String:
-	var prefix: String = type_name.strip_edges() + "."
 	var text: String = value_text.strip_edges()
+	var prefix: String = type_name.strip_edges() + "."
+	if not text.begins_with(prefix):
+		prefix = prefix.get_slice(".", prefix.get_slice_count(".") - 2) + "."
 	if prefix.length() < 2 or not text.begins_with(prefix):
 		return value_text
 	var choice: String = text.substr(prefix.length())
@@ -512,7 +514,7 @@ static func inspector_mark(variable: LocalVariable, type_name: String, default_v
 	var attributes: Dictionary = variable.attributes if variable.attributes is Dictionary else {}
 	var hint: String = variable.export_hint.strip_edges()
 	var is_colour: bool = type_name == "Color"
-	var is_enum: bool = enum_names.has(type_name)
+	var is_enum: bool = enum_names.has(type_name.get_slice(".", type_name.get_slice_count(".") - 1))
 	if attributes.is_empty() and hint.is_empty() and variable.options.is_empty() and not is_colour and not is_enum:
 		return plain
 	var look_id: String = ""

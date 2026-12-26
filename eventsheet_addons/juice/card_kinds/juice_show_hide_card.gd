@@ -6,7 +6,7 @@ extends JuiceCard
 ## Shows a node, hides it, or shows it for a time and hides it again: a hit spark, a muzzle flash, a warning icon. A card that picks no node acts on the object this player is under.
 
 ## The choices of do.
-enum Do { SHOW, HIDE, SHOW_FOR_A_TIME }
+enum JuiceShowHideDo { SHOW, HIDE, SHOW_FOR_A_TIME }
 const _DO_WORDS: PackedStringArray = ["show", "hide", "flash"]
 
 ## The words this card keeps in a list saved as plain steps, besides its name and its timing.
@@ -20,7 +20,7 @@ const ABSENT: Dictionary = {"node": "", "do": "flash", "seconds": 0.0}
 		node = value
 		emit_changed()
 ## Show it, hide it, or show it for a time and then hide it again.
-@export var do: Do = Do.SHOW_FOR_A_TIME:
+@export var do: JuiceShowHideDo = JuiceShowHideDo.SHOW_FOR_A_TIME:
 	set(value):
 		do = value
 		emit_changed()
@@ -38,7 +38,7 @@ const ABSENT: Dictionary = {"node": "", "do": "flash", "seconds": 0.0}
 static func from_step(step: Dictionary) -> JuiceShowHideCard:
 	var card: JuiceShowHideCard = JuiceShowHideCard.new()
 	card.node = NodePath(str(step.get("node", "")))
-	card.do = maxi(_DO_WORDS.find(str(step.get("do", "flash"))), 0) as Do
+	card.do = maxi(_DO_WORDS.find(str(step.get("do", "flash"))), 0) as JuiceShowHideDo
 	card.seconds = float(step.get("seconds", 0.0))
 	if step.has("amount"):
 		card.unread["amount"] = step["amount"]

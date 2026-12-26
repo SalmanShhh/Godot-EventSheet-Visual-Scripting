@@ -57,7 +57,7 @@ static func run() -> bool:
 ## The ways are numbers in saved scenes and typed cards, so the new ones come after the four there were.
 static func _order_pins() -> bool:
 	var script: GDScript = load(PACK)
-	var ways: Dictionary = script.get_script_constant_map()["BusWay"]
+	var ways: Dictionary = script.get_script_constant_map()["JuiceBusWay"]
 	return SUPPORT.pins(TEST_NAME, [
 		["the four old ways keep their numbers", [ways["MUFFLE"], ways["DIVE"], ways["WASH"], ways["SWITCH"]], [0, 1, 2, 3]],
 		["the six new ones follow", [ways["THIN"], ways["CRUNCH"], ways["ECHO"], ways["PAN_SWEEP"], ways["WOBBLE"], ways["PITCH"]], [4, 5, 6, 7, 8, 9]],

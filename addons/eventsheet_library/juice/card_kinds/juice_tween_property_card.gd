@@ -6,11 +6,11 @@ extends JuiceCard
 ## Moves a property of a node to a value over a time. Restore Initial Values puts it back.
 
 ## The choices of trans.
-enum Trans { LINEAR, SINE, QUAD, CUBIC, QUART, QUINT, EXPO, CIRC, BACK, ELASTIC, BOUNCE, SPRING }
+enum JuiceTweenPropertyTrans { LINEAR, SINE, QUAD, CUBIC, QUART, QUINT, EXPO, CIRC, BACK, ELASTIC, BOUNCE, SPRING }
 const _TRANS_WORDS: PackedStringArray = ["linear", "sine", "quad", "cubic", "quart", "quint", "expo", "circ", "back", "elastic", "bounce", "spring"]
 
 ## The choices of ease.
-enum Ease { IN, OUT, IN_AND_OUT, OUT_AND_IN }
+enum JuiceTweenPropertyEase { IN, OUT, IN_AND_OUT, OUT_AND_IN }
 const _EASE_WORDS: PackedStringArray = ["in", "out", "in_out", "out_in"]
 
 ## The words this card keeps in a list saved as plain steps, besides its name and its timing.
@@ -44,12 +44,12 @@ const ABSENT: Dictionary = {"node": "", "effect": "", "seconds": 0.0, "trans": "
 		seconds = value
 		emit_changed()
 ## The shape of the movement between the two values.
-@export var trans: Trans = Trans.LINEAR:
+@export var trans: JuiceTweenPropertyTrans = JuiceTweenPropertyTrans.LINEAR:
 	set(value):
 		trans = value
 		emit_changed()
 ## Which end of the movement is slow.
-@export var easing: Ease = Ease.IN_AND_OUT:
+@export var easing: JuiceTweenPropertyEase = JuiceTweenPropertyEase.IN_AND_OUT:
 	set(value):
 		easing = value
 		emit_changed()
@@ -76,8 +76,8 @@ static func from_step(step: Dictionary) -> JuiceTweenPropertyCard:
 	card.from = step.get("from")
 	card.to = step.get("to")
 	card.seconds = float(step.get("seconds", 0.0))
-	card.trans = maxi(_TRANS_WORDS.find(str(step.get("trans", "linear"))), 0) as Trans
-	card.easing = maxi(_EASE_WORDS.find(str(step.get("ease", "in_out"))), 0) as Ease
+	card.trans = maxi(_TRANS_WORDS.find(str(step.get("trans", "linear"))), 0) as JuiceTweenPropertyTrans
+	card.easing = maxi(_EASE_WORDS.find(str(step.get("ease", "in_out"))), 0) as JuiceTweenPropertyEase
 	card.back = bool(step.get("back", false))
 	card.relative = bool(step.get("relative", false))
 	if step.has("amount"):
