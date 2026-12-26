@@ -280,7 +280,7 @@ has that kind of effect has that one moved and put back exactly, switched off ag
 one bus share the effect, and it goes home when the last one lets go. That holds for **Switch an effect on**
 too, and for a bus that is renamed in the middle of a card. The project's bus layout file is never
 written. Pitch is the heaviest way for the computer, so give it a bus of its own. From code:
-`juice.bus_effect_for("SFX", JuicePlayer.BusWay.PAN_SWEEP, 1.0, 0.4)`.
+`juice.bus_effect_for("SFX", JuicePlayer.JuiceBusWay.PAN_SWEEP, 1.0, 0.4)`.
 
 ### The Sound Speed card
 
