@@ -1,9 +1,10 @@
 # Godot EventSheets - a game's autoload never stops a behaviour from loading.
 #
 # In GDScript a type is read as an autoload before it is read as an enum of the same script. A pack that
-# says `var mode: Mode` therefore stops loading in a game with an autoload called Mode. Two spellings
-# keep a pack safe, and both are checked here without a list to maintain:
-#   * the type is written through the class (`CameraRailBehavior.ShotMode`), or
+# says `var mode: Mode` therefore stops loading in a game with an autoload called Mode. Three spellings
+# keep a pack safe, and all are checked here without a list to maintain:
+#   * the type is written through the class (`DragDropBehavior.Directions`),
+#   * the type is left to the value (`var _mode := ShotMode.NONE`), or
 #   * the enum starts with the first word of its class (`JuiceTimeSource`, `StoryletRuleKind`).
 # An inner class cannot be written around - Godot refuses it beside an autoload of its name - so its name
 # is at least two words, never a plain Walker or Beat.

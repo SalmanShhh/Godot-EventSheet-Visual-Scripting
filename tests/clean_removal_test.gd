@@ -40,12 +40,17 @@ static func run() -> bool:
 		for banned: String in BANNED:
 			passed = _check("%s code references no '%s'" % [name, banned], code.contains(banned), false) and passed
 		# Parses standalone (strip class_name so reload doesn't collide with the already-
-		# registered global class - that's a registration conflict, not a syntax fault).
+		# registered global class - that's a registration conflict, not a syntax fault). A type the
+		# script writes through its own class (`DragDropBehavior.Directions`) loses the class with it.
 		var parse_source: String = ""
+		var own_class: String = ""
 		for source_line: String in source.split("\n"):
 			if source_line.begins_with("class_name "):
+				own_class = source_line.trim_prefix("class_name ").strip_edges()
 				continue
 			parse_source += source_line + "\n"
+		if not own_class.is_empty():
+			parse_source = RegEx.create_from_string("\\b%s\\.(?=[A-Z][a-z])" % own_class).sub(parse_source, "", true)
 		var script: GDScript = GDScript.new()
 		script.source_code = parse_source
 		passed = _check("%s parses standalone (no plugin on path)" % name, script.reload(true) == OK, true) and passed

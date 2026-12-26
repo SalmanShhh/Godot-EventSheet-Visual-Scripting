@@ -43,7 +43,7 @@ enum ShotMode {
 # Which shot is running: NONE, FLY, HOLD or BLEND. ONE at a time on purpose - a
 # rail is a shot list, and two shots driving one camera at once have no meaning.
 ## Which shot is running, or NONE when none is.
-var _mode: CameraRailBehavior.ShotMode = ShotMode.NONE
+var _mode := ShotMode.NONE
 # Seconds into the current shot, and how long it lasts. _progress is the fraction of the two,
 # kept rather than recomputed so it survives the shot ending.
 ## Seconds spent on the current move.
