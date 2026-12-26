@@ -43,7 +43,7 @@ static var _stop: bool = false
 static func all_recipes() -> Array[Dictionary]:
 	finish_warm()
 	if not _loaded:
-		_recipes = _figures_of(_code_blocks_of(_pages()))
+		_recipes = _figures_of(_code_blocks_of(_pages(), ReadingDoors.doc_markdown()))
 		_loaded = true
 	return _recipes
 
@@ -54,7 +54,9 @@ static func warm() -> void:
 	if _loaded or _task >= 0:
 		return
 	var pages: Array[Dictionary] = _pages()
-	_task = WorkerThreadPool.add_task(func() -> void: _task_made = _code_blocks_of(pages),
+	# Loaded here, on the main thread: the worker only calls it.
+	var markdown: Script = ReadingDoors.doc_markdown()
+	_task = WorkerThreadPool.add_task(func() -> void: _task_made = _code_blocks_of(pages, markdown),
 		false, "event sheet picker recipes")
 
 
@@ -99,14 +101,14 @@ static func _pages() -> Array[Dictionary]:
 
 ## The fenced blocks of those pages, each with the heading above it. Plain file reads and the parser,
 ## which keeps nothing, so a worker thread may run it.
-static func _code_blocks_of(pages: Array[Dictionary]) -> Array[Dictionary]:
+static func _code_blocks_of(pages: Array[Dictionary], markdown: Script) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	for page: Dictionary in pages:
 		if _stop:
 			break
 		var heading: String = str(page["title"])
 		var source: String = FileAccess.get_file_as_string(str(page["path"]))
-		for block: Dictionary in EventSheetDocMarkdown.parse(source, str(page["id"])):
+		for block: Dictionary in markdown.parse(source, str(page["id"])):
 			if str(block.get("kind", "")) == "heading":
 				heading = str(block.get("text", heading))
 			elif str(block.get("kind", "")) == "code":

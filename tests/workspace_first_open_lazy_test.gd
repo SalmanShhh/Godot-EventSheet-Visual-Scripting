@@ -116,6 +116,22 @@ const FIRST_CLICK_LEAVES_OUT := [
 	"res://addons/eventforge/project_doctor.gd",
 ]
 
+## What asks a question of the guides without anybody having opened the Manual: the suggestion a first
+## sheet makes, the words of a row that calls a Godot class, and the picker with its parameters dialog,
+## which the editor compiles in the background a few seconds after the first sheet is up. Each reaches the
+## Manual's scripts by path or answers from the small table of titles and headings, so none of them may
+## NAME one: the picker alone used to compile nineteen of them unasked.
+const ASKS_THE_GUIDES := [
+	"res://addons/eventsheet/editor/dock/read_next.gd",
+	"res://addons/eventsheet/editor/interaction/guide_headings.gd",
+	"res://addons/eventsheet/editor/offer_budget.gd",
+	"res://addons/eventsheet/editor/interaction/derived_calls.gd",
+	"res://addons/eventsheet/editor/interaction/derived_properties.gd",
+	"res://addons/eventsheet/editor/ace_picker.gd",
+	"res://addons/eventsheet/editor/ace_params_dialog.gd",
+]
+const MANUAL_FOLDERS := ["res://addons/eventsheet/editor/docs/", "res://addons/eventsheet/editor/self_doc/"]
+
 ## The ids a first-paint file spells out rather than reading off a file it must not compile, each
 ## beside the constant it copies: [file, its constant, the source file, the source's constant].
 const SPELLED_OUT := [
@@ -123,6 +139,8 @@ const SPELLED_OUT := [
 		"res://addons/eventforge/files_doctor.gd", "CHECK_UNTRUSTED_SCENE"],
 	["res://addons/eventsheet/editor/dock/dock_ui_builder.gd", "GODOT_WORDS_LABEL",
 		"res://addons/eventsheet/editor/dock/runtime_error_words.gd", "GODOT_WORDS_LABEL"],
+	["res://addons/eventsheet/editor/interaction/derived_calls.gd", "ENGINE_SCHEME",
+		"res://addons/eventsheet/editor/docs/doc_engine_reference.gd", "SCHEME"],
 ]
 
 ## The dock and the helpers the first paint builds.
@@ -193,6 +211,11 @@ static func run() -> bool:
 		for path: String in FIRST_CLICK_LEAVES_OUT:
 			all_passed = _check("%s does not compile %s" % [door.get_file(), path.get_file()],
 				reached.has(path), false) and all_passed
+	# And neither the first draw nor the picker behind it compiles a script of the Manual.
+	all_passed = _check("the first open names no script of the Manual", _manual_scripts(closure), []) and all_passed
+	for asker: String in ASKS_THE_GUIDES:
+		all_passed = _check("%s names no script of the Manual" % asker.get_file(),
+			_manual_scripts(tool.reach(graph["edges"], asker, "")), []) and all_passed
 	all_passed = _check("the shipped commit validator is still answered without the API",
 		load("res://addons/eventsheet/api/extension_registries.gd").param_commit_validator_for("feature_tag").is_valid(), true) and all_passed
 	all_passed = _check("and the API answers with the same one",
@@ -315,6 +338,11 @@ static func run() -> bool:
 	all_passed = _check("and go with it", _titles(EventSheets.palette_commands()).has("Collapse All Regions"),
 		false) and all_passed
 	return all_passed
+
+
+static func _manual_scripts(reached: PackedStringArray) -> Array:
+	return Array(reached).filter(func(path: String) -> bool:
+		return MANUAL_FOLDERS.any(func(folder: String) -> bool: return path.begins_with(folder)))
 
 
 ## Whether `code` holds `heavy` as a name: a bare word, or the API token with its dot.

@@ -20170,7 +20170,7 @@ func _upgraded_by_derived_property(sentence: Dictionary, picked_row: bool) -> Di
 static func derived_meta(reading: Dictionary) -> Dictionary:
 	if reading.is_empty():
 		return {}
-	return {
+	var meta: Dictionary = {
 		"derived_call": true,
 		"derived_class": str(reading.get("class", "")),
 		"derived_method": str(reading.get("method", "")),
@@ -20180,6 +20180,11 @@ static func derived_meta(reading: Dictionary) -> Dictionary:
 		"derived_doc": EventSheetDerivedCalls.hover_text(reading),
 		"derived_doc_id": str(reading.get("doc_id", "")),
 	}
+	# A built-in member's own sentence is the engine's, and it is looked up by the hover that shows it.
+	for key: String in ["engine_member", "engine_value"]:
+		if not str(reading.get(key, "")).is_empty():
+			meta["derived_engine" if key == "engine_member" else "derived_engine_value"] = str(reading[key])
+	return meta
 
 
 ## The statement split in two so the VALUE can wear its own picture: the sentence up to the value

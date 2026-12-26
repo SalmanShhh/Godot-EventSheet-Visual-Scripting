@@ -42,7 +42,9 @@
 # Prints one line, `editor boot: enable_ms=N first_open_ms=N tabs=N doc_walk=N heavy=N first_picker_ms=N
 # api_after_picker=N`, and quits; exit 1 if either step could not be measured. `heavy` counts the
 # scripts of HEAVY_SCRIPTS the first open compiled, and a second line, `editor boot heavy: ...`, names
-# them. `first_picker_ms` is the first build of the picker straight after, the first click on Add, and
+# them. A third line, `editor boot manual: ...`, names every script of the Manual compiled by then and
+# by opening SECOND_SHEET after it, whose rows call Godot's own classes; the first draw needs none.
+# `first_picker_ms` is the first build of the picker straight after, the first click on Add, and
 # `api_after_picker` says whether that click compiled the public API and everything it names. One process measures once - start it again for another sample.
 # `tests/editor_boot_budget_test.gd` runs it as a subprocess and holds both numbers to a budget.
 # The editor may segfault while it tears down after the line is printed; the line is the answer.
@@ -55,6 +57,13 @@ const PLUGIN_SCRIPT: String = "res://addons/eventforge/plugin.gd"
 const RESTORE_SESSION_SETTING: String = "eventsheets/editor/restore_session"
 ## The same ordinary sheet the bare-process probe opens, so the two sets of figures compare.
 const FIRST_SHEET: String = "res://demo/showcase/boomer_level/boomer_level.gd"
+## Opened after the clock has stopped, for the scripts it compiles and not for its time: its rows call
+## methods of Godot's own classes, and what such a row says on hover once read the Manual while drawing.
+const SECOND_SHEET: String = "res://demo/showcase/hierarchy_playground/hierarchy_playground.gd"
+## The Manual's own scripts, and the one of them the plugin puts in the editor when it is enabled: an
+## empty dock, which builds the Manual when it is opened.
+const MANUAL_FOLDERS: Array[String] = ["res://addons/eventsheet/editor/docs", "res://addons/eventsheet/editor/self_doc"]
+const MANUAL_DOCK: String = "res://addons/eventsheet/editor/docs/doc_dock.gd"
 ## Open in the editor before the clock starts, as a scene almost always is when a sheet is opened. Rows
 ## ask things of the open scene that nothing asks without one: a comment row's doors listing its nodes
 ## once compiled the parameters dialog, the picker and the public API into the first open, and a
@@ -89,6 +98,9 @@ var _restore_setting: Variant = null
 var _project_file: PackedByteArray = PackedByteArray()
 var _doc_walk: bool = false
 var _scene_opened_at: int = 0
+var _heavy: PackedStringArray = PackedStringArray()
+var _second_from: int = 0
+var _tabs: int = 0
 
 
 func _init() -> void:
@@ -146,10 +158,35 @@ func _on_frame() -> void:
 				_finish("the open did not finish in %d ms" % OPEN_TIMEOUT_MS)
 			elif (_workspace.get("_sheet_io") as Object).get("_open_job") == null:
 				_first_open_ms = _elapsed_ms()
+				_tabs = (_workspace.get("_open_tabs") as Array).size()
 				# An open that bailed early would also leave no job behind; only the right sheet on
 				# screen makes the figure the wait it claims to be.
 				var shown: String = str(_workspace.get("_current_sheet_path"))
-				_finish("" if shown == FIRST_SHEET else "the workspace shows %s, not the sheet" % shown)
+				if shown != FIRST_SHEET:
+					_finish("the workspace shows %s, not the sheet" % shown)
+					return
+				for path: String in HEAVY_SCRIPTS:
+					if ResourceLoader.has_cached(path):
+						_heavy.append(path)
+				# The suggestion the first open makes is worked out at the end of this frame.
+				_step = "second"
+				_second_from = _frames + 3
+		"second":
+			if _frames == _second_from:
+				_workspace.call("open_or_focus_sheet", SECOND_SHEET)
+			elif _frames > _second_from + 3 and (_workspace.get("_sheet_io") as Object).get("_open_job") == null:
+				_finish("")
+
+
+## Every script of the Manual that is loaded now, but for its empty dock.
+func _manual_scripts_compiled() -> PackedStringArray:
+	var found: PackedStringArray = PackedStringArray()
+	for folder: String in MANUAL_FOLDERS:
+		for file_name: String in DirAccess.get_files_at(folder):
+			var path: String = folder.path_join(file_name)
+			if file_name.ends_with(".gd") and path != MANUAL_DOCK and ResourceLoader.has_cached(path):
+				found.append(file_name)
+	return found
 
 
 func _elapsed_ms() -> float:
@@ -175,17 +212,15 @@ func _finish(problem: String) -> void:
 	if not problem.is_empty():
 		print("editor boot: could not measure - %s" % problem)
 	else:
-		var heavy: PackedStringArray = PackedStringArray()
-		for path: String in HEAVY_SCRIPTS:
-			if ResourceLoader.has_cached(path):
-				heavy.append(path)
+		var manual: PackedStringArray = _manual_scripts_compiled()
 		var picker_started: int = Time.get_ticks_usec()
 		_workspace.get("_ace_picker")
 		var picker_ms: float = float(Time.get_ticks_usec() - picker_started) / 1000.0
 		print("editor boot: enable_ms=%d first_open_ms=%d tabs=%d doc_walk=%d heavy=%d first_picker_ms=%d api_after_picker=%d" % [
-			roundi(_enable_ms), roundi(_first_open_ms), (_workspace.get("_open_tabs") as Array).size(), 1 if _doc_walk else 0, heavy.size(),
+			roundi(_enable_ms), roundi(_first_open_ms), _tabs, 1 if _doc_walk else 0, _heavy.size(),
 			roundi(picker_ms), 1 if ResourceLoader.has_cached(PUBLIC_API_SCRIPT) else 0])
-		print("editor boot heavy: %s" % ", ".join(heavy))
+		print("editor boot heavy: %s" % ", ".join(_heavy))
+		print("editor boot manual: %s" % ", ".join(manual))
 	quit.call_deferred(1 if not problem.is_empty() else 0)
 
 

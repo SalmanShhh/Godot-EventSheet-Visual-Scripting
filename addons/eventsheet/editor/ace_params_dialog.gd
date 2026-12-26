@@ -16,6 +16,7 @@ extends RefCounted
 ## about 78 more scripts, the Doctor among them, into the first click on Add. Learn more is the one
 ## thing here that wants the API, and it pays for it when clicked.
 const EXTENSION_REGISTRIES := preload("res://addons/eventsheet/api/extension_registries.gd")
+const GUIDE_HEADINGS := preload("res://addons/eventsheet/editor/interaction/guide_headings.gd")
 const PUBLIC_API_PATH: String = "res://addons/eventsheet/api/eventsheets.gd"
 
 ## Emitted when the user confirms the parameter form.
@@ -5740,13 +5741,13 @@ func _describe_dialog_itself() -> void:
 
 
 ## The way from this form to the guide section that teaches the row it is writing. The section is
-## found by the Manual's own ranked search over its own baked index - the same table the Manual's
-## search box ranks - so a guide that renames a heading renames this link with it, and a verb the
+## found by the ranking the Manual's search box uses, over a small baked table of the same titles and
+## headings, so opening this form does not read the Manual - and a guide that renames a heading renames this link with it, and a verb the
 ## written corpus does not cover simply gets no link.
 func _offer_learn_more() -> void:
 	if _help_strip == null or _definition == null:
 		return
-	var section: Dictionary = EventSheetDocTeaches.teaching_section(_definition)
+	var section: Dictionary = GUIDE_HEADINGS.section_for(_definition.display_name)
 	_learn_more = Callable()
 	_learn_more_words = ""
 	if section.is_empty():
@@ -5754,7 +5755,7 @@ func _offer_learn_more() -> void:
 		return
 	var doc_id: String = str(section.get("doc_id", ""))
 	var anchor: String = str(section.get("anchor", ""))
-	_learn_more_words = "%s  ·  %s" % [EventSheetL10n.translate("Learn more"), EventSheetDocTeaches.section_line(section)]
+	_learn_more_words = "%s  ·  %s" % [EventSheetL10n.translate("Learn more"), GUIDE_HEADINGS.section_line(section)]
 	_learn_more = func() -> void: load(PUBLIC_API_PATH).open_docs(doc_id, anchor)
 	_help_strip.offer_learn_more(_learn_more_words, _learn_more)
 

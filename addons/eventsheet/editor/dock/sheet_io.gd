@@ -2,7 +2,6 @@
 class_name EventSheetSheetIO
 extends RefCounted
 
-const ReadingDoors := preload("res://addons/eventsheet/editor/interaction/reading_doors.gd")
 # The sheet FILE-IO subsystem: opening a sheet from disk and every write-back path (Save,
 # Save As, Export Generated GDScript, Save-as-.gd). Extracted from event_sheet_dock.gd to keep
 # that file maintainable. The tab cluster, mutation funnel, and UI refreshers STAY on the dock -
@@ -19,6 +18,7 @@ const ReadingDoors := preload("res://addons/eventsheet/editor/interaction/readin
 
 ## The files this helper reaches BY PATH, at the moment something asks: naming one of these
 ## classes here would compile it, and everything it names, into the first open of a sheet.
+const READ_NEXT_PATH := "res://addons/eventsheet/editor/dock/read_next.gd"
 const DOC_CHORES_PATH := "res://addons/eventsheet/editor/docs/doc_chores.gd"
 const OPEN_JOB_PATH := "res://addons/eventforge/importer/open_job.gd"
 const SCENE_SHEET_PATH := "res://addons/eventforge/importer/scene_sheet.gd"
@@ -405,28 +405,17 @@ func _finish_gd_open(sheet: EventSheetResource, raw_sheet: EventSheetResource, r
 	_dock._set_status(resolved_path.get_file())
 	if sheet.foreign_text:
 		_dock._set_status(load(FAILURE_WORDS_PATH).not_utf8(resolved_path), true)
-	# Deferred, so the rows are on screen before the suggestion is worked out: it is a census of the
-	# sheet put through the Manual's search, and on a session's first open it compiled the Manual's
-	# scripts inside the wait for the sheet.
 	_offer_read_next.call_deferred(sheet)
 
 
 ## The one unprompted suggestion this surface makes: a guide on a learning path that teaches verbs
-## THIS sheet already uses, and that the reader has not opened. Spent through the editor's shared
-## offer budget, so it is made once and a reader who ignored it is never asked again - and it is a
-## quiet status line, never a dialog, because it is an observation and not a question.
+## THIS sheet already uses, and that the reader has not opened. Made once a session, and it is a quiet
+## status line, never a dialog, because it is an observation and not a question. It is answered from a
+## small table (see the file), so nothing of the Manual is compiled for it.
 func _offer_read_next(sheet: EventSheetResource) -> void:
-	if sheet == null:
-		return
-	# Asked before the suggestion is WORKED OUT, not after. Working one out takes a census of the
-	# sheet and puts up to forty of its verbs through the search index, and this runs on the
-	# file-open path - so a session that has already made its one offer must not pay for it again.
-	if not ReadingDoors.doc_tracks().may_offer_at_all():
-		return
-	var suggestion: Dictionary = ReadingDoors.doc_tracks().suggest_for([sheet] as Array[EventSheetResource])
-	if not ReadingDoors.doc_tracks().may_offer(suggestion):
-		return
-	_dock._set_status(ReadingDoors.doc_tracks().suggestion_text(suggestion))
+	var words: String = load(READ_NEXT_PATH).offer_for(sheet)
+	if not words.is_empty():
+		_dock._set_status(words)
 
 
 ## Marks the rows built from lines the ENGINE could not parse, using the errors the open job already

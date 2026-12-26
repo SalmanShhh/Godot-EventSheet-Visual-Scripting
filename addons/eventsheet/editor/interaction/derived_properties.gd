@@ -49,7 +49,6 @@
 class_name EventSheetDerivedProperties
 extends RefCounted
 
-const ReadingDoors := preload("res://addons/eventsheet/editor/interaction/reading_doors.gd")
 const SCRIPT_MEMBERS_PATH: String = "res://addons/eventsheet/ace/script_members.gd"
 
 ## `<class>|<script path>|<property>` -> what that property is. One entry per property a file
@@ -105,6 +104,8 @@ static func derived_reading(sentence: Dictionary, context: Dictionary, class_map
 		"credit": str(facts.get("credit", "")) if not str(facts.get("credit", "")).is_empty() \
 			else str(read.get("credit", "")),
 		"doc_id": str(facts.get("doc_id", "")),
+		"engine_member": str(facts.get("engine_member", "")),
+		"engine_value": str(read.get("engine_member", "")),
 	}
 
 
@@ -163,7 +164,7 @@ static func doc_id_for(class_text: String, property: String) -> String:
 		return ""
 	if not _properties_of(bare).has(property.strip_edges()):
 		return ""
-	return ReadingDoors.engine_reference().doc_id(bare, property.strip_edges())
+	return "%s%s.%s" % [EventSheetDerivedCalls.ENGINE_SCHEME, bare, property.strip_edges()]
 
 
 ## Drops every cached answer. Called from the same filesystem ping that drops the derived call
@@ -242,11 +243,11 @@ static func _read_property(class_text: String, script_path: String, property: St
 	var known: Dictionary = _properties_of(host)
 	if not known.has(property):
 		return {}
-	var described: String = ReadingDoors.engine_reference().member_description(host, property)
 	return {
-		"doc": described,
-		"credit": "" if described.strip_edges().is_empty() else ReadingDoors.engine_reference().CREDIT_LINE,
-		"doc_id": ReadingDoors.engine_reference().doc_id(host, property),
+		"doc": "",
+		"credit": "",
+		"doc_id": "%s%s.%s" % [EventSheetDerivedCalls.ENGINE_SCHEME, host, property],
+		"engine_member": "%s.%s" % [host, property],
 		"type": str(known[property]),
 	}
 

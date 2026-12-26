@@ -28,6 +28,8 @@ const PICKER_DIALOG_PATH: String = "res://addons/eventsheet/editor/ace_picker.gd
 const ENGINE_REFERENCE_PATH: String = "res://addons/eventsheet/editor/docs/doc_engine_reference.gd"
 const PATTERN_MANUAL_PATH: String = "res://addons/eventsheet/editor/docs/doc_patterns.gd"
 const DOC_TRACKS_PATH: String = "res://addons/eventsheet/editor/docs/doc_tracks.gd"
+const DOC_MARKDOWN_PATH: String = "res://addons/eventsheet/editor/docs/doc_markdown.gd"
+const DOC_USAGE_PATH: String = "res://addons/eventsheet/editor/docs/doc_usage.gd"
 const DOC_LIBRARY_PATH: String = "res://addons/eventsheet/editor/docs/doc_library.gd"
 const DOC_FIGURES_PATH: String = "res://addons/eventsheet/editor/docs/doc_figures.gd"
 const FILES_DOCTOR_PATH: String = "res://addons/eventforge/files_doctor.gd"
@@ -100,7 +102,17 @@ static func pattern_manual() -> Script:
 	return _script(PATTERN_MANUAL_PATH)
 
 
-## The Manual's learning tracks, for the suggestion the status line makes after a save.
+## The Manual's Markdown parser, for the headings and code blocks of a guide that is not the Manual's own.
+static func doc_markdown() -> Script:
+	return _script(DOC_MARKDOWN_PATH)
+
+
+## How often the open sheet uses each verb, for the picker's rows.
+static func doc_usage() -> Script:
+	return _script(DOC_USAGE_PATH)
+
+
+## The Manual's learning tracks, for a project that declares learning paths of its own.
 static func doc_tracks() -> Script:
 	return _script(DOC_TRACKS_PATH)
 

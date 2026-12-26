@@ -22,6 +22,10 @@
 class_name DocTracksTest
 extends RefCounted
 
+const SUPPORT := preload("res://tests/support.gd")
+const GUIDE_HEADINGS := preload("res://addons/eventsheet/editor/interaction/guide_headings.gd")
+const READ_NEXT := preload("res://addons/eventsheet/editor/dock/read_next.gd")
+
 ## A documentation index with two paths in it, one of which names a page that does not ship. Written
 ## as a fixture rather than read off disk so the PARSE is pinned by what it says, not by whatever the
 ## real index happens to hold today.
@@ -63,6 +67,8 @@ static func run() -> bool:
 	passed = _the_shipped_index_has_paths() and passed
 	passed = _a_tick_is_the_readers() and passed
 	passed = _read_next_refuses_to_nag() and passed
+	passed = _the_small_table_answers_as_the_manual_does() and passed
+	passed = _a_projects_own_path_joins_the_suggestion() and passed
 	passed = _the_page_draws_its_ticks() and passed
 	passed = _tune_marks_land_on_values() and passed
 	EventSheetDocTracks.clear_read()
@@ -193,6 +199,55 @@ static func _read_next_refuses_to_nag() -> bool:
 	passed = _check("an empty suggestion is never offered",
 		EventSheetDocTracks.may_offer({}), false) and passed
 	return passed
+
+
+## A verb is looked up in the small baked table of titles and headings, and the answer is the one the
+## Manual's own search gives over the whole index: the same page, heading and anchor, or nothing.
+static func _the_small_table_answers_as_the_manual_does() -> bool:
+	var differing: PackedStringArray = PackedStringArray()
+	var taught: int = 0
+	for verb: String in ["Wait", "Spawn", "Shuffle", "Every X Seconds", "Move And Slide", "On Ready", "The", "Sav", "Variables",
+			"Timers", "Group", "Light", "Scene", "Print Log", "Zzq Nothing", "a"]:
+		var small: Dictionary = GUIDE_HEADINGS.section_for(verb)
+		if small != EventSheetDocTeaches.best_section(EventSheetDocSearch.search(verb, EventSheetDocTeaches.SECTION_CANDIDATES)):
+			differing.append(verb)
+		taught += 0 if small.is_empty() else 1
+	var passed: bool = _check("the small table answers as the Manual's search does", differing, PackedStringArray())
+	passed = _check("and most of those verbs are taught somewhere", taught >= 12, true) and passed
+	var shipped: Array = EventSheetDocTracks.all().map(func(track: Dictionary) -> Array: return [track["title"], Array(track["ids"])])
+	passed = _check("it carries the same learning paths",
+		GUIDE_HEADINGS.tracks().map(func(track: Dictionary) -> Array: return [track["title"], Array(track["ids"])]), shipped) and passed
+	return _check("and the same titles", GUIDE_HEADINGS.title_of("GUIDE-RECIPES"), EventSheetDocLibrary.page_title("GUIDE-RECIPES")) and passed
+
+
+## A project whose own documentation index declares a learning path is suggested its own page.
+static func _a_projects_own_path_joins_the_suggestion() -> bool:
+	var folder: String = SUPPORT.own_path("own_guides")
+	DirAccess.make_dir_recursive_absolute(folder)
+	_write(folder.path_join("README.md"), "# Studio\n\n## Learning paths\n\n### House rules\n\nOurs.\n\n- [Drones](Project/DRONES.md)\n- [Gone](Project/GONE.md)\n")
+	_write(folder.path_join("DRONES.md"), "# Drones\n\n## Zorble The Drone\n\nWords.\n")
+	var before: Variant = ProjectSettings.get_setting(READ_NEXT.USER_DOCS_SETTING, null)
+	ProjectSettings.set_setting(READ_NEXT.USER_DOCS_SETTING, folder)
+	EventSheetDocLibrary.reload()
+	GUIDE_HEADINGS.reload()
+	EventSheetDescriptionDrafts.clear_offers()
+	var passed: bool = _check("a page that does not exist is dropped from the path",
+		READ_NEXT.own_tracks().map(func(track: Dictionary) -> Array: return [track["title"], Array(track["ids"])]),
+		[["House rules", ["Project/DRONES"]]])
+	passed = _check("the status line names the project's own page", READ_NEXT.offer_for(_sheet_using("ZorbleTheDrone")),
+		"Your rows already use 1 verb(s) this page teaches: Drones (House rules)") and passed
+	passed = _check("once a session", READ_NEXT.offer_for(_sheet_using("ZorbleTheDrone")), "") and passed
+	ProjectSettings.set_setting(READ_NEXT.USER_DOCS_SETTING, before)
+	EventSheetDocLibrary.reload()
+	GUIDE_HEADINGS.reload()
+	EventSheetDescriptionDrafts.clear_offers()
+	return passed
+
+
+static func _write(path: String, text: String) -> void:
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
 
 
 ## A one-row sheet whose action uses `ace_id`, for the census walk.

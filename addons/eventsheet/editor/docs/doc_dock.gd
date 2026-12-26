@@ -241,8 +241,11 @@ func _save_layout_to_config(config: ConfigFile, section: String) -> void:
 	# What was read and what was kept travel with the layout; the back/forward stacks deliberately
 	# do not - a back button that goes back to a page from last week lies about where the reader
 	# has been.
-	var history: Script = load(HISTORY_PATH) as Script
-	var state: Dictionary = _pending_history if history == null else history.call("state")
+	# A session that has not opened the Manual has read and kept nothing new: what the layout held is written
+	# back as it was, and the Manual's history is not compiled for a save of the editor's layout.
+	var state: Dictionary = _pending_history
+	if ResourceLoader.has_cached(HISTORY_PATH):
+		state = (load(HISTORY_PATH) as Script).call("state")
 	config.set_value(section, CONFIG_RECENT, state.get(CONFIG_RECENT, []))
 	config.set_value(section, CONFIG_BOOKMARKS, state.get(CONFIG_BOOKMARKS, []))
 

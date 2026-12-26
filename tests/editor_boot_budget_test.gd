@@ -40,6 +40,7 @@ const TEST_NAME := "editor_boot_budget_test"
 const MEASURE_TOOL: String = "res://tools/measure_editor_boot.gd"
 const RESULT_PREFIX: String = "editor boot: "
 const HEAVY_PREFIX: String = "editor boot heavy:"
+const MANUAL_PREFIX: String = "editor boot manual:"
 const SCRIPT_DOC_CACHE: String = "res://.godot/editor/editor_script_doc_cache.res"
 
 ## Enabling the plugin in a running editor, through the next frame. Median measured 314 ms.
@@ -87,7 +88,10 @@ static func run() -> bool:
 		["enabling the plugin stays inside its budget", enable_ms <= float(ENABLE_BUDGET_MS), true],
 		["the first sheet open stays inside its budget", first_open_ms <= float(FIRST_OPEN_BUDGET_MS), true],
 		["the editor's own walk of every script stayed out of the run", int(numbers.get("doc_walk", -1.0)), 0],
-		["the first open compiled none of what a click compiles", _heavy_names(output), PackedStringArray()],
+		["the first open compiled none of what a click compiles", _named_after(output, HEAVY_PREFIX), PackedStringArray()],
+		# The first draw used to compile nineteen of the Manual's scripts for one suggestion on the status
+		# line, and one more for the hover words of a row that calls a Godot class.
+		["drawing the first sheets compiled none of the Manual's scripts", _named_after(output, MANUAL_PREFIX), PackedStringArray()],
 		["the first click on Add measured", float(numbers.get("first_picker_ms", -1.0)) >= 0.0, true],
 		["the first click on Add left the public API uncompiled", int(numbers.get("api_after_picker", -1.0)), 0],
 		["numbers inside their warn lines say nothing more", warnings(314.0, 16453.0), PackedStringArray()],
@@ -108,13 +112,13 @@ static func warnings(enable_ms: float, first_open_ms: float) -> PackedStringArra
 	return lines
 
 
-## The scripts the tool's second line names; a list so that a failure reads as what was compiled.
-static func _heavy_names(output: Array) -> PackedStringArray:
+## The scripts one of the tool's lines names; a list so that a failure reads as what was compiled.
+static func _named_after(output: Array, prefix: String) -> PackedStringArray:
 	for chunk: Variant in output:
 		for line: String in str(chunk).split("\n"):
-			if line.begins_with(HEAVY_PREFIX):
-				return line.trim_prefix(HEAVY_PREFIX).strip_edges().split(", ", false)
-	return PackedStringArray(["the tool printed no heavy line"])
+			if line.begins_with(prefix):
+				return line.trim_prefix(prefix).strip_edges().split(", ", false)
+	return PackedStringArray(["the tool printed no line starting with %s" % prefix])
 
 
 ## The `key=value` pairs off the tool's one result line.

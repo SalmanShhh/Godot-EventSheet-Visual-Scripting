@@ -82,7 +82,8 @@ static func for_sheet(sheet: EventSheetResource) -> String:
 ## ONCE per thing per session - a person who dismissed the offer for `heal` is not asked about `heal`
 ## again while the editor is open, whichever surface asks. Session-only on purpose: this is a
 ## conversation, not a preference, and it has no business surviving a restart or landing in a file.
-static var _offered: Dictionary = {}
+## Kept in a file of its own, which the first sheet of a session asks without compiling this one.
+const OFFER_BUDGET := preload("res://addons/eventsheet/editor/offer_budget.gd")
 
 
 ## Whether a draft may be OFFERED for this thing right now, and books the offer when the answer is
@@ -94,18 +95,14 @@ static var _offered: Dictionary = {}
 static func may_offer(kind: String, name: String, already_described: bool, draft: String) -> bool:
 	if already_described or draft.strip_edges().is_empty():
 		return false
-	var key: String = "%s:%s" % [kind, name]
-	if _offered.has(key):
-		return false
-	_offered[key] = true
-	return true
+	return OFFER_BUDGET.spend(kind, name)
 
 
 ## Whether an offer has already been spent, WITHOUT spending one. For a caller whose suggestion is
 ## expensive to work out: asking first means a session that has already made its one offer does not
 ## pay to compute the answer it is not allowed to show.
 static func was_offered(kind: String, name: String) -> bool:
-	return _offered.has("%s:%s" % [kind, name])
+	return OFFER_BUDGET.was_offered(kind, name)
 
 
 ## Forgets every offer made so far. A test calls it on the way IN and on the way OUT - a static set
@@ -113,7 +110,7 @@ static func was_offered(kind: String, name: String) -> bool:
 ## process. Nothing in the editor calls it, and nothing needs to: the budget is per SESSION by
 ## design, and Godot restarts the process when a project is closed.
 static func clear_offers() -> void:
-	_offered.clear()
+	OFFER_BUDGET.clear()
 
 
 ## The draft for one of a function's parameters, taken from how the function's rows USE it: the first

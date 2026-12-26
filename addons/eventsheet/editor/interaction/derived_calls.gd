@@ -51,6 +51,8 @@ const SOURCE_NODE: String = "node"
 const SOURCE_DECLARED: String = "declared"
 const SOURCE_AUTOLOAD: String = "autoload"
 const SOURCE_CLASS: String = "class"
+## How a doc id for one of Godot's own classes starts: the Manual's engine reference spells it the same.
+const ENGINE_SCHEME: String = "engine:"
 const SCRIPT_MEMBERS_PATH: String = "res://addons/eventsheet/ace/script_members.gd"
 const SHIPPED_PATH: String = "res://addons/eventsheet/ace/shipped_scripts.gd"
 
@@ -113,6 +115,7 @@ static func derived_pieces(code: String, context: Dictionary, class_map: Diction
 		"doc": str(facts.get("doc", "")),
 		"credit": str(facts.get("credit", "")),
 		"doc_id": str(facts.get("doc_id", "")),
+		"engine_member": str(facts.get("engine_member", "")),
 	}
 
 
@@ -238,7 +241,7 @@ static func doc_id_for(class_text: String, method: String) -> String:
 	var bare: String = class_text.strip_edges()
 	if bare.is_empty() or method.strip_edges().is_empty() or not ClassDB.class_exists(bare):
 		return ""
-	return ReadingDoors.engine_reference().doc_id(bare, method.strip_edges())
+	return "%s%s.%s" % [ENGINE_SCHEME, bare, method.strip_edges()]
 
 
 ## THE MUTED WORD a derived row carries beside its object: the class the verb was read off, or "" when
@@ -269,6 +272,37 @@ static func hover_text(reading: Dictionary) -> String:
 		return ""
 	var credit: String = str(reading.get("credit", "")).strip_edges()
 	return said if credit.is_empty() else "%s\n%s" % [said, credit]
+
+
+## What a derived row's hover says, from the keys its span carries: the words the reading found while the
+## row was built, and the engine's own sentence for a built-in member, which is looked up HERE. Those
+## words come from the Manual's engine reference, and a row that is only being drawn does not need them.
+static func words_of(metadata: Dictionary) -> String:
+	var written: String = str(metadata.get("derived_doc", "")).strip_edges()
+	var member: String = str(metadata.get("derived_engine", ""))
+	var value_member: String = str(metadata.get("derived_engine_value", ""))
+	if member.is_empty() and value_member.is_empty():
+		return written
+	var said: PackedStringArray = PackedStringArray()
+	var engine_words: String = _engine_words(member)
+	if not engine_words.is_empty():
+		said.append(engine_words)
+	if not written.is_empty():
+		said.append(written)
+	var value_words: String = _engine_words(value_member)
+	if not value_words.is_empty():
+		said.append("%s: %s" % [value_member.get_slice(".", 1), value_words])
+	# The licence of the engine's words asks for the credit wherever they are shown.
+	if not engine_words.is_empty() or not value_words.is_empty():
+		said.append(ReadingDoors.engine_reference().CREDIT_LINE)
+	return "\n".join(said)
+
+
+## The engine's one sentence for "Class.member", "" when this machine has not fetched its reference.
+static func _engine_words(member: String) -> String:
+	if member.is_empty():
+		return ""
+	return ReadingDoors.engine_reference().member_description(member.get_slice(".", 0), member.get_slice(".", 1)).strip_edges()
 
 
 ## Drops every cached answer. Called from the same filesystem ping that drops the script reader's
@@ -320,12 +354,12 @@ static func _read_method(class_text: String, script_path: String, method: String
 		return {}
 	if not ClassDB.class_has_method(host, method, false):
 		return {}
-	var described: String = ReadingDoors.engine_reference().member_description(host, method)
 	return {
 		"params": EventSheetViewportReadingRows.method_parameter_names(host, method),
-		"doc": described,
-		"credit": "" if described.strip_edges().is_empty() else ReadingDoors.engine_reference().CREDIT_LINE,
+		"doc": "",
+		"credit": "",
 		"doc_id": doc_id_for(host, method),
+		"engine_member": "%s.%s" % [host, method],
 	}
 
 

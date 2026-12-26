@@ -4,6 +4,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: the first press on the EventSheet tab no longer loads the Manual
+
+- The first sheet shown in an editor session loaded all of the Manual's scripts to suggest one page to read next. The suggestion now comes from a small list of page titles and headings. Same suggestion, same sheet, and the frame the rows appear in went from about 5.1 s to 3.5 s, the whole press from 21.9 s to 20.4 s on the boomer level.
+- Rows that call or set a member of a Godot class no longer load the engine reference to be drawn: the sentence under the pointer is looked up when you hover.
+- The picker and its Parameters window no longer load the Manual while they get ready in the background.
+- The first F1 of a session loads what it needs itself, so it takes about 0.9 s longer than before (4.4 s to 5.2 s), once.
+
 ### Changed: checking a large sheet for mistakes takes half the time
 
 - The check runs when a sheet opens and after each edit. On the largest shipped behaviour (5,282 rows) it went from about 510 ms to 265 ms, with the same findings.

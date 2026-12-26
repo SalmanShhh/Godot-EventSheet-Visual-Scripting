@@ -21,6 +21,7 @@ extends RefCounted
 const SceneObjects := preload("res://addons/eventsheet/editor/dock/scene_objects.gd")
 const RowSearch := preload("res://addons/eventsheet/editor/row_search.gd")
 const PACK_DIRECTORIES := preload("res://addons/eventsheet/api/pack_directories.gd")
+const ReadingDoors := preload("res://addons/eventsheet/editor/interaction/reading_doors.gd")
 
 ## Emitted when the user double-clicks or activates a definition in the picker.
 ## context is the same dictionary passed to open().
@@ -586,7 +587,7 @@ func set_variable_catalog_provider(provider: Callable) -> void:
 func _usage_in_sheet() -> Dictionary:
 	if not _usage_counts_derived:
 		_usage_counts_derived = true
-		_usage_counts = EventSheetDocUsage.counts_for(_open_sheet())
+		_usage_counts = ReadingDoors.doc_usage().counts_for(_open_sheet())
 	return _usage_counts
 
 
@@ -3338,14 +3339,15 @@ static func section_doc_id(section_name: String) -> String:
 	for key: String in keys:
 		if key.is_empty():
 			continue
-		var doc_id: String = "module:%s" % key
-		if not str(EventSheetDocExplain.resolve(doc_id).get("page_id", "")).is_empty() \
-				and EventSheetDocExplain.opens_inside(doc_id):
-			return doc_id
+		# Asked of the page library, not of the Manual's own router: this runs for every heading of the
+		# list, and the router compiles the whole Manual.
+		var library: Script = ReadingDoors.doc_library()
+		if library.has_page(library.id_for_repo_path(ReadingDoors.api().module_guide_target(key))):
+			return "module:%s" % key
 		# A behaviour's section is titled as its guide is ("FPS Controller" - Addons/FPS-Controller).
-		var pack_page: String = "guide:Addons/%s" % str(RENAMED_SECTIONS.get(key, key)).replace(" ", "-")
-		if EventSheetDocExplain.opens_inside(pack_page):
-			return pack_page
+		var pack_page: String = "Addons/%s" % str(RENAMED_SECTIONS.get(key, key)).replace(" ", "-")
+		if library.has_page(pack_page):
+			return "guide:%s" % pack_page
 	return ""
 
 
@@ -3565,7 +3567,9 @@ static func mini_page(definition: ACEDefinition, used: int) -> String:
 	if definition == null:
 		return ""
 	var lines: PackedStringArray = PackedStringArray()
-	var ships_as: String = EventSheetDocExplain.ships_as(definition)
+	var ships_as: String = str(definition.metadata.get("codegen_template", "")).strip_edges()
+	if ships_as.is_empty():
+		ships_as = definition.instance_backed_template()
 	if not ships_as.is_empty():
 		lines.append("→ %s" % filled_example(definition, without_tool_lines(ships_as)))
 	if used > 0:
@@ -3591,7 +3595,7 @@ func _item_tooltip(definition: ACEDefinition) -> String:
 	# the tooltip rather than on a popup of its own because a hover that opens a window is a hover
 	# that gets in the way of the arrow keys.
 	var mini: String = mini_page(definition,
-		EventSheetDocUsage.count_in(_usage_in_sheet(), definition.provider_id, definition.id))
+		ReadingDoors.doc_usage().count_in(_usage_in_sheet(), definition.provider_id, definition.id))
 	if not mini.is_empty():
 		tip += "\n" + mini
 	return tip
@@ -4431,7 +4435,7 @@ func _update_info_panel(definition: ACEDefinition) -> void:
 	var lines: PackedStringArray = PackedStringArray([EventSheetL10n.translate(
 		definition.description if not definition.description.is_empty()
 		else str(definition.metadata.get("display_template", definition.display_name)))])
-	var used: int = EventSheetDocUsage.count_in(_usage_in_sheet(), definition.provider_id, definition.id)
+	var used: int = ReadingDoors.doc_usage().count_in(_usage_in_sheet(), definition.provider_id, definition.id)
 	if used > 0:
 		lines.append(EventSheetL10n.translate("Used %d× in this sheet") % used)
 	# Reactivity nudge: a polling condition that has a clean signal twin names the trigger that

@@ -62,6 +62,8 @@ const MANIFEST_PATH := "res://addons/eventsheet/help/index.esdoc"
 const MANIFEST_HEADER := "[eventsheet-help v1]"
 const INDEX_SOURCE := "res://docs/README.md"
 
+const GUIDE_HEADINGS := preload("res://addons/eventsheet/editor/interaction/guide_headings.gd")
+
 const DOC_SETS := COPIES.DOC_SETS
 
 
@@ -114,6 +116,7 @@ func _init() -> void:
 		write_text(EventSheetDocWhatsNew.BUNDLE_PATH, whats_new_text())
 		write_text(EventSheetDocDictionary.BUNDLE_PATH, dictionary_text())
 		write_text(EventSheetDocLibrary.SEARCH_PATH, search_text(pages))
+		write_text(GUIDE_HEADINGS.TABLE_PATH, headings_text(pages))
 		drifted = PackedStringArray()
 	print("help: pages=%d drifted=%d" % [pages.size(), drifted.size()])
 	print("help: figure verdicts baked=%d drawable=%d" % [gates.size(), EventSheetDocFigures.drawable_count(gates)])
@@ -206,13 +209,23 @@ static func dictionary_text() -> String:
 ## this corpus and are indexed live by the reader, which is a handful of small files rather than the
 ## 3 MB this saves. `pages` is already sorted by id, so the file is byte-stable across runs.
 static func search_text(pages: Dictionary) -> String:
+	return EventSheetDocSearch.bundle_text(search_entries(pages))
+
+
+## The titles, headings and learning paths alone, for the two surfaces that ask which guide teaches a
+## verb without opening the Manual: the index above is six times what that question needs.
+static func headings_text(pages: Dictionary) -> String:
+	return GUIDE_HEADINGS.table_text(search_entries(pages), index_tracks(read_text(INDEX_SOURCE), pages))
+
+
+static func search_entries(pages: Dictionary) -> Array:
 	var entries: Array = []
 	for id: Variant in pages:
 		var source: String = read_text(str(pages[id]))
 		if source.is_empty():
 			continue
 		entries.append(EventSheetDocSearch.entry_for(str(id), title_of(source, str(id)), source))
-	return EventSheetDocSearch.bundle_text(entries)
+	return entries
 
 
 ## The figure file's exact bytes: the frozen header line, then the payload, built in sorted order.
@@ -272,6 +285,8 @@ static func drifted_pages(pages: Dictionary) -> PackedStringArray:
 	# same kind of wrong as a stale page: the reader searches a corpus that is not the one shipped.
 	if read_text(EventSheetDocLibrary.SEARCH_PATH) != search_text(pages):
 		drifted.append("search.esdoc")
+	if read_text(GUIDE_HEADINGS.TABLE_PATH) != headings_text(pages):
+		drifted.append("headings.esdoc")
 	return drifted
 
 

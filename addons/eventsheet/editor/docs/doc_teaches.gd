@@ -22,6 +22,9 @@
 class_name EventSheetDocTeaches
 extends RefCounted
 
+## The ranking, and the small table of titles and headings it answers from.
+const GUIDE_HEADINGS := preload("res://addons/eventsheet/editor/interaction/guide_headings.gd")
+
 ## How many ranked results the section join looks at. The answer is the best one; reading past the
 ## first handful only ever picks a worse page.
 const SECTION_CANDIDATES := 8
@@ -35,7 +38,7 @@ const SECTION_CANDIDATES := 8
 ##
 ## A landing has to be nameable. If nothing in the corpus names this verb in a title or a heading,
 ## the honest answer is that the written corpus does not cover it, and the panel draws no row at all.
-const WEAKEST_ACCEPTED_SCORE := EventSheetDocSearch.SCORE_HEADING_SUBSTRING
+const WEAKEST_ACCEPTED_SCORE := GUIDE_HEADINGS.WEAKEST_ACCEPTED_SCORE
 
 
 ## The guide section that teaches a verb, as {doc_id, page_id, title, heading, anchor}, or {} when
@@ -44,52 +47,18 @@ const WEAKEST_ACCEPTED_SCORE := EventSheetDocSearch.SCORE_HEADING_SUBSTRING
 static func teaching_section(definition: ACEDefinition) -> Dictionary:
 	if definition == null:
 		return {}
-	return best_section(EventSheetDocSearch.search(definition.display_name, SECTION_CANDIDATES))
+	return GUIDE_HEADINGS.section_for(definition.display_name)
 
 
-## The best teaching section among ranked search results. Pure, so the choice is pinned by the
-## suite over a fixture list.
-##
-## A HEADING hit wins over a title-only hit at the same strength, because a heading is a section and
-## a title is a whole page: "Learn more" that lands on the paragraph which teaches the verb is worth
-## more than one that lands at the top of a guide and leaves the reader scrolling.
+## The best teaching section among ranked search results - the choice itself is the ranking file's.
 static func best_section(results: Array[Dictionary]) -> Dictionary:
-	var best: Dictionary = {}
-	var best_score: int = WEAKEST_ACCEPTED_SCORE + 1
-	var best_has_heading: bool = false
-	for result: Dictionary in results:
-		var score: int = int(result.get("score", WEAKEST_ACCEPTED_SCORE + 1))
-		if score > WEAKEST_ACCEPTED_SCORE:
-			continue
-		var has_heading: bool = not str(result.get("heading", "")).strip_edges().is_empty()
-		if not best.is_empty():
-			if score > best_score:
-				continue
-			if score == best_score and (best_has_heading or not has_heading):
-				continue
-		best = {
-			"doc_id": str(result.get("doc_id", "")),
-			"page_id": str(result.get("page_id", "")),
-			"title": str(result.get("title", "")),
-			"heading": str(result.get("heading", "")),
-			"anchor": str(result.get("anchor", "")),
-		}
-		best_score = score
-		best_has_heading = has_heading
-	return best
+	return GUIDE_HEADINGS.best_section(results)
 
 
 ## Where a section sits, as the one line the panel and the dialog both print: the page, and the
-## heading inside it when the landing is a heading rather than the top of the page. "" for no
-## section, so a caller draws nothing rather than an empty caption.
+## heading inside it. "" for no section.
 static func section_line(section: Dictionary) -> String:
-	if section.is_empty():
-		return ""
-	var title: String = str(section.get("title", "")).strip_edges()
-	var heading: String = str(section.get("heading", "")).strip_edges()
-	if title.is_empty():
-		return heading
-	return title if heading.is_empty() else "%s  ·  %s" % [title, heading]
+	return GUIDE_HEADINGS.section_line(section)
 
 
 # ── What the dialog says about each field ─────────────────────────────────────────────────────

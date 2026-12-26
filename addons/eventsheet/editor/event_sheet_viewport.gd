@@ -5837,9 +5837,9 @@ func _get_tooltip(at_position: Vector2) -> String:
 				# A DERIVED row's verb has words of its own - the engine's sentence for a built-in
 				# member, the `##` lines above a project script's own declaration - so the hover
 				# leads with them and keeps the code underneath, exactly where a reader of any
-				# other raw row already knows to find it. Nothing is resolved here: the reading
-				# left both on the span when it built it.
-				var derived_words: String = str(metadata.get("derived_doc", "")).strip_edges()
+				# other raw row already knows to find it. The engine's
+				# sentence is looked up here, when somebody rests on the row.
+				var derived_words: String = EventSheetDerivedCalls.words_of(metadata)
 				if derived_words.is_empty():
 					return EventSheetBBCodeLite.literal((raw_source as RawCodeRow).code)
 				return "%s\n\n%s" % [derived_words, EventSheetBBCodeLite.literal((raw_source as RawCodeRow).code)]
@@ -5913,9 +5913,9 @@ func _get_tooltip(at_position: Vector2) -> String:
 			var ace_resource: Resource = _resolve_ace_resource(row_data.source_resource, kind, int(metadata.get("ace_index", -1)))
 			# A row the DERIVED layer read has the method's own words, and they beat the generic
 			# "Call Method" description the catch-all row would otherwise show: that one says what
-			# the ROW KIND is, and this says what the verb on it actually does. Nothing is resolved
-			# here - the reading left the sentence on the span when it built it.
-			var derived_words: String = str(metadata.get("derived_doc", "")).strip_edges()
+			# the ROW KIND is, and this says what the verb on it actually does. The engine's
+			# sentence is looked up here, when somebody rests on the row.
+			var derived_words: String = EventSheetDerivedCalls.words_of(metadata)
 			if not derived_words.is_empty():
 				return sentence_prefix + derived_words
 			# Show the plain-language DESCRIPTION of the ACE / function (what it does) on hover. Built-in
