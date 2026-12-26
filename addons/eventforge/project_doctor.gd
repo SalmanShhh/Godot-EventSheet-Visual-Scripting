@@ -2338,6 +2338,9 @@ static func check_pack_dependencies(sheet_paths: PackedStringArray, findings: Ar
 			+ " " + " ".join(sheet.ace_provider_scripts) + " " + " ".join(sheet.includes))
 	for scene_path: String in _list_files_with_extension("tscn"):
 		corpus_parts.append(source_of(scene_path))
+	# A resource pack is in use through the files made from it: a scene names the file, the file names the pack.
+	for resource_path: String in EventSheetDoctorSection.own_paths(_list_files_with_extension("tres")):
+		corpus_parts.append(source_of(resource_path))
 	for property: Dictionary in ProjectSettings.get_property_list():
 		if str(property.get("name", "")).begins_with("autoload/"):
 			corpus_parts.append(str(ProjectSettings.get_setting(str(property.get("name")))))

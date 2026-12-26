@@ -1,3 +1,4 @@
+# @ace_requires(JuiceCard)
 # @ace_version(1.0.0)
 @icon("res://eventsheet_addons/moment_resource/icon.svg")
 class_name MomentResource

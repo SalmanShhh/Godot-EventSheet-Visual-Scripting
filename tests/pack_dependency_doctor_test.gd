@@ -25,6 +25,7 @@ const NEEDS_OWN_CHECKOUT: bool = true
 const PROBE_DIR := "res://eventsheet_addons/__dep_probe__"
 const PROBE_SCRIPT := "res://eventsheet_addons/__dep_probe__/dep_probe.gd"
 const PROBE_SCENE := "res://__dep_probe_usage.tscn"
+const PROBE_RESOURCE := "res://__dep_probe_made.tres"
 
 
 static func run() -> bool:
@@ -77,6 +78,17 @@ var probe: DepProbePack = null
 	EventSheetProjectDoctor.check_pack_dependencies(PackedStringArray([gd_user]), findings)
 	all_passed = _check("a pack named only by a .gd sheet is in use, so its unmet requirement warns", _probe_findings(findings).size(), 1) and all_passed
 	DirAccess.remove_absolute(gd_user)
+
+	# ---- a resource file made from the pack is a use of it: a scene only ever names the file ----
+	_write_probe("## @ace_requires(NoSuchClassAnywhere)", false)
+	var resource_file: FileAccess = FileAccess.open(PROBE_RESOURCE, FileAccess.WRITE)
+	resource_file.store_string("[gd_resource type=\"Resource\" load_steps=2 format=3]\n\n[ext_resource type=\"Script\" path=\"%s\" id=\"1\"]\n\n[resource]\nscript = ExtResource(\"1\")\n" % PROBE_SCRIPT)
+	resource_file.close()
+	findings = []
+	EventSheetProjectDoctor.check_pack_dependencies(PackedStringArray(), findings)
+	all_passed = _check("a pack named only by a resource file made from it is in use, so its unmet requirement warns",
+		_probe_findings(findings).size(), 1) and all_passed
+	DirAccess.remove_absolute(PROBE_RESOURCE)
 
 	_cleanup()
 

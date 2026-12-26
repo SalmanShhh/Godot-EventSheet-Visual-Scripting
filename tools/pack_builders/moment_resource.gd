@@ -28,6 +28,7 @@ static func build() -> bool:
 	var sheet: EventSheetResource = EventSheetResource.new()
 	sheet.host_class = "Resource"
 	sheet.custom_class_name = "MomentResource"
+	sheet.addon_requires = PackedStringArray(["JuiceCard"])
 	sheet.class_description = "One felt beat of a game as a file: the steps a hit, a kill, a win, a danger or a calm is made of, each one a word plus how much and how long. Play it with the Juice pack's Moment row, which scales every amount by one number. It is your file - rename it, retune it in the Inspector, share it."
 	sheet.variables = {
 		"moment_name": {"type": "String", "default": "", "exported": true,
@@ -60,6 +61,7 @@ static func build_juice_list() -> bool:
 	var sheet: EventSheetResource = EventSheetResource.new()
 	sheet.host_class = "Resource"
 	sheet.custom_class_name = "JuiceList"
+	sheet.addon_requires = PackedStringArray(["JuiceCard"])
 	sheet.class_description = "A list of juice cards as a file: the same cards a Juice Player holds, with every kind and every key, edited with the same card editor. Drop it on a Juice Player's Moment File slot to play it; edit it once and every player using it changes."
 	sheet.variables = {
 		"cards": {"type": "Array[JuiceCard]", "default": [], "exported": true,
