@@ -37,6 +37,7 @@ const VISION_DIAL := "vision"
 static func run() -> bool:
 	var passed: bool = _the_stack_is_a_list()
 	passed = _each_draws_over_the_ones_under_it() and passed
+	passed = _ghosting_is_drawn_last() and passed
 	passed = _a_pulse_puts_it_back() and passed
 	passed = _looks_are_files() and passed
 	passed = _no_flashing_is_a_ceiling() and passed
@@ -114,6 +115,33 @@ static func _each_draws_over_the_ones_under_it() -> bool:
 	var copy: Node = layer._stack[0].copy
 	layer.remove_post_effect("desaturate")
 	rows.append(["and a removed effect takes its copy with it", copy.is_queued_for_deletion(), true])
+	layer.free()
+	return SUPPORT.pins(P, rows)
+
+
+## GHOSTING IS DRAWN LAST, wherever it sits in the stack: an effect drawn over it would be taken into the picture it
+## keeps, and pile up there. What it draws is compared by screen_fx_pictures_probe.gd, in a window.
+static func _ghosting_is_drawn_last() -> bool:
+	const LAST: String = "copy PostVignette copy PostDoubleVision copy PostGhosting"
+	var layer: Node = _a_layer()
+	layer.add_post_effect("ghosting", "", 0.5)
+	layer.add_post_effect("vignette", "", 0.5)
+	layer.add_post_effect("double vision", "", 0.5)
+	var rows: Array = [["an effect added after ghosting is drawn under it", _drawn(layer), LAST],
+		["while the stack keeps the order of the rows", _order(layer), "ghosting,vignette,double vision"]]
+	layer.move_post_effect_before("ghosting", "vignette")
+	rows.append(["and so is one it is moved before", _drawn(layer), LAST])
+	layer.set_post_dial("ghosting", "linger", 0.8)
+	var kept: Array[Dictionary] = layer._look_rows()
+	rows.append(["a look keeps its linger", kept[0]["params"], {"linger": 0.8}])
+	layer.free()
+	layer = _a_layer()
+	layer.add_post_effect("vignette", "wobble", 0.5)
+	layer.add_post_effect("pixelate", "", 0.5)
+	layer.add_post_effect("ghosting", "wobble", 0.5)
+	rows.append(["an entry that turns into ghosting moves up", _drawn(layer), "copy PostPixelate copy PostWobble"])
+	rows.append(["its memory is one node, holding nothing yet", [layer._ghost.kept.size, layer._ghost.process_mode],
+		[Vector2i(2, 2), Node.PROCESS_MODE_ALWAYS]])
 	layer.free()
 	return SUPPORT.pins(P, rows)
 
@@ -374,7 +402,7 @@ static func _every_effect_has_a_shader() -> bool:
 	var rows: Array = [
 		["every effect word the pack offers has a shader file", ",".join(missing), ""],
 		["and every one of those declares the dial the rows turn", ",".join(dialless), ""],
-		["the twelve looks plus the two the colour-vision rows wear", words.size(), 14],
+		["the fourteen looks plus the two the colour-vision rows wear", words.size(), 16],
 		["the two vision shaders take the kind of vision as a dial of their own",
 			"%s %s" % [_declares_in("post_see_as.gdshader", VISION_DIAL),
 				_declares_in("post_correct_colours.gdshader", VISION_DIAL)], "true true"],

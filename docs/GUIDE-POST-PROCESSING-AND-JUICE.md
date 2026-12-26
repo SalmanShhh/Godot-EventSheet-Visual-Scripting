@@ -191,7 +191,7 @@ A full-screen effect in Godot is a `CanvasLayer` holding a `ColorRect` whose sha
 `hint_screen_texture`. That is three nodes and a shader before a game gets its first vignette.
 
 Screen FX ships that scene, and on top of it the **post stack**: a named list of full-screen
-effects, drawn in order, **twelve** of them shipped as shader files beside the script.
+effects, drawn in order, **fourteen** of them shipped as shader files beside the script.
 
 | Word | What it looks like |
 |---|---|
@@ -207,6 +207,8 @@ effects, drawn in order, **twelve** of them shipped as shader files beside the s
 | `bloom` | Bright things spill light into what is around them. |
 | `saturate` | The colour comes up. |
 | `desaturate` | The colour drains out. Full strength is black and white. |
+| `ghosting` | The picture from a moment ago stays and fades while the new one shows through. |
+| `double vision` | Everything is drawn twice, and the two copies drift slowly. |
 
 Every one of them has a **strength**, which is the dial the rows turn: 0 hands the screen back
 untouched, 1 is the whole effect. Every one also has its own dials on its own resource, for the
@@ -241,7 +243,7 @@ Effect Before** is how you say which.
 the viewport, taken once per entry that is on - one full-screen copy plus one full-screen shader
 pass each. That copy is what lets two effects both be seen: each one starts from the picture the ones
 under it have already changed. A second effect adds about 0.1 ms of graphics card time a frame at
-1920x1080 on a laptop RTX 3060. Two or three is a look; twelve is a bill, and the frame rate will say so. **Post Effect
+1920x1080 on a laptop RTX 3060. Two or three is a look; all fourteen is a bill, and the frame rate will say so. **Post Effect
 Count** is the number to look at when the frame rate has gone. An entry whose
 strength is 0 hides its own rectangle, and a hidden Control is not drawn at all, so a stack at rest
 costs nothing.
@@ -250,6 +252,47 @@ costs nothing.
 which starts fine and ends as a two-hundred-line file where turning the vignette on changes the
 grain. Separate entries in a list cannot do that to each other, and an entry you are not using is an
 entry you can take off.
+
+---
+
+## Ghosting and double vision: a drunk or dazed player
+
+**Ghosting** keeps one old picture every 0.1 seconds, so a turning camera leaves separate copies and not a smear. It only
+shows when something on the screen moves; a still picture looks exactly as it does without it. **Double vision** shows
+while the player stands still too.
+
+<!-- caption: Both on for as long as the player is dazed, with the score left readable -->
+```
+On Ready       ->  ScreenFx | Add Post Effect: double vision, 0.0
+               ->  ScreenFx | Add Post Effect: ghosting, 0.0
+               ->  ScreenFx | Keep Sharp: $Hud/Score
+On Dazed       ->  ScreenFx | Fade Post Strength: ghosting, 1.0, 0.5
+               ->  ScreenFx | Fade Post Strength: double vision, 1.0, 0.5
+```
+
+```gdscript
+$ScreenFx.add_post_effect("double vision", "", 0.0)
+$ScreenFx.add_post_effect("ghosting", "", 0.0)
+$ScreenFx.keep_sharp($Hud/Score)
+$ScreenFx.fade_post_strength("ghosting", 1.0, 0.5)
+$ScreenFx.fade_post_strength("double vision", 1.0, 0.5)
+```
+
+- **Strength** says how much of the old picture shows: about 13, 26, 38 and 51 % at 0.25, 0.5, 0.75 and 1.
+- **Set Post Dial** sets the rest. For ghosting, `linger` is the seconds until an old picture is nearly gone (0.45, from
+  0.1 to 1.5) and `echo_gap` the seconds between two old pictures (0.1, from 0.05 to 0.2). For double vision, `apart` is
+  the distance between the copies in percent of the screen width (3), `drift_speed` how fast they wander (0.8, 0 holds
+  them still) and `phase` where in the wander they start.
+- **Ghosting is always drawn last on its layer**, whatever order the rows add things in. Effects on another CanvasLayer
+  above it pile up in the old picture, so keep them on the same Screen FX layer.
+- **Its fade counts real seconds** and goes on in a pause, in slow motion and in a full stop. A change of scene or of
+  window size starts it from a clean picture.
+- **Keep Sharp** leaves a label, a bar or a panel out of the ghosting, up to 8 at once, and follows it as it moves.
+  Double vision still doubles it: **Draw Post Effects Below** keeps the whole interface out of that.
+- **Effect strength 0** turns both off. With no flashing on, only a faint ghost is left.
+- **It costs** up to about 1.3 ms a frame and 8 to 16 MB at 1920x1080 on a laptop RTX 3060. At strength 0 it is not drawn
+  and keeps no picture. Phones, the web and split screen are not measured. A see-through game window turns solid while
+  it is on.
 
 ---
 

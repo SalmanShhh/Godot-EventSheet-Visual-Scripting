@@ -15,6 +15,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - The Juice behaviour, and the time steps of a Juice 3D moment, resumed the last slowmo after every freeze, also one that was already over, and Godot printed "Tween invalid". A freeze now resumes only a slowmo it paused itself.
 
+### Added: Screen FX has ghosting and double vision
+
+- Two new words in **Add Post Effect** and **Pulse Post Effect**, for a drunk, dizzy or dazed player. **Ghosting** keeps the picture from a moment ago and fades it while the new one shows through, as separate copies and not a smear. **Double vision** draws everything twice, the two copies drifting slowly. Both work in 2D and 3D in all three renderers.
+- Ghosting is always drawn last on its layer, fades in real time (also in a pause, in slow motion and in a full stop), starts clean after a change of scene or window size, and keeps no picture at strength 0. Its dials are `linger` and `echo_gap`; those of double vision are `apart`, `drift_speed` and `phase`.
+- **Keep Sharp** leaves a label, a bar or a panel of the interface out of the ghosting, up to eight at once, and follows it as it moves.
+- Effect strength 0 turns both off. With no flashing on, only a faint ghost is left.
+
 ### Fixed: two screen effects at once are both seen
 
 - With two effects on the post stack only the top one showed: a vignette over a desaturate hid the desaturate, and any stack effect hid a Blur, a Fade or a Pulse under it. Each effect now starts from the picture the ones under it made, in all three renderers, whichever is added first. One effect alone looks exactly as before. A second effect costs about 0.1 ms of graphics card time a frame at 1920x1080 on a laptop RTX 3060.

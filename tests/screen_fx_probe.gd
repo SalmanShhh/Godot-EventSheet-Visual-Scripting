@@ -30,6 +30,7 @@ func _run() -> void:
 	await _scene_changed()
 	await _layer_that_stays()
 	await _two_layers()
+	await _ghost_at_rest()
 	await _player_stopped()
 	await _preview_ended()
 	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
@@ -189,6 +190,42 @@ func _two_layers() -> void:
 	_check("each layer plays its own", [_turned(first), _turned(second)], ["blur", "invert"])
 	first.clear_screen_effects()
 	_check("and clearing one leaves the other", [first._rect.visible, second._rect.visible, _turned(second)], [false, true, "invert"])
+
+
+## A ghost holds a picture only while it shows, stops with the effect-strength setting, and Keep Sharp follows its boxes.
+func _ghost_at_rest() -> void:
+	var scene: Node = await _open_scene()
+	var layer: Node = scene.get_node("Fx")
+	var holds: Callable = func() -> Array:
+		return [layer._ghost.kept.size, layer._ghost.kept.render_target_update_mode != SubViewport.UPDATE_DISABLED or layer._ghost.worn != null, layer._ghost.is_processing()]
+	const NOTHING: Array = [Vector2i(2, 2), false, false]
+	layer.add_post_effect("ghosting", "", 0.0)
+	await _frames(3)
+	_check("ghosting at 0 holds nothing", holds.call(), NOTHING)
+	layer.set_post_strength("ghosting", 1.0)
+	await _frames(3)
+	_check("and at 1 it holds the whole picture", holds.call(), [Vector2i(root.size), true, true])
+	var bar: Control = Control.new()
+	bar.size = Vector2(128.0, 72.0)
+	scene.add_child(bar)
+	layer.keep_sharp(bar)
+	bar.position = Vector2(1.0, 1.0)
+	var box: Vector4 = layer._boxes_to_leave()[0]
+	_check("a kept box is where it is on the screen", [snappedf(box.x, 0.01), snappedf(box.y, 0.01), snappedf(box.z, 0.01), snappedf(box.w, 0.01)], [0.5, 0.5, 0.6, 0.6])
+	bar.free()
+	_check("and one that is gone takes no place", layer._boxes_to_leave().size(), 0)
+	Engine.set_meta(&"effect_strength", 0.0)
+	await _frames(2)
+	_check("effect strength 0 holds nothing", [holds.call()[0], not layer._stack[0].rect.visible], [Vector2i(2, 2), true])
+	Engine.remove_meta(&"effect_strength")
+	await _frames(2)
+	_check("and it is back when that is turned up", holds.call()[0], Vector2i(root.size))
+	layer.remove_post_effect("ghosting")
+	await _frames(2)
+	_check("removed, it holds nothing", holds.call(), NOTHING)
+	layer.pulse_post_effect("ghosting", 1.0, 0.1)
+	await _frames(40)
+	_check("nor after a pulse of it", [holds.call(), layer._stack.size()], [NOTHING, 0])
 
 
 func _a_player(scene: Node) -> Node:

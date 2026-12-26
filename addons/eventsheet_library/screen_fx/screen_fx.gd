@@ -84,11 +84,15 @@ const POST_PREFIX: String = "post_"
 # deliberate about, and a stack of two costs two. Bloom is the dear one: it reads the screen nine
 # times over rather than once, which is what gathering a spill from around each pixel costs.
 #
-# The last three arrived with the moments, because a moment is made of these words: a win swells the
-# bloom and lifts the colour, and danger drains it away again.
-## The twelve effects the stack ships, by the word a row uses.
+# Bloom, saturate and desaturate are what a moment is made of: a win swells the bloom and lifts the
+# colour, and danger drains it away again.
+#
+# Ghosting and double vision are the drunk and dizzy pair. Ghosting is the only one that needs more than the picture
+# of this frame, which is what GhostMemory below keeps for it.
+## The fourteen effects the stack ships, by the word a row uses.
 const POST_EFFECTS: PackedStringArray = ["vignette", "film grain", "scanlines", "pixelate",
-	"colour grade", "dither", "fisheye", "glitch", "letterbox", "bloom", "saturate", "desaturate"]
+	"colour grade", "dither", "fisheye", "glitch", "letterbox", "bloom", "saturate", "desaturate",
+	"ghosting", "double vision"]
 
 # The two colour-vision effects are ordinary stack entries under reserved names, so
 # Save Look records them, Clear Look takes them away, and Move Post Effect Before can put the
@@ -136,6 +140,17 @@ const EFFECT_STRENGTH_META: StringName = &"effect_strength"
 ## Group this layer joins so other packs can find it.
 const POST_STACK_GROUP: StringName = &"screen_fx_post_stack"
 
+# Drawn over by anything else, its memory would take that in and darken or tint the screen a little more every time.
+## The effect that keeps older pictures. It is always drawn last on this layer, wherever it sits in the stack.
+const GHOSTING: String = "ghosting"
+# These are the ones that can make a player feel sick. The others follow the setting at the next row that sets them.
+## The effects that follow the effect-strength setting the moment it changes.
+const DIZZY_EFFECTS: PackedStringArray = [GHOSTING, "double vision"]
+## Seconds between two old pictures while no row has set the `echo_gap` dial.
+const ECHO_GAP: float = 0.1
+## The most boxes ghosting can leave alone at once.
+const SHARP_MOST: int = 8
+
 ## Path of the look resource script, loaded by path.
 const LOOK_SCRIPT: String = "res://eventsheet_addons/screen_look_resource/screen_look_resource.gd"
 
@@ -162,6 +177,125 @@ class PostEntry extends RefCounted:
 	## screen for a layer once; without this every effect would start from the plain game and only the last would show.
 	var copy: BackBufferCopy = null
 
+## Keeps the old picture for Ghosting: a second, hidden drawing surface that takes a copy of the screen every
+## `echo_gap` seconds. The picture on the screen already holds the older ones, fainter, so one copy carries them all.
+##
+## A node of its own because it runs while the game is paused, or a ghost would freeze on the screen; the layer's own
+## fades still stop with the game. It counts real seconds, so slow motion does not stretch a ghost and a full stop does
+## not hold one.
+class GhostMemory extends Node:
+	## Asked every frame for what shows now.
+	var each_frame: Callable
+	## Asked just before a frame is drawn for the boxes to leave alone, when everything has moved to its place.
+	var sharp_boxes: Callable
+	## The surface the old picture is kept on: 2 by 2 and never drawn while there is no ghost.
+	var kept: SubViewport = SubViewport.new()
+	## Draws the screen onto that surface.
+	var copy: TextureRect = TextureRect.new()
+	## The material the ghost is drawn with now, or null.
+	var worn: ShaderMaterial = null
+	## Frames since the ghost started, or since the last forget.
+	var frames_on: int = 0
+	## Real seconds since the last copy.
+	var since_copy: float = 0.0
+	## The scene the kept picture is of.
+	var scene_id: int = 0
+	## The clock at the last frame, in microseconds.
+	var last_tick: int = 0
+	## Changes every frame, so the shader's rounding falls differently each time.
+	var roll: int = 0
+	## The boxes left alone in the picture on the screen.
+	var boxes_shown: PackedVector4Array = PackedVector4Array()
+	## Where they were in the kept picture.
+	var boxes_kept: PackedVector4Array = PackedVector4Array()
+
+	func _init() -> void:
+		name = "GhostMemory"
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		process_priority = 1000
+		kept.disable_3d = true
+		kept.gui_disable_input = true
+		kept.size = Vector2i(2, 2)
+		kept.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		copy.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		copy.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		kept.add_child(copy)
+		add_child(kept)
+
+	func _enter_tree() -> void:
+		get_viewport().size_changed.connect(forget)
+		if get_tree().has_signal("scene_changed"):
+			get_tree().connect("scene_changed", forget)
+
+	func _exit_tree() -> void:
+		get_viewport().size_changed.disconnect(forget)
+		if get_tree().has_signal("scene_changed"):
+			get_tree().disconnect("scene_changed", forget)
+		rest()
+
+	func _process(delta: float) -> void:
+		each_frame.call(delta)
+
+	## Drops the old picture. The next frame is drawn clean.
+	func forget() -> void:
+		frames_on = 0
+		if worn != null:
+			worn.set_shader_parameter("aged", 0.0)
+
+	## Holds nothing and draws nothing until the next ghost.
+	func rest() -> void:
+		if worn == null:
+			return
+		forget()
+		worn = null
+		kept.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		kept.size = Vector2i(2, 2)
+		copy.texture = null
+		RenderingServer.frame_pre_draw.disconnect(_leave_boxes)
+
+	## One frame of a ghost drawn with this material, on a picture of this many pixels.
+	func follow(material: ShaderMaterial, pixels: Vector2i, gap: float, delta: float) -> void:
+		var tick: int = Time.get_ticks_usec()
+		since_copy += delta / Engine.time_scale if Engine.time_scale > 0.0 else float(tick - last_tick) / 1000000.0
+		last_tick = tick
+		if worn == null:
+			RenderingServer.frame_pre_draw.connect(_leave_boxes)
+		var scene: Node = get_tree().current_scene
+		var scene_now: int = 0 if scene == null else int(scene.get_instance_id())
+		var shown: Viewport = get_viewport()
+		if material != worn or scene_now != scene_id or kept.size != pixels or kept.use_hdr_2d != shown.use_hdr_2d:
+			forget()
+		worn = material
+		scene_id = scene_now
+		kept.size = pixels
+		kept.use_hdr_2d = shown.use_hdr_2d
+		copy.texture = shown.get_texture()
+		copy.size = Vector2(pixels)
+		if frames_on == 0:
+			# Before its first copy the surface can hold nonsense, so nothing is read from it yet.
+			since_copy = 0.0
+			kept.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			worn.set_shader_parameter("older", kept.get_texture())
+			worn.set_shader_parameter("deep", shown.use_hdr_2d)
+		elif frames_on == 1 or since_copy >= gap - 0.0005:
+			kept.render_target_update_mode = SubViewport.UPDATE_ONCE
+			worn.set_shader_parameter("aged", maxf(since_copy, gap))
+			since_copy = 0.0
+			boxes_kept = boxes_shown.duplicate()
+		frames_on += 1
+		roll = (roll + 1) % 1000003
+		worn.set_shader_parameter("roll", roll)
+
+	## Hands the shader the boxes to leave alone: where each is now, and where it was in the kept picture, so that a box
+	## that moves leaves no trail behind it either.
+	func _leave_boxes() -> void:
+		boxes_shown = sharp_boxes.call()
+		var both: PackedVector4Array = boxes_shown.duplicate()
+		both.append_array(boxes_kept)
+		worn.set_shader_parameter("sharp_count", both.size())
+		both.resize(SHARP_MOST * 2)
+		worn.set_shader_parameter("sharp_boxes", both)
+
 ## THE STACK, in the order the effects are drawn: the first entry is applied to the screen first and the last one has the last word.
 var _stack: Array[PostEntry] = []
 
@@ -170,6 +304,15 @@ var _shaders: Dictionary = {}
 
 ## Strength changes running now, by entry; a new row replaces the old.
 var _stack_walks: Dictionary = {}
+
+## Keeps the old picture for Ghosting, or null until a row first asks for one.
+var _ghost: GhostMemory = null
+
+## The Controls ghosting leaves alone, by instance id, so one that is freed is simply not found.
+var _sharp: Array[int] = []
+
+## Whether a ninth box has been warned about.
+var _sharp_warned: bool = false
 
 ## Name of the look last worn, or empty if the stack was built row by row.
 var _look_name: String = ""
@@ -200,6 +343,23 @@ func _shader_for(effect: String) -> Shader:
 		push_warning("Screen FX has no shader file for the \"%s\" effect at %s." % [effect, path])
 	_shaders[effect] = found
 	return found
+## Where the boxes Keep Sharp named are on the screen now, 0 to 1 across and down: left, top, right, bottom. A turned
+## one is its whole upright box. One that is hidden or gone takes no place.
+func _boxes_to_leave() -> PackedVector4Array:
+	var boxes: PackedVector4Array = PackedVector4Array()
+	var seen: Vector2 = get_viewport().get_visible_rect().size
+	for id: int in _sharp:
+		var box: Control = instance_from_id(id) as Control
+		if box == null or not box.is_visible_in_tree():
+			continue
+		if boxes.size() == SHARP_MOST:
+			if not _sharp_warned:
+				push_warning("Keep Sharp leaves %d boxes alone at once. The rest are ghosted." % SHARP_MOST)
+			_sharp_warned = true
+			break
+		var area: Rect2 = (box.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, box.size)).grow(1.0)
+		boxes.append(Vector4(area.position.x / seen.x, area.position.y / seen.y, area.end.x / seen.x, area.end.y / seen.y))
+	return boxes
 ## The stack entry the Grayscale rows wear: Desaturate under its own name, so your own Desaturate entry is left alone.
 const GRAYSCALE_ENTRY: String = "grayscale"
 
@@ -523,11 +683,8 @@ func _camera_move() -> Vector2:
 			moved = seen * _motion_from_2d - middle
 		_motion_camera = view
 		_motion_from_2d = seen.affine_inverse() * middle
-	# The smear is measured in the pixels the shader reads. A viewport stretched as a whole is read before it is
-	# stretched, so only the stretch the viewport itself draws at counts.
-	if view.has_method("get_stretch_transform"):
-		return moved * (view.call("get_stretch_transform") as Transform2D).get_scale()
-	return moved * view.get_final_transform().get_scale()
+	# The smear is measured in the pixels the shader reads.
+	return moved * _picture_scale(view)
 
 ## Runs only while a motion blur or a followed radial blur is playing, and switches itself off after.
 func _process(delta: float) -> void:
@@ -608,17 +765,19 @@ func _seed_dials() -> void:
 # @ace_featured
 # @ace_name("Add Post Effect")
 # @ace_display_template("Add [b]{effect}[/b] at [b]{strength}[/b]")
-# @ace_param(effect, options: vignette=Vignette|film grain=Film grain|scanlines=Scanlines|pixelate=Pixelate|colour grade=Colour grade|dither=Dither|fisheye=Fisheye|glitch=Glitch|letterbox=Letterbox|bloom=Bloom|saturate=Saturate|desaturate=Desaturate, default: vignette, desc: "Which effect. Each one reads the screen back, so each one costs a screen read per pixel it covers.")
+# @ace_param(effect, options: vignette=Vignette|film grain=Film grain|scanlines=Scanlines|pixelate=Pixelate|colour grade=Colour grade|dither=Dither|fisheye=Fisheye|glitch=Glitch|letterbox=Letterbox|bloom=Bloom|saturate=Saturate|desaturate=Desaturate|ghosting=Ghosting|double vision=Double vision, default: vignette, desc: "Which effect. Each one reads the screen back, so each one costs a screen read per pixel it covers.")
 # @ace_param(called, default_word: "", desc: "What later rows address it by. Empty names it after its effect, which is what one of each wants.")
 # @ace_param(strength, default: 0.6, desc: "How far it goes, 0 to 1. Scaled by the effect-strength dial, and held under a ceiling while no flashing is on.")
 # @ace_codegen_template("$ScreenFx.add_post_effect("{effect}", "{called}", {strength})")
-## Adds one effect to the top of the post stack and turns it on. The twelve words are vignette, film
-## grain, scanlines, pixelate, colour grade, dither, fisheye, glitch, letterbox, bloom, saturate and
-## desaturate; leave the name empty and the entry is called after its effect, which is what one of
+## Adds one effect to the top of the post stack and turns it on. The fourteen words are vignette, film
+## grain, scanlines, pixelate, colour grade, dither, fisheye, glitch, letterbox, bloom, saturate,
+## desaturate, ghosting and double vision; leave the name empty and the entry is called after its effect, which is what one of
 ## each wants.
 ##
 ## Every entry reads the screen back, so each one costs one screen read per pixel of the viewport
-## while it is on. Two or three is a look; twelve is a bill.
+## while it is on. Two or three is a look; all of them is a bill.
+##
+## Ghosting is always drawn last, wherever it sits in the stack, and only shows when something on the screen moves.
 func add_post_effect(effect: String = "vignette", called: String = "", strength: float = 0.6) -> void:
 	var word: String = effect.strip_edges().to_lower()
 	if not _is_an_effect(word):
@@ -630,9 +789,12 @@ func add_post_effect(effect: String = "vignette", called: String = "", strength:
 		name_of_it = word
 	var at: int = _find(name_of_it)
 	if at >= 0:
+		var changed: bool = _stack[at].effect != word
 		_stack[at].effect = word
 		_stack[at].enabled = true
 		_write_strength(name_of_it, strength)
+		if changed:
+			_reorder()
 		return
 	var added: PostEntry = PostEntry.new()
 	added.called = name_of_it
@@ -756,7 +918,7 @@ func fade_post_strength(called: String = "vignette", to: float = 1.0, seconds: f
 # @ace_featured
 # @ace_name("Pulse Post Effect")
 # @ace_display_template("Pulse [b]{effect}[/b] at [b]{strength}[/b] for [b]{seconds}[/b] s")
-# @ace_param(effect, options: vignette=Vignette|film grain=Film grain|scanlines=Scanlines|pixelate=Pixelate|colour grade=Colour grade|dither=Dither|fisheye=Fisheye|glitch=Glitch|letterbox=Letterbox|bloom=Bloom|saturate=Saturate|desaturate=Desaturate, default: vignette, desc: "Which effect to flash up and let fall.")
+# @ace_param(effect, options: vignette=Vignette|film grain=Film grain|scanlines=Scanlines|pixelate=Pixelate|colour grade=Colour grade|dither=Dither|fisheye=Fisheye|glitch=Glitch|letterbox=Letterbox|bloom=Bloom|saturate=Saturate|desaturate=Desaturate|ghosting=Ghosting|double vision=Double vision, default: vignette, desc: "Which effect to flash up and let fall.")
 # @ace_param(strength, default: 0.6, desc: "How far up it goes, 0 to 1. Held under a ceiling while no flashing is on.")
 # @ace_param(seconds, default: 0.35, desc: "How long it takes to fall back to where it was.")
 # @ace_codegen_template("$ScreenFx.pulse_post_effect("{effect}", {strength}, {seconds})")
@@ -793,7 +955,8 @@ func pulse_post_effect(effect: String = "vignette", strength: float = 0.6, secon
 # @ace_param(before, default_word: "", desc: "The entry it should be drawn before. Empty moves it to the very end, so it has the last word.")
 # @ace_codegen_template("$ScreenFx.move_post_effect_before("{called}", "{before}")")
 ## Moves one entry so it is drawn BEFORE another - which is what decides whose look wins. A grade
-## under a vignette grades the game; a grade over one grades the vignette too.
+## under a vignette grades the game; a grade over one grades the vignette too. Ghosting is drawn last
+## wherever it is moved to.
 func move_post_effect_before(called: String = "vignette", before: String = "") -> void:
 	var at: int = _find(called)
 	if at < 0:
@@ -830,6 +993,24 @@ func draw_post_effects_above(other: CanvasLayer) -> void:
 	if other == null:
 		return
 	layer = other.layer + 1
+
+# @ace_action
+# @ace_name("Keep Sharp")
+# @ace_display_template("Keep [i]{box}[/i] sharp under ghosting: [b]{on}[/b]")
+# @ace_param(box, hint: node_path, default: $Hud, desc: "The part of the interface to leave alone: a label, a bar or a panel. Up to 8 at once.")
+# @ace_param(on, default: true, desc: "On keeps it sharp. Off lets it ghost with the game again.")
+# @ace_codegen_template("$ScreenFx.keep_sharp({box}, {on})")
+## Leaves one part of the interface out of Ghosting: no old picture is drawn inside its box, so a score or a health bar
+## stays easy to read. The box is followed as it moves, and up to 8 that are showing can be kept sharp at once. Say it
+## once, before or after Ghosting is added. Double vision still doubles it: put the interface over the effects with
+## Draw Post Effects Below for that.
+func keep_sharp(box: Control, on: bool = true) -> void:
+	if box == null:
+		return
+	var id: int = box.get_instance_id()
+	_sharp.erase(id)
+	if on:
+		_sharp.append(id)
 
 # @ace_condition
 # @ace_name("Post Effect Is On")
@@ -1021,7 +1202,7 @@ func effect_words() -> PackedStringArray:
 	words.append(CORRECT_EFFECT)
 	return words
 
-## Whether this word is one of the effects the pack ships - the twelve, plus the two the
+## Whether this word is one of the effects the pack ships - the fourteen, plus the two the
 ## colour-vision rows wear.
 func _is_an_effect(word: String) -> bool:
 	return POST_EFFECTS.has(word) or word == SEE_AS_EFFECT or word == CORRECT_EFFECT
@@ -1154,6 +1335,8 @@ func _apply(at: int) -> void:
 	for dial: Variant in dials:
 		worn.set_shader_parameter(str(dial), dials[dial])
 	_show_entry(entry, shader != null and showing > 0.001)
+	if DIZZY_EFFECTS.has(entry.effect):
+		_wake_ghost()
 
 ## Draws an entry or not: its rectangle, and the copy of the screen it starts from.
 func _show_entry(entry: PostEntry, on: bool) -> void:
@@ -1163,14 +1346,60 @@ func _show_entry(entry: PostEntry, on: bool) -> void:
 
 ## Puts the rectangles back in stack order. Each one is moved to the end in turn, so the stack's own
 ## order becomes the tail of this layer's children, each with its copy of the screen just before it - and the
-## pack's Screen rectangle, which the six older verbs draw on, keeps its place underneath them all.
+## pack's Screen rectangle, which the six older verbs draw on, keeps its place underneath them all. Ghosting comes
+## after every other one.
 func _reorder() -> void:
-	for entry: PostEntry in _stack:
+	var drawn: Array[PostEntry] = _stack.filter(func(entry: PostEntry) -> bool: return entry.effect != GHOSTING)
+	drawn.append_array(_stack.filter(func(entry: PostEntry) -> bool: return entry.effect == GHOSTING))
+	for entry: PostEntry in drawn:
 		var rect: ColorRect = entry.rect if is_instance_valid(entry.rect) else null
 		if rect != null and is_instance_valid(rect) and rect.get_parent() == self:
 			if is_instance_valid(entry.copy) and entry.copy.get_parent() == self:
 				move_child(entry.copy, get_child_count() - 1)
 			move_child(rect, get_child_count() - 1)
+
+## Starts the node that asks for a frame of the dizzy effects and keeps the ghost's picture, making it the first time.
+func _wake_ghost() -> void:
+	if not is_instance_valid(_ghost):
+		_ghost = GhostMemory.new()
+		_ghost.each_frame = _ghost_frame
+		_ghost.sharp_boxes = _boxes_to_leave
+		add_child(_ghost)
+	_ghost.set_process(true)
+
+## One frame of the ghost, or its end. The strength of both dizzy effects is read here every frame while they are on, so
+## an options menu that turns the effect-strength setting to 0 ends them at once, also in a pause, and one that turns it
+## up again brings them back.
+func _ghost_frame(delta: float) -> void:
+	var showing: PostEntry = null
+	var waiting: bool = false
+	for entry: PostEntry in _stack:
+		if not DIZZY_EFFECTS.has(entry.effect) or not is_instance_valid(entry.rect):
+			continue
+		var strength: float = _dialled(entry) if entry.enabled else 0.0
+		(entry.rect.material as ShaderMaterial).set_shader_parameter(STRENGTH_DIAL, strength)
+		# There is one memory, so a second ghosting entry waits until the first is gone.
+		var is_ghost: bool = entry.effect == GHOSTING
+		_show_entry(entry, strength > 0.001 and not (is_ghost and showing != null))
+		if is_ghost and entry.rect.visible:
+			showing = entry
+		waiting = waiting or (entry.enabled and entry.strength > 0.001)
+	if showing == null:
+		_ghost.rest()
+		_ghost.set_process(waiting)
+		return
+	var view: Viewport = get_viewport()
+	# Asking the viewport's own texture for its size is wrong while the window is stretched as canvas items.
+	var pixels: Vector2i = Vector2i((view.get_visible_rect().size * _picture_scale(view)).round())
+	_ghost.follow(showing.rect.material as ShaderMaterial, pixels,
+		clampf(float(showing.params.get("echo_gap", ECHO_GAP)), 0.05, 0.2), delta)
+
+## How many pixels of the picture one unit of the screen is drawn on. A viewport stretched as a whole is drawn before it
+## is stretched, so only the stretch the viewport itself draws at counts.
+func _picture_scale(view: Viewport) -> Vector2:
+	if view.has_method("get_stretch_transform"):
+		return (view.call("get_stretch_transform") as Transform2D).get_scale()
+	return view.get_final_transform().get_scale()
 
 ## Ends the walk on one entry, if there is one, leaving it wherever it had got to.
 func _stop_walk_on(called: String) -> void:
@@ -1321,4 +1550,4 @@ func hold_post_effect(effect: String = "vignette", to: float = 1.0, seconds: flo
 		add_post_effect(effect, effect, 0.0)
 	fade_post_strength(effect, to, seconds, 0.0)
 
-# Screen FX: add screen_fx.tscn to your scene once (the pack does it for you when you add it to an object) and the four verbs are rows - Shockwave at a world point, Fade To a colour, Blur, Chromatic Pulse. Fade To is awaited, so the rows after it run when the fade lands: that is the scene transition. The rectangle turns itself off whenever nothing is running. On top of those sits the post stack: Add Post Effect and Pulse Post Effect wear one of twelve shaders each on its own rectangle, in order, and a whole stack saves as one look file you own. This pack is an event sheet - extend it by editing it.
+# Screen FX: add screen_fx.tscn to your scene once (the pack does it for you when you add it to an object) and the four verbs are rows - Shockwave at a world point, Fade To a colour, Blur, Chromatic Pulse. Fade To is awaited, so the rows after it run when the fade lands: that is the scene transition. The rectangle turns itself off whenever nothing is running. On top of those sits the post stack: Add Post Effect and Pulse Post Effect wear one of fourteen shaders each on its own rectangle, in order, and a whole stack saves as one look file you own. This pack is an event sheet - extend it by editing it.

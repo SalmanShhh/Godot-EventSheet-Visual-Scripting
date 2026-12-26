@@ -2,7 +2,7 @@
 
 Screen FX is a Godot EventSheets pack for the effects that happen to the whole screen: a shockwave
 ring from a point in the world, a fade to a colour you can wait on, a blur, and a chromatic pulse -
-and on top of those, the **post stack**: a named list of full-screen effects drawn in order, twelve
+and on top of those, the **post stack**: a named list of full-screen effects drawn in order, fourteen
 of them shipped, any of them one row away.
 
 A full-screen effect in Godot is a CanvasLayer holding a ColorRect whose shader reads
@@ -115,7 +115,7 @@ and its own shader, drawn in the order the list holds them.
 does not hold a glitch it borrows one, flashes it, and gives it back. That is the jam form, and it is
 the row to reach for first.
 
-**Twelve effects ship with the pack**, each one shader file beside the script:
+**Fourteen effects ship with the pack**, each one shader file beside the script:
 
 | Word | What it looks like | Its own dials |
 |---|---|---|
@@ -131,6 +131,8 @@ the row to reach for first.
 | `bloom` | The bright parts spill light into what is around them. | `threshold`, `spread` |
 | `saturate` | The colours get stronger, the way a win should feel. | - |
 | `desaturate` | The colours drain away, the way danger should feel. | - |
+| `ghosting` | The picture from a moment ago stays and fades while the new one shows through. | `linger`, `echo_gap` |
+| `double vision` | Everything is drawn twice, and the two copies drift slowly. | `apart`, `drift_speed`, `phase` |
 
 Every one also has `strength`, which is the dial the rows turn: 0 hands the screen back untouched, 1
 is the whole effect.
@@ -145,7 +147,7 @@ effect, or when a later row should be able to find this one without knowing what
 
 **What it costs.** Every entry reads the whole screen back through a BackBufferCopy of the viewport,
 taken once per entry that is on - so each one is a full-screen copy plus a full-screen shader pass,
-every frame it is drawing. Two or three is a look; twelve is a bill, and the frame rate will say
+every frame it is drawing. Two or three is a look; all fourteen is a bill, and the frame rate will say
 so. **Post Effect Count** reads how many are drawing right now, which is the number to look at when
 the frame rate has gone.
 
@@ -260,7 +262,7 @@ picks which one it means.
 | **Clear Grayscale** | `seconds` (`0.4`) | Brings the colour back after either Grayscale row. |
 | **Clear Screen Effects** | none | Ends every effect at once. |
 | **Set Ring Seconds** | `value` (float) | How long a ring takes to cross. |
-| **Add Post Effect** | `effect` (one of the twelve words), `called` (String, default empty), `strength` (float, default `0.6`) | Adds one effect to the top of the post stack and turns it on. An empty name calls it after its effect. |
+| **Add Post Effect** | `effect` (one of the fourteen words), `called` (String, default empty), `strength` (float, default `0.6`) | Adds one effect to the top of the post stack and turns it on. An empty name calls it after its effect. |
 | **Pulse Post Effect** | `effect`, `strength` (float, default `0.6`), `seconds` (float, default `0.35`) | Turns an effect up and lets it fall back in one row, borrowing an entry and giving it back if the stack did not hold one. |
 | **Remove Post Effect** | `called` (String) | Takes one entry off the stack and frees its rectangle, so it stops costing anything. |
 | **Enable Post Effect** | `called` (String) | Turns one entry back on at the strength it already holds. |
@@ -269,6 +271,7 @@ picks which one it means.
 | **Set Post Dial** | `called` (String), `dial` (String), `value` (any) | Sets one of that effect's OWN dials - the vignette's colour, the letterbox's depth, the colour grade's lookup image. The careful control, one dropdown deeper than strength. |
 | **Fade Post Strength** | `called`, `to` (float), `seconds` (float, default `0.5`), `then_back_seconds` (float, default `0.0`) | Walks one entry's strength to a value over a time, and back again afterwards if a second time is given. |
 | **Move Post Effect Before** | `called` (String), `before` (String, empty for last) | Moves one entry so it is drawn before another, which is what decides whose look wins. |
+| **Keep Sharp** | `box` (Control), `on` (bool, default on) | Leaves one part of the interface out of Ghosting, up to 8 at once, and follows it as it moves. |
 | **Draw Post Effects Below** | `other` (CanvasLayer) | Draws the whole post stack under that layer, so the interface on it stays sharp. |
 | **Draw Post Effects Above** | `other` (CanvasLayer) | Draws the whole post stack over that layer, so the interface is graded along with the game. |
 | **See As** | `vision` (normal / protanopia / deuteranopia / tritanopia) | Redraws the screen the way a player with that kind of colour blindness sees it. Normal takes it off. |
