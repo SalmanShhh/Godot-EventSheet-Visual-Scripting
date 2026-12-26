@@ -47,8 +47,9 @@ static func findings(rows: Array[Dictionary], walk: Dictionary, scene: Dictionar
 	for context: Dictionary in rows:
 		if str(context.get("lane", "")) != "action":
 			continue
-		var line: String = EventSheetMistakeFindings.strip_comments(str(context.get("line", "")))
+		var line: String = str(context.get("line", ""))
 		if line.contains("position") or line.contains("scale"):
+			line = EventSheetMistakeFindings.strip_comments(line)
 			_in_a_container(context, line, placements, is_behaviour, found)
 			_tween_on_a_body(context, line, placements, is_behaviour, found)
 			if is_behaviour and not seen_behaviour and _host_write(line) != "":

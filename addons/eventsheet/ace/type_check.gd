@@ -597,7 +597,9 @@ static func judge_lines(sheet: EventSheetResource, lines: Array[Dictionary], nod
 			_line_verdicts.erase(_line_verdicts.keys()[0])
 		_line_verdicts[key] = {}
 	var known: Dictionary = _line_verdicts[key]
-	var names: Dictionary = _names_with_types(sheet)
+	# Read only once a line is new: after an edit that is one line, and after none it is none.
+	var names: Dictionary = {}
+	var names_read: bool = false
 	var unseen: Array[Dictionary] = []
 	var line_keys: PackedStringArray = PackedStringArray()
 	for line: Dictionary in lines:
@@ -605,6 +607,9 @@ static func judge_lines(sheet: EventSheetResource, lines: Array[Dictionary], nod
 		line_keys.append(line_key)
 		if known.has(line_key):
 			continue
+		if not names_read:
+			names = _names_with_types(sheet)
+			names_read = true
 		if _types_can_matter(str(line["code"]), names, node_classes):
 			known[line_key] = ""
 			unseen.append({"code": str(line["code"]), "condition": bool(line["condition"]), "key": line_key})

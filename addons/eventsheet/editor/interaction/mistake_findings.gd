@@ -253,7 +253,7 @@ static func _stages_for(sheet: EventSheetResource, own_path: String, walk: Dicti
 	stages.append(func() -> void: _missing_paths(rows, walk["variable_rows"], found))
 	stages.append(func() -> void: _empty_groups(rows, sheet, own_path, remembered, found))
 	stages.append(func() -> void: _missing_actions(rows, walk, found, sheet))
-	stages.append(func() -> void: _missing_nodes(rows, scene, remembered, found))
+	stages.append(func() -> void: _missing_nodes(rows, scene, remembered, str(walk.get("text", "")), found))
 	stages.append(func() -> void:
 		if bool(scene.get("known", false)):
 			load("res://addons/eventsheet/editor/interaction/unrun_findings.gd").missing_written_paths(walk, rows, scene, remembered, found))
@@ -274,22 +274,40 @@ static func _stages_for(sheet: EventSheetResource, own_path: String, walk: Dicti
 ## written under an `if` or `elif`, held open over comments, and closed by an `else`, a GDScript block or a
 ## local variable. At the top of the sheet each trigger is its own function, so its own chain.
 static func _stranded_elses(sheet: EventSheetResource, found: Array[Dictionary]) -> void:
-	_stranded_in(sheet.events, found, {})
+	_stranded_in(sheet.events, found, {}, _holds_an_else(sheet.events))
 	for function_entry: Variant in sheet.functions:
 		if function_entry is EventFunction:
-			_stranded_in((function_entry as EventFunction).events, found, {})
+			var body: Array = (function_entry as EventFunction).events
+			_stranded_in(body, found, {}, _holds_an_else(body))
 
 
-static func _stranded_in(items: Array, found: Array[Dictionary], open: Dictionary) -> void:
+## Whether one list of rows, groups walked through but not sub-events, has an Else or Else If of its own.
+static func _holds_an_else(items: Array) -> bool:
+	for item: Variant in items:
+		if item is EventRow:
+			if (item as EventRow).else_mode != EventRow.ElseMode.NONE:
+				return true
+		elif item is EventGroup and _holds_an_else(EventSheetGroupFacts.children(item as EventGroup)):
+			return true
+	return false
+
+
+## `has_else` is whether the whole list these rows are part of has an Else: without one nothing is stranded in
+## it, so which chain is open is never asked and only the sub-events are left to walk.
+static func _stranded_in(items: Array, found: Array[Dictionary], open: Dictionary, has_else: bool) -> void:
 	for item: Variant in items:
 		if item is EventGroup:
-			_stranded_in(EventSheetGroupFacts.children(item as EventGroup), found, open)
+			_stranded_in(EventSheetGroupFacts.children(item as EventGroup), found, open, has_else)
 			continue
 		if item is RawCodeRow or item is LocalVariable:
 			open.clear()
 			continue
 		var event_row: EventRow = item as EventRow
 		if event_row == null or not event_row.enabled:
+			continue
+		if not has_else:
+			if not event_row.sub_events.is_empty():
+				_stranded_in(event_row.sub_events, found, {}, _holds_an_else(event_row.sub_events))
 			continue
 		var key: String = EventSheetTriggerResolver.get_trigger_key(event_row)
 		var conditions: Array = event_row.conditions.filter(func(condition: Variant) -> bool:
@@ -304,7 +322,7 @@ static func _stranded_in(items: Array, found: Array[Dictionary], open: Dictionar
 			found.append(_finding(KIND_STRANDED_ELSE, "warning", event_row, "", message, "", "", {}, {}))
 		open[key] = not conditions.is_empty() and not (chains and conditions.is_empty()) \
 			and not (event_row.else_mode != EventRow.ElseMode.NONE and conditions.is_empty())
-		_stranded_in(event_row.sub_events, found, {})
+		_stranded_in(event_row.sub_events, found, {}, _holds_an_else(event_row.sub_events))
 
 
 ## The words after a save: how many rows cannot run or do not do what they say, and the first. ""
@@ -574,6 +592,9 @@ static func _add_row(event_row: EventRow, entry: Variant, lane: String, index: i
 ## The quote still open at the end of a block of code (`"` or `'`), or "" when every string closed.
 ## `open_quote` is the quote the block starts inside.
 static func quote_left_open(code: String, open_quote: String = "") -> String:
+	# Most rows quote nothing, and a line with no quote in it leaves everything as it was.
+	if not code.contains("\"") and not code.contains("'"):
+		return open_quote
 	var quote: String = open_quote
 	var index: int = 0
 	var length: int = code.length()
@@ -794,9 +815,6 @@ static func _wrong_node_types(rows: Array[Dictionary], scene: Dictionary, walk: 
 		var entry: Resource = context["row"] as Resource
 		if not (entry is ACEAction or entry is ACECondition):
 			continue
-		var members: Array[Dictionary] = target_members(entry)
-		if members.is_empty():
-			continue
 		var target: String = str((context["params"] as Dictionary).get("target", "")).strip_edges()
 		if not (target.is_empty() or target == "self" or target.begins_with("$") or target.begins_with("%")):
 			continue
@@ -806,6 +824,9 @@ static func _wrong_node_types(rows: Array[Dictionary], scene: Dictionary, walk: 
 		# In a behaviour sheet a row with no "On node" acts on the node the behaviour is attached to
 		# (its host), not on the node the behaviour's own script sits on, and the scene cannot say which.
 		if on_self and bool(walk.get("behavior", false)):
+			continue
+		var members: Array[Dictionary] = target_members(entry)
+		if members.is_empty():
 			continue
 		var verdicts: Array[String] = []
 		var culprit: String = ""
@@ -1197,6 +1218,8 @@ static func _missing_actions(rows: Array[Dictionary], walk: Dictionary, found: A
 			_added_action_regex = RegEx.create_from_string("\\badd_action\\(\\s*&?\"(?<name>[^\"]+)\"")
 		for hit: RegExMatch in _added_action_regex.search_all(everything):
 			added_here[hit.get_string("name")] = true
+	# Which parameters of a row's kind hold a control, looked up once per kind and forgotten with this pass.
+	var input_ids: Dictionary = {}
 	for context: Dictionary in rows:
 		for name_text: String in actions_in(str(context["line"])):
 			if not added_here.has(name_text):
@@ -1207,14 +1230,14 @@ static func _missing_actions(rows: Array[Dictionary], walk: Dictionary, found: A
 		# A row about the map itself (has_action, add_action) asks or defines; it does not use a control.
 		if str(context["line"]).contains("InputMap."):
 			continue
-		for named: String in _input_parameters(str(entry.get("provider_id")), str(entry.get("ace_id")), context["params"] as Dictionary):
+		for named: String in _input_parameters(str(entry.get("provider_id")), str(entry.get("ace_id")), context["params"] as Dictionary, input_ids):
 			candidates.append({"context": context, "action": named})
 	for event_info: Dictionary in walk["events"]:
 		var trigger_event: EventRow = event_info["event"] as EventRow
 		if trigger_event.trigger_id.is_empty():
 			continue
 		var carried: Dictionary = {"event": trigger_event, "lane": "trigger", "index": -1, "row": trigger_event.trigger, "line": "", "params": trigger_event.trigger_params}
-		for named: String in _input_parameters(trigger_event.trigger_provider_id, trigger_event.trigger_id, trigger_event.trigger_params):
+		for named: String in _input_parameters(trigger_event.trigger_provider_id, trigger_event.trigger_id, trigger_event.trigger_params, input_ids):
 			candidates.append({"context": carried, "action": named})
 	var known: PackedStringArray = EventSheetInputMapFacts.project_action_names()
 	# What the sheet makes itself is only worked out once a control turns up missing, because it takes a compile.
@@ -1275,16 +1298,21 @@ static func actions_in(line: String) -> PackedStringArray:
 	return names
 
 
-## The action names a row's own input-action parameters hold (quoted, as written).
-static func _input_parameters(provider_id: String, ace_id: String, params: Dictionary) -> PackedStringArray:
+## The action names a row's own input-action parameters hold (quoted, as written). `ids_by_kind` is the asking
+## pass's own note of which parameters those are, filled here.
+static func _input_parameters(provider_id: String, ace_id: String, params: Dictionary, ids_by_kind: Dictionary) -> PackedStringArray:
 	var named: PackedStringArray = PackedStringArray()
-	var descriptor: ACEDescriptor = ACERegistry.find_descriptor(provider_id, ace_id)
-	if descriptor == null:
-		return named
-	for parameter: ACEParam in descriptor.params:
-		if parameter == null or parameter.hint != "input_action":
-			continue
-		var written: String = str(params.get(parameter.id, "")).strip_edges()
+	var kind: String = "%s::%s" % [provider_id, ace_id]
+	if not ids_by_kind.has(kind):
+		var ids: PackedStringArray = PackedStringArray()
+		var descriptor: ACEDescriptor = ACERegistry.find_descriptor(provider_id, ace_id)
+		if descriptor != null:
+			for parameter: ACEParam in descriptor.params:
+				if parameter != null and parameter.hint == "input_action":
+					ids.append(parameter.id)
+		ids_by_kind[kind] = ids
+	for id: String in ids_by_kind[kind]:
+		var written: String = str(params.get(id, "")).strip_edges()
 		if written.length() >= 3 and (written.begins_with("\"") or written.begins_with("&\"")) and written.ends_with("\""):
 			var plain: String = written.trim_prefix("&").substr(1, written.trim_prefix("&").length() - 2)
 			if not plain.is_empty() and not named.has(plain):
@@ -1297,15 +1325,13 @@ static func _input_parameters(provider_id: String, ace_id: String, params: Dicti
 
 ## A `$Path` or `%Name` the scene does not have. A warning: the node may be spawned while the game
 ## runs. Godot prints "Node not found" and hands back null, so the next line that touches it stops.
+## `text_all` is every row's line, joined.
 static func _missing_nodes(rows: Array[Dictionary], scene: Dictionary, remembered: PackedStringArray,
-		found: Array[Dictionary]) -> void:
+		text_all: String, found: Array[Dictionary]) -> void:
 	if not bool(scene.get("known", false)):
 		return
 	var seen: Dictionary = {}
 	var tables: Array = scene["tables"]
-	var text_all: String = ""
-	for context: Dictionary in rows:
-		text_all += str(context["line"]) + "\n"
 	for context: Dictionary in rows:
 		var line: String = str(context["line"])
 		if not (line.contains("$") or line.contains("%") or line.contains("get_node")):
@@ -1365,6 +1391,8 @@ static func _reference_to(table: Dictionary, node_name: String) -> String:
 ## forms, `$"My Node"`, are left alone, and so is `%` used as an operator or inside a string.
 static func node_references_in(line: String) -> PackedStringArray:
 	var references: PackedStringArray = PackedStringArray()
+	if not (line.contains("$") or line.contains("%") or line.contains("get_node")):
+		return references
 	if _node_ref_regex == null:
 		_node_ref_regex = RegEx.create_from_string("(?<![\\w\\)\\]\"'])(?<sigil>[$%])(?<path>[A-Za-z_][A-Za-z0-9_]*(?:/[A-Za-z_][A-Za-z0-9_]*)*)")
 		_get_node_regex = RegEx.create_from_string("\\bget_node\\(\\s*[\"'](?<path>[A-Za-z_][A-Za-z0-9_]*(?:/[A-Za-z_][A-Za-z0-9_]*)*)[\"']\\s*\\)")
@@ -1397,9 +1425,10 @@ static func _signal_counts(sheet: EventSheetResource, walk: Dictionary, rows: Ar
 	var declared: Dictionary = walk["signals"]
 	var seen: Dictionary = {}
 	for context: Dictionary in rows:
-		var line: String = strip_comments(str(context["line"]))
+		var line: String = str(context["line"])
 		if not (line.contains(".emit(") or line.contains("emit_signal(")):
 			continue
+		line = strip_comments(line)
 		for emitted: Dictionary in emits_in(line):
 			var signal_name: String = str(emitted["signal"])
 			var expected: Array = signal_values(signal_name, declared, sheet.host_class)
@@ -1651,13 +1680,22 @@ static func split_top_level(text: String) -> PackedStringArray:
 
 ## Handlers connected by hand: `signal.connect(handler)` with a plain function name.
 static func _collect_connections(walk: Dictionary) -> void:
+	# Asked only where a `.connect(` stands, from the start of the name before it: `\G` holds it to that place.
 	if _connect_regex == null:
-		_connect_regex = RegEx.create_from_string("(?<![\\w.])(?<signal>[A-Za-z_][A-Za-z0-9_]*)\\.connect\\(\\s*(?<handler>[A-Za-z_][A-Za-z0-9_]*)\\s*\\)")
+		_connect_regex = RegEx.create_from_string("\\G(?<![\\w.])(?<signal>[A-Za-z_][A-Za-z0-9_]*)\\.connect\\(\\s*(?<handler>[A-Za-z_][A-Za-z0-9_]*)\\s*\\)")
 	var text: String = str(walk.get("text", ""))
 	for source: String in walk["verbatim"] as Array:
 		text += "\n" + source
 	var connected: Dictionary = walk["connected"]
-	for hit: RegExMatch in _connect_regex.search_all(text):
+	var at: int = text.find(".connect(")
+	while at >= 0:
+		var name_start: int = at
+		while name_start > 0 and (text[name_start - 1] == "_" or text[name_start - 1].is_valid_identifier() or text[name_start - 1].is_valid_int()):
+			name_start -= 1
+		var hit: RegExMatch = _connect_regex.search(text, name_start)
+		at = text.find(".connect(", at + 1)
+		if hit == null:
+			continue
 		connected["%s>%s" % [hit.get_string("signal"), hit.get_string("handler")]] = {
 			"signal": hit.get_string("signal"), "handler": hit.get_string("handler")}
 

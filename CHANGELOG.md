@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: checking a large sheet for mistakes takes half the time
+
+- The check runs when a sheet opens and after each edit. On the largest shipped behaviour (5,282 rows) it went from about 510 ms to 265 ms, with the same findings.
+
 ### Added: the Pulse card plays the five new screen effects
 
 - **Blur**, **Directional Blur**, **Motion Blur**, **Radial Blur** and **Invert** are effects of the Pulse card. It shows only the settings the picked effect takes, puts its starting numbers on the card, and the Add box finds the card by each name, and by the name of every other effect it plays. Stop Juice, Restore Initial Values, Revert and a player leaving the scene end them at once, and never one another player has started since. Its Clock on real time counts real seconds. From code: `post_effect_for`.

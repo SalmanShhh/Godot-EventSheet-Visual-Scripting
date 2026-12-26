@@ -48,6 +48,12 @@ static func own_list_element(sheet: EventSheetResource, list_name: String) -> St
 		for entry: Variant in sheet.events:
 			if entry is LocalVariable and (entry as LocalVariable).name == list_name:
 				declared = str((entry as LocalVariable).type_name).strip_edges()
+	return list_element_of(declared)
+
+
+## What a written type holds: "Unit" of `Array[Unit]`, "" of anything that is not a typed list.
+static func list_element_of(type_name: String) -> String:
+	var declared: String = type_name.strip_edges()
 	if declared.begins_with("Array[") and declared.ends_with("]"):
 		return declared.substr(6, declared.length() - 7).strip_edges()
 	return ""
@@ -374,15 +380,18 @@ static func _collect(sheet: EventSheetResource, items: Array, found: Dictionary)
 ## answers the ancestry of an event. [{"event", "lane", "index", "name", "type"}]
 static func unpicked_requests(sheet: EventSheetResource, rows: Array[Dictionary]) -> Array[Dictionary]:
 	var requests: Array[Dictionary] = []
-	var everywhere: Dictionary = all_picks(sheet)
-	if everywhere.is_empty():
-		return requests
-	var declared: Dictionary = EventSheetLocalScope.declared_locals(sheet)
+	# The rows that name a node of their own, first: a sheet with none has no pick to look for.
+	var aimed: Array[Dictionary] = []
 	for context: Dictionary in rows:
-		if str(context.get("lane", "")) not in ["action", "condition"]:
-			continue
+		if str(context.get("lane", "")) in ["action", "condition"] \
+				and not str((context.get("params", {}) as Dictionary).get("target", "")).strip_edges().is_empty():
+			aimed.append(context)
+	if aimed.is_empty():
+		return requests
+	var everywhere: Dictionary = all_picks(sheet)
+	for context: Dictionary in aimed:
 		var target: String = str((context.get("params", {}) as Dictionary).get("target", "")).strip_edges()
-		if target.is_empty() or not everywhere.has(target):
+		if not everywhere.has(target):
 			continue
 		var event_row: EventRow = context.get("event") as EventRow
 		if event_row == null or sheet.variables.has(target):

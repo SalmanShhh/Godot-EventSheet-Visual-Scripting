@@ -45,12 +45,21 @@ static func node_lists(sheet: EventSheetResource) -> Dictionary:
 	if sheet == null:
 		return lists
 	var names: PackedStringArray = PackedStringArray(sheet.variables.keys())
+	var row_types: Dictionary = {}
+	var holds_nodes: Dictionary = {}
 	for entry: Variant in sheet.events:
 		if entry is LocalVariable:
 			names.append((entry as LocalVariable).name)
+			row_types[(entry as LocalVariable).name] = str((entry as LocalVariable).type_name)
 	for list_name: String in names:
-		var element: String = EventSheetPickScope.own_list_element(sheet, list_name)
-		if not element.is_empty() and is_node_class(element):
+		# The sheet's own table answers first, as own_list_element does; a row's type is read above, in one walk.
+		var element: String = EventSheetPickScope.own_list_element(sheet, list_name) if sheet.variables.has(list_name) \
+			else EventSheetPickScope.list_element_of(str(row_types.get(list_name, "")))
+		if element.is_empty():
+			continue
+		if not holds_nodes.has(element):
+			holds_nodes[element] = is_node_class(element)
+		if holds_nodes[element]:
 			lists[list_name] = element
 	return lists
 
@@ -60,11 +69,13 @@ static func is_node_class(class_name_text: String) -> bool:
 	var current: String = class_name_text
 	var guard: int = 0
 	var project: Dictionary = {}
-	for entry: Dictionary in ProjectSettings.get_global_class_list():
-		project[str(entry.get("class", ""))] = str(entry.get("base", ""))
 	while not current.is_empty() and guard < 16:
 		if ClassDB.class_exists(current):
 			return current == "Node" or ClassDB.is_parent_class(current, "Node")
+		# The project's classes are only listed for a name the engine does not know.
+		if project.is_empty():
+			for entry: Dictionary in ProjectSettings.get_global_class_list():
+				project[str(entry.get("class", ""))] = str(entry.get("base", ""))
 		current = str(project.get(current, ""))
 		guard += 1
 	return false
@@ -79,7 +90,10 @@ static func usage(rows: Array[Dictionary], list_name: String) -> Dictionary:
 	var loop_regex: RegEx = RegEx.create_from_string("\\bin\\s+" + word + "\\s*[:)\\n]|\\bin\\s+" + word + "$")
 	var found: Dictionary = {"order": false, "uses": false, "loops": false, "removes": false, "convertible": true, "first": null}
 	for context: Dictionary in rows:
-		var line: String = EventSheetMistakeFindings.code_only(str(context.get("line", "")))
+		var line: String = str(context.get("line", ""))
+		if not line.contains(list_name):
+			continue
+		line = EventSheetMistakeFindings.code_only(line)
 		if not line.contains(list_name):
 			continue
 		var mentioned: bool = false
@@ -199,14 +213,15 @@ static func reaches_into_other_list(context: Dictionary) -> String:
 	var row: Variant = context.get("row")
 	if not (row is ACEAction or row is ACECondition):
 		return ""
+	# Asked first, because hardly any row names something of another object.
+	var named: String = str((context.get("params", {}) as Dictionary).get("var_name", "")).strip_edges()
+	if named.is_empty() or not named.contains("."):
+		return ""
 	var provider: String = (row as Resource).get("provider_id")
 	if not (provider.is_empty() or provider == "Core"):
 		return ""
 	var descriptor: ACEDescriptor = ACERegistry.find_descriptor("Core", str((row as Resource).get("ace_id")))
 	if descriptor == null or not str(descriptor.category).begins_with("Variables: Array"):
-		return ""
-	var named: String = str((context.get("params", {}) as Dictionary).get("var_name", "")).strip_edges()
-	if named.is_empty() or not named.contains("."):
 		return ""
 	var head: String = named.substr(0, named.rfind("."))
 	if head.begins_with("$..") or head.begins_with("get_parent") or head == "owner" or head.begins_with("get_node(\"..") \
