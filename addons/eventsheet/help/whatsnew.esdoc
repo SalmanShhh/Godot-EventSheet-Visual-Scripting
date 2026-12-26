@@ -12,6 +12,12 @@ What changed in the build you have installed (v0.21.0), in the words the release
 - **On Save Is From A Newer Version** fires inside Load Game before anything is applied. **Stop This Load** in it leaves the save alone, and nothing writes over that slot until the game goes on with it. A project that does not use the trigger loads as before, with one warning in Output.
 - The record is one more key in the save file, `__saved_by`. Read All, List Save Keys and Save Key Count do not list it. A game built with an older Save System does list it if it opens such a file.
 
+### Fixed: an exported game no longer carries the plugin
+
+- With Godot's default export preset, every game shipped the plugin's own files too: about 20 MB, for a game that never uses them. They are left out now, in a normal export, a pack only export and an export on a build server. Behaviours, looks and everything else in your project's own folders ship as before.
+- A file of the plugin that your game uses is still exported, with what it needs in turn: one that a scene, a script, an autoload or a project setting names, a class of the plugin used in a script, or a sheet saved as a `.tres` that the game loads. One line in Output says how many files were left out, how many were kept, and which file of yours needs them.
+- **Project Settings > Eventsheets > Export > Leave Out Plugin Files** (Advanced Settings on) is the way back, for a game that should carry them all.
+
 ### Fixed: an autoload of your game no longer stops a behaviour from loading
 
 - An autoload called `ShotMode`, `Directions`, `DirectionMode`, `HoverMode` or `BounceMode` stopped Camera Rail, Camera Rail 3D, Drag & Drop or the Virtual Cursor from loading, because Godot reads a type as an autoload first. They load beside one now. The names are unchanged, so `CameraRailBehavior.ShotMode.FLY` in a script of yours works as before.

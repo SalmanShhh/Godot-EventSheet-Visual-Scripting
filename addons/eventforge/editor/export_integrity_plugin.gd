@@ -8,14 +8,33 @@
 class_name EventSheetExportIntegrityPlugin
 extends EditorExportPlugin
 
+## Decides which files of the plugin the exported game can do without. Loaded when an export starts.
+const LEAVE_OUT_PATH: String = "res://addons/eventforge/editor/export_leave_out.gd"
 
+var _leave_out: RefCounted = null
+
+
+# Godot asks its export plugins about each file in the order of their names, and stops at the first that
+# deals with it. This one has to come before Godot's own "GDScript", which takes every script.
 func _get_name() -> String:
-	return "GodotEventSheetsExportIntegrity"
+	return "EventSheetsExportIntegrity"
 
 
 func _export_begin(_features: PackedStringArray, _is_debug: bool, _path: String, _flags: int) -> void:
 	var report: Dictionary = recompile_all_sheets()
 	print("[Godot EventSheets] export integrity: %d sheet(s) recompiled, %d failed." % [int(report.get("compiled", 0)), int(report.get("failed", 0))])
+	_leave_out = load(LEAVE_OUT_PATH).new(get_export_preset())
+
+
+func _export_file(path: String, _type: String, _features: PackedStringArray) -> void:
+	if _leave_out != null and _leave_out.leaves_out(path):
+		skip()
+
+
+func _export_end() -> void:
+	if _leave_out != null and not _leave_out.summary().is_empty():
+		print(_leave_out.summary())
+	_leave_out = null
 
 
 ## Walks res:// for EventSheetResource .tres files and recompiles each to its existing

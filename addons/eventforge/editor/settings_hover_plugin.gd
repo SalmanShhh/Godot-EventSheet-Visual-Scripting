@@ -11,6 +11,7 @@ extends EditorInspectorPlugin
 ## Full setting key -> the documented member ("Class|member") its hover reads.
 const HOVERS: Dictionary = {
 	"eventsheets/editor/open_scripts_as_event_sheets": "EventSheetSettings|open_scripts_as_event_sheets",
+	"eventsheets/export/leave_out_plugin_files": "EventSheetSettings|leave_out_plugin_files",
 }
 
 ## The class Project Settings' inspector edits. Not exposed to scripts, so it is matched by name.

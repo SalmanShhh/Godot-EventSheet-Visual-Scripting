@@ -8,8 +8,9 @@ The plugin's core promise is **zero runtime dependency**: every sheet compiles t
 2. [Recommended Removal Order](#2-recommended-removal-order)
 3. [Keep vs Remove](#3-keep-vs-remove)
 4. [Re-installing Later](#4-re-installing-later)
-5. [Scenarios Where Clean Removal Matters](#scenarios-where-clean-removal-matters)
-6. [Tips and Common Mistakes](#5-tips-and-common-mistakes)
+5. [Exporting With the Plugin Installed](#exporting-with-the-plugin-installed)
+6. [Scenarios Where Clean Removal Matters](#scenarios-where-clean-removal-matters)
+7. [Tips and Common Mistakes](#5-tips-and-common-mistakes)
 
 ---
 
@@ -53,6 +54,23 @@ The one subtlety: an **autoload sheet** registers a singleton pointing at its *c
 ## 4. Re-installing Later
 
 Drop `addons/eventforge/` + `addons/eventsheet/` back in and re-enable the plugin. The `.tres` sources (if you kept them) re-open as sheets; any `.gd` opens as a GDScript-backed sheet. Nothing was lost - the code was always the source of truth.
+
+---
+
+## Exporting With the Plugin Installed
+
+You do not have to remove the plugin to export. While it is switched on, an export leaves out the files of `addons/eventforge/` and `addons/eventsheet/` by itself, about 20 MB that a game does not need. Everything under `eventsheet_addons/` and your other folders is part of your game and is exported as always.
+
+One line in the Output panel says what happened, for example:
+
+```text
+[Godot EventSheets] export: left out 1050 of the plugin's own files (28.81 MiB in the project folder), which the game does not need. Kept 2 (6.40 KiB) because of res://main.gd.
+```
+
+- **Kept files.** A file of the plugin that your game uses is exported, with everything it needs in turn. The line names the file of yours that asks for it. A sheet saved as a `.tres`, or a sheet theme, needs nearly the whole plugin, but only when a scene or a script of the game loads it.
+- **The plugin is switched off.** Then it cannot leave anything out, and its files are exported again. Open **Project > Export**, choose the preset, and on its **Resources** tab write `addons/eventforge/*, addons/eventsheet/*` in the field for filters that exclude files. `addons/*` is shorter and does the same when no other plugin in that folder is part of your game.
+- **The smallest export.** That filter also helps with the plugin on: without it, Godot still writes the names of the plugin's classes into the game, about 0.2 MB. Do not use it when the game needs a file of the plugin, because a filter leaves out everything it matches.
+- **You want the files in the game.** Turn off **Project Settings > Eventsheets > Export > Leave Out Plugin Files** (`eventsheets/export/leave_out_plugin_files`; switch on Advanced Settings to see it).
 
 ---
 

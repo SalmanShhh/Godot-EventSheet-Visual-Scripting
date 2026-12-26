@@ -24,6 +24,10 @@ const DEFAULT_EXTRA_PATHS: PackedStringArray = []
 const OPEN_SCRIPTS_SETTING: String = "eventsheets/editor/open_scripts_as_event_sheets"
 const OPEN_SCRIPTS_DOC: String = "When on, clicking a script in the FileSystem or the Inspector opens it as an event sheet you can edit, instead of in the Script editor. A script the sheet cannot read still opens in the Script editor. Off by default; right-click a script, then Open as Event Sheet, works either way."
 
+## Read by the export hook, which leaves the plugin's own files out of a game unless this is off.
+const LEAVE_OUT_SETTING: String = "eventsheets/export/leave_out_plugin_files"
+const LEAVE_OUT_DOC: String = "When on, an exported game does not carry the files of this plugin (addons/eventforge and addons/eventsheet), which a game does not need. A file of the plugin that your game uses is still exported, and the Output panel says which file of yours needs it. Turn it off to export them all."
+
 ## Old key -> new key. A project that set the old key keeps its choice: the value is read once,
 ## written under the new key, and the old key is dropped.
 const RENAMED_SETTINGS: Dictionary = {
@@ -99,6 +103,8 @@ const DEFINITIONS: Array[Dictionary] = [
 		"doc": "Let the Project Doctor suggest sending a run's errors to a report file. Turn it off to say once that your game ignores its errors on purpose; the question is never asked again."},
 	{"name": "eventsheets/vocabulary/extra_paths", "default": DEFAULT_EXTRA_PATHS, "type": TYPE_PACKED_STRING_ARRAY,
 		"doc": "Extra scripts or folders whose code joins the picker's vocabulary, for code that has no class_name. A listed .gd file counts directly and a listed folder is searched in full. Empty by default: declared classes and autoloads are the safe automatic surface."},
+	{"name": LEAVE_OUT_SETTING, "default": true, "type": TYPE_BOOL,
+		"doc": LEAVE_OUT_DOC},
 	{"name": "eventsheets/addons/composition_mode", "default": "allowed", "type": TYPE_STRING,
 		"hint": PROPERTY_HINT_ENUM, "hint_string": "allowed,off",
 		"doc": "Whether sheets may include other sheets (policy gates, never bytes)."},
@@ -126,6 +132,11 @@ const DEFINITIONS: Array[Dictionary] = [
 ## When on, clicking a script in the FileSystem or the Inspector opens it as an event sheet you can edit, instead of in the Script editor. A script the sheet cannot read still opens in the Script editor. Off by default; right-click a script, then Open as Event Sheet, works either way.
 ## [code]eventsheets/editor/open_scripts_as_event_sheets[/code]
 var open_scripts_as_event_sheets: bool = false
+
+# The same for LEAVE_OUT_SETTING, whose hover must say exactly what LEAVE_OUT_DOC says.
+## When on, an exported game does not carry the files of this plugin (addons/eventforge and addons/eventsheet), which a game does not need. A file of the plugin that your game uses is still exported, and the Output panel says which file of yours needs it. Turn it off to export them all.
+## [code]eventsheets/export/leave_out_plugin_files[/code]
+var leave_out_plugin_files: bool = true
 
 
 ## Registers every setting (idempotent; call at plugin load). Values equal to the

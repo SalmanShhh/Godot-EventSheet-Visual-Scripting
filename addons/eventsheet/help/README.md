@@ -83,7 +83,7 @@ Every page below also ships inside the editor: open **Menu > Manual**, or press 
 - [The Toolbar - The Strip Across The Top](GUIDE-THE-TOOLBAR.md) - the seven controls the strip rests as, the one Menu and its 137 commands, the play button and its Main-button choice, the sheet's own corner links and the seventeen ways to add a row ranked, the chevron and View ▸ Full toolbar, a where-did-it-go table for every retired button (its menu path, its key, its door in the sheet), and what Simple Mode actually does.
 - [Theme and Editability](GUIDE-THEMING.md) - restyle the editor, lock a sheet down for a team, and the accessibility settings: reduced motion, dyslexia-friendly text, a reading font, and rows read aloud.
 - [Asking for Events in Plain Words](GUIDE-ASKING-FOR-EVENTS-IN-PLAIN-WORDS.md) - the optional Ask box: what is sent (exactly), what can come back, why the answer is rows rather than code, and how to turn it on or leave it off.
-- [Removing Godot EventSheets](GUIDE-UNINSTALL.md) - a clean, guided teardown that leaves your game running.
+- [Removing Godot EventSheets](GUIDE-UNINSTALL.md) - a clean, guided teardown that leaves your game running, and what an export carries while the plugin is still installed.
 
 ## Coming from another event-sheet editor
 
