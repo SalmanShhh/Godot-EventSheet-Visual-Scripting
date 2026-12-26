@@ -260,13 +260,15 @@ static func _looping_and_stopping_lines() -> PackedStringArray:
 		"\treturn node.has_method(\"yields_to_other_juice\") and bool(node.call(\"yields_to_other_juice\"))",
 		"",
 		"## Tells the Juice node a play is beginning, so it writes down what every value its cards will touch is",
-		"## worth now (once) and what each will be worth when the cards have run their course. A Pulse card of Ghosting or",
-		"## Double vision is left out: the Screen FX layer puts that one back itself.",
+		"## worth now (once) and what each will be worth when the cards have run their course. A Pulse card is left",
+		"## out when there is a Screen FX layer: that puts back what its pulse borrowed, and keeps what a row has set since.",
 		"func _tell_juice_began(list: Array) -> void:",
 		"\tvar juice: Node = _juice_quiet()",
 		"\tif juice != null and juice.has_method(\"juice_player_began\"):",
+		"\t\tvar screen: Node = _screen_fx()",
+		"\t\tvar layer_ends_them: bool = screen != null and screen.has_method(\"end_pulse\")",
 		"\t\tjuice.call(\"juice_player_began\", _key(), list.filter(func(card: Variant) -> bool:",
-		"\t\t\treturn not card is Dictionary or word_of(card) != \"pulse\" or not DIZZY_WORDS.has(str(card.get(\"effect\", \"\")).strip_edges().to_lower())))",
+		"\t\t\treturn not layer_ends_them or not card is Dictionary or word_of(card) != \"pulse\"))",
 		"",
 		"## Tells the Juice node this player's cards are over: with `put_back` false every value lands where the",
 		"## cards would have left it, with true it goes back to what it was before the first card. The shake, the",
@@ -1407,7 +1409,10 @@ static func _player_lines() -> PackedStringArray:
 		"\t\t\t\t# as it always has, and so does a Juice node too old to know the difference.",
 		"\t\t\t\tjuice.call(\"shake_from_card\", card, at)",
 		"\t\t\telif juice != null:",
+		"\t\t\t\tvar pulse_before: int = _screen_pulse_number(effect)",
 		"\t\t\t\tjuice.call(\"moment_step\", word, amount, effect, seconds, at)",
+		"\t\t\t\tif word == \"pulse\":",
+		"\t\t\t\t\t_keep_screen_pulse(effect, pulse_before)",
 		"",
 		"## What a broadcast on a channel arrives as. A NAME OF THIS PACK'S OWN, never the bare word play:",
 		"## an audio, video or animation player in the same group answers to that one too, and call_group",
@@ -4421,7 +4426,7 @@ const SCREEN_DIAL_STARTS: Dictionary = {
 ## The two of them that are effects of the stack.
 const DIZZY_WORDS: PackedStringArray = ["ghosting", "double vision"]
 
-## The last pulse this player started of each of those words, [layer, number], so Stop, Restore and leaving the scene can end it.
+## The last pulse this player started of each screen effect, [layer, number], so Stop, Restore and leaving the scene can end it.
 var _screen_pulses: Dictionary = {}
 
 ## Flashes one screen effect of the Screen FX layer and lets it go: `effect` is "blur", "directional blur", "motion blur",
@@ -4459,8 +4464,19 @@ func post_effect_for(effect: String = "blur", amount: float = 2.0, seconds: floa
 			screen.call("pulse_dizzy_effect", word, amount, seconds, {"apart": apart}, real_time)
 		_:
 			screen.call("pulse_post_effect", word, amount, seconds)
-	if SCREEN_DIAL_STARTS.has(word) and screen.has_method("pulse_number"):
-		_screen_pulses[word] = [screen, screen.call("pulse_number", word)]
+	_keep_screen_pulse(word, 0)
+
+## The number of the pulse of a screen effect the layer is playing, or 0.
+func _screen_pulse_number(effect: String) -> int:
+	var screen: Node = _screen_fx()
+	return int(screen.call("pulse_number", effect.strip_edges().to_lower())) if screen != null and screen.has_method("pulse_number") else 0
+
+## Remembers the pulse a card has just started. `before` is the number from before the card: the same one still means that
+## the card played nothing, and the pulse is somebody else's.
+func _keep_screen_pulse(effect: String, before: int) -> void:
+	var number: int = _screen_pulse_number(effect)
+	if number != 0 and number != before:
+		_screen_pulses[effect.strip_edges().to_lower()] = [_screen_fx(), number]
 
 ## Ends the screen effects this player's cards are playing. One that another player has started since is left alone.
 func _end_screen_pulses() -> void:

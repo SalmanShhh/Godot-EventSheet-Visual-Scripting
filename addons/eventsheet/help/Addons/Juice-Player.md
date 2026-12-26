@@ -155,7 +155,7 @@ A folded Pulse or Hold Effect card names its effect beside its time, as in `Ghos
 
 The other effects (vignette, film grain, scanlines, pixelate, colour grade, dither, fisheye, glitch, letterbox, bloom, saturate, desaturate) take an amount and a length. From code, `$JuicePlayer.post_effect_for("directional blur", 12.0, 0.25, 30.0)` plays one.
 
-When a Ghosting or Double Vision card is over, or Stop Juice, Restore Initial Values or Revert ends it, the screen has the strength and the settings it had before the card. A row that sets the strength of the same effect ends the card's pulse, and a setting a row changes meanwhile keeps the row's value if the effect was on before the card.
+When a Pulse card is over, or Stop Juice, Restore Initial Values or Revert ends it, the screen has the strength and the settings it had before the card. A row that sets the strength of the same effect ends the card's pulse, and a setting a row changes meanwhile keeps the row's value if the effect was on before the card.
 
 **Five that the player plays itself, because they are neither a moment word nor a wait (a sound, a value walked, a word said, another player played):**
 
@@ -326,7 +326,7 @@ All rows live in the **Juice Player** category and are read on the player node.
 | Play Juice And Wait | `at_strength` (float, `1.0`) | Plays the list and WAITS for the last card to finish - the rows under this one are what happens afterwards. Use it when the hit has to land before the death animation starts. |
 | Play Juice Backwards | `at_strength` (float, `1.0`) | Plays the list from the far end, so the last juice card is felt first. The other half of a beat that has to undo itself - a door that opened, closing. |
 | Play Juice On Channel | `channel` (String, `juice_players`), `at_strength` (float, `1.0`) | Plays every juice card player in a group at once, at one strength - the whole squad flinching, every button in a menu bouncing. Put the players in the group and name it here. |
-| Stop Juice | (none) | Stops the play where it is and ends what its cards started, even when the list has already been walked: a shake, a slowmo, a hold on the clock, a tween part of the way, a sound, a force, a Pulse card's blur, invert or ghosting. A value a card was moving stays where it had got to; Restore Initial Values puts it back. A loop stops too. |
+| Stop Juice | (none) | Stops the play where it is and ends what its cards started, even when the list has already been walked: a shake, a slowmo, a hold on the clock, a tween part of the way, a sound, a force, the screen effect of a Pulse card. A value a card was moving stays where it had got to; Restore Initial Values puts it back. A loop stops too. |
 | Skip To End | (none) | Stops waiting and does everything that is left at once - the cutscene skip of a juice card list. Every card from the head down is felt, without the pauses between them. |
 | Restore Initial Values | (none) | Puts every value this player's cards changed back to what it was before the FIRST card touched it, and ends the shake, the slowmo and the other effects the Juice node was holding for them. The undo of a list that moved the object rather than flashing it. |
 | Stop All Juice Players | `and_restore` (bool, `false`) | Stops every Juice Player in the scene and ends what they started: sounds, shakes, a slowmo, a fade on a bus, a force. With `and_restore` every object goes back to how it was before its player first touched it. It acts on every player whichever object the row is on, by one call to the players' own group. |

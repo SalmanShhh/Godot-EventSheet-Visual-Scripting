@@ -35,6 +35,7 @@ func _run() -> void:
 	await _dizzy_pulses()
 	await _pulses_give_back()
 	await _rows_during_a_pulse()
+	await _own_pulses_end()
 	await _preview_ended()
 	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
 	quit(0)
@@ -401,8 +402,9 @@ func _pulses_give_back() -> void:
 func _rows_during_a_pulse() -> void:
 	var scene: Node = await _open_scene()
 	var layer: Node = scene.get_node("Fx")
-	var player: Node = _dizzy_player(scene, 0.3)
+	scene.get_node("Target").add_child((load("res://eventsheet_addons/juice/juice_behavior.gd") as GDScript).new())
 	for word: String in ["vignette", "ghosting"]:
+		var player: Node = _pulse_player(scene, word, 0.3)
 		var look: Resource = (load("res://eventsheet_addons/screen_look_resource/screen_look_resource.gd") as GDScript).new()
 		var rows: Array[Dictionary] = [{"called": word, "effect": word, "strength": 0.8, "params": {"linger": 1.0}}]
 		look.set("rows", rows)
@@ -428,34 +430,38 @@ func _rows_during_a_pulse() -> void:
 		]
 		for case: Array in cases:
 			for on: bool in [false, true]:
-				for card: bool in ([false, true] if word == "ghosting" else [false]):
+				# A row's own pulse, a Pulse card left to play out, and one that is ended just after the row.
+				for way: String in ["pulse", "card", "stop", "restore", "revert"]:
 					layer.clear_look()
 					layer.add_post_effect("scanlines", "", 0.1)
 					if on:
 						layer.add_post_effect(word, "", 0.25)
 						layer.set_post_dial(word, "linger", 0.7)
-					if card:
-						player.play(1.0)
-					else:
+					if way == "pulse":
 						layer.pulse_post_effect(word, 0.6, 0.3)
+					else:
+						player.play(1.0)
 					await _frames(15)
 					(case[1] as Callable).call()
+					if player.has_method(way):
+						player.call(way)
 					var after: Array = case[3] if on else case[2]
-					var what: String = "%s during a %s of %s that was %s" % [case[0], "Pulse card" if card else "pulse", word, "on" if on else "not there"]
+					var what: String = "%s during a %s of %s that was %s" % [case[0], {"pulse": "pulse", "card": "Pulse card"}.get(way, "Pulse card ended by %s" % way), word, "on" if on else "not there"]
 					await _frames(45)
 					_check(what, _entry(layer, word), after)
-					if card:
-						# Stop, after the row and long after the card.
-						player.stop()
-						_check("and Stop after %s" % what, _entry(layer, word), after)
+					if way == "card":
+						for ending: String in ["stop", "restore", "revert"]:
+							player.call(ending)
+							_check("and %s long after %s" % [ending, what], _entry(layer, word), after)
+	var ghosts: Node = _pulse_player(scene, "ghosting", 0.3)
 	for on: bool in [false, true]:
 		layer.clear_look()
 		if on:
 			layer.add_post_effect("ghosting", "", 0.25)
-		player.play(1.0)
+		ghosts.play(1.0)
 		await _frames(10)
 		layer.set_post_dial("ghosting", "linger", 1.5)
-		player.stop()
+		ghosts.stop()
 		_check("Stop gives back all but the dial a row has set", _entry(layer, "ghosting"), [0.25, {"linger": 1.5}, true] if on else [])
 	for on: bool in [false, true]:
 		layer.clear_look()
@@ -479,6 +485,87 @@ func _rows_during_a_pulse() -> void:
 func _off_and_on(layer: Node, word: String) -> void:
 	layer.disable_post_effect(word)
 	layer.enable_post_effect(word)
+
+
+## A player with one Pulse card.
+func _pulse_player(scene: Node, word: String, seconds: float, beside: String = "Target") -> Node:
+	var player: Node = (load(PLAYER) as GDScript).new()
+	scene.get_node(beside).add_child(player)
+	var cards: Array[Dictionary] = [{"verb": "pulse", "effect": word, "amount": 0.6, "seconds": seconds}]
+	player.set("steps", cards)
+	return player
+
+
+## A player ends the pulse of its own card and nothing else: not what a row did later, and not a pulse of somebody else's.
+func _own_pulses_end() -> void:
+	var scene: Node = await _open_scene()
+	var layer: Node = scene.get_node("Fx")
+	var alone: Node = _pulse_player(scene, "vignette", 0.3)
+	layer.pulse_post_effect("vignette", 0.6, 1.0)
+	alone.play(1.0)
+	await _frames(10)
+	alone.stop()
+	_check("a card that plays nothing for want of a Juice node ends no pulse", layer.pulse_number("vignette") > 0, true)
+	alone.post_effect_for("vignette", 0.6, 1.0)
+	await _frames(10)
+	alone.stop()
+	_check("the pulse of the typed function is ended", _entry(layer, "vignette"), [])
+	alone.free()
+	scene.get_node("Target").add_child((load("res://eventsheet_addons/juice/juice_behavior.gd") as GDScript).new())
+	for on: bool in [false, true]:
+		var before: Array = [0.25, {}, true] if on else []
+		for ending: String in ["stop", "restore", "revert", "free"]:
+			var player: Node = _pulse_player(scene, "vignette", 0.3)
+			var set_up: Callable = func() -> void:
+				layer.clear_look()
+				if on:
+					layer.add_post_effect("vignette", "", 0.25)
+				player.play(1.0)
+			var what: String = "%s, over a vignette that was %s" % [ending, "on" if on else "not there"]
+			if ending != "free":
+				set_up.call()
+				await _frames(60)
+				layer.add_post_effect("vignette", "", 0.5)
+				player.call(ending)
+				_check("a row after the card is over keeps its strength through %s" % what, _entry(layer, "vignette"), [0.5, {}, true])
+			set_up.call()
+			await _frames(10)
+			_check("the card plays before %s" % what, layer.pulse_number("vignette") > 0, true)
+			player.call(ending)
+			_check("all is as before at once after %s" % what, _entry(layer, "vignette"), before)
+			if is_instance_valid(player):
+				player.free()
+	layer.clear_look()
+	var first: Node = _pulse_player(scene, "vignette", 0.5)
+	var other: Node = _pulse_player(scene, "vignette", 0.5)
+	first.play(1.0)
+	await _frames(10)
+	other.play(1.0)
+	await _frames(10)
+	first.stop()
+	_check("another player's vignette plays on", layer.pulse_number("vignette") > 0, true)
+	other.stop()
+	_check("until its own Stop", _entry(layer, "vignette"), [])
+	var cards: Array[Dictionary] = [{"verb": "hold", "effect": "vignette", "amount": 0.8, "seconds": 0.2},
+		{"verb": "pulse", "effect": "vignette", "amount": 1.0, "seconds": 0.5}]
+	first.set("steps", cards)
+	layer.add_post_effect("vignette", "", 0.25)
+	for ending: Array in [["stop", 0.8], ["restore", 0.25]]:
+		first.play(1.0)
+		await _frames(10)
+		first.call(ending[0])
+		_check("a Hold card under a Pulse card, after %s" % ending[0], _entry(layer, "vignette"), [ending[1], {}, true])
+	layer.clear_look()
+	var target_3d: Node3D = Node3D.new()
+	target_3d.name = "Target3D"
+	scene.add_child(target_3d)
+	target_3d.add_child((load("res://eventsheet_addons/juice_3d/juice_3d_behavior.gd") as GDScript).new())
+	var in_3d: Node = _pulse_player(scene, "vignette", 0.5, "Target3D")
+	in_3d.play(1.0)
+	await _frames(10)
+	_check("the card plays through the Juice node for 3D", layer.pulse_number("vignette") > 0, true)
+	in_3d.stop()
+	_check("and Stop ends it too", _entry(layer, "vignette"), [])
 
 
 ## The buttons under a player's list. Whichever ends a preview, nothing moves afterwards and every value is as it was.
