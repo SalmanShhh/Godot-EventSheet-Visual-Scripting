@@ -15,6 +15,9 @@ const LIGHT_PATH := "res://addons/eventsheet/theme/light_colors.gd"
 const P := "theme_window_light_test"
 const STARTER := "res://addons/eventsheet/themes/editor_native_theme.tres"
 const PALE := Color(0.91, 0.93, 0.92, 1.0)
+## A colour that sits on the 8-bit steps a picture holds. Between two steps (0.92 is 234.6 of 255) Godot 4.7 draws the
+## lower one and Godot 4.8 the nearer one, so only a colour like this is drawn alike by both.
+const DRAWN := Color8(232, 237, 234)
 const PAPER := Color(0.97, 0.98, 0.97, 1.0)
 
 
@@ -162,8 +165,9 @@ static func _an_auto_swatch() -> bool:
 		["the cell says auto", row.get_text(window._tree.LIGHT_COLUMN), "auto"],
 		["its tooltip says it is worked out", row.get_tooltip_text(window._tree.LIGHT_COLUMN).get_slice("\n", 0), "Worked Out From the Editor"],
 	])
-	_pick_light(window, block, "sheet_background_color", PALE)
-	ok = SUPPORT.check(P, "picking a colour ends the auto", _light_shown(window, block, "sheet_background_color"), ["", Color8(232, 237, 234)]) and ok
+	_pick_light(window, block, "sheet_background_color", DRAWN)
+	ok = SUPPORT.check(P, "the theme holds the colour that was picked", _light().entry_of(block, "sheet_background_color"), DRAWN) and ok
+	ok = SUPPORT.check(P, "picking a colour ends the auto", _light_shown(window, block, "sheet_background_color"), ["", DRAWN]) and ok
 	window._tree.open_picker(row, window._tree.LIGHT_COLUMN)
 	window._tree.pick(PAPER)
 	window._tree.pick(Color("#dddddd"))
