@@ -58,6 +58,8 @@ var _page: Array[Dictionary] = []
 ## True from a fix being applied until the re-run redraws the page, so the second click of a
 ## double-click (which Godot also reports as an activation) does not apply the same fix again.
 var _fix_pending: bool = false
+## What the last fix answered, as [message, whether it was refused], until the re-run after it has said it.
+var _fix_said: Array = []
 ## The door every row finding has: its sheet opened on that row.
 const SHOW_ROW := "show_row"
 ## The door the coverage note has: read every script as a sheet too, in slices, with progress and Cancel.
@@ -314,7 +316,12 @@ func _run_project_doctor() -> void:
 	# starting one of its own.
 	set_doctor_findings(report.get("findings", []))
 	await _draw_page(report.get("findings", []) as Array)
-	_dock._set_status(_summary_label.text, int(report.get("errors", 0)) > 0)
+	# The summary stands in the window; a fix pressed before this run has only the status line for its answer.
+	if _fix_said.is_empty() or str(_fix_said[0]).is_empty():
+		_dock._set_status(_summary_label.text, int(report.get("errors", 0)) > 0)
+	else:
+		_dock._set_status(_fix_said[0], _fix_said[1])
+	_fix_said = []
 
 
 ## What the audit is told about the project: only the known sheets are read row by row, unless the reader
@@ -694,7 +701,8 @@ func _apply_fix_row(item: TreeItem) -> bool:
 		(finding["fix"] as Callable).call(finding)
 	else:
 		var result: Dictionary = EventSheetQuickFixes.apply(fix_id, finding, {"dock": _dock})
-		_dock._set_status(str(result.get("message", "")), not bool(result.get("ok", false)))
+		_fix_said = [str(result.get("message", "")), not bool(result.get("ok", false))]
+		_dock._set_status(_fix_said[0], _fix_said[1])
 	# Deferred: the click that got here is still being handled by the tree this clears.
 	_run_project_doctor.call_deferred()
 	return true

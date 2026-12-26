@@ -12602,3 +12602,13 @@ Writes these cards to a file other Juice Players can play.,将这些卡片写入
 Load from file,从文件加载
 Plays the cards of a file in place of this list.,播放某个文件中的卡片来代替此列表。
 Lists the event sheets that play this Juice Player.,列出播放此 Juice Player 的事件表。
+That line no longer says it - nothing to change.,该行已不再这样写 - 没有可更改的内容。
+"%s is open in the editor. Save and close it, then press this again.",%s 正在编辑器中打开。请保存并关闭它，然后再按一次。
+"%s could not be read, so it was not changed.",无法读取 %s，因此没有更改它。
+"%s, line %d: %s is now %s.",%s，第 %d 行：%s 已改为 %s。
+Use the real name,使用真实名称
+%s is now %s in the Project Settings. Ctrl+Z takes it back.,项目设置中的 %s 已改为 %s。Ctrl+Z 可撤销。
+"%s and %s differ only in capitals. Windows cannot hold both, so one is lost when the project is copied there.",%s 和 %s 只有大小写不同。Windows 不能同时存放两者，因此把项目复制过去时会丢失一个。
+"Line %d says ""%s"", but the file is ""%s"".",第 %d 行写的是“%s”，但文件是“%s”。
+"The editor on Windows finds it anyway, but an exported game does not, on any system.",Windows 上的编辑器仍能找到它，但导出的游戏在任何系统上都找不到。
+"Windows finds it anyway. The editor on Linux does not, and an exported game can miss it too.",Windows 仍能找到它。Linux 上的编辑器找不到，导出的游戏也可能找不到。

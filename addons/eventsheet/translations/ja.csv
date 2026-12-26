@@ -12602,3 +12602,13 @@ Writes these cards to a file other Juice Players can play.,これらのカード
 Load from file,ファイルから読み込む
 Plays the cards of a file in place of this list.,このリストの代わりにファイルのカードを再生します。
 Lists the event sheets that play this Juice Player.,この Juice Player を再生するイベントシートを一覧表示します。
+That line no longer says it - nothing to change.,その行はもうそれを言っていません - 変更するものはありません。
+"%s is open in the editor. Save and close it, then press this again.",%s はエディターで開かれています。保存して閉じてから、もう一度押してください。
+"%s could not be read, so it was not changed.",%s を読み込めなかったため、変更していません。
+"%s, line %d: %s is now %s.",%s、%d 行目: %s を %s にしました。
+Use the real name,実際の名前を使う
+%s is now %s in the Project Settings. Ctrl+Z takes it back.,プロジェクト設定の %s を %s にしました。Ctrl+Z で取り消せます。
+"%s and %s differ only in capitals. Windows cannot hold both, so one is lost when the project is copied there.",%s と %s は大文字と小文字だけが違います。Windows では両方を置けないため、プロジェクトをコピーすると片方が失われます。
+"Line %d says ""%s"", but the file is ""%s"".",%d 行目には「%s」とありますが、ファイル名は「%s」です。
+"The editor on Windows finds it anyway, but an exported game does not, on any system.",Windows のエディターでは見つかりますが、エクスポートしたゲームではどのシステムでも見つかりません。
+"Windows finds it anyway. The editor on Linux does not, and an exported game can miss it too.",Windows では見つかります。Linux のエディターでは見つからず、エクスポートしたゲームでも見つからないことがあります。

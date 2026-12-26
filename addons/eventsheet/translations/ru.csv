@@ -12602,3 +12602,13 @@ Writes these cards to a file other Juice Players can play.,"Записывает
 Load from file,Загрузить из файла
 Plays the cards of a file in place of this list.,Проигрывает карточки из файла вместо этого списка.
 Lists the event sheets that play this Juice Player.,"Перечисляет листы событий, которые запускают этот Juice Player."
+That line no longer says it - nothing to change.,Эта строка этого больше не говорит - менять нечего.
+"%s is open in the editor. Save and close it, then press this again.","%s открыт в редакторе. Сохраните и закройте его, затем нажмите ещё раз."
+"%s could not be read, so it was not changed.","Не удалось прочитать %s, поэтому файл не изменён."
+"%s, line %d: %s is now %s.","%s, строка %d: %s теперь %s."
+Use the real name,Использовать настоящее имя
+%s is now %s in the Project Settings. Ctrl+Z takes it back.,%s теперь %s в Настройках проекта. Ctrl+Z отменит это.
+"%s and %s differ only in capitals. Windows cannot hold both, so one is lost when the project is copied there.","%s и %s различаются только заглавными буквами. Windows не может хранить оба, поэтому один пропадёт, когда проект скопируют туда."
+"Line %d says ""%s"", but the file is ""%s"".","В строке %d написано ""%s"", но файл называется ""%s""."
+"The editor on Windows finds it anyway, but an exported game does not, on any system.","Редактор в Windows всё равно находит его, а экспортированная игра не находит ни в одной системе."
+"Windows finds it anyway. The editor on Linux does not, and an exported game can miss it too.","Windows всё равно находит его. Редактор в Linux не находит, и в экспортированной игре он тоже может пропасть."

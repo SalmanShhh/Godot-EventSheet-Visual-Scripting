@@ -227,7 +227,7 @@ oversight.
 ## 6c. Before You Ship - The Ship It Audit
 
 Every other section of **Tools ▸ Project Doctor…** asks whether a sheet is right. **Ship It** asks a
-different question: can this project be handed to somebody else? It reports six things nobody is
+different question: can this project be handed to somebody else? It reports seven things nobody is
 looking at on the day the game is finally finished.
 
 | What it says | Why it stops a release |
@@ -237,9 +237,10 @@ looking at on the day the game is finally finished.
 | **It still looks like a new project** | the game has no name of its own, or still wears the engine's icon, so the taskbar shows Godot's logo |
 | **A language that is short** | a translation catalog is missing keys the game asks for, so a player reads the raw key |
 | **The frame it has to fit in** | the last measured run does not fit the 16.7 ms a 60 fps frame has, named as a share of it - *"36% of the 16.7 ms a 60 fps frame has"* |
+| **A file name in other capitals** | a path says `res://art/hero.png` and the file is `res://Art/Hero.png`, which works in the editor on Windows and in no exported game |
 | **What gets saved** | a page, not a warning: the values a save slot of this game actually holds, so "does my save keep the coins" is read rather than guessed |
 
-Two of them do more than tell you.
+Three of them do more than tell you.
 
 **The console line has a one-click answer, and it is a word that already ships.** *Only log in debug
 builds* swaps the sheet's plain Log rows for **Log (Debug Builds Only)** in one undoable edit, keeping
@@ -257,6 +258,13 @@ that cries wolf gets switched off, so the passing cases were the ones worth gett
 missing keys out* writes a ready-to-fill translation CSV into the user directory - one row per key,
 one column per catalog - instead of listing them in a report line. It is byte-deterministic, and a
 project whose catalogs answer everything writes no file at all.
+
+**A file name is put right where it is written.** *Use the real name* on a `ship-file-names` finding
+changes only the capitals of that path, in that file. The old version of a script or a sheet is in Sheet Backups, and a project setting
+is one Ctrl+Z. The check reads scripts, event sheets, scenes, resources, shaders, `project.godot` and
+import settings. A line in a scene that also carries a `uid://` Godot knows is left alone, because the
+file is found through that. It cannot see a path put together from pieces, such as `"res://art/" + name`, nor one
+that starts in a table (CSV, JSON), a C# script or a binary scene (`.scn`, `.res`).
 
 Two lists here obey the band scale law: a save page naming five values says three of them and counts
 the rest, and a file with several console lines names the first and counts the rest. A hundred names

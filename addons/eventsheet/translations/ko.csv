@@ -12602,3 +12602,13 @@ Writes these cards to a file other Juice Players can play.,이 카드들을 다�
 Load from file,파일에서 불러오기
 Plays the cards of a file in place of this list.,이 목록 대신 파일의 카드를 재생합니다.
 Lists the event sheets that play this Juice Player.,이 Juice Player를 재생하는 이벤트 시트를 나열합니다.
+That line no longer says it - nothing to change.,그 줄은 더 이상 그렇게 말하지 않습니다 - 바꿀 것이 없습니다.
+"%s is open in the editor. Save and close it, then press this again.",%s이(가) 에디터에 열려 있습니다. 저장하고 닫은 다음 다시 누르세요.
+"%s could not be read, so it was not changed.",%s을(를) 읽을 수 없어 바꾸지 않았습니다.
+"%s, line %d: %s is now %s.","%s, %d번째 줄: %s을(를) %s(으)로 바꿨습니다."
+Use the real name,실제 이름 사용
+%s is now %s in the Project Settings. Ctrl+Z takes it back.,프로젝트 설정의 %s을(를) %s(으)로 바꿨습니다. Ctrl+Z로 되돌릴 수 있습니다.
+"%s and %s differ only in capitals. Windows cannot hold both, so one is lost when the project is copied there.",%s와(과) %s은(는) 대소문자만 다릅니다. Windows에는 둘 다 둘 수 없어 프로젝트를 복사하면 하나가 사라집니다.
+"Line %d says ""%s"", but the file is ""%s"".","%d번째 줄에는 ""%s""라고 되어 있지만 파일은 ""%s""입니다."
+"The editor on Windows finds it anyway, but an exported game does not, on any system.","Windows의 에디터는 그래도 찾지만, 내보낸 게임은 어떤 시스템에서도 찾지 못합니다."
+"Windows finds it anyway. The editor on Linux does not, and an exported game can miss it too.","Windows는 그래도 찾습니다. Linux의 에디터는 찾지 못하고, 내보낸 게임에서도 빠질 수 있습니다."

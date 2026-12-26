@@ -12602,3 +12602,13 @@ Writes these cards to a file other Juice Players can play.,"Schreibt diese Karte
 Load from file,Aus Datei laden
 Plays the cards of a file in place of this list.,Spielt die Karten einer Datei anstelle dieser Liste.
 Lists the event sheets that play this Juice Player.,"Listet die Ereignisblätter auf, die diesen Juice Player abspielen."
+That line no longer says it - nothing to change.,Diese Zeile sagt das nicht mehr - nichts zu ändern.
+"%s is open in the editor. Save and close it, then press this again.",%s ist im Editor geöffnet. Speichere und schließe die Datei und drücke dann noch einmal.
+"%s could not be read, so it was not changed.",%s konnte nicht gelesen werden und wurde nicht geändert.
+"%s, line %d: %s is now %s.","%s, Zeile %d: %s heißt jetzt %s."
+Use the real name,Den echten Namen verwenden
+%s is now %s in the Project Settings. Ctrl+Z takes it back.,%s heißt in den Projekteinstellungen jetzt %s. Strg+Z nimmt es zurück.
+"%s and %s differ only in capitals. Windows cannot hold both, so one is lost when the project is copied there.","%s und %s unterscheiden sich nur in der Groß- und Kleinschreibung. Windows kann nicht beide halten, also geht eine verloren, wenn das Projekt dorthin kopiert wird."
+"Line %d says ""%s"", but the file is ""%s"".","In Zeile %d steht ""%s"", aber die Datei heißt ""%s""."
+"The editor on Windows finds it anyway, but an exported game does not, on any system.","Der Editor unter Windows findet sie trotzdem, ein exportiertes Spiel aber auf keinem System."
+"Windows finds it anyway. The editor on Linux does not, and an exported game can miss it too.","Windows findet sie trotzdem. Der Editor unter Linux findet sie nicht, und auch einem exportierten Spiel kann sie fehlen."

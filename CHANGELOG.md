@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Added: the Doctor names file paths with the wrong capitals
+
+- A path such as `res://art/hero.png` for a file that is `res://Art/Hero.png` opens in the editor on Windows and is not found by any exported game, the Windows one included. The Project Doctor's Ship It section now names each one: the file, the line, what is written and what the file is called. It reads scripts, event sheets, scenes, resources, shaders, `project.godot` and import settings.
+- **Use the real name** under the finding corrects the capitals. The old version of a script or a sheet is in Sheet Backups, and a project setting is one Ctrl+Z.
+- Two files or folders that differ only in capitals are named too: Windows cannot hold both.
+
 ### Added: a save knows which version of the game wrote it
 
 - The Save System records the game version (Project Settings > Application > Config > Version) and the time on every save, with no row for it. **Slot Game Version**, **Slot Saved Time** and **Slot Is From A Newer Version** read them for any slot without loading it.

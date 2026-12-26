@@ -20,6 +20,10 @@
 #   WHAT GETS SAVED       the plain list of what this project writes to a slot. Not a warning - a page,
 #                         so "does my save keep the coins" is answered by reading rather than by
 #                         guessing.
+#   A FILE NAME IN OTHER CAPITALS   `res://art/hero.png` for a file that is `res://Art/Hero.png`. The
+#                         editor on Windows opens it and an exported game does not. It reads scenes,
+#                         resources, shaders and project.godot as well as scripts, so it lives in a file
+#                         of its own (file_names_doctor.gd).
 #
 # EVERY CHECK IS A PURE FUNCTION OVER ITS OWN INPUT, and the gathering is separate. That is what lets
 # the tests pin the exact WORDS a reader meets - a count of findings tells nobody which finding moved -
@@ -105,6 +109,8 @@ static func ensure_registered() -> void:
 static func check(_sheet_paths: PackedStringArray, findings: Array[Dictionary]) -> void:
 	var sources: Dictionary = await project_sources_sliced()
 	findings.append_array(await report_in_turns(sources))
+	# Asked of the whole project rather than of the scripts above, so it is not one of the report's pieces.
+	findings.append_array(await load("res://addons/eventforge/file_names_doctor.gd").report_in_turns())
 
 
 ## The whole section over one corpus of {script path: source text}. Pure, so a test hands it three

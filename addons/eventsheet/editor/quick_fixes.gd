@@ -389,6 +389,8 @@ static func apply(fix_id: String, finding: Dictionary, context: Dictionary) -> D
 			return _guard_debug_rows(str(finding.get("path", "")), dock)
 		"write_under_user", "path_under_user", "respell_guarded_read", "ask_whether_it_is_data":
 			return _rewrite_paths(fix_id, str(finding.get("path", "")), dock)
+		"use_real_name":
+			return load("res://addons/eventsheet/editor/dock/file_name_fix.gd").apply(finding, dock)
 		"export_missing_keys":
 			return _export_missing_keys()
 		"write_doc_stubs":
