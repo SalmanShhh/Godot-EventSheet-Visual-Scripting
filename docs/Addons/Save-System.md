@@ -689,6 +689,8 @@ On Button Pressed "Load anyway"
 
 After Stop This Load the newer save is safe: Save Game, the autosave, Save Value and the other writes to that slot are refused with **On Save Failed**, and **Safe To Save Now** is false. The game goes on with a load that is not stopped, **Start New Run**, **Delete Slot**, **Restore Slot From Backup** or a copy onto the slot. Any other slot saves as usual.
 
+Once the game has gone on with the slot and saved, the slot is this game's own. The next session loads it without the question, also when the file has a higher Save Version, until the newer version of the game saves it again.
+
 A save can also be newer by its Save Version alone. `game_version` is then empty or no higher than this game's, so a message that names it fits only when it is above your own.
 
 ### Other use cases

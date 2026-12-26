@@ -15,7 +15,7 @@ What changed in the build you have installed (v0.21.0), in the words the release
 ### Added: a save knows which version of the game wrote it
 
 - The Save System records the game version (Project Settings > Application > Config > Version) and the time on every save, with no row for it. **Slot Game Version**, **Slot Saved Time** and **Slot Is From A Newer Version** read them for any slot without loading it.
-- **On Save Is From A Newer Version** fires inside Load Game before anything is applied. **Stop This Load** in it leaves the save alone, and nothing writes over that slot until the game goes on with it. A project that does not use the trigger loads as before, with one warning in Output.
+- **On Save Is From A Newer Version** fires inside Load Game before anything is applied. **Stop This Load** in it leaves the save alone, and nothing writes over that slot until the game goes on with it. After that the slot is this game's own, also when the file has a higher Save Version. A project that does not use the trigger loads as before, with one warning in Output.
 - The record is one more key in the save file, `__saved_by`. Read All, List Save Keys and Save Key Count do not list it. A game built with an older Save System does list it if it opens such a file.
 
 ### Fixed: an exported game no longer carries the plugin

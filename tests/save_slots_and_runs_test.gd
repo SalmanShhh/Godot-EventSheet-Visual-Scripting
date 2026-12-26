@@ -90,7 +90,7 @@ static func _pins() -> PackedStringArray:
 		# The write path works on a copy. The version stamp marks the file's SHAPE - a plain write
 		# leaves an older file's version alone - and the record of who wrote it goes in last.
 		"\tdata = {}.merged(data)\n\tfor skipped: String in _never_save:\n\t\tdata.erase(skipped)",
-		"\tif save_version > 1 and (stamp_current_version or not FileAccess.file_exists(path)):\n\t\tdata[VERSION_KEY] = save_version\n\tdata[SAVED_BY_KEY] = _saved_by_now(path)",
+		"\tif save_version > 1 and (stamp_current_version or not FileAccess.file_exists(path)):\n\t\tdata[VERSION_KEY] = save_version\n\tdata[SAVED_BY_KEY] = _saved_by_now(path, data)",
 		"func _write_all(data: Dictionary, stamp_current_version: bool = false) -> bool:",
 		"\tif backup_count > 0:\n\t\t_push_backup(slot)",
 		# The migration gap inside Load Game, gated on a connected handler.

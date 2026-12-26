@@ -1114,14 +1114,18 @@ func _newest_version(saved_by: Dictionary) -> String:
 	# The newest game version a file has values from: normally the one that wrote it last.
 	return str(saved_by.get("newer_version", saved_by.get("game_version", "")))
 
+func _owner_save_version(data: Dictionary) -> int:
+	# The Save Version of the game a save belongs to. That is the file's own, unless a game with a lower
+	# one went on with the slot: the file still says which shape its data has, and the record says whose it is.
+	return int(_last_saved_by.get("save_version", data.get(VERSION_KEY, 1)))
+
 func _newer_because(data: Dictionary) -> String:
 	# Why the data just read is from a newer version than this game, or "" when it is not.
 	var written_by: String = _newest_version(_last_saved_by)
 	if _version_is_newer(written_by, _game_version()):
 		return "it was saved by version %s, and this game is version %s" % [written_by, _game_version()]
-	var from_version: int = int(data.get(VERSION_KEY, 1))
-	if from_version > save_version:
-		return "its Save Version is %d, and this game's is %d" % [from_version, save_version]
+	if _owner_save_version(data) > save_version:
+		return "its Save Version is %d, and this game's is %d" % [int(data.get(VERSION_KEY, 1)), save_version]
 	return ""
 
 func _left_alone_because(path: String) -> String:
@@ -1465,14 +1469,21 @@ func _detect_format(path: String) -> String:
 		return "csv"
 	return ""
 
-func _saved_by_now(path: String) -> Dictionary:
+func _saved_by_now(path: String, data: Dictionary) -> Dictionary:
 	# The record of this write. One value saved over a newer file the game has not loaded yet, such as
 	# a volume set in the main menu, keeps that newer version in the record, so Load Game still asks.
+	# Once the game goes on with a slot whose data has a higher Save Version, the record says so with this
+	# game's own Save Version. Without that the player's next session would ask about its own save.
 	var saved_by: Dictionary = {"time": int(Time.get_unix_time_from_system())}
 	if not _game_version().is_empty():
 		saved_by["game_version"] = _game_version()
 	if not _newer_saves.has(path) and _version_is_newer(_newest_version(_last_saved_by), _game_version()):
 		saved_by["newer_version"] = _newest_version(_last_saved_by)
+	if int(data.get(VERSION_KEY, 1)) > save_version:
+		if _newer_saves.has(path) or _owner_save_version(data) <= save_version:
+			saved_by["save_version"] = save_version
+		elif _last_saved_by.has("save_version"):
+			saved_by["save_version"] = _last_saved_by["save_version"]
 	return saved_by
 
 func _write_file(data: Dictionary, stamp_current_version: bool = false) -> bool:
@@ -1495,7 +1506,7 @@ func _write_file(data: Dictionary, stamp_current_version: bool = false) -> bool:
 	# carry this build's version.
 	if save_version > 1 and (stamp_current_version or not FileAccess.file_exists(path)):
 		data[VERSION_KEY] = save_version
-	data[SAVED_BY_KEY] = _saved_by_now(path)
+	data[SAVED_BY_KEY] = _saved_by_now(path, data)
 	if backup_count > 0:
 		_push_backup(slot)
 	if format == "json":

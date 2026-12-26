@@ -27,7 +27,9 @@ static func run() -> bool:
 	ok = _stopping_a_load("binary", "a pass") and ok
 	ok = _going_on() and ok
 	ok = _a_file_removed_from_outside() and ok
-	ok = _a_higher_save_version_stays() and ok
+	for fmt: String in FORMATS:
+		ok = _a_slot_taken_over_stays_this_games_own(fmt) and ok
+	ok = _taken_over_between_save_versions() and ok
 	ok = _nothing_connected() and ok
 	ok = _both_triggers() and ok
 	ok = _a_value_saved_before_the_load() and ok
@@ -272,19 +274,91 @@ static func _a_file_removed_from_outside() -> bool:
 	return ok
 
 
-## An ordinary write keeps the file's Save Version, so a load the game allowed is asked about again.
-static func _a_higher_save_version_stays() -> bool:
+## A slot this game goes on with is its own on the next day too, although the file keeps the higher
+## Save Version that says which shape its data has. Each new pack node here is one more session.
+static func _a_slot_taken_over_stays_this_games_own(fmt: String) -> bool:
 	var ok: bool = true
-	var system: Node = _system("stays")
-	_play_version("2.0")
-	_write_text(system.slot_path(0), "[save]\n\ncoins=12\n__version=5\n")
-	var log: Array = _listen(system, false)
-	system.load_game()
-	system.save_game()
-	system.load_game()
-	ok = _check("the next load asks again", log, ["newer 0  5", "loaded 0", "newer 0 2.0 5", "loaded 0"]) and ok
-	ok = _check("and the slot is still newer", [system.slot_save_version(0), system.slot_is_from_a_newer_version(0)], [5, true]) and ok
-	_cleanup(system)
+	for story: String in ["started over", "load anyway, then Save Game", "load anyway, then Save Value"]:
+		var label: String = "%s, %s" % [fmt, story]
+		_play_version("1.10.0")
+		var newer_game: Node = _system("taken_over_%s" % fmt, fmt)
+		newer_game.save_version = 2
+		newer_game.save_value("coins", 7)
+		newer_game.save_game()
+
+		_play_version("1.9.0")
+		var first_day: Node = _next_session(newer_game, 1)
+		var log: Array = _listen(first_day, false)
+		if story != "started over":
+			first_day.load_game()
+			ok = _check("%s: the first load asks" % label, log, ["newer 0 1.10.0 2", "loaded 0"]) and ok
+		if story == "load anyway, then Save Value":
+			first_day.save_value("coins", 1)
+		else:
+			first_day.save_game()
+			first_day.save_value("coins", 1)
+
+		var second_day: Node = _next_session(first_day, 1)
+		log = _listen(second_day, true)
+		ok = _check("%s: the load menu can offer the slot" % label, second_day.slot_is_from_a_newer_version(0), false) and ok
+		second_day.save_value("volume", 3)
+		second_day.load_game()
+		ok = _check("%s: the next day it loads without a question" % label, log, ["loaded 0"]) and ok
+		ok = _check("%s: with the player's progress" % label, second_day.load_value("coins", -1), 1) and ok
+		ok = _check("%s: and Safe To Save Now is true" % label, second_day.can_save_now(), true) and ok
+		second_day.save_value("coins", 2)
+		second_day.save_game()
+
+		var third_day: Node = _next_session(second_day, 1)
+		log = _listen(third_day, true)
+		third_day.load_game()
+		ok = _check("%s: and so on the day after" % label, [log, third_day.load_value("coins", -1)], [["loaded 0"], 2]) and ok
+		ok = _check("%s: the file keeps the Save Version of its data" % label, third_day.slot_save_version(0), 2) and ok
+		ok = _check("%s: no key is added" % label, third_day.has_save_key("__saved_by"), false) and ok
+
+		# The newer game writes one value: the slot is newer again, as it was at the start.
+		_play_version("1.10.0")
+		var updated_game: Node = _next_session(third_day, 2)
+		ok = _check("%s: the newer game finds nothing newer" % label, updated_game.slot_is_from_a_newer_version(0), false) and ok
+		updated_game.save_value("coins", 3)
+		_play_version("1.9.0")
+		var back_again: Node = _next_session(updated_game, 1)
+		log = _listen(back_again, true)
+		back_again.load_game()
+		ok = _check("%s: after a write by the newer game it asks again" % label, log, ["newer 0 1.10.0 2"]) and ok
+		_cleanup(back_again)
+	return ok
+
+
+## The same with games that have no version in Project Settings: only the Save Version is compared.
+static func _taken_over_between_save_versions() -> bool:
+	var ok: bool = true
+	_play_version("")
+	var written: Node = _system("taken_between")
+	written.save_version = 5
+	written.save_value("coins", 7)
+	# One value from the main menu does not take the slot over.
+	var menu: Node = _next_session(written, 3)
+	menu.save_value("volume", 1)
+	ok = _check("a value saved from the menu leaves the slot newer", menu.slot_is_from_a_newer_version(0), true) and ok
+	menu.save_game()
+	ok = _check("a full save makes it this game's", menu.slot_is_from_a_newer_version(0), false) and ok
+	# Save Version 3 has it now: newer to 2, and not to 4, which comes after 3.
+	var lower: Node = _next_session(menu, 2)
+	ok = _check("a game with a lower Save Version still asks", lower.slot_is_from_a_newer_version(0), true) and ok
+	lower.save_value("volume", 2)
+	ok = _check("also after one value from its menu", lower.slot_is_from_a_newer_version(0), true) and ok
+	var higher: Node = _next_session(lower, 4)
+	ok = _check("a later game does not ask", higher.slot_is_from_a_newer_version(0), false) and ok
+	higher.save_value("volume", 3)
+	ok = _check("its own write does not lock it out", higher.slot_is_from_a_newer_version(0), false) and ok
+	var before_it: Node = _next_session(higher, 3)
+	ok = _check("and is newer to the game before it", before_it.slot_is_from_a_newer_version(0), true) and ok
+	var newest: Node = _next_session(before_it, 5)
+	newest.save_value("coins", 8)
+	var last: Node = _next_session(newest, 4)
+	ok = _check("a write by the game with the file's Save Version is newer to the others", last.slot_is_from_a_newer_version(0), true) and ok
+	_cleanup(last)
 	return ok
 
 
@@ -447,6 +521,17 @@ static func _system(name: String, fmt: String = "config") -> Node:
 	system.format = fmt
 	_remove_files(system)
 	return system
+
+
+## The game started again over the same save files, with the Save Version it has by then.
+static func _next_session(system: Node, save_version: int) -> Node:
+	var next: Node = (load(PACK) as GDScript).new()
+	next.save_directory = system.save_directory
+	next.file_pattern = system.file_pattern
+	next.format = system.format
+	next.save_version = save_version
+	system.free()
+	return next
 
 
 static func _cleanup(system: Node) -> void:
