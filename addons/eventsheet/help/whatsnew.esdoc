@@ -24,7 +24,7 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ### Fixed: the end of the event sheet toolbar is never cut off
 
-- In a narrow editor window **Events**, **Code** and **Both** could be partly or wholly outside the sheet. The Quick add field now gives way first and then the toolbar wraps. The buttons of a selected Juice row, the status line and the head of the generated code wrap as well. With room for everything the toolbar looks as before.
+- In a narrow editor window **Events**, **Code** and **Both** could be partly or wholly outside the sheet. The Quick add field now gives way first and then the toolbar wraps. The find bar, the buttons of a selected Juice row, the status line and the head of the generated code wrap as well. With room for everything the toolbar looks as before. The chevron and **View > Text labels** no longer bring back a find bar you closed, or hide one that is open.
 
 ### Fixed: a Hitstop after a Slowmo has ended no longer prints an error
 
@@ -346,6 +346,7 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 - Renaming a class leaves node paths ($Player/Sprite, %Player), text over several lines and a name the script declares itself as they are. A file keeps its byte order mark, and the count in the window is the count written.
 - Renaming a function or a variable renames it on this object: bare, after self, on a variable typed as this class, and in call_deferred(\"name\") and Callable(self, \"name\"). The same name on another object stays, and the status line says how many were left. The Rename window lists them.
+- A name used in the default of a parameter is renamed wherever it stands in it, as in `func g(a: int = maxi(1, health))`, and the Rename window lists the line. It is left where an earlier parameter has the same name. Renaming a parameter is followed by the defaults after it.
 - Renaming a parameter leaves a dictionary key of that name alone.
 - A class written inside the script keeps its own variables and functions of that name.
 - Names with accents or letters of another alphabet are renamed everywhere they are used, and a longer name that starts the same is left alone.
@@ -693,7 +694,7 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ### Fixed: the Recipes platformer ran at double speed
 
-- The Platformer pack moves its body itself, so \"Hello, Jump\" no longer adds Move And Slide on top of it: the pack needs no sheet to walk, and one event calls Jump. The from-the-ground-up version moves on the physics step.
+- The Platformer pack moves its body itself, so \"Hello, Jump\" no longer adds Move And Slide on top of it: the pack needs no sheet to walk, and one event calls Jump. The version from the ground up is now four events on the physics step, in the order of Godot's own CharacterBody2D template. Gravity is one of them, so its jump lands.
 
 ### Fixed: scaled and oblong tiles
 
