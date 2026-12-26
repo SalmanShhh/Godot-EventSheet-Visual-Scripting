@@ -190,6 +190,8 @@ static func _the_strip_without_a_host_says_how_to_get_one() -> bool:
 	var shown_without: Array = [note.visible, strip.get("_try_rows").visible]
 	for door: Variant in doors:
 		shown_without.append((door as Button).visible)
+	var row: Control = strip.find_children("*", "HFlowContainer", true, false)[0] as Control
+	var row_without: PackedStringArray = _shown_in(row)
 	# A player found: the doors come back and the line goes.
 	var scene: Dictionary = _scene(list, 1)
 	strip.set("_player", (scene["players"] as Array)[0])
@@ -197,12 +199,15 @@ static func _the_strip_without_a_host_says_how_to_get_one() -> bool:
 	var shown_with: Array = [note.visible, strip.get("_try_rows").visible]
 	for door: Variant in doors:
 		shown_with.append((door as Button).visible)
+	var row_with: PackedStringArray = _shown_in(row)
 	var own: VBoxContainer = STRIP.new((scene["players"] as Array)[0])
 	var own_note: Label = own.get("_no_host_note")
 	var answer: bool = SUPPORT.pins("juice list host strip", [
 		["the four playing doors and Repeat are there to be shown", doors.size(), 5],
 		["with no player: the line is shown, the doors and the try rows are not", shown_without, [true, false, false, false, false, false, false]],
 		["with a player: the line is gone and the doors are back", shown_with, [false, true, true, true, true, true, true]],
+		["with no player: the row opens with Debug view, not with a rule", ", ".join(row_without), "Debug view, rule"],
+		["with a player: the rule after Repeat is back", ", ".join(row_with), "Play, Stop, Skip, Restore, Repeat the preview, rule, Debug view, rule, Try at strength"],
 		["a player's own strip never shows the line", own_note.visible, false],
 		["the line says what to do", note.text.contains("Moment File slot"), true],
 	])
@@ -210,6 +215,22 @@ static func _the_strip_without_a_host_says_how_to_get_one() -> bool:
 	own.free()
 	(scene["root"] as Node).free()
 	return answer
+
+
+## What a row takes room for, in order: each button by its name, each rule between two groups, and the strength to try.
+static func _shown_in(row: Control) -> PackedStringArray:
+	var shown: PackedStringArray = PackedStringArray()
+	for child: Node in row.get_children():
+		if not (child as Control).visible:
+			continue
+		for part: Node in ([child] if child is Button else child.get_children()):
+			if not (part as Control).visible:
+				continue
+			if part is VSeparator:
+				shown.append("rule")
+			elif part is Button or part is Label:
+				shown.append(str(part.get("text")))
+	return shown
 
 
 static func _nothing_is_stored_in_the_file() -> bool:

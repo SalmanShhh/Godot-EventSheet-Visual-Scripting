@@ -324,6 +324,9 @@ func _apply_host() -> void:
 	var playable: bool = _player != null or not _is_list_file()
 	for door: Button in _play_doors:
 		door.visible = playable
+		# The last one shares a box with the rule after it: left up, the rule would open the row with nothing before it.
+		if door.get_parent() is HBoxContainer:
+			(door.get_parent() as Control).visible = playable
 	if _try_rows != null:
 		_try_rows.visible = playable
 	if _host_row != null:
