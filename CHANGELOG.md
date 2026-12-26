@@ -26,6 +26,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Typing **ghosting**, **double vision**, **drunk**, **dizzy** or **dazed** in the picker or in quick add puts **Add Post Effect** first, with the effect already chosen when it was named.
 - The post-processing guide has a whole example: a player who gets drunk one drink at a time and sobers up by itself, in three events.
 
+### Fixed: a second pulse of a screen effect leaves nothing behind
+
+- **Pulse Post Effect** played again before it was over, such as a vignette on two quick hits, left the effect on the screen for good at about half its strength. However many pulses overlap, the screen now ends as it was before the first. A pulse over a **Fade Post Strength** or a **Blend To Look** ends where that one was going.
+
 ### Fixed: two screen effects at once are both seen
 
 - With two effects on the post stack only the top one showed: a vignette over a desaturate hid the desaturate, and any stack effect hid a Blur, a Fade or a Pulse under it. Each effect now starts from the picture the ones under it made, in all three renderers, whichever is added first. One effect alone looks exactly as before. A second effect costs about 0.1 ms of graphics card time a frame at 1920x1080 on a laptop RTX 3060.

@@ -33,6 +33,7 @@ func _run() -> void:
 	await _ghost_at_rest()
 	await _player_stopped()
 	await _dizzy_pulses()
+	await _pulses_give_back()
 	await _preview_ended()
 	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
 	quit(0)
@@ -349,6 +350,50 @@ func _dizzy_pulses() -> void:
 	await _frames(10)
 	_check("a moment's pulse step plays it", _dizzy(layer).keys(), ["ghosting"])
 	layer.clear_look()
+
+
+## One entry as the rows see it: its strength, its own dials and whether it is on. Nothing for one that is not there.
+func _entry(layer: Node, called: String) -> Array:
+	var at: int = layer._find(called)
+	return [] if at < 0 else [snappedf(layer._stack[at].strength, 0.001), layer._stack[at].params.duplicate(), layer._stack[at].enabled]
+
+
+## What is there after a pulse is what was there before it, also when something was moving the strength as it started.
+func _pulses_give_back() -> void:
+	var scene: Node = await _open_scene()
+	var layer: Node = scene.get_node("Fx")
+	for word: String in ["vignette", "ghosting"]:
+		for before: Array in [[], [0.25, {"linger": 0.7}, true]]:
+			var what: String = "%s that was %s" % [word, "not there" if before.is_empty() else "on"]
+			var set_up: Callable = func() -> void:
+				layer.clear_look()
+				if not before.is_empty():
+					layer.add_post_effect(word, "", 0.25)
+					layer.set_post_dial(word, "linger", 0.7)
+				layer.pulse_post_effect(word, 0.6, 0.3)
+			set_up.call()
+			for again: int in range(3):
+				await _frames(20)
+				layer.pulse_post_effect(word, 0.6, 0.3)
+			await _frames(60)
+			_check("pulses over pulses of a %s" % what, _entry(layer, word), before)
+			set_up.call()
+			await _frames(20)
+			layer.pulse_post_effect(word, 0.4, 0.0)
+			await _frames(60)
+			_check("a pulse of no time stays, over one of a %s" % what, _entry(layer, word), [0.4, {} if before.is_empty() else before[1], true])
+		layer.clear_look()
+		layer.add_post_effect(word, "", 0.0)
+		layer.fade_post_strength(word, 1.0, 0.5)
+		await _frames(20)
+		layer.pulse_post_effect(word, 0.6, 0.2)
+		await _frames(100)
+		_check("a pulse over a fade of %s ends where the fade was going" % word, _entry(layer, word), [1.0, {}, true])
+		layer.blend_to_look(load("res://eventsheet_addons/screen_fx/clean.tres") as Resource, 0.5)
+		await _frames(20)
+		layer.pulse_post_effect(word, 0.6, 0.2)
+		await _frames(100)
+		_check("and over a look that is leaving with %s, it is gone" % word, _entry(layer, word), [])
 
 
 ## The buttons under a player's list. Whichever ends a preview, nothing moves afterwards and every value is as it was.

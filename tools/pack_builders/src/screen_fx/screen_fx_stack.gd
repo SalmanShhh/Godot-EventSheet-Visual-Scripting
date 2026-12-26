@@ -120,6 +120,19 @@ class PostEntry extends RefCounted:
 	## screen for a layer once; without this every effect would start from the plain game and only the last would show.
 	var copy: BackBufferCopy = null
 
+## A strength change that is running on one entry, and how it leaves that entry.
+class StackWalk extends RefCounted:
+	## What moves the strength.
+	var tween: Tween = null
+	## The strength the entry has when it is over.
+	var ends_at: float = 0.0
+	## Whether the entry goes when it is over.
+	var drops: bool = false
+	## The number of the pulse it is, or 0 for a fade a row asked for.
+	var pulse: int = 0
+	## The dials that pulse set, each with the value it goes back to. null for one the entry did not have.
+	var dials: Dictionary = {}
+
 ## Keeps the old picture for Ghosting: a second, hidden drawing surface that takes a copy of the screen every
 ## `echo_gap` seconds. The picture on the screen already holds the older ones, fainter, so one copy carries them all.
 ##
@@ -245,11 +258,8 @@ var _stack: Array[PostEntry] = []
 ## The shaders loaded so far, by effect word. A project that only ever uses a vignette loads one.
 var _shaders: Dictionary = {}
 
-## Strength changes running now, by entry; a new row replaces the old.
+## Strength changes running now, a StackWalk by entry; a new row replaces the old.
 var _stack_walks: Dictionary = {}
-
-## The pulses of Ghosting and Double vision playing now, by effect word: the number of the pulse, and what the entry goes back to.
-var _dizzy_pulses: Dictionary = {}
 
 ## Keeps the old picture for Ghosting, or null until a row first asks for one.
 var _ghost: GhostMemory = null
@@ -445,76 +455,78 @@ func pulse_post_effect(effect: String = "vignette", strength: float = 0.6, secon
 		push_warning("Pulse Post Effect: no effect is called \"%s\" - the words are %s." % [
 			effect, ", ".join(effect_words())])
 		return
-	if DIZZY_EFFECTS.has(word) and seconds > 0.0:
-		pulse_dizzy_effect(word, strength, seconds)
+	if seconds > 0.0:
+		_pulse(word, strength, seconds)
 		return
-	var borrowed: bool = _find(word) < 0
-	var falls_back_to: float = 0.0
-	if borrowed:
-		add_post_effect(word, word, 0.0)
-	else:
-		falls_back_to = _stack[_find(word)].strength
 	if _find(word) < 0:
-		return
-	_stop_walk_on(word)
-	_write_strength(word, strength)
-	if seconds <= 0.0:
-		return
-	_walk_strength(word, clampf(strength, 0.0, 1.0), 0.0, falls_back_to, _slowed(seconds), borrowed)
+		add_post_effect(word, word, 0.0)
+	set_post_strength(word, strength)
 
 
-## Pulses Ghosting or Double vision with dials of its own for this one time: `linger` and `echo_gap`, or `apart`. When it
-## is over, or ended by its number, the entry has the strength and the dials it had before, and one that was only borrowed
-## is gone. A pulse started over another goes back to what was there before both. A row that sets the strength ends it.
+## Pulses Ghosting or Double vision with dials of its own for this one time: `linger` and `echo_gap`, or `apart`.
 ## @ace_hidden
 func pulse_dizzy_effect(effect: String = "ghosting", strength: float = 0.6, seconds: float = 3.0, dials: Dictionary = {}, real_time: bool = false) -> void:
 	var word: String = effect.strip_edges().to_lower()
-	if not DIZZY_EFFECTS.has(word):
-		return
-	var at: int = _find(word)
-	var before: Dictionary = {"borrowed": at < 0, "strength": 0.0 if at < 0 else _stack[at].strength,
-		"params": {} if at < 0 else _stack[at].params.duplicate()}
-	if _dizzy_pulses.has(word):
-		before = _dizzy_pulses[word]
-		_stop_walk_on(word)
-	if at < 0:
+	if DIZZY_EFFECTS.has(word):
+		_pulse(word, strength, seconds, dials, real_time)
+
+
+## One pulse. When it is over, or ended by its number, the entry has the strength and the dials it had before, and one that
+## was only borrowed is gone. One started over another pulse or over a fade goes to where that one was going.
+func _pulse(word: String, strength: float, seconds: float, dials: Dictionary = {}, real_time: bool = false) -> void:
+	var back_to: float = post_strength(word)
+	var borrowed: bool = _find(word) < 0
+	if borrowed:
 		add_post_effect(word, word, 0.0)
-	_pulses_started += 1
-	before["number"] = _pulses_started
+	var running: StackWalk = _stack_walks.get(word, null)
+	if running != null:
+		back_to = running.ends_at
+		borrowed = running.drops
+		_stop_walk_on(word)
+	var held: Dictionary = {}
+	for dial: String in dials:
+		held[dial] = post_dial(word, dial)
 	_write_params(word, dials)
 	_write_strength(word, strength)
-	_walk_strength(word, clampf(strength, 0.0, 1.0), 0.0, float(before["strength"]), _slowed(seconds), bool(before["borrowed"]))
-	var walk: Tween = _stack_walks.get(word, null)
-	if walk == null or _find(word) < 0:
-		_put_dials_back(word, before["params"])
+	_walk_strength(word, clampf(strength, 0.0, 1.0), 0.0, back_to, _slowed(seconds), borrowed)
+	var walk: StackWalk = _stack_walks.get(word, null)
+	if walk == null:
+		_put_dials_back(word, held)
 		return
-	_dizzy_pulses[word] = before
-	walk.set_ignore_time_scale(real_time)
-	walk.finished.connect(_stop_walk_on.bind(word))
+	_pulses_started += 1
+	walk.pulse = _pulses_started
+	walk.dials = held
+	walk.tween.set_ignore_time_scale(real_time)
 
 
-## Ends the pulse of Ghosting or Double vision with that number at once.
-func _end_dizzy_pulse(word: String, number: int) -> void:
-	var before: Dictionary = _dizzy_pulses.get(word, {})
-	if int(before.get("number", 0)) != number:
-		return
-	if bool(before["borrowed"]):
+## The number of the pulse playing on an entry now, or 0.
+func _pulse_on(word: String) -> int:
+	var walk: StackWalk = _stack_walks.get(word, null)
+	return 0 if walk == null else walk.pulse
+
+
+## Ends the pulse playing on an entry at once.
+func _end_pulse_on(word: String) -> void:
+	var walk: StackWalk = _stack_walks[word]
+	if walk.drops:
 		remove_post_effect(word)
 	else:
-		_stop_walk_on(word)
-		_write_strength(word, float(before["strength"]))
+		set_post_strength(word, walk.ends_at)
 
 
-## Gives an entry the dials it had before a pulse. One it did not have goes back to what its shader starts with.
+## Gives an entry the values some of its dials had before a pulse. One it did not have goes back to what its shader starts with.
 func _put_dials_back(called: String, dials: Dictionary) -> void:
 	var at: int = _find(called)
-	if at < 0:
+	if at < 0 or dials.is_empty():
 		return
 	var rect: ColorRect = _stack[at].rect if is_instance_valid(_stack[at].rect) else null
-	for dial: Variant in _stack[at].params:
-		if rect != null and not dials.has(dial):
-			(rect.material as ShaderMaterial).set_shader_parameter(str(dial), null)
-	_stack[at].params = dials.duplicate()
+	for dial: String in dials:
+		if dials[dial] != null:
+			_stack[at].params[dial] = dials[dial]
+			continue
+		_stack[at].params.erase(dial)
+		if rect != null:
+			(rect.material as ShaderMaterial).set_shader_parameter(dial, null)
 	_apply(at)
 
 
@@ -1056,14 +1068,22 @@ func _boxes_to_leave() -> PackedVector4Array:
 ## Ends the walk on one entry, if there is one, leaving its strength wherever it had got to. The dials a pulse brought go
 ## with it.
 func _stop_walk_on(called: String) -> void:
-	var walk: Tween = _stack_walks.get(called, null)
-	if walk != null and walk.is_valid():
-		walk.kill()
+	var walk: StackWalk = _stack_walks.get(called, null)
+	if walk == null:
+		return
+	walk.tween.kill()
 	_stack_walks.erase(called)
-	if _dizzy_pulses.has(called):
-		var before: Dictionary = _dizzy_pulses[called]
-		_dizzy_pulses.erase(called)
-		_put_dials_back(called, before["params"])
+	_put_dials_back(called, walk.dials)
+
+
+## Remembers a walk that has started on one entry and how it leaves it: at a strength, or gone.
+func _keep_walk(called: String, tween: Tween, ends_at: float, drops: bool) -> void:
+	var walk: StackWalk = StackWalk.new()
+	walk.tween = tween
+	walk.ends_at = ends_at
+	walk.drops = drops
+	_stack_walks[called] = walk
+	tween.finished.connect(remove_post_effect.bind(called) if drops else _stop_walk_on.bind(called))
 
 
 ## Walks one entry's strength - there, and optionally back - and takes it off the stack afterwards
@@ -1089,9 +1109,7 @@ func _walk_strength(called: String, to_value: float, seconds: float, back_to: fl
 	if back_seconds > 0.0:
 		walk.tween_method(func(value: float) -> void: _write_strength(called, value),
 			to_value, back_to, back_seconds)
-	if drop_after:
-		walk.finished.connect(func() -> void: remove_post_effect(called))
-	_stack_walks[called] = walk
+	_keep_walk(called, walk, ends_at, drop_after)
 
 
 ## The stack entry the Grayscale rows wear: Desaturate under its own name, so your own Desaturate entry is left alone.
@@ -1133,8 +1151,7 @@ func grayscale(amount: float = 1.0, seconds: float = 1.0, fade_in: float = 0.2, 
 	if not stay:
 		walk.tween_interval(hold)
 		walk.tween_method(func(value: float) -> void: _write_strength(GRAYSCALE_ENTRY, value), wanted, 0.0, maxf(back, 0.001))
-		walk.tween_callback(remove_post_effect.bind(GRAYSCALE_ENTRY))
-	_stack_walks[GRAYSCALE_ENTRY] = walk
+	_keep_walk(GRAYSCALE_ENTRY, walk, wanted if stay else 0.0, not stay)
 
 
 ## Puts the colour out of the screen in a circle that grows from a point: grey inside the circle and colour outside, the
@@ -1175,8 +1192,7 @@ func grayscale_from(point: Vector2 = Vector2.ZERO, reach: float = 800.0, seconds
 	walk.tween_method(func(value: float) -> void: _write_params(GRAYSCALE_ENTRY, {"reach": value}), 0.0, maxf(reach, 0.0), maxf(grow, 0.001))
 	if not stay:
 		walk.tween_method(func(value: float) -> void: _write_strength(GRAYSCALE_ENTRY, value), clampf(amount, 0.0, 1.0), 0.0, maxf(back, 0.001))
-		walk.tween_callback(remove_post_effect.bind(GRAYSCALE_ENTRY))
-	_stack_walks[GRAYSCALE_ENTRY] = walk
+	_keep_walk(GRAYSCALE_ENTRY, walk, clampf(amount, 0.0, 1.0) if stay else 0.0, not stay)
 
 
 ## Brings the colour back after Grayscale or Grayscale From Point, over `seconds`, and takes the entry away. Nothing happens
@@ -1197,8 +1213,7 @@ func clear_grayscale(seconds: float = 0.4) -> void:
 		return
 	var walk: Tween = create_tween()
 	walk.tween_method(func(value: float) -> void: _write_strength(GRAYSCALE_ENTRY, value), _stack[at].strength, 0.0, back)
-	walk.tween_callback(remove_post_effect.bind(GRAYSCALE_ENTRY))
-	_stack_walks[GRAYSCALE_ENTRY] = walk
+	_keep_walk(GRAYSCALE_ENTRY, walk, 0.0, true)
 
 
 ## Makes the entry the Grayscale rows wear, at nothing, with the circle's own dials: where it starts (0 to 1 across the
