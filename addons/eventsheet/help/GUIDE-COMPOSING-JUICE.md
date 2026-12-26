@@ -161,7 +161,8 @@ lands at full strength, a freeze lets time go, a shake settles.
 **Restore Moment Values** puts back every value a beat moved, to what it was the FIRST time that
 beat touched it rather than what the last play left behind. Leave the name empty and every moment
 this node has played is put back, which is what a scene wants on the way out. It plays nothing, and
-it never undoes anything that was not a beat's doing.
+it never undoes anything that was not a beat's doing: a strength a row gave a pulsed screen effect
+during the beat stays, through a Skip and a Revert as well.
 
 ---
 

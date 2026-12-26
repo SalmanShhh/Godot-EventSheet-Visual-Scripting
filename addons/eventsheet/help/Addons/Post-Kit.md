@@ -118,7 +118,7 @@ references in *italic*, exactly as the rows draw them:
 | Set Post Strength | `called`, `strength` | Sets how far one effect goes, straight away. |
 | Set Post Dial | `called`, `dial`, `value` | Sets one of that effect's OWN dials - the tint's colour, the vignette's softness, the pixelate's block size. The careful control, one dropdown deeper than strength. A dial the effect does not declare is refused with a warning rather than set on nothing. |
 | Fade Post Strength | `called`, `to`, `seconds` | Walks one effect's strength to a value over a number of seconds. |
-| Pulse Post Effect | `effect`, `strength`, `seconds` | Flashes one effect up and lets it fall back. An effect that was not on the stack is borrowed and taken off again at the end. |
+| Pulse Post Effect | `effect`, `strength`, `seconds` | Flashes one effect up and lets it fall back. An effect that was not on the stack is borrowed and taken off again at the end. However many pulses overlap, it falls back to what was there before the first, or to what a row has set since. |
 | Outline Group Through Walls | `group`, `colour`, `width`, `seconds` | Draws an outline around every node in a group, through whatever is in front of them. 0 seconds leaves it on until Stop Outlining. |
 | Silhouette Node Through Walls | `node`, `colour`, `seconds` | Fills one node in a flat colour, through whatever is in front of it. |
 | Stop Outlining | (none) | Ends every outline and silhouette at once and frees the mask rig. |

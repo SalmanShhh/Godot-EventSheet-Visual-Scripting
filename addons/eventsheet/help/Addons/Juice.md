@@ -289,7 +289,9 @@ never undoes anything that was not a moment's doing.
 
 What a moment can put back is the five things its step words write: the host's tint (a flash), the
 host's scale (a punch), the camera's zoom (a zoom), the time scale (a slowmo or a hitstop), and the
-strength of each post effect it holds (a hold or a pulse). A value this game has no way to reach - a
+strength of each post effect it holds (a hold or a pulse). A pulse that is still playing is ended, so
+an effect it had only borrowed is gone again and a strength or a setting a row gave the effect in the
+meantime stays; on a Revert it falls back by itself first. A value this game has no way to reach - a
 camera zoom with no camera, a post effect with no post stack - is simply not recorded, and is
 therefore never written over.
 
