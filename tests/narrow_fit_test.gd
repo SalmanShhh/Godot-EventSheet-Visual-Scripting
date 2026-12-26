@@ -3,7 +3,7 @@
 # The status line asked for about 390 px and held the whole workspace that wide, so in a narrower dock the right end of
 # the toolbar was outside. Pinned here: the workspace asks for no more than the dock it is in, the Quick add field gives
 # way before a line is added and never below half its width, and with room for everything nothing is changed. The bar after
-# a game error wraps too.
+# a game error wraps too, and a toolbar with every button rests where its lines would leave the sheet no height.
 @tool
 extends RefCounted
 
@@ -17,6 +17,7 @@ const NARROW: PackedFloat32Array = [296.0, 240.0]
 static func run() -> bool:
 	var ok: bool = _the_rule()
 	ok = _the_workspace() and ok
+	ok = _the_height() and ok
 	return ok
 
 
@@ -120,8 +121,75 @@ static func _the_workspace() -> bool:
 	return SUPPORT.pins(TEST_NAME, rows)
 
 
+## Which buttons show at a height: every one with room, the resting ones without, and the choice is kept either way.
+static func _the_height() -> bool:
+	EventSheetActiveTheme.publish(null)
+	var editor: EventSheetEditor = EventSheetEditor.new()
+	editor.setup(EventSheetResource.new())
+	editor.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	var menu_bar: EventSheetMenuBar = editor._menu_bar
+	var add_event: Button = menu_bar._add_event_button
+	var rows: Array = []
+	menu_bar._full_toolbar = true
+	menu_bar._apply_toolbar_expansion()
+	for step: Array in [[4000.0, true], [250.0, false], [4000.0, true]]:
+		_fit_at(editor, 336.0, step[0])
+		rows.append(["336 by %d, every button: Add Event shows" % step[0], add_event.visible, step[1]])
+		rows.append(["336 by %d: the choice stays" % step[0], menu_bar.full_toolbar(), true])
+		rows.append(["336 by %d: the Menu, the chevron and Undo show" % step[0], [menu_bar._menu_button.visible, menu_bar._expander.visible, menu_bar._undo_button.visible], [true, true, true]])
+	_fit_at(editor, 1600.0, 250.0)
+	rows.append(["on a wide dock as low as that every button fits", add_event.visible, true])
+	# Lower still, the sheet takes the place of the status line, and an error says its sentence in one line.
+	var status: Control = editor._status_label.get_parent() as Control
+	for step: Array in [[4000.0, true, 3], [160.0, false, 1], [4000.0, true, 3]]:
+		_fit_at(editor, 336.0, step[0])
+		rows.append(["336 by %d: the status line, and the lines of an error" % step[0], [status.visible, editor._runtime_error_label.max_lines_visible], [step[1], step[2]]])
+	# The find bar takes lines of its own, so with it the toolbar rests at a height that is enough without it.
+	_fit_at(editor, 336.0, 4000.0)
+	var enough: float = 4000.0 - _left(editor) + EventSheetPalette.scaled_f(140.0) + 1.0
+	_fit_at(editor, 336.0, enough)
+	rows.append(["just enough height", add_event.visible, true])
+	editor._show_find_bar()
+	_fit_at(editor, 336.0, enough)
+	rows.append(["is not enough for the find bar as well", [add_event.visible, editor._find_bar.visible], [false, true]])
+	editor._find_bar.visible = false
+	_fit_at(editor, 336.0, enough)
+	rows.append(["and is again when that is closed", add_event.visible, true])
+	# A press of the chevron with no room says so and keeps asking for every button, never the other way round.
+	_fit_at(editor, 336.0, 250.0)
+	menu_bar._toggle_full_toolbar_from_chevron()
+	rows.append(["the chevron says why nothing came", [menu_bar.full_toolbar(), add_event.visible, editor._status_label.text],
+		[true, false, "No room for every button here. They show when the sheet has more height."]])
+	rows.append(["and so does its hover, which a narrow dock has room for", menu_bar._expander.tooltip_text.contains("No room for every button here."), true])
+	# A tutorial points at a button that rests: that one shows.
+	menu_bar.reveal_control(add_event)
+	_fit_at(editor, 336.0, 250.0)
+	rows.append(["a button pointed at shows, and no other", [add_event.visible, menu_bar._add_action_button.visible], [true, false]])
+	# The layout of words has buttons beyond the resting ones too.
+	menu_bar._revealed = null
+	menu_bar._full_toolbar = false
+	menu_bar._text_labels = true
+	menu_bar._apply_toolbar_expansion()
+	_fit_at(editor, 336.0, 250.0)
+	rows.append(["as words it rests the same way", add_event.visible, false])
+	_fit_at(editor, 336.0, 4000.0)
+	rows.append(["and is back with room", add_event.visible, true])
+	editor.free()
+	return SUPPORT.pins(TEST_NAME, rows)
+
+
+static func _left(editor: EventSheetEditor) -> float:
+	return load(FIT_PATH).call("height_left", editor)
+
+
+static func _fit_at(editor: EventSheetEditor, width: float, height: float) -> void:
+	editor.size = Vector2(width, height)
+	load(FIT_PATH).call("fit_toolbar", editor)
+
+
 static func _fit(editor: EventSheetEditor, width: float) -> void:
-	editor.size = Vector2(width, 600.0)
+	# High enough for every line: what the height decides has pins of its own.
+	editor.size = Vector2(width, 4000.0)
 	# Absent before the fit existed: the pins then say what the workspace asked for.
 	if ResourceLoader.exists(FIT_PATH):
 		load(FIT_PATH).call("fit_toolbar", editor)

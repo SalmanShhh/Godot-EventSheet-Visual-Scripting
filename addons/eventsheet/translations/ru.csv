@@ -12612,3 +12612,4 @@ Use the real name,Использовать настоящее имя
 "Line %d says ""%s"", but the file is ""%s"".","В строке %d написано ""%s"", но файл называется ""%s""."
 "The editor on Windows finds it anyway, but an exported game does not, on any system.","Редактор в Windows всё равно находит его, а экспортированная игра не находит ни в одной системе."
 "Windows finds it anyway. The editor on Linux does not, and an exported game can miss it too.","Windows всё равно находит его. Редактор в Linux не находит, и в экспортированной игре он тоже может пропасть."
+No room for every button here. They show when the sheet has more height.,"Здесь нет места для всех кнопок. Они появятся, когда у листа будет больше высоты."

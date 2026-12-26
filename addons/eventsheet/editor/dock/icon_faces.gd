@@ -82,8 +82,10 @@ static func wear_switch(switch: Control, words: Dictionary, as_words: bool) -> v
 			button.size_flags_vertical = Control.SIZE_FILL
 
 
-## The toolbar's chevron: it points outward while the strip rests and back while every button shows.
-static func wear_chevron(button: Button, full: bool) -> void:
+## The toolbar's chevron: it points outward while the strip rests and back while every button shows. With `no_room` the
+## buttons were asked for and do not fit, and it says so, because a narrow dock has no room for that in the status line.
+static func wear_chevron(button: Button, full: bool, no_room: bool = false) -> void:
 	wear(button, EventSheetL10n.translate("Full toolbar"),
 		EventSheetL10n.translate("Rests the toolbar: Menu, Save, Undo, Redo, play and Quick add.") if full
+		else EventSheetL10n.translate("No room for every button here. They show when the sheet has more height.") if no_room
 		else EventSheetL10n.translate("Shows every button of the toolbar."), "Back" if full else "Forward", "«" if full else "»")

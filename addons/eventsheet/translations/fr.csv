@@ -12612,3 +12612,4 @@ Use the real name,Utiliser le vrai nom
 "Line %d says ""%s"", but the file is ""%s"".","La ligne %d dit ""%s"", mais le fichier est ""%s""."
 "The editor on Windows finds it anyway, but an exported game does not, on any system.","L'éditeur sous Windows le trouve quand même, mais un jeu exporté ne le trouve sur aucun système."
 "Windows finds it anyway. The editor on Linux does not, and an exported game can miss it too.","Windows le trouve quand même. L'éditeur sous Linux ne le trouve pas, et il peut aussi manquer à un jeu exporté."
+No room for every button here. They show when the sheet has more height.,Pas de place ici pour tous les boutons. Ils s'affichent quand la feuille a plus de hauteur.

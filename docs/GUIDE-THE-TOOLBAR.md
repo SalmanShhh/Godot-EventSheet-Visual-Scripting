@@ -76,7 +76,7 @@ say the new key with nothing else to change. The keys quoted on this page are th
 
 The row has to fit on one line in an editor of ordinary width, which is the whole point of it
 resting. In a narrower one the Quick add field gives way first, then the row wraps, so no button is
-ever outside. As for ordinary width: a suite test builds the strip, measures it, and fails if it outgrows its budget, so a
+ever outside. In a very low dock the sheet takes the place of the status line as well. As for ordinary width: a suite test builds the strip, measures it, and fails if it outgrows its budget, so a
 future pass that wants a resting control has to come here, re-measure, and say why. The headless
 figure is smaller than the real strip, because a headless run has no editor theme to lend an icon,
 so the icon faces wear a one-character glyph and the play face wears no icon at all. The number from
@@ -203,6 +203,10 @@ The chevron and **Menu > View > Full toolbar** are one choice shown twice: use e
 follows. The choice is remembered per project, and rest is the default for every project, including
 one that already existed before the strip started resting. There was no resting/expanded choice to
 migrate, so nothing was.
+
+Every button takes several lines in a narrow dock. Where that would leave the sheet only a few rows,
+the strip shows its resting buttons until the dock is higher or wider, and the chevron's tooltip says
+so. Your choice is kept meanwhile.
 
 ## Text labels: the strip as words
 

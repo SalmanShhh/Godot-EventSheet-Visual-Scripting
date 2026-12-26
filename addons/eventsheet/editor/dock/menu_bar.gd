@@ -147,6 +147,10 @@ var _resting_note_said: bool = false
 var _expander: Button = null
 var _toolbar_ref: HFlowContainer = null
 var _full_toolbar: bool = false
+## Whether every button would leave the sheet no height here, so the strip rests until there is room.
+var _folded: bool = false
+## A resting button something points at, which stays shown on a folded strip.
+var _revealed: Control = null
 
 ## The reader's OWN choice, which is not always what the strip is showing. Something can expand the
 ## strip for a moment without that being a decision - a Manual link pointing at a button that rests
@@ -1413,12 +1417,15 @@ func full_toolbar() -> bool:
 func set_full_toolbar(shown: bool) -> void:
 	_full_toolbar = shown
 	_remembered_full_toolbar = shown
+	_revealed = null
 	var settings: Object = EventSheetEditorSettings.current()
 	if settings != null:
 		settings.call("set_project_metadata", "eventsheets", FULL_TOOLBAR_META_KEY, shown)
 	_apply_toolbar_expansion()
 	if _dock != null:
-		_dock._set_status(EventSheetL10n.translate("Full toolbar on - every button is on the strip.") if shown
+		load(EventSheetDockUIBuilder.NARROW_FIT_PATH).call("fit_now", _dock)
+		_dock._set_status(EventSheetL10n.translate("No room for every button here. They show when the sheet has more height.") if shown and _folded
+			else EventSheetL10n.translate("Full toolbar on - every button is on the strip.") if shown
 			else EventSheetL10n.translate("Toolbar rested. The chevron, or View ▸ Full toolbar, brings the rest back."))
 
 
@@ -1451,7 +1458,7 @@ func announce_resting_strip(opened_existing_sheet: bool) -> bool:
 
 
 func _toggle_full_toolbar_from_chevron() -> void:
-	set_full_toolbar(not _full_toolbar)
+	set_full_toolbar(_folded or not _full_toolbar)
 
 
 ## The strip in whichever state it is in: at rest only the seven resting controls are visible, and
@@ -1460,25 +1467,17 @@ func _toggle_full_toolbar_from_chevron() -> void:
 func _apply_toolbar_expansion() -> void:
 	if _toolbar_ref == null:
 		return
-	var text_extras: Array = [_sheet_separator, _add_separator, _add_event_button, _add_condition_button,
-		_add_action_button, _find_spacer, _sentences_button]
+	var fit: GDScript = load(EventSheetDockUIBuilder.NARROW_FIT_PATH)
 	for child: Node in _toolbar_ref.get_children():
-		var control: Control = child as Control
 		# The find bar is opened by its shortcut and closed by its own button, never by the layout.
-		if control == null or control == _dock._find_bar:
-			continue
-		# The word-led strip rests without the play button and the chevron; the full strip still shows
-		# both, and View > Full toolbar is the door to it.
-		var resting: bool = _resting_controls.has(control) \
-			and not (_text_labels and (control == _play_slot or control == _expander))
-		control.visible = (_full_toolbar or resting
-			or (_text_labels and text_extras.has(control)))
+		if child is Control and child != _dock._find_bar:
+			(child as Control).visible = fit.call("shows", self, child, _folded)
 	if _find_spacer != null:
 		_find_spacer.size_flags_horizontal = (Control.SIZE_EXPAND_FILL if _text_labels
 			else Control.SIZE_FILL)
 	_apply_text_label_faces()
 	if _expander != null:
-		load(EventSheetCodePanelGlue.ICON_FACES_PATH).call("wear_chevron", _expander, _full_toolbar)
+		load(EventSheetCodePanelGlue.ICON_FACES_PATH).call("wear_chevron", _expander, _full_toolbar and not _folded, _full_toolbar and _folded)
 	_dock._code_panel_glue.face_view_switch()
 	if _view_popup_ref != null:
 		var index: int = _view_popup_ref.get_item_index(FULL_TOOLBAR_VIEW_ID)
@@ -1894,6 +1893,7 @@ func reveal_control(control: Control) -> bool:
 	if control.visible:
 		return true
 	_full_toolbar = true
+	_revealed = control
 	_apply_toolbar_expansion()
 	if _dock != null:
 		_dock._set_status(EventSheetL10n.translate("Showing every button so this one can be pointed at - your resting toolbar is still remembered. The chevron rests it again."))
