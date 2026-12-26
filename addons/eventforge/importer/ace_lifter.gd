@@ -2562,30 +2562,7 @@ static func _lift_sheet_function(function_lines: PackedStringArray, annotations:
 		event_function.return_type_name = return_name
 	else:
 		return {"ok": false}
-	# Top-level split: a typed collection like `scores: Dictionary[String, int]` is ONE argument -
-	# the naive split(", ") fragmented it into two params that still REJOINED byte-identically,
-	# so the round-trip gate passed while the picker showed garbage fields.
-	for argument: String in EventSheetBlockRegistry.split_params_top_level(header_match.get_string(3)):
-		var param: ACEParam = ACEParam.new()
-		var argument_text: String = argument
-		# Split off a default value (`amount: int = 5`) first, so it never leaks into the type name.
-		var equals: int = argument_text.find(" = ")
-		if equals >= 0:
-			param.gdscript_default = argument_text.substr(equals + 3).strip_edges()
-			argument_text = argument_text.substr(0, equals)
-		var colon: int = argument_text.find(": ")
-		if colon >= 0:
-			param.id = argument_text.substr(0, colon)
-			param.type_name = argument_text.substr(colon + 2)
-		else:
-			param.id = argument_text
-			# An untyped parameter must STAY untyped: ACEParam defaults type_name to "String", which
-			# would re-emit `final_value: String` for a source `final_value` and fail the byte-verify.
-			# EMPTY is the emitter's render-bare sentinel, so the header round-trips exactly. It is
-			# deliberately not "Variant": that is a type a parameter can actually be annotated with,
-			# and using it to mean "no annotation" made the two forms impossible to tell apart.
-			param.type_name = ""
-		event_function.params.append(param)
+	event_function.params = load(EventSheetCompiler.PARAM_SPELLING).read(header_match.get_string(3))
 	event_function.expose_as_ace = bool(annotations.get("expose", false))
 	event_function.ace_display_name = str(annotations.get("name", ""))
 	event_function.ace_category = str(annotations.get("category", ""))

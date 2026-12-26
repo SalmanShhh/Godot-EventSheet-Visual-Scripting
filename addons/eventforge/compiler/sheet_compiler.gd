@@ -35,6 +35,8 @@ const SceneTrust := preload("res://addons/eventforge/scene_trust.gd")
 const SpecText := preload("res://addons/eventforge/registration/annotation_spec_text.gd")
 ## The one place the starting value of an exported packed list is spelled (loaded by path).
 const PACKED_LISTS := "res://addons/eventforge/packed_lists.gd"
+## How the parameters of a function are written, read and written back.
+const PARAM_SPELLING := "res://addons/eventforge/param_spelling.gd"
 
 ## A guarded plain number written as the number, for the rows that ask for it.
 const LiteralFold := preload("res://addons/eventforge/compiler/literal_fold.gd")
@@ -4685,32 +4687,13 @@ static func _function_return_type_name(event_function: EventFunction) -> String:
 
 
 static func _emit_function_params(event_function: EventFunction) -> String:
-	var parts: PackedStringArray = PackedStringArray()
 	if not event_function.params.is_empty():
-		for param: ACEParam in event_function.params:
-			if param == null:
-				continue
-			var param_id: String = param.id if not param.id.is_empty() else param.name
-			if param_id.is_empty():
-				continue
-			# An EMPTY type is the bare-parameter sentinel; a named one always renders, "Variant"
-			# included. Treating "Variant" as bare made an explicit `row: Variant` annotation
-			# indistinguishable from no annotation, so a lifted helper re-emitted `row` and failed
-			# the whole-file byte-verify - taking every other function in that file down with it.
-			var type_name: String = param.type_name
-			var rendered: String = param_id if type_name.is_empty() else "%s: %s" % [param_id, type_name]
-			# Optional GDScript default argument (`amount: int = 5`) - a dedicated field, NOT the picker
-			# pre-fill default_value. GDScript requires defaulted params to be trailing; the function
-			# dialog enforces that on author.
-			var default_text: String = param.gdscript_default.strip_edges()
-			if not default_text.is_empty():
-				rendered += " = %s" % default_text
-			parts.append(rendered)
-	else:
-		for param_name: Variant in event_function.parameters:
-			var clean_name: String = str(param_name).strip_edges()
-			if not clean_name.is_empty():
-				parts.append(clean_name)
+		return load(PARAM_SPELLING).text_of(event_function.params)
+	var parts: PackedStringArray = PackedStringArray()
+	for param_name: Variant in event_function.parameters:
+		var clean_name: String = str(param_name).strip_edges()
+		if not clean_name.is_empty():
+			parts.append(clean_name)
 	return ", ".join(parts)
 
 

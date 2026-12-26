@@ -155,7 +155,10 @@ func pick_type(type_name: String) -> void:
 			found = index
 			break
 	if found < 0:
-		found = EventSheetPopupUI.add_described_item(_type_option, type_name, "", type_name)
+		# A parameter written without a type: it takes the one of its default (`:=`), or any.
+		var untyped: String = EventSheetL10n.translate("The default's type (:=)") if "".join(_signs()).contains(":") \
+			else EventSheetL10n.translate("Any type (untyped)")
+		found = EventSheetPopupUI.add_described_item(_type_option, type_name if not type_name.is_empty() else untyped, "", type_name)
 	_type_option.select(found)
 	_type_search.text = ""
 	_search_types(false)
@@ -210,7 +213,7 @@ func _read_function(event_function: EventFunction, param_index: int) -> void:
 	_taken_param_names = other_param_names(event_function, param_index)
 	_params.clear()
 	for param: ACEParam in event_function.params:
-		_params.append({"id": param.id, "type_name": param.type_name, "default": param.gdscript_default})
+		_params.append(load(EventSheetCompiler.PARAM_SPELLING).fields(param))
 
 
 func _popup() -> void:
@@ -227,12 +230,17 @@ func _params_now() -> Array[Dictionary]:
 	for param: Dictionary in _params:
 		now.append(param.duplicate())
 	var edited: Dictionary = {"id": _name_edit.text.strip_edges(), "type_name": _type_text(),
-		"default": _default_edit.text.strip_edges()}
+		"default": _default_edit.text.strip_edges(), "signs": _signs()}
 	if _param_index >= 0 and _param_index < now.size():
 		now[_param_index] = edited
 	else:
 		now.append(edited)
 	return now
+
+
+## How the parameter the window opened on is written (`:=`, no space after a comma); nothing for a new one.
+func _signs() -> PackedStringArray:
+	return _params[_param_index]["signs"] if _param_index >= 0 and _param_index < _params.size() else PackedStringArray()
 
 
 func _type_text() -> String:
@@ -241,13 +249,11 @@ func _type_text() -> String:
 
 ## The `func` line the verb compiles to with these parameters.
 static func func_line(function_name: String, params: Array[Dictionary]) -> String:
-	var parts: PackedStringArray = PackedStringArray()
+	var spelling: GDScript = load(EventSheetCompiler.PARAM_SPELLING)
+	var made: Array[ACEParam] = []
 	for param: Dictionary in params:
-		var part: String = "%s: %s" % [str(param.get("id", "")), str(param.get("type_name", "Variant"))]
-		if not str(param.get("default", "")).is_empty():
-			part += " = " + str(param.get("default", ""))
-		parts.append(part)
-	return "func %s(%s)" % [function_name, ", ".join(parts)]
+		made.append(spelling.made_of(param))
+	return "func %s(%s)" % [function_name, spelling.text_of(made)]
 
 
 ## Why Apply waits, or "": the name (as written - it becomes the parameter in the generated `func`
@@ -333,5 +339,6 @@ func _on_confirmed() -> void:
 		"type_name": _type_text(),
 		"default": _default_edit.text.strip_edges(),
 		"description": _description_edit.text.strip_edges(),
+		"signs": _signs(),
 		"removed": false,
 	})

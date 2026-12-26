@@ -38,6 +38,9 @@ extends Resource
 ## default_value (a picker pre-fill); empty = a required parameter. GDScript requires defaulted
 ## parameters to be trailing - the function dialog enforces that.
 @export var gdscript_default: String = ""
+## For SHEET-FUNCTION parameters only: how the opened file wrote it, where that is not `, name: type = default`
+## (`a := 2`, `a:int=2`). See param_spelling.gd, which alone reads and writes it. Empty = the usual way.
+@export var written_signs: PackedStringArray = PackedStringArray()
 @export var initial_value: Variant = null
 @export var initialValue: Variant = null # event-sheet-style alias.
 # Untyped so entries may be plain value strings OR {"key","label"} dicts (friendly label ↔ inserted value).

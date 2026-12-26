@@ -12613,3 +12613,4 @@ Use the real name,使用真实名称
 "The editor on Windows finds it anyway, but an exported game does not, on any system.",Windows 上的编辑器仍能找到它，但导出的游戏在任何系统上都找不到。
 "Windows finds it anyway. The editor on Linux does not, and an exported game can miss it too.",Windows 仍能找到它。Linux 上的编辑器找不到，导出的游戏也可能找不到。
 No room for every button here. They show when the sheet has more height.,这里放不下所有按钮。事件表有更多高度时它们会显示。
+The default's type (:=),默认值的类型 (:=)

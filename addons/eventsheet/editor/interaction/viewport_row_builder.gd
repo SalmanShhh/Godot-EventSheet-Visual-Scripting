@@ -4717,11 +4717,7 @@ static func function_param_line(param: ACEParam) -> String:
 ## leaves it out gets ("int", "float = 1.0"). "Variant" for an untyped parameter, so the line is never
 ## a bare name.
 static func function_param_type_words(param: ACEParam) -> String:
-	var type_name: String = param.type_name.strip_edges()
-	var words: String = type_name if not type_name.is_empty() else "Variant"
-	if not param.gdscript_default.strip_edges().is_empty():
-		words += " = %s" % param.gdscript_default.strip_edges()
-	return words
+	return load(EventSheetCompiler.PARAM_SPELLING).after_name(param)
 
 
 ## What hovering a parameter's line says: what it is for, how to use it, and its value when a call

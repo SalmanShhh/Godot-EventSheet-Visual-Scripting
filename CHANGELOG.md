@@ -36,6 +36,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - An enemy freed with Queue Free is still in its group until the end of the frame, so a Lock On To Nearest under **On Target Lost** took the dying one again, and one death was announced two or three times. A target waiting to be deleted is now stepped over by Lock On To Nearest, Lock On To, Cycle Target, Snap On Aim Down Sights, Assisted Aim and Magnetism, in Targeting and in Targeting 3D. One that is put away in a pool counts as before.
 - A search on every frame could take the next target before the death of the held one was noticed, and **On Target Lost** never fired. It fires once now, before the next **On Target Locked**.
 
+### Fixed: a parameter written with := is a parameter like the others
+
+- Renaming `amount` in `func g(amount := 2)` gives `func g(x := 2)`, with the body renamed too. The default was lost, and the body kept the old name.
+- Edit Parameter accepts a change when a `:=` default stands after another default. It refused it, saying that a parameter with a default came before one without.
+- The other parameters of the function keep the spelling they were written with, and Type says **The default's type (:=)** for one that takes its type from its default.
+
 ### Changed: icons instead of words under a Juice Player's list and at the end of the toolbar
 
 - The buttons under a Juice Player's list are one row of flat icons, as Godot draws them in its own panels: **Play**, **Stop**, **Skip**, **Repeat the preview**, then **Debug view**, then **Save as file**, **Load from file** and **Find what plays this**. Repeat and Debug view stay lit while they are on. **Restore** is gone, here and on the event sheet toolbar, because **Stop** does the same: it stops the preview and puts everything back as it was. **Try at strength** keeps its name beside its number.

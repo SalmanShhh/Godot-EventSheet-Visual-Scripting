@@ -295,12 +295,7 @@ func _draft_function() -> EventFunction:
 	var draft: EventFunction = EventFunction.new()
 	draft.function_name = _name_edit.text.strip_edges().to_snake_case()
 	for entry: Dictionary in _carried_params:
-		var param: ACEParam = ACEParam.new()
-		param.id = str(entry.get("id"))
-		param.type_name = str(entry.get("type_name", "Variant"))
-		param.gdscript_default = str(entry.get("default", ""))
-		param.description = str(entry.get("description", ""))
-		draft.params.append(param)
+		draft.params.append(load(EventSheetCompiler.PARAM_SPELLING).made_of(entry))
 	return draft
 
 
@@ -311,7 +306,8 @@ func _take_param(data: Dictionary) -> void:
 			_carried_params.remove_at(index)
 	else:
 		var entry: Dictionary = {"id": str(data.get("id")), "type_name": str(data.get("type_name", "Variant")),
-			"default": str(data.get("default", "")), "description": str(data.get("description", ""))}
+			"default": str(data.get("default", "")), "description": str(data.get("description", "")),
+			"signs": data.get("signs", PackedStringArray())}
 		if index >= 0 and index < _carried_params.size():
 			if _carried_params[index].has("was"):
 				entry["was"] = _carried_params[index]["was"]
@@ -442,13 +438,7 @@ func open_for_edit(event_function: EventFunction) -> void:
 			_add_custom_value_type(EventSheetCompiler._function_return_type_name(event_function))
 		_select_usable(2)
 	for param: ACEParam in event_function.params:
-		_carried_params.append({
-			"was": param.id,
-			"id": param.id,
-			"type_name": param.type_name,
-			"default": param.gdscript_default,
-			"description": param.description,
-		})
+		_carried_params.append({"was": param.id}.merged(load(EventSheetCompiler.PARAM_SPELLING).fields(param)))
 	_expose_check.button_pressed = event_function.expose_as_ace
 	_fit_description()
 	_fill_params()
@@ -577,12 +567,8 @@ static func format_signature(function_name: String, return_type: int, params: Ar
 	event_function.function_name = function_name
 	event_function.return_type = return_type
 	event_function.return_type_name = return_type_name
-	for param_entry: Variant in params:
-		var param: ACEParam = ACEParam.new()
-		param.id = str((param_entry as Dictionary).get("id"))
-		param.type_name = str((param_entry as Dictionary).get("type_name", "Variant"))
-		param.gdscript_default = str((param_entry as Dictionary).get("default", ""))
-		event_function.params.append(param)
+	for param_entry: Dictionary in params:
+		event_function.params.append(load(EventSheetCompiler.PARAM_SPELLING).made_of(param_entry))
 	return "func %s(%s) -> %s" % [
 		function_name,
 		EventSheetCompiler._emit_function_params(event_function),

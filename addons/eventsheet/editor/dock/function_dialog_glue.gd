@@ -257,12 +257,7 @@ func _apply_function_data(data: Dictionary) -> void:
 		event_function.doc_comment = str(data.get("doc_comment", ""))
 		event_function.tool_button_label = str(data.get("tool_button_label", ""))
 		for param_entry: Dictionary in (data.get("params", []) as Array):
-			var param: ACEParam = ACEParam.new()
-			param.id = str(param_entry.get("id"))
-			param.type_name = str(param_entry.get("type_name", "Variant"))
-			param.gdscript_default = str(param_entry.get("default", ""))
-			param.description = str(param_entry.get("description", ""))
-			event_function.params.append(param)
+			event_function.params.append(load(EventSheetCompiler.PARAM_SPELLING).made_of(param_entry))
 		event_function.expose_as_ace = bool(data.get("expose", false))
 		event_function.ace_display_name = str(data.get("ace_display_name", ""))
 		event_function.ace_category = str(data.get("ace_category", ""))
@@ -307,12 +302,7 @@ func _apply_function_edit(data: Dictionary) -> bool:
 			return false
 		var new_params: Array[ACEParam] = []
 		for param_entry: Dictionary in (data.get("params", []) as Array):
-			var param: ACEParam = ACEParam.new()
-			param.id = str(param_entry.get("id"))
-			param.type_name = str(param_entry.get("type_name", "Variant"))
-			param.gdscript_default = str(param_entry.get("default", ""))
-			param.description = str(param_entry.get("description", ""))
-			new_params.append(param)
+			new_params.append(load(EventSheetCompiler.PARAM_SPELLING).made_of(param_entry))
 		# The display name / description / category are carried through the dialog untouched (they are
 		# edited inline on the row now), so the payload already reports the function's own stored values -
 		# no capitalize() fabrication to normalize back. An untouched open-and-save therefore fingerprints
@@ -373,8 +363,7 @@ func _apply_function_edit(data: Dictionary) -> bool:
 static func edit_payload(event_function: EventFunction) -> Dictionary:
 	var params: Array[Dictionary] = []
 	for param: ACEParam in event_function.params:
-		params.append({"id": param.id, "type_name": param.type_name,
-			"default": param.gdscript_default, "description": param.description})
+		params.append(load(EventSheetCompiler.PARAM_SPELLING).fields(param))
 	return {
 		"editing": event_function.function_name,
 		"name": event_function.function_name,

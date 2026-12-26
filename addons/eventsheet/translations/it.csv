@@ -12613,3 +12613,4 @@ Use the real name,Usa il nome vero
 "The editor on Windows finds it anyway, but an exported game does not, on any system.","L'editor su Windows lo trova comunque, ma un gioco esportato no, su nessun sistema."
 "Windows finds it anyway. The editor on Linux does not, and an exported game can miss it too.","Windows lo trova comunque. L'editor su Linux no, e può mancare anche a un gioco esportato."
 No room for every button here. They show when the sheet has more height.,Qui non c'è spazio per tutti i pulsanti. Appaiono quando il foglio ha più altezza.
+The default's type (:=),Il tipo del valore predefinito (:=)

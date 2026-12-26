@@ -12613,3 +12613,4 @@ Use the real name,Den echten Namen verwenden
 "The editor on Windows finds it anyway, but an exported game does not, on any system.","Der Editor unter Windows findet sie trotzdem, ein exportiertes Spiel aber auf keinem System."
 "Windows finds it anyway. The editor on Linux does not, and an exported game can miss it too.","Windows findet sie trotzdem. Der Editor unter Linux findet sie nicht, und auch einem exportierten Spiel kann sie fehlen."
 No room for every button here. They show when the sheet has more height.,"Hier ist kein Platz für jede Schaltfläche. Sie erscheinen, wenn das Ereignisblatt mehr Höhe hat."
+The default's type (:=),Der Typ des Standardwerts (:=)

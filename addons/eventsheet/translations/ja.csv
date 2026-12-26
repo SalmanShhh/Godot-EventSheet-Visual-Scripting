@@ -12613,3 +12613,4 @@ Use the real name,実際の名前を使う
 "The editor on Windows finds it anyway, but an exported game does not, on any system.",Windows のエディターでは見つかりますが、エクスポートしたゲームではどのシステムでも見つかりません。
 "Windows finds it anyway. The editor on Linux does not, and an exported game can miss it too.",Windows では見つかります。Linux のエディターでは見つからず、エクスポートしたゲームでも見つからないことがあります。
 No room for every button here. They show when the sheet has more height.,ここにはすべてのボタンを表示する場所がありません。シートの高さが増えると表示されます。
+The default's type (:=),初期値の型 (:=)
