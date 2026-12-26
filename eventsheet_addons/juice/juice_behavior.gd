@@ -734,7 +734,8 @@ func _moment_named(called: String) -> Resource:
 			return found
 	return null
 ## The screen effects a pulse reaches by a function of its own, with the seconds each takes when a step names none.
-const SCREEN_DIAL_STARTS: Dictionary = {"blur": 0.3, "directional blur": 0.25, "motion blur": 0.6, "radial blur": 0.3, "invert": 0.08}
+const SCREEN_DIAL_STARTS: Dictionary = {"blur": 0.3, "directional blur": 0.25, "motion blur": 0.6, "radial blur": 0.3, "invert": 0.08,
+	"ghosting": 3.0, "double vision": 3.0}
 # @ace_hidden
 ## The Screen FX layer this game has, or null. THE POINT OF LOOKING is that a moment must not build a
 ## second full-screen rectangle of its own: a hit that reads the whole screen twice costs twice as
@@ -2283,6 +2284,8 @@ func _moment_screen_dial(screen: CanvasLayer, effect: String, amount: float, sec
 			screen.call("pulse_radial_blur", amount, host, lasts)
 		"invert":
 			screen.call("pulse_invert", amount, lasts)
+		"ghosting", "double vision":
+			screen.call("pulse_post_effect", effect, amount, lasts)
 
 # @ace_hidden
 ## What one step's amount really becomes: the strength on the row scales the amounts a PLAYER

@@ -17,8 +17,13 @@ const WORDS: Dictionary = {
 	"directional blur": {"name": "Directional Blur", "starts": {"amount": 12.0, "angle": 30.0, "seconds": 0.25}},
 	"motion blur": {"name": "Motion Blur", "starts": {"amount": 1.0, "longest": 24.0, "seconds": 0.6}},
 	"radial blur": {"name": "Radial Blur", "starts": {"amount": 0.08, "from": "here", "seconds": 0.3}},
-	"invert": {"name": "Invert", "starts": {"amount": 1.0, "seconds": 0.08}}
+	"invert": {"name": "Invert", "starts": {"amount": 1.0, "seconds": 0.08}},
+	"ghosting": {"name": "Ghosting", "starts": {"amount": 0.6, "linger": 0.45, "echo_gap": 0.1, "seconds": 3.0}},
+	"double vision": {"name": "Double Vision", "starts": {"amount": 0.6, "apart": 3.0, "seconds": 3.0}}
 }
+
+## The settings that belong to one word or two and not to every word.
+const OWN_SETTINGS: PackedStringArray = ["angle", "longest", "from", "linger", "echo_gap", "apart"]
 
 ## The effects of the stack the card has always reached, by the word it keeps and the name it shows.
 const STACK_WORDS: Dictionary = {
@@ -28,7 +33,7 @@ const STACK_WORDS: Dictionary = {
 }
 
 ## What the card says it does, on the Add box and over its fields.
-const HELP: String = "Flashes one screen effect and lets it go: a vignette, a blur, a smear the way the camera moves, an invert and more. It plays through the Screen FX layer of the scene, so its effect-strength dial and its no-flashing choice hold it."
+const HELP: String = "Turns one screen effect up and lets it fall back. Needs a Screen FX layer in the scene."
 
 ## The settings a word of the stack takes.
 const STACK_SETTINGS: PackedStringArray = ["amount", "seconds"]
@@ -65,7 +70,7 @@ static func names() -> Dictionary:
 static func picked(card: Dictionary, _edited: Object, chosen: String) -> Dictionary:
 	if WORDS.has(chosen):
 		return (WORDS[chosen]["starts"] as Dictionary).duplicate()
-	for key: String in ["angle", "longest", "from"]:
+	for key: String in OWN_SETTINGS:
 		if card.has(key):
 			return {"amount": 1.0, "seconds": 0.0}
 	for word: String in WORDS:
@@ -100,6 +105,12 @@ static func fields(amount: Dictionary, seconds: Dictionary) -> Array:
 			"help": "The longest the smear gets, however fast the camera moves."},
 		{"key": "from", "label": "From", "drawer": "options:here=This object,middle=Middle of the screen", "unset": "here",
 			"help": "The point the blur rushes out from."},
+		{"key": "linger", "label": "Linger", "drawer": "num", "unset": 0.45, "suffix": "s",
+			"help": "Seconds until an old picture is nearly gone."},
+		{"key": "echo_gap", "label": "Echo gap", "drawer": "num", "unset": 0.1, "suffix": "s",
+			"help": "Seconds between two old pictures, 0.05 to 0.2. Longer leaves fewer and clearer copies."},
+		{"key": "apart", "label": "Apart", "drawer": "num", "unset": 3.0, "suffix": "%",
+			"help": "How far apart the two copies are, in percent of the screen width."},
 		seconds
 	]
 	amount["help"] = "How strong. Blur 0 to 6, directional blur in pixels, motion blur and invert 1 for full, radial blur about 0.1, the others 0 to 1."

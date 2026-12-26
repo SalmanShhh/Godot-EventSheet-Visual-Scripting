@@ -12572,7 +12572,15 @@ The point the blur rushes out from.,Il punto da cui parte la sfocatura.
 "Slows the animations and particles under a node for a time, then puts their speed back. Scripts of your own keep their speed, because Godot has nothing to slow them with. It multiplies with Slowmo: half speed here under a Slowmo of 0.5 is a quarter. The play buttons slow what is moving in the editor, such as particles that are emitting.","Rallenta le animazioni e le particelle sotto un nodo per un po' e poi rimette la loro velocità. I tuoi script mantengono la loro velocità, perché Godot non ha nulla per rallentarli. Si moltiplica con Rallentatore: mezza velocità qui sotto un Rallentatore di 0,5 fa un quarto. I pulsanti di riproduzione rallentano ciò che si muove nell'editor, come le particelle in emissione."
 "Moves one parameter of an AnimationTree to a value and brings it back: a blend amount, a speed, a condition. It lists only the parameters the tree really has and lets you set. The play buttons move it in the editor, and an active tree moves the scene with it.","Sposta un parametro di un AnimationTree su un valore e lo riporta indietro: una miscela, una velocità, una condizione. Elenca solo i parametri che l'albero ha davvero e che si possono impostare. I pulsanti di riproduzione lo muovono nell'editor, e un albero attivo muove la scena con esso."
 Pulse,Impulso
-"Flashes one screen effect and lets it go: a vignette, a blur, a smear the way the camera moves, an invert and more. It plays through the Screen FX layer of the scene, so its effect-strength dial and its no-flashing choice hold it.","Fa lampeggiare un effetto schermo e poi lo lascia: una vignettatura, una sfocatura, una scia nel verso della telecamera, un'inversione e altro. Passa dal livello Screen FX della scena, quindi valgono la sua intensità degli effetti e la scelta senza lampi."
+Ghosting,Immagini fantasma
+Double Vision,Visione doppia
+Linger,Persistenza
+Echo gap,Intervallo dell'eco
+Apart,Distanza
+Seconds until an old picture is nearly gone.,Secondi prima che una vecchia immagine sia quasi scomparsa.
+"Seconds between two old pictures, 0.05 to 0.2. Longer leaves fewer and clearer copies.","Secondi tra due vecchie immagini, da 0,05 a 0,2. Più lungo lascia meno copie e più nitide."
+"How far apart the two copies are, in percent of the screen width.","Quanto distano le due copie, in percentuale della larghezza dello schermo."
+Turns one screen effect up and lets it fall back. Needs a Screen FX layer in the scene.,Alza un effetto dello schermo e lo lascia ricadere. Serve un livello Screen FX nella scena.
 Nothing added: nothing here is called %s.,Non è stato aggiunto nulla: qui nulla si chiama %s.
 Nothing added: that cannot be done to %s. Use Add action to pick a row for it.,Non è stato aggiunto nulla: questo non si può fare con %s. Usa Aggiungi azione per scegliere una riga.
 "Nothing added: the row found has no field for ""%s"". Use Add action to pick another.",Non è stato aggiunto nulla: la riga trovata non ha un campo per «%s». Usa Aggiungi azione per sceglierne un'altra.

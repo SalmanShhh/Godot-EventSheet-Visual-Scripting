@@ -21,6 +21,9 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Ghosting is always drawn last on its layer, fades in real time (also in a pause, in slow motion and in a full stop), starts clean after a change of scene or window size, and keeps no picture at strength 0. Its dials are `linger` and `echo_gap`; those of double vision are `apart`, `drift_speed` and `phase`.
 - **Keep Sharp** leaves a label, a bar or a panel of the interface out of the ghosting, up to eight at once, and follows it as it moves.
 - Effect strength 0 turns both off. With no flashing on, only a faint ghost is left.
+- The **Pulse** card of a Juice Player offers both, each with its own settings (**Linger** and **Echo gap**, or **Apart**) and starting numbers, and the Add box finds the card by both words. When the card is over, or Stop Juice, Restore Initial Values, Revert or leaving the scene ends it, the screen has the strength and settings it had before. A moment's `pulse` step takes both words too.
+- Typing **ghosting**, **double vision**, **drunk**, **dizzy** or **dazed** in the picker or in quick add puts **Add Post Effect** first, with the effect already chosen when it was named.
+- The post-processing guide has a whole example: a player who gets drunk one drink at a time and sobers up by itself, in three events.
 
 ### Fixed: two screen effects at once are both seen
 

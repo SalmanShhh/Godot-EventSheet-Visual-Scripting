@@ -12572,7 +12572,15 @@ The point the blur rushes out from.,模糊向外扩散的起点。
 "Slows the animations and particles under a node for a time, then puts their speed back. Scripts of your own keep their speed, because Godot has nothing to slow them with. It multiplies with Slowmo: half speed here under a Slowmo of 0.5 is a quarter. The play buttons slow what is moving in the editor, such as particles that are emitting.",让节点下的动画和粒子在一段时间内变慢，然后恢复它们的速度。你自己的脚本保持原速，因为 Godot 没有办法减慢它们。它会与慢动作相乘：在 0.5 的慢动作下，这里的一半速度就是四分之一。播放按钮会放慢编辑器中正在运动的东西，例如正在发射的粒子。
 "Moves one parameter of an AnimationTree to a value and brings it back: a blend amount, a speed, a condition. It lists only the parameters the tree really has and lets you set. The play buttons move it in the editor, and an active tree moves the scene with it.",把 AnimationTree 的一个参数移动到某个值，再带回来：混合量、速度、条件。只列出树里真正有、并且可以设置的参数。播放按钮会在编辑器中改变它，处于活动状态的树会带动场景。
 Pulse,脉冲
-"Flashes one screen effect and lets it go: a vignette, a blur, a smear the way the camera moves, an invert and more. It plays through the Screen FX layer of the scene, so its effect-strength dial and its no-flashing choice hold it.",闪现一个屏幕效果然后消退：暗角、模糊、沿相机移动方向的拖影、反相等。它在场景的 Screen FX 层上播放，因此受效果强度和无闪烁设置约束。
+Ghosting,残影
+Double Vision,重影
+Linger,残留时间
+Echo gap,残影间隔
+Apart,间距
+Seconds until an old picture is nearly gone.,旧画面几乎消失所需的秒数。
+"Seconds between two old pictures, 0.05 to 0.2. Longer leaves fewer and clearer copies.",两张旧画面之间的秒数，0.05 到 0.2。越长，残影越少也越清晰。
+"How far apart the two copies are, in percent of the screen width.",两个影像相隔多远，按屏幕宽度的百分比计。
+Turns one screen effect up and lets it fall back. Needs a Screen FX layer in the scene.,将一个屏幕效果升高，再让它回落。场景中需要有 Screen FX 图层。
 Nothing added: nothing here is called %s.,未添加任何内容：这里没有名为 %s 的对象。
 Nothing added: that cannot be done to %s. Use Add action to pick a row for it.,未添加任何内容：无法对 %s 执行此操作。请使用“添加动作”选择一行。
 "Nothing added: the row found has no field for ""%s"". Use Add action to pick another.",未添加任何内容：找到的行没有可填写“%s”的字段。请使用“添加动作”选择另一行。

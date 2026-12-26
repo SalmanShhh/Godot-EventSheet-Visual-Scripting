@@ -32,6 +32,7 @@ func _run() -> void:
 	await _two_layers()
 	await _ghost_at_rest()
 	await _player_stopped()
+	await _dizzy_pulses()
 	await _preview_ended()
 	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
 	quit(0)
@@ -268,6 +269,86 @@ func _player_stopped() -> void:
 	layer.blur(2.0, 0.0)
 	other.stop()
 	_check("a held Blur is not the player's to end", _turned(layer), "blur")
+
+
+## What Ghosting and Double vision show now: the strength and the own dials of each entry on the stack, by its word.
+func _dizzy(layer: Node) -> Dictionary:
+	var shown: Dictionary = {}
+	for entry: Object in layer._stack:
+		var worn: ShaderMaterial = entry.rect.material
+		shown[entry.called] = [entry.strength, entry.params.duplicate(), worn.get_shader_parameter("linger"), worn.get_shader_parameter("apart")]
+	return shown
+
+
+func _dizzy_player(scene: Node, seconds: float) -> Node:
+	var player: Node = (load(PLAYER) as GDScript).new()
+	scene.get_node("Target").add_child(player)
+	var cards: Array[Dictionary] = [
+		{"verb": "pulse", "effect": "ghosting", "amount": 0.6, "linger": 1.2, "echo_gap": 0.1, "seconds": seconds},
+		{"verb": "pulse", "effect": "double vision", "amount": 0.6, "apart": 6.0, "seconds": seconds}]
+	player.set("steps", cards)
+	return player
+
+
+## A Pulse card of Ghosting or Double vision, with and without a Juice node beside the player, and over a game that has both on already.
+func _dizzy_pulses() -> void:
+	var scene: Node = await _open_scene()
+	var layer: Node = scene.get_node("Fx")
+	for juice: bool in [false, true]:
+		if juice:
+			scene.get_node("Target").add_child((load("res://eventsheet_addons/juice/juice_behavior.gd") as GDScript).new())
+			await _frames(2)
+		for ending: String in ["stop", "restore", "revert", "free"]:
+			var player: Node = _dizzy_player(scene, 3.0)
+			player.play(1.0)
+			await _frames(12)
+			var shown: Dictionary = _dizzy(layer)
+			_check("both play with the card's own settings before %s" % ending, [shown.keys(), shown["ghosting"][2], shown["double vision"][3]],
+				[["ghosting", "double vision"], 1.2, 6.0])
+			player.call(ending)
+			_check("and are gone at once after it", _dizzy(layer), {})
+			if is_instance_valid(player):
+				player.free()
+	var first: Node = _dizzy_player(scene, 0.3)
+	var other: Node = _dizzy_player(scene, 0.3)
+	first.play(1.0)
+	await _frames(10)
+	other.play(1.0)
+	await _frames(6)
+	first.stop()
+	_check("another player's effects play on", _dizzy(layer).keys(), ["ghosting", "double vision"])
+	await _frames(60)
+	_check("two pulses, one over the other, leave nothing", _dizzy(layer), {})
+	layer.add_post_effect("ghosting", "", 0.25)
+	layer.set_post_dial("ghosting", "linger", 0.7)
+	layer.add_post_effect("double vision", "", 0.25)
+	var before: Dictionary = _dizzy(layer)
+	first.play(1.0)
+	await _frames(10)
+	other.play(1.0)
+	await _frames(100)
+	_check("a game that had both on has its own strength and dials back", str(_dizzy(layer)), str(before))
+	first.play(1.0)
+	await _frames(10)
+	first.stop()
+	_check("also when it is stopped", str(_dizzy(layer)), str(before))
+	first.play(1.0)
+	await _frames(10)
+	layer.set_post_strength("ghosting", 0.5)
+	_check("a row that sets the strength ends the pulse", [_dizzy(layer)["ghosting"][0], _dizzy(layer)["ghosting"][2]], [0.5, 0.7])
+	first.stop()
+	_check("and Stop leaves the row's strength", _dizzy(layer)["ghosting"][0], 0.5)
+	layer.clear_look()
+	first.play(1.0)
+	await _frames(10)
+	scene.remove_child(layer)
+	scene.add_child(layer)
+	_check("a layer that leaves and comes back has neither", _dizzy(layer), {})
+	var moments: Node = scene.get_node("Target").get_child(0)
+	moments.moment_step("pulse", 0.6, "ghosting", 0.0, 1.0)
+	await _frames(10)
+	_check("a moment's pulse step plays it", _dizzy(layer).keys(), ["ghosting"])
+	layer.clear_look()
 
 
 ## The buttons under a player's list. Whichever ends a preview, nothing moves afterwards and every value is as it was.

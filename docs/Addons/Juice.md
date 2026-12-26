@@ -151,7 +151,7 @@ a `verb` may be, and what its `amount` means:
 
 The `pulse` and `hold` words take one of the Screen FX post-stack effects in `effect`: vignette, film
 grain, scanlines, pixelate, colour grade, dither, fisheye, glitch, letterbox, bloom, saturate,
-desaturate. `pulse` also takes `blur`, `directional blur`, `motion blur`, `radial blur` and `invert`. They draw on the Screen FX layer if the scene has one, so a moment never builds a second
+desaturate, ghosting, double vision. `pulse` also takes `blur`, `directional blur`, `motion blur`, `radial blur` and `invert`. They draw on the Screen FX layer if the scene has one, so a moment never builds a second
 full-screen rectangle to fight with the one already there. Without a Screen FX layer, a vignette
 pulse falls back to this pack's own overlay and the other screen effects quietly do nothing - add
 `screen_fx.tscn` to the scene and they all light up.
@@ -616,7 +616,7 @@ A Juice Player, a Juice list and a moment file keep their cards in `cards`, an `
 - `JuicePlayPlayerCard`: Plays another Juice Player from inside this one, at a share of this play's strength - which is how a whole object's beat is built out of the beats of its parts. Settings: `other_player`, `effect`, `amount`.
 - `JuicePopCard`: Scales a node up from its middle and lets it settle back. The pivot is set for you. Settings: `node`, `amount`, `seconds`.
 - `JuicePositionShakeCard`: Shakes ONLY the position of a node - never the camera, its angle or its size - for a time, and puts it back exactly where it was, so a node that is moving meanwhile keeps its own motion. Jitter a crate, tremble a door, rattle a button. The amount is in pixels for a 2D node or a Control and in metres for a 3D node. For the camera, use Shake; in a 3D game put a Juice 3D node beside the Juice Player and Shake shakes the 3D camera. Settings: `node`, `amount`, `seconds`, `fade_in`, `fade_out`, `curve`, `weight_x`, `weight_y`, `weight_z`, `jumps`.
-- `JuicePulseCard`: Flashes one screen effect and lets it go: a vignette, a blur, a smear the way the camera moves, an invert and more. It plays through the Screen FX layer of the scene, so its effect-strength dial and its no-flashing choice hold it. Settings: `amount`, `effect`, `seconds`, and for the screen effects that take them `angle` (directional blur), `longest` (motion blur) and `from` (radial blur).
+- `JuicePulseCard`: Turns one screen effect up and lets it fall back. Needs a Screen FX layer in the scene. Settings: `amount`, `effect`, `seconds`, and for the screen effects that take them `angle` (directional blur), `longest` (motion blur), `from` (radial blur), `linger` and `echo_gap` (ghosting) and `apart` (double vision).
 - `JuicePunchCard`: Kicks the host's scale up (or down, negative) and springs it back elastically - button pops, pickups, flinches, beat pulses. Composes with Flash + Hitstop for melee hits. Emits On Punch Finished. Settings: `amount`, `seconds`.
 - `JuicePunchPositionCard`: Kicks the position of the object this player is under and springs it back, through the Juice node beside it. Settings: `x`, `y`, `seconds`.
 - `JuicePunchRotationCard`: Kicks the rotation of the object this player is under and springs it back, through the Juice node beside it. Settings: `amount`, `seconds`.

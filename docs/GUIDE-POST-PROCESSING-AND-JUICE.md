@@ -289,10 +289,76 @@ $ScreenFx.fade_post_strength("double vision", 1.0, 0.5)
   window size starts it from a clean picture.
 - **Keep Sharp** leaves a label, a bar or a panel out of the ghosting, up to 8 at once, and follows it as it moves.
   Double vision still doubles it: **Draw Post Effects Below** keeps the whole interface out of that.
-- **Effect strength 0** turns both off. With no flashing on, only a faint ghost is left.
-- **It costs** up to about 1.3 ms a frame and 8 to 16 MB at 1920x1080 on a laptop RTX 3060. At strength 0 it is not drawn
-  and keeps no picture. Phones, the web and split screen are not measured. A see-through game window turns solid while
-  it is on.
+- **For one moment** use **Pulse Post Effect**, or a Juice Player's **Pulse** card with its Effect on Ghosting or Double
+  Vision. A row that sets the strength every frame, like the example below, ends such a pulse at once.
+
+**Put Effect Strength in the options menu.** Both effects can make a player feel sick. **Set Effect Strength** turns them
+down with every other effect, and at 0 both are off. With no flashing on, only a faint ghost is left.
+
+What to know before you ship it:
+
+- It costs up to about 1.3 ms a frame and 8 to 16 MB at 1920x1080 on a laptop RTX 3060. At strength 0 it is not drawn and
+  keeps no picture.
+- Phones, the web and split screen are not measured.
+- A see-through game window turns solid while ghosting is on.
+- An effect on a CanvasLayer above the Screen FX layer piles up in the old picture.
+- Once the script has been closed and opened again, the rows read plainer: `Add post effect "double vision" "" 0`. They do
+  the same.
+
+### Example: a drunk player
+
+Each drink adds a quarter, and it wears off by itself in eight seconds. The world leaves ghosts and doubles, and the
+camera sways and tilts.
+
+**The scene**, under the player, a `Node2D`:
+
+1. Add the **Screen FX** behaviour to the player. It comes as a layer called `ScreenFx`.
+2. Add a `Camera2D` and untick its **Ignore Rotation**, or it cannot tilt.
+3. Add the **Sine** behaviour to the camera and call it `Sway`: Movement `horizontal`, Period `5`, Magnitude `0`.
+4. Add a second **Sine** to the camera and call it `Tilt`: Movement `angle`, Period `7`, Magnitude `0`.
+5. In **Project > Project Settings > Input Map** add an action called `drink` and give it a key.
+6. Give the player's sheet a number variable called `drunk`, starting at `0`.
+
+**The events**, three of them:
+
+<!-- caption: The whole drunk player: two effects waiting at 0, a drink, and what is left of it -->
+```
+On ready            ->  ScreenFx | Add double vision at 0
+                    ->  ScreenFx | Add ghosting at 0
+On "drink" pressed  ->  DrunkPlayer | Set drunk to min(drunk + 0.25, 1)
+On process          ->  DrunkPlayer | Set drunk to drunk moved toward 0 by delta / 8
+                    ->  ScreenFx | Set ghosting strength to drunk
+                    ->  ScreenFx | Set double vision strength to drunk
+                    ->  Sway | Set magnitude to drunk * 24
+                    ->  Tilt | Set magnitude to drunk * 3
+```
+
+```gdscript
+class_name DrunkPlayer
+extends Node2D
+
+var drunk: float = 0.0
+
+
+func _ready() -> void:
+	$ScreenFx.add_post_effect("double vision", "", 0.0)
+	$ScreenFx.add_post_effect("ghosting", "", 0.0)
+
+
+func _process(delta: float) -> void:
+	if Input.is_action_just_pressed("drink"):
+		drunk = minf(drunk + 0.25, 1.0)
+	drunk = move_toward(drunk, 0.0, delta / 8.0)
+	$ScreenFx.set_post_strength("ghosting", drunk)
+	$ScreenFx.set_post_strength("double vision", drunk)
+	$Camera2D/Sway.magnitude = drunk * 24.0
+	$Camera2D/Tilt.magnitude = drunk * 3.0
+```
+
+- **Ghosting only shows when something on the screen moves.** Double vision and the swaying camera are what a player who
+  stands still sees.
+- **Sine tilts in 2D only.** Sine 3D turns a node around its upright axis and no other, so in a 3D game set the camera's
+  `rotation.z` in a row of your own.
 
 ---
 

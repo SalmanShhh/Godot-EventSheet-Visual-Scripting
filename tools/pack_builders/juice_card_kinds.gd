@@ -71,7 +71,8 @@ static func _var_of(key: String) -> String:
 
 static func _lines(kind: String, entry: Dictionary) -> PackedStringArray:
 	var notes: GDScript = load(NOTES_PATH)
-	var together: Dictionary = (notes.get_script_constant_map().get("TOGETHER", {}) as Dictionary).get(kind, {}) as Dictionary
+	var together: Variant = (notes.get_script_constant_map().get("TOGETHER", {}) as Dictionary).get(kind, [])
+	var groups: Array = together if together is Array else [together]
 	var defaults: Dictionary = entry.get("defaults", {}) as Dictionary
 	var out: PackedStringArray = PackedStringArray()
 	var keys: PackedStringArray = PackedStringArray()
@@ -80,7 +81,7 @@ static func _lines(kind: String, entry: Dictionary) -> PackedStringArray:
 	var from_lines: PackedStringArray = PackedStringArray()
 	var header: PackedStringArray = PackedStringArray()
 	var fields: PackedStringArray = PackedStringArray()
-	var differs: PackedStringArray = PackedStringArray()
+	var differs: Dictionary = {}
 	for field: Variant in _fields_of(entry):
 		var spec: Dictionary = _spec(kind, field as Dictionary, defaults)
 		if spec.is_empty():
@@ -93,8 +94,7 @@ static func _lines(kind: String, entry: Dictionary) -> PackedStringArray:
 		from_lines.append(str(spec["from"]))
 		if spec.has("absent"):
 			absent.append("\"%s\": %s" % [key, spec["absent"]])
-		if (together.get("keys", []) as Array).has(key):
-			differs.append(str(spec["differs"]))
+		differs[key] = str(spec.get("differs", ""))
 	# The three words every plain step of the older shape carries (amount, effect, seconds) even where the kind reads none of them
 	# (a Pause written with an amount). Each one this kind has no field for is kept, unread, so turning a list over loses nothing.
 	var carried: PackedStringArray = PackedStringArray()
@@ -118,19 +118,21 @@ static func _lines(kind: String, entry: Dictionary) -> PackedStringArray:
 	out.append("## The plain step this card stands for, the form every list can hold and the Juice Player plays.")
 	out.append("func to_step() -> Dictionary:")
 	out.append("\tvar step: Dictionary = {\"verb\": \"%s\"}" % kind)
-	var grouped: Array = together.get("keys", []) as Array
 	for key: String in keys:
-		if not grouped.has(key):
+		if not groups.any(func(group: Dictionary) -> bool: return (group["keys"] as Array).has(key)):
 			out.append("\t" + str(to_lines[key]).replace("\n", "\n\t"))
-	if not grouped.is_empty():
+	for group: Dictionary in groups:
 		# The player reads a card that holds any of these words differently from one that holds none, so they are written
 		# only when the card says something the plain form does not.
-		var tests: PackedStringArray = differs.duplicate()
-		if not str(together.get("also", "")).is_empty():
-			tests.append(str(together["also"]))
+		var tests: PackedStringArray = PackedStringArray()
+		for key: String in keys:
+			if (group["keys"] as Array).has(key):
+				tests.append(str(differs[key]))
+		if not str(group.get("also", "")).is_empty():
+			tests.append(str(group["also"]))
 		out.append("\tif %s:" % " or ".join(tests))
 		for key: String in keys:
-			if grouped.has(key):
+			if (group["keys"] as Array).has(key):
 				out.append("\t\t" + str(to_lines[key]).replace("\n", "\n\t\t"))
 	if not carried.is_empty():
 		out.append("\tstep.merge(unread)")

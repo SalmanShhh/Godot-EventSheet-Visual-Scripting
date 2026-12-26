@@ -12572,7 +12572,15 @@ The point the blur rushes out from.,블러가 뻗어 나오는 지점입니다.
 "Slows the animations and particles under a node for a time, then puts their speed back. Scripts of your own keep their speed, because Godot has nothing to slow them with. It multiplies with Slowmo: half speed here under a Slowmo of 0.5 is a quarter. The play buttons slow what is moving in the editor, such as particles that are emitting.","노드 아래의 애니메이션과 파티클을 일정 시간 느리게 한 뒤 속도를 되돌립니다. 직접 만든 스크립트는 속도를 유지합니다. Godot에는 그것을 느리게 할 방법이 없기 때문입니다. 슬로모션과 곱해지므로, 슬로모션 0.5 아래에서 여기서 절반 속도면 4분의 1이 됩니다. 재생 버튼은 방출 중인 파티클처럼 편집기에서 움직이는 것을 느리게 합니다."
 "Moves one parameter of an AnimationTree to a value and brings it back: a blend amount, a speed, a condition. It lists only the parameters the tree really has and lets you set. The play buttons move it in the editor, and an active tree moves the scene with it.","AnimationTree의 파라미터 하나를 값까지 움직였다가 되돌립니다. 블렌드 양, 속도, 조건 같은 것입니다. 트리가 실제로 가지고 있고 설정할 수 있는 파라미터만 나열합니다. 재생 버튼은 편집기에서 값을 움직이며, 활성화된 트리는 장면도 함께 움직입니다."
 Pulse,펄스
-"Flashes one screen effect and lets it go: a vignette, a blur, a smear the way the camera moves, an invert and more. It plays through the Screen FX layer of the scene, so its effect-strength dial and its no-flashing choice hold it.","화면 효과 하나를 잠깐 나타냅니다. 비네트, 블러, 카메라가 움직이는 방향의 번짐, 반전 등이 있습니다. 장면의 Screen FX 레이어에서 재생되므로 효과 세기와 번쩍임 없음 설정이 적용됩니다."
+Ghosting,잔상
+Double Vision,겹쳐 보임
+Linger,남는 시간
+Echo gap,잔상 간격
+Apart,벌어짐
+Seconds until an old picture is nearly gone.,이전 화면이 거의 사라질 때까지의 초.
+"Seconds between two old pictures, 0.05 to 0.2. Longer leaves fewer and clearer copies.","이전 화면 두 개 사이의 초, 0.05에서 0.2. 길수록 잔상이 적고 또렷합니다."
+"How far apart the two copies are, in percent of the screen width.","두 상이 벌어진 정도, 화면 너비의 퍼센트."
+Turns one screen effect up and lets it fall back. Needs a Screen FX layer in the scene.,화면 효과 하나를 올렸다가 다시 가라앉힙니다. 씬에 Screen FX 레이어가 필요합니다.
 Nothing added: nothing here is called %s.,아무것도 추가하지 않았습니다. 여기에는 %s(이)라는 것이 없습니다.
 Nothing added: that cannot be done to %s. Use Add action to pick a row for it.,아무것도 추가하지 않았습니다. %s에는 그 동작을 할 수 없습니다. 액션 추가에서 행을 고르세요.
 "Nothing added: the row found has no field for ""%s"". Use Add action to pick another.","아무것도 추가하지 않았습니다. 찾은 행에는 ""%s""을(를) 넣을 칸이 없습니다. 액션 추가에서 다른 행을 고르세요."

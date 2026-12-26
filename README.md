@@ -114,7 +114,7 @@ The latest tagged release is **`v0.21.0` - "Small to Large"** ([release notes](h
 
 Each item is in the [CHANGELOG](docs/changelog/v0.21.0.md); the release notes list what you must know when you upgrade (nine renamed plugin classes, no plugin autoload, panels and windows removed because Godot has them, some older rows that now say "N rows ask you").
 
-- **Game feel and drawing.** A Juice Player holds a list of juice cards you can play, copy and reorder without running the game, or keep in a Juice list file that many objects share (each card is a small resource of its own kind, such as `JuiceShakeCard`, and also a typed function for scripts), with sound cards that muffle, thin, echo, wobble or sweep an audio bus for a moment (Bus Effect) and slow every sound under a slow motion (Sound Speed), blur, smear along the camera, rush out from a point or invert the screen (Pulse), a Drawing Prefab draws shapes from a list of small resources, one for each shape, with names like `radius` and `size`, your own numbers can go in Godot's Monitors tab, and a guide called "Is my game slow" walks from a doubt to the fix.
+- **Game feel and drawing.** A Juice Player holds a list of juice cards you can play, copy and reorder without running the game, or keep in a Juice list file that many objects share (each card is a small resource of its own kind, such as `JuiceShakeCard`, and also a typed function for scripts), with sound cards that muffle, thin, echo, wobble or sweep an audio bus for a moment (Bus Effect) and slow every sound under a slow motion (Sound Speed), blur, smear along the camera, rush out from a point, invert, ghost or double the screen (Pulse), a Drawing Prefab draws shapes from a list of small resources, one for each shape, with names like `radius` and `size`, your own numbers can go in Godot's Monitors tab, and a guide called "Is my game slow" walks from a doubt to the fix.
 - **Godot's words by default.** On ready, On process, scene, group, Queue free, Instantiate; the other editors' words are an opt-in Familiar preset and still work as search.
 - **Behaviours are added through Godot's own Create Node window** and a Behaviour library, and the ones you tune by eye have a Preview button that never changes your saved scene.
 - **The everyday object rows**, a correct on-screen check, and Godot groups in place of marks.
@@ -142,8 +142,9 @@ Not released yet. On `main` now:
 - **A quicker Doctor on big projects.** On 10,000 files no frame of the audit takes over about 100 ms (it was about 300).
 - **Practice windows** that let you write GDScript beside your own events and see it become rows.
 - **Showcases that read like the code you would write.** Starfall, Platformer-Shooter, Swarm and Family Arena spawn from a scene slot the Inspector shows, and nine showcases beat on a Timer node in the scene instead of a clock kept by hand; Every X Seconds stays where its clock has a reason, and says why.
+- **Screen effects for one moment, and a drunk player.** Blur, Directional Blur, Motion Blur, Radial Blur, Invert, Ghosting and Double Vision on the Pulse card and as rows, two screen effects at once are both seen, and a guide example of a player whose drinks wear off.
 
-Still being built for this release: more juice cards (Blur, Directional Blur, Motion Blur, Radial Blur and Invert on the screen), editor previews for four juice cards that lack one, the last of the editor tools (cutting the two older editor tool guides down to the reference they are), and a faster first sheet open and drop on large sheets.
+Still being built for this release: the last of the editor tools (cutting the two older editor tool guides down to the reference they are), and a faster first sheet open and drop on large sheets.
 
 ## Milestones
 

@@ -230,7 +230,7 @@ Five rows flash an effect on the layer's own shader and let it go. Each counts g
 | **Pulse Radial Blur** (`pulse_radial_blur(amount, from, seconds, real_time)`) | A shockwave you feel, rushing out from the boss: `pulse_radial_blur(0.1, boss, 0.3)`. |
 | **Pulse Invert** (`pulse_invert(amount, seconds, real_time)`) | The one hit that matters. With no flashing on the colours never flip: the screen dims slowly, at most half way. |
 
-A Juice Player's Pulse card plays the same five, and its Stop ends them. A layer that leaves the scene ends its own.
+A Juice Player's Pulse card plays the same five, and Ghosting and Double vision, and its Stop ends them. A layer that leaves the scene ends its own.
 
 ## Grayscale: the whole screen, or a circle of it
 

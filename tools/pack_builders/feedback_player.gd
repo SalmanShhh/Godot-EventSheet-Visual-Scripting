@@ -260,11 +260,13 @@ static func _looping_and_stopping_lines() -> PackedStringArray:
 		"\treturn node.has_method(\"yields_to_other_juice\") and bool(node.call(\"yields_to_other_juice\"))",
 		"",
 		"## Tells the Juice node a play is beginning, so it writes down what every value its cards will touch is",
-		"## worth now (once) and what each will be worth when the cards have run their course.",
+		"## worth now (once) and what each will be worth when the cards have run their course. A Pulse card of Ghosting or",
+		"## Double vision is left out: the Screen FX layer puts that one back itself.",
 		"func _tell_juice_began(list: Array) -> void:",
 		"\tvar juice: Node = _juice_quiet()",
 		"\tif juice != null and juice.has_method(\"juice_player_began\"):",
-		"\t\tjuice.call(\"juice_player_began\", _key(), list)",
+		"\t\tjuice.call(\"juice_player_began\", _key(), list.filter(func(card: Variant) -> bool:",
+		"\t\t\treturn not card is Dictionary or word_of(card) != \"pulse\" or not DIZZY_WORDS.has(str(card.get(\"effect\", \"\")).strip_edges().to_lower())))",
 		"",
 		"## Tells the Juice node this player's cards are over: with `put_back` false every value lands where the",
 		"## cards would have left it, with true it goes back to what it was before the first card. The shake, the",
@@ -4410,26 +4412,34 @@ func _animation_parameter(card: Dictionary, seconds: float) -> void:
 
 # --- The Pulse card's screen effects with settings of their own ---
 
-## The starting seconds of the Pulse words that are screen dials, not stack effects: each has a function of its own.
+## The starting seconds of the Pulse words with settings of their own: each is played by its own function of the layer.
 const SCREEN_DIAL_STARTS: Dictionary = {
 	"blur": 0.3, "directional blur": 0.25, "motion blur": 0.6, "radial blur": 0.3, "invert": 0.08,
+	"ghosting": 3.0, "double vision": 3.0,
 }
+
+## The two of them that are effects of the stack.
+const DIZZY_WORDS: PackedStringArray = ["ghosting", "double vision"]
 
 ## The last pulse this player started of each of those words, [layer, number], so Stop, Restore and leaving the scene can end it.
 var _screen_pulses: Dictionary = {}
 
 ## Flashes one screen effect of the Screen FX layer and lets it go: `effect` is "blur", "directional blur", "motion blur",
 ## "radial blur", "invert", or an effect of the stack such as "vignette". `amount` is in the effect's own units: 0 to 6 for
-## blur, pixels for a directional blur, about 0.1 for a radial blur, 1 for a full motion blur or invert, 0 to 1 for the
-## stack. `angle` belongs to a directional blur, `longest` (pixels) to a motion blur, and `from` (the node the blur rushes
-## out from; null is the middle of the screen) to a radial blur. `real_time` counts real seconds; the stack's effects
-## always count game seconds. The layer applies the player's effect strength and no flashing choices.
+## blur, pixels for a directional blur, about 0.1 for a radial blur, 0 to 1 for the others. Only a directional blur takes
+## `angle`, a motion blur `longest` (pixels), a radial blur `from` (the node it rushes out from; null is the middle of the
+## screen), ghosting `linger` and `echo_gap` (seconds), double vision `apart` (percent of the screen width). `real_time`
+## counts real seconds, for these seven. The layer applies the player's effect strength and no flashing choices.
 ## @ace_hidden
 func post_effect_for(effect: String = "blur", amount: float = 2.0, seconds: float = 0.3, angle: float = 30.0,
-		longest: float = 24.0, from: Node = null, real_time: bool = false) -> void:
+		longest: float = 24.0, from: Node = null, real_time: bool = false,
+		linger: float = 0.45, echo_gap: float = 0.1, apart: float = 3.0) -> void:
 	var word: String = effect.strip_edges().to_lower()
 	var screen: Node = _screen_fx()
-	if screen == null or not screen.has_method("pulse_invert" if SCREEN_DIAL_STARTS.has(word) else "pulse_post_effect"):
+	var needs: String = "pulse_invert" if SCREEN_DIAL_STARTS.has(word) else "pulse_post_effect"
+	if DIZZY_WORDS.has(word):
+		needs = "pulse_dizzy_effect"
+	if screen == null or not screen.has_method(needs):
 		_miss("finds no Screen FX layer in the scene that can play %s" % word)
 		return
 	match word:
@@ -4443,6 +4453,10 @@ func post_effect_for(effect: String = "blur", amount: float = 2.0, seconds: floa
 			screen.call("pulse_radial_blur", amount, from, seconds, real_time)
 		"invert":
 			screen.call("pulse_invert", amount, seconds, real_time)
+		"ghosting":
+			screen.call("pulse_dizzy_effect", word, amount, seconds, {"linger": linger, "echo_gap": echo_gap}, real_time)
+		"double vision":
+			screen.call("pulse_dizzy_effect", word, amount, seconds, {"apart": apart}, real_time)
 		_:
 			screen.call("pulse_post_effect", word, amount, seconds)
 	if SCREEN_DIAL_STARTS.has(word) and screen.has_method("pulse_number"):
@@ -4462,7 +4476,8 @@ func _pulse_screen(card: Dictionary, at: float, seconds: float) -> void:
 	var word: String = str(card.get("effect", "")).strip_edges().to_lower()
 	post_effect_for(word, float(card.get("amount", 1.0)) * at, seconds if seconds > 0.0 else float(SCREEN_DIAL_STARTS[word]),
 			float(card.get("angle", 30.0)), float(card.get("longest", 24.0)),
-			host if str(card.get("from", "here")) == "here" else null, str(card.get("clock", "game")) == "real")
+			host if str(card.get("from", "here")) == "here" else null, str(card.get("clock", "game")) == "real",
+			float(card.get("linger", 0.45)), float(card.get("echo_gap", 0.1)), float(card.get("apart", 3.0)))
 
 # --- The Grayscale and Position Shake cards ---
 

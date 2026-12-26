@@ -139,7 +139,7 @@ Play Player now picks the other player instead of asking for its name; an older 
 
 ### The Pulse card's screen effects
 
-Pick the **Effect** on a Pulse card and it shows only the settings that effect takes. Picking one of these five puts its starting numbers on the card. All of them are played by the scene's Screen FX layer, so its effect-strength dial and no-flashing choice hold them, and the card's strength scales **Amount** only. With the card's **Clock** on real time they count real seconds.
+Pick the **Effect** on a Pulse card and it shows only the settings that effect takes. Picking one of these seven puts its starting numbers on the card. All of them are played by the scene's Screen FX layer, so its effect-strength dial and no-flashing choice hold them, and the card's strength scales **Amount** only. With the card's **Clock** on real time they count real seconds.
 
 | Effect | Settings | A use |
 | --- | --- | --- |
@@ -148,8 +148,12 @@ Pick the **Effect** on a Pulse card and it shows only the settings that effect t
 | **Motion Blur** | Amount (`1.0`), Longest (`24` pixels), Seconds (`0.6`) | A boost, a fall or a whip pan: it smears the way the current camera moves, and a still camera shows nothing. |
 | **Radial Blur** | Amount (`0.08`), From (this object, or the middle of the screen), Seconds (`0.3`) | A charge, a warp, or a big hit seen from where it landed. |
 | **Invert** | Amount (`1.0`), Seconds (`0.08`) | The heaviest hit, or a world that turns wrong. With no flashing on the screen dims slowly instead. |
+| **Ghosting** | Amount (`0.6`), Linger (`0.45` s until an old picture is nearly gone), Echo gap (`0.1` s between two of them), Seconds (`3.0`) | A strong drink, a flash grenade. It only shows when something moves. |
+| **Double Vision** | Amount (`0.6`), Apart (`3` % of the screen width), Seconds (`3.0`) | A blow to the head. It shows while everything stands still too. |
 
 The other effects (vignette, film grain, scanlines, pixelate, colour grade, dither, fisheye, glitch, letterbox, bloom, saturate, desaturate) take an amount and a length. From code, `$JuicePlayer.post_effect_for("directional blur", 12.0, 0.25, 30.0)` plays one.
+
+When a Ghosting or Double Vision card is over, or Stop Juice, Restore Initial Values or Revert ends it, the screen has the strength and the settings it had before the card. A row that sets the strength of the same effect ends the card's pulse.
 
 **Five that the player plays itself, because they are neither a moment word nor a wait (a sound, a value walked, a word said, another player played):**
 
@@ -299,7 +303,7 @@ func _on_death() -> void:
 | Light | `flare_light(light, energy_to, colour_to, seconds, comes_back, back_seconds, trans, ease_type, energy_from, colour_from)` | `JuicePlayer` |
 | Scene Look, Bus Effect | `tween_scene_look(property, to, seconds, back_seconds, holder)`, `bus_effect_for(bus, how, to, seconds, back_seconds, slot, delay_ms)` | `JuicePlayer` |
 | Sound Speed | `sound_speed_for(speed, seconds, back_seconds, follow_time)` | `JuicePlayer` |
-| Pulse | `post_effect_for(effect, amount, seconds, angle, longest, from, real_time)` | `JuicePlayer` |
+| Pulse | `post_effect_for(effect, amount, seconds, angle, longest, from, real_time, linger, echo_gap, apart)` | `JuicePlayer` |
 | Spring, Slow One Object | `kick_spring(node, property, kick, damping, frequency)`, `slow_object(node, speed, seconds)` | `JuicePlayer` |
 | Animation Parameter | `tween_animation_parameter(tree, parameter, to, seconds, comes_back, back_seconds)` | `JuicePlayer` |
 | Pause Or Resume A Juice Player | `pause_feedbacks()`, `resume_feedbacks()`, `toggle_juice_paused()` on the other player | `JuicePlayer` |
@@ -320,7 +324,7 @@ All rows live in the **Juice Player** category and are read on the player node.
 | Play Juice And Wait | `at_strength` (float, `1.0`) | Plays the list and WAITS for the last card to finish - the rows under this one are what happens afterwards. Use it when the hit has to land before the death animation starts. |
 | Play Juice Backwards | `at_strength` (float, `1.0`) | Plays the list from the far end, so the last juice card is felt first. The other half of a beat that has to undo itself - a door that opened, closing. |
 | Play Juice On Channel | `channel` (String, `juice_players`), `at_strength` (float, `1.0`) | Plays every juice card player in a group at once, at one strength - the whole squad flinching, every button in a menu bouncing. Put the players in the group and name it here. |
-| Stop Juice | (none) | Stops the play where it is and ends what its cards started, even when the list has already been walked: a shake, a slowmo, a hold on the clock, a tween part of the way, a sound, a force, a Pulse card's blur or invert. A value a card was moving stays where it had got to; Restore Initial Values puts it back. A loop stops too. |
+| Stop Juice | (none) | Stops the play where it is and ends what its cards started, even when the list has already been walked: a shake, a slowmo, a hold on the clock, a tween part of the way, a sound, a force, a Pulse card's blur, invert or ghosting. A value a card was moving stays where it had got to; Restore Initial Values puts it back. A loop stops too. |
 | Skip To End | (none) | Stops waiting and does everything that is left at once - the cutscene skip of a juice card list. Every card from the head down is felt, without the pauses between them. |
 | Restore Initial Values | (none) | Puts every value this player's cards changed back to what it was before the FIRST card touched it, and ends the shake, the slowmo and the other effects the Juice node was holding for them. The undo of a list that moved the object rather than flashing it. |
 | Stop All Juice Players | `and_restore` (bool, `false`) | Stops every Juice Player in the scene and ends what they started: sounds, shakes, a slowmo, a fade on a bus, a force. With `and_restore` every object goes back to how it was before its player first touched it. It acts on every player whichever object the row is on, by one call to the players' own group. |

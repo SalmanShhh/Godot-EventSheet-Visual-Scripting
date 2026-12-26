@@ -16,7 +16,7 @@ const SHADER := "res://eventsheet_addons/screen_fx/screen_fx.gdshader"
 
 const PROBE := "res://tests/screen_fx_probe.gd"
 ## How many things the probe looks at.
-const PROBE_CHECKS := 53
+const PROBE_CHECKS := 77
 
 ## Every dial a pulse turns.
 const PULSED: PackedStringArray = ["blur_pulse", "streak", "motion_amount", "zoom_streak", "invert", "dim"]

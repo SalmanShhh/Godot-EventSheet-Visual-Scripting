@@ -49,6 +49,11 @@ static func _field_pins() -> bool:
 		["motion blur", _shown("motion blur"), PackedStringArray(["effect", "amount", "longest", "seconds"])],
 		["radial blur", _shown("radial blur"), PackedStringArray(["effect", "amount", "from", "seconds"])],
 		["invert", _shown("invert"), PackedStringArray(["effect", "amount", "seconds"])],
+		["ghosting", _shown("ghosting"), PackedStringArray(["effect", "amount", "linger", "echo_gap", "seconds"])],
+		["double vision", _shown("double vision"), PackedStringArray(["effect", "amount", "apart", "seconds"])],
+		["picking Ghosting puts its numbers on the card", words.call("picked", {"verb": "pulse"}, null, "ghosting"),
+			{"amount": 0.6, "linger": 0.45, "echo_gap": 0.1, "seconds": 3.0}],
+		["and Double Vision its own", words.call("picked", {"verb": "pulse"}, null, "double vision"), {"amount": 0.6, "apart": 3.0, "seconds": 3.0}],
 		["picking a word puts its numbers on the card", words.call("picked", {"verb": "pulse"}, null, "directional blur"),
 			{"amount": 12.0, "angle": 30.0, "seconds": 0.25}],
 		["going back to the stack puts the shared numbers back", words.call("picked", {"amount": 12.0, "angle": 30.0, "seconds": 0.25}, null, "vignette"),
@@ -60,7 +65,10 @@ static func _field_pins() -> bool:
 	var conversion: GDScript = load("res://addons/eventforge/juice_cards_conversion.gd")
 	var runner: GDScript = load("res://eventsheet_addons/juice/moment_runner.gd")
 	for step: Dictionary in [{"verb": "pulse", "amount": 0.45, "effect": "vignette", "seconds": 0.35},
-			{"verb": "pulse", "amount": 12.0, "effect": "directional blur", "seconds": 0.25, "angle": 90.0, "longest": 24.0, "from": "here"}]:
+			{"verb": "pulse", "amount": 12.0, "effect": "directional blur", "seconds": 0.25, "angle": 90.0, "longest": 24.0, "from": "here"},
+			{"verb": "pulse", "amount": 0.6, "effect": "ghosting", "seconds": 3.0},
+			{"verb": "pulse", "amount": 0.6, "effect": "ghosting", "seconds": 3.0, "linger": 1.0, "echo_gap": 0.1},
+			{"verb": "pulse", "amount": 0.6, "effect": "double vision", "seconds": 3.0, "apart": 6.0}]:
 		rows.append(["a typed %s card writes the step it came from" % step["effect"], runner.call("step_of_card", conversion.call("card_for", step)), step])
 	return SUPPORT.pins(TEST_NAME, rows)
 
@@ -70,7 +78,7 @@ static func _recorder() -> Node:
 	var script: GDScript = GDScript.new()
 	var lines: PackedStringArray = PackedStringArray(["extends CanvasLayer", "var asked: Array = []"])
 	for named: String in ["pulse_blur(a, s, r = false)", "pulse_directional_blur(a, b, s, r = false)", "pulse_motion_blur(a, b, s, r = false)",
-			"pulse_radial_blur(a, b, s, r = false)", "pulse_invert(a, s, r = false)", "pulse_post_effect(a, b, s)"]:
+			"pulse_radial_blur(a, b, s, r = false)", "pulse_invert(a, s, r = false)", "pulse_post_effect(a, b, s)", "pulse_dizzy_effect(a, b, s, d, r = false)"]:
 		var name: String = named.get_slice("(", 0)
 		var params: PackedStringArray = named.get_slice("(", 1).trim_suffix(")").replace(" = false", "").split(", ")
 		lines.append("func %s:\n\tasked.append([\"%s\", %s])" % [named, name, ", ".join(params)])
@@ -98,7 +106,10 @@ static func _play_pins() -> bool:
 			[{"effect": "motion blur", "amount": 1.0, "longest": 40.0, "clock": "real"}, ["pulse_motion_blur", 0.5, 40.0, 0.6, true]],
 			[{"effect": "radial blur", "amount": 0.08}, ["pulse_radial_blur", 0.04, host, 0.3, false]],
 			[{"effect": "radial blur", "amount": 0.08, "from": "middle"}, ["pulse_radial_blur", 0.04, null, 0.3, false]],
-			[{"effect": "Invert", "amount": 1.0, "seconds": 0.08}, ["pulse_invert", 0.5, 0.08, false]]]:
+			[{"effect": "Invert", "amount": 1.0, "seconds": 0.08}, ["pulse_invert", 0.5, 0.08, false]],
+			[{"effect": "ghosting", "amount": 0.6, "linger": 0.8}, ["pulse_dizzy_effect", "ghosting", 0.3, 3.0, {"linger": 0.8, "echo_gap": 0.1}, false]],
+			[{"effect": "Double Vision", "amount": 0.6, "apart": 5.0, "seconds": 1.0, "clock": "real"},
+				["pulse_dizzy_effect", "double vision", 0.3, 1.0, {"apart": 5.0}, true]]]:
 		(screen.get("asked") as Array).clear()
 		var card: Dictionary = (row[0] as Dictionary).duplicate()
 		card["verb"] = "pulse"
@@ -111,7 +122,9 @@ static func _play_pins() -> bool:
 	var juice: Node = (load(JUICE) as GDScript).new() as Node
 	juice.set("host", host)
 	juice.call("_moment_screen_dial", screen, "directional blur", 12.0, 0.0)
-	rows.append(["a moment's step plays it with the usual angle", screen.get("asked"), [["pulse_directional_blur", 12.0, 30.0, 0.25, false]]])
+	juice.call("_moment_screen_dial", screen, "ghosting", 0.6, 0.0)
+	rows.append(["a moment's step plays it with the usual settings", screen.get("asked"),
+		[["pulse_directional_blur", 12.0, 30.0, 0.25, false], ["pulse_post_effect", "ghosting", 0.6, 3.0]]])
 	var passed: bool = SUPPORT.pins(TEST_NAME, rows)
 	juice.free()
 	screen.free()
