@@ -592,7 +592,7 @@ func play() -> void:
 
 ## Play one card, a card and everything under it, or the whole list ("one", "from_here", "all").
 func play_part(mode: String, index: int) -> void:
-	restore()
+	stop()
 	_mode = mode
 	_from = index
 	_begin_pass()
@@ -636,20 +636,29 @@ func stop() -> void:
 	if _timer != null:
 		_timer.stop()
 	_repeat_pending = false
-	restore()
+	_put_back()
 	_show_marks(PackedInt32Array())
 	if _timeline != null:
 		_timeline.queue_redraw()
 
 
 ## Jump to the end of the plan - the same door the running node's Skip To End is, in the one form an
-## editor can honestly offer: the last frame of the beat, drawn.
+## editor can honestly offer: the last frame of the beat, drawn. With nothing playing a pass is begun first, so what
+## that frame moves is written down and put back.
 func skip() -> void:
+	if _timer == null or _timer.is_stopped():
+		_begin_pass()
 	_time = maxf(duration_of(_run_list if not _run_list.is_empty() else steps_of(_source)), _world_until)
 	_tick()
 
 
+## Ends the pass and puts back what it moved. A pass left running would go on moving values nothing remembers.
 func restore() -> void:
+	stop()
+
+
+## Writes every value the pass wrote down back where it came from.
+func _put_back() -> void:
 	var target: Node = _host()
 	_restore_world()
 	if target != null:
@@ -759,7 +768,7 @@ func _restore_world() -> void:
 func _end_pass() -> void:
 	if _timer != null:
 		_timer.stop()
-	restore()
+	_put_back()
 	_show_marks(PackedInt32Array())
 	if _lines != null and _lines.visible:
 		_show_lines()
