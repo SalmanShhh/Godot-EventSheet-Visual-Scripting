@@ -352,12 +352,12 @@ static func _test_the_strip_is_keyboard_reachable() -> bool:
 	var checked: int = 0
 	for child: Node in editor._toolbar.get_children():
 		var control: Control = child as Control
-		if control == null or not control.visible or control is HBoxContainer:
+		if control == null or not control.visible or control is Container:
 			continue
 		checked += 1
 		if control.focus_mode != Control.FOCUS_ALL:
 			unreachable.append(str(control.name))
-	# The play slot is a plain box; what has to be reachable is the pair inside it.
+	# The play slot and the Moment segment are plain boxes; what has to be reachable is the pair inside it.
 	for inner: String in ["EventSheetPlayFace", "EventSheetPlayMenu"]:
 		var control: Control = editor._toolbar.find_child(inner, true, false) as Control
 		checked += 1

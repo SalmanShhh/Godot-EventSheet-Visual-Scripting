@@ -1612,7 +1612,7 @@ func _apply_find_face() -> void:
 			"width": _find_field.custom_minimum_size.x}
 	_find_field.placeholder_text = str(_find_built["placeholder"])
 	_find_field.right_icon = _find_built["icon"]
-	_find_field.custom_minimum_size.x = float(_find_built["width"])
+	_find_field.custom_minimum_size.x = find_field_width()
 	for box_name: String in ["normal", "focus", "read_only"]:
 		_find_field.remove_theme_stylebox_override(box_name)
 	if _find_mark != null:
@@ -1620,7 +1620,6 @@ func _apply_find_face() -> void:
 	if not _text_labels:
 		return
 	_find_field.placeholder_text = EventSheetL10n.translate("Find")
-	_find_field.custom_minimum_size.x = float(EventSheetPalette.scaled(FIND_FIELD_WIDTH))
 	# The magnifier leads the word, the way a search field reads: a mark inside the field's left
 	# edge, with the field's own boxes widened on that side so the typed text starts after it.
 	var icon: Texture2D = EventSheetACEIcons.editor_icon("Search")
@@ -1652,6 +1651,11 @@ func _apply_find_face() -> void:
 		var widened: StyleBox = base.duplicate() as StyleBox
 		widened.content_margin_left = maxf(base.get_margin(SIDE_LEFT), 0.0) + inset + mark_size
 		_find_field.add_theme_stylebox_override(box_name, widened)
+
+
+## How wide the Find field is drawn when there is room.
+func find_field_width() -> float:
+	return float(EventSheetPalette.scaled(FIND_FIELD_WIDTH)) if _text_labels else float(_find_built["width"])
 
 
 ## Where the open-sheet tabs sit: over the strip when the active theme stacks them that way

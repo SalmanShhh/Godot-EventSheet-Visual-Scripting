@@ -16,6 +16,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 - **Save**, **Undo**, **Redo** and the Add buttons of the event sheet toolbar kept the icons of the old theme when Godot was switched between a dark and a light theme. They now wear the new theme's icons at once. The lines under a Juice Player's **Debug view** change with it too.
 
+### Fixed: the end of the event sheet toolbar is never cut off
+
+- In a narrow editor window **Events**, **Code** and **Both** could be partly or wholly outside the sheet. The Quick add field now gives way first and then the toolbar wraps. The buttons of a selected Juice row, the status line and the head of the generated code wrap as well. With room for everything the toolbar looks as before.
+
 ### Fixed: a Hitstop after a Slowmo has ended no longer prints an error
 
 - The Juice behaviour, and the time steps of a Juice 3D moment, resumed the last slowmo after every freeze, also one that was already over, and Godot printed "Tween invalid". A freeze now resumes only a slowmo it paused itself.

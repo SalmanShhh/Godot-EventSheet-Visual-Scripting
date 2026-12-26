@@ -69,7 +69,7 @@ const STRENGTH_MAX: float = 2.0
 const STRENGTH_STEP: float = 0.05
 
 var _dock: Control = null
-var _segment: HBoxContainer = null
+var _segment: HFlowContainer = null
 var _title: Label = null
 var _strength: SpinBox = null
 var _strip: Control = null
@@ -136,9 +136,10 @@ static func previewable(subject: Dictionary) -> bool:
 ## Builds the segment and adds it to the strip. It starts hidden, and every button keeps its words
 ## whether or not the running editor theme lends it an icon.
 func build(toolbar: Node) -> Control:
-	_segment = HBoxContainer.new()
+	# It wraps when the dock is narrower than its buttons, like the toolbar it sits on.
+	_segment = HFlowContainer.new()
 	_segment.name = "EventSheetMomentSegment"
-	_segment.add_theme_constant_override("separation", 3)
+	_segment.add_theme_constant_override("h_separation", 3)
 	_title = Label.new()
 	_title.name = "EventSheetMomentSegmentTitle"
 	_segment.add_child(_title)

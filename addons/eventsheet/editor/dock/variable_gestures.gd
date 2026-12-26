@@ -221,7 +221,7 @@ func open_window(row_data: EventRowData, part: String = "", look_id: String = ""
 ## is showing.
 func fit_strip(width: float = 0.0) -> void:
 	var label: Label = _dock._row_help_label
-	var strip: HBoxContainer = label.get_parent() as HBoxContainer if label != null else null
+	var strip: HFlowContainer = label.get_parent() as HFlowContainer if label != null else null
 	if strip == null:
 		return
 	if _more_door == null:
@@ -280,7 +280,7 @@ func fit_strip(width: float = 0.0) -> void:
 
 ## The width the strip's sentence gets at `width`, the way the bar shares it out: what is left after
 ## every shown piece's own width and the gaps, split between the labels that stretch.
-static func sentence_room(strip: HBoxContainer, width: float) -> float:
+static func sentence_room(strip: HFlowContainer, width: float) -> float:
 	var taken: float = 0.0
 	var ratios: float = 0.0
 	var shown: int = 0
@@ -295,7 +295,7 @@ static func sentence_room(strip: HBoxContainer, width: float) -> float:
 			ratios += control.size_flags_stretch_ratio
 			if control.name == "EventSheetRowHelp":
 				share = control.size_flags_stretch_ratio
-	taken += strip.get_theme_constant("separation") * maxi(shown - 1, 0)
+	taken += strip.get_theme_constant("h_separation") * maxi(shown - 1, 0)
 	return maxf(width - taken, 0.0) * share / maxf(ratios, 1.0)
 
 

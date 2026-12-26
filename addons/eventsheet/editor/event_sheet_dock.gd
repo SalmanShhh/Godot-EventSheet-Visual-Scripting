@@ -8006,7 +8006,7 @@ func _say_finding_sentence(color: Color) -> void:
 	_row_help_label.visible = true
 	if _help_sentence_panel == null or _help_sentence_label == null:
 		return
-	var strip: HBoxContainer = _row_help_label.get_parent() as HBoxContainer
+	var strip: HFlowContainer = _row_help_label.get_parent() as HFlowContainer
 	_help_fitted_width = strip.size.x if strip != null else -1.0
 	if strip == null or strip.size.x <= 0.0:
 		return

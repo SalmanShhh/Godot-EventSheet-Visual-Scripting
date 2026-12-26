@@ -1,0 +1,114 @@
+# Godot EventSheets - the event sheet's toolbar is never cut in a narrow dock.
+#
+# The status line asked for about 390 px and held the whole workspace that wide, so in a narrower dock the right end of
+# the toolbar was outside. Pinned here: the workspace asks for no more than the dock it is in, the Quick add field gives
+# way before a line is added and never below half its width, and with room for everything nothing is changed.
+@tool
+extends RefCounted
+
+const SUPPORT := preload("res://tests/support.gd")
+const FIT_PATH := "res://addons/eventsheet/editor/dock/narrow_fit.gd"
+const TEST_NAME := "narrow_fit_test"
+## The narrowest main screen the default docks of Godot 4.8 leave in a 900 px window, and one narrower still.
+const NARROW: PackedFloat32Array = [296.0, 240.0]
+
+
+static func run() -> bool:
+	var ok: bool = _the_rule()
+	ok = _the_workspace() and ok
+	return ok
+
+
+static func _the_rule() -> bool:
+	var fit: GDScript = load(FIT_PATH)
+	# Two buttons, the field, two more: 100 + 100 + 240 + 20 + 80, with 4 between them.
+	var widths: PackedFloat32Array = PackedFloat32Array([100.0, 100.0, 240.0, 20.0, 80.0])
+	return SUPPORT.pins(TEST_NAME, [
+		["with room for all, the field keeps its width", fit.call("field_width", widths, 2, 4.0, 556.0), 240.0],
+		["a little short, it gives way and the line holds", fit.call("field_width", widths, 2, 4.0, 500.0), 184.0],
+		["at half its width it stops, and the line wraps at full width", fit.call("field_width", widths, 2, 4.0, 420.0), 240.0],
+		["narrower than what follows it, it gives way on its own line", fit.call("field_width", widths, 2, 4.0, 300.0), 192.0],
+		["it is never wider than the dock", fit.call("field_width", widths, 2, 4.0, 200.0), 200.0],
+		["lines are counted as the flow breaks them", [fit.call("lines_of", widths, 4.0, 556.0), fit.call("lines_of", widths, 4.0, 555.0)], [1, 2]],
+	])
+
+
+static func _the_workspace() -> bool:
+	EventSheetActiveTheme.publish(null)
+	var editor: EventSheetEditor = EventSheetEditor.new()
+	editor.setup(EventSheetResource.new())
+	editor.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	editor._problem_count_label.text = "No problems in this sheet"
+	editor._event_count_label.text = "1234 events"
+	var root: Control = editor.find_child("EventSheetWorkspaceRoot", true, false) as Control
+	var menu_bar: EventSheetMenuBar = editor._menu_bar
+	var full: float = editor._quick_add_edit.custom_minimum_size.x
+	var rows: Array = []
+	_fit(editor, 1600.0)
+	rows.append(["with room for everything nothing changes", editor._quick_add_edit.custom_minimum_size.x, full])
+	for width: float in NARROW:
+		for layout: String in ["at rest", "with every button", "as words"]:
+			menu_bar._full_toolbar = layout == "with every button"
+			menu_bar._text_labels = layout == "as words"
+			menu_bar._apply_toolbar_expansion()
+			_fit(editor, width)
+			rows.append(["%d px, %s: the workspace asks for no more than the dock" % [width, layout],
+				_asks(root) <= width, true])
+	menu_bar._text_labels = false
+	menu_bar._apply_toolbar_expansion()
+	# The generated code beside the sheet gives way as well, or its switch back to Events would be outside.
+	editor._ui_builder.ensure_code_panel()
+	editor._side_panel.visible = true
+	editor.size = Vector2(NARROW[0], 600.0)
+	if ResourceLoader.exists(FIT_PATH):
+		var button: Button = editor._side_panel.get_child(0).get_child(1) as Button
+		load(FIT_PATH).call("fit_code_panel", editor, button)
+	rows.append(["the generated code holds no narrow dock open", _asks(root) <= NARROW[0], true])
+	editor._side_panel.visible = false
+	# A row with a warning puts its sentence and up to three buttons in the lines below the canvas.
+	for door: Button in [editor._row_help_button, editor._row_help_button_second, editor._row_help_button_third]:
+		door.text = "Pause Mode..."
+		door.visible = true
+	editor._help_sentence_panel.visible = true
+	editor._pack_notice_button.text = "Attach a sheet"
+	editor._pack_notice.visible = true
+	rows.append(["nor do a warning, its buttons and a notice", _asks(root) <= NARROW[0], true])
+	# A selected Juice Player row adds its buttons, which take one line when there is room and wrap when there is not.
+	var player_row: ACEAction = ACEAction.new()
+	player_row.provider_id = EventSheetMomentSegment.PLAYER_PROVIDER
+	player_row.ace_id = "play"
+	editor._moment_segment.follow(player_row)
+	_fit(editor, 1600.0)
+	var segment: Control = editor._toolbar.find_child("EventSheetMomentSegment", true, false) as Control
+	var one_line: float = _asks(segment)
+	_fit(editor, NARROW[0])
+	rows.append(["the Juice buttons are one line with room", one_line > 300.0, true])
+	rows.append(["and hold no narrow dock open", _asks(root) <= NARROW[0], true])
+	editor._moment_segment.follow(null)
+	_fit(editor, 1600.0)
+	rows.append(["and wide again everything is back", editor._quick_add_edit.custom_minimum_size.x, full])
+	editor.free()
+	return SUPPORT.pins(TEST_NAME, rows)
+
+
+static func _fit(editor: EventSheetEditor, width: float) -> void:
+	editor.size = Vector2(width, 600.0)
+	# Absent before the fit existed: the pins then say what the workspace asked for.
+	if ResourceLoader.exists(FIT_PATH):
+		load(FIT_PATH).call("fit_toolbar", editor)
+
+
+## The width a control asks for, worked out from its children now: outside the tree Godot keeps the first answer.
+static func _asks(control: Control) -> float:
+	var asked: float = 0.0
+	if control is ScrollContainer:
+		asked = 0.0
+	elif control is Container:
+		var side_by_side: bool = control is HBoxContainer or control is HSplitContainer
+		for child: Node in control.get_children():
+			if child is Control and (child as Control).visible:
+				var own: float = _asks(child as Control)
+				asked = asked + own + (control.get_theme_constant("separation") if asked > 0.0 else 0) if side_by_side else maxf(asked, own)
+	else:
+		asked = control.get_minimum_size().x
+	return maxf(asked, control.custom_minimum_size.x)

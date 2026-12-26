@@ -15,6 +15,7 @@ extends RefCounted
 ## classes here would compile it, and everything it names, into the first open of a sheet.
 const RAW_CODE_EDIT_PATH := "res://addons/eventsheet/editor/raw_code_edit.gd"
 const OBJECT_LOOKUP_PATH := "res://addons/eventsheet/editor/dock/object_lookup.gd"
+const NARROW_FIT_PATH := "res://addons/eventsheet/editor/dock/narrow_fit.gd"
 ## The runtime error strip's button, spelled out here so building the strip does not compile the
 ## error wording it only needs once an error arrives; a test holds it equal to that file's label.
 const GODOT_WORDS_LABEL := "Godot's words"
@@ -387,13 +388,13 @@ func build_ui() -> void:
 	pack_notice.name = "EventSheetPackNotice"
 	pack_notice.add_theme_stylebox_override("panel", EventSheetPopupUI.inset_panel_stylebox())
 	pack_notice.visible = false
-	var pack_notice_row: HBoxContainer = HBoxContainer.new()
-	pack_notice_row.add_theme_constant_override("separation", 12)
+	var pack_notice_row: HFlowContainer = HFlowContainer.new()
+	pack_notice_row.add_theme_constant_override("h_separation", 12)
 	pack_notice.add_child(pack_notice_row)
 	_dock._pack_notice_label = Label.new()
 	_dock._pack_notice_label.name = "EventSheetPackNoticeText"
 	_dock._pack_notice_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_dock._pack_notice_label.custom_minimum_size = Vector2(240.0, 0.0)
+	_dock._pack_notice_label.custom_minimum_size = Vector2(160.0, 0.0)
 	_dock._pack_notice_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pack_notice_row.add_child(_dock._pack_notice_label)
 	_dock._pack_notice_button = Button.new()
@@ -412,13 +413,13 @@ func build_ui() -> void:
 	_dock._help_sentence_label = Label.new()
 	_dock._help_sentence_label.name = "EventSheetHelpSentenceText"
 	_dock._help_sentence_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_dock._help_sentence_label.custom_minimum_size = Vector2(240.0, 0.0)
+	_dock._help_sentence_label.custom_minimum_size = Vector2(160.0, 0.0)
 	help_sentence.add_child(_dock._help_sentence_label)
 	_dock._help_sentence_panel = help_sentence
 	root.add_child(help_sentence)
-	var status_strip: HBoxContainer = HBoxContainer.new()
+	var status_strip: HFlowContainer = HFlowContainer.new()
 	status_strip.name = "EventSheetStatusStrip"
-	status_strip.add_theme_constant_override("separation", 12)
+	status_strip.add_theme_constant_override("h_separation", 12)
 	_dock._status_label = Label.new()
 	_dock._status_label.name = "EventSheetStatus"
 	_dock._status_label.text = "Ready"
@@ -495,6 +496,7 @@ func build_ui() -> void:
 	_dock._update_sheet_counts_status()
 	status_strip.resized.connect(_dock._on_status_strip_resized)
 	root.add_child(status_strip)
+	load(NARROW_FIT_PATH).call("follow", _dock)
 
 	_dock._exposed_node.name = "EventSheetExposedParams"
 	_dock.add_child(_dock._exposed_node)
@@ -531,12 +533,11 @@ func ensure_code_panel() -> void:
 	_dock._split.add_child(_dock._scroll)
 	_dock._side_panel = VBoxContainer.new()
 	_dock._side_panel.name = "GeneratedGDScriptPanel"
-	_dock._side_panel.custom_minimum_size = Vector2(360.0, 0.0)
 	_dock._side_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_dock._side_panel.visible = false
 	# (The Functions overview used to live here; it is now its own dockable left-rail panel -
 	# see functions_panel.gd - so it no longer requires the code view to be open.)
-	var header: HBoxContainer = HBoxContainer.new()
+	var header: HFlowContainer = HFlowContainer.new()
 	var title: Label = Label.new()
 	title.text = "Generated GDScript"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -581,6 +582,7 @@ func ensure_code_panel() -> void:
 	_dock._side_panel.add_child(_dock._code_edit)
 	_dock._split.add_child(_dock._side_panel)
 	_dock._split.split_offset = int(_dock.size.x * 0.6) if _dock.size.x > 0.0 else 600
+	load(NARROW_FIT_PATH).call("follow_code_panel", _dock, open_in_godot_button)
 
 
 # Initializes the picker/params/variable dialogs and wires their signals + providers.
