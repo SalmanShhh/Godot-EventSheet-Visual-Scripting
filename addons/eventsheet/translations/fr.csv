@@ -12592,9 +12592,8 @@ Moment File,Fichier de moment
 Shows every button of the toolbar.,Affiche tous les boutons de la barre d'outils.
 Press the Both button above the sheet and find the line your action just added.,Appuyez sur le bouton Les deux au-dessus de la feuille et trouvez la ligne que votre action vient d'ajouter.
 Plays the list here in the editor.,"Joue la liste ici, dans l'éditeur."
-Ends the preview and puts back what it moved.,Termine l'aperçu et remet en place ce qu'il a déplacé.
+Stops the preview and puts everything back as it was.,Arrête l'aperçu et remet tout comme avant.
 Jumps to the last moment of the list.,Va au dernier instant de la liste.
-Puts everything back as it was before the preview.,Remet tout comme avant l'aperçu.
 Plays it again and again while you tune; the game's own loop is the Loop tick on the node.,Le joue encore et encore pendant vos réglages ; la boucle du jeu est la case Loop du nœud.
 Debug view,Vue de débogage
 "Shows when each card plays, and what the editor does with it.",Montre quand chaque carte est jouée et ce que l'éditeur en fait.

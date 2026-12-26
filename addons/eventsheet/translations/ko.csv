@@ -12592,9 +12592,8 @@ Moment File,모멘트 파일
 Shows every button of the toolbar.,도구 모음의 모든 버튼을 보여 줍니다.
 Press the Both button above the sheet and find the line your action just added.,"시트 위의 둘 다 버튼을 누르고, 방금 액션이 추가한 줄을 찾아보세요."
 Plays the list here in the editor.,목록을 여기 에디터에서 재생합니다.
-Ends the preview and puts back what it moved.,미리보기를 끝내고 움직인 것을 되돌립니다.
+Stops the preview and puts everything back as it was.,미리보기를 멈추고 모든 것을 원래대로 되돌립니다.
 Jumps to the last moment of the list.,목록의 마지막 순간으로 건너뜁니다.
-Puts everything back as it was before the preview.,모든 것을 미리보기 전 상태로 되돌립니다.
 Plays it again and again while you tune; the game's own loop is the Loop tick on the node.,조정하는 동안 계속 반복해서 재생합니다. 게임 자체의 반복은 노드의 Loop 체크입니다.
 Debug view,디버그 보기
 "Shows when each card plays, and what the editor does with it.","각 카드가 언제 재생되는지, 에디터가 그것으로 무엇을 하는지 보여 줍니다."

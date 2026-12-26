@@ -12592,9 +12592,8 @@ Moment File,时刻文件
 Shows every button of the toolbar.,显示工具栏的所有按钮。
 Press the Both button above the sheet and find the line your action just added.,按事件表上方的“两者”按钮，找到你的动作刚添加的那一行。
 Plays the list here in the editor.,在编辑器中播放此列表。
-Ends the preview and puts back what it moved.,结束预览，并把它移动过的内容放回原处。
+Stops the preview and puts everything back as it was.,停止预览，并将一切恢复原状。
 Jumps to the last moment of the list.,跳到列表的最后一刻。
-Puts everything back as it was before the preview.,将一切恢复到预览之前的样子。
 Plays it again and again while you tune; the game's own loop is the Loop tick on the node.,在你调整时反复播放；游戏自身的循环是节点上的 Loop 勾选项。
 Debug view,调试视图
 "Shows when each card plays, and what the editor does with it.",显示每张卡片何时播放，以及编辑器如何处理它。

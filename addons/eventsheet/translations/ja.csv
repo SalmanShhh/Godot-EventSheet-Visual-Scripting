@@ -12592,9 +12592,8 @@ Moment File,モーメントファイル
 Shows every button of the toolbar.,ツールバーのすべてのボタンを表示します。
 Press the Both button above the sheet and find the line your action just added.,シートの上にある「両方」ボタンを押し、アクションが追加した行を探しましょう。
 Plays the list here in the editor.,このリストをエディター上で再生します。
-Ends the preview and puts back what it moved.,プレビューを終了し、動かしたものを元に戻します。
+Stops the preview and puts everything back as it was.,プレビューを停止し、すべてを元の状態に戻します。
 Jumps to the last moment of the list.,リストの最後の瞬間へ移動します。
-Puts everything back as it was before the preview.,すべてをプレビュー前の状態に戻します。
 Plays it again and again while you tune; the game's own loop is the Loop tick on the node.,調整している間くり返し再生します。ゲーム側のループはノードの Loop のチェックです。
 Debug view,デバッグ表示
 "Shows when each card plays, and what the editor does with it.",各カードがいつ再生され、エディターがそれをどう扱うかを表示します。

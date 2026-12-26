@@ -12592,9 +12592,8 @@ Moment File,Файл момента
 Shows every button of the toolbar.,Показывает все кнопки панели инструментов.
 Press the Both button above the sheet and find the line your action just added.,"Нажмите кнопку «Оба» над листом и найдите строку, которую только что добавило ваше действие."
 Plays the list here in the editor.,"Проигрывает список здесь, в редакторе."
-Ends the preview and puts back what it moved.,"Завершает предпросмотр и возвращает на место то, что он сдвинул."
+Stops the preview and puts everything back as it was.,"Останавливает предпросмотр и возвращает всё как было."
 Jumps to the last moment of the list.,Переходит к последнему моменту списка.
-Puts everything back as it was before the preview.,Возвращает всё как было до предпросмотра.
 Plays it again and again while you tune; the game's own loop is the Loop tick on the node.,"Проигрывает снова и снова, пока вы настраиваете; повтор в самой игре - это флажок Loop на узле."
 Debug view,Отладочный вид
 "Shows when each card plays, and what the editor does with it.","Показывает, когда играет каждая карточка и что с ней делает редактор."
