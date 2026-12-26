@@ -1127,6 +1127,9 @@ const SCREEN_DIAL_STARTS: Dictionary = {
 	"blur": 0.3, "directional blur": 0.25, "motion blur": 0.6, "radial blur": 0.3, "invert": 0.08,
 }
 
+## The last pulse this player started of each of those words, [layer, number], so Stop, Restore and leaving the scene can end it.
+var _screen_pulses: Dictionary = {}
+
 # @ace_hidden
 ## Flashes one screen effect of the Screen FX layer and lets it go: `effect` is "blur", "directional blur", "motion blur",
 ## "radial blur", "invert", or an effect of the stack such as "vignette". `amount` is in the effect's own units: 0 to 6 for
@@ -1154,6 +1157,8 @@ func post_effect_for(effect: String = "blur", amount: float = 2.0, seconds: floa
 			screen.call("pulse_invert", amount, seconds, real_time)
 		_:
 			screen.call("pulse_post_effect", word, amount, seconds)
+	if SCREEN_DIAL_STARTS.has(word) and screen.has_method("pulse_number"):
+		_screen_pulses[word] = [screen, screen.call("pulse_number", word)]
 # --- The Grayscale and Position Shake cards ---
 
 ## The group the Screen FX layer joins, so this pack finds it without naming it.
@@ -3450,6 +3455,7 @@ func _tell_juice_began(list: Array) -> void:
 func _tell_juice_ended(put_back: bool) -> void:
 	_end_chroma_shake()
 	_end_grayscale()
+	_end_screen_pulses()
 	var juice: Node = _juice_quiet()
 	if juice != null and juice.has_method("juice_player_ended"):
 		juice.call("juice_player_ended", _key(), put_back)
@@ -4680,6 +4686,15 @@ func _spring(card: Dictionary, at: float) -> void:
 func _animation_parameter(card: Dictionary, seconds: float) -> void:
 	tween_animation_parameter(_target(card, "node", false) as AnimationTree, str(card.get("parameter", "")), card.get("to"), seconds,
 			bool(card.get("back", true)), float(card.get("back_seconds", 0.2)))
+
+## Ends the screen effects this player's cards are playing. One that another player has started since is left alone.
+func _end_screen_pulses() -> void:
+	var started: Dictionary = _screen_pulses
+	_screen_pulses = {}
+	for word: String in started:
+		var screen: Variant = started[word][0]
+		if is_instance_valid(screen):
+			screen.call("end_pulse", word, started[word][1])
 
 ## A Pulse card of one of those words. The card's strength scales its amount only.
 func _pulse_screen(card: Dictionary, at: float, seconds: float) -> void:

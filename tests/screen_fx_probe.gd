@@ -1,0 +1,265 @@
+# Godot EventSheets - the pulsed screen effects on a running scene tree, which the suite does not have.
+#
+# screen_fx_dials_test starts this file in a process of its own: an effect started from every stage of a frame, a
+# camera moved by physics on a faster screen, both ways the project can stretch its window, a scene changed in the
+# middle of an effect, a Juice Player stopped in the middle of one, and the Inspector's preview of a list ended by each
+# of its buttons. It is started with --fixed-fps 144, so a slow machine sees the same frames in the same order.
+extends SceneTree
+
+const RESULT_PREFIX: String = "screen_fx_probe"
+const LAYER: String = "res://eventsheet_addons/screen_fx/screen_fx.tscn"
+const PLAYER: String = "res://eventsheet_addons/juice/juice_player.gd"
+const STRIP: String = "res://addons/eventsheet/editor/inspector/feedback_player_strip.gd"
+const WORDS: PackedStringArray = ["blur", "directional blur", "motion blur", "radial blur", "invert"]
+
+var _checks: int = 0
+var _fails: int = 0
+
+
+func _initialize() -> void:
+	_run()
+
+
+func _run() -> void:
+	await process_frame
+	root.size = Vector2i(1280, 720)
+	for stage: String in ["process", "physics", "tween"]:
+		await _started_from(stage)
+	await _camera_moved_by_physics()
+	await _stretched()
+	await _scene_changed()
+	await _layer_that_stays()
+	await _player_stopped()
+	await _preview_ended()
+	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
+	quit(0)
+
+
+## A scene of a camera, a node and a layer, saved so that it can be loaded again.
+func _open_scene() -> Node:
+	var scene: Node2D = Node2D.new()
+	var parts: Array[Node] = [Camera2D.new(), Node2D.new(), (load(LAYER) as PackedScene).instantiate()]
+	for named: int in range(3):
+		parts[named].name = ["Camera", "Target", "Fx"][named]
+		scene.add_child(parts[named])
+		parts[named].owner = scene
+	var packed: PackedScene = PackedScene.new()
+	packed.pack(scene)
+	scene.free()
+	change_scene_to_packed(packed)
+	await _frames(3)
+	return current_scene
+
+
+func _frames(count: int) -> void:
+	for frame: int in range(count):
+		await process_frame
+
+
+## The numbers of the dials that are not at rest.
+func _turned(layer: Node) -> String:
+	var turned: PackedStringArray = PackedStringArray()
+	for dial: String in layer.AT_REST:
+		if absf(float(layer._screen.get_shader_parameter(dial)) - float(layer.AT_REST[dial])) > 0.0001:
+			turned.append(dial)
+	return ",".join(turned)
+
+
+func _started_from(stage: String) -> void:
+	var scene: Node = await _open_scene()
+	var layer: Node = scene.get_node("Fx")
+	var start: Callable = func() -> void:
+		layer.pulse_motion_blur(1.0, 300.0, 0.4)
+		layer.pulse_radial_blur(0.2, scene.get_node("Target"), 0.4)
+	match stage:
+		"process":
+			await process_frame
+			start.call()
+		"physics":
+			await physics_frame
+			start.call()
+		"tween":
+			scene.create_tween().tween_callback(start)
+			await _frames(2)
+	var centre: Vector2 = layer._screen.get_shader_parameter("zoom_centre")
+	for frame: int in range(12):
+		await process_frame
+		(scene.get_node("Camera") as Node2D).position.x += 10.0
+		(scene.get_node("Target") as Node2D).position.x += 30.0
+	await process_frame
+	var moved: Vector2 = layer._screen.get_shader_parameter("motion_move")
+	_check("motion blur started from %s smears the camera's move" % stage, snappedf(moved.x, 0.1), -10.0)
+	_check("radial blur started from %s follows its node" % stage,
+		(layer._screen.get_shader_parameter("zoom_centre") as Vector2).x > centre.x + 0.05, true)
+	await _frames(70)
+	_check("and nothing runs once it is over", [_turned(layer), layer._rect.visible, layer.is_processing()], ["", false, false])
+
+
+func _camera_moved_by_physics() -> void:
+	var scene: Node = await _open_scene()
+	var layer: Node = scene.get_node("Fx")
+	var camera: Camera2D = scene.get_node("Camera")
+	camera.zoom = Vector2(1.5, 1.5)
+	camera.ignore_rotation = false
+	camera.rotation = 0.4
+	camera.position = Vector2(8000.0, 3000.0)
+	var step: Callable = func() -> void: camera.position.x += 10.0
+	physics_frame.connect(step)
+	await _frames(5)
+	layer.pulse_motion_blur(1.0, 300.0, 1.0)
+	await _frames(8)
+	var sharp: int = 0
+	for frame: int in range(60):
+		await process_frame
+		if (layer._screen.get_shader_parameter("motion_move") as Vector2).length() < 1.0:
+			sharp += 1
+	physics_frame.disconnect(step)
+	_check("frames with no smear on a screen faster than physics", sharp, 0)
+	await _frames(20)
+	_check("a camera that has stopped smears nothing", (layer._screen.get_shader_parameter("motion_move") as Vector2).length() < 0.05, true)
+
+
+func _stretched() -> void:
+	for row: Array in [[Window.CONTENT_SCALE_MODE_DISABLED, 20.0], [Window.CONTENT_SCALE_MODE_CANVAS_ITEMS, 40.0], [Window.CONTENT_SCALE_MODE_VIEWPORT, 20.0]]:
+		root.content_scale_mode = row[0]
+		root.content_scale_size = Vector2i(640, 360) if row[0] != Window.CONTENT_SCALE_MODE_DISABLED else Vector2i.ZERO
+		var scene: Node = await _open_scene()
+		var layer: Node = scene.get_node("Fx")
+		layer.pulse_motion_blur(1.0, 300.0, 1.0)
+		for frame: int in range(6):
+			await process_frame
+			(scene.get_node("Camera") as Node2D).position.x += 20.0
+		await process_frame
+		_check("a move of 20 in stretch mode %d, in the pixels of the picture" % row[0],
+			snappedf((layer._screen.get_shader_parameter("motion_move") as Vector2).length(), 0.1), row[1])
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	root.content_scale_size = Vector2i.ZERO
+
+
+func _scene_changed() -> void:
+	var scene: Node = await _open_scene()
+	var layer: Node = scene.get_node("Fx")
+	layer.blur(3.0, 0.0)
+	layer.fade_to(Color.BLACK, 0.0)
+	for named: String in ["pulse_blur", "pulse_invert"]:
+		layer.call(named, 1.0, 1.0)
+	layer.pulse_motion_blur(1.0, 24.0, 1.0)
+	await _frames(12)
+	_check("the scene leaves in the middle of them", _turned(layer), "blur,fade_amount,blur_pulse,motion_amount,invert")
+	change_scene_to_packed(_packed_again(scene))
+	await _frames(3)
+	var next: Node = current_scene.get_node("Fx")
+	_check("the next scene is another layer on the same material", [next != layer, _turned(next), next._rect.visible], [true, "", false])
+	next.pulse_radial_blur(0.1, null, 0.1)
+	await _frames(4)
+	_check("which plays only what it is asked", _turned(next), "zoom_streak")
+	await _frames(30)
+	_check("and hides again", [_turned(next), next._rect.visible], ["", false])
+
+
+## The same scene as a new file would load it: its layer comes from the pack's scene, with that scene's one material.
+func _packed_again(scene: Node) -> PackedScene:
+	var packed: PackedScene = PackedScene.new()
+	packed.pack(scene)
+	return packed
+
+
+## A layer outside the scene, holding a fade over the change of scene, keeps it when the next scene has a layer of its own.
+func _layer_that_stays() -> void:
+	await _open_scene()
+	var kept: Node = (load(LAYER) as PackedScene).instantiate()
+	root.add_child(kept)
+	kept.fade_to(Color.BLACK, 0.0)
+	await _open_scene()
+	_check("a fade held outside the scene stays held", [_turned(kept), kept._rect.visible], ["fade_amount", true])
+	kept.clear_screen_effects()
+	kept.free()
+
+
+func _a_player(scene: Node) -> Node:
+	var player: Node = (load(PLAYER) as GDScript).new()
+	scene.get_node("Target").add_child(player)
+	var cards: Array[Dictionary] = []
+	for word: String in WORDS:
+		cards.append({"verb": "pulse", "effect": word, "amount": 0.5, "seconds": 3.0})
+	player.set("steps", cards)
+	return player
+
+
+func _player_stopped() -> void:
+	var scene: Node = await _open_scene()
+	var layer: Node = scene.get_node("Fx")
+	const ALL: String = "blur_pulse,streak,motion_amount,zoom_streak,invert"
+	for ending: String in ["stop", "restore", "revert", "free"]:
+		var player: Node = _a_player(scene)
+		player.play(1.0)
+		await _frames(12)
+		_check("all five play before %s" % ending, _turned(layer), ALL)
+		player.call(ending)
+		_check("and rest at once after it", [_turned(layer), layer._rect.visible], ["", false])
+		if is_instance_valid(player):
+			player.free()
+	Engine.set_meta(&"no_flashing", true)
+	var gentle: Node = _a_player(scene)
+	gentle.play(1.0)
+	await _frames(12)
+	gentle.stop()
+	_check("the slow dim ends too", _turned(layer), "")
+	Engine.remove_meta(&"no_flashing")
+	var other: Node = _a_player(scene)
+	gentle.play(1.0)
+	await _frames(6)
+	other.play(1.0)
+	await _frames(6)
+	gentle.stop()
+	_check("another player's effects play on", _turned(layer), ALL)
+	layer.blur(2.0, 0.0)
+	other.stop()
+	_check("a held Blur is not the player's to end", _turned(layer), "blur")
+
+
+## The buttons under a player's list. Whichever ends a preview, nothing moves afterwards and every value is as it was.
+func _preview_ended() -> void:
+	var scene: Node = await _open_scene()
+	var target: Node2D = scene.get_node("Target")
+	target.rotation = 0.25
+	var blend: AnimationNodeBlendTree = AnimationNodeBlendTree.new()
+	blend.add_node("Speed", AnimationNodeTimeScale.new())
+	var tree: AnimationTree = AnimationTree.new()
+	tree.name = "Tree"
+	tree.tree_root = blend
+	target.add_child(tree)
+	const PARAMETER: String = "parameters/Speed/scale"
+	tree.set(PARAMETER, 1.0)
+	var player: Node = (load(PLAYER) as GDScript).new()
+	target.add_child(player)
+	var cards: Array[Dictionary] = [
+		{"verb": "tween_property", "effect": "rotation", "amount": 2.0, "seconds": 1.0},
+		{"verb": "animation_parameter", "node": NodePath("../Tree"), "parameter": PARAMETER, "to": 3.0, "seconds": 0.2, "back": false}]
+	player.set("steps", cards)
+	var strip: Control = (load(STRIP) as GDScript).new(player)
+	root.add_child(strip)
+	# It looks for the edited scene each frame, and there is no editor here to ask.
+	strip.set_process(false)
+	var values: Callable = func() -> Array: return [target.rotation, tree.get(PARAMETER)]
+	var rest: Array = values.call()
+	for ways: Array in [["restore"], ["stop"], ["play", "restore"], ["restore", "play", "stop"], ["restore", "skip"], ["skip"]]:
+		strip.play()
+		await _frames(50)
+		var moved: Array = values.call()
+		_check("the preview moves both values before %s" % ", ".join(ways), moved[0] != rest[0] and moved[1] != rest[1], true)
+		for way: String in ways:
+			strip.call(way)
+		await _frames(50)
+		_check("and all is as it was after it", values.call(), rest)
+	strip.play()
+	await _frames(200)
+	_check("and after a pass played to its end", values.call(), rest)
+	strip.free()
+
+
+func _check(label: String, actual: Variant, expected: Variant) -> void:
+	_checks += 1
+	if actual != expected:
+		_fails += 1
+		print("%s failed: %s - expected %s, got %s" % [RESULT_PREFIX, label, expected, actual])

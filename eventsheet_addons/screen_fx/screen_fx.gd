@@ -28,6 +28,12 @@ var _screen: ShaderMaterial = null
 ## Dial changes running now, by dial name; a new call replaces the old.
 var _walks: Dictionary = {}
 
+## Pulses started so far, which numbers each one.
+var _pulses_started: int = 0
+
+## Number of the last pulse on each dial, by dial name, so a pulse can be ended by whoever started it.
+var _pulse_numbers: Dictionary = {}
+
 ## Node the radial blur keeps its centre on while it plays, or null for the middle of the screen.
 var _zoom_follow: Node = null
 
@@ -45,6 +51,9 @@ var _motion_last: Vector2 = Vector2.ZERO
 
 ## Seconds the camera has been still.
 var _motion_still: float = 0.0
+## Dials each pulse turns, by the word a Pulse card uses for it.
+const PULSE_DIALS: Dictionary = {"blur": ["blur_pulse"], "directional blur": ["streak"], "motion blur": ["motion_amount"],
+	"radial blur": ["zoom_streak"], "invert": ["invert", "dim"]}
 ## Walks one dial to a value over a number of seconds, hands the tween back, and re-checks the
 ## rectangle when it lands. No time at all is a straight set rather than a tween nobody sees.
 func _walk_dial(dial: String, to_value: float, seconds: float) -> Tween:
@@ -202,6 +211,7 @@ func _ready() -> void:
 		return
 	_screen = _rect.material as ShaderMaterial
 	_seed_dials()
+	_rest_dials()
 	# The camera and a followed node are read after they have moved, and only while something needs them.
 	process_priority = 1000
 	set_process(false)
@@ -320,8 +330,9 @@ func pulse_directional_blur(amount: float = 12.0, angle: float = 30.0, seconds: 
 func pulse_motion_blur(amount: float = 1.0, longest: float = 24.0, seconds: float = 0.6, real_time: bool = false) -> void:
 	if _screen == null:
 		return
-	if _dial_now("motion_amount") <= 0.0:
+	if not _is_playing("motion_amount"):
 		_motion_camera = null
+		_motion_last = Vector2.ZERO
 		_screen.set_shader_parameter("motion_move", Vector2.ZERO)
 	_screen.set_shader_parameter("motion_longest", maxf(longest, 0.0) * _strength())
 	_pulse_dial("motion_amount", maxf(amount, 0.0) * _strength(), seconds, real_time)
@@ -385,6 +396,42 @@ func screen_effect_is_running() -> bool:
 			return true
 	return false
 
+# @ace_hidden
+## The number of the last pulse of one effect, 0 when there was none. A Juice Player keeps it, so that its Stop ends
+## its own pulse and never a later one of somebody else's.
+func pulse_number(effect: String) -> int:
+	var latest: int = 0
+	for dial: String in PULSE_DIALS.get(effect, []):
+		latest = maxi(latest, int(_pulse_numbers.get(dial, 0)))
+	return latest
+
+# @ace_hidden
+## Ends the pulse with that number at once. Nothing happens when a later pulse of the effect has taken its place.
+func end_pulse(effect: String, number: int) -> void:
+	if number <= 0 or pulse_number(effect) != number:
+		return
+	for dial: String in PULSE_DIALS.get(effect, []):
+		_set_dial(dial, 0.0)
+
+## The scene's material outlives the scene, so a layer that leaves in the middle of a pulse ends it: the next one
+## would otherwise start with the screen still blurred or inverted.
+func _exit_tree() -> void:
+	for effect: String in PULSE_DIALS:
+		for dial: String in PULSE_DIALS[effect]:
+			if _walk_runs(dial):
+				_set_dial(dial, 0.0)
+
+## Puts every dial to rest when the layer starts, since the scene's material may still hold what the layer before it
+## was playing. A layer already in the tree that draws with the same material is left to play on.
+func _rest_dials() -> void:
+	if is_inside_tree():
+		for other: Node in get_tree().get_nodes_in_group(POST_STACK_GROUP):
+			if other != self and other.get("_screen") == _screen:
+				return
+	for dial: String in AT_REST:
+		_screen.set_shader_parameter(dial, AT_REST[dial])
+	_screen.set_shader_parameter("motion_move", Vector2.ZERO)
+
 ## The player's effect-strength dial, 0 to 1 (the Engine meta effect_strength), which scales the pulsed effects.
 func _strength() -> float:
 	return clampf(float(Engine.get_meta(&"effect_strength", 1.0)), 0.0, 1.0)
@@ -394,12 +441,23 @@ func _dial_now(dial: String) -> float:
 	var held: Variant = null if _screen == null else _screen.get_shader_parameter(dial)
 	return 0.0 if held == null else float(held)
 
+## Whether a dial is on its way somewhere.
+func _walk_runs(dial: String) -> bool:
+	var walk: Tween = _walks.get(dial, null)
+	return walk != null and walk.is_valid()
+
+## Whether an effect is playing. A pulse that has only just started still has its dial at 0, so the walk is asked too.
+func _is_playing(dial: String) -> bool:
+	return _walk_runs(dial) or _dial_now(dial) > 0.0
+
 ## Takes one dial up to a peak and back to rest inside `seconds`. Left alone the way in is short and the way out long;
 ## give both (0 and 0 jumps there, holds and drops). No time at all, or no tree to run in, sets the peak and leaves it.
 func _pulse_dial(dial: String, peak: float, seconds: float, real_time: bool, way_in: float = -1.0, way_out: float = -1.0) -> void:
 	if _screen == null:
 		return
 	_stop_walk(dial)
+	_pulses_started += 1
+	_pulse_numbers[dial] = _pulses_started
 	if peak <= 0.0 or seconds <= 0.0 or not is_inside_tree():
 		_screen.set_shader_parameter(dial, maxf(peak, 0.0))
 		_settle()
@@ -464,16 +522,20 @@ func _camera_move() -> Vector2:
 			moved = seen * _motion_from_2d - middle
 		_motion_camera = view
 		_motion_from_2d = seen.affine_inverse() * middle
+	# The smear is measured in the pixels the shader reads. A viewport stretched as a whole is read before it is
+	# stretched, so only the stretch the viewport itself draws at counts.
+	if view.has_method("get_stretch_transform"):
+		return moved * (view.call("get_stretch_transform") as Transform2D).get_scale()
 	return moved * view.get_final_transform().get_scale()
 
 ## Runs only while a motion blur or a followed radial blur is playing, and switches itself off after.
 func _process(delta: float) -> void:
-	var moving: bool = _dial_now("motion_amount") > 0.0
+	var moving: bool = _is_playing("motion_amount")
 	if moving:
 		var moved: Vector2 = _camera_move()
 		# A camera moved by physics stands still on the frames between two steps; the last move is kept
-		# over those, so the smear does not flicker on a fast screen.
-		if moved.is_zero_approx():
+		# over those, so the smear does not flicker on a fast screen. Rounding leaves a trace of a pixel there.
+		if moved.length() < 0.05:
 			_motion_still += delta
 			if _motion_still < 1.0 / float(Engine.physics_ticks_per_second):
 				moved = _motion_last
@@ -481,7 +543,7 @@ func _process(delta: float) -> void:
 			_motion_still = 0.0
 			_motion_last = moved
 		_screen.set_shader_parameter("motion_move", moved)
-	var following: bool = _zoom_follow != null and is_instance_valid(_zoom_follow) and _dial_now("zoom_streak") > 0.0
+	var following: bool = _zoom_follow != null and is_instance_valid(_zoom_follow) and _is_playing("zoom_streak")
 	if following:
 		_screen.set_shader_parameter("zoom_centre", _place_of(_zoom_follow))
 	if not moving and not following:

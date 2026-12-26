@@ -8,12 +8,20 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ### Added: the Pulse card plays the five new screen effects
 
-- **Blur**, **Directional Blur**, **Motion Blur**, **Radial Blur** and **Invert** are effects of the Pulse card. It shows only the settings the picked effect takes, puts its starting numbers on the card, and the Add box finds the card by each name. Its Clock on real time counts real seconds. From code: `post_effect_for`.
+- **Blur**, **Directional Blur**, **Motion Blur**, **Radial Blur** and **Invert** are effects of the Pulse card. It shows only the settings the picked effect takes, puts its starting numbers on the card, and the Add box finds the card by each name, and by the name of every other effect it plays. Stop Juice, Restore Initial Values, Revert and a player leaving the scene end them at once, and never one another player has started since. Its Clock on real time counts real seconds. From code: `post_effect_for`.
 - A moment's `pulse` step takes the same five words, with the usual settings. The Juice showcase plays one of each.
 
 ### Added: editor previews for four Juice cards
 
 - The play buttons now show **Spring**, **Slow One Object**, **Animation Parameter** and **Chromatic Shake**: a spring swings until it rests, what is moving slows, the tree's parameter walks there and back, and the split is drawn over the editor's view. Everything is put back afterwards, and the split is never part of the scene.
+
+### Fixed: Restore under a Juice Player's list ends the preview
+
+- **Restore** put the values back while the preview went on moving them, so a later save could write a half played value into the scene. It now ends the preview, as **Stop** does. **Skip** with nothing playing also puts back what it moves.
+
+### Fixed: a scene change in the middle of a screen effect
+
+- The next scene's Screen FX layer started with the fade, blur or split the last scene was playing, and showed it for good with the next effect. A layer now starts at rest. One that stays in the tree over the change, such as an autoload, keeps what it is showing.
 
 ### Added: Screen FX has directional, motion, radial and invert effects
 

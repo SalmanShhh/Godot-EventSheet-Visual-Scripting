@@ -1,8 +1,9 @@
 # Screen FX - the pulsed effects on the layer's one shader: blur, directional, motion, radial, invert.
 #
 # The layer is built from its own scene and never added to a tree, so every pulse lands on its peak
-# and stays there, which is the value a test can read. The timing of a pulse needs a frame clock and
-# a renderer and is not asked here.
+# and stays there, which is the value a test can read. What needs a frame clock (a pulse started from any
+# stage of a frame, a scene changed in the middle of one, a Stop) is asked by screen_fx_probe.gd on a
+# running tree of its own.
 @tool
 extends RefCounted
 
@@ -12,6 +13,10 @@ const P := "screen_fx_dials_test"
 const SCENE := "res://eventsheet_addons/screen_fx/screen_fx.tscn"
 const SCRIPT := "res://eventsheet_addons/screen_fx/screen_fx.gd"
 const SHADER := "res://eventsheet_addons/screen_fx/screen_fx.gdshader"
+
+const PROBE := "res://tests/screen_fx_probe.gd"
+## How many things the probe looks at.
+const PROBE_CHECKS := 43
 
 ## Every dial a pulse turns.
 const PULSED: PackedStringArray = ["blur_pulse", "streak", "motion_amount", "zoom_streak", "invert", "dim"]
@@ -26,6 +31,7 @@ static func run() -> bool:
 	passed = _effect_strength_scales_every_one() and passed
 	passed = _no_flashing_never_flips() and passed
 	passed = _the_shader_and_the_rows() and passed
+	passed = _on_a_running_tree() and passed
 	_put_back("effect_strength", was_strength)
 	_put_back("no_flashing", was_flashing)
 	return passed
@@ -107,6 +113,23 @@ static func _the_shader_and_the_rows() -> bool:
 		rows.append(["the row for " + template.get_slice("(", 0),
 			source.contains("@ace_codegen_template(\"$ScreenFx.%s\")" % template), true])
 	return SUPPORT.pins(P, rows)
+
+
+static func _on_a_running_tree() -> bool:
+	var output: Array = []
+	OS.execute(OS.get_executable_path(), PackedStringArray(["--headless", "--audio-driver", "Dummy", "--fixed-fps", "144", "--path",
+		ProjectSettings.globalize_path("res://"), "--script", PROBE]), output, true)
+	var result: String = ""
+	var wrong: PackedStringArray = PackedStringArray()
+	for line: String in "\n".join(output).split("\n"):
+		if line.begins_with("screen_fx_probe checks="):
+			result = line.strip_edges()
+		elif line.begins_with("screen_fx_probe failed: ") or line.contains("SCRIPT ERROR"):
+			wrong.append(line.strip_edges())
+	return SUPPORT.pins(P, [
+		["the effects play, follow and end on a running tree", "\n".join(wrong), ""],
+		["and every case was looked at", result, "screen_fx_probe checks=%d fails=0" % PROBE_CHECKS],
+	])
 
 
 static func _a_layer() -> Node:
