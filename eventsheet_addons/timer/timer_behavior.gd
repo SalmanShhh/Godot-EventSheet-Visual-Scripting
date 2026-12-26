@@ -78,6 +78,10 @@ var _running: bool = false
 ## Goes up on every (re)start, so On Timer's own handlers can be told apart from the end of a lap.
 var _starts: int = 0
 
+func _ready() -> void:
+	# Nothing to set up. It is here so that a script which extends this one can call super().
+	pass
+
 # @ace_action
 # @ace_name("Start Timer")
 # @ace_description("Starts (or restarts) the countdown with the given duration.")

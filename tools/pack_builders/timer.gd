@@ -124,6 +124,16 @@ static func build() -> bool:
 	]))
 	sheet.events.append(clock)
 
+	# The clock needs nothing here. A script that extends the behavior may call super() in its own
+	# _ready, and Godot refuses that script when there is no _ready to call.
+	var ready_row: EventRow = EventRow.new()
+	ready_row.trigger_provider_id = "Core"
+	ready_row.trigger_id = "OnReady"
+	var ready_body: RawCodeRow = RawCodeRow.new()
+	ready_body.code = "# Nothing to set up. It is here so that a script which extends this one can call super().\npass"
+	ready_row.actions.append(ready_body)
+	sheet.events.append(ready_row)
+
 	# start_timer(seconds): start / restart the countdown.
 	var start_timer: EventFunction = EventFunction.new()
 	start_timer.function_name = "start_timer"

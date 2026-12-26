@@ -90,6 +90,12 @@ static func run() -> bool:
 	var untouched: Node = script.new()
 	untouched.load_state({})
 	rows.append(["an empty state changes nothing", untouched.get("duration"), 1.0])
+
+	# A script that extends the behavior and calls super() in its own _ready is refused by Godot when
+	# there is no _ready to call.
+	var extending: GDScript = GDScript.new()
+	extending.source_code = "extends TimerBehavior\n\n\nfunc _ready() -> void:\n\tsuper()\n"
+	rows.append(["a script that calls super() in _ready loads", extending.reload(), OK])
 	clock.free()
 	restored.free()
 	stopped_clone.free()
