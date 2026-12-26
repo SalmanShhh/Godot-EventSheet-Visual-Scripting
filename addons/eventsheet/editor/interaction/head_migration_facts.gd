@@ -36,11 +36,12 @@ static func _count_retired(builder: RefCounted, rows: Array) -> int:
 
 
 ## How many of one event's own rows hold a retired verb. A retired verb is one the vocabulary flags as
-## deprecated and gives no forwarding address.
+## deprecated and gives no forwarding address. A sum of a choice is only not offered for new rows.
 static func _retired_rows_in(builder: RefCounted, event_row: EventRow) -> int:
 	var counted: int = 0
 	for candidate: Array in builder._successor_candidates(event_row):
 		var here: ACEDefinition = builder._viewport._find_definition(str(candidate[0]), str(candidate[1]))
-		if here != null and bool(here.metadata.get("deprecated", false)) and EventForgeSuccessors.map_of(here).is_empty():
+		if here != null and bool(here.metadata.get("deprecated", false)) and not here.metadata.has("sum_of_choice") \
+				and EventForgeSuccessors.map_of(here).is_empty():
 			counted += 1
 	return counted

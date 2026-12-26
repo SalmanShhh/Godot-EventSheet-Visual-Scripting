@@ -28,6 +28,9 @@ static func answer(definitions: Array, arguments: Dictionary) -> Dictionary:
 	var category_known: bool = category.is_empty()
 	for index: int in range(definitions.size()):
 		var definition: ACEDefinition = definitions[index]
+		# Adding to a choice is for the sheets that already do it.
+		if definition.metadata.has("sum_of_choice"):
+			continue
 		if definition.category.to_lower() == category:
 			category_known = true
 		elif not category.is_empty():

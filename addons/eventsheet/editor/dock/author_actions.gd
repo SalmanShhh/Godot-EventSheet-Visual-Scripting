@@ -462,7 +462,7 @@ func suggested_definitions(origin: String, limit: int = 4) -> Array:
 		wanted = ACEDefinition.ACEType.CONDITION
 	var scored: Array = []
 	for definition: ACEDefinition in _dock._ace_registry.get_all_definitions():
-		if definition.ace_type != wanted or bool(definition.metadata.get("hidden", false)):
+		if definition.ace_type != wanted or bool(definition.metadata.get("hidden", false)) or definition.metadata.has("sum_of_choice"):
 			continue
 		var usage: int = EventSheetAceUsageStats.count_for(definition.provider_id, definition.id)
 		var featured: bool = bool(definition.metadata.get("featured", false)) \

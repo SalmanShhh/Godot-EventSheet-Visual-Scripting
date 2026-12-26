@@ -36,6 +36,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - An enemy freed with Queue Free is still in its group until the end of the frame, so a Lock On To Nearest under **On Target Lost** took the dying one again, and one death was announced two or three times. A target waiting to be deleted is now stepped over by Lock On To Nearest, Lock On To, Cycle Target, Snap On Aim Down Sights, Assisted Aim and Magnetism, in Targeting and in Targeting 3D. One that is put away in a pool counts as before.
 - A search on every frame could take the next target before the death of the held one was noticed, and **On Target Lost** never fired. It fires once now, before the next **On Target Locked**.
 
+### Fixed: Add To and Subtract From are not offered for a choice
+
+- A variable that holds one of a list of choices, an enum or an `@export_enum` of a whole number, is no longer offered with Add To and Subtract From, in the packs and in your own scripts: only Set is. Flags and plain numbers keep both.
+- A sheet that has such a row opens, reads, compiles and saves as before, and nothing asks to migrate it.
+
 ### Fixed: a parameter written with := is a parameter like the others
 
 - Renaming `amount` in `func g(amount := 2)` gives `func g(x := 2)`, with the body renamed too. The default was lost, and the body kept the old name.

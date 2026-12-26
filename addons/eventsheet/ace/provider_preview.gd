@@ -50,6 +50,9 @@ static func scan(script_path: String) -> Dictionary:
 	result["ok"] = true
 	result["class_name"] = str(script.get_global_name())
 	for definition: ACEDefinition in definitions:
+		# Adding to a choice is for the sheets that already do it: no row joins the picker for it.
+		if definition.metadata.has("sum_of_choice"):
+			continue
 		var kind: int = definition.ace_type
 		result["counts"][kind] = int(result["counts"].get(kind, 0)) + 1
 		if str(result["provider_id"]).is_empty():

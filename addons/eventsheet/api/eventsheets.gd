@@ -2844,7 +2844,7 @@ static func pack_providers(pack_dir: String) -> PackedStringArray:
 static func provider_verbs(provider_id: String) -> Array[ACEDefinition]:
 	if not _dock_alive():
 		return []
-	return _dock._ace_registry.get_provider_definitions(provider_id)
+	return _dock._ace_registry.get_provider_definitions(provider_id).filter(_is_offered_sum)
 
 
 ## Selects and scrolls to the `index`-th row of the open sheet that uses a verb, unfolding any
@@ -2901,7 +2901,12 @@ static func reveal_project_row(sheet_path: String, line: int) -> bool:
 static func all_verbs() -> Array[ACEDefinition]:
 	if not _dock_alive():
 		return []
-	return _dock._ace_registry.get_all_definitions()
+	return _dock._ace_registry.get_all_definitions().filter(_is_offered_sum)
+
+
+## False for the Add To and Subtract From of a choice: a sheet that has one keeps it, nothing lists it.
+static func _is_offered_sum(definition: ACEDefinition) -> bool:
+	return not definition.metadata.has("sum_of_choice")
 
 
 ## Searches the documentation corpus - the shipped guides, plus every pack guide and project guide

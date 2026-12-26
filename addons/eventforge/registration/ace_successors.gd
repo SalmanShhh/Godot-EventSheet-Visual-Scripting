@@ -315,7 +315,8 @@ static func entry_of(source: Variant) -> Dictionary:
 			"return_type": int(definition.return_type),
 			"is_featured": bool(definition.metadata.get("featured", false)),
 			"is_project_scoped": bool(definition.metadata.get("project_scoped", false)),
-			"is_deprecated": bool(definition.metadata.get("deprecated", false)),
+			# A sum of a choice is not offered, and a sheet that has one has nothing to move to.
+			"is_deprecated": bool(definition.metadata.get("deprecated", false)) and not definition.metadata.has("sum_of_choice"),
 			"answered_by_default": definition_answered,
 			"map": map_of(definition),
 		}

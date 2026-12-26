@@ -135,7 +135,7 @@ static func vocabulary(definitions: Array) -> PackedStringArray:
 		if not (entry is ACEDefinition):
 			continue
 		var definition: ACEDefinition = entry
-		if definition.ace_type == ACEDefinition.ACEType.EXPRESSION:
+		if definition.ace_type == ACEDefinition.ACEType.EXPRESSION or definition.metadata.has("sum_of_choice"):
 			continue
 		lines.append("%s | %s | %s | %s" % [definition.get_identifier(), kind_word(definition.ace_type),
 			definition.display_name, ", ".join(param_ids(definition))])

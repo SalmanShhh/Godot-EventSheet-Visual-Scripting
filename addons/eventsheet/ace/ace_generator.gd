@@ -417,8 +417,15 @@ func _build_property_definitions(provider_id: String, property_name: String, pro
 	var set_definition := _build_property_action_definition(provider_id, property_name, display_name, category, "set", "Set %s" % display_name, TYPE_NIL, "value", action_icon)
 	output.append(set_definition)
 	if property_type in [TYPE_INT, TYPE_FLOAT]:
-		output.append(_build_property_action_definition(provider_id, property_name, display_name, category, "add", "Add To %s" % display_name, TYPE_NIL, "amount", action_icon))
-		output.append(_build_property_action_definition(provider_id, property_name, display_name, category, "subtract", "Subtract From %s" % display_name, TYPE_NIL, "amount", action_icon))
+		# One of a list of choices is a number in the code and nothing to add to. A sheet that has such a row
+		# keeps it working, and no new one is offered. Flags are not one choice, so they keep both rows.
+		var is_choice: bool = int(property_info.get("hint", PROPERTY_HINT_NONE)) == PROPERTY_HINT_ENUM
+		for sum: Array in [["add", "Add To %s"], ["subtract", "Subtract From %s"]]:
+			var sum_definition := _build_property_action_definition(provider_id, property_name, display_name, category, sum[0], sum[1] % display_name, TYPE_NIL, "amount", action_icon)
+			if is_choice:
+				sum_definition.metadata["sum_of_choice"] = true
+				sum_definition.metadata["deprecated"] = true
+			output.append(sum_definition)
 	return output
 
 
