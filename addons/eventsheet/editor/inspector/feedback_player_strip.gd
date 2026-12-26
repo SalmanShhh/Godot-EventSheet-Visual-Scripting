@@ -37,6 +37,7 @@ const ROW_MENU_PATH: String = "res://addons/eventsheet/editor/dock/juice_row_men
 
 ## What the cards that reach other nodes are drawn by. By path, like the preview helper.
 const WORLD_PATH: String = "res://addons/eventsheet/editor/inspector/juice_world_preview.gd"
+const MORE_PATH: String = "res://addons/eventsheet/editor/inspector/juice_more_preview.gd"
 
 ## Which player a list opened on its own is played on. By path, like the rest of the editor-only files.
 const HOST_PATH: String = "res://addons/eventsheet/editor/inspector/juice_list_host.gd"
@@ -129,6 +130,8 @@ var _loop_note: Label = null
 var _world_base: Array = []
 ## The pass's own memory for those cards (the rest values, a started burst, a material copy).
 var _world_state: Dictionary = {}
+## How long the pass lasts for the cards that are seen longer than the list counts them (a spring still swinging).
+var _world_until: float = 0.0
 
 
 ## The strip for one player. The argument defaults so the class stays constructible with a bare
@@ -183,6 +186,11 @@ func _init(source: Object = null, drawer: Control = null) -> void:
 		load(PREVIEW_PATH).call("register", _registered_under, self)
 	if Engine.is_editor_hint() and EditorInterface.get_inspector() != null:
 		EditorInterface.get_inspector().property_edited.connect(_on_property_edited)
+		# A card added or edited is written to the typed cards beside the list this strip reads, which the Inspector does
+		# not report as an edit of a property. The undo history reports it, on the edit and on its undo and redo.
+		var undo: EditorUndoRedoManager = EditorInterface.get_editor_undo_redo()
+		undo.history_changed.connect(_on_history_moved)
+		undo.version_changed.connect(_on_history_moved)
 	# A list file asks the open scene who plays it, so a change of scene tab has to ask again.
 	set_process(_is_list_file() and Engine.is_editor_hint())
 
@@ -195,6 +203,12 @@ func _on_property_edited(property: String) -> void:
 			load(HOST_PATH).call("forget_walk")
 			_look_for_hosts()
 		refresh()
+
+
+## Deferred, so the properties are written before they are read.
+func _on_history_moved() -> void:
+	if _source != null and is_instance_valid(_source):
+		refresh.call_deferred()
 
 
 ## Cheap: one comparison a frame. A new scene tab is a new root, so the players are looked for again.
@@ -631,7 +645,7 @@ func stop() -> void:
 ## Jump to the end of the plan - the same door the running node's Skip To End is, in the one form an
 ## editor can honestly offer: the last frame of the beat, drawn.
 func skip() -> void:
-	_time = duration_of(_run_list if not _run_list.is_empty() else steps_of(_source))
+	_time = maxf(duration_of(_run_list if not _run_list.is_empty() else steps_of(_source)), _world_until)
 	_tick()
 
 
@@ -664,14 +678,24 @@ func _tick() -> void:
 	_time += FRAME_SECONDS
 	if _timeline != null:
 		_timeline.queue_redraw()
-	if _time > duration_of(_run_list) + FRAME_SECONDS:
+	if _time > maxf(duration_of(_run_list), _world_until) + FRAME_SECONDS:
 		_end_pass()
+
+
+## When the plan of the pass starts one card, in seconds.
+func _starts_at(card: Dictionary) -> float:
+	var pack: Script = load(load(NAMES_PATH).pack_path()) as Script
+	for entry: Variant in pack.call("schedule_of", _run_list) as Array:
+		if is_same((entry as Dictionary).get("card"), card):
+			return float((entry as Dictionary).get("at", 0.0))
+	return 0.0
 
 
 ## Writes down every property the cards that reach other nodes may move, and the value each holds now.
 func _record_world(host: Node) -> void:
 	_world_base = []
 	_world_state = {"player": _player}
+	_world_until = 0.0
 	var world: Script = load(WORLD_PATH) as Script
 	var seen: Dictionary = {}
 	for entry: Variant in _run_list:
@@ -679,6 +703,8 @@ func _record_world(host: Node) -> void:
 		if not bool(world.call("handles", card)):
 			continue
 		var node: Node = world.call("node_of", _player, card, host) as Node
+		if str(card.get("verb", "")) == "spring" and node != null:
+			_world_until = maxf(_world_until, _starts_at(card) + float(load(MORE_PATH).call("lasts", card, node)))
 		for pair: Variant in world.call("watched", card, node) as Array:
 			var object: Object = (pair as Array)[0] as Object
 			var property: String = str((pair as Array)[1])
@@ -704,6 +730,11 @@ func _step_world(pack: Script, host: Node) -> void:
 			if _time < float(entry.get("at", 0.0)):
 				continue
 			through = 1.0
+		var since: float = maxf(_time - float(entry.get("at", 0.0)), 0.0)
+		var every: float = float(entry.get("every", 0.0))
+		if every > 0.0:
+			since -= every * float(mini(int(since / every), maxi(int(entry.get("repeat", 1)), 1) - 1))
+		_world_state["elapsed"] = since
 		world.call("step", card, world.call("node_of", _player, card, host), through, _strength(), _world_state, plan_index)
 
 

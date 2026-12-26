@@ -27,15 +27,20 @@ extends RefCounted
 const WORDS: PackedStringArray = [
 	"particles", "animation", "sprite_animation", "show_hide", "squash_stretch", "punch_position",
 	"punch_rotation", "pop", "fade", "count_to", "reveal_text", "fill_bar", "shader_value",
-	"look_at", "rotate_by", "rotate_to", "rotation_shake", "draw_order", "light", "position_shake", "grayscale"
+	"look_at", "rotate_by", "rotate_to", "rotation_shake", "draw_order", "light", "position_shake", "grayscale",
+	"spring", "slow_object", "animation_parameter", "chromatic_shake"
 ]
 
+## The four cards a file of their own previews.
+const MORE_PATH: String = "res://addons/eventsheet/editor/inspector/juice_more_preview.gd"
+const MORE_WORDS: PackedStringArray = ["spring", "slow_object", "animation_parameter", "chromatic_shake"]
+
 ## The cards that act on the object the player is under, whatever else they hold.
-const ON_HOST: PackedStringArray = ["squash_stretch", "punch_position", "punch_rotation", "grayscale"]
+const ON_HOST: PackedStringArray = ["squash_stretch", "punch_position", "punch_rotation", "grayscale", "chromatic_shake"]
 
 ## The cards whose node, left empty, is the object the player is under.
 const HOST_WHEN_EMPTY: PackedStringArray = ["show_hide", "pop", "fade", "shader_value", "tween_property", "look_at", "rotate_by",
-	"rotate_to", "rotation_shake", "draw_order", "light", "position_shake"]
+	"rotate_to", "rotation_shake", "draw_order", "light", "position_shake", "spring", "slow_object"]
 
 ## The keys that make a Tween Property card the whole card, as the running player counts them.
 const TWEEN_KEYS: PackedStringArray = ["node", "to", "from", "trans", "ease", "relative", "back"]
@@ -85,6 +90,8 @@ static func watched(card: Dictionary, node: Node) -> Array:
 	var made: Array = []
 	if node == null or card.has("card_script"):
 		return made
+	if MORE_WORDS.has(str(card.get("verb", ""))):
+		return load(MORE_PATH).call("watched", card, node) as Array
 	match str(card.get("verb", "")):
 		"particles":
 			made.append([node, "emitting"])
@@ -157,6 +164,12 @@ static func step(card: Dictionary, node: Node, through: float, at: float, state:
 	if card.has("card_script"):
 		_own(card, node, at, state, slot)
 		return
+	if MORE_WORDS.has(word):
+		# A Spring is as long as its swing and an Animation Parameter as its way there and back, so these are told the
+		# seconds that have passed, which the strip writes down; a call without them reads them off `through`.
+		var elapsed: float = float(state.get("elapsed", held * seconds))
+		load(MORE_PATH).call("step", card, node, through, elapsed, at, state, remember)
+		return
 	match word:
 		"particles":
 			_particles(card, node, state, slot)
@@ -225,6 +238,8 @@ static func remember(state: Dictionary, object: Object, property: String) -> Var
 ## Takes away what a step set up beyond a value: an animation player stops where it is, and the pass's own
 ## memory goes. The strip puts the recorded values back after this.
 static func finish(state: Dictionary) -> void:
+	if state.has("layers"):
+		load(MORE_PATH).call("finish", state)
 	for made: Variant in state.get("own", []):
 		var own_card: Resource = made as Resource
 		if own_card != null and is_instance_valid(own_card):

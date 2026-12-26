@@ -98,10 +98,10 @@ const NOTES_PATH: String = "res://addons/eventsheet/editor/inspector/juice_card_
 const NAMES_PATH: String = "res://addons/eventsheet/editor/inspector/juice_player_names.gd"
 const FAMILY_CONSTANT: String = "CATEGORY_OF"
 
-## The one derived title that would collide with a timing word's. The pack's screen-effect "hold"
-## and the list's own Hold are different things, and two cards called Hold in one dropdown is a
-## dropdown nobody can use. An OVERRIDE list of one, for exactly that reason.
-const TITLE_OF: Dictionary = {"hold": "Hold Effect"}
+## Two derived titles that would mislead. The pack's screen-effect "hold" and the list's own Hold are different
+## things, and two cards called Hold in one dropdown is a dropdown nobody can use. The "pulse" word takes its first
+## verb's name, the vignette's, and the card plays many effects. An OVERRIDE list, for exactly those reasons.
+const TITLE_OF: Dictionary = {"hold": "Hold Effect", "pulse": "Pulse"}
 
 ## The one word the pack spells more than one way. A word with no verb of its own takes the first
 ## verb whose name it begins - which is right for zoom, chromatic and pulse, and wrong for punch,
@@ -127,6 +127,9 @@ const SHAKE_SEEDS: Dictionary = {"amount": 0.4, "seconds": 0.6}
 
 ## The file that holds the Shake card's ticks and curve, loaded the first time the vocabulary is built.
 const SHAKE_PATH: String = "res://addons/eventsheet/editor/inspector/juice_shake_fields.gd"
+
+## The table of the Pulse card's words and what each takes, loaded the first time the vocabulary is built.
+const PULSE_WORDS_PATH: String = "res://addons/eventsheet/editor/inspector/juice_pulse_words.gd"
 
 ## The words whose `effect` key means something. The other seven carry an amount and a duration and
 ## nothing else, so their cards do not offer a field that would never be read.
@@ -340,6 +343,9 @@ static func derived_kinds(reading: Dictionary) -> Array:
 		if EFFECT_WORDS.has(word):
 			fields.insert(1, _param_field(params, EFFECT_KEY, "text"))
 		var defaults: Dictionary = seeds_for(word)
+		# The Pulse card's words and the settings each takes are one table of their own.
+		if word == "pulse":
+			fields = load(PULSE_WORDS_PATH).call("fields", fields[0], fields[fields.size() - 1])
 		# The Shake card's two ticks and its curve are offered only when the pack on disk can play them.
 		if word == "shake" and bool(shake().call("offered", reading)):
 			fields.append_array(shake().call("fields"))
@@ -355,6 +361,9 @@ static func derived_kinds(reading: Dictionary) -> Array:
 			"defaults": defaults,
 			"badge": seconds_badge
 		})
+		if word == "pulse":
+			kinds[kinds.size() - 1]["search"] = load(PULSE_WORDS_PATH).call("search_words")
+			kinds[kinds.size() - 1]["help"] = load(PULSE_WORDS_PATH).HELP
 	return kinds
 
 

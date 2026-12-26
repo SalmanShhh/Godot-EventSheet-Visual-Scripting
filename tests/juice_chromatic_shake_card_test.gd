@@ -110,7 +110,7 @@ static func _vocabulary_pins() -> bool:
 		["the Juice node's row takes the same two modes", FileAccess.get_file_as_string(JUICE_2D).contains("mode == \"constant\""), true],
 		["it is played by the player itself", (constants.get("WORLD_WORDS") as PackedStringArray).has("chromatic_shake"), true],
 		["it lasts only a time, so a skip does not start it", (constants.get("LASTS_ONLY_A_TIME") as PackedStringArray).has("chromatic_shake"), true],
-		["the editor does not play it and says so", str(_pack().call("editor_kind", "chromatic_shake")).begins_with("skipped:"), true],
+		["the editor plays it", str(_pack().call("editor_kind", "chromatic_shake")), "felt"],
 		["it is as long as its seconds", _pack().call("card_length", {"verb": "chromatic_shake", "seconds": 0.4}), 0.4],
 	]
 	return SUPPORT.pins(TEST_NAME, rows)

@@ -1,0 +1,109 @@
+# Godot EventSheets - the words of the Pulse card that have settings of their own (editor-only, UI-free).
+#
+# ONE TABLE, and everything the card does about a word is read off it: the name the word is shown by, the
+# settings it takes (the keys of `starts`), the numbers a card is given when the word is picked, and the words
+# the Add box finds the card by. A word that joins later is one more row here (and one more field in the card
+# schema if it takes a setting no word has yet); nothing below the table changes.
+#
+# Every other word of the card (a vignette, pixelate and the rest of the effect stack) takes an amount and a
+# length, as it always has.
+#
+# Loaded BY PATH from the card schema, so the first open of the editor does not compile it.
+@tool
+extends RefCounted
+
+const WORDS: Dictionary = {
+	"blur": {"name": "Blur", "starts": {"amount": 2.0, "seconds": 0.3}},
+	"directional blur": {"name": "Directional Blur", "starts": {"amount": 12.0, "angle": 30.0, "seconds": 0.25}},
+	"motion blur": {"name": "Motion Blur", "starts": {"amount": 1.0, "longest": 24.0, "seconds": 0.6}},
+	"radial blur": {"name": "Radial Blur", "starts": {"amount": 0.08, "from": "here", "seconds": 0.3}},
+	"invert": {"name": "Invert", "starts": {"amount": 1.0, "seconds": 0.08}}
+}
+
+## The effects of the stack the card has always reached, by the word it keeps and the name it shows.
+const STACK_WORDS: Dictionary = {
+	"vignette": "Vignette", "film grain": "Film grain", "scanlines": "Scanlines", "pixelate": "Pixelate",
+	"colour grade": "Colour grade", "dither": "Dither", "fisheye": "Fisheye", "glitch": "Glitch",
+	"letterbox": "Letterbox", "bloom": "Bloom", "saturate": "Saturate", "desaturate": "Desaturate"
+}
+
+## What the card says it does, on the Add box and over its fields.
+const HELP: String = "Flashes one screen effect and lets it go: a vignette, a blur, a smear the way the camera moves, an invert and more. It plays through the Screen FX layer of the scene, so its effect-strength dial and its no-flashing choice hold it."
+
+## The settings a word of the stack takes.
+const STACK_SETTINGS: PackedStringArray = ["amount", "seconds"]
+
+
+## A card's word as the game reads it.
+static func word_of(card: Dictionary) -> String:
+	return str(card.get("effect", "")).strip_edges().to_lower()
+
+
+## Whether the card's word reads the setting.
+static func takes(card: Dictionary, key: String) -> bool:
+	var row: Dictionary = WORDS.get(word_of(card), {}) as Dictionary
+	return (row["starts"] as Dictionary).has(key) if not row.is_empty() else STACK_SETTINGS.has(key)
+
+
+## The words the card's list offers: those with settings of their own first, then the stack's.
+static func offered(_card: Dictionary = {}, _edited: Object = null) -> PackedStringArray:
+	var made: PackedStringArray = PackedStringArray(WORDS.keys())
+	made.append_array(PackedStringArray(STACK_WORDS.keys()))
+	return made
+
+
+## The name each offered word is shown by.
+static func names() -> Dictionary:
+	var made: Dictionary = STACK_WORDS.duplicate()
+	for word: String in WORDS:
+		made[word] = WORDS[word]["name"]
+	return made
+
+
+## What else changes when a word is picked: a word with settings starts on its own numbers, and going back from
+## one to a word of the stack puts the two shared numbers back, since 12 pixels is not an amount of vignette.
+static func picked(card: Dictionary, _edited: Object, chosen: String) -> Dictionary:
+	if WORDS.has(chosen):
+		return (WORDS[chosen]["starts"] as Dictionary).duplicate()
+	for key: String in ["angle", "longest", "from"]:
+		if card.has(key):
+			return {"amount": 1.0, "seconds": 0.0}
+	for word: String in WORDS:
+		if is_equal_approx(float(card.get("amount", 1.0)), float(WORDS[word]["starts"]["amount"])) \
+				and is_equal_approx(float(card.get("seconds", 0.0)), float(WORDS[word]["starts"]["seconds"])):
+			return {"amount": 1.0, "seconds": 0.0}
+	return {}
+
+
+## The words the Add box finds the card by, in English and as the editor's language shows them.
+static func search_words() -> PackedStringArray:
+	var made: PackedStringArray = PackedStringArray(["vignette"])
+	for word: String in WORDS:
+		made.append(word)
+		var shown: String = EventSheetL10n.translate(str(WORDS[word]["name"]))
+		if shown.to_lower() != word:
+			made.append(shown)
+	return made
+
+
+## The card's own fields, in the order they are drawn, around the amount and seconds fields it already had.
+## `amount` and `seconds` are those two, as the pack's step verb describes them.
+static func fields(amount: Dictionary, seconds: Dictionary) -> Array:
+	var made: Array = [
+		{"key": "effect", "label": "Effect", "drawer": "choices", "choices": offered, "names": names(), "also": picked,
+			"empty": "Pick an effect", "help": "Which screen effect to flash up. Each shows only the settings it takes."},
+		amount,
+		{"key": "angle", "label": "Angle", "drawer": "num", "unset": 30.0, "suffix": "degrees",
+			"help": "The way the smear runs. 0 is level, 90 is straight down."},
+		{"key": "longest", "label": "Longest", "drawer": "num", "unset": 24.0, "suffix": "px",
+			"help": "The longest the smear gets, however fast the camera moves."},
+		{"key": "from", "label": "From", "drawer": "options:here=This object,middle=Middle of the screen", "unset": "here",
+			"help": "The point the blur rushes out from."},
+		seconds
+	]
+	amount["help"] = "How strong. Blur 0 to 6, directional blur in pixels, motion blur and invert 1 for full, radial blur about 0.1, the others 0 to 1."
+	for field: Dictionary in made:
+		var key: String = str(field["key"])
+		if key != "effect":
+			field["visible_when"] = func(card: Dictionary) -> bool: return takes(card, key)
+	return made

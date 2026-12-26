@@ -12545,3 +12545,31 @@ the copied rows,die kopierten Zeilen
 the set or get of %s,set oder get von %s
 %s in %s already uses the name %s.,%s in %s verwendet den Namen %s bereits.
 %s already uses the name %s.,%s verwendet den Namen %s bereits.
+Pick an effect,Effekt wählen
+Longest,Höchstens
+Middle of the screen,Bildschirmmitte
+Blur,Weichzeichnen
+Directional Blur,Richtungsunschärfe
+Motion Blur,Bewegungsunschärfe
+Radial Blur,Radiale Unschärfe
+Vignette,Randabdunklung
+Film grain,Filmkorn
+Scanlines,Bildzeilen
+Pixelate,Verpixeln
+Dither,Rasterung
+Fisheye,Fischauge
+Glitch,Bildstörung
+Letterbox,Kinobalken
+Saturate,Sättigen
+Desaturate,Entsättigen
+Which screen effect to flash up. Each shows only the settings it takes.,"Welcher Bildschirmeffekt kurz aufblitzt. Jeder zeigt nur die Einstellungen, die er nimmt."
+"The way the smear runs. 0 is level, 90 is straight down.","Die Richtung der Schliere. 0 ist waagerecht, 90 senkrecht nach unten."
+"The longest the smear gets, however fast the camera moves.","Die größte Länge der Schliere, egal wie schnell sich die Kamera bewegt."
+The point the blur rushes out from.,"Der Punkt, von dem die Unschärfe ausgeht."
+"How strong. Blur 0 to 6, directional blur in pixels, motion blur and invert 1 for full, radial blur about 0.1, the others 0 to 1.","Wie stark. Weichzeichnen 0 bis 6, Richtungsunschärfe in Pixeln, Bewegungsunschärfe und Umkehren 1 für voll, radiale Unschärfe etwa 0,1, die anderen 0 bis 1."
+"Splits the red, green and blue of the screen apart along a direction for a moment, then lets them close again: the colour fringe of a hit, a dash or a landing. It plays through the Juice node beside the player, with the same no-flashing and reduced-effects choices as its Chromatic Shake row. The play buttons draw the split over the editor's view.","Trennt Rot, Grün und Blau des Bildschirms für einen Moment entlang einer Richtung und lässt sie dann wieder zusammenlaufen: der Farbsaum eines Treffers, eines Dashs oder einer Landung. Gespielt wird über den Juice-Node neben dem Player, mit denselben Kein-Flackern- und Reduzierte-Effekte-Einstellungen wie die Zeile Chromatic Shake. Die Abspielknöpfe zeichnen die Trennung über die Editoransicht."
+"Kicks a value of a 2D node and lets its Spring node bounce it back to rest: a button that squashes when pressed, a sign that swings. It needs a Spring node under the node. The kick is in the value's own units, a second each: for a scale 3 stretches it a fifth of the way. The play buttons swing it in the editor as the Spring node would.","Stößt einen Wert eines 2D-Nodes an und lässt seinen Spring-Node ihn zurück in die Ruhe federn: ein Knopf, der beim Drücken gestaucht wird, ein Schild, das schwingt. Sie braucht einen Spring-Node unter dem Node. Der Stoß ist in den eigenen Einheiten des Werts pro Sekunde angegeben: bei einer Skalierung dehnt 3 sie um ein Fünftel. Die Abspielknöpfe lassen den Wert im Editor schwingen wie der Spring-Knoten."
+"Slows the animations and particles under a node for a time, then puts their speed back. Scripts of your own keep their speed, because Godot has nothing to slow them with. It multiplies with Slowmo: half speed here under a Slowmo of 0.5 is a quarter. The play buttons slow what is moving in the editor, such as particles that are emitting.","Verlangsamt die Animationen und Partikel unter einem Node für eine Zeit und stellt ihre Geschwindigkeit dann zurück. Eigene Skripte behalten ihre Geschwindigkeit, weil Godot nichts hat, womit man sie verlangsamen könnte. Sie multipliziert sich mit Zeitlupe: halbe Geschwindigkeit hier bei einer Zeitlupe von 0,5 ist ein Viertel. Die Abspielknöpfe verlangsamen, was sich im Editor bewegt, etwa emittierende Partikel."
+"Moves one parameter of an AnimationTree to a value and brings it back: a blend amount, a speed, a condition. It lists only the parameters the tree really has and lets you set. The play buttons move it in the editor, and an active tree moves the scene with it.","Bewegt einen Parameter eines AnimationTree auf einen Wert und bringt ihn zurück: einen Mischwert, eine Geschwindigkeit, eine Bedingung. Sie listet nur die Parameter auf, die der Baum wirklich hat und die man setzen kann. Die Abspielknöpfe bewegen ihn im Editor, und ein aktiver Baum bewegt die Szene mit."
+Pulse,Puls
+"Flashes one screen effect and lets it go: a vignette, a blur, a smear the way the camera moves, an invert and more. It plays through the Screen FX layer of the scene, so its effect-strength dial and its no-flashing choice hold it.","Lässt einen Bildschirmeffekt kurz aufblitzen: eine Vignette, eine Unschärfe, eine Schliere in Kamerarichtung, ein Umkehren und mehr. Er läuft über die Screen-FX-Ebene der Szene, deren Effektstärke und Verbot von Blitzen auch hier gelten."

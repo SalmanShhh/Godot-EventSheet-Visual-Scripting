@@ -733,6 +733,8 @@ func _moment_named(called: String) -> Resource:
 			_moments[word] = found
 			return found
 	return null
+## The screen effects a pulse reaches by a function of its own, with the seconds each takes when a step names none.
+const SCREEN_DIAL_STARTS: Dictionary = {"blur": 0.3, "directional blur": 0.25, "motion blur": 0.6, "radial blur": 0.3, "invert": 0.08}
 # @ace_hidden
 ## The Screen FX layer this game has, or null. THE POINT OF LOOKING is that a moment must not build a
 ## second full-screen rectangle of its own: a hit that reads the whole screen twice costs twice as
@@ -2238,7 +2240,9 @@ func _play_moment_step(step: Dictionary, strength: float) -> void:
 			else:
 				chromatic_kick(amount, maxf(seconds, 0.05))
 		"pulse":
-			if screen != null:
+			if SCREEN_DIAL_STARTS.has(effect):
+				_moment_screen_dial(screen, effect, float(step.get("amount", 1.0)) * maxf(strength, 0.0), float(step.get("seconds", 0.0)))
+			elif screen != null:
 				screen.call("pulse_post_effect", effect, amount, maxf(seconds, 0.05))
 			elif effect == "vignette":
 				pulse_vignette(amount, Color.BLACK, maxf(seconds, 0.05))
@@ -2257,6 +2261,26 @@ func _play_moment_step(step: Dictionary, strength: float) -> void:
 		_:
 			push_warning("Moment: no step word is called \"%s\" - the words are %s." % [
 				word, ", ".join(MOMENT_VERBS)])
+
+# @ace_hidden
+## A pulse of one of those, with the settings a moment has no room for at their usual values. The layer applies the
+## player's effect strength and no flashing choices itself, so neither is applied here a second time.
+func _moment_screen_dial(screen: CanvasLayer, effect: String, amount: float, seconds: float) -> void:
+	if screen == null or not screen.has_method("pulse_invert"):
+		_moment_wants_screen("pulse")
+		return
+	var lasts: float = seconds if seconds > 0.0 else float(SCREEN_DIAL_STARTS[effect])
+	match effect:
+		"blur":
+			screen.call("pulse_blur", amount, lasts)
+		"directional blur":
+			screen.call("pulse_directional_blur", amount, 30.0, lasts)
+		"motion blur":
+			screen.call("pulse_motion_blur", amount, 24.0, lasts)
+		"radial blur":
+			screen.call("pulse_radial_blur", amount, host, lasts)
+		"invert":
+			screen.call("pulse_invert", amount, lasts)
 
 # @ace_hidden
 ## What one step's amount really becomes: the strength on the row scales the amounts a PLAYER

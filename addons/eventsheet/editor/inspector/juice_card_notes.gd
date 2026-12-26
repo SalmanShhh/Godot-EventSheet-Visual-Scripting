@@ -24,7 +24,7 @@ const ABSENT: Dictionary = {
 	"zoom": {"amount": 1.0},
 	"shockwave": {"amount": 1.0},
 	"chromatic": {"amount": 1.0},
-	"pulse": {"amount": 1.0},
+	"pulse": {"amount": 1.0, "angle": 30.0, "longest": 24.0, "from": "here"},
 	"hold": {"amount": 1.0},
 	"sound": {"bus": "Master", "pitch": 1.0, "heard_from": "here"},
 	"fade_bus": {"amount": 1.0},
@@ -76,6 +76,7 @@ const OPTIONAL: Dictionary = {
 ## whole tween). Each entry lists them, and a plain test (GDScript over the card's own members, or empty) that also counts as
 ## "set to something the plain form does not say"; a word that differs from what it plays as when missing counts too.
 const TOGETHER: Dictionary = {
+	"pulse": {"keys": ["angle", "longest", "from"], "also": ""},
 	"shake": {"keys": ["fade_in", "fade_out", "curve"], "also": "seconds > 0.0"},
 	"tween_property": {"keys": ["node", "to", "from", "trans", "ease", "relative", "back"], "also": ""},
 }

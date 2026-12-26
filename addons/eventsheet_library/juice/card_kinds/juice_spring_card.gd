@@ -3,7 +3,7 @@
 @icon("res://eventsheet_addons/juice/icon.svg")
 class_name JuiceSpringCard
 extends JuiceCard
-## Kicks a value of a 2D node and lets its Spring node bounce it back to rest: a button that squashes when pressed, a sign that swings. It needs a Spring node under the node. The kick is in the value's own units, a second each: for a scale 3 stretches it a fifth of the way.
+## Kicks a value of a 2D node and lets its Spring node bounce it back to rest: a button that squashes when pressed, a sign that swings. It needs a Spring node under the node. The kick is in the value's own units, a second each: for a scale 3 stretches it a fifth of the way. The play buttons swing it in the editor as the Spring node would.
 
 ## The words this card keeps in a list saved as plain steps, besides its name and its timing.
 const KEYS: PackedStringArray = ["node", "property", "kick", "damping", "frequency"]

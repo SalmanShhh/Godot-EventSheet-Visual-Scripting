@@ -3,7 +3,7 @@
 @icon("res://eventsheet_addons/juice/icon.svg")
 class_name JuiceSlowObjectCard
 extends JuiceCard
-## Slows the animations and particles under a node for a time, then puts their speed back. Scripts of your own keep their speed, because Godot has nothing to slow them with. It multiplies with Slowmo: half speed here under a Slowmo of 0.5 is a quarter.
+## Slows the animations and particles under a node for a time, then puts their speed back. Scripts of your own keep their speed, because Godot has nothing to slow them with. It multiplies with Slowmo: half speed here under a Slowmo of 0.5 is a quarter. The play buttons slow what is moving in the editor, such as particles that are emitting.
 
 ## The words this card keeps in a list saved as plain steps, besides its name and its timing.
 const KEYS: PackedStringArray = ["node", "speed", "seconds"]

@@ -75,7 +75,7 @@ static func _spring_pins() -> bool:
 		["a kick on a colour", script.call("spring_kick", Color(1.0, 0.0, 0.0, 0.0), Color.WHITE, 1.0), Color(1.0, 0.0, 0.0, 0.0)],
 		["it is only offered for a Node2D", ",".join(PackedStringArray(kind.get("accepts", []))), "Node2D"],
 		["it is not part of a skip to the end", _text(PACK).contains("\"spring\", \"slow_object\", \"animation_parameter\""), true],
-		["it is never previewed in the editor", str(script.call("editor_kind", "spring")).begins_with("skipped:"), true],
+		["the editor plays it", str(script.call("editor_kind", "spring")), "felt"],
 	]
 	holder.free()
 	plain.free()

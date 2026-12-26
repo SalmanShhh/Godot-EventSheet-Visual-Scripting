@@ -12545,3 +12545,31 @@ the copied rows,复制的行
 the set or get of %s,%s 的 set 或 get
 %s in %s already uses the name %s.,%s（%s）已经使用了名称 %s。
 %s already uses the name %s.,%s 已经使用了名称 %s。
+Pick an effect,选择效果
+Longest,最长
+Middle of the screen,屏幕中央
+Blur,模糊
+Directional Blur,方向模糊
+Motion Blur,运动模糊
+Radial Blur,径向模糊
+Vignette,暗角
+Film grain,胶片颗粒
+Scanlines,扫描线
+Pixelate,像素化
+Dither,抖动
+Fisheye,鱼眼
+Glitch,故障效果
+Letterbox,电影黑边
+Saturate,增加饱和度
+Desaturate,降低饱和度
+Which screen effect to flash up. Each shows only the settings it takes.,要闪现的屏幕效果。每种只显示它用到的设置。
+"The way the smear runs. 0 is level, 90 is straight down.",拖影的方向。0 为水平，90 为垂直向下。
+"The longest the smear gets, however fast the camera moves.",无论相机移动多快，拖影的最长长度。
+The point the blur rushes out from.,模糊向外扩散的起点。
+"How strong. Blur 0 to 6, directional blur in pixels, motion blur and invert 1 for full, radial blur about 0.1, the others 0 to 1.",强度。模糊 0 到 6，方向模糊以像素计，运动模糊和反相 1 为最强，径向模糊约 0.1，其他为 0 到 1。
+"Splits the red, green and blue of the screen apart along a direction for a moment, then lets them close again: the colour fringe of a hit, a dash or a landing. It plays through the Juice node beside the player, with the same no-flashing and reduced-effects choices as its Chromatic Shake row. The play buttons draw the split over the editor's view.",沿一个方向让屏幕的红、绿、蓝色短暂分开，然后再合拢：受击、冲刺或落地时的色彩边缘。它通过播放器旁边的 Juice 节点播放，与 Chromatic Shake 行一样遵循无闪烁和降低效果的设置。播放按钮会在编辑器视图上画出色彩分离。
+"Kicks a value of a 2D node and lets its Spring node bounce it back to rest: a button that squashes when pressed, a sign that swings. It needs a Spring node under the node. The kick is in the value's own units, a second each: for a scale 3 stretches it a fifth of the way. The play buttons swing it in the editor as the Spring node would.",弹一下 2D 节点的某个值，让它的 Spring 节点把它弹回静止：按下时会压扁的按钮，会摆动的招牌。节点下面需要一个 Spring 节点。弹的力度使用该值自己的单位，每秒计：对缩放来说，3 会把它拉长约五分之一。播放按钮会在编辑器里像 Spring 节点那样让它摆动。
+"Slows the animations and particles under a node for a time, then puts their speed back. Scripts of your own keep their speed, because Godot has nothing to slow them with. It multiplies with Slowmo: half speed here under a Slowmo of 0.5 is a quarter. The play buttons slow what is moving in the editor, such as particles that are emitting.",让节点下的动画和粒子在一段时间内变慢，然后恢复它们的速度。你自己的脚本保持原速，因为 Godot 没有办法减慢它们。它会与慢动作相乘：在 0.5 的慢动作下，这里的一半速度就是四分之一。播放按钮会放慢编辑器中正在运动的东西，例如正在发射的粒子。
+"Moves one parameter of an AnimationTree to a value and brings it back: a blend amount, a speed, a condition. It lists only the parameters the tree really has and lets you set. The play buttons move it in the editor, and an active tree moves the scene with it.",把 AnimationTree 的一个参数移动到某个值，再带回来：混合量、速度、条件。只列出树里真正有、并且可以设置的参数。播放按钮会在编辑器中改变它，处于活动状态的树会带动场景。
+Pulse,脉冲
+"Flashes one screen effect and lets it go: a vignette, a blur, a smear the way the camera moves, an invert and more. It plays through the Screen FX layer of the scene, so its effect-strength dial and its no-flashing choice hold it.",闪现一个屏幕效果然后消退：暗角、模糊、沿相机移动方向的拖影、反相等。它在场景的 Screen FX 层上播放，因此受效果强度和无闪烁设置约束。

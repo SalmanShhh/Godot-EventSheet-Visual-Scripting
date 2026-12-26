@@ -216,6 +216,20 @@ effects down turns these down with them.
 
 ---
 
+## Blur, smear and invert
+
+Five rows flash an effect on the layer's own shader and let it go. Each counts game seconds, or real seconds when asked. Effect strength scales all of them.
+
+| Row | A use |
+| --- | --- |
+| **Pulse Blur** (`pulse_blur(amount, seconds, real_time)`) | A knock to the head: `pulse_blur(3.0, 0.4)`. |
+| **Pulse Directional Blur** (`pulse_directional_blur(amount, angle, seconds, real_time)`) | A dash to the side: `pulse_directional_blur(16.0, 0.0, 0.2)`. |
+| **Pulse Motion Blur** (`pulse_motion_blur(amount, longest, seconds, real_time)`) | A boost or a whip pan, smeared the way the camera moves: `pulse_motion_blur(1.0, 32.0, 1.0)`. |
+| **Pulse Radial Blur** (`pulse_radial_blur(amount, from, seconds, real_time)`) | A shockwave you feel, rushing out from the boss: `pulse_radial_blur(0.1, boss, 0.3)`. |
+| **Pulse Invert** (`pulse_invert(amount, seconds, real_time)`) | The one hit that matters. With no flashing on the colours never flip: the screen dims slowly, at most half way. |
+
+A Juice Player's Pulse card plays the same five.
+
 ## Grayscale: the whole screen, or a circle of it
 
 Grayscale puts the colour out of the screen. It is the shipped Desaturate effect of the post stack under its own name (`grayscale`), so the effect-strength dial scales it and, while no flashing is on, its amount is held under the ceiling and its times over the floor. Use the Grayscale behaviour to grey one object; use this to grey the screen.

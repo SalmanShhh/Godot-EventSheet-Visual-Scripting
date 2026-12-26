@@ -1120,6 +1120,40 @@ func tween_animation_parameter(tree: AnimationTree, parameter: String, to: Varia
 	made.tween_method(_set_parameter.bind(tree, parameter), rest, wanted, seconds)
 	if comes_back:
 		made.tween_method(_set_parameter.bind(tree, parameter), wanted, rest, back_seconds)
+# --- The Pulse card's screen effects with settings of their own ---
+
+## The starting seconds of the Pulse words that are screen dials, not stack effects: each has a function of its own.
+const SCREEN_DIAL_STARTS: Dictionary = {
+	"blur": 0.3, "directional blur": 0.25, "motion blur": 0.6, "radial blur": 0.3, "invert": 0.08,
+}
+
+# @ace_hidden
+## Flashes one screen effect of the Screen FX layer and lets it go: `effect` is "blur", "directional blur", "motion blur",
+## "radial blur", "invert", or an effect of the stack such as "vignette". `amount` is in the effect's own units: 0 to 6 for
+## blur, pixels for a directional blur, about 0.1 for a radial blur, 1 for a full motion blur or invert, 0 to 1 for the
+## stack. `angle` belongs to a directional blur, `longest` (pixels) to a motion blur, and `from` (the node the blur rushes
+## out from; null is the middle of the screen) to a radial blur. `real_time` counts real seconds; the stack's effects
+## always count game seconds. The layer applies the player's effect strength and no flashing choices.
+func post_effect_for(effect: String = "blur", amount: float = 2.0, seconds: float = 0.3, angle: float = 30.0,
+		longest: float = 24.0, from: Node = null, real_time: bool = false) -> void:
+	var word: String = effect.strip_edges().to_lower()
+	var screen: Node = _screen_fx()
+	if screen == null or not screen.has_method("pulse_invert" if SCREEN_DIAL_STARTS.has(word) else "pulse_post_effect"):
+		_miss("finds no Screen FX layer in the scene that can play %s" % word)
+		return
+	match word:
+		"blur":
+			screen.call("pulse_blur", amount, seconds, real_time)
+		"directional blur":
+			screen.call("pulse_directional_blur", amount, angle, seconds, real_time)
+		"motion blur":
+			screen.call("pulse_motion_blur", amount, longest, seconds, real_time)
+		"radial blur":
+			screen.call("pulse_radial_blur", amount, from, seconds, real_time)
+		"invert":
+			screen.call("pulse_invert", amount, seconds, real_time)
+		_:
+			screen.call("pulse_post_effect", word, amount, seconds)
 # --- The Grayscale and Position Shake cards ---
 
 ## The group the Screen FX layer joins, so this pack finds it without naming it.
@@ -2348,6 +2382,10 @@ func _play_card(card: Dictionary, at_strength: float, skipping: bool = false) ->
 	if word == YOURS:
 		_play_own_card(card, at)
 		return
+	if word == "pulse" and SCREEN_DIAL_STARTS.has(effect.strip_edges().to_lower()):
+		if not skipping:
+			_pulse_screen(card, at, seconds)
+		return
 	if WORLD_WORDS.has(word):
 		if skipping and LASTS_ONLY_A_TIME.has(word):
 			return
@@ -2663,7 +2701,7 @@ func _restore_buses() -> void:
 ## words. One answer for the Inspector's play buttons, Debug view and the guide.
 static func editor_kind(word: String) -> String:
 	match word:
-		"shake", "punch", TWEEN_PROPERTY, SOUND, PARTICLES, ANIMATION, SPRITE_ANIMATION, SHOW_HIDE, SQUASH_STRETCH, PUNCH_POSITION, PUNCH_ROTATION, POP, FADE, COUNT_TO, REVEAL_TEXT, FILL_BAR, SHADER_VALUE, LOOK_AT, ROTATE_BY, ROTATE_TO, ROTATION_SHAKE, DRAW_ORDER, LIGHT, POSITION_SHAKE, GRAYSCALE:
+		"shake", "punch", TWEEN_PROPERTY, SOUND, PARTICLES, ANIMATION, SPRITE_ANIMATION, SHOW_HIDE, SQUASH_STRETCH, PUNCH_POSITION, PUNCH_ROTATION, POP, FADE, COUNT_TO, REVEAL_TEXT, FILL_BAR, SHADER_VALUE, LOOK_AT, ROTATE_BY, ROTATE_TO, ROTATION_SHAKE, DRAW_ORDER, LIGHT, POSITION_SHAKE, GRAYSCALE, SPRING, SLOW_OBJECT, ANIMATION_PARAMETER, CHROMATIC_SHAKE:
 			return "felt"
 		PAUSE, HOLD_UNTIL, LOOP_START, LOOP_BACK, "hitstop", "slowmo":
 			return "time"
@@ -2689,12 +2727,6 @@ static func editor_kind(word: String) -> String:
 			return "skipped:the editor's buses are the project's own"
 		SOUND_SPEED:
 			return "skipped:it would change the sound of the whole editor"
-		SPRING:
-			return "skipped:a spring needs the running game's Spring node"
-		SLOW_OBJECT:
-			return "skipped:it would slow the animations of your scene in the editor"
-		ANIMATION_PARAMETER:
-			return "skipped:an animation tree runs in the game"
 		SPAWN_SCENE:
 			return "skipped:not shown in the editor, it adds a scene to the running game"
 		CALL_METHOD:
@@ -4648,6 +4680,13 @@ func _spring(card: Dictionary, at: float) -> void:
 func _animation_parameter(card: Dictionary, seconds: float) -> void:
 	tween_animation_parameter(_target(card, "node", false) as AnimationTree, str(card.get("parameter", "")), card.get("to"), seconds,
 			bool(card.get("back", true)), float(card.get("back_seconds", 0.2)))
+
+## A Pulse card of one of those words. The card's strength scales its amount only.
+func _pulse_screen(card: Dictionary, at: float, seconds: float) -> void:
+	var word: String = str(card.get("effect", "")).strip_edges().to_lower()
+	post_effect_for(word, float(card.get("amount", 1.0)) * at, seconds if seconds > 0.0 else float(SCREEN_DIAL_STARTS[word]),
+			float(card.get("angle", 30.0)), float(card.get("longest", 24.0)),
+			host if str(card.get("from", "here")) == "here" else null, str(card.get("clock", "game")) == "real")
 
 ## Where this player's object is for a screen effect: its place in the world for a 2D object, the place on the screen it
 ## shows at for a 3D one (the second item is true when the first is already a screen place, 0 to 1 across and down).

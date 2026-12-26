@@ -222,6 +222,38 @@ steps = Array[Dictionary]([{
 "seconds": 0.35,
 "verb": "pulse"
 }, {
+"amount": 1.0,
+"effect": "motion blur",
+"longest": 24.0,
+"seconds": 0.4,
+"verb": "pulse"
+}, {
+"amount": 0.08,
+"delay": 0.45,
+"effect": "radial blur",
+"from": "middle",
+"seconds": 0.3,
+"verb": "pulse"
+}, {
+"amount": 2.0,
+"delay": 0.8,
+"effect": "blur",
+"seconds": 0.3,
+"verb": "pulse"
+}, {
+"amount": 12.0,
+"angle": 30.0,
+"delay": 1.15,
+"effect": "directional blur",
+"seconds": 0.25,
+"verb": "pulse"
+}, {
+"amount": 1.0,
+"delay": 1.45,
+"effect": "invert",
+"seconds": 0.08,
+"verb": "pulse"
+}, {
 "back_seconds": 0.3,
 "node": NodePath("../Sky"),
 "property": "glow_intensity",

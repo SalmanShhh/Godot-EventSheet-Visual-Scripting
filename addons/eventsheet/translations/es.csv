@@ -12545,3 +12545,31 @@ the copied rows,las filas copiadas
 the set or get of %s,el set o get de %s
 %s in %s already uses the name %s.,%s en %s ya usa el nombre %s.
 %s already uses the name %s.,%s ya usa el nombre %s.
+Pick an effect,Elige un efecto
+Longest,Máximo
+Middle of the screen,Centro de la pantalla
+Blur,Desenfoque
+Directional Blur,Desenfoque direccional
+Motion Blur,Desenfoque de movimiento
+Radial Blur,Desenfoque radial
+Vignette,Viñeta
+Film grain,Grano de película
+Scanlines,Líneas de barrido
+Pixelate,Pixelado
+Dither,Tramado
+Fisheye,Ojo de pez
+Glitch,Fallo de imagen
+Letterbox,Bandas de cine
+Saturate,Saturar
+Desaturate,Desaturar
+Which screen effect to flash up. Each shows only the settings it takes.,Qué efecto de pantalla destella. Cada uno muestra solo los ajustes que usa.
+"The way the smear runs. 0 is level, 90 is straight down.","La dirección del arrastre. 0 es horizontal, 90 es hacia abajo."
+"The longest the smear gets, however fast the camera moves.","Lo más largo que llega a ser el arrastre, por rápido que se mueva la cámara."
+The point the blur rushes out from.,El punto desde el que sale el desenfoque.
+"How strong. Blur 0 to 6, directional blur in pixels, motion blur and invert 1 for full, radial blur about 0.1, the others 0 to 1.","La intensidad. Desenfoque de 0 a 6, el direccional en píxeles, el de movimiento e invertir 1 para el máximo, el radial alrededor de 0,1 y los demás de 0 a 1."
+"Splits the red, green and blue of the screen apart along a direction for a moment, then lets them close again: the colour fringe of a hit, a dash or a landing. It plays through the Juice node beside the player, with the same no-flashing and reduced-effects choices as its Chromatic Shake row. The play buttons draw the split over the editor's view.","Separa el rojo, el verde y el azul de la pantalla a lo largo de una dirección durante un instante y luego los deja volver a juntarse: el borde de color de un golpe, una embestida o un aterrizaje. Se reproduce con el nodo Juice junto al reproductor, con las mismas opciones de sin parpadeos y efectos reducidos que su fila Chromatic Shake. Los botones de reproducción dibujan la separación sobre la vista del editor."
+"Kicks a value of a 2D node and lets its Spring node bounce it back to rest: a button that squashes when pressed, a sign that swings. It needs a Spring node under the node. The kick is in the value's own units, a second each: for a scale 3 stretches it a fifth of the way. The play buttons swing it in the editor as the Spring node would.","Da un empujón a un valor de un nodo 2D y deja que su nodo Spring lo devuelva rebotando al reposo: un botón que se aplasta al pulsarlo, un cartel que se balancea. Necesita un nodo Spring bajo el nodo. El empujón va en las unidades propias del valor, por segundo: en una escala, 3 la estira una quinta parte. Los botones de reproducción lo hacen oscilar en el editor como lo haría el nodo Spring."
+"Slows the animations and particles under a node for a time, then puts their speed back. Scripts of your own keep their speed, because Godot has nothing to slow them with. It multiplies with Slowmo: half speed here under a Slowmo of 0.5 is a quarter. The play buttons slow what is moving in the editor, such as particles that are emitting.","Ralentiza las animaciones y partículas bajo un nodo durante un tiempo y luego devuelve su velocidad. Tus propios scripts mantienen su velocidad, porque Godot no tiene con qué ralentizarlos. Se multiplica con Cámara lenta: media velocidad aquí bajo una Cámara lenta de 0,5 es un cuarto. Los botones de reproducción ralentizan lo que se mueve en el editor, como las partículas que se emiten."
+"Moves one parameter of an AnimationTree to a value and brings it back: a blend amount, a speed, a condition. It lists only the parameters the tree really has and lets you set. The play buttons move it in the editor, and an active tree moves the scene with it.","Mueve un parámetro de un AnimationTree a un valor y lo devuelve: una mezcla, una velocidad, una condición. Solo lista los parámetros que el árbol realmente tiene y que se pueden fijar. Los botones de reproducción lo mueven en el editor, y un árbol activo mueve la escena con él."
+Pulse,Pulso
+"Flashes one screen effect and lets it go: a vignette, a blur, a smear the way the camera moves, an invert and more. It plays through the Screen FX layer of the scene, so its effect-strength dial and its no-flashing choice hold it.","Hace destellar un efecto de pantalla: una viñeta, un desenfoque, un arrastre hacia donde se mueve la cámara, una inversión y más. Se reproduce en la capa Screen FX de la escena, así que la intensidad de efectos y la opción sin destellos también se aplican."

@@ -4,6 +4,15 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Added: the Pulse card plays the five new screen effects
+
+- **Blur**, **Directional Blur**, **Motion Blur**, **Radial Blur** and **Invert** are effects of the Pulse card. It shows only the settings the picked effect takes, puts its starting numbers on the card, and the Add box finds the card by each name. Its Clock on real time counts real seconds. From code: `post_effect_for`.
+- A moment's `pulse` step takes the same five words, with the usual settings. The Juice showcase plays one of each.
+
+### Added: editor previews for four Juice cards
+
+- The play buttons now show **Spring**, **Slow One Object**, **Animation Parameter** and **Chromatic Shake**: a spring swings until it rests, what is moving slows, the tree's parameter walks there and back, and the split is drawn over the editor's view. Everything is put back afterwards, and the split is never part of the scene.
+
 ### Added: Screen FX has directional, motion, radial and invert effects
 
 - Five new rows: **Pulse Blur**, **Pulse Directional Blur**, **Pulse Motion Blur** (along the way the current camera moves, 2D or 3D), **Pulse Radial Blur** (from a node, which it follows) and **Pulse Invert**. Each comes and goes by itself on the game clock, or on real time when asked. A held **Blur** is left as it is.

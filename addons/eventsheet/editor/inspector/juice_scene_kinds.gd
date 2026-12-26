@@ -350,7 +350,7 @@ static func chroma_without_juice(card: Dictionary, cards: Array, index: int, edi
 static func _screen_kinds(family_of: Dictionary) -> Array:
 	return [
 		_kind("chromatic_shake", "Chromatic Shake",
-			"Splits the red, green and blue of the screen apart along a direction for a moment, then lets them close again: the colour fringe of a hit, a dash or a landing. It plays through the Juice node beside the player, with the same no-flashing and reduced-effects choices as its Chromatic Shake row.",
+			"Splits the red, green and blue of the screen apart along a direction for a moment, then lets them close again: the colour fringe of a hit, a dash or a landing. It plays through the Juice node beside the player, with the same no-flashing and reduced-effects choices as its Chromatic Shake row. The play buttons draw the split over the editor's view.",
 			family_of, [
 				{"key": "amount", "label": "Amount", "drawer": "num", "default": 12.0, "suffix": "px", "redraw": true},
 				_over("Seconds", 0.3),
@@ -390,7 +390,7 @@ static func spring_picture(card: Dictionary, now: Callable, edited: Object) -> C
 static func _time_kinds(family_of: Dictionary) -> Array:
 	return [
 		_kind("spring", "Spring",
-			"Kicks a value of a 2D node and lets its Spring node bounce it back to rest: a button that squashes when pressed, a sign that swings. It needs a Spring node under the node. The kick is in the value's own units, a second each: for a scale 3 stretches it a fifth of the way.",
+			"Kicks a value of a 2D node and lets its Spring node bounce it back to rest: a button that squashes when pressed, a sign that swings. It needs a Spring node under the node. The kick is in the value's own units, a second each: for a scale 3 stretches it a fifth of the way. The play buttons swing it in the editor as the Spring node would.",
 			family_of, [
 				_node("node", "Node", ["Node2D"], "This object"),
 				{"key": "property", "label": "Property", "drawer": "property", "node_key": "node", "default": "scale", "on_change": spring_reseed},
@@ -401,7 +401,7 @@ static func _time_kinds(family_of: Dictionary) -> Array:
 				_node_line("spring")
 			], {"property": "scale", "kick": Vector2(3.0, 3.0)}, ["Node2D"], ["bounce", "wobble", "overshoot", "bump", "kick"]),
 		_kind("slow_object", "Slow One Object",
-			"Slows the animations and particles under a node for a time, then puts their speed back. Scripts of your own keep their speed, because Godot has nothing to slow them with. It multiplies with Slowmo: half speed here under a Slowmo of 0.5 is a quarter.",
+			"Slows the animations and particles under a node for a time, then puts their speed back. Scripts of your own keep their speed, because Godot has nothing to slow them with. It multiplies with Slowmo: half speed here under a Slowmo of 0.5 is a quarter. The play buttons slow what is moving in the editor, such as particles that are emitting.",
 			family_of, [
 				_node("node", "Node", ["Node"], "This object"),
 				{"key": "speed", "label": "Speed", "drawer": "num", "default": 0.3},
@@ -409,7 +409,7 @@ static func _time_kinds(family_of: Dictionary) -> Array:
 				{"key": "slow_says", "label": "", "drawer": "note", "text": slow_says, "hide_empty": true, "warn_when": slow_finds_nothing}
 			], {"speed": 0.3, "seconds": 0.5}, ["Node"], ["slow motion", "speed scale", "freeze", "animation speed"]),
 		_kind("animation_parameter", "Animation Parameter",
-			"Moves one parameter of an AnimationTree to a value and brings it back: a blend amount, a speed, a condition. It lists only the parameters the tree really has and lets you set.",
+			"Moves one parameter of an AnimationTree to a value and brings it back: a blend amount, a speed, a condition. It lists only the parameters the tree really has and lets you set. The play buttons move it in the editor, and an active tree moves the scene with it.",
 			family_of, [
 				_node("node", "Animation tree", ["AnimationTree"]),
 				{"key": "parameter", "label": "Parameter", "drawer": "choices", "choices": animation_parameters, "also": animation_parameter_chosen, "empty": "Pick a parameter"},

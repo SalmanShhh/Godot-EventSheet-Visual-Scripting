@@ -334,12 +334,16 @@ static func choices_field(drawer: Control, card: Dictionary, field: Dictionary, 
 			for entry: Variant in listed:
 				names.append(str(entry))
 	var current: String = str(card.get(key, ""))
+	# A field whose stored words are shown by other names reads them as the game does, whatever case they were typed in.
+	var shown: Dictionary = field.get("names", {}) as Dictionary
+	if names.has(current.strip_edges().to_lower()) and not shown.is_empty():
+		current = current.strip_edges().to_lower()
 	var choice: OptionButton = OptionButton.new()
 	var values: PackedStringArray = PackedStringArray([""])
 	choice.add_item(EventSheetL10n.translate(str(field.get("empty", NOTHING_PICKED))))
 	for named: String in names:
 		values.append(named)
-		choice.add_item(named)
+		choice.add_item(EventSheetL10n.translate(str(shown[named])) if shown.has(named) else named)
 	var picked: int = values.find(current) if not current.is_empty() else 0
 	if picked < 0:
 		values.append(current)

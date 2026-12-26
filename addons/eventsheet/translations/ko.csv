@@ -12545,3 +12545,31 @@ the copied rows,복사한 행
 the set or get of %s,%s의 set 또는 get
 %s in %s already uses the name %s.,%s(%s)에서 이미 %s 이름을 사용하고 있습니다.
 %s already uses the name %s.,%s에서 이미 %s 이름을 사용하고 있습니다.
+Pick an effect,효과 선택
+Longest,최대 길이
+Middle of the screen,화면 가운데
+Blur,블러
+Directional Blur,방향 블러
+Motion Blur,모션 블러
+Radial Blur,방사형 블러
+Vignette,비네트
+Film grain,필름 그레인
+Scanlines,스캔라인
+Pixelate,픽셀화
+Dither,디더
+Fisheye,어안
+Glitch,글리치
+Letterbox,레터박스
+Saturate,채도 올리기
+Desaturate,채도 낮추기
+Which screen effect to flash up. Each shows only the settings it takes.,잠깐 나타낼 화면 효과입니다. 각 효과는 자신이 쓰는 설정만 보여 줍니다.
+"The way the smear runs. 0 is level, 90 is straight down.","번지는 방향입니다. 0은 수평, 90은 아래쪽입니다."
+"The longest the smear gets, however fast the camera moves.",카메라가 아무리 빨리 움직여도 번짐은 이 길이를 넘지 않습니다.
+The point the blur rushes out from.,블러가 뻗어 나오는 지점입니다.
+"How strong. Blur 0 to 6, directional blur in pixels, motion blur and invert 1 for full, radial blur about 0.1, the others 0 to 1.","세기입니다. 블러는 0~6, 방향 블러는 픽셀, 모션 블러와 반전은 1이 최대, 방사형 블러는 약 0.1, 나머지는 0~1입니다."
+"Splits the red, green and blue of the screen apart along a direction for a moment, then lets them close again: the colour fringe of a hit, a dash or a landing. It plays through the Juice node beside the player, with the same no-flashing and reduced-effects choices as its Chromatic Shake row. The play buttons draw the split over the editor's view.","화면의 빨강, 초록, 파랑을 한순간 한 방향으로 벌렸다가 다시 합칩니다. 타격, 대시, 착지의 색 번짐입니다. 플레이어 옆의 Juice 노드를 통해 재생되며, Chromatic Shake 행과 같은 깜빡임 없음 및 효과 줄이기 설정을 따릅니다. 재생 버튼은 편집기 화면 위에 색 분리를 그립니다."
+"Kicks a value of a 2D node and lets its Spring node bounce it back to rest: a button that squashes when pressed, a sign that swings. It needs a Spring node under the node. The kick is in the value's own units, a second each: for a scale 3 stretches it a fifth of the way. The play buttons swing it in the editor as the Spring node would.","2D 노드의 값을 튕기고, 그 Spring 노드가 정지 상태로 되돌려 튀게 합니다. 누르면 찌그러지는 버튼, 흔들리는 간판 같은 것입니다. 노드 아래에 Spring 노드가 필요합니다. 튕기는 양은 값 자체의 단위로 초당이며, 스케일에서는 3이 5분의 1쯤 늘립니다. 재생 버튼은 편집기에서 Spring 노드처럼 값을 흔들어 보입니다."
+"Slows the animations and particles under a node for a time, then puts their speed back. Scripts of your own keep their speed, because Godot has nothing to slow them with. It multiplies with Slowmo: half speed here under a Slowmo of 0.5 is a quarter. The play buttons slow what is moving in the editor, such as particles that are emitting.","노드 아래의 애니메이션과 파티클을 일정 시간 느리게 한 뒤 속도를 되돌립니다. 직접 만든 스크립트는 속도를 유지합니다. Godot에는 그것을 느리게 할 방법이 없기 때문입니다. 슬로모션과 곱해지므로, 슬로모션 0.5 아래에서 여기서 절반 속도면 4분의 1이 됩니다. 재생 버튼은 방출 중인 파티클처럼 편집기에서 움직이는 것을 느리게 합니다."
+"Moves one parameter of an AnimationTree to a value and brings it back: a blend amount, a speed, a condition. It lists only the parameters the tree really has and lets you set. The play buttons move it in the editor, and an active tree moves the scene with it.","AnimationTree의 파라미터 하나를 값까지 움직였다가 되돌립니다. 블렌드 양, 속도, 조건 같은 것입니다. 트리가 실제로 가지고 있고 설정할 수 있는 파라미터만 나열합니다. 재생 버튼은 편집기에서 값을 움직이며, 활성화된 트리는 장면도 함께 움직입니다."
+Pulse,펄스
+"Flashes one screen effect and lets it go: a vignette, a blur, a smear the way the camera moves, an invert and more. It plays through the Screen FX layer of the scene, so its effect-strength dial and its no-flashing choice hold it.","화면 효과 하나를 잠깐 나타냅니다. 비네트, 블러, 카메라가 움직이는 방향의 번짐, 반전 등이 있습니다. 장면의 Screen FX 레이어에서 재생되므로 효과 세기와 번쩍임 없음 설정이 적용됩니다."

@@ -3,7 +3,7 @@
 @icon("res://eventsheet_addons/juice/icon.svg")
 class_name JuiceChromaticShakeCard
 extends JuiceCard
-## Splits the red, green and blue of the screen apart along a direction for a moment, then lets them close again: the colour fringe of a hit, a dash or a landing. It plays through the Juice node beside the player, with the same no-flashing and reduced-effects choices as its Chromatic Shake row.
+## Splits the red, green and blue of the screen apart along a direction for a moment, then lets them close again: the colour fringe of a hit, a dash or a landing. It plays through the Juice node beside the player, with the same no-flashing and reduced-effects choices as its Chromatic Shake row. The play buttons draw the split over the editor's view.
 
 ## The choices of mode.
 enum Mode { CLOSES_STEADILY, HOLDS_THEN_SNAPS_SHUT }

@@ -12545,3 +12545,31 @@ the copied rows,скопированные строки
 the set or get of %s,set или get переменной %s
 %s in %s already uses the name %s.,%s в %s уже использует имя %s.
 %s already uses the name %s.,%s уже использует имя %s.
+Pick an effect,Выберите эффект
+Longest,Не длиннее
+Middle of the screen,Середина экрана
+Blur,Размытие
+Directional Blur,Направленное размытие
+Motion Blur,Размытие в движении
+Radial Blur,Радиальное размытие
+Vignette,Виньетка
+Film grain,Зерно плёнки
+Scanlines,Строки развёртки
+Pixelate,Пикселизация
+Dither,Дизеринг
+Fisheye,Рыбий глаз
+Glitch,Глитч
+Letterbox,Чёрные полосы
+Saturate,Насытить
+Desaturate,Обесцветить
+Which screen effect to flash up. Each shows only the settings it takes.,Какой экранный эффект вспыхнет. Каждый показывает только свои настройки.
+"The way the smear runs. 0 is level, 90 is straight down.","Направление смаза. 0 - по горизонтали, 90 - прямо вниз."
+"The longest the smear gets, however fast the camera moves.","Наибольшая длина смаза, как бы быстро ни двигалась камера."
+The point the blur rushes out from.,"Точка, из которой расходится размытие."
+"How strong. Blur 0 to 6, directional blur in pixels, motion blur and invert 1 for full, radial blur about 0.1, the others 0 to 1.","Сила. Размытие от 0 до 6, направленное в пикселях, размытие в движении и инверсия 1 - полностью, радиальное около 0,1, остальные от 0 до 1."
+"Splits the red, green and blue of the screen apart along a direction for a moment, then lets them close again: the colour fringe of a hit, a dash or a landing. It plays through the Juice node beside the player, with the same no-flashing and reduced-effects choices as its Chromatic Shake row. The play buttons draw the split over the editor's view.","На миг разводит красный, зелёный и синий цвета экрана вдоль направления, а затем снова сводит их: цветная кайма удара, рывка или приземления. Играется через узел Juice рядом с проигрывателем, с теми же настройками без мерцания и сниженных эффектов, что и строка Chromatic Shake. Кнопки воспроизведения рисуют расхождение поверх вида редактора."
+"Kicks a value of a 2D node and lets its Spring node bounce it back to rest: a button that squashes when pressed, a sign that swings. It needs a Spring node under the node. The kick is in the value's own units, a second each: for a scale 3 stretches it a fifth of the way. The play buttons swing it in the editor as the Spring node would.","Толкает значение 2D-узла и даёт его узлу Spring вернуть его в покой с отскоком: кнопка, которая сплющивается при нажатии, вывеска, которая качается. Ей нужен узел Spring под узлом. Толчок задаётся в собственных единицах значения в секунду: для масштаба 3 растягивает его на пятую часть. Кнопки воспроизведения качают значение в редакторе так же, как узел Spring."
+"Slows the animations and particles under a node for a time, then puts their speed back. Scripts of your own keep their speed, because Godot has nothing to slow them with. It multiplies with Slowmo: half speed here under a Slowmo of 0.5 is a quarter. The play buttons slow what is moving in the editor, such as particles that are emitting.","Замедляет анимации и частицы под узлом на время, затем возвращает их скорость. Ваши собственные скрипты сохраняют скорость, потому что в Godot нечем их замедлить. Умножается на Замедление: половинная скорость здесь при Замедлении 0,5 даёт четверть. Кнопки воспроизведения замедляют то, что движется в редакторе, например испускаемые частицы."
+"Moves one parameter of an AnimationTree to a value and brings it back: a blend amount, a speed, a condition. It lists only the parameters the tree really has and lets you set. The play buttons move it in the editor, and an active tree moves the scene with it.","Двигает один параметр AnimationTree к значению и возвращает его: степень смешивания, скорость, условие. Показывает только те параметры, которые в дереве действительно есть и которые можно задать. Кнопки воспроизведения меняют его в редакторе, и активное дерево двигает сцену вместе с ним."
+Pulse,Импульс
+"Flashes one screen effect and lets it go: a vignette, a blur, a smear the way the camera moves, an invert and more. It plays through the Screen FX layer of the scene, so its effect-strength dial and its no-flashing choice hold it.","Вспыхивает одним экранным эффектом и отпускает его: виньетка, размытие, смаз по ходу камеры, инверсия и другое. Играет через слой Screen FX сцены, поэтому на него действуют сила эффектов и запрет вспышек."

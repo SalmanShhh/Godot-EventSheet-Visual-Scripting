@@ -26,7 +26,7 @@ const PLAYER_FUNCTIONS: PackedStringArray = [
 	"force_for_a_time", "gravity_for_a_time", "freeze_body", "pop", "fade_node", "focus_control", "count_label_to",
 	"reveal_text", "fill_bar_to", "tween_shader_value", "disable_collision_for", "set_collision_bit_for", "remove_node",
 	"draw_order_for", "switch_node_off_for", "switch_node_off", "switch_node_on", "rotate_by", "rotate_to", "turn_to_face",
-	"rotation_shake", "flare_light", "tween_scene_look", "bus_effect_for", "sound_speed_for", "slow_object", "kick_spring",
+	"rotation_shake", "flare_light", "tween_scene_look", "bus_effect_for", "sound_speed_for", "post_effect_for", "slow_object", "kick_spring",
 	"tween_animation_parameter", "shake_position"
 ]
 
@@ -174,6 +174,7 @@ static func _parse_pins() -> bool:
 		"\tplayer.tween_scene_look(\"glow_intensity\", 2.0, 0.1, 0.3, null)",
 		"\tplayer.bus_effect_for(\"Master\", JuicePlayer.BusWay.MUFFLE, 400.0, 0.5, 0.2, 0)",
 		"\tplayer.sound_speed_for(0.5, 0.5, 0.3, true)",
+		"\tplayer.post_effect_for(\"radial blur\", 0.08, 0.3, 30.0, 24.0, node, false)",
 		"\tplayer.slow_object(node, 0.3, 0.5)",
 		"\tplayer.kick_spring(node, \"scale\", Vector2(3.0, 3.0))",
 		"\tplayer.tween_animation_parameter(tree, \"parameters/blend\", 1.0, 0.2, true, 0.2)",

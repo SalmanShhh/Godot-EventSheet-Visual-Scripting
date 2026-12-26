@@ -12545,3 +12545,31 @@ the copied rows,コピーした行
 the set or get of %s,%s の set または get
 %s in %s already uses the name %s.,%s（%s）はすでに %s という名前を使っています。
 %s already uses the name %s.,%s はすでに %s という名前を使っています。
+Pick an effect,エフェクトを選択
+Longest,最長
+Middle of the screen,画面の中央
+Blur,ぼかし
+Directional Blur,方向ブラー
+Motion Blur,モーションブラー
+Radial Blur,放射ブラー
+Vignette,ビネット
+Film grain,フィルムグレイン
+Scanlines,走査線
+Pixelate,ピクセル化
+Dither,ディザ
+Fisheye,魚眼
+Glitch,グリッチ
+Letterbox,レターボックス
+Saturate,彩度を上げる
+Desaturate,彩度を下げる
+Which screen effect to flash up. Each shows only the settings it takes.,一瞬表示する画面効果。それぞれ使う設定だけが表示されます。
+"The way the smear runs. 0 is level, 90 is straight down.",ぶれの向き。0 は水平、90 は真下です。
+"The longest the smear gets, however fast the camera moves.",カメラがどれだけ速く動いても、ぶれがこれ以上長くならない長さ。
+The point the blur rushes out from.,ブラーが広がる中心点。
+"How strong. Blur 0 to 6, directional blur in pixels, motion blur and invert 1 for full, radial blur about 0.1, the others 0 to 1.",強さ。ぼかしは 0～6、方向ブラーはピクセル、モーションブラーと反転は 1 で最大、放射ブラーは約 0.1、その他は 0～1。
+"Splits the red, green and blue of the screen apart along a direction for a moment, then lets them close again: the colour fringe of a hit, a dash or a landing. It plays through the Juice node beside the player, with the same no-flashing and reduced-effects choices as its Chromatic Shake row. The play buttons draw the split over the editor's view.",画面の赤・緑・青を一瞬だけ一方向にずらし、その後また重ねます。ヒット、ダッシュ、着地の色のにじみです。プレイヤーの隣の Juice ノードで再生され、Chromatic Shake の行と同じ点滅なし・効果軽減の設定が効きます。再生ボタンを押すと、エディターのビュー上に色ずれが描かれます。
+"Kicks a value of a 2D node and lets its Spring node bounce it back to rest: a button that squashes when pressed, a sign that swings. It needs a Spring node under the node. The kick is in the value's own units, a second each: for a scale 3 stretches it a fifth of the way. The play buttons swing it in the editor as the Spring node would.",2D ノードの値を弾き、その Spring ノードに静止位置まで弾ませて戻します。押すとつぶれるボタン、揺れる看板など。ノードの下に Spring ノードが必要です。弾く量は値自身の単位の毎秒で、スケールなら 3 で 5 分の 1 ほど伸びます。再生ボタンを押すと、エディターでも Spring ノードと同じように揺れます。
+"Slows the animations and particles under a node for a time, then puts their speed back. Scripts of your own keep their speed, because Godot has nothing to slow them with. It multiplies with Slowmo: half speed here under a Slowmo of 0.5 is a quarter. The play buttons slow what is moving in the editor, such as particles that are emitting.",ノードの下のアニメーションとパーティクルを一定時間遅くし、その後速度を戻します。自作のスクリプトは速度が変わりません。Godot にはそれを遅くする手段がないためです。スローモーションと掛け合わされ、スローモーション 0.5 の下で半分の速度なら 4 分の 1 になります。再生ボタンを押すと、放出中のパーティクルなど、エディターで動いているものが遅くなります。
+"Moves one parameter of an AnimationTree to a value and brings it back: a blend amount, a speed, a condition. It lists only the parameters the tree really has and lets you set. The play buttons move it in the editor, and an active tree moves the scene with it.",AnimationTree のパラメーターを 1 つ値まで動かして戻します。ブレンド量、速度、条件など。ツリーが実際に持ち、設定できるパラメーターだけを一覧に出します。再生ボタンを押すとエディターで値が動き、有効なツリーはシーンも一緒に動かします。
+Pulse,パルス
+"Flashes one screen effect and lets it go: a vignette, a blur, a smear the way the camera moves, an invert and more. It plays through the Screen FX layer of the scene, so its effect-strength dial and its no-flashing choice hold it.",画面効果を一瞬かけて戻します。ビネット、ぼかし、カメラの動く向きへのぶれ、反転など。シーンの Screen FX レイヤーで再生されるので、効果の強さと点滅なしの設定が適用されます。

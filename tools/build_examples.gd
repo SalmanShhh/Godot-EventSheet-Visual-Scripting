@@ -565,7 +565,7 @@ func _build_carousel() -> bool:
 	}
 
 	# What the showcase is, as the class description: Godot shows it on the class and the script doc.
-	sheet.class_description = "[b]Carousel of Juice[/b] - 8 tiles sine-sway and spring-pop on the beat (one reused juice_tile function), and every beat pulses a vignette over the screen and pulls the colour channels apart along a fresh angle. A runtime-toggleable Juice group plus an if/elif/else keypress chain re-skin the board: [b]ui_accept[/b] starts the party - one row plays the Juice Player on the root, a list of juice cards that shakes and zooms the camera, freezes a few frames, splits the colours, pulses the vignette, glows the scene, muffles the sound, says a word the sheet counts and plays the players of the hero and of the 3D corner (where Juice 3D shakes, zooms, punches and flashes a cube); one tile keeps a looping player of its own - then one more effect on the post stack, then the live look written to user:// and worn straight back off disk - and [b]ui_cancel[/b] stops every Juice Player and puts back what they moved, slows time for a moment, calms it and starts over behind a fade. One tile is drawn blended as screen - Blend Modes ships as an autoload, and this row is that autoload's verb called on a child node of the same name, so the showcase runs with no project setting added. Watch beat/intensity/moments_played stream in Live Values."
+	sheet.class_description = "[b]Carousel of Juice[/b] - 8 tiles sine-sway and spring-pop on the beat (one reused juice_tile function), and every beat pulses a vignette over the screen and pulls the colour channels apart along a fresh angle. A runtime-toggleable Juice group plus an if/elif/else keypress chain re-skin the board: [b]ui_accept[/b] starts the party - one row plays the Juice Player on the root, a list of juice cards that shakes and zooms the camera, freezes a few frames, splits the colours, pulses the vignette, glows the scene, muffles the sound, says a word the sheet counts and plays the players of the hero and of the 3D corner (where Juice 3D shakes, zooms, punches and flashes a cube); one tile keeps a looping player of its own - then each screen effect of the Pulse card in turn (motion, radial, plain and directional blur, and an invert), then one more effect on the post stack, then the live look written to user:// and worn straight back off disk - and [b]ui_cancel[/b] stops every Juice Player and puts back what they moved, slows time for a moment, calms it and starts over behind a fade. One tile is drawn blended as screen - Blend Modes ships as an autoload, and this row is that autoload's verb called on a child node of the same name, so the showcase runs with no project setting added. Watch beat/intensity/moments_played stream in Live Values."
 
 	# Reused function: juice one tile by index.
 	var fn: EventFunction = EventFunction.new()
@@ -848,6 +848,13 @@ func _build_carousel_juice(root: Node2D, hero: Node2D) -> void:
 		{"verb": "hitstop", "amount": 0.0, "effect": "", "seconds": 0.06},
 		{"verb": "chromatic", "amount": 0.55, "effect": "", "seconds": 0.25},
 		{"verb": "pulse", "amount": 0.45, "effect": "vignette", "seconds": 0.35},
+		# The five screen effects with settings of their own, one after another beside the rest of the list. The motion
+		# blur comes first, while the shake is moving the camera, which is what it smears along.
+		{"verb": "pulse", "amount": 1.0, "effect": "motion blur", "seconds": 0.4, "longest": 24.0},
+		{"verb": "pulse", "amount": 0.08, "effect": "radial blur", "seconds": 0.3, "from": "middle", "delay": 0.45},
+		{"verb": "pulse", "amount": 2.0, "effect": "blur", "seconds": 0.3, "delay": 0.8},
+		{"verb": "pulse", "amount": 12.0, "effect": "directional blur", "seconds": 0.25, "angle": 30.0, "delay": 1.15},
+		{"verb": "pulse", "amount": 1.0, "effect": "invert", "seconds": 0.08, "delay": 1.45},
 		{"verb": "scene_look", "node": NodePath("../Sky"), "property": "glow_intensity", "to": 2.0, "seconds": 0.1, "back_seconds": 0.3},
 		{"verb": "bus_effect", "bus": "Master", "how": "muffle", "to": 400.0, "seconds": 0.5, "back_seconds": 0.2},
 		{"verb": "emit_signal", "effect": "party"},

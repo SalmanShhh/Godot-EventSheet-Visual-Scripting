@@ -3,7 +3,7 @@
 @icon("res://eventsheet_addons/juice/icon.svg")
 class_name JuiceAnimationParameterCard
 extends JuiceCard
-## Moves one parameter of an AnimationTree to a value and brings it back: a blend amount, a speed, a condition. It lists only the parameters the tree really has and lets you set.
+## Moves one parameter of an AnimationTree to a value and brings it back: a blend amount, a speed, a condition. It lists only the parameters the tree really has and lets you set. The play buttons move it in the editor, and an active tree moves the scene with it.
 
 ## The words this card keeps in a list saved as plain steps, besides its name and its timing.
 const KEYS: PackedStringArray = ["node", "parameter", "to", "seconds", "back", "back_seconds"]
