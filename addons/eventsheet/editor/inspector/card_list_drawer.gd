@@ -2043,17 +2043,9 @@ func _build_header(index: int, card: Dictionary, entry: Dictionary, enabled: boo
 		clock.visible = bool((differs as Callable).call(card))
 		_timing_marks[index] = clock
 		inside.add_child(clock)
-	var badge_text: String = EventSheetCardSchemas.card_badge(entry, card, _cards, index)
 	var badge: Label = Label.new()
-	badge.text = badge_text
 	badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# A short badge never wraps: it asks for exactly the room its words take.
-	badge.autowrap_mode = TextServer.AUTOWRAP_OFF if badge_text.length() <= 12 else TextServer.AUTOWRAP_WORD_SMART
-	# A wrapping label squeezed by a long title would break "0.30 s" one letter to a line. A short badge
-	# keeps room for all of its words; a long one keeps room for its longest word and wraps between them.
-	badge.custom_minimum_size.x = _badge_room(badge, badge_text)
-	badge.add_theme_color_override("font_color", _badge_colour(card, index))
-	badge.visible = not badge_text.is_empty()
+	_write_badge(badge, card, entry, index)
 	_badges[index] = badge
 	inside.add_child(badge)
 	if open:
@@ -2589,14 +2581,20 @@ func _refresh_head(index: int) -> void:
 func _repaint_badge(index: int, known: Dictionary = {}) -> void:
 	var badge: Label = _badges.get(index) as Label
 	if badge != null and is_instance_valid(badge):
-		var card: Dictionary = _cards[index]
-		var entry: Dictionary = known if not known.is_empty() else _entry_for(card)
-		var badge_text: String = EventSheetCardSchemas.card_badge(entry, card, _cards, index)
-		badge.text = badge_text
-		badge.visible = not badge_text.is_empty()
-		badge.autowrap_mode = TextServer.AUTOWRAP_OFF if badge_text.length() <= 12 else TextServer.AUTOWRAP_WORD_SMART
-		badge.custom_minimum_size.x = _badge_room(badge, badge_text)
-		badge.add_theme_color_override("font_color", _badge_colour(card, index))
+		_write_badge(badge, _cards[index], known if not known.is_empty() else _entry_for(_cards[index]), index)
+
+
+## Writes a card line's quiet text. A short badge never wraps and keeps room for all of its words; a long one wraps between
+## them and keeps room for the longest, so "0.30 s" is never broken one letter to a line. A kind may then name its card there.
+func _write_badge(badge: Label, card: Dictionary, entry: Dictionary, index: int) -> void:
+	var text: String = EventSheetCardSchemas.card_badge(entry, card, _cards, index)
+	badge.text = text
+	badge.visible = not text.is_empty()
+	badge.autowrap_mode = TextServer.AUTOWRAP_OFF if text.length() <= 12 else TextServer.AUTOWRAP_WORD_SMART
+	badge.custom_minimum_size.x = _badge_room(badge, text)
+	badge.add_theme_color_override("font_color", _badge_colour(card, index))
+	if entry.has("badge_name"):
+		(entry["badge_name"] as Callable).call(badge, card)
 
 
 ## The words of the note lines showing in the open cards right now: what a test reads back.

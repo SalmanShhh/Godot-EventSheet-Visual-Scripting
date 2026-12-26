@@ -19,6 +19,7 @@ const WORLD_PATH: String = "res://addons/eventsheet/editor/inspector/juice_world
 static func run() -> bool:
 	var ok: bool = true
 	ok = _field_pins() and ok
+	ok = _line_pins() and ok
 	ok = _play_pins() and ok
 	ok = _preview_pins() and ok
 	return ok
@@ -70,6 +71,42 @@ static func _field_pins() -> bool:
 			{"verb": "pulse", "amount": 0.6, "effect": "ghosting", "seconds": 3.0, "linger": 1.0, "echo_gap": 0.1},
 			{"verb": "pulse", "amount": 0.6, "effect": "double vision", "seconds": 3.0, "apart": 6.0}]:
 		rows.append(["a typed %s card writes the step it came from" % step["effect"], runner.call("step_of_card", conversion.call("card_for", step)), step])
+	return SUPPORT.pins(TEST_NAME, rows)
+
+
+## The line of a folded card: the title stays, and the effect is named in front of the time without asking for more room.
+static func _line_pins() -> bool:
+	var cards: Array = [{"verb": "pulse", "seconds": 3.0}, {"verb": "pulse", "effect": "ghosting", "seconds": 3.0},
+		{"verb": "pulse", "effect": " Double Vision ", "seconds": 3.0}, {"verb": "pulse", "effect": "vignette", "seconds": 0.35, "label": "Drunk"},
+		{"verb": "hold", "effect": "letterbox", "seconds": 0.5}, {"verb": "hold", "seconds": 0.5},
+		{"verb": "hold", "effect": "my own", "seconds": 0.5}, {"verb": "zoom", "effect": "ghosting", "seconds": 0.2}]
+	var drawer: EventSheetCardListDrawer = EventSheetCardListDrawer.new({"kind_key": "verb", "schema_dict": EventSheetFeedbackCardSchema.schema()})
+	drawer.set_value(cards)
+	var lines: PackedStringArray = PackedStringArray()
+	for index: int in range(cards.size()):
+		lines.append("%s | %s" % [(drawer._titles[index] as Label).text, drawer.head_summary_of(index)])
+	var bare: Label = drawer._badges[0]
+	var named: Label = drawer._badges[2]
+	var labelled: Label = drawer._badges[3]
+	labelled.size.x = labelled.custom_minimum_size.x
+	load(WORDS_PATH).call("_fit_badge", labelled)
+	var room: Callable = func(wide: float) -> String:
+		named.size.x = wide
+		load(WORDS_PATH).call("_fit_badge", named)
+		return named.text
+	var font: Font = named.get_theme_font("font")
+	var time_alone: float = ceilf(font.get_string_size("3.00 s", HORIZONTAL_ALIGNMENT_LEFT, -1, named.get_theme_font_size("font_size")).x)
+	var half: String = room.call(time_alone + 60.0)
+	var rows: Array = [
+		["each line names its effect", lines, PackedStringArray(["Pulse | 3.00 s", "Pulse | Ghosting - 3.00 s", "Pulse | Double Vision - 3.00 s",
+			"Drunk | Vignette - 0.35 s", "Hold Effect | Letterbox - 0.50 s", "Hold Effect | 0.50 s", "Hold Effect | my own - 0.50 s", "Zoom By Percent | 0.20 s"])],
+		["a named one asks for no more room", named.get_combined_minimum_size(), bare.get_combined_minimum_size()],
+		["on a narrow line the name is cut and the time is not", [half.begins_with("Do"), half.ends_with("… 3.00 s")], [true, true]],
+		["with room for one of them it is the name", room.call(time_alone + 1.0), "Double Vision"],
+		["or the time, on a card with a label of its own", labelled.text, "0.35 s"],
+		["and both are back on a wide line", room.call(400.0), "Double Vision - 3.00 s"]
+	]
+	drawer.free()
 	return SUPPORT.pins(TEST_NAME, rows)
 
 

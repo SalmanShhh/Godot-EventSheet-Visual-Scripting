@@ -361,6 +361,8 @@ static func derived_kinds(reading: Dictionary) -> Array:
 			"defaults": defaults,
 			"badge": seconds_badge
 		})
+		if word == "pulse" or word == "hold":
+			kinds[kinds.size() - 1]["badge_name"] = Callable(load(PULSE_WORDS_PATH), "name_badge")
 		if word == "pulse":
 			kinds[kinds.size() - 1]["search"] = load(PULSE_WORDS_PATH).call("search_words")
 			kinds[kinds.size() - 1]["help"] = load(PULSE_WORDS_PATH).HELP

@@ -28,6 +28,10 @@ What changed in the build you have installed (v0.21.0), in the words the release
 - Typing **ghosting**, **double vision**, **drunk**, **dizzy** or **dazed** in the picker or in quick add puts **Add Post Effect** first, with the effect already chosen when it was named.
 - The post-processing guide has a whole example: a player who gets drunk one drink at a time and sobers up by itself, in three events.
 
+### Changed: a folded Pulse or Hold Effect card names its effect
+
+- Two **Pulse** cards of a Juice Player both read \"Pulse 3.00 s\". The quiet text beside the title now names the effect too, as in \"Ghosting - 3.00 s\", on the **Hold Effect** card as well. The title and a label of your own stay, and the Inspector gets no wider: the name is cut first.
+
 ### Fixed: a second pulse of a screen effect leaves nothing behind
 
 - **Pulse Post Effect** played again before it was over, such as a vignette on two quick hits, left the effect on the screen for good at about half its strength. However many pulses overlap, the screen now ends as it was before the first. A pulse over a **Fade Post Strength** or a **Blend To Look** ends where that one was going.

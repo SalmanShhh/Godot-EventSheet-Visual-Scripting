@@ -301,7 +301,6 @@ What to know before you ship it:
   keeps no picture.
 - Phones, the web and split screen are not measured.
 - A see-through game window turns solid while ghosting is on.
-- An effect on a CanvasLayer above the Screen FX layer piles up in the old picture.
 - Once the script has been closed and opened again, the rows read plainer: `Add post effect "double vision" "" 0`. They do
   the same.
 
@@ -312,7 +311,9 @@ camera sways and tilts.
 
 **The scene**, under the player, a `Node2D`:
 
-1. Add the **Screen FX** behaviour to the player. It comes as a layer called `ScreenFx`.
+1. Right-click the player in the sheet's Object bar, choose **Add behavior…** and pick **Screen FX**. It comes as a layer
+   called `ScreenFx` with a `Screen` child. Godot's own **Add Child Node** makes the bare layer without that child, and the
+   layer needs it.
 2. Add a `Camera2D` and untick its **Ignore Rotation**, or it cannot tilt.
 3. Add the **Sine** behaviour to the camera and call it `Sway`: Movement `horizontal`, Period `5`, Magnitude `0`.
 4. Add a second **Sine** to the camera and call it `Tilt`: Movement `angle`, Period `7`, Magnitude `0`.

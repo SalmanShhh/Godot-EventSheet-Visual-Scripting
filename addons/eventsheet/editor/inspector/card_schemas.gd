@@ -22,6 +22,7 @@
 #       "live":     [{"key", "label"}],                greyed read-only values while the game runs
 #       "defaults": {"x": 0.0, ...},                   seeded into a NEWLY ADDED card, in this order
 #       "badge":    Callable(card) -> String,          the right-hand badge text
+#       "badge_name": Callable(badge, card) -> void,   puts a name in front of the badge, in the Label it is on
 #       "actions":  [{"label", "run": Callable(card)}] per-card hooks; NO button is assumed
 #     }],
 #     "label_key":   "",        an optional card key whose value replaces the kind's label

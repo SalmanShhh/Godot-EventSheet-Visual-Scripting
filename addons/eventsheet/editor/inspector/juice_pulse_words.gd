@@ -35,6 +35,9 @@ const STACK_WORDS: Dictionary = {
 ## What the card says it does, on the Add box and over its fields.
 const HELP: String = "Turns one screen effect up and lets it fall back. Needs a Screen FX layer in the scene."
 
+## The fewest letters of an effect's name a card's line shows beside the time.
+const LEAST_LETTERS: int = 3
+
 ## The settings a word of the stack takes.
 const STACK_SETTINGS: PackedStringArray = ["amount", "seconds"]
 
@@ -63,6 +66,46 @@ static func names() -> Dictionary:
 	for word: String in WORDS:
 		made[word] = WORDS[word]["name"]
 	return made
+
+
+## The effect a Pulse or Hold Effect card plays, as its line names it: "" while none is picked, and a word the lists do
+## not have as it was typed.
+static func shown_name(card: Dictionary) -> String:
+	var word: String = word_of(card)
+	return EventSheetL10n.translate(str(names()[word])) if names().has(word) else str(card.get("effect", "")).strip_edges()
+
+
+## Puts the effect in front of the time on a card's line: "Ghosting - 3.00 s". It asks for no more room than the time alone.
+static func name_badge(badge: Label, card: Dictionary) -> void:
+	var fit: Callable = _fit_badge.bind(badge)
+	badge.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	badge.set_meta("effect", shown_name(card))
+	badge.set_meta("time", badge.text)
+	badge.set_meta("alone", shown_name(card) if str(card.get("label", "")).strip_edges().is_empty() else badge.text)
+	if not badge.resized.is_connected(fit):
+		badge.resized.connect(fit)
+	_fit_badge(badge)
+
+
+## Writes both for the room the line has now. With too little for both the name is cut and the time stays whole, and where
+## not even a few letters fit beside the time only one of them is left: the name, which tells two cards apart, or the time
+## on a card with a label of its own.
+static func _fit_badge(badge: Label) -> void:
+	var named: String = badge.get_meta("effect")
+	var time: String = badge.get_meta("time")
+	var font: Font = badge.get_theme_font("font")
+	var font_size: int = badge.get_theme_font_size("font_size")
+	var margins: float = badge.get_theme_stylebox("normal").get_minimum_size().x
+	var room_for: Callable = func(words: String) -> float:
+		return ceilf(font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x) + margins
+	# A Label that may cut its text asks for no room by itself, so the time's own is asked for here.
+	badge.custom_minimum_size.x = maxf(badge.custom_minimum_size.x, room_for.call(time))
+	var text: String = "%s - %s" % [named, time] if not named.is_empty() else time
+	var kept: int = named.length()
+	while kept >= LEAST_LETTERS and badge.size.x > 0.0 and room_for.call(text) > badge.size.x:
+		kept -= 1
+		text = "%s… %s" % [named.left(kept).strip_edges(), time] if kept >= LEAST_LETTERS else str(badge.get_meta("alone"))
+	badge.text = text
 
 
 ## What else changes when a word is picked: a word with settings starts on its own numbers, and going back from
