@@ -43,7 +43,7 @@ The pack is small, and six ideas carry all of it.
 
 **One target is held, and the ring remembers the rest.** Lock On To Nearest searches the cone and keeps the whole list of what it found, ordered left to right by angle about the world's up axis. That list is the ring. Cycle Target steps along it and wraps round from the rightmost back to the leftmost, so a shoulder button walks the crowd in the order the player sees them, not in whatever order the tree happens to hold them.
 
-**A lock ends in exactly four ways, and says which.** On Target Lost carries one word: `died` when the target was freed, `out_of_range` when it walked past the reach the lock was taken at, `blocked` when geometry came between the two (only with the line-of-sight option on), and `released` when a row let go on purpose. One trigger row therefore cleans the reticle up after all four, and the word tells them apart when you want them to differ. A dead target is released the frame it dies, before anything reads a position off it.
+**A lock ends in exactly four ways, and says which.** On Target Lost carries one word: `died` when the target was freed, `out_of_range` when it walked past the reach the lock was taken at, `blocked` when geometry came between the two (only with the line-of-sight option on), and `released` when a row let go on purpose. One trigger row therefore cleans the reticle up after all four, and the word tells them apart when you want them to differ. A dead target is released at the next check, before anything reads a position off it.
 
 **The assist radius is measured in this pack's own units.** One options slider feeds both twins, and the radius it carries is read here in metres - the 3D twin reads the same number in pixels. A radius that feels right in a 2D game is therefore not the radius a 3D game wants, so a project with both gives them each their own setting rather than one slider for the pair.
 
@@ -71,6 +71,7 @@ The pack is small, and six ideas carry all of it.
 | `require_line_of_sight` | `false` | Whether geometry hides a target and breaks a lock. Off by default, because a ray per frame is a cost an open arena should not pay. |
 | `blocker_mask` | `1` | The physics layers a wall lives on, for the sight ray this pack casts when no Line Of Sight 3D behavior is attached to the same host. |
 | `magnetism_slowdown` | `0.5` | How much Magnetism slows a turn while the aim crosses a target. 1 is no slowing, 0 stops the turn dead. |
+| `process_callback` | `Physics` | When a held lock is checked. Physics checks on the physics tick, Idle on every drawn frame. You can change it while the game runs. |
 
 **4. Lock, read, release.** Here is a complete first setup: a button locks on, a reticle follows, and it hides itself when the lock ends.
 
@@ -87,7 +88,7 @@ On Player | Targeting 3D: On Target Lost
   -> Reticle: Hide
 ```
 
-Nothing else is registered and nothing is polled that does not need to be: the per-frame loss check starts with the first lock and parks itself with the last, so an unlocked node costs nothing.
+Nothing else is registered and nothing is polled that does not need to be: the per-frame loss check starts with the first lock and parks itself with the last, so an unlocked node costs nothing. There is one exception: aim help asked for from On Process while physics runs on its own thread, which the tips below explain.
 
 ---
 
@@ -123,6 +124,7 @@ These next actions write to the exported knobs at runtime and are reflected from
 | Set Magnetism Slowdown | `value` (float) | Sets how much Magnetism slows a turn across a target. |
 | Add To Magnetism Slowdown | `amount` (float) | Increases the slowdown factor by `amount`. |
 | Subtract From Magnetism Slowdown | `amount` (float) | Decreases the slowdown factor by `amount`. |
+| Set Process Callback | `value` (int) | Chooses when a held lock is checked: 0 on the physics tick (Physics), 1 on every drawn frame (Idle). |
 
 ### Conditions
 
@@ -145,6 +147,7 @@ These next actions write to the exported knobs at runtime and are reflected from
 | Require Line Of Sight | (none) | bool | Whether the wall check is on. |
 | Blocker Mask | (none) | int | The current blocker mask value. |
 | Magnetism Slowdown | (none) | float | The current magnetism slowdown factor. |
+| Process Callback | (none) | int | When a held lock is checked: 0 is Physics, 1 is Idle. |
 
 ### Triggers
 
@@ -389,7 +392,9 @@ On Difficulty Set To "standard"
 - **Write 0 for the cone or the range to mean "use the Inspector's".** That is the whole reason those parameters take 0 rather than requiring a number on every row, and it keeps a tuning pass in one place.
 - **The range is in metres, not pixels.** The default reach is 40, which is a room, not a level. A pixel-sized number copied from the 2D twin will lock on to the whole map.
 - **A search that finds nothing keeps the lock it had.** This is deliberate: polling Lock On To Nearest every frame must not drop the target on the first frame it steps behind a pillar. If you want a search to be able to clear the lock, call Release Lock first.
-- **With physics on its own thread, search on the physics tick.** With the wall check on and Project Settings > Physics > 3D > Run On Separate Thread on, Godot only answers sight rays during the physics tick. Put Lock On To Nearest, Assisted Aim and Magnetism under **On Physics Process** there; from an every-frame event they stop with an error.
+- **The rows work from On Process and from On Physics Process.** One project setting changes when the answer comes. With the wall check on and Project Settings > Physics > 3D > Run On Separate Thread on, Godot only answers sight rays during the physics tick. A Lock On To Nearest or a Snap On Aim Down Sights asked for at any other moment is then carried out at the start of the next physics tick, and On Target Locked fires then. Release Lock or Lock On To before that tick cancels the waiting search, and a newer search replaces it.
+- **With that setting on, the first Assisted Aim or Magnetism from On Process gives no help.** They read what the last physics tick saw, and a target nobody has looked at yet counts as hidden, so the help never aims through a wall. From that first ask on, the behavior checks the targets inside `lock_range` on every physics tick, until you turn off the aim help or the wall check. Under **On Physics Process** they answer at once and nothing keeps running.
+- **Choose when the lock is checked by how your targets move.** Leave `process_callback` on Physics for targets a physics body moves. Choose Idle for targets you move in On Process or with a Tween, so a lost target is noticed on the frame it happens. With physics on its own thread, a wall is still noticed on the physics tick.
 - **Locked Target can be null - guard it.** With nothing held it hands back null. Check Is Locked On before you read a position off it, or hand it to a row that tolerates null.
 - **Distance To Target is INF when nothing is held, on purpose.** It makes "closer than X" false on an idle frame. Do not compare it to 0 expecting "no target".
 - **The aim-assist radius is measured ACROSS the ray, not along it.** It is how far from dead centre a target still counts, which is what the accessibility setting's own words mean. A big radius helps with wide misses, not distant ones. In 3D it is in metres, so the numbers are much smaller than a 2D game's.

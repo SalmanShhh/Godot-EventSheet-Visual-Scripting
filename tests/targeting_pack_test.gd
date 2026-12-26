@@ -32,6 +32,8 @@ static func run() -> bool:
 	all_passed = _test_how_a_lock_ends() and all_passed
 	all_passed = _test_a_named_lock_ignores_the_range() and all_passed
 	all_passed = _test_the_assist() and all_passed
+	all_passed = _test_when_the_lock_is_checked() and all_passed
+	all_passed = _test_waiting_for_the_tick() and all_passed
 	all_passed = _test_what_the_pack_ships() and all_passed
 	if had_radius:
 		Engine.set_meta(RADIUS_META, old_radius)
@@ -327,6 +329,151 @@ static func _test_the_assist() -> bool:
 	return all_passed
 
 
+## When the held lock is checked: on the physics tick unless the node says otherwise, on drawn frames
+## when it does, and changed at once while the game runs. With nothing held neither callback is on.
+static func _test_when_the_lock_is_checked() -> bool:
+	var all_passed: bool = true
+	var stub: GDScript = _stub()
+	if stub == null:
+		return _check("the stubbed pack compiles", false, true)
+	var setting: String = "physics/2d/run_on_separate_thread"
+	var threaded: Variant = ProjectSettings.get_setting(setting)
+	ProjectSettings.set_setting(setting, false)
+	var lock: Node = stub.new()
+	var host: Node2D = Node2D.new()
+	lock.set("host", host)
+	var target: Node2D = _at(Vector2(100.0, 0.0))
+	lock.set("members", [target])
+	var lost: Array = []
+	lock.connect("target_lost", func(reason: StringName) -> void: lost.append(String(reason)))
+	all_passed = _check("a node that says nothing checks on the physics tick",
+		lock.get("process_callback"), 0) and all_passed
+	lock.set("process_callback", 1)
+	all_passed = _check("with nothing held neither callback runs", _running(lock), "") and all_passed
+	lock.lock_on_to(target)
+	all_passed = _check("Idle checks on drawn frames", _running(lock), "process") and all_passed
+	lock.set("process_callback", 0)
+	all_passed = _check("Physics takes over at once", _running(lock), "physics") and all_passed
+	lock.set("process_callback", 1)
+	lock._process(0.016)
+	all_passed = _check("a target in reach stays held", lock.is_locked_on(), true) and all_passed
+	lock.set("require_line_of_sight", true)
+	lock.set("clear_view", false)
+	lock._process(0.016)
+	lock._process(0.016)
+	all_passed = _check("a wall ends the lock once on a drawn frame",
+		",".join(PackedStringArray(lost)), "blocked") and all_passed
+	all_passed = _check("and nothing runs afterwards", _running(lock), "") and all_passed
+
+	# With physics on its own thread a drawn frame cannot see the wall, so the tick helps out.
+	ProjectSettings.set_setting(setting, true)
+	lost.clear()
+	lock.lock_on_to(target)
+	all_passed = _check("Idle keeps the physics tick too when physics has its own thread",
+		_running(lock), "process,physics") and all_passed
+	lock.set("must_wait", true)
+	lock._process(0.016)
+	all_passed = _check("a drawn frame that cannot ask keeps the lock", lock.is_locked_on(), true) and all_passed
+	lock.set("must_wait", false)
+	lock._physics_process(0.016)
+	all_passed = _check("the next tick ends it",
+		",".join(PackedStringArray(lost)), "blocked") and all_passed
+	ProjectSettings.set_setting(setting, threaded)
+	target.free()
+	host.free()
+	lock.free()
+	return all_passed
+
+
+## Rows asked for at a moment Godot cannot answer a sight ray. A search waits for the next physics tick,
+## the aim help reads what the last tick saw. Whether Godot really answers then takes a running scene.
+static func _test_waiting_for_the_tick() -> bool:
+	var all_passed: bool = true
+	var stub: GDScript = _stub()
+	if stub == null:
+		return _check("the stubbed pack compiles", false, true)
+	var lock: Node = stub.new()
+	var host: Node2D = Node2D.new()
+	lock.set("host", host)
+	lock.set("require_line_of_sight", true)
+	var near: Node2D = _at(Vector2(60.0, -20.0))
+	var far: Node2D = _at(Vector2(100.0, 20.0))
+	lock.set("members", [near, far])
+	var locked: Array = []
+	lock.connect("target_locked", func(node: Node2D) -> void: locked.append(node))
+	var tick: Callable = func() -> void:
+		lock.set("must_wait", false)
+		lock._run_waiting_calls()
+		lock.set("must_wait", true)
+
+	lock.set("must_wait", true)
+	lock.lock_nearest(&"enemies", 60.0, 400.0)
+	all_passed = _check("a search that has to wait holds nothing yet", lock.is_locked_on(), false) and all_passed
+	tick.call()
+	all_passed = _check("the next tick locks", lock.locked_target() == near, true) and all_passed
+	tick.call()
+	all_passed = _check("once", locked.size(), 1) and all_passed
+
+	lock.release_lock()
+	locked.clear()
+	lock.lock_nearest(&"enemies", 60.0, 400.0)
+	lock.release_lock()
+	tick.call()
+	all_passed = _check("Release Lock cancels a waiting search", locked.size(), 0) and all_passed
+	lock.lock_nearest(&"enemies", 60.0, 400.0)
+	lock.lock_on_to(far)
+	tick.call()
+	all_passed = _check("Lock On To cancels it too", lock.locked_target() == far, true) and all_passed
+	lock.release_lock()
+	lock.lock_nearest(&"enemies", 60.0, 400.0)
+	lock.lock_nearest(&"enemies", 60.0, 5.0)
+	tick.call()
+	all_passed = _check("the newest search replaces the older one", lock.is_locked_on(), false) and all_passed
+	lock.lock_nearest(&"enemies", 60.0, 400.0)
+	lock.cycle_target()
+	tick.call()
+	all_passed = _check("a Cycle Target after the search steps on from what it found",
+		lock.locked_target() == far, true) and all_passed
+	lock.release_lock()
+
+	# The aim help cannot wait: an unseen target is no target, and an old answer is no answer.
+	var had_radius: Variant = Engine.get_meta(RADIUS_META, 0.0)
+	Engine.set_meta(RADIUS_META, 30.0)
+	lock.set("members", [far])
+	all_passed = _check("the first ask gives no help",
+		lock.assisted_aim(Vector2.RIGHT, 1.0), Vector2.RIGHT) and all_passed
+	all_passed = _check("and starts the looking on the physics tick", _running(lock), "physics") and all_passed
+	lock._physics_process(0.016)
+	all_passed = _check("after one tick the aim is bent",
+		lock.assisted_aim(Vector2.RIGHT, 1.0).distance_to(far.global_position.normalized()) < 0.001, true) and all_passed
+	all_passed = _check("and the turn is slowed", lock.magnetism(180.0), 90.0) and all_passed
+	lock.set("_in_view_tick", int(lock.get("_in_view_tick")) - 1)
+	all_passed = _check("what an older tick saw is not used", lock.magnetism(180.0), 180.0) and all_passed
+	lock.set("clear_view", false)
+	lock._physics_process(0.016)
+	all_passed = _check("behind a wall there is no help", lock.magnetism(180.0), 180.0) and all_passed
+	lock.set("clear_view", true)
+	Engine.set_meta(RADIUS_META, 0.0)
+	lock._physics_process(0.016)
+	all_passed = _check("with the help turned off nothing runs", _running(lock), "") and all_passed
+	Engine.set_meta(RADIUS_META, had_radius)
+	near.free()
+	far.free()
+	host.free()
+	lock.free()
+	return all_passed
+
+
+## Which of the two per-frame callbacks are switched on.
+static func _running(lock: Node) -> String:
+	var on: PackedStringArray = PackedStringArray()
+	if lock.is_processing():
+		on.append("process")
+	if lock.is_physics_processing():
+		on.append("physics")
+	return ",".join(on)
+
+
 ## What the pack ships as text: the two triggers, the row sentences, and the canvas-transform line
 ## the screen seam holds - which no headless run can execute, so it is read rather than run.
 static func _test_what_the_pack_ships() -> bool:
@@ -338,6 +485,8 @@ static func _test_what_the_pack_ships() -> bool:
 		"# @ace_name(\"On Target Lost\")",
 		"signal target_locked(target: Node2D)",
 		"signal target_lost(why: StringName)",
+		# A plainer name would stop the pack loading in a game with an autoload of that name.
+		"enum TargetingProcessCallback {",
 		"host.get_viewport().get_canvas_transform() * world_point",
 		"Engine.get_meta(\"aim_assist_radius\", 0.0)",
 	]:
@@ -362,6 +511,15 @@ static func _stub() -> GDScript:
 		"",
 		"var members: Array = []",
 		"var clear_view: bool = true",
+		"var must_wait: bool = false",
+		"",
+		"",
+		"func _sight_must_wait() -> bool:",
+		"\treturn must_wait and require_line_of_sight",
+		"",
+		"",
+		"func _wait_for_tick() -> void:",
+		"\tpass",
 		"",
 		"",
 		"func _group_members(_group: StringName) -> Array:",

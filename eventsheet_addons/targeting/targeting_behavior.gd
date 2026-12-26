@@ -25,6 +25,14 @@ signal target_locked(target: Node2D)
 # @ace_name("On Target Lost")
 signal target_lost(why: StringName)
 
+## When a held lock is checked: on the physics tick, or on every drawn frame.
+enum TargetingProcessCallback {
+	## On the physics tick, a steady number of times a second. For targets that move in On Physics Process.
+	PHYSICS,
+	## On every drawn frame. For targets that move in On Process or with a Tween.
+	IDLE,
+}
+
 # --- Designer knobs (tune in the Inspector) ---
 ## The group the assist rows search when a row names none - the hostiles this node aims at.
 @export var target_group: StringName = &"enemies"
@@ -38,6 +46,11 @@ signal target_lost(why: StringName)
 @export_flags_2d_physics var blocker_mask: int = 1
 ## How much Magnetism slows a turn while the aim is crossing a target: 1 is no slowing at all, 0 stops the turn dead. Half is the usual gentle drag.
 @export var magnetism_slowdown: float = 0.5
+## When a held lock is checked. Physics: on the physics tick. Idle: on every drawn frame, for targets moved in On Process or by a Tween.
+@export var process_callback: TargetingProcessCallback = TargetingProcessCallback.PHYSICS:
+	set(value):
+		process_callback = value
+		_tick_while_needed()
 
 # --- Internal state ---
 # The node this behaviour is holding, or null. Written only through _take and _drop, so every
@@ -59,6 +72,18 @@ var _holding: bool = false
 # row's whole promise is that it keeps what it was pointed at whatever the range says.
 ## Distance in pixels beyond which a held target is let go.
 var _held_reach: float = 400.0
+# With physics on its own thread, Godot answers a sight ray only during the physics tick. A search
+# asked for at any other moment waits here, and runs at the start of the next tick.
+## The search, and the Cycle Target rows after it, waiting for the next physics tick.
+var _waiting_calls: Array[Callable] = []
+# An expression cannot wait, so it reads what the last physics tick saw. The looking starts with
+# the first Assisted Aim or Magnetism that needs it, and a behaviour that is never asked never looks.
+## True while every physics tick notes which targets are in clear view, for the aim help.
+var _looking: bool = false
+## The targets the last physics tick had in clear view.
+var _in_view: Array[Node2D] = []
+## The physics tick that list was made on, so an old list is never trusted.
+var _in_view_tick: int = -1
 # @ace_hidden
 ## The group members inside the cone and the reach, ordered left to right by their angle from the
 ## facing. That order is what makes Cycle Target predictable: the next target is the next one
@@ -97,6 +122,9 @@ func _nearest_under(aim: Vector2) -> Node2D:
 	var radius: float = _aim_assist_radius()
 	if radius <= 0.0 or host == null or aim.is_zero_approx():
 		return null
+	if _sight_must_wait() and not _looking:
+		_looking = true
+		_tick_while_needed()
 	var ray: Vector2 = aim.normalized()
 	var origin: Vector2 = host.global_position
 	var best: Node2D = null
@@ -111,33 +139,27 @@ func _nearest_under(aim: Vector2) -> Node2D:
 			continue
 		if absf(offset.cross(ray)) > radius:
 			continue
-		if not _view_is_clear(origin, candidate.global_position):
+		if not _in_clear_view(candidate):
 			continue
 		best = candidate
 		best_along = along
 	return best
 
 func _ready() -> void:
-	# Nothing to watch until something is held: the per-frame loss check starts with the first
-	# lock and stops with the last, so an unlocked node costs nothing per frame.
-	set_physics_process(false)
+	# Nothing to watch until something is held: the loss check starts with the first lock and
+	# stops with the last, so an unlocked node costs nothing per frame.
+	_tick_while_needed()
+
+func _process(_delta: float) -> void:
+	if _holding:
+		_check_lock()
 
 func _physics_process(_delta: float) -> void:
-	if not _holding:
-		set_physics_process(false)
-		return
-	# A freed target is lost the frame it dies, which is why this check comes before every other
-	# one: reading a position off a freed node is the crash this row exists to prevent.
-	if not is_instance_valid(_target) or _target.is_queued_for_deletion():
-		_drop(&"died")
-		return
-	if host == null:
-		return
-	if host.global_position.distance_to(_target.global_position) > _held_reach:
-		_drop(&"out_of_range")
-		return
-	if not _view_is_clear(host.global_position, _target.global_position):
-		_drop(&"blocked")
+	if _looking:
+		_look_around()
+	# With the check on drawn frames, the physics tick only answers for the wall.
+	if _holding and (process_callback == TargetingProcessCallback.PHYSICS or require_line_of_sight):
+		_check_lock()
 
 # @ace_action
 # @ace_featured
@@ -146,6 +168,12 @@ func _physics_process(_delta: float) -> void:
 # @ace_display_template("lock on to the nearest [b]{group}[/b] in a [b]{cone_degrees}[/b]° cone, [b]{max_range}[/b] out")
 # @ace_codegen_template("$TargetingBehavior.lock_nearest({group}, {cone_degrees}, {max_range})")
 func lock_nearest(group: StringName, cone_degrees: float, max_range: float) -> void:
+	# The newest search is the one that counts, so an older one still waiting is forgotten.
+	_waiting_calls = []
+	if _sight_must_wait():
+		_waiting_calls.append(lock_nearest.bind(group, cone_degrees, max_range))
+		_wait_for_tick()
+		return
 	var cone: float = cone_degrees if cone_degrees > 0.0 else lock_cone_degrees
 	var reach: float = max_range if max_range > 0.0 else lock_range
 	_ring = _ring_of(group, cone, reach)
@@ -167,6 +195,7 @@ func lock_nearest(group: StringName, cone_degrees: float, max_range: float) -> v
 func lock_on_to(node: Node2D) -> void:
 	if node == null:
 		return
+	_waiting_calls = []
 	var only: Array[Node2D] = [node]
 	_ring = only
 	# NO REACH AT ALL. The row says it holds the node you name whatever the cone and the range say,
@@ -183,6 +212,10 @@ func lock_on_to(node: Node2D) -> void:
 # @ace_display_template("cycle to the next target")
 # @ace_codegen_template("$TargetingBehavior.cycle_target()")
 func cycle_target() -> void:
+	# After a search that is still waiting, the step waits with it and walks what that search finds.
+	if not _waiting_calls.is_empty():
+		_waiting_calls.append(cycle_target)
+		return
 	var living: Array[Node2D] = []
 	for candidate: Node2D in _ring:
 		if is_instance_valid(candidate) and not candidate.is_queued_for_deletion():
@@ -201,6 +234,7 @@ func cycle_target() -> void:
 # @ace_display_template("release the lock")
 # @ace_codegen_template("$TargetingBehavior.release_lock()")
 func release_lock() -> void:
+	_waiting_calls = []
 	_drop(&"released")
 
 # @ace_condition
@@ -298,6 +332,62 @@ func _view_is_clear(from_point: Vector2, to_point: Vector2) -> bool:
 	return host.get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 # @ace_hidden
+## Whether this project runs 2D physics on its own thread.
+func _physics_has_own_thread() -> bool:
+	return bool(ProjectSettings.get_setting_with_override(&"physics/2d/run_on_separate_thread"))
+
+# @ace_hidden
+## Whether a sight question has to wait for the next physics tick, because Godot would refuse it now.
+func _sight_must_wait() -> bool:
+	return require_line_of_sight and not Engine.is_in_physics_frame() and _physics_has_own_thread() \
+		and host != null and host.is_inside_tree()
+
+# @ace_hidden
+## Asks Godot to run the waiting calls at the start of the next physics tick.
+func _wait_for_tick() -> void:
+	var next_tick: Signal = host.get_tree().physics_frame
+	if not next_tick.is_connected(_run_waiting_calls):
+		next_tick.connect(_run_waiting_calls, CONNECT_ONE_SHOT)
+
+# @ace_hidden
+## Runs the waiting calls in the order they were asked for.
+func _run_waiting_calls() -> void:
+	var calls: Array[Callable] = _waiting_calls
+	_waiting_calls = []
+	for waiting: Callable in calls:
+		waiting.call()
+
+# @ace_hidden
+## Notes which targets are in clear view on this physics tick. It stops when the aim help or the
+## sight checking is turned off, and the next Assisted Aim or Magnetism starts it again.
+func _look_around() -> void:
+	_in_view = []
+	_in_view_tick = Engine.get_physics_frames()
+	if not require_line_of_sight or _aim_assist_radius() <= 0.0:
+		_looking = false
+		_tick_while_needed()
+		return
+	if host == null:
+		return
+	var origin: Vector2 = host.global_position
+	for member: Node in _group_members(&""):
+		var candidate: Node2D = member as Node2D
+		if candidate == null or candidate == host:
+			continue
+		var place: Vector2 = candidate.global_position
+		if origin.distance_to(place) <= lock_range and _view_is_clear(origin, place):
+			_in_view.append(candidate)
+
+# @ace_hidden
+## Whether the aim help may count a target: a ray now when Godot can answer, or else what the last
+## physics tick saw. A target nobody has looked at yet is not in view, so the help never aims
+## through a wall.
+func _in_clear_view(candidate: Node2D) -> bool:
+	if not _sight_must_wait():
+		return _view_is_clear(host.global_position, candidate.global_position)
+	return _in_view_tick == Engine.get_physics_frames() and _in_view.has(candidate)
+
+# @ace_hidden
 ## Where a world point sits on screen right now - the canvas transform, which is the same
 ## arithmetic the built-in World Point To Screen expression writes.
 func _screen_point(world_point: Vector2) -> Vector2:
@@ -313,7 +403,7 @@ func _take(candidate: Node2D) -> void:
 		return
 	_target = candidate
 	_holding = true
-	set_physics_process(true)
+	_tick_while_needed()
 	target_locked.emit(candidate)
 
 # @ace_hidden
@@ -325,7 +415,32 @@ func _drop(why: StringName) -> void:
 		return
 	_target = null
 	_holding = false
-	set_physics_process(false)
+	_tick_while_needed()
 	target_lost.emit(why)
+
+# @ace_hidden
+## Runs only the callbacks there is work for: the one that checks a held lock, and the physics tick
+## while the aim help or a lock's sight check depends on it. With nothing to do both are off.
+func _tick_while_needed() -> void:
+	var on_frames: bool = process_callback == TargetingProcessCallback.IDLE
+	set_process(_holding and on_frames)
+	set_physics_process(_looking or (_holding and (not on_frames or _physics_has_own_thread())))
+
+# @ace_hidden
+## Ends the held lock when its target died, left the reach or went behind a wall.
+func _check_lock() -> void:
+	# A freed target is lost the frame it dies, which is why this check comes before every other
+	# one: reading a position off a freed node is the crash this row exists to prevent.
+	if not is_instance_valid(_target) or _target.is_queued_for_deletion():
+		_drop(&"died")
+		return
+	if host == null:
+		return
+	if host.global_position.distance_to(_target.global_position) > _held_reach:
+		_drop(&"out_of_range")
+		return
+	# On a drawn frame that cannot be answered, the wall is left to the next physics tick.
+	if not _sight_must_wait() and not _view_is_clear(host.global_position, _target.global_position):
+		_drop(&"blocked")
 
 # Targeting behavior: attach it under the node that aims. Lock On To Nearest searches a cone around the host's facing for the closest member of a group; Cycle Target steps along that same cone, left to right, and wraps. A lock ends when the target dies, leaves the range, steps behind a wall (with sight checking on) or is released, and On Target Lost says which. Assisted Aim and Magnetism read the shipped Aim Assist Radius setting, so a zero radius is the off switch the options screen already has. This pack is an event sheet - extend it by editing it.
