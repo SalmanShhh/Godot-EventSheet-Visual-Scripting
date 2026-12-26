@@ -13,6 +13,7 @@ const MAIN_SCREEN_ROOT_NAME: String = "EventSheetWorkspace"
 const PLUGIN_ICON_PATH: String = "res://addons/eventsheet/icons/eventsheet.svg"
 const KNOWN_SHEETS_PATH: String = "res://addons/eventforge/known_sheets.gd"
 ## Keeps the pack icons and the picker's section icons in the editor's icon colours (loaded by path).
+const INSPECTOR_THEME_PATH: String = "res://addons/eventsheet/editor/inspector/theme_follow.gd"
 const PACK_ICON_IMPORTS_PATH: String = "res://addons/eventforge/editor/pack_icon_imports.gd"
 ## A theme's light colours, loaded when the workspace is built (see _ensure_editor).
 const LIGHT_COLORS_PATH: String = "res://addons/eventsheet/theme/light_colors.gd"
@@ -321,6 +322,7 @@ func _on_plugin_icon_refresh_due() -> void:
 	if is_inside_tree():
 		_refresh_plugin_icon_import()
 		_refresh_workspace_dock_icon()
+		load(INSPECTOR_THEME_PATH).call("follow", get_editor_interface().get_inspector(), get_editor_interface().get_editor_theme())
 	_plugin_icon_refresh_pending = false
 
 

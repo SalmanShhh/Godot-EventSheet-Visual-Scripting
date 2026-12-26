@@ -39,9 +39,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - A Juice list opened from the FileSystem dock, with no Juice Player in the open scene to play it, shows the **Debug view** icon alone at the left edge, with no rule before it.
 - Fixed: after Ctrl+Z a Juice Player's list kept showing cards the player no longer had, over a line that said "0 juice cards". The list now follows undo and redo. With a file in the Moment File slot, that line names the file whose cards it counts.
 
-### Fixed: no toolbar icon stays pale after the editor theme is switched
+### Fixed: a switch of the editor theme reaches the toolbar and the Inspector at once
 
-- **Save**, **Undo**, **Redo** and the Add buttons of the event sheet toolbar kept the icons of the old theme when Godot was switched between a dark and a light theme. They now wear the new theme's icons at once. The lines under a Juice Player's **Debug view** change with it too.
+- **Save**, **Undo**, **Redo** and the Add buttons of the event sheet toolbar kept the icons of the old theme when Godot was switched between a dark and a light theme. They now wear the new theme's icons at once.
+- In the Inspector the headings, the explanations, the card lists and the rows of choices a behaviour adds kept their old colours too, white on light grey or black. They now look as in an editor started in that theme, and open cards, selected cards and an open **Debug view** stay as they were.
+- The timeline of **Debug view** was black in every theme. It is drawn in the colours of the editor.
+- The icon of a script of yours or of a behaviour still changes with the next start: Godot bakes its colours in when it imports the file.
 
 ### Fixed: the end of the event sheet toolbar is never cut off
 

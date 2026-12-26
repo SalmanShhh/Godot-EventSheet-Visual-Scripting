@@ -61,9 +61,9 @@ const FRAME_SECONDS: float = 1.0 / 30.0
 
 ## The timeline's own size, and the ground it is drawn on.
 const TIMELINE_HEIGHT: int = 74
-const TIMELINE_BACKGROUND: Color = Color(0.11, 0.12, 0.15, 1.0)
-const TIMELINE_BAR: Color = Color(0.48, 0.62, 0.92, 0.85)
-const TIMELINE_HEAD: Color = Color(0.96, 0.72, 0.32, 0.95)
+## How much of the editor's accent a timeline bar takes over the field it lies on. Little enough that the editor's ink
+## reads on the bar and beside it, on a dark and on a light theme.
+const TIMELINE_BAR_SHARE: float = 0.4
 
 ## The most sounds a preview plays at once.
 const PREVIEW_VOICES: int = 4
@@ -568,6 +568,12 @@ func _build_timeline() -> Control:
 	return drawing
 
 
+## The timeline's colours, the editor's own, asked for at every draw so they follow its theme.
+static func timeline_colours() -> Dictionary:
+	var ground: Color = EventSheetLookStyle.field_fill()
+	return {"ground": ground, "bar": ground.lerp(EventSheetLookStyle.accent(), TIMELINE_BAR_SHARE), "ink": EventSheetLookStyle.ink(), "head": EventSheetLookStyle.warning()}
+
+
 func _draw_timeline(canvas: Control) -> void:
 	var pack: Script = load(load(NAMES_PATH).pack_path()) as Script
 	if pack == null:
@@ -576,7 +582,8 @@ func _draw_timeline(canvas: Control) -> void:
 	var plan: Array = pack.call("schedule_of", list)
 	var span: float = maxf(duration_of(list), 0.001)
 	var size: Vector2 = canvas.size
-	canvas.draw_rect(Rect2(Vector2.ZERO, size), TIMELINE_BACKGROUND)
+	var colours: Dictionary = timeline_colours()
+	canvas.draw_rect(Rect2(Vector2.ZERO, size), colours["ground"])
 	var font: Font = get_theme_default_font()
 	var rows: int = maxi(plan.size(), 1)
 	var row_height: float = minf(size.y / float(rows), 16.0)
@@ -586,13 +593,13 @@ func _draw_timeline(canvas: Control) -> void:
 		var left: float = size.x * float(entry.get("at", 0.0)) / span
 		var width: float = maxf(size.x * maxf(float(entry.get("seconds", 0.0)), 0.0) / span, 3.0)
 		var top: float = float(index) * row_height
-		canvas.draw_rect(Rect2(left, top + 1.0, width, row_height - 2.0), TIMELINE_BAR)
+		canvas.draw_rect(Rect2(left, top + 1.0, width, row_height - 2.0), colours["bar"])
 		if font != null:
 			canvas.draw_string(font, Vector2(left + 4.0, top + row_height - 4.0),
-				str(card.get("label", card.get("verb", ""))), HORIZONTAL_ALIGNMENT_LEFT, -1, 9)
+				str(card.get("label", card.get("verb", ""))), HORIZONTAL_ALIGNMENT_LEFT, -1, 9, colours["ink"])
 	if _timer != null and not _timer.is_stopped():
 		var head: float = size.x * clampf(_time / span, 0.0, 1.0)
-		canvas.draw_line(Vector2(head, 0.0), Vector2(head, size.y), TIMELINE_HEAD, 2.0)
+		canvas.draw_line(Vector2(head, 0.0), Vector2(head, size.y), colours["head"], 2.0)
 
 
 ## Debug view: the timeline, and under it one line per card saying what the editor does with it (or what
