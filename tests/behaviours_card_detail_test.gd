@@ -27,7 +27,7 @@ static func run() -> bool:
 		["the card says each kind, its settings and the nodes wearing it", notes, PackedStringArray([
 			"Spring ×10 · on Carousel … Tile7", "Tween ×10 · on Carousel … Tile7", "Flash ×2 · on Carousel · Hero",
 			"Juice · on Carousel", "Juice · steps = 5 cards · on Hero", "Juice · steps = 6 cards · on Cube",
-			"Juice · steps = 12 cards · on Carousel", "Juice · steps = 1 card · on Carousel",
+			"Juice · steps = 17 cards · on Carousel", "Juice · steps = 1 card · on Carousel",
 			"Juice · steps = 2 cards · autoplay = true · loop = true · loop wait = 0.5 · on Tile5",
 			"Scenes · on Carousel", "Blend Modes · on Carousel",
 			"Screen FX · layer = 100 · on Carousel", "Juice 3D · on Cube",
