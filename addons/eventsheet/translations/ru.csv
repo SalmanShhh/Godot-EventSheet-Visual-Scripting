@@ -12544,3 +12544,4 @@ Write %s for a line break.,Перенос строки пишется как %s.
 the copied rows,скопированные строки
 the set or get of %s,set или get переменной %s
 %s in %s already uses the name %s.,%s в %s уже использует имя %s.
+%s already uses the name %s.,%s уже использует имя %s.

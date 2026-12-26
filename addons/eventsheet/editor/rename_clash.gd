@@ -3,19 +3,23 @@
 # `health` renamed to `amount` turns `health -= amount` into `amount -= amount` in a function that has an
 # `amount` of its own: it loads, and means something else. So every door that renames asks here before it
 # writes, over each script the rename reaches. A declaration of the new name is followed only as far as
-# GDScript sees it: a parameter through its function, a variable from its line to the end of its block, a
-# loop variable or a pattern's binding through the lines under it, a lambda's parameter through the lambda,
-# a `set` value through the `set`. A use outside that, or one said on `self` or another object, is no clash.
+# GDScript sees it: a parameter from the next one through its function or lambda, a variable from the line
+# after its own to the end of its block, a loop variable from its colon through the lines under it, a
+# pattern's binding from its guard or colon through the branch. A use outside that is no clash, and neither
+# is one said on another object. A name the script or a class in it declares in its own body holds there.
 # Loaded by path, so nothing that never renames compiles it.
 @tool
 extends RefCounted
 
 ## How a place that is a variable's own `set` or `get`, not a function, starts.
 const ACCESSOR := "@"
+## How a place that is the body of a class of the script starts, alone where it is the script's own.
+const BODY := "#"
 
 
 ## The places of a script, read as `reader` (code_names.gd) reads it, where a use of the name it renames
-## would come to mean a declaration of `new_name`. A function's name, or ACCESSOR and a variable's.
+## would come to mean a declaration of `new_name`. A function's name, ACCESSOR and a variable's, or BODY
+## and a class's.
 static func taken(reader: RefCounted, script: String, new_name: String) -> PackedStringArray:
 	return at_offsets(script, reader.uses(script, true)["mine"], reader.old_name, new_name)
 
@@ -26,37 +30,37 @@ static func at_offsets(script: String, offsets: PackedInt32Array, old_name: Stri
 	if offsets.is_empty() or not script.contains(new_name):
 		return places
 	var code: Dictionary = _code(script)
-	var declared: Array[Vector2i] = _declared(code, new_name)
+	var declared: Array[Dictionary] = _declared(code, new_name)
+	var bodies: Array[Dictionary] = _bodies(code, new_name)
 	for at: int in offsets:
-		if _is_use(code, at, old_name) and _inside(declared, at):
+		if _is_use(code, at, old_name) and _innermost(declared, at) >= 0:
 			_add(places, _place(code, at))
+		else:
+			_add(places, _body_over(code, bodies, at, old_name))
 	return places
 
 
-## A name that belongs to some lines alone (a parameter, a variable of one event), renamed within lines
-## `first` to `last` of the script (counted from 1). Both ways round: a use of the old name where the new
-## one is declared, and a read of the new name where the renamed one would take it over.
-static func local(script: String, first: int, last: int, old_name: String, new_name: String) -> PackedStringArray:
+## A name that belongs to some lines alone (a parameter, a variable of one event), renamed between the
+## offsets `from` and `to` of the script. Both ways round: a use of the old name where the new one is
+## declared nearer, and a read of the new name where the renamed one would take it over. And a variable of
+## the new name where the renamed one still holds, which Godot refuses to load.
+static func local(script: String, from: int, to: int, old_name: String, new_name: String) -> PackedStringArray:
 	var places: PackedStringArray = PackedStringArray()
 	if old_name == new_name or not script.contains(new_name):
 		return places
 	var code: Dictionary = _code(script)
-	var starts: PackedInt32Array = code["starts"]
-	if first < 1 or first > starts.size():
-		return places
-	var from: int = starts[first - 1]
-	var to: int = starts[last] if last < starts.size() else str(code["plain"]).length()
-	var new_declared: Array[Vector2i] = _declared(code, new_name)
+	var new_declared: Array[Dictionary] = _declared(code, new_name)
+	var old_declared: Array[Dictionary] = _declared(code, old_name).filter(func(entry: Dictionary) -> bool:
+		return int(entry["at"]) >= from and int(entry["at"]) < to)
 	for found: RegExMatch in _re("\\b%s\\b" % old_name).search_all(code["plain"]):
 		var at: int = found.get_start()
-		if at >= from and at < to and _is_use(code, at, old_name) and _inside(new_declared, at):
+		if at >= from and at < to and _is_use(code, at, old_name) and not _is_parameter(old_declared, at) \
+				and _innermost(new_declared, at) > _innermost(old_declared, at):
 			_add(places, _place(code, at))
-	var old_declared: Array[Vector2i] = _declared(code, old_name).filter(
-		func(span: Vector2i) -> bool: return span.x < to and span.y > from)
 	for found: RegExMatch in _re("\\b%s\\b" % new_name).search_all(code["plain"]):
 		var at: int = found.get_start()
-		if _inside(old_declared, at) and not _inside(new_declared, at) and _is_use(code, at, new_name) \
-				and not _declares_at(code, at):
+		if _is_use(code, at, new_name) and not _is_parameter(new_declared, at) \
+				and _innermost(old_declared, at) > _innermost(new_declared, at):
 			_add(places, _place(code, at))
 	return places
 
@@ -66,6 +70,10 @@ static func line(places: PackedStringArray, file: String, new_name: String) -> S
 	if places.is_empty():
 		return ""
 	var place: String = places[0]
+	if place == BODY:
+		return EventSheetL10n.translate("%s already uses the name %s.") % [file, new_name]
+	if place.begins_with(BODY):
+		return EventSheetL10n.translate("%s in %s already uses the name %s.") % [place.substr(1), file, new_name]
 	place = EventSheetL10n.translate("the set or get of %s") % place.substr(1) if place.begins_with(ACCESSOR) else place + "()"
 	return EventSheetL10n.translate("%s in %s already uses the name %s.") % [place, file, new_name]
 
@@ -93,13 +101,8 @@ static func parameter_line(sheet: EventSheetResource, function_name: String, old
 	if sheet == null or not new_name.is_valid_unicode_identifier() or old_name == new_name:
 		return ""
 	var script: String = str(EventSheetCompiler.echo(sheet).get("output", ""))
-	var code: Dictionary = _code(script)
-	for block: Dictionary in code["blocks"]:
-		if str(block["name"]) == function_name:
-			var span: Vector2i = block["span"]
-			return line(local(script, script.count("\n", 0, span.x) + 1, script.count("\n", 0, span.y) + 1,
-				old_name, new_name), file_of(sheet), new_name)
-	return ""
+	var span: Vector2i = _function_span(_code(script), function_name)
+	return line(local(script, span.x, span.y, old_name, new_name), file_of(sheet), new_name)
 
 
 ## The line for a variable of one event renamed, "" when the name is free there.
@@ -110,10 +113,13 @@ static func event_local_line(sheet: EventSheetResource, event_row: Resource, old
 	var span: Vector2i = EventSheetLineRowMapper.range_for_resource(echo.get("source_map", []), event_row)
 	if span.x < 1:
 		return ""
-	return line(local(str(echo.get("output", "")), span.x, span.y, old_name, new_name), file_of(sheet), new_name)
+	var script: String = str(echo.get("output", ""))
+	return line(local(script, _line_start(script, span.x), _line_start(script, span.y + 1), old_name, new_name),
+		file_of(sheet), new_name)
 
 
-## The line for the sheets at `paths` that include the renamed one and are rewritten with it.
+## The line for the sheets at `paths` that include the renamed one. Each is read as the script it writes
+## with the renamed sheet's rows in it, so a name it declares itself is one that script already has.
 static func includers_line(paths: PackedStringArray, old_name: String, new_name: String) -> String:
 	for path: String in paths:
 		var sheet: EventSheetResource = load(path) as EventSheetResource
@@ -130,22 +136,25 @@ static func argument_line(sheet: EventSheetResource, function_name: String, para
 		return ""
 	var script: String = str(EventSheetCompiler.echo(sheet).get("output", ""))
 	var code: Dictionary = _code(script)
-	for block: Dictionary in code["blocks"]:
-		if str(block["name"]) == function_name:
-			var span: Vector2i = block["span"]
-			var offsets: PackedInt32Array = PackedInt32Array()
-			for found: RegExMatch in _re("\\b%s\\b" % parameter).search_all(code["plain"], span.x, span.y):
-				offsets.append(found.get_start())
-			return line(at_offsets(script, offsets, parameter, argument), file_of(sheet), argument)
-	return ""
+	var span: Vector2i = _function_span(code, function_name)
+	var declared: Array[Dictionary] = _declared(code, argument)
+	var places: PackedStringArray = PackedStringArray()
+	for found: RegExMatch in _re("\\b%s\\b" % parameter).search_all(code["plain"], span.x, span.y):
+		if _is_use(code, found.get_start(), parameter) and _innermost(declared, found.get_start()) >= 0:
+			_add(places, _place(code, found.get_start()))
+	return line(places, file_of(sheet), argument)
 
 
-## The name a sheet's code is known by: the script it opened or writes.
-static func file_of(sheet: EventSheetResource) -> String:
+## The script a sheet's code is known by, the one it opened or writes: its path, or words for a new sheet.
+static func path_of(sheet: EventSheetResource) -> String:
 	var path: String = sheet.external_source_path
 	if path.is_empty() and not sheet.resource_path.is_empty():
 		path = EventSheetProjectDoctor.output_path_for(sheet.resource_path)
-	return path.get_file() if not path.is_empty() else EventSheetL10n.translate("This sheet")
+	return path if not path.is_empty() else EventSheetL10n.translate("This sheet")
+
+
+static func file_of(sheet: EventSheetResource) -> String:
+	return path_of(sheet).get_file()
 
 
 # -- reading ----------------------------------------------------------------------------------------
@@ -160,14 +169,44 @@ static func _add(places: PackedStringArray, place: String) -> void:
 		places.append(place)
 
 
-static func _inside(spans: Array[Vector2i], at: int) -> bool:
-	for span: Vector2i in spans:
+## Where the nearest of the declarations that hold at `at` begins to hold, or -1.
+static func _innermost(declared: Array[Dictionary], at: int) -> int:
+	var nearest: int = -1
+	for entry: Dictionary in declared:
+		var span: Vector2i = entry["span"]
 		if at >= span.x and at < span.y:
-			return true
-	return false
+			nearest = maxi(nearest, span.x)
+	return nearest
 
 
-## The script blanked of texts and comments, where each line starts, and its functions and accessors.
+## True where `at` is a parameter's own name. One may wear the name of something around its function, which
+## a variable inside the function may not.
+static func _is_parameter(declared: Array[Dictionary], at: int) -> bool:
+	return declared.any(func(entry: Dictionary) -> bool: return int(entry["at"]) == at and bool(entry["parameter"]))
+
+
+## Where line `number` of the script starts, counted from 1.
+static func _line_start(script: String, number: int) -> int:
+	var at: int = 0
+	for passed: int in range(number - 1):
+		at = script.find("\n", at) + 1
+		if at == 0:
+			return script.length()
+	return at
+
+
+## The stretch of the function of this name, the script's own before one of a class written in it.
+static func _function_span(code: Dictionary, function_name: String) -> Vector2i:
+	var span: Vector2i = Vector2i.ZERO
+	for block: Dictionary in code["blocks"]:
+		var line_start: int = (code["starts"] as PackedInt32Array)[_line_of(code, (block["span"] as Vector2i).x)]
+		if str(block["name"]) == function_name and (span == Vector2i.ZERO or _indent(code["plain"], line_start) == 0):
+			span = block["span"]
+	return span
+
+
+## The script blanked of texts and comments, where each line starts (a line inside a text starts none),
+## and its functions and accessors.
 static func _code(script: String) -> Dictionary:
 	var plain: String = str(EventSheetRefactor.code_names().read(script)["plain"])
 	var starts: PackedInt32Array = PackedInt32Array([0])
@@ -220,7 +259,7 @@ static func _depth_at(code: Dictionary, at: int) -> int:
 
 
 ## Where the block that starts at `at` ends: the first later line indented less than `at`'s line (or as
-## much, with `deeper`), or the close of a bracket around `at`.
+## much, with `deeper`), or the comma or closing bracket that ends a lambda written between brackets.
 static func _block_end(code: Dictionary, at: int, deeper: bool) -> int:
 	var plain: String = code["plain"]
 	var starts: PackedInt32Array = code["starts"]
@@ -245,6 +284,8 @@ static func _block_end(code: Dictionary, at: int, deeper: bool) -> int:
 				running -= 1
 				if running < depth:
 					return index
+			elif plain[index] == "," and running == depth and not _in_match(code, starts[_line_of(code, index)]):
+				return index  # the next argument beside a lambda
 	return end
 
 
@@ -253,7 +294,7 @@ static func _header_end(code: Dictionary, at: int, close: int) -> int:
 	var plain: String = code["plain"]
 	var colon: int = plain.find(":", close + 1)
 	var end: int = _block_end(code, at, true)
-	if colon < 0:
+	if colon < 0 or colon >= end:
 		return end
 	var rest: int = colon + 1
 	while rest < plain.length() and (plain[rest] == " " or plain[rest] == "\t"):
@@ -274,25 +315,148 @@ static func _header_end(code: Dictionary, at: int, close: int) -> int:
 	return plain.length()
 
 
-## The stretches of the script in which `name` means something declared inside a function.
-static func _declared(code: Dictionary, name: String) -> Array[Vector2i]:
+## What the functions of the script declare as `name`: {"at": where the name stands, "span": the stretch in
+## which it means this one, "parameter": whether it is one}.
+static func _declared(code: Dictionary, name: String) -> Array[Dictionary]:
 	var plain: String = code["plain"]
-	var spans: Array[Vector2i] = []
+	var declared: Array[Dictionary] = []
+	var is_name: RegEx = _re("\\G[\\s.]*(%s)\\b" % name)
 	for block: Dictionary in code["blocks"]:
-		var open: int = block["open"]
-		if open >= 0 and _re("(?:^|,)\\s*%s\\b" % name).search(plain.substr(open + 1, int(block["close"]) - open - 1)) != null:
-			spans.append(block["span"])
-	for found: RegExMatch in _re("\\b(var|const|for)[ \\t]+%s\\b" % name).search_all(plain):
-		var at: int = found.get_start()
-		if not (code["blocks"] as Array).any(func(block: Dictionary) -> bool:
-				return at > (block["span"] as Vector2i).x and at < (block["span"] as Vector2i).y):
-			continue  # a member of the script or of a class in it
-		var start: int = (code["starts"] as PackedInt32Array)[_line_of(code, at)]
-		var before: String = plain.substr(start, at - start).strip_edges()
-		var binding: bool = not (before.is_empty() or before == "static" or before.begins_with("@")) \
-			or _re("\\G[ \\t]*(?::[ \\t]*(?:\\r?\\n|$)|when\\b)").search(plain, found.get_end()) != null
-		spans.append(Vector2i(start, _block_end(code, at, binding or found.get_string(1) == "for")))
-	return spans
+		var from: int = int(block["open"]) + 1
+		while from > 0 and from <= int(block["close"]):
+			var end: int = mini(_until(plain, from, ","), int(block["close"]))
+			var found: RegExMatch = is_name.search(plain, from)
+			if found != null and found.get_end() <= end:
+				declared.append({"at": found.get_start(1), "span": Vector2i(end, (block["span"] as Vector2i).y), "parameter": true})
+			from = end + 1
+	for found: RegExMatch in _re("\\b(var|const|for)[ \\t]+(%s)\\b" % name).search_all(plain):
+		var around: Vector2i = _function_around(code, found.get_start())
+		if around.y > 0:  # else a member of the script or of a class in it
+			var span: Vector2i = _held(code, found.get_start(), found.get_end(), found.get_string(1), around)
+			declared.append({"at": found.get_start(2), "span": Vector2i(span.x, mini(span.y, around.y)), "parameter": false})
+	return declared
+
+
+## The stretch in which the variable, loop variable or binding declared at `at` holds: its value, the list
+## its loop walks and the pattern it stands in are read before it is there.
+static func _held(code: Dictionary, at: int, name_end: int, word: String, around: Vector2i) -> Vector2i:
+	var plain: String = code["plain"]
+	var from: int = at
+	var open: int = EventSheetRefactor.code_names()._open_bracket(plain, at) if _depth_at(code, at) > 0 else -1
+	while open > around.x and plain[open] != "(":  # inside a pattern: `[var a, {"k": var b}]`
+		from = open
+		open = EventSheetRefactor.code_names()._open_bracket(plain, open)
+	var line_start: int = (code["starts"] as PackedInt32Array)[_line_of(code, from)]
+	if word == "var" and (from < at or _in_match(code, line_start)):
+		return Vector2i(_pattern_end(plain, name_end if from == at else from), _block_end(code, from, true))
+	if word == "for":
+		var walked: RegExMatch = _re("\\bin\\b").search(plain, name_end)
+		return Vector2i(_until(plain, name_end if walked == null else walked.get_end(), ":"), _block_end(code, at, true))
+	var end: int = _until(plain, name_end, ";\n")
+	for block: Dictionary in code["blocks"]:  # a value that is a lambda over lines ends with it
+		var span: Vector2i = block["span"]
+		if span.x > at and span.x < end and span.y > end:
+			end = span.y
+	# On the line of what it depends on, as in `if ready: var a = 1`, it ends with that line.
+	var beside: bool = _re("^\\s*(?:if|elif|else|for|while)\\b").search(plain.substr(line_start, at - line_start)) != null \
+		and around.x < line_start
+	return Vector2i(end, _block_end(code, at, beside))
+
+
+## True when the line that starts at `line_start` is a pattern: the line it stands under is a `match`.
+static func _in_match(code: Dictionary, line_start: int) -> bool:
+	var plain: String = code["plain"]
+	var starts: PackedInt32Array = code["starts"]
+	var number: int = _line_of(code, line_start)
+	var own: int = _indent(plain, line_start)
+	for earlier: int in range(number - 1, -1, -1):
+		var indent: int = _indent(plain, starts[earlier])
+		if indent >= 0 and indent < own and (code["depths"] as PackedInt32Array)[earlier] <= (code["depths"] as PackedInt32Array)[number]:
+			return _re("\\G[ \\t]*match\\b").search(plain, starts[earlier]) != null
+	return false
+
+
+## Where the pattern that `from` stands in ends: its guard, else the colon before its branch.
+static func _pattern_end(plain: String, from: int) -> int:
+	var colon: int = _until(plain, from, ":")
+	var depth: int = 0
+	for index: int in range(from, colon):
+		if plain[index] in ["(", "[", "{"]:
+			depth += 1
+		elif plain[index] in [")", "]", "}"]:
+			depth -= 1
+		elif depth == 0 and plain[index] == "w" and _re("\\G(?<!\\w)when\\b").search(plain, index) != null:
+			return index
+	return colon
+
+
+## The first of the characters `ends` at or after `from` in the same brackets, or the bracket that closes
+## around it. A line break after a `\` is none.
+static func _until(plain: String, from: int, ends: String) -> int:
+	var depth: int = 0
+	for index: int in range(from, plain.length()):
+		var character: String = plain[index]
+		if depth == 0 and ends.contains(character) and not (character == "\n" and plain.substr(from, index - from).strip_edges(false).ends_with("\\")):
+			return index
+		if character in ["(", "[", "{"]:
+			depth += 1
+		elif character in [")", "]", "}"]:
+			depth -= 1
+			if depth < 0:
+				return index
+	return plain.length()
+
+
+## The innermost function, lambda or accessor `at` stands in, zero where it is in none.
+static func _function_around(code: Dictionary, at: int) -> Vector2i:
+	var around: Vector2i = Vector2i.ZERO
+	for block: Dictionary in code["blocks"]:
+		var span: Vector2i = block["span"]
+		if at > span.x and at < span.y:
+			around = span
+	return around
+
+
+## The script and the classes written in it, in the order they start: {"place", "span", "declares": whether
+## `name` is declared in its own body, as a variable, constant, function, signal, class, enum or enum value}.
+static func _bodies(code: Dictionary, name: String) -> Array[Dictionary]:
+	var plain: String = code["plain"]
+	var bodies: Array[Dictionary] = [{"place": BODY, "span": Vector2i(-1, plain.length()), "declares": false}]
+	for found: RegExMatch in _re("(?m)^[ \\t]*class[ \\t]+(\\w+)").search_all(plain):
+		bodies.append({"place": BODY + found.get_string(1), "declares": false,
+			"span": Vector2i(found.get_start(), _block_end(code, found.get_start(), true))})
+	var lines: Array[RegExMatch] = _re("(?m)^[ \\t]*(?:@\\w+(?:\\([^\\n]*?\\))?[ \\t]*)*(?:static[ \\t]+)?(?:var|const|func|signal|class|enum)[ \\t]+%s\\b" % name).search_all(plain)
+	lines.append_array(_re("(?m)^[ \\t]*enum\\s*\\{(?:[^}]*,)?\\s*%s\\b" % name).search_all(plain))
+	for found: RegExMatch in lines:
+		if _function_around(code, found.get_start()).y == 0:
+			_body_at(bodies, found.get_start())["declares"] = true
+	return bodies
+
+
+static func _body_at(bodies: Array[Dictionary], at: int) -> Dictionary:
+	for index: int in range(bodies.size() - 1, 0, -1):
+		var span: Vector2i = bodies[index]["span"]
+		if at > span.x and at < span.y:
+			return bodies[index]
+	return bodies[0]
+
+
+## The body around `at` that declares the new name itself, where a bare `name` or one on self is written
+## there, else "".
+static func _body_over(code: Dictionary, bodies: Array[Dictionary], at: int, name: String) -> String:
+	var plain: String = code["plain"]
+	if plain.substr(at, name.length()) != name:
+		return ""
+	var names: GDScript = EventSheetRefactor.code_names()
+	var before: int = names._before(plain, at)
+	if before >= 0 and plain[before] == "." and (before == 0 or plain[before - 1] != "."):
+		var own: Dictionary = _body_at(bodies, at)
+		return str(own["place"]) if bool(own["declares"]) and names._word_ending_at(plain, names._before(plain, before)) == "self" else ""
+	for index: int in range(bodies.size() - 1, -1, -1):
+		var span: Vector2i = bodies[index]["span"]
+		if bool(bodies[index]["declares"]) and at > span.x and at < span.y:
+			return str(bodies[index]["place"])
+	return ""
 
 
 ## True where the word at `at` is a bare use of `name` that a local of the new name could take over: not
@@ -310,12 +474,6 @@ static func _is_use(code: Dictionary, at: int, name: String) -> bool:
 	if before >= 0 and names._word_ending_at(plain, before) in ["func", "signal", "class", "enum"]:
 		return false
 	return _re("\\G[ \\t]*\\(").search(plain, at + name.length()) == null
-
-
-static func _declares_at(code: Dictionary, at: int) -> bool:
-	var names: GDScript = EventSheetRefactor.code_names()
-	var before: int = names._before(code["plain"], at)
-	return before >= 0 and names._word_ending_at(code["plain"], before) in ["var", "const", "for"]
 
 
 ## The function `at` stands in, else the variable whose `set` or `get` it stands in, else "".

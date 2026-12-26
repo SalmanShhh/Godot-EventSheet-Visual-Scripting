@@ -7,6 +7,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 ### Fixed: a rename is refused where the new name already means something else
 
 - Renaming a variable, function or class to a name that a function already uses for a parameter, local, loop variable, lambda parameter, pattern binding or `set` value, where the old name is used, used to change what the code meant without a word. It now stays open with the typed name and says which function in which file uses it.
+- The same line covers names bound in list and dictionary patterns, names the script or a class in it declares, sheets that include this one and have the name themselves, and a parameter named like a variable further down its function. `var left = health - 1` no longer stops `health` from becoming `left` when nothing after it reads `health`.
 
 ### Changed: Project View is one list
 

@@ -75,6 +75,8 @@ var _reader: RefCounted = null
 ## Re-read whenever the typed name changes, because a name nothing over there says is a file this
 ## will not write.
 var _includers: PackedStringArray = PackedStringArray()
+## Every sheet that includes this one, found once per opening, null until asked for.
+var _including: Variant = null
 ## The scenes and resources that store a value for the variable being renamed: found once, when the
 ## window opens, by reading their text (nothing is loaded). They are rewritten with the rename, in the
 ## same undo step, except the ones listed unticked, which are left as they are.
@@ -104,6 +106,7 @@ func open(function_name: String, typed: String = "") -> void:
 	if _old_name.is_empty():
 		return
 	_finding = {}
+	_including = null
 	_reader = reader_of(_dock._current_sheet, _old_name)
 	var split: Dictionary = split_elsewhere(EventSheetFindReferences.find_in_project_rows(_old_name),
 		str(_dock._current_sheet_path), own_markers(_dock._current_sheet, str(_dock._current_sheet_path)),
@@ -131,6 +134,7 @@ func open_for_finding(finding: Dictionary) -> void:
 	if _dock == null or _dock._current_sheet == null:
 		return
 	_finding = finding
+	_including = null
 	_old_name = str(finding.get("subject", ""))
 	_chosen.clear()
 	_elsewhere = []
@@ -555,7 +559,9 @@ func _refresh_problem() -> void:
 	var problem: String = "" if new_name == _old_name else EventSheetRefactor.validate_new_name(_dock._current_sheet, _old_name, new_name)
 	if problem.is_empty() and new_name != _old_name:
 		# The outside-rename door made no reader of its own, so the writer makes one.
-		problem = _dock._rename.clash_line(_old_name, new_name, _reader if _finding.is_empty() else null, _includers)
+		if _including == null:
+			_including = _dock._rename.sheets_including(EventSheetProjectFind.list_project_sheets())
+		problem = _dock._rename.clash_line(_old_name, new_name, _reader if _finding.is_empty() else null, _including)
 		if problem.is_empty():
 			problem = _other_files_clash(new_name)
 	_problem.say(problem)

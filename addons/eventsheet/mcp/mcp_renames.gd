@@ -34,6 +34,9 @@ static func look_ahead(sheet: EventSheetResource, old_name: String, new_name: St
 		return {"refused": none}
 	var taken: PackedStringArray = PackedStringArray()
 	for place: String in CLASH.taken(reader, script, new_name):
+		if place.begins_with(CLASH.BODY):
+			return {"refused": "%s is already declared in %s, where %s is used. Choose another name. Nothing was changed."
+				% [new_name, "this script" if place == CLASH.BODY else "the class %s" % place.substr(1), old_name]}
 		taken.append("the set or get of %s" % place.substr(1) if place.begins_with(CLASH.ACCESSOR) else place)
 	if not taken.is_empty():
 		refused = "%s is already a parameter or a variable of its own in %s, where %s is used: after this rename those lines would mean that one instead. Choose another name. Nothing was changed." \

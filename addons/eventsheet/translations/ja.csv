@@ -12544,3 +12544,4 @@ Write %s for a line break.,改行は %s と書きます。
 the copied rows,コピーした行
 the set or get of %s,%s の set または get
 %s in %s already uses the name %s.,%s（%s）はすでに %s という名前を使っています。
+%s already uses the name %s.,%s はすでに %s という名前を使っています。

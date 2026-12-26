@@ -86,8 +86,8 @@ func rename_everywhere(old_name: String, new_name: String, also: Callable = Call
 
 
 ## The line that stops a rename of a member of the open sheet, "" when the new name is free: in its own
-## script and in every sheet that includes it, which the rename rewrites too. `reader` is one already
-## made for the open sheet; `includers` the sheets already known to be rewritten.
+## script and in every sheet that includes it, which takes the renamed rows whether it says the name
+## itself or not. `reader` is one already made for the open sheet; `includers` the sheets_including() it.
 func clash_line(old_name: String, new_name: String, reader: RefCounted = null, includers: Variant = null) -> String:
 	var sheet: EventSheetResource = _dock._current_sheet
 	if sheet == null or old_name == new_name or not new_name.is_valid_unicode_identifier():
@@ -98,7 +98,7 @@ func clash_line(old_name: String, new_name: String, reader: RefCounted = null, i
 	if not said.is_empty() or _dock._current_sheet_path.is_empty():
 		return said
 	return clash.includers_line(includers if includers is PackedStringArray
-		else includers_of(old_name, new_name, EventSheetProjectFind.list_project_sheets()), old_name, new_name)
+		else sheets_including(EventSheetProjectFind.list_project_sheets()), old_name, new_name)
 
 
 ## The inline name field's commit. A name no scene stores a value under is renamed on the spot; an exported
@@ -203,6 +203,16 @@ static func named(files: PackedStringArray) -> String:
 	if files.size() <= 6:
 		return ", ".join(files)
 	return "%s, +%d" % [", ".join(files.slice(0, 6)), files.size() - 6]
+
+
+## The candidate sheets whose `includes` lists the open sheet.
+func sheets_including(candidate_paths: PackedStringArray) -> PackedStringArray:
+	var listed: PackedStringArray = PackedStringArray()
+	for sheet_path: String in candidate_paths:
+		var other: EventSheetResource = load(sheet_path) as EventSheetResource if sheet_path != _dock._current_sheet_path else null
+		if other != null and other.includes.has(_dock._current_sheet_path) and not listed.has(sheet_path):
+			listed.append(sheet_path)
+	return listed
 
 
 ## Every candidate sheet a rename WOULD rewrite and save: the ones whose `includes` lists the open

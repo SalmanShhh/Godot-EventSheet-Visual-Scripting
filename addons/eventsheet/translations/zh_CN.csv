@@ -12544,3 +12544,4 @@ Write %s for a line break.,用 %s 表示换行。
 the copied rows,复制的行
 the set or get of %s,%s 的 set 或 get
 %s in %s already uses the name %s.,%s（%s）已经使用了名称 %s。
+%s already uses the name %s.,%s 已经使用了名称 %s。

@@ -384,8 +384,9 @@ would turn `health -= amount` into `amount -= amount` in a function that takes a
 means something else. The window keeps what you typed and says which function of which file uses the
 name, and nothing is written. The same goes for a local, a loop variable, a lambda's parameter, a
 pattern's binding and a `set` value, in every file the rename would write, and for F2 on a row, the
-variable, function, parameter and class windows, and Paste Special. A use written `self.health`, or on
-another object, is no clash.
+variable, function, parameter and class windows, and Paste Special. A name that the script, a class
+written in it or a sheet that includes it declares itself is refused the same way. A use written
+`self.health` in a function with an `amount`, or one on another object, is no clash.
 
 The one thing Ctrl+Z does not reach is another sheet that includes this one: the rename rewrites and saves
 it, listed in its own card first. Each such sheet gets a backup before it is written, so you do not need

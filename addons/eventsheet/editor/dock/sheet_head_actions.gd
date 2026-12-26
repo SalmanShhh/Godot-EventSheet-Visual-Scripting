@@ -284,7 +284,7 @@ static func rename_reach_text(reach: Dictionary) -> String:
 	return "%s %s" % [use_words, sheet_words]
 
 
-## The scripts a rename of the class reaches, {file name: code}, read once until forgotten.
+## The scripts a rename of the class reaches, {path: code}, read once until forgotten.
 var _class_scripts: Dictionary = {}
 var _class_scripts_of: String = ""
 
@@ -302,17 +302,10 @@ func class_clash_line(old_name: String, new_name: String) -> String:
 	var clash: GDScript = load("res://addons/eventsheet/editor/rename_clash.gd")
 	if old_name != _class_scripts_of:
 		_class_scripts_of = old_name
-		_class_scripts = {clash.file_of(_dock._current_sheet): str(EventSheetCompiler.echo(_dock._current_sheet).get("output", ""))}
+		_class_scripts = {clash.path_of(_dock._current_sheet): str(EventSheetCompiler.echo(_dock._current_sheet).get("output", ""))}
 		var held: Dictionary = _sheets_in_memory()
-		for entry: Dictionary in rename_class_across(old_name, old_name + "_", held, _generated_paths(),
-				EventSheetProjectFind.list_all_project_sheets(), false):
-			var path: String = str(entry["path"])
-			var sheet: EventSheetResource = held.get(path) as EventSheetResource
-			if sheet == null and path.get_extension().to_lower() != "gd":
-				sheet = load(path) as EventSheetResource
-			if sheet != _dock._current_sheet:
-				_class_scripts[path.get_file()] = FileAccess.get_file_as_string(path) if sheet == null \
-					else str(EventSheetCompiler.echo(sheet).get("output", ""))
+		_class_scripts.merge(_scripts_at(rename_class_across(old_name, old_name + "_", held, _generated_paths(),
+			EventSheetProjectFind.list_all_project_sheets(), false), held))
 	var names: GDScript = EventSheetRefactor.code_names()
 	for file: String in _class_scripts:
 		if not str(_class_scripts[file]).contains(new_name):
@@ -320,10 +313,25 @@ func class_clash_line(old_name: String, new_name: String) -> String:
 		var reader: RefCounted = names.of(names.CLASS, old_name, new_name)
 		reader.in_notes = false
 		reader.read_script(_class_scripts[file])
-		var said: String = clash.line(clash.taken(reader, _class_scripts[file], new_name), file, new_name)
+		var said: String = clash.line(clash.taken(reader, _class_scripts[file], new_name), file.get_file(), new_name)
 		if not said.is_empty():
 			return said
 	return ""
+
+
+## The code of each file a class rename changes besides this sheet, {path: code}: two of them may share a
+## file name.
+func _scripts_at(entries: Array[Dictionary], held: Dictionary) -> Dictionary:
+	var scripts: Dictionary = {}
+	for entry: Dictionary in entries:
+		var path: String = str(entry["path"])
+		var sheet: EventSheetResource = held.get(path) as EventSheetResource
+		if sheet == null and path.get_extension().to_lower() != "gd":
+			sheet = load(path) as EventSheetResource
+		if sheet != _dock._current_sheet:
+			scripts[path] = FileAccess.get_file_as_string(path) if sheet == null \
+				else str(EventSheetCompiler.echo(sheet).get("output", ""))
+	return scripts
 
 
 ## The head's name band, renamed everywhere: the class line of this file plus every row of every

@@ -12544,3 +12544,4 @@ Write %s for a line break.,줄바꿈은 %s로 씁니다.
 the copied rows,복사한 행
 the set or get of %s,%s의 set 또는 get
 %s in %s already uses the name %s.,%s(%s)에서 이미 %s 이름을 사용하고 있습니다.
+%s already uses the name %s.,%s에서 이미 %s 이름을 사용하고 있습니다.

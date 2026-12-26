@@ -47,13 +47,31 @@ func apart(amount: int) -> void:
 	self.health = amount
 
 
+func pick(found: Array) -> void:
+	match found:
+		[var one, _]:
+			health -= one
+		{"k": var held}:
+			health -= held
+		[var most] when most < health:
+			pass
+
+
 func far() -> void:
 	other.speed = 1.0
 	other.set("speed", 2.0)
 
 
+signal hurt_by(who: Node)
+
+const MOST := 5
+
+
 class Part:
 	var weight: int = 1
+
+	func full() -> bool:
+		return weight >= MOST
 """
 
 
@@ -86,6 +104,11 @@ static func _check_taken_names(server: EventSheetMCPServer) -> bool:
 		["a local variable's name", _renamed(server, "health", "left"), _taken("left", "hurt")],
 		["a loop variable's name", _renamed(server, "health", "step"), _taken("step", "each")],
 		["a lambda parameter's name", _renamed(server, "health", "why"), _taken("why", "wired")],
+		["a name bound in a list pattern", _renamed(server, "health", "one"), _taken("one", "pick")],
+		["a name bound in a dictionary pattern", _renamed(server, "health", "held"), _taken("held", "pick")],
+		["a name bound for a guard", _renamed(server, "health", "most"), _taken("most", "pick")],
+		["a signal's name", _renamed(server, "health", "hurt_by"), "hurt_by is already declared in this script, where health is used. Choose another name. Nothing was changed."],
+		["a name a class in the file has", _renamed(server, "MOST", "weight"), "weight is already declared in the class Part, where MOST is used. Choose another name. Nothing was changed."],
 		["the name a variable's own set takes", _renamed(server, "armour", "value"), _taken("value", "the set or get of armour", "armour")],
 		["a parameter beside self. alone is no clash", _renamed(server, "health", "amount"), SCRIPT.replace("health", "amount")],
 		["a name nobody has", _renamed(server, "health", "life"), SCRIPT.replace("health", "life")],
