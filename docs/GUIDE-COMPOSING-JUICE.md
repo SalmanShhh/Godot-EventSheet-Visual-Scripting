@@ -319,9 +319,9 @@ runs, the values the play is writing back are shown greyed, through Godot's own 
 
 The strip of icon buttons sits under the cards; rest the pointer on one to read its name. The **Play** button
 samples the list in the editor and applies it to
-the object, and **Stop** and **Restore** put the object back the way they found it. What it moves is
+the object, and **Stop** stops the preview and puts everything back as it was. What it moves is
 written down before it starts (the object's position, rotation, scale and colour, and every property a
-Tween Property card names) and put back on Stop, on Restore, at the end of each pass and when the
+Tween Property card names) and put back on Stop, at the end of each pass and when the
 editor saves or runs the scene, so the scene's saved bytes are never the middle of a preview. It plays
 for real what Godot can play - a shake as a wobble, a punch as a swell, a tweened property walking to its
 value, a sound, and the cards that move another node (a label's text, a bar, a particles node, a clip). A Spring card swings its value as the Spring node would, Slow One Object slows what is moving, Animation
@@ -355,7 +355,7 @@ moment file holds only the ten moment words; a Juice list holds everything.
    them. Until a player holds it, the buttons are replaced by one line saying to drop the file on a
    player's slot.
 3. Drop the file on the **Moment File** slot of every Juice Player that should play it. Now the file
-   opened on its own shows Play, Stop, Skip and Restore, and its node pickers work. With one such
+   opened on its own shows Play, Stop and Skip, and its node pickers work. With one such
    player in the open scene it plays on that one. With several, a **Play on** choice above the
    buttons names each by its path in the scene, and the first in the Scene dock is chosen until you
    pick another (the choice lasts until the editor closes and is never saved in the file or the
@@ -451,7 +451,7 @@ warns when an Android preset has it off and the project vibrates. It only reads
 `export_presets.cfg`; ticking the box is yours to do. A pulse pattern needs no extra card: open the
 card's **Timing** foldout and set **Repeat** (how many buzzes) and **Every** (seconds from the start of
 one buzz to the start of the next, so keep it longer than **For** to leave a gap). The badge and the
-list's length count every buzz. **Stop**, **Restore** and leaving the scene end the pattern and quiet
+list's length count every buzz. **Stop Juice**, **Restore Initial Values** and leaving the scene end the pattern and quiet
 the motors the player started; a phone cannot be told to stop, so its last buzz finishes. In a script,
 call `vibrate_pattern(times, every, weak, strong, seconds, controller)`, which takes the same Repeat (`times`) and Every (`every`) and ends the same way. `controller` is `EVERY_CONTROLLER` (the default), a controller number, or `LAST_USED_CONTROLLER`. `times` of 1 is one buzz, exactly `vibrate()`; an `every` shorter than `seconds` lets the buzzes overlap; an `every` of 0 buzzes once a frame. A second call while a pattern runs starts another pattern beside it, so a call made every frame piles up: call it once when the hit lands.
 

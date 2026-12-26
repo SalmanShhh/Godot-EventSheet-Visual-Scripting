@@ -17,7 +17,7 @@
 #
 # WHAT IT TOUCHES IS WRITTEN DOWN FIRST. Before the first frame the preview records every property it
 # may move (the four every play writes and each property a Tween Property card names), and it puts
-# them back on Stop, on Restore, at the end of a pass and before the editor saves the scene, so a
+# them back on Stop, at the end of a pass and before the editor saves the scene, so a
 # scene's saved bytes are never the middle of a preview.
 @tool
 # No class_name on purpose: Create Node lists every named Node class, and an editor-only strip has no
@@ -29,7 +29,7 @@ extends VBoxContainer
 ## into every editor boot, in projects that hold no feedback player at all.
 const NAMES_PATH: String = "res://addons/eventsheet/editor/inspector/juice_player_names.gd"
 
-## What the preview writes down, restores and lights marks with. By path for the same reason.
+## What the preview writes down, puts back and lights marks with. By path for the same reason.
 const PREVIEW_PATH: String = "res://addons/eventsheet/editor/inspector/juice_preview.gd"
 
 ## The door to the sheets that play a player, and to opening one. By path, like the rest of the editor-only files.
@@ -130,7 +130,7 @@ var _debug_button: Button = null
 ## The quiet line that says Loop is ticked on a list with nothing in it that takes time.
 var _loop_note: Label = null
 ## What the cards that reach other nodes may move, written down before the first frame: each entry is
-## [object, property, value]. The same list is what Stop, Restore, the end of a pass and the editor's save
+## [object, property, value]. The same list is what Stop, the end of a pass and the editor's save
 ## put back, so a preview of a card on another node can never be the thing the scene saves.
 var _world_base: Array = []
 ## The pass's own memory for those cards (the rest values, a started burst, a material copy).
@@ -457,9 +457,8 @@ func _build_buttons() -> Control:
 	var faces: GDScript = load(ICON_FACES_PATH)
 	for entry: Array in [
 			[EventSheetL10n.translate("Play"), EventSheetL10n.translate("Plays the list here in the editor."), "Play", play],
-			[EventSheetL10n.translate("Stop"), EventSheetL10n.translate("Ends the preview and puts back what it moved."), "Stop", stop],
+			[EventSheetL10n.translate("Stop"), EventSheetL10n.translate("Stops the preview and puts everything back as it was."), "Stop", stop],
 			[EventSheetL10n.translate("Skip"), EventSheetL10n.translate("Jumps to the last moment of the list."), "TransitionEnd", skip],
-			[EventSheetL10n.translate("Restore"), EventSheetL10n.translate("Puts everything back as it was before the preview."), "UndoRedo", restore],
 			[EventSheetL10n.translate("Repeat the preview"), EventSheetL10n.translate("Plays it again and again while you tune; the game's own loop is the Loop tick on the node."), "Loop", _on_repeat],
 			[],
 			[EventSheetL10n.translate("Debug view"), EventSheetL10n.translate("Shows when each card plays, and what the editor does with it."), "Debug", _on_debug],
@@ -478,7 +477,7 @@ func _build_buttons() -> Control:
 		var button: Button = Button.new()
 		faces.call("wear", button, entry[0], entry[1], entry[2])
 		button.pressed.connect(runs)
-		if runs == play or runs == stop or runs == skip or runs == restore or runs == _on_repeat:
+		if runs == play or runs == stop or runs == skip or runs == _on_repeat:
 			_play_doors.append(button)
 		if runs == _on_repeat:
 			button.toggle_mode = true
@@ -648,10 +647,10 @@ static func what_editor_does(card: Dictionary, pack: Script) -> String:
 	return EventSheetL10n.translate("not shown in the editor: %s") % kind.trim_prefix("skipped:")
 
 
-## Start sampling the whole list. The host's rest state is written down first, so Stop and Restore have
+## Start sampling the whole list. The host's rest state is written down first, so Stop has
 ## something exact to put back rather than a guess at what the numbers were.
 ##
-## PUBLIC, because these four doors have TWO homes: the buttons under the list here, and the
+## PUBLIC, because these doors have TWO homes: the buttons under the list here, and the
 ## toolbar's Moment segment while a row about this player is selected. One preview, driven from
 ## either place, so the two can never show different pictures of the same beat.
 func play() -> void:
@@ -700,6 +699,7 @@ func _begin_pass() -> void:
 	_show_marks(PackedInt32Array())
 
 
+## Ends the preview and puts back what it moved.
 func stop() -> void:
 	if _timer != null:
 		_timer.stop()
@@ -718,11 +718,6 @@ func skip() -> void:
 		_begin_pass()
 	_time = maxf(duration_of(_run_list if not _run_list.is_empty() else steps_of(_source)), _world_until)
 	_tick()
-
-
-## Ends the pass and puts back what it moved. A pass left running would go on moving values nothing remembers.
-func restore() -> void:
-	stop()
 
 
 ## Writes every value the pass wrote down back where it came from.

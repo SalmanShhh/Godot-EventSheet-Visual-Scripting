@@ -1008,7 +1008,7 @@ func build(root: Node) -> void:
 	_toolbar.add_child(_quick_add_edit)
 	# ── THE CONTEXTUAL SEGMENTS ────────────────────────────────────────────────────────────────
 	# A segment appears for what is SELECTED and goes away when the selection moves. The Moment
-	# segment is the first: Play, Stop, Skip, Restore and a strength for a row about a beat, because
+	# segment is the first: Play, Stop, Skip and a strength for a row about a beat, because
 	# a sheet row is two lanes and never a button. It rests with the seven so the sweep leaves it
 	# alone - the segment itself decides what is visible inside it.
 	_moment_segment = EventSheetMomentSegment.new()

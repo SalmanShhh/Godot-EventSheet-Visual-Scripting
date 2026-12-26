@@ -1,5 +1,5 @@
 # Godot EventSheets - the toolbar's Moment segment speaks for the selection in front of the reader.
-# A Juice Player row selected on one tab left "Juice" and its Play, Stop, Skip, Restore and Open buttons
+# A Juice Player row selected on one tab left "Juice" and its Play, Stop, Skip and Open buttons
 # on the strip when another tab came to the front with nothing selected, so the buttons described a row
 # the reader could no longer see (and a picture taken after other pictures carried them). Switching tabs
 # now says what the new tab's selection says - nothing, when it has none.

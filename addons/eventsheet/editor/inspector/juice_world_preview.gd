@@ -7,7 +7,7 @@
 # list asks this file three questions, once per card:
 #
 #   `watched`   what may this card move? Every property and object it names, so the strip writes the
-#               values down BEFORE the first frame and puts exactly those back on Stop, on Restore, at
+#               values down BEFORE the first frame and puts exactly those back on Stop, at
 #               the end of a pass and before the editor saves the scene.
 #   `step`      what does the card do `through` of the way into its length (0 to 1, or more once it is
 #               over)? It writes the properties itself, so the shape of each is the shape the running

@@ -288,7 +288,9 @@ static func _segment_pins() -> bool:
 			EventSheetMomentSegment.SUBJECT_BLOCK],
 		["every other row earns nothing at all", EventSheetMomentSegment.subject_of(other_row), {}],
 		["and a row with nothing selected earns nothing", EventSheetMomentSegment.subject_of(null), {}],
-		["the segment is five doors and a strength", EventSheetMomentSegment.BUTTONS.size(), 5],
+		["the segment is four doors and a strength", EventSheetMomentSegment.BUTTONS.map(func(entry: Array) -> String: return entry[0]),
+			["play", "stop", "skip", "inspector"]],
+		["Stop says that it puts everything back", str(EventSheetMomentSegment.BUTTONS[1][3]), "Stops the preview and puts everything back as it was."],
 		# The wiring, not the pure function: the head of a moment block is a row the registry knows
 		# by kind, and that kind is the word the dock hands the segment.
 		["the registry knows a moment block by the kind the segment answers for",

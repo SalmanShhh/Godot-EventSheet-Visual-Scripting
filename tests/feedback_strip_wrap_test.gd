@@ -20,6 +20,7 @@ static func run() -> bool:
 	var names: PackedStringArray = PackedStringArray()
 	var unsaid: PackedStringArray = PackedStringArray()
 	var total: float = 0.0
+	var stop_says: String = ""
 	if row != null:
 		for child: Node in row.get_children():
 			var wanted: float = (child as Control).get_combined_minimum_size().x
@@ -28,6 +29,8 @@ static func run() -> bool:
 		for node: Node in row.find_children("*", "Button", true, false):
 			var button: Button = node as Button
 			names.append(button.text)
+			if button.text == "Stop":
+				stop_says = button.tooltip_text
 			if button.accessibility_name != button.text or not button.tooltip_text.begins_with(button.text + "\n") \
 					or button.focus_mode != Control.FOCUS_ALL:
 				unsaid.append(button.text)
@@ -35,9 +38,10 @@ static func run() -> bool:
 	strip.free()
 	return SUPPORT.pins("feedback strip wrap", [
 		["the doors sit in one wrapping row", rows.size(), 1],
-		["every door is there, in groups", names, PackedStringArray(["Play", "Stop", "Skip", "Restore", "Repeat the preview",
+		["every door is there, in groups", names, PackedStringArray(["Play", "Stop", "Skip", "Repeat the preview",
 			"Debug view", "Save as file", "Load from file", "Find what plays this"])],
 		["each says its name first, and the keyboard reaches it", unsaid, PackedStringArray()],
+		["Stop says that it puts everything back", stop_says, "Stop\nStops the preview and puts everything back as it was."],
 		["the row asks for no more than the widest thing in it", asked <= widest + 1.0, true],
 		["and that is far less than the doors side by side", asked < total * 0.5, true],
 	])

@@ -1,7 +1,7 @@
 # Godot EventSheets - the toolbar's Moment segment: where the buttons for a beat live.
 #
 # THE ONE THING THIS FILE IS ABOUT: a sheet row is a condition lane and an action lane and nothing
-# else. Tuning a hit wants a Play button, a Stop, a Skip, a Restore and a strength - and none of
+# else. Tuning a hit wants a Play button, a Stop, a Skip and a strength - and none of
 # them may be drawn inside a row. They belong where buttons already live, and for a selection that
 # is the resting toolbar: a contextual segment that appears while a row about a beat is selected and
 # goes away when the selection moves, exactly as the toolbar's other contextual controls do.
@@ -52,9 +52,8 @@ const SUBJECT_BLOCK: String = "block"
 ## the name leaves the button its words, which is the only safe way to ask for one.
 const BUTTONS: Array = [
 	["play", "Play", "Play", "Play this beat on the open scene, sampled in the editor."],
-	["stop", "Stop", "Stop", "Stop the preview and put the object back the way it was."],
+	["stop", "Stop", "Stop", "Stops the preview and puts everything back as it was."],
 	["skip", "Skip", "DebugNext", "Jump to the last frame of the beat, the way Skip To End does."],
-	["restore", "Restore", "Reload", "Put back every value the preview moved, without playing anything."],
 	["inspector", "Open", "Edit", "Select the Juice Player this row is about, so its list opens in the Inspector."]
 ]
 

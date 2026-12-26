@@ -5,7 +5,7 @@
 # a "Play on" choice (remembered for the session, never saved), none leaves one plain line. A node field's path
 # is stored relative to the host, so a player that holds the same file but stands somewhere else is named in a
 # note under the field. The answers are pure over a tree the test builds; the live-editor half (the picture,
-# Play + Restore leaving the scene's bytes alone) is proved in the real editor.
+# Play + Stop leaving the scene's bytes alone) is proved in the real editor.
 @tool
 class_name JuiceListHostTest
 extends RefCounted
@@ -203,11 +203,11 @@ static func _the_strip_without_a_host_says_how_to_get_one() -> bool:
 	var own: VBoxContainer = STRIP.new((scene["players"] as Array)[0])
 	var own_note: Label = own.get("_no_host_note")
 	var answer: bool = SUPPORT.pins("juice list host strip", [
-		["the four playing doors and Repeat are there to be shown", doors.size(), 5],
-		["with no player: the line is shown, the doors and the try rows are not", shown_without, [true, false, false, false, false, false, false]],
-		["with a player: the line is gone and the doors are back", shown_with, [false, true, true, true, true, true, true]],
+		["the three playing doors and Repeat are there to be shown", doors.size(), 4],
+		["with no player: the line is shown, the doors and the try rows are not", shown_without, [true, false, false, false, false, false]],
+		["with a player: the line is gone and the doors are back", shown_with, [false, true, true, true, true, true]],
 		["with no player: the row opens with Debug view, not with a rule", ", ".join(row_without), "Debug view, rule"],
-		["with a player: the rule after Repeat is back", ", ".join(row_with), "Play, Stop, Skip, Restore, Repeat the preview, rule, Debug view, rule, Try at strength"],
+		["with a player: the rule after Repeat is back", ", ".join(row_with), "Play, Stop, Skip, Repeat the preview, rule, Debug view, rule, Try at strength"],
 		["a player's own strip never shows the line", own_note.visible, false],
 		["the line says what to do", note.text.contains("Moment File slot"), true],
 	])

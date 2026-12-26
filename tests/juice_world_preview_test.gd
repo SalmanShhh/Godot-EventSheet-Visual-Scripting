@@ -135,7 +135,7 @@ static func _put_back_pins() -> bool:
 	strip.set("_time", 0.4)
 	strip.call("_step_world", _pack(), parent)
 	var moved: Array = [banner.text, banner.modulate.a, meter.value]
-	strip.call("restore")
+	strip.call("stop")
 	var back: Array = [banner.text, banner.modulate.a, meter.value, parent.scale]
 	var again: Array = (strip.get("_world_base") as Array).duplicate()
 	strip.call("_exit_tree")
@@ -147,7 +147,7 @@ static func _put_back_pins() -> bool:
 	return SUPPORT.pins(TEST_NAME, [
 		["the strip wrote down text, modulate and value of the other nodes and the scale of this one", recorded, 4],
 		["the cards moved those other nodes", moved, ["99", 0.0, 80.0]],
-		["Restore puts every one of them back", back, ["12", 1.0, 20.0, Vector2.ONE]],
+		["Stop puts every one of them back", back, ["12", 1.0, 20.0, Vector2.ONE]],
 		["and forgets what it had written down", again, []]
 	])
 
@@ -209,7 +209,7 @@ void fragment() { COLOR = vec4(amount); }
 	strip.call("_step_world", _pack(), parent)
 	var middle: Array = [snappedf(anim.current_animation_position, 0.01), snappedf(body.rotation, 0.01), face.frame, body.material != original,
 		snappedf(float((body.material as ShaderMaterial).get_shader_parameter("amount")), 0.01)]
-	strip.call("restore")
+	strip.call("stop")
 	var back: Array = [snappedf(body.rotation, 0.01), face.frame, body.material == original, (original.get_shader_parameter("amount") == null or float(original.get_shader_parameter("amount")) == 0.0)]
 	strip.call("_exit_tree")
 	strip.free()
@@ -220,5 +220,5 @@ void fragment() { COLOR = vec4(amount); }
 			planned, PackedStringArray(["Anim.assigned_animation", "Body.material", "Body.rotation", "Face.animation", "Face.frame", "Face.frame_progress"])],
 		["half way: the clip is half through, its track moved, the sprite is on its third frame, and the shader walked on a copy",
 			middle, [0.5, 1.0, 2, true, 0.5]],
-		["Restore puts the track, the frame and the node's own material back", back, [0.0, 0, true, true]]
+		["Stop puts the track, the frame and the node's own material back", back, [0.0, 0, true, true]]
 	])

@@ -14,7 +14,7 @@ const STRIP := preload("res://addons/eventsheet/editor/inspector/feedback_player
 const P := "icon_faces_test"
 
 const STRIP_ICONS: Dictionary = {
-	"Play": "Play", "Stop": "Stop", "Skip": "TransitionEnd", "Restore": "UndoRedo", "Repeat the preview": "Loop",
+	"Play": "Play", "Stop": "Stop", "Skip": "TransitionEnd", "Repeat the preview": "Loop",
 	"Debug view": "Debug", "Save as file": "Save", "Load from file": "Load", "Find what plays this": "Search",
 }
 

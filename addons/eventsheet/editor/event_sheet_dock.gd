@@ -7590,7 +7590,7 @@ func _on_viewport_selection_changed(_row_data: EventRowData) -> void:
 	_ensure_scene_link().follow_row(_row_data)
 	if _exposed_node != null and _viewport != null:
 		_exposed_node.set_row_context(_active_view().get_selected_ace_resource())
-	# The toolbar's contextual Moment segment: Play, Stop, Skip, Restore and a strength appear on the
+	# The toolbar's contextual Moment segment: Play, Stop, Skip and a strength appear on the
 	# strip while a row about a beat is selected, and go away when it is not. The sheet row itself
 	# never grows a button - this is where the buttons for a selection live.
 	_follow_moment_segment(_row_data)

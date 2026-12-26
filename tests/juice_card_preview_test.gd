@@ -5,8 +5,8 @@
 # reads. The pack stays a plain script: everything here is a static the editor may call, or the
 # preview file the plugin loads by path.
 #
-# The toolbar's beat segment drives the Inspector strip by its four public doors (Play, Stop, Skip,
-# Restore). Those four are pinned here because a strip rebuilt for this work must keep them.
+# The toolbar's beat segment drives the Inspector strip by its three public doors (Play, Stop,
+# Skip). Those three are pinned here because a strip rebuilt for this work must keep them.
 @tool
 extends RefCounted
 
@@ -45,15 +45,15 @@ static func _has_static(script: Script, method: String) -> bool:
 	return false
 
 
-## The four doors the toolbar segment calls, still on the strip.
+## The three doors the toolbar segment calls, still on the strip.
 static func _strip_door_pins() -> bool:
 	var strip: Script = load(STRIP_PATH) as Script
 	var doors: PackedStringArray = PackedStringArray()
-	for door: String in ["play", "stop", "skip", "restore"]:
+	for door: String in ["play", "stop", "skip"]:
 		if _has_method(strip, door):
 			doors.append(door)
 	return SUPPORT.pins(TEST_NAME, [
-		["the strip keeps the four doors the toolbar segment presses", doors, PackedStringArray(["play", "stop", "skip", "restore"])]
+		["the strip keeps the three doors the toolbar segment presses", doors, PackedStringArray(["play", "stop", "skip"])]
 	])
 
 
@@ -146,7 +146,7 @@ static func _labels(list: Array) -> Array:
 
 
 ## Everything a preview may move is written down first, and the list of what it wrote down is the
-## one the strip puts back on Stop, on Restore, at the end of a pass and before a save.
+## one the strip puts back on Stop, at the end of a pass and before a save.
 static func _restore_list_pins() -> bool:
 	var preview: Script = load(PREVIEW_PATH) as Script if ResourceLoader.exists(PREVIEW_PATH) else null
 	var watched: PackedStringArray = PackedStringArray()
