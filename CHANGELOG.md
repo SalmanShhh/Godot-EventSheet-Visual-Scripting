@@ -54,6 +54,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - A **Fade Post Strength** there and back, started during a pulse or another fade, goes back to what was there before both.
 - **Stop Juice**, **Restore Initial Values** and **Revert** no longer undo what a row has set on an effect of a **Pulse** card, such as a vignette set to 0.5 during the card or long after it. They end the card's own pulse and nothing else, so another player's pulse of the same effect plays on, and an effect the card had only borrowed is gone. **Restore Moment Values**, **Skip Moment To End** and **Revert Moment** do the same for a pulse step of a moment, and now also end a blur, a motion blur or an invert that a moment pulsed.
 - **Save Look** during a pulse wrote the passing strength into the file, also for an effect that was only there for the pulse. The file now holds what the screen comes to rest at: a pulse is left out, and a **Fade Post Strength**, a **Hold Effect** step or a **Blend To Look** is saved where it is going.
+- The same repair for **Post Kit** on the camera: pulses that overlap fall back to what was there before the first, a pulse over a fade ends where the fade was going, and an **Add Post Effect** during a pulse stays.
 
 ### Fixed: two screen effects at once are both seen
 

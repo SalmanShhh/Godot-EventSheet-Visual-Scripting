@@ -2,7 +2,8 @@
 #
 # screen_fx_dials_test starts this file in a process of its own: an effect started from every stage of a frame, a
 # camera moved by physics on a faster screen, both ways the project can stretch its window, a scene changed in the
-# middle of an effect, a Juice Player or a moment stopped in the middle of one, a look saved in the middle of one, and the Inspector's preview of a list ended by each of its buttons. It is
+# middle of an effect, a Juice Player or a moment stopped in the middle of one, a look saved in the middle of one, the
+# pulses of Post Kit's stack on the camera, and the Inspector's preview of a list ended by each of its buttons. It is
 # started with --fixed-fps 144, so a slow machine sees the same frames in the same order.
 extends SceneTree
 
@@ -38,6 +39,7 @@ func _run() -> void:
 	await _own_pulses_end()
 	await _moments_end()
 	await _look_saved_on_the_way()
+	await _camera_pulses()
 	await _preview_ended()
 	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
 	quit(0)
@@ -730,6 +732,46 @@ func _look_saved_on_the_way() -> void:
 
 func _look_row(effect: String, strength: float, params: Dictionary = {}) -> Dictionary:
 	return {"called": effect, "effect": effect, "strength": strength, "params": params}
+
+
+## The camera's own post stack gives back what was there before the first pulse, and keeps what a row set meanwhile.
+func _camera_pulses() -> void:
+	var camera: Camera3D = Camera3D.new()
+	root.add_child(camera)
+	var kit: Node = (load("res://eventsheet_addons/post_kit/post_kit_behavior.gd") as GDScript).new()
+	camera.add_child(kit)
+	await _frames(2)
+	var held: Callable = func() -> Array:
+		var at: int = kit._find("vignette")
+		return [] if at < 0 else [snappedf(kit._stack[at].strength, 0.001), kit._stack[at].enabled, kit.post_dial("vignette", "inner_edge")]
+	var edge: float = (load("res://eventsheet_addons/post_kit/effects/post_vignette.gd") as GDScript).new().inner_edge
+	var pulse: Callable = kit.pulse_post_effect.bind("vignette", 0.6, 0.3)
+	# What is done one after the other, then what is left when the vignette was not there before, and when it was on at 0.25.
+	var cases: Array = [
+		["one pulse", [pulse], [], [0.25, true, edge]],
+		["pulses over pulses", [pulse, pulse, pulse], [], [0.25, true, edge]],
+		["a pulse of no time over a pulse", [pulse, kit.pulse_post_effect.bind("vignette", 0.4, 0.0)], [0.4, true, edge], [0.4, true, edge]],
+		["Set Post Strength", [pulse, kit.set_post_strength.bind("vignette", 0.5)], [0.5, true, edge], [0.5, true, edge]],
+		["Set Post Strength and a pulse", [pulse, kit.set_post_strength.bind("vignette", 0.5), pulse], [0.5, true, edge], [0.5, true, edge]],
+		["Add Post Effect", [pulse, kit.add_post_effect.bind("vignette", "", 0.5)], [0.5, true, edge], [0.5, true, edge]],
+		["Fade Post Strength", [pulse, kit.fade_post_strength.bind("vignette", 0.9, 0.1)], [0.9, true, edge], [0.9, true, edge]],
+		["Fade Post Strength and a pulse", [pulse, kit.fade_post_strength.bind("vignette", 0.9, 0.5), pulse], [0.9, true, edge], [0.9, true, edge]],
+		["Set Post Dial", [pulse, kit.set_post_dial.bind("vignette", "inner_edge", 0.2)], [], [0.25, true, 0.2]],
+		["Disable Post Effect", [pulse, kit.disable_post_effect.bind("vignette")], [], [0.25, false, edge]],
+		["Remove Post Effect", [pulse, kit.remove_post_effect.bind("vignette")], [], []],
+		["Remove Post Effect and a pulse", [pulse, kit.remove_post_effect.bind("vignette"), pulse], [], []],
+	]
+	for case: Array in cases:
+		for on: bool in [false, true]:
+			kit.remove_post_effect("vignette")
+			if on:
+				kit.add_post_effect("vignette", "", 0.25)
+			for act: Callable in case[1]:
+				act.call()
+				await _frames(15)
+			await _frames(75)
+			_check("on the camera, after %s, over a vignette that was %s" % [case[0], "on" if on else "not there"], held.call(), case[3] if on else case[2])
+	camera.free()
 
 
 ## The buttons under a player's list. Whichever ends a preview, nothing moves afterwards and every value is as it was.

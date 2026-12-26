@@ -81,6 +81,10 @@ class PostEntry extends RefCounted:
 	## accessibility dials are applied once, on the way to the CompositorEffect, so a walk that moves
 	## this value cannot scale it a second time.
 	var strength: float = 0.0
+	## The strength the last row that set or faded it asked for, which is where a pulse falls back to.
+	var rests_at: float = 0.0
+	## Whether only a pulse put it here, so that it goes when the pulse is over.
+	var borrowed: bool = false
 	## Whether it is applied at all.
 	var enabled: bool = true
 	## The CompositorEffect wearing it.
@@ -252,6 +256,7 @@ func disable_post_effect(called: String = "vignette") -> void:
 ## Sets how far one effect goes, straight away.
 func set_post_strength(called: String = "vignette", strength: float = 1.0) -> void:
 	_stop_walk_on(called.strip_edges().to_lower())
+	_rest_at(called, strength)
 	_write_strength(called, strength)
 
 # @ace_action
@@ -309,6 +314,7 @@ func post_dial(called: String = "vignette", dial: String = "tint") -> Variant:
 ## Walks one effect's strength to a value over a number of seconds - the slow drain of colour as the
 ## health goes, the vignette closing in.
 func fade_post_strength(called: String = "vignette", to: float = 1.0, seconds: float = 0.5) -> void:
+	_rest_at(called, to)
 	_walk_strength(called.strip_edges().to_lower(), clampf(to, 0.0, 1.0), _slowed(seconds), 0.0,
 		0.0, false)
 
@@ -322,7 +328,8 @@ func fade_post_strength(called: String = "vignette", to: float = 1.0, seconds: f
 # @ace_codegen_template("$PostKitBehavior.pulse_post_effect("{effect}", {strength}, {seconds})")
 ## Flashes one effect up and lets it fall back - the whole sentence a hit, a pickup or a near miss
 ## wants, in one row and with nothing to tune. An effect that was not on the stack is borrowed for
-## the moment and taken off again at the end.
+## the moment and taken off again at the end. However many pulses overlap, it falls back to what was
+## there before the first, or to what a row has set since.
 ##
 ## FORWARD+ ONLY. Nothing happens on Mobile or Compatibility; Screen FX pulses the same words on
 ## any renderer.
@@ -333,18 +340,19 @@ func pulse_post_effect(effect: String = "vignette", strength: float = 0.6, secon
 			effect, ", ".join(POST_EFFECTS)])
 		return
 	var borrowed: bool = _find(word) < 0
-	var falls_back_to: float = 0.0
 	if borrowed:
 		_add_entry(word, word, 0.0)
-	else:
-		falls_back_to = _stack[_find(word)].strength
-	if _find(word) < 0:
+	var at: int = _find(word)
+	if at < 0:
+		return
+	var entry: PostEntry = _stack[at]
+	entry.borrowed = entry.borrowed or borrowed
+	if seconds <= 0.0:
+		set_post_strength(word, strength)
 		return
 	_stop_walk_on(word)
 	_write_strength(word, strength)
-	if seconds <= 0.0:
-		return
-	_walk_strength(word, clampf(strength, 0.0, 1.0), 0.0, falls_back_to, _slowed(seconds), borrowed)
+	_walk_strength(word, clampf(strength, 0.0, 1.0), 0.0, entry.rests_at, _slowed(seconds), entry.borrowed)
 
 # @ace_condition
 # @ace_name("Has Post Effect")
@@ -534,7 +542,7 @@ func _add_entry(effect: String, called: String, strength: float) -> void:
 	var at: int = _find(called)
 	if at >= 0:
 		_stack[at].enabled = true
-		_write_strength(called, strength)
+		set_post_strength(called, strength)
 		return
 	if _ensure_compositor() == null:
 		return
@@ -547,6 +555,7 @@ func _add_entry(effect: String, called: String, strength: float) -> void:
 	added.called = called
 	added.effect = effect
 	added.strength = asked
+	added.rests_at = asked
 	added.resource = made
 	_stack.append(added)
 	_write_effects()
@@ -579,6 +588,14 @@ func _write_strength(called: String, strength: float) -> void:
 	var made: CompositorEffect = _stack[at].resource
 	if made != null:
 		_set_effect_strength(made, _allowed(asked))
+
+## Remembers the strength a row left an entry at. From then on it is the row's, also when a pulse had only borrowed it.
+func _rest_at(called: String, strength: float) -> void:
+	var at: int = _find(called)
+	if at < 0:
+		return
+	_stack[at].rests_at = clampf(strength, 0.0, 1.0)
+	_stack[at].borrowed = false
 
 ## Turns one entry on or off without forgetting how far up it was.
 func _set_enabled(called: String, on: bool) -> void:
