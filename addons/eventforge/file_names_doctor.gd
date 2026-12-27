@@ -144,7 +144,8 @@ static func _worded(path: String, wrong_ones: Array[Dictionary]) -> Array[Dictio
 	return found
 
 
-## Every wrong name in one file, in the order of its lines, each {"line", "written", "real", "in_game", "setting"}.
+## Every wrong name in one file, in the order of its lines, each {"at", "line", "written", "real", "in_game", "setting"}.
+## `at` is the place of the quote in front of it (of the backslash that quote has in code kept inside a text),
 ## `written` is the path as the file spells it and `setting` the project setting that holds it ("" elsewhere).
 static func wrong_names(path: String, text: String, names: Dictionary, uid_known: Callable = _knows_uid) -> Array[Dictionary]:
 	var extension: String = path.get_extension()
@@ -209,13 +210,25 @@ static func _in_resource(path: String, text: String, names: Dictionary, uid_know
 		if outer < 0 or text[outer] != "\"" or read_inside.has(outer):
 			continue
 		read_inside[outer] = true
-		var inside: String = text.substr(outer + 1, int(ends[outer]) - outer - 2).replace("\\\"", "\"").replace("\\\\", "\\")
+		var kept_text: String = text.substr(outer + 1, int(ends[outer]) - outer - 2)
+		var inside: String = kept_text.replace("\\\"", "\"").replace("\\\\", "\\")
 		var is_shader: bool = text.substr(0, outer).ends_with("\ncode = ")
 		for kept: Dictionary in _in_script(inside, path.get_base_dir(), names, is_shader):
 			kept["line"] = int(kept["line"]) + _line_of(text, outer) - 1
-			kept["at"] = int(kept["at"]) + outer
+			kept["at"] = outer + 1 + _place_kept(kept_text, int(kept["at"]))
 			found.append(kept)
 	return found
+
+
+## Where the letter at `place` of a code stands in the text that keeps it, which writes a quote and a backslash as two.
+static func _place_kept(kept_text: String, place: int) -> int:
+	var at: int = place
+	var slash: int = kept_text.find("\\")
+	while slash >= 0 and slash < at:
+		var doubled: bool = kept_text.unicode_at(slash + 1) == _BACKSLASH or kept_text.unicode_at(slash + 1) == 34
+		at += int(doubled)
+		slash = kept_text.find("\\", slash + 1 + int(doubled))
+	return at
 
 
 ## Looks up every res:// path that stands at the start of a quoted text, an autoload's star aside.
@@ -341,14 +354,17 @@ static func respelled(written: String, real: String) -> String:
 	return written.left(written.length() - tail.length()) + name if name.to_lower() == tail.to_lower() else ""
 
 
-## The file's text with one wrong name put right on every line this note names it for, and nothing else touched.
+## The file's text with one wrong name put right at every place this note names it for, and nothing else touched.
 static func corrected(path: String, text: String, written: String, real: String, uid_known: Callable = _knows_uid) -> String:
-	var lines: PackedStringArray = text.split("\n")
+	var spelled: String = respelled(written, real)
+	if spelled.is_empty():
+		return text
+	# The two names are equally long, so a place stays where it was found while the ones before it are put right.
 	for wrong: Dictionary in wrong_names(path, text, names_of(PackedStringArray([real])), uid_known):
 		if wrong["written"] == written:
-			var index: int = int(wrong["line"]) - 1
-			lines[index] = lines[index].replace(written, respelled(written, real))
-	return "\n".join(lines)
+			var at: int = text.find(written, wrong["at"])
+			text = text.left(at) + spelled + text.substr(at + written.length())
+	return text
 
 
 static func _beside() -> RegEx:

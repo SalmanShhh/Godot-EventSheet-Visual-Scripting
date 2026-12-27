@@ -62,11 +62,11 @@ static func _change_setting(setting: String, written: String, spelled: String) -
 ## A setting's value with the path put right wherever it stands in it: a text, a list of texts, a table of them.
 static func renamed(value: Variant, written: String, spelled: String) -> Variant:
 	if value is String or value is StringName:
-		return str(value).replace(written, spelled)
+		return _renamed_text(str(value), written, spelled)
 	if value is PackedStringArray:
 		var texts: PackedStringArray = PackedStringArray()
 		for text: String in value:
-			texts.append(text.replace(written, spelled))
+			texts.append(_renamed_text(text, written, spelled))
 		return texts
 	if value is Array:
 		return (value as Array).map(func(entry: Variant) -> Variant: return renamed(entry, written, spelled))
@@ -76,6 +76,15 @@ static func renamed(value: Variant, written: String, spelled: String) -> Variant
 			table[renamed(key, written, spelled)] = renamed(value[key], written, spelled)
 		return table
 	return value
+
+
+## One text of a setting: the path itself, with the star of an autoload in front or the language of a remap behind, or
+## code that has the path in quotes. The path inside a longer name or a sentence is not one the note found.
+static func _renamed_text(text: String, written: String, spelled: String) -> String:
+	var path: String = text.trim_prefix("*")
+	if path == written or path.begins_with(written + ":"):
+		return text.left(text.length() - path.length()) + spelled + path.substr(written.length())
+	return FileNames.corrected("res://setting.gd", text, written, spelled)
 
 
 ## Whether writing the file could cost somebody unsaved work: a scene that is open, a script with unsaved text, a sheet

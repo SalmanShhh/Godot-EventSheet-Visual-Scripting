@@ -109,6 +109,7 @@ static func _the_door(doctor: GDScript) -> Array:
 	var before: String = "# \"res://art/hero.png\"\r\nvar a = load(\"res://art/hero.png\")\r\nvar b = \"res://art/hero.png\" + c\r\n"
 	rows.append(["only the line that is wrong changes", doctor.corrected("res://a.gd", before, "res://art/hero.png", "res://Art/Hero.png"),
 		"# \"res://art/hero.png\"\r\nvar a = load(\"res://Art/Hero.png\")\r\nvar b = \"res://art/hero.png\" + c\r\n"])
+	rows.append_array(_only_the_found_places(doctor, fix))
 	var path: String = SUPPORT.own_path("file_names_fix.gd")
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(before)
@@ -125,4 +126,46 @@ static func _the_door(doctor: GDScript) -> Array:
 	EventSheetBackups.root_override = kept_root
 	rows.append(["a setting that is a list", fix.renamed(PackedStringArray(["res://art/hero.png", "res://right.png"]), "res://art/hero.png", "res://Art/Hero.png"), PackedStringArray(["res://Art/Hero.png", "res://right.png"])])
 	rows.append(["a setting that is a table", fix.renamed({"res://art/hero.png": ["res://art/hero.png:fr"]}, "res://art/hero.png", "res://Art/Hero.png"), {"res://Art/Hero.png": ["res://Art/Hero.png:fr"]}])
+	return rows
+
+
+## Each row holds a file as it was, the wrong path, its real file, and the file after the door: only the paths the
+## note found are other bytes, whatever else on the line reads like them.
+static func _only_the_found_places(doctor: GDScript, fix: GDScript) -> Array:
+	var rows: Array = []
+	var hero: Array = ["hero.gd", "res://Hero.gd"]
+	for row: Array in [
+		["a right name that ends in the wrong one", "a.gd", "var a := [preload(\"hero.gd\"), preload(\"superhero.gd\")]", hero,
+			"var a := [preload(\"Hero.gd\"), preload(\"superhero.gd\")]"],
+		["and in front of it", "a.gd", "var a := [preload(\"superhero.gd\"), preload(\"hero.gd\")]", hero,
+			"var a := [preload(\"superhero.gd\"), preload(\"Hero.gd\")]"],
+		["the wrong path twice on a line", "a.gd", "var a := [preload(\"hero.gd\"), preload(\"hero.gd\")]", hero,
+			"var a := [preload(\"Hero.gd\"), preload(\"Hero.gd\")]"],
+		["another wrong path on the line waits for its own note", "a.gd", "var a := [preload(\"hero.gd\"), preload(\"villain.gd\")]", hero,
+			"var a := [preload(\"Hero.gd\"), preload(\"villain.gd\")]"],
+		["a comment behind the code", "a.gd", "const A := preload(\"hero.gd\") # hero.gd, once \"hero.gd\"", hero,
+			"const A := preload(\"Hero.gd\") # hero.gd, once \"hero.gd\""],
+		["a name like it on the line", "a.gd", "var hero.gd := preload(\"hero.gd\"); print(\"hero.gd\")", hero,
+			"var hero.gd := preload(\"Hero.gd\"); print(\"hero.gd\")"],
+		["Windows line ends, on three lines", "a.gd", "extends \"hero.gd\"\r\n# hero.gd\r\nvar a := [preload(\"hero.gd\"), preload(\"superhero.gd\")]\r\n", hero,
+			"extends \"Hero.gd\"\r\n# hero.gd\r\nvar a := [preload(\"Hero.gd\"), preload(\"superhero.gd\")]\r\n"],
+		["letters beyond ASCII in front of it", "a.gd", "var a := [\"\u00e9\U01F600\", preload(\"hero.gd\"), \"hero.gd\"]", hero,
+			"var a := [\"\u00e9\U01F600\", preload(\"Hero.gd\"), \"hero.gd\"]"],
+		["a longer file name that starts like it", "a.gd", "var a := [load(\"res://hero.gd\"), load(\"res://hero.gdshader\")]", ["res://hero.gd", "res://Hero.gd"],
+			"var a := [load(\"res://Hero.gd\"), load(\"res://hero.gdshader\")]"],
+		["a scene inside another", "a.tscn", "a = [\"res://hero.tscn::1\", \"res://hero.tscn2\"]\n", ["res://hero.tscn", "res://Hero.tscn"],
+			"a = [\"res://Hero.tscn::1\", \"res://hero.tscn2\"]\n"],
+		["a built-in script behind other escapes", "a.tscn", "script/source = \"var t := \\\"\\\\\\\\ \\n\\\"\nvar a := [preload(\\\"res://hero.gd\\\"), preload(\\\"res://hero.gdshader\\\"), preload(\\\"res://hero.gd\\\")] # res://hero.gd\n\"\n", ["res://hero.gd", "res://Hero.gd"],
+			"script/source = \"var t := \\\"\\\\\\\\ \\n\\\"\nvar a := [preload(\\\"res://Hero.gd\\\"), preload(\\\"res://hero.gdshader\\\"), preload(\\\"res://Hero.gd\\\")] # res://hero.gd\n\"\n"],
+	]:
+		rows.append(["the door: %s" % row[0], doctor.corrected("res://" + str(row[1]), row[2], row[3][0], row[3][1]), row[4]])
+	var two: String = "var a := [preload(\"hero.gd\"), preload(\"../villain.gd\"), preload(\"superhero.gd\")]"
+	two = doctor.corrected("res://Scripts/a.gd", two, "hero.gd", "res://Scripts/Hero.gd")
+	rows.append(["two wrong paths on a line, one door after the other", doctor.corrected("res://Scripts/a.gd", two, "../villain.gd", "res://Villain.gd"),
+		"var a := [preload(\"Hero.gd\"), preload(\"../Villain.gd\"), preload(\"superhero.gd\")]"])
+	# The same in a project setting, where the door writes the value and not the text of the file.
+	rows.append(["a setting: a longer name that starts like it stays", fix.renamed(PackedStringArray(["*res://hero.gd", "res://hero.gdshader", "res://hero.gd:fr"]), "res://hero.gd", "res://Hero.gd"),
+		PackedStringArray(["*res://Hero.gd", "res://hero.gdshader", "res://Hero.gd:fr"])])
+	rows.append(["a setting: words about the path stay, code with it does not", [fix.renamed("put it at res://hero.gd", "res://hero.gd", "res://Hero.gd"), fix.renamed("load(\"res://hero.gd\")", "res://hero.gd", "res://Hero.gd")],
+		["put it at res://hero.gd", "load(\"res://Hero.gd\")"]])
 	return rows
