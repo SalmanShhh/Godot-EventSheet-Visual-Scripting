@@ -46,6 +46,14 @@ static func give_floating_window_room(dock: Control) -> void:
 		window.position = editor_window.position + (editor_window.size - room) / 2
 
 
+## What a question about the sheets opens over: the workspace when it floats in a window of its own, which
+## would cover a question belonging to the editor's window, and otherwise `base`, the editor's own control.
+static func question_host(dock: Control, base: Control) -> Control:
+	if dock == null or not dock.is_visible_in_tree() or dock.get_window() == base.get_window():
+		return base
+	return dock
+
+
 ## Brings the EventSheet screen forward through the plugin, which builds it the first time. Without the
 ## plugin there is nothing to build, so nothing is asked of the editor.
 static func bring_workspace_forward() -> void:

@@ -375,9 +375,10 @@ func _add_workspace_dock() -> void:
 
 
 ## The tab was chosen (or a saved layout chose it at start). The build waits for the frame to end, since
-## the layout is still loading at that point; the guard is asked again when it runs.
+## the layout is still loading at that point; the guard is asked again when it runs. Another door may have
+## built the workspace without showing the tab, and a window made from it then still needs its room.
 func _on_workspace_dock_visibility_changed() -> void:
-	if _event_sheet_editor == null and _workspace_dock.is_visible_in_tree():
+	if _workspace_dock.is_visible_in_tree():
 		_build_workspace_if_shown.call_deferred()
 
 
@@ -1018,13 +1019,17 @@ func _enter_tree() -> void:
 	print("[Godot EventSheets] plugin loaded")
 
 
-## Asks once the editor has finished reading the project.
+## Asks once the editor has finished reading the project and put its docks where the last session had them,
+## which it does in the frames after the first scan: until then a floating workspace is not in its window.
 func _offer_recovered_sheets() -> void:
 	var files: EditorFileSystem = get_editor_interface().get_resource_filesystem()
-	while is_inside_tree() and files.is_scanning():
+	var quiet_frames: int = 0
+	while is_inside_tree() and quiet_frames < 10:
 		await get_tree().process_frame
+		quiet_frames = 0 if files.is_scanning() else quiet_frames + 1
 	if is_inside_tree():
-		load(RECOVERY_PATH).offer(get_editor_interface().get_base_control(), _open_workspace_for_recovery)
+		var host: Control = load(WORKSPACE_DOOR_PATH).question_host(_workspace_dock, get_editor_interface().get_base_control())
+		load(RECOVERY_PATH).offer(host, _open_workspace_for_recovery)
 
 
 ## Shows the sheet editor and waits until last session's tabs are back, so a kept sheet lands among them.
