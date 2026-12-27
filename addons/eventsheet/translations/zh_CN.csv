@@ -12663,3 +12663,5 @@ as near as possible,尽可能接近
 Grid to find a way across,用于寻路的网格
 The cells routes are found on. Make Grid From Tilemap fills it. The Inspector cannot show it.,用于寻找路线的单元格。由“从瓦片地图创建网格”填充。检查器无法显示它。
 "Find a way across a tilemap, cell by cell. Keep the grid in a variable of type AStarGrid2D.",在瓦片地图上逐格寻找路线。将网格保存在 AStarGrid2D 类型的变量中。
+Load {path} in the background,在后台加载 {path}
+{path} has finished loading,{path} 已加载完成

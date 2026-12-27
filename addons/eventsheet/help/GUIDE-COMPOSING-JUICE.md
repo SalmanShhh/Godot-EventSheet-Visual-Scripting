@@ -37,6 +37,7 @@ GDScript in your own project folder. Nothing invents a parallel environment to l
 - [Haptics: a shape in the hand](#haptics-a-shape-in-the-hand)
 - [The sequencer: a grid of moments on a beat](#the-sequencer-a-grid-of-moments-on-a-beat)
 - [A bar that lags](#a-bar-that-lags)
+- [Load juice early, behind a loading screen](#load-juice-early-behind-a-loading-screen)
 - [What a beat costs on a phone and in a browser](#what-a-beat-costs-on-a-phone-and-in-a-browser)
 
 ---
@@ -766,6 +767,45 @@ it is still catching up - the pair a "you are about to die" flash reads.
 The lag **watches the bar** rather than being told, so it does not matter whether the value came
 from a Set Bar row, from a sheet writing the Range directly, or from an animation. Seconds of `0`
 takes the underlay away again.
+
+---
+
+## Load juice early, behind a loading screen
+
+The first time a game needs a Juice list, Godot reads the file, its card kinds, its sounds and the scenes it
+spawns. That happens once, in the frame it is needed in. On the PC this was measured on, the first play of a list
+with six kinds of cards made one frame of about 30 ms, and one with twenty kinds about 90 ms. Loaded early, the
+same first play took 1 ms and 4 ms.
+
+What is in the level already needs nothing: a Juice Player in the scene is loaded with the scene. Load early what
+comes later, such as an enemy that is spawned in the middle of the game, or a moment played by its name.
+
+```
+On Ready
+  -> System: Load "res://enemies/slime.tscn" in the background
+  -> System: Load "res://moments/big_hit.tres" in the background
+
+On Process
+  Condition: System: "res://enemies/slime.tscn" has finished loading
+  Condition: System: "res://moments/big_hit.tres" has finished loading
+    -> System: Change scene "res://levels/level_1.tscn"
+```
+
+- The rows are **Load File In The Background** and **File Has Finished Loading**, in the Scene section. They take
+  any file, so sounds, looks and scenes load the same way. In a script it is Godot's own line:
+  `ResourceLoader.load_threaded_request("res://moments/big_hit.tres")`.
+- Nothing else changes. Spawn the enemy and play the moment as always, and Godot uses what is there. It stays
+  loaded, also after a change of scene, until the game ends.
+- A play that comes before the file is ready works too: it waits for the rest, as it would without the row. Asking
+  twice does no extra work. A file that does not exist is one error in Output, the game goes on, and File Has
+  Finished Loading stays false.
+- **A web game exported without threads cannot load in the background.** There the row loads the file at once and the
+  game stands still until it is done. Behind a loading screen that is fine. With **Thread Support** on in the web
+  export the game keeps running.
+
+A screen effect also takes a little longer in its first frame, because the graphics card builds its shader then. The
+Screen FX layer builds the one that several colour effects share while its scene loads. The others are built when
+they are first used.
 
 ---
 

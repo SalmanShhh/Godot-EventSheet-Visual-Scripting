@@ -213,9 +213,12 @@ static func _the_dizzy_effects_are_found_by_their_words() -> bool:
 	dock._ace_picker._registry = registry
 	const ADD: String = "ScreenFx::method:add_post_effect"
 	const PULSE: String = "ScreenFx::method:pulse_post_effect"
+	# Not an effect: the row that loads any file early, by what it is for a Juice list and by the name it had.
+	const LOAD: String = "Core::LoadLayoutInBackground"
 	var rows: Array = []
 	for expected: Array in [["ghosting", ADD, "ghosting"], ["double vision", ADD, "double vision"], ["drunk", ADD, ""], ["dizzy", ADD, ""],
-			["add ghosting", ADD, "ghosting"], ["pulse ghosting", PULSE, "ghosting"], ["pulse double vision", PULSE, "double vision"]]:
+			["add ghosting", ADD, "ghosting"], ["pulse ghosting", PULSE, "ghosting"], ["pulse double vision", PULSE, "double vision"],
+			["load juice early", LOAD, ""], ["load scene in the background", LOAD, ""], ["load in the background", LOAD, ""], ["preload", LOAD, ""]]:
 		var word: String = expected[0]
 		dock._ace_picker._context = {"mode": "append_action", "signals_only": false, "selected_resource": null}
 		dock._ace_picker._search.text = word

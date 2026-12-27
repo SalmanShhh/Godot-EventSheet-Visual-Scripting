@@ -1843,8 +1843,8 @@ events around it.
   lines read as the rows an event sheet already has for them, and every one of them is also
   writable in the same words, so a written and a picked block are the same bytes.
   - **Loading a scene in the background.** `ResourceLoader.load_threaded_request(path)` reads
-    **System ▸ Load scene Level 2 in the background**, `st == ResourceLoader.THREAD_LOAD_LOADED`
-    reads **System ▸ scene Level 2 has finished loading**, the progress array read by index reads
+    **System ▸ Load Level 2 in the background**, `st == ResourceLoader.THREAD_LOAD_LOADED`
+    reads **System ▸ Level 2 has finished loading**, the progress array read by index reads
     **System.LoadingProgress**, and `change_scene_to_packed(load_threaded_get(path))` reads
     **System ▸ Change scene Level 2**. The scene is named the way the file is named, whether the
     path is written in the call or held in a variable the file declared from a literal.

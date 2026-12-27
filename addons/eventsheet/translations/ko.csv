@@ -12663,3 +12663,5 @@ as near as possible,최대한 가까이
 Grid to find a way across,길을 찾는 격자
 The cells routes are found on. Make Grid From Tilemap fills it. The Inspector cannot show it.,경로를 찾을 셀들입니다. '타일맵에서 격자 만들기'가 채웁니다. 인스펙터에는 표시할 수 없습니다.
 "Find a way across a tilemap, cell by cell. Keep the grid in a variable of type AStarGrid2D.",타일맵을 셀 단위로 지나는 길을 찾습니다. 격자는 AStarGrid2D 타입 변수에 두세요.
+Load {path} in the background,{path} 을 백그라운드에서 불러오기
+{path} has finished loading,{path} 불러오기 완료

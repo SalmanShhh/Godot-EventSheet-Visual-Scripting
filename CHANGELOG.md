@@ -18,6 +18,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - **Set Effect Quality** in the Screen FX pack, Full or Lighter, for every Screen FX layer and for the Juice and Juice 3D behaviours, also while an effect is playing. A game that does not use the row keeps every picture it had.
 - In Lighter, **bloom** reads the screen five times for each pixel and not nine, and glows a little coarser. Shockwave, the fades, Chromatic Pulse, the smears, Invert and the overlay of the Juice behaviours look the same for less work on the graphics card. Every other effect, See As and Correct Colours For are the same in both, and so are timing, strength, sounds and signals.
 - It goes with a Game Settings choice like any other graphics setting. The Low, Medium and High presets that are written into an empty folder now hold `effect_quality`. Presets you already have are not changed.
+- The first shockwave and the second colour effect no longer stutter on a PC or in a browser that has not drawn them before: the Screen FX layer builds those shaders while its scene loads. An effect added at strength 0 is built then too.
+
+### Changed: Load Scene In The Background loads any file, a Juice list too
+
+- The first play of a Juice list, or the first spawn of an enemy that has one, reads the card kinds, sounds and scenes of the list in that frame, 25 to 90 ms on the PC it was measured on. **Load File In The Background**, the new name of Load Scene In The Background, loads them behind a loading screen, and the first play takes 1 to 4 ms. **File Has Finished Loading** says when the file is there. Every row uses it as before.
+- The folder button beside the file lists every kind of file, and the picker finds the row by **load juice early** and **preload** too. Projects that use the old rows open and run unchanged: the line they write is the same.
+- In a web game exported without threads the row loads the file at once, and the game waits. The Juice guide has the rows for a loading screen.
 
 ### Added: find a way across a grid
 
@@ -397,7 +404,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 ### Fixed: the way to a second level is found by its words
 
 - "next level", "go to next level" and "load level2" highlight Change Scene.
-- A scene written in a box has a Browse button, in Change Scene, Instantiate Scene File and Load Scene In The Background too, and the window says when the file does not exist.
+- A scene written in a box has a Browse button, in Change Scene, Instantiate Scene File and Load File In The Background too, and the window says when the file does not exist.
 
 ### Fixed: text joined to a number is reported as that
 

@@ -7739,17 +7739,14 @@ const LOADED_CONSTANT := "ResourceLoader.THREAD_LOAD_LOADED"
 const NAV_AGENT_CLASSES: PackedStringArray = ["NavigationAgent2D", "NavigationAgent3D"]
 
 
-## The layout a background-load call names: a path literal is named the way the file is named,
-## a variable the sheet declared from a literal is followed to that literal, and anything else keeps
-## the expression it is - a reading may not invent a layout nobody can point at.
+## The file a background-load call names: a scene the way every row names one, another file as it is written, a variable
+## the sheet declared from a literal like that literal, and anything else as the expression it is.
 static func loading_layout_name(value: String, context: Dictionary) -> String:
-	var text: String = value.strip_edges()
-	if _is_string_literal(text):
-		return layout_name(text)
-	var paths: Dictionary = context.get("loading_paths", {})
-	if paths.has(text):
-		return layout_name(str(paths[text]))
-	return expression_text(text, context)
+	var text: String = str(context.get("loading_paths", {}).get(value.strip_edges(), value.strip_edges()))
+	if not _is_string_literal(text):
+		return expression_text(text, context)
+	var file_name: String = unquote(text.trim_prefix("&")).get_file()
+	return layout_name(text) if file_name.get_extension() in ["tscn", "scn", ""] else file_name
 
 
 ## `ResourceLoader.load_threaded_request(path)` and the `change_scene_to_packed(load_threaded_get
@@ -7759,7 +7756,7 @@ static func _background_loading_statement(text: String, context: Dictionary) -> 
 		var requested: PackedStringArray = _split_arguments(
 			text.substr(LOAD_REQUEST_HEAD.length(), text.length() - LOAD_REQUEST_HEAD.length() - 1))
 		if requested.size() >= 1 and not requested[0].strip_edges().is_empty():
-			return _sentence(OBJECT_SYSTEM, "Load scene {path} in the background",
+			return _sentence(OBJECT_SYSTEM, "Load {path} in the background",
 				{"path": [loading_layout_name(requested[0], context), "value"]})
 	if text.begins_with(SCENE_PACKED_HEAD) and text.ends_with(")"):
 		var inner: String = text.substr(
@@ -7792,7 +7789,7 @@ static func _background_loading_condition(text: String, context: Dictionary) -> 
 			path_text = asked[0]
 	if path_text.strip_edges().is_empty():
 		return {}
-	return _sentence(OBJECT_SYSTEM, "scene {path} has finished loading",
+	return _sentence(OBJECT_SYSTEM, "{path} has finished loading",
 		{"path": [loading_layout_name(path_text, context), "value"]})
 
 

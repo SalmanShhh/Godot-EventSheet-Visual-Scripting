@@ -371,15 +371,20 @@ hand that is four `ResourceLoader` calls, a status enum and an array passed by r
 is three sentences and one expression, and each of them writes exactly the line the reading
 recognises - so a loading screen you type and one you pick are the same bytes.
 
-1. On ready: **System ▸ Load scene `"res://levels/level_2.tscn"` in the background**.
+1. On ready: **System ▸ Load `"res://levels/level_2.tscn"` in the background**.
 2. On process, feed the bar: **ProgressBar ▸ Set value to `System.LoadingProgress * 100`**. The
    expression answers 0 to 1, so multiply by 100 for a percentage.
-3. Add a condition **System ▸ scene `"res://levels/level_2.tscn"` has finished loading**, and under
+3. Add a condition **System ▸ `"res://levels/level_2.tscn"` has finished loading**, and under
    it **System ▸ Change scene `"res://levels/level_2.tscn"`**. That switch reuses what was already
    loaded, so there is no second load and no pause.
 
 Use the same path in all three rows - that is what ties them together. Open the file afterwards and
 it reads back as those three sentences, with the scene named the way the file is named.
+
+The first two take any file and not only scenes. An enemy that is spawned later, or a Juice list played by its
+name, is loaded the same way, so its first use makes no stutter. Godot keeps the file loaded, and Spawn, Play Moment
+and every other row use it as always. A web game exported without threads loads each file at once, in the frame that
+asks for it.
 
 ## Movement, multiplayer and paths in one vocabulary
 

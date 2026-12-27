@@ -12663,3 +12663,5 @@ as near as possible,au plus près possible
 Grid to find a way across,Grille pour trouver un chemin
 The cells routes are found on. Make Grid From Tilemap fills it. The Inspector cannot show it.,Les cellules sur lesquelles les chemins sont cherchés. « Créer une grille depuis la tilemap » la remplit. L'inspecteur ne peut pas l'afficher.
 "Find a way across a tilemap, cell by cell. Keep the grid in a variable of type AStarGrid2D.","Trouvez un chemin sur une tilemap, cellule par cellule. Gardez la grille dans une variable de type AStarGrid2D."
+Load {path} in the background,Charger {path} en arrière-plan
+{path} has finished loading,{path} a fini de charger

@@ -517,6 +517,12 @@ func _ready() -> void:
 	_screen = _rect.material as ShaderMaterial
 	_seed_dials()
 	_rest_dials()
+	var shared: ShaderMaterial = ShaderMaterial.new()
+	shared.shader = _shader_for("shared")
+	_draw_once(shared)
+	_fit_shader()
+	if _screen != null:
+		_draw_once(_screen)
 	# The camera and a followed node are read after they have moved, and only while something needs them.
 	process_priority = 1000
 	set_process(false)
@@ -1559,6 +1565,17 @@ func _rows_of(look: Resource) -> Array:
 		return rows as Array
 	return []
 
+## Draws one pixel with a material, for one frame. The first frame with a new shader is a long one: a tenth of a second in a
+## browser, or the first time a game runs on a PC. This way it is a frame of the loading scene, and not the one in which
+## the effect starts. The material is at rest, so the pixel keeps its colour.
+func _draw_once(worn: ShaderMaterial) -> void:
+	var dot: ColorRect = ColorRect.new()
+	dot.size = Vector2.ONE
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dot.material = worn
+	add_child(dot, false, Node.INTERNAL_MODE_FRONT)
+	RenderingServer.frame_post_draw.connect(dot.queue_free, CONNECT_ONE_SHOT)
+
 ## Pushes one entry at the screen: the rectangle it is drawn on, the shader it wears, its strength
 ## and its own dials - and then the switch, because an entry at rest should not be drawn at all.
 func _apply(at: int) -> void:
@@ -1585,6 +1602,7 @@ func _apply(at: int) -> void:
 	var worn: ShaderMaterial = rect.material as ShaderMaterial
 	if worn == null:
 		return
+	var is_new: bool = not _shaders.has(entry.effect)
 	var shader: Shader = _shader_for(entry.effect)
 	if worn.shader != shader:
 		worn.shader = shader
@@ -1599,6 +1617,8 @@ func _apply(at: int) -> void:
 	for dial: Variant in dials:
 		worn.set_shader_parameter(str(dial), dials[dial])
 	_show_entry(entry, shader != null and showing > 0.001)
+	if is_new and showing <= 0.001:
+		_draw_once(worn)
 	if DIZZY_EFFECTS.has(entry.effect):
 		_wake_ghost()
 
@@ -1761,7 +1781,7 @@ func _fill_pass(shared: SharedPass) -> void:
 	var levels: float = 255.0
 	if view != null and view.use_hdr_2d:
 		levels = 0.0
-	elif not _see_through and RenderingServer.get_rendering_device() == null:
+	elif not _see_through and RenderingServer.get_current_rendering_method() == "gl_compatibility":
 		levels = 1023.0
 	var given: Array = [kinds, numbers, colours, table, levels]
 	if given == shared.given:

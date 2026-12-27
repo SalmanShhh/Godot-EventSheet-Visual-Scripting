@@ -150,7 +150,10 @@ effect, or when a later row should be able to find this one without knowing what
 them need a copy of the whole screen first. The stack takes as few copies as it can. `vignette`,
 `letterbox` and `scanlines` need none: they are laid over the picture. `saturate`, `desaturate`,
 `colour grade`, `dither`, `film grain` and the two colour-vision effects share one copy and one pass
-when they follow each other in the stack, up to eight of them. `bloom`, `pixelate`, `fisheye`,
+when they follow each other in the stack, up to eight of them. The shader for that pass, and the
+one of the layer itself, are built while the layer loads, so a second effect or the first shockwave starts
+without a stutter. Every other effect builds its own when it is added: add it at strength 0 behind a
+loading screen and it is ready when the strength goes up. `bloom`, `pixelate`, `fisheye`,
 `glitch`, `ghosting` and `double vision` take one each, and part the ones on either side of them. Two
 or three effects is a look; all fourteen is a bill, and the frame rate will say so. **Post Effect
 Count** reads how many are on right now.

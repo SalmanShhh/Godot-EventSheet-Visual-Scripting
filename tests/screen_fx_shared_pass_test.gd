@@ -10,6 +10,7 @@ extends RefCounted
 const SUPPORT := preload("res://tests/support.gd")
 const P := "screen_fx_shared_pass_test"
 const FOLDER := "res://eventsheet_addons/screen_fx/"
+const SCENE := FOLDER + "screen_fx.tscn"
 
 
 static func run() -> bool:
@@ -17,6 +18,8 @@ static func run() -> bool:
 	passed = _what_ends_a_shared_pass() and passed
 	passed = _a_material_set_by_hand_is_followed() and passed
 	passed = _the_shared_shader_is_the_same_effects() and passed
+	passed = _the_shared_shader_is_ready_before_it_is_needed() and passed
+	passed = _it_loads_in_a_browser() and passed
 	return passed
 
 
@@ -180,6 +183,46 @@ static func _the_shared_shader_is_the_same_effects() -> bool:
 				rows.append(["%s of %s is the same" % [helper, effect], _lines(_between(shared, helper, "\n}\n").replace("textureLod(", "texture(").replace(", 0.0).rgb", ").rgb")),
 					_lines(_between(file, helper, "\n}\n"))])
 	return SUPPORT.pins(P, rows)
+
+
+## The long first frame of a new shader belongs in the frame the scene loads in, so the layer draws a pixel with it then.
+static func _the_shared_shader_is_ready_before_it_is_needed() -> bool:
+	var layer: Node = (load(SCENE) as PackedScene).instantiate()
+	var children: Array[Node] = layer.get_children()
+	layer._ready()
+	var rows: Array = [
+		["the layer draws with its two shaders as soon as it is there", _dots(layer), "post_shared 1x1, screen_fx 1x1"],
+		["the children of the layer are the ones it had", layer.get_children(), children],
+	]
+	RenderingServer.frame_post_draw.emit()
+	rows.append(["for one frame", _dots(layer), ""])
+	layer.add_post_effect("bloom", "", 0.0)
+	rows.append(["an effect added at strength 0 is made ready too", _dots(layer), "post_bloom 1x1"])
+	rows.append(["and is not drawn", _seen(layer), ""])
+	RenderingServer.frame_post_draw.emit()
+	layer.remove_post_effect("bloom")
+	layer.add_post_effect("bloom", "", 0.0)
+	rows.append(["once is enough", _dots(layer), ""])
+	layer.add_post_effect("glitch", "", 0.5)
+	rows.append(["one that shows at once needs no pixel", _dots(layer), ""])
+	layer.free()
+	return SUPPORT.pins(P, rows)
+
+
+## The single pixels the layer draws this frame: the shader of each and its size.
+static func _dots(layer: Node) -> String:
+	var said: PackedStringArray = PackedStringArray()
+	for at: int in layer.get_child_count(true) - layer.get_child_count():
+		var dot: ColorRect = layer.get_child(at, true) as ColorRect
+		if dot != null and dot.visible and not dot.is_queued_for_deletion():
+			said.append("%s %dx%d" % [(dot.material as ShaderMaterial).shader.resource_path.get_file().get_basename(), int(dot.size.x), int(dot.size.y)])
+	return ", ".join(said)
+
+
+## A build of Godot for the web has no RenderingDevice, and a script that names it does not load there at all.
+static func _it_loads_in_a_browser() -> bool:
+	var said: String = FileAccess.get_file_as_string(FOLDER + "screen_fx.gd")
+	return SUPPORT.check(P, "the layer names nothing a web build lacks", said.contains("rendering_device") or said.contains("RenderingDevice"), false)
 
 
 ## What a dial starts with in an effect's own file.

@@ -698,8 +698,8 @@ The **Reads as** name links to the row's own page, where Show GDScript prints th
 | `load_from_file` | [Sound From File](ace:Core/LoadSoundFile) | Files | Vocabulary |
 | `load_from_project_settings` | [Reset All Bindings](ace:Core/InputResetBindings) | Keyboard | Vocabulary |
 | `load_threaded_get` | [Go To Loaded Scene](ace:Core/GoToLoadedLayout) | Scene | Vocabulary |
-| `load_threaded_get_status` | [Scene Has Finished Loading](ace:Core/LayoutFinishedLoading) | Scene | Vocabulary |
-| `load_threaded_request` | [Load Scene In The Background](ace:Core/LoadLayoutInBackground) | Scene | Vocabulary |
+| `load_threaded_get_status` | [File Has Finished Loading](ace:Core/LayoutFinishedLoading) | Scene | Vocabulary |
+| `load_threaded_request` | [Load File In The Background](ace:Core/LoadLayoutInBackground) | Scene | Vocabulary |
 | `local_to_map` | [Position To Tile](ace:Core/TileMapLocalToMap) | Tilemap | Vocabulary |
 | `locked_door_tried` | [Try Door](ace:Core/TryDoor) | Keys & Doors | Vocabulary |
 | `look_at` | [Look At](ace:Core/LookAt3D) | General Actions | Vocabulary |

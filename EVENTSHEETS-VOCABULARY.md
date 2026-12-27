@@ -3998,7 +3998,7 @@ Collections (rich variables)
 - **Is Playing** (`target: String`) - True while the audio player is currently playing a sound.
 - **Is Animation Playing** (`target: String`) - True while the animated sprite is currently playing an animation.
 - **Has Arrived** (`target: String`) - True once the navigation agent has reached its target destination.
-- **Scene Has Finished Loading** (`path: String`) - True once a scene started with Load Scene In The Background is ready to switch to.
+- **File Has Finished Loading** (`path: String`) - True once a file started with Load File In The Background is loaded. It stays false for a file that does not exist, and Output says so.
 - **Is Visible** (`target: String`) - True when the node is currently visible on screen.
 - **Is Equal (approx)** (`a: String, b: String`) - True when two numbers are nearly equal, avoiding tiny floating-point errors.
 - **Is Zero (approx)** (`value: String`) - True when a value is essentially zero, ignoring tiny rounding differences.
@@ -4067,7 +4067,7 @@ Collections (rich variables)
 - **Append Text** (`value: String, target: String`) - Adds more text onto the end of a label's existing text.
 - **Find Path To** (`position: String, target: String`) - Tells a navigation agent to pathfind toward a world position, for AI movement.
 - **Move Along Path** (`next: String, speed: String, target: String`) - Steers the body toward the next point on the path its navigation agent worked out. Follow it with Move so the body actually travels.
-- **Load Scene In The Background** (`path: String`) - Starts loading a scene on another thread while the game keeps running, so a loading screen can show progress instead of freezing.
+- **Load File In The Background** (`path: String`) - Starts loading a scene, a Juice list, a moment, a sound or any other file while the game keeps running, and keeps it loaded. Do it behind a loading screen, and the first spawn or the first play makes no stutter. A web game exported without threads stops here until the file is loaded.
 - **Go To Loaded Scene** (`path: String`) - Switches to a scene that finished loading in the background, with no second load and no pause.
 - **Show** (`target: String`) - Makes a node visible on screen.
 - **Hide** (`target: String`) - Hides a node so it no longer shows on screen.

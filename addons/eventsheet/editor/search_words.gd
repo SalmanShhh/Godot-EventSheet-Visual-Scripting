@@ -122,6 +122,7 @@ const CHANGING_WORDS: Dictionary = {
 const ALSO_CALLED: Dictionary = {
 	"en": {
 		"Core::OnProcess": ["each frame", "update"],
+		"Core::LoadLayoutInBackground": ["load scene in the background", "load juice early", "load early", "preload"],
 		"ScreenFx::method:add_post_effect": ["ghosting", "double vision", "drunk", "dizzy", "dazed"],
 		"ScreenFx::method:pulse_post_effect": ["pulse ghosting", "pulse double vision", "ghosting", "double vision", "drunk", "dizzy", "dazed"],
 	},

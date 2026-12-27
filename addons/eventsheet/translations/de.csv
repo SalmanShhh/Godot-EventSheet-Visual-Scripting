@@ -12663,3 +12663,5 @@ as near as possible,so nah wie möglich
 Grid to find a way across,Raster für die Wegsuche
 The cells routes are found on. Make Grid From Tilemap fills it. The Inspector cannot show it.,"Die Zellen, auf denen Wege gesucht werden. „Raster aus Tilemap erstellen“ füllt es. Der Inspektor kann es nicht anzeigen."
 "Find a way across a tilemap, cell by cell. Keep the grid in a variable of type AStarGrid2D.",Finde Zelle für Zelle einen Weg über eine Tilemap. Halte das Raster in einer Variable vom Typ AStarGrid2D.
+Load {path} in the background,{path} im Hintergrund laden
+{path} has finished loading,{path} ist fertig geladen

@@ -12663,3 +12663,5 @@ as near as possible,lo más cerca posible
 Grid to find a way across,Cuadrícula para buscar rutas
 The cells routes are found on. Make Grid From Tilemap fills it. The Inspector cannot show it.,Las celdas en las que se buscan rutas. «Crear cuadrícula desde el tilemap» la llena. El Inspector no puede mostrarla.
 "Find a way across a tilemap, cell by cell. Keep the grid in a variable of type AStarGrid2D.","Encuentra un camino por un tilemap, celda a celda. Guarda la cuadrícula en una variable de tipo AStarGrid2D."
+Load {path} in the background,Cargar {path} en segundo plano
+{path} has finished loading,{path} terminó de cargar

@@ -699,8 +699,9 @@ func _add_param_row(param_dict: Dictionary, initial_values: Dictionary) -> void:
 		var unit_label: Label = _muted_label()
 		unit_label.text = EventSheetL10n.translate(unit)
 		row.add_child(unit_label)
-	if _fields.get(key) is CodeEdit and names_a_scene_file(key, str((_fields[key] as CodeEdit).text)):
-		row.add_child(_scene_file_chooser(key))
+	var any_file: bool = _definition != null and ANY_FILE_ACES.has(_definition.id)
+	if _fields.get(key) is CodeEdit and (any_file or names_a_scene_file(key, str((_fields[key] as CodeEdit).text))):
+		row.add_child(_scene_file_chooser(key, any_file))
 	if _is_object_param(param_dict):
 		row.add_child(_object_chooser(key))
 		# An empty target is the sheet's own node, and the box says so.
@@ -741,6 +742,9 @@ const INSTANCE_SET_ACES: PackedStringArray = [
 	"PickNearest", "PickRandomInstance", "PickWhere", "PickFirstWhere", "PickLastWhere", "PickTop", "PickBottom",
 ]
 const INSTANCE_SET_PARAM: String = "list"
+
+## The rows whose file may be of any kind, so the folder button lists every file and not only scenes.
+const ANY_FILE_ACES: PackedStringArray = ["LoadLayoutInBackground", "LayoutFinishedLoading", "LoadingProgress"]
 
 
 ## What the "From" box of a pick row can be filled with, in the order Godot recommends: the project's
@@ -972,14 +976,15 @@ static func missing_scene_file(value: String) -> String:
 	return "" if path.is_empty() or ResourceLoader.exists(path) else path
 
 
-## The folder button beside a scene written in an expression box: the picked file is written the way
-## the box already says it - preload, load, or the quoted path alone.
-func _scene_file_chooser(key: String) -> Button:
+## The folder button beside a scene written in an expression box, or beside a file of any kind: the picked
+## file is written the way the box already says it - preload, load, or the quoted path alone.
+func _scene_file_chooser(key: String, any_file: bool = false) -> Button:
 	var browse: Button = Button.new()
 	_dress_browse(browse)
 	browse.pressed.connect(func() -> void:
 		var box: CodeEdit = _fields.get(key) as CodeEdit
-		EventSheetPopupUI.browse_file(_dialog, PackedStringArray(["*.tscn, *.scn ; %s" % EventSheetL10n.translate("Scenes")]),
+		var kinds: Array = [] if any_file else ["*.tscn, *.scn ; %s" % EventSheetL10n.translate("Scenes")]
+		EventSheetPopupUI.browse_file(_dialog, PackedStringArray(kinds),
 			func(path: String) -> void:
 				if box == null or not is_instance_valid(box):
 					return

@@ -12663,3 +12663,5 @@ as near as possible,как можно ближе
 Grid to find a way across,Сетка для поиска пути
 The cells routes are found on. Make Grid From Tilemap fills it. The Inspector cannot show it.,"Клетки, по которым ищутся маршруты. Её заполняет «Создать сетку из тайлмапа». Инспектор не может её показать."
 "Find a way across a tilemap, cell by cell. Keep the grid in a variable of type AStarGrid2D.","Находит путь по тайлмапу, клетка за клеткой. Храните сетку в переменной типа AStarGrid2D."
+Load {path} in the background,Загрузить {path} в фоне
+{path} has finished loading,{path} загружено

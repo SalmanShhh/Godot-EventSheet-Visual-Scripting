@@ -12663,3 +12663,5 @@ as near as possible,できるだけ近く
 Grid to find a way across,経路を探すグリッド
 The cells routes are found on. Make Grid From Tilemap fills it. The Inspector cannot show it.,経路を探すセルの集まり。「タイルマップからグリッドを作る」で中身が入ります。インスペクターには表示できません。
 "Find a way across a tilemap, cell by cell. Keep the grid in a variable of type AStarGrid2D.",タイルマップをセル単位で通る道を探します。グリッドは AStarGrid2D 型の変数に入れます。
+Load {path} in the background,{path} をバックグラウンドで読み込む
+{path} has finished loading,{path} の読み込みが完了

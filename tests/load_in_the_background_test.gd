@@ -1,0 +1,85 @@
+# Godot EventSheets - a file loaded in the background before it is used: a scene, and just as well a Juice list.
+#
+# The row is one line of plain Godot. What is asked here is that it says so for every kind of file, that Godot keeps what
+# it loaded with nobody holding it, with the kinds of the cards in the list, and that asking twice does no harm. How long
+# a first play takes with and without it needs a running game and is measured by hand.
+@tool
+extends RefCounted
+
+const SUPPORT := preload("res://tests/support.gd")
+const P := "load_in_the_background_test"
+const KINDS := "res://eventsheet_addons/juice/card_kinds/"
+
+
+static func run() -> bool:
+	var passed: bool = _the_rows()
+	passed = _godot_keeps_the_list() and passed
+	passed = _any_file_can_be_picked() and passed
+	return passed
+
+
+static func _the_rows() -> bool:
+	var source: String = "extends Node\n\n\nfunc _ready() -> void:\n\tResourceLoader.load_threaded_request(\"res://moments/big_hit.tres\")\n"
+	var id: String = "no row"
+	for event: Variant in SUPPORT.reopen(source).events:
+		if event is EventRow:
+			id = str((event as EventRow).actions[0].get("ace_id"))
+	var asks: ACEDescriptor = _row("LoadLayoutInBackground")
+	var answers: ACEDescriptor = _row("LayoutFinishedLoading")
+	return SUPPORT.pins(P, [
+		["the action names no kind of file", asks.display_name, "Load File In The Background"],
+		["nor does its sentence", asks.display_text, "Load {path} in the background"],
+		["it writes the line it always wrote", asks.codegen_template, "ResourceLoader.load_threaded_request({path})"],
+		["the question names no kind either", answers.display_name, "File Has Finished Loading"],
+		["and writes the line it always wrote", answers.codegen_template, "ResourceLoader.load_threaded_get_status({path}) == ResourceLoader.THREAD_LOAD_LOADED"],
+		["a Juice list written by hand opens as the row", id, "LoadLayoutInBackground"],
+		["and is written back as it was", SUPPORT.reemit(source, SUPPORT.own_path("load_in_the_background_reemit.gd")), source],
+	])
+
+
+static func _row(id: String) -> ACEDescriptor:
+	for descriptor: ACEDescriptor in EventForgeBuiltinACEs.get_descriptors():
+		if descriptor.ace_id == id:
+			return descriptor
+	return null
+
+
+static func _godot_keeps_the_list() -> bool:
+	var path: String = SUPPORT.own_path("load_in_the_background.tres")
+	var list: Resource = (load("res://eventsheet_addons/moment_resource/juice_list.gd") as GDScript).new()
+	var cards: Array[JuiceCard] = [(load(KINDS + "juice_shake_card.gd") as GDScript).new(), (load(KINDS + "juice_sound_card.gd") as GDScript).new()]
+	list.set("cards", cards)
+	ResourceSaver.save(list, path)
+	list = null
+	cards.clear()
+	var rows: Array = [["nothing holds the list yet", ResourceLoader.has_cached(path), false]]
+	rows.append(["the row starts it", ResourceLoader.load_threaded_request(path), OK])
+	rows.append(["asked again it says the same", ResourceLoader.load_threaded_request(path), OK])
+	rows.append(["it finishes", _status_when_done(path), ResourceLoader.THREAD_LOAD_LOADED])
+	rows.append(["Godot keeps it with nobody holding it", ResourceLoader.has_cached(path), true])
+	var played: Resource = load(path)
+	rows.append(["an ordinary load is given that one", ResourceLoader.get_cached_ref(path) == played, true])
+	rows.append(["with its cards", (played.get("cards") as Array).size(), 2])
+	rows.append(["and it is still finished after that", ResourceLoader.load_threaded_get_status(path), ResourceLoader.THREAD_LOAD_LOADED])
+	played = null
+	ResourceLoader.load_threaded_get(path)
+	ResourceLoader.load_threaded_get(path)
+	return SUPPORT.pins(P, rows)
+
+
+static func _status_when_done(path: String) -> int:
+	for wait: int in 500:
+		if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			break
+		OS.delay_msec(10)
+	return ResourceLoader.load_threaded_get_status(path)
+
+
+## The folder button beside the box, which was only there for a scene.
+static func _any_file_can_be_picked() -> bool:
+	return SUPPORT.pins(P, [
+		["the row, the question and the progress take any file", ACEParamsDialog.ANY_FILE_ACES,
+			PackedStringArray(["LoadLayoutInBackground", "LayoutFinishedLoading", "LoadingProgress"])],
+		["a picked file is written as the box says it", ACEParamsDialog.scene_written_as("\"res://main.tscn\"", "res://moments/big_hit.tres"),
+			"\"res://moments/big_hit.tres\""],
+	])
