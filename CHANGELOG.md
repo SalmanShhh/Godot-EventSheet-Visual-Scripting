@@ -20,6 +20,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - It goes with a Game Settings choice like any other graphics setting. The Low, Medium and High presets that are written into an empty folder now hold `effect_quality`. Presets you already have are not changed.
 - The first shockwave and the second colour effect no longer stutter on a PC or in a browser that has not drawn them before: the Screen FX layer builds those shaders while its scene loads. An effect added at strength 0 is built then too.
 
+### Added: an effect on some 2D objects only
+
+- Four ready-made materials come with the Screen FX pack: `group_blur.tres`, `group_pixelate.tres`, `group_desaturate.tres` and `group_dither.tres`. Put the objects under Godot's own `CanvasGroup`, give it one of them, and only those objects change. See-through and soft edges stay as they are, and the blocks and dots move with the group.
+- The effect rows and the Shader Value card of a Juice Player turn them, so there is nothing new to learn. The files need neither the plugin nor a Screen FX layer. The Screen FX guide has the steps, with a picture.
+
 ### Added: choose which Screen FX a Juice Player plays on
 
 - For a scene with more than one Screen FX: pick a node in the new **Screen Fx** property of a Juice Player, and all its cards play on that one. A list file needs nothing in it, so one file serves scenes with different layers. The Juice behaviour has the same property for its moments. Empty is the first one in the scene, as before.

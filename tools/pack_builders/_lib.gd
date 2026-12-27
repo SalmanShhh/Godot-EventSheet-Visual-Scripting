@@ -1447,7 +1447,10 @@ static func manifest() -> PackManifest:
 ## `class_names` maps a companion script to the class name it ships under, written on the line after its
 ## `@tool`. The name is added in the COPY and never in the source: the source folder sits inside the
 ## project, so a class name there would be a second script with the same name, and Godot keeps one per name.
-static func ship_files(source_dir: String, base_path: String, extensions: PackedStringArray, class_names: Dictionary = {}) -> bool:
+##
+## `uids` is {file name: "uid://..."} for a resource file a user picks in the Inspector. Godot's Quick Load lists no
+## resource without a uid, and the source file cannot hold it: two files of one project may not share one.
+static func ship_files(source_dir: String, base_path: String, extensions: PackedStringArray, class_names: Dictionary = {}, uids: Dictionary = {}) -> bool:
 	var from_dir: String = SOURCE_ROOT.path_join(source_dir)
 	var into_dir: String = base_path.get_base_dir()
 	if not output_override_dir.is_empty():
@@ -1483,6 +1486,8 @@ static func ship_files(source_dir: String, base_path: String, extensions: Packed
 ".length()
 			text = text.substr(0, tool_at) + "class_name %s
 " % str(class_names[file_name]) + text.substr(tool_at)
+		if uids.has(file_name):
+			text = text.replace(" format=3]", " format=3 uid=\"%s\"]" % str(uids[file_name]))
 		var into_path: String = into_dir.path_join(file_name)
 		if FileAccess.file_exists(into_path) and FileAccess.get_file_as_string(into_path) == text:
 			continue

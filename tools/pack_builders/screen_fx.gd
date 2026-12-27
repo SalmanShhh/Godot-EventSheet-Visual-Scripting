@@ -3,6 +3,14 @@
 
 const Lib := preload("res://tools/pack_builders/_lib.gd")
 
+## The ready-made materials for a CanvasGroup, which a user finds with Quick Load in the Inspector.
+const GROUP_MATERIAL_UIDS: Dictionary = {
+	"group_blur.tres": "uid://b22ael51fd75o",
+	"group_pixelate.tres": "uid://lgmaqqeluiav",
+	"group_desaturate.tres": "uid://d4lukgosv0mms",
+	"group_dither.tres": "uid://cfw7src3mopay"
+}
+
 
 ## Screen FX: the four full-screen effects on one rectangle, added to a scene once.
 ##
@@ -88,7 +96,7 @@ static func build() -> bool:
 	# folder without them is a pack that silently does nothing. They ship in the same build, along
 	# with the empty Clean look - the ONE starter, and the only look this plugin ever names.
 	return Lib.ship_files("screen_fx", "res://eventsheet_addons/screen_fx/screen_fx",
-		PackedStringArray(["gdshader", "tres"]))
+		PackedStringArray(["gdshader", "tres"]), {}, GROUP_MATERIAL_UIDS)
 
 
 ## The whole runtime: the rest state, the rectangle, the four verbs and the switch that keeps an

@@ -200,13 +200,13 @@ static func scene_findings(scene_path: String) -> Array[Dictionary]:
 
 ## The nodes of one scene that read the SCREEN and are drawing it back unchanged: visible, wearing a
 ## shader that samples `hint_screen_texture`, and with every dial still on the value the shader itself
-## declares. All three matter - a rect that is hidden costs nothing, a rect whose shader does not read
-## the screen is an ordinary sprite, and a rect somebody has turned an effect on IS the effect.
+## declares. All three matter: a hidden rect costs nothing, one whose shader does not read the screen is an ordinary
+## sprite, and one somebody turned up IS the effect. A CanvasGroup reads its own picture through the same hint.
 static func idle_screen_effects(scene_path: String) -> Array[Dictionary]:
 	var idle: Array[Dictionary] = []
 	for wearer: Dictionary in EventSheetSceneEffects.for_scene(scene_path):
 		var shader_path: String = str(wearer.get("shader_path", ""))
-		if shader_path.is_empty() or not load(SHADER_UNIFORMS_PATH).reads_the_screen(shader_path):
+		if shader_path.is_empty() or str(wearer.get("class", "")) == "CanvasGroup" or not load(SHADER_UNIFORMS_PATH).reads_the_screen(shader_path):
 			continue
 		if str((wearer.get("properties", {}) as Dictionary).get("visible", "true")) == "false":
 			continue

@@ -1,0 +1,6 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3 uid="uid://b22ael51fd75o"]
+
+[ext_resource type="Shader" path="res://eventsheet_addons/screen_fx/group_blur.gdshader" id="1_group"]
+
+[resource]
+shader = ExtResource("1_group")

@@ -1,0 +1,6 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3 uid="uid://cfw7src3mopay"]
+
+[ext_resource type="Shader" path="res://eventsheet_addons/screen_fx/group_dither.gdshader" id="1_group"]
+
+[resource]
+shader = ExtResource("1_group")

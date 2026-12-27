@@ -24,11 +24,12 @@ when the fade has landed. That is a scene transition, spelled as two rows in one
 4. [The post stack](#the-post-stack)
 5. [Looks - a whole screen as one file](#looks---a-whole-screen-as-one-file)
 6. [Colour vision and reduced flashing](#colour-vision-and-reduced-flashing)
-7. [Lighter effects for phones and browsers](#lighter-effects-for-phones-and-browsers)
-8. [ACE reference](#ace-reference)
-9. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
-10. [Use cases](#use-cases)
-11. [Tips and common mistakes](#tips-and-common-mistakes)
+7. [Put an effect on some objects only](#put-an-effect-on-some-objects-only)
+8. [Lighter effects for phones and browsers](#lighter-effects-for-phones-and-browsers)
+9. [ACE reference](#ace-reference)
+10. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+11. [Use cases](#use-cases)
+12. [Tips and common mistakes](#tips-and-common-mistakes)
 
 ---
 
@@ -255,6 +256,56 @@ Grayscale puts the colour out of the screen. It is the shipped Desaturate effect
 
 A Juice Player's Grayscale card calls these, and its Stop brings the colour back. Which of the two Grayscale tools to use: the Grayscale behaviour changes one object's own picture; Screen FX Grayscale changes what the whole screen shows, whatever is under it, over a 2D or a 3D view.
 
+
+## Put an effect on some objects only
+
+Everything above changes the whole screen. To blur only the far mountains, or grey out only the enemies, use
+Godot's own **CanvasGroup**: a node that draws everything under it as one picture. Four ready-made materials for it
+come with this pack. No `ScreenFx` layer is needed, only the files: a project without the pack gets them with
+**Menu > Sheet > Behaviour library…**, **Screen FX**, **Add to project**.
+
+1. Add a `CanvasGroup` to the scene and drag the 2D objects under it.
+2. In the Inspector open **CanvasItem > Material**, press the folder button beside **Material** (Quick Load) and type
+   `group`.
+3. Choose one. It shows at once, in the editor too.
+
+![Godot's editor with a night scene: under the CanvasGroup FarAway stand the moon, the mountains, the hills and the trees, its Material is group_blur.tres, and they are out of focus while the player and the ground stay sharp](../images/group-effect-scene-tree.png)
+
+| Material | What it does | Its own dials |
+|---|---|---|
+| `group_blur.tres` | Out of focus. | `blur_size` |
+| `group_pixelate.tres` | Big square blocks. | `pixel_size` |
+| `group_desaturate.tres` | The colour drains out. | - |
+| `group_dither.tres` | A few colours and a pattern of dots. | `levels`, `dot_size` |
+
+Each also has `strength`: 0 leaves the group as it is, 1 is the whole effect. Sizes count screen pixels.
+
+**Turn it from a sheet** with the effect rows. Type `strength` in the picker and they are at the top, under
+**Effects in this scene**:
+
+```
+On Boss Appears
+  -> FarAway: Fade effect.strength to 1 over 0.5 s
+```
+
+```gdscript
+create_tween().tween_method(func(v): $FarAway.material.set_shader_parameter(&"strength", v), 0.0, 1.0, 0.5)
+```
+
+**Or pulse it with a Juice Player:** a **Shader Value** card with the CanvasGroup as its Node, `strength` as its Value
+and 1 as To. Set Strength to 0 in the material first, so there is something to pulse.
+
+- **Two groups with the same material file change together.** For one alone, open the arrow beside its Material and choose
+  **Make Unique**, or put **Make The Effect This Node's Own** in On Ready. The Shader Value card does that by itself while
+  Only This Object is on.
+- **A blur of more than 10 is cut off at the edge** until the CanvasGroup's **Fit Margin** and **Clear Margin** are at
+  least as big as `blur_size`. For `pixel_size` half of it is enough.
+- **An object with another Z Index is not in the picture.** Leave Z Index alone under the group.
+- **In the Compatibility renderer** Godot keeps only four steps of see-through in any CanvasGroup, so a soft glow shows
+  rings. **Project Settings > Rendering > Viewport > Transparent Background** gives it all of them. Where the game draws
+  nothing the window is then black, so give the level a background.
+
+---
 
 ## Lighter effects for phones and browsers
 
