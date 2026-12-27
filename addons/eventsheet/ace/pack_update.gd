@@ -248,7 +248,7 @@ static func prepare(planned: Dictionary, root: String = LIBRARY.LIBRARY_ROOT, pr
 		if failed.is_empty():
 			failed = _copy(source, made, true)
 		if not failed.is_empty():
-			LIBRARY._remove_tree(stage)
+			_remove_stage(stage)
 			return _failed_words(failed)
 	return ""
 
@@ -264,7 +264,7 @@ static func swap(planned: Dictionary, project_root: String = LIBRARY.PROJECT_ROO
 		if not _is_there(held):
 			continue
 		if DirAccess.rename_absolute(held, stage.path_join("moved")) != OK:
-			LIBRARY._remove_tree(stage)
+			_remove_stage(stage)
 			return _failed_words(held)
 		if DirAccess.rename_absolute(stage.path_join("moved"), held) != OK:
 			recover(project_root)
@@ -284,12 +284,12 @@ static func swap(planned: Dictionary, project_root: String = LIBRARY.PROJECT_ROO
 		if trashed != OK or _is_there(held) or DirAccess.rename_absolute(stage.path_join("new").path_join(item), held) != OK:
 			for each: String in begun:
 				_put_back(each, planned["added"].has(each), project_root)
-			LIBRARY._remove_tree(stage)
+			_remove_stage(stage)
 			return _failed_words(held)
 		# A loose helper is one file, and its `.uid` lies beside it. The project's own stays.
 		if FileAccess.file_exists(stage.path_join("new").path_join(item) + ".uid") and not FileAccess.file_exists(held + ".uid"):
 			DirAccess.rename_absolute(stage.path_join("new").path_join(item) + ".uid", held + ".uid")
-	LIBRARY._remove_tree(stage)
+	_remove_stage(stage)
 	return ""
 
 
@@ -323,7 +323,7 @@ static func recover(project_root: String = LIBRARY.PROJECT_ROOT) -> PackedString
 		for item: String in items:
 			if not _is_there(project_root.path_join(item)) and DirAccess.rename_absolute(old.path_join(item), project_root.path_join(item)) == OK:
 				out.append(item)
-	LIBRARY._remove_tree(stage)
+	_remove_stage(stage)
 	return out
 
 
@@ -352,14 +352,33 @@ static func _class_in(script_path: String) -> String:
 	return LIBRARY._declared_class(script_path, LIBRARY._class_line_pattern())
 
 
+## The files or the folders directly in a folder. DirAccess.get_files_at leaves the hidden ones out: a name that
+## starts with a dot on Linux and macOS, a file marked hidden on Windows. An update must not lose those.
+static func _names_in(folder: String, folders: bool) -> PackedStringArray:
+	var access: DirAccess = DirAccess.open(folder)
+	if access == null:
+		return PackedStringArray()
+	access.include_hidden = true
+	return access.get_directories() if folders else access.get_files()
+
+
+## Removes the folder an update works in, with the hidden files that were copied into it. Only ever that folder.
+static func _remove_stage(folder: String) -> void:
+	for file_name: String in _names_in(folder, false):
+		DirAccess.remove_absolute(folder.path_join(file_name))
+	for child: String in _names_in(folder, true):
+		_remove_stage(folder.path_join(child))
+	DirAccess.remove_absolute(folder)
+
+
 ## Every file under a folder, as paths inside it, hidden ones too.
 static func _files_in(folder: String, inside: String = "") -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	if not DirAccess.dir_exists_absolute(folder.path_join(inside)):
 		return out
-	for file_name: String in DirAccess.get_files_at(folder.path_join(inside)):
+	for file_name: String in _names_in(folder.path_join(inside), false):
 		out.append(inside.path_join(file_name))
-	for child: String in DirAccess.get_directories_at(folder.path_join(inside)):
+	for child: String in _names_in(folder.path_join(inside), true):
 		out.append_array(_files_in(folder, inside.path_join(child)))
 	return out
 

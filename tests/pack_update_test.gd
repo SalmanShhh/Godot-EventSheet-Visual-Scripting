@@ -30,7 +30,7 @@ static func run() -> bool:
 	ok = _pin_what_stays() and ok
 	ok = _pin_failures() and ok
 	ok = _pin_recover() and ok
-	EventSheetPackLibrary._remove_tree(root)
+	UPDATE._remove_stage(root)
 	EventSheetPackLibrary.forget()
 	return ok
 
@@ -39,7 +39,7 @@ static func run() -> bool:
 ## that is the same but for its line endings, and a folder of the project's own called Runner.
 static func _set_up() -> void:
 	if DirAccess.dir_exists_absolute(root):
-		EventSheetPackLibrary._remove_tree(root)
+		UPDATE._remove_stage(root)
 	_write(lib.path_join(".gdignore"), "")
 	_write(lib.path_join("painter/painter.gd"), PAINTER % "2.0")
 	_write(lib.path_join("painter/painter.gd.uid"), "uid://libpainter\n")
@@ -59,6 +59,8 @@ static func _set_up() -> void:
 	_write(packs.path_join("painter/same.txt"), "one\r\ntwo\r\n")
 	_write(packs.path_join("painter/mine/notes.txt"), "mine")
 	_write(packs.path_join("painter/.kept"), "hidden")
+	# A name with a dot is hidden by itself on Linux and macOS, on Windows the file says so.
+	FileAccess.set_hidden_attribute(packs.path_join("painter/.kept"), true)
 	_write(packs.path_join("painter/old_shape.gd"), "class_name UpOldShape\nextends Resource\n")
 	_write(packs.path_join("surface/surface.gd"), "class_name UpSurface\r\nextends Node\r\n")
 	_write(packs.path_join("runner/runner.gd"), "class_name MyOwnRunner\nextends Node\n")
