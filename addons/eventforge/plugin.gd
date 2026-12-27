@@ -841,6 +841,9 @@ func _enter_tree() -> void:
 	# Whether Godot reads every script in this session shows only now, before it has used up its help cache.
 	var project_reading: GDScript = load("res://addons/eventsheet/editor/project_reading.gd")
 	project_reading.begin()
+	# Godot's progress window must not be freed with one of the plugin's windows it was shown in.
+	var progress_home: GDScript = load("res://addons/eventsheet/editor/progress_dialog_home.gd")
+	progress_home.watch(progress_home.find(get_tree().root), get_tree().root)
 	# The editor was closed in the middle of updating a behaviour: an old folder that is missing goes back.
 	if DirAccess.dir_exists_absolute("res://eventsheet_addons/.eventsheet_update"):
 		load("res://addons/eventsheet/ace/pack_update.gd").recover()
@@ -1204,6 +1207,8 @@ func _exit_tree() -> void:
 		_settings_hover_plugin = null
 	_watch_file_system_clicks(false)
 	load("res://addons/eventsheet/editor/dock/juice_row_menu_door.gd").call("unregister")
+	var progress_home: GDScript = load("res://addons/eventsheet/editor/progress_dialog_home.gd")
+	progress_home.stop(progress_home.find(get_tree().root), get_tree().root)
 	var base: Control = get_editor_interface().get_base_control()
 	if base != null and base.theme_changed.is_connected(_on_editor_theme_changed):
 		base.theme_changed.disconnect(_on_editor_theme_changed)

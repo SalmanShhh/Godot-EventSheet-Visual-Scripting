@@ -50,6 +50,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Right after an editor that was not closed normally, Godot reads every script of the project again, and in that minute new files can crash Godot 4.7. The window opens and lists as always, and its buttons come on by themselves when Godot is done.
 - The Project Doctor has one note about it, with a door to the window.
 
+### Fixed: Godot no longer crashes after one of the plugin's windows was open during an import
+
+- Godot has one progress window, which it shows inside the window that is open just then and leaves in there. When that window was thrown away, Godot crashed the next time it had progress to show, so opening Welcome a second time could end in a crash, and in a project without the behaviors it was adding. The progress window goes back to the main window as soon as it is hidden, whichever window it was shown in.
+
 ### Changed: screen effects cost less by themselves
 
 - Shockwave, the fades, Chromatic Pulse, the smears and Invert of the Screen FX pack, and what the Juice and Juice 3D behaviours draw over the screen, no longer ask Godot for the softer copies of the screen that only Blur needs. Blur asks for them while it plays. There is nothing to choose and nothing to change in a project.
