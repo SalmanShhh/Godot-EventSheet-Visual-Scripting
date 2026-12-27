@@ -379,6 +379,13 @@ static func run() -> bool:
 	]) and passed
 	passed = _check_scene("input_gestures scene carries the player, the bar and the counters",
 		"res://demo/showcase/input_gestures/input_gestures.tscn", ["Player", "ChargeBar", "Info"]) and passed
+	passed = _check_sheet("retro_room", "res://demo/showcase/retro_room/retro_room.gd", [
+		"get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT",
+		"$ScreenFx.use_look(preload(\"res://eventsheet_addons/retro_3d/retro_3d_screen_look.tres\"))",
+		"if body.is_in_group(\"player\"):\n\t\t$Level/Retro3DBehavior.pulse_wobble(8.0, 0.6)",
+	]) and passed
+	passed = _check_scene("retro_room scene carries the level, the ball and the look",
+		"res://demo/showcase/retro_room/retro_room.tscn", ["World", "Level", "Ball", "Retro3DBehavior", "Player", "ScreenFx"]) and passed
 	passed = _check_sheet("editor_tools number_selection", "res://demo/showcase/editor_tools/number_selection.gd", [
 		"class_name NumberSelection",
 		"@export var prefix: String = \"Crate\"",

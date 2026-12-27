@@ -49,6 +49,7 @@ const SHOWCASE_KINDS: Dictionary = {
 	"quest_fsm": "Adventure",
 	"raycast_lab": "Toy",
 	"raycast_lab_3d": "Toy",
+	"retro_room": "First person",
 	"skate_park": "Sports",
 	"skate_park_3d": "Sports",
 	"skill_tree": "Systems",

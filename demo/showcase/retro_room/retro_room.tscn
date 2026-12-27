@@ -1,0 +1,335 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://demo/showcase/retro_room/retro_room.gd" id="1_hep7a"]
+[ext_resource type="Environment" path="res://eventsheet_addons/retro_3d/retro_3d_world_look.tres" id="2_rcsg7"]
+[ext_resource type="Script" path="res://eventsheet_addons/sine_3d/sine_3d_behavior.gd" id="3_6qi15"]
+[ext_resource type="Script" path="res://eventsheet_addons/retro_3d/retro_3d_behavior.gd" id="4_hyuv6"]
+[ext_resource type="Script" path="res://eventsheet_addons/fps_controller/fps_controller_behavior.gd" id="5_2sd5g"]
+[ext_resource type="PackedScene" path="res://eventsheet_addons/screen_fx/screen_fx.tscn" id="6_u3yy4"]
+[ext_resource type="Script" path="res://eventsheet_addons/screen_fx/screen_fx.gd" id="7_l0ami"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_gv6jf"]
+size = Vector3(16, 1, 16)
+
+[sub_resource type="Image" id="Image_wf2e1"]
+data = {
+"data": PackedByteArray(48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 103, 113, 108, 94, 103, 98, 100, 110, 105, 107, 117, 112, 97, 106, 102, 103, 113, 108, 94, 103, 98, 48, 52, 50, 107, 117, 112, 97, 106, 102, 103, 113, 108, 94, 103, 98, 100, 110, 105, 107, 117, 112, 97, 106, 102, 48, 52, 50, 107, 117, 112, 94, 103, 98, 97, 106, 102, 100, 110, 105, 103, 113, 108, 107, 117, 112, 94, 103, 98, 48, 52, 50, 100, 110, 105, 103, 113, 108, 107, 117, 112, 94, 103, 98, 97, 106, 102, 100, 110, 105, 103, 113, 108, 48, 52, 50, 94, 103, 98, 94, 103, 98, 94, 103, 98, 94, 103, 98, 94, 103, 98, 94, 103, 98, 94, 103, 98, 48, 52, 50, 94, 103, 98, 94, 103, 98, 94, 103, 98, 94, 103, 98, 94, 103, 98, 94, 103, 98, 94, 103, 98, 48, 52, 50, 97, 106, 102, 94, 103, 98, 107, 117, 112, 103, 113, 108, 100, 110, 105, 97, 106, 102, 94, 103, 98, 48, 52, 50, 103, 113, 108, 100, 110, 105, 97, 106, 102, 94, 103, 98, 107, 117, 112, 103, 113, 108, 100, 110, 105, 48, 52, 50, 100, 110, 105, 94, 103, 98, 103, 113, 108, 97, 106, 102, 107, 117, 112, 100, 110, 105, 94, 103, 98, 48, 52, 50, 97, 106, 102, 107, 117, 112, 100, 110, 105, 94, 103, 98, 103, 113, 108, 97, 106, 102, 107, 117, 112, 48, 52, 50, 103, 113, 108, 94, 103, 98, 100, 110, 105, 107, 117, 112, 97, 106, 102, 103, 113, 108, 94, 103, 98, 48, 52, 50, 107, 117, 112, 97, 106, 102, 103, 113, 108, 94, 103, 98, 100, 110, 105, 107, 117, 112, 97, 106, 102, 48, 52, 50, 107, 117, 112, 94, 103, 98, 97, 106, 102, 100, 110, 105, 103, 113, 108, 107, 117, 112, 94, 103, 98, 48, 52, 50, 100, 110, 105, 103, 113, 108, 107, 117, 112, 94, 103, 98, 97, 106, 102, 100, 110, 105, 103, 113, 108, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 48, 52, 50, 97, 106, 102, 94, 103, 98, 107, 117, 112, 103, 113, 108, 100, 110, 105, 97, 106, 102, 94, 103, 98, 48, 52, 50, 103, 113, 108, 100, 110, 105, 97, 106, 102, 94, 103, 98, 107, 117, 112, 103, 113, 108, 100, 110, 105, 48, 52, 50, 100, 110, 105, 94, 103, 98, 103, 113, 108, 97, 106, 102, 107, 117, 112, 100, 110, 105, 94, 103, 98, 48, 52, 50, 97, 106, 102, 107, 117, 112, 100, 110, 105, 94, 103, 98, 103, 113, 108, 97, 106, 102, 107, 117, 112, 48, 52, 50, 103, 113, 108, 94, 103, 98, 100, 110, 105, 107, 117, 112, 97, 106, 102, 103, 113, 108, 94, 103, 98, 48, 52, 50, 107, 117, 112, 97, 106, 102, 103, 113, 108, 94, 103, 98, 100, 110, 105, 107, 117, 112, 97, 106, 102, 48, 52, 50, 107, 117, 112, 94, 103, 98, 97, 106, 102, 100, 110, 105, 103, 113, 108, 107, 117, 112, 94, 103, 98, 48, 52, 50, 100, 110, 105, 103, 113, 108, 107, 117, 112, 94, 103, 98, 97, 106, 102, 100, 110, 105, 103, 113, 108, 48, 52, 50, 94, 103, 98, 94, 103, 98, 94, 103, 98, 94, 103, 98, 94, 103, 98, 94, 103, 98, 94, 103, 98, 48, 52, 50, 94, 103, 98, 94, 103, 98, 94, 103, 98, 94, 103, 98, 94, 103, 98, 94, 103, 98, 94, 103, 98, 48, 52, 50, 97, 106, 102, 94, 103, 98, 107, 117, 112, 103, 113, 108, 100, 110, 105, 97, 106, 102, 94, 103, 98, 48, 52, 50, 103, 113, 108, 100, 110, 105, 97, 106, 102, 94, 103, 98, 107, 117, 112, 103, 113, 108, 100, 110, 105, 48, 52, 50, 100, 110, 105, 94, 103, 98, 103, 113, 108, 97, 106, 102, 107, 117, 112, 100, 110, 105, 94, 103, 98, 48, 52, 50, 97, 106, 102, 107, 117, 112, 100, 110, 105, 94, 103, 98, 103, 113, 108, 97, 106, 102, 107, 117, 112),
+"format": "RGB8",
+"height": 16,
+"mipmaps": false,
+"width": 16
+}
+
+[sub_resource type="ImageTexture" id="ImageTexture_ni6sw"]
+image = SubResource("Image_wf2e1")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_v4ljh"]
+albedo_texture = SubResource("ImageTexture_ni6sw")
+uv1_scale = Vector3(48, 32, 1)
+texture_filter = 0
+
+[sub_resource type="BoxMesh" id="BoxMesh_5f4mn"]
+material = SubResource("StandardMaterial3D_v4ljh")
+size = Vector3(16, 1, 16)
+subdivide_width = 15
+subdivide_depth = 15
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_iwr43"]
+size = Vector3(16, 3, 1)
+
+[sub_resource type="Image" id="Image_ghd18"]
+data = {
+"data": PackedByteArray(66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 143, 89, 74, 130, 80, 67, 139, 86, 71, 147, 91, 76, 134, 83, 69, 143, 89, 74, 130, 80, 67, 66, 41, 34, 147, 91, 76, 134, 83, 69, 143, 89, 74, 130, 80, 67, 139, 86, 71, 147, 91, 76, 134, 83, 69, 66, 41, 34, 147, 91, 76, 130, 80, 67, 134, 83, 69, 139, 86, 71, 143, 89, 74, 147, 91, 76, 130, 80, 67, 66, 41, 34, 139, 86, 71, 143, 89, 74, 147, 91, 76, 130, 80, 67, 134, 83, 69, 139, 86, 71, 143, 89, 74, 66, 41, 34, 130, 80, 67, 130, 80, 67, 130, 80, 67, 130, 80, 67, 130, 80, 67, 130, 80, 67, 130, 80, 67, 66, 41, 34, 130, 80, 67, 130, 80, 67, 130, 80, 67, 130, 80, 67, 130, 80, 67, 130, 80, 67, 130, 80, 67, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 147, 91, 76, 139, 86, 71, 130, 80, 67, 143, 89, 74, 66, 41, 34, 147, 91, 76, 139, 86, 71, 130, 80, 67, 143, 89, 74, 134, 83, 69, 147, 91, 76, 139, 86, 71, 66, 41, 34, 143, 89, 74, 134, 83, 69, 147, 91, 76, 134, 83, 69, 143, 89, 74, 130, 80, 67, 139, 86, 71, 66, 41, 34, 134, 83, 69, 143, 89, 74, 130, 80, 67, 139, 86, 71, 147, 91, 76, 134, 83, 69, 143, 89, 74, 66, 41, 34, 139, 86, 71, 147, 91, 76, 134, 83, 69, 143, 89, 74, 147, 91, 76, 130, 80, 67, 134, 83, 69, 66, 41, 34, 143, 89, 74, 147, 91, 76, 130, 80, 67, 134, 83, 69, 139, 86, 71, 143, 89, 74, 147, 91, 76, 66, 41, 34, 134, 83, 69, 139, 86, 71, 143, 89, 74, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 134, 83, 69, 130, 80, 67, 147, 91, 76, 143, 89, 74, 139, 86, 71, 134, 83, 69, 130, 80, 67, 66, 41, 34, 143, 89, 74, 139, 86, 71, 134, 83, 69, 130, 80, 67, 147, 91, 76, 143, 89, 74, 139, 86, 71, 66, 41, 34, 139, 86, 71, 130, 80, 67, 143, 89, 74, 134, 83, 69, 147, 91, 76, 139, 86, 71, 130, 80, 67, 66, 41, 34, 134, 83, 69, 147, 91, 76, 139, 86, 71, 130, 80, 67, 143, 89, 74, 134, 83, 69, 147, 91, 76, 66, 41, 34, 143, 89, 74, 130, 80, 67, 139, 86, 71, 147, 91, 76, 134, 83, 69, 143, 89, 74, 130, 80, 67, 66, 41, 34, 147, 91, 76, 134, 83, 69, 143, 89, 74, 130, 80, 67, 139, 86, 71, 147, 91, 76, 134, 83, 69, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 66, 41, 34, 130, 80, 67, 130, 80, 67, 130, 80, 67, 130, 80, 67, 66, 41, 34, 130, 80, 67, 130, 80, 67, 130, 80, 67, 130, 80, 67, 130, 80, 67, 130, 80, 67, 130, 80, 67, 66, 41, 34, 130, 80, 67, 130, 80, 67, 130, 80, 67, 139, 86, 71, 134, 83, 69, 130, 80, 67, 147, 91, 76, 66, 41, 34, 139, 86, 71, 134, 83, 69, 130, 80, 67, 147, 91, 76, 143, 89, 74, 139, 86, 71, 134, 83, 69, 66, 41, 34, 147, 91, 76, 143, 89, 74, 139, 86, 71, 147, 91, 76, 139, 86, 71, 130, 80, 67, 143, 89, 74, 66, 41, 34, 147, 91, 76, 139, 86, 71, 130, 80, 67, 143, 89, 74, 134, 83, 69, 147, 91, 76, 139, 86, 71, 66, 41, 34, 143, 89, 74, 134, 83, 69, 147, 91, 76),
+"format": "RGB8",
+"height": 16,
+"mipmaps": false,
+"width": 16
+}
+
+[sub_resource type="ImageTexture" id="ImageTexture_50tw1"]
+image = SubResource("Image_ghd18")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rfxr2"]
+albedo_texture = SubResource("ImageTexture_50tw1")
+uv1_scale = Vector3(48, 6, 1)
+texture_filter = 0
+
+[sub_resource type="BoxMesh" id="BoxMesh_mhloi"]
+material = SubResource("StandardMaterial3D_rfxr2")
+size = Vector3(16, 3, 1)
+subdivide_width = 15
+subdivide_height = 2
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_laudf"]
+size = Vector3(16, 3, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ymwp6"]
+albedo_texture = SubResource("ImageTexture_50tw1")
+uv1_scale = Vector3(48, 6, 1)
+texture_filter = 0
+
+[sub_resource type="BoxMesh" id="BoxMesh_xb8v3"]
+material = SubResource("StandardMaterial3D_ymwp6")
+size = Vector3(16, 3, 1)
+subdivide_width = 15
+subdivide_height = 2
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_iwr4r"]
+size = Vector3(1, 3, 16)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5x1xb"]
+albedo_texture = SubResource("ImageTexture_50tw1")
+uv1_scale = Vector3(48, 6, 1)
+texture_filter = 0
+
+[sub_resource type="BoxMesh" id="BoxMesh_xttls"]
+material = SubResource("StandardMaterial3D_5x1xb")
+size = Vector3(1, 3, 16)
+subdivide_height = 2
+subdivide_depth = 15
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4gmey"]
+size = Vector3(1, 3, 16)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_34u0h"]
+albedo_texture = SubResource("ImageTexture_50tw1")
+uv1_scale = Vector3(48, 6, 1)
+texture_filter = 0
+
+[sub_resource type="BoxMesh" id="BoxMesh_sv0ai"]
+material = SubResource("StandardMaterial3D_34u0h")
+size = Vector3(1, 3, 16)
+subdivide_height = 2
+subdivide_depth = 15
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1sne3"]
+size = Vector3(1, 3, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vbpcq"]
+albedo_texture = SubResource("ImageTexture_50tw1")
+uv1_scale = Vector3(3, 6, 1)
+texture_filter = 0
+
+[sub_resource type="BoxMesh" id="BoxMesh_xtovc"]
+material = SubResource("StandardMaterial3D_vbpcq")
+size = Vector3(1, 3, 1)
+subdivide_height = 2
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6e36g"]
+size = Vector3(1, 3, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_coefm"]
+albedo_texture = SubResource("ImageTexture_50tw1")
+uv1_scale = Vector3(3, 6, 1)
+texture_filter = 0
+
+[sub_resource type="BoxMesh" id="BoxMesh_aoa42"]
+material = SubResource("StandardMaterial3D_coefm")
+size = Vector3(1, 3, 1)
+subdivide_height = 2
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_k2vai"]
+size = Vector3(2, 2, 2)
+
+[sub_resource type="Image" id="Image_3543t"]
+data = {
+"data": PackedByteArray(71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 153, 113, 66, 139, 103, 60, 148, 110, 64, 158, 117, 68, 143, 106, 62, 153, 113, 66, 139, 103, 60, 148, 110, 64, 158, 117, 68, 143, 106, 62, 153, 113, 66, 139, 103, 60, 148, 110, 64, 158, 117, 68, 143, 106, 62, 71, 52, 30, 158, 117, 68, 139, 103, 60, 143, 106, 62, 148, 110, 64, 153, 113, 66, 158, 117, 68, 139, 103, 60, 143, 106, 62, 148, 110, 64, 153, 113, 66, 158, 117, 68, 139, 103, 60, 143, 106, 62, 148, 110, 64, 153, 113, 66, 71, 52, 30, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 148, 110, 64, 139, 103, 60, 153, 113, 66, 143, 106, 62, 158, 117, 68, 148, 110, 64, 139, 103, 60, 153, 113, 66, 143, 106, 62, 158, 117, 68, 148, 110, 64, 139, 103, 60, 153, 113, 66, 143, 106, 62, 158, 117, 68, 71, 52, 30, 153, 113, 66, 139, 103, 60, 148, 110, 64, 158, 117, 68, 143, 106, 62, 153, 113, 66, 139, 103, 60, 148, 110, 64, 158, 117, 68, 143, 106, 62, 153, 113, 66, 139, 103, 60, 148, 110, 64, 158, 117, 68, 143, 106, 62, 71, 52, 30, 158, 117, 68, 139, 103, 60, 143, 106, 62, 148, 110, 64, 153, 113, 66, 158, 117, 68, 139, 103, 60, 143, 106, 62, 148, 110, 64, 153, 113, 66, 158, 117, 68, 139, 103, 60, 143, 106, 62, 148, 110, 64, 153, 113, 66, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 143, 106, 62, 139, 103, 60, 158, 117, 68, 153, 113, 66, 148, 110, 64, 143, 106, 62, 139, 103, 60, 158, 117, 68, 153, 113, 66, 148, 110, 64, 143, 106, 62, 139, 103, 60, 158, 117, 68, 153, 113, 66, 148, 110, 64, 71, 52, 30, 148, 110, 64, 139, 103, 60, 153, 113, 66, 143, 106, 62, 158, 117, 68, 148, 110, 64, 139, 103, 60, 153, 113, 66, 143, 106, 62, 158, 117, 68, 148, 110, 64, 139, 103, 60, 153, 113, 66, 143, 106, 62, 158, 117, 68, 71, 52, 30, 153, 113, 66, 139, 103, 60, 148, 110, 64, 158, 117, 68, 143, 106, 62, 153, 113, 66, 139, 103, 60, 148, 110, 64, 158, 117, 68, 143, 106, 62, 153, 113, 66, 139, 103, 60, 148, 110, 64, 158, 117, 68, 143, 106, 62, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 71, 52, 30, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 139, 103, 60, 71, 52, 30, 143, 106, 62, 139, 103, 60, 158, 117, 68, 153, 113, 66, 148, 110, 64, 143, 106, 62, 139, 103, 60, 158, 117, 68, 153, 113, 66, 148, 110, 64, 143, 106, 62, 139, 103, 60, 158, 117, 68, 153, 113, 66, 148, 110, 64, 71, 52, 30, 148, 110, 64, 139, 103, 60, 153, 113, 66, 143, 106, 62, 158, 117, 68, 148, 110, 64, 139, 103, 60, 153, 113, 66, 143, 106, 62, 158, 117, 68, 148, 110, 64, 139, 103, 60, 153, 113, 66, 143, 106, 62, 158, 117, 68),
+"format": "RGB8",
+"height": 16,
+"mipmaps": false,
+"width": 16
+}
+
+[sub_resource type="ImageTexture" id="ImageTexture_pupsk"]
+image = SubResource("Image_3543t")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f02xn"]
+albedo_texture = SubResource("ImageTexture_pupsk")
+uv1_scale = Vector3(6, 4, 1)
+texture_filter = 0
+
+[sub_resource type="BoxMesh" id="BoxMesh_2k5yt"]
+material = SubResource("StandardMaterial3D_f02xn")
+size = Vector3(2, 2, 2)
+subdivide_width = 1
+subdivide_height = 1
+subdivide_depth = 1
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_brsjn"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eusit"]
+albedo_texture = SubResource("ImageTexture_pupsk")
+uv1_scale = Vector3(3, 2, 1)
+texture_filter = 0
+
+[sub_resource type="BoxMesh" id="BoxMesh_60utx"]
+material = SubResource("StandardMaterial3D_eusit")
+
+[sub_resource type="Image" id="Image_8brtq"]
+data = {
+"data": PackedByteArray(97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 210, 49, 39, 190, 44, 35, 203, 47, 38, 97, 22, 18, 197, 46, 37, 210, 49, 39, 190, 44, 35, 97, 22, 18, 216, 51, 40, 197, 46, 37, 210, 49, 39, 97, 22, 18, 203, 47, 38, 216, 51, 40, 197, 46, 37, 97, 22, 18, 216, 51, 40, 190, 44, 35, 197, 46, 37, 97, 22, 18, 210, 49, 39, 216, 51, 40, 190, 44, 35, 97, 22, 18, 203, 47, 38, 210, 49, 39, 216, 51, 40, 97, 22, 18, 197, 46, 37, 203, 47, 38, 210, 49, 39, 97, 22, 18, 190, 44, 35, 190, 44, 35, 190, 44, 35, 97, 22, 18, 190, 44, 35, 190, 44, 35, 190, 44, 35, 97, 22, 18, 190, 44, 35, 190, 44, 35, 190, 44, 35, 97, 22, 18, 190, 44, 35, 190, 44, 35, 190, 44, 35, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 203, 47, 38, 190, 44, 35, 210, 49, 39, 97, 22, 18, 216, 51, 40, 203, 47, 38, 190, 44, 35, 97, 22, 18, 197, 46, 37, 216, 51, 40, 203, 47, 38, 97, 22, 18, 210, 49, 39, 197, 46, 37, 216, 51, 40, 97, 22, 18, 210, 49, 39, 190, 44, 35, 203, 47, 38, 97, 22, 18, 197, 46, 37, 210, 49, 39, 190, 44, 35, 97, 22, 18, 216, 51, 40, 197, 46, 37, 210, 49, 39, 97, 22, 18, 203, 47, 38, 216, 51, 40, 197, 46, 37, 97, 22, 18, 216, 51, 40, 190, 44, 35, 197, 46, 37, 97, 22, 18, 210, 49, 39, 216, 51, 40, 190, 44, 35, 97, 22, 18, 203, 47, 38, 210, 49, 39, 216, 51, 40, 97, 22, 18, 197, 46, 37, 203, 47, 38, 210, 49, 39, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 197, 46, 37, 190, 44, 35, 216, 51, 40, 97, 22, 18, 203, 47, 38, 197, 46, 37, 190, 44, 35, 97, 22, 18, 210, 49, 39, 203, 47, 38, 197, 46, 37, 97, 22, 18, 216, 51, 40, 210, 49, 39, 203, 47, 38, 97, 22, 18, 203, 47, 38, 190, 44, 35, 210, 49, 39, 97, 22, 18, 216, 51, 40, 203, 47, 38, 190, 44, 35, 97, 22, 18, 197, 46, 37, 216, 51, 40, 203, 47, 38, 97, 22, 18, 210, 49, 39, 197, 46, 37, 216, 51, 40, 97, 22, 18, 210, 49, 39, 190, 44, 35, 203, 47, 38, 97, 22, 18, 197, 46, 37, 210, 49, 39, 190, 44, 35, 97, 22, 18, 216, 51, 40, 197, 46, 37, 210, 49, 39, 97, 22, 18, 203, 47, 38, 216, 51, 40, 197, 46, 37, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 97, 22, 18, 190, 44, 35, 190, 44, 35, 190, 44, 35, 97, 22, 18, 190, 44, 35, 190, 44, 35, 190, 44, 35, 97, 22, 18, 190, 44, 35, 190, 44, 35, 190, 44, 35, 97, 22, 18, 190, 44, 35, 190, 44, 35, 190, 44, 35, 97, 22, 18, 197, 46, 37, 190, 44, 35, 216, 51, 40, 97, 22, 18, 203, 47, 38, 197, 46, 37, 190, 44, 35, 97, 22, 18, 210, 49, 39, 203, 47, 38, 197, 46, 37, 97, 22, 18, 216, 51, 40, 210, 49, 39, 203, 47, 38, 97, 22, 18, 203, 47, 38, 190, 44, 35, 210, 49, 39, 97, 22, 18, 216, 51, 40, 203, 47, 38, 190, 44, 35, 97, 22, 18, 197, 46, 37, 216, 51, 40, 203, 47, 38, 97, 22, 18, 210, 49, 39, 197, 46, 37, 216, 51, 40),
+"format": "RGB8",
+"height": 16,
+"mipmaps": false,
+"width": 16
+}
+
+[sub_resource type="ImageTexture" id="ImageTexture_i7plk"]
+image = SubResource("Image_8brtq")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ybjrt"]
+albedo_texture = SubResource("ImageTexture_i7plk")
+uv1_scale = Vector3(4, 2, 1)
+texture_filter = 0
+
+[sub_resource type="SphereMesh" id="SphereMesh_oopvm"]
+material = SubResource("StandardMaterial3D_ybjrt")
+radial_segments = 8
+rings = 4
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_4nf0r"]
+radius = 0.6
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_31ewp"]
+
+[node name="RetroRoom" type="Node3D"]
+script = ExtResource("1_hep7a")
+
+[node name="World" type="WorldEnvironment" parent="."]
+environment = ExtResource("2_rcsg7")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.81915206, 0.43938506, -0.36868784, 0, 0.64278764, 0.76604444, 0.57357645, -0.62750685, 0.5265408, 0, 0, 0)
+light_color = Color(1, 0.92, 0.78, 1)
+shadow_enabled = true
+
+[node name="Level" type="Node3D" parent="."]
+
+[node name="Floor" type="StaticBody3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Level/Floor"]
+shape = SubResource("BoxShape3D_gv6jf")
+
+[node name="Mesh" type="MeshInstance3D" parent="Level/Floor"]
+mesh = SubResource("BoxMesh_5f4mn")
+
+[node name="WallNorth" type="StaticBody3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -8)
+
+[node name="Shape" type="CollisionShape3D" parent="Level/WallNorth"]
+shape = SubResource("BoxShape3D_iwr43")
+
+[node name="Mesh" type="MeshInstance3D" parent="Level/WallNorth"]
+mesh = SubResource("BoxMesh_mhloi")
+
+[node name="WallSouth" type="StaticBody3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 8)
+
+[node name="Shape" type="CollisionShape3D" parent="Level/WallSouth"]
+shape = SubResource("BoxShape3D_laudf")
+
+[node name="Mesh" type="MeshInstance3D" parent="Level/WallSouth"]
+mesh = SubResource("BoxMesh_xb8v3")
+
+[node name="WallWest" type="StaticBody3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1.5, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Level/WallWest"]
+shape = SubResource("BoxShape3D_iwr4r")
+
+[node name="Mesh" type="MeshInstance3D" parent="Level/WallWest"]
+mesh = SubResource("BoxMesh_xttls")
+
+[node name="WallEast" type="StaticBody3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1.5, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Level/WallEast"]
+shape = SubResource("BoxShape3D_4gmey")
+
+[node name="Mesh" type="MeshInstance3D" parent="Level/WallEast"]
+mesh = SubResource("BoxMesh_sv0ai")
+
+[node name="PillarLeft" type="StaticBody3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 1.5, -3)
+
+[node name="Shape" type="CollisionShape3D" parent="Level/PillarLeft"]
+shape = SubResource("BoxShape3D_1sne3")
+
+[node name="Mesh" type="MeshInstance3D" parent="Level/PillarLeft"]
+mesh = SubResource("BoxMesh_xtovc")
+
+[node name="PillarRight" type="StaticBody3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 1.5, -3)
+
+[node name="Shape" type="CollisionShape3D" parent="Level/PillarRight"]
+shape = SubResource("BoxShape3D_6e36g")
+
+[node name="Mesh" type="MeshInstance3D" parent="Level/PillarRight"]
+mesh = SubResource("BoxMesh_aoa42")
+
+[node name="CrateBig" type="StaticBody3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1, 1.5)
+
+[node name="Shape" type="CollisionShape3D" parent="Level/CrateBig"]
+shape = SubResource("BoxShape3D_k2vai")
+
+[node name="Mesh" type="MeshInstance3D" parent="Level/CrateBig"]
+mesh = SubResource("BoxMesh_2k5yt")
+
+[node name="CrateSmall" type="StaticBody3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0.5, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Level/CrateSmall"]
+shape = SubResource("BoxShape3D_brsjn")
+
+[node name="Mesh" type="MeshInstance3D" parent="Level/CrateSmall"]
+mesh = SubResource("BoxMesh_60utx")
+
+[node name="Ball" type="MeshInstance3D" parent="Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -1)
+mesh = SubResource("SphereMesh_oopvm")
+
+[node name="Sway" type="Node" parent="Level/Ball"]
+script = ExtResource("3_6qi15")
+movement = "x"
+period = 5.0
+magnitude = 2.5
+
+[node name="Touch" type="Area3D" parent="Level/Ball"]
+
+[node name="Shape" type="CollisionShape3D" parent="Level/Ball/Touch"]
+shape = SubResource("SphereShape3D_4nf0r")
+
+[node name="Retro3DBehavior" type="Node" parent="Level"]
+script = ExtResource("4_hyuv6")
+
+[node name="Player" type="CharacterBody3D" parent="." groups=["player"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 6)
+
+[node name="Shape" type="CollisionShape3D" parent="Player"]
+shape = SubResource("CapsuleShape3D_31ewp")
+
+[node name="Head" type="Node3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+
+[node name="Camera3D" type="Camera3D" parent="Player/Head"]
+current = true
+
+[node name="FPSController" type="Node" parent="Player"]
+script = ExtResource("5_2sd5g")
+mouse_sensitivity = 0.4
+
+[node name="ScreenFx" type="CanvasLayer" parent="." instance=ExtResource("6_u3yy4")]
+layer = 100
+script = ExtResource("7_l0ami")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="Keys" type="Label" parent="Hud"]
+offset_left = 8.0
+offset_top = 4.0
+offset_right = 8.0
+offset_bottom = 4.0
+theme_override_font_sizes/font_size = 10
+text = "WASD walk   Tab turns the look off"

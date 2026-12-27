@@ -89,6 +89,7 @@ func _init() -> void:
 	all_ok = _begin_showcase() and _build_object_pooling() and all_ok
 	all_ok = _begin_showcase() and _build_input_gestures() and all_ok
 	all_ok = _begin_showcase() and _build_editor_tools() and all_ok
+	all_ok = _begin_showcase() and _build_retro_room() and all_ok
 	for path: String in UID_SIDECARS.changed_since(sidecars):
 		push_error("[build_examples] the build changed %s - put back as it was" % path)
 		all_ok = false
@@ -7757,3 +7758,169 @@ func _build_editor_tools_level() -> bool:
 		level.add_child(marker)
 		marker.owner = level
 	return _save_scene(level, "%s/editor_tools.tscn" % EDITOR_TOOLS_DIR)
+
+
+# ── 35. Retro Room - a courtyard with the look of the first 3D consoles ──────
+
+const RETRO_ROOM_DIR := "res://demo/showcase/retro_room"
+const RETRO_3D := "res://eventsheet_addons/retro_3d/retro_3d_behavior.gd"
+
+
+## A courtyard to walk through. Everything under Level wears the look through one Retro3DBehavior, the fog is
+## the pack's own Environment file, and the dither is its own screen look. The spiked ball is an Area3D, so
+## touching it is the hit that makes the whole level wobble.
+func _build_retro_room() -> bool:
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.host_class = "Node3D"
+	sheet.emit_live_values = false
+	sheet.class_description = "[b]Retro Room[/b] - a courtyard with the look of the first 3D consoles, on ordinary Godot models. One Retro3DBehavior under Level gives everything in it wobbling corners and bending textures, the fog is an Environment file on the World node, and Use Look adds the dither. The picture is 320 by 240 while this scene runs; in a game of your own that is a project setting. Walk with WASD, look with the mouse, touch the red ball for the hit, and press Tab to see the models without the look."
+	var start: EventRow = EventRow.new()
+	start.trigger_provider_id = "Core"
+	start.trigger_id = "OnReady"
+	start.actions.append(_raw("get_window().content_scale_size = Vector2i(320, 240)"))
+	start.actions.append(_action("Core", "RenderingScaleTheGame", _ace_template("RenderingScaleTheGame"), {"mode": "CONTENT_SCALE_MODE_VIEWPORT"}))
+	start.actions.append(_action("ScreenFx", "method:use_look", "$ScreenFx.use_look({look})", {"look": "preload(\"res://eventsheet_addons/retro_3d/retro_3d_screen_look.tres\")"}))
+	start.actions.append(_action("ScreenFx", "method:draw_post_effects_below", "$ScreenFx.draw_post_effects_below({other})", {"other": "$Hud"}))
+	sheet.events.append(start)
+	var hit: EventRow = _signal_row("Level/Ball/Touch", "body_entered", "body: Node3D")
+	hit.conditions.append(_condition("Core", "IsInGroup", "{target}.is_in_group({group})", {"target": "body", "group": "\"player\""}))
+	hit.actions.append(_action("Retro3DBehavior", "method:pulse_wobble", "$Level/Retro3DBehavior.pulse_wobble({amount}, {seconds})", {"amount": "8.0", "seconds": "0.6"}))
+	sheet.events.append(hit)
+	var compare: EventRow = EventRow.new()
+	compare.trigger_provider_id = "Core"
+	compare.trigger_id = "OnProcess"
+	compare.conditions.append(_condition("Core", "IsActionJustPressed", _ace_template("IsActionJustPressed"), {"action": "\"ui_focus_next\""}))
+	compare.actions.append(_raw("$Level/Retro3DBehavior.retro_enabled = not $Level/Retro3DBehavior.retro_enabled"))
+	sheet.events.append(compare)
+
+	var root: Node3D = Node3D.new()
+	root.name = "RetroRoom"
+	var world: WorldEnvironment = WorldEnvironment.new()
+	world.name = "World"
+	world.environment = load("res://eventsheet_addons/retro_3d/retro_3d_world_look.tres") as Environment
+	root.add_child(world); world.owner = root
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.name = "Sun"
+	sun.rotation_degrees = Vector3(-50.0, -35.0, 0.0)
+	sun.light_color = Color(1.0, 0.92, 0.78)
+	sun.shadow_enabled = true
+	root.add_child(sun); sun.owner = root
+
+	var level: Node3D = Node3D.new()
+	level.name = "Level"
+	root.add_child(level); level.owner = root
+	var bricks: ImageTexture = _retro_picture(Color(0.58, 0.36, 0.3), Vector2i(8, 4), true)
+	var tiles: ImageTexture = _retro_picture(Color(0.42, 0.46, 0.44), Vector2i(8, 8), false)
+	var planks: ImageTexture = _retro_picture(Color(0.62, 0.46, 0.27), Vector2i(16, 4), false)
+	# A piece of about a metre each: large triangles near the camera bend their texture too far.
+	_add_retro_block(root, level, "Floor", Vector3(0.0, -0.5, 0.0), Vector3(16.0, 1.0, 16.0), tiles)
+	for wall: Array in [["WallNorth", Vector3(0.0, 1.5, -8.0), Vector3(16.0, 3.0, 1.0)], ["WallSouth", Vector3(0.0, 1.5, 8.0), Vector3(16.0, 3.0, 1.0)],
+			["WallWest", Vector3(-8.0, 1.5, 0.0), Vector3(1.0, 3.0, 16.0)], ["WallEast", Vector3(8.0, 1.5, 0.0), Vector3(1.0, 3.0, 16.0)],
+			["PillarLeft", Vector3(-3.0, 1.5, -3.0), Vector3(1.0, 3.0, 1.0)], ["PillarRight", Vector3(3.0, 1.5, -3.0), Vector3(1.0, 3.0, 1.0)]]:
+		_add_retro_block(root, level, str(wall[0]), wall[1], wall[2], bricks)
+	_add_retro_block(root, level, "CrateBig", Vector3(-4.0, 1.0, 1.5), Vector3(2.0, 2.0, 2.0), planks)
+	_add_retro_block(root, level, "CrateSmall", Vector3(4.5, 0.5, 0.0), Vector3(1.0, 1.0, 1.0), planks)
+
+	var ball: MeshInstance3D = MeshInstance3D.new()
+	ball.name = "Ball"
+	var round_mesh: SphereMesh = SphereMesh.new()
+	round_mesh.radial_segments = 8
+	round_mesh.rings = 4
+	round_mesh.material = _retro_material(_retro_picture(Color(0.85, 0.2, 0.16), Vector2i(4, 4), false), Vector3(4.0, 2.0, 1.0))
+	ball.mesh = round_mesh
+	ball.position = Vector3(0.0, 0.9, -1.0)
+	level.add_child(ball); ball.owner = root
+	_attach_behavior(ball, "Sway", "res://eventsheet_addons/sine_3d/sine_3d_behavior.gd", root, {"movement": "x", "magnitude": 2.5, "period": 5.0})
+	var touch: Area3D = Area3D.new()
+	touch.name = "Touch"
+	ball.add_child(touch); touch.owner = root
+	var touch_shape: CollisionShape3D = CollisionShape3D.new()
+	touch_shape.name = "Shape"
+	var touch_ball: SphereShape3D = SphereShape3D.new()
+	touch_ball.radius = 0.6
+	touch_shape.shape = touch_ball
+	touch.add_child(touch_shape); touch_shape.owner = root
+	_attach_behavior(level, "Retro3DBehavior", RETRO_3D, root)
+
+	var player: CharacterBody3D = CharacterBody3D.new()
+	player.name = "Player"
+	player.position = Vector3(0.0, 1.0, 6.0)
+	player.add_to_group("player", true)
+	root.add_child(player); player.owner = root
+	var player_shape: CollisionShape3D = CollisionShape3D.new()
+	player_shape.name = "Shape"
+	player_shape.shape = CapsuleShape3D.new()
+	player.add_child(player_shape); player_shape.owner = root
+	var head: Node3D = Node3D.new()
+	head.name = "Head"
+	head.position = Vector3(0.0, 0.6, 0.0)
+	player.add_child(head); head.owner = root
+	var camera: Camera3D = Camera3D.new()
+	camera.name = "Camera3D"
+	camera.current = true
+	head.add_child(camera); camera.owner = root
+	# At 320 by 240 the mouse moves over fewer pixels, so the look is turned up to match.
+	_attach_behavior(player, "FPSController", FPS_CONTROLLER, root, {"mouse_sensitivity": 0.4})
+	var screen_fx: Node = (load(SCREEN_FX_SCENE) as PackedScene).instantiate()
+	screen_fx.name = "ScreenFx"
+	root.add_child(screen_fx); screen_fx.owner = root
+	var hud: CanvasLayer = CanvasLayer.new()
+	hud.name = "Hud"
+	root.add_child(hud); hud.owner = root
+	var keys: Label = _label("Keys", "WASD walk   Tab turns the look off", 10, false)
+	keys.position = Vector2(8.0, 4.0)
+	hud.add_child(keys); keys.owner = root
+
+	if not _compile(sheet, "", "%s/retro_room.gd" % RETRO_ROOM_DIR):
+		return false
+	root.set_script(load("%s/retro_room.gd" % RETRO_ROOM_DIR))
+	return _save_scene(root, "%s/retro_room.tscn" % RETRO_ROOM_DIR)
+
+
+## One solid block of the courtyard: a body to stand on or bump into, and a box cut into pieces of a metre
+## whose texture repeats once a metre. A BoxMesh lays its six faces out three across and two down in one
+## texture, which is where the 3 and the 2 come from.
+func _add_retro_block(root: Node, level: Node3D, block_name: String, at: Vector3, size: Vector3, picture: ImageTexture) -> void:
+	var block: StaticBody3D = StaticBody3D.new()
+	block.name = block_name
+	block.position = at
+	level.add_child(block); block.owner = root
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	shape.name = "Shape"
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	block.add_child(shape); shape.owner = root
+	var body: MeshInstance3D = MeshInstance3D.new()
+	body.name = "Mesh"
+	var mesh: BoxMesh = BoxMesh.new()
+	mesh.size = size
+	mesh.subdivide_width = int(size.x) - 1
+	mesh.subdivide_height = int(size.y) - 1
+	mesh.subdivide_depth = int(size.z) - 1
+	var is_flat: bool = size.y < size.x and size.y < size.z
+	mesh.material = _retro_material(picture, Vector3(3.0 * maxf(size.x, size.z), 2.0 * (size.z if is_flat else size.y), 1.0))
+	body.mesh = mesh
+	block.add_child(body); body.owner = root
+
+
+## An ordinary Godot material with a picture that repeats.
+func _retro_material(picture: ImageTexture, repeat: Vector3) -> StandardMaterial3D:
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.albedo_texture = picture
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	material.uv1_scale = repeat
+	return material
+
+
+## A picture of 16 by 16 pixels: stones of the given size with dark gaps between them, every second row
+## shifted when they are bricks.
+func _retro_picture(colour: Color, stone: Vector2i, bricks: bool) -> ImageTexture:
+	var picture: Image = Image.create_empty(16, 16, false, Image.FORMAT_RGB8)
+	for y: int in 16:
+		for x: int in 16:
+			var shift: int = floori(stone.x * 0.5) if bricks and floori(float(y) / stone.y) % 2 == 1 else 0
+			var gap: bool = (x + shift) % stone.x == 0 or y % stone.y == 0
+			var grain: float = float((x * 7 + y * 13 + x * y) % 5) * 0.03
+			picture.set_pixel(x, y, colour.darkened(0.55 if gap else grain))
+	return ImageTexture.create_from_image(picture)

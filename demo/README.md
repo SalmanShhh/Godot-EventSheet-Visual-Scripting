@@ -112,6 +112,10 @@ plugin's discovery) opens the flagship; the others are right there in the folder
   and twenty sparks a second. Press Space to switch the Object Pool on and off and read the strip at the
   foot of the screen: with the pool, nodes made stops at about a hundred and fifty; without it, every
   spark is a new node and the count climbs. A spark's own `reset` makes a reused one fresh.
+- **`retro_room/` - Retro Room (the look of the first 3D consoles).** A courtyard of ordinary Godot models. One
+  Retro 3D behavior under the level makes corners wobble and textures bend, the fog is an `Environment` file, and
+  a Screen FX look adds the dither, all in a picture of 320 by 240. Walk into the red ball and the whole level
+  shakes. **Tab** switches the materials back to compare.
 
 Open any showcase's `.gd` as a sheet to see the whole thing as a handful of event rows - the `.gd` IS the sheet, there is no `.tres` companion.
 Regenerate them all with `godot --headless --script tools/build_examples.gd`.
@@ -156,6 +160,7 @@ Regenerate them all with `godot --headless --script tools/build_examples.gd`.
 | `showcase/traversal_course/` | **Traversal Course** - ledge grab and mantle, wall slide and wall jump, a marked ladder, a vault and a pool, with four self-driving actors demonstrating each one |
 | `showcase/traversal_course_3d/` | **Traversal Course 3D** - the same five moves in metres on CharacterBody3D, with no controller pack: the sheet writes gravity and the move, the kit writes the rest |
 | `showcase/object_pooling/` | **Object Pooling** - a fountain of short-lived sparks with a nodes-made against nodes-reused count and a key to switch the Object Pool off, so the difference is a number |
+| `showcase/retro_room/` | **Retro Room** - a courtyard with wobbling corners, bending textures, near fog and dither at 320 by 240, a ball whose touch shakes the level, and a key that takes the materials off to compare |
 | `themes/` | Nine bundled themes: Dracula, Nord, Gruvbox Dark, Monokai, Solarized Light, Catppuccin Mocha, high-contrast, soft-light, + the designer template |
 | `demo_project.godot` | Rename to `project.godot` only for standalone use (rename back afterwards) |
 
