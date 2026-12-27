@@ -795,10 +795,11 @@ On Process
   any file, so sounds, looks and scenes load the same way. In a script it is Godot's own line:
   `ResourceLoader.load_threaded_request("res://moments/big_hit.tres")`.
 - Nothing else changes. Spawn the enemy and play the moment as always, and Godot uses what is there. It stays
-  loaded, also after a change of scene, until the game ends.
+  loaded, also after a change of scene, until the game ends. A game started from the editor then closes with a
+  warning about leaked objects, which is harmless.
 - A play that comes before the file is ready works too: it waits for the rest, as it would without the row. Asking
-  twice does no extra work. A file that does not exist is one error in Output, the game goes on, and File Has
-  Finished Loading stays false.
+  twice does no extra work. A file that does not exist is one error in Output, and File Has Finished Loading stays
+  false for it, so a loading screen that waits for a misspelled path never ends.
 - **A web game exported without threads cannot load in the background.** There the row loads the file at once and the
   game stands still until it is done. Behind a loading screen that is fine. With **Thread Support** on in the web
   export the game keeps running.

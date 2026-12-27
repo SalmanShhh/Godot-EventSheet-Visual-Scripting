@@ -288,11 +288,16 @@ On Setting Changed
 ```
 
 **Lighter from the start on phones and in browsers**, with the Platform Info pack. Nothing picks this for you.
-Put one event between Declare Setting and Load All Settings, so what the player has saved still wins:
+On Ready then has two events under it. Load All Settings comes last, so what the player has saved still wins:
 
 ```
+On Ready
+  -> Settings: Declare Setting  "effect_quality", "Full", Choice, "Full|Lighter", page "Video", label "Screen effects"
   Condition: PlatformInfo: Is On Mobile   OR   PlatformInfo: Is On Web
     -> Settings: Declare Setting  "effect_quality", "Lighter", Choice, "Full|Lighter", page "Video", label "Screen effects"
+  Sub-event with no condition
+    -> Settings: Load All Settings
+    -> Settings: Apply All Settings
 ```
 
 Without Game Settings, one **Set Effect Quality** row in On Ready is all it takes.
