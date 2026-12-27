@@ -71,6 +71,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 ### Fixed: the end of the event sheet toolbar is never cut off
 
 - In a narrow editor window **Events**, **Code** and **Both** could be partly or wholly outside the sheet. The Quick add field now gives way first and then the toolbar wraps. The find bar, the buttons of a selected Juice row, the status line, the bar after a game error and the head of the generated code wrap as well. With room for everything the toolbar looks as before. The chevron and **View > Text labels** no longer bring back a find bar you closed, or hide one that is open.
+- In a light theme the bar after a game error and the errors on the status line were black or nearly black. They are red again, dark enough to read there, and they follow a switch between a dark and a light theme.
 - In a low dock the full toolbar could take all the height and cover the end of the find bar. Where its lines would leave the sheet only a few rows, the toolbar now shows its resting buttons, and all of them again when there is room. The chevron says so, and your choice is kept. In a very low dock the sheet also takes the place of the status line, and the sentence after a game error takes one line instead of three.
 
 ### Fixed: a Hitstop after a Slowmo has ended no longer prints an error

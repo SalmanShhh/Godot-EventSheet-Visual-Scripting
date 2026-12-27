@@ -3937,6 +3937,7 @@ func report_runtime_error(message: String, script_path: String, line: int = 0) -
 	if _runtime_error_strip != null and _runtime_error_label != null:
 		_runtime_error_label.text = str(report.get("sentence", ""))
 		_runtime_error_label.tooltip_text = "%s\n%s" % [report.get("sentence", ""), report.get("original", "")]
+		load(SAID_HERE_PATH).paint_error_words(self)
 		_runtime_error_strip.visible = true
 	if _runtime_error_jump_button != null:
 		_runtime_error_jump_button.disabled = report.get("row_resource") == null and str(report["open_path"]).is_empty()
@@ -5796,6 +5797,7 @@ func _follow_editor_theme() -> void:
 	if not is_inside_tree():
 		return
 	_apply_editor_native_defaults()
+	load(SAID_HERE_PATH).paint_error_words(self)
 	_follow_editor_icons()
 	if _code_edit != null:
 		_code_panel_glue.apply_editor_code_settings(_code_edit)
@@ -7793,7 +7795,9 @@ func _set_status(text: String, is_error: bool = false) -> void:
 	# bar truncates long messages.
 	_status_label.text = ("⚠  %s" % text) if is_error else text
 	_status_label.tooltip_text = text
-	_status_label.modulate = EventSheetActiveTheme.chrome().status_error_color if is_error else EventSheetActiveTheme.chrome().status_text_color
+	_status_label.modulate = EventSheetActiveTheme.chrome().status_text_color
+	if is_error:
+		load(READABLE_INK_PATH).paint_label(_status_label, EventSheetActiveTheme.chrome().status_error_color)
 	# Tiered presence: an error keeps its full-strength red until something replaces it, while an
 	# informational message fades to muted after a few seconds - a stale tip should never carry
 	# the same visual weight as fresh feedback (236 call sites share this one label).

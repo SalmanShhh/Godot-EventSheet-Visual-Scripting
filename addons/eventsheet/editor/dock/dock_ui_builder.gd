@@ -343,12 +343,10 @@ func build_ui() -> void:
 	var error_dot: Label = Label.new()
 	error_dot.name = "EventSheetRuntimeErrorDot"
 	error_dot.text = "●"
-	error_dot.modulate = EventSheetActiveTheme.reading().runtime_error_color
 	error_strip.add_child(error_dot)
 	_dock._runtime_error_label = Label.new()
 	_dock._runtime_error_label.name = "EventSheetRuntimeError"
 	_dock._runtime_error_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_dock._runtime_error_label.modulate = EventSheetActiveTheme.reading().runtime_error_color
 	error_strip.add_child(_dock._runtime_error_label)
 	_dock._runtime_error_jump_button = Button.new()
 	_dock._runtime_error_jump_button.name = "EventSheetRuntimeErrorJump"

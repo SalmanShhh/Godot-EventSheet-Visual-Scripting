@@ -296,3 +296,17 @@ func _input(event: InputEvent) -> void:
 			and key.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
 		return
 	close()
+
+
+## Paints the words `dock` shows after something went wrong: the bar after a game error with its dot, and
+## the status line while it holds an error. Called when they are said and after a switch of the editor theme.
+static func paint_error_words(dock: Control) -> void:
+	var ink: Script = load(READABLE_INK_PATH)
+	var sentence: Label = dock.get("_runtime_error_label")
+	if sentence != null:
+		for part: Node in sentence.get_parent().get_children():
+			if part is Label:
+				ink.paint_label(part, EventSheetActiveTheme.reading().runtime_error_color)
+	var status: Label = dock.get("_status_label")
+	if status != null and status.text.begins_with("\u26a0"):
+		ink.paint_label(status, EventSheetActiveTheme.chrome().status_error_color)
