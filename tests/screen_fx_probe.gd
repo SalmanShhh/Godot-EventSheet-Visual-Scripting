@@ -41,7 +41,7 @@ func _run() -> void:
 	await _look_saved_on_the_way()
 	await _camera_pulses()
 	await _preview_ended()
-	await _quality_follows()
+	await _softer_copies_only_for_a_blur()
 	await _which_screen_fx()
 	await _held_on_its_own_layer()
 	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
@@ -817,71 +817,112 @@ func _preview_ended() -> void:
 	strip.free()
 
 
-## LIGHTER EFFECTS, chosen while effects are playing: every layer and Juice's own overlay change over at once, the effects go on
-## from where they were and end when they would have, and a layer that comes later has it too.
-func _quality_follows() -> void:
+## THE SOFTER COPIES of the screen, which cost more than any effect, are asked for in the frames that blur and in no other,
+## whoever turned the dial: a row, a script, an animation, or the scene the layer was saved in.
+func _softer_copies_only_for_a_blur() -> void:
 	var scene: Node = await _open_scene()
 	var layer: Node = scene.get_node("Fx")
-	var away: Node = (load(LAYER) as PackedScene).instantiate()
-	scene.add_child(away)
-	away.add_post_effect("bloom", "", 0.5)
-	scene.remove_child(away)
-	var juice: Node = (load("res://eventsheet_addons/juice/juice_behavior.gd") as GDScript).new()
-	scene.get_node("Target").add_child(juice)
-	juice.set_speed_lines(0.5)
-	# A pickup that is out of the scene for now, with a Juice node of each kind under it that has drawn before.
-	var pickup: Node = Node.new()
-	var held: Array[Node] = []
-	for path: String in ["res://eventsheet_addons/juice/juice_behavior.gd", "res://eventsheet_addons/juice_3d/juice_3d_behavior.gd"]:
-		var host: Node = Node2D.new() if held.is_empty() else Node3D.new()
-		held.append((load(path) as GDScript).new())
-		host.add_child(held[-1])
-		pickup.add_child(host)
-	scene.add_child(pickup)
-	for one: Node in held:
-		one.set_speed_lines(0.5)
-	scene.remove_child(pickup)
-	layer.add_post_effect("bloom", "", 0.5)
-	layer.fade_post_strength("bloom", 1.0, 0.5)
+	var soft: Shader = load("res://eventsheet_addons/screen_fx/screen_fx.gdshader")
+	var watched: Array[Node] = [layer]
+	var wrong: Array[String] = []
+	var seen: Dictionary = {}
+	# Every frame of everything below: soft exactly when the dials it is drawn with say so. Without a window Godot draws
+	# nothing, so what it says just before a frame is said here, when everything of the frame has moved.
+	var watch: Callable = func() -> void:
+		RenderingServer.frame_pre_draw.emit()
+		for one: Node in watched:
+			if is_instance_valid(one) and one._rect.is_visible_in_tree():
+				var blurs: bool = maxf(one._dial_now("blur"), one._dial_now("blur_pulse")) > 0.0
+				seen[blurs] = true
+				if blurs != (one._screen.shader == soft):
+					wrong.append("%s at %s" % ["sharp" if blurs else "soft", _turned(one)])
+	process_frame.connect(watch)
+	_check("a layer starts without them", layer._screen.shader.code, soft.code.replace("filter_linear_mipmap", "filter_linear"))
+	layer.fade_to(Color.RED, 0.3)
+	layer.pulse_blur(3.0, 0.1)
+	await _frames(20)
+	layer.blur(2.0, 0.1)
+	await _frames(10)
+	layer.fade_back(Color.RED, 0.2)
+	await _frames(5)
+	layer.pulse_blur(3.0, 0.2)
+	await _frames(4)
+	layer.pulse_blur(1.0, 0.1)
+	layer.blur(0.0, 0.0)
+	await _frames(20)
 	layer.shockwave(Vector2.ZERO, 1.0)
-	await _frames(20)
-	_check("full is what a game starts with", [_quality_of(layer), _quality_of(away), _overlay_is_lighter(juice)], ["full full", "full full", false])
-	var radius: float = layer._dial_now("shock_radius")
-	var strength: float = layer.post_strength("bloom")
-	_fx_script(layer).set_effect_quality(1)
-	_check("lighter reaches what is playing at once", [_quality_of(layer), _overlay_is_lighter(juice)], ["lighter lighter", true])
-	_check("and moves nothing", [layer._dial_now("shock_radius"), layer.post_strength("bloom")], [radius, strength])
-	_check("a layer that was out of the tree has it when it is back", [_quality_of(away), _back_in(scene, away)], ["full full", "lighter lighter"])
-	_check("a Juice node out of the tree is still as it was", held.map(_overlay_is_lighter), [false, false])
-	scene.add_child(pickup)
-	_check("and has it when it is back", held.map(_overlay_is_lighter), [true, true])
-	scene.remove_child(pickup)
-	_fx_script(layer).set_effect_quality(0)
-	scene.add_child(pickup)
-	_check("the way back to full too", held.map(_overlay_is_lighter), [false, false])
-	_fx_script(layer).set_effect_quality(1)
-	pickup.free()
-	await _frames(20)
-	_check("the ring goes on growing", layer._dial_now("shock_radius") > radius, true)
-	layer.pulse_blur(3.0, 0.1)
-	_check("blur gets its own shader back", _quality_of(layer), "full lighter")
-	await _frames(20)
-	layer.chromatic_pulse(0.5, 0.1)
-	_check("and gives it up when it is over", _quality_of(layer), "lighter lighter")
-	var lighter: Shader = layer._screen.shader
-	layer.pulse_blur(3.0, 0.1)
-	await _frames(20)
-	layer.chromatic_pulse(0.5, 0.1)
-	_check("the lighter shader is made once", layer._screen.shader == lighter, true)
-	await _frames(60)
-	_check("everything ends as it would have", [_turned(layer), layer._rect.visible, layer.post_strength("bloom")], ["", false, 1.0])
-	var next: Node = (await _open_scene()).get_node("Fx")
-	next.add_post_effect("bloom", "", 0.5)
-	next.chromatic_pulse(0.5, 0.2)
-	_check("the next scene has it too", _quality_of(next), "lighter lighter")
-	_fx_script(next).set_effect_quality(0)
-	_check("and full puts it all back", _quality_of(next), "full full")
-	Engine.remove_meta(&"effect_quality")
+	layer.blur(3.0, 0.2)
+	await _frames(4)
+	layer.clear_screen_effects()
+	_check("a row that blurs, starts again, stops or is cleared", [wrong, seen.size()], [[], 2])
+	# The dial turned with no row, the ways a script of a released project may.
+	seen.clear()
+	wrong.clear()
+	var worn: ShaderMaterial = layer.get_node("Screen").material
+	layer.shockwave(Vector2.ZERO, 1.0)
+	await _frames(3)
+	worn.set_shader_parameter("blur", 2.0)
+	await _frames(3)
+	worn.set_shader_parameter("blur", 0.0)
+	await _frames(3)
+	scene.create_tween().tween_property(worn, "shader_parameter/blur", 2.0, 0.05)
+	await _frames(10)
+	worn.set_shader_parameter("blur", 0.0)
+	var player: AnimationPlayer = AnimationPlayer.new()
+	var animation: Animation = Animation.new()
+	animation.length = 0.1
+	var track: int = animation.add_track(Animation.TYPE_VALUE)
+	animation.track_set_path(track, "Fx/Screen:material:shader_parameter/blur")
+	animation.track_insert_key(track, 0.0, 0.0)
+	animation.track_insert_key(track, 0.05, 2.0)
+	animation.track_insert_key(track, 0.1, 0.0)
+	player.add_animation_library("", AnimationLibrary.new())
+	player.get_animation_library("").add_animation("soften", animation)
+	scene.add_child(player)
+	player.play("soften")
+	await _frames(12)
+	_check("the dial turned by a script, a tween and an animation", [wrong, seen.size()], [[], 2])
+	# Out of the tree and back, a second layer beside it, and one that blurs from the scene it was saved in.
+	seen.clear()
+	wrong.clear()
+	layer.blur(2.0, 0.0)
+	await _frames(2)
+	scene.remove_child(layer)
+	layer.blur(0.0, 0.0)
+	layer.fade_back(Color.RED, 0.0)
+	layer._set_dial("fade_amount", 0.5)
+	scene.add_child(layer)
+	await _frames(2)
+	watched.append(_another_layer(scene))
+	watched[1].pulse_blur(2.0, 0.1)
+	await _frames(10)
+	var saved: Node = (load(LAYER) as PackedScene).instantiate()
+	saved.get_node("Screen").material = saved.get_node("Screen").material.duplicate()
+	saved.get_node("Screen").material.set_shader_parameter("blur", 2.0)
+	var packed: PackedScene = PackedScene.new()
+	packed.pack(saved)
+	saved.free()
+	watched.append(packed.instantiate())
+	scene.add_child(watched[2])
+	watched[2].chromatic_pulse(1.0, 0.05)
+	await _frames(10)
+	_check("a layer that was away, two of them, and a blur saved with the scene", [wrong, seen.size()], [[], 2])
+	_check("which shows with the first effect and stays, as it always has", [watched[2]._dial_now("blur"), watched[2]._rect.visible], [2.0, true])
+	_check("the shader without them is made once", watched.map(func(one: Node) -> bool: return one._sharp_shader == layer._sharp_shader), [true, true, true])
+	for one: Node in watched:
+		one.clear_screen_effects()
+	_check("nothing is asked in a frame without an effect", watched.map(func(one: Node) -> bool: return RenderingServer.frame_pre_draw.is_connected(one._fit_shader)), [false, false, false])
+	# A shader of the project's own keeps its place, also one that reads the softer copies all the time.
+	var theirs: Shader = Shader.new()
+	theirs.code = soft.code.replace("soft = max(blur, blur_pulse)", "soft = 3.0")
+	layer._screen.shader = theirs
+	watched.clear()
+	layer.fade_to(Color.RED, 0.0)
+	await _frames(2)
+	layer.blur(1.0, 0.0)
+	await _frames(2)
+	_check("a shader of the project's own is left alone", layer._screen.shader == theirs, true)
+	process_frame.disconnect(watch)
 
 
 ## WHICH SCREEN FX: a scene with two of them, and a player that has one chosen or none. Every kind of card goes to the same
@@ -1109,27 +1150,6 @@ func _at_rest(layers: Array) -> void:
 ## Whether anything shows on a layer now.
 func _is_on(layer: Node) -> bool:
 	return is_instance_valid(layer) and (not _turned(layer).is_empty() or layer._stack.any(func(entry: Object) -> bool: return entry.drawn))
-
-
-func _fx_script(layer: Node) -> GDScript:
-	return layer.get_script()
-
-
-## Puts a layer back in its scene and answers what it wears then.
-func _back_in(scene: Node, layer: Node) -> String:
-	scene.add_child(layer)
-	return _quality_of(layer)
-
-
-## What the layer's own rectangle and its bloom wear now.
-func _quality_of(layer: Node) -> String:
-	var soft: bool = layer._screen.shader.code.contains("filter_linear_mipmap")
-	var bloom: ShaderMaterial = layer._stack[layer._find("bloom")].rect.material
-	return "%s %s" % ["full" if soft else "lighter", "lighter" if bloom.get_shader_parameter("lighter") else "full"]
-
-
-func _overlay_is_lighter(juice: Node) -> bool:
-	return not juice._fx_material.shader.code.contains("filter_linear_mipmap")
 
 
 func _check(label: String, actual: Variant, expected: Variant) -> void:

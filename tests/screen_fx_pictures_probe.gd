@@ -33,7 +33,7 @@ func _run() -> void:
 	await process_frame
 	root.size = SIZE
 	print("%s renderer %s" % [RESULT_PREFIX, RenderingServer.get_current_rendering_method()])
-	await _first_blur_in_lighter()
+	await _first_effects()
 	await _two_effects()
 	await _shared_pass()
 	await _shared_pass_in_a_changing_window()
@@ -47,7 +47,7 @@ func _run() -> void:
 	await _ghost_settings()
 	await _kept_sharp()
 	await _ghost_in_3d_and_inside_a_viewport()
-	await _lighter_effects()
+	await _without_softer_copies()
 	await _made_ready_unseen()
 	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
 	quit(0)
@@ -696,99 +696,72 @@ func _ghost_in_3d_and_inside_a_viewport() -> void:
 		_check("and nothing left", view.get_texture().get_image().get_data() == none.get_data(), true)
 
 
-## LIGHTER EFFECTS: only bloom looks different, and what plays while the quality changes looks as if it had always been so.
-func _lighter_effects() -> void:
+## WITHOUT THE SOFTER COPIES of the screen every effect is the picture it is with them. A layer whose shader the project has
+## put there itself keeps them all the time, so it is the one to compare with.
+func _without_softer_copies() -> void:
 	await _open_scene()
-	var fx: GDScript = _fx.get_script()
 	var plain: Image = _picture()
-	var juice: Node = (load("res://eventsheet_addons/juice/juice_behavior.gd") as GDScript).new()
-	_mover.add_child(juice)
-	juice.set_speed_lines(0.0)
-	# What is held, and how far apart Full and Lighter may be, in steps of 255.
-	var held: Array = [
-		["fade", _fx, "_set_dial", ["fade_amount", 0.5], 0], ["ring", _fx, "_set_dial", ["shock_strength", 1.0], 0],
-		["chromatic", _fx, "_set_dial", ["chromatic", 1.0], 0], ["directional_blur", _fx, "_set_dial", ["streak", 24.0], 0],
-		["radial_blur", _fx, "_set_dial", ["zoom_streak", 0.1], 0], ["invert", _fx, "_set_dial", ["invert", 1.0], 0],
-		["blur", _fx, "_set_dial", ["blur", 3.0], 0], ["pulsed_blur", _fx, "_set_dial", ["blur_pulse", 2.0], 0],
-		["correct_colours", _fx, "correct_colours_for", ["deuteranopia"], 0], ["see_as", _fx, "see_as", ["protanopia"], 0],
-		["ghosting", _fx, "add_post_effect", ["ghosting", "", 0.8], 0], ["desaturate", _fx, "add_post_effect", ["desaturate", "", 0.8], 0],
-		["juice_vignette", juice._fx_material, "set_shader_parameter", ["vignette_strength", 0.8], 0],
-		["juice_channel_shake", juice._fx_material, "set_shader_parameter", ["chroma_intensity", 1.0], 0],
-		["juice_kick", juice._fx_material, "set_shader_parameter", ["chroma_strength", 1.0], 8],
-	]
+	var ours: Shader = _fx._screen.shader
+	var always_soft: Shader = Shader.new()
+	always_soft.code = (load("res://eventsheet_addons/screen_fx/screen_fx.gdshader") as Shader).code
 	_fx._screen.set_shader_parameter("shock_radius", 0.3)
-	juice._fx_material.set_shader_parameter("chroma_shift", Vector2(0.01, 0.005))
-	for one: Array in held:
-		(one[1] as Object).callv(one[2], one[3])
-		juice._fx_update_visibility()
+	for held: Array in [["fade_amount", 0.5], ["shock_strength", 1.0], ["chromatic", 1.0], ["streak", 24.0], ["zoom_streak", 0.1],
+			["invert", 1.0], ["dim", 0.5], ["blur", 3.0], ["blur", 0.2], ["blur_pulse", 2.0]]:
+		_fx._set_dial(held[0], held[1])
 		await _frames(3)
-		var full: Image = _picture("quality_%s_full" % one[0])
-		fx.set_effect_quality(1)
+		var seen: Image = _picture("held_%s_%s" % held)
+		_fx._screen.shader = always_soft
 		await _frames(3)
-		var lighter: Image = _picture("quality_%s_lighter" % one[0])
-		fx.set_effect_quality(0)
-		await _frames(3)
-		_check("%s shows" % one[0], one[0] in ["ghosting"] or _apart(plain, full).x > 8, true)
-		_check("%s looks the same lighter" % one[0], _apart(full, lighter).x <= one[4], true)
-		_check("%s is back as it was" % one[0], _apart(full, _picture()), Vector2i.ZERO)
-		_fx.clear_look()
+		_check("%s %s shows" % held, _apart(plain, seen).x > 8, true)
+		_check("%s %s is the picture it always was" % held, _apart(seen, _picture()), Vector2i.ZERO)
+		_fx._screen.shader = ours
 		_fx.clear_screen_effects()
-		for dial: String in ["vignette_strength", "chroma_strength", "chroma_intensity"]:
-			juice._fx_material.set_shader_parameter(dial, 0.0)
-		juice._fx_update_visibility()
-	_fx.add_post_effect("bloom", "", 1.0)
-	_fx.set_post_dial("bloom", "spread", 0.02)
-	await _frames(3)
-	var bloom: Image = _picture("quality_bloom_full")
-	fx.set_effect_quality(1)
-	await _frames(3)
-	var changed: Image = _picture("quality_bloom_lighter")
-	_check("lighter bloom is another picture", _apart(bloom, changed).x > 0, true)
-	_check("and still a bloom", _apart(plain, changed).x > 40, true)
-	_fx.clear_look()
-	_fx.add_post_effect("bloom", "", 1.0)
-	_fx.set_post_dial("bloom", "spread", 0.02)
-	await _frames(3)
-	_check("changed on the way is the same as started so", _apart(changed, _picture()), Vector2i.ZERO)
-	Engine.remove_meta(&"effect_quality")
-	_fx.clear_look()
+	# The dial turned with no row, while another effect shows the rectangle.
+	_fx._set_dial("fade_amount", 0.3)
+	await _frames(2)
+	var sharp: Image = _picture()
+	_fx.get_node("Screen").material.set_shader_parameter("blur", 3.0)
+	await _frames(1)
+	var blurred: Image = _picture("blur_set_by_a_script")
+	_check("a blur set by a script shows in the same frame", _apart(sharp, blurred).x > 8, true)
+	_fx._screen.shader = always_soft
+	await _frames(2)
+	_check("as soft as it always was", _apart(blurred, _picture()), Vector2i.ZERO)
 
 
 ## MADE READY UNSEEN: a see-through viewport drawn in the frame the layer loads in shows nothing of it.
 func _made_ready_unseen() -> void:
-	for quality: int in [0, 1]:
-		Engine.set_meta(&"effect_quality", quality)
-		for once: bool in [true, false]:
-			var view: SubViewport = SubViewport.new()
-			view.size = Vector2i(64, 64)
-			view.transparent_bg = true
-			view.render_target_update_mode = SubViewport.UPDATE_ONCE if once else SubViewport.UPDATE_ALWAYS
-			var layer: Node = (load(LAYER) as PackedScene).instantiate()
-			view.add_child(layer)
-			root.add_child(view)
-			layer.add_post_effect("bloom", "", 0.0)
-			await _frames(1)
-			var seen: Image = view.get_texture().get_image()
-			var marked: int = 0
-			for x: int in 64:
-				for y: int in 64:
-					marked += int(seen.get_pixel(x, y) != Color(0, 0, 0, 0))
-			_check("quality %d leaves a see-through viewport empty (once %s)" % [quality, once], marked, 0)
-			view.free()
-	Engine.remove_meta(&"effect_quality")
+	for once: bool in [true, false]:
+		var view: SubViewport = SubViewport.new()
+		view.size = Vector2i(64, 64)
+		view.transparent_bg = true
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE if once else SubViewport.UPDATE_ALWAYS
+		var layer: Node = (load(LAYER) as PackedScene).instantiate()
+		view.add_child(layer)
+		root.add_child(view)
+		layer.add_post_effect("bloom", "", 0.0)
+		await _frames(1)
+		var seen: Image = view.get_texture().get_image()
+		var marked: int = 0
+		for x: int in 64:
+			for y: int in 64:
+				marked += int(seen.get_pixel(x, y) != Color(0, 0, 0, 0))
+		_check("a layer leaves a see-through viewport empty (once %s)" % once, marked, 0)
+		view.free()
 
 
-## THE FIRST BLUR IN LIGHTER, which needs the full shader back. Asked before anything else has drawn with it: Godot counts
-## what it builds for the graphics card, in every renderer but Compatibility.
-func _first_blur_in_lighter() -> void:
-	Engine.set_meta(&"effect_quality", 1)
+## THE FIRST BLUR and the first of every other effect of the layer. Asked before anything else has drawn with them: Godot
+## counts what it builds for the graphics card, in every renderer but Compatibility.
+func _first_effects() -> void:
 	await _open_scene()
 	await _frames(30)
 	var before: int = _built()
+	_fx.chromatic_pulse(1.0, 0.1)
+	await _frames(3)
+	_check("the first effect builds nothing", _built() - before, 0)
 	_fx.pulse_blur(2.0, 0.1)
 	await _frames(3)
-	_check("the first blur in Lighter builds nothing", _built() - before, 0)
-	Engine.remove_meta(&"effect_quality")
+	_check("and the first blur neither", _built() - before, 0)
 
 
 func _built() -> int:

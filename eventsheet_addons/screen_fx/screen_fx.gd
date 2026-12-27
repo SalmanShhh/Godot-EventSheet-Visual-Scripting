@@ -25,11 +25,11 @@ var _rect: ColorRect = null
 ## Shader material that draws the effect.
 var _screen: ShaderMaterial = null
 
-## The shader the rectangle came with.
-var _full_shader: Shader = null
+## The pack's own shader, or null when the project has put another one on the rectangle.
+var _soft_shader: Shader = null
 
-## The same shader without the softer copies of the screen, or null until lighter effects are first asked for.
-var _lighter_shader: Shader = null
+## The same shader without the softer copies of the screen, made once for every layer.
+static var _sharp_shader: Shader = null
 
 ## Dial changes running now, by dial name; a new call replaces the old.
 var _walks: Dictionary = {}
@@ -76,23 +76,7 @@ func _walk_dial(dial: String, to_value: float, seconds: float) -> Tween:
 	walk.tween_property(_screen, "shader_parameter/" + dial, to_value, seconds)
 	walk.finished.connect(_settle)
 	_walks[dial] = walk
-	_fit_shader()
 	return walk
-
-## How much work the screen effects do. Every Screen FX layer follows it, and so does what Juice draws over the screen.
-enum EffectQuality {
-	## The effects as they were made.
-	FULL,
-	## Less work for the graphics card. How long an effect lasts and how strong it is stay the same.
-	LIGHTER,
-}
-
-# Kept on Engine beside effect_strength and no_flashing, so a layer that comes with the next scene has it too.
-## Engine meta key holding the EffectQuality of the game. Nothing there means FULL.
-const EFFECT_QUALITY_META: StringName = &"effect_quality"
-
-## Group of the nodes that change over at once when the quality is set. Each has a follow_effect_quality method.
-const EFFECT_QUALITY_GROUP: StringName = &"effect_quality"
 
 ## Folder holding the pack's shaders once installed.
 const POST_DIRECTORY: String = "res://eventsheet_addons/screen_fx/"
@@ -173,9 +157,6 @@ const DIZZY_EFFECTS: PackedStringArray = [GHOSTING, "double vision"]
 const ECHO_GAP: float = 0.1
 ## The most boxes ghosting can leave alone at once.
 const SHARP_MOST: int = 8
-
-## The effect that has a lighter form of its own: the `lighter` switch of its shader.
-const BLOOM: String = "bloom"
 
 ## The effects that only cover the picture: their shaders blend over it, so they need no copy of the screen.
 const COVERING_EFFECTS: PackedStringArray = ["vignette", "letterbox", "scanlines"]
@@ -503,9 +484,6 @@ func _ready() -> void:
 	# is in the group the moment it is in the tree, which is what lets another pack ask again
 	# cheaply instead of remembering that it once looked and found nothing.
 	add_to_group(POST_STACK_GROUP)
-	add_to_group(EFFECT_QUALITY_GROUP)
-	# The quality can change while the layer is out of the tree.
-	tree_entered.connect(follow_effect_quality)
 	_rect = get_node_or_null(RECT_NAME) as ColorRect
 	if _rect == null:
 		push_warning("Screen FX expects a ColorRect named %s under it - add the pack's own screen_fx.tscn rather than a bare CanvasLayer." % RECT_NAME)
@@ -516,16 +494,10 @@ func _ready() -> void:
 		_rect.material = _rect.material.duplicate()
 	_screen = _rect.material as ShaderMaterial
 	_seed_dials()
-	_rest_dials()
-	var shared: ShaderMaterial = ShaderMaterial.new()
-	shared.shader = _shader_for("shared")
-	_draw_once(shared)
+	_draw_once(_shader_for("shared"))
 	if _screen != null:
-		# In Lighter too: Blur gets this shader back for as long as it plays.
-		_draw_once(_screen.duplicate())
-		_fit_shader()
-		if _is_lighter():
-			_draw_once(_screen)
+		_draw_once(_screen.shader)
+		_wear_sharp_shader()
 	# The camera and a followed node are read after they have moved, and only while something needs them.
 	process_priority = 1000
 	set_process(false)
@@ -738,12 +710,6 @@ func _exit_tree() -> void:
 			if _walk_runs(dial):
 				_set_dial(dial, 0.0)
 
-## Puts every dial to rest when the layer starts, whatever the scene was saved with.
-func _rest_dials() -> void:
-	for dial: String in AT_REST:
-		_screen.set_shader_parameter(dial, AT_REST[dial])
-	_screen.set_shader_parameter("motion_move", Vector2.ZERO)
-
 ## The player's effect-strength dial, 0 to 1 (the Engine meta effect_strength), which scales the pulsed effects.
 func _strength() -> float:
 	return clampf(float(Engine.get_meta(&"effect_strength", 1.0)), 0.0, 1.0)
@@ -791,7 +757,6 @@ func _pulse_dial(dial: String, peak: float, seconds: float, real_time: bool, way
 		walk.tween_callback(_screen.set_shader_parameter.bind(dial, 0.0))
 	walk.finished.connect(_settle)
 	_walks[dial] = walk
-	_fit_shader()
 	if _rect != null:
 		_rect.visible = true
 
@@ -892,23 +857,32 @@ func _stop_walk(dial: String) -> void:
 func _settle() -> void:
 	if _rect != null:
 		_rect.visible = screen_effect_is_running()
-	_fit_shader()
 
-## Puts the lighter shader on the rectangle while the game asks for lighter effects, and its own back afterwards.
-func _fit_shader() -> void:
-	# A shader that may blur makes Godot work out a row of softer copies of the screen in every frame it is drawn. That
-	# is most of what these effects cost, and only Blur reads them. So the lighter shader is the same one without them,
-	# and Blur gets the full one back for as long as it plays.
-	if _screen == null or _screen.shader == null or (_lighter_shader == null and not _is_lighter()):
+## Puts the shader without the softer copies on the rectangle. A shader of the project's own is left alone.
+func _wear_sharp_shader() -> void:
+	# A shader that asks for a mipmap filter makes Godot work out a row of softer copies of the screen in every frame it is
+	# drawn. That is most of what these effects cost, and only a blur reads them.
+	if _screen.shader == null or _screen.shader.resource_path != POST_DIRECTORY + "screen_fx.gdshader":
 		return
-	if _screen.shader != _lighter_shader and _screen.shader != _full_shader:
-		_full_shader = _screen.shader
-		_lighter_shader = Shader.new()
-		_lighter_shader.code = _full_shader.code.replace("filter_linear_mipmap", "filter_linear")
-	var wanted: Shader = _full_shader
-	if _is_lighter() and not _is_playing("blur") and not _is_playing("blur_pulse"):
-		wanted = _lighter_shader
-	if _screen.shader != wanted:
+	_soft_shader = _screen.shader
+	if _sharp_shader == null:
+		_sharp_shader = Shader.new()
+		_sharp_shader.code = _soft_shader.code.replace("filter_linear_mipmap", "filter_linear")
+	_draw_once(_sharp_shader)
+	_screen.shader = _sharp_shader
+	_rect.visibility_changed.connect(_watch_blur)
+
+## Looks at the blur in every frame the rectangle is drawn in, and in no other.
+func _watch_blur() -> void:
+	if _rect.visible and not RenderingServer.frame_pre_draw.is_connected(_fit_shader):
+		RenderingServer.frame_pre_draw.connect(_fit_shader)
+	elif not _rect.visible and RenderingServer.frame_pre_draw.is_connected(_fit_shader):
+		RenderingServer.frame_pre_draw.disconnect(_fit_shader)
+
+## Runs just before a frame is drawn: the softer copies while something blurs, whoever turned the dial.
+func _fit_shader() -> void:
+	var wanted: Shader = _soft_shader if maxf(_dial_now("blur"), _dial_now("blur_pulse")) > 0.0 else _sharp_shader
+	if _screen.shader != wanted and (_screen.shader == _soft_shader or _screen.shader == _sharp_shader):
 		_screen.shader = wanted
 
 ## Writes every dial the shader declares, once, before anything reads or walks one. An un-set
@@ -930,35 +904,6 @@ func _seed_dials() -> void:
 		if starts_at == null:
 			starts_at = type_convert(starts_at, int(declared.get("type", TYPE_NIL)))
 		_screen.set_shader_parameter(dial, starts_at)
-
-# @ace_action
-# @ace_name("Set Effect Quality")
-# @ace_display_template("Set effect quality to [b]{quality}[/b]")
-# @ace_lift_example("ScreenFx.set_effect_quality([[quality|argument: ScreenFx.EffectQuality.LIGHTER]])")
-# @ace_param(quality, options: ScreenFx.EffectQuality.FULL=Full|ScreenFx.EffectQuality.LIGHTER=Lighter, default: ScreenFx.EffectQuality.LIGHTER, desc: "Full draws the effects as they were made. Lighter is for slow phones and browsers: a coarser bloom, and less work for the graphics card.")
-# @ace_codegen_template("ScreenFx.set_effect_quality({quality})")
-## Chooses how much work the screen effects do, for every Screen FX layer and for Juice, also while one is playing.
-## Lighter is for slow phones and browsers: bloom is a little coarser, and Shockwave, the fades, the smears and the colour
-## splits look the same for less work. Full is what every game starts with.
-##
-## This is a graphics setting. How strongly a player wants effects is Set Effect Strength, and neither changes the other.
-static func set_effect_quality(quality: EffectQuality) -> void:
-	Engine.set_meta(EFFECT_QUALITY_META, quality)
-	var tree: SceneTree = Engine.get_main_loop() as SceneTree
-	if tree != null:
-		tree.call_group(EFFECT_QUALITY_GROUP, &"follow_effect_quality")
-
-# @ace_hidden
-## Puts the effects that are on now at the quality the game has chosen.
-func follow_effect_quality() -> void:
-	_fit_shader()
-	for at: int in _stack.size():
-		if _stack[at].effect == BLOOM:
-			_apply(at)
-
-## Whether the game has chosen lighter effects.
-func _is_lighter() -> bool:
-	return int(Engine.get_meta(EFFECT_QUALITY_META, EffectQuality.FULL)) == EffectQuality.LIGHTER
 
 # @ace_action
 # @ace_featured
@@ -1568,10 +1513,12 @@ func _rows_of(look: Resource) -> Array:
 		return rows as Array
 	return []
 
-## Draws with a material for one frame. The first frame with a new shader is a long one: a tenth of a second in a
+## Draws with a shader for one frame. The first frame with a new shader is a long one: a tenth of a second in a
 ## browser, or the first time a game runs on a PC. This way it is a frame of the loading scene, and not the one in which
 ## the effect starts. The rectangle is far smaller than a pixel and covers the middle of none, so nothing of it is seen.
-func _draw_once(worn: ShaderMaterial) -> void:
+func _draw_once(shader: Shader) -> void:
+	var worn: ShaderMaterial = ShaderMaterial.new()
+	worn.shader = shader
 	var dot: ColorRect = ColorRect.new()
 	dot.size = Vector2(0.001, 0.001)
 	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1614,14 +1561,12 @@ func _apply(at: int) -> void:
 	if not entry.enabled:
 		showing = 0.0
 	worn.set_shader_parameter(STRENGTH_DIAL, showing)
-	if entry.effect == BLOOM:
-		worn.set_shader_parameter("lighter", _is_lighter())
 	var dials: Dictionary = entry.params
 	for dial: Variant in dials:
 		worn.set_shader_parameter(str(dial), dials[dial])
 	_show_entry(entry, shader != null and showing > 0.001)
 	if is_new and showing <= 0.001:
-		_draw_once(worn)
+		_draw_once(shader)
 	if DIZZY_EFFECTS.has(entry.effect):
 		_wake_ghost()
 

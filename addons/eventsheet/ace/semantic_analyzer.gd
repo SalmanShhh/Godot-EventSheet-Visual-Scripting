@@ -66,8 +66,8 @@ func parse_source_metadata(script: Script) -> Dictionary:
 	if script == null or script.resource_path.is_empty() or not FileAccess.file_exists(script.resource_path):
 		return metadata
 	var source: String = EventSheetAnnotationLine.canonical_text(FileAccess.get_file_as_string(script.resource_path))
-	# A `static func` is a row in a script the reader wrote. The plugin's own packs carry statics that were
-	# never published, so there it is a row only when it writes its own @ace_codegen_template.
+	# A `static func` is a row only in a script the reader wrote: the plugin's own packs carry statics
+	# that were never published, and reading them now would move every pack's vocabulary.
 	var reads_statics: bool = not ShippedScripts.is_shipped(script.resource_path)
 	var pending_directives: Array[String] = []
 	var pending_export: bool = false
@@ -160,7 +160,7 @@ func parse_source_metadata(script: Script) -> Dictionary:
 			pending_directives.clear()
 			pending_export = false
 			continue
-		if stripped.begins_with("func ") or (stripped.begins_with("static func ") and (reads_statics or "\n".join(pending_directives).contains("@ace_codegen_template("))):
+		if stripped.begins_with("func ") or (reads_statics and stripped.begins_with("static func ")):
 			var method_name: String = _parse_func_name(stripped.trim_prefix("static "))
 			metadata["methods"][method_name] = _build_overrides(pending_directives, false, metadata)
 			pending_directives.clear()

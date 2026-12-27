@@ -268,7 +268,7 @@ static func script_pack_surface(written: String) -> Dictionary:
 	# The close is anchored to the end of its line so a description containing its own quoted example -
 	# ... (for example "down,forward,punch") - is not cut short at that inner quote.
 	var description_regex: RegEx = RegEx.create_from_string("(?sm)## @ace_description\\(\"(.*?)\"\\)\\s*$")
-	var symbol_regex: RegEx = RegEx.create_from_string("^(?:signal|(?:static\\s+)?func)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?:\\(([^)]*)\\))?")
+	var symbol_regex: RegEx = RegEx.create_from_string("^(?:signal|func)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(?:\\(([^)]*)\\))?")
 	# A member is a run of `##` annotation lines closed by its signal/func declaration. Walking LINE BY
 	# LINE (rather than splitting the file on blank lines) is what keeps CONSECUTIVE members apart:
 	# compiler output separates them with a single newline, so a blank-line split swept a whole run of

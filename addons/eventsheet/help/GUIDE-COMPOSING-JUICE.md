@@ -837,12 +837,6 @@ screen at a time, and watch the frame rate on the weakest device you mean to run
 sweeps, being a real effect on a bus. And a screen reader is a cost, counted once for the project
 rather than once per beat.
 
-**Lighter effects** are one row of the Screen FX pack: **Set Effect Quality**, Lighter. Bloom takes fewer reads
-of the screen and glows a little coarser. Shockwaves, fades, smears, inverts and colour splits look the same for
-less work, and so does what the Juice behaviours draw over the screen. The beat stays the same: its timing, its
-strength, its sounds and its signals. It is a graphics setting for slow devices, and the Screen FX guide shows it in
-an options menu. The player's own comfort setting is Scale Juice Amounts, and neither changes the other.
-
 **On the web specifically:** there is no rumble, so the haptics rows are silent and say so once in
 the Doctor rather than warning per hit; no threads are assumed anywhere, so nothing in a beat waits
 on one; and a tab that throttles frames is exactly why the sequencer reads the song's own playback

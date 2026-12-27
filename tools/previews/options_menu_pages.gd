@@ -4,7 +4,7 @@
 # by the SHIPPED pack from declarations and from the Input Map, exactly as a game builds them, so the
 # picture cannot drift from the behaviour.
 #
-#   THE DECLARED PAGE   five Declare Setting rows tagged with a page, and the rows that follow from
+#   THE DECLARED PAGE   four Declare Setting rows tagged with a page, and the rows that follow from
 #                       them: the label each declaration gave, the control its kind asks for, every
 #                       one bound both ways and showing the value in force.
 #   THE CONTROLS PAGE   one row per action the Input Map declares, keyboard and pad in their own
@@ -13,7 +13,7 @@
 extends RefCounted
 
 const PREVIEW_NAME: String = "options-menu-pages"
-const PREVIEW_SIZE: Vector2i = Vector2i(980, 256)
+const PREVIEW_SIZE: Vector2i = Vector2i(980, 220)
 
 ## The shipped pack, reached by path: this runs before any class cache is a given, and the pack's own
 ## class name is not what the picture is about.
@@ -35,7 +35,6 @@ static func build(host: Window) -> Control:
 	stage.add_child(settings)
 	settings.call("declare_setting", "fullscreen", false, "toggle", "", "Video", "")
 	settings.call("declare_setting", "quality", "Medium", "choice", "Low|Medium|High", "Video", "Graphics quality")
-	settings.call("declare_setting", "effect_quality", "Full", "choice", "Full|Lighter", "Video", "Screen effects")
 	settings.call("declare_setting", "resolution_scale", 100, "percent", "", "Video", "Resolution scale")
 	settings.call("declare_setting", "screen_shake", true, "toggle", "", "Video", "Screen shake")
 	stage.add_child(_titled("Video, from the declarations", settings, "page"))

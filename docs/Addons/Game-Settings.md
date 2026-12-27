@@ -571,20 +571,6 @@ On Ready
   -> Settings: Load All Settings
 ```
 
-**Lighter screen effects on phones and in browsers.** One Choice setting, and the default is another one there.
-Declaring a setting a second time replaces the declaration, and Load All Settings comes last, so what the player
-has chosen wins. The rows that react are in the Screen FX guide.
-
-```
-On Ready
-  -> Settings: Declare Setting  "effect_quality", "Full", Choice, "Full|Lighter", page "Video"
-  Condition: PlatformInfo: Is On Mobile   OR   PlatformInfo: Is On Web
-    -> Settings: Declare Setting  "effect_quality", "Lighter", Choice, "Full|Lighter", page "Video"
-  Sub-event with no condition
-    -> Settings: Load All Settings
-    -> Settings: Apply All Settings
-```
-
 ### Other use cases
 
 **Per-profile settings.** Save All Settings writes one shared file; if you want a set per player profile, snapshot the pack with the Save System's node-state seam instead and keep the shared file for the true machine-wide options.
@@ -686,10 +672,6 @@ things follow from that, and each is worth having:
 - deleting a preset file cannot break anyone's game - their values still load, and the label simply
   reads Custom;
 - editing a preset file changes what the WORD means, not what any player already has.
-
-The Low, Medium and High that **New preset** writes into an empty folder also hold `effect_quality`: Lighter in
-Low, Full in the other two. Declare that setting and react to it with **Set Effect Quality** from the Screen FX
-pack, or delete the key from the files. Presets your project already has are not changed.
 
 Keep the individual rows (Set MSAA, Set 3D Resolution Scale) for the moments a preset is too blunt.
 They are the truth; the preset is the shorthand.

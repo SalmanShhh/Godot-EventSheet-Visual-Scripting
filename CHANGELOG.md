@@ -13,11 +13,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Two look files come with the pack: a screen look with dither (and scanlines, switched off) for **Use Look**, and an `Environment` with fog close by for any `WorldEnvironment`.
 - A guide, [How to Make a Game Look Like the First 3D Consoles](docs/GUIDE-HOW-TO-MAKE-A-GAME-LOOK-LIKE-THE-FIRST-3D-CONSOLES.md), shows the whole look in four steps, the 320 by 240 picture as a project setting among them. A new showcase, **Retro Room**, wears all of it.
 
-### Added: lighter screen effects for slow phones and browsers
+### Changed: screen effects cost less by themselves
 
-- **Set Effect Quality** in the Screen FX pack, Full or Lighter, for every Screen FX layer and for the Juice and Juice 3D behaviours, also while an effect is playing. A game that does not use the row keeps every picture it had.
-- In Lighter, **bloom** reads the screen five times for each pixel and not nine, and glows a little coarser. Shockwave, the fades, Chromatic Pulse, the smears, Invert and the overlay of the Juice behaviours look the same for less work on the graphics card. Every other effect, See As and Correct Colours For are the same in both, and so are timing, strength, sounds and signals.
-- It goes with a Game Settings choice like any other graphics setting. The Low, Medium and High presets that are written into an empty folder now hold `effect_quality`. Presets you already have are not changed.
+- Shockwave, the fades, Chromatic Pulse, the smears and Invert of the Screen FX pack, and what the Juice and Juice 3D behaviours draw over the screen, no longer ask Godot for the softer copies of the screen that only Blur needs. Blur asks for them while it plays. There is nothing to choose and nothing to change in a project.
+- The pictures stay what they were, also where a script or an animation turns the `blur` of the shader itself. A chromatic kick of a Juice behaviour can differ by a few steps of 255 along sharp edges. A shader or a material you put on the rectangle yourself is left alone.
 - The first shockwave and the second colour effect no longer stutter on a PC or in a browser that has not drawn them before: the Screen FX layer builds those shaders while its scene loads. An effect added at strength 0 is built then too.
 
 ### Added: an effect on some 2D objects only
@@ -180,7 +179,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Fixed: a scene change in the middle of a screen effect
 
-- The next scene's Screen FX layer started with the fade, blur or split the last scene was playing, and showed it for good with the next effect. A layer now starts at rest. One that stays in the tree over the change, such as an autoload, keeps what it is showing.
+- The next scene's Screen FX layer started with the fade, blur or split the last scene was playing, and showed it for good with the next effect. A layer now starts the way its scene was saved. One that stays in the tree over the change, such as an autoload, keeps what it is showing.
 
 ### Added: Screen FX has directional, motion, radial and invert effects
 

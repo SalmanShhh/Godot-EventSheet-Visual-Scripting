@@ -554,15 +554,10 @@ var _fx_material: ShaderMaterial = null
 var _vignette_tween: Tween = null
 ## The tween easing the colour fringing.
 var _chroma_tween: Tween = null
-# The Screen FX pack's Set Effect Quality row writes it. A game without that pack may set it by hand.
-## Engine meta key holding how much work screen effects do: 0 is full, 1 is lighter.
-const EFFECT_QUALITY_META: StringName = &"effect_quality"
-## Group of the nodes that change over at once when the effect quality is set.
-const EFFECT_QUALITY_GROUP: StringName = &"effect_quality"
 ## Shader source for the vignette and colour fringing.
 const _FX_SHADER: String = """
 shader_type canvas_item;
-uniform sampler2D screen_texture: hint_screen_texture, filter_linear_mipmap;
+uniform sampler2D screen_texture: hint_screen_texture, filter_linear;
 uniform float vignette_strength = 0.0;
 uniform vec4 vignette_color: source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float chroma_strength = 0.0;
@@ -2016,12 +2011,10 @@ func _ensure_fx_overlay() -> void:
 	_fx_rect = ColorRect.new()
 	_fx_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fx_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var fx_shader: Shader = Shader.new()
+	fx_shader.code = _FX_SHADER
 	_fx_material = ShaderMaterial.new()
-	_fx_material.shader = Shader.new()
-	add_to_group(EFFECT_QUALITY_GROUP)
-	# The quality can change while this node is out of the tree.
-	tree_entered.connect(follow_effect_quality)
-	follow_effect_quality()
+	_fx_material.shader = fx_shader
 	# Seed every uniform so get_shader_parameter never returns null: reading an un-set uniform
 	# returns null (NOT the shader default), and _fx_update_visibility's float() would fault on it
 	# whenever only one of the effects had been used.
@@ -2033,19 +2026,6 @@ func _ensure_fx_overlay() -> void:
 	_fx_rect.material = _fx_material
 	_fx_rect.visible = false
 	_fx_layer.add_child(_fx_rect)
-
-# @ace_hidden
-## Puts the overlay at the effect quality the game has chosen.
-func follow_effect_quality() -> void:
-	# A shader that asks for a mipmap filter makes Godot work out a row of softer copies of the screen in every frame it is
-	# drawn, which is about half of what the overlay costs. Lighter does without them.
-	if _fx_material == null:
-		return
-	var code: String = _FX_SHADER
-	if int(Engine.get_meta(EFFECT_QUALITY_META, 0)) == 1:
-		code = code.replace("filter_linear_mipmap", "filter_linear")
-	if _fx_material.shader.code != code:
-		_fx_material.shader.code = code
 
 # @ace_hidden
 func _fx_update_visibility() -> void:
