@@ -12692,7 +12692,7 @@ Updated %d behaviours.,Se actualizaron %d comportamientos.
 "The old files went to the system trash, or were deleted permanently on a drive without one.","Los archivos anteriores fueron a la papelera del sistema, o se eliminaron de forma permanente en una unidad que no tiene."
 Nothing was updated: %s has changes that are not saved. Save it or close it first.,No se actualizó nada: %s tiene cambios sin guardar. Guárdalo o ciérralo primero.
 The behaviours in this project that differ from the library's.,Los comportamientos de este proyecto que difieren de los de la biblioteca.
-"Older than the library's, or changed by you. The old files go to the system trash, or are deleted permanently on a drive without one.","Más antiguos que los de la biblioteca, o cambiados por ti. Los archivos anteriores van a la papelera del sistema, o se eliminan de forma permanente en una unidad que no tiene."
+"These differ from the library's: another version, or changed by you. The old files go to the system trash, or are deleted permanently on a drive without one.","Son distintos de los de la biblioteca: otra versión, o cambiados por ti. Los archivos anteriores van a la papelera del sistema, o se eliminan de forma permanente en una unidad que no tiene."
 "Nothing was updated: %s is a link to another place, and an update would put a copy there instead.","No se actualizó nada: %s es un enlace a otro lugar, y una actualización pondría una copia en su sitio."
 "Nothing was updated: this project is on a network drive, where the old files would be deleted permanently instead of going to the system trash.","No se actualizó nada: este proyecto está en una unidad de red, donde los archivos anteriores se eliminarían de forma permanente en vez de ir a la papelera del sistema."
 "Nothing was updated, and %s could not be put back. What you had is kept in %s. Close other programs that use it and start Godot again, or move it back yourself.","No se actualizó nada, y no se pudo devolver %s a su sitio. Lo que tenías se guarda en %s. Cierra otros programas que lo usen y vuelve a iniciar Godot, o devuélvelo tú a su sitio."
@@ -12757,3 +12757,5 @@ Ray Into Position (3D),Posición del rayo (3D)
 Ray Into Normal (3D),Normal del rayo (3D)
 Intersection Count (3D),Número de intersecciones (3D)
 Intersection Collider (3D),Objeto de intersección (3D)
+Godot is still reading the project. The button comes on by itself when it is done.,Godot todavía está leyendo el proyecto. El botón se activa solo cuando termine.
+Godot is still reading the project. This goes on by itself when it is done.,Godot todavía está leyendo el proyecto. Esto sigue solo cuando termine.

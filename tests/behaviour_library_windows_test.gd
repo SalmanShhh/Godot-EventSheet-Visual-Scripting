@@ -108,8 +108,67 @@ static func run() -> bool:
 	]) and ok
 	dialog.free()
 	ok = _test_updates() and ok
+	ok = _test_waiting_for_godot() and ok
 	ok = _test_adding_under_a_node() and ok
 	return ok
+
+
+## The window while Godot is still reading the project's scripts: it opens and lists, and its buttons are off.
+class ReadingWindow extends "res://addons/eventsheet/editor/behaviour_library_window.gd":
+	var reading: bool = true
+
+
+	func must_wait() -> bool:
+		return reading
+
+
+static func _test_waiting_for_godot() -> bool:
+	var dialog: ReadingWindow = ReadingWindow.new()
+	var asked: Array = []
+	dialog.configure(func(pack: Dictionary) -> Dictionary:
+		asked.append(pack["dir"])
+		return {"ok": true, "message": ""}, Callable(), func(folders: PackedStringArray) -> Dictionary:
+		asked.append(folders)
+		return {"ok": true, "message": "", "items": PackedStringArray()})
+	var packs: Array[Dictionary] = [{"dir": "wrap", "name": "Wrap", "state": "library", "pitch": "", "path": ""}]
+	for folder: String in ["sine", "timer"]:
+		packs.append({"dir": folder, "name": folder.capitalize(), "state": "project", "pitch": "", "path": ""})
+	dialog._packs = packs
+	var state: Callable = func() -> Array:
+		dialog._rebuild_list()
+		return [dialog.rows().size(), dialog.get_ok_button().disabled, dialog._wait_line.visible]
+	var add_off: Array = state.call()
+	dialog._on_confirmed()
+	dialog._scope_held.button_pressed = true
+	var remove_off: Array = state.call()
+	var plan: Dictionary = {"items": PackedStringArray(), "replaced": PackedStringArray(["a.gd"]), "added": PackedStringArray(), "message": ""}
+	dialog._scope_updates.button_pressed = true
+	dialog.show_updates({"sine": plan, "timer": plan})
+	var update_off: Array = state.call() + [dialog._update_all.visible, dialog._update_all.disabled]
+	dialog._on_confirmed()
+	var asked_while_off: int = asked.size()
+	var words: Array = [dialog._wait_line.text, dialog._hint.text]
+	dialog.reading = false
+	dialog._wait_for_reading()
+	var update_on: Array = [dialog.get_ok_button().disabled, dialog._update_all.disabled, dialog._wait_line.visible]
+	dialog.free()
+	# Milliseconds since the editor started: the plugin at 8000, Godot's first scan over at 9000.
+	var done_at: Callable = load("res://addons/eventsheet/editor/project_reading.gd").done_at
+	var before_and_after: Array[int] = [400, 100]
+	return SUPPORT.pins(P, [
+		["while Godot reads the project the list is there, Add to project is off and a line says why", add_off, [1, true, true]],
+		["and so is Remove from project…", remove_off, [2, true, true]],
+		["and Update and Update all", update_off, [2, true, true, true, true]],
+		["a double-click does nothing either", asked_while_off, 0],
+		["the line says that nothing has to be done, and the updates are only said to differ", words,
+			["Godot is still reading the project. The button comes on by itself when it is done.",
+			"These differ from the library's: another version, or changed by you. The old files go to the system trash, or are deleted permanently on a drive without one."]],
+		["the buttons come on by themselves", update_on, [false, false, false]],
+		["Godot has not come to the plugin's last script: it waits, ten minutes at most", done_at.call(8000, 9000, -1, false, false, before_and_after), 608000],
+		["it has, after 40 s for 400 scripts: 100 more take 10 s, and 3 s to spare", done_at.call(8000, 9000, 48000, false, false, before_and_after), 61000],
+		["the main thread read that script, which says nothing: two minutes", done_at.call(8000, 9000, 8500, true, false, before_and_after), 128000],
+		["in a project's very first start the main thread reads them all before the scan ends", done_at.call(8000, 70000, 50000, true, true, before_and_after), 73000],
+	])
 
 
 ## What the window shows of packs that differ from the library, handed to it as pack_update.gd answers them.

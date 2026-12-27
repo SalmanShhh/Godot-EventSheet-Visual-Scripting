@@ -12692,7 +12692,7 @@ Updated %d behaviours.,Обновлено поведений: %d.
 "The old files went to the system trash, or were deleted permanently on a drive without one.","Старые файлы попали в системную корзину, а на диске без корзины удалены навсегда."
 Nothing was updated: %s has changes that are not saved. Save it or close it first.,Ничего не обновлено: в %s есть несохранённые изменения. Сначала сохраните или закройте.
 The behaviours in this project that differ from the library's.,"Поведения в этом проекте, которые отличаются от библиотечных."
-"Older than the library's, or changed by you. The old files go to the system trash, or are deleted permanently on a drive without one.","Старее библиотечных или изменены вами. Старые файлы попадают в системную корзину, а на диске без корзины удаляются навсегда."
+"These differ from the library's: another version, or changed by you. The old files go to the system trash, or are deleted permanently on a drive without one.","Отличаются от библиотечных: другая версия или изменены вами. Старые файлы попадают в системную корзину, а на диске без корзины удаляются навсегда."
 "Nothing was updated: %s is a link to another place, and an update would put a copy there instead.","Ничего не обновлено: %s - это ссылка на другое место, и обновление поставило бы вместо неё копию."
 "Nothing was updated: this project is on a network drive, where the old files would be deleted permanently instead of going to the system trash.","Ничего не обновлено: этот проект лежит на сетевом диске, где старые файлы были бы удалены навсегда, а не попали в системную корзину."
 "Nothing was updated, and %s could not be put back. What you had is kept in %s. Close other programs that use it and start Godot again, or move it back yourself.","Ничего не обновлено, и не удалось вернуть на место: %s. То, что у вас было, сохранено в %s. Закройте другие программы, которые это используют, и запустите Godot снова или верните всё на место сами."
@@ -12757,3 +12757,5 @@ Ray Into Position (3D),Позиция луча (3D)
 Ray Into Normal (3D),Нормаль луча (3D)
 Intersection Count (3D),Число пересечений (3D)
 Intersection Collider (3D),Объект пересечения (3D)
+Godot is still reading the project. The button comes on by itself when it is done.,"Godot ещё читает проект. Кнопка включится сама, когда он закончит."
+Godot is still reading the project. This goes on by itself when it is done.,"Godot ещё читает проект. Когда он закончит, всё продолжится само."

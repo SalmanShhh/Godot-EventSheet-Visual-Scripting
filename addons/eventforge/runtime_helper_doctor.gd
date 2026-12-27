@@ -73,7 +73,7 @@ static func add_to_project(finding: Dictionary) -> Dictionary:
 	if copied.is_empty():
 		return {"ok": false, "message": "The scripts could not be copied from the library."}
 	if Engine.has_singleton("EditorInterface"):
-		(Engine.get_singleton("EditorInterface") as Object).call("get_resource_filesystem").call("scan")
+		load("res://addons/eventsheet/editor/project_reading.gd").scan_when_over()
 	return {"ok": true, "message": "Added %s to eventsheet_addons/." % ", ".join(copied)}
 
 

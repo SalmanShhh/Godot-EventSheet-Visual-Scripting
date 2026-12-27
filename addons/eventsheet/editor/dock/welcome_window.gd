@@ -318,6 +318,10 @@ func finish() -> void:
 	var start: String = picked_start()
 	var folders: Array = MAKING_BEHAVIOURS.get(picked_making(), [])
 	apply_choice(picked())
+	if _dock != null and _dock._library_flow.must_wait():
+		# The behaviours come once Godot has read the project; what was chosen to start with opens now.
+		_open_start.call_deferred(start)
+		start = START_NOTHING
 	if not folders.is_empty() and _dock != null:
 		await _dock._library_flow.add_folders_to_project(PackedStringArray(folders))
 	_open_start.call_deferred(start)

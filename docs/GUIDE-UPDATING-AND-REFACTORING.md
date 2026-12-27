@@ -495,7 +495,8 @@ of the plugin leaves the packs in your project as they are, until you ask for th
 
 **For the packs that come with the plugin**, open **Menu > Sheet > Behaviour library…** and press
 **Updates**. The button is there only when a pack in your project differs from the library's, and each row
-names the files an update replaces.
+names the files an update replaces. While Godot is still reading the project, for example after an editor
+that was not closed normally, the buttons are off, and they come on by themselves when it is done.
 
 1. Save your scenes, sheets and scripts. An update waits while any of them has unsaved changes.
 2. Pick a pack and press **Update**, or press **Update all**. The other packs and helper scripts it needs

@@ -20,6 +20,8 @@ const READ_AS_IS: PackedStringArray = ["gd", "uid", "gdshader", "gdshaderinc", "
 ## Finds the copies that differ from the library and replaces them.
 const UPDATE_PATH := "res://addons/eventsheet/ace/pack_update.gd"
 const BACKGROUND_PATH := "res://addons/eventforge/doctor_background.gd"
+## Says whether Godot is still reading the project's scripts, when a scan could crash it.
+const READING_PATH := "res://addons/eventsheet/editor/project_reading.gd"
 ## The most behaviours the sentence after an update names; more are counted.
 const UPDATED_NAMES_SHOWN := 3
 
@@ -39,6 +41,23 @@ var on_changed: Callable = Callable()
 
 func init(dock: Control) -> void:
 	_dock = dock
+
+
+## True while Godot is still reading the project: nothing is copied, imported or taken out until it is done.
+static func must_wait() -> bool:
+	return Engine.is_editor_hint() and load(READING_PATH).is_reading()
+
+
+## Every way in passes here. One that did not come from the library's window, whose buttons are off until then,
+## says why nothing happens yet and goes on by itself. A coroutine: await it.
+func _when_read() -> void:
+	if must_wait():
+		_dock._set_status(waiting_words(), false)
+		await load(READING_PATH).over()
+
+
+static func waiting_words() -> String:
+	return EventSheetL10n.translate("Godot is still reading the project. This goes on by itself when it is done.")
 
 
 # --- adding -------------------------------------------------------------------------------------
@@ -143,6 +162,7 @@ func _trash_folders(folders: PackedStringArray) -> void:
 ## "Failed loading resource" per pack, and on a large add an editor that crashed part way. Returns
 ## what copy_into_project returns. A coroutine: await it.
 func copy_and_import(wanted: PackedStringArray) -> Dictionary:
+	await _when_read()
 	# A class name the project already uses would make one of two scripts fail to parse, so the add
 	# stops before anything is copied and says which name and which file.
 	var clashing: Array[Dictionary] = EventSheetPackLibrary.clashes(wanted)
@@ -199,6 +219,7 @@ func _classes_registered(folders: PackedStringArray) -> void:
 func import_folders(folders: PackedStringArray, files: PackedStringArray = PackedStringArray()) -> void:
 	if not Engine.is_editor_hint() or not Engine.has_singleton("EditorInterface") or _dock == null or not _dock.is_inside_tree():
 		return
+	await _when_read()
 	var filesystem: EditorFileSystem = EditorInterface.get_resource_filesystem()
 	var finished: Array[bool] = [false]
 	filesystem.filesystem_changed.connect(func() -> void: finished[0] = true, CONNECT_ONE_SHOT)
@@ -268,6 +289,7 @@ func _after_change() -> void:
 ## `trash` stands in for the system trash in a test.
 ## A coroutine: await it.
 func update_in_project(wanted: PackedStringArray, trash: Callable = Callable()) -> Dictionary:
+	await _when_read()
 	var updater: GDScript = load(UPDATE_PATH)
 	var background: GDScript = load(BACKGROUND_PATH)
 	updater.recover()

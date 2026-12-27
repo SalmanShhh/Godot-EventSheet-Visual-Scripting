@@ -50,6 +50,8 @@ var _on_remove: Callable = Callable()
 var _on_update: Callable = Callable()
 ## True while a copy or an update is running, so a second click does not start another.
 var _adding: bool = false
+## Shown while Godot is still reading the project and the buttons are off for it.
+var _wait_line: Label = null
 
 
 func _init() -> void:
@@ -92,6 +94,20 @@ func open(preselect: String = "", updates: bool = false) -> void:
 	_rebuild_list()
 	EventSheetWindowPlacement.popup_centered(self, Vector2i(int(EventSheetPalette.scaled_f(620.0)), int(EventSheetPalette.scaled_f(560.0))))
 	_compare()
+	_wait_for_reading()
+
+
+## The buttons stay off until Godot has read the project, and come on by themselves.
+func _wait_for_reading() -> void:
+	while visible and must_wait():
+		await get_tree().process_frame
+	_say_scope()
+	_select(_selected_dir)
+
+
+## True while nothing may be added, updated or removed yet.
+func must_wait() -> bool:
+	return EventSheetBehaviourLibraryFlow.must_wait()
 
 
 ## Reads the packs again and redraws the list - after a pack was added or removed.
@@ -216,6 +232,9 @@ func _build_body() -> Control:
 	page.add_child(_said_band)
 	_clash_note = EventSheetPopupUI.StateNote.new(EventSheetPalette.scaled_f(540.0))
 	page.add_child(_clash_note)
+	_wait_line = EventSheetPopupUI.hint_label(EventSheetL10n.translate("Godot is still reading the project. The button comes on by itself when it is done."), EventSheetPalette.scaled_f(540.0))
+	_wait_line.visible = false
+	page.add_child(_wait_line)
 	_say_scope()
 	return page
 
@@ -232,14 +251,15 @@ func _updates_scope() -> bool:
 
 ## The words that go with the shown scope: the line above the list, the Updates button and Update all.
 func _say_scope() -> void:
-	_hint.text = EventSheetL10n.translate("Older than the library's, or changed by you. The old files go to the system trash, or are deleted permanently on a drive without one.") if _updates_scope() \
+	_hint.text = EventSheetL10n.translate("These differ from the library's: another version, or changed by you. The old files go to the system trash, or are deleted permanently on a drive without one.") if _updates_scope() \
 		else EventSheetL10n.translate("Behaviours not in this project yet. Add one to the project, then add it to a node with Add Child Node (Ctrl+A) in the Scene dock.")
 	_scope_updates.text = EventSheetL10n.translate("Updates (%d)") % _updates.size() if not _updates.is_empty() else EventSheetL10n.translate("Updates")
 	_scope_updates.visible = _updates_scope() or not _updates.is_empty()
 	if _update_all != null:
 		_update_all.text = EventSheetL10n.translate("Update all %d") % all_updates().size()
 		_update_all.visible = _updates_scope() and all_updates().size() > 1
-		_update_all.disabled = _adding
+		_update_all.disabled = _adding or must_wait()
+	_wait_line.visible = must_wait()
 
 
 ## The packs the shown scope lists.
@@ -563,7 +583,7 @@ func _select(pack_dir: String) -> void:
 	if not _adding:
 		ok_button_text = EventSheetL10n.translate("Update") if _updates_scope() \
 			else EventSheetL10n.translate("Add to project") if _waiting_scope() else EventSheetL10n.translate("Remove from project…")
-		get_ok_button().disabled = pack.is_empty()
+		get_ok_button().disabled = pack.is_empty() or must_wait()
 
 
 ## The pack the window is on, or an empty Dictionary. Public so the dock (and a test) can ask.
@@ -576,7 +596,7 @@ func selected_pack() -> Dictionary:
 
 func _on_confirmed() -> void:
 	var pack: Dictionary = selected_pack()
-	if pack.is_empty() or _adding:
+	if pack.is_empty() or _adding or must_wait():
 		return
 	if _updates_scope():
 		_update(PackedStringArray([_selected_dir]))

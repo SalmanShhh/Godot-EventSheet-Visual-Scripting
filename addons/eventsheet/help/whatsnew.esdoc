@@ -43,6 +43,7 @@ What changed in the build you have installed (v0.21.0), in the words the release
 - A newer version of the plugin leaves the behaviors in your project as they were. **Sheet > Behaviour library…** now has **Updates** when some of them differ from the library's. Each row names the files that would be replaced, **Update** does one, **Update all** does them all, and nothing is updated by itself.
 - The other behaviors and helper scripts it needs come along. Values saved in scenes stay, files of your own in the folder stay, and open sheets, scenes and the picker follow the new files. The old folder goes to the system trash, or is deleted permanently on a drive that has none. When a file cannot be written, an open scene, sheet or script has unsaved changes, the folder has a link in it or the project was opened by a network path, nothing is updated and the window says why.
 - A file you changed yourself looks the same as an old one, so read the names first. Ctrl+Z does not undo an update.
+- Right after an editor that was not closed normally, Godot reads every script of the project again, and in that minute new files can crash Godot 4.7. The window opens and lists as always, and its buttons come on by themselves when Godot is done.
 - The Project Doctor has one note about it, with a door to the window.
 
 ### Changed: screen effects cost less by themselves
@@ -118,7 +119,7 @@ already lost its value has to be typed in again.
 ### Fixed: an autoload of your game no longer stops a behaviour from loading
 
 - An autoload called `ShotMode`, `Directions`, `DirectionMode`, `HoverMode` or `BounceMode` stopped Camera Rail, Camera Rail 3D, Drag & Drop or the Virtual Cursor from loading, because Godot reads a type as an autoload first. They load beside one now. The names are unchanged, so `CameraRailBehavior.ShotMode.FLY` in a script of yours works as before.
-- Four private helper classes have longer names, because Godot refuses a class beside an autoload of its name: `Walker` and `Mark` of Drunken Walkers (now `DrunkenWalker` and `WalkerMark`), `Beat` of Encounter Timeline (`EncounterBeat`) and `Storylet` of the Storylet Weaver (`StoryletRecord`).
+- Four private helper classes have longer names, because Godot refuses a class beside an autoload of its name: `Walker` and `Mark` of Drunken Walkers (now `DrunkenWalker` and `WalkerMark`), `Beat` of Encounter Timeline (`EncounterBeat`) and `Storylet` of the Storylet Weaver (`StoryletRecord`). A script of your own that names `DrunkenWalkersAddon.Walker`, `DrunkenWalkersAddon.Mark`, `EncounterTimelineBehavior.Beat` or `StoryletsAddon.Storylet` has to use the new name.
 
 ### Changed: screen effects copy the screen less often
 

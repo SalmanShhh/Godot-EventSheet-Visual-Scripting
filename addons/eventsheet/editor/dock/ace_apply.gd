@@ -501,7 +501,7 @@ func _bring_runtime_helpers(definition: ACEDefinition, params: Dictionary) -> vo
 	if copied.is_empty():
 		return
 	if Engine.is_editor_hint() and Engine.has_singleton("EditorInterface"):
-		EditorInterface.get_resource_filesystem().scan()
+		load("res://addons/eventsheet/editor/project_reading.gd").scan_when_over()
 	_dock._set_status(EventSheetL10n.translate("Added %s to eventsheet_addons/ - this row calls it.") % ", ".join(copied), false)
 
 
