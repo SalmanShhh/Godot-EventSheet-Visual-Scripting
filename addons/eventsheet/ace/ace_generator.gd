@@ -173,7 +173,7 @@ func _generate(script: Script, is_node: bool, fallback_class: String, signal_lis
 		if script != null and not method_overrides.has(method_name):
 			continue
 		# A static function is called by its class's name, so a script with no class_name has no way to say it.
-		if _is_static(method_info) and (not _project_script or str(source_metadata.get("class_name", "")).is_empty()):
+		if _is_static(method_info) and str(source_metadata.get("class_name", "")).is_empty():
 			continue
 		var method_entry_overrides: Dictionary = method_overrides.get(method_name, {})
 		if bool(method_entry_overrides.get("hidden", false)) and not _keep_hidden:
@@ -761,6 +761,8 @@ func _build_parameter_definitions(raw_args: Variant, overrides: Dictionary = {},
 			"hint_string": str(parameter_override.get("hint_string", "")),
 			"widget_hint": str(parameter_override.get("widget_hint", "")),
 			"options": normalized_options,
+			# A choice stored as a member written out (ScreenFx.EffectQuality.LIGHTER) is shown by its label.
+			"display_option_labels": normalized_options.any(func(option: Dictionary) -> bool: return str(option["key"]).contains(".") and str(option["key"]).replace(".", "").is_valid_ascii_identifier()),
 			"autocomplete": _normalize_autocomplete(parameter_override.get("autocomplete", []))
 		})
 	return output

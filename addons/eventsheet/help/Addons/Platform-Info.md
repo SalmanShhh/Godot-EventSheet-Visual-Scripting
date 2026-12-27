@@ -87,6 +87,10 @@ dock, the section grounds to that node's actual children before you even press R
 16. **Touch-laptop hybrids.** Has Touchscreen + Is On Desktop - enable BOTH mouse hover and tap
     targets; the Surface player gets the best of each without picking a mode.
 
+17. **Lighter screen effects on phones and in browsers.** On Ready + Is On Mobile, or Is On Web - Screen FX:
+    Set Effect Quality, Lighter. With the Game Settings pack, make it the default of a setting there
+    instead, so the player can change it.
+
 ### Other use cases
 
 - **hiDPI-crisp pixel art.** Multiply your integer zoom by `screen_scale()` on Retina/hiDPI

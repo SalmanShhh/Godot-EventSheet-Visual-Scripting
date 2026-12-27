@@ -3022,7 +3022,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "382a91c2e4a8789ec744473d2b9c7815fca8829047e43b46c067b9d0b298f686",
-				"reading": "7287aa4c8eec099908bca37b6dd41ea4409af36013c42963b94fa7249ca36857"
+				"reading": "eb4719868c8291ba134ed2ba8cbef2d92fb2811c509fdaa00567b206dce309f9"
 			},
 			"name": "block-views-real-file",
 			"rows": [
@@ -3133,8 +3133,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "d28df5e0342fc07758047aa1e76f0565962dd5d4c35b8d78b349dc8c7edad17c",
-				"reading": "7287aa4c8eec099908bca37b6dd41ea4409af36013c42963b94fa7249ca36857"
+				"png": "0bdd4506463f821d38453cf80f521de2da8e7e72150ec26ef4ac69535975d4c1",
+				"reading": "eb4719868c8291ba134ed2ba8cbef2d92fb2811c509fdaa00567b206dce309f9"
 			},
 			"name": "decl-top-canvas",
 			"rows": [

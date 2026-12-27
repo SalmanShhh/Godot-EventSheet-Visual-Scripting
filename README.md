@@ -143,6 +143,7 @@ Not released yet. On `main` now:
 - **Practice windows** that let you write GDScript beside your own events and see it become rows.
 - **Showcases that read like the code you would write.** Starfall, Platformer-Shooter, Swarm and Family Arena spawn from a scene slot the Inspector shows, and nine showcases beat on a Timer node in the scene instead of a clock kept by hand; Every X Seconds stays where its clock has a reason, and says why.
 - **Screen effects for one moment, and a drunk player.** Blur, Directional Blur, Motion Blur, Radial Blur, Invert, Ghosting and Double Vision on the Pulse card and as rows, two screen effects at once are both seen, and a guide example of a player whose drinks wear off.
+- **Lighter screen effects for slow phones and browsers.** One row, Set Effect Quality, goes with a graphics setting of your options menu. Nothing changes until a game uses it.
 
 Still being built for this release: the last of the editor tools (cutting the two older editor tool guides down to the reference they are), and a faster first sheet open and drop on large sheets.
 

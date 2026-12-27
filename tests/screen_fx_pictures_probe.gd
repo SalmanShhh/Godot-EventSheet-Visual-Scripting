@@ -46,6 +46,7 @@ func _run() -> void:
 	await _ghost_settings()
 	await _kept_sharp()
 	await _ghost_in_3d_and_inside_a_viewport()
+	await _lighter_effects()
 	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
 	quit(0)
 
@@ -691,6 +692,64 @@ func _ghost_in_3d_and_inside_a_viewport() -> void:
 		_check("the ghost over 3D, in a viewport of its own: %s" % inside, _near(_left(seen, at, full, none), 0.51), true)
 		await _frames(180)
 		_check("and nothing left", view.get_texture().get_image().get_data() == none.get_data(), true)
+
+
+## LIGHTER EFFECTS: only bloom looks different, and what plays while the quality changes looks as if it had always been so.
+func _lighter_effects() -> void:
+	await _open_scene()
+	var fx: GDScript = _fx.get_script()
+	var plain: Image = _picture()
+	var juice: Node = (load("res://eventsheet_addons/juice/juice_behavior.gd") as GDScript).new()
+	_mover.add_child(juice)
+	juice.set_speed_lines(0.0)
+	# What is held, and how far apart Full and Lighter may be, in steps of 255.
+	var held: Array = [
+		["fade", _fx, "_set_dial", ["fade_amount", 0.5], 0], ["ring", _fx, "_set_dial", ["shock_strength", 1.0], 0],
+		["chromatic", _fx, "_set_dial", ["chromatic", 1.0], 0], ["directional_blur", _fx, "_set_dial", ["streak", 24.0], 0],
+		["radial_blur", _fx, "_set_dial", ["zoom_streak", 0.1], 0], ["invert", _fx, "_set_dial", ["invert", 1.0], 0],
+		["blur", _fx, "_set_dial", ["blur", 3.0], 0], ["pulsed_blur", _fx, "_set_dial", ["blur_pulse", 2.0], 0],
+		["correct_colours", _fx, "correct_colours_for", ["deuteranopia"], 0], ["see_as", _fx, "see_as", ["protanopia"], 0],
+		["ghosting", _fx, "add_post_effect", ["ghosting", "", 0.8], 0], ["desaturate", _fx, "add_post_effect", ["desaturate", "", 0.8], 0],
+		["juice_vignette", juice._fx_material, "set_shader_parameter", ["vignette_strength", 0.8], 0],
+		["juice_channel_shake", juice._fx_material, "set_shader_parameter", ["chroma_intensity", 1.0], 0],
+		["juice_kick", juice._fx_material, "set_shader_parameter", ["chroma_strength", 1.0], 8],
+	]
+	_fx._screen.set_shader_parameter("shock_radius", 0.3)
+	juice._fx_material.set_shader_parameter("chroma_shift", Vector2(0.01, 0.005))
+	for one: Array in held:
+		(one[1] as Object).callv(one[2], one[3])
+		juice._fx_update_visibility()
+		await _frames(3)
+		var full: Image = _picture("quality_%s_full" % one[0])
+		fx.set_effect_quality(1)
+		await _frames(3)
+		var lighter: Image = _picture("quality_%s_lighter" % one[0])
+		fx.set_effect_quality(0)
+		await _frames(3)
+		_check("%s shows" % one[0], one[0] in ["ghosting"] or _apart(plain, full).x > 8, true)
+		_check("%s looks the same lighter" % one[0], _apart(full, lighter).x <= one[4], true)
+		_check("%s is back as it was" % one[0], _apart(full, _picture()), Vector2i.ZERO)
+		_fx.clear_look()
+		_fx.clear_screen_effects()
+		for dial: String in ["vignette_strength", "chroma_strength", "chroma_intensity"]:
+			juice._fx_material.set_shader_parameter(dial, 0.0)
+		juice._fx_update_visibility()
+	_fx.add_post_effect("bloom", "", 1.0)
+	_fx.set_post_dial("bloom", "spread", 0.02)
+	await _frames(3)
+	var bloom: Image = _picture("quality_bloom_full")
+	fx.set_effect_quality(1)
+	await _frames(3)
+	var changed: Image = _picture("quality_bloom_lighter")
+	_check("lighter bloom is another picture", _apart(bloom, changed).x > 0, true)
+	_check("and still a bloom", _apart(plain, changed).x > 40, true)
+	_fx.clear_look()
+	_fx.add_post_effect("bloom", "", 1.0)
+	_fx.set_post_dial("bloom", "spread", 0.02)
+	await _frames(3)
+	_check("changed on the way is the same as started so", _apart(changed, _picture()), Vector2i.ZERO)
+	Engine.remove_meta(&"effect_quality")
+	_fx.clear_look()
 
 
 func _check(label: String, actual: Variant, expected: Variant) -> void:

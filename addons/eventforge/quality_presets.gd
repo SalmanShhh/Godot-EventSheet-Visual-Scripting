@@ -41,9 +41,9 @@ const RESOURCE_SCRIPT: String = "res://eventsheet_addons/quality_preset_resource
 ## settings the Video page declares first; a project that declares more grows them through
 ## `fill_missing` rather than by editing this table.
 const STARTER_PRESETS: Array[Dictionary] = [
-	{"word": "Low", "rank": 0, "values": {"msaa": 0, "resolution_scale": 0.7, "debanding": false, "shadow_size": 1024}},
-	{"word": "Medium", "rank": 1, "values": {"msaa": 2, "resolution_scale": 1.0, "debanding": true, "shadow_size": 2048}},
-	{"word": "High", "rank": 2, "values": {"msaa": 4, "resolution_scale": 1.0, "debanding": true, "shadow_size": 4096}}
+	{"word": "Low", "rank": 0, "values": {"msaa": 0, "resolution_scale": 0.7, "debanding": false, "shadow_size": 1024, "effect_quality": "Lighter"}},
+	{"word": "Medium", "rank": 1, "values": {"msaa": 2, "resolution_scale": 1.0, "debanding": true, "shadow_size": 2048, "effect_quality": "Full"}},
+	{"word": "High", "rank": 2, "values": {"msaa": 4, "resolution_scale": 1.0, "debanding": true, "shadow_size": 4096, "effect_quality": "Full"}}
 ]
 
 

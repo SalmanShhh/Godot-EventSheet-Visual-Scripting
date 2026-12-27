@@ -13,6 +13,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Two look files come with the pack: a screen look with dither (and scanlines, switched off) for **Use Look**, and an `Environment` with fog close by for any `WorldEnvironment`.
 - A guide, [How to Make a Game Look Like the First 3D Consoles](docs/GUIDE-HOW-TO-MAKE-A-GAME-LOOK-LIKE-THE-FIRST-3D-CONSOLES.md), shows the whole look in four steps, the 320 by 240 picture as a project setting among them. A new showcase, **Retro Room**, wears all of it.
 
+### Added: lighter screen effects for slow phones and browsers
+
+- **Set Effect Quality** in the Screen FX pack, Full or Lighter, for every Screen FX layer and for the Juice and Juice 3D behaviours, also while an effect is playing. A game that does not use the row keeps every picture it had.
+- In Lighter, **bloom** reads the screen five times for each pixel and not nine, and glows a little coarser. Shockwave, the fades, Chromatic Pulse, the smears, Invert and the overlay of the Juice behaviours look the same for less work on the graphics card. Every other effect, See As and Correct Colours For are the same in both, and so are timing, strength, sounds and signals.
+- It goes with a Game Settings choice like any other graphics setting. The Low, Medium and High presets that are written into an empty folder now hold `effect_quality`. Presets you already have are not changed.
+
 ### Added: find a way across a grid
 
 - Eight **Grid Pathfinding** rows for tactics, roguelikes and tower defence, on Godot's own `AStarGrid2D`. **Make Grid From Tilemap** reads the walls from a TileMapLayer, **Route Between Cells** gives the way as a list for a For Each, and **There Is A Route** and **Cell Is Free** answer questions. **Block Cell**, **Free Cell**, **Set Cell Cost** and **Set Diagonal Movement** change the grid. A cell outside the grid gives no route, without the error Godot prints.

@@ -8,8 +8,8 @@
 // gathered from eight taps around each pixel instead of from a proper downsampled chain, so a very
 // small highlight can shimmer when the camera moves. It costs those taps plus the middle one - nine
 // screen reads per pixel of the viewport while it is on, which is the most expensive entry the stack
-// ships. A game that wants film-grade bloom wants a WorldEnvironment glow; a game that wants a win
-// to feel bright wants this one row.
+// ships. Lighter effects take five. A game that wants film-grade bloom wants a WorldEnvironment glow; a
+// game that wants a win to feel bright wants this one row.
 shader_type canvas_item;
 
 // Whatever has already been drawn this frame, including every post effect under this one.
@@ -23,6 +23,9 @@ uniform float strength : hint_range(0.0, 1.0) = 0.0;
 uniform float threshold : hint_range(0.0, 1.0) = 0.6;
 uniform float spread : hint_range(0.0, 0.05) = 0.006;
 
+// True while the game has chosen lighter effects: five screen reads per pixel and not nine.
+uniform bool lighter = false;
+
 // Only the part of a colour that is over the threshold, which is what is allowed to spill.
 vec3 over_threshold(vec3 seen) {
 	float bright = max(seen.r, max(seen.g, seen.b));
@@ -33,15 +36,22 @@ void fragment() {
 	vec3 seen = texture(screen, SCREEN_UV).rgb;
 	// Eight taps on a ring around the pixel, plus the pixel itself: the diagonals are pulled in by
 	// 0.7 so every tap sits about the same distance away rather than the corners reaching further.
+	// Lighter leaves the four straight ones out.
 	vec3 spill = over_threshold(seen);
-	spill += over_threshold(texture(screen, SCREEN_UV + vec2(spread, 0.0)).rgb);
-	spill += over_threshold(texture(screen, SCREEN_UV - vec2(spread, 0.0)).rgb);
-	spill += over_threshold(texture(screen, SCREEN_UV + vec2(0.0, spread)).rgb);
-	spill += over_threshold(texture(screen, SCREEN_UV - vec2(0.0, spread)).rgb);
+	if (!lighter) {
+		spill += over_threshold(texture(screen, SCREEN_UV + vec2(spread, 0.0)).rgb);
+		spill += over_threshold(texture(screen, SCREEN_UV - vec2(spread, 0.0)).rgb);
+		spill += over_threshold(texture(screen, SCREEN_UV + vec2(0.0, spread)).rgb);
+		spill += over_threshold(texture(screen, SCREEN_UV - vec2(0.0, spread)).rgb);
+	}
 	vec2 corner = vec2(spread, spread) * 0.7;
 	spill += over_threshold(texture(screen, SCREEN_UV + corner).rgb);
 	spill += over_threshold(texture(screen, SCREEN_UV - corner).rgb);
 	spill += over_threshold(texture(screen, SCREEN_UV + vec2(corner.x, -corner.y)).rgb);
 	spill += over_threshold(texture(screen, SCREEN_UV + vec2(-corner.x, corner.y)).rgb);
-	COLOR = vec4(seen + spill * (strength / 9.0) * 2.0, 1.0);
+	if (lighter) {
+		COLOR = vec4(seen + spill * (strength / 5.0) * 2.0, 1.0);
+	} else {
+		COLOR = vec4(seen + spill * (strength / 9.0) * 2.0, 1.0);
+	}
 }

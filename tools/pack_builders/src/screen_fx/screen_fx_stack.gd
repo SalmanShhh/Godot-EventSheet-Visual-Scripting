@@ -14,7 +14,27 @@ func _screen_point(world: Vector2) -> Vector2:
 var _pulses_started: int = 0
 
 
+## Scaffolding only: the pack's own runtime block chooses the shader of the first rectangle.
+func _fit_shader() -> void:
+	pass
+
+
 #region stack
+## How much work the screen effects do. Every Screen FX layer follows it, and so does what Juice draws over the screen.
+enum EffectQuality {
+	## The effects as they were made.
+	FULL,
+	## Less work for the graphics card. How long an effect lasts and how strong it is stay the same.
+	LIGHTER,
+}
+
+# Kept on Engine beside effect_strength and no_flashing, so a layer that comes with the next scene has it too.
+## Engine meta key holding the EffectQuality of the game. Nothing there means FULL.
+const EFFECT_QUALITY_META: StringName = &"effect_quality"
+
+## Group of the nodes that change over at once when the quality is set. Each has a follow_effect_quality method.
+const EFFECT_QUALITY_GROUP: StringName = &"effect_quality"
+
 ## Folder holding the pack's shaders once installed.
 const POST_DIRECTORY: String = "res://eventsheet_addons/screen_fx/"
 
@@ -94,6 +114,9 @@ const DIZZY_EFFECTS: PackedStringArray = [GHOSTING, "double vision"]
 const ECHO_GAP: float = 0.1
 ## The most boxes ghosting can leave alone at once.
 const SHARP_MOST: int = 8
+
+## The effect that has a lighter form of its own: the `lighter` switch of its shader.
+const BLOOM: String = "bloom"
 
 ## The effects that only cover the picture: their shaders blend over it, so they need no copy of the screen.
 const COVERING_EFFECTS: PackedStringArray = ["vignette", "letterbox", "scanlines"]
@@ -343,6 +366,38 @@ var _see_through: bool = false
 
 ## Name of the look last worn, or empty if the stack was built row by row.
 var _look_name: String = ""
+
+
+## Chooses how much work the screen effects do, for every Screen FX layer and for Juice, also while one is playing.
+## Lighter is for slow phones and browsers: bloom is a little coarser, and Shockwave, the fades, the smears and the colour
+## splits look the same for about half the work. Full is what every game starts with.
+##
+## This is a graphics setting. How strongly a player wants effects is Set Effect Strength, and neither changes the other.
+## @ace_action
+## @ace_name("Set Effect Quality")
+## @ace_display_template("Set effect quality to [b]{quality}[/b]")
+## @ace_param(quality, options: ScreenFx.EffectQuality.FULL=Full|ScreenFx.EffectQuality.LIGHTER=Lighter, default: ScreenFx.EffectQuality.LIGHTER, desc: "Full draws the effects as they were made. Lighter is for slow phones and browsers: a coarser bloom, and less work for the graphics card.")
+## @ace_codegen_template("ScreenFx.set_effect_quality({quality})")
+## @ace_lift_example("ScreenFx.set_effect_quality([[quality|argument: ScreenFx.EffectQuality.LIGHTER]])")
+static func set_effect_quality(quality: EffectQuality) -> void:
+	Engine.set_meta(EFFECT_QUALITY_META, quality)
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree != null:
+		tree.call_group(EFFECT_QUALITY_GROUP, &"follow_effect_quality")
+
+
+## Puts the effects that are on now at the quality the game has chosen.
+## @ace_hidden
+func follow_effect_quality() -> void:
+	_fit_shader()
+	for at: int in _stack.size():
+		if _stack[at].effect == BLOOM:
+			_apply(at)
+
+
+## Whether the game has chosen lighter effects.
+func _is_lighter() -> bool:
+	return int(Engine.get_meta(EFFECT_QUALITY_META, EffectQuality.FULL)) == EffectQuality.LIGHTER
 
 
 ## Adds one effect to the top of the post stack and turns it on. The fourteen words are vignette, film
@@ -1071,6 +1126,8 @@ func _apply(at: int) -> void:
 	if not entry.enabled:
 		showing = 0.0
 	worn.set_shader_parameter(STRENGTH_DIAL, showing)
+	if entry.effect == BLOOM:
+		worn.set_shader_parameter("lighter", _is_lighter())
 	var dials: Dictionary = entry.params
 	for dial: Variant in dials:
 		worn.set_shader_parameter(str(dial), dials[dial])

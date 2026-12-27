@@ -24,10 +24,11 @@ when the fade has landed. That is a scene transition, spelled as two rows in one
 4. [The post stack](#the-post-stack)
 5. [Looks - a whole screen as one file](#looks---a-whole-screen-as-one-file)
 6. [Colour vision and reduced flashing](#colour-vision-and-reduced-flashing)
-7. [ACE reference](#ace-reference)
-8. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
-9. [Use cases](#use-cases)
-10. [Tips and common mistakes](#tips-and-common-mistakes)
+7. [Lighter effects for phones and browsers](#lighter-effects-for-phones-and-browsers)
+8. [ACE reference](#ace-reference)
+9. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+10. [Use cases](#use-cases)
+11. [Tips and common mistakes](#tips-and-common-mistakes)
 
 ---
 
@@ -252,10 +253,53 @@ Grayscale puts the colour out of the screen. It is the shipped Desaturate effect
 A Juice Player's Grayscale card calls these, and its Stop brings the colour back. Which of the two Grayscale tools to use: the Grayscale behaviour changes one object's own picture; Screen FX Grayscale changes what the whole screen shows, whatever is under it, over a 2D or a 3D view.
 
 
+## Lighter effects for phones and browsers
+
+**Set Effect Quality** has two choices. **Full** is what every game starts with. **Lighter** asks less of the
+graphics card, and it is a graphics setting like shadow size or MSAA.
+
+| What | In Lighter |
+|---|---|
+| `bloom` | Reads the screen five times for each pixel and not nine. The glow is a little coarser. |
+| Shockwave, Fade To, Fade Back, Chromatic Pulse, Pulse Directional Blur, Pulse Motion Blur, Pulse Radial Blur, Pulse Invert | The same picture, without the soft copy of the screen that only Blur needs. |
+| What the Juice and Juice 3D behaviours draw over the screen: vignette, kick, speed lines, chromatic shake | The same change. A kick can differ by a few steps of 255. |
+| Every other effect, Blur, See As and Correct Colours For | Nothing changes. |
+
+How long an effect lasts, how strong it is, its sounds and its signals are the same in both. **Set Effect
+Strength** is the player's own comfort setting and is never touched by this.
+
+**As a setting in the options menu**, with the Game Settings pack:
+
+```
+On Ready
+  -> Settings: Declare Setting  "effect_quality", "Full", Choice, "Full|Lighter", page "Video", label "Screen effects"
+  -> Settings: Load All Settings
+  -> Settings: Apply All Settings
+
+On Setting Changed
+  Condition: Settings: Changed Setting Is  "effect_quality"
+    Condition: Settings: Setting Is  "effect_quality", "Lighter"
+      -> ScreenFx: Set Effect Quality  Lighter
+    Else
+      -> ScreenFx: Set Effect Quality  Full
+```
+
+**Lighter from the start on phones and in browsers**, with the Platform Info pack. Nothing picks this for you.
+Put one event between Declare Setting and Load All Settings, so what the player has saved still wins:
+
+```
+  Condition: PlatformInfo: Is On Mobile   OR   PlatformInfo: Is On Web
+    -> Settings: Declare Setting  "effect_quality", "Lighter", Choice, "Full|Lighter", page "Video", label "Screen effects"
+```
+
+Without Game Settings, one **Set Effect Quality** row in On Ready is all it takes.
+
+---
+
 ## ACE reference
 
-All rows carry an **On node** parameter (default `$ScreenFx`), so a project with a layer per viewport
-picks which one it means.
+All rows but one carry an **On node** parameter (default `$ScreenFx`), so a project with a layer per viewport
+picks which one it means. **Set Effect Quality** is for the whole game and has none.
 
 ### Actions
 
@@ -289,6 +333,7 @@ picks which one it means.
 | **Use Look** | `look` (ScreenLookResource) | Wears a look at once: the stack becomes exactly what the look says, in its order. |
 | **Blend To Look** | `look` (ScreenLookResource), `seconds` (float, default `1.0`) | Walks from the look on the screen to another one, crossing rather than cutting. Awaited. |
 | **Clear Look** | none | Takes every effect off the stack and puts the screen back the way the game drew it. |
+| **Set Effect Quality** | `quality` (Full / Lighter) | How much work the screen effects do, for every Screen FX layer and for Juice, also while one is playing. |
 
 ### Conditions
 
@@ -669,5 +714,7 @@ shows a half-faded frame.
   deliberate: mapping every pixel through a blank image would paint the screen white. Two Set Post
   Dial rows are the whole setup: `grade_table` to your lookup image, `lut_size` to the number of
   levels it holds.
+- **On a slow phone, try Set Effect Quality before you take an effect out.** It is one row, and what it does is under
+  [Lighter effects for phones and browsers](#lighter-effects-for-phones-and-browsers).
 - **Reduced flashing is not this pack's setting.** Use the built-in Set No Flashing row; the stack
   reads it and holds every amplitude and every rate under it for you.

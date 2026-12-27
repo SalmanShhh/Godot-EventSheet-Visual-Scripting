@@ -41,6 +41,7 @@ func _run() -> void:
 	await _look_saved_on_the_way()
 	await _camera_pulses()
 	await _preview_ended()
+	await _quality_follows()
 	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
 	quit(0)
 
@@ -812,6 +813,73 @@ func _preview_ended() -> void:
 	await _frames(200)
 	_check("and after a pass played to its end", values.call(), rest)
 	strip.free()
+
+
+## LIGHTER EFFECTS, chosen while effects are playing: every layer and Juice's own overlay change over at once, the effects go on
+## from where they were and end when they would have, and a layer that comes later has it too.
+func _quality_follows() -> void:
+	var scene: Node = await _open_scene()
+	var layer: Node = scene.get_node("Fx")
+	var away: Node = (load(LAYER) as PackedScene).instantiate()
+	scene.add_child(away)
+	away.add_post_effect("bloom", "", 0.5)
+	scene.remove_child(away)
+	var juice: Node = (load("res://eventsheet_addons/juice/juice_behavior.gd") as GDScript).new()
+	scene.get_node("Target").add_child(juice)
+	juice.set_speed_lines(0.5)
+	layer.add_post_effect("bloom", "", 0.5)
+	layer.fade_post_strength("bloom", 1.0, 0.5)
+	layer.shockwave(Vector2.ZERO, 1.0)
+	await _frames(20)
+	_check("full is what a game starts with", [_quality_of(layer), _quality_of(away), _overlay_is_lighter(juice)], ["full full", "full full", false])
+	var radius: float = layer._dial_now("shock_radius")
+	var strength: float = layer.post_strength("bloom")
+	_fx_script(layer).set_effect_quality(1)
+	_check("lighter reaches what is playing at once", [_quality_of(layer), _overlay_is_lighter(juice)], ["lighter lighter", true])
+	_check("and moves nothing", [layer._dial_now("shock_radius"), layer.post_strength("bloom")], [radius, strength])
+	_check("a layer that was out of the tree has it when it is back", [_quality_of(away), _back_in(scene, away)], ["full full", "lighter lighter"])
+	await _frames(20)
+	_check("the ring goes on growing", layer._dial_now("shock_radius") > radius, true)
+	layer.pulse_blur(3.0, 0.1)
+	_check("blur gets its own shader back", _quality_of(layer), "full lighter")
+	await _frames(20)
+	layer.chromatic_pulse(0.5, 0.1)
+	_check("and gives it up when it is over", _quality_of(layer), "lighter lighter")
+	var lighter: Shader = layer._screen.shader
+	layer.pulse_blur(3.0, 0.1)
+	await _frames(20)
+	layer.chromatic_pulse(0.5, 0.1)
+	_check("the lighter shader is made once", layer._screen.shader == lighter, true)
+	await _frames(60)
+	_check("everything ends as it would have", [_turned(layer), layer._rect.visible, layer.post_strength("bloom")], ["", false, 1.0])
+	var next: Node = (await _open_scene()).get_node("Fx")
+	next.add_post_effect("bloom", "", 0.5)
+	next.chromatic_pulse(0.5, 0.2)
+	_check("the next scene has it too", _quality_of(next), "lighter lighter")
+	_fx_script(next).set_effect_quality(0)
+	_check("and full puts it all back", _quality_of(next), "full full")
+	Engine.remove_meta(&"effect_quality")
+
+
+func _fx_script(layer: Node) -> GDScript:
+	return layer.get_script()
+
+
+## Puts a layer back in its scene and answers what it wears then.
+func _back_in(scene: Node, layer: Node) -> String:
+	scene.add_child(layer)
+	return _quality_of(layer)
+
+
+## What the layer's own rectangle and its bloom wear now.
+func _quality_of(layer: Node) -> String:
+	var soft: bool = layer._screen.shader.code.contains("filter_linear_mipmap")
+	var bloom: ShaderMaterial = layer._stack[layer._find("bloom")].rect.material
+	return "%s %s" % ["full" if soft else "lighter", "lighter" if bloom.get_shader_parameter("lighter") else "full"]
+
+
+func _overlay_is_lighter(juice: Node) -> bool:
+	return not juice._fx_material.shader.code.contains("filter_linear_mipmap")
 
 
 func _check(label: String, actual: Variant, expected: Variant) -> void:
