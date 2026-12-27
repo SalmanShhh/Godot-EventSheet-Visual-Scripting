@@ -1,6 +1,6 @@
 # Boosts
 
-Boosts is the golden-cookie layer of an idle game: temporary, timed multipliers that count themselves down. Start a named boost with a multiplier and a duration ("frenzy", x7, 77 seconds) and it ticks itself down every frame, then fires On Boost Expired the instant it runs out. Total Multiplier folds every active boost into one number you multiply straight into production, exactly the way you already fold in prestige and upgrade multipliers. It ships as an **autoload**: once the pack is installed it is the `Boost` singleton, live from the first frame with no node to place and no timer to wire. It does not touch your wallet, spawn the golden cookie, or draw a countdown bar - it holds the multipliers and the clocks, and hands you triggers and expressions so your production loop and HUD react. Money lives in the Currency Ledger pack; short number strings live in the Big Numbers pack.
+Boosts is the golden-cookie layer of an idle game: temporary, timed multipliers that count themselves down. Start a named boost with a multiplier and a duration ("frenzy", x7, 77 seconds) and it ticks itself down every frame, then fires On Boost Expired the instant it runs out. Total Multiplier folds every active boost into one number you multiply straight into production, exactly the way you already fold in prestige and upgrade multipliers. It ships as an **autoload**: once you add it to the project's autoloads ([Setup](#setup)) it is the `Boost` singleton, live from the first frame in every scene with no timer to wire. It does not touch your wallet, spawn the golden cookie, or draw a countdown bar - it holds the multipliers and the clocks, and hands you triggers and expressions so your production loop and HUD react. Money lives in the Currency Ledger pack; short number strings live in the Big Numbers pack.
 
 ## Table of Contents
 
@@ -54,7 +54,12 @@ This pack never touches money, xp, or any resource. It only tells you the curren
 
 ## Setup
 
-Nothing to install per project beyond the pack. Once the Boosts pack is in `eventsheet_addons/`, it registers itself as the `Boost` autoload, so every sheet can call it by name with no node to drop and no reference to pass around.
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
+
+1. Make a new scene. For its root choose **Other Node** and search for `BoostAddon`. Save it as `boost.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `boost.tscn`. Godot takes the name from the file, so the new line reads `Boost`, the name every row uses.
+
+Pick the scene, not `boosts_addon.gd`: Godot would name that one `BoostsAddon`, and the rows look for `Boost`. After that every sheet can call `Boost` by name, with no reference to pass around.
 
 A minimal first frenzy, as event-sheet rows:
 

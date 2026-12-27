@@ -1,6 +1,6 @@
 # Click Power
 
-Click Power is the manual-tap income at the heart of a clicker, driven from any event sheet. One row - Do Click - works out what a single tap earns (base value, plus a flat bonus, plus a fraction of your current production, all times a multiplier), rolls for a crit, records the result as Last Click, and fires On Click (and On Crit) so your effects and popups react. It ships as an **autoload**: once the pack is installed it is the `ClickPower` singleton, live from the first frame with no node to place and no wiring. It does not hold your money - the wallet lives in the separate Currency Ledger pack. Click Power computes what a tap is worth; you read Last Click and Add it to your currency yourself. Configure the base, multiplier, flat bonus, crit chance/size, and how much of your per-second production each click also grants (the "clicking is worth X% of production" rule popularised by Cookie Clicker).
+Click Power is the manual-tap income at the heart of a clicker, driven from any event sheet. One row - Do Click - works out what a single tap earns (base value, plus a flat bonus, plus a fraction of your current production, all times a multiplier), rolls for a crit, records the result as Last Click, and fires On Click (and On Crit) so your effects and popups react. It ships as an **autoload**: once you add it to the project's autoloads ([Setup](#setup)) it is the `ClickPower` singleton, live from the first frame in every scene. It does not hold your money - the wallet lives in the separate Currency Ledger pack. Click Power computes what a tap is worth; you read Last Click and Add it to your currency yourself. Configure the base, multiplier, flat bonus, crit chance/size, and how much of your per-second production each click also grants (the "clicking is worth X% of production" rule popularised by Cookie Clicker).
 
 ## Table of Contents
 
@@ -61,7 +61,12 @@ A few rules tie it together, and they are the whole behaviour of the pack:
 
 ## Setup
 
-Nothing to install per project beyond the pack. Once the Click Power pack is in `eventsheet_addons/`, it registers itself as the `ClickPower` autoload, so every sheet can call it by name with no node to drop and no reference to pass around.
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
+
+1. Make a new scene. For its root choose **Other Node** and search for `ClickPowerAddon`. Save it as `click_power.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `click_power.tscn`. Godot takes the name from the file, so the new line reads `ClickPower`, the name every row uses.
+
+Pick the scene, not `click_power_addon.gd`: Godot refuses that script here, because it would name the autoload `ClickPowerAddon`, and that is already the name of its class. After that every sheet can call `ClickPower` by name, with no reference to pass around.
 
 The minimal manual-tap loop, as event-sheet rows (the wallet is the separate Currency Ledger pack):
 

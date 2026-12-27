@@ -1,6 +1,6 @@
 # Upgrades
 
-Upgrades is the stacking buff engine an incremental game is built from, driven from any event sheet. Register an upgrade by string id (click_power, auto_miner, prestige_boost, crit_chance, or anything you can name) with a base cost, a cost growth per level, a max level, a per-level effect, an effect mode (add or mult), and a tag. Then buy levels, read the stacked effect, and roll every tagged upgrade into one number. It ships as an **autoload**: once the pack is installed it is the `Upgrades` singleton, live from the first frame with no node to place and no wiring. It holds the levels and the cost curves and fires a trigger on every purchase attempt. It does NOT touch your wallet - Try Purchase checks a budget you hand it and records the price, and you Spend that yourself from the Currency Ledger pack. It also does not draw buttons, bars, or numbers - that stays your job, driven by the triggers below.
+Upgrades is the stacking buff engine an incremental game is built from, driven from any event sheet. Register an upgrade by string id (click_power, auto_miner, prestige_boost, crit_chance, or anything you can name) with a base cost, a cost growth per level, a max level, a per-level effect, an effect mode (add or mult), and a tag. Then buy levels, read the stacked effect, and roll every tagged upgrade into one number. It ships as an **autoload**: once you add it to the project's autoloads ([Setup](#setup)) it is the `Upgrades` singleton, live from the first frame in every scene. It holds the levels and the cost curves and fires a trigger on every purchase attempt. It does NOT touch your wallet - Try Purchase checks a budget you hand it and records the price, and you Spend that yourself from the Currency Ledger pack. It also does not draw buttons, bars, or numbers - that stays your job, driven by the triggers below.
 
 ## Table of Contents
 
@@ -62,7 +62,12 @@ This is one clean upgrade model. There is no separate "one-time" versus "repeata
 
 ## Setup
 
-Nothing to install per project beyond the pack. Once the Upgrades pack is in `eventsheet_addons/`, it registers itself as the `Upgrades` autoload, so every sheet can call it by name with no node to drop and no reference to pass around. Because it does not hold money, it pairs with the Currency Ledger pack for the wallet and the Big Numbers pack for display - both referenced by name below.
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
+
+1. Make a new scene. For its root choose **Other Node** and search for `UpgradesAddon`. Save it as `upgrades.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `upgrades.tscn`. Godot takes the name from the file, so the new line reads `Upgrades`, the name every row uses.
+
+Pick the scene, not `upgrades_addon.gd`: Godot refuses that script here, because it would name the autoload `UpgradesAddon`, and that is already the name of its class. After that every sheet can call `Upgrades` by name, with no reference to pass around. Because it does not hold money, it pairs with the Currency Ledger pack for the wallet and the Big Numbers pack for display - both referenced by name below.
 
 A minimal first upgrade, as event-sheet rows:
 

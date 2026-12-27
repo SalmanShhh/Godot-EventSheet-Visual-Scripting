@@ -32,19 +32,22 @@ list of songs anywhere in the editor.
 
 ## Setup
 
-There is nothing to attach and nothing to place in a scene. Music registers itself as the
-**`Music`** autoload, the same shape as Scene Flow and Save System, so the director exists from
-the first frame and every sheet reaches it by name with no node path.
+Music is one autoload for the whole project. Adding the pack does not make it one: you do that
+once, in the steps below, and no row of the pack works before it.
 
 1. Make a **Music** bus in Godot's Audio panel (Audio > Add Bus, rename it `Music`). The
    director plays out on it and Set Music Volume writes it, so an options-menu slider and this
    pack are moving the same fader.
-2. Register the pack as the `Music` autoload (Project Settings >
-   Globals).
-3. Make a folder for your songs, `res://music/` by default, and create a **MusicTrackResource**
+2. Make a new scene. For its root choose **Other Node** and search for `MusicAddon`. Save it as
+   `music.tscn`.
+3. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick
+   `music.tscn`. Godot takes the name from the file, so the new line reads `Music`, the name
+   every row uses. Pick the scene, not `music_addon.gd`: Godot refuses that script here, because
+   it would name the autoload `MusicAddon`, and that is already the name of its class.
+4. Make a folder for your songs, `res://music/` by default, and create a **MusicTrackResource**
    in it per song: New Resource > MusicTrackResource, drop the audio file into **Stream**, set
    **BPM**, save it as `forest.tres`.
-4. Play it by the file's name, with no path and no preloading:
+5. Play it by the file's name, with no path and no preloading:
 
 ```
 On Ready -> Music: Play  "forest", 2.0

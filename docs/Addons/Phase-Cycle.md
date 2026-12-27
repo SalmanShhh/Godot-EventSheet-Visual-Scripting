@@ -61,7 +61,12 @@ Because it ships as the `Phases` autoload, there is no node to place, no referen
 
 ## Setup
 
-Nothing to install per project beyond the pack. Once the Phase Cycle pack is in `eventsheet_addons/`, it registers itself as the `Phases` autoload, so every sheet can call it by name with no node to drop and no reference to pass around.
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
+
+1. Make a new scene. For its root choose **Other Node** and search for `PhaseCycleAddon`. Save it as `phases.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `phases.tscn`. Godot takes the name from the file, so the new line reads `Phases`, the name every row uses.
+
+Pick the scene, not `phase_cycle_addon.gd`: Godot refuses that script here, because it would name the autoload `PhaseCycleAddon`, and that is already the name of its class. After that every sheet can call `Phases` by name, with no reference to pass around.
 
 Start the cycle once, then listen:
 

@@ -2,7 +2,7 @@
 #
 # A survey of the guides found them far less stale than feared, and the faults it did find were all
 # the same shape: a sentence that was true on the day it was written, and a thing in the code that
-# moved afterwards with nothing connecting the two. This test is that connection, for the five
+# moved afterwards with nothing connecting the two. This test is that connection, for the six
 # questions that have an exact answer without opening an editor:
 #
 #   1. Does each behaviour guide name every row and exported variable its pack publishes?
@@ -10,8 +10,9 @@
 #   3. Is a UI name the plugin removed described as present anywhere a reader looks?
 #   4. Does every repo path a doc puts in backticks exist?
 #   5. Is every number a doc states about the repo measured here, instead of typed twice?
+#   6. Does the guide of a pack that is an autoload send the reader to Project Settings to add it?
 #
-# (The sixth question, whether a picture in docs/previews/ is shown by anything, lives with the
+# (One more question, whether a picture in docs/previews/ is shown by anything, lives with the
 # other picture checks in docs_integrity_test.)
 #
 # Each check keeps an ALLOW LIST only where a miss is deliberate, and every entry says why. An entry
@@ -77,6 +78,17 @@ const PATH_ALLOWED: Dictionary = {
 	"tools/call": "an MCP request method name, not a path",
 }
 
+## Where the pack builders live: a builder names the autoload its pack is used as.
+const BUILDERS_DIR := "res://tools/pack_builders"
+
+## Guides of autoload packs that do not name the Project Settings step yet, as { "guide file": why }.
+const AUTOLOAD_STEP_OWED: Dictionary = {
+	"ComboBox.md": "its Setup still says the pack is registered already",
+	"Game-Settings.md": "its Setup still says the pack registers the autoload",
+	"Quest.md": "its Setup still says the pack registers the autoload",
+	"Storylet-Weaver.md": "its Setup still says the pack is registered already",
+}
+
 ## The top folders a backticked path is checked under.
 const PATH_ROOTS: PackedStringArray = ["addons", "tools", "tests", "docs", "eventsheet_addons", "demo", ".github"]
 
@@ -90,6 +102,7 @@ static func run() -> bool:
 	passed = _test_retired_names(docs) and passed
 	passed = _test_paths_exist(docs) and passed
 	passed = _test_measured_numbers(docs) and passed
+	passed = _test_autoload_packs_name_the_step(docs) and passed
 	return passed
 
 
@@ -387,6 +400,55 @@ static func _test_measured_numbers(docs: Dictionary) -> bool:
 			look_scripts += 1
 	passed = SUPPORT.check(PREFIX, "the custom-inspectors guide has a section per shipped look script (%d scripts)" % look_scripts,
 		drawers, look_scripts) and passed
+	# The guide for a first editor tool says how many worked tools the Editor Tools guide holds.
+	var first_tool: String = docs.get("res://docs/GUIDE-MAKING-YOUR-OWN-EDITOR-TOOLS.md", "")
+	var tools_quote: RegExMatch = RegEx.create_from_string("has ([0-9]+) worked tools").search(first_tool)
+	var tools_guide: String = docs.get("res://docs/GUIDE-EDITOR-TOOLS.md", "")
+	var tools_start: int = tools_guide.find("## 8. Use cases")
+	var tools_end: int = tools_guide.find("\n## 9.")
+	var worked_tools: int = 0
+	if tools_start >= 0 and tools_end > tools_start:
+		worked_tools = RegEx.create_from_string("\\n### [0-9]+\\. ").search_all(
+			tools_guide.substr(tools_start, tools_end - tools_start)).size()
+	passed = SUPPORT.check(PREFIX, "the first-tool guide counts the worked tools of the Editor Tools guide",
+		int(tools_quote.get_string(1)) if tools_quote != null else -1, worked_tools) and passed
+	return passed
+
+
+# -- 6. autoload packs ------------------------------------------------------------------------
+
+
+## Adding a pack never adds an autoload to the project, and the rows of an autoload pack call it by its
+## global name, so nothing in it works until the reader has added it. Its guide has to say where.
+static func _test_autoload_packs_name_the_step(docs: Dictionary) -> bool:
+	var declared: RegEx = RegEx.create_from_string("(?:autoload_name = |\\.autoload\\()\"[A-Za-z]")
+	var swept: int = 0
+	var silent: PackedStringArray = PackedStringArray()
+	var claims: PackedStringArray = PackedStringArray()
+	var owed: int = 0
+	for file_name: String in DirAccess.get_files_at(BUILDERS_DIR):
+		if file_name.get_extension() != "gd" \
+				or declared.search(FileAccess.get_file_as_string(BUILDERS_DIR.path_join(file_name))) == null:
+			continue
+		swept += 1
+		var guide: String = "res://" + EventSheets.addon_guide_target(file_name.get_basename())
+		var text: String = _one_line(str(docs.get(guide, "")))
+		if text.contains("registers itself"):
+			claims.append(guide.get_file())
+		if text.contains("Project Settings"):
+			continue
+		if AUTOLOAD_STEP_OWED.has(guide.get_file()):
+			owed += 1
+		else:
+			silent.append(guide.get_file())
+	var passed: bool = true
+	passed = SUPPORT.check(PREFIX, "the autoload sweep read real packs", swept > 20, true) and passed
+	passed = SUPPORT.check(PREFIX, "no guide says a pack registers itself (found: %s)" % ", ".join(claims),
+		claims.size(), 0) and passed
+	passed = SUPPORT.check(PREFIX, "every autoload pack's guide names the Project Settings step (missing: %s)"
+		% ", ".join(silent), silent.size(), 0) and passed
+	passed = SUPPORT.check(PREFIX, "every guide still owed the step is still without it",
+		owed, AUTOLOAD_STEP_OWED.size()) and passed
 	return passed
 
 

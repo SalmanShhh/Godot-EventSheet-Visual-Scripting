@@ -1,6 +1,6 @@
 # Prestige
 
-Prestige is the reset-for-a-permanent-multiplier loop at the heart of every incremental game, packaged as a tiny state machine you drive from any event sheet. You feed it what the player earns this run with Track Earned, it previews the prestige points a reset would bank with the classic square-root chip formula, and on Do Prestige it banks those points, raises the prestige level, and clears the run total so points are never double-awarded. Prestige Multiplier turns banked points into the permanent production boost you multiply your generators by. It ships as an **autoload**: once the pack is installed it is the `Prestige` singleton, live from the first frame with no node to place and no wiring. It does NOT touch your wallet or your generators - it only tracks the prestige currency and tells you the gain. Resetting the actual currencies (usually via the Currency Ledger pack) is your job, done in the same event that calls Do Prestige.
+Prestige is the reset-for-a-permanent-multiplier loop at the heart of every incremental game, packaged as a tiny state machine you drive from any event sheet. You feed it what the player earns this run with Track Earned, it previews the prestige points a reset would bank with the classic square-root chip formula, and on Do Prestige it banks those points, raises the prestige level, and clears the run total so points are never double-awarded. Prestige Multiplier turns banked points into the permanent production boost you multiply your generators by. It ships as an **autoload**: once you add it to the project's autoloads ([Setup](#setup)) it is the `Prestige` singleton, live from the first frame in every scene. It does NOT touch your wallet or your generators - it only tracks the prestige currency and tells you the gain. Resetting the actual currencies (usually via the Currency Ledger pack) is your job, done in the same event that calls Do Prestige.
 
 ## Table of Contents
 
@@ -56,7 +56,12 @@ This is one clean prestige model. There is no hidden currency store and no autom
 
 ## Setup
 
-Nothing to install per project beyond the pack. Once the Prestige pack is in `eventsheet_addons/`, it registers itself as the `Prestige` autoload, so every sheet can call it by name with no node to drop and no reference to pass around.
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
+
+1. Make a new scene. For its root choose **Other Node** and search for `PrestigeAddon`. Save it as `prestige.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `prestige.tscn`. Godot takes the name from the file, so the new line reads `Prestige`, the name every row uses.
+
+Pick the scene, not `prestige_addon.gd`: Godot refuses that script here, because it would name the autoload `PrestigeAddon`, and that is already the name of its class. After that every sheet can call `Prestige` by name, with no reference to pass around.
 
 A minimal first prestige loop, as event-sheet rows:
 

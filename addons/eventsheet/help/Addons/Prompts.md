@@ -35,15 +35,19 @@ next prompt.
 
 ## Setup
 
-There is nothing to attach. Prompts registers itself as the **`Prompts`** autoload, the same
-shape as Music and Scene Flow, so every sheet reaches it by name with no node path.
+Prompts is one autoload for the whole project. Adding the pack does not make it one: you do that
+once, in the steps below, and no row of the pack works before it.
 
-1. Register the pack as the `Prompts` autoload (Project Settings >
-   Globals).
-2. Drag `plain_glyphs.tres` into the director's **Glyphs** slot to see something on the first
-   run. It draws flat coloured circles on purpose - it is a starter to replace, not a set to
-   use.
-3. Ask the player for something:
+1. Make a new scene. For its root choose **Other Node** and search for `PromptsAddon`. Save it
+   as `prompts.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick
+   `prompts.tscn`. Godot takes the name from the file, so the new line reads `Prompts`, the name
+   every row uses. Pick the scene, not `prompts_addon.gd`: Godot refuses that script here,
+   because it would name the autoload `PromptsAddon`, and that is already the name of its class.
+3. Drag `plain_glyphs.tres` into the **Glyphs** slot of that scene's root to see something on
+   the first run. It draws flat coloured circles on purpose - it is a starter to replace, not a
+   set to use.
+4. Ask the player for something:
 
 ```
 On Boss Grabbed -> Prompts: Prompt  "jump", 0.8, Player

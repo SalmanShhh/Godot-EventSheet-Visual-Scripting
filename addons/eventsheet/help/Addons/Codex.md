@@ -32,17 +32,20 @@ duplicate, and it is the only page this pack will ever have an opinion about.
 
 ## Setup
 
-There is nothing to attach and nothing to place in a scene. Codex registers itself as the
-**`Codex`** autoload, the same shape as Save System and Music, so the director exists from the
-first frame and every sheet reaches it by name with no node path.
+Codex is one autoload for the whole project. Adding the pack does not make it one: you do that
+once, in the steps below, and no row of the pack works before it.
 
-1. Register the pack as the `Codex` autoload (Project Settings >
-   Globals).
-2. Make a folder for your pages, `res://codex/` by default, and a **folder per set** inside it -
+1. Make a new scene. For its root choose **Other Node** and search for `CodexAddon`. Save it as
+   `codex.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick
+   `codex.tscn`. Godot takes the name from the file, so the new line reads `Codex`, the name
+   every row uses. Pick the scene, not `codex_addon.gd`: Godot refuses that script here, because
+   it would name the autoload `CodexAddon`, and that is already the name of its class.
+3. Make a folder for your pages, `res://codex/` by default, and a **folder per set** inside it -
    `res://codex/enemies/`, `res://codex/recipes/`.
-3. Duplicate the starter `new_entry.tres` into a set folder, name the FILE after the entry
+4. Duplicate the starter `new_entry.tres` into a set folder, name the FILE after the entry
    (`slime.tres`), and fill in **Entry Name**, **Picture** and **Text** in the Inspector.
-4. Discover it from any sheet:
+5. Discover it from any sheet:
 
 ```
 On Death -> Enemy | Codex: Discover  "enemies", Enemy.kind

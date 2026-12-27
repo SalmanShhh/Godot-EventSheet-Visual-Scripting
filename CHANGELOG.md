@@ -823,6 +823,7 @@ before. A row that already held such a value can be closed unchanged.
 ### Changed: the guides match the editor as it is now
 
 - Sentences, menu names and defaults that no longer matched the editor are corrected in the guides, and the pictures of the redesigned windows are taken again.
+- The guides of fifteen packs used as an autoload, Music and Click Power among them, said that the pack registers itself. It does not, and no row works before it is added. They now show the two steps, with the scene Godot accepts in its Autoload list where it refuses the pack's script.
 - New passages: typing GDScript to get a row, the Translations window step by step, a sheet whose file changed outside the editor, sheets kept when Godot closes, the Test Bench, the Lift Workbench, screen effects that stay on, a loading screen without a pack, and worked examples for placing UI over things in the world.
 
 ### Fixed: the version control guide can be followed from the plugin zip

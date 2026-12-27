@@ -1,6 +1,6 @@
 # Loot Table
 
-Loot Table is a weighted drop roller you build entirely from event-sheet rows. You register named tables of weighted entries once (gold 70, gem 30, and so on), then roll a table by its id and react to whatever fell out. It ships as the **`LootBox`** autoload singleton, so every sheet in your project can call it with no wiring, no node to attach, and no scene setup. `LootBox` does not touch your inventory, spawn anything, or play a sound. It picks item ids and hands them back through triggers - what you do with each drop is up to you.
+Loot Table is a weighted drop roller you build entirely from event-sheet rows. You register named tables of weighted entries once (gold 70, gem 30, and so on), then roll a table by its id and react to whatever fell out. It ships as the **`LootBox`** autoload singleton: add it to the project's autoloads once ([Setup](#setup)) and every sheet in your project can call it. `LootBox` does not touch your inventory, spawn anything, or play a sound. It picks item ids and hands them back through triggers - what you do with each drop is up to you.
 
 Because it is an autoload, you write `LootBox: Roll  "chest"` from any sheet and listen for `On Roll Result` anywhere else. Balancing your game becomes editing weight numbers, not rewiring events.
 
@@ -60,7 +60,12 @@ One thing to keep straight: this is the full rolling engine. It is a different t
 
 ## Setup
 
-There is nothing to install per project and nothing to attach. Loot Table registers itself as the **`LootBox`** autoload, so the singleton exists from the first frame and is reachable from every sheet.
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
+
+1. Make a new scene. For its root choose **Other Node** and search for `LootBoxAddon`. Save it as `loot_box.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `loot_box.tscn`. Godot takes the name from the file, so the new line reads `LootBox`, the name every row uses.
+
+Pick the scene, not `loot_table_addon.gd`: Godot would name that one `LootTableAddon`, and the rows look for `LootBox`. After that every sheet can call `LootBox` by name, with no reference to pass around.
 
 A minimal first example, as event-sheet rows: build a table once on ready, roll it when a chest opens, and react to the drop.
 

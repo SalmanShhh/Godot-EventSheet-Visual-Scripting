@@ -58,7 +58,7 @@ Some tools should not wait for a button. An **Importer add-on** runs when files 
 ## 5. Tools to copy
 
 - The **Editor Tools showcase** (`demo/showcase/editor_tools/`) has the three tools above on a small level: Number Selection (a chore that asks for values), Level Checklist (a dock with its own scene) and Snap Selection (a chore that edits with undo). The two chores run from their own sheets with Run now. Level Checklist is a plain plugin folder: copy `level_checklist` into `res://addons/` and tick it in Project Settings > Plugins. Its `plugin.gd` hangs the scene from the showcase folder, so leave that folder where it is.
-- The [Editor Tools guide](GUIDE-EDITOR-TOOLS.md) has eighteen worked tools as events, from a scene census to a loot-odds check, and the full list of rows.
+- The [Editor Tools guide](GUIDE-EDITOR-TOOLS.md) has 20 worked tools as events, from a scene census to a loot-odds check, and the full list of rows.
 
 ## 6. Extending EventSheets itself
 

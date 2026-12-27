@@ -1,6 +1,6 @@
 # Advanced Random
 
-Advanced Random is a randomness toolkit you drive entirely from event-sheet rows. It bundles seeded number generators, dice, a normal (bell-curve) distribution, smooth Perlin/Simplex noise, permutation tables, shuffle bags that draw without repeats, weighted picks, and plain-language chance conditions. It ships as the **`AdvancedRandom`** autoload singleton, so every sheet in your project can call it with no wiring, no node to attach, and no scene setup. One shared generator means one shared seed - pin it and an entire run replays identically.
+Advanced Random is a randomness toolkit you drive entirely from event-sheet rows. It bundles seeded number generators, dice, a normal (bell-curve) distribution, smooth Perlin/Simplex noise, permutation tables, shuffle bags that draw without repeats, weighted picks, and plain-language chance conditions. It ships as the **`AdvancedRandom`** autoload singleton: add it to the project's autoloads once ([Setup](#setup)) and every sheet in your project can call it. One shared generator means one shared seed - pin it and an entire run replays identically.
 
 Because it is an autoload, you write `AdvancedRandom: Set Seed  12345` from any sheet and read `AdvancedRandom.Roll Dice(6)` anywhere else. It never spawns anything, moves anything, or plays a sound. It just hands you numbers, picks, and yes/no rolls - what you do with each is up to you.
 
@@ -57,9 +57,14 @@ The whole pack is a handful of small ideas sitting on one shared generator. Once
 
 ## Setup
 
-There is nothing to attach and nothing to place in a scene. Advanced Random registers itself as the **`AdvancedRandom`** autoload, so the singleton exists from the first frame and is reachable from every sheet.
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
 
-The one setting worth knowing is on the autoload itself. Select the `AdvancedRandom` autoload and set `seed_on_start` in the Inspector:
+1. Make a new scene. For its root choose **Other Node** and search for `AdvancedRandomAddon`. Save it as `advanced_random.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `advanced_random.tscn`. Godot takes the name from the file, so the new line reads `AdvancedRandom`, the name every row uses.
+
+Pick the scene, not `advanced_random_addon.gd`: Godot refuses that script here, because it would name the autoload `AdvancedRandomAddon`, and that is already the name of its class. After that every sheet can call `AdvancedRandom` by name, with no reference to pass around.
+
+The one setting worth knowing is on that scene's root node. Open `advanced_random.tscn`, select the root and set `seed_on_start` in the Inspector:
 
 | Property | Type | Default | What it does |
 |---|---|---|---|

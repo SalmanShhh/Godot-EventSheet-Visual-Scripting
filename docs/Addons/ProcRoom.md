@@ -1,6 +1,6 @@
 # ProcRoom
 
-ProcRoom is a seeded procedural room-map generator for Godot EventSheets. Register a handful of weighted room types, call one action with a seed string, and you get a Slay-the-Spire-style tiered graph: a single start room at depth 0, forward branches through however many depths you asked for, and a single boss room at the last depth. It ships as the `ProcRoom` autoload singleton, so it is already wired into every sheet in your project with no setup - just call `ProcRoom.Generate` and read the map back. It draws nothing itself. You read stable room ids (like `d2_1`) and paint your own map, load your own encounters, and lock your own doors. The same seed always rebuilds the exact same map, so a whole run is reproducible and shareable.
+ProcRoom is a seeded procedural room-map generator for Godot EventSheets. Register a handful of weighted room types, call one action with a seed string, and you get a Slay-the-Spire-style tiered graph: a single start room at depth 0, forward branches through however many depths you asked for, and a single boss room at the last depth. It ships as the `ProcRoom` autoload singleton: add it to the project's autoloads once ([Setup](#setup)), then from any sheet call `ProcRoom.Generate` and read the map back. It draws nothing itself. You read stable room ids (like `d2_1`) and paint your own map, load your own encounters, and lock your own doors. The same seed always rebuilds the exact same map, so a whole run is reproducible and shareable.
 
 ## Table of Contents
 
@@ -52,7 +52,12 @@ ProcRoom is a seeded procedural room-map generator for Godot EventSheets. Regist
 
 ## Setup
 
-ProcRoom is an autoload. The pack registers itself as the `ProcRoom` singleton, so every sheet in the project can call it by name with nothing to attach or wire. There is no node to drop into a scene.
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
+
+1. Make a new scene. For its root choose **Other Node** and search for `ProcRoomAddon`. Save it as `proc_room.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `proc_room.tscn`. Godot takes the name from the file, so the new line reads `ProcRoom`, the name every row uses.
+
+Pick the scene, not `proc_room_addon.gd`: Godot refuses that script here, because it would name the autoload `ProcRoomAddon`, and that is already the name of its class. After that every sheet can call `ProcRoom` by name, with no reference to pass around.
 
 A minimal first map is two ideas: register the types you want the generator to pick from, then Generate with a seed. Here is a complete first example as event-sheet rows:
 

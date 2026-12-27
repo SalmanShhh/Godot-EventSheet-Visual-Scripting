@@ -1,6 +1,6 @@
 # Big Numbers
 
-Big Numbers is the number-formatting layer an idle or incremental game lives on, callable from any event sheet. It turns raw values into the compact, readable strings the genre depends on - `1250000` becomes `"1.25M"`, `3725` seconds becomes `"1h 2m 5s"`, `0.25` becomes `"25%"` - and it carries the whole short-scale ladder past a trillion (K M B T Qa Qi Sx Sp Oc No Dc) before falling through to scientific notation. It also ships a **Decimal** type: an `[mantissa, exponent]` pair that lets a value keep growing past a float's `~1.8e308` ceiling, the way an Antimatter-Dimensions-scale prestige game needs. It installs as an **autoload**: once the pack is in place it is the `BigNumber` singleton, live from the first frame with no node to place and no wiring. It does **not** store your numbers, draw your HUD, or touch a wallet - it is a bank of pure calculators. There are no actions and no triggers here; every entry is an expression (or one of two comparison conditions) that takes a value and hands back a formatted string, a number, or a Decimal.
+Big Numbers is the number-formatting layer an idle or incremental game lives on, callable from any event sheet. It turns raw values into the compact, readable strings the genre depends on - `1250000` becomes `"1.25M"`, `3725` seconds becomes `"1h 2m 5s"`, `0.25` becomes `"25%"` - and it carries the whole short-scale ladder past a trillion (K M B T Qa Qi Sx Sp Oc No Dc) before falling through to scientific notation. It also ships a **Decimal** type: an `[mantissa, exponent]` pair that lets a value keep growing past a float's `~1.8e308` ceiling, the way an Antimatter-Dimensions-scale prestige game needs. It ships as an **autoload**: once you add it to the project's autoloads ([Setup](#setup)) it is the `BigNumber` singleton, live from the first frame in every scene. It does **not** store your numbers, draw your HUD, or touch a wallet - it is a bank of pure calculators. There are no actions and no triggers here; every entry is an expression (or one of two comparison conditions) that takes a value and hands back a formatted string, a number, or a Decimal.
 
 ## Table of Contents
 
@@ -56,7 +56,12 @@ A few rules tie it together:
 
 ## Setup
 
-Nothing to install per project beyond the pack. Once the Big Numbers pack is in `eventsheet_addons/`, it registers itself as the `BigNumber` autoload, so every sheet can call it by name with no node to drop and no reference to pass around.
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
+
+1. Make a new scene. For its root choose **Other Node** and search for `BigNumberAddon`. Save it as `big_number.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `big_number.tscn`. Godot takes the name from the file, so the new line reads `BigNumber`, the name every row uses.
+
+Pick the scene, not `big_number_addon.gd`: Godot refuses that script here, because it would name the autoload `BigNumberAddon`, and that is already the name of its class. After that every sheet can call `BigNumber` by name, with no reference to pass around.
 
 A minimal first display, as event-sheet rows:
 

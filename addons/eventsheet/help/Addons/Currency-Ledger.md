@@ -1,6 +1,6 @@
 # Currency Ledger
 
-Currency Ledger is a data-driven economy you drive from any event sheet. Register named currencies by string id (gold, gems, energy, xp, hunger, reputation, or anything you can name), then earn and spend them with single rows. It ships as an **autoload**: once the pack is installed it is the `CurrencyLedger` singleton, live from the first frame with no node to place and no wiring. It holds the numbers, enforces caps and floors, and fires a trigger on every meaningful change so your HUD, unlocks, and sound effects react instead of polling a variable every tick. It does not draw coins or bars - that stays your job, driven by the triggers below.
+Currency Ledger is a data-driven economy you drive from any event sheet. Register named currencies by string id (gold, gems, energy, xp, hunger, reputation, or anything you can name), then earn and spend them with single rows. It ships as an **autoload**: once you add it to the project's autoloads ([Setup](#setup)) it is the `CurrencyLedger` singleton, live from the first frame in every scene. It holds the numbers, enforces caps and floors, and fires a trigger on every meaningful change so your HUD, unlocks, and sound effects react instead of polling a variable every tick. It does not draw coins or bars - that stays your job, driven by the triggers below.
 
 ## Table of Contents
 
@@ -57,7 +57,12 @@ This is one clean money model. There is no separate "debt currency" and no non-n
 
 ## Setup
 
-Nothing to install per project beyond the pack. Once the Currency Ledger pack is in `eventsheet_addons/`, it registers itself as the `CurrencyLedger` autoload, so every sheet can call it by name with no node to drop and no reference to pass around.
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
+
+1. Make a new scene. For its root choose **Other Node** and search for `CurrencyLedgerAddon`. Save it as `currency_ledger.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `currency_ledger.tscn`. Godot takes the name from the file, so the new line reads `CurrencyLedger`, the name every row uses.
+
+Pick the scene, not `currency_ledger_addon.gd`: Godot refuses that script here, because it would name the autoload `CurrencyLedgerAddon`, and that is already the name of its class. After that every sheet can call `CurrencyLedger` by name, with no reference to pass around.
 
 A minimal first economy, as event-sheet rows:
 

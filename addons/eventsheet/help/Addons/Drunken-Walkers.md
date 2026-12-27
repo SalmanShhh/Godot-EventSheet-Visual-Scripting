@@ -29,18 +29,22 @@ event-sheet engine's addon, with its determinism contract kept intact.
 
 ## Setup
 
-There is nothing to attach and nothing to place in a scene. Drunken Walkers registers itself as
-the **`DrunkenWalkers`** autoload - the same shape as every other generator here - so the
-generator exists from the first frame and every sheet reaches it by name, with no node path.
+Drunken Walkers is one autoload for the whole project. Adding the pack does not make it one: you
+do that once, in the steps below, and no row of the pack works before it.
 
-1. Register the pack as the `DrunkenWalkers` autoload (Project
-   Settings > Globals). One autoload means **one grid for the project**, which is what makes a
-   seed the whole description of a run.
-2. Decide what your cell values mean and stick to it. A common convention is 0 empty rock,
+1. Make a new scene. For its root choose **Other Node** and search for `DrunkenWalkersAddon`.
+   Save it as `drunken_walkers.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick
+   `drunken_walkers.tscn`. Godot takes the name from the file, so the new line reads
+   `DrunkenWalkers`, the name every row uses. Pick the scene, not `drunken_walkers_addon.gd`:
+   Godot refuses that script here, because it would name the autoload `DrunkenWalkersAddon`, and
+   that is already the name of its class. One autoload means **one grid for the project**, which
+   is what makes a seed the whole description of a run.
+3. Decide what your cell values mean and stick to it. A common convention is 0 empty rock,
    1 floor, 2 water, 3 wall.
-3. Select the `DrunkenWalkers` autoload and set **Cell Size** to your tile size, leaving
+4. Select that scene's root node and set **Cell Size** to your tile size, leaving
    **Empty Value** at 0. Tick **Debug Mode** while you build so the pack says what it is doing.
-4. A grid already exists at **Grid Width** x **Grid Height** from the first frame, so if those
+5. A grid already exists at **Grid Width** x **Grid Height** from the first frame, so if those
    are the size you want you never need Create Grid at all. Seed, register, run.
 
 ```

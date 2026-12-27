@@ -1,6 +1,6 @@
 # Milestones
 
-Milestones is a threshold-achievement engine for incremental games, driven from any event sheet. Define a milestone by string id with a threshold to cross and a reward it grants, then report the tracked number to Update Progress wherever it changes; the first time the value reaches the threshold the milestone latches reached and fires a trigger once. The point is that a milestone is not just a badge that lights up - Total Reward sums the reward of every reached milestone into one number you fold into your production multiplier, so hitting "a million cookies" makes the player permanently stronger. It ships as an **autoload**: once the pack is installed it is the `Milestones` singleton, live from the first frame with no node to place and no wiring. It does not hold your currency, draw progress bars, or multiply anything for you - it tracks thresholds and hands you the reward total; spending, formatting, and multiplying stay your job.
+Milestones is a threshold-achievement engine for incremental games, driven from any event sheet. Define a milestone by string id with a threshold to cross and a reward it grants, then report the tracked number to Update Progress wherever it changes; the first time the value reaches the threshold the milestone latches reached and fires a trigger once. The point is that a milestone is not just a badge that lights up - Total Reward sums the reward of every reached milestone into one number you fold into your production multiplier, so hitting "a million cookies" makes the player permanently stronger. It ships as an **autoload**: once you add it to the project's autoloads ([Setup](#setup)) it is the `Milestones` singleton, live from the first frame in every scene. It does not hold your currency, draw progress bars, or multiply anything for you - it tracks thresholds and hands you the reward total; spending, formatting, and multiplying stay your job.
 
 ## Table of Contents
 
@@ -54,7 +54,12 @@ This is one clean achievement model. There is no separate "reward bank" and no s
 
 ## Setup
 
-Nothing to install per project beyond the pack. Once the Milestones pack is in `eventsheet_addons/`, it registers itself as the `Milestones` autoload, so every sheet can call it by name with no node to drop and no reference to pass around.
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
+
+1. Make a new scene. For its root choose **Other Node** and search for `MilestonesAddon`. Save it as `milestones.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `milestones.tscn`. Godot takes the name from the file, so the new line reads `Milestones`, the name every row uses.
+
+Pick the scene, not `milestones_addon.gd`: Godot refuses that script here, because it would name the autoload `MilestonesAddon`, and that is already the name of its class. After that every sheet can call `Milestones` by name, with no reference to pass around.
 
 A minimal first milestone, as event-sheet rows:
 
