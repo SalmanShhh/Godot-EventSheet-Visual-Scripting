@@ -12706,3 +12706,51 @@ Updating…,更新中…
 Open the EventSheets workspace to update the behaviours.,ビヘイビアを更新するには EventSheets ワークスペースを開いてください。
 1 behaviour differs from the library's version:,ライブラリの版と異なるビヘイビアが 1 個あります:
 %d behaviours differ from the library's version:,ライブラリの版と異なるビヘイビアが %d 個あります:
+"This row needs Godot 4.8 or newer: ""%s"" is not in this version of Godot, so the script will not run here.",この行には Godot 4.8 以降が必要です。「%s」はこのバージョンの Godot にないため、ここではスクリプトは実行できません。
+Intersect Ray Into (2D),レイ交差の結果を格納 (2D)
+"Needs Godot 4.8. Casts the ray and is true when it hits, filling the result you keep. Read the result only under this condition: after a miss it still holds the previous hit.",Godot 4.8 が必要です。レイを飛ばし、当たると真になり、保持している結果に書き込みます。結果はこの条件の下でだけ読んでください。外れた後は前の命中が残っています。
+Raycast 2D,レイキャスト 2D
+"ray {query} hits, into {result}",レイ {query} が当たり、{result} に格納
+Ray Query,レイのクエリ
+"A variable holding the ray's query parameters, made once. Set its from and to before this check.",レイのクエリパラメーターを持つ変数です。一度だけ作ります。このチェックの前に from と to を設定してください。
+Result,結果
+"A variable holding the ray result object, made once.",レイの結果オブジェクトを持つ変数です。一度だけ作ります。
+Intersect Point Into (2D),点交差の結果を格納 (2D)
+"Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.",Godot 4.8 が必要です。ある点に何があるかを調べ、何かあれば真になり、保持している結果に書き込みます。結果はこの条件の下でだけ読んでください。外れた後は前の命中が残っている場合があります。
+"point {query} hits, into {result}",点 {query} が当たり、{result} に格納
+Point Query,点のクエリ
+"A variable holding the point's query parameters, made once. Set its position before this check.",点のクエリパラメーターを持つ変数です。一度だけ作ります。このチェックの前に position を設定してください。
+"A variable holding the point result object, made once.",点の結果オブジェクトを持つ変数です。一度だけ作ります。
+Intersect Shape Into (2D),形状交差の結果を格納 (2D)
+"Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.",Godot 4.8 が必要です。形状が何に重なるかを調べ、何かに重なれば真になり、保持している結果に書き込みます。結果はこの条件の下でだけ読んでください。外れた後は前の命中が残っている場合があります。
+"shape {query} hits, into {result}",形状 {query} が当たり、{result} に格納
+Shape Query,形状のクエリ
+"A variable holding the shape's query parameters, made once. Set its shape and transform before this check.",形状のクエリパラメーターを持つ変数です。一度だけ作ります。このチェックの前に shape と transform を設定してください。
+"A variable holding the shape result object, made once.",形状の結果オブジェクトを持つ変数です。一度だけ作ります。
+Ray Into Collider (2D),レイ結果のオブジェクト (2D)
+Needs Godot 4.8. The object the ray hit.,Godot 4.8 が必要です。レイが当たったオブジェクトです。
+{result} collider,{result} のオブジェクト
+The result an Intersect Ray Into filled.,Intersect Ray Into が書き込んだ結果です。
+Ray Into Position (2D),レイ結果の位置 (2D)
+"Needs Godot 4.8. Where the ray hit, in the world.",Godot 4.8 が必要です。レイがワールド内で当たった位置です。
+{result} position,{result} の位置
+Ray Into Normal (2D),レイ結果の法線 (2D)
+Needs Godot 4.8. Which way the surface faces where the ray hit.,Godot 4.8 が必要です。当たった場所の面の向きです。
+{result} normal,{result} の法線
+Intersection Count (2D),交差の数 (2D)
+Needs Godot 4.8. How many objects the point or shape check found.,Godot 4.8 が必要です。点や形状のチェックで見つかったオブジェクトの数です。
+{result} intersection count,{result} の交差の数
+The result an Intersect Point Into or Intersect Shape Into filled.,Intersect Point Into または Intersect Shape Into が書き込んだ結果です。
+Intersection Collider (2D),交差オブジェクト (2D)
+"Needs Godot 4.8. One of the objects the point or shape check found, counted from 0.",Godot 4.8 が必要です。見つかったオブジェクトの1つです。0 から数えます。
+{result} collider {index},{result} のオブジェクト {index}
+"Which one, from 0 up to the count minus 1.",どれかを 0 から「数 - 1」で指定します。
+Intersect Ray Into (3D),レイ交差の結果を格納 (3D)
+Raycast 3D,レイキャスト 3D
+Intersect Point Into (3D),点交差の結果を格納 (3D)
+Intersect Shape Into (3D),形状交差の結果を格納 (3D)
+Ray Into Collider (3D),レイ結果のオブジェクト (3D)
+Ray Into Position (3D),レイ結果の位置 (3D)
+Ray Into Normal (3D),レイ結果の法線 (3D)
+Intersection Count (3D),交差の数 (3D)
+Intersection Collider (3D),交差オブジェクト (3D)

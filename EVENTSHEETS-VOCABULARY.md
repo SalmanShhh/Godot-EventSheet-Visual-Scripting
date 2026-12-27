@@ -5914,6 +5914,29 @@ Physics joints (Joint2D / Joint3D)
 - **Create Distance Joint** - Adds a spring that holds two bodies a set distance apart, like a rope or a suspension arm.
 - **Create Prismatic Joint** - Adds a groove one body slides along, like a piston or a lift.
 
+### Physics Result (`res://addons/eventforge/registration/modules/physics_result_aces.gd`)
+ray, point and shape checks that fill a result you keep (Godot 4.8 and newer)
+
+#### Conditions
+- **Intersect Ray Into (2D)** (`query: String, result: String, target: String`) - Needs Godot 4.8. Casts the ray and is true when it hits, filling the result you keep. Read the result only under this condition: after a miss it still holds the previous hit.
+- **Intersect Point Into (2D)** (`query: String, result: String, target: String`) - Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.
+- **Intersect Shape Into (2D)** (`query: String, result: String, target: String`) - Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.
+- **Intersect Ray Into (3D)** (`query: String, result: String, target: String`) - Needs Godot 4.8. Casts the ray and is true when it hits, filling the result you keep. Read the result only under this condition: after a miss it still holds the previous hit.
+- **Intersect Point Into (3D)** (`query: String, result: String, target: String`) - Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.
+- **Intersect Shape Into (3D)** (`query: String, result: String, target: String`) - Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.
+
+#### Expressions
+- **Ray Into Collider (2D)** (`result: String`) - Needs Godot 4.8. The object the ray hit.
+- **Ray Into Position (2D)** (`result: String`) - Needs Godot 4.8. Where the ray hit, in the world.
+- **Ray Into Normal (2D)** (`result: String`) - Needs Godot 4.8. Which way the surface faces where the ray hit.
+- **Intersection Count (2D)** (`result: String`) - Needs Godot 4.8. How many objects the point or shape check found.
+- **Intersection Collider (2D)** (`result: String, index: String`) - Needs Godot 4.8. One of the objects the point or shape check found, counted from 0.
+- **Ray Into Collider (3D)** (`result: String`) - Needs Godot 4.8. The object the ray hit.
+- **Ray Into Position (3D)** (`result: String`) - Needs Godot 4.8. Where the ray hit, in the world.
+- **Ray Into Normal (3D)** (`result: String`) - Needs Godot 4.8. Which way the surface faces where the ray hit.
+- **Intersection Count (3D)** (`result: String`) - Needs Godot 4.8. How many objects the point or shape check found.
+- **Intersection Collider (3D)** (`result: String, index: String`) - Needs Godot 4.8. One of the objects the point or shape check found, counted from 0.
+
 ### Physics Server (`res://addons/eventforge/registration/modules/physics_server_aces.gd`)
 Physics Server vocabulary (world-level physics from events).
 

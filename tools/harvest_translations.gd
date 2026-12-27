@@ -107,6 +107,7 @@ const OWED_WHOLE_MODULES: Array[String] = [
 	"res://addons/eventforge/registration/modules/text_extract_aces.gd",
 	"res://addons/eventforge/registration/modules/text_format_aces.gd",
 	"res://addons/eventforge/registration/modules/spatial_aces.gd",
+	"res://addons/eventforge/registration/modules/physics_result_aces.gd",
 	# The reading waves that followed: the game shapes every project writes by hand, the words for
 	# authoring an editor plugin, the 3D move/turn/face/place vocabulary, and the cursor-and-canvas
 	# words. Each of these modules is WHOLLY new, so the whole module is owed and swept.
@@ -513,7 +514,9 @@ static func _collect_module(path: String, only_ids: PackedStringArray, seen: Dic
 	var script: GDScript = load(path)
 	if script == null:
 		return
-	for descriptor: ACEDescriptor in script.get_descriptors():
+	# A module whose rows need a newer engine lists them here on any engine.
+	var listed: StringName = &"listed_descriptors" if script.get_script_method_list().any(func(method: Dictionary) -> bool: return method.name == "listed_descriptors") else &"get_descriptors"
+	for descriptor: ACEDescriptor in script.call(listed):
 		if not only_ids.is_empty() and not only_ids.has(descriptor.ace_id):
 			continue
 		collect_descriptor(descriptor, seen, keys)

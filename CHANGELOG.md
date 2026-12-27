@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Added: ray, point and shape checks that fill a result you keep (Godot 4.8)
+
+- Conditions **Intersect Ray Into**, **Intersect Point Into** and **Intersect Shape Into**, 2D and 3D, for games that cast many times a frame. The check is the condition: its actions run only when something was hit. A kept result still holds the previous hit after a miss, so read it only under the check.
+- Expressions **Ray Into Position**, **Ray Into Normal**, **Ray Into Collider**, **Intersection Count** and **Intersection Collider** read it.
+- The picker offers them on Godot 4.8 and newer only. A script that uses the calls opens and saves unchanged on an older Godot, and its row says which version it needs. Older rows are unchanged.
+
 ### Changed: the packs that cast rays reuse their query
 
 - **Line Of Sight**, **Line Of Sight 3D**, **Targeting**, **Targeting 3D**, **Bullet** and **Bullet 3D** make one ray query and fill it in again before each cast, as Godot's class reference advises, instead of making a new one every time. What they answer is the same.

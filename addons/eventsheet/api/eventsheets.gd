@@ -2488,6 +2488,7 @@ const MODULE_GUIDE_OVERRIDES := {
 	# read and written beside it, so both share the 3D raycasting guide rather than opening a page
 	# nobody would look for them under.
 	"cursor_canvas": "Raycasting-And-Overlaps-In-3D",
+	"physics_result": "Raycasting-And-Overlaps-In-3D",
 	"raycast": "Raycasting-And-Overlaps-In-2D",
 	"regex": "Working-With-Text",
 	"rendering": "Cameras-Graphics-And-Screenshots",

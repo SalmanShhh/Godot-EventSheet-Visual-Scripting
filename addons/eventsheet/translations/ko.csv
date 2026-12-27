@@ -12706,3 +12706,51 @@ Updating…,업데이트하는 중…
 Open the EventSheets workspace to update the behaviours.,동작을 업데이트하려면 EventSheets 작업 공간을 여세요.
 1 behaviour differs from the library's version:,라이브러리 버전과 다른 동작이 1개 있습니다:
 %d behaviours differ from the library's version:,라이브러리 버전과 다른 동작이 %d개 있습니다:
+"This row needs Godot 4.8 or newer: ""%s"" is not in this version of Godot, so the script will not run here.","이 행은 Godot 4.8 이상이 필요합니다. 이 Godot 버전에는 ""%s""이(가) 없어 여기서는 스크립트가 실행되지 않습니다."
+Intersect Ray Into (2D),레이 교차 결과 저장 (2D)
+"Needs Godot 4.8. Casts the ray and is true when it hits, filling the result you keep. Read the result only under this condition: after a miss it still holds the previous hit.",Godot 4.8이 필요합니다. 레이를 쏘아 맞으면 참이 되고 보관 중인 결과를 채웁니다. 결과는 이 조건 아래에서만 읽으세요. 빗나간 뒤에는 이전 명중이 남아 있습니다.
+Raycast 2D,레이캐스트 2D
+"ray {query} hits, into {result}","레이 {query} 명중, {result}에 저장"
+Ray Query,레이 쿼리
+"A variable holding the ray's query parameters, made once. Set its from and to before this check.","레이의 쿼리 매개변수를 담은 변수로, 한 번만 만듭니다. 이 검사 전에 from과 to를 설정하세요."
+Result,결과
+"A variable holding the ray result object, made once.","레이 결과 객체를 담은 변수로, 한 번만 만듭니다."
+Intersect Point Into (2D),점 교차 결과 저장 (2D)
+"Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.","Godot 4.8이 필요합니다. 한 점에 무엇이 있는지 물어, 있으면 참이 되고 보관 중인 결과를 채웁니다. 결과는 이 조건 아래에서만 읽으세요. 빗나간 뒤에는 이전 명중이 남아 있을 수 있습니다."
+"point {query} hits, into {result}","점 {query} 명중, {result}에 저장"
+Point Query,점 쿼리
+"A variable holding the point's query parameters, made once. Set its position before this check.","점의 쿼리 매개변수를 담은 변수로, 한 번만 만듭니다. 이 검사 전에 position을 설정하세요."
+"A variable holding the point result object, made once.","점 결과 객체를 담은 변수로, 한 번만 만듭니다."
+Intersect Shape Into (2D),셰이프 교차 결과 저장 (2D)
+"Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.","Godot 4.8이 필요합니다. 셰이프가 무엇과 겹치는지 물어, 겹치면 참이 되고 보관 중인 결과를 채웁니다. 결과는 이 조건 아래에서만 읽으세요. 빗나간 뒤에는 이전 명중이 남아 있을 수 있습니다."
+"shape {query} hits, into {result}","셰이프 {query} 명중, {result}에 저장"
+Shape Query,셰이프 쿼리
+"A variable holding the shape's query parameters, made once. Set its shape and transform before this check.","셰이프의 쿼리 매개변수를 담은 변수로, 한 번만 만듭니다. 이 검사 전에 shape와 transform을 설정하세요."
+"A variable holding the shape result object, made once.","셰이프 결과 객체를 담은 변수로, 한 번만 만듭니다."
+Ray Into Collider (2D),레이 결과 객체 (2D)
+Needs Godot 4.8. The object the ray hit.,Godot 4.8이 필요합니다. 레이가 맞힌 객체입니다.
+{result} collider,{result} 객체
+The result an Intersect Ray Into filled.,Intersect Ray Into가 채운 결과입니다.
+Ray Into Position (2D),레이 결과 위치 (2D)
+"Needs Godot 4.8. Where the ray hit, in the world.",Godot 4.8이 필요합니다. 레이가 월드에서 맞은 위치입니다.
+{result} position,{result} 위치
+Ray Into Normal (2D),레이 결과 법선 (2D)
+Needs Godot 4.8. Which way the surface faces where the ray hit.,Godot 4.8이 필요합니다. 레이가 맞은 곳의 표면이 향하는 방향입니다.
+{result} normal,{result} 법선
+Intersection Count (2D),교차 수 (2D)
+Needs Godot 4.8. How many objects the point or shape check found.,Godot 4.8이 필요합니다. 점 또는 셰이프 검사에서 찾은 객체 수입니다.
+{result} intersection count,{result} 교차 수
+The result an Intersect Point Into or Intersect Shape Into filled.,Intersect Point Into 또는 Intersect Shape Into가 채운 결과입니다.
+Intersection Collider (2D),교차 객체 (2D)
+"Needs Godot 4.8. One of the objects the point or shape check found, counted from 0.",Godot 4.8이 필요합니다. 찾은 객체 중 하나입니다. 0부터 셉니다.
+{result} collider {index},{result} 객체 {index}
+"Which one, from 0 up to the count minus 1.","어느 것인지, 0부터 개수-1까지입니다."
+Intersect Ray Into (3D),레이 교차 결과 저장 (3D)
+Raycast 3D,레이캐스트 3D
+Intersect Point Into (3D),점 교차 결과 저장 (3D)
+Intersect Shape Into (3D),셰이프 교차 결과 저장 (3D)
+Ray Into Collider (3D),레이 결과 객체 (3D)
+Ray Into Position (3D),레이 결과 위치 (3D)
+Ray Into Normal (3D),레이 결과 법선 (3D)
+Intersection Count (3D),교차 수 (3D)
+Intersection Collider (3D),교차 객체 (3D)

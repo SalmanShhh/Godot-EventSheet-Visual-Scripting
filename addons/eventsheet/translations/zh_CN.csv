@@ -12706,3 +12706,51 @@ Updating…,正在更新…
 Open the EventSheets workspace to update the behaviours.,打开 EventSheets 工作区以更新行为。
 1 behaviour differs from the library's version:,1 个行为与行为库中的版本不同：
 %d behaviours differ from the library's version:,%d 个行为与行为库中的版本不同：
+"This row needs Godot 4.8 or newer: ""%s"" is not in this version of Godot, so the script will not run here.",此行需要 Godot 4.8 或更高版本：此版本的 Godot 没有“%s”，因此脚本在这里无法运行。
+Intersect Ray Into (2D),射线检测写入结果 (2D)
+"Needs Godot 4.8. Casts the ray and is true when it hits, filling the result you keep. Read the result only under this condition: after a miss it still holds the previous hit.",需要 Godot 4.8。投射射线，命中时为真，并写入你保留的结果。只在此条件下读取结果：未命中后它仍保留上一次的命中。
+Raycast 2D,射线检测 2D
+"ray {query} hits, into {result}",射线 {query} 命中，写入 {result}
+Ray Query,射线查询
+"A variable holding the ray's query parameters, made once. Set its from and to before this check.",保存射线查询参数的变量，只创建一次。在此检查之前设置它的 from 和 to。
+Result,结果
+"A variable holding the ray result object, made once.",保存射线结果对象的变量，只创建一次。
+Intersect Point Into (2D),点检测写入结果 (2D)
+"Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.",需要 Godot 4.8。查询某一点上有什么，有物体时为真，并写入你保留的结果。只在此条件下读取结果：未命中后它可能仍保留上一次的命中。
+"point {query} hits, into {result}",点 {query} 命中，写入 {result}
+Point Query,点查询
+"A variable holding the point's query parameters, made once. Set its position before this check.",保存点查询参数的变量，只创建一次。在此检查之前设置它的 position。
+"A variable holding the point result object, made once.",保存点结果对象的变量，只创建一次。
+Intersect Shape Into (2D),形状检测写入结果 (2D)
+"Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.",需要 Godot 4.8。查询某个形状与什么重叠，有重叠时为真，并写入你保留的结果。只在此条件下读取结果：未命中后它可能仍保留上一次的命中。
+"shape {query} hits, into {result}",形状 {query} 命中，写入 {result}
+Shape Query,形状查询
+"A variable holding the shape's query parameters, made once. Set its shape and transform before this check.",保存形状查询参数的变量，只创建一次。在此检查之前设置它的 shape 和 transform。
+"A variable holding the shape result object, made once.",保存形状结果对象的变量，只创建一次。
+Ray Into Collider (2D),射线结果对象 (2D)
+Needs Godot 4.8. The object the ray hit.,需要 Godot 4.8。射线命中的对象。
+{result} collider,{result} 对象
+The result an Intersect Ray Into filled.,由 Intersect Ray Into 写入的结果。
+Ray Into Position (2D),射线结果位置 (2D)
+"Needs Godot 4.8. Where the ray hit, in the world.",需要 Godot 4.8。射线在世界中命中的位置。
+{result} position,{result} 位置
+Ray Into Normal (2D),射线结果法线 (2D)
+Needs Godot 4.8. Which way the surface faces where the ray hit.,需要 Godot 4.8。命中处表面的朝向。
+{result} normal,{result} 法线
+Intersection Count (2D),相交数量 (2D)
+Needs Godot 4.8. How many objects the point or shape check found.,需要 Godot 4.8。点或形状检查找到的对象数量。
+{result} intersection count,{result} 相交数量
+The result an Intersect Point Into or Intersect Shape Into filled.,由 Intersect Point Into 或 Intersect Shape Into 写入的结果。
+Intersection Collider (2D),相交对象 (2D)
+"Needs Godot 4.8. One of the objects the point or shape check found, counted from 0.",需要 Godot 4.8。找到的对象之一，从 0 开始计数。
+{result} collider {index},{result} 对象 {index}
+"Which one, from 0 up to the count minus 1.",第几个，从 0 到数量减 1。
+Intersect Ray Into (3D),射线检测写入结果 (3D)
+Raycast 3D,射线检测 3D
+Intersect Point Into (3D),点检测写入结果 (3D)
+Intersect Shape Into (3D),形状检测写入结果 (3D)
+Ray Into Collider (3D),射线结果对象 (3D)
+Ray Into Position (3D),射线结果位置 (3D)
+Ray Into Normal (3D),射线结果法线 (3D)
+Intersection Count (3D),相交数量 (3D)
+Intersection Collider (3D),相交对象 (3D)

@@ -12706,3 +12706,51 @@ Updating…,Обновление…
 Open the EventSheets workspace to update the behaviours.,"Откройте рабочую область EventSheets, чтобы обновить поведения."
 1 behaviour differs from the library's version:,1 поведение отличается от версии в библиотеке:
 %d behaviours differ from the library's version:,"Отличаются от версии в библиотеке, поведений %d:"
+"This row needs Godot 4.8 or newer: ""%s"" is not in this version of Godot, so the script will not run here.","Этой строке нужен Godot 4.8 или новее: в этой версии Godot нет «%s», поэтому скрипт здесь не запустится."
+Intersect Ray Into (2D),Пересечение луча в результат (2D)
+"Needs Godot 4.8. Casts the ray and is true when it hits, filling the result you keep. Read the result only under this condition: after a miss it still holds the previous hit.","Нужен Godot 4.8. Пускает луч, истинно при попадании и заполняет ваш результат. Читайте результат только под этим условием: после промаха в нём остаётся прошлое попадание."
+Raycast 2D,Рейкаст 2D
+"ray {query} hits, into {result}","луч {query} попадает, в {result}"
+Ray Query,Запрос луча
+"A variable holding the ray's query parameters, made once. Set its from and to before this check.","Переменная с параметрами запроса луча, создаётся один раз. Задайте from и to перед этой проверкой."
+Result,Результат
+"A variable holding the ray result object, made once.","Переменная с объектом результата луча, создаётся один раз."
+Intersect Point Into (2D),Пересечение точки в результат (2D)
+"Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.","Нужен Godot 4.8. Спрашивает, что находится в точке, истинно, если там что-то есть, и заполняет ваш результат. Читайте его только под этим условием: после промаха в нём могут остаться прошлые попадания."
+"point {query} hits, into {result}","точка {query} попадает, в {result}"
+Point Query,Запрос точки
+"A variable holding the point's query parameters, made once. Set its position before this check.","Переменная с параметрами запроса точки, создаётся один раз. Задайте position перед этой проверкой."
+"A variable holding the point result object, made once.","Переменная с объектом результата точки, создаётся один раз."
+Intersect Shape Into (2D),Пересечение формы в результат (2D)
+"Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.","Нужен Godot 4.8. Спрашивает, что перекрывает форма, истинно при перекрытии и заполняет ваш результат. Читайте его только под этим условием: после промаха в нём могут остаться прошлые попадания."
+"shape {query} hits, into {result}","форма {query} попадает, в {result}"
+Shape Query,Запрос формы
+"A variable holding the shape's query parameters, made once. Set its shape and transform before this check.","Переменная с параметрами запроса формы, создаётся один раз. Задайте shape и transform перед этой проверкой."
+"A variable holding the shape result object, made once.","Переменная с объектом результата формы, создаётся один раз."
+Ray Into Collider (2D),Объект луча (2D)
+Needs Godot 4.8. The object the ray hit.,"Нужен Godot 4.8. Объект, в который попал луч."
+{result} collider,{result} объект
+The result an Intersect Ray Into filled.,"Результат, заполненный проверкой Intersect Ray Into."
+Ray Into Position (2D),Позиция луча (2D)
+"Needs Godot 4.8. Where the ray hit, in the world.","Нужен Godot 4.8. Точка в мире, куда попал луч."
+{result} position,{result} позиция
+Ray Into Normal (2D),Нормаль луча (2D)
+Needs Godot 4.8. Which way the surface faces where the ray hit.,Нужен Godot 4.8. Куда обращена поверхность в точке попадания.
+{result} normal,{result} нормаль
+Intersection Count (2D),Число пересечений (2D)
+Needs Godot 4.8. How many objects the point or shape check found.,Нужен Godot 4.8. Сколько объектов нашла проверка точки или формы.
+{result} intersection count,{result} число пересечений
+The result an Intersect Point Into or Intersect Shape Into filled.,"Результат, заполненный Intersect Point Into или Intersect Shape Into."
+Intersection Collider (2D),Объект пересечения (2D)
+"Needs Godot 4.8. One of the objects the point or shape check found, counted from 0.","Нужен Godot 4.8. Один из найденных объектов, счёт с 0."
+{result} collider {index},{result} объект {index}
+"Which one, from 0 up to the count minus 1.","Какой именно, от 0 до количества минус 1."
+Intersect Ray Into (3D),Пересечение луча в результат (3D)
+Raycast 3D,Рейкаст 3D
+Intersect Point Into (3D),Пересечение точки в результат (3D)
+Intersect Shape Into (3D),Пересечение формы в результат (3D)
+Ray Into Collider (3D),Объект луча (3D)
+Ray Into Position (3D),Позиция луча (3D)
+Ray Into Normal (3D),Нормаль луча (3D)
+Intersection Count (3D),Число пересечений (3D)
+Intersection Collider (3D),Объект пересечения (3D)

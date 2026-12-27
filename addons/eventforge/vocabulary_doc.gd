@@ -186,7 +186,9 @@ static func builtin_module_surface(module_file: String) -> Dictionary:
 	var script: GDScript = load(MODULES_DIR.path_join(module_file)) as GDScript
 	if script == null or not _declares_get_descriptors(script):
 		return surface
-	var authored: Variant = script.call("get_descriptors")
+	# A module whose rows need a newer engine registers none of them on an older one and lists them all
+	# here, so the committed document is the same on every engine.
+	var authored: Variant = script.call("listed_descriptors" if _declares(script, "listed_descriptors") else "get_descriptors")
 	if not (authored is Array):
 		return surface
 	for entry: Variant in (authored as Array):
@@ -196,6 +198,8 @@ static func builtin_module_surface(module_file: String) -> Dictionary:
 		var shipped: ACEDescriptor = ACERegistry.find_descriptor(descriptor.provider_id, descriptor.ace_id)
 		if shipped != null:
 			descriptor = shipped
+		else:
+			EventForgeBuiltinACEs._make_node_scoped_targetable(descriptor)
 		var bucket: String = _descriptor_bucket(descriptor)
 		var description: String = str(descriptor.description).strip_edges()
 		if descriptor.is_deprecated:
@@ -247,8 +251,12 @@ static func _module_summary(module_path: String) -> String:
 ## True when the loaded script declares get_descriptors - the module contract. Checked rather
 ## than assumed so a non-module helper dropped into the directory is skipped, not crashed on.
 static func _declares_get_descriptors(script: GDScript) -> bool:
+	return _declares(script, "get_descriptors")
+
+
+static func _declares(script: GDScript, method: String) -> bool:
 	for method_info: Dictionary in script.get_script_method_list():
-		if str(method_info.get("name", "")) == "get_descriptors":
+		if str(method_info.get("name", "")) == method:
 			return true
 	return false
 

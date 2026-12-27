@@ -49,6 +49,7 @@ const CHECK_FOR_KIND: Dictionary = {
 	EventSheetMistakeFindings.KIND_DEAD_TOUCH_HANDLER: "touch-handler-nothing-calls",
 	EventSheetMistakeFindings.KIND_BODY_IN_PROCESS: "body-moved-every-frame",
 	"sound-freed-with-its-node": "sound-freed-with-its-node",
+	"needs-newer-godot": "needs-newer-godot",
 	EventSheetListFindings.KIND_UNORDERED_NODE_LIST: "node-list-never-read-by-order",
 	EventSheetListFindings.KIND_NEVER_CLEANED: "node-list-never-cleaned",
 	EventSheetPickScope.FINDING_KIND: "no-pick-here",
@@ -63,7 +64,7 @@ const SCENE_WORDS: PackedStringArray = ["$", "%", "get_node("]
 const SIGNAL_WORDS: PackedStringArray = [".emit(", "emit_signal(", ".connect("]
 const GROUP_WORDS: PackedStringArray = ["_group("]
 ## The classic mistakes: a Tween, or a write to a position, which a Container or the physics engine may undo.
-const CLASSIC_WORDS: PackedStringArray = ["tween_property(", "host.position", "host.global_position", "host.scale", "position =", "position +=", "position.x", "position.y"]
+const CLASSIC_WORDS: PackedStringArray = ["tween_property(", "host.position", "host.global_position", "host.scale", "position =", "position +=", "position.x", "position.y", "_into("]
 
 ## A ceiling on how many scripts one run opens: a COUNT, never a clock, so the same project reads the
 ## same on every machine. Candidates are ranked strongest evidence first.

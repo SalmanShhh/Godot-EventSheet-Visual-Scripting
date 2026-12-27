@@ -36,7 +36,7 @@ static var _behaviour_regex: RegEx = null
 ## Every classic mistake this sheet makes. `rows` and `walk` are the mistake walk's, `scene` its scene
 ## facts, `script_path` the file the sheet lives in.
 static func findings(rows: Array[Dictionary], walk: Dictionary, scene: Dictionary, script_path: String) -> Array[Dictionary]:
-	var found: Array[Dictionary] = []
+	var found: Array[Dictionary] = _newer_engine(rows)
 	if not bool(scene.get("known", false)) or script_path.is_empty():
 		return found
 	var placements: Array[Dictionary] = _placements(scene, script_path)
@@ -54,6 +54,26 @@ static func findings(rows: Array[Dictionary], walk: Dictionary, scene: Dictionar
 			_tween_on_a_body(context, line, placements, is_behaviour, found)
 			if is_behaviour and not seen_behaviour and _host_write(line) != "":
 				seen_behaviour = _behaviour_on_a_body(context, line, placements, found)
+	return found
+
+
+## A check that fills a kept result, on an engine that has no such call. The file opens and saves as it was
+## written; this says why Godot will not run it here.
+static func _newer_engine(rows: Array[Dictionary]) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	if ClassDB.class_has_method("PhysicsDirectSpaceState3D", "intersect_ray_into"):
+		return found
+	for context: Dictionary in rows:
+		var line: String = str(context.get("line", ""))
+		if not line.contains("_into(") or not line.contains("intersect_") and not line.contains("cast_motion") \
+				and not line.contains("collide_shape") and not line.contains("get_rest_info"):
+			continue
+		var call_hit: RegExMatch = RegEx.create_from_string("\\.((?:intersect_(?:ray|point|shape)|cast_motion|collide_shape|get_rest_info)_into)\\(").search(EventSheetMistakeFindings.strip_comments(line))
+		if call_hit == null:
+			continue
+		found.append(EventSheetMistakeFindings._finding("needs-newer-godot", "warning", context["event"] as EventRow, call_hit.get_string(1),
+			EventSheetL10n.translate("This row needs Godot 4.8 or newer: \"%s\" is not in this version of Godot, so the script will not run here.") % call_hit.get_string(1),
+			"", "", context, {}))
 	return found
 
 

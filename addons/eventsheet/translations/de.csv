@@ -12706,3 +12706,51 @@ Updating…,Wird aktualisiert…
 Open the EventSheets workspace to update the behaviours.,"Öffnen Sie den EventSheets-Arbeitsbereich, um die Verhalten zu aktualisieren."
 1 behaviour differs from the library's version:,1 Verhalten weicht von der Version der Bibliothek ab:
 %d behaviours differ from the library's version:,%d Verhalten weichen von der Version der Bibliothek ab:
+"This row needs Godot 4.8 or newer: ""%s"" is not in this version of Godot, so the script will not run here.","Diese Zeile braucht Godot 4.8 oder neuer: „%s“ gibt es in dieser Godot-Version nicht, deshalb läuft das Skript hier nicht."
+Intersect Ray Into (2D),Strahl schneiden in (2D)
+"Needs Godot 4.8. Casts the ray and is true when it hits, filling the result you keep. Read the result only under this condition: after a miss it still holds the previous hit.","Braucht Godot 4.8. Wirft den Strahl, ist wahr bei einem Treffer und füllt das Ergebnis, das du behältst. Lies das Ergebnis nur unter dieser Bedingung: Nach einem Fehlschuss enthält es noch den vorigen Treffer."
+Raycast 2D,Strahlenabfrage 2D
+"ray {query} hits, into {result}","Strahl {query} trifft, in {result}"
+Ray Query,Strahlabfrage
+"A variable holding the ray's query parameters, made once. Set its from and to before this check.",Eine einmal angelegte Variable mit den Abfrageparametern des Strahls. Setze from und to vor dieser Prüfung.
+Result,Ergebnis
+"A variable holding the ray result object, made once.",Eine einmal angelegte Variable mit dem Ergebnisobjekt des Strahls.
+Intersect Point Into (2D),Punkt schneiden in (2D)
+"Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.","Braucht Godot 4.8. Fragt, was an einem Punkt ist, ist wahr, wenn dort etwas ist, und füllt das Ergebnis, das du behältst. Lies das Ergebnis nur unter dieser Bedingung: Ohne Treffer kann es noch die vorigen enthalten."
+"point {query} hits, into {result}","Punkt {query} trifft, in {result}"
+Point Query,Punktabfrage
+"A variable holding the point's query parameters, made once. Set its position before this check.",Eine einmal angelegte Variable mit den Abfrageparametern des Punkts. Setze position vor dieser Prüfung.
+"A variable holding the point result object, made once.",Eine einmal angelegte Variable mit dem Ergebnisobjekt des Punkts.
+Intersect Shape Into (2D),Form schneiden in (2D)
+"Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.","Braucht Godot 4.8. Fragt, was eine Form überlappt, ist wahr, wenn sie etwas überlappt, und füllt das Ergebnis, das du behältst. Lies das Ergebnis nur unter dieser Bedingung: Ohne Treffer kann es noch die vorigen enthalten."
+"shape {query} hits, into {result}","Form {query} trifft, in {result}"
+Shape Query,Formabfrage
+"A variable holding the shape's query parameters, made once. Set its shape and transform before this check.",Eine einmal angelegte Variable mit den Abfrageparametern der Form. Setze shape und transform vor dieser Prüfung.
+"A variable holding the shape result object, made once.",Eine einmal angelegte Variable mit dem Ergebnisobjekt der Form.
+Ray Into Collider (2D),Strahlergebnis Objekt (2D)
+Needs Godot 4.8. The object the ray hit.,Braucht Godot 4.8. Das vom Strahl getroffene Objekt.
+{result} collider,{result} Objekt
+The result an Intersect Ray Into filled.,"Das Ergebnis, das ein Intersect Ray Into gefüllt hat."
+Ray Into Position (2D),Strahlergebnis Position (2D)
+"Needs Godot 4.8. Where the ray hit, in the world.",Braucht Godot 4.8. Wo der Strahl in der Welt getroffen hat.
+{result} position,{result} Position
+Ray Into Normal (2D),Strahlergebnis Normale (2D)
+Needs Godot 4.8. Which way the surface faces where the ray hit.,Braucht Godot 4.8. Wohin die Oberfläche an der Trefferstelle zeigt.
+{result} normal,{result} Normale
+Intersection Count (2D),Anzahl Schnitte (2D)
+Needs Godot 4.8. How many objects the point or shape check found.,Braucht Godot 4.8. Wie viele Objekte die Punkt- oder Formprüfung gefunden hat.
+{result} intersection count,{result} Anzahl Schnitte
+The result an Intersect Point Into or Intersect Shape Into filled.,"Das Ergebnis, das ein Intersect Point Into oder Intersect Shape Into gefüllt hat."
+Intersection Collider (2D),Schnitt-Objekt (2D)
+"Needs Godot 4.8. One of the objects the point or shape check found, counted from 0.","Braucht Godot 4.8. Eines der gefundenen Objekte, ab 0 gezählt."
+{result} collider {index},{result} Objekt {index}
+"Which one, from 0 up to the count minus 1.","Welches, von 0 bis Anzahl minus 1."
+Intersect Ray Into (3D),Strahl schneiden in (3D)
+Raycast 3D,Strahlenabfrage 3D
+Intersect Point Into (3D),Punkt schneiden in (3D)
+Intersect Shape Into (3D),Form schneiden in (3D)
+Ray Into Collider (3D),Strahlergebnis Objekt (3D)
+Ray Into Position (3D),Strahlergebnis Position (3D)
+Ray Into Normal (3D),Strahlergebnis Normale (3D)
+Intersection Count (3D),Anzahl Schnitte (3D)
+Intersection Collider (3D),Schnitt-Objekt (3D)

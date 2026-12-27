@@ -12706,3 +12706,51 @@ Updating…,Aggiornamento…
 Open the EventSheets workspace to update the behaviours.,Apri l'area di lavoro di EventSheets per aggiornare i comportamenti.
 1 behaviour differs from the library's version:,1 comportamento differisce dalla versione della libreria:
 %d behaviours differ from the library's version:,%d comportamenti differiscono dalla versione della libreria:
+"This row needs Godot 4.8 or newer: ""%s"" is not in this version of Godot, so the script will not run here.","Questa riga richiede Godot 4.8 o successivo: ""%s"" non esiste in questa versione di Godot, quindi qui lo script non verrà eseguito."
+Intersect Ray Into (2D),Interseca raggio in (2D)
+"Needs Godot 4.8. Casts the ray and is true when it hits, filling the result you keep. Read the result only under this condition: after a miss it still holds the previous hit.","Richiede Godot 4.8. Lancia il raggio, è vera se colpisce e riempie il risultato che conservi. Leggi il risultato solo sotto questa condizione: dopo un colpo a vuoto contiene ancora il precedente."
+Raycast 2D,Tracciamento raggi 2D
+"ray {query} hits, into {result}","il raggio {query} colpisce, in {result}"
+Ray Query,Query del raggio
+"A variable holding the ray's query parameters, made once. Set its from and to before this check.","Una variabile con i parametri di query del raggio, creata una volta. Imposta from e to prima di questo controllo."
+Result,Risultato
+"A variable holding the ray result object, made once.","Una variabile con l’oggetto risultato del raggio, creata una volta."
+Intersect Point Into (2D),Interseca punto in (2D)
+"Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.","Richiede Godot 4.8. Chiede cosa c’è in un punto, è vera se c’è qualcosa e riempie il risultato che conservi. Leggilo solo sotto questa condizione: dopo un colpo a vuoto può contenere ancora i precedenti."
+"point {query} hits, into {result}","il punto {query} colpisce, in {result}"
+Point Query,Query del punto
+"A variable holding the point's query parameters, made once. Set its position before this check.","Una variabile con i parametri di query del punto, creata una volta. Imposta position prima di questo controllo."
+"A variable holding the point result object, made once.","Una variabile con l’oggetto risultato del punto, creata una volta."
+Intersect Shape Into (2D),Interseca forma in (2D)
+"Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.","Richiede Godot 4.8. Chiede cosa si sovrappone a una forma, è vera se qualcosa si sovrappone e riempie il risultato che conservi. Leggilo solo sotto questa condizione: dopo un colpo a vuoto può contenere ancora i precedenti."
+"shape {query} hits, into {result}","la forma {query} colpisce, in {result}"
+Shape Query,Query della forma
+"A variable holding the shape's query parameters, made once. Set its shape and transform before this check.","Una variabile con i parametri di query della forma, creata una volta. Imposta shape e transform prima di questo controllo."
+"A variable holding the shape result object, made once.","Una variabile con l’oggetto risultato della forma, creata una volta."
+Ray Into Collider (2D),Oggetto del raggio (2D)
+Needs Godot 4.8. The object the ray hit.,Richiede Godot 4.8. L’oggetto colpito dal raggio.
+{result} collider,{result} oggetto
+The result an Intersect Ray Into filled.,Il risultato riempito da un Intersect Ray Into.
+Ray Into Position (2D),Posizione del raggio (2D)
+"Needs Godot 4.8. Where the ray hit, in the world.","Richiede Godot 4.8. Dove il raggio ha colpito, nel mondo."
+{result} position,{result} posizione
+Ray Into Normal (2D),Normale del raggio (2D)
+Needs Godot 4.8. Which way the surface faces where the ray hit.,Richiede Godot 4.8. Verso dove è rivolta la superficie nel punto colpito.
+{result} normal,{result} normale
+Intersection Count (2D),Numero di intersezioni (2D)
+Needs Godot 4.8. How many objects the point or shape check found.,Richiede Godot 4.8. Quanti oggetti ha trovato il controllo di punto o forma.
+{result} intersection count,{result} numero di intersezioni
+The result an Intersect Point Into or Intersect Shape Into filled.,Il risultato riempito da un Intersect Point Into o Intersect Shape Into.
+Intersection Collider (2D),Oggetto di intersezione (2D)
+"Needs Godot 4.8. One of the objects the point or shape check found, counted from 0.","Richiede Godot 4.8. Uno degli oggetti trovati, contando da 0."
+{result} collider {index},{result} oggetto {index}
+"Which one, from 0 up to the count minus 1.","Quale, da 0 al numero meno 1."
+Intersect Ray Into (3D),Interseca raggio in (3D)
+Raycast 3D,Tracciamento raggi 3D
+Intersect Point Into (3D),Interseca punto in (3D)
+Intersect Shape Into (3D),Interseca forma in (3D)
+Ray Into Collider (3D),Oggetto del raggio (3D)
+Ray Into Position (3D),Posizione del raggio (3D)
+Ray Into Normal (3D),Normale del raggio (3D)
+Intersection Count (3D),Numero di intersezioni (3D)
+Intersection Collider (3D),Oggetto di intersezione (3D)

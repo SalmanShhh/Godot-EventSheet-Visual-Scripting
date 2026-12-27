@@ -13,10 +13,11 @@ Godot casts four different ways, and the picker has all four, in 2D and in 3D. T
 5. [Casting from anywhere, no node needed](#casting-from-anywhere-no-node-needed)
 6. [Reading a stored result](#reading-a-stored-result)
 7. [Point and volume queries](#point-and-volume-queries)
-8. [Clicking things in 3D](#clicking-things-in-3d)
-9. [Full ACE reference](#full-ace-reference)
-10. [Use cases](#use-cases)
-11. [Tips and common mistakes](#tips-and-common-mistakes)
+8. [Many casts a frame (Godot 4.8 and newer)](#many-casts-a-frame-godot-48-and-newer)
+9. [Clicking things in 3D](#clicking-things-in-3d)
+10. [Full ACE reference](#full-ace-reference)
+11. [Use cases](#use-cases)
+12. [Tips and common mistakes](#tips-and-common-mistakes)
 
 ---
 
@@ -203,6 +204,39 @@ On process
 ```
 
 ---
+
+## Many casts a frame (Godot 4.8 and newer)
+
+**Cast Ray Into** makes a new query and a new Dictionary for every cast. For a few casts a frame that does not matter: each one takes a few millionths of a second. For hundreds or thousands a frame (a swarm that looks around, a lidar sweep, your own bullets), Godot 4.8 can fill a result you keep instead. The picker offers these rows on 4.8 and newer only.
+
+Declare the query and the result once, as two variables of the sheet:
+
+```
+var ray_query := PhysicsRayQueryParameters3D.new()
+var ray_hit := PhysicsIntersectRayResult3D.new()
+```
+
+Then set the query and use the check as the **condition**. The actions under it run only when the ray hit:
+
+```
+On Physics Process
+  -> ray_query.from = global_position
+  -> ray_query.to = global_position + Vector3(0, -10, 0)
+     Intersect Ray Into (3D)  ray_query, ray_hit
+       -> ... Ray Into Position, Ray Into Normal, Ray Into Collider
+```
+
+In GDScript that is `if get_world_3d().direct_space_state.intersect_ray_into(ray_query, ray_hit):` and then `ray_hit.position`.
+
+**Read the result only under the check.** A kept result is not emptied by a miss: it still holds the previous hit. So do not invert the check and read it, and do not read it in another event to ask whether something was hit.
+
+| Check | What to set on the query | Read it with |
+|---|---|---|
+| **Intersect Ray Into** | `from`, `to` | **Ray Into Position**, **Ray Into Normal**, **Ray Into Collider** |
+| **Intersect Point Into** | `position` | **Intersection Count**, **Intersection Collider** (counted from 0) |
+| **Intersect Shape Into** | `shape`, `transform` | **Intersection Count**, **Intersection Collider** |
+
+A query variable keeps everything you set on it, so a `collision_mask` or `exclude` stays for every later cast until you change it. A point or shape result holds up to 32 objects; set its `max_intersections` for more. Use one result variable per check you want to read at the same time. A file with these rows opens and saves unchanged on an older Godot, the sheet says the row needs 4.8, and the script does not run there.
 
 ## Clicking things in 3D
 
