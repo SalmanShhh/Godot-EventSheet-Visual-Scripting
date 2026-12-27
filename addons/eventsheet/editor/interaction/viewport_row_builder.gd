@@ -4717,7 +4717,7 @@ static func function_param_line(param: ACEParam) -> String:
 ## leaves it out gets ("int", "float = 1.0"). "Variant" for an untyped parameter, so the line is never
 ## a bare name.
 static func function_param_type_words(param: ACEParam) -> String:
-	return load(EventSheetCompiler.PARAM_SPELLING).after_name(param)
+	return load("res://addons/eventforge/param_spelling.gd").after_name(param)
 
 
 ## What hovering a parameter's line says: what it is for, how to use it, and its value when a call
