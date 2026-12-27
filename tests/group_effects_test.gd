@@ -18,6 +18,7 @@ const EFFECTS: Dictionary = {"blur": ["blur_size"], "pixelate": ["pixel_size"], 
 static func run() -> bool:
 	var passed: bool = _what_each_file_is()
 	passed = _the_rows_and_the_doctor_read_them() and passed
+	passed = _the_guide_starts_every_level_plain() and passed
 	return passed
 
 
@@ -65,4 +66,34 @@ static func _the_rows_and_the_doctor_read_them() -> bool:
 	return SUPPORT.pins(P, [
 		["the effect rows find the shader of the group", shaders, ["FarAway group_blur.gdshader", "Full group_blur.gdshader"]],
 		["a CanvasGroup reads its own picture, so only the rectangle covers the screen for nothing", said, ["Full"]]
+	])
+
+
+## The material file starts at 1 and keeps the last value of the level before, so the guide's example has to put it to 0
+## itself. A level with the guide's own lines is started here after one that ended with the effect on.
+static func _the_guide_starts_every_level_plain() -> bool:
+	var guide: String = FileAccess.get_file_as_string("res://docs/Addons/Screen-FX.md").replace("\r", "")
+	var part: String = guide.get_slice("\n## Put an effect on some objects only\n", 1).get_slice("\n## ", 0)
+	var written: GDScript = GDScript.new()
+	written.source_code = "extends Node2D\n\n\n" + part.get_slice("```gdscript\n", 1).get_slice("```", 0)
+	var compiles: bool = part.contains("func _ready()") and written.reload() == OK
+	var file: ShaderMaterial = load(FILES % "blur" + ".tres")
+	file.set_shader_parameter(&"strength", 1.0)
+	if compiles:
+		var level: Node = written.new()
+		var group: CanvasGroup = CanvasGroup.new()
+		group.name = "FarAway"
+		group.material = file
+		level.add_child(group)
+		level.call("_ready")
+		level.free()
+	var starts_at: Variant = file.get_shader_parameter(&"strength")
+	file.set_shader_parameter(&"strength", null)
+	return SUPPORT.pins(P, [
+		["the guide's example compiles", compiles, true],
+		["and starts a level with the effect off", starts_at, 0.0],
+		["Make Unique comes before the first dial is turned, or the pack's own file changes",
+			part.find("**Make Unique**") in range(0, part.find("**Turn it from a sheet**")) and not part.contains("in the material first"), true],
+		["and Y Sort on the group is named with the limits", part.contains("Y Sort Enabled on the CanvasGroup itself"), true],
+		["its rows do the same first", part.find("FarAway: Set effect.strength to 0") in range(0, part.find("FarAway: Fade effect.strength")), true],
 	])

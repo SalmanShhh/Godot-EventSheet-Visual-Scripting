@@ -268,6 +268,8 @@ come with this pack. No `ScreenFx` layer is needed, only the files: a project wi
 2. In the Inspector open **CanvasItem > Material**, press the folder button beside **Material** (Quick Load) and type
    `group`.
 3. Choose one. It shows at once, in the editor too.
+4. To change a dial in the Inspector, first open the arrow beside the Material and choose **Make Unique**. Otherwise
+   the pack's own file changes, and with it every group that uses it.
 
 ![Godot's editor with a night scene: under the CanvasGroup FarAway stand the moon, the mountains, the hills and the trees, its Material is group_blur.tres, and they are out of focus while the player and the ground stay sharp](../images/group-effect-scene-tree.png)
 
@@ -284,23 +286,34 @@ Each also has `strength`: 0 leaves the group as it is, 1 is the whole effect. Si
 **Effects in this scene**:
 
 ```
+On Ready
+  -> FarAway: Set effect.strength to 0
+
 On Boss Appears
   -> FarAway: Fade effect.strength to 1 over 0.5 s
 ```
 
+The On Ready row is needed: the material starts at 1, and Godot keeps the last value when a level starts again.
+
 ```gdscript
-create_tween().tween_method(func(v): $FarAway.material.set_shader_parameter(&"strength", v), 0.0, 1.0, 0.5)
+func _ready() -> void:
+	$FarAway.material.set_shader_parameter(&"strength", 0.0)
+
+
+func _on_boss_appears() -> void:
+	create_tween().tween_method(func(v): $FarAway.material.set_shader_parameter(&"strength", v), 0.0, 1.0, 0.5)
 ```
 
 **Or pulse it with a Juice Player:** a **Shader Value** card with the CanvasGroup as its Node, `strength` as its Value
-and 1 as To. Set Strength to 0 in the material first, so there is something to pulse.
+and 1 as To. Keep the On Ready row above, so there is something to pulse.
 
-- **Two groups with the same material file change together.** For one alone, open the arrow beside its Material and choose
-  **Make Unique**, or put **Make The Effect This Node's Own** in On Ready. The Shader Value card does that by itself while
-  Only This Object is on.
+- **Two groups with the same material file change together.** For one alone use **Make Unique**, or put **Make The Effect
+  This Node's Own** in On Ready. The Shader Value card does that by itself while Only This Object is on.
 - **A blur of more than 10 is cut off at the edge** until the CanvasGroup's **Fit Margin** and **Clear Margin** are at
   least as big as `blur_size`. For `pixel_size` half of it is enough.
 - **An object with another Z Index is not in the picture.** Leave Z Index alone under the group.
+- **Y Sort Enabled on the CanvasGroup itself turns the effect off.** Put a `Node2D` with Y Sort under the group and the
+  objects under that.
 - **In the Compatibility renderer** Godot keeps only four steps of see-through in any CanvasGroup, so a soft glow shows
   rings. **Project Settings > Rendering > Viewport > Transparent Background** gives it all of them. Where the game draws
   nothing the window is then black, so give the level a background.

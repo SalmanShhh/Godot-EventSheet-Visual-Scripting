@@ -50,6 +50,8 @@ func _run() -> void:
 	await _groups_that_overlap()
 	await _under_screen_fx()
 	await _animated()
+	await _y_sort()
+	await _a_level_starts_again()
 	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
 	quit(0)
 
@@ -454,3 +456,66 @@ func _animated() -> void:
 	await _frames(14)
 	_check("the Fade row walks the dial", [half > 0.1 and half < 0.9, _group.material.get_shader_parameter(&"strength")], [true, 1.0])
 	_check("and the picture with it", _apart(plain, _picture()) > 40, true)
+
+
+## Y SORT ENABLED ON THE GROUP ITSELF makes Godot draw its objects one by one, so there is no picture of the group and no
+## effect. A folder with Y Sort under the group works.
+func _y_sort() -> void:
+	for effect: String in EFFECTS:
+		await _open_scene()
+		var plain: Image = _picture()
+		_group.material = load(FILES % effect).duplicate()
+		_group.y_sort_enabled = true
+		await _frames(2)
+		_check("%s does nothing with Y Sort on the group" % effect, _apart(plain, _picture()) <= 2, true)
+		_group.y_sort_enabled = false
+		var folder: Node2D = Node2D.new()
+		folder.y_sort_enabled = true
+		var inside: Array[Node] = _group.get_children()
+		_group.add_child(folder)
+		for one: Node in inside:
+			one.reparent(folder)
+		await _frames(2)
+		_check("%s is seen with Y Sort on a folder under it" % effect, _apart(plain, _picture("%s_y_sort_folder" % effect)) > 40, true)
+
+
+## A LEVEL THAT STARTS AGAIN, with the lines the guide shows. Without its On Ready line the group is blurred from the start.
+func _a_level_starts_again() -> void:
+	const BOSS: String = "func _on_boss_appears() -> void:\n\tcreate_tween().tween_method(func(v): $FarAway.material.set_shader_parameter(&\"strength\", v), 0.0, 1.0, 0.1)\n"
+	const READY: String = "func _ready() -> void:\n\t$FarAway.material.set_shader_parameter(&\"strength\", 0.0)\n\n\n"
+	var file: ShaderMaterial = load(FILES % "blur")
+	for with_ready: bool in [false, true]:
+		var written: GDScript = GDScript.new()
+		written.source_code = "extends Node2D\n\n\n" + (READY if with_ready else "") + BOSS
+		written.reload()
+		_blank_scene(Color.BLACK)
+		_group = _new_group()
+		_group.name = "FarAway"
+		_rect(_group, Rect2(250, 100, 140, 140), Color.WHITE)
+		await _frames(3)
+		var plain: Image = _picture()
+		_group.material = file
+		_scene.set_script(written)
+		for part: Node in _scene.get_children() + _group.get_children():
+			part.owner = _scene
+		var level: PackedScene = PackedScene.new()
+		level.pack(_scene)
+		_scene.free()
+		_scene = null
+		# Godot starts a level again from its file.
+		var path: String = "user://group_effects_level_%d.tscn" % OS.get_process_id()
+		ResourceSaver.save(level, path)
+		change_scene_to_file(path)
+		var softest: Array[bool] = []
+		for start: int in range(2):
+			await _frames(4)
+			softest.append(_apart(plain, _picture()) > 40)
+			current_scene.call("_on_boss_appears")
+			await _frames(20)
+			softest.append(_apart(plain, _picture()) > 40)
+			_check("the level starts again", reload_current_scene(), OK)
+		await _frames(2)
+		DirAccess.remove_absolute(path)
+		_check("blurred at the start, after the boss, at the second start and after the boss, %s On Ready" % ("with" if with_ready else "without"),
+			softest, [not with_ready, true, not with_ready, true])
+		file.set_shader_parameter(&"strength", null)
