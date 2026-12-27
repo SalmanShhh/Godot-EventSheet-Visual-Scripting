@@ -12615,7 +12615,7 @@ Use the real name,使用真实名称
 No room for every button here. They show when the sheet has more height.,这里放不下所有按钮。事件表有更多高度时它们会显示。
 The default's type (:=),默认值的类型 (:=)
 Make Grid From Tilemap,从瓦片地图创建网格
-"Makes the grid that routes are found on, as large as the part of the layer that holds tiles. A solid tile (one with a collision shape) is blocked. It is a new grid each time: cells blocked, freed or given a cost before are forgotten. For square tiles, and for isometric tiles with a Diamond tile layout. Hexagons and the other layouts do not work.",创建用于寻找路线的网格，大小为图层中有瓦片的部分。实心瓦片（带碰撞形状）会被阻挡。每次都是新网格：之前阻挡、释放或设置过代价的单元格都会被忘记。适用于方形瓦片，以及使用 Diamond 布局的等距瓦片。六边形和其他布局不可用。
+"Makes the grid that routes are found on, as large as the part of the layer that holds tiles. A solid tile (one with a collision shape) is blocked. It is a new grid each time: cells blocked, freed or given a cost before are forgotten. For square tiles, and for isometric tiles set to Diamond Right or Diamond Down. Hexagons and the other isometric tiles do not work.",创建用于寻找路线的网格，大小为图层中有瓦片的部分。实心瓦片（带碰撞形状）会被阻挡。每次都是新网格：之前阻挡、释放或设置过代价的单元格都会被忘记。适用于方形瓦片，以及使用 Diamond 布局的等距瓦片。六边形和其他布局不可用。
 Grid Pathfinding,网格寻路
 "Make {grid} from the tiles of {layer}, empty cells {empty_blocked}",用 {layer} 的瓦片创建 {grid}，空单元格：{empty_blocked}
 The variable that holds the grid. Its type is AStarGrid2D.,保存网格的变量，类型为 AStarGrid2D。

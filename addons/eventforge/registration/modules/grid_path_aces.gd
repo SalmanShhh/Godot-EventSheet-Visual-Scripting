@@ -39,7 +39,7 @@ const BLOCKED_START_WORDS := "A route cannot start on a blocked cell, so free th
 static func get_descriptors() -> Array[ACEDescriptor]:
 	var descriptors: Array[ACEDescriptor] = []
 
-	descriptors.append(F.act("GridFromTilemap", "Make Grid From Tilemap", "{grid} = %s({layer}, {empty_blocked}, {physics_layer})" % FROM_TILES, CAT, "Make {grid} from the tiles of {layer}, empty cells {empty_blocked}", "Makes the grid that routes are found on, as large as the part of the layer that holds tiles. A solid tile (one with a collision shape) is blocked. It is a new grid each time: cells blocked, freed or given a cost before are forgotten. For square tiles, and for isometric tiles with a Diamond tile layout. Hexagons and the other layouts do not work.") \
+	descriptors.append(F.act("GridFromTilemap", "Make Grid From Tilemap", "{grid} = %s({layer}, {empty_blocked}, {physics_layer})" % FROM_TILES, CAT, "Make {grid} from the tiles of {layer}, empty cells {empty_blocked}", "Makes the grid that routes are found on, as large as the part of the layer that holds tiles. A solid tile (one with a collision shape) is blocked. It is a new grid each time: cells blocked, freed or given a cost before are forgotten. For square tiles, and for isometric tiles set to Diamond Right or Diamond Down. Hexagons and the other isometric tiles do not work.") \
 		.param_built(_grid_param()) \
 		.param("layer", "self", "Tilemap layer", "The TileMapLayer the level is drawn on.", "scene_node") \
 		.param_built(_choice_param("empty_blocked", "true", "Empty cells", "Choose free when the layer holds only the walls.", [{"key": "true", "label": "blocked"}, {"key": "false", "label": "free"}])) \

@@ -12615,7 +12615,7 @@ Use the real name,実際の名前を使う
 No room for every button here. They show when the sheet has more height.,ここにはすべてのボタンを表示する場所がありません。シートの高さが増えると表示されます。
 The default's type (:=),初期値の型 (:=)
 Make Grid From Tilemap,タイルマップからグリッドを作る
-"Makes the grid that routes are found on, as large as the part of the layer that holds tiles. A solid tile (one with a collision shape) is blocked. It is a new grid each time: cells blocked, freed or given a cost before are forgotten. For square tiles, and for isometric tiles with a Diamond tile layout. Hexagons and the other layouts do not work.",経路を探すグリッドを、レイヤーのタイルがある範囲の大きさで作ります。固いタイル（コリジョン形状を持つもの）はふさがれます。毎回新しいグリッドになり、以前にふさいだ、空けた、コストを付けたセルは忘れられます。正方形のタイルと、Diamond レイアウトのアイソメトリックタイル用です。六角形とその他のレイアウトでは使えません。
+"Makes the grid that routes are found on, as large as the part of the layer that holds tiles. A solid tile (one with a collision shape) is blocked. It is a new grid each time: cells blocked, freed or given a cost before are forgotten. For square tiles, and for isometric tiles set to Diamond Right or Diamond Down. Hexagons and the other isometric tiles do not work.",経路を探すグリッドを、レイヤーのタイルがある範囲の大きさで作ります。固いタイル（コリジョン形状を持つもの）はふさがれます。毎回新しいグリッドになり、以前にふさいだ、空けた、コストを付けたセルは忘れられます。正方形のタイルと、Diamond レイアウトのアイソメトリックタイル用です。六角形とその他のレイアウトでは使えません。
 Grid Pathfinding,グリッド経路探索
 "Make {grid} from the tiles of {layer}, empty cells {empty_blocked}",{layer} のタイルから {grid} を作る、空のセル: {empty_blocked}
 The variable that holds the grid. Its type is AStarGrid2D.,グリッドを入れる変数。型は AStarGrid2D です。

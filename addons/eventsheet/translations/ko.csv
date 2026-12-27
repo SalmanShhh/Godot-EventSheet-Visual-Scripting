@@ -12615,7 +12615,7 @@ Use the real name,실제 이름 사용
 No room for every button here. They show when the sheet has more height.,여기에는 모든 버튼을 표시할 공간이 없습니다. 시트의 높이가 늘어나면 표시됩니다.
 The default's type (:=),기본값의 타입 (:=)
 Make Grid From Tilemap,타일맵에서 격자 만들기
-"Makes the grid that routes are found on, as large as the part of the layer that holds tiles. A solid tile (one with a collision shape) is blocked. It is a new grid each time: cells blocked, freed or given a cost before are forgotten. For square tiles, and for isometric tiles with a Diamond tile layout. Hexagons and the other layouts do not work.",경로를 찾을 격자를 레이어에서 타일이 있는 부분의 크기로 만듭니다. 단단한 타일(충돌 모양이 있는 타일)은 막힙니다. 매번 새 격자이므로 이전에 막거나 비우거나 비용을 준 셀은 잊습니다. 정사각형 타일과 Diamond 배치의 아이소메트릭 타일용입니다. 육각형과 다른 배치에서는 작동하지 않습니다.
+"Makes the grid that routes are found on, as large as the part of the layer that holds tiles. A solid tile (one with a collision shape) is blocked. It is a new grid each time: cells blocked, freed or given a cost before are forgotten. For square tiles, and for isometric tiles set to Diamond Right or Diamond Down. Hexagons and the other isometric tiles do not work.",경로를 찾을 격자를 레이어에서 타일이 있는 부분의 크기로 만듭니다. 단단한 타일(충돌 모양이 있는 타일)은 막힙니다. 매번 새 격자이므로 이전에 막거나 비우거나 비용을 준 셀은 잊습니다. 정사각형 타일과 Diamond 배치의 아이소메트릭 타일용입니다. 육각형과 다른 배치에서는 작동하지 않습니다.
 Grid Pathfinding,격자 길찾기
 "Make {grid} from the tiles of {layer}, empty cells {empty_blocked}","{layer}의 타일로 {grid} 만들기, 빈 셀: {empty_blocked}"
 The variable that holds the grid. Its type is AStarGrid2D.,격자를 담는 변수입니다. 타입은 AStarGrid2D입니다.
