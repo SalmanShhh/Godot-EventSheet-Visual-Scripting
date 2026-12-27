@@ -1331,6 +1331,9 @@ func _declared_then(key: String, pool: Array) -> Array:
 	return merged
 
 
+const TYPED_SLOT := "res://addons/eventsheet/editor/ace_dialog/typed_slot.gd"
+
+
 func _create_field(param_dict: Dictionary, initial_values: Dictionary, key: String, hint: String) -> Control:
 	var field_type: int = int(param_dict.get("type", TYPE_NIL))
 	var default_value: Variant = initial_values.get(key, param_dict.get("default_value", ""))
@@ -1366,24 +1369,14 @@ func _create_field(param_dict: Dictionary, initial_values: Dictionary, key: Stri
 	# the behavior-declared suggestions. Takes priority over a fixed dropdown.
 	if autocomplete is Array and not autocomplete.is_empty():
 		return _create_autocomplete_field(key, autocomplete, default_value)
-	if options is Array and not options.is_empty():
+	if options is Array and not options.is_empty() and not load(TYPED_SLOT).choices_cannot_show(field_type, options, default_value):
 		# A dropdown whose words differ from the token it inserts shows that token muted beside
 		# it: "≤  at most" reads as the row will read, `<=` says what the line will say. A list whose
 		# labels ARE its values is returned untouched.
 		return EventSheetPopupUI.code_noted_option(_create_options_field(key, options, default_value))
-	if field_type == TYPE_BOOL:
-		var check: CheckBox = CheckBox.new()
-		check.button_pressed = _parse_bool(default_value)
-		_fields[key] = check
-		return check
-	if field_type in [TYPE_INT, TYPE_FLOAT]:
-		var spin: SpinBox = SpinBox.new()
-		spin.step = 1.0 if field_type == TYPE_INT else 0.1
-		spin.allow_greater = true
-		spin.allow_lesser = true
-		spin.value = float(default_value)
-		_fields[key] = spin
-		return spin
+	var typed: Control = load(TYPED_SLOT).field_for(self, key, default_value, field_type, options)
+	if typed != null:
+		return typed
 	# Plain string params get the globe: toggled on, the value ships wrapped in
 	# tr("...") so Godot's own POT extraction and TranslationServer pick it up at
 	# runtime - localisation the Godot way, with zero plugin runtime. An incoming
@@ -1486,7 +1479,7 @@ func _create_options_field(key: String, options: Array, default_value: Variant) 
 ## filtered by what's already typed. Picking inserts a suggestion verbatim; typing any
 ## other value is still allowed. The LineEdit IS the value-bearing field (read like text).
 func _create_autocomplete_field(key: String, suggestions: Array, default_value: Variant,
-		note_provider: Callable = Callable(), suggestions_provider: Callable = Callable(), word_first: bool = false) -> Control:
+		note_provider: Callable = Callable(), suggestions_provider: Callable = Callable(), word_first: bool = false, whole_list: bool = false) -> Control:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	var edit: LineEdit = LineEdit.new()
@@ -1517,7 +1510,7 @@ func _create_autocomplete_field(key: String, suggestions: Array, default_value: 
 		for suggestion_text: String in offered_now:
 			if not pool.has(suggestion_text):
 				pool.append(suggestion_text)
-		return pool, note_provider, word_first))
+		return pool, note_provider, word_first, whole_list))
 	# And the same list WHILE TYPING, through the one completion popup: the ▾ is for browsing, this
 	# is for the reader who already knows most of the name. Same keys here as in every other
 	# completing field - Tab or Enter accepts, Escape keeps what was typed.
@@ -1994,6 +1987,9 @@ func _create_named_layer_field(key: String, default_value: Variant, dimension: S
 	button.flat = false
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var default_text: String = str(default_value).strip_edges()
+	# A mask written as a name or a call has no layers to tick: it stays the text it is.
+	if not default_text.is_empty() and not default_text.is_valid_int():
+		return load(TYPED_SLOT).field_for(self, key, default_value, TYPE_INT, [])
 	var mask: int = default_text.to_int() if default_text.is_valid_int() else 1
 	button.set_meta("physics_mask", mask)
 	var popup: PopupMenu = button.get_popup()
@@ -2593,6 +2589,7 @@ func _create_dial_slider_field(key: String, value: String, uniform: Dictionary) 
 	slider.custom_minimum_size = Vector2(140.0, 0.0)
 	row.add_child(slider)
 	row.add_child(spin)
+	_keep_held(spin, _form_values.get(key, ""))
 	_fields[key] = spin
 	return row
 
@@ -2603,8 +2600,15 @@ func _create_dial_slider_field(key: String, value: String, uniform: Dictionary) 
 ## own declared type, because the parameter is a String and the shader is what knows better.
 func _create_dial_number_field(key: String, value: String, uniform: Dictionary) -> Control:
 	var spin: SpinBox = _dial_spin_box(value, uniform)
+	_keep_held(spin, _form_values.get(key, ""))
 	_fields[key] = spin
 	return spin
+
+
+## A box that stays a tick or a number gives the row's own value back until it is moved.
+func _keep_held(box: Control, held: Variant) -> void:
+	if not str(held).strip_edges().is_empty():
+		load(TYPED_SLOT).keep(box, held)
 
 
 ## The number box behind both, with the ends and the step the shader wrote. A dial with no ends can
@@ -3852,6 +3856,7 @@ func _juice_card_typed_box(word: String, picked: Dictionary, key: String, carrie
 			spin.step = 0.001
 			spin.rounded = false
 			spin.value = text.to_float()
+			_keep_held(spin, carried)
 			spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			_fields[key] = spin
 			return spin
@@ -4088,7 +4093,7 @@ func _queue_type_check(edit: Control, debounce: bool) -> void:
 func _is_type_checked(key: String, field: Control) -> bool:
 	if _definition == null:
 		return false
-	return field is CodeEdit or (field is LineEdit and slot_is_call_arguments(
+	return field is CodeEdit or field.has_meta("typed_slot") or (field is LineEdit and slot_is_call_arguments(
 		str(_definition.metadata.get("codegen_template", "")), key))
 
 
@@ -4659,6 +4664,10 @@ func _tint_axis_box(axis_edit: LineEdit) -> void:
 
 
 func _extract_value(field: Control) -> Variant:
+	if field.has_meta("typed_slot") or field.has_meta("held_value"):
+		var held: Variant = load(TYPED_SLOT).read(self, field)
+		if held != null:
+			return held
 	if field is CheckBox:
 		return (field as CheckBox).button_pressed
 	if field is MenuButton and field.has_meta("physics_mask"):
@@ -4745,7 +4754,7 @@ func _expression_boxes() -> Array[Dictionary]:
 		var field: Control = _fields[key]
 		if field == null or not is_instance_valid(field):
 			continue
-		if field is CodeEdit:
+		if field is CodeEdit or field.has_meta("typed_slot"):
 			if not _holds_foreign_reading(field):
 				boxes.append({"field": field, "text": str(field.get("text")), "key": str(key)})
 		elif field.has_meta("vector_axis_edits"):
@@ -4834,7 +4843,7 @@ func _first_structural_error_field() -> Control:
 func _structural_problem_of(box: Dictionary) -> String:
 	var field: Control = box["field"] as Control
 	var text: String = str(box["text"])
-	if field is LineEdit and text.strip_edges().is_empty():
+	if field is LineEdit and not box.has("key") and text.strip_edges().is_empty():
 		return EventSheetL10n.translate("An axis cannot be left blank.")
 	return EventSheetGDScriptLint.structural_syntax_error(text)
 

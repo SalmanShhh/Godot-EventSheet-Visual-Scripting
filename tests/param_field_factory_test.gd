@@ -29,12 +29,12 @@ static func _test_widget_per_hint() -> bool:
 	passed = _check("a fixed-option parameter is a dropdown",
 		_class_of(factory, {"id": "mode", "type": TYPE_STRING, "hint": "", "options": ["one", "two"]}, "one"),
 		"OptionButton") and passed
-	passed = _check("a true/false parameter is a tick",
+	passed = _check("a true/false parameter is a box that offers both and takes a variable",
 		_class_of(factory, {"id": "loop", "type": TYPE_BOOL, "hint": ""}, "true"),
-		"CheckBox") and passed
-	passed = _check("a number parameter is a number field",
+		"LineEdit") and passed
+	passed = _check("a number parameter is an expression field",
 		_class_of(factory, {"id": "speed", "type": TYPE_FLOAT, "hint": ""}, "200.0"),
-		"SpinBox") and passed
+		"CodeEdit") and passed
 	# An input action is an EDITABLE combo: the live Input Map list to pick from, and a typable field
 	# for an action the map does not have yet - so the value-bearing half is the text field, and the
 	# list rides beside it in the returned control.
@@ -60,7 +60,7 @@ static func _test_value_round_trip() -> bool:
 	passed = _check("a colour ships as a Color literal",
 		factory.value_of(colour["field"] as Control).begins_with("Color("), true) and passed
 	var tick: Dictionary = factory.build({"id": "loop", "type": TYPE_BOOL, "hint": ""}, "true")
-	passed = _check("a ticked box reads as true", factory.value_of(tick["field"] as Control), "true") and passed
+	passed = _check("a true value reads as true", factory.value_of(tick["field"] as Control), "true") and passed
 	var text: Dictionary = factory.build({"id": "label", "type": TYPE_STRING, "hint": ""}, "Hello")
 	passed = _check("a text field reads back what it holds",
 		factory.value_of(text["field"] as Control), "Hello") and passed

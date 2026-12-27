@@ -51,6 +51,14 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - For square tiles and for isometric tiles with a Diamond tile layout. Hexagons and the other isometric layouts do not work.
 - Three examples in the guide Tiles, Streaming and Mods: a unit that shows and walks its route, an enemy that takes one step each turn, a tower that may not close the last way.
 
+### Fixed: opening and closing a row's window keeps what the row holds
+
+A number or an on/off value of a behaviour's row could be changed by opening its window and pressing Done: a variable or
+expression became `0.0` or `false`, and a number such as `0.35` was rounded to `0.4`. A number is now typed in the
+expression field, on or off in a box that offers `true` and `false` and takes a variable, and a value you leave alone is
+written back exactly as it was. The same holds for a physics mask written as a name, a shader dial's number and a custom
+block's fields. A row that already lost its value has to be typed in again.
+
 ### Fixed: a behavior from the library brings every file it needs
 
 - Juice added on its own came without the Moment files that its six ready-made moments are made of, and every export printed errors about them. Screen FX, Codex, Prompts and Status Effects had the same gap. Each now brings the other behavior, and the Behaviour library names it before you add. In a project that already has Juice, add **Moment Resource** from the Behaviour library.

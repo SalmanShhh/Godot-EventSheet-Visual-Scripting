@@ -135,8 +135,8 @@ Each parameter is one call chained onto the descriptor, in the order the row rec
 )
 ```
 
-The field's TYPE comes from the default's own type - text is a String field, `true` a checkbox, `3`
-an integer spinner, `1.5` a float spinner. Text is right for every parameter whose default is a
+The field's TYPE comes from the default's own type - text is a String field, `true` a box that offers
+`true` and `false` and takes a variable, `3` and `1.5` an expression field. Text is right for every parameter whose default is a
 GDScript expression, because an expression's default IS its text. The rest of the family names what
 `.param` cannot:
 

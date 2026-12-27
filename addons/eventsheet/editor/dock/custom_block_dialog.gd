@@ -75,6 +75,15 @@ func _open(kind: EventSheetBlockKind, block: CustomBlockRow) -> void:
 			first.grab_focus()
 
 
+const TYPED_SLOT := "res://addons/eventsheet/editor/ace_dialog/typed_slot.gd"
+
+
+## A block being edited gets its own value back from a tick or number box that was not moved.
+func _keep_held(box: Control, held: Variant) -> void:
+	if _target_block != null and held != null:
+		load(TYPED_SLOT).keep(box, held)
+
+
 ## A field's starting value. Two keys mean the same thing: a hand-written schema says `default`,
 ## while EventSheets.param_spec normalizes to `default_value` - so reading only one of them left a
 ## `hint: "comparison"` field on its auto-selected first item, silently storing the wrong operator.
@@ -121,10 +130,14 @@ func _make_field_control(field: Dictionary, current: Variant) -> Control:
 		path_row.add_child(path_edit)
 		path_row.add_child(browse)
 		return path_edit
+	# A name or a call in a number or on/off field is typed text: a tick or a number box would drop it.
+	if field_type in [TYPE_BOOL, TYPE_INT, TYPE_FLOAT] and not load(TYPED_SLOT).is_plain(field_type, current):
+		field_type = TYPE_STRING
 	match field_type:
 		TYPE_BOOL:
 			var check: CheckBox = CheckBox.new()
-			check.button_pressed = bool(current)
+			check.button_pressed = str(current) == "true"
+			_keep_held(check, current)
 			return check
 		TYPE_INT, TYPE_FLOAT:
 			var spin: SpinBox = SpinBox.new()
@@ -132,6 +145,7 @@ func _make_field_control(field: Dictionary, current: Variant) -> Control:
 			spin.allow_greater = true
 			spin.allow_lesser = true
 			spin.value = float(current) if current != null else 0.0
+			_keep_held(spin, current)
 			return spin
 		TYPE_COLOR:
 			# Colors store as "#rrggbb" STRINGS in the fields dict (JSON-friendly,
@@ -167,7 +181,10 @@ func _collect_fields(kind: EventSheetBlockKind) -> Dictionary:
 	for field: Dictionary in kind.fields():
 		var field_id: String = str(field.get("id", ""))
 		var control: Control = _field_controls.get(field_id, null)
-		if control is OptionButton:
+		var held: Variant = load(TYPED_SLOT).read(null, control) if control != null and control.has_meta("held_value") else null
+		if held != null:
+			collected[field_id] = held
+		elif control is OptionButton:
 			# The KEY, off the item metadata - the item TEXT is the human label and must never be
 			# what gets substituted into the emit template.
 			var chooser: OptionButton = control as OptionButton

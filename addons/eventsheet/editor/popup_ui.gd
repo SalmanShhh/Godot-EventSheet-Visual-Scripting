@@ -1153,7 +1153,7 @@ static func suggestion_item_text(suggestion: String, note_provider: Callable = C
 ## `note_provider` (optional) maps one suggestion to the line that explains it, shown beside the
 ## value in the list. The pick still inserts the bare value: item ids index the pool, never the text.
 static func autocomplete_combo(edit: LineEdit, suggestions_provider: Callable,
-		note_provider: Callable = Callable(), word_first: bool = false) -> MenuButton:
+		note_provider: Callable = Callable(), word_first: bool = false, whole_list: bool = false) -> MenuButton:
 	var picker: MenuButton = MenuButton.new()
 	picker.text = "▾"
 	picker.tooltip_text = "Suggestions (you can still type any value)"
@@ -1163,7 +1163,7 @@ static func autocomplete_combo(edit: LineEdit, suggestions_provider: Callable,
 	var shown: Dictionary = {"pool": PackedStringArray()}
 	popup.about_to_popup.connect(func() -> void:
 		shown["pool"] = PackedStringArray(suggestions_provider.call())
-		fill_suggestion_popup(popup, shown["pool"], edit.text, note_provider, word_first))
+		fill_suggestion_popup(popup, shown["pool"], "" if whole_list else edit.text, note_provider, word_first))
 	# Whenever the popup closes (pick, Escape, click-away), return the caret to the field
 	# so Enter still confirms the dialog and typing continues seamlessly.
 	popup.popup_hide.connect(func() -> void: edit.grab_focus())
@@ -1181,7 +1181,7 @@ static func autocomplete_combo(edit: LineEdit, suggestions_provider: Callable,
 			return
 		if key_event != null and key_event.pressed and key_event.keycode == KEY_DOWN:
 			shown["pool"] = PackedStringArray(suggestions_provider.call())
-			fill_suggestion_popup(popup, shown["pool"], edit.text, note_provider, word_first)
+			fill_suggestion_popup(popup, shown["pool"], "" if whole_list else edit.text, note_provider, word_first)
 			# Don't pop a dead, disabled-only "(no match)" menu - keep the caret in the field.
 			if popup.item_count == 1 and popup.is_item_disabled(0):
 				edit.accept_event()
