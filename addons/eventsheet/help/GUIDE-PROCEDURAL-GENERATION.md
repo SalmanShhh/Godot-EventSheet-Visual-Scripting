@@ -55,12 +55,12 @@ A few things to know:
 
 ## Data-driven odds with RandomTableResource
 
-`RandomTableResource` is a Custom Resource - a `.tres` data asset you edit in the Inspector. It has one field, `entries`, shown as a grid with two columns: **value** (any string - an item id, a name, a scene path) and **weight** (higher = commoner). You author your odds as data, save the file, and draw from it with `AdvancedRandom.Pick From Table`, which picks a value in proportion to its weight.
+`RandomTableResource` is a Custom Resource - a `.tres` data asset you edit in the Inspector. It has one field, **Outcomes** (`outcomes`), shown as a grid with two columns: **value** (any string - an item id, a name, a scene path) and **weight** (higher = commoner). You author your odds as data, save the file, and draw from it with `AdvancedRandom.Pick From Table`, which picks a value in proportion to its weight.
 
 Authoring the asset (in the editor, no code):
 
 1. Right-click in the FileSystem, create a new resource of type `RandomTableResource`, name it e.g. `drops.tres`.
-2. In the Inspector, add rows to the `entries` grid:
+2. In the Inspector, add rows to the **Outcomes** grid:
 
    | value | weight |
    |---|---|

@@ -56,7 +56,7 @@ same events - so a skeleton is a starting point you can keep editing, not a one-
 
 ### Step 1 - make a new sheet and set its type
 
-Create a new event sheet, then open the **Sheet Type** dialog. In the type dropdown choose **Editor Tool**. That preset does two things for you: it sets the host class to `EditorScript` and turns on Tool mode (the `@tool` line). (You can also leave the type as something else and just tick the **@tool** checkbox, but the Editor Tool preset is the clean starting point.)
+Create a new event sheet, then open the **Sheet Type** window. In the **Kind** dropdown choose **Editor Tool**. That does two things for you: the script extends `EditorScript`, and it gets the `@tool` line. (You can also keep another kind and tick **Runs in the editor too**, but Editor Tool is the clean starting point.)
 
 Under the hood this sets `tool_mode = true` and `host_class = "EditorScript"` on the sheet - the two facts that make it compile as an editor tool instead of a game script.
 
@@ -95,7 +95,7 @@ That is the loop: build events under **On Editor Run**, save, and Run from the S
 
 ## 3. The Editor Tools ACEs
 
-The **Editor Tools** module is the vocabulary you build tool sheets from. Every entry compiles to the plain editor API Godot already exposes (`EditorInterface`, `ResourceSaver`, `DirAccess`, `SubViewport`, `RandomNumberGenerator`, `ConfigFile`, `Engine`) with zero plugin references, so the generated tool is ordinary code you could have typed yourself. There are 23 of them, in seven groups.
+The **Editor Tools** module is the vocabulary you build tool sheets from. Every entry compiles to the plain editor API Godot already exposes (`EditorInterface`, `ResourceSaver`, `DirAccess`, `SubViewport`, `RandomNumberGenerator`, `ConfigFile`, `Engine`) with zero plugin references, so the generated tool is ordinary code you could have typed yourself. There are about seventy of them, filed on ten pages of the picker; the tables below are the ones a first tool needs.
 
 Types: **Action** does something, **Condition** answers true/false (use it in an event's condition slot), **Expression** returns a value (use it inside a parameter).
 
@@ -209,6 +209,7 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	EventSheets.unregister_palette_command("Insert Debug Marker")
 	EventSheets.unregister_doctor_check("my_tools.todo_left")
+	EventSheets.unregister_block_kind("my_tools.spawn_table")
 ```
 
 A few things to notice:
@@ -218,7 +219,7 @@ A few things to notice:
 - **`register_doctor_check(check_id, check)`** ships a health check that runs in the Doctor panel, the headless CLI, CI, and MCP. Your check receives every sheet path plus a shared `findings` array and appends findings shaped `{"severity", "check", "path", "message"}`. The Doctor covenant applies: never write inside `res://` from a check.
 - **`simple_block_kind(config)` + `register_block_kind(kind)`** add a new NON-ACE row type with no subclassing. `emit` is the template it compiles to (one output line per line of the string, `{field}` placeholders); `summary` is the one-line viewport display.
 
-There is no `unregister_block_kind`, so a block kind is registered for the session; that is why `_exit_tree()` only tears down the palette command and the Doctor check.
+`unregister_block_kind(kind_id)` takes a block kind away again. The `_exit_tree()` above calls it beside the lines that take down the palette command and the Doctor check, so a disabled plugin leaves nothing behind.
 
 ### Building and compiling sheets from code
 
@@ -237,7 +238,7 @@ Note the result key is `"output"`, not `"source"` - reading the wrong key hands 
 
 ## 5. Use Cases
 
-Twelve concrete tools, ready to adapt. The ones marked **Tool sheet** are events under **On Editor Run**; the ones marked **EditorPlugin** are code that calls the `EventSheets` API.
+Fifteen concrete tools, ready to adapt. The ones marked **Tool sheet** are events under **On Editor Run**; the ones marked **EditorPlugin** are code that calls the `EventSheets` API.
 
 ### 1. Spawn ten placeholder crates in the edited scene (Tool sheet)
 

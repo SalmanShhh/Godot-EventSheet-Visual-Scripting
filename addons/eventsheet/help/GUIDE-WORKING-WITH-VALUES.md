@@ -47,7 +47,7 @@ On Ready
 
   Is Nothing   save_data.get("name")
     -> Show           Control "NameEntry"
-    -> Set Variable   first_run = true
+    -> Set value      first_run = true
 
   Else
     -> Set Text of "Greeting"   "Welcome back, " + Text Or(save_data.get("name"), "Player")
@@ -87,14 +87,14 @@ straight into a typed variable.
 
 ```
 On After Load
-  -> Set Variable   score       = Number Or(save_data.get("score"), 0)
-  -> Set Variable   player_name = Text Or(save_data.get("name"), "Player")
-  -> Set Variable   inventory   = List Or(save_data.get("items"), [])
-  -> Set Variable   settings    = Record Or(save_data.get("options"), {})
+  -> Set value      score       = Number Or(save_data.get("score"), 0)
+  -> Set value      player_name = Text Or(save_data.get("name"), "Player")
+  -> Set value      inventory   = List Or(save_data.get("items"), [])
+  -> Set value      settings    = Record Or(save_data.get("options"), {})
 ```
 
-**In the editor**: Add Action › Variables › **Set Variable**, then press **ƒx** on the Value field ›
-**Variables** › **Number Or**. That is the real category where Set Variable and Toggle already live.
+**In the editor**: Add Action › Variables › **Set value**, then press **ƒx** on the Value field ›
+**Variables** › **Number Or**. That is the real category where Set value and Toggle boolean already live.
 
 Three things to know:
 
@@ -120,7 +120,7 @@ conditions ask first, and two expressions convert with a fallback YOU chose:
 LineEdit "Amount"   On Text Submitted
 
   Text Is A Number   $Amount.text
-    -> Set Variable   bet = Number From Text($Amount.text, 0)
+    -> Set value      bet = Number From Text($Amount.text, 0)
 
   Else
     -> Set Text of "Hint"   "Numbers only, please"
@@ -158,7 +158,7 @@ On Process
 
 Area2D "Water"   On Body Entered
   -> Set Part Of    velocity, Y (up / down), 0
-  -> Set Variable   fade_from = Part Of(modulate, Alpha (see-through))
+  -> Set value      fade_from = Part Of(modulate, Alpha (see-through))
 ```
 
 **In the editor**: in any number field press **ƒx** › **Variables: Vector** › **Part Of**, then pick
@@ -211,7 +211,7 @@ IS the whole check:
     -> Set Property   "stats" of Enemy to Copy Resource (Independent) of stats
 ```
 
-**In the editor**: Add Action › Variables › **Set Variable**, then **ƒx** › **Helpers** ›
+**In the editor**: Add Action › Variables › **Set value**, then **ƒx** › **Helpers** ›
 **Copy Resource (Independent)**. Deep Copy sits beside the shipped Copy Array under **Variables:
 Array** and beside Copy Dictionary under **Variables: Dictionary**.
 
@@ -243,7 +243,7 @@ Enemy   On Ready
   -> Fill blanks in   Enemy   from base_enemy_tuning
 
   Matches properties   "position, rotation"   of $Player
-    -> Set Variable   ghost_is_synced = true
+    -> Set value      ghost_is_synced = true
 ```
 
 **In the editor**: Add Action › **Helpers** › **Copy Values From**. "Helpers" is the real category
@@ -286,7 +286,7 @@ On Ready
     -> Log   "mod content loaded"
 ```
 
-**In the editor**: Add Action › Variables › **Set Variable**, then **ƒx** on the Value field ›
+**In the editor**: Add Action › Variables › **Set value**, then **ƒx** on the Value field ›
 **Files** › **Resource In Folder**. "Files" is the real folder holding File Exists and Read Text File.
 
 Three guarantees these carry that a hand-rolled walk usually does not:
@@ -358,10 +358,10 @@ On Action Just Pressed   "copy_seed"
   -> Show toast            "Seed copied - paste it to a friend"
 
 On Action Just Pressed   "paste_seed"
-  -> Set Variable   pasted = Clipboard Text
+  -> Set value      pasted = Clipboard Text
 
   Share Code Is Valid   pasted
-    -> Set Variable        run_seed = Value From Share Code(pasted)
+    -> Set value           run_seed = Value From Share Code(pasted)
     -> Generate from seed  run_seed, 5 depths, 4 rooms each
 
   Else
@@ -394,13 +394,13 @@ paste box actually needs:
 Has Changed   Clipboard Text
 
   Clipboard Has Text
-    -> Set Variable      pending_code = Clipboard Text
+    -> Set value         pending_code = Clipboard Text
     -> Set Text of "CodeBox"   pending_code
 
 On Action Just Pressed   "paste"
 
   Clipboard Has Image
-    -> Set Variable   pasted_image = Clipboard Image
+    -> Set value      pasted_image = Clipboard Image
     -> Set Property   "texture" of $Avatar to ImageTexture.create_from_image(pasted_image)
 ```
 
@@ -458,7 +458,7 @@ On Button Pressed
 
   Button is   "Preview"
     -> Remember       ui_scale as "ui_scale_before"
-    -> Set Variable   ui_scale = preview_scale
+    -> Set value      ui_scale = preview_scale
 
   Button is   "Cancel"
     Has Remembered   "ui_scale_before"

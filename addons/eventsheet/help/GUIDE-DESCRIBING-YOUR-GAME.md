@@ -24,7 +24,7 @@ A function, a variable, a group, a signal and the sheet itself can each carry on
 
 That has three consequences worth stating plainly:
 
-- **Typing it in a dialog and typing it in the file are the same act.** Write it in the Function dialog's Doc comment field, or open the `.gd` and type the `##` line yourself. Both end up in the same place.
+- **Typing it in a dialog and typing it in the file are the same act.** Write it in the Function window's **Description** field, or open the `.gd` and type the `##` line yourself. Both end up in the same place.
 - **It survives.** Uninstall the plugin and the words are still in the file, doing what `##` lines do in any Godot project: showing in the editor's built-in help and in tooltips.
 - **Two places can never disagree**, because there is only one place.
 
@@ -58,7 +58,7 @@ Four things are true of every draft:
 - **It is deterministic.** The same rows compose the same sentence, on every machine and in every run. No model, no network, no clock.
 - **It is honest.** A block of hand-written code the editor cannot read as a sentence composes to *"runs its own code"* - true, and it tells you the rest of the story is in the file. A draft that flattered itself would be worse than no draft, because you would stop looking.
 - **It lists what is there and counts the rest.** A function of forty actions names its first steps and then says how many more, rather than composing a forty-clause sentence.
-- **It is never written on its own.** A draft is composed fresh each time it is shown and stored nowhere, so it cannot overwrite words you wrote and there is nowhere for a stale one to hide. In the Function dialog it appears under the Doc comment field with a **Use this draft** button; pressing it fills the field, where you edit it before saving.
+- **It is never written on its own.** A draft is composed fresh each time it is shown and stored nowhere, so it cannot overwrite words you wrote and there is nowhere for a stale one to hide. In the Function window a **Use this draft** button stands under the **Description** field; pressing it fills the field, where you edit it before saving.
 
 ## 4. Describe the undescribed, and the drift note
 

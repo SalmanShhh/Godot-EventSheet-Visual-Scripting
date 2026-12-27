@@ -1,6 +1,6 @@
 # Editor Tools Guide - Automate the Godot Editor with Event Sheets
 
-> New to editor tools? Start with [Making Your Own Editor Tools](GUIDE-MAKING-YOUR-OWN-EDITOR-TOOLS.md). This page is the reference: every row, and eighteen tools to copy.
+> New to editor tools? Start with [Making Your Own Editor Tools](GUIDE-MAKING-YOUR-OWN-EDITOR-TOOLS.md). This page is the reference: every row, and twenty tools to copy.
 
 An **editor tool** is an event sheet whose events run inside the Godot editor itself, never in the game. The same rows you use for gameplay - a trigger, some conditions, some actions - become one-click project chores: rename fifty nodes, generate a folder skeleton, sanity-check the open scene, stamp out a default settings file. The sheet compiles to a plain `@tool` script extending `EditorScript` (zero plugin dependency, like every compiled sheet), and you fire it from the script editor with **File > Run** (Ctrl+Shift+X). If you have ever copy-pasted a ten-line `EditorScript` from a forum, this is that - but as readable rows, with a picker full of editor actions, conditions and expressions, and a Doctor that nudges you when a scene-mutating tool forgets undo.
 
@@ -87,9 +87,9 @@ You do not have to leave the sheet to run a tool. A tool sheet's head bar carrie
 | **Output ▾** | The editor's Output panel, filtered to what this tool printed on its last Run now. It counts the lines, so the button itself tells you whether anything happened. |
 | **Enable plugin** | Only on an Editor Plugin sheet: writes the `plugin.cfg` Godot needs beside the compiled script and switches the plugin on. Pressing it twice does nothing the second time. |
 
-### The four tool types
+### The six tool kinds
 
-**Sheet Type…** offers four shapes, and each sheet arrives with the events its shape needs:
+**Sheet Type…** offers six kinds, and each sheet arrives with the events its kind needs:
 
 | Type | Ships as | Runs when |
 | --- | --- | --- |
@@ -112,7 +112,7 @@ Open the picker inside an On Editor Run event and the **Editor Tools** category 
 
 **The category is a folder of pages.** Its root holds the one-off chores - open a scene, select a
 node, ask the editor a question - and the rest of the vocabulary is filed by the surface it belongs
-to, so you look where the thing you are automating lives rather than reading thirty-eight unrelated
+to, so you look where the thing you are automating lives rather than reading about seventy unrelated
 rows:
 
 | Page | What is on it |
@@ -339,7 +339,7 @@ You do not have to wire validate by hand. One call does it:
 EventSheets.attach_validator(sheet, "max_health")
 ```
 
-This creates a `validate_max_health` sheet function (a ready-to-edit condition/action skeleton returning a warning String), wires the variable's `validate` attribute to it, and reuses the function if it already exists. The Custom Resource wizard's "Add a validation check" box calls exactly this, so ticking that box in the wizard is the no-code path.
+This creates a `validate_max_health` sheet function (a ready-to-edit condition/action skeleton returning a warning String), wires the variable's `validate` attribute to it, and reuses the function if it already exists. The **Warn in the Inspector when a row is missing a value** tick in **Sheet > New Data Table…** calls exactly this, so ticking it there is the no-code path.
 
 A typical validator body, as rows:
 
@@ -610,7 +610,7 @@ Every `.tres` made from the resource now has the button in its Inspector - desig
 
 ### 13. Live validation on a designer-facing field
 
-Stop bad data at the door instead of debugging it at runtime. Call `EventSheets.attach_validator(sheet, "spawn_interval")` (or tick "Add a validation check" in the Custom Resource wizard), then edit the generated skeleton:
+Stop bad data at the door instead of debugging it at runtime. Call `EventSheets.attach_validator(sheet, "spawn_interval")` (or tick **Warn in the Inspector when a row is missing a value** in **Sheet > New Data Table…**), then edit the generated skeleton:
 
 ```
 Function: validate_spawn_interval  (returns String)
@@ -764,7 +764,7 @@ All three are the same shape: **scan, list, jump, fix**. None of them draws anyt
 
 **Tools > Compare With…** opens the shipped row-language comparison with the target unfrozen. The dropdown offers, in this order:
 
-- **Last save** - the same question **Sheet > What Changed Since Save…** answers, which keeps working unchanged.
+- **Last save** - the same question the **What Changed Since Save…** command answers.
 - **Backups** - every entry in the ring behind **Tools > Sheet Backups…**, newest first, stamped with its time.
 - **Sheets** - every other event sheet in the project.
 - **Browse…** - any `.gd` or `.tres` on disk: a teammate's file, a downloaded pack, an older copy you kept.
@@ -824,13 +824,13 @@ A run that leans on an event-local variable or a For Each item is listed and mar
 3. **Turning a prototype into a behaviour pack.** The repeated runs are the functions the pack should publish.
 4. **Inheriting a project.** The repeats name its real concepts before anyone has written a document about them.
 5. **Shrinking generated output.** A size-sensitive export gets smaller by exactly the rows the list says it will.
-6. **Sharing it.** Tick "Other sheets can use this" on the extracted function and use Sheet ▸ This sheet in other sheets…, instead of waiting to notice the repetition again.
+6. **Sharing it.** Tick **Other sheets can use it** on the extracted function and use Sheet ▸ This sheet in other sheets…, instead of waiting to notice the repetition again.
 
 ---
 
 ## 11. Test sheets - claims that run headless
 
-![Run Tests: the verdict pill, one card per test with its claims, and the copyable report](images/tools-run-tests.png)
+![Run every test sheet: the verdict, each test with its claims marked PASS or FAIL, and the copyable report](images/tools-run-tests.png)
 
 A **Test sheet** is a sheet whose whole job is to make claims about your game and report which held. It is the same rows as ever - a trigger, some conditions, some actions - but the actions assert instead of shoot, and the run ends in a verdict rather than a score.
 

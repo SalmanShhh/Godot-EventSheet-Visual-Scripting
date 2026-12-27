@@ -1108,7 +1108,7 @@ name in a Queue Free Now row in another and the guard appears on the row, becaus
 frame to stop meaning anything.
 
 **21. Clearing a stored reference.** A sheet variable typed `Node2D` holding the current target: a
-Queue Free Now row on it compiles inside the guard, and a Set Variable row to `null` beside it keeps the
+Queue Free Now row on it compiles inside the guard, and a Set value row to `null` beside it keeps the
 variable honest afterwards.
 
 **22. A wave you can hear finish.** Spawn the wave with Instantiate Into The Crowd, then one On The

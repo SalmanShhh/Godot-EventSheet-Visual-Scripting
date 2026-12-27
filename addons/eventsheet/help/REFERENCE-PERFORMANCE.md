@@ -143,7 +143,7 @@ The Time Slicer is the right tool for ~90% of frame-spreading needs; reach furth
 ## 8. Tips and Common Mistakes
 
 - **Spread when one frame's worth of the work would be felt** - a visible stutter, not a few items.
-- **Budget in milliseconds, not item counts,** when per-item cost varies (a raycast vs a `Set Variable`): the ms fence adapts; a fixed count doesn't.
+- **Budget in milliseconds, not item counts,** when per-item cost varies (a raycast vs a `Set value`): the ms fence adapts; a fixed count doesn't.
 - **Reacting beats polling.** Prefer signals/triggers over per-frame `for` scans: a signal fires only when the event happens, so the work - and its frame cost - only occurs when it has to, instead of every tick.
 - **Budgeted For Each needs a per-frame trigger.** On Process is what re-enters the loop to continue the pass; under a one-shot trigger it only ever processes the first slice.
 - **Budgeted For Each does not yet combine with While/Repeat, order-by, or pick-first-N.** Those combinations emit a normal same-frame loop and a compile warning. A named `loopindex` is dropped for the same reason (it would reset every frame), also with a warning.

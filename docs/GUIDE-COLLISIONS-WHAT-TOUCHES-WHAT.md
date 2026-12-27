@@ -44,8 +44,8 @@ Two words carry the whole table. **Detect** means the node notices something and
 All four inherit the layer verbs, because all four are `CollisionObject2D` / `CollisionObject3D`
 underneath, which is the class Godot keeps layers and masks on.
 
-The dialog says this for you. Open any filtered touch row and put the cursor in its **With** field
-and the help strip reads the line for the class the row is filed under - "This node is an area: it
+The dialog says this for you. Open any filtered touch row and rest the pointer on its **With** field
+and the tooltip reads the line for the class the row is filed under - "This node is an area: it
 notices what arrives and lets it through. Blocking is a body's job, so pair this with a body if the
 thing should also be stopped", or the character body's "your own rows drive it, one move at a time".
 It is read off the node class, so it is about the node in front of you rather than about collisions

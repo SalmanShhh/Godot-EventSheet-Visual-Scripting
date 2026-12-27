@@ -51,7 +51,7 @@ Short, concrete walkthroughs that each build one real thing - a platformer chara
 
 ![A new sheet before anything is added: its head row, Untitled, a Script extending Node, and the + Add event link, with the getting-started words under them - this event sheet is empty, how to add the first event, and a tip](images/blank-start.png)
 
-Every recipe below rides the same loop: **New sheet (a `.gd`) → set the host class → add events (pick
+Every recipe below rides the same loop: **New sheet (a `.gd`) → set what it works on (Sheet Type) → add events (pick
 Conditions + Actions) → save → set the `.gd` as your node's script → Run.** A sheet *is* just
 GDScript now (no `.tres` needed) - so "Open in Godot" edits the same file in the script editor, and
 any `.gd` auto-previews as an event sheet. A new sheet starts as the head row and the **+ Add event** line,
@@ -70,7 +70,7 @@ jump height, wall jump - all the juice).
 3. Press Play. The pack moves the body and needs no sheet: every physics step it reads left and right
    (`ui_left` / `ui_right`), applies gravity and calls `move_and_slide`. Do not add a **Move And Slide** of your
    own, which would move the body a second time.
-4. Jumping is the one thing you ask for. New sheet → **Sheet Type** → host class `CharacterBody2D`, then one
+4. Jumping is the one thing you ask for. New sheet → **Sheet Type** → **Works on** `CharacterBody2D`, then one
    event: **On Physics Process** with the condition **On Action Just Pressed** (`ui_accept`) → the pack's **Jump**
    action. **Save** - the sheet *is* the `.gd`; set it as the body's script.
 
@@ -176,8 +176,8 @@ When something misbehaves, you have five tools - no `print()` required.
 
 **Run with profiler** (on the run strip, and in Tools) arms the trace, clears the old numbers and
 plays. Play for thirty seconds, stop, and every row wears what one fire of it cost: a small number in
-the left margin, amber over 1 ms and red over 4. **View ▸ Costs In The Sheet** turns that on and off;
-**View ▸ Row Hit Counts** puts the fire counts in the same chip instead. Hovering an event number
+the left margin, amber over 1 ms and red over 4. **View ▸ Sheet display ▸ Costs In The Sheet** turns that on and off;
+**View ▸ Sheet display ▸ Row Hit Counts** puts the fire counts in the same chip instead. Hovering an event number
 says both, plus which run they came from - and the numbers survive closing the editor, because the
 run is written to disk when the game stops and read back once when the sheet opens. Nothing is ever
 measured in the editor itself.
@@ -321,8 +321,8 @@ generated script that no longer matches the sheet it came from.
 ## 7. Author Your Own Behavior and ACEs
 
 No JSON, no boilerplate. Every bundled behaviour pack is a single `.gd` file that compiles with
-**zero GDScript blocks** - you can author yours the same way. Start from **Sheet ▸ New Behaviour
-Addon…** (it scaffolds a ready-to-edit provider), and **`@ace_expose_all`** exposes a whole script's
+**zero GDScript blocks** - you can author yours the same way. Start from **Sheet ▸ New
+behaviour…** (it makes a ready-to-edit one), and **`@ace_expose_all`** exposes a whole script's
 public API as ACEs at once. Full walkthrough: [GUIDE-MAKE-A-BEHAVIOUR-WITHOUT-CODE.md](GUIDE-MAKE-A-BEHAVIOUR-WITHOUT-CODE.md).
 Two routes:
 
@@ -439,8 +439,8 @@ func _ready() -> void:
 around, keep an eye on it yourself: the **Project Doctor** notes a global declared in more than one `.tres` sheet,
 and it does not look for this in `.gd` scripts, which is what a new sheet is.
 
-**3. Internal state vs designer knobs.** When you add a variable, the **"Editable in the Inspector
-(a designer property)"** box is *off* by default - so an internal `_combo_count` stays a private `var`,
+**3. Internal state vs designer knobs.** When you add a variable, the **"Show in the Inspector"**
+tick is *off* by default - so an internal `_combo_count` stays a private `var`,
 and you tick the box only for values a designer should tune. Your Inspector stays a clean panel of real
 knobs, not an everything-bucket.
 
@@ -643,20 +643,21 @@ func _on_big_hit() -> void:
 Turn a variable into a tunable knob your designers see in the Inspector, with a **live widget** for
 its type - no custom editor code.
 
-1. Add a **Variable** (e.g. `aim_dir : Vector2`). In the dialog, tick **"Editable in the Inspector"**
+1. Add a **Variable** (e.g. `aim_dir : Vector2`). In the window, tick **"Show in the Inspector"**
    (`@export`) - an **@export badge** appears on the row.
-2. Pick a **"Show as"** drawer for the type and watch the **live preview**: a Vector2 gets a
-   **direction dial**, a Color a **swatch row**, an `int`/`float` a **progress bar** (set the reach,
-   e.g. just `150`), a Texture2D a **preview thumbnail**, a Curve an inline **curve**.
-3. Organize many knobs with **"Group under heading"** / **"Sub-heading"** (`@export_group` /
+2. Turn on **Advanced** and pick a **Look** for the type: a Vector2 can be a **Direction dial** (its
+   reach, e.g. `150`, is the **Range** row), a Color a **Swatch row**, an
+   `int`/`float` a **Progress bar** (its ends are the **Range** row), a Texture2D a **Texture preview**,
+   a Curve a **Curve preview**. Hover the row afterwards for a preview of it in the Inspector.
+3. Organize many knobs with the **Group** row, and **Subgroup** behind its **More…** (`@export_group` /
    `@export_subgroup`) - they show a **"Group › Subgroup"** chip on the row and nest in the Inspector.
 4. Select the node and the Inspector shows the rich, grouped drawers; press Play and the game reads
    from those same designer-tweaked values. The **Inspector Playground** showcase
    (`demo/showcase/inspector_playground/inspector_playground.tscn`) demonstrates five of the eight drawers at once - the curve editor, progress bar, swatch row, texture preview and vector dial.
 
 Without the editor plugin (or in an exported game) each property is just a plain field - the parity
-covenant is untouched. New here? The dialog starts simple (Basic "More options") and only unfurls the
-Advanced knobs when a variable actually uses them; first run also offers a **Simple Mode**.
+covenant is untouched. New here? The window starts simple, and **Advanced** opens by itself only when the variable you edit
+already uses something behind it; first run also offers a **Simple Mode**.
 
 ---
 
@@ -735,7 +736,7 @@ step: one *find X, replace with Y* field per object reference and per variable t
 preview of the rows it will produce, and an **Again with…** button that keeps the form open so the
 third and fourth variant are one edit each.
 
-![The Duplicate as Variant dialog: a find-and-replace field per object and variable, and a live preview of the rows it will produce](images/duplicate-as-variant.png)
+![The Duplicate as Variant window: a find-and-replace field per object and variable, and a live preview of the rows it will produce, with Create Variant, Close and Again with…](images/duplicate-as-variant.png)
 
 Object references are rewritten token-safely (`$Player` never touches `$PlayerSpawner`). A variable
 name this sheet already has is **reused**; one it lacks is **created**. The sentence beside each
@@ -787,7 +788,7 @@ Use cases:
   your attached behaviours as `$PackName.knob` chains. Double-click to insert; everything it
   inserts is plain GDScript, so the section is also how you learn what to type by hand.
 - **"It compiled but nothing happens."** Check the script is actually **attached** to the node
-  (Tools ▸ Attach to Selected Node) and the **host class** matches the node type.
+  (Tools ▸ Attach to Selected Node) and the sheet's **Works on** class (Sheet Type) matches the node type.
 - **Editing the `.gd` in Godot's script editor.** Go ahead - a sheet *is* its `.gd`, so your edits
   round-trip back to events (function bodies, `if/else`, loops, and `match` all de-code into rows);
   re-open it as a sheet to keep editing visually. (Only the *output* of a legacy `.tres`-sourced sheet

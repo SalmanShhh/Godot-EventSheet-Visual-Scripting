@@ -176,9 +176,10 @@ because "how long have we been here" is one question. It reads the clock the set
   3.2 s` keeps rising over a frozen game. If a state's timer has to stop with the game, count it in a
   variable you add to under a **Not in mode Paused** condition, which is the ordinary shape and the
   one that says out loud which clock it is on.
-- Going to the state you are already in restarts it too, which is the one thing a re-entry does. That
-  is also what the trail says out loud when it happens - see
-  [The trail](#the-trail-what-the-machine-just-did).
+- Going to the state you are already in does **not** restart it. The setter returns before it touches
+  the clock, so the seconds keep counting from when the object really entered the state. Only code that
+  writes `state_entered_msec` itself restarts the clock, and the trail says so out loud when that
+  happens - see [The trail](#the-trail-what-the-machine-just-did).
 - The seconds field is an expression like every other number field, so `stagger_time` works where
   `2.0` does.
 
@@ -367,6 +368,9 @@ grammar and in the past tense, reading down, oldest first, the way the sheet rea
 2 s   · On Hit fired - re-entered Stagger
 ```
 
+A *re-entered* line appears only when code sets `state_entered_msec` itself while the object stays in
+its state. A plain **Go to** for the state it is already in changes nothing, so it writes no line.
+
 There is no timeline, no scrubber, no replay and no picture of a machine: a state is a variable, so
 its history is a list of sentences about a variable. Double-click a line to go to the row it names.
 
@@ -378,7 +382,7 @@ about:
 
 | | |
 | --- | --- |
-| **The hold restarted** | The object was put into the state it was already in, so the clock went back to 0. `Is in Stagger for over 6s` starts counting again, and `On leaving Stagger` never ran, because the object never left. A timed row that never comes true is usually exactly this |
+| **The hold restarted** | A line of code wrote `state_entered_msec` while the object stayed in its state, so the clock went back to 0. (A **Go to** row for the current state never does this.) `Is in Stagger for over 6s` starts counting again, and `On leaving Stagger` never ran, because the object never left. A timed row that never comes true is usually exactly this |
 | **Twice in one frame** | The row that caused the change fired more than once inside a single game frame, and only the first of them changed anything - going to the state you are already in does nothing, which is the setter |
 
 A pattern that happened again is said **once, with how often**: "This happened 11 times in this run"
@@ -501,7 +505,8 @@ and nothing that uses the pack has to move.
 - **Do not write your own "time in state" variable either.** The timed row reads a clock the setter
   keeps, and adding a second one gives you two clocks to keep in step.
 - **Going to a state you are already in is a no-op**, not a re-run. If you meant "start the stagger
-  again", the trail will show you the re-entry and tell you that *On leaving* never ran.
+  again", go to another state first, or set `state_entered_msec` to `Time.get_ticks_msec()` to restart
+  only the clock.
 - **The seconds field takes an expression**, but a row whose wait is an expression shows no live
   progress while the game runs. Use a plain number while you are tuning it.
 - **One object, one machine.** Two machines on one object means two declared state variables, written

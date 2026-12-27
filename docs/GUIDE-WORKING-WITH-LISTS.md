@@ -26,7 +26,7 @@ Every list row starts with the same first field, **Array**, and its dropdown onl
 
 ```
 On Ready
-  -> Set Variable   scores = []
+  -> Set value      scores = []
   -> Push Back      "scores", 10
   -> Push Back      "scores", 25
   -> Push Back      "scores", 7
@@ -49,20 +49,20 @@ These take a **small expression you write once** and apply it to every element. 
 **Filter** keeps the elements your test says yes to, and hands back a **new list** - the original is untouched:
 
 ```
--> Set Variable  survivors = Filter(enemies, where: x.health > 0)
+-> Set value     survivors = Filter(enemies, where: x.health > 0)
 ```
 
 **Map** turns each element into something else, again as a new list:
 
 ```
--> Set Variable  names = Map(enemies, to: x.name)
+-> Set value     names = Map(enemies, to: x.name)
 ```
 
 **Reduce** folds the whole list into a single value. It has two names in play: the running result (`acc`, starting at the **Starting value**) and the current element (`x`):
 
 ```
--> Set Variable  total = Reduce(scores, combine: acc + x, from: 0)
--> Set Variable  best  = Reduce(scores, combine: max(acc, x), from: 0)
+-> Set value     total = Reduce(scores, combine: acc + x, from: 0)
+-> Set value     best  = Reduce(scores, combine: max(acc, x), from: 0)
 ```
 
 **Any Match** and **All Match** are conditions, so they sit in the left lane and gate the actions beside them:
@@ -107,9 +107,9 @@ A typed list (`Array[int]`, `Array[String]`, `Array[Node]`) refuses elements of 
 | **Element Class** | Expression | For a class-typed list (`Array[Node]`), the class name; `""` otherwise. |
 | **Assign (Type-Converting)** | Action | Replaces the contents with a converted copy of another list. |
 
-Typed lists behave like any other exported variable in the Inspector: they take a **tooltip**, and they sit inside **groups and subgroups** (the variable dialog's "More options") so a long Inspector stays organised.
+Typed lists behave like any other exported variable in the Inspector: they take a **tooltip**, and they sit inside **groups and subgroups** (the **Group** row behind the Variable window's **Advanced** switch) so a long Inspector stays organised.
 
-`Array[Dictionary]` is the typed form of "a list of rows", and it hosts the **Table** drawer - pick it under "Show as" and the Inspector edits the list as a grid with your own columns, exactly as a plain `Array` does, with the added guarantee that every row really is a row. A list typed to something that cannot be a row (`Array[int]`) keeps a plain field.
+`Array[Dictionary]` is the typed form of "a list of rows", and it can wear the **Editable table** look - pick it as the variable's **Look** and the Inspector edits the list as a grid with your own columns, exactly as a plain `Array` does, with the added guarantee that every row really is a row. A list typed to something that cannot be a row (`Array[int]`) keeps a plain field.
 
 **Assign** is the one that earns its keep. Appending a `float` into an `Array[int]` is an error, but Assign converts as it copies, so it is the safe way to pour one list into a typed one:
 
@@ -183,7 +183,7 @@ Every name is exactly what appears in the picker. The first parameter is always 
 
 ```
 On wave tick
-  -> Set Variable  alive = Filter(enemies, where: x.health > 0)
+  -> Set value     alive = Filter(enemies, where: x.health > 0)
   -> Set label     str(alive.size()) + " left"
 ```
 
@@ -191,7 +191,7 @@ On wave tick
 
 ```
 On run ends
-  -> Set Variable  total = Reduce(scores, combine: acc + x, from: 0)
+  -> Set value     total = Reduce(scores, combine: acc + x, from: 0)
 ```
 
 ### 3. Is any enemy a boss?
@@ -214,21 +214,21 @@ On level cleared
 
 ```
 On roster opened
-  -> Set Variable  names = Map(party, to: x.display_name)
+  -> Set value     names = Map(party, to: x.display_name)
   -> Set label     Join To Text(names, ", ")
 ```
 
 ### 6. The most expensive item
 
 ```
--> Set Variable  priciest = Reduce(items, combine: max(acc, x.price), from: 0)
+-> Set value     priciest = Reduce(items, combine: max(acc, x.price), from: 0)
 ```
 
 ### 7. Affordable items only
 
 ```
 On shop opened
-  -> Set Variable  affordable = Filter(stock, where: x.price <= gold)
+  -> Set value     affordable = Filter(stock, where: x.price <= gold)
 ```
 
 ### 8. Guard before you read
@@ -236,7 +236,7 @@ On shop opened
 ```
 On use next item
   Array Is Empty  "bag"  is false
-    -> Set Variable  item = Pop Front("bag")
+    -> Set value     item = Pop Front("bag")
     -> Use item      item
 ```
 
@@ -255,7 +255,7 @@ On new run
 On leaderboard opened
   -> Sort Array     "scores"
   -> Reverse Array  "scores"
-  -> Set Variable   top = Slice("scores", 0, 3)
+  -> Set value      top = Slice("scores", 0, 3)
 ```
 
 ### 11. Count how many of a thing
@@ -268,7 +268,7 @@ On leaderboard opened
 
 ```
 On merge loot
-  -> Set Variable  unique = []
+  -> Set value     unique = []
   For Each  "incoming"
     Contains  "unique", item  is false
       -> Push Back  "unique", item
@@ -278,7 +278,7 @@ On merge loot
 
 ```
 On aoe cast
-  -> Set Variable  in_blast = Filter(enemies, where: x.global_position.distance_to(center) < radius)
+  -> Set value     in_blast = Filter(enemies, where: x.global_position.distance_to(center) < radius)
 ```
 
 ### 14. Normalise loaded data into a typed list
@@ -302,7 +302,7 @@ On waypoint reached
 
 ```
 Element name: enemy      predicate: enemy.threat > threat_floor
-  -> Set Variable  dangerous = Filter(enemies, where: enemy.threat > threat_floor)
+  -> Set value     dangerous = Filter(enemies, where: enemy.threat > threat_floor)
 ```
 
 Renaming the element to `enemy` keeps your `threat_floor` variable readable inside the test, and reads better besides.

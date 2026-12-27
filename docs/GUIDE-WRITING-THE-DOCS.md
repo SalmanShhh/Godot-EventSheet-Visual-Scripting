@@ -24,7 +24,7 @@ before you write. Read this once; after that the gates will tell you when you sl
 
 ## Where docs live, and where they show up
 
-![The foot of the Manual: two small icon buttons under the guide list, Open online, which opens the page you are reading in your browser at the version you installed, and Source, which opens the project's repository, beside the helpful-page question and the text size buttons](images/welcome-documentation-link.png)
+![The foot of the Manual: two small icon buttons under the guide list, Open online, which opens the page you are reading in your browser at the version you installed, and Source, which opens the project's repository, beside the helpful-page question and the text size buttons, with the Close button of the window below](images/welcome-documentation-link.png)
 
 Every guide is a Markdown file under `docs/`. The same file is read in three places, and you write
 it once:
@@ -111,7 +111,7 @@ same answer at three levels of knowing:
 1. **the entry** - what the verb is, what it ships as, what it takes;
 2. **Taught in** - the section of a written guide that teaches it, with a **Learn more** link that
    lands on that heading rather than at the top of the page;
-3. **Filling it in** - the sentences the Parameters dialog puts under each of its fields, so you can
+3. **Filling it in** - the sentences the parameters window shows in the tooltip of each of its fields, so you can
    read them before you open the form.
 
 ![A row's F1 page: the entry's description, a Taught in line naming the guide section with a Learn more link, and a Filling it in card carrying one paragraph per field, above the syntax and parameters band](images/row-doors.png)
@@ -270,7 +270,7 @@ write it as a `##` line on the thing it describes, and both readers get it.
 |---|---|---|---|
 | Guides | `docs/GUIDE-*.md`, `docs/*.md` | Topic guides, references, patterns, migration | listed in `docs/README.md` |
 | Addon guides | `docs/Addons/<Title-Case-Words>.md` | One per behavior pack (most of the 141 behavior packs; the companion data assets and loaders are documented inside their partner's guide) | by directory |
-| Module guides | `docs/Modules/<Title-Case-Words>.md` | One per family of builtin vocabulary (44 guides over 84 module files) | by directory |
+| Module guides | `docs/Modules/<Title-Case-Words>.md` | One per family of builtin vocabulary (47 guides over 101 module files) | by directory |
 
 The addon and module sets are discovered as **directories** - nothing lists a guide by name, so a
 new guide ships by existing. `docs/internal/` never ships; specs and process notes live there.
@@ -598,10 +598,11 @@ read and reflected, and reading a ninety-guide corpus would add minutes to a pre
   the real menus.
 - **Verb names are real.** Copy the display name from the module source or the pack builder,
   not from memory. The registry sweep fails on a name it cannot find.
-- **Images** go under `docs/images/` and are embedded with alt text that stands on its own,
-  because the editor reader shows the alt text, not the picture. UI screenshots come from a
-  `tools/render_*.gd` harness run non-headless (headless cannot render), and are refreshed
-  whenever the UI they show changes.
+- **Images** go under `docs/images/` and are embedded with alt text that stands on its own
+  for a reader who cannot see the picture. The Manual draws the pictures too. Editor pictures are taken by
+  `tools/doc_shots.ps1`, which drives a real editor through the steps listed for each picture in
+  `tools/doc_shots/shots.json`. `tests/doc_pictures_fresh_test.gd` fails when a picture no longer shows
+  what it was taken of, or has no entry there.
 
 ## Regenerate before you commit
 
@@ -739,7 +740,8 @@ reader.
 4. Open the page in the editor once - Menu > Manual... - and look at it. A table with a
    pipe in a cell, a nested fence, or a heading that should have been a figure caption shows up
    there and nowhere else.
-5. If you changed a UI screenshot's subject, re-render it from its harness.
+5. If you changed what a picture shows, take it again:
+   `powershell -File tools/doc_shots.ps1 -Out <folder> -Only <name> -Install -Fingerprint`, then regenerate the bundle.
 6. Commit the guide, the regenerated bundle, and any regenerated catalog together, with a
    `CHANGELOG.md` line if the change is user-visible.
 

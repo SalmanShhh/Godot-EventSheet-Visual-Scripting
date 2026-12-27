@@ -42,7 +42,7 @@ Juice Player is a Godot EventSheets node you add under any object so that object
 
 **Strength multiplies twice.** The player's own `Strength` scales every amount in the list, and then the strength on the play row scales it again. One is the object's volume knob; the other is how hard this particular hit was.
 
-**Families, not cards, are what a settings screen switches.** Every word belongs to a family: `audio`, `transform`, `camera`, `screen`, `pause`, `loop` or `signal`. Muting a family skips every card in it without anybody having to find and untick cards one at a time.
+**Families, not cards, are what a settings screen switches.** Every word belongs to a family: `audio`, `transform`, `camera`, `screen`, `scene`, `device`, `pause`, `loop` or `signal`. Muting a family skips every card in it without anybody having to find and untick cards one at a time.
 
 **The felt words come from the Juice behaviour beside it.** The ten moment words - shake, hitstop, slowmo, flash, punch, zoom, shockwave, chromatic, pulse and the screen-effect hold - are played by the Juice node under the same object. A list of those words with no Juice behaviour beside it warns once and does nothing, rather than warning ten times a frame.
 

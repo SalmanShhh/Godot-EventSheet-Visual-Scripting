@@ -422,8 +422,8 @@ Rect, corner radius 8, border on, fill off. Nothing but Inspector fields.
 ### 15. Measuring the outline before you walk it
 
 ```
-On patrol started -> Guard | Set Variable: patrol_length = PatrolPath.Shape Length
-                  -> Guard | Set Variable: step = 1 / PatrolPath.Shape Length
+On patrol started -> Guard | Set value: patrol_length = PatrolPath.Shape Length
+                  -> Guard | Set value: step = 1 / PatrolPath.Shape Length
 ```
 
 ### 16. A shape that fades out and cleans up

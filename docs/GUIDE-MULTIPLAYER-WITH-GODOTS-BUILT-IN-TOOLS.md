@@ -276,10 +276,10 @@ player its owner (see *Objects have owners*, above). Run it on the host: everybo
 copy rather than making one.
 
 The *Scene* field offers the spawner's own list, and it will take a path that is not in the list
-yet - the help strip says so while you are typing, and pressing OK adds that scene to the list as
+yet - the field's tooltip says so, and pressing **Done** adds that scene to the list as
 one step of the SCENE's undo, beside the row's own. That matters, because a spawner will not
 replicate a scene it does not know: without the list entry the copy appears on the peer that made it
-and nowhere else. The *Spawner* field's strip says the spawn limit when the spawner has one - past
+and nowhere else. The *Spawner* field's tooltip says the spawn limit when the spawner has one - past
 that many copies it refuses to make another until one goes.
 
 **Despawn** is the other half, and it is one line: `queue_free()`. Run it on the peer that owns the
@@ -308,7 +308,7 @@ That reading reaches you in three places:
 - **On the variable row**, a 15px mark after the name: a box with two short bars in it, hovering
   *PlayerSync · on change*.
 - **In the row's own menu**: right-click a variable ▸ **Keep in Step ▸** Off / Always / On change /
-  At spawn only, and the same dropdown in **Edit variable… ▸ More options**. The write goes into the
+  At spawn only, and the same choice on the **Multiplayer** row of the **Edit Variable** window (behind **Advanced**). The write goes into the
   scene as one step of the SCENE's undo history, and the menu offers to add a synchronizer when the
   scene has none yet.
 
@@ -419,8 +419,8 @@ func _on_player_authenticating(id: int) -> void:
 
 ## The fields, explained while you fill them in
 
-The Parameters dialog's help strip describes whichever field has focus, and for the networking rows
-it says the things people go and look up:
+In the parameters window, rest the pointer on a field's name and its tooltip describes it. For the
+networking rows it says the things people go and look up:
 
 - **Port** - the door players knock on. 7000 to 65535 are free for games, below 1024 needs admin
   rights, and the joining side must use the same number as the host.
@@ -431,7 +431,7 @@ it says the things people go and look up:
 - **Using** - ENet is Godot's own default; a browser export can only open WebSocket; WebRTC goes
   browser to browser through a signalling server you run. Both sides must pick the same one.
 - **Scene** - the list is the spawner's own, from the Inspector. A path that is not in it yet is
-  added when you press OK, because a spawner only replicates scenes it lists.
+  added when you press Done, because a spawner only replicates scenes it lists.
 
 ## Testing it as two players
 

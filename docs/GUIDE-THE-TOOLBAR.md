@@ -3,10 +3,10 @@
 The event-sheet workspace has one strip along its top edge. At rest it carries **seven controls**,
 in one row (once a sheet is open, the Events / Code / Both switch joins the end of it):
 
+![The editor strip at rest: a Menu button, the Save, Undo and Redo icons, the play button with its dropdown arrow, the Quick add field, a chevron, and the Events, Code and Both buttons.](images/resting-toolbar.png)
+
 In Godot 4.8 and later the **EventSheet** tab can be a window of its own, for a second screen:
 right-click the tab and pick **Make Floating**. Closing that window puts the tab back.
-
-![The editor strip at rest: a Menu button, the Save, Undo and Redo icons, the play button with its dropdown arrow, the Quick add field, a chevron, and the Events, Code and Both buttons.](images/resting-toolbar.png)
 
 Everything the editor can do is still one or two clicks from that row. This page says where each
 thing is, what the play button does, why adding lives in the sheet rather than on the strip, and
@@ -289,7 +289,7 @@ that disagree about what is on them help nobody. What it does do, all of it:
   under it, on every open view. It is a view state: turning Simple Mode off restores the programmer
   look instantly and no row is touched.
 - **Shows the beginner Add toolbar.** The eight-button strip below the sheet: Event, Sub-event,
-  Condition, Action, Section, Comment, Variable, Function, each with its key on hover. It adds; it
+  Condition, Action, Group, Comment, Variable, Function, each with its key on hover. It adds; it
   does not run anything.
 - **Pins variable rows to the sentence.** The one-sentence reading rather than the sentence plus its
   compiled echo. Turning Simple Mode off does not push the dial back: your own choice of dial stays

@@ -12,7 +12,7 @@ written the code versions, even better: you are skipping them entirely.
 The code version keeps a throwaway timer variable, adds `delta` every frame, and resets it when it
 overflows. The row version is one condition:
 
-- Add a **Run every tick** event, then the condition **Every X Seconds** (System, Time).
+- Add an **On Process** event (Run Context), then the condition **Every X Seconds** (System, Time).
 - Everything in the actions column runs each time the interval elapses. No timer variable
   exists anywhere on your sheet.
 
@@ -46,7 +46,7 @@ and two enemies' `"attack"` cooldowns are independent.
 **Wait** (System, Time) pauses the action list mid-flow: `Show message "Ready..."`, `Wait 1.0 seconds`,
 `Show message "GO!"`. Everything below the Wait runs after the delay - the sheet reads top to
 bottom exactly like the timeline it is. **Wait For Signal** does the same for "until something
-happens" instead of "until time passes", and **Single Flight** (Run Context) keeps a waiting
+happens" instead of "until time passes", and **Once At A Time** (Run Context) keeps a waiting
 event from stacking a second copy of itself while the first is still going.
 
 ## Remember a variable between runs
@@ -549,7 +549,7 @@ the file saves back byte for byte.
 
 Everything above except the State Machine, Advanced Random, and HUD Kit sections is built into
 every sheet - open the picker and browse System's Time, Run Context, Tween, and Nodes: Picking
-sections. The three packs install from the addon browser like any other behavior, and each is
+sections. Add the three packs from **Sheet ▸ Behaviour library…** like any other behavior, and each is
 itself an event sheet: open it, read it, extend it.
 
 ## When the sheet recognises a pattern you already wrote
@@ -574,7 +574,7 @@ than a label on each of its parts.
 - **Hover any row of the event** for the evidence: *read as the Cooldown pattern because:
   `cooldown -= delta`, `cooldown <= 0.0`, `cooldown = 0.5`*. Those are the exact lines in your
   file. A pattern reading is a claim spanning several lines, so it owes you the lines.
-- **View ▸ Patterns** turns the whole thing off. The sheet then reads as its own plain sentences,
+- **View ▸ Sheet display ▸ Patterns** turns the whole thing off. The sheet then reads as its own plain sentences,
   which is how you check a claim you doubt.
 - The head bar's coverage chip grows two counts - *reads as events · 4 patterns · 2 adoptable* -
   and clicking it walks the script blocks and then the events read as patterns, one per click.

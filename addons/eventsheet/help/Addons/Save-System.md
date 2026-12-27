@@ -218,7 +218,7 @@ Each slot-wide trigger passes the slot number that was saved or loaded, so a han
 | `persist_group` | String | `persist` | Scene-tree group Save Game snapshots (and Load Game restores) automatically. |
 | `encryption_key` | String | (empty) | Non-empty encrypts the saves. |
 | `autosave_interval` | float | `0` | Seconds between automatic Save Game calls (0 = off). |
-| `backup_count` | int | `0` | Earlier versions kept per slot; 0 turns backups off. |
+| `backup_count` | int | `2` | Earlier versions kept per slot; 0 turns backups off. |
 | `save_version` | int | `1` | Save format number this build writes; raise it when saved data changes shape. |
 
 ### Inspector properties are ACEs too

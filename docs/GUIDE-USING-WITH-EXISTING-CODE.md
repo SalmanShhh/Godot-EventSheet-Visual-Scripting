@@ -413,24 +413,24 @@ overwritten on recompile; the sheet is the source of truth.)
 ### Renaming one of those functions, with the callers listed first
 
 Once other files call a function by name, renaming it is not editing it. So it is a separate item:
-right-click a function's own head row and choose **Rename…**, and the first thing you see is not a
-text field with an OK button, it is the list.
+right-click a function's own head row and choose **Rename…**. The window has a **New name** field and
+one tree under **Changes**, with every place that says the name grouped by file. A ticked line is
+written by **Rename**; an unticked one is named and left as it is.
 
-- **What will be rewritten** - every row of this sheet that says the name, twice over: the words it
-  says now beside the words it would say.
-- **Named and left exactly as they are** - every other file in the project that calls it by that
-  name, with how many of its rows do. `enemy.gd - 4 row(s)`. Those are **not** touched, and the
-  heading says why: the callers index answers *by name*, so a file listed there may be calling a
-  different function that happens to share the spelling, and the index cannot tell. Being plainly
-  approximate about who calls something costs you one glance; being quietly wrong about it costs you
-  a broken game. A rename that claimed "6 rows in 3 sheets" and touched four would be worse than
-  saying nothing.
-  The behaviours that ship with the plugin are left out of this list unless a file refers to your
-  script by its path or its class name, and a row that says the name only inside a text in quotes has its
-  own heading, **Text that mentions the name - left as it is**.
+- **This sheet comes first**: each line of it that says the name, shown as the code it changes. Those
+  are always written. A line that only says the name inside a text in quotes stands there unticked,
+  as *Left as it is, in quotes*.
+- **Every other script that says the name follows, line by line, and you decide.** A line that
+  certainly means this name (it is on a variable typed as this script's class) is ticked for you. Any
+  other line may mean a different function of the same spelling, so it starts unticked. Tick or untick
+  any of them.
+- A script open in its tab with unsaved changes is named and not changed.
+- The behaviours that ship with the plugin are left out unless a file refers to your script by its path
+  or its class name.
 
-The button behind that list is the only place the rename happens, it goes through the sheet's own
-undo funnel, and one Ctrl+Z takes all of it back.
+**Rename** is the only place it happens. The rows of this sheet and the ticked lines of other scripts
+are one undo step, so one Ctrl+Z takes all of it back. The exception is a sheet that *includes* this
+one: it is rewritten and saved at once, and a line under the tree says so before you press the button.
 
 ### When the rename happened somewhere else
 
@@ -520,10 +520,10 @@ changes nothing by itself - no autoloads, no rewritten files, no hooked scenes. 
 you open it as a sheet.
 
 The same "who calls what" answer appears where it is most useful: on a function's own head, as
-`called by combat.gd · boss_ai.gd`, and in **Rename everywhere**, which renames inside sheets and then
-LISTS the hand-written scripts that call the old name. It renames nothing outside a sheet, on purpose -
-your code is not the plugin's to rewrite. Both are matched by name, so treat the list as files to
-check: one of them may be calling a different function that happens to share the name.
+`called by combat.gd · boss_ai.gd`, and in the **Rename** window, which lists the lines of your
+hand-written scripts that say the old name. Only the lines that certainly mean it start ticked, and
+only ticked lines are written. The rest is matched by name, so read them before you tick one: a line
+may be calling a different function that happens to share the name.
 
 ### How long opening takes, and why the editor stays responsive
 
@@ -621,8 +621,8 @@ That is the order this section is in.
   Score = 0 · Game`. A name the autoload does not actually declare says `not declared on Game`,
   because a global that resolves to nothing at runtime otherwise reads exactly like one that works.
   To make one, **Add ▸ Global Variable…** (or just **V**) works on any sheet at all: name it, pick
-  its type in plain words, give it a value, choose which autoload holds it, and the row you will get
-  is previewed live. The autoload is opened as a sheet and the variable added there in one undo
+  its type, give it a value and choose which autoload holds it (**Write into**); the **Code** row shows
+  the line it writes. The autoload is opened as a sheet and the variable added there in one undo
   step - the autoload stays the single place a global lives, so there is no second variable system
   to keep in sync. In the Object bar, an autoload under **GLOBALS & FAMILIES** hovers with what it
   holds (`Score = 0 · Lives = 3`), read straight off its file even if nobody has opened it.
@@ -1448,7 +1448,7 @@ to the function it names, the same jump the Outline panel makes.
 
 - **A node reached by path can be given the mark from where you are.** Drag a node out of the Scene
   dock into a parameter field and it lands as `$UI/Bars/HealthBar` - correct until somebody moves it.
-  The field's help strip then offers **Make %HealthBar unique**: one click ticks the node's own
+  A button under the field then offers **Make %HealthBar unique**: one click ticks the node's own
   *Access as Unique Name* and rewrites the field as `%HealthBar`. It is a scene edit, not a sheet
   edit, so it lands in the editor's undo history beside every other scene change and Ctrl+Z in the
   scene puts the checkbox back. The Pick Node dialog's *Make %unique* button is the same door. The
@@ -1823,11 +1823,11 @@ events around it.
   read possessively (`host's velocity X`), NOT is the red `not` mark in the icon column, the host and any `$Node` /
   `%Node` / `@onready` reference show their class icon, sub-events hang off tree guide lines, a call to one
   of the sheet's own functions reads `Functions ▸ Call Add Look  x = mouse's ΔX  y = mouse's ΔY`, and code
-  that could not lift is one collapsed card with a line count. **View > Humanized Names** turns the name
+  that could not lift is one collapsed card with a line count. **View > Sheet display > Humanized Names** turns the name
   lens on or off for editable sheets; nothing on the sheet is scaffolding until you press **Edit Events**.
 
   ![The same pack read with the lenses off and on: raw member names (_jumps_left, max_jumps) above, humanized words (jumps left, Max Jumps) below.](images/opened-pack-lenses.png)
-- **Expression names, under Familiar Words.** With **View > Familiar Words** on, the values read under
+- **Expression names, under Familiar Words.** With **View > Sheet display > Familiar Words** on, the values read under
   the names a sheet author types into an expression field: `a.position.distance_to(b.position)` reads
   `distance(a, b)`, `a.get_angle_to(b)` reads `angle(a, b)`, `s.to_lower()` / `s.to_upper()` read
   `lowercase(s)` / `uppercase(s)`, `s.substr(0, 3)` and `s.right(2)` read `left(s, 3)` and
@@ -2081,33 +2081,28 @@ is instantiated to answer a question.
   Tile7`. A behavior tuned differently from its siblings keeps a line of its own, which is the whole
   reason to open the fold. A Godot group is the sheet's
   family; the Godot word stays in the muted note and nowhere else.
-- **The Add variable dialog asks for the row in the order the row reads.** **Scope** first - a
-  dropdown of Instance / Local / Global / Constant / Static, each with the line that says what it
-  means - then **Name**, **Type** (Number, Text, Boolean, then Vector, Color, List, Table and the
-  Godot types, with the GDScript spelling muted beside the field), **Initial value**, and
-  **Description**. Godot-only polish (the Inspector tick's range, drawer and grouping) stays folded
-  behind **More options**. One help strip at the foot describes whatever you are standing on - open
-  the Type list and it describes each type before you pick it - and it always ends with **READS AS**,
-  the row the sheet will show, over **IN CODE**, the exact line the compiler will write. Choosing
-  **Global** reveals the *write into* picker, because a global lives on an autoload rather than in
-  this file; choosing **Local** greys the Inspector tick, and **Constant** greys Static with it. A
-  name already used here is flagged under the field as you type, not on OK.
-- **The Parameters dialog is titled with the row it is writing.** Every action and condition with a
-  blank opens it, and the title band reads **Player   Subtract damage * 2 from hp** - the object the
-  row belongs to, then the sentence with your values in it, filled in as you type. The ACE's own name
-  sits muted at the right. Under the fields is the same one help strip: the parameter's description,
-  then what THIS kind of box takes (an expression says what is in scope; a colour says a word, a hex
-  or `Color(r, g, b)`; an Input Map action says to prefer one over a raw key), then **IN CODE** - the
-  line the compiler will write for the values as typed. Only the focused parameter is described, so a
-  four-parameter dialog reads as four rows rather than four paragraphs.
+- **The Add Variable window is one plain form.** **Name**, **Type** (every GDScript type with plain
+  words beside it, and a search button), **Value**, **Description**, the tick **Show in the
+  Inspector**, and **Code**, the exact line the compiler will write. The **Advanced** switch shows the
+  rest: the Inspector look, its range and group, **Belongs to** (This object / This event / The whole
+  project), the **Keyword** ticks (Constant, Static, On ready), Multiplayer and what runs on a change.
+  Choosing **The whole project** reveals *Write into*, because a global lives on an autoload rather
+  than in this file; **This event** greys the Inspector tick, and **Constant** greys Static with it.
+  Each row explains itself in its tooltip, and a name already used here is flagged under the field as
+  you type.
+- **The parameters window is titled with the object and the row.** Every action and condition with a
+  blank opens it: **Player: Subtract from**, one sentence saying what the row does, one row per
+  parameter, and a **Code** line showing what the compiler will write for the values as typed. Rest the
+  pointer on a parameter and its tooltip says what it is for and what this kind of box takes (a colour
+  takes a word, a hex or `Color(r, g, b)`; an Input Map action says to prefer one over a raw key).
 - **A choice explains itself in the list.** An Input Map action reads with the keys bound to it; a
   node group with how many nodes of the open scene are in it; a variable with its type word and what
   it starts at. A pack's own dropdown can carry a line per option.
-- **Mistakes are caught as you type, in the strip.** A name that is not a variable turns it red -
-  "hpp is not a variable of Player. Did you mean hp?" - with a **Use hp** button and an **Add hpp…**
-  button that opens the Add variable dialog on that name; come back and the list has it. A required
-  field left blank is red too. A literal of the wrong kind for the verb is amber, and names the verb
-  that would take it. OK stays where it is with the reason beside it rather than going grey.
+- **Mistakes are caught as you type, under the field they are about.** A name that is not a variable is
+  said in red - "hpp is not a variable of Player. Did you mean hp?" - with a **Use hp** button and an
+  **Add hpp…** button that opens the Add Variable window on that name; come back and the list has it. A
+  required field left blank is red too, and **Done** is off while anything is red. A literal of the
+  wrong kind for the verb is amber, and names the verb that would take it.
 - **The Object bar is a list you glance at, filter, and drag from.** Sections: **USED IN THIS
   SHEET** open, with a per-object count and behaviors nested under the object they ride on, then the
   Input section and **GLOBALS & FAMILIES** collapsed. The rest of the scene is Godot's Scene dock's to
@@ -2158,7 +2153,7 @@ is instantiated to answer a question.
   stored with the editor settings rather than in the project - so a Godot user and someone arriving
   from another event-sheet editor can read the same sheet in different words.
 - **Use sets the whole vocabulary at once.** Above the list: **Godot words** (the engine's own nouns
-  and verbs), **Familiar words** (the nouns, which is what **View ▸ Familiar Words** switches), and
+  and verbs), **Familiar words** (the nouns, which is what **View ▸ Sheet display ▸ Familiar Words** switches), and
   **Event-sheet-editor words** (those nouns *and* a handful of verbs). It follows those switches, so
   flipping Familiar Words from the View menu shows up here. A word you changed does not move it;
   Familiar words and Event-sheet-editor words share the words you change.
@@ -2687,7 +2682,7 @@ the file before a word of it is said.
 
 An adopted project is not one file. Three views in the **View** menu are for the size of it.
 
-**View ▸ Minimap** puts a picture of the whole sheet down the right edge of the canvas: one thin bar
+**View ▸ Sheet display ▸ Minimap** puts a picture of the whole sheet down the right edge of the canvas: one thin bar
 per row, tinted by what that row is - a trigger, an every-tick event, a function, a group, a
 comment, a Script block, a disabled row. The part you are looking at is a translucent box you can
 drag; your bookmarks and any row the sheet flagged show as marks in the margin; groups paint faint

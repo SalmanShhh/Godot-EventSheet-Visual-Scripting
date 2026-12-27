@@ -267,8 +267,8 @@ checkout has no import cache and a project that has not been imported cannot res
       --skip res://tests/fixtures/ --skip res://tests/corpus/
 ```
 
-That is the step this repository runs on itself, character for character, so the recipe is one that
-has to keep working: see `.github/workflows/ci.yml`. The two `--skip` prefixes are the only thing in
+This repository runs the same gate on itself, through `tools/verify_sheets.gd`: see
+`.github/workflows/ci.yml`. The two `--skip` prefixes are the only thing in
 it that is about THIS repository rather than about the gate - it keeps two folders of GDScript that
 is not meant to load, `tests/fixtures/`, which is deliberately broken so the importer can be tested
 against it, and `tests/corpus/`, which illustrates code the reader is being shown rather than code
@@ -276,10 +276,10 @@ that runs. The gate cannot tell either of them from a real file, which is exactl
 for. A project with no such folders drops both prefixes and the command reads everything, generated
 content included.
 
-It runs the gate TWICE, and the second form is worth knowing because your project may want the same
-shape: it hands the gate an explicit list of the generated sheets (`git ls-files 'demo/*.gd'
-'eventsheet_addons/*.gd'`), which is what the pre-commit hook above does, and takes seconds rather
-than minutes.
+On a big project the walk can be split between machines. `--shard k/n` (k from 0) reads every n-th
+file, and this repository gives each of ten jobs one slice (`--shard 0/10` to `--shard 9/10`). To check
+only what changed, hand the gate an explicit list of files, which is what the pre-commit hook above
+does and takes seconds rather than minutes.
 
 ---
 
@@ -434,5 +434,5 @@ numbers and the one chip that fixes it.
 - **No churn means no noise.** Deterministic row UIDs make regenerating an unchanged sheet byte-identical, so a regeneration commit that shows diffs is a real change, not noise.
 - **Prefer `.gd` sheets.** The default `.gd` format already diffs and merges like ordinary source code; all of the tooling above exists for legacy `.tres` sheets.
 - **Hooks are per-clone too.** `.git/hooks` is not committed, so a teammate who has not set them up is not stopped by anything. Put the same command in CI, where it runs for everybody.
-- **A file with no newline at its end fails the round-trip check.** Saving it from the editor adds one, which is a byte, which is the law. Adding the newline yourself is the whole fix.
+- **A file with no newline at its end is fine.** Saving it as a sheet keeps it that way, the same as Windows line endings and lines indented with spaces.
 - **A row that asks is not a broken row.** It compiles and it runs. The gate is there so the decision is made by somebody who is looking at the sheet, not by whoever opens it next month.

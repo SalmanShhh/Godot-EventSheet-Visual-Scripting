@@ -20,7 +20,7 @@ parameter widgets (a colour swatch, an input-action dropdown), a description, or
 that is more than a single call. See [Using EventSheets with your existing
 code](GUIDE-USING-WITH-EXISTING-CODE.md) for the zero-setup route.
 
-![The New Function window: its row band, a Function card with Name, Doc comment and Inspector button, a What kind is it? card holding the Kind dropdown and Other sheets can use this, a live picker preview of the published function, and a help strip whose IN CODE line shows the GDScript signature.](images/ace-studio.png)
+![The Create Function window, a plain form with the rows Name, Kind, Parameters, Description, Share and Code, and the Advanced switch at the foot.](images/ace-studio.png)
 
 ## Table of Contents
 
@@ -885,7 +885,7 @@ or `Vector2(0, 0)` is just text in the generated code).
 
 The `hint` chooses the input widget in the parameter dialog. `expression` is by far the most common.
 
-A hint also owns the paragraph the dialog's help strip says about that field, under the parameter's
+A hint also owns the words the field's tooltip adds under the parameter's
 own `description` - what this kind of box takes and how to answer it. The bundled hints are described
 already; a hint your own pack invents (with `EventSheets.register_param_editor`) is described with
 `EventSheets.register_param_help(hint, paragraph)`, or the strip is generic on the very field that
@@ -915,7 +915,7 @@ needed explaining.
 | `property_reference` | Autocomplete of the host's public properties | A property name. |
 | `enum:EnumName` | Dropdown of that sheet enum's members | A sheet enum member. |
 
-![The Add Child (existing node) parameters window with the Child field's picker open, listing the nodes of the scene currently open in the editor: self first, then the scene-unique %HealthBar and %ScoreLabel](images/scene-node-param-picker.png)
+![The Add Child (existing node) parameters window with the Child field's picker open, listing the nodes of the scene currently open in the editor: self first, then $HealthBar and $ScoreLabel](images/scene-node-param-picker.png)
 
 Factory helpers cover the common dropdowns, so nobody re-types them: `F.COMPARISON_OPTIONS` is the
 canonical labeled operator list (`==` reads "=  equal to", `>=` reads "≥  at least", with the GDScript

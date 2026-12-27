@@ -55,7 +55,7 @@ Every path field in the file vocabulary says which place its path is in, in a mu
 box, and it updates as you type. A path the field cannot read a place off - a variable, an
 expression, something built with `%` - says so rather than guessing.
 
-![The parameters dialog for Write Text File, the Path field holding "user://save.dat" with a muted lead under it reading user:// - the player's folder: writable, one per player, kept across updates](images/file-place-field.png)
+![The parameters window for Write Text File, the Path field holding "user://save.dat" with a muted line under it reading user:// - the player's folder: writable, one per player, survives updates](images/file-place-field.png)
 
 ### And the Doctor says it about the whole project
 
@@ -195,7 +195,7 @@ func _ready() -> void:
 	print(items.size())
 ```
 
-![The Table Of File parameters window: the File field holding "res://data/items.csv" with a muted lead saying res:// is the game's own files, a Separator picker reading Comma, a First line picker reading The first line names the columns, and the IN CODE strip showing the engine's own reader](images/engine-table-read.png)
+![The Table Of File parameters window: the File field holding "res://data/items.csv" with a muted lead saying res:// is the game's own files, a Separator picker reading Comma, a First line picker reading The first line names the columns, and the Code box showing the engine's own reader](images/engine-table-read.png)
 
 **That lambda is several statements, and it opens back as one sentence.** A `.gd` file holding the
 run above opens as the **Set** it was authored as, with the whole read in the value slot a reader
@@ -525,7 +525,7 @@ owner. That walk is emitted into your script where you can read it. (The editor'
 Tools ▸ Save Node As Scene**, packs the node you are *editing* from a Tool sheet, where the Scene dock
 has already set the owners. Same job, other side of the line.)
 
-![The Save Branch As Scene File parameters dialog, reading save branch $Level as scene file "user://built_level.tscn" at the top. Two fields: Branch holding $Level, and Save To holding "user://built_level.tscn" with the muted place lead under the box reading user:// - the player's folder: writable, one per player, survives updates](images/scenes-save-place-lead.png)
+![The Save Branch As Scene File parameters window, with one sentence at the top saying what it writes. Two fields: Branch holding $Level, and Save To holding "user://built_level.tscn" with the muted place lead under the box reading user:// - the player's folder: writable, one per player, survives updates](images/scenes-save-place-lead.png)
 
 Then the file comes back - and here is the turn. A `.tscn` is a table of resources, and a resource may
 be a **script**. Your own build is safe; the same file, copied off a forum and dropped into the same
@@ -565,7 +565,7 @@ row you can edit or delete afterwards.
 word there; the sentence and the door live in the Doctor's inbox and in the help strip under the
 selected row, which is where you are already looking when you want them.
 
-![The Project Doctor inbox with one line under Warnings (1), marked new since you last looked. The check reads Files untrusted scene load, the file is mod_loader.gd, and the finding begins mod_loader.gd builds a scene from a file the game did not ship with, and a scene file can name a SCRIPT. Under the selected line is one fix row reading Fix: Ask whether it is data first](images/scenes-trust-inbox.png)
+![The Project Doctor inbox with one line under Warnings (1), marked new since you last looked. The check reads Files untrusted scene load, the file is mod_loader.gd, and the finding begins mod_loader.gd builds a scene from a file the game did not ship with, and a scene file can name a SCRIPT. Under the selected line are a fix row reading Fix: Ask whether it is data first and a Learn more row naming this guide](images/scenes-trust-inbox.png)
 
 ## Where the save system starts
 

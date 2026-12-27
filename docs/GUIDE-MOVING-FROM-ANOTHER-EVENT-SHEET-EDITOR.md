@@ -52,14 +52,14 @@ A working map from C3 concepts and vocabulary to their Godot EventSheets equival
 | Families | **A group.** Put the scenes in one group (the Node dock's Groups tab) and ask the group. A sheet can also be declared as a Family (Sheet Type → Family) for family-scoped iteration; see the **Family Arena** showcase |
 | Layouts | **Scenes.** Everything here says scene: a place the player travels to (Change Scene, Reload Scene, Add Scene On Top) and a file holding a branch of nodes (Instantiate Scene File, Save Node As Scene, Scene File Is Data-Only) are both a scene. The word layout appears only in the picker's search, and in the opt-in Familiar words (Tools > Words) |
 | A pause menu, an inventory or a dialogue box over the scene (a layout, there) | **Add Scene On Top**, **Remove Scene On Top** and **Scene Is On Top** - three lines that load the scene, name the copy, and add it under the TREE ROOT rather than under this node, which is what lets it outlive a change of scene beneath it. The name is the node's own name under the root, not a second registry, so all three rows have to say the same one and a close row is safe to run twice. **Set Game Paused** is the row they pair with, and the menu scene's own root node needs Process Mode **Always** or **When Paused** or it is frozen along with the game underneath it |
-| Referring to one instance from anywhere, without a path that breaks when you move it | **Godot's own `%name` mark**, spoken both ways. Tick *Access as Unique Name* on a node and the Add picker's object step lists it in a **%names** section with the class the `.tscn` says it is, so the picker scopes to that class's vocabulary; a line somebody already wrote on a `%Name` reads back as a row on that object. Nothing is registered - the mark lives in the scene file, and a field holding `$UI/Bars/HealthBar` offers **Make %HealthBar unique** on its help strip, which is a scene edit through the editor's own undo. Naming a whole SCENE by a short word is the Named Scenes pack's job instead |
+| Referring to one instance from anywhere, without a path that breaks when you move it | **Godot's own `%name` mark**, spoken both ways. Tick *Access as Unique Name* on a node and the Add picker's object step lists it in a **%names** section with the class the `.tscn` says it is, so the picker scopes to that class's vocabulary; a line somebody already wrote on a `%Name` reads back as a row on that object. Nothing is registered - the mark lives in the scene file, and a field holding `$UI/Bars/HealthBar` offers **Make %HealthBar unique** right under it, which is a scene edit through the editor's own undo. Naming a whole SCENE by a short word is the Named Scenes pack's job instead |
 | Saving the level a player built in your in-game editor | **Save Branch As Scene File**, and the walk IS the row: `PackedScene.pack` writes out the root plus every node that root OWNS, and a node added while the game runs is owned by nothing, so a plain pack saves a scene holding one node, returns OK twice and loads back empty. The row gives every ownerless node the branch root as its owner first, in lines emitted where you can read them. Coming back in, **Scene File Is Data-Only** is the question to ask first - a `.tscn` is a table of resources and a resource may be a SCRIPT - and it reads that table as text and builds nothing, so it is safe on a file from anywhere |
 | A minimap, or a second Layout shown on a layer | The **Second View** pack: a SubViewport SHARING the running world plus a camera of its own following a node you name. **Make A View**, **Show View In**, **Set View Zoom**, **Stop View**, and **View Texture Of** for a material or a shader parameter. The node you follow decides the kind - a Node2D gets a Camera2D, a Node3D a Camera3D looking down - and the frame you show it in sizes the render, so there is no size row |
 | Layers | CanvasLayers / scene tree order |
 | Collision layers, and "is this Solid?" | **Godot collision layers, said in the project's own words.** A layer is where an object SITS, a mask is what it WATCHES, and the pair is not symmetric: A notices B when A's mask covers a layer B sits on. Five rows take the NAME the project declared in Project Settings ▸ Layer Names - **Collide with `<Layer>`**, **Stop colliding with `<Layer>`**, **Be on layer `<Layer>`**, **Leave layer `<Layer>`** and the question **is set to collide with `<Layer>`** - and what is emitted is still `set_collision_mask_value(2, true)`, the number, with the name resolved when the row is drawn. Rename a layer and every row about it renames itself and no file moves |
 | Object type: Solid, Jump-thru, or a trigger volume | **The node family, and it decides what you may ask.** An **Area** detects and lets things through; a **CharacterBody** blocks and is driven by your rows; a **RigidBody** blocks and is thrown by physics; a **StaticBody** blocks and stands still. The picker files rows by node class, so a sheet is only ever offered what its node can really answer, and the row's dialog says which family this is while you fill it in. A touch row on a scene holding nothing physical greys with the fix as its reason - *this row needs an Area2D*, with the button that adds one |
-| Effects on an object | A `ShaderMaterial` on the node, and **the shader file names its own dials**: every `uniform` a `.gdshader` declares becomes a picker entry on the nodes wearing it, so the row reads **Boss ▸ Set `effect.dissolve` to 0.7** and a dial the shader does not have cannot be typed. Six packs ship the commonest ones ready-made (Hit Flash, Dissolve, Outline, Grayscale, Wave), each installing its shader into your project as a file you can edit |
-| Effects on a layer | The **Screen FX** pack: one `CanvasLayer` holding a `ColorRect` whose shader reads the frame so far. Shockwave, an awaited Fade you build a scene transition out of, Blur and Chromatic pulse - and the rectangle hides itself whenever every effect is idle, so an unused layer draws nothing |
+| Effects on an object | A `ShaderMaterial` on the node, and **the shader file names its own dials**: every `uniform` a `.gdshader` declares becomes a picker entry on the nodes wearing it, so the row reads **Boss ▸ Set `effect.dissolve` to 0.7** and a dial the shader does not have cannot be typed. Five packs ship the commonest ones ready-made (Hit Flash, Dissolve, Outline, Grayscale, Wave), each installing its shader into your project as a file you can edit |
+| Effects on a layer | The **Screen FX** pack: one `CanvasLayer` holding a `ColorRect` whose shader reads the frame so far. Shockwave, an awaited Fade you build a scene transition out of, Blur and its directional, motion and radial kinds, Chromatic pulse, invert and grayscale, a row that keeps one of them on until you turn it off (**Set Screen Effect**), and a whole post stack you add to by name - and the rectangle hides itself whenever every effect is idle, so an unused layer draws nothing |
 | Z elevation, and a layer's visibility | **Draw in front of** (`z_index = other.z_index + 1`, the one drawing-order line whose meaning is a sentence rather than a number), **Show only to**, whose list is the project's own visibility-layer names, and **Is on screen** as a question |
 | Effects quality / a graphics settings screen | **Quality is a folder.** One preset is a `.tres` file in `res://eventsheet_settings/quality/`, so adding a quality word is adding a file and nothing has to be registered. The word stands for values over settings you already declared, so a save file carries the values rather than the word, deleting a preset cannot break anybody's save, and a setting declared later grows a field in every preset. Nudge one value afterwards and the label reads **Custom**, worked out by comparison rather than stored |
 | Layout state, and the "escape key closes the wrong thing" bug | **Game modes.** A game's modes are four ordinary declarations, not a new kind of thing: **Go to mode**, **In mode**, **On entering** / **On leaving**, and a group that says which mode it runs in - so a whole group of rules starts and stops running by itself. **Push mode** remembers the one underneath (a menu over a pause over playing) and **Go back** returns to it, which is that bug solved in the vocabulary rather than in a variable. On leaving always fires before On entering |
@@ -85,7 +85,7 @@ A working map from C3 concepts and vocabulary to their Godot EventSheets equival
 | An action or condition the editor replaced with a newer one | **The forwarding address, carried by the old verb itself.** Nothing is ever renamed or deleted here: a superseded verb keeps its id, its generated line and its place in the picker permanently, and gains the ADDRESS of the newer spelling beside it - the successor's id, what this row's parameters are called over there, and a value for each parameter the old row never had. That is all a map may say, so it can never become a program. Chains resolve to the end and a cycle is a build error. In the sheet it shows as **nothing**: the row is not wrong, so it grows no mark, and selecting it puts one muted line - *newer spelling: Go To State* - on the help strip. The sheet's head grows one counting line, *3 rows have a newer spelling, since 0.14.0*, whose **Migrate…** door opens a receipt showing every row twice (the sentence it reads now beside the sentence it would read, the line it writes now beside the line it would write) before a single byte moves |
 | "Do not update, it broke my project last time" | **A pack is a folder, so an update is a diff you can read.** Every pack is a folder of ordinary scripts under `eventsheet_addons/`: commit, replace the folder's files with the new version's, and version control shows exactly which lines moved, including any you had changed yourself - keep or drop each one like any other change, or revert the whole update in one step. A verb the new version retires keeps its id, its template and its place in the picker, so rows written on it still compile exactly as before, and what the version retires and adds is a diff of two registry dumps, never read off a release note |
 | An event using a plugin you removed | **The quiet amber row, and two honest doors.** The row is not broken: its generated line and its reading were both baked onto it when it was added, so it compiles to the same line and says the same sentence. What it lost is the ability to be edited or explained. It wears the quiet amber state and nothing else - no block, no icon, no inline sentence - and the words live in the selected row's help strip and the Doctor. **See what replaced it** opens the picker at the forwarding address; **Keep as code** writes the line the compiler would have written, as a verbatim block that re-lifts by itself if the vocabulary ever has the verb again |
-| Renaming a function, and finding every event that used it | **The list comes before the text field.** A function's head row offers **Rename…**, and the dialog draws every row of this sheet that says the name - the words it says now beside the words it would say - plus every other file that calls it, named, counted, and left exactly as it is under a heading saying why (the callers index answers BY NAME, so it cannot tell a same-spelled function apart, and being plainly approximate beats being quietly wrong). It is one undo step. The other direction is covered too: a name renamed out from under a row makes that row quiet-amber, and a "did you mean" is only offered when the file's own last save shows the old name vanishing and exactly one near name arriving - evidence, never a guess |
+| Renaming a function, and finding every event that used it | A function's head row offers **Rename…**: a **New name** field over one tree of **Changes**, every place that says the name grouped by file. Your own sheet's lines are always written. A line of another script starts ticked when it certainly means this function and unticked when it may mean something else of the same name, and you can change either. Only ticked lines are written, in one undo step. The other direction is covered too: a name renamed out from under a row makes that row quiet-amber, and a "did you mean" is only offered when the file's own last save shows the old name vanishing and exactly one near name arriving - evidence, never a guess |
 | "Is this project OK?" before you hand it to somebody | **`addons/eventforge/cli/verify_sheets.gd` - four contracts, one read-only command.** Every file parses as valid GDScript; every file round-trips byte for byte; no scope declares one baked local twice (which is what a merge of two branches that minted the same token leaves behind); and the migration report holds no row waiting on a human. It writes nothing anywhere and exits 0 or 1, so it is a pre-commit hook, a branch gate and a CI job without being any of them itself. Hand it paths and it reads exactly those; hand it nothing and it reads the project. A failure prints `res://player.gd:41 [duplicate-local-token] …` - the shape a terminal turns into a link - and ends by naming the door in the editor that fixes it, because the gate deliberately fixes nothing |
 
 ---
@@ -113,7 +113,7 @@ A working map from C3 concepts and vocabulary to their Godot EventSheets equival
 | Set position / angle | `Set Position` / `Set Rotation` (Node2D) |
 | Simulate control (Platform) | PlatformerMovement behavior ACEs (`Jump`, `Set Move Speed`, `Set Gravity Angle`) |
 | Wait | An `await`-flagged action, or `await get_tree().create_timer(1.0).timeout` in a block. An opened .gd reads the one-shot timer the same way: `get_tree().create_timer(2.0).timeout.connect(func(): explode())` reads **Wait 2 seconds then Call Explode** |
-| Pick by comparison / For each | **Pick filters**: right-click an event → "Add Pick Filter (For Each)…" - loops a node group/children/any iterable with a GDScript `where` predicate and first-N; compiles to a plain `for` loop |
+| Pick by comparison / For each | **Pick filters**: right-click an event → **More** → **Add Pick Filter (For Each)…** (not shown in Simple Mode) - loops a node group/children/any iterable with a GDScript `where` predicate and first-N; compiles to a plain `for` loop |
 | Repeat / While | The same pick-filter dialog: the Collection dropdown has **Repeat N times** and **While (condition)** |
 | loopindex / loopindex("name") | Name the loop's **Loop index** field (convention: `loop_index`), then read the **Loop Index** expression; nested loops take distinct names and **Loop Index Of** reads an outer one - 0-based like C3, even over offset ranges |
 | random(a, b) | `randf_range(a, b)` / `randi_range(a, b)` |
@@ -297,7 +297,7 @@ The picker wraps the native feature:
 | Layer effect: darkness / night tint | A `CanvasModulate` in the scene, on the *Darkness in this scene* shelf: **Level ▸ Set darkness to 81%, tinted #26304d**. The row holds the colour (all Godot stores); the percentage is how it reads. **Fade Darkness** walks it over time |
 | Layout lighting / 3D fog and glow | The **World** object (a `WorldEnvironment`): Turn Fog On/Off, Set Fog Thickness, Turn Glow On/Off, Fade The Glow, Set Ambient Light - plus **Make The Environment This Scene's Own**, which is the row to write before any of them, since an environment `.tres` is shared between scenes |
 | Set effect parameter (object effect) | **Set Effect Dial**, whose dial list is read out of the `.gdshader` the node's material runs: **Boss ▸ Set `effect.dissolve` to 0.7**, with **Fade Effect Dial** for walking it over time and the dial readable back as an expression or a condition. A name the shader stops declaring grows an amber note with the right name as a one-click fix, where a typed string would just stop working. **Make The Effect This Node's Own** is the row to write first, since a material `.tres` is shared exactly the way an environment is |
-| Set layer effect parameter | The **Screen FX** pack's four rows on the one full-screen rectangle. **Fade To** carries `await`, so the rows under it are what happens after the fade has landed - which is a scene transition written as two rows in one event |
+| Set layer effect parameter | The **Screen FX** pack's rows on the one full-screen rectangle: pulses that play and clear themselves, **Set Screen Effect** for one that stays on, and a post stack whose strengths and dials are rows too. **Fade To** carries `await`, so the rows under it are what happens after the fade has landed - which is a scene transition written as two rows in one event |
 | Set effect parameter, everywhere at once | **Set Global Shader Parameter**, Godot's own project-wide uniform (Project Settings ▸ Shader Globals) - one number every shader in the game reads, for wind, wetness or the time of day. The Doctor says when a name was never declared, which is the case where every shader quietly reads zero |
 | System: `random()`, `choose()`, `clamp()`, `lerp()`, `distance()`, `angle()` | **Math & Random** expressions (Choose is literally `[…].pick_random()`) |
 | Solid / Jump-thru behaviors | Godot collision layers + one-way collision shapes (scene setup, not events) - and the sheet head's **collisions** band reads the result back out of the `.tscn`: *sees Enemies, Walls · seen by Player · monitoring on*. A one-way collider turned over is an advisory in Doctor ▸ Collisions rather than an afternoon of guessing |
@@ -319,7 +319,8 @@ emits On Reached Target, Car On Drift Started / Recovered; Bound To is C3's "Bou
 Wrap adds circular arenas), the motion packs (**Spring**, **Tween**, and **Juice** for
 camera/game-feel - trauma screenshake, smooth zoom, squash & stretch), the shader effects
 (**Hit Flash, Dissolve, Outline, Grayscale, Wave** and the full-screen **Screen FX**), the
-**Save System** singleton, a 3D quartet (Sine/Orbit/Bullet/Move To 3D), and faithful ports of
+**Save System** singleton, fifteen packs for 3D objects (among them Sine, Orbit, Bullet, Move To, Pin,
+Flock, Juice, Line of Sight, Nav Agent and Targeting), and faithful ports of
 custom C3 addons:
 
 | Construct 3 addon | Godot EventSheets pack |
@@ -457,18 +458,11 @@ i18n (Godot translations).
   and the bar stays until you close it with ✕. Matching is whole-symbol, so `hp` never finds
   `hp_max`, and the search reaches the `.gd` sheets you have never opened as well as the ones you
   have - a project-wide answer really is project-wide.
-
-  ![The Replace Object References dialog, its From dropdown carrying only the references the selection really uses](images/replace-object.png)
-
-  ![The same dialog with the To field's suggestions open, offering the objects the sheet already names](images/replace-autocomplete.png)
 - **A parameter is edited in the Edit Parameter dialog.** Double-click it. Each parameter gets the
   field that fits it - a colour is a swatch you click, a fixed choice is a dropdown, a node reference
   has its picker, an input action has the live Input Map list, and an on/off value offers `true` and
   `false`. You type a number in its box, and the box takes a variable or a sum too. Setting a value is
   one undo step, so an opened `.gd` stays byte-exact for every line you did not touch.
-
-  ![One parameters dialog editing every matching action at once, with the "applies to all N matching actions" line under the field](images/batch-param-edit.png)
-
 - **The sheet zooms like a code editor**: Ctrl + mouse wheel, Ctrl + + / Ctrl + -, Ctrl + 0 for
   100%, or the pill in the status bar - 50% to 200% in six steps, with text, chips, icons and
   guide lines scaling together. The zoom is remembered for the layout, not for one file, so the
@@ -482,6 +476,12 @@ i18n (Godot translations).
   decide what overwrites every instance and what stays per-instance - each as one undo step.
 
   ![Select All Events Using This: the three events of five that share a Print action, selected together](images/select-all-matching.png)
+
+  ![The Replace Object References window, its From dropdown carrying only the references the selection really uses](images/replace-object.png)
+
+  ![The same window with the list open beside the To field, offering %HealthBar and self](images/replace-autocomplete.png)
+
+  ![One parameters window editing three matching actions at once: the line at the top says so, and the all tick beside the Message field decides whether its value goes to every one of them](images/batch-param-edit.png)
 - **Arrows walk cells**: with a row selected, Left / Right step through its trigger,
   condition, and action cells, Enter edits the focused cell, Esc returns to the row.
 
@@ -495,7 +495,7 @@ i18n (Godot translations).
   which leaves click-to-place-caret and drag-to-select alone (the same gesture as Godot's
   own Inspector).
 
-  ![The same parameters dialog before and after dragging the Speed label 200 pixels to the right: the value moved without a keystroke](images/number-scrubbing.png)
+  ![The same parameters window before and after dragging the Speed label 200 pixels to the right: the value went from 240 to 740 without a keystroke](images/number-scrubbing.png)
 - **View > Outline** is the sheet's method list - groups, `#region` fences, and published
   functions as a click-to-jump tree.
 
@@ -567,7 +567,7 @@ i18n (Godot translations).
   same gesture as reading where you are.
 
   <img src="images/group-breadcrumb.png" alt="Scrolled deep inside a sheet: the slim Gameplay - Combat breadcrumb strip pinned above the rows, with events 9 and 10 visible beneath it." width="560">
-- **View > Compact Rows** tightens row padding for jam-speed scanning - text stays the same
+- **View > Sheet display > Compact Rows** tightens row padding for jam-speed scanning - text stays the same
   size, only the air shrinks - and toggling it off restores the roomier default. The choice
   is remembered per project.
 - **Rows read like C3's.** Every substituted parameter value draws **bold** inside its
@@ -722,7 +722,9 @@ words are written into the file, and the report names it with a reason:
   Movement behaviour covers this - attach it and add the row from its own words."
 - **A row with no word here yet** ("No row here spells this yet").
 - **A JavaScript block.** It is not GDScript; the report says so and the code is kept as a comment.
-- **AJAX.** Nothing here speaks HTTP yet - the report says so and the request stays a script block.
+- **AJAX.** The wizard does not carry these rows over: the request stays a script block. Add it by hand
+  from the **AJAX** group, which sends and answers through Godot's own `HTTPRequest` node (**Request**,
+  **Post**, **Cancel Request**).
 - **The multiplayer plugin.** Multiplayer here is Godot's own, not a row-for-row twin, and the report
   says exactly that. The rebuilt version goes on the sheet's own **Multiplayer** object - hosting,
   joining, the connection's events, messages and who runs what.
@@ -797,6 +799,8 @@ Mid-port you need a coworker to reuse the reload sequence you just rebuilt from 
 - **There is no separate expression language.** Every ƒx field is plain GDScript - don't hunt for a C3-style expression dictionary; if you can write it in GDScript, it works in the field.
 - **Solid / Jump-thru are scene setup, not events.** They map to Godot collision layers and one-way collision shapes configured on the scene, so don't look for them in the picker.
 - **XML is intentionally unsupported.** Godot has no XML writer/XPath; migrate that data to JSON (the **JSON** group covers parse, stringify, and file save/load).
-- **Don't wait for a `.c3p` importer.** It's a permanent non-goal (proprietary, unversioned C3 internals); the supported path is the vocabulary map, the parity behavior packs, and text snippets.
+- **A `.c3p` import is a start, not a finished port.** **Sheet > Import event sheet…** brings the events
+  over (section 10) and lists what it could not say. The layouts, the art and the feel are yours to build
+  in Godot; use the vocabulary map and the parity behavior packs above for the rest.
 - **Most "pick" logic becomes explicit addressing** (paths, groups, signals) - but check **Nearest Node In Group** / **Furthest Node In Group** / **Nearest Visible In Group** before writing a loop; the common auto-targeting case needs none.
 - **Paste GDScript, get events.** Pasting plain GDScript that contains trigger functions converts to events automatically - handy when moving logic from tutorials or existing scripts.

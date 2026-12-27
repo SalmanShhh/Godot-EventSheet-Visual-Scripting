@@ -204,16 +204,16 @@ want to write index arithmetic or a regular expression to get them.
 
 ```
 On Line Started
-  -> Set Variable   speaker = Text Before(line, " [")
-  -> Set Variable   mood    = Text Between(line, "[", "]")
-  -> Set Variable   says    = Text After(line, "]: ")
+  -> Set value      speaker = Text Before(line, " [")
+  -> Set value      mood    = Text Between(line, "[", "]")
+  -> Set value      says    = Text After(line, "]: ")
 
   Text Is One Of   mood, ["angry", "shouting"]
     -> Shake at   0.5
   -> Queue Line   speaker, says
 ```
 
-**In the editor**: Add Action › Variables › **Set Variable**, then **ƒx** on the Value field › **Text**
+**In the editor**: Add Action › Variables › **Set value**, then **ƒx** on the Value field › **Text**
 › **Text Between**. The siblings sit in the same folder, next to the shipped Token At and Mid.
 
 What each one does when the marker is not there is deliberate, and it is the difference between a
@@ -240,7 +240,7 @@ quotes:
 
 ```
 LineEdit "Console"   On Text Submitted
-  -> Set Variable   words = Split Keeping Quotes(entry, " ")
+  -> Set value      words = Split Keeping Quotes(entry, " ")
 
   Array Is Empty   words
     -> Log   "type help for commands"
@@ -277,7 +277,7 @@ And convert with a fallback YOU chose, instead of a surprise zero:
 LineEdit "Amount"   On Text Submitted
 
   Text Is A Number   $Amount.text
-    -> Set Variable   bet = Number From Text($Amount.text, 0)
+    -> Set value      bet = Number From Text($Amount.text, 0)
     -> Set Property   "disabled" of Button "Bet" to false
 
   Else
@@ -299,7 +299,7 @@ Contains rows in it:
 
 ```
 Contains Any Of   chat_line, banned_words
-  -> Set Variable   chat_line = "***"
+  -> Set value      chat_line = "***"
   -> Show toast     "Message blocked"
 
 Contains All Of   card_text, ["Burn", "Chain"]
@@ -344,10 +344,10 @@ Note the second row: a quoted cell may contain the separator, and the parse keep
 
 ```
 On Ready
-  -> Set Variable   items = Table From File("res://data/items.csv", ",")
+  -> Set value      items = Table From File("res://data/items.csv", ",")
 ```
 
-**In the editor**: Add Action › Variables › **Set Variable**, then **ƒx** on the Value field ›
+**In the editor**: Add Action › Variables › **Set value**, then **ƒx** on the Value field ›
 **Files: Tables** › **Table From File**. The **Separator** field is a dropdown - Comma, Semicolon,
 Tab - because those are what a spreadsheet export actually writes.
 
@@ -407,7 +407,7 @@ Two reading expressions save you a loop when you only want one slice:
   when nothing matches - check it with **Dictionary Is Empty** before reading fields.
 
 ```
-  -> Set Variable   chosen = Row Where(items, "id", picked_id)
+  -> Set value      chosen = Row Where(items, "id", picked_id)
 
   Dictionary Is Empty   chosen
     -> Log   "no such item: " + picked_id   as Error
@@ -434,7 +434,7 @@ separate split-then-pick-filter step:
 
 ```
 On Ready
-  -> Set Variable   blob = Read Text File("user://scores.csv")
+  -> Set value      blob = Read Text File("user://scores.csv")
 
   For Each Line In Text   blob
     -> Set Local Variable   who = Token At(line, ",", 0)
@@ -475,7 +475,7 @@ makes them safe to branch on: **an EMPTY result means nothing is wrong.**
 
 ```
 On Ready
-  -> Set Variable   raw = Read Text File("user://config.json")
+  -> Set value      raw = Read Text File("user://config.json")
 
   Text Is Blank   Explain JSON Problem(raw)   (inverted)
     -> Log        "config.json: " + Explain JSON Problem(raw)   as Error

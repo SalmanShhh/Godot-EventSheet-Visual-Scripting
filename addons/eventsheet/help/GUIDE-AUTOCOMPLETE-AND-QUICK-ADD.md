@@ -52,7 +52,7 @@ names, and finding all of them would bury the variable you meant.
 | After a **dot** | just that thing's members: `hp.` offers what an `int` can do, `$Sprite.` offers that node's, `State.` offers the enum's values |
 | After **`$`** or **`%`** | the open scene's node paths, and its unique names |
 | A **name** field | the sheet's functions (a Call row), its signals (an emit row), node groups with how many nodes are in each, an enum's values, and the project's Input Map actions with the keys bound to each |
-| A **type** field (the Sheet type dialog's *Extends*, the variable dialog's `@onready` type) | the classes that make sense there - your project's own `class_name` scripts first, then the engine's - each with the editor's own icon beside it |
+| A **type** field (the Sheet Type window's *Works on*, the variable dialog's `@onready` type) | the classes that make sense there - your project's own `class_name` scripts first, then the engine's - each with the editor's own icon beside it |
 | A **file** field | `res://` paths, filtered to the resource type the field takes (a scene field offers scenes, a sound field offers sounds) |
 
 A dial of a shader material completes by name in the field that asks for one. It does not complete

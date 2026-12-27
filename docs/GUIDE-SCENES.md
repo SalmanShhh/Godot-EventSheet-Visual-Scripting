@@ -78,7 +78,7 @@ falls back to plain code, and the Doctor's `%token` check is the one place that 
 itself says nothing at all about it.
 
 **Make the mark from where you are.** A field holding `$UI/Bars/HealthBar` offers **Make %HealthBar
-unique** on its help strip: one click ticks that node's own *Access as Unique Name* and rewrites the
+unique** right under it: one click ticks that node's own *Access as Unique Name* and rewrites the
 field. It is a scene edit, not a sheet edit, so it lands in the editor's own undo history and Ctrl+Z
 in the scene puts the checkbox back. The offer appears only when there is something to do - never
 for the scene root, for a node this scene does not own, or for one already marked.
@@ -169,8 +169,8 @@ is decided by that node's own **Process Mode**:
 A pause menu added over a paused game is paused with it unless the menu scene's **own root node**
 is set to Always or When Paused. Set that on the scene's root in the scene, or with **Keep Node
 Running While Paused** on the way in. The row does not write it for you - it emits the three lines
-it names and nothing else - and the parameters dialog says so on the help strip while the Scene
-field has focus, which is the moment it matters.
+it names and nothing else - and the Scene field's tooltip in the parameters window says so, which
+is where it matters.
 
 The neighbours, so nothing is mistaken for anything else: **Change Scene** replaces what is running.
 **Instantiate Scene File** adds a copy under *this* node with a bare `add_child`, which is the right
@@ -326,8 +326,8 @@ func _on_node_left_group(node: Node) -> void:
 
 ![Two events on a minimap sheet: a node joining the minimap group adds a marker and, one row down, wires its tree-exiting signal; a node leaving it removes that marker](images/scenes-group-arrivals.png)
 
-Three things are stated rather than hidden, and the help strip says all three while the Group field
-has focus:
+Three things are stated rather than hidden, and the Group field's tooltip in the parameters window says
+all three:
 
 - **The check runs for every node entering or leaving the world**, not only for members of the group
   you named. At the scale a game moves nodes around at - a spawn, a pickup, a room's worth of props
@@ -397,7 +397,7 @@ muted lead under the box naming `user://` (the player's folder: writable, one pe
 updates) or `res://` (the game's own files, read-only once exported). The export trap is visible
 where it is made:
 
-![The Save Branch As Scene File parameters dialog, titled with the sentence it is about to write, holding a Branch field and a Save To field whose muted lead under the box names the user folder as writable, one per player, surviving updates](images/scenes-save-place-lead.png)
+![The Save Branch As Scene File parameters window, holding a Branch field and a Save To field whose muted lead under the box names the user folder as writable, one per player, surviving updates](images/scenes-save-place-lead.png)
 
 **Editor Tools ▸ Save Node As Scene is the same job on the other side of the line.** That row packs
 the node you are *editing*, from a Tool sheet, where the Scene dock has already set every owner.
@@ -469,7 +469,7 @@ whatever it already asks, as an ordinary condition row you can edit or delete af
 there. The sentence and the door live in the Doctor's inbox and in the help strip under the selected
 row, which is where you are already looking when you want them:
 
-![The Project Doctor inbox with one line under Warnings, marked new since you last looked: the check reads Files untrusted scene load, names the file, and the finding says the file builds a scene the game did not ship with and that a scene file can name a script, with one fix row under it offering to ask whether it is data first](images/scenes-trust-inbox.png)
+![The Project Doctor inbox with one line under Warnings, marked new since you last looked: the check reads Files untrusted scene load, names the file, and the finding says the file builds a scene the game did not ship with and that a scene file can name a script, with a fix row under it offering to ask whether it is data first and a Learn more row naming the guide](images/scenes-trust-inbox.png)
 
 The wider rule this is one case of: **user content is data, never code.** A picture arrives as a
 texture, text as text, a table as rows and columns. A scene file is the one file a game writes that
@@ -577,7 +577,7 @@ Drawing Canvas pack's job. This one is a live picture of the world you are alrea
 
 - **A path breaks quietly; a `%name` does not.** If a row is about one particular node of the scene,
   tick Access as Unique Name on it once and stop thinking about where it lives. The offer to do that
-  is on the field's own help strip.
+  is a button right under the field.
 - **A menu added under this node dies with this node.** Add Scene On Top parents under the tree root
   for exactly that reason. If your pause menu vanishes when the level changes, that is the bug.
 - **A pause menu paused with the game is a Process Mode, not a bug in the row.** Set the *menu

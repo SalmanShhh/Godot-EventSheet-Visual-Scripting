@@ -61,9 +61,9 @@ This road needs no editor code. You will make a look called `heart_row`, give a 
 
 **5. Save.** The sheet writes the file.
 
-**6. Give a variable the look.** Open the sheet of a script, add an `int` variable, and pick **Heart row** in the list under **Inspector look**. Each look in that list has a small picture, its name and one grey sentence, under the headings Godot's own, EventSheets looks and In your project. A look that asks questions shows them here, one field each, labelled by the first `##` line above the question's variable in the look's file.
+**6. Give a variable the look.** Open the sheet of a script, add an `int` variable, turn on **Advanced** and press **More…** on the **Look** row. The **Looks** window lists every look by name, with a tooltip saying what each one does; pick **Heart row** (the **Look** dropdown lists the same names). A look that asks questions shows them under the list, one field each, labelled by the first `##` line above the question's variable in the look's file.
 
-![The Variable window with Inspector look set to Heart row](images/look-sheet-5-variable.png)
+![The Add Variable window for an int named lives with Heart Row as its Look](images/look-sheet-5-variable.png)
 
 **7. See it.** Save the script, select a node that has it, and Godot's own Inspector draws the property with your look.
 
@@ -73,9 +73,9 @@ This road needs no editor code. You will make a look called `heart_row`, give a 
 
 ![The same file in Godot's script editor](images/look-sheet-7-text.png)
 
-![The Variable window under the shipped Direction dial look: its Reach question, Open as a sheet and Copy into my project](images/look-sheet-8-doors.png)
+![The Looks window with the shipped Direction dial picked, and the Open as a sheet and Copy into my project buttons under the list](images/look-sheet-8-doors.png)
 
-Two doors sit in the Variable window under a look that is a file. **Open as a sheet** reads its file as a sheet (a look that ships with the plugin opens read-only). **Copy into my project** copies a shipped look's file into `res://eventsheet_addons/looks/`, where your copy is the one the Inspector uses and is yours to change; it never overwrites a file that is already there.
+Two doors sit in the Looks window under a look that is a file. **Open as a sheet** reads its file as a sheet (a look that ships with the plugin opens read-only). **Copy into my project** copies a shipped look's file into `res://eventsheet_addons/looks/`, where your copy is the one the Inspector uses and is yours to change; it never overwrites a file that is already there.
 
 ## 4. Getting Started: a star rating in one file
 
@@ -117,7 +117,7 @@ func _pick(number: int) -> void:
 	set_field_value(number)
 ```
 
-Now open the Variable window on an int variable. the list under **Inspector look** shows **Star rating** under In your project, and one question under the list: `count`. Pick it, leave 5, and the variable is written as:
+Now open the Variable window on an int variable, turn on **Advanced** and press **More…** on the **Look** row. The list shows **Star rating**, and picking it shows one question under the list: `count`. Pick it, leave 5, and the variable is written as:
 
 ```gdscript
 @export_custom(PROPERTY_HINT_NONE, "eventsheet:star_rating:5") var rating: int = 3

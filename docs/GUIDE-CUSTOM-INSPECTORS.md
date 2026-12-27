@@ -39,15 +39,15 @@ Make your event-sheet variables show up as **rich, designer-friendly controls in
 
 - **The parity covenant.** A look whose data Godot can say itself - the progress bar, the toggle buttons, the number with its unit - keeps **Godot's own export line** (`@export_range`, `@export_enum`) and names itself on a plain comment above it, `# @inspector_look <word>`. A look Godot has no hint for (a table, a dial, a swatch row) compiles to an `@export_custom(PROPERTY_HINT_NONE, "eventsheet:<drawer>...")` marker. With the EventSheets editor plugin installed, the Inspector swaps in the rich control. **Without** the plugin, or in an **exported game**, the first kind shows Godot's ordinary control with the same limits (a dropdown, a suffixed number, a number with its bounds) and the second quietly degrades to a plain field. Your shipped game never depends on the plugin and never breaks. A script written with the older marker for the first kind keeps working and saves byte for byte as it was.
 - **It is just GDScript.** Everything you author becomes a normal `@export` line (or a small generated setter / `_validate_property`). Open the `.gd` in Godot's script editor and it reads like hand-written code. Nothing is locked inside a proprietary format.
-- **Lossless round-trip.** Reopening the `.gd` as a sheet recovers your choices. The drawers, ranges, and the no-alpha flag come back as **editable dialog fields** (re-tick them, they survive editing). The rest round-trips byte-for-byte even when it stays a verbatim annotation.
-- **Inspector options apply to exported variables.** A control only matters for a value the Inspector shows, so the looks appear once you tick **"Editable in the Inspector"**.
+- **Lossless round-trip.** Reopening the `.gd` as a sheet recovers your choices. The drawers, ranges, and the no-alpha flag come back as **fields you can edit** in the Variable window. The rest round-trips byte-for-byte even when it stays a verbatim annotation.
+- **Inspector options apply to exported variables.** A control only matters for a value the Inspector shows, so the looks appear once **"Show in the Inspector"** is ticked and **Advanced** is on.
 
 **Key concepts at a glance:**
 
 | Term | What it means |
 |---|---|
 | **Variable** | A value your sheet owns (a global or a sheet-level variable). Exporting it puts it on the Inspector. |
-| **Drawer** | A rich Inspector control (slider / range / dial / swatches / texture / curve), picked as an **Inspector look**. |
+| **Drawer** | A rich Inspector control (slider / range / dial / swatches / texture / curve), picked as a **Look**. |
 | **Export option** | A native Godot `@export_*` flavour (range, multiline, dropdown, colour-no-alpha, group, read-only). |
 | **Behaviour** | A generated setter or property rule (clamp, on-changed callback, show-if, lock-unless). |
 | **Parity** | The rule that generated games run identically with or without the editor plugin. |
@@ -55,11 +55,11 @@ Make your event-sheet variables show up as **rich, designer-friendly controls in
 ## 3. Getting Started
 
 1. In the EventSheets dock, add or edit a **variable** (double-click its row, or right-click it and pick "Edit Variable").
-2. In the **Variable** card, pick the **Type** - every GDScript type is listed under its own name, with the plain words beside it ("int · Whole number") and a sentence on hover.
-3. Tick **"Editable in the Inspector"** at the top of the **In the Inspector** card. This is what makes the value an `@export` and unlocks the looks.
-4. Pick an **Inspector look** from the list (a slider, a dropdown, a layers grid, a drawer...), fill in its details, and watch the live column update: the row it reads as, the code it writes, and a picture of the Inspector.
+2. Pick the **Type** - every GDScript type is listed under its own name, with the plain words beside it ("int · Whole number") and a sentence on hover.
+3. Tick **"Show in the Inspector"** on the **Inspector** row. This is what makes the value an `@export` and unlocks the looks.
+4. Turn on **Advanced** at the foot and pick a **Look** (a slider, a dropdown, a layers grid, a drawer...). A look with ends shows a **Range** row under it; **More…** beside the look opens the **Looks** window with whatever else it asks. The **Code** row shows the line the window will write, and its tooltip shows the whole block.
 
-![The Variable dialog authoring an inspector-rich int](images/variable-dialog.png)
+![The Add Variable window with Advanced on: an int named health shown in the Inspector with the Progress bar look, its Range from 0 to 100, and the Code row reading @export_range(0, 100) var health: int = 100](images/variable-dialog.png)
 
 The variable above compiles to exactly this:
 
@@ -71,45 +71,48 @@ The variable above compiles to exactly this:
 
 The `##` line becomes the Inspector's hover tooltip, `@export_range` is Godot's own bounds, and the `# @inspector_look progress_bar` comment is what the editor plugin turns into the draggable bar. Without the plugin, and in an exported game, that same line is just an `int` with a spin box between 0 and 100.
 
-## 3b. Choosing a look (the Inspector look list + the Inspector preview)
+## 3b. Choosing a look (the Look row and the Looks window)
 
 You do not need to know any of the vocabulary below to design a property:
 
-1. In the Variable window, tick **Editable in the Inspector**.
-2. Open **Inspector look**. It is a list of the looks the variable's type can wear, grouped under a
-   heading that says whose they are (Godot's own, EventSheets', or your project's). Every row has a small
-   picture of what the look draws, its name and one sentence, and hovering it says what the Inspector
-   will show and the annotation it writes. The **In code** lines show that annotation for the chosen look.
-3. The look's details appear under it - min, max and step for a slider, the choices for a
-   dropdown, the filters for a file picker - each with an example in the empty field.
-4. Watch the **Inspector preview** card on the right: it mocks the final Inspector live - the
-   category band, the group heading, the property name as the Inspector shortens it, and the chosen
-   widget - and states your choices in plain words ("A whole number. It runs from 0 to 100.
-   Shown as a progress bar. It is grouped under Combat > Defense."). The **In code** lines above it show the exact
-   GDScript the choices compile to.
+1. In the Variable window, tick **Show in the Inspector** and turn on **Advanced**.
+2. Open the **Look** dropdown, or press **More…** beside it for the **Looks** window. Both list the
+   looks the variable's type can wear: Godot's own, the ones EventSheets adds and your project's.
+   Hovering one says what the Inspector will show and the annotation it writes.
+3. Answer what the look asks. Min, max and step are the **Range** row of the Variable window; the rest
+   (the choices of a dropdown, the filters of a file picker, a unit) stands under the list in the
+   **Looks** window, each with an example in the empty field.
+4. Read the **Code** row for the exact GDScript the choices compile to.
 
-**Where it sits in the Inspector** holds the Category, the Group (with **Only names starting** for a
-prefix group - Godot then shows `bullet_speed` as *Speed* under *Bullet*, and the window says so when
-a name would fall outside it) and the Subgroup. **When it changes** folds away the wiring: on changed,
-show if, lock unless, clamp, read-only, the decor fields, and the setter and getter bodies.
+To see the result, save the variable and hover its row in the sheet: a card mocks the Inspector - the
+category band, the group heading, the property name as the Inspector shortens it, and the chosen
+widget - and states your choices in plain words ("A whole number. It runs from 0 to 100.
+Shown as a progress bar. It is grouped under Combat > Defense.").
 
-In **Simple Mode** the window hides **When it changes** entirely - the looks, the sections and the
-preview card stay. Options already set on a variable keep round-tripping untouched; the card returns
-when Simple Mode is turned off.
+The **Group** row names the Inspector folder. **More…** beside it opens the **Inspector Section**
+window with the Category, the Subgroup and **Only names starting** for a prefix group - Godot then
+shows `bullet_speed` as *Speed* under *Bullet*, and the window says so when a name would fall outside
+it. The **On change** row names the sheet function called after the value is set. **More…** beside it
+opens the **When It Changes** window with the rest of the wiring: show if, lock unless, clamp,
+read-only, the decor fields, and the setter and getter bodies.
 
-Grouping without the window: right-click a variable row (or a multi-selection of them)
-and pick **Group Under a Heading...** - the same folder the drag creates, with the same
-naming popup.
+In **Simple Mode** the window hides the **On change** row; the look and the group stay. Options
+already set on a variable keep round-tripping untouched, and the row returns when Simple Mode is
+turned off.
+
+Grouping without the window: right-click a variable row (or a multi-selection of them) and pick
+**Group ▸ New group…**, or **Move into** a group the sheet already has. **Group by prefix…** and
+**End group here** are in the same submenu.
 
 ## 4. The Drawers (the rich controls)
 
-A **drawer** replaces a variable's plain Inspector field with a richer control, offered in the **Inspector look** list for the types that can host one (the default is always the type's own editor, so a drawer is opt-in). Most types host one drawer; `Vector2` hosts two (the dial and the min-max range). Each one is documented below; the image at the top of this guide shows a representative set, not all of them.
+A **drawer** replaces a variable's plain Inspector field with a richer control, offered as a **Look** for the types that can host one (the default is always the type's own editor, so a drawer is opt-in). Most types host one drawer; `Vector2` hosts two (the dial and the min-max range). Each one is documented below; the image at the top of this guide shows a representative set, not all of them.
 
 ### Progress bar (int / float)
 
 **What it does.** Shows a horizontal bar you drag to set the value, bounded by the look's `min` and `max`. Ideal for any 0-to-N stat. The progress bar is a look that is a script file, `addons/eventsheet/looks/progress_bar.gd`, and it is the model for making your own (a look added to your project the same way is listed beside it).
 
-**How to use it.** Choose **Inspector look: Progress bar** and fill in its `min` and `max` (for example `0` and `100`). The questions are named as the variables are written in the look's file.
+**How to use it.** Choose the **Progress bar** look and fill in its `min` and `max` (for example `0` and `100`). The questions are named as the variables are written in the look's file.
 
 **Emits** (the min and max are Godot's own `@export_range`; the comment names the look):
 ```gdscript
@@ -125,7 +128,7 @@ A script written with the older `@export_custom(PROPERTY_HINT_NONE, "eventsheet:
 
 **What it does.** One track with two draggable handles: the variable's `x` is the low end and `y` the high end. One control for "a range", instead of two disconnected number fields.
 
-**How to use it.** Choose **Inspector look: Min-max range** on a `Vector2`. The slider's track bounds are the look's **Min** and **Max** (for example `0` and `60`).
+**How to use it.** Choose the **Min-max range** look on a `Vector2`. The slider's track bounds are the look's **Min** and **Max** (for example `0` and `60`).
 
 **Emits:**
 ```gdscript
@@ -160,7 +163,7 @@ The stored number never changes form: it is the same float in the scene file wit
 
 **What it does.** Turns an `Array` of `Dictionary` rows into an **editable grid**: one row per element, one typed cell per column (text, number, checkbox), behind one fold button ("Table (N rows)"), with each row moved by dragging its grip (or from the grip's right-click menu), and add and remove buttons that use the editor's own icons. The single most painful data-editing surface in Godot - loot tables, wave definitions, dialogue lines - becomes a spreadsheet.
 
-**How to use it.** On an `Array` variable choose **Inspector look: Editable table**, then define the columns in the look's **Columns** field as `name:type` pairs (`item:String, count:int, rare:bool`; types: String, int, float, bool, `color` for a swatch cell that stores `"#rrggbb"`, and `texture` for a picture cell that stores its `res://` path - type it or drag the picture in from the FileSystem dock, and the game reads it with `load()`). A column typed `enum(a|b|c)` renders as a **dropdown** limited to those choices - e.g. `kind:enum(circle|ring|rect)` - instead of a free-text field; the stored value stays the plain String, so nothing downstream changes.
+**How to use it.** On an `Array` variable choose the **Editable table** look, then define the columns in the look's **Columns** field as `name:type` pairs (`item:String, count:int, rare:bool`; types: String, int, float, bool, `color` for a swatch cell that stores `"#rrggbb"`, and `texture` for a picture cell that stores its `res://` path - type it or drag the picture in from the FileSystem dock, and the game reads it with `load()`). A column typed `enum(a|b|c)` renders as a **dropdown** limited to those choices - e.g. `kind:enum(circle|ring|rect)` - instead of a free-text field; the stored value stays the plain String, so nothing downstream changes.
 
 A choice can also carry a **label**, written `key=Label`: the dropdown READS the label while the cell STORES the short key, so `op:enum(gte=>= (at least)|lt=< (less than))` shows ">= (at least)" to the designer and keeps `gte` in the data. An unlabelled choice is its own label, so every column authored before labels existed stores exactly what it always did. Four characters cannot stand literally in a label, because the marker splits on them: write a comma as `~2C`, a pipe as `~7C`, a colon as `~3A` and a double quote as `~22`. The tilde itself is never escaped, so `~` is an ordinary character in a label.
 
@@ -183,7 +186,7 @@ A table can name a **weight column**: a number column each row's chance is worke
 
 **What it does.** A text field joined to a menu of the tags a table's rows already carry (one comma separated column), so a pity tag or a filter is picked rather than retyped. Typing a new one still works; when no row carries the tag in the field, an amber line says so. The menu is filled when it opens, so it is never stale.
 
-**How to use it.** Choose **Inspector look: Tag from a table's rows** on a `String` variable, then name the **Table** (the `Array` variable beside it) and the **Tags column** (default `tags`).
+**How to use it.** Choose the **Tag from a table's rows** look on a `String` variable, then name the **Table** (the `Array` variable beside it) and the **Tags column** (default `tags`).
 
 **Emits:**
 ```gdscript
@@ -196,7 +199,7 @@ A table can name a **weight column**: a number column each row's chance is worke
 
 **What it does.** A number field (or a text field, for a seed kept as text) with a **New seed** button that writes a fresh positive seed as one undo step. Under the field a quiet line says "0: different every run." (or "Empty: ...") while the value means that. Use it only on a seed where 0 or empty really means a new one every run.
 
-**How to use it.** Choose **Inspector look: Seed with a New seed button** on an `int` or `String` variable.
+**How to use it.** Choose the **Seed with a New seed button** look on an `int` or `String` variable.
 
 **Emits:**
 ```gdscript
@@ -281,7 +284,7 @@ Three details of that schema are worth copying when you derive one of your own. 
 
 **What it does.** Shows a String's fixed choices as **one row of toggle buttons** instead of a dropdown - every option visible at a glance, one click to switch. The pressed button is the value.
 
-**How to use it.** Choose **Inspector look: Toggle buttons** and fill its **Choices** (`easy, normal, hard`). The choices are Godot's own `@export_enum`, so without the plugin the field is Godot's ordinary dropdown of the same words - the buttons are editor convenience only, like every drawer. The variable stores the same word (a `String`) or the same index (an `int`) either way.
+**How to use it.** Choose the **Toggle buttons** look and fill its **Choices** (`easy, normal, hard`). The choices are Godot's own `@export_enum`, so without the plugin the field is Godot's ordinary dropdown of the same words - the buttons are editor convenience only, like every drawer. The variable stores the same word (a `String`) or the same index (an `int`) either way.
 
 **Emits:**
 ```gdscript
@@ -320,7 +323,7 @@ EventSheets.unregister_toggle_icon_provider("shapes_dash")
 
 **What it does.** The vector's x and y number fields, with a round dial under them. The handle's angle sets the direction and its distance from the centre sets the magnitude, so one gesture sets both components; type in the fields for an exact value. The edge of the dial is labelled with the reach.
 
-**How to use it.** Choose **Inspector look: Direction dial**. The dial's reach (the magnitude at the rim) is the look's **Reach** field (for example `150`).
+**How to use it.** Choose the **Direction dial** look. The dial's reach (the magnitude at the rim) is the look's **Reach** field (for example `150`).
 
 **Emits:**
 ```gdscript
@@ -346,7 +349,7 @@ EventSheets.unregister_toggle_icon_provider("shapes_dash")
 
 **What it does.** A row of one-click colour presets plus the full Godot colour picker, so common colours are a single click and custom ones are still one click away.
 
-**How to use it.** Choose **Inspector look: Swatch row** on a `Color` variable.
+**How to use it.** Choose the **Swatch row** look on a `Color` variable.
 
 **Emits:**
 ```gdscript
@@ -359,7 +362,7 @@ EventSheets.unregister_toggle_icon_provider("shapes_dash")
 
 **What it does.** Shows a larger picture of the assigned texture under the slot, centred on the checkerboard Godot uses for transparency, with its size in pixels under it, so you can confirm the art at a glance.
 
-**How to use it.** Choose **Inspector look: Texture preview** on a `Texture2D` variable.
+**How to use it.** Choose the **Texture preview** look on a `Texture2D` variable.
 
 **Emits:**
 ```gdscript
@@ -372,7 +375,7 @@ EventSheets.unregister_toggle_icon_provider("shapes_dash")
 
 **What it does.** Renders the shape of a `Curve` resource inline. You read the ramp directly; you still shape its points in Godot's stock Curve editor after assigning.
 
-**How to use it.** Choose **Inspector look: Curve preview** on a `Curve` variable.
+**How to use it.** Choose the **Curve preview** look on a `Curve` variable.
 
 **Emits:**
 ```gdscript
@@ -430,7 +433,7 @@ Holding **Ctrl** while dragging snaps to the editor's own Configure Snap default
 
 ## 5. The Export Options
 
-These are native Godot `@export_*` flavours, picked from the same **Inspector look** list. They work with or without the editor plugin because they are stock Godot annotations.
+These are native Godot `@export_*` flavours, picked from the same list of looks. They work with or without the editor plugin because they are stock Godot annotations.
 
 ### Tooltip
 
@@ -451,17 +454,17 @@ Min, max, and step for a numeric variable. Pick the **Slider** look and fill in 
 
 ### Easing curve (float)
 
-An exponential-easing handle in the Inspector, for attenuation / falloff values that read better as a curve than a number. Tick **"Easing curve"** on a `float`.
+An exponential-easing handle in the Inspector, for attenuation / falloff values that read better as a curve than a number. On a `float`, pick the **Easing curve** look. In the **Looks** window its **Curve** choice says which curve the handle draws: `plain`, `attenuation` (the one it starts on), `positive_only` or `both`.
 
 ```gdscript
-@export_exp_easing var attenuation: float = 1.0
+@export_exp_easing("attenuation") var attenuation: float = 1.0
 ```
 
-This round-trips **structured**: reopen the `.gd` and the tick is still checked.
+This round-trips **structured**: reopen the `.gd` and the look and its curve are still chosen.
 
 ### Multiline (String)
 
-A big multi-line text box instead of a single line. On a `String`, pick the **Big text box** Inspector look.
+A big multi-line text box instead of a single line. On a `String`, pick the **Big text box** look.
 
 ```gdscript
 @export_multiline var intro_text: String = "Welcome..."
@@ -469,19 +472,19 @@ A big multi-line text box instead of a single line. On a `String`, pick the **Bi
 
 ### Placeholder (String)
 
-Grey hint text shown while a `String` field is empty, so a designer knows what to type. On a `String`, pick the **Hint inside the box** Inspector look and type the hint.
+Grey hint text shown while a `String` field is empty, so a designer knows what to type. On a `String`, pick the **Hint inside the box** look and type the hint in the **Looks** window.
 
-![A String variable with the Inspector look Hint inside the box and its hint text, Enter your name](images/export-string-options.png)
+![The Add Variable window for a String with Hint inside the box as its Look, and the Code row starting @export_placeholder("Enter your name")](images/export-string-options.png)
 
 ```gdscript
 @export_placeholder("Enter your name") var player_name: String = ""
 ```
 
-Round-trips **structured** (the hint text comes back into the dialog field). Skip a placeholder that contains a double-quote; it falls back to a plain `@export`.
+Round-trips **structured** (the hint text comes back into its field). Skip a placeholder that contains a double-quote; it falls back to a plain `@export`.
 
 ### Options dropdown (combo / enum)
 
-A fixed dropdown for a `String`. Fill the **"Options"** field with comma-separated values (or one-click "From enum"). Emits an `@export_enum`.
+A fixed dropdown for a `String`. Pick the **Dropdown** look and write its **Choices** in the **Looks** window, separated by commas. Emits an `@export_enum`. (For a list you also want to name in code, declare an enum on the sheet and pick it as the variable's type: the Inspector shows its members as a dropdown by itself.)
 
 ```gdscript
 @export_enum("easy", "normal", "hard") var difficulty: String = "normal"
@@ -489,19 +492,19 @@ A fixed dropdown for a `String`. Fill the **"Options"** field with comma-separat
 
 ### Suggestions dropdown (String)
 
-A dropdown of choices that **still accepts free typing** - unlike the Options dropdown, which locks the set. Pick **Inspector look: Dropdown with free typing (suggestions)** and list the choices in Details (`sword, bow, staff`).
+A dropdown of choices that **still accepts free typing** - unlike the Dropdown look, which locks the set. Pick the **Dropdown, free typing** look and list its **Suggestions** in the **Looks** window (`sword, bow, staff`).
 
 ```gdscript
 @export_custom(PROPERTY_HINT_ENUM_SUGGESTION, "sword,bow,staff") var weapon_kind: String = "sword"
 ```
 
-Round-trips **structured** (the choices come back into the Details field). Use it when the common values are known but designers may need a new one mid-jam.
+Round-trips **structured** (the choices come back into the Suggestions field). Use it when the common values are known but designers may need a new one mid-jam.
 
 ### No alpha (Color)
 
-A solid RGB swatch with the alpha slider hidden, for colours that should never be transparent. On a `Color`, pick the **Solid colour, no alpha** Inspector look.
+A solid RGB swatch with the alpha slider hidden, for colours that should never be transparent. On a `Color`, pick the **Solid colour, no alpha** look.
 
-![A Color variable with the Inspector look Solid colour, no alpha chosen](images/color-no-alpha.png)
+![The Add Variable window for a Color with Solid colour, no alpha as its Look, and the Code row starting @export_color_no_alpha](images/color-no-alpha.png)
 
 ```gdscript
 @export_color_no_alpha var team_colour: Color = Color(1, 1, 1, 1)
@@ -511,7 +514,7 @@ This one round-trips **structured**: reopen the `.gd` and the Solid colour, no a
 
 ### Section header and Info note (decor)
 
-Editor-only decoration drawn **above** a property: a **Section header** is an accent-colored label (end it with a `#rrggbb` to tint it, e.g. `Combat #e06666`), and an **Info note** is a quiet panel for a sentence the designer must read ("Shared resource - edits affect every user."). Fill either field under **When it changes**; they compose with any drawer.
+Editor-only decoration drawn **above** a property: a **Section header** is an accent-colored label (end it with a `#rrggbb` to tint it, e.g. `Combat #e06666`), and an **Info note** is a quiet panel for a sentence the designer must read ("Shared resource - edits affect every user."). Fill either field in the **When It Changes** window; they compose with any drawer.
 
 ```gdscript
 # @inspector_header Combat #e06666
@@ -523,7 +526,7 @@ They emit as plain `#` comments (never `##`, which would merge into the hover to
 
 ### Required
 
-A red "⚠ Required - assign a value" badge above the field until it is set - for the Resource slot or String that must never ship empty. Tick **"Required"** under **When it changes**. Zero is a value, not missing; the badge watches for null resources and blank text.
+A red "⚠ Required - assign a value" badge above the field until it is set - for the Resource slot or String that must never ship empty. Tick **"Required"** in the **When It Changes** window (**More…** on the **On change** row). Zero is a value, not missing; the badge watches for null resources and blank text.
 
 ```gdscript
 # @inspector_required
@@ -538,7 +541,7 @@ The **Project Doctor** enforces it project-wide: every scene node and saved reso
 
 ### Read-only
 
-Shows the value in the Inspector but greys it out so nobody can edit it, for computed or status fields. Tick **"Read-only"** (When it changes).
+Shows the value in the Inspector but greys it out so nobody can edit it, for computed or status fields. Tick **"Read-only"** in the **When It Changes** window.
 
 ```gdscript
 @export_custom(PROPERTY_HINT_NONE, "", PROPERTY_USAGE_DEFAULT | PROPERTY_USAGE_READ_ONLY) var current_score: int = 0
@@ -546,7 +549,7 @@ Shows the value in the Inspector but greys it out so nobody can edit it, for com
 
 ### Group and Sub-heading
 
-Collapsible Inspector sections so related variables sit together. Fill **Group** and optionally **Subgroup** under **Where it sits in the Inspector**.
+Collapsible Inspector sections so related variables sit together. Fill the **Group** row, and optionally **Subgroup** in the **Inspector Section** window that **More…** opens beside it.
 
 ```gdscript
 @export_group("Combat")
@@ -556,7 +559,7 @@ Collapsible Inspector sections so related variables sit together. Fill **Group**
 
 ### Show if, on a whole group
 
-"Tick Dashed and seven fields appear" is the shape a long Inspector wants, and a group is the natural unit for it. Fill **"Show group if"** (When it changes) on the variables of a group and the **whole group** hides with the named bool, instead of hiding one field at a time.
+"Tick Dashed and seven fields appear" is the shape a long Inspector wants, and a group is the natural unit for it. Fill **"Show group if"** (in the **When It Changes** window) on the variables of a group and the **whole group** hides with the named bool, instead of hiding one field at a time.
 
 ```gdscript
 # @inspector_show_if dashed
@@ -568,7 +571,7 @@ The comment above the group line is the **round-trip carrier** and nothing more:
 
 ### Link two numbers (the equals button)
 
-Two neighbouring numbers that should stay in proportion - a dash count and its spacing, a width and a height - get an **equals button** between them. Press it and the pair remembers the ratio it has at that moment; while it stays pressed, editing either one moves the other to keep that ratio. Fill **"Link with"** (When it changes) with the neighbour's name.
+Two neighbouring numbers that should stay in proportion - a dash count and its spacing, a width and a height - get an **equals button** between them. Press it and the pair remembers the ratio it has at that moment; while it stays pressed, editing either one moves the other to keep that ratio. Fill **"Link with"** (in the **When It Changes** window) with the neighbour's name.
 
 ```gdscript
 # @inspector_link dash_count dash_spacing
@@ -593,7 +596,7 @@ Editor-only decor like the others: a project without the plugin has two ordinary
 
 ## 6. The Behaviours (Tier-2 setters)
 
-These add a little generated logic to a variable. They live under **When it changes** and apply to exported variables.
+These add a little generated logic to a variable. They live in the **When It Changes** window, which **More…** opens beside the **On change** row, and apply to exported variables.
 
 ### Clamp to range
 
@@ -609,7 +612,7 @@ Keeps assignments inside the Range no matter what code sets, by generating a set
 
 ### On changed
 
-Calls a sheet function every time the value is assigned, for keeping UI or derived state in sync. Fill **"On changed"** with a sheet function name.
+Calls a sheet function every time the value is assigned, for keeping UI or derived state in sync. Pick the function on the **On change** row, which lists the sheet's functions.
 
 ```gdscript
 @export var score: int = 0:
@@ -622,7 +625,7 @@ Calls a sheet function every time the value is assigned, for keeping UI or deriv
 
 ### Validate with (inline validation)
 
-The Inspector calls a sheet function **while the property is edited** and shows the returned warning above the field ("" = valid). Fill **"Validate with"** (When it changes) with the function's name; the sheet needs to be a `@tool` sheet for the check to run in-editor (it stays silent otherwise - never a false alarm).
+The Inspector calls a sheet function **while the property is edited** and shows the returned warning above the field ("" = valid). Fill **"Validate with"** (in the **When It Changes** window) with the function's name; the sheet needs to be a `@tool` sheet for the check to run in-editor (it stays silent otherwise - never a false alarm).
 
 ```gdscript
 # @inspector_validate check_spawn_gap
@@ -637,7 +640,7 @@ func check_spawn_gap() -> String:
 
 ### Field button
 
-A small button next to the property that calls a sheet function on click - "Reroll" next to the seed, "Refresh preview" next to the path. Fill **"Field button"** (When it changes) with the function name and an optional label (`reroll_stats Reroll`). It writes Godot's own Inspector button, a Callable variable written right below the field, so it draws with or without this plugin. It needs a sheet that runs in the editor: the window offers to turn **Tool** on for the sheet, and the button disables itself with the reason otherwise. It is the same line Add > Inspector button writes.
+A small button next to the property that calls a sheet function on click - "Reroll" next to the seed, "Refresh preview" next to the path. Fill **"Field button"** (in the **When It Changes** window) with the function name and an optional label (`reroll_stats Reroll`). It writes Godot's own Inspector button, a Callable variable written right below the field, so it draws with or without this plugin. It needs a sheet that runs in the editor: the window offers **Run the button in the editor (Tool)**, which turns Tool on for the sheet, and the button disables itself with the reason otherwise. It is the same line Add > Inspector button writes.
 
 ```gdscript
 @export var stats_seed: int = 0
@@ -663,43 +666,43 @@ func _validate_property(property: Dictionary) -> void:
 
 | Option | Where | Applies to | Emits |
 |---|---|---|---|
-| Editable in the Inspector | In the Inspector | any | `@export` |
-| Description | Variable | any | `## doc comment` |
-| Slider | Inspector look | int / float / Vector2 | `@export_range(min, max, step)` |
-| Big text box | Inspector look | String | `@export_multiline` |
-| Dropdown | Inspector look | String | `@export_enum("a", "b")` |
-| Suggestions (free typing) | Inspector look | String | `@export_custom(PROPERTY_HINT_ENUM_SUGGESTION, "a,b")` |
-| Solid colour, no alpha | Inspector look | Color | `@export_color_no_alpha` |
-| Easing curve | Inspector look | float | `@export_exp_easing` |
-| Hint inside the box | Inspector look | String | `@export_placeholder("hint")` |
-| Inspector look: Progress bar | Inspector look | int / float | `@export_range(min, max)` + `# @inspector_look progress_bar` |
-| Inspector look: Min-max range | Inspector look | Vector2 | `@export_custom(... "eventsheet:min_max:min:max")` |
-| Inspector look: Editable table | Inspector look | Array | `@export_custom(... "eventsheet:table:name=type,...")` |
+| Show in the Inspector | Inspector row | any | `@export` |
+| Description | Description row | any | `## doc comment` |
+| Slider | Look row | int / float / Vector2 | `@export_range(min, max, step)` |
+| Big text box | Look row | String | `@export_multiline` |
+| Dropdown | Look row | String | `@export_enum("a", "b")` |
+| Dropdown, free typing | Look row | String | `@export_custom(PROPERTY_HINT_ENUM_SUGGESTION, "a,b")` |
+| Solid colour, no alpha | Look row | Color | `@export_color_no_alpha` |
+| Easing curve | Look row | float | `@export_exp_easing("attenuation")` |
+| Hint inside the box | Look row | String | `@export_placeholder("hint")` |
+| Progress bar | Look row | int / float | `@export_range(min, max)` + `# @inspector_look progress_bar` |
+| Min-max range | Look row | Vector2 | `@export_custom(... "eventsheet:min_max:min:max")` |
+| Editable table | Look row | Array | `@export_custom(... "eventsheet:table:name=type,...")` |
 | Card list | authored on the export | Array of Dictionary | `@export_custom(... "eventsheet:cards:kind=<k>,schema=<n>,stripes=<k>")` |
-| Inspector look: Toggle buttons | Inspector look | String + Options | `@export_enum("a", "b", "c")` + `# @inspector_look toggle_row` |
+| Toggle buttons | Look row | String + Options | `@export_enum("a", "b", "c")` + `# @inspector_look toggle_row` |
 | Toggle buttons, equal widths | authored on the export | String / int + Options | `...:toggle_row:a,b,c:segmented` |
 | Toggle buttons, with pictures | authored on the export | String / int + Options | `...:toggle_row:a,b,c:icons=<pattern or provider>` |
-| Inspector look: Number with its unit | Inspector look | float | `@export_range(0, 1, 0.001, ..., "suffix:a")` + `# @inspector_look unit:kinds=a\|b,store=a` |
-| Inspector look: Four corners | Inspector look | Vector4 | `@export_custom(... "eventsheet:corners")` |
-| Inspector look: Direction dial | Inspector look | Vector2 | `@export_custom(... "eventsheet:vector_dial:reach")` |
-| Inspector look: Swatch row | Inspector look | Color | `@export_custom(... "eventsheet:swatch_row")` |
-| Inspector look: Texture preview | Inspector look | Texture2D | `@export_custom(... "eventsheet:texture_preview")` |
-| Inspector look: Curve preview | Inspector look | Curve | `@export_custom(... "eventsheet:curve_editor")` |
-| Section header | When it changes | any | `# @inspector_header Title #rrggbb` (editor decor comment) |
-| Info note | When it changes | any | `# @inspector_info text` (editor decor comment) |
-| Required | When it changes | any | `# @inspector_required` (editor decor comment) |
-| Validate with | When it changes | any (@tool sheet) | `# @inspector_validate function_name` (editor decor comment) |
-| Field button | When it changes | any (@tool sheet) | `@export_tool_button("Label") var _function_name_button: Callable = function_name` (older files: `# @inspector_action function_name Label`) |
-| Read-only | When it changes | any | `@export_custom(..., PROPERTY_USAGE_READ_ONLY)` |
-| Link with | When it changes | two neighbouring numbers | `# @inspector_link a b` (editor decor comment) |
-| Group / Subgroup | Where it sits | any | `@export_group("...")` / `@export_subgroup("...")` |
-| Show group if | When it changes | any in a group | `# @inspector_show_if bool_var` above the group, plus the usual `_validate_property` |
+| Number with its unit | Look row | float | `@export_range(0, 1, 0.001, ..., "suffix:a")` + `# @inspector_look unit:kinds=a\|b,store=a` |
+| Four corners | Look row | Vector4 | `@export_custom(... "eventsheet:corners")` |
+| Direction dial | Look row | Vector2 | `@export_custom(... "eventsheet:vector_dial:reach")` |
+| Swatch row | Look row | Color | `@export_custom(... "eventsheet:swatch_row")` |
+| Texture preview | Look row | Texture2D | `@export_custom(... "eventsheet:texture_preview")` |
+| Curve preview | Look row | Curve | `@export_custom(... "eventsheet:curve_editor")` |
+| Section header | When It Changes window | any | `# @inspector_header Title #rrggbb` (editor decor comment) |
+| Info note | When It Changes window | any | `# @inspector_info text` (editor decor comment) |
+| Required | When It Changes window | any | `# @inspector_required` (editor decor comment) |
+| Validate with | When It Changes window | any (@tool sheet) | `# @inspector_validate function_name` (editor decor comment) |
+| Field button | When It Changes window | any (@tool sheet) | `@export_tool_button("Label") var _function_name_button: Callable = function_name` (older files: `# @inspector_action function_name Label`) |
+| Read-only | When It Changes window | any | `@export_custom(..., PROPERTY_USAGE_READ_ONLY)` |
+| Link with | When It Changes window | two neighbouring numbers | `# @inspector_link a b` (editor decor comment) |
+| Group / Subgroup | Group row / Inspector Section window | any | `@export_group("...")` / `@export_subgroup("...")` |
+| Show group if | When It Changes window | any in a group | `# @inspector_show_if bool_var` above the group, plus the usual `_validate_property` |
 | Preview card | object decor | any node / resource | `# @inspector_preview` (editor decor comment) |
 | Viewport handle | object decor | any node | `# @inspector_handle <property> <kind> [from <property>]` (editor decor comment) |
-| Clamp to range | When it changes | int / float + Range | a `set(value)` with `clampi` / `clampf` |
-| On changed | When it changes | any | a `set(value)` that calls your function |
-| Show if / Lock unless | When it changes | any (driven by a bool) | a generated `_validate_property` |
-| Constant | Flags | any non-Variant | `const` (a green "const" pill on the row) |
+| Clamp to range | When It Changes window | int / float + Range | a `set(value)` with `clampi` / `clampf` |
+| On change | On change row | any | a `set(value)` that calls your function |
+| Show if / Lock unless | When It Changes window | any (driven by a bool) | a generated `_validate_property` |
+| Constant | Keyword row | any non-Variant | `const` (a green "const" pill on the row) |
 
 ## 8. Use Cases
 
@@ -708,10 +711,10 @@ func _validate_property(property: Dictionary) -> void:
 **Scenario:** the team wants to playtest different starting health values live.
 
 ```
-Variable: health  (Number, Whole numbers only)
-  Editable in the Inspector: on
+Variable: health  (int)
+  Show in the Inspector: on
   Range: 0, 100, 1
-  Inspector look: Progress bar
+  Look: Progress bar
   Clamp to range: on
 ```
 
@@ -723,9 +726,9 @@ Designers drag the bar in the Inspector; the clamp guarantees buffs never push i
 
 ```
 Variable: wind  (Vector2)
-  Editable in the Inspector: on
+  Show in the Inspector: on
   Range: 150           // the dial's reach
-  Inspector look: Direction dial
+  Look: Direction dial
 ```
 
 Set the arrow with one drag instead of typing X and Y.
@@ -736,10 +739,10 @@ Set the arrow with one drag instead of typing X and Y.
 
 ```
 Variable: team_colour  (Color)
-  Editable in the Inspector: on
-  Inspector look: Swatch row
+  Show in the Inspector: on
+  Look: Swatch row
   // OR, for a guaranteed-opaque colour with no alpha slider:
-  No alpha: on         (the Solid colour, no alpha look)
+  Look: Solid colour, no alpha
 ```
 
 ### Use case 4: a score that repaints its HUD
@@ -747,9 +750,9 @@ Variable: team_colour  (Color)
 **Scenario:** the score label should update the instant the score changes, with no per-frame polling.
 
 ```
-Variable: score  (Number)
-  Editable in the Inspector: on
-  On changed: refresh_score_label
+Variable: score  (int)
+  Show in the Inspector: on
+  On change: refresh_score_label
 ```
 
 Every assignment to `score` calls `refresh_score_label()`.
@@ -759,8 +762,8 @@ Every assignment to `score` calls `refresh_score_label()`.
 **Scenario:** a projectile exposes `homing_strength`, but only when homing is enabled.
 
 ```
-Variable: is_homing       (Yes-No)  -> Editable in the Inspector: on
-Variable: homing_strength (Number)  -> Editable in the Inspector: on, Show if: is_homing
+Variable: is_homing       (bool)   -> Show in the Inspector: on
+Variable: homing_strength (float)  -> Show in the Inspector: on, Show if: is_homing
 ```
 
 The `homing_strength` field hides itself in the Inspector until `is_homing` is ticked.
@@ -770,11 +773,12 @@ The `homing_strength` field hides itself in the Inspector until `is_homing` is t
 **Scenario:** a character has a dozen tunables and the Inspector is a wall of fields.
 
 ```
-Variable: armour  (Number)
-  Editable in the Inspector: on
-  Group under heading: Combat
-  Sub-heading: Defense
-  Tooltip: Flat damage reduction per hit.
+Variable: armour  (int)
+  Show in the Inspector: on
+  Group: Combat
+  Subgroup: Defense
+  Description: Flat damage reduction per hit.
+  Look: Slider
   Range: 0, 50, 1
 ```
 
@@ -786,8 +790,8 @@ Related variables under the same Group collapse into one tidy "Combat / Defense"
 
 ```
 Variable: damage_falloff  (Curve)
-  Editable in the Inspector: on
-  Inspector look: Curve preview
+  Show in the Inspector: on
+  Look: Curve preview
 ```
 
 The Inspector shows the curve's shape inline; shape the points in Godot's curve editor after assigning.
@@ -797,8 +801,8 @@ The Inspector shows the curve's shape inline; shape the points in Godot's curve 
 **Scenario:** show the live combo count in the Inspector without letting anyone edit it.
 
 ```
-Variable: current_combo  (Number)
-  Editable in the Inspector: on
+Variable: current_combo  (int)
+  Show in the Inspector: on
   Read-only: on
 ```
 
@@ -808,9 +812,9 @@ Variable: current_combo  (Number)
 
 ```
 Variable: spawn_gap  (Vector2)
-  Editable in the Inspector: on
+  Show in the Inspector: on
   Range: 0, 60          // the slider's track
-  Inspector look: Min-max range
+  Look: Min-max range
 ```
 
 One track, two handles; `spawn_gap.x` is the low end and `.y` the high end - `randf_range(spawn_gap.x, spawn_gap.y)` in the sheet.
@@ -821,9 +825,9 @@ One track, two handles; `spawn_gap.x` is the low end and `.y` the high end - `ra
 
 ```
 Variable: zoom_bounds  (Vector2)
-  Editable in the Inspector: on
+  Show in the Inspector: on
   Range: 0.5, 4
-  Inspector look: Min-max range
+  Look: Min-max range
 ```
 
 The handles can meet but never cross, so min <= max holds by construction.
@@ -833,8 +837,8 @@ The handles can meet but never cross, so min <= max holds by construction.
 **Scenario:** one `.tres` is referenced by every enemy in the game; editing it silently changes all of them.
 
 ```
-Variable: stats  (Resource type)
-  Editable in the Inspector: on
+Variable: stats  (Resource)
+  Show in the Inspector: on
   Info note: Shared resource - edits affect every enemy using it.
 ```
 
@@ -845,9 +849,9 @@ A quiet panel renders right above the field in the Inspector - the warning lives
 **Scenario:** a boss has 20 tunables and the Inspector reads as one grey wall.
 
 ```
-Variable: phase_two_hp   (Number) -> Section header: Phase Two #e06666
-Variable: enrage_timer   (Number) -> (no header - it sits under Phase Two)
-Variable: loot_quality   (Number) -> Section header: Rewards #f4d03f
+Variable: phase_two_hp   (int)   -> Section header: Phase Two #e06666
+Variable: enrage_timer   (float) -> (no header - it sits under Phase Two)
+Variable: loot_quality   (int)   -> Section header: Rewards #f4d03f
 ```
 
 Accent-coloured labels break the wall into chapters. Headers are decor comments in the code - zero runtime effect.
@@ -857,9 +861,10 @@ Accent-coloured labels break the wall into chapters. Headers are decor comments 
 **Scenario:** an empty `String` field gives no clue whether it wants a name, a path, or an id.
 
 ```
-Variable: save_slot_name  (Text)
-  Editable in the Inspector: on
-  Placeholder: e.g. Farm Save 1
+Variable: save_slot_name  (String)
+  Show in the Inspector: on
+  Look: Hint inside the box
+  Hint: e.g. Farm Save 1
 ```
 
 Grey hint text shows while the field is empty and vanishes at the first keystroke.
@@ -868,7 +873,7 @@ Grey hint text shows while the field is empty and vanishes at the first keystrok
 
 **Scenario:** before handing the scene to the design team, you want to check every exported variable looks right - without opening 15 dialogs.
 
-Hover each exported variable row in the sheet: a live preview card pops up with the decor, grouping, widget, and a plain-words summary ("A whole number. It runs from 0 to 100. Shown as a progress bar. It is grouped under Combat."). Fix anything off via right-click > Edit, hover again to confirm.
+Hover each exported variable row in the sheet: a live preview card pops up with the decor, grouping, widget, and a plain-words summary ("A whole number. It runs from 0 to 100. Shown as a progress bar. It is grouped under Combat."). Fix anything off via right-click > Edit Variable, hover again to confirm.
 
 ### Use case 15: a loot table a designer fills like a spreadsheet
 
@@ -876,9 +881,9 @@ Hover each exported variable row in the sheet: a live preview card pops up with 
 
 ```
 Variable: loot  (Array)
-  Editable in the Inspector: on
-  Inspector look: Editable table
-  Table columns: item:String, weight:int, rare:bool
+  Show in the Inspector: on
+  Look: Editable table
+  Columns: item:String, weight:int, rare:bool
 ```
 
 Each Dictionary row becomes a labelled grid line with add / remove / move-up controls; the designer types straight down the column and never opens a nested "Dictionary" fold.
@@ -888,23 +893,23 @@ Each Dictionary row becomes a labelled grid line with add / remove / move-up con
 **Scenario:** during playtesting a designer flips `difficulty` dozens of times a session and a dropdown that hides the other two choices behind a click is friction.
 
 ```
-Variable: difficulty  (Text)
-  Editable in the Inspector: on
-  Options: easy, normal, hard
-  Inspector look: Toggle buttons
+Variable: difficulty  (String)
+  Show in the Inspector: on
+  Look: Toggle buttons
+  Choices: easy, normal, hard
 ```
 
-All three sit as one row of buttons - the pressed one is the value - so switching is a single click with nothing hidden. Without the plugin it degrades to a plain text field, so nothing runtime depends on it.
+All three sit as one row of buttons - the pressed one is the value - so switching is a single click with nothing hidden. Without the plugin it is Godot's ordinary dropdown of the same words, so nothing runtime depends on it.
 
 ### Use case 17: a portrait slot that cannot ship empty
 
 **Scenario:** every enemy needs a `portrait`, and a scene nobody reopens before release is exactly where a null slot slips through.
 
 ```
-Variable: portrait  (Resource type: Texture2D)
-  Editable in the Inspector: on
+Variable: portrait  (Texture2D)
+  Show in the Inspector: on
   Required: on
-  Inspector look: Texture preview
+  Look: Texture preview
 ```
 
 The red "Required - assign a value" badge sits above the field until it is set, and the **Project Doctor** scans every scene and saved resource using the script, naming any file that left the portrait unset - so the gap surfaces before ship, not after a bug report.
@@ -914,8 +919,8 @@ The red "Required - assign a value" badge sits above the field until it is set, 
 **Scenario:** a level author wants to try fresh random layouts from a `stats_seed` without hand-typing new numbers.
 
 ```
-Variable: stats_seed  (Number)
-  Editable in the Inspector: on
+Variable: stats_seed  (int)
+  Show in the Inspector: on
   Field button: reroll_stats Reroll
 ```
 
@@ -927,7 +932,7 @@ A small "Reroll" button renders right next to the seed and calls `reroll_stats()
 
 ```
 Variable: spawn_gap  (Vector2)
-  Editable in the Inspector: on
+  Show in the Inspector: on
   Validate with: check_spawn_gap
 ```
 
@@ -1020,18 +1025,18 @@ and every drawer degrades to the plain field for its type.
 
 ## 9. Tips and Common Mistakes
 
-- **Hover a variable row to see its Inspector.** In the sheet, hovering an exported variable pops the same live preview card the dialog shows - decor, grouping, and the chosen widget - so you can audit a whole sheet's Inspector without opening a single dialog.
+- **Hover a variable row to see its Inspector.** In the sheet, hovering an exported variable pops a live preview card - decor, grouping, and the chosen widget - so you can audit a whole sheet's Inspector without opening a single dialog.
 
   <img src="images/hover-inspector-preview.png" alt="Hovering an exported variable row pops a live Inspector preview: the Combat section header, the progress-bar widget, an info note under it, and the plain-language sentence beneath." width="420">
-- **Tick "Editable in the Inspector" first.** The drawers and most options only appear for an exported variable; they have no effect on a private value.
-- **A drawer needs its type.** Each drawer is offered only for the type it fits (progress bar for numbers, dial or min-max range for Vector2, swatch for Color, and so on). Change the type and the Inspector look list updates.
+- **Tick "Show in the Inspector" first.** The drawers and most options only appear for an exported variable; they have no effect on a private value.
+- **A drawer needs its type.** Each drawer is offered only for the type it fits (progress bar for numbers, dial or min-max range for Vector2, swatch for Color, and so on). Change the type and the list of looks updates.
 - **A drawer carries its own bounds.** The progress bar and the min-max slider take a Min and a Max, and the dial a Reach, as details of the look itself.
 - **No alpha vs the swatch drawer.** They both target Color and are mutually exclusive on emit. Each is its own look, so pick one or the other.
 - **Drawers degrade, they never break.** Without the editor plugin (or in an exported game) every drawer becomes a plain field. Do not rely on a drawer for runtime behaviour; it is an editor convenience only.
 - **Clamp needs a Range.** "Clamp to range" only generates its setter when the variable is numeric and has a Range; without one it is ignored.
-- **On changed names a sheet function.** The function must exist in the sheet, or the compiler warns that the target is unknown.
+- **On change names a sheet function.** The function must exist in the sheet, or the compiler warns that the target is unknown.
 - **Show if / Lock unless point at a bool variable.** The predicate is another variable's name; misspell it and the compiler flags it.
 - **The unit dropdown never moves the number.** A `unit` drawer stores in the unit the export names and shows whichever the dropdown says. If you want the running game to know which unit a designer was reading in, that is a second exported variable of your own; the dropdown is a view and deliberately leaves no trace.
 - **Decor is comment-only, so a typo is silent.** `# @inspector_link`, `# @inspector_preview` and `# @inspector_handle` are plain comments: a misspelled property name, an unknown handle kind, or a missing icon file draws nothing rather than raising an error, which is the price of a seam that emits no code. If a handle or a picture does not appear, read the line rather than looking for a warning.
 - **A card list outlives the pack that authored it.** The kinds come from a schema a pack registers, so opening a `.tres` in a project without that pack shows unlabelled cards - and saves the exact bytes it opened with. Nothing is dropped because the vocabulary is missing.
-- **Everything round-trips, but re-editability varies.** Drawers, ranges, No alpha, Easing curve, and Placeholder come back as live dialog fields you can re-edit. Some plainer annotations round-trip byte-for-byte yet reopen as a verbatim hint rather than a ticked box; the value is never lost either way.
+- **Everything round-trips, but re-editability varies.** Drawers, ranges, No alpha, Easing curve, and Placeholder come back as live fields you can re-edit. Some plainer annotations round-trip byte-for-byte yet reopen as the **As written** look; the value is never lost either way.

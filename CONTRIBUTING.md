@@ -49,15 +49,15 @@ edited guide whose copy was not regenerated fails the suite. Run the builder abo
 
 Quirks worth knowing:
 - The **full suite can segfault on exit AFTER printing its summary** - that's harmless;
-  count `[FAIL]` lines, ignore the exit code. CI does the same. (This was a 4.5.1 quirk; on
-  4.7 the suite exits cleanly, but counting `[FAIL]` is still the version-safe habit.)
+  read the verdict line, `All tests passed.` or `Some tests failed.`, and ignore the exit code. Do not
+  count `[FAIL]` lines: a test that crashed prints none, and a probe can print one on a green run.
 - The editor smoke occasionally exits 139 at teardown with zero script errors - re-run;
   clean twice in a row means it's fine.
 
 ## House rules (every slice)
 
 1. **Tests + CHANGELOG + spec, always.** A feature lands with a focused test file
-   registered in **BOTH** `tests/run_perf.gd` and `tests/run_tests.gd`, a CHANGELOG
+   (`tests/<name>_test.gd`, which `tests/run_tests.gd` finds by itself), a CHANGELOG
    entry, and its spec updated (`docs/internal/SPEC-gdscript-pairing.md`). The README's
    status/milestones refresh with major updates.
 2. **The compatibility covenant** (binding):

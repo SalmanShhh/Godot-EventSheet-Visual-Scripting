@@ -108,8 +108,8 @@ looks at what the declaration is and at what the file is, and says the word.
 | Field | Saved in every resource made from this - a data field, not a live value. | a member of a script extending `Resource` |
 | Shared | One for the whole editor, kept between sheets. | a `static var` on a class nothing is instanced of |
 
-Those one-liners are the hover on the scope word, and the same lines the Add variable dialog puts
-under each choice.
+Those one-liners are the hover on the scope word. The Add Variable window asks the same thing as
+**Belongs to** (This object, This event, The whole project) and as the ticks beside **Keyword**.
 
 **A global reads as its owner.** A row that reaches into an autoload reads with the autoload's name
 in the object column and the bare name in the sentence; the `Game.` prefix is dropped from the name
@@ -157,9 +157,10 @@ The hairline under the last of them is the whole point of the block: above it is
 ## Static locals: a local that remembers
 
 A **Local** is made when its event runs and gone when the event ends - which is exactly what you want
-for a working total, and exactly what you do not want for a hit counter. Tick **Static local** in the
-Add variable dialog (offered for the Local scope, and only there) and the row keeps its place under
-the event while the value survives from one run of that event to the next:
+for a working total, and exactly what you do not want for a hit counter. In the Add Variable window
+turn on **Advanced**, set **Belongs to** to **This event** and tick **Static local** beside
+**Keyword** (offered for a variable of an event, and only there). The row keeps its place under the
+event while the value survives from one run of that event to the next:
 
 | The row | The lines it stands for |
 |---|---|
@@ -186,8 +187,8 @@ Two rules the sheet holds you to:
   file that will not parse.
 
 **Moving a local.** Drag a Local row onto another event and it re-scopes there - the declaration
-moves, and nothing else does. Drag it onto the sheet head and it is promoted: the Add variable dialog
-opens on Instance with everything the local already said filled in, so what you confirm is the new
+moves, and nothing else does. Drag it onto the sheet head and it is promoted: the Add Variable window
+opens on **This object** with everything the local already said filled in, so what you confirm is the new
 sentence, and the local is dropped only once you do.
 
 ## Type words, and the GDScript they write
@@ -284,60 +285,64 @@ more than a note.
 **How you get there.** Right-click the canvas and pick **Add Variable ▸ Global variable… /
 Local variable… / Variable…** - "add a variable" is really three questions, and the submenu
 asks the one that matters. Double-clicking a variable row, or **Edit Variable** on its menu, opens
-the same dialog titled *Edit variable*. With a group head selected, `V` adds one of that group's own
+the same window titled *Edit Variable*. With a group head selected, `V` adds one of that group's own
 locals.
 
-**+ Variable** on the add toolbar opens the same window for the sheet you are on. Choose **Global** in
-**Scope** for a value the whole project shares. A global lives on an autoload script: a new one is
-added to Project Settings > Globals for you, you stay on your own sheet, and Edit > Undo takes it out
-again. Every global of every autoload script is offered to the search, the variable fields and the
-Expressions panel, whether or not this sheet uses it yet, as `Globals.score`.
+**+ Variable** on the add toolbar opens the same window for the sheet you are on. For a value the whole
+project shares, turn on **Advanced** at the foot and set **Belongs to** to **The whole project**. A
+global lives on an autoload script: a new one is added to Project Settings > Globals for you, you stay
+on your own sheet, and Edit > Undo takes it out again. Every global of every autoload script is offered
+to the search, the variable fields and the Expressions panel, whether or not this sheet uses it yet, as
+`Globals.score`.
 
-The dialog asks for the row in the order the row reads:
+The window is one plain form. These rows are always there:
 
-| Field | What it is |
+| Row | What it is |
 |---|---|
-| (a line at the top) | whose variable this is - "to Player" |
-| **Scope** | a dropdown: Instance, Local, Global, Constant, Static, each with its one line under it |
-| **Write into** | which autoload a Global lands on. Shown only for Global |
 | **Name** | Enter confirms. A name already taken here is flagged under the field as you type |
-| **Type** | Number, Text, Boolean, a divider, then Vector, Color, List, Table, then the Godot types under their own names. The GDScript spelling sits muted beside the field |
-| **Whole numbers only** | the tick that turns Number into `int` |
-| **Initial value** | the value the variable starts at |
+| **Type** | every GDScript type under its own name with plain words beside it (`int · Whole number`, `String · Text`), then this sheet's enums. The magnifier beside it turns the list into a search box: type `whole` or `colour` or the start of a class name |
+| **Class** | which class the slot takes. Shown for a node or a resource type |
+| **Value** | the value the variable starts at, in the editor the Inspector would give its type: a tick, a swatch, one field per axis |
 | **Description** | the muted tail of the row, and the `##` comment above the line |
-| **Flags** | Static and Constant, as ticks |
-| **On ready** | for a value fetched once the scene is ready, like `$Player` |
-| **More options (Inspector, range, drawer, group…)** | the Inspector polish, collapsed |
+| **Inspector** | the tick **Show in the Inspector**, which writes `@export` |
+| **Code** | the line the compiler will write for those answers |
 
-At the foot there is **one help strip**, and it describes whatever is focused - never a hint per
-field, all shown at once. Open the Type list and it describes each type as you arrow down it, before
-you pick one. The strip has four parts:
+The **Advanced** switch at the foot shows the rest. It opens by itself when the variable you edit
+already uses something behind it:
 
-- a heading naming the focused thing ("Scope · Instance"),
-- a paragraph,
-- **READS AS** - the row you will get, composed the same way the canvas composes it,
-- **IN CODE** - the compiler's own emitted declaration for those answers.
+| Row | What it is |
+|---|---|
+| **Look** | how the Inspector draws the value (a slider, a dropdown, a file picker). **More…** opens the **Looks** window: every look the type can wear, and what the chosen one asks. Shown once **Show in the Inspector** is ticked |
+| **Range** | the ends and the step, for a look that has them |
+| **Group** | the Inspector folder. **More…** opens the **Inspector Section** window with Category, Subgroup and **Only names starting** |
+| **Belongs to** | **This object** (one per copy in the scene), **This event** (a local) or **The whole project** (a global) |
+| **Write into** | which autoload a global lands on. Shown only for **The whole project** |
+| **Keyword** | ticks: **Constant**, **Static** (or **Static local** for a variable of an event), **On ready** for a value fetched once the scene is ready, like `$Player`, and **Write the type in code** for a variable placed among the events |
+| **Multiplayer** | whether a synchronizer keeps the value in step (see *Keep in step* further down) |
+| **On change** | the sheet function called after the value is set. **More…** opens the **When It Changes** window: show and lock rules, validation, a Field button, clamp, read-only, required, a setter and a getter |
 
-Because IN CODE is produced by the emitter, the dialog cannot promise a line the compiled sheet
-would not write.
+Rest the pointer on a row's name or its field and the tooltip says what it is for. Open the Type list
+and each type says what it holds before you pick one.
+
+The **Code** line is produced by the same emitter that writes the file, so the window cannot promise a
+line the compiled sheet would not write.
 
 Three gates worth knowing:
 
-- **Global** reveals *Write into* and confirms straight into that autoload, in one undo step.
-- **Local** greys the Inspector tick - a local is never a property - and offers *Static local*,
-  the one flag a local can wear.
+- **The whole project** reveals *Write into* and confirms straight into that autoload, in one undo step.
+- **This event** greys the Inspector tick - a local is never a property - and offers *Static local*,
+  the one keyword a local can wear.
 - **Constant** greys Static with it - GDScript has no `static const`.
 
-A fresh variable opens on the scope the last one used, so a run of variables answers the
-scope question once rather than five times. An **edit** never moves a variable's scope behind your
-back: it opens on the scope the variable has.
+A new variable starts on **This object**. An **edit** never moves a variable behind your back: it opens
+on what the variable already belongs to.
 
 ## Editing a variable row on the canvas
 
 | Gesture | What happens |
 |---|---|
 | double-click the value | edits in place, with the type word as the guide rail. A literal the type cannot hold turns amber and is refused |
-| double-click anywhere else on the row | opens the Edit variable dialog |
+| double-click anywhere else on the row | opens the Edit Variable window |
 | double-click the echo | opens the code panel at that line |
 | **F2** | renames the variable in place, with the count of what committing will rewrite beside the field ("renames 6 uses in 2 sheets · Enter to apply · Esc"). Enter is the full Rename Everywhere in one undo step; Esc leaves the file alone |
 | hover the name | every other use of it in the same scope lights up, so you can see what reads it |
@@ -359,10 +364,12 @@ The right-click menu on a variable row:
 | Convert Scope | moves it between Global, Local and Instance |
 | Toggle Constant | `var` to `const` and back |
 | Save Choice... | when it is saved - Never, Auto, Load only, Save only or Manually (the head grows a *remember* band) |
-| Group Under a Heading… | the Inspector folder strip |
 | Sort A-Z | writes alphabetical order |
 | Copy as Expression | puts the name a field or a hand-written line needs on the clipboard - a global as `Game.Score`, which is the spelling that runs |
 | Show in Inspector | one tick that adds or removes the `@export` |
+| Inspector look ▸ | the looks its type can wear, ticked at the one it has |
+| Group ▸ | the Inspector folder: **New group…**, each group the sheet has, **Group by prefix…** and **End group here** |
+| Keep in Step ▸ | whether a synchronizer sends the value to the other players |
 | Add setter / Add getter | the two accessor events |
 | Export / Import Grid, Export / Import Translations | the spreadsheet and translator round trips, on the variables that have a table |
 
@@ -442,7 +449,8 @@ so the friendly wording teaches the spelling instead of hiding it.
 
 **How you get there.** Pick any comparison from the picker (Compare variable, Compare Values, Is
 Between Values, Is Outside Range, Values Are Near, or one of the text tests), or edit a comparison
-row that is already on the sheet. All of them open the one **Compare** dialog.
+row that is already on the sheet. All of them open the one Compare window, titled **Compare a value on
+Player** when the sheet is Player's.
 
 The picker files them the way the dialog treats them: **Compare variable** sits in the Variables
 group beside Set value and Is boolean set, because comparing a variable is the question that group
@@ -460,7 +468,7 @@ It asks the three things a comparison actually decides:
 | **And** | the other end of a range. Shown for between / not between |
 | **Give or take** | how far apart two values may be and still count as equal. Shown for within ± |
 
-Plus two ticks: **Ignore case** (text only) and **Invert - true when it is NOT the case**.
+Plus two ticks: **Ignore case** (text only) and **Invert**, which asks the opposite question.
 
 The operator you pick decides which existing condition the row becomes. No id changed and no
 template changed; the mapping is the whole feature:
@@ -478,9 +486,9 @@ with, ends with, contains, is one of, matches, is empty - and each writes the te
 already exists for it (`.begins_with()`, `.contains()`, `in [...]`, `.match()`, `.is_empty()`).
 Ticking **Ignore case** writes `to_lower()` on both sides, which is what a hand-written check does.
 
-The one help strip at the foot describes whatever is focused and carries both readings: **READS AS**
-(the row you will get) and **IN CODE** (the line the compiler will write). The code line is produced
-by handing a throwaway condition to the compiler, so the dialog cannot promise a spelling the
+The row you will get stands at the top of the window and follows what you pick. Each field explains
+itself in its tooltip. At the foot is one **Code** line, the line the compiler will write: it is
+produced by handing a throwaway condition to the compiler, so the window cannot promise a spelling the
 emitter would not use.
 
 Editing a comparison row reopens it in the same dialog, so turning `hp ≤ 0` into `hp between 1 and
@@ -529,19 +537,19 @@ as it did.
 **How you get there.** Any action or condition with a blank in it - picked from the picker, or a row
 whose cell you clicked.
 
-- **The title IS the row.** Not "Subtract from Parameters" but **Player   Subtract damage \* 2 from
-  hp** - the object the row belongs to, then the sentence with your values filled in live as you
-  type, in the sheet's own colours. The verb's name sits muted at the right, where it belongs once
-  the sentence is doing the talking.
-- **One help strip at the foot, for the focused parameter only.** The per-field descriptions and the
-  tooltips repeating them are gone. The strip says what the parameter is for, then what THIS KIND of
-  box takes, then **IN CODE**: the line the compiler will write for the values as typed. Tab to the
-  next field and the text is replaced, never stacked, so a four-parameter dialog reads as four rows.
+- **The title names the object and the row**: **Player: Subtract from**. Under it stands one sentence
+  saying what the row does, with a Help button beside it where the row has a page to read.
+- **One row per parameter**, its name on the left and its box on the right. Rest the pointer on the
+  name or the box: the tooltip says what the parameter is for, then what this kind of box takes. A
+  four-parameter window reads as four rows.
+- **One Code line under the rows**: the line the compiler will write for the values as typed. You can
+  type in it too, and the boxes follow.
+- **The Expressions list beside the form**: double-click an entry to put it in the box you are in.
 
-The "what this kind of box takes" paragraph comes from a table keyed on the parameter's hint. A few
-of them:
+What the tooltip says about a kind of box comes from a table keyed on the parameter's hint. A few of
+them:
 
-| Hint | What the strip says |
+| Hint | What the tooltip says |
 |---|---|
 | `expression` | a number, a variable or an expression, and what is in scope |
 | `variable_reference` | one of this object's variables, with its type and (while the game runs) its value |
@@ -558,19 +566,19 @@ are in it (`enemies    14 nodes in this scene`, or `none yet - added at runtime?
 its type word and what it starts at; a true/false pair with the token it stands for. A pack's own
 list can carry a line per option by declaring `note` beside `key` and `label`.
 
-**Validation happens at keystroke time, in the strip.** Two tones, and OK stays where it is with the
-reason beside it rather than going grey without explanation:
+**A problem is said as you type, under the field it is about.** There are two tones. A red one keeps
+**Done** off until it is fixed; an amber one is a warning, and the row can still be written:
 
 | Tone | When | What you get |
 |---|---|---|
 | red | a required field left blank | "Amount cannot be left blank - the row has nothing to write." |
-| red | a name that is not a variable | "hpp is not a variable of Player. Did you mean hp?" plus a **Use hp** button and an **Add hpp…** button that opens the Add variable dialog on that very name |
+| red | a name that is not a variable | "hpp is not a variable of Player. Did you mean hp?" plus a **Use hp** button and an **Add hpp…** button that opens the Add Variable window on that very name |
 | amber | a literal of the wrong kind | "\"ten\" is text. This needs a number. If you meant to join text, Set value can." |
 
 Coming back from **Add hpp…**, the list has it: the dialog re-reads its catalog when it regains
 focus.
 
-**And when nothing is wrong, the strip can still offer a plainer reading.** A **Set value** whose
+**And when nothing is wrong, the window can still offer a plainer reading.** A **Set value** whose
 expression only adds to (or subtracts from) the very variable it is setting - `hp = hp + 1` - offers
 **read as Add to**; `hp = hp - damage * 2` offers **read as Subtract from**. One press rewrites the
 row as that verb, in one undo step, and the compiled line does not change. The offer is withheld
@@ -678,8 +686,8 @@ receive it.
 
 **Changing it.** Right-click a variable row ▸ **Keep in Step ▸** Off / Always / On change / At spawn
 only. The submenu leads with the name of the synchronizer holding the mode, and offers
-`Add a synchronizer to Player…` when the scene has none. The same dropdown sits in **Edit variable… ▸
-More options ▸ Keep in step**. Either way the write goes into the **scene**, in one step of the
+`Add a synchronizer to Player…` when the scene has none. The same choice is the **Multiplayer** row of
+the **Edit Variable** window, behind **Advanced**. Either way the write goes into the **scene**, in one step of the
 scene's own undo history - so Ctrl+Z in the scene takes it back and the Replication panel shows it
 immediately. Nothing is stored twice.
 
@@ -691,13 +699,14 @@ than offering a switch that could not do anything.
 **How you get there.** **Sheet ▸ Sheet Type…**, or making a new sheet.
 
 **Kind** is a dropdown and it comes first: the six kinds most sheets are, then a divider, then the
-kinds that make editor tooling. Each is described in the one help strip at the foot. Then **Name**,
-**Extends**, **Icon**, **Description**, **Runs in the editor too**, and **More (tags, includes,
-uses, requires)** for the composition fields.
+kinds that make editor tooling. Each says what it is on hover. Then come **Name**, **Works on** (the
+class the sheet builds on, with Godot's own class picker beside it), **Icon**, **Description**,
+**Editor** (the tick **Runs in the editor too**) and **Code**, the lines your answers write.
+**Autoload name** joins them for an autoload, and **Adds** for an editor plugin.
 
-This is the one dialog whose strip has **no READS AS line**: the head above it IS the preview. Every
-type still carries its frozen index as its item id, so a saved sheet's kind is unchanged however the
-list is ordered.
+**Advanced** holds the rest: **Family**, **Tags**, **Includes**, **Uses** and **Requires**. It opens by
+itself when one of them is set. Help is each row's tooltip, and what is wrong with a name or a class is
+one line under its field.
 
 ## Groups
 
@@ -733,20 +742,20 @@ shows (`color="#D9534F"`), so a `.gd` sheet reopens in it.
 nothing selected adds an empty group at the cursor. `Ctrl+Shift+G` opens all groups, or closes them
 all when any is open.
 
-The group's menu:
+The group's menu (it says **Section**, or **Group** with **View ▸ Sheet display ▸ Familiar Words** on):
 
 | Item | What it does |
 |---|---|
-| Edit Group… | name, description, Runs on, Active on start, Can be switched at runtime, and Colour, in one dialog with the one help strip. The swatch has to open on some colour, so it is written only when you move it - a group that carries none stays uncoloured |
+| Edit Section… | name, description, Runs on, Active on start, Can be switched at runtime, and Colour, in one window. The swatch has to open on some colour, so it is written only when you move it - a group that carries none stays uncoloured |
 | Runs On | Everyone / The host / The owner, without opening the dialog |
 | Active On Start | the tick, without opening the dialog |
 | Can Be Switched At Runtime | the other tick, beside it |
 | Open / Close Section | fold this one |
 | Open All / Close All Sections | `Ctrl+Shift+G` |
 | Add Local Variable… | `V` with the head selected does the same |
-| Group Color… | paints the badge and the head's tint (the bracket stays neutral) |
+| Section Color… | paints the badge and the head's tint (the bracket stays neutral) |
 | Turn Into Region | with the reason in the item itself when it cannot |
-| Ungroup - Keep The Rows | drops the folder, keeps everything in it |
+| Remove Section - Keep The Rows | drops the folder, keeps everything in it |
 
 Duplicate and Delete are not repeated here: they are the universal items further down the same menu,
 and they act on a group head the way they act on any row. `Ctrl+D` on a selected head duplicates the
@@ -852,8 +861,8 @@ line it emits is the echo.
   Scope* on the row menu is the gesture that moves it.
 - **A global's name is bare on the row and qualified in an expression.** The row says `Score`; a
   parameter field needs `Game.Score`. *Copy as Expression* hands you the spelling that runs.
-- **"Initial value", not "default".** It is the value the variable starts at. Godot's word "default"
-  means something else, and the dialog stopped borrowing it.
+- **"Value" is what the variable starts at.** It is not a limit and not a fallback: the game changes it
+  from there.
 - **A `≤` on the row is a `<=` in the file.** The symbols are how the row reads; the two-character
   forms are what the templates insert and what the compiler emits. Nothing to convert.
 - **Inverting a comparison changes the emitted line.** That is deliberate: `hp > 0` instead of

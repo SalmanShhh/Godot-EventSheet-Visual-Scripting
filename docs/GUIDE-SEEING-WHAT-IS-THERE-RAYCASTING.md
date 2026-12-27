@@ -240,6 +240,8 @@ A point or shape result is emptied by a miss: **Intersection Count** is then 0, 
 
 A query variable keeps everything you set on it, so a `collision_mask` or `exclude` stays for every later cast until you change it. A point or shape result holds up to 32 objects; set its `max_intersections` for more. Use one result variable per check you want to read at the same time. A file with these rows opens and saves unchanged on an older Godot, the sheet says the row needs 4.8, and the script does not run there.
 
+---
+
 ## Clicking things in 3D
 
 Picking an object under the cursor in 3D means building a ray from the camera through the mouse position. **Cast Ray From Mouse Into** does the whole thing:

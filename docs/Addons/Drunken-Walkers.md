@@ -118,8 +118,8 @@ expression reads back as `DrunkenWalkers.<Name>(args)` from any sheet in the pro
 | Neighbour Count | `x` (int), `y` (int), `value` (int) | int | How many of the eight surrounding cells hold a value. Off-grid neighbours never match, which is what makes border detection and autotiling work without special-casing the edge. |
 | Cell To World X | `x` (int) | float | The world X of that cell's CENTRE, from Origin X and Cell Size - so a sprite placed on it lands centred in its tile whatever the origin is. |
 | Cell To World Y | `y` (int) | float | The world Y of that cell's centre, from Origin Y and Cell Size. |
-| World To Cell X | `layout_x` (float) | int | The cell X containing that world X. It may fall outside the grid, so guard it with Is Inside Grid. |
-| World To Cell Y | `layout_y` (float) | int | The cell Y containing that world Y. It may fall outside the grid, so guard it with Is Inside Grid. |
+| World To Cell X | `world_x` (float) | int | The cell X containing that world X. It may fall outside the grid, so guard it with Is Inside Grid. |
+| World To Cell Y | `world_y` (float) | int | The cell Y containing that world Y. It may fall outside the grid, so guard it with Is Inside Grid. |
 | Count Cells | `value` (int) | int | How many cells currently hold the value. Pairs with the two index expressions to walk the whole set, which is the fast way to paint a generated map. |
 | Cell X By Index | `value` (int), `index` (int) | int | The X of the index-th cell holding the value, counted from 0 in a stable left-to-right, top-to-bottom order. Out of range reads -1 rather than erroring. |
 | Cell Y By Index | `value` (int), `index` (int) | int | The Y of the index-th cell holding the value, in the same stable order. Out of range reads -1. |

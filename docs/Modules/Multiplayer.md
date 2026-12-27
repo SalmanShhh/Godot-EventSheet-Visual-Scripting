@@ -334,7 +334,7 @@ other, and each live value then wears one chip per window.
   that point uses.
 - **A spawner will not replicate a scene it does not list.** The copy then appears on the peer that
   made it and nowhere else. Picking a path the *Auto spawn list* does not hold adds it, as one step
-  of the scene's own undo, which is why the Scene field's help strip says so while you type.
+  of the scene's own undo, which is why the Scene field's tooltip says so.
 - **A value the host changes that nothing keeps in step stays on the host.** No error, no warning:
   the other players simply go on showing the old number. Either keep it in step or send it as a
   message, and the Doctor's second finding is exactly this question asked for you.

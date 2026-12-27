@@ -152,7 +152,7 @@ A reused node is the same node. Everything it was doing is still true.
 - **Reparenting inside a physics callback.** Taking a node back reparents it. Godot prints an error when
   a 2D physics body is reparented while the physics server is busy, which is the whole of a collision
   handler. Despawn and Retire book the move for the end of the frame, so call them from the handler
-  without a worry. For the other direction use **Spawn safely** inside a callback.
+  without a worry. For the other direction use the pool's own **Spawn Safely** inside a callback.
 - **A parked node is off.** It is hidden, takes no part in physics and does not process. Do not look for
   it with a group query expecting it to move; it is also still in its groups, so a loop over a group sees
   it. If a loop must only see live copies, check `visible`, or keep your own list.

@@ -6,7 +6,7 @@ step of its own - a sheet compiles to a plain `.gd`, Godot's POT generator reads
 calls straight out of that file, translators fill in a catalog, and `TranslationServer`
 swaps languages live. Delete the plugin and your translated game still runs.
 
-![A string parameter in the apply dialog with the globe toggle lit next to it - the value ships wrapped in tr("...") for Godot's POT generation and TranslationServer](images/translation-globe.png)
+![A text parameter in the parameters window with the globe button lit beside it - the Code line shows the value wrapped in tr("...") for Godot's POT generation and TranslationServer](images/translation-globe.png)
 
 Contents:
 

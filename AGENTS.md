@@ -154,7 +154,7 @@ from `tools/build_help_bundle.gd`).
   afterwards - every generated file goes out through `_write_text`, `_save_resource` or
   `_save_scene`, which record it - because the builder never deletes, so a retired showcase would
   otherwise sit on disk and be compared against itself for ever. Godot's `.uid` / `.import` sidecars
-  are outside the gate: not builder output, not committed. It rebuilds in place rather than into a
+  are outside the comparison, because the builder does not write them; the `.uid` files are committed. It rebuilds in place rather than into a
   safe corner because showcase
   paths are written into the showcases themselves, so a redirected build is a different build; the
   gate and the release ritual are therefore one code path. A pack member-order change drifts this

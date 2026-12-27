@@ -137,7 +137,7 @@ no tool marker.
 The counting line is a door. Press **Migrate…** and you get a receipt - and that dialog is the *only*
 place a migration happens. Not on open, not on save, not automatically, and not from a report.
 
-![The Migrate window: a lead line reading 3 rows would be rewritten in one step you can undo, and a What will be rewritten card showing each row's sentence today beside the sentence it would read and, indented under it, the line it writes today beside the line it would write; Migrate These Rows beside Cancel](images/migration-migrate-dialog.png)
+![The Migrate window: a lead line reading 3 rows would be rewritten in one step you can undo, and a What will be rewritten list showing each row's sentence today beside the sentence it would read and, indented under it, the line it writes today beside the line it would write; Migrate These Rows beside Cancel](images/migration-migrate-dialog.png)
 
 **The receipt is drawn in both languages a row has.** Every row that would be rewritten is shown
 twice: the sentence it reads today beside the sentence it would read, and the line it writes today
@@ -357,27 +357,31 @@ somebody else does.
 
 ### You rename it
 
-A function's own head row offers **Rename…**, and the first thing the dialog draws is not a text field
-with an OK button. It is the list.
+A function's own head row offers **Rename…**, and so does a variable's menu (**Rename Everywhere…**).
+The window has a **New name** field and one tree under **Changes**: every place that says the name,
+grouped by file, each with a tick.
 
-![The Rename dialog: a New name field holding ring_alarm, a line reading Called by enemy.gd and traps.gd - 6 rows in 2 other files, this rewrites the 2 rows in this sheet and leaves those exactly as they are; a What will be rewritten card listing sound_alarm to ring_alarm twice; and a second card headed Named and left exactly as they are (the index answers by name, so a file listed there may be calling something else), listing enemy.gd - 4 rows and traps.gd - 2 rows](images/rename-receipt.png)
+![The Rename sound_alarm window: the New name field holding ring_alarm, and the Changes tree with guard.gd (this sheet) ticked over three changed lines, then enemy.gd and traps.gd with their lines unticked, and the line 2 other file(s) use this name and are not changed](images/rename-receipt.png)
 
-Two cards, and the second one is the interesting half. **Every other file that calls the name is
-named, counted, and left exactly as it is**, under a heading that says why: the callers index answers
-**by name**, so a file listed there may be calling a different function that happens to share the
-spelling, and the index cannot tell. Being plainly approximate about who calls something costs a
-reader one glance. Being quietly wrong about it costs them a broken game. A rename claiming "6 rows in
-3 sheets" and touching four would be worse than saying nothing at all.
+A ticked line is written by **Rename**. An unticked one is named and left exactly as it is.
 
-Two things are kept out of the lists so they stay short. A row of your sheet that says the name only
-inside a text in quotes (`print("speed=")`) does not change, so it is not listed as rewritten: it sits
-under its own heading, **Text that mentions the name - left as it is**. And the behaviours that ship with
-the plugin are left out of the other files too, unless a file refers to your script by its path or its
-class name: each pack has variables and functions of its own, and the index cannot tell a pack's `speed`
-from yours. The sentence above the lists says how many files were left out and why.
+- **This sheet** comes first, each line shown as the code it changes. Those ticks are fixed: a rename of
+  your own rows is written in full or not at all. A line that says the name only inside a text in quotes
+  (`print("speed=")`) stands there unticked, as *Left as it is, in quotes*.
+- **Every other script** that says the name follows, line by line, and here the ticks are yours. A line
+  that certainly means this name - it is on a variable typed as this script's class - starts ticked. Any
+  other line may be calling something else that happens to share the spelling, so it starts unticked.
+  Read it, then tick it if it is yours.
+- A file with unsaved changes in its own tab is named and not changed.
+- The behaviours that ship with the plugin are left out, unless a file refers to your script by its path
+  or its class name: each pack has variables and functions of its own. One grey line at the end of the
+  tree says how many files were left out.
 
-The button under the list is the only place a rename happens, it goes through the sheet's own undo
-funnel, and one Ctrl+Z takes all of it back.
+One short line under the tree says what will not follow along: how many other files use the name and
+stay as they are.
+
+**Rename** is the only place a rename happens. The rows of this sheet and the ticked lines of other
+scripts are one undo step, so one Ctrl+Z takes all of it back.
 
 **A name a function already uses for something of its own is refused.** Renaming `health` to `amount`
 would turn `health -= amount` into `amount -= amount` in a function that takes an `amount`: it loads and
@@ -389,7 +393,7 @@ written in it or a sheet that includes it declares itself is refused the same wa
 `self.health` in a function with an `amount`, or one on another object, is no clash.
 
 The one thing Ctrl+Z does not reach is another sheet that includes this one: the rename rewrites and saves
-it, listed in its own card first. Each such sheet gets a backup before it is written, so you do not need
+it, listed in the tree as *Includes this sheet: rewritten and saved, not undone by Ctrl+Z*. Each such sheet gets a backup before it is written, so you do not need
 version control to get its old version back: open that sheet and use **Tools > Sheet Backups**.
 
 **Renaming an exported variable also carries the values your scenes stored for it.** An `@export`
@@ -397,16 +401,15 @@ variable keeps what you typed in the Inspector in the scene file, under the vari
 (`speed = 300.0` on the node). Rename the variable and Godot would no longer find `speed` on the
 script, drop every one of those values without a word, and the next save of the scene would remove
 them. So when the variable is exported, the Rename window reads the text of the project's scenes and
-resources (it loads none of them) and adds a card: **Scenes and resources that store a value for it**,
-one line per file with how many values it holds. The button renames the name on exactly those lines
+resources (it loads none of them) and adds each file that stores a value for it to the tree, with how
+many values it holds. The button renames the name on exactly those lines
 and nothing else - each value is copied exactly as it was - and it is the same single undo step as
 the rename: one Ctrl+Z puts the sheet and every scene back, byte for byte. A copy of each scene's old
 text is also kept in Godot's user data folder, in `eventsheet_backups`.
 
 A scene that only inherits the value from another scene is not touched; the one that stores it is.
 A node whose script has a variable of the same name but is a different script is never touched. A
-file that cannot be rewritten with certainty is named in a second card, **Not changed**, with what to
-do: a scene saved in Godot's binary format (`.scn`, `.res`), a scene open in the editor with changes
+file that cannot be rewritten with certainty stands in the tree unticked, with the reason beside it: a scene saved in Godot's binary format (`.scn`, `.res`), a scene open in the editor with changes
 you have not saved yet, or a node that already stores a value under the new name. **Deleting** an
 exported variable asks first when scenes store a value for it, names them, and writes nothing to them.
 
@@ -443,8 +446,8 @@ reports its summary line and no findings on the command line, and says so.
 
 **A `%name` stops the node half of this happening at all.** Godot's *Access as Unique Name* mark
 survives every reparent, so a row written on `%HealthBar` only breaks if somebody renames the node
-itself - and `$UI/Bars/HealthBar` breaks the moment anybody moves it. The parameter's help strip
-offers **Make %HealthBar unique** where you are standing.
+itself - and `$UI/Bars/HealthBar` breaks the moment anybody moves it. The parameters window
+offers **Make %HealthBar unique** right under the field.
 
 ## Replacing a word everywhere
 
@@ -575,7 +578,7 @@ Two doors, because there are two honest answers:
   vocabulary carries one, on the words of the old verb when it does not - and you choose.
 - **Keep as code** turns the row into the same verbatim block every lift already falls back to.
 
-![The Keep as code dialog: a paragraph saying this row keeps the line it already compiles to written out as code, an As it reads now card holding Flicker $Lamp by 0.4, an As it will be written card holding a comment line and flicker($Lamp, 0.4), a ticked Leave a comment above it checkbox, and Keep as code beside Cancel](images/migration-keep-as-code.png)
+![The Keep as code window: a paragraph saying this row keeps the line it already compiles to written out as code, As it reads now over Flicker $Lamp by 0.4, As it will be written over a comment line and flicker($Lamp, 0.4), a ticked Leave a comment above it checkbox, and Keep as code beside Cancel](images/migration-keep-as-code.png)
 
 Keep as code shows the receipt first and proves itself before it commits. The sheet is compiled with
 the block in place before the edit lands - the code without the comment, because the comment is a line
@@ -771,8 +774,8 @@ is the only review anybody on the team has to know how to do.
   from, then migrate.
 - **A row that asks is not a broken row.** It compiles and it runs. It is a decision, and decisions
   belong to people.
-- **The callers list in a rename is by name, and says so.** Do not read "enemy.gd - 4 row(s)" as
-  "four rows that will change". Nothing outside the sheet you are in is touched.
+- **In a rename, only ticked lines change.** The lines of other scripts are found by name. The ones that
+  certainly mean yours start ticked; read an unticked one before you tick it.
 - **A rename made while the editor was closed has no evidence behind it**, so it gets no "did you
   mean". Type the name into the cell; that path is always open.
 - **`%name` prevents the node half of this entirely.** It is worth the one click at the moment you drag

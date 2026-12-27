@@ -18,7 +18,7 @@ GDScript in your own project folder. Nothing invents a parallel environment to l
 
 ## Table of Contents
 
-- [Three homes, one shape](#three-homes-one-shape)
+- [Four homes, one shape](#four-homes-one-shape)
 - [The Moment block, and its four timing words](#the-moment-block-and-its-four-timing-words)
 - [Where it happened, and how far it reaches](#where-it-happened-and-how-far-it-reaches)
 - [Backwards, reverted, skipped, put back](#backwards-reverted-skipped-put-back)
@@ -42,10 +42,10 @@ GDScript in your own project folder. Nothing invents a parallel environment to l
 
 ---
 
-## Three homes, one shape
+## Four homes, one shape
 
 A beat is a list of felt things, each with how much, which extra word, and how long. That list has
-three homes, and they hold the same shape:
+four homes, and they hold the same shape:
 
 | Home | What it is | Best for |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ three homes, and they hold the same shape:
 | A **Juice Player** node | A node under one object, whose Inspector is the list | This object's own beat: this enemy's hit, this button's hover |
 | A **Moment block** | A block of rows in the sheet, its children the steps | A beat with timing in it, read in the sheet beside the event that fires it |
 
-All three are played by the same runner, so a beat behaves identically wherever it was written, and
+All four are played by the same runner, so a beat behaves identically wherever it was written, and
 there are doors between them: **Save Moment As File** writes a block or a player's list out, and
 **Open Moment File As Block** and **Load Moment File** read one back in.
 
@@ -100,8 +100,9 @@ first and falls through to a file when there is none, so a game can keep some of
 and write the rest down in the sheet without either row knowing the difference.
 
 Reorder the steps by dragging the rows, the way you reorder any rows. There is no widget inside the
-block to press: the play, stop, skip and restore buttons live on the resting toolbar's **Moment**
-segment, which appears while a row about a beat is selected.
+block to press: the **Play**, **Stop** and **Skip** buttons, a strength, and **Open** (which selects the
+Juice Player) live on the resting toolbar's **Moment** segment, which appears while a row about a beat
+is selected. **Stop** also puts everything back as it was.
 
 ---
 

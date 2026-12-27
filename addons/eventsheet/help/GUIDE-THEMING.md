@@ -32,8 +32,8 @@ Current additions on top of the model below:
   which stays on screen until you answer: Cancel leaves it as it is, Discard puts the file's colours back and
   closes it.
   - The **Theme** field lists every theme with a swatch of three stripes (its sheet colour, accent and text) and the folder it lives in
-    (Godot's drop-down has one text column, so the folder shares the name's line). A tooltip gives the file,
-    and one sentence under the field says what the open theme is and what Save does to it.
+    (Godot's drop-down has one text column, so the folder shares the name's line). Its tooltip gives the file
+    and says in one sentence what the open theme is and what Save does to it.
   - **Save** (or **Ctrl+S**) writes the file the window opened, and every sheet wearing it repaints.
   - **Save As...** makes a new file from what you see, and the window then edits that file.
   - A starter that comes with the plugin, or a theme in `res://demo/`, is never written: the window offers
@@ -91,7 +91,7 @@ Current additions on top of the model below:
   ordinary event row, and tinting every one of them turned a pack into a wall of coloured blocks.
   Raise it if you want the kinds colour-coded, higher on a pale sheet where a faint tint disappears. `verb_chip_background_color` and
   `verb_chip_foreground_color` paint the action-lane chips (`gives back <type>`, `waits`, `static`,
-  `internal`, featured); the quieter chips are mixed from that pair. All nine bundled presets set
+  `internal`, featured); the quieter chips are mixed from that pair. All twelve bundled presets set
   them, so copy one as a starting point rather than beginning from the palette defaults.
 
 ## What a theme reaches now
@@ -135,9 +135,9 @@ sections:
   the highlight behind a search hit, the contents pill for the page you are on, a deprecation
   note, and the rule under a table's header.
 
-![The Theme Editor's token form scrolled to its new groups: Bars around the sheet, with the Object bar's wash and grips, the status message and the red it turns, the unsaved dot and the file path - and Manual pages below it, where a token left clear means "follow the editor"](images/theme-editor-new-groups.png)
+![The Theme Editor on Match Editor: the preview sheet at the left, and the list of colours at the right opened at Bars around the sheet - the Object bar's wash and grips, the status message and the red it turns, the unsaved dot and the file path - each with a Dark and a Light column](images/theme-editor-new-groups.png)
 
-![The Theme Editor open on the Dracula preset, scrolled to the Bars around the sheet card: the Object bar's rows, the status strip, and the minimap column's tints - each swatch carrying Dracula's own palette rather than the plugin's default](images/theme-editor-token-rows.png)
+![The Theme Editor open on the Dracula preset at the same group: the preview sheet in Dracula's colours, and the Object bar, status and minimap rows with Dracula's own swatches](images/theme-editor-token-rows.png)
 
 Every Manual token starts with **no opinion** (alpha zero), which means "follow the editor".
 A reader who never picks a theme keeps help that looks like the rest of their Godot editor;
@@ -193,7 +193,7 @@ These themes are bundled in `res://demo/themes/`:
 - `designer_template_theme_manifest.cfg` - token/package template for designer installs
 - plus popular presets: `catppuccin_mocha`, `dracula`, `gruvbox_dark`, `monokai`, `nord`, `solarized_light`
 
-Two more ship inside the addon, in `res://addons/eventsheet/themes/`:
+Three more ship inside the addon, in `res://addons/eventsheet/themes/`:
 
 - `mockup_slate_theme.tres` - the slate look the design mockups are drawn in
 - `classic_sheet_theme.tres` - **Classic Sheet**, for a reader coming from another event-sheet
@@ -285,7 +285,7 @@ event's click target is unchanged either way - the whole card, gutter included.
 
 ### Density and Compact Rows
 
-**View ▸ Compact Rows** stays what it always was and composes with the tokens: it is a per-user,
+**View ▸ Sheet display ▸ Compact Rows** stays what it always was and composes with the tokens: it is a per-user,
 per-project multiplier on vertical whitespace, applied on top of whatever density the theme states.
 Density is the project's choice and travels with the sheet (kept in the project for a script sheet);
 Compact Rows is yours and does not.
@@ -303,9 +303,9 @@ Compact Rows is yours and does not.
 - **Reload Theme** forces a disk reload for external edits.
 - This is the closest practical equivalent to reloading a CSS theme file while staying fully native to Godot resources.
 
-## Row density (View > Compact Rows)
+## Row density (View > Sheet display > Compact Rows)
 
-Themes retune colours; density retunes metrics. **View > Compact Rows** shrinks row padding
+Themes retune colours; density retunes metrics. **View > Sheet display > Compact Rows** shrinks row padding
 and block gaps to about three quarters of the default so more events fit on screen - text
 size never changes, only the air around it, so readability holds. Toggle it off to restore
 the comfortable default. The choice is per user and per project (editor metadata, never
@@ -350,8 +350,8 @@ exactly wrong on the one theme a reader may be depending on to see the sheet at 
 Every other bundled preset is held to the same promise, in the two halves a preset is made of. The
 sheet and its cells are authored: each preset's own file has to state every colour there. The
 reading marks, the bars around the sheet and the Manual are derived: each preset either states them
-or carries exactly what the shared rule below derives for it, so a new colour reaches all ten
-presets the day it ships instead of leaving nine of them in someone else's palette.
+or carries exactly what the shared rule below derives for it, so a new colour reaches all twelve
+presets the day it ships instead of leaving eleven of them in someone else's palette.
 
 A second gate holds every bundled theme to the states a row can be in: for each one, the sentence of each lane still reads over an error, cannot-run or firing wash, those washes are told from a plain cell, and a variable's scope word reads on its row. A theme whose hue would fail one of these is fixed in that theme (the six generated from well-known palettes carry the fix in their builder).
 

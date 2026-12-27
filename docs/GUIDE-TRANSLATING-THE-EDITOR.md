@@ -48,13 +48,13 @@ template (every key the shipped languages translate, second column empty under a
 `xx` header) also ships at `addons/eventsheet/translations/TEMPLATE.csv` - copy it, rename
 the header to your locale, and fill.
 
-The plugin ships eight translations out of the box, so the picker offers nine languages in all.
+The plugin ships eight translations out of the box, so it speaks nine languages in all.
 English is the built-in source language, and
 `addons/eventsheet/translations/` carries `fr.csv` (French), `es.csv` (Spanish), `it.csv`
 (Italian), `de.csv` (German), `ko.csv` (Korean), `ja.csv` (Japanese), `ru.csv` (Russian), and
 `zh_CN.csv` (Simplified Chinese), each translating the everyday surface (toolbar, menus,
-dialogs, the getting-started screens, the tour). They are why those languages already appear
-in the picker - and the files to copy when starting your own.
+dialogs, the getting-started screens, the tour). They are why the plugin already
+follows the editor into those languages - and the files to copy when starting your own.
 
 Those eight are kept COMPLETE, not sampled: every string the editor asks to translate has a row in
 `TEMPLATE.csv`, every shipped locale carries the same key set, and no cell is left blank. The suite
@@ -102,7 +102,7 @@ automatically - the whole dock shares one translation domain. For the rest:
 - `EventSheets.register_translation_file(path)` - ship translations WITH your pack (any
   folder), merged live into the language catalogs.
 - `EventSheets.available_languages()` / `EventSheets.set_editor_language(locale)` - the
-  picker's plumbing, exposed. `set_editor_language("")` forgets the saved choice and goes back
+  same choice for a script. `set_editor_language("")` forgets the saved choice and goes back
   to following Godot's own editor language.
 
 Your ACE `display_name`s, descriptions, and Custom Block kind titles already flow through the
@@ -115,7 +115,7 @@ are compatibility contracts; only display strings localise.
 - **English is the default.** A fresh install shows English; no file, no setting needed.
 - **English is the fallback.** An untranslated (or newly added) string shows its English
   source instead of a blank or a key.
-- **Dropping in a file IS the registration.** If a file provides a locale, the language
-  picker offers it. Deleting the file removes it.
+- **Dropping in a file IS the registration.** If a file provides a locale, the plugin uses it
+  whenever Godot's editor language is that one. Deleting the file goes back to English.
 - **Your language choice is personal.** It lives in your per-user editor state, never in the
   project - teammates each pick their own.

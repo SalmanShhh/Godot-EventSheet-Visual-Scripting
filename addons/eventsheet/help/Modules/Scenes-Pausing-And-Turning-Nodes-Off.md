@@ -201,8 +201,8 @@ the game pause), Disabled (never runs).
 This is the table Add Scene On Top depends on. A pause menu added over a paused game is paused with
 it unless the menu scene's OWN root node is set to Always or When Paused - set that on the scene's
 root in the scene, or with Keep Node Running While Paused on the way in. The row does not write it
-for you: it emits the three lines it names and nothing else, and the parameters dialog says this on
-the help strip while the Scene field has focus, which is the moment it matters.
+for you: it emits the three lines it names and nothing else, and the Scene field's tooltip in the
+parameters window says this, which is where it matters.
 
 ### One callback at a time
 

@@ -18,7 +18,7 @@ question that belongs to the shared sheet rather than to each script that includ
 | **as a base class** | The including script `extends` it, so the shared sheet's events simply *are* that script's events | The including scripts have no base class of their own |
 | **as a helper** | The including script keeps one of it, calls it each tick and forwards its triggers to it | The script already extends something (a `CharacterBody2D`, a pack's class) and cannot extend anything else |
 
-![The New Shared Sheet window: a name, the one wiring choice, and a live "Ships as" line reading class_name PauseHandling  ·  as a helper](images/shared-sheet-new.png)
+![The New Shared Sheet window: a name, the one wiring choice, and a live line under Ships as reading class_name PauseHandling  ·  as a helper](images/shared-sheet-new.png)
 
 **`Add ▸ Shared sheet…`** (it reads **Include sheet…** under the Familiar preset) wires the open script to one. It asks nothing at all, because the wiring
 was already decided - pick the shared sheet, and the rows that wire it are written for you. The bar it leaves at the head of the including sheet reads **Shared sheet** by default and **Include** with the Familiar preset; either way the line ends in the Godot shape it stands for.

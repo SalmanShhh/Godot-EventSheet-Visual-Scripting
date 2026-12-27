@@ -110,7 +110,7 @@ A dialog your pack opens should look like a dialog the plugin opens. `EventSheet
 | `option_code_text(dropdown, code_for_index := Callable()) -> String` | that note's text, computed without a widget tree - what a test pins |
 | `autocomplete_combo(edit, suggestions_provider, note_provider := Callable()) -> MenuButton` | the ▾ picker beside a free-text field. `note_provider(suggestion) -> String` adds the line that explains each choice (an input action's keys, how many nodes are in a group); the pick still inserts the bare value. `suggestion_item_text(suggestion, note_provider)` composes one such line |
 
-The strip is four parts in reading order: a heading naming the focused thing, a paragraph, a **READS AS** line showing the row the choices will write, and an **IN CODE** line showing the line the compiler will emit. Either reading line hides when its text is empty, so a dialog with no code behind it never shows an empty caption.
+The strip is four parts in reading order: a heading naming the focused thing, a paragraph, a **Reads as** line showing the row the choices will write, and an **In code** line showing the line the compiler will emit. Either reading line hides when its text is empty, so a dialog with no code behind it never shows an empty caption.
 
 ```gdscript
 var strip := EventSheetPopupUI.help_strip()
@@ -470,7 +470,7 @@ The calls below sit beside the ones above. Each is a plain static on `EventSheet
 | Vocabulary | `exclude_class(class_id, excluded := true)` - hides (or restores) a whole reflected class: its card and everything it publishes | `void` | no |
 | Vocabulary | `bake_overrides(script_path, class_id)` - writes that class's catalog overrides INTO its script as `# @ace_*` comments (backed up first, comment lines only, no signature or body touched, idempotent), then drops the ones it actually wrote from the catalog. Returns `curate_provider`'s result plus `baked`: how many were written. Members the writer could not find are reported in `skipped` and their overrides are KEPT | `Dictionary` | no |
 | Seams | `register_param_editor(tag: String, factory: Callable)` / `param_editor_for(tag)` | `void` / `Callable` | no |
-| Seams | `register_param_help(hint: String, paragraph: String)` / `param_help_for(hint)` - what the Parameters dialog's help strip says about a field carrying that hint, under the parameter's own description. A registration overrides the builtin wording; one paragraph per hint, last registration wins | `void` / `String` | no |
+| Seams | `register_param_help(hint: String, paragraph: String)` / `param_help_for(hint)` - what the tooltip of a field carrying that hint says in the parameters window, under the parameter's own description. A registration overrides the builtin wording; one paragraph per hint, last registration wins | `void` / `String` | no |
 | Seams | `register_param_commit_validator(hint, validator)` / `param_commit_validator_for(hint)` - `validator(value) -> Dictionary` runs when the params dialog COMMITS a field with that hint; return `{}` to pass, or `{title, message, confirm_text, cancel_text, on_confirm}` to ask first (the dialog delivers the commit exactly once however the prompt closes) | `void` / `Callable` | no |
 | Seams | `on_sheet_opened(callback)` / `on_sheet_saved(callback)` / `on_sheet_compiled(callback)` / `off_sheet_opened(callback)` / `off_sheet_saved(callback)` / `off_sheet_compiled(callback)` - the same Callable takes a listener back | `void` | no |
 | Seams | `register_starter({label, build})` / `unregister_starter(label)` / `registered_starters()` | `void` / `Array[Dictionary]` | no |
@@ -767,8 +767,7 @@ EventSheets.register_param_editor("wave_id", func(param: Dictionary, initial_tex
 
 The dialog reads the final value from `.text`, so the control can be as rich as you like as long as it is a `LineEdit` subclass. This customises ACE parameters, not Custom Block schema fields.
 
-Describe it too, or the help strip at the foot of the dialog is generic on the very field that needed
-explaining:
+Describe it too, or the field's tooltip is generic on the very field that needed explaining:
 
 ```gdscript
 EventSheets.register_param_help("wave_id",

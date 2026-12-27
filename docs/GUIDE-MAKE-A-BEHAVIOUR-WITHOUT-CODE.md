@@ -44,10 +44,10 @@ The bundled **Flash, 8-Direction Movement, Timer, State Machine, and Move To** b
 
 A plain script class and a global are Godot's own to make: **FileSystem > right-click > Create New > Script** (Inherits, Class Name), and **Project > Project Settings > Globals** (Autoload tab); open either here as a sheet.
 
-The Sheet Type dialog's host field takes typing, the curated class menu - or a **drag**:
-drop any node from the Scene dock onto the dialog and the field takes that node's class
+The Sheet Type window's **Works on** field takes typing, the curated class menu - or a **drag**:
+drop any node from the Scene dock onto the window and the field takes that node's class
 (a script's `class_name` when it has one, the engine class otherwise), with the live
-"Ships as" line updating on the spot. The node you are building the behaviour FOR is
+**Code** row updating on the spot. The node you are building the behaviour FOR is
 usually already selected, so the drag is the fastest honest answer to "what should this
 extend?".
 
@@ -66,7 +66,7 @@ Typed knobs get a live Inspector **drawer** (direction dial, colour swatch, curv
 ## 4. React - Triggers
 
 - **On Ready / On Process / On Physics Process** - lifecycle triggers (the tick of your behaviour).
-- **A signal as a trigger** - add a **Signal row**, tick **"trigger"**, give it a name/category. It publishes as an *On ...* trigger other sheets can react to (this is how Flash fires *On Flash Finished*).
+- **A signal as a trigger** - add a **Signal row** and, in its window, give it a **Signal name**, its **Parameters** (one per line) and the tick **Other sheets can start an event from this**. It publishes as an *On ...* trigger other sheets can react to (this is how Flash fires *On Flash Finished*).
 
 ---
 
@@ -87,7 +87,7 @@ Typed knobs get a live Inspector **drawer** (direction dial, colour swatch, curv
 
 ## 7. Loop - Pick Filters
 
-**The bit people miss.** Loops live on an event as a **Pick Filter** (Construct's name). Right-click an event → **Add Pick Filter**, then choose the kind:
+**The bit people miss.** Loops live on an event as a **Pick Filter** (Construct's name). Right-click an event → **More** → **Add Pick Filter (For Each)…** (not shown in Simple Mode), then choose the kind:
 
 | Pick a kind | Compiles to | Use for |
 |---|---|---|
@@ -101,15 +101,15 @@ Inside the loop body, **Current Loop Item** is the iterator; **Break Loop** / **
 
 ## 8. Reusable Logic - Functions
 
-Add a **Function** (a name and which kind it is). The dialog is the **ACE Studio**: a plain-language Kind choice replaces return-type jargon, a live preview shows exactly what other people will see in the picker, and the "IN CODE" line shows the GDScript signature it compiles to. Its parameters are added afterwards from the Define block's own cells, not in the dialog. The "Using the ACE Studio" guide walks through it field by field.
+Add a **Function** (a name and which kind it is). The **Create Function** window is a plain form: a name, a plain-language **Kind** instead of return-type jargon, its parameters, a description, whether other sheets can use it, and a **Code** row that shows the GDScript signature it compiles to. The parameters can also be added afterwards from the function row's own cells. The "Using the ACE Studio" guide walks through it field by field.
 
-<img src="images/ace-studio.png" alt="The New Function window: its row band, a Function card with Name, Doc comment and Inspector button, a What kind is it? card holding the Kind dropdown and Other sheets can use this, a live picker preview of the published function, and a help strip whose IN CODE line shows the GDScript signature." width="580">
+<img src="images/ace-studio.png" alt="The Create Function window, a plain form with the rows Name, Kind, Parameters, Description, Share and Code, and the Advanced switch at the foot." width="580">
 
-- **Does something** (returns nothing) → an **Action** (e.g. `jump()`, `start_timer(seconds)`)
-- **Is it true?** (returns a bool) → a **Condition** (e.g. `is_in_state(name)`)
-- **A value** (returns anything else) → an **Expression** (e.g. `health_percent()`)
+- **Action** (returns nothing), does something (e.g. `jump()`, `start_timer(seconds)`)
+- **Condition** (returns a bool), answers yes or no (e.g. `is_in_state(name)`)
+- **Expression** (returns anything else), hands back a value (e.g. `health_percent()`)
 
-Tick **"Other sheets can use this"** and the function becomes a picker entry in every sheet - that's how your behaviour publishes its own vocabulary. The three details that decide how it reads there - its display name, description, and picker category - are edited inline on its own row (double-click the name, the caption above it, or the muted category chip), not in the dialog.
+Tick **Other sheets can use it** and the function becomes a picker entry in every sheet - that's how your behaviour publishes its own vocabulary. The three details that decide how it reads there - its display name, description, and picker category - are edited inline on its own row (double-click the name, the caption above it, or the muted category chip), not in the dialog.
 
 Each published function reads on the canvas the same way every other event row does: a two-lane row with the **kind badge and the function's name on the left**, and on the right what it **hands back** - `gives back <type>` for a Condition or Expression, plus markers like `waits`, `static` or `internal`. The `# @ace_description(...)` you wrote sits directly above it as a caption. It is an ordinary event row, drawn like any other - the kind badge is the cue, not a colour wash. (If you WANT each kind colour-coded, `verb_row_tint_strength` in the theme editor turns the wash back on.)
 
@@ -129,7 +129,7 @@ before you save. Exported variables appear once each, labelled with the get / se
 subtract rows they will publish, and a not-yet-lifted `# @ace_*` shell previews under its
 declared name too.
 
-<img src="images/picker-preview-panel.png" alt="The side panel's Picker preview tab, open beside the Add window on the Health pack: each published entry with its kind pill, the featured star on Take Damage and Heal, the parameter list in parentheses, and the Health category chip." width="300">
+<img src="images/picker-preview-panel.png" alt="The side panel's Picker preview tab, open beside the Add window on the Health pack: each published entry with a small coloured tile for its kind (A, ? or f), the parameter list in parentheses, and the featured star on Take Damage and Heal." width="300">
 
 **When you ship an update, use Sheet > Publish New Version…** instead of hand-editing the
 `@ace_version` annotation. Pick Patch / Minor / Major, type a one-line change note, and the
@@ -138,7 +138,7 @@ place, records the note as a doc comment directly beneath it (the file accumulat
 changelog), backs the script up first, and re-imports so the banner chip reads the new
 version at once. A pack with no version yet starts at 1.0.0 and bumps from there.
 
-<img src="images/publish-version-dialog.png" alt="The Publish New Version dialog: a Bump dropdown reading Patch - fixes, no new actions, a one-line Change note field, the live 1.0.0 to 1.0.1 preview, a Reading check card, and Publish / Cancel buttons." width="420">
+<img src="images/publish-version-dialog.png" alt="The Publish New Version dialog: a Bump dropdown reading Patch - fixes, no new actions, a one-line Change note field, the live 1.0.0 to 1.0.1 preview, the Reading check, and Publish / Cancel buttons." width="420">
 
 ---
 
@@ -205,16 +205,16 @@ Because *Read Input Axis Into* and *Is Action Pressed* are rows, remapping a mov
 
 ### 11. Handing a behaviour to a non-coder teammate
 
-Send an artist the Flash behaviour and they tune `flash_color` from a colour swatch and `flash_time` from a typed drawer, watching *On Flash Finished* fire in their own sheet. They ship polish without ever opening code or asking you to rebuild.
+Send an artist the Flash behaviour and they tune `interval` in the Inspector, try it with the **Preview** button there, and answer *On Flash Finished* in their own sheet. They ship polish without ever opening code or asking you to rebuild.
 
 ## 12. Tips and Common Mistakes
 
-- **Loops are the bit people miss.** They are not a row you add from the picker - they live *on the event* as a Pick Filter. Right-click the event → Add Pick Filter.
+- **Loops are the bit people miss.** They are not a row you add from the picker - they live *on the event* as a Pick Filter. Right-click the event → **More** → **Add Pick Filter (For Each)…**.
 - **`host` is already wired.** In behavior mode, node ACEs target the parent automatically; you do not select or path to the host node yourself.
 - **Choose export vs non-export deliberately.** Exported variables are the designer's surface (badge + Inspector drawer); internal state like `remaining` or a coyote timer should stay non-exported so it does not clutter the Inspector.
 - **Use Set Local Variable (typed) for throwaway values.** A value that only matters inside one event does not need a sheet variable.
-- **A Signal row is not a trigger until you tick "trigger".** Only then does it publish as an *On ...* entry other sheets can react to.
-- **The return type decides how a function publishes.** void → Action, bool → Condition, anything else → Expression. Pick the return type for the ACE role you want, then tick "Other sheets can use this" or it stays sheet-private.
+- **A Signal row is not a trigger until you tick Other sheets can start an event from this.** Only then does it publish as an *On ...* entry other sheets can react to.
+- **The return type decides how a function publishes.** void → Action, bool → Condition, anything else → Expression. Pick the return type for the ACE role you want, then tick **Other sheets can use it** or it stays sheet-private.
 - **Multiple conditions on a row are AND by default.** Switch the row to OR when you mean "any of these"; use Else (right-click or the chain keys) for if/else, not a duplicated inverted event.
 - **Big loops can hitch.** Reach for *Budgeted For Each* to spread a heavy loop across frames instead of processing everything in one tick.
 - **Do not force real code into rows.** Inner classes and continuous numeric math (`cos`/`sin`/spring kernels) read better as a GDScript block - the goal is zero *gratuitous* GDScript, not dogmatic zero.

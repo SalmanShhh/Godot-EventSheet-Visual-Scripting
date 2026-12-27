@@ -329,7 +329,7 @@ func _on_enemy_killed() -> void:
 accepted by the parser and does nothing on screen, which is the single commonest thing to get wrong
 about these tags and the reason the row has one Strength field rather than six.
 
-The other three rows in the family:
+The other four rows in the family:
 
 | Row | Kind | Does |
 |---|---|---|
@@ -433,7 +433,7 @@ they carry text.
 ## The rest of what a blend tree does
 
 Nine rows already drive an `AnimationTree`: Travel To State, Set Blend, Is In State, Current State
-Is, Tree Parameter, Is Tree Active, Set AnimationTree Active, Play One-Shot Animation. **All of them
+Is, Current State, Tree Parameter, Is Tree Active, Set AnimationTree Active, Play One-Shot Animation. **All of them
 keep their ids and their templates.** What they were missing was a field that knows the tree's own
 names, and that was added to the rows themselves rather than beside them.
 

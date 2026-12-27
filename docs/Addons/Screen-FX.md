@@ -7,9 +7,9 @@ of them shipped, any of them one row away.
 
 A full-screen effect in Godot is a CanvasLayer holding a ColorRect whose shader reads
 `hint_screen_texture`. That is three nodes and a shader before a game gets its first flash of white,
-which is why most projects never get one. This pack ships that scene. Adding it to an object drops
-`screen_fx.tscn` into the scene, copies the shader into your project, and the four verbs are ordinary
-rows from then on.
+which is why most projects never get one. This pack ships that scene. Adding it to an object puts
+`screen_fx.tscn` into the scene as a child, with its shader already on it, and everything it can do is
+ordinary rows from then on.
 
 **Fade To is awaited**, which is the part worth knowing before anything else: the rows under it run
 when the fade has landed. That is a scene transition, spelled as two rows in one event.

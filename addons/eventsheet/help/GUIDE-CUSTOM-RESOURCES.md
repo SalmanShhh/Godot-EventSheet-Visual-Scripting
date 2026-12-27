@@ -136,7 +136,7 @@ The grid is usually the star, but most resources also carry a few loose fields (
 - **Tooltip** - hover text on the field. Your variable's comment doubles as the tooltip, so describing a field once describes it everywhere.
 - **Group** - collapsible headings that bundle related fields (`Identity`, `Task Network`, `Utility Scorers` - the UHTN plan resource uses groups to keep four grids readable).
 - **Required** - the warn-until-set marker, available on any field, not just grids.
-- **Drawers** - how a value is presented: the `table` drawer is the grid; others include ranges/sliders for numbers, file pickers for paths, progress bars, and more. The variable dialog shows a live "Ships as:" strip with the exact annotation each choice emits.
+- **Drawers** - how a value is presented: the `table` drawer is the grid; others include ranges/sliders for numbers, file pickers for paths, progress bars, and more. The **Code** row of the Variable window shows the exact annotation each choice emits.
 - **Validate** - wire any variable to a validate function by name (what the wizard's checkbox does for the grid).
 
 Five of those drawers and two decor lines are worth knowing by name the first time a data asset outgrows a grid. Each is an editor convenience only: the emitted `.gd` is plain GDScript, and a `.tres` opened without the plugin edits as ordinary fields and saves the bytes it opened with.
@@ -149,7 +149,7 @@ Five of those drawers and two decor lines are worth knowing by name the first ti
 - **Choices as pictures.** A toggle row can carry `:segmented` (equal widths) or `:icons=res://art/cap_%s.svg` (a picture per option), which is what a mode field wants when its words are a trade's names rather than a description.
 - **A picture of the asset, and handles in the viewport.** A `# @inspector_preview` comment anywhere in the sheet puts a live card at the top of the asset's Inspector, re-drawn as it is edited; `# @inspector_handle <property> <kind> [from <property>]` makes a position, length, angle or point list draggable in the 2D and 3D viewports, one undo step per drag. Both are plain comments and emit nothing.
 
-Two more Advanced fields earn their keep on a bigger asset: **Show group if** hides a whole `@export_group` behind one bool (a Dashed tick that reveals its seven fields), and **Link with** draws an equals button between two neighbouring numbers that should stay in proportion.
+Two more fields earn their keep on a bigger asset. Both are in the **When It Changes** window, behind **More…** on the Variable window's **On change** row: **Show group if** hides a whole `@export_group` behind one bool (a Dashed tick that reveals its seven fields), and **Link with** draws an equals button between two neighbouring numbers that should stay in proportion.
 
 To see every exported field in one place, open **Sheet > Inspector Designer…**. It lists them as a tree under their groups; pick one for a preview of its control, its choices and its code. It is a live view, not a separate editor: the pencil button opens the same variable dialog you already know, and the arrow buttons reorder fields, all through the normal undo system. When the Inspector is the product (and for a data asset, it is), this window is where you check your work.
 
