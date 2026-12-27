@@ -12665,3 +12665,22 @@ The cells routes are found on. Make Grid From Tilemap fills it. The Inspector ca
 "Find a way across a tilemap, cell by cell. Keep the grid in a variable of type AStarGrid2D.",タイルマップをセル単位で通る道を探します。グリッドは AStarGrid2D 型の変数に入れます。
 Load {path} in the background,{path} をバックグラウンドで読み込む
 {path} has finished loading,{path} の読み込みが完了
+"Where a world point sits on screen right now, camera zoom and scroll included - pin a nameplate, a health bar or a damage number to something that moves. The answer is in screen pixels: a control on a CanvasLayer that is moved, scaled or follows the view wants World Point For UI, and Keep Above (HUD Kit) keeps one above an object for you.",ワールド上の点が今画面のどこにあるか。カメラのズームとスクロールも反映します。名札や体力バー、ダメージ数値を動くものに合わせて置けます。答えは画面のピクセルです。移動や拡大をした、または画面に追従する CanvasLayer 上のコントロールには World Point For UI を使います。Keep Above (HUD Kit) はコントロールをオブジェクトの上に保ちます。
+"Where a 3D world point lands on screen - nameplates over 3D characters, damage numbers, objective pins drawn on a CanvasLayer. Reads as 0,0 while there is no active 3D camera, so it never faults during a scene change. The answer is in screen pixels: a control on a moved or scaled CanvasLayer wants World Point For UI (3D). Check Is Behind Camera (3D) first: a point behind you still projects to a number.","3D ワールドの点が画面のどこに映るか。3D キャラクターの名札、ダメージ数値、CanvasLayer に描く目標マーカーに使います。有効な 3D カメラがない間は 0,0 になるので、シーン切り替え中もエラーになりません。答えは画面のピクセルです。移動や拡大をした CanvasLayer 上のコントロールには World Point For UI (3D) を使います。先に Is Behind Camera (3D) を確認してください。背後の点も数値になります。"
+Screen Point To World (3D),画面の点からワールドへ (3D)
+"The place in the 3D world under a screen pixel, a chosen distance in front of the camera - drag something in mid air, or start an effect under a HUD icon. No collision is needed. Reads as 0,0,0 while there is no active 3D camera.","画面のピクセルの下にある 3D ワールド上の場所を、カメラの前の指定した距離で返します。空中で何かをドラッグしたり、HUD アイコンの下で効果を始めたりできます。当たり判定は不要です。有効な 3D カメラがない間は 0,0,0 になります。"
+3D world position of screen point [b]{screen_point}[/b] at distance [b]{distance}[/b],画面の点 [b]{screen_point}[/b] の距離 [b]{distance}[/b] での 3D ワールド位置
+"How far in front of the camera, in metres.",カメラの前の距離 (メートル)。
+World Point For UI,UI 用のワールド点
+"Where to put a control so it sits over a world point on screen, even when its CanvasLayer is moved, scaled, rotated or follows the view. Give the answer to Set Control World Position or tween global_position to it - a health bar flying to an enemy, coins flying out of a chest.",コントロールが画面上でワールドの点に重なる位置です。CanvasLayer が移動、拡大、回転、画面追従していても正しくなります。Set Control World Position に渡すか、global_position をそこへトゥイーンします。敵へ飛ぶ体力バーや、宝箱から飛び出すコインに使えます。
+world point [b]{world_point}[/b] as a UI position for {target},ワールド点 [b]{world_point}[/b] を {target} の UI 位置にしたもの
+The control being placed.,配置するコントロール。
+World Point For UI (3D),UI 用のワールド点 (3D)
+"Where to put a control so it sits over a 3D point on screen, even when its CanvasLayer is moved or scaled. Give the answer to Set Control World Position. Reads as 0,0 while there is no active 3D camera. Check Is Behind Camera (3D) first: a point behind you still projects to a number.","コントロールが画面上で 3D の点に重なる位置です。CanvasLayer が移動や拡大をしていても正しくなります。Set Control World Position に渡します。有効な 3D カメラがない間は 0,0 になります。先に Is Behind Camera (3D) を確認してください。背後の点も数値になります。"
+3D point [b]{world_point}[/b] as a UI position for {target},3D の点 [b]{world_point}[/b] を {target} の UI 位置にしたもの
+World Point Under UI,UI の下のワールド点
+"The 2D world position under the middle of a control on screen - drop an item where its icon was dragged, or spawn coins that leave from a HUD button. The way back from World Point For UI.",画面上のコントロールの中央の下にある 2D ワールド位置です。アイコンをドラッグした先にアイテムを置いたり、HUD のボタンから出るコインを生成したりできます。World Point For UI の逆です。
+world point under {target},{target} の下のワールド点
+The control on screen.,画面上のコントロール。
+"Places a control at an exact place on its canvas, whatever box it sits in. On a CanvasLayer that is moved or scaled that is not the screen's own pixels: World Point For UI gives the number that fits.",コントロールを、どの箱に入っていても、そのキャンバス上の正確な場所に置きます。移動や拡大をした CanvasLayer では画面のピクセルと一致しません。合う値は World Point For UI が返します。
+"Where on the control's canvas, from its top-left corner.",コントロールのキャンバス上の位置 (左上が原点)。

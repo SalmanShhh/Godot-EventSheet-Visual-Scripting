@@ -443,8 +443,104 @@ static func build() -> bool:
 	])))
 	_default(sheet, "warn_at", "0.6")
 
+	# KEEPING A CONTROL ABOVE A THING IN THE WORLD - the health bar over an enemy, the "press E" over a
+	# chest. It takes the nodes rather than names, so every instanced enemy can have its own bar.
+	var kept_block: RawCodeRow = RawCodeRow.new()
+	kept_block.code = "\n".join(PackedStringArray([
+		"## Controls kept above an object, by the control's instance id.",
+		"var _kept_above: Dictionary = {}",
+		"",
+		"# Runs just before each frame is drawn, after every script, tween and camera has moved, so a",
+		"# kept control is never a frame behind. Connected only while something is kept.",
+		"func _place_kept() -> void:",
+		"\tfor id: int in _kept_above.keys():",
+		"\t\tvar kept: Dictionary = _kept_above[id]",
+		"\t\tif not is_instance_valid(kept[\"ui\"]):",
+		"\t\t\t_kept_above.erase(id)",
+		"\t\t\tcontinue",
+		"\t\tvar ui: Control = kept[\"ui\"]",
+		"\t\tif not is_instance_valid(kept[\"object\"]):",
+		"\t\t\tui.hide()",
+		"\t\t\t_kept_above.erase(id)",
+		"\t\t\tcontinue",
+		"\t\tif ui.is_inside_tree():",
+		"\t\t\t_place_above(ui, kept)",
+		"\tif _kept_above.is_empty():",
+		"\t\tRenderingServer.frame_pre_draw.disconnect(_place_kept)",
+		"",
+		"# One control put above its object. While the object cannot be seen only the DRAWING of the",
+		"# control is turned off, so its own visible stays whatever the game set it to.",
+		"func _place_above(ui: Control, kept: Dictionary) -> void:",
+		"\tvar object: Node = kept[\"object\"]",
+		"\tvar shown: bool = object.is_inside_tree()",
+		"\tvar spot: Vector2 = Vector2.ZERO",
+		"\tif shown and object is Node3D:",
+		"\t\tvar body: Node3D = object",
+		"\t\tvar camera: Camera3D = body.get_viewport().get_camera_3d()",
+		"\t\t# Where the body is drawn, which with physics interpolation on is not where it is.",
+		"\t\tvar at: Vector3 = body.get_global_transform_interpolated().origin",
+		"\t\tshown = camera != null and body.is_visible_in_tree() and not camera.is_position_behind(at)",
+		"\t\tif shown:",
+		"\t\t\tspot = camera.unproject_position(at)",
+		"\telif shown:",
+		"\t\tvar item: CanvasItem = object",
+		"\t\tshown = item.is_visible_in_tree()",
+		"\t\tvar middle: float = (item as Control).size.x * 0.5 if item is Control else 0.0",
+		"\t\tspot = item.get_global_transform_with_canvas() * Vector2(middle, 0.0)",
+		"\tif not shown:",
+		"\t\tRenderingServer.canvas_item_set_visible(ui.get_canvas_item(), false)",
+		"\t\tkept[\"hidden\"] = true",
+		"\t\treturn",
+		"\tif kept[\"hidden\"]:",
+		"\t\tRenderingServer.canvas_item_set_visible(ui.get_canvas_item(), ui.visible)",
+		"\t\tkept[\"hidden\"] = false",
+		"\tvar bottom: Vector2 = ui.get_global_transform_with_canvas() * Vector2(ui.size.x * 0.5, ui.size.y)",
+		"\tvar gap: Vector2 = spot + (kept[\"offset\"] as Vector2) - bottom",
+		"\tif gap.length_squared() < 0.000001:",
+		"\t\treturn",
+		"\t# The gap is in screen pixels and position is measured in the parent, whatever the parent is.",
+		"\tvar parent: CanvasItem = null if ui.top_level else ui.get_parent() as CanvasItem",
+		"\tvar to_screen: Transform2D = parent.get_global_transform_with_canvas() if parent != null else ui.get_canvas_transform()",
+		"\tif not is_zero_approx(to_screen.determinant()):",
+		"\t\tui.position += to_screen.affine_inverse().basis_xform(gap)"
+	]))
+	sheet.events.append(kept_block)
+
+	Lib.append_function(sheet, "keep_above", "Keep Above", "UI",
+		"Keeps a control above an object on screen until Stop Keeping Above: the bottom middle of the control sits at the object's place plus the offset, in screen pixels. Good for a health bar over an enemy. The object may be a 2D or 3D node. The control is not drawn while the object is hidden or behind the camera, and is hidden when the object is freed. Keeping the same control again changes its object and offset.",
+		[["ui", "Control", "The control to move, such as a health bar."], ["object", "Node", "The thing in the world it stays above."], ["offset", "Vector2", "Screen pixels from the object's place; negative Y is up."]],
+		"\n".join(PackedStringArray([
+		"if ui == null or object == null or not (object is Node3D or object is CanvasItem):",
+		"\tpush_warning(\"HUD Kit: Keep Above needs a control and a 2D or 3D object.\")",
+		"\treturn",
+		"var id: int = ui.get_instance_id()",
+		"var was_hidden: bool = _kept_above.has(id) and _kept_above[id][\"hidden\"]",
+		"_kept_above[id] = {\"ui\": ui, \"object\": object, \"offset\": offset, \"hidden\": was_hidden}",
+		"if not RenderingServer.frame_pre_draw.is_connected(_place_kept):",
+		"\tRenderingServer.frame_pre_draw.connect(_place_kept)"
+	])))
+	_default(sheet, "offset", "Vector2(0, -40)")
+	for param_id: String in ["ui", "object", "offset"]:
+		_hint(sheet, param_id, "expression")
+
+	Lib.append_function(sheet, "stop_keeping_above", "Stop Keeping Above", "UI",
+		"Lets go of a control Keep Above is moving: it stays where it is, shown or hidden as the game left it.",
+		[["ui", "Control", "The control to let go of."]],
+		"\n".join(PackedStringArray([
+		"if ui == null or not _kept_above.has(ui.get_instance_id()):",
+		"\treturn",
+		"if _kept_above[ui.get_instance_id()][\"hidden\"]:",
+		"\tRenderingServer.canvas_item_set_visible(ui.get_canvas_item(), ui.visible)",
+		"_kept_above.erase(ui.get_instance_id())",
+		"if _kept_above.is_empty() and RenderingServer.frame_pre_draw.is_connected(_place_kept):",
+		"\tRenderingServer.frame_pre_draw.disconnect(_place_kept)"
+	])))
+	_hint(sheet, "ui", "expression")
+
 	# The pack's hero verbs: starred + bold at the top of their picker section.
 	Lib.verb_sentences(sheet, {
+		"keep_above": "Keep [b]{ui}[/b] above [b]{object}[/b], offset [b]{offset}[/b]",
+		"stop_keeping_above": "Stop keeping [b]{ui}[/b] above",
 		"set_needle": "Set needle [b]{needle_name}[/b] to [b]{value}[/b], warning past [b]{warn_at}[/b]",
 		"set_bar": "Set bar [b]{bar_name}[/b] to [b]{value}[/b] of [b]{max_value}[/b]",
 		"set_bar_lag": "Set bar [b]{bar_name}[/b] lag to [b]{seconds}[/b] s in [b]{lag_colour}[/b]",

@@ -61,6 +61,9 @@ func _ui(control_name: String) -> Node:
 ## Names of lag bars whose control was not found on this tick, dropped when it ends.
 var _lag_lost: PackedStringArray = PackedStringArray()
 
+## Controls kept above an object, by the control's instance id.
+var _kept_above: Dictionary = {}
+
 func _ready() -> void:
 	if auto_connect_buttons:
 		connect_buttons()
@@ -311,6 +314,39 @@ func set_needle(needle_name: String, value: float, warn_at: float) -> void:
 	needle.position = Vector2((clampf(value, -1.0, 1.0) * 0.5 + 0.5) * width - 2.0, 0.0)
 	needle.color = needle_warning_colour if absf(value) >= warn_at else needle_colour
 
+# @ace_action
+# @ace_name("Keep Above")
+# @ace_description("Keeps a control above an object on screen until Stop Keeping Above: the bottom middle of the control sits at the object's place plus the offset, in screen pixels. Good for a health bar over an enemy. The object may be a 2D or 3D node. The control is not drawn while the object is hidden or behind the camera, and is hidden when the object is freed. Keeping the same control again changes its object and offset.")
+# @ace_display_template("Keep [b]{ui}[/b] above [b]{object}[/b], offset [b]{offset}[/b]")
+# @ace_param(ui, hint: expression, desc: "The control to move, such as a health bar.")
+# @ace_param(object, hint: expression, desc: "The thing in the world it stays above.")
+# @ace_param(offset, hint: expression, default: Vector2(0, -40), desc: "Screen pixels from the object's place; negative Y is up.")
+# @ace_codegen_template("$HudKitBehavior.keep_above({ui}, {object}, {offset})")
+func keep_above(ui: Control, object: Node, offset: Vector2) -> void:
+	if ui == null or object == null or not (object is Node3D or object is CanvasItem):
+		push_warning("HUD Kit: Keep Above needs a control and a 2D or 3D object.")
+		return
+	var id: int = ui.get_instance_id()
+	var was_hidden: bool = _kept_above.has(id) and _kept_above[id]["hidden"]
+	_kept_above[id] = {"ui": ui, "object": object, "offset": offset, "hidden": was_hidden}
+	if not RenderingServer.frame_pre_draw.is_connected(_place_kept):
+		RenderingServer.frame_pre_draw.connect(_place_kept)
+
+# @ace_action
+# @ace_name("Stop Keeping Above")
+# @ace_description("Lets go of a control Keep Above is moving: it stays where it is, shown or hidden as the game left it.")
+# @ace_display_template("Stop keeping [b]{ui}[/b] above")
+# @ace_param(ui, hint: expression, desc: "The control to let go of.")
+# @ace_codegen_template("$HudKitBehavior.stop_keeping_above({ui})")
+func stop_keeping_above(ui: Control) -> void:
+	if ui == null or not _kept_above.has(ui.get_instance_id()):
+		return
+	if _kept_above[ui.get_instance_id()]["hidden"]:
+		RenderingServer.canvas_item_set_visible(ui.get_canvas_item(), ui.visible)
+	_kept_above.erase(ui.get_instance_id())
+	if _kept_above.is_empty() and RenderingServer.frame_pre_draw.is_connected(_place_kept):
+		RenderingServer.frame_pre_draw.disconnect(_place_kept)
+
 # @ace_condition
 # @ace_name("Button Is")
 # @ace_codegen_template("$HudKitBehavior.button_is({button_name})")
@@ -445,5 +481,59 @@ func _draw_bar_lag(bar: Range, value: float, ghost: float, colour: Color) -> voi
 	underlay.position = Vector2(left, 0.0)
 	underlay.size = Vector2(maxf(right - left, 0.0), bar.size.y)
 	underlay.visible = right - left > 0.5
+
+func _place_kept() -> void:
+	# Runs just before each frame is drawn, after every script, tween and camera has moved, so a
+	# kept control is never a frame behind. Connected only while something is kept.
+	for id: int in _kept_above.keys():
+		var kept: Dictionary = _kept_above[id]
+		if not is_instance_valid(kept["ui"]):
+			_kept_above.erase(id)
+			continue
+		var ui: Control = kept["ui"]
+		if not is_instance_valid(kept["object"]):
+			ui.hide()
+			_kept_above.erase(id)
+			continue
+		if ui.is_inside_tree():
+			_place_above(ui, kept)
+	if _kept_above.is_empty():
+		RenderingServer.frame_pre_draw.disconnect(_place_kept)
+
+func _place_above(ui: Control, kept: Dictionary) -> void:
+	# One control put above its object. While the object cannot be seen only the DRAWING of the
+	# control is turned off, so its own visible stays whatever the game set it to.
+	var object: Node = kept["object"]
+	var shown: bool = object.is_inside_tree()
+	var spot: Vector2 = Vector2.ZERO
+	if shown and object is Node3D:
+		var body: Node3D = object
+		var camera: Camera3D = body.get_viewport().get_camera_3d()
+		# Where the body is drawn, which with physics interpolation on is not where it is.
+		var at: Vector3 = body.get_global_transform_interpolated().origin
+		shown = camera != null and body.is_visible_in_tree() and not camera.is_position_behind(at)
+		if shown:
+			spot = camera.unproject_position(at)
+	elif shown:
+		var item: CanvasItem = object
+		shown = item.is_visible_in_tree()
+		var middle: float = (item as Control).size.x * 0.5 if item is Control else 0.0
+		spot = item.get_global_transform_with_canvas() * Vector2(middle, 0.0)
+	if not shown:
+		RenderingServer.canvas_item_set_visible(ui.get_canvas_item(), false)
+		kept["hidden"] = true
+		return
+	if kept["hidden"]:
+		RenderingServer.canvas_item_set_visible(ui.get_canvas_item(), ui.visible)
+		kept["hidden"] = false
+	var bottom: Vector2 = ui.get_global_transform_with_canvas() * Vector2(ui.size.x * 0.5, ui.size.y)
+	var gap: Vector2 = spot + (kept["offset"] as Vector2) - bottom
+	if gap.length_squared() < 0.000001:
+		return
+	# The gap is in screen pixels and position is measured in the parent, whatever the parent is.
+	var parent: CanvasItem = null if ui.top_level else ui.get_parent() as CanvasItem
+	var to_screen: Transform2D = parent.get_global_transform_with_canvas() if parent != null else ui.get_canvas_transform()
+	if not is_zero_approx(to_screen.determinant()):
+		ui.position += to_screen.affine_inverse().basis_xform(gap)
 
 # HUD Kit behavior: drive a menu or HUD by NODE NAME - set label text, fill bars, switch menu screens (show one panel, hide its siblings), pop auto-fading toasts - and every descendant Button reports through one On Button Pressed trigger, so a whole menu needs zero connected signals. Drop it under your UI root (CanvasLayer or Control).

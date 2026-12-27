@@ -113,6 +113,10 @@ are exact opposites, so the pair round-trips; everything else here is built on o
 |------|--------------|----------|
 | World Point To Screen | Where a world point sits on screen right now, camera zoom and scroll included. | `(get_viewport().get_canvas_transform() * {world_point})` |
 | Screen Point To World | The world position under a screen pixel - the exact opposite. | `(get_viewport().get_canvas_transform().affine_inverse() * {screen_point})` |
+| Screen Point To World (3D) | The 3D point under a screen pixel, a chosen distance in front of the camera. Reads 0,0,0 while there is no camera. | `(get_viewport().get_camera_3d().project_position({screen_point}, {distance}) if get_viewport().get_camera_3d() != null else Vector3.ZERO)` |
+| World Point For UI | The position a control needs to sit over a world point, on any CanvasLayer (moved, scaled, following the view). | `({target}.get_canvas_transform().affine_inverse() * (get_viewport().get_canvas_transform() * {world_point}))` |
+| World Point For UI (3D) | The same for a 3D point. | `({target}.get_canvas_transform().affine_inverse() * get_viewport().get_camera_3d().unproject_position({world_point}) if get_viewport().get_camera_3d() != null else Vector2.ZERO)` |
+| World Point Under UI | The way back: the 2D world point under the middle of a control. | `(get_viewport().get_canvas_transform().affine_inverse() * ({target}.get_global_transform_with_canvas() * ({target}.size / 2.0)))` |
 | Project To Screen (3D) | Where a 3D world point lands on screen. Reads 0,0 while there is no camera. | `(get_viewport().get_camera_3d().unproject_position({world_point}) if get_viewport().get_camera_3d() != null else Vector2.ZERO)` |
 | Is Point On Screen | **Condition.** True while a world point is inside the visible view, plus a margin of slack. | `get_viewport().get_visible_rect().grow({margin}).has_point(get_viewport().get_canvas_transform() * {world_point})` |
 | Is Behind Camera (3D) | **Condition.** True when a 3D point sits behind the camera plane, where its screen position is a mirrored lie. | `(get_viewport().get_camera_3d() == null or get_viewport().get_camera_3d().is_position_behind({world_point}))` |
@@ -355,8 +359,16 @@ On escape pressed
 
 **20. A nameplate that rides a moving boss.**
 
-The whole reason World Point To Screen exists: the label lives on a CanvasLayer (so it is not blurred by
-the camera's zoom) and is placed in screen coordinates every frame.
+One row does it: **Keep Above** of the HUD Kit behavior, run once. The label lives on a CanvasLayer (so
+it is not blurred by the camera's zoom) and stays over the boss in every drawn frame, in 2D or 3D.
+
+```gdscript
+func _ready() -> void:
+	$HudKitBehavior.keep_above($BossNameplate, $Boss, Vector2(0, -70))
+```
+
+By hand, World Point To Screen places it every frame (the label's top-left corner, on a CanvasLayer that
+is not moved or scaled; World Point For UI is for one that is):
 
 ```gdscript
 extends Node

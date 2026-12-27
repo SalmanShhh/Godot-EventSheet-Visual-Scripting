@@ -95,9 +95,10 @@ static func _test_registration() -> bool:
 		shipped.has("WorldPointToScreen"), true) and all_passed
 	# The five maths families this file is about, plus the 3D page (move, place, see, the point at
 	# an angle) that was authored beside them and now lives in the same module file. 65 since For
-	# Each Cell In Rectangle joined Cells In Rectangle as its looping twin.
+	# Each Cell In Rectangle joined Cells In Rectangle as its looping twin, 69 with the 3D screen point and
+	# the three UI positions.
 	all_passed = _check("the module ships the whole family",
-		_module_ids().size(), 65) and all_passed
+		_module_ids().size(), 69) and all_passed
 	for ace_id: String in ["WrapInsideView3D", "FaceAlongVelocity", "LookAtSafeUp", "LookAtFlat",
 			"StrengthToward", "ApplyRadialImpulse", "PushGroupAwayFrom"]:
 		var descriptor: ACEDescriptor = shipped.get(ace_id, null)

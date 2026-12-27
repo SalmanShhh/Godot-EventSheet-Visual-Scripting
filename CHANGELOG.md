@@ -4,6 +4,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Added: UI that moves with things in the world
+
+- **Keep Above** and **Stop Keeping Above** of the HUD Kit pack keep a control, such as a health bar, above a 2D or 3D object, in the same drawn frame, on any CanvasLayer.
+- New expressions: **Screen Point To World (3D)**, **World Point For UI**, **World Point For UI (3D)** and **World Point Under UI**, for controls on a CanvasLayer that is moved, scaled or follows the view. The descriptions of World Point To Screen, Project To Screen (3D) and Set Control World Position say where they stop.
+
 ### Added: five screen effects that stay on
 
 - **Set Screen Effect** of the Screen FX pack keeps chromatic, directional blur, motion blur, radial blur or invert on until it is turned off, for an options checkbox or a state that lasts, and **Screen Effect Is On** asks. A pulse of a kept effect comes back to the kept amount, and Clear Screen Effects turns it off.

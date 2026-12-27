@@ -421,6 +421,8 @@ const FULLY_KEYED_ACES: Array[String] = [
 	# Routes across a grid.
 	"GridFromTilemap", "GridBlockCell", "GridFreeCell", "GridCellCost", "GridDiagonal",
 	"GridCellIsFree", "GridHasRoute", "GridRoute",
+	# A screen point in 3D space, and positions for controls on a moved canvas layer.
+	"ScreenPointToWorld3D", "WorldPointForUI", "WorldPointForUI3D", "WorldPointUnderUI",
 ]
 
 

@@ -378,7 +378,7 @@ The **Reads as** name links to the row's own page, where Show GDScript prints th
 | `get_bus_volume_db` | [Bus Volume](ace:Core/GetBusVolume) | Audio | Vocabulary |
 | `get_camera_2d` | [Current Camera](ace:Core/CurrentCamera2D) | Camera | Vocabulary |
 | `get_camera_3d` | [Current Camera (3D)](ace:Core/CurrentCamera3D) | Camera | Vocabulary |
-| `get_canvas_transform` | [World Point To Screen](ace:Core/WorldPointToScreen) | Math & Random | Vocabulary |
+| `get_canvas_transform` | [World Point For UI](ace:Core/WorldPointForUI) | Math & Random | Vocabulary |
 | `get_cell_atlas_coords` | [Cell Atlas Coords](ace:Core/TileMapGetCellAtlasCoords) | Tilemap | Vocabulary |
 | `get_cell_item` | [Item At](ace:Core/GridMapItemAt) | GridMap | Vocabulary |
 | `get_cell_source_id` | [Cell Is Empty](ace:Core/TileMapCellIsEmpty) | Tilemap | Vocabulary |
@@ -821,7 +821,7 @@ The **Reads as** name links to the row's own page, where Show GDScript prints th
 | `process_priority` | [Set Node Process Order](ace:Core/NodeSetProcessPriority) | Nodes: Activation | Vocabulary |
 | `progress` | [Go To Start](ace:Core/PathGoToStart) | Follow a Path | Vocabulary |
 | `progress_ratio` | [Has Reached The End](ace:Core/PathReachedEnd) | Follow a Path | Vocabulary |
-| `project_position` | [Wrap Inside The View (3D)](ace:Core/WrapInsideView3D) | Movement | Vocabulary |
+| `project_position` | [Screen Point To World (3D)](ace:Core/ScreenPointToWorld3D) | Math & Random | Vocabulary |
 | `project_ray_normal` | [Mouse Ray Direction (3D)](ace:Core/MouseRayDirection) | Mouse | Vocabulary |
 | `project_ray_origin` | [Mouse Ray Origin (3D)](ace:Core/MouseRayOrigin) | Mouse | Vocabulary |
 | `projection` | [Switch To Perspective](ace:Core/CameraSwitchToPerspective) | Camera | Vocabulary |

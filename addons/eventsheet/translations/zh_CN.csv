@@ -12665,3 +12665,22 @@ The cells routes are found on. Make Grid From Tilemap fills it. The Inspector ca
 "Find a way across a tilemap, cell by cell. Keep the grid in a variable of type AStarGrid2D.",在瓦片地图上逐格寻找路线。将网格保存在 AStarGrid2D 类型的变量中。
 Load {path} in the background,在后台加载 {path}
 {path} has finished loading,{path} 已加载完成
+"Where a world point sits on screen right now, camera zoom and scroll included - pin a nameplate, a health bar or a damage number to something that moves. The answer is in screen pixels: a control on a CanvasLayer that is moved, scaled or follows the view wants World Point For UI, and Keep Above (HUD Kit) keeps one above an object for you.",世界中的某点此刻在屏幕上的位置，已计入摄像机缩放和滚动。可把名牌、生命条或伤害数字固定到移动的物体上。结果是屏幕像素：位于移动过、缩放过或跟随视口的 CanvasLayer 上的控件应使用 World Point For UI，而 Keep Above (HUD Kit) 会替你把控件保持在对象上方。
+"Where a 3D world point lands on screen - nameplates over 3D characters, damage numbers, objective pins drawn on a CanvasLayer. Reads as 0,0 while there is no active 3D camera, so it never faults during a scene change. The answer is in screen pixels: a control on a moved or scaled CanvasLayer wants World Point For UI (3D). Check Is Behind Camera (3D) first: a point behind you still projects to a number.","3D 世界中的点落在屏幕上的位置，可用于 3D 角色头顶的名牌、伤害数字、画在 CanvasLayer 上的目标标记。没有活动的 3D 摄像机时为 0,0，因此切换场景时不会报错。结果是屏幕像素：位于移动或缩放过的 CanvasLayer 上的控件应使用 World Point For UI (3D)。请先检查 Is Behind Camera (3D)：背后的点也会得到数值。"
+Screen Point To World (3D),屏幕点转世界 (3D)
+"The place in the 3D world under a screen pixel, a chosen distance in front of the camera - drag something in mid air, or start an effect under a HUD icon. No collision is needed. Reads as 0,0,0 while there is no active 3D camera.","屏幕像素下方、摄像机前方指定距离处的 3D 世界位置，可在半空中拖动物体，或在 HUD 图标下方触发特效。不需要碰撞体。没有活动的 3D 摄像机时为 0,0,0。"
+3D world position of screen point [b]{screen_point}[/b] at distance [b]{distance}[/b],屏幕点 [b]{screen_point}[/b] 在距离 [b]{distance}[/b] 处的 3D 世界位置
+"How far in front of the camera, in metres.",摄像机前方的距离（米）。
+World Point For UI,供界面使用的世界点
+"Where to put a control so it sits over a world point on screen, even when its CanvasLayer is moved, scaled, rotated or follows the view. Give the answer to Set Control World Position or tween global_position to it - a health bar flying to an enemy, coins flying out of a chest.",让控件在屏幕上正好位于某个世界点上方应放的位置，即使其 CanvasLayer 被移动、缩放、旋转或跟随视口。把结果交给 Set Control World Position，或让 global_position 补间到它，例如飞向敌人的生命条、从宝箱飞出的金币。
+world point [b]{world_point}[/b] as a UI position for {target},世界点 [b]{world_point}[/b] 作为 {target} 的界面位置
+The control being placed.,要放置的控件。
+World Point For UI (3D),供界面使用的世界点 (3D)
+"Where to put a control so it sits over a 3D point on screen, even when its CanvasLayer is moved or scaled. Give the answer to Set Control World Position. Reads as 0,0 while there is no active 3D camera. Check Is Behind Camera (3D) first: a point behind you still projects to a number.","让控件在屏幕上正好位于某个 3D 点上方应放的位置，即使其 CanvasLayer 被移动或缩放。把结果交给 Set Control World Position。没有活动的 3D 摄像机时为 0,0。请先检查 Is Behind Camera (3D)：背后的点也会得到数值。"
+3D point [b]{world_point}[/b] as a UI position for {target},3D 点 [b]{world_point}[/b] 作为 {target} 的界面位置
+World Point Under UI,界面下方的世界点
+"The 2D world position under the middle of a control on screen - drop an item where its icon was dragged, or spawn coins that leave from a HUD button. The way back from World Point For UI.",屏幕上控件中心下方的 2D 世界位置，可把物品放到图标被拖到的地方，或生成从 HUD 按钮飞出的金币。是 World Point For UI 的反向操作。
+world point under {target},{target} 下方的世界点
+The control on screen.,屏幕上的控件。
+"Places a control at an exact place on its canvas, whatever box it sits in. On a CanvasLayer that is moved or scaled that is not the screen's own pixels: World Point For UI gives the number that fits.",把控件放到其画布上的确切位置，无论它处于哪个框内。在移动或缩放过的 CanvasLayer 上，这并不是屏幕像素：World Point For UI 给出合适的数值。
+"Where on the control's canvas, from its top-left corner.",在控件所在画布上的位置，从左上角算起。

@@ -12665,3 +12665,22 @@ The cells routes are found on. Make Grid From Tilemap fills it. The Inspector ca
 "Find a way across a tilemap, cell by cell. Keep the grid in a variable of type AStarGrid2D.",타일맵을 셀 단위로 지나는 길을 찾습니다. 격자는 AStarGrid2D 타입 변수에 두세요.
 Load {path} in the background,{path} 을 백그라운드에서 불러오기
 {path} has finished loading,{path} 불러오기 완료
+"Where a world point sits on screen right now, camera zoom and scroll included - pin a nameplate, a health bar or a damage number to something that moves. The answer is in screen pixels: a control on a CanvasLayer that is moved, scaled or follows the view wants World Point For UI, and Keep Above (HUD Kit) keeps one above an object for you.","월드의 한 점이 지금 화면 어디에 있는지 알려 줍니다. 카메라 확대와 스크롤이 반영됩니다. 이름표, 체력 바, 피해 숫자를 움직이는 대상에 붙일 때 씁니다. 답은 화면 픽셀입니다. 이동했거나 크기를 바꿨거나 화면을 따라가는 CanvasLayer 위의 컨트롤에는 World Point For UI를 쓰고, Keep Above (HUD Kit)는 컨트롤을 오브젝트 위에 유지해 줍니다."
+"Where a 3D world point lands on screen - nameplates over 3D characters, damage numbers, objective pins drawn on a CanvasLayer. Reads as 0,0 while there is no active 3D camera, so it never faults during a scene change. The answer is in screen pixels: a control on a moved or scaled CanvasLayer wants World Point For UI (3D). Check Is Behind Camera (3D) first: a point behind you still projects to a number.","3D 월드의 점이 화면 어디에 맺히는지 알려 줍니다. 3D 캐릭터 위의 이름표, 피해 숫자, CanvasLayer에 그리는 목표 표시에 씁니다. 활성 3D 카메라가 없으면 0,0이라 장면 전환 중에도 오류가 나지 않습니다. 답은 화면 픽셀입니다. 이동했거나 크기를 바꾼 CanvasLayer 위의 컨트롤에는 World Point For UI (3D)를 쓰세요. 먼저 Is Behind Camera (3D)를 확인하세요. 뒤에 있는 점도 숫자가 나옵니다."
+Screen Point To World (3D),화면 점을 월드로 (3D)
+"The place in the 3D world under a screen pixel, a chosen distance in front of the camera - drag something in mid air, or start an effect under a HUD icon. No collision is needed. Reads as 0,0,0 while there is no active 3D camera.","화면 픽셀 아래의 3D 월드 위치를 카메라 앞의 정한 거리에서 돌려줍니다. 공중에서 무언가를 끌거나 HUD 아이콘 아래에서 효과를 시작할 때 씁니다. 충돌체가 필요 없습니다. 활성 3D 카메라가 없으면 0,0,0입니다."
+3D world position of screen point [b]{screen_point}[/b] at distance [b]{distance}[/b],화면 점 [b]{screen_point}[/b]의 거리 [b]{distance}[/b]에서의 3D 월드 위치
+"How far in front of the camera, in metres.",카메라 앞의 거리(미터).
+World Point For UI,UI용 월드 점
+"Where to put a control so it sits over a world point on screen, even when its CanvasLayer is moved, scaled, rotated or follows the view. Give the answer to Set Control World Position or tween global_position to it - a health bar flying to an enemy, coins flying out of a chest.","컨트롤이 화면에서 월드의 점 위에 놓이는 위치입니다. CanvasLayer가 이동, 확대, 회전했거나 화면을 따라가도 맞습니다. Set Control World Position에 넘기거나 global_position을 트윈하세요. 적에게 날아가는 체력 바, 상자에서 튀어나오는 동전에 씁니다."
+world point [b]{world_point}[/b] as a UI position for {target},월드 점 [b]{world_point}[/b]을(를) {target}의 UI 위치로
+The control being placed.,배치할 컨트롤.
+World Point For UI (3D),UI용 월드 점 (3D)
+"Where to put a control so it sits over a 3D point on screen, even when its CanvasLayer is moved or scaled. Give the answer to Set Control World Position. Reads as 0,0 while there is no active 3D camera. Check Is Behind Camera (3D) first: a point behind you still projects to a number.","컨트롤이 화면에서 3D 점 위에 놓이는 위치입니다. CanvasLayer가 이동하거나 확대되어도 맞습니다. Set Control World Position에 넘기세요. 활성 3D 카메라가 없으면 0,0입니다. 먼저 Is Behind Camera (3D)를 확인하세요. 뒤에 있는 점도 숫자가 나옵니다."
+3D point [b]{world_point}[/b] as a UI position for {target},3D 점 [b]{world_point}[/b]을(를) {target}의 UI 위치로
+World Point Under UI,UI 아래의 월드 점
+"The 2D world position under the middle of a control on screen - drop an item where its icon was dragged, or spawn coins that leave from a HUD button. The way back from World Point For UI.",화면의 컨트롤 가운데 아래에 있는 2D 월드 위치입니다. 아이콘을 끌어다 놓은 곳에 아이템을 내려놓거나 HUD 버튼에서 나가는 동전을 만들 때 씁니다. World Point For UI의 반대입니다.
+world point under {target},{target} 아래의 월드 점
+The control on screen.,화면의 컨트롤.
+"Places a control at an exact place on its canvas, whatever box it sits in. On a CanvasLayer that is moved or scaled that is not the screen's own pixels: World Point For UI gives the number that fits.",어떤 상자 안에 있든 컨트롤을 자기 캔버스의 정확한 위치에 놓습니다. 이동했거나 크기를 바꾼 CanvasLayer에서는 화면 픽셀과 다릅니다. 맞는 값은 World Point For UI가 알려 줍니다.
+"Where on the control's canvas, from its top-left corner.",컨트롤 캔버스의 위치(왼쪽 위 모서리 기준).
