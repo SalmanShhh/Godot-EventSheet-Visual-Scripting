@@ -2011,6 +2011,8 @@ func _ensure_fx_overlay() -> void:
 	_fx_material = ShaderMaterial.new()
 	_fx_material.shader = Shader.new()
 	add_to_group(EFFECT_QUALITY_GROUP)
+	# The quality can change while this node is out of the tree.
+	tree_entered.connect(follow_effect_quality)
 	follow_effect_quality()
 	# Seed every uniform so get_shader_parameter never returns null: reading an un-set uniform
 	# returns null (NOT the shader default), and _fx_update_visibility's float() would fault on it

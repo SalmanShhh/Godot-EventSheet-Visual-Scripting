@@ -191,32 +191,65 @@ static func _the_shared_shader_is_ready_before_it_is_needed() -> bool:
 	var children: Array[Node] = layer.get_children()
 	layer._ready()
 	var rows: Array = [
-		["the layer draws with its two shaders as soon as it is there", _dots(layer), "post_shared 1x1, screen_fx 1x1"],
+		["the layer draws with its two shaders as soon as it is there", _dots(layer), "post_shared, screen_fx"],
+		["and covers no pixel with either", _covered(layer), 0],
 		["the children of the layer are the ones it had", layer.get_children(), children],
 	]
 	RenderingServer.frame_post_draw.emit()
 	rows.append(["for one frame", _dots(layer), ""])
 	layer.add_post_effect("bloom", "", 0.0)
-	rows.append(["an effect added at strength 0 is made ready too", _dots(layer), "post_bloom 1x1"])
+	rows.append(["an effect added at strength 0 is made ready too", _dots(layer), "post_bloom"])
+	rows.append(["on no pixel either", _covered(layer), 0])
 	rows.append(["and is not drawn", _seen(layer), ""])
 	RenderingServer.frame_post_draw.emit()
 	layer.remove_post_effect("bloom")
 	layer.add_post_effect("bloom", "", 0.0)
 	rows.append(["once is enough", _dots(layer), ""])
 	layer.add_post_effect("glitch", "", 0.5)
-	rows.append(["one that shows at once needs no pixel", _dots(layer), ""])
+	rows.append(["one that shows at once needs none", _dots(layer), ""])
 	layer.free()
+	# Lighter starts on the lighter shader, and the first blur of the game needs the full one.
+	var was: Variant = Engine.get_meta(&"effect_quality") if Engine.has_meta(&"effect_quality") else null
+	Engine.set_meta(&"effect_quality", 1)
+	var lighter: Node = (load(SCENE) as PackedScene).instantiate()
+	lighter._ready()
+	rows.append(["in Lighter the full shader is made ready too", _dots(lighter), "post_shared, screen_fx, screen_fx made lighter"])
+	rows.append(["on no pixel", _covered(lighter), 0])
+	rows.append(["and the layer wears the lighter one", lighter._screen.shader == lighter._lighter_shader, true])
+	RenderingServer.frame_post_draw.emit()
+	lighter.free()
+	Engine.remove_meta(&"effect_quality")
+	if was != null:
+		Engine.set_meta(&"effect_quality", was)
 	return SUPPORT.pins(P, rows)
 
 
-## The single pixels the layer draws this frame: the shader of each and its size.
-static func _dots(layer: Node) -> String:
-	var said: PackedStringArray = PackedStringArray()
+## The rectangles the layer draws for this frame only.
+static func _drawn_once(layer: Node) -> Array[ColorRect]:
+	var found: Array[ColorRect] = []
 	for at: int in layer.get_child_count(true) - layer.get_child_count():
 		var dot: ColorRect = layer.get_child(at, true) as ColorRect
 		if dot != null and dot.visible and not dot.is_queued_for_deletion():
-			said.append("%s %dx%d" % [(dot.material as ShaderMaterial).shader.resource_path.get_file().get_basename(), int(dot.size.x), int(dot.size.y)])
+			found.append(dot)
+	return found
+
+
+## The shader of each of them.
+static func _dots(layer: Node) -> String:
+	var said: PackedStringArray = PackedStringArray()
+	for dot: ColorRect in _drawn_once(layer):
+		var shader: Shader = (dot.material as ShaderMaterial).shader
+		said.append("screen_fx made lighter" if shader == layer._lighter_shader else shader.resource_path.get_file().get_basename())
 	return ", ".join(said)
+
+
+## How many pixels they cover. The graphics card draws a pixel when the middle of it is inside the rectangle.
+static func _covered(layer: Node) -> int:
+	var pixels: int = 0
+	for dot: ColorRect in _drawn_once(layer):
+		var last: Vector2 = dot.position + dot.size
+		pixels += maxi(0, int(floor(last.x - 0.5)) - int(ceil(dot.position.x - 0.5)) + 1) * maxi(0, int(floor(last.y - 0.5)) - int(ceil(dot.position.y - 0.5)) + 1)
+	return pixels
 
 
 ## A build of Godot for the web has no RenderingDevice, and a script that names it does not load there at all.

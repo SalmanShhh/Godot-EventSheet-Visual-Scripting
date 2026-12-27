@@ -520,9 +520,12 @@ func _ready() -> void:
 	var shared: ShaderMaterial = ShaderMaterial.new()
 	shared.shader = _shader_for("shared")
 	_draw_once(shared)
-	_fit_shader()
 	if _screen != null:
-		_draw_once(_screen)
+		# In Lighter too: Blur gets this shader back for as long as it plays.
+		_draw_once(_screen.duplicate())
+		_fit_shader()
+		if _is_lighter():
+			_draw_once(_screen)
 	# The camera and a followed node are read after they have moved, and only while something needs them.
 	process_priority = 1000
 	set_process(false)
@@ -936,7 +939,7 @@ func _seed_dials() -> void:
 # @ace_codegen_template("ScreenFx.set_effect_quality({quality})")
 ## Chooses how much work the screen effects do, for every Screen FX layer and for Juice, also while one is playing.
 ## Lighter is for slow phones and browsers: bloom is a little coarser, and Shockwave, the fades, the smears and the colour
-## splits look the same for about half the work. Full is what every game starts with.
+## splits look the same for less work. Full is what every game starts with.
 ##
 ## This is a graphics setting. How strongly a player wants effects is Set Effect Strength, and neither changes the other.
 static func set_effect_quality(quality: EffectQuality) -> void:
@@ -1565,12 +1568,12 @@ func _rows_of(look: Resource) -> Array:
 		return rows as Array
 	return []
 
-## Draws one pixel with a material, for one frame. The first frame with a new shader is a long one: a tenth of a second in a
+## Draws with a material for one frame. The first frame with a new shader is a long one: a tenth of a second in a
 ## browser, or the first time a game runs on a PC. This way it is a frame of the loading scene, and not the one in which
-## the effect starts. The material is at rest, so the pixel keeps its colour.
+## the effect starts. The rectangle is far smaller than a pixel and covers the middle of none, so nothing of it is seen.
 func _draw_once(worn: ShaderMaterial) -> void:
 	var dot: ColorRect = ColorRect.new()
-	dot.size = Vector2.ONE
+	dot.size = Vector2(0.001, 0.001)
 	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dot.material = worn
 	add_child(dot, false, Node.INTERNAL_MODE_FRONT)

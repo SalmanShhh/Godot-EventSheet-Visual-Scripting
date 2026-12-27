@@ -694,6 +694,8 @@ static func juice_fx_overlay_lines() -> PackedStringArray:
 		"\t_fx_material = ShaderMaterial.new()",
 		"\t_fx_material.shader = Shader.new()",
 		"\tadd_to_group(EFFECT_QUALITY_GROUP)",
+		"\t# The quality can change while this node is out of the tree.",
+		"\ttree_entered.connect(follow_effect_quality)",
 		"\tfollow_effect_quality()",
 		"\t# Seed every uniform so get_shader_parameter never returns null: reading an un-set uniform",
 		"\t# returns null (NOT the shader default), and _fx_update_visibility's float() would fault on it",

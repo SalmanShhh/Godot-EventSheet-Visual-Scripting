@@ -33,6 +33,7 @@ func _run() -> void:
 	await process_frame
 	root.size = SIZE
 	print("%s renderer %s" % [RESULT_PREFIX, RenderingServer.get_current_rendering_method()])
+	await _first_blur_in_lighter()
 	await _two_effects()
 	await _shared_pass()
 	await _shared_pass_in_a_changing_window()
@@ -47,6 +48,7 @@ func _run() -> void:
 	await _kept_sharp()
 	await _ghost_in_3d_and_inside_a_viewport()
 	await _lighter_effects()
+	await _made_ready_unseen()
 	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
 	quit(0)
 
@@ -750,6 +752,48 @@ func _lighter_effects() -> void:
 	_check("changed on the way is the same as started so", _apart(changed, _picture()), Vector2i.ZERO)
 	Engine.remove_meta(&"effect_quality")
 	_fx.clear_look()
+
+
+## MADE READY UNSEEN: a see-through viewport drawn in the frame the layer loads in shows nothing of it.
+func _made_ready_unseen() -> void:
+	for quality: int in [0, 1]:
+		Engine.set_meta(&"effect_quality", quality)
+		for once: bool in [true, false]:
+			var view: SubViewport = SubViewport.new()
+			view.size = Vector2i(64, 64)
+			view.transparent_bg = true
+			view.render_target_update_mode = SubViewport.UPDATE_ONCE if once else SubViewport.UPDATE_ALWAYS
+			var layer: Node = (load(LAYER) as PackedScene).instantiate()
+			view.add_child(layer)
+			root.add_child(view)
+			layer.add_post_effect("bloom", "", 0.0)
+			await _frames(1)
+			var seen: Image = view.get_texture().get_image()
+			var marked: int = 0
+			for x: int in 64:
+				for y: int in 64:
+					marked += int(seen.get_pixel(x, y) != Color(0, 0, 0, 0))
+			_check("quality %d leaves a see-through viewport empty (once %s)" % [quality, once], marked, 0)
+			view.free()
+	Engine.remove_meta(&"effect_quality")
+
+
+## THE FIRST BLUR IN LIGHTER, which needs the full shader back. Asked before anything else has drawn with it: Godot counts
+## what it builds for the graphics card, in every renderer but Compatibility.
+func _first_blur_in_lighter() -> void:
+	Engine.set_meta(&"effect_quality", 1)
+	await _open_scene()
+	await _frames(30)
+	var before: int = _built()
+	_fx.pulse_blur(2.0, 0.1)
+	await _frames(3)
+	_check("the first blur in Lighter builds nothing", _built() - before, 0)
+	Engine.remove_meta(&"effect_quality")
+
+
+func _built() -> int:
+	return RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS) \
+			+ RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW)
 
 
 func _check(label: String, actual: Variant, expected: Variant) -> void:
