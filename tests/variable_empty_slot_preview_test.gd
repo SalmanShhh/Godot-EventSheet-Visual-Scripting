@@ -21,9 +21,13 @@ static func run() -> bool:
 	for slot: Array in [["falloff", "Curve"], ["target", "Node2D"], ["icon", "Texture2D"]]:
 		dialog.open_for_edit("tree", {"editing": true}, str(slot[0]), str(slot[1]), "", false, "Edit", false, true)
 		lines[slot[0]] = dialog.code_line_text()
+	# A type the window has no value field for writes no value either, never `= ""`.
+	dialog.open_for_edit("tree", {"editing": true}, "grid", "AStarGrid2D", "", false, "Edit", false, false)
+	lines["grid"] = dialog.code_line_text()
 	host.free()
 	return SUPPORT.check(TEST_NAME, "an empty slot previews no value", lines, {
 		"falloff": "@export var falloff: Curve",
 		"target": "@export var target: Node2D",
 		"icon": "@export var icon: Texture2D",
+		"grid": "var grid: AStarGrid2D",
 	})

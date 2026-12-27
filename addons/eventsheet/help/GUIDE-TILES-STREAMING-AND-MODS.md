@@ -15,17 +15,18 @@ script, and a hand-written one opens back as that row.
 
 1. [The ground as a question](#the-ground-as-a-question)
 2. [The line that meets a wall](#the-line-that-meets-a-wall)
-3. [Changing the ground, and the edges healing themselves](#changing-the-ground-and-the-edges-healing-themselves)
-4. [The level as a file, and the undo that makes](#the-level-as-a-file-and-the-undo-that-makes)
-5. [The 3D twin, and what has no twin](#the-3d-twin-and-what-has-no-twin)
-6. [What the Doctor says about a tilemap](#what-the-doctor-says-about-a-tilemap)
-7. [A world bigger than memory](#a-world-bigger-than-memory)
-8. [The file name is the address](#the-file-name-is-the-address)
-9. [Splitting a scene you already built, and putting it back](#splitting-a-scene-you-already-built-and-putting-it-back)
-10. [What the Doctor says about a chunk folder](#what-the-doctor-says-about-a-chunk-folder)
-11. [The folder players add to](#the-folder-players-add-to)
-12. [The two tiers, said plainly](#the-two-tiers-said-plainly)
-13. [Tips and common mistakes](#tips-and-common-mistakes)
+3. [Find a way across a grid](#find-a-way-across-a-grid)
+4. [Changing the ground, and the edges healing themselves](#changing-the-ground-and-the-edges-healing-themselves)
+5. [The level as a file, and the undo that makes](#the-level-as-a-file-and-the-undo-that-makes)
+6. [The 3D twin, and what has no twin](#the-3d-twin-and-what-has-no-twin)
+7. [What the Doctor says about a tilemap](#what-the-doctor-says-about-a-tilemap)
+8. [A world bigger than memory](#a-world-bigger-than-memory)
+9. [The file name is the address](#the-file-name-is-the-address)
+10. [Splitting a scene you already built, and putting it back](#splitting-a-scene-you-already-built-and-putting-it-back)
+11. [What the Doctor says about a chunk folder](#what-the-doctor-says-about-a-chunk-folder)
+12. [The folder players add to](#the-folder-players-add-to)
+13. [The two tiers, said plainly](#the-two-tiers-said-plainly)
+14. [Tips and common mistakes](#tips-and-common-mistakes)
 
 ## The ground as a question
 
@@ -129,6 +130,120 @@ Line of sight, a laser stopping at a wall, a jump arc meeting the ground - with 
 layers `0`, `1`, `2`; those numbers have nothing to do with the project's named collision layers.
 The field says so under the box, because guessing wrong here is a test that always answers `false`
 and never says why.
+
+## Find a way across a grid
+
+Tactics boards, roguelikes and tower defence ask one more question: which cells lead from here to
+there. The **Grid Pathfinding** rows ask Godot's own `AStarGrid2D`. The grid is an ordinary variable
+of your sheet with that type. Drop **Make Grid From Tilemap**, press **New variable...** beside
+**Grid**, and name it.
+
+| Condition | Actions |
+| --- | --- |
+| **System** ▸ On ready | **Board** ▸ Make **grid** from the tiles of **$Ground**, empty cells **blocked** |
+| | **Board** ▸ Set diagonal movement of **grid** to **never** |
+
+- **A wall is a solid tile**, one with a collision shape on the tileset physics layer the row names.
+  **Empty cells** says what a cell without a tile is: blocked for a floor you walk on, free for a
+  layer that holds only the walls.
+- **Walls marked with custom data** instead: make the grid, then a For Each over **Cells With Data**
+  with one **Block Cell**.
+- **The cells are the layer's own**, so Tile Under, Tile Under Cursor and Tile To Position fit the
+  fields, and cells with negative numbers work.
+
+### A unit that shows its route and walks it
+
+`route` is an `Array[Vector2i]`, `Marks` is a second TileMapLayer above the ground, and `walking`
+keeps a second click from starting a second walk.
+
+| Condition | Actions |
+| --- | --- |
+| **Mouse** ▸ On left button pressed; **walking** = **false** | Set **walking** to **true** |
+| | Set **route** to route from **Tile Under $Unit** to **Tile Under Cursor** in **grid** |
+| | **Marks** ▸ Clear Tilemap |
+| ↳ For each **cell: Vector2i** in **route** | **Marks** ▸ Set tile at **cell** |
+| ↳ For each **cell: Vector2i** in **route** | Tween **$Unit** "position" to **Tile To Position(cell)** in **0.15** seconds |
+| | Wait **0.15** seconds |
+| ↳ | Set **walking** to **false** |
+
+```gdscript
+func _unhandled_input(event: InputEvent) -> void:
+	if (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) and walking == false:
+		walking = true
+		route = __eventsheets_grid_route(grid, $Ground.local_to_map($Ground.to_local($Unit.global_position)), __eventsheets_tile_under($Ground), false)
+		$Marks.clear()
+		for cell: Vector2i in route:
+			$Marks.set_cell(cell, 0, Vector2i(2, 0))
+		for cell: Vector2i in route:
+			create_tween().tween_property($Unit, "position", $Ground.map_to_local(cell), 0.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			await get_tree().create_timer(0.15).timeout
+		walking = false
+
+
+func __eventsheets_grid_route(grid: AStarGrid2D, from: Vector2i, to: Vector2i, nearest: bool = false) -> Array[Vector2i]:
+	if grid == null or not grid.is_in_boundsv(from) or not grid.is_in_boundsv(to):
+		return []
+	return grid.get_id_path(from, to, nearest)
+```
+
+The function around `get_id_path` is there for a click beside the board: Godot prints an error for a
+cell outside the grid, and the row answers with an empty list. Write the type beside the name in the
+For Each, `cell: Vector2i`. A For Each that waits needs it when the list holds cells.
+
+### An enemy that takes one step each turn
+
+The list starts with the cell the enemy stands on, so item 1 is its next step. More than two cells
+means the player is not beside it yet.
+
+| Condition | Actions |
+| --- | --- |
+| **On function enemy_turn** | Set **route** to route from **Tile Under $Enemy** to **Tile Under $Player** in **grid** |
+| ↳ **route.size()** > **2** | **Enemy** ▸ Set position to **Tile To Position(route[1])** |
+
+```gdscript
+func enemy_turn() -> void:
+	route = __eventsheets_grid_route(grid, $Ground.local_to_map($Ground.to_local($Enemy.global_position)), $Ground.local_to_map($Ground.to_local($Player.global_position)), false)
+	if route.size() > 2:
+		$Enemy.position = $Ground.map_to_local(route[1])
+```
+
+Two units must not share a cell? **Free Cell** where one leaves, **Block Cell** where it arrives. A
+route cannot start on a blocked cell, so free a unit's own cell before you ask for its route. A target
+on a blocked cell needs **When there is no way** set to **as near as possible**.
+
+### A tower that may not close the last way
+
+Block the cell first, then ask. No way left means the tower is refused and the cell is freed again.
+
+| Condition | Actions |
+| --- | --- |
+| **Mouse** ▸ On left button pressed | Set **cell** to **Tile Under Cursor** |
+| ↳ Cell **cell** of **grid** is free | Block cell **cell** of **grid** |
+| ↳↳ **not** There is a route from **gate** to **castle** in **grid** | Free cell **cell** of **grid** |
+| ↳↳ Else | **Ground** ▸ Set tile at **cell** to the tower |
+
+```gdscript
+		cell = __eventsheets_tile_under($Ground)
+		if (grid.is_in_boundsv(cell) and not grid.is_point_solid(cell)):
+			grid.set_point_solid(cell)
+			if not __eventsheets_grid_route(grid, gate, castle):
+				grid.set_point_solid(cell, false)
+			else:
+				$Ground.set_cell(cell, 0, Vector2i(0, 0))
+```
+
+A tower on the gate or the castle itself is refused the same way.
+
+### What it does not do
+
+- **Hexagons do not work**, and neither do isometric tiles with the default Stacked layout. The grid
+  steps left, right, up and down in cell numbers, and there those cells are not the ones that touch,
+  or the route is longer than it has to be. Set an isometric tileset's **Tile Layout** to **Diamond
+  Right** or **Diamond Down** before you paint.
+- **Making the grid again forgets** every cell you blocked, freed or gave a cost. Make it once, then
+  block and free single cells. It does not grow either: a tile painted outside it needs a new grid.
+- **Block Cell, Free Cell and Set Cell Cost are Godot's own lines.** For a cell outside the grid Godot
+  prints an error and changes nothing. Ask **Cell Is Free** first when the cell comes from a click.
 
 ## Changing the ground, and the edges healing themselves
 

@@ -14466,6 +14466,10 @@ static func cursor_ray_expression_words(text: String, context: Dictionary) -> St
 	var flat: String = cursor_flat_expression_words(bare)
 	if not flat.is_empty():
 		return flat
+	if bare.begins_with("__eventsheets_grid_route(") and closing_paren(bare, 24) == bare.length() - 1:
+		var parts: PackedStringArray = _split_arguments(bare.substr(25, bare.length() - 26))
+		if parts.size() == 4:
+			return _fill(translate("route from {from} to {to} in {grid}"), {"from": expression_text(parts[1].strip_edges(), context), "to": expression_text(parts[2].strip_edges(), context), "grid": parts[0]}) + ("" if parts[3].strip_edges() == "false" else ", " + translate("as near as possible"))
 	if not bare.begins_with(CURSOR_AIM_HELPER) or not bare.ends_with(")"):
 		return ""
 	# The whole-expression split cannot see past the helper's own call, so the entry being read is

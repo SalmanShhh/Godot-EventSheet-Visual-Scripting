@@ -6993,6 +6993,10 @@ static func _append_level_query_helpers(lines: PackedStringArray,
 		"		for y: int in range(mini(from.y, to.y), maxi(from.y, to.y) + 1):",
 		"			for z: int in range(mini(from.z, to.z), maxi(from.z, to.z) + 1):",
 		"				grid.set_cell_item(Vector3i(x, y, z), item)"], verbatim_lines)
+	# The grid pathfinding rows call theirs from a file of its own, read only when a line names one.
+	if "\n".join(lines).contains("__eventsheets_grid_"):
+		for helper: Array in load("res://addons/eventforge/compiler/grid_path_helpers.gd").all():
+			_append_shared_helper(lines, helper[0], helper[1], helper[2], verbatim_lines)
 
 
 ## The walk up the tree that First Parent Of Type calls, written into the file the first time a

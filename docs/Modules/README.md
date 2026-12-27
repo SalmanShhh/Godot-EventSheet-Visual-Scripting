@@ -61,7 +61,7 @@ Looking for a bundled behavior pack instead? See the [addon guides index](../Add
 - [Collisions, Joints And World Physics](Collisions-Joints-And-World-Physics.md) - what a body just hit, area overlaps, collision layers and masks, joints, and world-level gravity.
 - [Raycasting And Overlaps In 2D](Raycasting-And-Overlaps-In-2D.md) - line of sight, ledge probes, hitscan shots, ground checks and clicks, through all four kinds of 2D cast.
 - [Raycasting And Overlaps In 3D](Raycasting-And-Overlaps-In-3D.md) - what the gun is pointing at, what the cursor is over, and what the explosion caught, through all five kinds of 3D cast.
-- [Working With Tilemaps](Working-With-Tilemaps.md) - paint, erase and query TileMapLayer cells, and convert between pixel positions and grid coordinates.
+- [Working With Tilemaps](Working-With-Tilemaps.md) - paint, erase and query TileMapLayer cells, convert between pixel positions and grid coordinates, and find a way across them cell by cell.
 
 ## Scene and nodes
 

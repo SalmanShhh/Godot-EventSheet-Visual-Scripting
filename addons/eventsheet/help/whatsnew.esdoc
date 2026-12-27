@@ -6,6 +6,13 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Added: find a way across a grid
+
+- Eight **Grid Pathfinding** rows for tactics, roguelikes and tower defence, on Godot's own `AStarGrid2D`. **Make Grid From Tilemap** reads the walls from a TileMapLayer, **Route Between Cells** gives the way as a list for a For Each, and **There Is A Route** and **Cell Is Free** answer questions. **Block Cell**, **Free Cell**, **Set Cell Cost** and **Set Diagonal Movement** change the grid. A cell outside the grid gives no route, without the error Godot prints.
+- The grid is an ordinary variable, and `AStarGrid2D` is in the type list of Add Variable. Scripts that already use it open as these rows where the line is the same.
+- For square tiles and for isometric tiles with a Diamond tile layout. Hexagons and the other isometric layouts do not work.
+- Three examples in the guide Tiles, Streaming and Mods: a unit that shows and walks its route, an enemy that takes one step each turn, a tower that may not close the last way.
+
 ### Added: the Doctor names file paths with the wrong capitals
 
 - A path such as `res://art/hero.png` for a file that is `res://Art/Hero.png` opens in the editor on Windows and is not found by any exported game, the Windows one included. The Project Doctor's Ship It section now names each one: the file, the line, what is written and what the file is called. It reads scripts, event sheets, scenes, resources, shaders, `project.godot` and import settings.
@@ -33,7 +40,7 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 - In the Screen FX post stack, **vignette**, **letterbox** and **scanlines** no longer need a copy of the screen: they are laid over the picture. Colour effects that follow each other (**saturate**, **desaturate**, **colour grade**, **dither**, **film grain**, **See As** and **Correct Colours For**) share one copy and one pass, up to eight of them. Before, every effect that was on took a copy and a pass of its own. Bloom, pixelate, fisheye, glitch, ghosting and double vision still do.
 - The picture, the order of the stack, every row, saved looks and saved scenes stay as they are, and Post Effect Count still says how many effects are on. Rounding can differ by one step of 255 for each effect, and a dither over other colour effects can then fall the other way on a few pixels.
-- For scripts: `post_vignette.gdshader`, `post_letterbox.gdshader` and `post_scanlines.gdshader` blend over what is there and do not read the screen, with or without a BackBufferCopy. On a rectangle of your own in a see-through window they leave the window see-through, where they used to make it solid. An effect drawn together with its neighbours has its own rectangle hidden. Its material still holds its dials, and a dial set there still shows.
+- For scripts: `post_vignette.gdshader`, `post_letterbox.gdshader` and `post_scanlines.gdshader` blend over what is there and do not read the screen, with or without a BackBufferCopy. On a rectangle of your own in a see-through window they leave the window see-through, where they used to make it solid. An effect drawn together with its neighbours has its own rectangle hidden. Its material still holds its dials, and a dial set there still shows. A node of your own that you move between two effects is still drawn between them, also one held by a plain Node.
 
 ### Added: choose when Targeting checks a held lock
 
@@ -73,6 +80,7 @@ What changed in the build you have installed (v0.21.0), in the words the release
 ### Fixed: the end of the event sheet toolbar is never cut off
 
 - In a narrow editor window **Events**, **Code** and **Both** could be partly or wholly outside the sheet. The Quick add field now gives way first and then the toolbar wraps. The find bar, the buttons of a selected Juice row, the status line, the bar after a game error and the head of the generated code wrap as well. With room for everything the toolbar looks as before. The chevron and **View > Text labels** no longer bring back a find bar you closed, or hide one that is open.
+- In a light theme the bar after a game error and the errors on the status line were black or nearly black. They are red again, dark enough to read there, and they follow a switch between a dark and a light theme.
 - In a low dock the full toolbar could take all the height and cover the end of the find bar. Where its lines would leave the sheet only a few rows, the toolbar now shows its resting buttons, and all of them again when there is room. The chevron says so, and your choice is kept. In a very low dock the sheet also takes the place of the status line, and the sentence after a game error takes one line instead of three.
 
 ### Fixed: a Hitstop after a Slowmo has ended no longer prints an error

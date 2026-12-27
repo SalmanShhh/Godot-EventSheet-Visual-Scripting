@@ -12614,3 +12614,52 @@ Use the real name,実際の名前を使う
 "Windows finds it anyway. The editor on Linux does not, and an exported game can miss it too.",Windows では見つかります。Linux のエディターでは見つからず、エクスポートしたゲームでも見つからないことがあります。
 No room for every button here. They show when the sheet has more height.,ここにはすべてのボタンを表示する場所がありません。シートの高さが増えると表示されます。
 The default's type (:=),初期値の型 (:=)
+Make Grid From Tilemap,タイルマップからグリッドを作る
+"Makes the grid that routes are found on, as large as the part of the layer that holds tiles. A solid tile (one with a collision shape) is blocked. It is a new grid each time: cells blocked, freed or given a cost before are forgotten. For square tiles, and for isometric tiles with a Diamond tile layout. Hexagons and the other layouts do not work.",経路を探すグリッドを、レイヤーのタイルがある範囲の大きさで作ります。固いタイル（コリジョン形状を持つもの）はふさがれます。毎回新しいグリッドになり、以前にふさいだ、空けた、コストを付けたセルは忘れられます。正方形のタイルと、Diamond レイアウトのアイソメトリックタイル用です。六角形とその他のレイアウトでは使えません。
+Grid Pathfinding,グリッド経路探索
+"Make {grid} from the tiles of {layer}, empty cells {empty_blocked}",{layer} のタイルから {grid} を作る、空のセル: {empty_blocked}
+The variable that holds the grid. Its type is AStarGrid2D.,グリッドを入れる変数。型は AStarGrid2D です。
+Tilemap layer,タイルマップレイヤー
+The TileMapLayer the level is drawn on.,レベルが描かれている TileMapLayer。
+Empty cells,空のセル
+Choose free when the layer holds only the walls.,レイヤーに壁だけがあるときは「空き」を選びます。
+blocked,ふさがり
+free,空き
+Physics layer,物理レイヤー
+"Which of the TILESET's physics layers makes a tile solid, by its number in the tileset.",タイルを固くする、タイルセットの物理レイヤーの番号。
+Block Cell,セルをふさぐ
+"Routes go around this cell from now on: a tower, a closed door, another unit. The cell must be inside the grid.",以後、経路はこのセルを避けます。塔、閉じたドア、ほかのユニットなど。セルはグリッド内にある必要があります。
+Block cell {cell} of {grid},{grid} のセル {cell} をふさぐ
+A cell of the tilemap layer (Vector2i).,タイルマップレイヤーのセル（Vector2i）。
+Free Cell,セルを空ける
+"Routes may cross this cell again: a tower sold, a door opened, a unit that left. The cell must be inside the grid.",経路がこのセルをまた通れます。売った塔、開いたドア、去ったユニットなど。セルはグリッド内にある必要があります。
+Free cell {cell} of {grid},{grid} のセル {cell} を空ける
+Set Cell Cost,セルのコストを設定
+"Makes a cell slower to cross, such as mud or water, so a route goes around it when that is shorter. The cell must be inside the grid.",泥や水のように通るのが遅いセルにします。避けたほうが短いとき、経路はそのセルを避けます。セルはグリッド内にある必要があります。
+Set the cost of cell {cell} of {grid} to {cost},{grid} のセル {cell} のコストを {cost} にする
+Cost,コスト
+"1 is an ordinary cell, 3 counts as three cells.",1 は普通のセル、3 はセル 3 つ分です。
+Set Diagonal Movement,斜め移動を設定
+Whether a route may go from a cell to one that touches only its corner. A new grid always allows it.,角だけで接するセルへ経路が進めるかどうか。新しいグリッドではいつも進めます。
+Set diagonal movement of {grid} to {mode},{grid} の斜め移動を {mode} にする
+Diagonal steps,斜めの歩
+Never gives routes of straight steps only.,「しない」では、まっすぐな歩だけの経路になります。
+never,しない
+when one side is free,片側が空いているとき
+when both sides are free,両側が空いているとき
+Cell Is Free,セルが空いている
+True when a route can cross the cell. A blocked cell and a cell outside the grid are not free.,経路がセルを通れるとき真。ふさがれたセルとグリッドの外のセルは空いていません。
+Cell {cell} of {grid} is free,{grid} のセル {cell} が空いている
+There Is A Route,経路がある
+"True when a route leads from one cell to the other. False when either cell is blocked or outside the grid. A route cannot start on a blocked cell, so free the cell a unit stands on first.",一方のセルからもう一方へ経路があるとき真。どちらかがふさがれているかグリッドの外なら偽。経路はふさがれたセルから始められないので、ユニットが立つセルを先に空けてください。
+There is a route from {from} to {to} in {grid},{grid} に {from} から {to} への経路がある
+Route Between Cells,セル間の経路
+"The cells of the shortest route, the first and the last included, as a list for a For Each. An empty list when there is no route. A route cannot start on a blocked cell, so free the cell a unit stands on first.",最短経路のセルを、最初と最後を含めて For Each 用のリストで返します。経路がなければ空のリスト。経路はふさがれたセルから始められないので、ユニットが立つセルを先に空けてください。
+route from {from} to {to} in {grid},{grid} の {from} から {to} への経路
+When there is no way,道がないとき
+As near as possible is for a target that stands on a blocked cell.,「できるだけ近く」は、目標がふさがれたセルにいるときに使います。
+an empty list,空のリスト
+as near as possible,できるだけ近く
+Grid to find a way across,経路を探すグリッド
+The cells routes are found on. Make Grid From Tilemap fills it. The Inspector cannot show it.,経路を探すセルの集まり。「タイルマップからグリッドを作る」で中身が入ります。インスペクターには表示できません。
+"Find a way across a tilemap, cell by cell. Keep the grid in a variable of type AStarGrid2D.",タイルマップをセル単位で通る道を探します。グリッドは AStarGrid2D 型の変数に入れます。

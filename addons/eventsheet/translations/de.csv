@@ -12614,3 +12614,52 @@ Use the real name,Den echten Namen verwenden
 "Windows finds it anyway. The editor on Linux does not, and an exported game can miss it too.","Windows findet sie trotzdem. Der Editor unter Linux findet sie nicht, und auch einem exportierten Spiel kann sie fehlen."
 No room for every button here. They show when the sheet has more height.,"Hier ist kein Platz für jede Schaltfläche. Sie erscheinen, wenn das Ereignisblatt mehr Höhe hat."
 The default's type (:=),Der Typ des Standardwerts (:=)
+Make Grid From Tilemap,Raster aus Tilemap erstellen
+"Makes the grid that routes are found on, as large as the part of the layer that holds tiles. A solid tile (one with a collision shape) is blocked. It is a new grid each time: cells blocked, freed or given a cost before are forgotten. For square tiles, and for isometric tiles with a Diamond tile layout. Hexagons and the other layouts do not work.","Erstellt das Raster, auf dem Wege gesucht werden, so groß wie der Teil der Ebene mit Kacheln. Eine feste Kachel (mit Kollisionsform) ist blockiert. Es ist jedes Mal ein neues Raster: vorher blockierte, freigegebene oder mit Kosten versehene Zellen sind vergessen. Für quadratische Kacheln und für isometrische Kacheln mit einem Diamond-Layout. Sechsecke und die anderen Layouts funktionieren nicht."
+Grid Pathfinding,Wegsuche im Raster
+"Make {grid} from the tiles of {layer}, empty cells {empty_blocked}","{grid} aus den Kacheln von {layer} erstellen, leere Zellen {empty_blocked}"
+The variable that holds the grid. Its type is AStarGrid2D.,"Die Variable, die das Raster hält. Ihr Typ ist AStarGrid2D."
+Tilemap layer,Tilemap-Ebene
+The TileMapLayer the level is drawn on.,"Der TileMapLayer, auf dem das Level gezeichnet ist."
+Empty cells,Leere Zellen
+Choose free when the layer holds only the walls.,"Wähle „frei“, wenn die Ebene nur die Wände enthält."
+blocked,blockiert
+free,frei
+Physics layer,Physikebene
+"Which of the TILESET's physics layers makes a tile solid, by its number in the tileset.","Welche Physikebene des TILESETS eine Kachel fest macht, nach ihrer Nummer im Tileset."
+Block Cell,Zelle blockieren
+"Routes go around this cell from now on: a tower, a closed door, another unit. The cell must be inside the grid.","Wege führen ab jetzt um diese Zelle herum: ein Turm, eine geschlossene Tür, eine andere Einheit. Die Zelle muss im Raster liegen."
+Block cell {cell} of {grid},Zelle {cell} von {grid} blockieren
+A cell of the tilemap layer (Vector2i).,Eine Zelle der Tilemap-Ebene (Vector2i).
+Free Cell,Zelle freigeben
+"Routes may cross this cell again: a tower sold, a door opened, a unit that left. The cell must be inside the grid.","Wege dürfen diese Zelle wieder kreuzen: ein verkaufter Turm, eine geöffnete Tür, eine Einheit, die gegangen ist. Die Zelle muss im Raster liegen."
+Free cell {cell} of {grid},Zelle {cell} von {grid} freigeben
+Set Cell Cost,Zellenkosten setzen
+"Makes a cell slower to cross, such as mud or water, so a route goes around it when that is shorter. The cell must be inside the grid.","Macht eine Zelle langsamer zu durchqueren, etwa Schlamm oder Wasser, sodass ein Weg sie umgeht, wenn das kürzer ist. Die Zelle muss im Raster liegen."
+Set the cost of cell {cell} of {grid} to {cost},Kosten der Zelle {cell} von {grid} auf {cost} setzen
+Cost,Kosten
+"1 is an ordinary cell, 3 counts as three cells.","1 ist eine gewöhnliche Zelle, 3 zählt wie drei Zellen."
+Set Diagonal Movement,Diagonale Bewegung setzen
+Whether a route may go from a cell to one that touches only its corner. A new grid always allows it.,"Ob ein Weg von einer Zelle zu einer gehen darf, die nur ihre Ecke berührt. Ein neues Raster erlaubt es immer."
+Set diagonal movement of {grid} to {mode},Diagonale Bewegung von {grid} auf {mode} setzen
+Diagonal steps,Diagonale Schritte
+Never gives routes of straight steps only.,Nie ergibt Wege nur aus geraden Schritten.
+never,nie
+when one side is free,wenn eine Seite frei ist
+when both sides are free,wenn beide Seiten frei sind
+Cell Is Free,Zelle ist frei
+True when a route can cross the cell. A blocked cell and a cell outside the grid are not free.,"Wahr, wenn ein Weg die Zelle kreuzen kann. Eine blockierte Zelle und eine Zelle außerhalb des Rasters sind nicht frei."
+Cell {cell} of {grid} is free,Zelle {cell} von {grid} ist frei
+There Is A Route,Es gibt einen Weg
+"True when a route leads from one cell to the other. False when either cell is blocked or outside the grid. A route cannot start on a blocked cell, so free the cell a unit stands on first.","Wahr, wenn ein Weg von einer Zelle zur anderen führt. Falsch, wenn eine der Zellen blockiert ist oder außerhalb des Rasters liegt. Ein Weg kann nicht auf einer blockierten Zelle beginnen, gib also zuerst die Zelle frei, auf der eine Einheit steht."
+There is a route from {from} to {to} in {grid},Es gibt einen Weg von {from} nach {to} in {grid}
+Route Between Cells,Weg zwischen Zellen
+"The cells of the shortest route, the first and the last included, as a list for a For Each. An empty list when there is no route. A route cannot start on a blocked cell, so free the cell a unit stands on first.","Die Zellen des kürzesten Wegs, die erste und die letzte eingeschlossen, als Liste für ein For Each. Eine leere Liste, wenn es keinen Weg gibt. Ein Weg kann nicht auf einer blockierten Zelle beginnen, gib also zuerst die Zelle frei, auf der eine Einheit steht."
+route from {from} to {to} in {grid},Weg von {from} nach {to} in {grid}
+When there is no way,Wenn es keinen Weg gibt
+As near as possible is for a target that stands on a blocked cell.,"„So nah wie möglich“ ist für ein Ziel, das auf einer blockierten Zelle steht."
+an empty list,eine leere Liste
+as near as possible,so nah wie möglich
+Grid to find a way across,Raster für die Wegsuche
+The cells routes are found on. Make Grid From Tilemap fills it. The Inspector cannot show it.,"Die Zellen, auf denen Wege gesucht werden. „Raster aus Tilemap erstellen“ füllt es. Der Inspektor kann es nicht anzeigen."
+"Find a way across a tilemap, cell by cell. Keep the grid in a variable of type AStarGrid2D.",Finde Zelle für Zelle einen Weg über eine Tilemap. Halte das Raster in einer Variable vom Typ AStarGrid2D.

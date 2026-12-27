@@ -78,6 +78,7 @@ const VERIFIED_SECTION_ICONS: Dictionary = {
 	"General Conditions": "res://addons/eventsheet/icons/sections/general_conditions.svg",
 	"General Expressions": "res://addons/eventsheet/icons/sections/general_expressions.svg",
 	"Gradients & Curves": "Gradient",
+	"Grid Pathfinding": "NavigationAgent2D",
 	"GridMap": "GridMap",
 	"Groups": "res://addons/eventsheet/icons/sections/groups.svg",
 	"Helpers": "res://addons/eventsheet/icons/sections/helpers.svg",

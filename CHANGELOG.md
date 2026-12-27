@@ -4,6 +4,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Added: find a way across a grid
+
+- Eight **Grid Pathfinding** rows for tactics, roguelikes and tower defence, on Godot's own `AStarGrid2D`. **Make Grid From Tilemap** reads the walls from a TileMapLayer, **Route Between Cells** gives the way as a list for a For Each, and **There Is A Route** and **Cell Is Free** answer questions. **Block Cell**, **Free Cell**, **Set Cell Cost** and **Set Diagonal Movement** change the grid. A cell outside the grid gives no route, without the error Godot prints.
+- The grid is an ordinary variable, and `AStarGrid2D` is in the type list of Add Variable. Scripts that already use it open as these rows where the line is the same.
+- For square tiles and for isometric tiles with a Diamond tile layout. Hexagons and the other isometric layouts do not work.
+- Three examples in the guide Tiles, Streaming and Mods: a unit that shows and walks its route, an enemy that takes one step each turn, a tower that may not close the last way.
+
 ### Added: the Doctor names file paths with the wrong capitals
 
 - A path such as `res://art/hero.png` for a file that is `res://Art/Hero.png` opens in the editor on Windows and is not found by any exported game, the Windows one included. The Project Doctor's Ship It section now names each one: the file, the line, what is written and what the file is called. It reads scripts, event sheets, scenes, resources, shaders, `project.godot` and import settings.

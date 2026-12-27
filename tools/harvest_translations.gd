@@ -133,6 +133,8 @@ const OWED_WHOLE_MODULES: Array[String] = [
 	# The copies said in the plural: joining a group on the way in, the cap with its policy on the
 	# row, the count, and the trigger that answers a crowd emptying. One module, shipped whole.
 	"res://addons/eventforge/registration/modules/crowd_aces.gd",
+	# Routes across a grid. One module, shipped whole.
+	"res://addons/eventforge/registration/modules/grid_path_aces.gd",
 	# The questions a handler asks the ONE event it was handed, filed apart from the polled Input
 	# rows on purpose. One module, shipped whole, so the whole of it is owed.
 	"res://addons/eventforge/registration/modules/input_event_aces.gd",

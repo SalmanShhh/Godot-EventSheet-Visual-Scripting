@@ -12614,3 +12614,52 @@ Use the real name,Использовать настоящее имя
 "Windows finds it anyway. The editor on Linux does not, and an exported game can miss it too.","Windows всё равно находит его. Редактор в Linux не находит, и в экспортированной игре он тоже может пропасть."
 No room for every button here. They show when the sheet has more height.,"Здесь нет места для всех кнопок. Они появятся, когда у листа будет больше высоты."
 The default's type (:=),Тип значения по умолчанию (:=)
+Make Grid From Tilemap,Создать сетку из тайлмапа
+"Makes the grid that routes are found on, as large as the part of the layer that holds tiles. A solid tile (one with a collision shape) is blocked. It is a new grid each time: cells blocked, freed or given a cost before are forgotten. For square tiles, and for isometric tiles with a Diamond tile layout. Hexagons and the other layouts do not work.","Создаёт сетку, на которой ищутся маршруты, размером с часть слоя, где есть тайлы. Твёрдый тайл (с формой столкновения) закрыт. Каждый раз это новая сетка: закрытые, освобождённые и получившие стоимость ранее клетки забываются. Для квадратных тайлов и для изометрических с раскладкой Diamond. Шестиугольники и другие раскладки не работают."
+Grid Pathfinding,Поиск пути по сетке
+"Make {grid} from the tiles of {layer}, empty cells {empty_blocked}","Создать {grid} из тайлов {layer}, пустые клетки: {empty_blocked}"
+The variable that holds the grid. Its type is AStarGrid2D.,"Переменная, в которой хранится сетка. Её тип - AStarGrid2D."
+Tilemap layer,Слой тайлмапа
+The TileMapLayer the level is drawn on.,"TileMapLayer, на котором нарисован уровень."
+Empty cells,Пустые клетки
+Choose free when the layer holds only the walls.,"Выберите «свободны», если на слое только стены."
+blocked,закрыты
+free,свободны
+Physics layer,Слой физики
+"Which of the TILESET's physics layers makes a tile solid, by its number in the tileset.","Какой слой физики ТАЙЛСЕТА делает тайл твёрдым, по номеру в тайлсете."
+Block Cell,Закрыть клетку
+"Routes go around this cell from now on: a tower, a closed door, another unit. The cell must be inside the grid.","Теперь маршруты обходят эту клетку: башня, закрытая дверь, другой юнит. Клетка должна быть внутри сетки."
+Block cell {cell} of {grid},Закрыть клетку {cell} сетки {grid}
+A cell of the tilemap layer (Vector2i).,Клетка слоя тайлмапа (Vector2i).
+Free Cell,Освободить клетку
+"Routes may cross this cell again: a tower sold, a door opened, a unit that left. The cell must be inside the grid.","Маршруты снова могут проходить через эту клетку: проданная башня, открытая дверь, ушедший юнит. Клетка должна быть внутри сетки."
+Free cell {cell} of {grid},Освободить клетку {cell} сетки {grid}
+Set Cell Cost,Задать стоимость клетки
+"Makes a cell slower to cross, such as mud or water, so a route goes around it when that is shorter. The cell must be inside the grid.","Делает клетку медленнее для прохода, например грязь или воду, и маршрут обходит её, если так короче. Клетка должна быть внутри сетки."
+Set the cost of cell {cell} of {grid} to {cost},Задать стоимость клетки {cell} сетки {grid}: {cost}
+Cost,Стоимость
+"1 is an ordinary cell, 3 counts as three cells.","1 - обычная клетка, 3 считается за три клетки."
+Set Diagonal Movement,Задать движение по диагонали
+Whether a route may go from a cell to one that touches only its corner. A new grid always allows it.,"Может ли маршрут идти из клетки в ту, что касается её только углом. Новая сетка всегда это разрешает."
+Set diagonal movement of {grid} to {mode},Движение по диагонали в {grid}: {mode}
+Diagonal steps,Шаги по диагонали
+Never gives routes of straight steps only.,«Никогда» даёт маршруты только из прямых шагов.
+never,никогда
+when one side is free,если свободна одна сторона
+when both sides are free,если свободны обе стороны
+Cell Is Free,Клетка свободна
+True when a route can cross the cell. A blocked cell and a cell outside the grid are not free.,"Истина, когда маршрут может пройти через клетку. Закрытая клетка и клетка вне сетки не свободны."
+Cell {cell} of {grid} is free,Клетка {cell} сетки {grid} свободна
+There Is A Route,Маршрут есть
+"True when a route leads from one cell to the other. False when either cell is blocked or outside the grid. A route cannot start on a blocked cell, so free the cell a unit stands on first.","Истина, когда маршрут ведёт из одной клетки в другую. Ложь, если одна из клеток закрыта или вне сетки. Маршрут не может начинаться с закрытой клетки, поэтому сначала освободите клетку, на которой стоит юнит."
+There is a route from {from} to {to} in {grid},В {grid} есть маршрут из {from} в {to}
+Route Between Cells,Маршрут между клетками
+"The cells of the shortest route, the first and the last included, as a list for a For Each. An empty list when there is no route. A route cannot start on a blocked cell, so free the cell a unit stands on first.","Клетки кратчайшего маршрута, включая первую и последнюю, списком для For Each. Пустой список, если маршрута нет. Маршрут не может начинаться с закрытой клетки, поэтому сначала освободите клетку, на которой стоит юнит."
+route from {from} to {to} in {grid},маршрут из {from} в {to} в {grid}
+When there is no way,Если пути нет
+As near as possible is for a target that stands on a blocked cell.,"«Как можно ближе» нужно для цели, стоящей на закрытой клетке."
+an empty list,пустой список
+as near as possible,как можно ближе
+Grid to find a way across,Сетка для поиска пути
+The cells routes are found on. Make Grid From Tilemap fills it. The Inspector cannot show it.,"Клетки, по которым ищутся маршруты. Её заполняет «Создать сетку из тайлмапа». Инспектор не может её показать."
+"Find a way across a tilemap, cell by cell. Keep the grid in a variable of type AStarGrid2D.","Находит путь по тайлмапу, клетка за клеткой. Храните сетку в переменной типа AStarGrid2D."

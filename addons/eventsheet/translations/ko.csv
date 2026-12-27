@@ -12614,3 +12614,52 @@ Use the real name,실제 이름 사용
 "Windows finds it anyway. The editor on Linux does not, and an exported game can miss it too.","Windows는 그래도 찾습니다. Linux의 에디터는 찾지 못하고, 내보낸 게임에서도 빠질 수 있습니다."
 No room for every button here. They show when the sheet has more height.,여기에는 모든 버튼을 표시할 공간이 없습니다. 시트의 높이가 늘어나면 표시됩니다.
 The default's type (:=),기본값의 타입 (:=)
+Make Grid From Tilemap,타일맵에서 격자 만들기
+"Makes the grid that routes are found on, as large as the part of the layer that holds tiles. A solid tile (one with a collision shape) is blocked. It is a new grid each time: cells blocked, freed or given a cost before are forgotten. For square tiles, and for isometric tiles with a Diamond tile layout. Hexagons and the other layouts do not work.",경로를 찾을 격자를 레이어에서 타일이 있는 부분의 크기로 만듭니다. 단단한 타일(충돌 모양이 있는 타일)은 막힙니다. 매번 새 격자이므로 이전에 막거나 비우거나 비용을 준 셀은 잊습니다. 정사각형 타일과 Diamond 배치의 아이소메트릭 타일용입니다. 육각형과 다른 배치에서는 작동하지 않습니다.
+Grid Pathfinding,격자 길찾기
+"Make {grid} from the tiles of {layer}, empty cells {empty_blocked}","{layer}의 타일로 {grid} 만들기, 빈 셀: {empty_blocked}"
+The variable that holds the grid. Its type is AStarGrid2D.,격자를 담는 변수입니다. 타입은 AStarGrid2D입니다.
+Tilemap layer,타일맵 레이어
+The TileMapLayer the level is drawn on.,레벨이 그려진 TileMapLayer입니다.
+Empty cells,빈 셀
+Choose free when the layer holds only the walls.,레이어에 벽만 있으면 '비어 있음'을 고르세요.
+blocked,막힘
+free,비어 있음
+Physics layer,물리 레이어
+"Which of the TILESET's physics layers makes a tile solid, by its number in the tileset.",타일을 단단하게 만드는 타일셋의 물리 레이어 번호입니다.
+Block Cell,셀 막기
+"Routes go around this cell from now on: a tower, a closed door, another unit. The cell must be inside the grid.","이제부터 경로가 이 셀을 돌아갑니다. 탑, 닫힌 문, 다른 유닛 등입니다. 셀은 격자 안에 있어야 합니다."
+Block cell {cell} of {grid},{grid}의 셀 {cell} 막기
+A cell of the tilemap layer (Vector2i).,타일맵 레이어의 셀(Vector2i)입니다.
+Free Cell,셀 비우기
+"Routes may cross this cell again: a tower sold, a door opened, a unit that left. The cell must be inside the grid.","경로가 다시 이 셀을 지날 수 있습니다. 판 탑, 열린 문, 떠난 유닛 등입니다. 셀은 격자 안에 있어야 합니다."
+Free cell {cell} of {grid},{grid}의 셀 {cell} 비우기
+Set Cell Cost,셀 비용 설정
+"Makes a cell slower to cross, such as mud or water, so a route goes around it when that is shorter. The cell must be inside the grid.","진흙이나 물처럼 지나기 느린 셀로 만들어, 돌아가는 편이 짧으면 경로가 돌아갑니다. 셀은 격자 안에 있어야 합니다."
+Set the cost of cell {cell} of {grid} to {cost},{grid}의 셀 {cell} 비용을 {cost}(으)로 설정
+Cost,비용
+"1 is an ordinary cell, 3 counts as three cells.","1은 보통 셀, 3은 셀 세 개로 칩니다."
+Set Diagonal Movement,대각선 이동 설정
+Whether a route may go from a cell to one that touches only its corner. A new grid always allows it.,모서리만 닿은 셀로 경로가 갈 수 있는지입니다. 새 격자는 항상 허용합니다.
+Set diagonal movement of {grid} to {mode},{grid}의 대각선 이동을 {mode}(으)로 설정
+Diagonal steps,대각선 걸음
+Never gives routes of straight steps only.,'안 함'은 곧은 걸음만 있는 경로를 줍니다.
+never,안 함
+when one side is free,한쪽이 비어 있을 때
+when both sides are free,양쪽이 비어 있을 때
+Cell Is Free,셀이 비어 있음
+True when a route can cross the cell. A blocked cell and a cell outside the grid are not free.,경로가 셀을 지날 수 있으면 참입니다. 막힌 셀과 격자 밖의 셀은 비어 있지 않습니다.
+Cell {cell} of {grid} is free,{grid}의 셀 {cell}이(가) 비어 있음
+There Is A Route,경로가 있음
+"True when a route leads from one cell to the other. False when either cell is blocked or outside the grid. A route cannot start on a blocked cell, so free the cell a unit stands on first.","한 셀에서 다른 셀로 가는 경로가 있으면 참입니다. 어느 셀이든 막혔거나 격자 밖이면 거짓입니다. 경로는 막힌 셀에서 시작할 수 없으니, 유닛이 선 셀을 먼저 비우세요."
+There is a route from {from} to {to} in {grid},{grid}에 {from}에서 {to}(으)로 가는 경로가 있음
+Route Between Cells,셀 사이 경로
+"The cells of the shortest route, the first and the last included, as a list for a For Each. An empty list when there is no route. A route cannot start on a blocked cell, so free the cell a unit stands on first.","가장 짧은 경로의 셀을 처음과 끝을 포함해 For Each용 목록으로 줍니다. 경로가 없으면 빈 목록입니다. 경로는 막힌 셀에서 시작할 수 없으니, 유닛이 선 셀을 먼저 비우세요."
+route from {from} to {to} in {grid},{grid}에서 {from}부터 {to}까지의 경로
+When there is no way,길이 없을 때
+As near as possible is for a target that stands on a blocked cell.,'최대한 가까이'는 막힌 셀에 선 목표를 위한 것입니다.
+an empty list,빈 목록
+as near as possible,최대한 가까이
+Grid to find a way across,길을 찾는 격자
+The cells routes are found on. Make Grid From Tilemap fills it. The Inspector cannot show it.,경로를 찾을 셀들입니다. '타일맵에서 격자 만들기'가 채웁니다. 인스펙터에는 표시할 수 없습니다.
+"Find a way across a tilemap, cell by cell. Keep the grid in a variable of type AStarGrid2D.",타일맵을 셀 단위로 지나는 길을 찾습니다. 격자는 AStarGrid2D 타입 변수에 두세요.

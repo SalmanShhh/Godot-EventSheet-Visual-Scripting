@@ -418,6 +418,9 @@ const FULLY_KEYED_ACES: Array[String] = [
 	"AskToPause", "StopAskingToPause", "PauseRequestedBy",
 	# Classes: whether a value is a kind of a class, and the line that also runs the parent's part.
 	"IsAKindOf", "CallParentFunction",
+	# Routes across a grid.
+	"GridFromTilemap", "GridBlockCell", "GridFreeCell", "GridCellCost", "GridDiagonal",
+	"GridCellIsFree", "GridHasRoute", "GridRoute",
 ]
 
 

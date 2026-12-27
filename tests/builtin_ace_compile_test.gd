@@ -190,6 +190,9 @@ const NOT_STANDALONE: Array[String] = [
 	"TileMapCellsWithData", "TileMapRepaintTerrainAround", "TileMapFillRect", "TileMapEraseCircle",
 	"TileMapFloodFill", "TileMapSaveLayer", "TileMapLoadLayer",
 	"GridMapFillBox", "GridMapEraseBox",
+	# Same shape: the grid made from a tilemap and the route on it. grid_path_aces_test compiles them
+	# through the real compiler and runs them against a real TileMapLayer.
+	"GridFromTilemap", "GridHasRoute", "GridRoute",
 	# First Parent Of Type calls the walk up the tree the compiler writes into the file the first
 	# time a row asks for it - the same shape as the level-query helpers above. The two Reset rows hold
 	# the slots the compiler fills from the sheet's own declarations, and Distance Travelled reads the

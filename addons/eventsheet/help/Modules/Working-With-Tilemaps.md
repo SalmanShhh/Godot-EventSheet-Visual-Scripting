@@ -4,7 +4,8 @@ Thirty builtin actions, conditions and expressions let event rows read and write
 a tile, erase one, wipe the layer, ask what is in a cell, count what is placed, and convert between
 pixel positions and grid coordinates - and then ask the harder questions a level gets asked, paint a
 terrain that joins its own edges up, and move a layer's own bytes to and from a file. Six more say the
-same things on a **GridMap**, which is that grid with one more axis. No pack to enable, no behavior to
+same things on a **GridMap**, which is that grid with one more axis, and eight **Grid Pathfinding** rows
+find a way across a layer, cell by cell. No pack to enable, no behavior to
 attach - drop a row on a TileMapLayer sheet (or point any
 row at one with **On node**) and it compiles to the exact native call you would have written by hand.
 
@@ -123,6 +124,22 @@ appends after everything else, so nothing above it moves.
 | Flood Fill | The paint bucket, stopped by the row's own cell limit so a fill on open ground cannot run away. | `__eventsheets_flood_fill_tiles(self, {cell}, {source_id}, {atlas_coords}, {limit})` |
 | Set Navigation On Layer | Turns the layer's navigation regions on or off - what a door opening has to do before agents route through it. | `navigation_enabled = {on}` |
 | Set Collision On Layer | Turns the layer's collision on or off. | `collision_enabled = {on}` |
+
+### A way across the grid
+
+Eight rows over Godot's own `AStarGrid2D`, kept in a variable of that type. They take the layer's own
+cells, for square tiles and for isometric tiles with a Diamond tile layout. Hexagons do not work.
+
+| Name | What it does | Ships as |
+|------|--------------|----------|
+| Make Grid From Tilemap | A new grid over the layer's used cells. Solid tiles are blocked, and empty cells too unless you choose free. | `{grid} = __eventsheets_grid_from_tiles({layer}, {empty_blocked}, {physics_layer})` |
+| Block Cell | Routes go around this cell from now on. | `{grid}.set_point_solid({cell})` |
+| Free Cell | Routes may cross this cell again. | `{grid}.set_point_solid({cell}, false)` |
+| Set Cell Cost | Makes a cell slower to cross: 3 counts as three cells. | `{grid}.set_point_weight_scale({cell}, {cost})` |
+| Set Diagonal Movement | Never, always, when one side is free, or when both sides are free. | `{grid}.diagonal_mode = {mode}` |
+| Cell Is Free | True when a route can cross the cell. A cell outside the grid is not free. | `({grid}.is_in_boundsv({cell}) and not {grid}.is_point_solid({cell}))` |
+| There Is A Route | True when a route leads from one cell to the other. | `__eventsheets_grid_route({grid}, {from}, {to})` |
+| Route Between Cells | The cells of the shortest route, both ends included, or an empty list. Can go as near as possible instead. | `__eventsheets_grid_route({grid}, {from}, {to}, {nearest})` |
 
 ### The level as a file
 
@@ -309,6 +326,17 @@ On spawn enemy
   -> Set Property  Enemy.position = Tile To Position(spawn_cell)
 ```
 
+**19. Refuse a tower that would close the last way.** Block the cell, ask, and free it again when no
+route is left.
+
+```
+On tower placed
+  Condition: Cell Is Free  grid, cell
+    -> Block Cell  grid, cell
+    Condition: not There Is A Route  grid, gate to castle
+      -> Free Cell  grid, cell
+```
+
 ### Other use cases
 
 **Minesweeper board.** Store the mine positions as cells, use Set Tile to reveal a number tile on click, and let Cell Has Tile answer "already revealed" with no parallel array to keep in sync.
@@ -323,6 +351,8 @@ On spawn enemy
 
 ## Tips and common mistakes
 
+- **A route cannot start on a blocked cell.** If units block the cell they stand on, free it before you
+  ask for their route. A target that is blocked needs "as near as possible".
 - **Position To Tile wants LOCAL space.** Handing it a global position (mouse or `global_position`) works
   perfectly until the layer is moved or the camera scrolls, and then everything is silently off by the
   layer's offset. Convert with `to_local(...)` first, every time.

@@ -12614,3 +12614,52 @@ Use the real name,使用真实名称
 "Windows finds it anyway. The editor on Linux does not, and an exported game can miss it too.",Windows 仍能找到它。Linux 上的编辑器找不到，导出的游戏也可能找不到。
 No room for every button here. They show when the sheet has more height.,这里放不下所有按钮。事件表有更多高度时它们会显示。
 The default's type (:=),默认值的类型 (:=)
+Make Grid From Tilemap,从瓦片地图创建网格
+"Makes the grid that routes are found on, as large as the part of the layer that holds tiles. A solid tile (one with a collision shape) is blocked. It is a new grid each time: cells blocked, freed or given a cost before are forgotten. For square tiles, and for isometric tiles with a Diamond tile layout. Hexagons and the other layouts do not work.",创建用于寻找路线的网格，大小为图层中有瓦片的部分。实心瓦片（带碰撞形状）会被阻挡。每次都是新网格：之前阻挡、释放或设置过代价的单元格都会被忘记。适用于方形瓦片，以及使用 Diamond 布局的等距瓦片。六边形和其他布局不可用。
+Grid Pathfinding,网格寻路
+"Make {grid} from the tiles of {layer}, empty cells {empty_blocked}",用 {layer} 的瓦片创建 {grid}，空单元格：{empty_blocked}
+The variable that holds the grid. Its type is AStarGrid2D.,保存网格的变量，类型为 AStarGrid2D。
+Tilemap layer,瓦片地图图层
+The TileMapLayer the level is drawn on.,绘制关卡的 TileMapLayer。
+Empty cells,空单元格
+Choose free when the layer holds only the walls.,图层只有墙壁时选择“可通行”。
+blocked,阻挡
+free,可通行
+Physics layer,物理层
+"Which of the TILESET's physics layers makes a tile solid, by its number in the tileset.",瓦片集的哪个物理层使瓦片变为实心，用它在瓦片集中的编号表示。
+Block Cell,阻挡单元格
+"Routes go around this cell from now on: a tower, a closed door, another unit. The cell must be inside the grid.",此后路线会绕过该单元格：塔、关闭的门、其他单位。单元格必须在网格内。
+Block cell {cell} of {grid},阻挡 {grid} 的单元格 {cell}
+A cell of the tilemap layer (Vector2i).,瓦片地图图层的单元格（Vector2i）。
+Free Cell,释放单元格
+"Routes may cross this cell again: a tower sold, a door opened, a unit that left. The cell must be inside the grid.",路线可以再次经过该单元格：卖掉的塔、打开的门、离开的单位。单元格必须在网格内。
+Free cell {cell} of {grid},释放 {grid} 的单元格 {cell}
+Set Cell Cost,设置单元格代价
+"Makes a cell slower to cross, such as mud or water, so a route goes around it when that is shorter. The cell must be inside the grid.",让单元格更难通过，例如泥地或水；绕行更短时路线会绕开。单元格必须在网格内。
+Set the cost of cell {cell} of {grid} to {cost},将 {grid} 的单元格 {cell} 的代价设为 {cost}
+Cost,代价
+"1 is an ordinary cell, 3 counts as three cells.",1 是普通单元格，3 相当于三个单元格。
+Set Diagonal Movement,设置斜向移动
+Whether a route may go from a cell to one that touches only its corner. A new grid always allows it.,路线能否走到仅角相接的单元格。新网格始终允许。
+Set diagonal movement of {grid} to {mode},将 {grid} 的斜向移动设为 {mode}
+Diagonal steps,斜向步
+Never gives routes of straight steps only.,“从不”只给出直行的路线。
+never,从不
+when one side is free,一侧可通行时
+when both sides are free,两侧都可通行时
+Cell Is Free,单元格可通行
+True when a route can cross the cell. A blocked cell and a cell outside the grid are not free.,路线可以经过该单元格时为真。被阻挡的和网格外的单元格都不可通行。
+Cell {cell} of {grid} is free,{grid} 的单元格 {cell} 可通行
+There Is A Route,存在路线
+"True when a route leads from one cell to the other. False when either cell is blocked or outside the grid. A route cannot start on a blocked cell, so free the cell a unit stands on first.",有路线从一个单元格通向另一个时为真。任一单元格被阻挡或在网格外时为假。路线不能从被阻挡的单元格开始，请先释放单位所站的单元格。
+There is a route from {from} to {to} in {grid},{grid} 中存在从 {from} 到 {to} 的路线
+Route Between Cells,单元格之间的路线
+"The cells of the shortest route, the first and the last included, as a list for a For Each. An empty list when there is no route. A route cannot start on a blocked cell, so free the cell a unit stands on first.",最短路线的单元格列表（含首尾），可用于 For Each。没有路线时为空列表。路线不能从被阻挡的单元格开始，请先释放单位所站的单元格。
+route from {from} to {to} in {grid},{grid} 中从 {from} 到 {to} 的路线
+When there is no way,无路可走时
+As near as possible is for a target that stands on a blocked cell.,“尽可能接近”用于站在被阻挡单元格上的目标。
+an empty list,空列表
+as near as possible,尽可能接近
+Grid to find a way across,用于寻路的网格
+The cells routes are found on. Make Grid From Tilemap fills it. The Inspector cannot show it.,用于寻找路线的单元格。由“从瓦片地图创建网格”填充。检查器无法显示它。
+"Find a way across a tilemap, cell by cell. Keep the grid in a variable of type AStarGrid2D.",在瓦片地图上逐格寻找路线。将网格保存在 AStarGrid2D 类型的变量中。

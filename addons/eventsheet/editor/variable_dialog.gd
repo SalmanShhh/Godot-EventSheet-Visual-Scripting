@@ -131,12 +131,13 @@ const TYPES: Array = [
 	["Packed arrays", "PackedColorArray", "Packed colours", "A compact list of colours: a gradient, a palette.", "code"],
 	["Special", "Variant", "Any type (untyped)", "No written type: holds anything. The Inspector needs a value to know what to show.", "text"],
 	["Special", "Signal", "A signal as a value", "A signal stored in a variable. A real type, but the Inspector cannot show it.", "code"],
+	["Special", "AStarGrid2D", "Grid to find a way across", "The cells routes are found on. Make Grid From Tilemap fills it. The Inspector cannot show it.", "none"],
 	["Special", "RID", "Server resource id", "A low-level handle to a server resource. A real type, but the Inspector cannot show it.", "none"],
 ]
 ## Types Godot cannot show in the Inspector, so the Inspector tick greys out for them.
-const NOT_EXPORTABLE: PackedStringArray = ["Signal", "RID"]
+const NOT_EXPORTABLE: PackedStringArray = ["Signal", "RID", "AStarGrid2D"]
 ## The value kinds whose field holds GDScript to write as it stands rather than a literal.
-const CODE_KINDS: PackedStringArray = ["string_name", "node_path", "enum", "callable", "class", "code"]
+const CODE_KINDS: PackedStringArray = ["string_name", "node_path", "enum", "callable", "class", "code", "none"]
 ## The "Keep in step" item that offers to add a synchronizer rather than pick a mode.
 const SYNC_ADD_CHOICE: String = "add"
 ## The colour each axis letter wears, the way the editor's own vector fields tint them.

@@ -2438,6 +2438,9 @@ const MODULE_GUIDE_OVERRIDES := {
 	# that already explains Set Tile, beside the 2D row it is the twin of, rather than on a second
 	# page repeating the same ideas in three dimensions.
 	"gridmap": "Working-With-Tilemaps",
+	# Routes across a tilemap, cell by cell: the module file and the picker section, on the tilemap page.
+	"grid_path": "Working-With-Tilemaps",
+	"grid_pathfinding": "Working-With-Tilemaps",
 	"helper": "Calling-Your-Own-Code-From-Rows",
 	"host": "Calling-Your-Own-Code-From-Rows",
 	"input": "Setting-Up-And-Rebinding-Controls",

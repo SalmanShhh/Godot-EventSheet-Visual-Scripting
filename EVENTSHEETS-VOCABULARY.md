@@ -5132,6 +5132,23 @@ Gradient & Curve vocabulary (smooth colour ramps and shaped 0-1 curves).
 - **Sample Gradient** (`gradient: String, position: float`) - Reads the smooth colour at a 0-to-1 position along a gradient - drive a health-bar tint, a day/night sky, a heat map from one line.
 - **Sample Curve** (`curve: String, position: float`) - Reads a curve's value at a 0-to-1 position - turn a designer-drawn easing / falloff / difficulty curve into a number, no math.
 
+### Grid Path (`res://addons/eventforge/registration/modules/grid_path_aces.gd`)
+Grid Pathfinding (Godot's own AStarGrid2D).
+
+#### Conditions
+- **Cell Is Free** (`grid: String, cell: String`) - True when a route can cross the cell. A blocked cell and a cell outside the grid are not free.
+- **There Is A Route** (`grid: String, from: String, to: String`) - True when a route leads from one cell to the other. False when either cell is blocked or outside the grid. A route cannot start on a blocked cell, so free the cell a unit stands on first.
+
+#### Actions
+- **Make Grid From Tilemap** (`grid: String, layer: String, empty_blocked: String, physics_layer: String`) - Makes the grid that routes are found on, as large as the part of the layer that holds tiles. A solid tile (one with a collision shape) is blocked. It is a new grid each time: cells blocked, freed or given a cost before are forgotten. For square tiles, and for isometric tiles with a Diamond tile layout. Hexagons and the other layouts do not work.
+- **Block Cell** (`grid: String, cell: String`) - Routes go around this cell from now on: a tower, a closed door, another unit. The cell must be inside the grid.
+- **Free Cell** (`grid: String, cell: String`) - Routes may cross this cell again: a tower sold, a door opened, a unit that left. The cell must be inside the grid.
+- **Set Cell Cost** (`grid: String, cell: String, cost: String`) - Makes a cell slower to cross, such as mud or water, so a route goes around it when that is shorter. The cell must be inside the grid.
+- **Set Diagonal Movement** (`grid: String, mode: String`) - Whether a route may go from a cell to one that touches only its corner. A new grid always allows it.
+
+#### Expressions
+- **Route Between Cells** (`grid: String, from: String, to: String, nearest: String`) - The cells of the shortest route, the first and the last included, as a list for a For Each. An empty list when there is no route. A route cannot start on a blocked cell, so free the cell a unit stands on first.
+
 ### Gridmap (`res://addons/eventforge/registration/modules/gridmap_aces.gd`)
 GridMaps (the 3D twin of the tilemap words).
 

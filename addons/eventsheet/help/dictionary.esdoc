@@ -17,6 +17,8 @@ The **Reads as** name links to the row's own page, where Show GDScript prints th
 | `__eventsheets_first_parent_of_type` | [First Parent Of Type](ace:Core/FirstParentOfType) | Nodes: Picking | Vocabulary |
 | `__eventsheets_first_solid_cell` | [First Solid Cell Along](ace:Core/TileMapFirstSolidCellAlong) | Tilemap | Vocabulary |
 | `__eventsheets_flood_fill_tiles` | [Flood Fill](ace:Core/TileMapFloodFill) | Tilemap | Vocabulary |
+| `__eventsheets_grid_from_tiles` | [Make Grid From Tilemap](ace:Core/GridFromTilemap) | Grid Pathfinding | Vocabulary |
+| `__eventsheets_grid_route` | [There Is A Route](ace:Core/GridHasRoute) | Grid Pathfinding | Vocabulary |
 | `__eventsheets_gridmap_fill_box` | [Fill Box](ace:Core/GridMapFillBox) | GridMap | Vocabulary |
 | `__eventsheets_load_tile_layer` | [Load Layer From File](ace:Core/TileMapLoadLayer) | Tilemap | Vocabulary |
 | `__eventsheets_object_at_2d` | [Object Under Cursor (2D)](ace:Core/ObjectUnderCursor2D) | Mouse | Vocabulary |
@@ -230,6 +232,7 @@ The **Reads as** name links to the row's own page, where Show GDScript prints th
 | `deg_to_rad` | [Degrees To Radians](ace:Core/DegToRad) | Math & Random | Vocabulary |
 | `delta` | [Pan Delta](ace:Core/TouchPanDelta) | Touch | Vocabulary |
 | `device` | [On Gamepad Button Pressed](ace:Core/GamepadEventButtonPressed) | Gamepad | Vocabulary |
+| `diagonal_mode` | [Set Diagonal Movement](ace:Core/GridDiagonal) | Grid Pathfinding | Vocabulary |
 | `dir_exists_absolute` | [Directory Exists](ace:Core/DirExists) | Files: Directories | Vocabulary |
 | `direct_space_state` | [World Raycast Hits? (2D)](ace:Core/WorldRaycastHit2D) | Raycast 2D | Vocabulary |
 | `direction_to` | [Direction To](ace:Core/VectorDirectionTo) | Variables: Vector | Vocabulary |
@@ -628,6 +631,7 @@ The **Reads as** name links to the row's own page, where Show GDScript prints th
 | `is_editor_hint` | [Is In Editor](ace:Core/IsInEditor) | Editor Tools | Vocabulary |
 | `is_empty` | [Dictionary Is Empty](ace:Core/DictIsEmpty) | Variables: Dictionary | Vocabulary |
 | `is_equal_approx` | [Is Equal (approx)](ace:Core/IsEqualApprox) | Math & Random | Vocabulary |
+| `is_in_boundsv` | [Cell Is Free](ace:Core/GridCellIsFree) | Grid Pathfinding | Vocabulary |
 | `is_in_group` | [Is In Group](ace:Core/IsInGroup) | Groups | Vocabulary |
 | `is_inside_tree` | [Is Inside Tree](ace:Core/IsInsideTree) | Nodes | Vocabulary |
 | `is_instance_valid` | [Object Still Exists](ace:Core/IsValidInstance) | Compare: Objects | Vocabulary |
@@ -646,6 +650,7 @@ The **Reads as** name links to the row's own page, where Show GDScript prints th
 | `is_physical_key_pressed` | [Key Is Down](ace:Core/KeyIsDown) | Keyboard | Vocabulary |
 | `is_physics_processing` | [Node Is Physics Processing](ace:Core/NodeIsPhysicsProcessing) | Nodes: Activation | Vocabulary |
 | `is_playing` | [Is Playing](ace:Core/AnimationIsPlaying) | Animation | Vocabulary |
+| `is_point_solid` | [Cell Is Free](ace:Core/GridCellIsFree) | Grid Pathfinding | Vocabulary |
 | `is_position_behind` | [Is Behind Camera (3D)](ace:Core/IsBehindCamera3D) | Math & Random | Vocabulary |
 | `is_pressed` | [Event Is Any Press](ace:Core/EventIsAnyPress) | Keyboard | Vocabulary |
 | `is_processing` | [Node Is Processing Per Frame](ace:Core/NodeIsProcessing) | Nodes: Activation | Vocabulary |
@@ -974,6 +979,8 @@ The **Reads as** name links to the row's own page, where Show GDScript prints th
 | `set_multiplayer_authority` | [Give To Player](ace:Core/GiveAuthority) | Multiplayer | Vocabulary |
 | `set_physics_process` | [Set Node Physics Processing](ace:Core/NodeSetPhysicsProcessing) | Nodes: Activation | Vocabulary |
 | `set_point_position` | [Mirror Path](ace:Core/MirrorPath) | Facing | Vocabulary |
+| `set_point_solid` | [Block Cell](ace:Core/GridBlockCell) | Grid Pathfinding | Vocabulary |
+| `set_point_weight_scale` | [Set Cell Cost](ace:Core/GridCellCost) | Grid Pathfinding | Vocabulary |
 | `set_pressed_no_signal` | [Set Button Pressed](ace:Core/SetButtonPressedState) | UI | Vocabulary |
 | `set_process` | [Set Node Per-Frame Processing](ace:Core/NodeSetProcessing) | Nodes: Activation | Vocabulary |
 | `set_process_input` | [Set Node Input Handling](ace:Core/NodeSetInputProcessing) | Nodes: Activation | Vocabulary |

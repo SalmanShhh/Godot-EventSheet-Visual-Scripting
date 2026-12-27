@@ -5152,6 +5152,11 @@ static func _parse_conditions(expression: String, event: EventRow, reverse_entri
 		if candidate.begins_with("not (") and candidate.ends_with(")") and _bracket_closes_at_end(candidate, 4):
 			negated = true
 			candidate = candidate.substr(5, candidate.length() - 6)
+		# `not route(...)` is There Is A Route turned round; the same test keeps its short spelling.
+		var bare_not: bool = candidate.begins_with("not __eventsheets_grid_route(") and PlainNegation.is_plain(candidate.substr(4))
+		if bare_not:
+			negated = true
+			candidate = candidate.substr(4)
 		var matched: Dictionary = _matched_condition_spelling(candidate)
 		if matched.is_empty():
 			matched = EventForgePackSpellings.match_condition(candidate)
@@ -5172,6 +5177,7 @@ static func _parse_conditions(expression: String, event: EventRow, reverse_entri
 		condition.params = matched.get("params", {})
 		condition.codegen_template = str(matched.get("template", ""))
 		condition.negated = negated
+		condition.plain_negation = condition.plain_negation or bare_not
 		# Both spellings of an inverted comparison are the SAME row: `not (hp <= 0)` lifts to the
 		# comparison with the invert on, reading `hp > 0` exactly as a file that wrote the short form
 		# does, so the Compare dialog, the operator glyphs and the invert toggle all still apply. The
@@ -6466,7 +6472,8 @@ static func _append_reverse_entries(entries: Array, brace_regex: RegEx, all_desc
 				spellings.append(str(folded["template"]))
 				fold_floors_of[str(folded["template"])] = folded["floors"]
 		for variant: String in spellings:
-			var regex: RegEx = _template_to_regex(variant, ordered_chain)
+			# The grid rows take cells, and a cell written out has a comma of its own: `Vector2i(4, 1), 3.0`.
+			var regex: RegEx = _template_to_regex(variant, ordered_chain or descriptor.category == "Grid Pathfinding")
 			if regex == null:
 				continue
 			var literal_len: int = brace_regex.sub(variant, "", true).length()

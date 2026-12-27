@@ -78,6 +78,7 @@ const CATEGORY_EDITOR_ICONS: Dictionary = {
 	"General Actions": "Play",
 	"General Conditions": "GuiChecked",
 	"General Expressions": "Variant",
+	"Grid Pathfinding": "NavigationAgent2D",
 	"Groups": "Groups",
 	"Helpers": "GDScript",
 	# The editor theme draws no InputEvent icon of its own (only its subclasses), so the derived

@@ -12614,3 +12614,52 @@ Use the real name,Usar el nombre real
 "Windows finds it anyway. The editor on Linux does not, and an exported game can miss it too.","Windows lo encuentra de todos modos. El editor en Linux no, y a un juego exportado también le puede faltar."
 No room for every button here. They show when the sheet has more height.,Aquí no caben todos los botones. Aparecen cuando la hoja tiene más altura.
 The default's type (:=),El tipo del valor predeterminado (:=)
+Make Grid From Tilemap,Crear cuadrícula desde el tilemap
+"Makes the grid that routes are found on, as large as the part of the layer that holds tiles. A solid tile (one with a collision shape) is blocked. It is a new grid each time: cells blocked, freed or given a cost before are forgotten. For square tiles, and for isometric tiles with a Diamond tile layout. Hexagons and the other layouts do not work.","Crea la cuadrícula en la que se buscan rutas, tan grande como la parte de la capa que tiene tiles. Un tile sólido (con forma de colisión) está bloqueado. Cada vez es una cuadrícula nueva: las celdas bloqueadas, liberadas o con coste de antes se olvidan. Para tiles cuadrados y para tiles isométricos con una disposición Diamond. Los hexágonos y las demás disposiciones no funcionan."
+Grid Pathfinding,Búsqueda de rutas en cuadrícula
+"Make {grid} from the tiles of {layer}, empty cells {empty_blocked}","Crear {grid} con los tiles de {layer}, celdas vacías: {empty_blocked}"
+The variable that holds the grid. Its type is AStarGrid2D.,La variable que guarda la cuadrícula. Su tipo es AStarGrid2D.
+Tilemap layer,Capa del tilemap
+The TileMapLayer the level is drawn on.,El TileMapLayer en el que está dibujado el nivel.
+Empty cells,Celdas vacías
+Choose free when the layer holds only the walls.,Elige «libres» cuando la capa solo tiene las paredes.
+blocked,bloqueadas
+free,libres
+Physics layer,Capa de física
+"Which of the TILESET's physics layers makes a tile solid, by its number in the tileset.","Qué capa de física del TILESET hace sólido un tile, por su número en el tileset."
+Block Cell,Bloquear celda
+"Routes go around this cell from now on: a tower, a closed door, another unit. The cell must be inside the grid.","Las rutas rodean esta celda a partir de ahora: una torre, una puerta cerrada, otra unidad. La celda debe estar dentro de la cuadrícula."
+Block cell {cell} of {grid},Bloquear la celda {cell} de {grid}
+A cell of the tilemap layer (Vector2i).,Una celda de la capa del tilemap (Vector2i).
+Free Cell,Liberar celda
+"Routes may cross this cell again: a tower sold, a door opened, a unit that left. The cell must be inside the grid.","Las rutas pueden volver a cruzar esta celda: una torre vendida, una puerta abierta, una unidad que se fue. La celda debe estar dentro de la cuadrícula."
+Free cell {cell} of {grid},Liberar la celda {cell} de {grid}
+Set Cell Cost,Establecer coste de celda
+"Makes a cell slower to cross, such as mud or water, so a route goes around it when that is shorter. The cell must be inside the grid.","Hace que cruzar una celda sea más lento, como barro o agua, para que la ruta la rodee cuando sea más corto. La celda debe estar dentro de la cuadrícula."
+Set the cost of cell {cell} of {grid} to {cost},Establecer el coste de la celda {cell} de {grid} en {cost}
+Cost,Coste
+"1 is an ordinary cell, 3 counts as three cells.","1 es una celda normal, 3 cuenta como tres celdas."
+Set Diagonal Movement,Establecer movimiento diagonal
+Whether a route may go from a cell to one that touches only its corner. A new grid always allows it.,Si una ruta puede pasar de una celda a otra que solo toca su esquina. Una cuadrícula nueva siempre lo permite.
+Set diagonal movement of {grid} to {mode},Establecer el movimiento diagonal de {grid} en {mode}
+Diagonal steps,Pasos diagonales
+Never gives routes of straight steps only.,Nunca da rutas solo con pasos rectos.
+never,nunca
+when one side is free,cuando un lado está libre
+when both sides are free,cuando ambos lados están libres
+Cell Is Free,La celda está libre
+True when a route can cross the cell. A blocked cell and a cell outside the grid are not free.,Verdadero cuando una ruta puede cruzar la celda. Una celda bloqueada y una fuera de la cuadrícula no están libres.
+Cell {cell} of {grid} is free,La celda {cell} de {grid} está libre
+There Is A Route,Hay una ruta
+"True when a route leads from one cell to the other. False when either cell is blocked or outside the grid. A route cannot start on a blocked cell, so free the cell a unit stands on first.","Verdadero cuando una ruta lleva de una celda a la otra. Falso cuando alguna celda está bloqueada o fuera de la cuadrícula. Una ruta no puede empezar en una celda bloqueada, así que libera antes la celda en la que está la unidad."
+There is a route from {from} to {to} in {grid},Hay una ruta de {from} a {to} en {grid}
+Route Between Cells,Ruta entre celdas
+"The cells of the shortest route, the first and the last included, as a list for a For Each. An empty list when there is no route. A route cannot start on a blocked cell, so free the cell a unit stands on first.","Las celdas de la ruta más corta, incluidas la primera y la última, como lista para un For Each. Una lista vacía cuando no hay ruta. Una ruta no puede empezar en una celda bloqueada, así que libera antes la celda en la que está la unidad."
+route from {from} to {to} in {grid},ruta de {from} a {to} en {grid}
+When there is no way,Cuando no hay camino
+As near as possible is for a target that stands on a blocked cell.,«Lo más cerca posible» es para un objetivo que está en una celda bloqueada.
+an empty list,una lista vacía
+as near as possible,lo más cerca posible
+Grid to find a way across,Cuadrícula para buscar rutas
+The cells routes are found on. Make Grid From Tilemap fills it. The Inspector cannot show it.,Las celdas en las que se buscan rutas. «Crear cuadrícula desde el tilemap» la llena. El Inspector no puede mostrarla.
+"Find a way across a tilemap, cell by cell. Keep the grid in a variable of type AStarGrid2D.","Encuentra un camino por un tilemap, celda a celda. Guarda la cuadrícula en una variable de tipo AStarGrid2D."

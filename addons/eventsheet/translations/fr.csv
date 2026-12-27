@@ -12614,3 +12614,52 @@ Use the real name,Utiliser le vrai nom
 "Windows finds it anyway. The editor on Linux does not, and an exported game can miss it too.","Windows le trouve quand même. L'éditeur sous Linux ne le trouve pas, et il peut aussi manquer à un jeu exporté."
 No room for every button here. They show when the sheet has more height.,Pas de place ici pour tous les boutons. Ils s'affichent quand la feuille a plus de hauteur.
 The default's type (:=),Le type de la valeur par défaut (:=)
+Make Grid From Tilemap,Créer une grille depuis la tilemap
+"Makes the grid that routes are found on, as large as the part of the layer that holds tiles. A solid tile (one with a collision shape) is blocked. It is a new grid each time: cells blocked, freed or given a cost before are forgotten. For square tiles, and for isometric tiles with a Diamond tile layout. Hexagons and the other layouts do not work.","Crée la grille sur laquelle les chemins sont cherchés, aussi grande que la partie de la couche qui contient des tuiles. Une tuile solide (avec une forme de collision) est bloquée. C'est une nouvelle grille à chaque fois : les cellules bloquées, libérées ou dotées d'un coût auparavant sont oubliées. Pour les tuiles carrées et les tuiles isométriques avec une disposition Diamond. Les hexagones et les autres dispositions ne fonctionnent pas."
+Grid Pathfinding,Recherche de chemin sur grille
+"Make {grid} from the tiles of {layer}, empty cells {empty_blocked}","Créer {grid} depuis les tuiles de {layer}, cellules vides : {empty_blocked}"
+The variable that holds the grid. Its type is AStarGrid2D.,La variable qui contient la grille. Son type est AStarGrid2D.
+Tilemap layer,Couche de tilemap
+The TileMapLayer the level is drawn on.,Le TileMapLayer sur lequel le niveau est dessiné.
+Empty cells,Cellules vides
+Choose free when the layer holds only the walls.,Choisissez « libres » quand la couche ne contient que les murs.
+blocked,bloquées
+free,libres
+Physics layer,Couche de physique
+"Which of the TILESET's physics layers makes a tile solid, by its number in the tileset.","La couche de physique du TILESET qui rend une tuile solide, par son numéro dans le tileset."
+Block Cell,Bloquer une cellule
+"Routes go around this cell from now on: a tower, a closed door, another unit. The cell must be inside the grid.","Les chemins contournent désormais cette cellule : une tour, une porte fermée, une autre unité. La cellule doit être dans la grille."
+Block cell {cell} of {grid},Bloquer la cellule {cell} de {grid}
+A cell of the tilemap layer (Vector2i).,Une cellule de la couche de tilemap (Vector2i).
+Free Cell,Libérer une cellule
+"Routes may cross this cell again: a tower sold, a door opened, a unit that left. The cell must be inside the grid.","Les chemins peuvent de nouveau traverser cette cellule : une tour vendue, une porte ouverte, une unité partie. La cellule doit être dans la grille."
+Free cell {cell} of {grid},Libérer la cellule {cell} de {grid}
+Set Cell Cost,Définir le coût d'une cellule
+"Makes a cell slower to cross, such as mud or water, so a route goes around it when that is shorter. The cell must be inside the grid.","Rend une cellule plus lente à traverser, comme la boue ou l'eau, pour qu'un chemin la contourne quand c'est plus court. La cellule doit être dans la grille."
+Set the cost of cell {cell} of {grid} to {cost},Définir le coût de la cellule {cell} de {grid} à {cost}
+Cost,Coût
+"1 is an ordinary cell, 3 counts as three cells.","1 est une cellule ordinaire, 3 compte comme trois cellules."
+Set Diagonal Movement,Définir le déplacement diagonal
+Whether a route may go from a cell to one that touches only its corner. A new grid always allows it.,Si un chemin peut passer d'une cellule à une autre qui ne touche que son coin. Une nouvelle grille l'autorise toujours.
+Set diagonal movement of {grid} to {mode},Définir le déplacement diagonal de {grid} : {mode}
+Diagonal steps,Pas diagonaux
+Never gives routes of straight steps only.,Jamais donne des chemins faits uniquement de pas droits.
+never,jamais
+when one side is free,quand un côté est libre
+when both sides are free,quand les deux côtés sont libres
+Cell Is Free,La cellule est libre
+True when a route can cross the cell. A blocked cell and a cell outside the grid are not free.,Vrai quand un chemin peut traverser la cellule. Une cellule bloquée et une cellule hors de la grille ne sont pas libres.
+Cell {cell} of {grid} is free,La cellule {cell} de {grid} est libre
+There Is A Route,Il existe un chemin
+"True when a route leads from one cell to the other. False when either cell is blocked or outside the grid. A route cannot start on a blocked cell, so free the cell a unit stands on first.","Vrai quand un chemin mène d'une cellule à l'autre. Faux quand l'une des cellules est bloquée ou hors de la grille. Un chemin ne peut pas partir d'une cellule bloquée, libérez donc d'abord la cellule où se tient l'unité."
+There is a route from {from} to {to} in {grid},Il existe un chemin de {from} à {to} dans {grid}
+Route Between Cells,Chemin entre deux cellules
+"The cells of the shortest route, the first and the last included, as a list for a For Each. An empty list when there is no route. A route cannot start on a blocked cell, so free the cell a unit stands on first.","Les cellules du chemin le plus court, la première et la dernière comprises, sous forme de liste pour un For Each. Une liste vide quand il n'y a pas de chemin. Un chemin ne peut pas partir d'une cellule bloquée, libérez donc d'abord la cellule où se tient l'unité."
+route from {from} to {to} in {grid},chemin de {from} à {to} dans {grid}
+When there is no way,Quand il n'y a pas de chemin
+As near as possible is for a target that stands on a blocked cell.,« Au plus près possible » sert pour une cible placée sur une cellule bloquée.
+an empty list,une liste vide
+as near as possible,au plus près possible
+Grid to find a way across,Grille pour trouver un chemin
+The cells routes are found on. Make Grid From Tilemap fills it. The Inspector cannot show it.,Les cellules sur lesquelles les chemins sont cherchés. « Créer une grille depuis la tilemap » la remplit. L'inspecteur ne peut pas l'afficher.
+"Find a way across a tilemap, cell by cell. Keep the grid in a variable of type AStarGrid2D.","Trouvez un chemin sur une tilemap, cellule par cellule. Gardez la grille dans une variable de type AStarGrid2D."
