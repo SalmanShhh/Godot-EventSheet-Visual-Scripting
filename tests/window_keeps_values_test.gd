@@ -59,7 +59,6 @@ static func _every_row() -> Array:
 	dock.setup(sheet)
 	var parent: Node = Node.new()
 	var dialog: ACEParamsDialog = _dialog(parent)
-	var started: int = Time.get_ticks_msec()
 	var lost: PackedStringArray = PackedStringArray()
 	var asked: int = 0
 	var rows: int = 0
@@ -89,7 +88,7 @@ static func _every_row() -> Array:
 				asked += 1
 				if str(written.get(key)) != str(held[key]):
 					lost.append("%s/%s %s: %s became %s" % [definition.provider_id, definition.id, key, held[key], written.get(key)])
-	print("  [%s] %d rows, %d numbers and switches read back in %d ms" % [NAME, rows, asked, Time.get_ticks_msec() - started])
+	print("  [%s] %d rows, %d numbers and switches read back" % [NAME, rows, asked])
 	dialog.release()
 	parent.free()
 	dock.free()
