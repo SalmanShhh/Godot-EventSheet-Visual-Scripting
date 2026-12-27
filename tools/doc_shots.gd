@@ -544,13 +544,26 @@ func _step(step: Dictionary) -> bool:
 			_held.open(_scene_node(str(step["node"])), str(step["sheet"]), EditorInterface.get_base_control())
 			await _w(int(step.get("frames", 40)))
 		"unfold":
-			# Every foldable section of the top window whose title starts with the words given, opened (and scrolled to).
+			# Every foldable section of a window whose title starts with the words given, opened (and scrolled to).
 			var opened: Control = null
 			for fold_node: Node in root.find_children("*", "FoldableContainer", true, false):
 				var fold: FoldableContainer = fold_node as FoldableContainer
 				if fold.is_visible_in_tree() and fold.title.begins_with(str(step["title"])):
 					fold.folded = false
 					opened = fold
+			# The same for a group of a list drawn as a tree: opened, and brought to the top of the list.
+			for list_node: Node in root.find_children("*", "Tree", true, false):
+				var list: Tree = list_node as Tree
+				if opened != null or not list.is_visible_in_tree() or list.get_root() == null:
+					continue
+				for group: TreeItem in list.get_root().get_children():
+					if group.get_text(0).begins_with(str(step["title"])):
+						group.collapsed = false
+						opened = list
+						await _w(4)
+						if bool(step.get("scroll", false)):
+							list.scroll_to_item(list.get_root().get_child(-1))
+							list.scroll_to_item(group)
 			await _w(6)
 			if opened != null and bool(step.get("scroll", false)):
 				var up: Node = opened.get_parent()
