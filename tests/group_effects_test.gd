@@ -9,6 +9,7 @@ extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
 const P := "group_effects_test"
+const BUILDER := preload("res://tools/pack_builders/screen_fx.gd")
 const FILES := "res://eventsheet_addons/screen_fx/group_%s"
 ## Each effect with the dials it has besides strength.
 const EFFECTS: Dictionary = {"blur": ["blur_size"], "pixelate": ["pixel_size"], "desaturate": [], "dither": ["levels", "dot_size"]}
@@ -28,7 +29,8 @@ static func _what_each_file_is() -> bool:
 		rows.append(["%s is a material with its own shader" % effect, worn.shader.resource_path, shader_path])
 		# Godot's Quick Load in the Inspector lists no resource without a uid.
 		rows.append(["%s is found by Quick Load" % effect,
-			FileAccess.get_file_as_string(FILES % effect + ".tres").get_slice("\n", 0).contains(" uid=\"uid://"), true])
+			FileAccess.get_file_as_string(FILES % effect + ".tres").get_slice("\n", 0).get_slice("uid=\"", 1).get_slice("\"", 0),
+			BUILDER.GROUP_MATERIAL_UIDS["group_%s.tres" % effect]])
 		var dials: Array = []
 		var silent: Array = []
 		for dial: Dictionary in EventForgeShaderUniforms.for_shader(shader_path):

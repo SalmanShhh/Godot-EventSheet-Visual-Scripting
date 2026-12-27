@@ -45,7 +45,7 @@ static func run() -> bool:
 			if not FileAccess.file_exists(into_path):
 				missing.append(into_path)
 				continue
-			if _without_class_name(FileAccess.get_file_as_string(into_path)) \
+			if _without_uid(_without_class_name(FileAccess.get_file_as_string(into_path)), file_name) \
 					!= FileAccess.get_file_as_string(from_dir.path_join(file_name)):
 				differ.append(into_path)
 	missing.sort()
@@ -134,3 +134,12 @@ static func _companions(from_dir: String, extensions: PackedStringArray) -> Pack
 ## sits inside the project, so the name is written in the copy and never in the source.
 static func _without_class_name(text: String) -> String:
 	return RegEx.create_from_string("(?m)^(@tool\n)class_name [A-Za-z0-9_]+\n").sub(text, "$1", false)
+
+
+## A shipped resource without the uid its builder wrote into the first line, which the source file does not hold: two
+## files of one project may not share one. That the uid is the builder's own is asked by group_effects_test.
+static func _without_uid(text: String, file_name: String) -> String:
+	if file_name.get_extension() != "tres":
+		return text
+	var head: String = text.get_slice("\n", 0)
+	return RegEx.create_from_string(" uid=\"uid://[a-y0-8]+\"").sub(head, "") + text.substr(head.length())
