@@ -3,6 +3,9 @@
 The event-sheet workspace has one strip along its top edge. At rest it carries **seven controls**,
 in one row (once a sheet is open, the Events / Code / Both switch joins the end of it):
 
+In Godot 4.8 and later the **EventSheet** tab can be a window of its own, for a second screen:
+right-click the tab and pick **Make Floating**. Closing that window puts the tab back.
+
 ![The editor strip at rest: a Menu button, the Save, Undo and Redo icons, the play button with its dropdown arrow, the Quick add field, a chevron, and the Events, Code and Both buttons.](images/resting-toolbar.png)
 
 Everything the editor can do is still one or two clicks from that row. This page says where each

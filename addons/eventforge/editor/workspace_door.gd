@@ -21,6 +21,31 @@ static func main_screens_are_docks() -> bool:
 	return ClassDB.class_has_integer_constant("EditorDock", "DOCK_SLOT_MAIN_SCREEN")
 
 
+## Where the workspace dock may be: on the main screen, or floating in a window of its own, as Godot's 2D,
+## 3D, Script and Asset Store docks may.
+static func workspace_layouts() -> int:
+	return ClassDB.class_get_integer_constant("EditorDock", "DOCK_LAYOUT_MAIN_SCREEN") \
+		| ClassDB.class_get_integer_constant("EditorDock", "DOCK_LAYOUT_FLOATING")
+
+
+## The size a floating workspace window should have: its own, or two thirds of the editor's when it is too
+## small to use. Make Floating on a tab that was never opened finds an empty dock and sizes the window 120 by 8.
+static func floating_size(size: Vector2i, editor_size: Vector2i) -> Vector2i:
+	return size if size.x >= 400 and size.y >= 300 else editor_size * 2 / 3
+
+
+## Gives the workspace's own window room, in the middle of the editor's, when it came out too small.
+static func give_floating_window_room(dock: Control) -> void:
+	var window: Window = dock.get_window()
+	var editor_window: Window = dock.get_tree().root
+	if window == editor_window:
+		return
+	var room: Vector2i = floating_size(window.size, editor_window.size)
+	if room != window.size:
+		window.size = room
+		window.position = editor_window.position + (editor_window.size - room) / 2
+
+
 ## Brings the EventSheet screen forward through the plugin, which builds it the first time. Without the
 ## plugin there is nothing to build, so nothing is asked of the editor.
 static func bring_workspace_forward() -> void:

@@ -369,7 +369,7 @@ func _add_workspace_dock() -> void:
 	_workspace_dock.layout_key = _get_plugin_name()
 	_workspace_dock.dock_icon = _get_plugin_icon()
 	_workspace_dock.set("default_slot", ClassDB.class_get_integer_constant("EditorDock", "DOCK_SLOT_MAIN_SCREEN"))
-	_workspace_dock.set("available_layouts", ClassDB.class_get_integer_constant("EditorDock", "DOCK_LAYOUT_MAIN_SCREEN"))
+	_workspace_dock.set("available_layouts", load(WORKSPACE_DOOR_PATH).workspace_layouts())
 	_workspace_dock.visibility_changed.connect(_on_workspace_dock_visibility_changed)
 	call("add_dock", _workspace_dock)
 
@@ -384,6 +384,7 @@ func _on_workspace_dock_visibility_changed() -> void:
 func _build_workspace_if_shown() -> void:
 	if _workspace_dock != null and _workspace_dock.is_visible_in_tree():
 		_ensure_editor()
+		load(WORKSPACE_DOOR_PATH).give_floating_window_room(_workspace_dock)
 
 
 ## Builds the workspace if nothing has yet, then brings its screen forward.

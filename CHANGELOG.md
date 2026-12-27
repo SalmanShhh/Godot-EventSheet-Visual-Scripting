@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Added: the EventSheet tab can be a window of its own in Godot 4.8
+
+- Right-click the **EventSheet** tab and pick **Make Floating**, as with Godot's own 2D, 3D and Script screens. Closing the window puts the tab back with its sheets, and the editor starts with it floating where you left it. A window made before the tab was ever opened is given a usable size. Godot 4.6 and 4.7 are unchanged.
+
 ### Added: ray, point and shape checks that fill a result you keep (Godot 4.8)
 
 - Conditions **Intersect Ray Into**, **Intersect Point Into** and **Intersect Shape Into**, 2D and 3D, for games that cast many times a frame. The check is the condition: its actions run only when something was hit. A kept result still holds the previous hit after a miss, so read it only under the check.
