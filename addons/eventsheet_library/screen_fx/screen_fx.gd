@@ -1536,9 +1536,11 @@ func _show_entry(entry: PostEntry, on: bool) -> void:
 ## own rectangle over a copy of its own. Read from the order the nodes are really in, so something of the project's own
 ## placed between two effects is still drawn between them.
 func _group() -> void:
+	var moved: bool = _regroup_due
 	_regroup_due = false
 	_see_through = is_inside_tree() and get_viewport().transparent_bg
 	var entry_of: Dictionary = {}
+	var copies: Array = _stack.map(func(entry: PostEntry) -> BackBufferCopy: return entry.copy if is_instance_valid(entry.copy) else null)
 	for entry: PostEntry in _stack:
 		if is_instance_valid(entry.rect):
 			entry_of[entry.rect] = entry
@@ -1556,7 +1558,8 @@ func _group() -> void:
 				runs.append([])
 			if entry.plain:
 				runs[-1].append(entry)
-		elif entry == null and child is CanvasItem and not child is BackBufferCopy and not pass_rects.has(child) and not child.is_queued_for_deletion():
+		elif entry == null and not copies.has(child) and not pass_rects.has(child) and not child is GhostMemory and not child.is_queued_for_deletion():
+			# Any node, not only one that draws: a plain Node may hold something that does.
 			runs.append([])
 	var used: int = 0
 	for run: Array in runs:
@@ -1586,12 +1589,30 @@ func _group() -> void:
 	for shared: SharedPass in _passes.slice(0, used):
 		if is_instance_valid(shared.entries[0].copy):
 			shared.entries[0].copy.visible = true
+	# Placing a pass has set it again.
+	if is_inside_tree() and (moved or _regroup_due):
+		_draw_in_order(self, 0)
 	_regroup_due = false
 	if watch != RenderingServer.frame_pre_draw.is_connected(_keep_passes):
 		if watch:
 			RenderingServer.frame_pre_draw.connect(_keep_passes)
 		else:
 			RenderingServer.frame_pre_draw.disconnect(_keep_passes)
+
+## Tells the renderer the order of everything on this layer now. Godot does it by itself, but after a change made by a
+## Tween only in the next frame, and until then a rectangle that was moved would be drawn at its old place. Counts the way
+## Godot does: every CanvasItem that has none over it, also one under a plain Node, and every one with Top Level on.
+## Answers the next free number.
+func _draw_in_order(under: Node, next: int) -> int:
+	for child: Node in under.get_children(true):
+		if child is CanvasLayer or child is Viewport:
+			continue
+		var item: CanvasItem = child as CanvasItem
+		if item != null and (item.top_level or not under is CanvasItem):
+			RenderingServer.canvas_item_set_draw_index(item.get_canvas_item(), next)
+			next += 1
+		next = _draw_in_order(child, next)
+	return next
 
 ## Gives a shared pass the effects it draws, and puts it just after the last of them.
 func _place_pass(shared: SharedPass, run: Array) -> void:
@@ -1619,6 +1640,7 @@ func _keep_passes() -> void:
 	var changed: bool = _regroup_due or see_through != _see_through
 	for entry: PostEntry in _stack:
 		if entry.plain and entry.drawn and (not is_instance_valid(entry.rect) or _shared_dials(entry).is_empty()):
+			entry.plain = false
 			changed = true
 	for shared: SharedPass in _passes:
 		changed = changed or not is_instance_valid(shared.rect)
@@ -1626,9 +1648,9 @@ func _keep_passes() -> void:
 		# Not now: a rectangle shown from here has nothing drawn on it until the next frame.
 		_regroup_due = true
 		_group.call_deferred()
-		return
 	for shared: SharedPass in _passes:
-		if not shared.entries.is_empty():
+		# One that has lost an effect keeps the dials it had for this frame.
+		if is_instance_valid(shared.rect) and not shared.entries.is_empty() and shared.entries.all(func(entry: PostEntry) -> bool: return entry.plain):
 			_fill_pass(shared)
 
 ## Hands the shader of a shared pass the dials its effects have now.

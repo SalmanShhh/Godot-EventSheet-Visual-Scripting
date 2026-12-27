@@ -76,6 +76,28 @@ static func _what_ends_a_shared_pass() -> bool:
 	layer.set_post_strength("saturate", 0.5)
 	rows.append(["and moved away it parts them no more", _seen(layer), "Own copy SharedPass(desaturate,saturate)"])
 	layer.free()
+
+	# What a plain Node holds is drawn at its place too, also when it is only given something to hold later.
+	for held_first: bool in [true, false]:
+		layer = _a_layer(["desaturate", "saturate"])
+		var holder: Node = Node.new()
+		if held_first:
+			holder.add_child(ColorRect.new())
+		layer.add_child(holder)
+		layer.move_child(holder, layer._stack[1].copy.get_index())
+		_next_frame(layer)
+		if not held_first:
+			holder.add_child(ColorRect.new())
+			_next_frame(layer)
+		rows.append(["a rectangle under a plain Node between two effects parts them, held from the start: %s" % held_first,
+			_seen(layer), "copy PostDesaturate copy PostSaturate"])
+		layer.free()
+
+	layer = _a_layer(["desaturate", "saturate", "ghosting"])
+	layer.move_child(layer._ghost, layer._stack[1].copy.get_index())
+	_next_frame(layer)
+	rows.append(["the pack's own memory for ghosting parts nothing", _seen(layer), "copy SharedPass(desaturate,saturate) copy PostGhosting"])
+	layer.free()
 	return SUPPORT.pins(P, rows)
 
 
@@ -96,9 +118,17 @@ static func _a_material_set_by_hand_is_followed() -> bool:
 		["a dial set on the material itself", pass_shows.get_shader_parameter("effect_dials")[4], Vector4(0.5, 3.0, 0.0, 0.0)],
 		["and a colour", pass_shows.get_shader_parameter("effect_colours")[1], Color.RED]
 	]
+	# The nodes changed places, so the stack is grouped again after this frame. This frame still shows what is set now.
+	layer._note_order()
+	worn.set_shader_parameter("saturation", 2)
+	layer._keep_passes()
+	rows.append(["a dial is followed in a frame that waits for the stack to be grouped again", pass_shows.get_shader_parameter("effect_dials")[4], Vector4(0.5, 2.0, 0.0, 0.0)])
+	layer._group()
 	var own: Shader = Shader.new()
 	own.code = "shader_type canvas_item;\n"
 	worn.shader = own
+	layer._keep_passes()
+	rows.append(["and an effect that left the pass is not drawn at nothing until then", pass_shows.get_shader_parameter("effect_dials")[4], Vector4(0.5, 2.0, 0.0, 0.0)])
 	_next_frame(layer)
 	rows.append(["a shader of the project's own is drawn by itself", _seen(layer), "copy PostDesaturate PostVignette copy PostSaturate"])
 	layer.set_post_strength("saturate", 0.4)

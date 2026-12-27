@@ -36,6 +36,8 @@ func _run() -> void:
 	await _two_effects()
 	await _shared_pass()
 	await _shared_pass_in_a_changing_window()
+	await _every_frame_of_a_moment()
+	await _own_rectangle_under_a_node()
 	await _double_vision()
 	await _ghost_fades()
 	await _ghost_lives_with_the_others()
@@ -219,6 +221,71 @@ func _shared_pass_in_a_changing_window() -> void:
 	await _frames(2)
 	_check("and none when it is not", [_passes_on(), _apart(solid, _picture()).x <= 1], [[], true])
 	_fx.clear_look()
+
+
+## EVERY FRAME OF A FADE, a pulse and a removal, with the shared pass and with each effect on its own rectangle. The pass
+## comes, goes and moves to another place of the order while a Tween runs, and no frame may show it at the old place.
+func _every_frame_of_a_moment() -> void:
+	var looks: Dictionary = {
+		"grayscale over fisheye, saturate and letterbox": [["fisheye", 0.8], ["saturate", 0.5], ["letterbox", 0.8]],
+		"grayscale over pixelate and film grain": [["pixelate", 0.4], ["film grain", 0.3]],
+		"a fade under a fisheye": [["saturate", 0.5], ["bloom", 0.6], ["desaturate", 0.0], ["vignette", 0.6], ["see as", 0.5], ["fisheye", 0.7]],
+		"a removal in the middle of a fade": [["saturate", 0.5], ["fisheye", 0.5], ["see as", 0.4], ["desaturate", 0.0], ["bloom", 0.0], ["dither", 0.0]]
+	}
+	for named: String in looks:
+		var films: Array[Array] = []
+		for with_pass: bool in [false, true]:
+			await _open_scene()
+			if not with_pass:
+				_fx._shaders["shared"] = null
+			for row: Array in looks[named]:
+				_fx.add_post_effect(row[0], "", row[1])
+			if named.contains("film grain"):
+				_fx.set_post_dial("film grain", "grain_speed", 0.0)
+			if not named.begins_with("grayscale"):
+				# Over the stack, one held by a plain Node and one with Top Level on, which keep their places too.
+				var holder: Node = Node.new()
+				_rect(holder, Rect2(300, 60, 90, 60), Color(0.2, 0.9, 0.4))
+				_fx.add_child(holder)
+				_rect(_rect(_fx, Rect2(320, 80, 90, 60), Color(0.9, 0.2, 0.4)), Rect2(340, 100, 90, 60), Color(0.2, 0.4, 0.9)).top_level = true
+			await _frames(3)
+			var film: Array = []
+			var passes: Dictionary = {}
+			for frame: int in range(40):
+				if frame == 0 and named.begins_with("grayscale"):
+					_fx.grayscale(1.0, 0.25, 0.08, 0.08)
+				elif frame == 0:
+					_fx.fade_post_strength("desaturate", 1.0, 0.2, 0.2)
+				elif frame == 6 and named.contains("removal"):
+					# Before the Tween's step, so that the rectangle is freed after it and just before the frame is drawn.
+					await process_frame
+					_fx.remove_post_effect("dither")
+				await _frames(1)
+				film.append(_picture())
+				passes[_passes_on()] = true
+			films.append([film, passes.size()])
+		var wrong: Array = []
+		for frame: int in range(40):
+			var apart: Vector2i = _apart(films[0][0][frame], films[1][0][frame])
+			if apart.x > looks[named].size() + 1:
+				wrong.append([frame, apart])
+		_check("%s: the shared pass comes or goes" % named, [films[0][1], films[1][1] > 1], [1, true])
+		_check("%s: the frames that are not what they are one by one" % named, wrong, [])
+
+
+## SOMETHING OF THE PROJECT'S OWN BETWEEN TWO EFFECTS is seen, also when a plain Node holds it.
+func _own_rectangle_under_a_node() -> void:
+	await _open_scene()
+	_fx.add_post_effect("desaturate", "", 0.8)
+	_fx.add_post_effect("saturate", "", 0.8)
+	await _frames(2)
+	var without: Image = _picture()
+	var holder: Node = Node.new()
+	_rect(holder, Rect2(300, 60, 40, 40), Color(0.2, 0.9, 0.4))
+	_fx.add_child(holder)
+	_fx.move_child(holder, _fx._stack[1].copy.get_index())
+	await _frames(3)
+	_check("a rectangle under a plain Node between two effects is seen", _apart(without, _picture("own_under_a_node")).x > 60, true)
 
 
 ## Everything twice, at rest untouched, and drifting.
