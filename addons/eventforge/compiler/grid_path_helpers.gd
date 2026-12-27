@@ -12,26 +12,29 @@ extends RefCounted
 ## A cell of the layer is set by its own tile after update(), which would clear it again. The layer is
 ## untyped because a row may name it as `self` or by a node path. A tileset without the physics layer
 ## asked for has no solid tile; asking a tile about it would print an error for each one.
+##
+## The parameters and locals have names a sheet is unlikely to use for a variable of its own. One called
+## `grid` or `cell` would shadow it, which Godot warns about.
 static func all() -> Array[Array]:
 	return [
 		["__eventsheets_grid_from_tiles",
-			"func __eventsheets_grid_from_tiles(map, empty_is_blocked: bool, physics_layer: int) -> AStarGrid2D:",
-			["	var grid: AStarGrid2D = AStarGrid2D.new()",
-			"	if map == null or map.tile_set == null:",
-			"		return grid",
-			"	grid.region = map.get_used_rect()",
-			"	grid.cell_size = map.tile_set.tile_size",
-			"	grid.update()",
+			"func __eventsheets_grid_from_tiles(read_layer, empty_is_blocked: bool, solid_physics_layer: int) -> AStarGrid2D:",
+			["	var made_grid: AStarGrid2D = AStarGrid2D.new()",
+			"	if read_layer == null or read_layer.tile_set == null:",
+			"		return made_grid",
+			"	made_grid.region = read_layer.get_used_rect()",
+			"	made_grid.cell_size = read_layer.tile_set.tile_size",
+			"	made_grid.update()",
 			"	if empty_is_blocked:",
-			"		grid.fill_solid_region(grid.region)",
-			"	var has_layer: bool = physics_layer < map.tile_set.get_physics_layers_count()",
-			"	for cell: Vector2i in map.get_used_cells():",
-			"		var tile: TileData = map.get_cell_tile_data(cell)",
-			"		grid.set_point_solid(cell, has_layer and tile != null and tile.get_collision_polygons_count(physics_layer) > 0)",
-			"	return grid"]],
+			"		made_grid.fill_solid_region(made_grid.region)",
+			"	var has_solid_layer: bool = solid_physics_layer < read_layer.tile_set.get_physics_layers_count()",
+			"	for read_cell: Vector2i in read_layer.get_used_cells():",
+			"		var read_tile: TileData = read_layer.get_cell_tile_data(read_cell)",
+			"		made_grid.set_point_solid(read_cell, has_solid_layer and read_tile != null and read_tile.get_collision_polygons_count(solid_physics_layer) > 0)",
+			"	return made_grid"]],
 		["__eventsheets_grid_route",
-			"func __eventsheets_grid_route(grid: AStarGrid2D, from: Vector2i, to: Vector2i, nearest: bool = false) -> Array[Vector2i]:",
-			["	if grid == null or not grid.is_in_boundsv(from) or not grid.is_in_boundsv(to):",
+			"func __eventsheets_grid_route(asked_grid: AStarGrid2D, asked_from: Vector2i, asked_to: Vector2i, or_nearest: bool = false) -> Array[Vector2i]:",
+			["	if asked_grid == null or not asked_grid.is_in_boundsv(asked_from) or not asked_grid.is_in_boundsv(asked_to):",
 			"		return []",
-			"	return grid.get_id_path(from, to, nearest)"]],
+			"	return asked_grid.get_id_path(asked_from, asked_to, or_nearest)"]],
 	]

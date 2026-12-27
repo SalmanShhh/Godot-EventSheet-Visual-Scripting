@@ -3,10 +3,13 @@
 #
 #   1. THE LINES - what each row writes, the whole file parsed, each shared function in it once, and
 #      the emitted file opened and saved back byte for byte;
-#   2. THE READING - a line of AStarGrid2D code typed by hand opens as the row that writes it;
+#   2. THE READING - a line of AStarGrid2D code typed by hand opens as the row that writes it, and the
+#      same words on an AStar2D or AStar3D, whose points have numbers, stay the call they are;
 #   3. THE ANSWERS - the two functions run on a real TileMapLayer and compared with Godot's own calls:
 #      negative cells, holes, a tileset without a physics layer, a cell outside the grid;
-#   4. THE SILENCE - the questions print no engine error about a cell outside the grid.
+#   4. THE SILENCE - the questions print no engine error about a cell outside the grid;
+#   5. THE GUIDE - its three examples, in a script with the variables it names, load in a project that
+#      treats Godot's shadowing warnings as errors.
 @tool
 class_name GridPathACEsTest
 extends RefCounted
@@ -22,8 +25,10 @@ const FLOOR := Vector2i(1, 0)
 static func run() -> bool:
 	var ok: bool = _lines()
 	ok = _reading() and ok
+	ok = _not_a_grid() and ok
 	ok = _answers() and ok
 	ok = _silence() and ok
+	ok = _guide_examples() and ok
 	return ok
 
 
@@ -129,6 +134,34 @@ func take(cell: Vector2i) -> void:
 	return ok
 
 
+## set_point_weight_scale on something that is not a grid is no Set Cell Cost, however the file says what it is.
+static func _not_a_grid() -> bool:
+	var path: String = SUPPORT.own_path("points_by_hand.gd")
+	var rows: Array = []
+	for entry: Array in [
+		["an AStar2D variable", "var graph: AStar2D", "", "graph.set_point_weight_scale(id, 2.0)", false],
+		["an AStar3D variable", "var graph: AStar3D", "", "graph.set_point_weight_scale(id, 2.0)", false],
+		["one made with :=", "var graph := AStar2D.new()", "", "graph.set_point_weight_scale(id, 2.0)", false],
+		["one made in _ready", "var graph\n\n\nfunc _ready() -> void:\n\tgraph = AStar3D.new()", "", "graph.set_point_weight_scale(id, 2.0)", false],
+		["a parameter", "var grid: AStarGrid2D", "graph: AStar2D, ", "graph.set_point_weight_scale(id, 2.0)", false],
+		["a list of them", "var graphs: Array[AStar2D] = []", "", "graphs[0].set_point_weight_scale(id, 2.0)", false],
+		["a class of the project's own", "var roads: RoadMap", "", "self.roads.set_point_weight_scale(id, 2.0)", false],
+		["a point number on a name nothing is said about", "var graph", "", "graph.set_point_weight_scale(7, 2.0)", false],
+		["an AStarGrid2D parameter", "var graph: AStar2D", "board: AStarGrid2D, ", "board.set_point_weight_scale(id, 2.0)", true],
+		["a list of grids", "var boards: Array[AStarGrid2D] = []", "", "boards[0].set_point_weight_scale(id, 2.0)", true],
+		["a grid called like another function's list", "var grid: AStarGrid2D\n\n\nfunc g(grid: Array):\n\tprint(grid)", "", "grid.set_point_weight_scale(id, 2.0)", true],
+		["a grid on another node", "var hp: int = 2", "", "$Board.grid.set_point_weight_scale(id, 2.0)", true],
+	]:
+		var source: String = "extends Node2D\n\n%s\n\n\nfunc f(%sid) -> void:\n\t%s\n" % [entry[1], entry[2], entry[3]]
+		var ids: Dictionary = {}
+		var sheet: EventSheetResource = SUPPORT.reopen(source)
+		_collect_ids(sheet.events, ids)
+		_collect_ids(sheet.functions, ids)
+		rows.append(["%s: Set Cell Cost, the general call" % entry[0], [ids.has("GridCellCost"), ids.has("CallMethod")], [entry[4], not entry[4]]])
+		rows.append(["%s: saves back byte for byte" % entry[0], SUPPORT.reemit(source, path), source])
+	return SUPPORT.pins(NAME, rows)
+
+
 # ── 3. the answers ──────────────────────────────────────────────────────────────────────
 static func _answers() -> bool:
 	var rows: Object = _functions()
@@ -214,6 +247,71 @@ static func _silence() -> bool:
 		["outside the grid, an empty layer and no grid at all have no route", outside, [none, none, none, none, none]],
 		["and nothing is printed about it", ear.heard, []],
 	])
+
+
+# ── 5. the guide ────────────────────────────────────────────────────────────────────────
+const GUIDE := "res://docs/GUIDE-TILES-STREAMING-AND-MODS.md"
+const MAKES_THE_GRID := "func _ready() -> void:\n\tgrid = __eventsheets_grid_from_tiles($Ground, true, 0)\n\n\n"
+const SHADOWING: PackedStringArray = ["shadowed_variable", "shadowed_variable_base_class", "shadowed_global_identifier"]
+
+
+static func _guide_examples() -> bool:
+	var rows: Array = []
+	var held: Dictionary = {}
+	for warning: String in SHADOWING:
+		var setting: String = "debug/gdscript/warnings/" + warning
+		held[setting] = ProjectSettings.get_setting(setting)
+		ProjectSettings.set_setting(setting, 2)
+	# The parser takes the settings over on this signal, which Godot sends a frame later.
+	ProjectSettings.settings_changed.emit()
+	rows.append(["a shadowed variable is an error here", _loads("extends Node2D\n\nvar grid: int\n\n\nfunc f(grid: int) -> void:\n\tprint(grid)\n"), false])
+	for example: Array in [
+		["A unit that shows its route and walks it", "var walking: bool = false\nvar route: Array[Vector2i] = []", ""],
+		["An enemy that takes one step each turn", "var route: Array[Vector2i] = []", ""],
+		["A tower that may not close the last way", "var gate: Vector2i\nvar castle: Vector2i\nvar cell: Vector2i",
+			"func _unhandled_input(event: InputEvent) -> void:\n\tif event.is_pressed():\n"],
+	]:
+		var source: String = "extends Node2D\n\nvar grid: AStarGrid2D\n%s\n\n\n%s%s%s" % [example[1], MAKES_THE_GRID, example[2], _guide_code(example[0])]
+		# The functions the rows call are the compiler's; the guide prints one of them, and it is the same text.
+		for helper: Array in HELPERS.all():
+			var text: String = "%s\n%s\n" % [helper[1], "\n".join(PackedStringArray(helper[2]))]
+			if source.contains("func %s(" % helper[0]):
+				rows.append(["%s: %s is what the compiler writes" % [example[0], helper[0]], source.contains(text), true])
+			else:
+				source += "\n\n" + text
+		source += "\n\nfunc __eventsheets_tile_under(map) -> Vector2i:\n\treturn map.local_to_map(map.get_local_mouse_position())\n"
+		rows.append(["%s: loads without a shadowed name" % example[0], _loads(source), true])
+	for setting: String in held:
+		ProjectSettings.set_setting(setting, held[setting])
+	ProjectSettings.settings_changed.emit()
+	# A variable of the sheet renamed leaves the compiler's functions as they are.
+	var made: EventRow = EventRow.new()
+	made.trigger_provider_id = "Core"
+	made.trigger_id = "OnReady"
+	made.actions.append(_action("GridFromTilemap", {"layer": "$Ground"}))
+	var sheet: EventSheetResource = _sheet()
+	sheet.events.append(made)
+	var path: String = SUPPORT.own_path("grid_renamed.gd")
+	var before: String = SUPPORT.compile_output(sheet, path)
+	var opened: EventSheetResource = SUPPORT.reopen(before)
+	opened.external_source_path = path
+	EventSheetRefactor.rename_member(opened, "grid", "board")
+	rows.append(["a renamed grid is renamed where it is declared and in the row, and nowhere in the function",
+		str(EventSheetCompiler.echo(opened).get("output", "")),
+		before.replace("var grid:", "var board:").replace("\tgrid = ", "\tboard = ")])
+	return SUPPORT.pins(NAME, rows)
+
+
+## The GDScript the guide prints under a heading.
+static func _guide_code(heading: String) -> String:
+	var guide: String = FileAccess.get_file_as_string(GUIDE).replace("\r\n", "\n")
+	return guide.get_slice("### %s\n" % heading, 1).get_slice("```gdscript\n", 1).get_slice("```", 0)
+
+
+static func _loads(source: String) -> bool:
+	var script: GDScript = GDScript.new()
+	script.source_code = source
+	return script.reload() == OK
 
 
 # ── the fixtures ────────────────────────────────────────────────────────────────────────

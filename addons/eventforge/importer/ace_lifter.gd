@@ -659,6 +659,8 @@ static func _attempt_lift_body(sheet: EventSheetResource, source: String, lift_f
 	# And the names it keeps a ray's answer in: `not hit.is_empty()` only means "hit something" on one of
 	# those. On a list, a text or a dictionary it asks whether anything is in it.
 	_note_ray_results(source)
+	# And what its variables are declared as: a point of an AStar2D is not a cell of a grid.
+	_note_declared_kinds(source)
 	# And its network peers, for the same reason: `peer.create_server(…)` only means "host a
 	# game" when `peer` really is a multiplayer peer this file declared.
 	EventForgeMultiplayerLift.note_source(source)
@@ -1655,6 +1657,7 @@ static func lift_one_line(line: String, as_condition: bool = false) -> Resource:
 	# own answer cannot inherit the last read's. (A single line can never fill a multi-statement run,
 	# so nothing here reads the value today - it is stated so that the four doors agree.)
 	SpawnRunLift.note_host_class("")
+	_declared_kinds.clear()
 	var statement: String = line.strip_edges()
 	if statement.is_empty() or statement.contains("\n"):
 		return null
@@ -5039,6 +5042,30 @@ static func _note_ray_results(source: String) -> void:
 		_ray_result_names[found.get_string(1)] = true
 
 
+## name -> the kinds the file under lift declares it as or makes it with. Filled once per file, and only for a
+## file with a line that AStarGrid2D, AStar2D and AStar3D all have.
+static var _declared_kinds: Dictionary = {}
+
+
+static func _note_declared_kinds(source: String) -> void:
+	_declared_kinds.clear()
+	if not source.contains(".set_point_weight_scale("):
+		return
+	var declared: RegEx = RegEx.create_from_string("\\b(\\w+)[ \\t]*(?::[ \\t]*(\\w+(?:\\[[^\\]\\n]*\\])?)|:?=[ \\t]*(\\w+)\\.new\\()")
+	for found: RegExMatch in declared.search_all(source):
+		(_declared_kinds.get_or_add(found.get_string(1), []) as Array).append(found.get_string(2) + found.get_string(3))
+
+
+## Whether `grid.set_point_weight_scale(cell, cost)` can be about a cell of a grid. A cell is never a whole
+## number, and `grid` is not one where the file says it is something else, such as an AStar2D, whose points
+## have numbers. A name the file says nothing about may be one.
+static func _names_a_grid_cell(params: Dictionary) -> bool:
+	if str(params.get("cell", "")).strip_edges().is_valid_int():
+		return false
+	var kinds: Array = _declared_kinds.get(str(params.get("grid", "")).trim_prefix("self.").get_slice("[", 0), [])
+	return kinds.is_empty() or (str(kinds).contains("AStarGrid2D") and not str(kinds).contains("AStar2D") and not str(kinds).contains("AStar3D"))
+
+
 ## True when the line is a bare call to one of this file's own functions - `restart()`, `heal(5)` -
 ## and nothing else. A receiver in front of it (`$Timer.restart()`) is a call on something else and
 ## is left to the vocabulary, which is what knows about other objects.
@@ -6698,6 +6725,8 @@ static func _match_entry(line: String, reverse_entries: Array, kind: String, in_
 		if str((entry as Dictionary).get("ace_id", "")) in ["RayResultHit2D", "RayResultHit3D"] \
 				and not str(params.get("result", "")).contains("intersect_ray(") \
 				and not _ray_result_names.has(str(params.get("result", "")).trim_prefix("self.")):
+			continue
+		if str((entry as Dictionary).get("ace_id", "")) == "GridCellCost" and not _names_a_grid_cell(params):
 			continue
 		# A keycard is a name in a list, so `keys.append("red_key")` is Push Back's spelling
 		# exactly. Push Back steps aside for the one shape that is unmistakably about keys - a list

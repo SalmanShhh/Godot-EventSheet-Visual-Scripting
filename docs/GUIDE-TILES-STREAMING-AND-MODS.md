@@ -183,10 +183,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		walking = false
 
 
-func __eventsheets_grid_route(grid: AStarGrid2D, from: Vector2i, to: Vector2i, nearest: bool = false) -> Array[Vector2i]:
-	if grid == null or not grid.is_in_boundsv(from) or not grid.is_in_boundsv(to):
+func __eventsheets_grid_route(asked_grid: AStarGrid2D, asked_from: Vector2i, asked_to: Vector2i, or_nearest: bool = false) -> Array[Vector2i]:
+	if asked_grid == null or not asked_grid.is_in_boundsv(asked_from) or not asked_grid.is_in_boundsv(asked_to):
 		return []
-	return grid.get_id_path(from, to, nearest)
+	return asked_grid.get_id_path(asked_from, asked_to, or_nearest)
 ```
 
 The function around `get_id_path` is there for a click beside the board: Godot prints an error for a
