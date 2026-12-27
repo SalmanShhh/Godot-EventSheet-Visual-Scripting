@@ -9,6 +9,8 @@ extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
 const FIT_PATH := "res://addons/eventsheet/editor/dock/narrow_fit.gd"
+## Started in a process of its own: it has the running tree this one does not.
+const PROBE := "res://tests/narrow_fit_probe.gd"
 const TEST_NAME := "narrow_fit_test"
 ## The narrowest main screen the default docks of Godot 4.8 leave in a 900 px window, and one narrower still.
 const NARROW: PackedFloat32Array = [296.0, 240.0]
@@ -18,6 +20,7 @@ static func run() -> bool:
 	var ok: bool = _the_rule()
 	ok = _the_workspace() and ok
 	ok = _the_height() and ok
+	ok = _laid_out_by_godot() and ok
 	return ok
 
 
@@ -176,6 +179,22 @@ static func _the_height() -> bool:
 	rows.append(["and is back with room", add_event.visible, true])
 	editor.free()
 	return SUPPORT.pins(TEST_NAME, rows)
+
+
+## What only a running tree shows: the lines and widths Godot's own layout leaves after the height went down and up.
+static func _laid_out_by_godot() -> bool:
+	var output: Array = []
+	OS.execute(OS.get_executable_path(), PackedStringArray(["--headless", "--audio-driver", "Dummy", "--path",
+		ProjectSettings.globalize_path("res://"), "--script", PROBE]), output, true)
+	var lines: PackedStringArray = "\n".join(output).split("\n")
+	var verdict: Array = Array(lines).filter(func(line: String) -> bool: return line.begins_with("narrow_fit_probe checks="))
+	var wrong: Array = Array(lines).filter(func(line: String) -> bool: return line.begins_with("narrow_fit_probe_fail "))
+	for line: String in lines if verdict.is_empty() else PackedStringArray(wrong):
+		print("  ", line)
+	return SUPPORT.pins(TEST_NAME, [
+		["the dock laid out by Godot ran to its end", verdict.size(), 1],
+		["and the error sentence, its buttons and the field fit at every height", wrong, []],
+	])
 
 
 static func _left(editor: EventSheetEditor) -> float:

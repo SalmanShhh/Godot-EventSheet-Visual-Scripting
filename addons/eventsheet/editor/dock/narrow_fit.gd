@@ -50,7 +50,10 @@ static func follow(dock: Control) -> void:
 	for child: Node in toolbar.get_children():
 		if child is HFlowContainer:
 			follow_group(dock, child as HFlowContainer)
-	wrap_error_bar(dock.get("_runtime_error_strip"), dock.get("_runtime_error_label"))
+	var error_bar: HFlowContainer = dock.get("_runtime_error_strip")
+	wrap_error_bar(error_bar, dock.get("_runtime_error_label"))
+	# It takes height from the sheet without a change of the dock's own size.
+	error_bar.visibility_changed.connect(again)
 
 
 ## The bar after a game error: its sentence takes up to three lines and ends in an ellipsis after that (the hover has all
@@ -119,9 +122,17 @@ static func fit_toolbar(dock: Control) -> void:
 	if folded != menu_bar.get("_folded"):
 		menu_bar.set("_folded", folded)
 		menu_bar.call("_apply_toolbar_expansion")
+		# That gives the field its full width for a moment. With the same buttons as before nothing else asks for a new
+		# layout, and the field would stay that wide, over the chevron.
+		(toolbar as Container).queue_sort()
 	var low: bool = folded and height_left(dock, true) < EventSheetPalette.scaled_f(STATUS_LEAST)
 	(dock.get("_status_label") as Control).get_parent().set("visible", not low)
-	(dock.get("_runtime_error_label") as Label).max_lines_visible = 1 if low else ERROR_LINES
+	var sentence: Label = dock.get("_runtime_error_label")
+	var lines: int = 1 if low else ERROR_LINES
+	if sentence.max_lines_visible != lines:
+		sentence.max_lines_visible = lines
+		# A label does not tell the layout that it shows more or fewer lines: it would keep the height of the old ones.
+		sentence.update_minimum_size()
 	var full: float = menu_bar.call("find_field_width")
 	var gap: float = toolbar.get_theme_constant("h_separation")
 	var widths: PackedFloat32Array = PackedFloat32Array()
