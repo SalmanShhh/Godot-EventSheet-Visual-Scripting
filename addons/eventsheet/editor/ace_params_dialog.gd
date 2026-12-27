@@ -2266,12 +2266,12 @@ func _create_variable_reference_field(key: String, default_value: Variant, hint:
 			var other_expression: String = str(other.get("expression", ""))
 			if not other_expression.is_empty() and not offered_names.has(other_expression):
 				offered_names.append(other_expression)
-	# A row that already writes a member of something else (`$"../HUD".position.x`, another object's
-	# array) keeps it, even when the scene that proves it is not open: editing the row must neither
-	# swap its target for the first name in the dropdown nor refuse to apply.
+	# A row keeps the name it already writes: a parameter, a local, a member of something else
+	# (`$"../HUD".position.x`). Editing it must neither swap its target for the first name in the
+	# dropdown nor refuse to apply.
 	var current: String = str(default_value).strip_edges()
-	if (current.contains(".") or current.begins_with("$") or current.begins_with("%")) \
-			and not offered_names.has(current):
+	if not current.is_empty() and not offered_names.has(current) and (current.contains(".")
+			or current.begins_with("$") or current.begins_with("%") or _row_holds_variable(key, current)):
 		offered_names.append(current)
 	if offered_names.is_empty():
 		# No (matching) variables exist: surface a disabled placeholder and block apply.
@@ -2309,6 +2309,18 @@ func _create_variable_reference_field(key: String, default_value: Variant, hint:
 		dropdown.select(0)
 	_fields[key] = dropdown
 	return dropdown
+
+
+## Whether `current` is what the row being edited names in this field, rather than the default of a row
+## being added. The Properties bar borrows this field without a form, and only for a row that is there.
+func _row_holds_variable(key: String, current: String) -> bool:
+	if _form == null:
+		return true
+	if not _opening_values.has(key) or not (_is_reedit_flow() or str(_context.get("mode", "")) == "batch_edit_params"):
+		return false
+	# Another row chosen in the place of this one takes a sheet variable only when it can work on it.
+	var edited: ACEDefinition = _context.get("definition") as ACEDefinition
+	return edited == null or edited.id == _definition.id or not _variable_names.has(current)
 
 
 ## True when the sheet variable's declared type starts with `required` (so "Array" also

@@ -13,6 +13,10 @@ What changed in the build you have installed (v0.21.0), in the words the release
 - For square tiles and for isometric tiles with a Diamond tile layout. Hexagons and the other isometric layouts do not work.
 - Three examples in the guide Tiles, Streaming and Mods: a unit that shows and walks its route, an enemy that takes one step each turn, a tower that may not close the last way.
 
+### Fixed: editing a row keeps the variable it names
+
+- A row that names a parameter or a local of its function (`items.append(cell)`, `board.set_point_solid(cell)`) was moved to a variable of the sheet when its window was opened and closed with Done. Where the sheet had no variable of that type, Done stayed off. The window now keeps the name, also in Edit Values Across Selection, and the Properties bar shows it.
+
 ### Added: the Doctor names file paths with the wrong capitals
 
 - A path such as `res://art/hero.png` for a file that is `res://Art/Hero.png` opens in the editor on Windows and is not found by any exported game, the Windows one included. The Project Doctor's Ship It section now names each one: the file, the line, what is written and what the file is called. It reads scripts, event sheets, scenes, resources, shaders, `project.godot` and import settings.
