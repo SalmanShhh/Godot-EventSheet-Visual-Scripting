@@ -75,11 +75,36 @@ static func _status_when_done(path: String) -> int:
 	return ResourceLoader.load_threaded_get_status(path)
 
 
-## The folder button beside the box, which was only there for a scene.
+## The folder button beside the box, which was only there for a scene. These rows take a path, so a picked file is its
+## quoted path whatever the box held: load() there does not compile. A row that takes a loaded scene keeps load().
 static func _any_file_can_be_picked() -> bool:
-	return SUPPORT.pins(P, [
+	var picked: Array = []
+	for id: String in ["LoadLayoutInBackground", "LayoutFinishedLoading", "LoadingProgress", "GoToLoadedLayout", "ChangeScene",
+			"SpawnScene", "SaveNodeAsScene"]:
+		for before: String in ["", "level_path", "load(\"res://main.tscn\")", "preload(\"res://main.tscn\")", "\"res://main.tscn\""]:
+			picked.append(["%s, a file picked over '%s'" % [id, before], _picked_over(id, "path", before), "\"res://moments/big_hit.tres\""])
+	picked.append(["Add Scene To Panel, over an empty box", _picked_over("AddSceneToPanel", "scene", ""), "\"res://moments/big_hit.tres\""])
+	picked.append(["a new copy's scene, over an empty box", _picked_over("SpawnNewCopy", "scene", ""), "load(\"res://moments/big_hit.tres\")"])
+	picked.append(["and over a preload", _picked_over("SpawnNewCopy", "scene", "preload(\"res://main.tscn\")"), "preload(\"res://moments/big_hit.tres\")"])
+	return SUPPORT.pins(P, picked) and SUPPORT.pins(P, [
 		["the row, the question and the progress take any file", ACEParamsDialog.ANY_FILE_ACES,
 			PackedStringArray(["LoadLayoutInBackground", "LayoutFinishedLoading", "LoadingProgress"])],
 		["a picked file is written as the box says it", ACEParamsDialog.scene_written_as("\"res://main.tscn\"", "res://moments/big_hit.tres"),
 			"\"res://moments/big_hit.tres\""],
 	])
+
+
+## What the row's box says after a file was picked while it said `before`.
+static func _picked_over(id: String, key: String, before: String) -> String:
+	var registry := EventSheetACERegistry.new()
+	registry.refresh_from_sources([], true)
+	var host := Node.new()
+	var dialog := ACEParamsDialog.new()
+	dialog.init_dialog(host, registry)
+	dialog._build_form(registry.find_definition("Core", id), {})
+	var box: CodeEdit = dialog._fields[key]
+	box.text = before
+	dialog._write_picked_file(key, "res://moments/big_hit.tres")
+	var said: String = box.text
+	host.free()
+	return said

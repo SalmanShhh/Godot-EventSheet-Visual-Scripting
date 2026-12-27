@@ -976,21 +976,27 @@ static func missing_scene_file(value: String) -> String:
 	return "" if path.is_empty() or ResourceLoader.exists(path) else path
 
 
-## The folder button beside a scene written in an expression box, or beside a file of any kind: the picked
-## file is written the way the box already says it - preload, load, or the quoted path alone.
+## The folder button beside a scene written in an expression box, or beside a file of any kind.
 func _scene_file_chooser(key: String, any_file: bool = false) -> Button:
 	var browse: Button = Button.new()
 	_dress_browse(browse)
 	browse.pressed.connect(func() -> void:
-		var box: CodeEdit = _fields.get(key) as CodeEdit
+		var box: Control = _fields.get(key)
 		var kinds: Array = [] if any_file else ["*.tscn, *.scn ; %s" % EventSheetL10n.translate("Scenes")]
 		EventSheetPopupUI.browse_file(_dialog, PackedStringArray(kinds),
 			func(path: String) -> void:
-				if box == null or not is_instance_valid(box):
-					return
-				box.text = scene_written_as(box.text, path)
-				_validate_expression_field(box)))
+				if is_instance_valid(box) and box == _fields.get(key):
+					_write_picked_file(key, path)))
 	return browse
+
+
+## Puts a picked file in the box. A row whose own default is a quoted path takes a path, whatever the box
+## says now: a loaded file there does not compile. Any other box keeps the way it writes its scene.
+func _write_picked_file(key: String, path: String) -> void:
+	var box: CodeEdit = _fields.get(key) as CodeEdit
+	var takes_a_path: bool = str(_param_dict(key).get("default_value", "")).strip_edges().begins_with("\"res://")
+	box.text = format_quoted_literal(path) if takes_a_path else scene_written_as(box.text, path)
+	_validate_expression_field(box)
 
 
 ## `path` written the way `current` writes its scene.
