@@ -140,7 +140,8 @@ The picker now shows, under a **Score** category:
 
 - **On High Score Beaten** (a trigger, from the `high_score_beaten` signal)
 - **Score** (an expression, from the `@export var score`)
-- **Add To Score** and **Subtract From Score** (actions, from the same `@export var`)
+- **Set Score**, **Add To Score** and **Subtract From Score** (actions, from the same `@export var`; one
+  that holds a choice, an enum or an `@export_enum`, gets **Set** only)
 - **Add Points** (an action, from the `add_points` method)
 - **Winning** (a condition, because `is_winning` returns `bool`)
 

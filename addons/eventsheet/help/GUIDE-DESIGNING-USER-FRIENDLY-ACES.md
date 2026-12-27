@@ -217,7 +217,8 @@ Patterns from the bundled packs that consistently make ACEs feel effortless:
   behavior instead of asking the user to re-type numbers that already exist. If another node
   already knows the answer, read it - and provide the override action for unusual setups.
 - **Exported knobs are free ACEs.** On packs, every exported variable automatically publishes
-  Set / Add To / Subtract From actions and a read expression. Put feel-tuning (speeds, amplitudes, decay rates)
+  Set / Add To / Subtract From actions and a read expression (a choice, such as an enum, gets Set
+  and the expression: there is nothing to add to). Put feel-tuning (speeds, amplitudes, decay rates)
   in exported knobs rather than parameters - the Inspector, the sheet, AND the picker all get
   them, in one declaration.
 
