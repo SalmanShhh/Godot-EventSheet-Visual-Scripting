@@ -687,7 +687,7 @@ func slot_saved_time(slot_index: int) -> int:
 # @ace_condition
 # @ace_name("Slot Is From A Newer Version")
 # @ace_category("Save System")
-# @ace_description("Whether that slot was saved by a newer version of the game than this one: its game version is above this game's, or its Save Version is above this one's. Versions compare number by number (1.10.0 is newer than 1.9.0), and a slot with no record is not newer. Nothing is loaded - grey out the tile with it.")
+# @ace_description("Whether that slot belongs to a newer version of the game than this one: its game version or its Save Version is above this game's. Once this game has gone on with the slot and saved it, the answer is no, until a newer version saves it again. Versions compare number by number (1.10.0 is newer than 1.9.0), and a slot that records neither is not newer. Nothing is loaded - grey out the tile with it.")
 # @ace_display_template("slot [b]{slot_index}[/b] is from a newer version")
 # @ace_codegen_template("SaveSystem.slot_is_from_a_newer_version({slot_index})")
 func slot_is_from_a_newer_version(slot_index: int) -> bool:
@@ -1270,11 +1270,29 @@ func _read_path(path: String, fmt: String) -> Dictionary:
 	# Reads any save file at `path` in `fmt` (the same six backends). Reused by the
 	# active-slot read and by Read Save File, so tooling can open a file from anywhere.
 	var data: Dictionary = _parse_path(path, fmt)
-	_last_saved_by = {}
-	if data.get(SAVED_BY_KEY, null) is Dictionary:
-		_last_saved_by = data[SAVED_BY_KEY]
-		data.erase(SAVED_BY_KEY)
+	_last_saved_by = _readable_record(data.get(SAVED_BY_KEY, null))
+	data.erase(SAVED_BY_KEY)
 	return data
+
+func _readable_record(record: Variant) -> Dictionary:
+	# The record as the file has it, without what cannot be read: a file can be damaged or edited by hand.
+	# Each value left out answers as if the save had never recorded it, and the others still count.
+	var readable: Dictionary = {}
+	if not record is Dictionary:
+		return readable
+	for key: Variant in record:
+		var value: Variant = record[key]
+		match str(key):
+			"game_version", "newer_version":
+				if value is String or value is StringName or value is int or value is float:
+					readable[str(key)] = str(value)
+			"time", "save_version":
+				if value is String and value.is_valid_float():
+					value = value.to_float()
+				# A number this large is no time and no version, and may not fit a whole number.
+				if (value is int or value is float) and value >= 0 and value < 1.0e15:
+					readable[str(key)] = int(value)
+	return readable
 
 func _parse_path(path: String, fmt: String) -> Dictionary:
 	_last_read_ok = true

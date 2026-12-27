@@ -172,7 +172,7 @@ static func build() -> bool:
 		"When that slot was last saved, as a Unix time like Slot Modified Time (0 when the file has no record). It is stored in the save, so a copied or synced file keeps it. Feed it to Date Parts to write it out.",
 		[["slot_index", "int"]], TYPE_INT)
 	src.condition("slot_is_from_a_newer_version", "Slot Is From A Newer Version",
-		"Whether that slot was saved by a newer version of the game than this one: its game version is above this game's, or its Save Version is above this one's. Versions compare number by number (1.10.0 is newer than 1.9.0), and a slot with no record is not newer. Nothing is loaded - grey out the tile with it.",
+		"Whether that slot belongs to a newer version of the game than this one: its game version or its Save Version is above this game's. Once this game has gone on with the slot and saved it, the answer is no, until a newer version saves it again. Versions compare number by number (1.10.0 is newer than 1.9.0), and a slot that records neither is not newer. Nothing is loaded - grey out the tile with it.",
 		[["slot_index", "int"]])
 	src.verb("stop_this_load", "Stop This Load",
 		"Stops the load that On Save Is From A Newer Version is asking about: nothing is applied and On After Load does not fire. No save writes over that slot until the game goes on with it - a load that is not stopped, Start New Run, Delete Slot, Restore Slot From Backup or a copy onto it - and another slot saves as usual. Run it inside that trigger, before any wait.",

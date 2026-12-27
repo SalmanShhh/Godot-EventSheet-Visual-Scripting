@@ -391,11 +391,29 @@ func _read_all() -> Dictionary:
 # active-slot read and by Read Save File, so tooling can open a file from anywhere.
 func _read_path(path: String, fmt: String) -> Dictionary:
 	var data: Dictionary = _parse_path(path, fmt)
-	_last_saved_by = {}
-	if data.get(SAVED_BY_KEY, null) is Dictionary:
-		_last_saved_by = data[SAVED_BY_KEY]
-		data.erase(SAVED_BY_KEY)
+	_last_saved_by = _readable_record(data.get(SAVED_BY_KEY, null))
+	data.erase(SAVED_BY_KEY)
 	return data
+
+# The record as the file has it, without what cannot be read: a file can be damaged or edited by hand.
+# Each value left out answers as if the save had never recorded it, and the others still count.
+func _readable_record(record: Variant) -> Dictionary:
+	var readable: Dictionary = {}
+	if not record is Dictionary:
+		return readable
+	for key: Variant in record:
+		var value: Variant = record[key]
+		match str(key):
+			"game_version", "newer_version":
+				if value is String or value is StringName or value is int or value is float:
+					readable[str(key)] = str(value)
+			"time", "save_version":
+				if value is String and value.is_valid_float():
+					value = value.to_float()
+				# A number this large is no time and no version, and may not fit a whole number.
+				if (value is int or value is float) and value >= 0 and value < 1.0e15:
+					readable[str(key)] = int(value)
+	return readable
 
 func _parse_path(path: String, fmt: String) -> Dictionary:
 	_last_read_ok = true

@@ -13,6 +13,15 @@ const VERSION_SETTING := "application/config/version"
 const FORMATS: PackedStringArray = ["config", "json", "binary", "csv", "ini", "xml"]
 
 
+## Hears every error Godot reports while it is added, those of a script included.
+class Ear extends Logger:
+	var heard: PackedStringArray = PackedStringArray()
+
+	func _log_error(_function: String, _file: String, _line: int, code: String, rationale: String,
+			_notify: bool, _type: int, _traces: Array) -> void:
+		heard.append(rationale if not rationale.is_empty() else code)
+
+
 static func run() -> bool:
 	var ok: bool = true
 	var project_version: Variant = ProjectSettings.get_setting(VERSION_SETTING, "")
@@ -22,6 +31,8 @@ static func run() -> bool:
 	ok = _backups_do_not_churn() and ok
 	ok = _older_files() and ok
 	for fmt: String in FORMATS:
+		ok = _damaged_records(fmt) and ok
+	for fmt: String in FORMATS:
 		ok = _stopping_a_load(fmt, "") and ok
 	ok = _stopping_a_load("config", "a pass") and ok
 	ok = _stopping_a_load("binary", "a pass") and ok
@@ -30,6 +41,7 @@ static func run() -> bool:
 	for fmt: String in FORMATS:
 		ok = _a_slot_taken_over_stays_this_games_own(fmt) and ok
 	ok = _taken_over_between_save_versions() and ok
+	ok = _the_picker_says_so() and ok
 	ok = _nothing_connected() and ok
 	ok = _both_triggers() and ok
 	ok = _a_value_saved_before_the_load() and ok
@@ -142,6 +154,84 @@ static func _older_files() -> bool:
 	ok = _check("an odd version is shown and is not newer", [system.slot_game_version(0), system.slot_is_from_a_newer_version(0)], ["next one", false]) and ok
 	_cleanup(system)
 	return ok
+
+
+## A record somebody edited by hand, or that is damaged: what cannot be read answers as if it were not there, and the
+## rest of the record still counts. Nothing about it stops a load or a save.
+static func _damaged_records(fmt: String) -> bool:
+	var ok: bool = true
+	_play_version("1.0")
+	var ear := Ear.new()
+	OS.add_logger(ear)
+	var rows: Array = [
+		["no time and no version in it", {"time": null, "game_version": null}, "", 0],
+		["empty texts", {"time": "", "game_version": ""}, "", 0],
+		["words for the time", {"time": "yesterday", "game_version": "1.0"}, "1.0", 0],
+		["the time in quotes", {"time": "1700000000", "game_version": "1.0"}, "1.0", 1700000000],
+		["lists", {"time": [5], "game_version": ["9.0"]}, "", 0],
+		["tables", {"time": {"a": 5}, "game_version": {"a": "9.0"}}, "", 0],
+		["yes and no", {"time": true, "game_version": false}, "", 0],
+		["a version without quotes", {"time": 1700000000.0, "game_version": 0.5}, "0.5", 1700000000],
+		["a time far too large", {"time": 1.0e300, "game_version": "1.0"}, "1.0", 0],
+		["a time no date can hold", {"time": 4000000000000000000, "game_version": "1.0"}, "1.0", 0],
+		["a time below zero", {"time": -5, "game_version": "1.0"}, "1.0", 0],
+		["odd values under the other two names", {"time": 1700000000, "game_version": "1.0", "newer_version": null, "save_version": null}, "1.0", 1700000000],
+		["and lists under them", {"newer_version": ["9.0"], "save_version": [9]}, "", 0],
+		["an empty record", {}, "", 0],
+		["a text as the whole record", "saved yesterday", "", 0],
+		["a number as the whole record", 5, "", 0],
+		["a list as the whole record", ["9.0", 5], "", 0],
+		["nothing as the whole record", null, "", 0],
+	]
+	# Contents that JSON has no way to write.
+	if fmt != "json":
+		rows.append_array([
+			["a time that is no number", {"time": NAN, "game_version": &"1.0"}, "1.0", 0],
+			["a time without end", {"time": INF, "save_version": -INF}, "", 0],
+			["the largest whole number", {"time": 9223372036854775807, "save_version": 9223372036854775807}, "", 0],
+			["a table that holds numbers only", {5: 6} as Dictionary[int, int], "", 0],
+			["a vector and bytes", {"time": Vector2(5, 6), "game_version": PackedByteArray([9])}, "", 0],
+		])
+	for row: Array in rows:
+		var label: String = "%s, %s" % [fmt, row[0]]
+		var system: Node = _system("damaged_%s" % fmt, fmt)
+		_write_record(system, fmt, row[1])
+		ok = _check("%s: version, time, newer" % label, [system.slot_game_version(0), system.slot_saved_time(0), system.slot_is_from_a_newer_version(0)], [row[2], row[3], false]) and ok
+		ok = _check("%s: it is no key of the game" % label, system.save_keys(), ["coins"]) and ok
+		var log: Array = _listen(system, true)
+		system.load_game()
+		system.save_value("coins", 8)
+		ok = _check("%s: it loads and saves" % label, [log, system.load_value("coins", -1), system.slot_game_version(0), system.slot_saved_time(0) > 0], [["loaded 0"], 8, "1.0", true]) and ok
+		_cleanup(system)
+	# The rest of a record still says that the slot is newer.
+	for record: Dictionary in [{"time": null, "game_version": "9.0"}, {"game_version": "9.0", "newer_version": null}, {"game_version": null, "newer_version": "9.0"}, {"game_version": 9.5, "time": []}, {"save_version": "9"}]:
+		var newer: Node = _system("damaged_%s" % fmt, fmt)
+		_write_record(newer, fmt, record)
+		ok = _check("%s, %s: still newer" % [fmt, record], newer.slot_is_from_a_newer_version(0), true) and ok
+		_cleanup(newer)
+	OS.remove_logger(ear)
+	ok = _check("%s: no error is printed" % fmt, ear.heard, PackedStringArray()) and ok
+	return ok
+
+
+## Writes slot 0 as somebody with a text editor could: one key of the game, and `record` where the pack keeps its own.
+static func _write_record(system: Node, fmt: String, record: Variant) -> void:
+	var path: String = system.slot_path(0)
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var text: String = var_to_str(record).replace("\n", "")
+	match fmt:
+		"json":
+			_write_text(path, JSON.stringify({"save": {"coins": 7, "__saved_by": record}}))
+		"binary":
+			var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+			file.store_var({"save": {"coins": 7, "__saved_by": record}})
+			file.close()
+		"csv":
+			_write_text(path, "coins,7\n__saved_by,\"%s\"\n" % text.replace("\"", "\"\""))
+		"xml":
+			_write_text(path, "<save section=\"save\">\n\t<entry key=\"coins\">7</entry>\n\t<entry key=\"__saved_by\">%s</entry>\n</save>\n" % text.xml_escape())
+		_:
+			_write_text(path, "[save]\n\ncoins=7\n__saved_by=%s\n" % text)
 
 
 static func _stopping_a_load(fmt: String, encryption_key: String) -> bool:
@@ -360,6 +450,14 @@ static func _taken_over_between_save_versions() -> bool:
 	ok = _check("a write by the game with the file's Save Version is newer to the others", last.slot_is_from_a_newer_version(0), true) and ok
 	_cleanup(last)
 	return ok
+
+
+## The words of the condition in the picker, for a slot this game went on with although its file has a higher Save Version.
+static func _the_picker_says_so() -> bool:
+	var before: String = FileAccess.get_file_as_string(PACK).get_slice("func slot_is_from_a_newer_version(", 0)
+	var words: String = before.substr(before.rfind("# @ace_description"))
+	return _check("the picker says when a slot stops being newer", words.contains(
+		"Once this game has gone on with the slot and saved it, the answer is no, until a newer version saves it again."), true)
 
 
 ## A file can be newer by game version and older by Save Version: the newer question comes first.
