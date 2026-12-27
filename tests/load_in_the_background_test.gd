@@ -15,6 +15,7 @@ static func run() -> bool:
 	var passed: bool = _the_rows()
 	passed = _godot_keeps_the_list() and passed
 	passed = _any_file_can_be_picked() and passed
+	passed = _any_missing_file_is_said() and passed
 	return passed
 
 
@@ -94,14 +95,50 @@ static func _any_file_can_be_picked() -> bool:
 	])
 
 
-## What the row's box says after a file was picked while it said `before`.
-static func _picked_over(id: String, key: String, before: String) -> String:
+## A path that is not there is said beside the box, whatever kind of file the row takes. A row that changes scene has
+## something to say about scenes only.
+static func _any_missing_file_is_said() -> bool:
+	var there: String = "\"res://project.godot\""
+	var rows: Array = []
+	for id: String in ["LoadLayoutInBackground", "LayoutFinishedLoading", "LoadingProgress"]:
+		for gone: String in ["res://moments/no_such_hit.tres", "res://no_such_level.tscn", "res://no_such_sound.ogg", "res://no_such_file"]:
+			rows.append(["%s, %s" % [id, gone], _said_beside(id, "\"%s\"" % gone), "There is no file %s yet." % gone])
+		for fine: String in ["\"res://main_menu/\" + level + \".tres\"", "level_path", "\"uid://b1234\"", there, "\"%s\"" % (KINDS + "juice_shake_card.gd")]:
+			rows.append(["%s, %s" % [id, fine], _said_beside(id, fine), ""])
+	rows.append(["Change Scene, a scene that is not there", _said_beside("ChangeScene", "\"res://no_such_level.tscn\""), "There is no file res://no_such_level.tscn yet."])
+	rows.append(["Change Scene, a file that is no scene", _said_beside("ChangeScene", "\"res://no_such_hit.tres\""), ""])
+	return SUPPORT.pins(P, rows)
+
+
+## What the window says beside the file box of a row when this is in it.
+static func _said_beside(id: String, value: String) -> String:
+	var host := Node.new()
+	var dialog := _opened(host, id)
+	var sheet := EventSheetResource.new()
+	sheet.variables = {"level": {"type": "String", "default": ""}, "level_path": {"type": "String", "default": ""}}
+	dialog.set_lint_context_provider(func() -> EventSheetResource: return sheet)
+	var box: CodeEdit = dialog._fields["path"]
+	box.text = value
+	dialog._validate_plain_expression(box)
+	var said: String = str((dialog._field_notes.get("path", {}) as Dictionary).get("body", ""))
+	host.free()
+	return said
+
+
+static func _opened(host: Node, id: String) -> ACEParamsDialog:
 	var registry := EventSheetACERegistry.new()
 	registry.refresh_from_sources([], true)
-	var host := Node.new()
 	var dialog := ACEParamsDialog.new()
 	dialog.init_dialog(host, registry)
-	dialog._build_form(registry.find_definition("Core", id), {})
+	dialog._definition = registry.find_definition("Core", id)
+	dialog._build_form(dialog._definition, {})
+	return dialog
+
+
+## What the row's box says after a file was picked while it said `before`.
+static func _picked_over(id: String, key: String, before: String) -> String:
+	var host := Node.new()
+	var dialog := _opened(host, id)
 	var box: CodeEdit = dialog._fields[key]
 	box.text = before
 	dialog._write_picked_file(key, "res://moments/big_hit.tres")

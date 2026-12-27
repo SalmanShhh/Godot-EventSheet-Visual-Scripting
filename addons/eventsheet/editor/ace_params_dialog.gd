@@ -699,7 +699,7 @@ func _add_param_row(param_dict: Dictionary, initial_values: Dictionary) -> void:
 		var unit_label: Label = _muted_label()
 		unit_label.text = EventSheetL10n.translate(unit)
 		row.add_child(unit_label)
-	var any_file: bool = _definition != null and ANY_FILE_ACES.has(_definition.id)
+	var any_file: bool = _takes_any_file()
 	if _fields.get(key) is CodeEdit and (any_file or names_a_scene_file(key, str((_fields[key] as CodeEdit).text))):
 		row.add_child(_scene_file_chooser(key, any_file))
 	if _is_object_param(param_dict):
@@ -949,31 +949,37 @@ static func _is_object_param(param_dict: Dictionary) -> bool:
 		or (ClassDB.class_exists(type_name) and ClassDB.is_parent_class(type_name, "Node"))
 
 
+## Whether the row being edited takes a file of any kind.
+func _takes_any_file() -> bool:
+	return _definition != null and ANY_FILE_ACES.has(_definition.id)
+
+
 ## True for an expression that is or loads a scene file, or the box of a row's scene.
 static func names_a_scene_file(key: String, value: String) -> bool:
 	var written: String = value.strip_edges()
-	if not _written_scene(written).is_empty() \
+	if _written_file(written).get_extension() in ["tscn", "scn"] \
 			or written.contains("load(\"res://") and (written.contains(".tscn\"") or written.contains(".scn\"")):
 		return true
 	return key in ["scene", "scene_path"]
 
 
-## The scene file a value is, written as a quoted path alone or loaded from one, or "".
-static func _written_scene(value: String) -> String:
+## The file a value is, written as a quoted path alone or loaded from one, or "".
+static func _written_file(value: String) -> String:
 	var written: String = value.strip_edges()
 	for loader: String in ["preload(", "load("]:
 		if written.begins_with(loader) and written.ends_with(")"):
 			written = written.trim_prefix(loader).trim_suffix(")")
 	if written.length() < 2 or not written.begins_with("\"res://") or written.find("\"", 1) != written.length() - 1:
 		return ""
-	var path: String = written.substr(1, written.length() - 2)
-	return path if path.get_extension() in ["tscn", "scn"] else ""
+	return written.substr(1, written.length() - 2)
 
 
-## The scene file a value names that the project does not have, or "".
-static func missing_scene_file(value: String) -> String:
-	var path: String = _written_scene(value)
-	return "" if path.is_empty() or ResourceLoader.exists(path) else path
+## The file a value names that the project does not have, or "". Only a scene is looked for, or a file of any kind.
+static func missing_file(value: String, any_file: bool = false) -> String:
+	var path: String = _written_file(value)
+	if path.is_empty() or not any_file and not path.get_extension() in ["tscn", "scn"]:
+		return ""
+	return "" if ResourceLoader.exists(path) or FileAccess.file_exists(path) else path
 
 
 ## The folder button beside a scene written in an expression box, or beside a file of any kind.
@@ -3987,7 +3993,7 @@ func _validate_plain_expression(edit: Control) -> void:
 		# scene is almost always a typo. Flag it amber (a warning, not a red error: the node may be
 		# spawned at runtime) so "$Enmy" is caught at author time instead of failing silently in game.
 		var unresolved: String = unresolved_node_reference(str(edit.get("text")), _sheet_host_node())
-		var absent: String = missing_scene_file(str(edit.get("text")))
+		var absent: String = missing_file(str(edit.get("text")), _takes_any_file())
 		if not absent.is_empty():
 			edit.add_theme_color_override("font_color", EventSheetPopupUI.tone_color(EventSheetPopupUI.TONE_WARNING))
 			_record_expression_note(edit, EventSheetParamFieldFactory.LEVEL_WARNING,

@@ -206,10 +206,10 @@ static func _a_missing_scene_is_said(registry: EventSheetACERegistry) -> bool:
 	for id: String in ["ChangeScene", "SpawnScene", "LoadLayoutInBackground"]:
 		var value: String = str((registry.find_definition("Core", id).parameters[0] as Dictionary)["default_value"])
 		pins.append(["%s's box takes a scene file" % id, ACEParamsDialog.names_a_scene_file("path", value), true])
-	pins.append(["a missing scene is named", ACEParamsDialog.missing_scene_file("\"res://no_such_level.tscn\""),
+	pins.append(["a missing scene is named", ACEParamsDialog.missing_file("\"res://no_such_level.tscn\""),
 		"res://no_such_level.tscn"])
-	pins.append(["a scene that is there is not", ACEParamsDialog.missing_scene_file("\"%s\"" % there), ""])
-	pins.append(["nor is an expression", ACEParamsDialog.missing_scene_file("\"res://levels/\" + name + \".tscn\""), ""])
+	pins.append(["a scene that is there is not", ACEParamsDialog.missing_file("\"%s\"" % there), ""])
+	pins.append(["nor is an expression", ACEParamsDialog.missing_file("\"res://levels/\" + name + \".tscn\""), ""])
 	pins.append(["a text is no scene", ACEParamsDialog.names_a_scene_file("path", "\"user://save.json\""), false])
 	return SUPPORT.pins(NAME, pins)
 
