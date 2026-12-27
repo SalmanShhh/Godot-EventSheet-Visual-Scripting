@@ -18,6 +18,11 @@ static func run() -> bool:
 	ok = _what_it_cannot_stand_in_for_is_left_alone() and ok
 	ok = _many_meshes_and_grids() and ok
 	ok = _two_copies_share_nothing() and ok
+	ok = _holes_layers_and_order_come_along() and ok
+	ok = _a_copy_with_its_own_behaviour() and ok
+	ok = _a_copy_below_the_same_behaviour() and ok
+	ok = _a_copy_of_many_meshes() and ok
+	ok = _a_behaviour_inside_another() and ok
 	ok = _the_two_look_files() and ok
 	return ok
 
@@ -120,9 +125,11 @@ static func _what_it_cannot_stand_in_for_is_left_alone() -> bool:
 	facing.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	var projected: StandardMaterial3D = StandardMaterial3D.new()
 	projected.uv1_triplanar = true
+	var shell: StandardMaterial3D = StandardMaterial3D.new()
+	shell.grow = true
 	var ok: bool = true
 	for row: Array in [["a shader of the game", own_shader], ["glow", glow], ["an outline hull", outline],
-			["a billboard", facing], ["a texture projected from the sides", projected]]:
+			["a billboard", facing], ["a texture projected from the sides", projected], ["a shell around a model", shell]]:
 		var body: MeshInstance3D = MeshInstance3D.new()
 		body.mesh = BoxMesh.new()
 		body.material_override = row[1] as Material
@@ -186,6 +193,167 @@ static func _two_copies_share_nothing() -> bool:
 		["the other one", _dial(second.get_surface_override_material(0), "wobble"), 1.0],
 	])
 	for node: Node in [on_first, on_second, first, second]:
+		node.free()
+	return ok
+
+
+## Alpha Hash has holes like Alpha Scissor. An outline or a layer drawn over the surface stays on it.
+static func _holes_layers_and_order_come_along() -> bool:
+	var leaf: StandardMaterial3D = _material(Color.GREEN, BaseMaterial3D.TRANSPARENCY_ALPHA_HASH, BaseMaterial3D.CULL_DISABLED)
+	var outline: StandardMaterial3D = _material(Color.BLACK, BaseMaterial3D.TRANSPARENCY_DISABLED, BaseMaterial3D.CULL_FRONT)
+	outline.grow = true
+	leaf.next_pass = outline
+	leaf.render_priority = 3
+	var body: MeshInstance3D = MeshInstance3D.new()
+	body.mesh = BoxMesh.new()
+	body.material_override = leaf
+	var behaviour: Node = _behaviour_on(body)
+	var ok: bool = SUPPORT.pins(P, [
+		["a leaf with Alpha Hash", _shader_of(body.material_override), "retro_3d_double_sided.gdshader"],
+		["has holes", _dial(body.material_override, "alpha_scissor_threshold"), 0.5],
+		["an outline drawn over it stays", body.material_override.next_pass, outline],
+		["and so does the order it is drawn in", body.material_override.render_priority, 3],
+	])
+	behaviour.call("_undress")
+	# A layer right on the surface has to move with it, or the two show through each other.
+	var frost: StandardMaterial3D = _material(Color(1.0, 1.0, 1.0, 0.5), BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.CULL_BACK)
+	leaf.next_pass = frost
+	behaviour.call("_dress")
+	behaviour.set("wobble", 0.5)
+	var layer: Material = body.material_override.next_pass
+	ok = SUPPORT.pins(P, [
+		["a layer on the surface wears the look too", _shader_of(layer), "retro_3d_see_through.gdshader"],
+		["and has the same dials", _dial(layer, "wobble"), 0.5],
+		["the material it came from keeps its layer", leaf.next_pass, frost],
+	]) and ok
+	behaviour.free()
+	body.free()
+	return ok
+
+
+## A mesh whose surface has `material`, under a node of its own.
+static func _model_with(material: Material) -> Node3D:
+	var model: Node3D = Node3D.new()
+	var body: MeshInstance3D = MeshInstance3D.new()
+	var mesh: BoxMesh = BoxMesh.new()
+	mesh.material = material
+	body.mesh = mesh
+	body.name = "Body"
+	model.add_child(body)
+	return model
+
+
+static func _worn(model: Node) -> Material:
+	return (model.get_node("Body") as MeshInstance3D).get_active_material(0)
+
+
+## duplicate() copies what the original wears. The copy's own behaviour takes that off before it puts its own on.
+static func _a_copy_with_its_own_behaviour() -> bool:
+	var paint: StandardMaterial3D = _material(Color.CORAL, BaseMaterial3D.TRANSPARENCY_DISABLED, BaseMaterial3D.CULL_BACK)
+	var first: Node3D = _model_with(paint)
+	var on_first: Node = _behaviour_on(first)
+	var second: Node3D = first.duplicate()
+	var on_second: Node = _behaviour_on(second)
+	on_first.set("wobble", 0.25)
+	on_second.set("wobble", 0.75)
+	on_second.set("_pulse", 6.0)
+	var ok: bool = SUPPORT.pins(P, [
+		["the copy keeps its colour", _dial(_worn(second), "albedo_color"), Color.CORAL],
+		["the original has its dial", _dial(_worn(first), "wobble"), 0.25],
+		["the copy has its own, and its own pulse", _dial(_worn(second), "wobble"), 6.75],
+	])
+	on_second.call("_undress")
+	ok = SUPPORT.pins(P, [
+		["off gives the copy the material of the model", _worn(second), paint],
+		["with nothing of its own on the surface", (second.get_node("Body") as MeshInstance3D).get_surface_override_material(0), null],
+		["the original still wears the look", _shader_of(_worn(first)), "retro_3d.gdshader"],
+	]) and ok
+	# The behaviour the copy came from can be gone by the time the copy is dressed.
+	var third: Node3D = first.duplicate()
+	on_first.free()
+	var on_third: Node = _behaviour_on(third)
+	on_third.set("wobble", 0.5)
+	ok = SUPPORT.check(P, "a copy whose original has lost its behaviour", _dial(_worn(third), "wobble"), 0.5) and ok
+	for node: Node in [on_second, on_third, first, second, third]:
+		node.free()
+	return ok
+
+
+## An enemy copied while the game runs, below the behaviour that covers the level.
+static func _a_copy_below_the_same_behaviour() -> bool:
+	var paint: StandardMaterial3D = StandardMaterial3D.new()
+	var level: Node3D = Node3D.new()
+	var enemy: Node3D = _model_with(paint)
+	level.add_child(enemy)
+	var behaviour: Node = _behaviour_on(level)
+	var copy: Node3D = enemy.duplicate()
+	level.add_child(copy)
+	behaviour.call("_undress")
+	var ok: bool = SUPPORT.pins(P, [
+		["off gives the enemy its material back", _worn(enemy), paint],
+		["and its copy too", _worn(copy), paint],
+	])
+	behaviour.set("wobble", 0.1)
+	behaviour.call("_dress")
+	ok = SUPPORT.pins(P, [
+		["on again: the enemy", _dial(_worn(enemy), "wobble"), 0.1],
+		["on again: its copy", _dial(_worn(copy), "wobble"), 0.1],
+	]) and ok
+	# What leaves the level still gets its own material back.
+	level.remove_child(enemy)
+	behaviour.call("_undress")
+	ok = SUPPORT.check(P, "off reaches a model that has left the level", _worn(enemy), paint) and ok
+	for node: Node in [behaviour, enemy, level]:
+		node.free()
+	return ok
+
+
+## A MultiMesh wears a copy of its resource, and a copy of the node must find the first one again.
+static func _a_copy_of_many_meshes() -> bool:
+	var many: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	var multimesh: MultiMesh = MultiMesh.new()
+	multimesh.mesh = BoxMesh.new()
+	many.multimesh = multimesh
+	var grid: GridMap = GridMap.new()
+	var library: MeshLibrary = MeshLibrary.new()
+	library.create_item(1)
+	library.set_item_mesh(1, BoxMesh.new())
+	grid.mesh_library = library
+	var behaviours: Array[Node] = [_behaviour_on(many), _behaviour_on(grid)]
+	var many_copy: MultiMeshInstance3D = many.duplicate()
+	var grid_copy: GridMap = grid.duplicate()
+	behaviours.append_array([_behaviour_on(many_copy), _behaviour_on(grid_copy)])
+	behaviours[2].set("wobble", 0.5)
+	var ok: bool = SUPPORT.check(P, "a copied MultiMesh has its own dials",
+		[_dial(many.multimesh.mesh.surface_get_material(0), "wobble"), _dial(many_copy.multimesh.mesh.surface_get_material(0), "wobble")], [1.0, 0.5])
+	for behaviour: Node in behaviours:
+		behaviour.call("_undress")
+	ok = SUPPORT.pins(P, [
+		["and gets its own MultiMesh back", many_copy.multimesh, multimesh],
+		["a copied GridMap gets its library back", grid_copy.mesh_library, library],
+	]) and ok
+	for node: Node in behaviours + [many, many_copy, grid, grid_copy]:
+		node.free()
+	return ok
+
+
+## A model with a behaviour of its own in a level that has one too: the model's own decides, as Godot
+## readies it first.
+static func _a_behaviour_inside_another() -> bool:
+	var paint: StandardMaterial3D = StandardMaterial3D.new()
+	var level: Node3D = Node3D.new()
+	var enemy: Node3D = _model_with(paint)
+	level.add_child(enemy)
+	var on_enemy: Node = _behaviour_on(enemy)
+	var on_level: Node = _behaviour_on(level)
+	on_enemy.set("wobble", 0.3)
+	on_level.set("wobble", 0.9)
+	var ok: bool = SUPPORT.check(P, "the inner behaviour has the dials", _dial(_worn(enemy), "wobble"), 0.3)
+	on_level.call("_undress")
+	ok = SUPPORT.check(P, "the outer one off leaves the inner look", _dial(_worn(enemy), "wobble"), 0.3) and ok
+	on_enemy.call("_undress")
+	ok = SUPPORT.check(P, "both off", _worn(enemy), paint) and ok
+	for node: Node in [on_enemy, on_level, level]:
 		node.free()
 	return ok
 

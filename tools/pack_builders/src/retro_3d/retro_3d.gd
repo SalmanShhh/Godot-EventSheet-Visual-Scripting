@@ -19,13 +19,14 @@ const SEE_THROUGH_DOUBLE_SIDED: Shader = preload("res://eventsheet_addons/retro_
 const COPIED_PROPERTIES: PackedStringArray = [
 	"albedo_color", "albedo_texture", "uv1_scale", "uv1_offset", "vertex_color_use_as_albedo", "vertex_color_is_srgb"
 ]
+## Metadata of a node that wears the look: who put it on and what it wore before. duplicate() copies it, so a copy knows its own materials.
+const WORN: StringName = &"retro_3d"
 
 ## Off gives the model its own materials back. Off and on again also takes in meshes that were added since.
 @export var retro_enabled: bool = true:
 	set(value):
 		retro_enabled = value
 		if is_node_ready():
-			_undress()
 			_dress()
 ## How far the corners of the model jump onto the screen grid as it moves. 0 is off, 1 is right on the grid.
 @export_range(0.0, 1.0, 0.01) var wobble: float = 1.0:
@@ -45,8 +46,8 @@ const COPIED_PROPERTIES: PackedStringArray = [
 
 ## The retro material made for each material of the model. This model's own, so its dials move no other model.
 var _retro_materials: Dictionary = {}
-## Every property changed on the model, as [node, property, value before, value now].
-var _changes: Array[Array] = []
+## The nodes this behavior has put the look on.
+var _dressed: Array = []
 ## What a pulse adds to the wobble right now.
 var _pulse: float = 0.0:
 	set(value):
@@ -60,25 +61,52 @@ func _exit_tree() -> void:
 	# A model that is only taken out of the scene for a while is dressed again when it comes back.
 	request_ready()
 
-## Puts the retro materials on the model, unless Retro Enabled is off.
+## Puts the retro materials on the model, or only gives it its own back when Retro Enabled is off.
 func _dress() -> void:
-	if not retro_enabled or host == null:
+	# A copy of a dressed model still wears the look of the model it was copied from. That comes off first.
+	_undress()
+	if not retro_enabled:
 		return
-	_dress_node(host)
-	for node: Node in host.find_children("*", "", true, false):
+	for node: Node in _model_nodes():
 		_dress_node(node)
 
 ## Gives the model its own materials back.
 func _undress() -> void:
-	for change: Array in _changes:
-		# Left alone when the node is gone, or when the game has put something else there since.
-		if is_instance_valid(change[0]) and change[0].get(change[1]) == change[3]:
-			change[0].set(change[1], change[2])
-	_changes.clear()
+	# Those it dressed, wherever they are now, and the copies the game has made of them in the model since.
+	for node: Variant in _dressed + _model_nodes():
+		if is_instance_valid(node):
+			_undress_node(node)
+	_dressed.clear()
 	_retro_materials.clear()
+
+## The node the behavior acts on and every node below it.
+func _model_nodes() -> Array[Node]:
+	var nodes: Array[Node] = []
+	if is_instance_valid(host):
+		nodes.append(host)
+		nodes.append_array(host.find_children("*", "", true, false))
+	return nodes
+
+## Gives one node its own materials back, unless it wears the look of another behavior that covers it.
+func _undress_node(node: Node) -> void:
+	if not node.has_meta(WORN):
+		return
+	var worn: Dictionary = node.get_meta(WORN)
+	var wearer: Retro3DBehavior = instance_from_id(worn["by"]) as Retro3DBehavior
+	if wearer != null and wearer != self and is_instance_valid(wearer.host) \
+			and (wearer.host == node or wearer.host.is_ancestor_of(node)):
+		return
+	for change: Array in worn["changes"]:
+		# Left alone when the game has put something else there since.
+		if node.get(change[0]) == change[2]:
+			node.set(change[0], change[1])
+	node.remove_meta(WORN)
 
 ## Puts the retro materials on one node. A mesh file is shared, so the node gets them, never the file.
 func _dress_node(node: Node) -> void:
+	# A model inside this one with a behavior of its own keeps that one's look.
+	if node.has_meta(WORN):
+		return
 	if node is GeometryInstance3D and node.material_override != null:
 		_change(node, "material_override", _retro_material(node.material_override))
 	elif node is MeshInstance3D and node.mesh != null:
@@ -95,9 +123,12 @@ func _dress_node(node: Node) -> void:
 				library.set_item_mesh(item, _retro_mesh(library.get_item_mesh(item)))
 		_change(node, "mesh_library", library)
 
-## Sets a property of the model and remembers what it was.
+## Sets a property of the model and remembers what it was, on the node itself, as [property, value before, value now].
 func _change(node: Node, property: String, value: Variant) -> void:
-	_changes.append([node, property, node.get(property), value])
+	if not node.has_meta(WORN):
+		node.set_meta(WORN, {"by": get_instance_id(), "changes": []})
+		_dressed.append(node)
+	node.get_meta(WORN)["changes"].append([property, node.get(property), value])
 	node.set(property, value)
 
 ## A copy of a mesh that wears the retro materials, for the nodes that take their materials from the mesh alone.
@@ -113,7 +144,7 @@ func _retro_material(material: Material) -> Material:
 		return _retro_materials[material]
 	var base: BaseMaterial3D = StandardMaterial3D.new() if material == null else material as BaseMaterial3D
 	if base == null or base.cull_mode == BaseMaterial3D.CULL_FRONT or base.blend_mode != BaseMaterial3D.BLEND_MODE_MIX \
-			or base.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED or base.uv1_triplanar:
+			or base.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED or base.uv1_triplanar or base.grow:
 		return material
 	var retro: ShaderMaterial = ShaderMaterial.new()
 	var double_sided: bool = base.cull_mode == BaseMaterial3D.CULL_DISABLED
@@ -126,6 +157,12 @@ func _retro_material(material: Material) -> Material:
 	retro.set_shader_parameter("unshaded", base.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED)
 	if base.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
 		retro.set_shader_parameter("alpha_scissor_threshold", base.alpha_scissor_threshold)
+	elif base.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_HASH:
+		retro.set_shader_parameter("alpha_scissor_threshold", 0.5)
+	# A layer drawn over the surface wobbles with it. An outline is handed back as it is, and stays around it.
+	if base.next_pass != null:
+		retro.next_pass = _retro_material(base.next_pass)
+	retro.render_priority = base.render_priority
 	retro.set_shader_parameter("wobble", wobble + _pulse)
 	retro.set_shader_parameter("grid_height", grid_height)
 	retro.set_shader_parameter("warp", warp)
