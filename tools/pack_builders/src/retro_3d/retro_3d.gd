@@ -1,0 +1,156 @@
+# Pack source - retro_3d. The behaviour code this pack ships, as real GDScript: highlighted,
+# checked and breakpointable here, and assembled into the pack by Lib.pack_from_source.
+# Every #region, and the body of every top-level func, is one piece of the sheet; everything
+# else is scaffolding the pack declares for itself at build time and never reads from here.
+extends Node
+
+var host: Node3D = null
+
+#region block_1
+## The shader of an ordinary surface, with holes cut out where its texture has them.
+const SOLID: Shader = preload("res://eventsheet_addons/retro_3d/retro_3d.gdshader")
+## The same for a surface drawn from both sides, such as a leaf.
+const SOLID_DOUBLE_SIDED: Shader = preload("res://eventsheet_addons/retro_3d/retro_3d_double_sided.gdshader")
+## The shader of glass, water and other surfaces you see through.
+const SEE_THROUGH: Shader = preload("res://eventsheet_addons/retro_3d/retro_3d_see_through.gdshader")
+## The same for a surface drawn from both sides.
+const SEE_THROUGH_DOUBLE_SIDED: Shader = preload("res://eventsheet_addons/retro_3d/retro_3d_see_through_double_sided.gdshader")
+## The properties of a StandardMaterial3D the shaders have under the same name.
+const COPIED_PROPERTIES: PackedStringArray = [
+	"albedo_color", "albedo_texture", "uv1_scale", "uv1_offset", "vertex_color_use_as_albedo", "vertex_color_is_srgb"
+]
+
+## Off gives the model its own materials back. Off and on again also takes in meshes that were added since.
+@export var retro_enabled: bool = true:
+	set(value):
+		retro_enabled = value
+		if is_node_ready():
+			_undress()
+			_dress()
+## How far the corners of the model jump onto the screen grid as it moves. 0 is off, 1 is right on the grid.
+@export_range(0.0, 1.0, 0.01) var wobble: float = 1.0:
+	set(value):
+		wobble = value
+		_set_dial("wobble", wobble + _pulse)
+## Lines of the screen grid from top to bottom. Fewer lines wobble more.
+@export_range(60, 1080, 1) var grid_height: int = 240:
+	set(value):
+		grid_height = value
+		_set_dial("grid_height", grid_height)
+## How much textures bend on surfaces seen at an angle. 0 is off.
+@export_range(0.0, 1.0, 0.01) var warp: float = 1.0:
+	set(value):
+		warp = value
+		_set_dial("warp", warp)
+
+## The retro material made for each material of the model. This model's own, so its dials move no other model.
+var _retro_materials: Dictionary = {}
+## Every property changed on the model, as [node, property, value before, value now].
+var _changes: Array[Array] = []
+## What a pulse adds to the wobble right now.
+var _pulse: float = 0.0:
+	set(value):
+		_pulse = value
+		_set_dial("wobble", wobble + _pulse)
+## The pulse that is running, or null.
+var _pulse_tween: Tween = null
+
+func _exit_tree() -> void:
+	_undress()
+	# A model that is only taken out of the scene for a while is dressed again when it comes back.
+	request_ready()
+
+## Puts the retro materials on the model, unless Retro Enabled is off.
+func _dress() -> void:
+	if not retro_enabled or host == null:
+		return
+	_dress_node(host)
+	for node: Node in host.find_children("*", "", true, false):
+		_dress_node(node)
+
+## Gives the model its own materials back.
+func _undress() -> void:
+	for change: Array in _changes:
+		# Left alone when the node is gone, or when the game has put something else there since.
+		if is_instance_valid(change[0]) and change[0].get(change[1]) == change[3]:
+			change[0].set(change[1], change[2])
+	_changes.clear()
+	_retro_materials.clear()
+
+## Puts the retro materials on one node. A mesh file is shared, so the node gets them, never the file.
+func _dress_node(node: Node) -> void:
+	if node is GeometryInstance3D and node.material_override != null:
+		_change(node, "material_override", _retro_material(node.material_override))
+	elif node is MeshInstance3D and node.mesh != null:
+		for surface: int in node.mesh.get_surface_count():
+			_change(node, "surface_material_override/%d" % surface, _retro_material(node.get_active_material(surface)))
+	elif node is MultiMeshInstance3D and node.multimesh != null and node.multimesh.mesh != null:
+		var multimesh: MultiMesh = node.multimesh.duplicate()
+		multimesh.mesh = _retro_mesh(multimesh.mesh)
+		_change(node, "multimesh", multimesh)
+	elif node is GridMap and node.mesh_library != null:
+		var library: MeshLibrary = node.mesh_library.duplicate()
+		for item: int in library.get_item_list():
+			if library.get_item_mesh(item) != null:
+				library.set_item_mesh(item, _retro_mesh(library.get_item_mesh(item)))
+		_change(node, "mesh_library", library)
+
+## Sets a property of the model and remembers what it was.
+func _change(node: Node, property: String, value: Variant) -> void:
+	_changes.append([node, property, node.get(property), value])
+	node.set(property, value)
+
+## A copy of a mesh that wears the retro materials, for the nodes that take their materials from the mesh alone.
+func _retro_mesh(mesh: Mesh) -> Mesh:
+	var copy: Mesh = mesh.duplicate()
+	for surface: int in copy.get_surface_count():
+		copy.surface_set_material(surface, _retro_material(copy.surface_get_material(surface)))
+	return copy
+
+## The retro material for a material of the model. One it cannot stand in for is handed back as it is.
+func _retro_material(material: Material) -> Material:
+	if _retro_materials.has(material):
+		return _retro_materials[material]
+	var base: BaseMaterial3D = StandardMaterial3D.new() if material == null else material as BaseMaterial3D
+	if base == null or base.cull_mode == BaseMaterial3D.CULL_FRONT or base.blend_mode != BaseMaterial3D.BLEND_MODE_MIX \
+			or base.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED or base.uv1_triplanar:
+		return material
+	var retro: ShaderMaterial = ShaderMaterial.new()
+	var double_sided: bool = base.cull_mode == BaseMaterial3D.CULL_DISABLED
+	if base.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA or base.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS:
+		retro.shader = SEE_THROUGH_DOUBLE_SIDED if double_sided else SEE_THROUGH
+	else:
+		retro.shader = SOLID_DOUBLE_SIDED if double_sided else SOLID
+	for property: String in COPIED_PROPERTIES:
+		retro.set_shader_parameter(property, base.get(property))
+	retro.set_shader_parameter("unshaded", base.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED)
+	if base.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+		retro.set_shader_parameter("alpha_scissor_threshold", base.alpha_scissor_threshold)
+	retro.set_shader_parameter("wobble", wobble + _pulse)
+	retro.set_shader_parameter("grid_height", grid_height)
+	retro.set_shader_parameter("warp", warp)
+	_retro_materials[material] = retro
+	return retro
+
+## Turns one dial on every retro material of the model.
+func _set_dial(dial: String, value: float) -> void:
+	for retro: ShaderMaterial in _retro_materials.values():
+		retro.set_shader_parameter(dial, value)
+
+## Shakes the corners of the model off their places for a moment and lets them settle: a hit, a landing, an
+## explosion near by. The amount is added to Wobble, so it shows on a model whose Wobble is 0 too.
+## @ace_action
+## @ace_featured
+## @ace_name("Pulse Wobble")
+## @ace_display_template("Pulse wobble by [b]{amount}[/b] for [b]{seconds}[/b] s")
+func pulse_wobble(amount: float = 6.0, seconds: float = 0.4) -> void:
+	if _pulse_tween != null:
+		_pulse_tween.kill()
+	_pulse = amount
+	_pulse_tween = create_tween()
+	_pulse_tween.tween_property(self, "_pulse", 0.0, seconds)
+#endregion
+
+
+func _ready() -> void:
+	_dress()

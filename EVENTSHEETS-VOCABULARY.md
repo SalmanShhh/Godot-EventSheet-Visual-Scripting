@@ -2448,6 +2448,12 @@ Demo EventSheet ACE addon. Drop scripts like this into res://eventsheet_addons/ 
 - **Quest Title** (`quest_id: String`) - The player-facing title of a started or registered quest ("" if the tracker has never seen it).
 - **Quest Reward Note** (`quest_id: String`) - The reward note written on the quest resource - show it in your log and hand the reward out yourself in On Quest Completed.
 
+### Retro3DBehavior (`res://eventsheet_addons/retro_3d/retro_3d_behavior.gd`)
+@ace_tags(3d, effects, shader, visual) @ace_category("Retro 3D") @ace_expose_all(node) @ace_version(1.0.0)
+
+#### Actions
+- **Pulse Wobble** (`amount: float = 6.0, seconds: float = 0.4`) - Shakes the corners of the model off their places for a moment and lets them settle: a hit, a landing, an explosion near by. The amount is added to Wobble, so it shows on a model whose Wobble is 0 too.
+
 ### RotateBehavior (`res://eventsheet_addons/rotate/rotate_behavior.gd`)
 @ace_tags(movement, visual) @ace_category("Rotate") @ace_version(1.0.0)
 

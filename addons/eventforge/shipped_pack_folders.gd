@@ -106,6 +106,7 @@ const FOLDERS: Array[String] = [
 	"quest",
 	"quest_resource",
 	"random_table_resource",
+	"retro_3d",
 	"rotate",
 	"save_system",
 	"scene_flow",
