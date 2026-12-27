@@ -9,7 +9,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - A new behavior, **Retro 3D**. Put it under a 3D model, or under the root of a level, and every surface wears the look while the game runs: corners that wobble on a coarse screen grid, textures that bend and show their pixels, light on corners instead of pixels. Textures, colours, holes and see-through parts come along.
 - Dials for the wobble, the lines of the grid and the bend of the textures, and one row, **Pulse Wobble**, for a hit or an explosion. A pulse on one copy of a model leaves the other copies alone.
 - The model's files are not changed. **Retro Enabled** off gives the model its own materials back.
-- For models with a skeleton, MultiMesh and GridMap, in the Compatibility, Mobile and Forward+ renderers. It needs Godot 4.7 or newer. The shaders are ordinary `.gdshader` files that a ShaderMaterial can wear without the behavior.
+- For models with a skeleton, MultiMesh and GridMap, in the Compatibility, Mobile and Forward+ renderers. It needs Godot 4.7 or newer. In Mobile and Forward+ a surface with the look shows the shadows of the sun but not those of lamps, as with every material Godot lights per vertex. The shaders are ordinary `.gdshader` files that a ShaderMaterial can wear without the behavior.
 
 ### Added: find a way across a grid
 

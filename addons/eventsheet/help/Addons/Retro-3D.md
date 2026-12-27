@@ -43,8 +43,11 @@ bottom of the screen. Fewer lines, more wobble.
 **Warp.** The same consoles stretched textures without looking at the distance to the camera, so a
 floor bends as you walk over it. **Warp** 0 is Godot's own picture, 1 is the full bend.
 
-**The light stays Godot's.** Lights, shadows and fog work as always. Only the picture of a corner moves,
-so a shadow stands still while the model above it wobbles.
+**The light is Godot's own light per vertex.** It is the same as **Shading Mode: Per-Vertex** on a
+StandardMaterial3D. Lights and fog work, and the sun (a `DirectionalLight3D`) casts shadows. In the Mobile
+and Forward+ renderers Godot draws no shadow of an `OmniLight3D` or `SpotLight3D` on a surface lit this
+way; the Compatibility renderer does. Only the picture of a corner moves, so a shadow stands still while
+the model above it wobbles.
 
 **Every model has its own dials.** The behavior makes its own materials for its own model. A pulse on
 one enemy does not touch another enemy made from the same file.
@@ -252,5 +255,8 @@ turn on that it comes back. The wobble now plays with the shake, the flash and t
 - **Meshes added later are not covered by themselves.** Switch Retro Enabled off and on again.
 - **A script that keeps a `MultiMesh` in a variable** should read it from the node after the behavior is
   ready: the node gets a copy of it, and the original comes back when the look is switched off.
+- **The shadow of a lamp is gone from the floor.** In Mobile and Forward+ a surface lit per vertex shows only the
+  shadows of the sun. If a room needs the shadows of its lamps, use the Compatibility renderer, or put
+  the behavior under the models and not under the floor and walls.
 - **Glass can get a shadow.** A see-through surface is drawn the way Godot draws the see-through parts of an
   imported model, which lets it throw a shadow. Turn off Cast Shadow on the mesh to remove it.
