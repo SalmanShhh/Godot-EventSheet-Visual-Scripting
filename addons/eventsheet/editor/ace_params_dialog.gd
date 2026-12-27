@@ -4908,7 +4908,7 @@ func _blocking_param_note() -> Dictionary:
 		if param.is_empty() or field == null or not is_instance_valid(field):
 			continue
 		var takes: String = str(EventSheetVariableOwners.VARIABLE_VERB_TAKES.get(_definition.id, ""))
-		var note: Dictionary = EventSheetParamFieldFactory.validate(param, str(_extract_value(field)),
+		var note: Dictionary = EventSheetParamFieldFactory.validate(load(TYPED_SLOT).asked(self, str(key), param), str(_extract_value(field)),
 			_variable_entries, _row_owner, takes, _lint_sheet(), _scope_names_for(_lint_sheet()))
 		if str(note.get("level", "")) == EventSheetParamFieldFactory.LEVEL_ERROR:
 			return {"field": _focus_target_of(field), "message": "✗ %s" % str(note.get("body", "")),
@@ -5515,7 +5515,7 @@ func _note_for(key: String) -> Dictionary:
 		if not swap_note.is_empty():
 			return swap_note
 	var takes: String = str(EventSheetVariableOwners.VARIABLE_VERB_TAKES.get(_definition.id, "")) if _definition != null else ""
-	var checked: Dictionary = EventSheetParamFieldFactory.validate(param, str(_extract_value(_fields[key])),
+	var checked: Dictionary = EventSheetParamFieldFactory.validate(load(TYPED_SLOT).asked(self, key, param), str(_extract_value(_fields[key])),
 		_variable_entries, _row_owner, takes, _lint_sheet(), _scope_names_for(_lint_sheet()))
 	if checked.is_empty() and str(type_finding.get("level", "")) == EventSheetTypeCheck.LEVEL_NOTE:
 		return _type_note(type_finding)

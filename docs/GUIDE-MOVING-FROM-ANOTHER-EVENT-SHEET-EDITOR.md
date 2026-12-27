@@ -463,9 +463,9 @@ i18n (Godot translations).
   ![The same dialog with the To field's suggestions open, offering the objects the sheet already names](images/replace-autocomplete.png)
 - **A parameter is edited in the Edit Parameter dialog.** Double-click it. Each parameter gets the
   field that fits it - a colour is a swatch you click, a fixed choice is a dropdown, a node reference
-  has its picker, an input action has the live Input Map list, a number has a spinner - so nothing has
-  to be typed as GDScript by hand. Setting a value is one undo step, so an opened `.gd` stays
-  byte-exact for every line you did not touch.
+  has its picker, an input action has the live Input Map list, and an on/off value offers `true` and
+  `false`. You type a number in its box, and the box takes a variable or a sum too. Setting a value is
+  one undo step, so an opened `.gd` stays byte-exact for every line you did not touch.
 
   ![One parameters dialog editing every matching action at once, with the "applies to all N matching actions" line under the field](images/batch-param-edit.png)
 

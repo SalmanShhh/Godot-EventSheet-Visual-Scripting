@@ -21,7 +21,9 @@ static func run() -> bool:
 	pins.append_array(_the_literals())
 	pins.append_array(_typed_in_the_box())
 	pins.append_array(_done_on_a_sheet())
+	pins.append_array(_an_emptied_box())
 	pins.append_array(_boxes_that_stay_numbers())
+	pins.append_array(_what_the_guide_says())
 	return SUPPORT.pins(NAME, pins)
 
 
@@ -179,6 +181,78 @@ static func _done_on_a_sheet() -> Array:
 	return pins
 
 
+## A number or an on/off box that was emptied has nothing to write: it is said under the box, and Done is off until
+## there is a value again. A row that already held an empty value may be closed as it was.
+static func _an_emptied_box() -> Array:
+	var sheet: EventSheetResource = SUPPORT.reopen("extends Node2D\n\nvar smear: bool = true\nvar speed: float = 1.0\n\n\nfunc f():\n\tpass\n")
+	sheet.external_source_path = SUPPORT.own_path("window_emptied_box.gd")
+	var dock: EventSheetDock = EventSheetDock.new()
+	dock.setup(sheet)
+	var dialog: ACEParamsDialog = dock._ace_params
+	var written: Array = []
+	dialog.params_confirmed.connect(func(_definition: ACEDefinition, values: Dictionary, _context: Dictionary) -> void:
+		written.append(values.duplicate(true)))
+	var pins: Array = []
+	var blur: ACEDefinition = dock._ace_registry.find_definition("ScreenFx", "method:pulse_radial_blur")
+	var sharp: ACEDefinition = dock._ace_registry.find_definition("ScreenFx", "method:keep_sharp")
+	for entry: Array in [
+		["a new row's number", blur, "append_action", {}, "seconds", "Seconds", "0.5", 0.5],
+		["a new row's switch", sharp, "append_action", {}, "on", "On", "smear", "smear"],
+		["a number of a row in the sheet", blur, "replace_action", {"seconds": "speed"}, "seconds", "Seconds", "0.5", 0.5],
+		["a switch of a row in the sheet", sharp, "replace_action", {"on": true}, "on", "On", "false", false],
+		["a provider's own whole number", _definition(TYPE_INT), "append_action", {"value": 1}, "value", "value", "7", 7],
+		["a provider's own switch", _definition(TYPE_BOOL), "append_action", {"value": true}, "value", "value", "false", false],
+		["a number of several rows", blur, "batch_edit_params", {"seconds": 0.3}, "seconds", "Seconds", "0.5", 0.5],
+	]:
+		written.clear()
+		dialog.open_with_values(entry[1], {"mode": entry[2]}, entry[3])
+		for blank: String in ["", "  "]:
+			_type_into(dialog, entry[4], blank)
+			dialog._on_confirmed()
+			pins.append(["%s emptied (%d spaces) is not written, is marked, and Done is off" % [entry[0], blank.length()],
+				[written.size(), _said_under(dialog, entry[4]), dialog._dialog.get_ok_button().disabled],
+				[0, "%s cannot be left blank - the row has nothing to write." % entry[5], true]])
+		_type_into(dialog, entry[4], entry[6])
+		pins.append(["%s: Done is on and nothing is marked once there is a value" % entry[0],
+			[dialog._dialog.get_ok_button().disabled, _said_under(dialog, entry[4])], [false, ""]])
+		dialog._on_confirmed()
+		pins.append(["%s: the value is written" % entry[0],
+			var_to_str(written[0][entry[4]]) if not written.is_empty() else "refused", var_to_str(entry[7])])
+	for entry: Array in [[blur, "seconds", "replace_action"], [sharp, "on", "replace_action"], [blur, "seconds", "batch_edit_params"]]:
+		written.clear()
+		dialog.open_with_values(entry[0], {"mode": entry[2]}, {entry[1]: ""})
+		var off: bool = dialog._dialog.get_ok_button().disabled
+		dialog._on_confirmed()
+		pins.append(["%s that held an empty %s gives it back" % [entry[2], entry[1]],
+			[off, var_to_str(written[0][entry[1]]) if not written.is_empty() else "refused"], [false, "\"\""]])
+		# What the last window wrote is where a new row starts, and an empty value is not a start.
+		written.clear()
+		dialog.open_with_values(entry[0], {"mode": "append_action"}, {})
+		dialog._on_confirmed()
+		pins.append(["a new row after it does not write the empty %s" % entry[1], written.size(), 0])
+	ACEParamsDialog._remembered_values.erase(blur.id)
+	ACEParamsDialog._remembered_values.erase(sharp.id)
+	for type: int in [TYPE_INT, TYPE_BOOL]:
+		ACEParamsDialog._remembered_values.erase(_definition(type).id)
+	dialog._dialog.hide()
+	dock.free()
+	return pins
+
+
+static func _type_into(dialog: ACEParamsDialog, key: String, text: String) -> void:
+	var box: Control = dialog._fields[key]
+	box.set("text", text)
+	if box is LineEdit:
+		(box as LineEdit).text_changed.emit(text)
+	else:
+		(box as CodeEdit).text_changed.emit()
+
+
+static func _said_under(dialog: ACEParamsDialog, key: String) -> String:
+	var note: EventSheetPopupUI.StateNote = (dialog._rows[key] as Dictionary)["note"]
+	return note.text if note.visible else ""
+
+
 class NumbersKind:
 	extends EventSheetBlockKind
 
@@ -213,4 +287,14 @@ static func _boxes_that_stay_numbers() -> Array:
 			var_to_str(blocks._collect_fields(kind)), var_to_str(held)])
 	blocks._dialog.hide()
 	dock.free()
+	return pins
+
+
+## The guide names the field each kind of parameter gets, and a number of a row is a box of text.
+static func _what_the_guide_says() -> Array:
+	var pins: Array = []
+	for folder: String in ["res://docs/", "res://addons/eventsheet/help/"]:
+		var guide: String = FileAccess.get_file_as_string(folder + "GUIDE-MOVING-FROM-ANOTHER-EVENT-SHEET-EDITOR.md")
+		var told: String = guide.get_slice("**A parameter is edited in the Edit Parameter dialog.**", 1).get_slice("\n\n", 0)
+		pins.append(["%s: a number is a box, not a spinner" % folder, [told.contains("a number"), told.contains("spinner")], [true, false]])
 	return pins

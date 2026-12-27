@@ -93,6 +93,21 @@ static func read(dialog: Object, box: Control) -> Variant:
 	return written
 
 
+## The parameter as the window checks it: a number or an on/off value whose box is blank is a required one left empty.
+## Only a row of the sheet that already held nothing may be closed as it was.
+static func asked(dialog: Object, key: String, param: Dictionary) -> Dictionary:
+	var box: Control = (dialog.get("_fields") as Dictionary)[key]
+	if not box.has_meta(SLOT) or not str(box.get("text")).strip_edges().is_empty():
+		return param
+	var mode: String = str((dialog.get("_context") as Dictionary).get("mode", ""))
+	var in_the_sheet: bool = mode.begins_with("replace") or mode == "batch_edit_params"
+	if in_the_sheet and str((box.get_meta(SLOT) as Dictionary)["shown"]).strip_edges().is_empty():
+		return param
+	var required: Dictionary = param.duplicate()
+	required["required"] = true
+	return required
+
+
 ## False when a block's own field holds something a tick or number box cannot show, such as a name or a call.
 static func is_plain(type: int, held: Variant) -> bool:
 	if held == null or str(held).is_empty():
