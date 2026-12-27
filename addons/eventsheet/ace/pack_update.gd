@@ -24,8 +24,12 @@ extends RefCounted
 #   2. `swap` first moves each old folder away and back, so one that is in use stops the update here.
 #   3. Then one after another the old folder goes to the system trash and the new one is moved into its
 #      place. A step that fails puts the old folders back, those already replaced as well.
-#   4. The hidden folder is removed. When it is still there, the editor was closed half way, and `recover`
-#      puts back a folder that is missing.
+#   4. The hidden folder is removed, but never while it holds the only copy of something: what was in the project
+#      has to be there again, or in the trash. When it is still there at the next start, the editor was closed
+#      half way or a folder could not be put back, and `recover` puts back what is missing.
+#
+# LINKS. A folder with a link in it is not updated: the link would be replaced by a copy. Nothing here walks into
+# a link to remove files, so what a link leads to is never touched.
 #
 # Every function takes the library and project folders as parameters with the real ones as defaults, so a
 # test hands it folders of its own, and a stand-in for the trash.
@@ -50,7 +54,7 @@ const BACKGROUND_PATH := "res://addons/eventforge/doctor_background.gd"
 static func differing(root: String = LIBRARY.LIBRARY_ROOT, project_root: String = LIBRARY.PROJECT_ROOT) -> Dictionary:
 	var out: Dictionary = {}
 	for folder: String in LIBRARY.folders(root):
-		if LIBRARY.in_project(folder, project_root) and is_librarys(folder, root, project_root):
+		if LIBRARY.in_project(folder, project_root, root) and is_librarys(folder, root, project_root):
 			var found: Dictionary = differences(folder, root, project_root)
 			if not found["changed"].is_empty() or not found["missing"].is_empty():
 				out[folder] = found
@@ -121,6 +125,23 @@ static func is_librarys(item: String, root: String = LIBRARY.LIBRARY_ROOT, proje
 	return false
 
 
+## True for a folder an add or an update left when the editor was closed in it: the pictures come first, so it has
+## no script, and nothing the library does not ship. There is nothing in it to keep, and it is no behaviour yet.
+static func is_unfinished(folder: String, root: String = LIBRARY.LIBRARY_ROOT, project_root: String = LIBRARY.PROJECT_ROOT) -> bool:
+	var held: String = project_root.path_join(folder)
+	if not DirAccess.dir_exists_absolute(held) or not DirAccess.dir_exists_absolute(root.path_join(folder)) \
+			or _is_link(held) or not _link_in(held).is_empty():
+		return false
+	for relative: String in _files_in(held):
+		if relative.get_extension() == "gd":
+			return false
+		if not _is_godots(relative) and not LIBRARY.is_generated(relative) \
+				and not (FileAccess.file_exists(root.path_join(folder).path_join(relative))
+				and same_file(root.path_join(folder).path_join(relative), held.path_join(relative))):
+			return false
+	return true
+
+
 # --- what an update does ---------------------------------------------------------------------------
 
 
@@ -152,11 +173,11 @@ static func plan(wanted: PackedStringArray, root: String = LIBRARY.LIBRARY_ROOT,
 	var out: Dictionary = {"items": PackedStringArray(), "added": PackedStringArray(), "replaced": PackedStringArray(), "message": ""}
 	for item: String in asked:
 		var held: String = project_root.path_join(item)
-		if not FileAccess.file_exists(held) and not DirAccess.dir_exists_absolute(held):
+		if not _is_there(held) or is_unfinished(item, root, project_root):
 			out["added"].append(item)
 			out["items"].append(item)
 			continue
-		if DirAccess.open(project_root).is_link(held) or not is_librarys(item, root, project_root):
+		if _is_link(held) or not is_librarys(item, root, project_root):
 			out["message"] = EventSheetL10n.translate("Nothing was updated: %s is this project's own, not a copy from the library.") % held
 			return out
 		var found: Dictionary = differences(item, root, project_root) if DirAccess.dir_exists_absolute(held) \
@@ -165,7 +186,17 @@ static func plan(wanted: PackedStringArray, root: String = LIBRARY.LIBRARY_ROOT,
 			out["replaced"].append(item.path_join(relative) if not relative.is_empty() else item)
 		if not found["changed"].is_empty() or not found["missing"].is_empty():
 			out["items"].append(item)
+			var link: String = _link_in(held)
+			if not link.is_empty():
+				out["message"] = EventSheetL10n.translate("Nothing was updated: %s is a link to another place, and an update would put a copy there instead.") % link
+				return out
 	out["message"] = _clash(out["items"], root, project_root, class_list)
+	if str(out["message"]).is_empty():
+		out["message"] = _waiting_words(project_root)
+	# Windows has no recycle bin for a network path, and says that the trash took what it deleted.
+	if str(out["message"]).is_empty() and out["items"].size() > out["added"].size() \
+			and ProjectSettings.globalize_path(project_root).begins_with("//"):
+		out["message"] = EventSheetL10n.translate("Nothing was updated: this project is on a network drive, where the old files would be deleted permanently instead of going to the system trash.")
 	return out
 
 
@@ -231,18 +262,21 @@ static func take_out(paths: PackedStringArray, planned: Dictionary, project_root
 				DirAccess.remove_absolute(each)
 	for item: String in planned["added"]:
 		if DirAccess.dir_exists_absolute(project_root.path_join(item)) and _files_in(project_root.path_join(item)).is_empty():
-			LIBRARY._remove_tree(project_root.path_join(item))
+			_remove_stage(project_root.path_join(item))
 
 
 ## Step 1: every new folder and a copy of every old one, made in the hidden folder and read back. The project
 ## itself is not touched. Returns why it failed, "" when everything is ready.
 static func prepare(planned: Dictionary, root: String = LIBRARY.LIBRARY_ROOT, project_root: String = LIBRARY.PROJECT_ROOT) -> String:
 	var stage: String = project_root.path_join(STAGE)
+	# `recover` ran before this. What it could not clear away would end up among the new files.
+	if DirAccess.dir_exists_absolute(stage):
+		return _failed_words(stage)
 	for item: String in planned["items"]:
 		var held: String = project_root.path_join(item)
 		var made: String = stage.path_join("new").path_join(item)
 		var source: String = _library_path(item, root)
-		var failed: String = _copy(held, stage.path_join("old").path_join(item))
+		var failed: String = _copy(held, stage.path_join("copies").path_join(item))
 		if failed.is_empty():
 			failed = _copy(held, made)
 		if failed.is_empty():
@@ -259,16 +293,16 @@ static func swap(planned: Dictionary, project_root: String = LIBRARY.PROJECT_ROO
 	var stage: String = project_root.path_join(STAGE)
 	var to_trash: Callable = trash if trash.is_valid() else func(path: String) -> Error:
 		return OS.move_to_trash(ProjectSettings.globalize_path(path))
+	DirAccess.make_dir_recursive_absolute(stage.path_join("moved"))
 	for item: String in planned["items"]:
 		var held: String = project_root.path_join(item)
-		if not _is_there(held):
-			continue
-		if DirAccess.rename_absolute(held, stage.path_join("moved")) != OK:
-			_remove_stage(stage)
-			return _failed_words(held)
-		if DirAccess.rename_absolute(stage.path_join("moved"), held) != OK:
-			recover(project_root)
-			return _failed_words(held)
+		var away: String = stage.path_join("moved").path_join(item)
+		if _is_there(held) and (DirAccess.rename_absolute(held, away) != OK or DirAccess.rename_absolute(away, held) != OK):
+			return _stopped(held, project_root)
+	# Until here the project was untouched, and the copies are worth nothing. From here on they are what is put back.
+	if DirAccess.dir_exists_absolute(stage.path_join("copies")) \
+			and DirAccess.rename_absolute(stage.path_join("copies"), stage.path_join("old")) != OK:
+		return _stopped(stage, project_root)
 	var begun: PackedStringArray = PackedStringArray()
 	for item: String in planned["items"]:
 		var held: String = project_root.path_join(item)
@@ -281,11 +315,12 @@ static func swap(planned: Dictionary, project_root: String = LIBRARY.PROJECT_ROO
 				DirAccess.rename_absolute(held, stage.path_join("pictures").path_join(item))
 			else:
 				trashed = to_trash.call(held)
+				if trashed == OK and not _is_there(held):
+					_mark_safe(stage.path_join("old").path_join(item))
 		if trashed != OK or _is_there(held) or DirAccess.rename_absolute(stage.path_join("new").path_join(item), held) != OK:
 			for each: String in begun:
 				_put_back(each, planned["added"].has(each), project_root)
-			_remove_stage(stage)
-			return _failed_words(held)
+			return _stopped(held, project_root)
 		# A loose helper is one file, and its `.uid` lies beside it. The project's own stays.
 		if FileAccess.file_exists(stage.path_join("new").path_join(item) + ".uid") and not FileAccess.file_exists(held + ".uid"):
 			DirAccess.rename_absolute(stage.path_join("new").path_join(item) + ".uid", held + ".uid")
@@ -293,38 +328,112 @@ static func swap(planned: Dictionary, project_root: String = LIBRARY.PROJECT_ROO
 	return ""
 
 
-## Puts the old folder (or helper) back where an update had begun to replace it. The whole folder is moved
-## when it can be; otherwise its files are copied back one by one.
+## Takes a folder (or helper) an update had begun to replace out of the way, so `recover` puts the old one there.
+## One that cannot be moved, because a file in it is in use, gets the old files written back one by one.
 static func _put_back(item: String, was_added: bool, project_root: String) -> void:
 	var stage: String = project_root.path_join(STAGE)
 	var held: String = project_root.path_join(item)
+	var kept: String = stage.path_join("old").path_join(item)
 	DirAccess.make_dir_recursive_absolute(stage.path_join("undone"))
+	if FileAccess.file_exists(_safe_mark(kept)):
+		DirAccess.remove_absolute(_safe_mark(kept))
 	if _is_there(held):
 		DirAccess.rename_absolute(held, stage.path_join("undone").path_join(item))
-	if was_added:
-		if FileAccess.file_exists(held + ".uid"):
-			DirAccess.remove_absolute(held + ".uid")
-		return
-	if _is_there(held) or DirAccess.rename_absolute(stage.path_join("old").path_join(item), held) != OK:
-		_copy(stage.path_join("old").path_join(item), held)
+	if was_added and FileAccess.file_exists(held + ".uid"):
+		DirAccess.remove_absolute(held + ".uid")
+	if not was_added and _is_there(held):
+		_restore(kept, held)
 
 
-## Clears up after an update the editor was closed in the middle of: a folder that is missing from the project
-## gets its old copy back. Returns the names it put back. Costs one look at the disk when there is nothing.
+## Ends an update that failed at `path`: puts back what is missing, and says what happened.
+static func _stopped(path: String, project_root: String) -> String:
+	recover(project_root)
+	var waiting: String = _waiting_words(project_root)
+	return waiting if not waiting.is_empty() else _failed_words(path)
+
+
+## Clears up after an update that did not end: a folder that is missing from the project gets its old copy back.
+## Returns the names it put back. What it cannot put back stays in the hidden folder, and the next start of the
+## editor tries again. Costs one look at the disk when there is nothing.
 static func recover(project_root: String = LIBRARY.PROJECT_ROOT) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	var stage: String = project_root.path_join(STAGE)
 	if not DirAccess.dir_exists_absolute(stage):
 		return out
-	var old: String = stage.path_join("old")
-	if DirAccess.dir_exists_absolute(old):
-		var items: PackedStringArray = DirAccess.get_directories_at(old)
-		items.append_array(DirAccess.get_files_at(old))
-		for item: String in items:
-			if not _is_there(project_root.path_join(item)) and DirAccess.rename_absolute(old.path_join(item), project_root.path_join(item)) == OK:
-				out.append(item)
-	_remove_stage(stage)
+	for kept: String in _kept_in(stage):
+		var held: String = project_root.path_join(kept.get_file())
+		if not _is_there(held):
+			if _restore(kept, held):
+				out.append(kept.get_file())
+				_mark_safe(kept)
+			elif FileAccess.file_exists(_safe_mark(kept)):
+				DirAccess.remove_absolute(_safe_mark(kept))
+		elif _holds(held, kept):
+			_mark_safe(kept)
+	var waiting: String = _waiting_words(project_root)
+	if waiting.is_empty():
+		_remove_stage(stage)
+	else:
+		push_warning(waiting)
 	return out
+
+
+# --- what the hidden folder still holds ------------------------------------------------------------
+
+
+## The folders and files in the hidden folder that came out of the project, those moved away first.
+static func _kept_in(stage: String) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for place: String in [stage.path_join("moved"), stage.path_join("old")]:
+		for item: String in _names_in(place, true) + _names_in(place, false):
+			out.append(place.path_join(item))
+	return out
+
+
+## An empty file beside "old" or "moved" says that what is kept there is in the trash or in the project again.
+static func _safe_mark(kept: String) -> String:
+	return "%s_%s.safe" % [kept.get_base_dir(), kept.get_file()]
+
+
+static func _mark_safe(kept: String) -> void:
+	FileAccess.open(_safe_mark(kept), FileAccess.WRITE)
+
+
+## The one sentence for what an update could not put back, with the folder it is kept in. "" when there is nothing.
+static func _waiting_words(project_root: String) -> String:
+	var stage: String = project_root.path_join(STAGE)
+	var names: PackedStringArray = PackedStringArray()
+	for kept: String in _kept_in(stage):
+		if not FileAccess.file_exists(_safe_mark(kept)) and not names.has(kept.get_file()):
+			names.append(kept.get_file())
+	if names.is_empty():
+		return ""
+	return EventSheetL10n.translate("Nothing was updated, and %s could not be put back. What you had is kept in %s. Close other programs that use it and start Godot again, or move it back yourself.") \
+		% [", ".join(names), ProjectSettings.globalize_path(stage)]
+
+
+## Puts what is kept into the project's place: moved when it can be, else copied file by file, each where the project
+## has another one. True when every file is there. What was missing is missing again when that fails, never half there.
+static func _restore(kept: String, held: String) -> bool:
+	var missing: bool = not _is_there(held)
+	if missing and DirAccess.rename_absolute(kept, held) == OK:
+		return true
+	for pair: Array in _pairs(kept, held):
+		if not FileAccess.file_exists(pair[1]) or FileAccess.get_file_as_bytes(pair[0]) != FileAccess.get_file_as_bytes(pair[1]):
+			var made: Error = DirAccess.make_dir_recursive_absolute(str(pair[1]).get_base_dir())
+			if (made != OK or DirAccess.copy_absolute(pair[0], pair[1]) != OK) and missing:
+				break
+	if _holds(held, kept):
+		return true
+	if missing:
+		_remove_stage(held)
+	return false
+
+
+## True when every file of `kept` is in `held` too, byte for byte.
+static func _holds(held: String, kept: String) -> bool:
+	return _is_there(held) and _pairs(kept, held).all(func(pair: Array) -> bool:
+		return FileAccess.file_exists(pair[1]) and FileAccess.get_file_as_bytes(pair[0]) == FileAccess.get_file_as_bytes(pair[1]))
 
 
 # --- files -----------------------------------------------------------------------------------------
@@ -362,12 +471,34 @@ static func _names_in(folder: String, folders: bool) -> PackedStringArray:
 	return access.get_directories() if folders else access.get_files()
 
 
-## Removes the folder an update works in, with the hidden files that were copied into it. Only ever that folder.
-static func _remove_stage(folder: String) -> void:
-	for file_name: String in _names_in(folder, false):
-		DirAccess.remove_absolute(folder.path_join(file_name))
+## True for a link: a symbolic link, or a junction on Windows.
+static func _is_link(path: String) -> bool:
+	var access: DirAccess = DirAccess.open(path.get_base_dir())
+	return access != null and access.is_link(path)
+
+
+## The first link anywhere in a folder, "" when there is none.
+static func _link_in(folder: String) -> String:
+	for entry: String in _names_in(folder, false) + _names_in(folder, true):
+		if _is_link(folder.path_join(entry)):
+			return folder.path_join(entry)
 	for child: String in _names_in(folder, true):
-		_remove_stage(folder.path_join(child))
+		var found: String = _link_in(folder.path_join(child))
+		if not found.is_empty():
+			return found
+	return ""
+
+
+## Removes a folder an update made, with the hidden files that were copied into it. Of a link only the link goes,
+## never what it leads to. The files go last: when a folder in it is in use, the marks beside it stay as well.
+static func _remove_stage(folder: String) -> void:
+	if not _is_link(folder):
+		for child: String in _names_in(folder, true):
+			_remove_stage(folder.path_join(child))
+		if not _names_in(folder, true).is_empty():
+			return
+		for file_name: String in _names_in(folder, false):
+			DirAccess.remove_absolute(folder.path_join(file_name))
 	DirAccess.remove_absolute(folder)
 
 
@@ -387,14 +518,7 @@ static func _files_in(folder: String, inside: String = "") -> PackedStringArray:
 ## nothing. `over` lays the library's files over a copy of the project's: what says the same is left, and a
 ## `.uid` or `.import` the project has is kept. Returns the path that could not be written, "" when all were.
 static func _copy(source: String, target: String, over: bool = false) -> String:
-	var pairs: Array = []
-	if FileAccess.file_exists(source):
-		pairs = [[source, target]]
-		if FileAccess.file_exists(source + ".uid"):
-			pairs.append([source + ".uid", target + ".uid"])
-	for relative: String in _files_in(source):
-		pairs.append([source.path_join(relative), target.path_join(relative)])
-	for pair: Array in pairs:
+	for pair: Array in _pairs(source, target):
 		if over and FileAccess.file_exists(pair[1]) and (_is_godots(pair[1]) or same_file(pair[0], pair[1])):
 			continue
 		DirAccess.make_dir_recursive_absolute(str(pair[1]).get_base_dir())
@@ -402,3 +526,15 @@ static func _copy(source: String, target: String, over: bool = false) -> String:
 				or FileAccess.get_file_as_bytes(pair[0]) != FileAccess.get_file_as_bytes(pair[1]):
 			return pair[1]
 	return ""
+
+
+## Each file of a folder, or a file and its `.uid`, with the place it has in `target`.
+static func _pairs(source: String, target: String) -> Array:
+	var out: Array = []
+	if FileAccess.file_exists(source):
+		out = [[source, target]]
+		if FileAccess.file_exists(source + ".uid"):
+			out.append([source + ".uid", target + ".uid"])
+	for relative: String in _files_in(source):
+		out.append([source.path_join(relative), target.path_join(relative)])
+	return out

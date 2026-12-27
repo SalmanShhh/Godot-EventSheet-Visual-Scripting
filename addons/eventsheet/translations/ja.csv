@@ -12689,10 +12689,13 @@ The control on screen.,画面上のコントロール。
 "Nothing was updated: %s could not be written or moved. Is it open in another program, or is the disk full?",何も更新されませんでした。%s を書き込みまたは移動できませんでした。別のプログラムで開いているか、ディスクがいっぱいではありませんか？
 Updated %s.,%s を更新しました。
 Updated %d behaviours.,ビヘイビア %d 個を更新しました。
-What was there before is in the system trash.,以前のものはシステムのごみ箱にあります。
+"The old files went to the system trash, or were deleted permanently on a drive without one.",古いファイルはシステムのごみ箱に移りました。ごみ箱のないドライブでは完全に削除されました。
 Nothing was updated: %s has changes that are not saved. Save it or close it first.,何も更新されませんでした。%s に保存されていない変更があります。先に保存するか閉じてください。
 The behaviours in this project that differ from the library's.,このプロジェクトのビヘイビアのうち、ライブラリのものと異なるもの。
-"Older than the library's, or changed by you. The old files go to the system trash.",ライブラリより古いか、あなたが変更したものです。古いファイルはシステムのごみ箱に入ります。
+"Older than the library's, or changed by you. The old files go to the system trash, or are deleted permanently on a drive without one.",ライブラリより古いか、あなたが変更したものです。古いファイルはシステムのごみ箱に入ります。ごみ箱のないドライブでは完全に削除されます。
+"Nothing was updated: %s is a link to another place, and an update would put a copy there instead.",何も更新されませんでした。%s は別の場所へのリンクで、更新するとコピーに置き換わってしまいます。
+"Nothing was updated: this project is on a network drive, where the old files would be deleted permanently instead of going to the system trash.",何も更新されませんでした。このプロジェクトはネットワークドライブにあり、古いファイルはシステムのごみ箱に入らず完全に削除されてしまいます。
+"Nothing was updated, and %s could not be put back. What you had is kept in %s. Close other programs that use it and start Godot again, or move it back yourself.",何も更新されず、%s を元に戻せませんでした。元の内容は %s に残してあります。使っている他のプログラムを閉じて Godot を起動し直すか、自分で元の場所に戻してください。
 Updates (%d),更新 (%d)
 Updates,更新
 Update all %d,%d 件すべて更新

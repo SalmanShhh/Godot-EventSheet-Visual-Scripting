@@ -12689,10 +12689,13 @@ The control on screen.,屏幕上的控件。
 "Nothing was updated: %s could not be written or moved. Is it open in another program, or is the disk full?",未更新任何内容：无法写入或移动 %s。它是否在其他程序中打开，或者磁盘已满？
 Updated %s.,已更新 %s。
 Updated %d behaviours.,已更新 %d 个行为。
-What was there before is in the system trash.,之前的内容在系统回收站中。
+"The old files went to the system trash, or were deleted permanently on a drive without one.",旧文件已移到系统回收站；在没有回收站的驱动器上则已被永久删除。
 Nothing was updated: %s has changes that are not saved. Save it or close it first.,未更新任何内容：%s 有未保存的更改。请先保存或关闭它。
 The behaviours in this project that differ from the library's.,本项目中与行为库不同的行为。
-"Older than the library's, or changed by you. The old files go to the system trash.",比行为库中的旧，或被你修改过。旧文件会移到系统回收站。
+"Older than the library's, or changed by you. The old files go to the system trash, or are deleted permanently on a drive without one.",比行为库中的旧，或被你修改过。旧文件会移到系统回收站；在没有回收站的驱动器上则会被永久删除。
+"Nothing was updated: %s is a link to another place, and an update would put a copy there instead.",没有更新任何内容：%s 是指向其他位置的链接，更新会用副本取代它。
+"Nothing was updated: this project is on a network drive, where the old files would be deleted permanently instead of going to the system trash.",没有更新任何内容：此项目位于网络驱动器上，旧文件会被永久删除，而不是移到系统回收站。
+"Nothing was updated, and %s could not be put back. What you had is kept in %s. Close other programs that use it and start Godot again, or move it back yourself.",没有更新任何内容，并且无法将 %s 放回原处。你原有的内容保存在 %s 中。请关闭正在使用它的其他程序并重新启动 Godot，或自行将它移回原处。
 Updates (%d),更新 (%d)
 Updates,更新
 Update all %d,全部更新（%d）

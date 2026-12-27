@@ -232,7 +232,7 @@ func _updates_scope() -> bool:
 
 ## The words that go with the shown scope: the line above the list, the Updates button and Update all.
 func _say_scope() -> void:
-	_hint.text = EventSheetL10n.translate("Older than the library's, or changed by you. The old files go to the system trash.") if _updates_scope() \
+	_hint.text = EventSheetL10n.translate("Older than the library's, or changed by you. The old files go to the system trash, or are deleted permanently on a drive without one.") if _updates_scope() \
 		else EventSheetL10n.translate("Behaviours not in this project yet. Add one to the project, then add it to a node with Add Child Node (Ctrl+A) in the Scene dock.")
 	_scope_updates.text = EventSheetL10n.translate("Updates (%d)") % _updates.size() if not _updates.is_empty() else EventSheetL10n.translate("Updates")
 	_scope_updates.visible = _updates_scope() or not _updates.is_empty()

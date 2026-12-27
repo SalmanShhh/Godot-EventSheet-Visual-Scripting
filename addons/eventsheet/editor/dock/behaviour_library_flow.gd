@@ -321,7 +321,7 @@ static func updated_sentence(items: PackedStringArray) -> String:
 		names = items
 	var said: String = EventSheetL10n.translate("Updated %s.") % _and_list(names) if names.size() <= UPDATED_NAMES_SHOWN \
 		else EventSheetL10n.translate("Updated %d behaviours.") % names.size()
-	return said + " " + EventSheetL10n.translate("What was there before is in the system trash.")
+	return said + " " + EventSheetL10n.translate("The old files went to the system trash, or were deleted permanently on a drive without one.")
 
 
 ## Why an update waits: a sheet, scene or script is open with changes that are not saved, "" when none is. Any of

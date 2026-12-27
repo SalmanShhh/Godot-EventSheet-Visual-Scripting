@@ -12689,10 +12689,13 @@ The control on screen.,Элемент на экране.
 "Nothing was updated: %s could not be written or moved. Is it open in another program, or is the disk full?","Ничего не обновлено: не удалось записать или переместить %s. Возможно, он открыт в другой программе или диск заполнен?"
 Updated %s.,Обновлено: %s.
 Updated %d behaviours.,Обновлено поведений: %d.
-What was there before is in the system trash.,"То, что было раньше, лежит в системной корзине."
+"The old files went to the system trash, or were deleted permanently on a drive without one.","Старые файлы попали в системную корзину, а на диске без корзины удалены навсегда."
 Nothing was updated: %s has changes that are not saved. Save it or close it first.,Ничего не обновлено: в %s есть несохранённые изменения. Сначала сохраните или закройте.
 The behaviours in this project that differ from the library's.,"Поведения в этом проекте, которые отличаются от библиотечных."
-"Older than the library's, or changed by you. The old files go to the system trash.",Старее библиотечных или изменены вами. Старые файлы попадают в системную корзину.
+"Older than the library's, or changed by you. The old files go to the system trash, or are deleted permanently on a drive without one.","Старее библиотечных или изменены вами. Старые файлы попадают в системную корзину, а на диске без корзины удаляются навсегда."
+"Nothing was updated: %s is a link to another place, and an update would put a copy there instead.","Ничего не обновлено: %s - это ссылка на другое место, и обновление поставило бы вместо неё копию."
+"Nothing was updated: this project is on a network drive, where the old files would be deleted permanently instead of going to the system trash.","Ничего не обновлено: этот проект лежит на сетевом диске, где старые файлы были бы удалены навсегда, а не попали в системную корзину."
+"Nothing was updated, and %s could not be put back. What you had is kept in %s. Close other programs that use it and start Godot again, or move it back yourself.","Ничего не обновлено, и не удалось вернуть на место: %s. То, что у вас было, сохранено в %s. Закройте другие программы, которые это используют, и запустите Godot снова или верните всё на место сами."
 Updates (%d),Обновления (%d)
 Updates,Обновления
 Update all %d,Обновить все (%d)

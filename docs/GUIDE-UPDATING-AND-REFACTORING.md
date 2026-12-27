@@ -504,8 +504,17 @@ names the files an update replaces.
 
 A row cannot tell an older file from one you changed yourself, so read the names first if you edited a pack.
 Files of your own in the folder stay. The old folder goes to the system trash: to have it back, delete the new
-folder, then restore the old one from there. Ctrl+Z does not undo an update, and some network and USB drives
-have no trash, so commit first. The Project Doctor says the same in one note (`behaviour-updates`).
+folder, then restore the old one from there. Some USB sticks and other drives have no trash, and there the
+system deletes the old files permanently. Ctrl+Z does not undo an update either, so commit first. The Project
+Doctor says the same in one note (`behaviour-updates`).
+
+Three things stop an update before anything is touched, and the window says which one it is:
+
+- The project was opened by a network path (`//server/...`), where there is no trash at all.
+- The pack's folder has a link in it that leads somewhere else. An update would put a copy in its place.
+- An earlier update could not put a folder back, for example because another program had a file open. What you had
+  is then kept in `.eventsheet_update`, a folder beside the packs that Godot does not show, and goes back when
+  Godot starts again.
 
 **A pack from somewhere else** is updated like any Godot addon: replace the folder's files with the new
 version's (from the Asset Library, or a .zip you unpack yourself), and let version control show you what moved.

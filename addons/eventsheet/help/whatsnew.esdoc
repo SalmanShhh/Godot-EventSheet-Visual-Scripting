@@ -41,7 +41,7 @@ What changed in the build you have installed (v0.21.0), in the words the release
 ### Added: update the behaviors a project already has
 
 - A newer version of the plugin leaves the behaviors in your project as they were. **Sheet > Behaviour library…** now has **Updates** when some of them differ from the library's. Each row names the files that would be replaced, **Update** does one, **Update all** does them all, and nothing is updated by itself.
-- The other behaviors and helper scripts it needs come along. Values saved in scenes stay, files of your own in the folder stay, and open sheets, scenes and the picker follow the new files. The old folder goes to the system trash. When a file cannot be written, or an open scene, sheet or script has unsaved changes, nothing is updated and the window says which file.
+- The other behaviors and helper scripts it needs come along. Values saved in scenes stay, files of your own in the folder stay, and open sheets, scenes and the picker follow the new files. The old folder goes to the system trash, or is deleted permanently on a drive that has none. When a file cannot be written, an open scene, sheet or script has unsaved changes, the folder has a link in it or the project was opened by a network path, nothing is updated and the window says why.
 - A file you changed yourself looks the same as an old one, so read the names first. Ctrl+Z does not undo an update.
 - The Project Doctor has one note about it, with a door to the window.
 

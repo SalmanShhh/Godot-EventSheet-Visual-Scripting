@@ -108,7 +108,7 @@ static func packs(root: String = LIBRARY_ROOT, project_root: String = PROJECT_RO
 			continue
 		pack["tags"] = tags_of(str(pack.get("path", "")))
 		pack["data"] = is_data_script(str(pack.get("path", "")))
-		pack["state"] = "project" if in_project(pack_dir, project_root) else "library"
+		pack["state"] = "project" if in_project(pack_dir, project_root, root) else "library"
 		out.append(pack)
 	return out
 
@@ -133,9 +133,12 @@ static func combined(project_packs: Array[Dictionary], library_packs: Array[Dict
 	return out
 
 
-## True when the project holds a folder of this name.
-static func in_project(pack_dir: String, project_root: String = PROJECT_ROOT) -> bool:
-	return not pack_dir.is_empty() and DirAccess.dir_exists_absolute(project_root.path_join(pack_dir))
+## True when the project holds a folder of this name. One that only has pictures of the library's in it does not
+## count: the editor was closed before the scripts came.
+static func in_project(pack_dir: String, project_root: String = PROJECT_ROOT, root: String = LIBRARY_ROOT) -> bool:
+	var held: DirAccess = DirAccess.open(project_root.path_join(pack_dir)) if not pack_dir.is_empty() else null
+	return held != null and (Array(held.get_files()).any(func(file: String) -> bool: return file.ends_with(".gd")) \
+		or not load("res://addons/eventsheet/ace/pack_update.gd").is_unfinished(pack_dir, root, project_root))
 
 
 ## True for a pack whose script is data rather than a node - it extends an engine class that is not
@@ -278,7 +281,7 @@ static func folders_to_add(pack_dir: String, root: String = LIBRARY_ROOT,
 	var wanted: PackedStringArray = PackedStringArray([pack_dir])
 	wanted.append_array(needs(pack_dir, root))
 	for folder: String in wanted:
-		if not in_project(folder, project_root) and not out.has(folder):
+		if not in_project(folder, project_root, root) and not out.has(folder):
 			out.append(folder)
 	return out
 
@@ -366,7 +369,7 @@ static func copy_into_project(wanted: PackedStringArray, root: String = LIBRARY_
 		if not DirAccess.dir_exists_absolute(source):
 			return {"ok": false, "copied": copied, "kept": kept,
 				"message": EventSheetL10n.translate("%s is not in the library.") % folder}
-		if in_project(folder, project_root):
+		if in_project(folder, project_root, root):
 			kept.append(folder)
 			continue
 		var error: Error = _copy_tree(source, project_root.path_join(folder), 1 if scripts_later else 0)
@@ -401,7 +404,11 @@ static func _remove_tree(path: String) -> void:
 	for file_name: String in DirAccess.get_files_at(path):
 		DirAccess.remove_absolute(path.path_join(file_name))
 	for child: String in DirAccess.get_directories_at(path):
-		_remove_tree(path.path_join(child))
+		# Of a link only the link goes, never what it leads to.
+		if DirAccess.open(path).is_link(path.path_join(child)):
+			DirAccess.remove_absolute(path.path_join(child))
+		else:
+			_remove_tree(path.path_join(child))
 	DirAccess.remove_absolute(path)
 
 
@@ -653,7 +660,7 @@ static func search(query: String, root: String = LIBRARY_ROOT, project_root: Str
 		return out
 	for entry: Dictionary in _search_index(root):
 		var pack_dir: String = str(entry.get("dir", ""))
-		if in_project(pack_dir, project_root):
+		if DirAccess.dir_exists_absolute(project_root.path_join(pack_dir)):
 			continue
 		var said: String = ""
 		for verb: String in entry.get("verbs", PackedStringArray()):
@@ -674,7 +681,7 @@ static func search_members(root: String = LIBRARY_ROOT, project_root: String = P
 	if not exists(root):
 		return out
 	for entry: Dictionary in _search_index(root):
-		if not in_project(str(entry.get("dir", "")), project_root):
+		if not DirAccess.dir_exists_absolute(project_root.path_join(str(entry.get("dir", "")))):
 			out.append(entry)
 	return out
 

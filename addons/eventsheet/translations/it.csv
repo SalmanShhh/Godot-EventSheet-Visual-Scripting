@@ -12689,10 +12689,13 @@ The control on screen.,Il controllo sullo schermo.
 "Nothing was updated: %s could not be written or moved. Is it open in another program, or is the disk full?",Non è stato aggiornato nulla: impossibile scrivere o spostare %s. È aperto in un altro programma o il disco è pieno?
 Updated %s.,Aggiornato: %s.
 Updated %d behaviours.,%d comportamenti aggiornati.
-What was there before is in the system trash.,Quello che c'era prima è nel cestino di sistema.
+"The old files went to the system trash, or were deleted permanently on a drive without one.","I vecchi file sono andati nel cestino di sistema, o sono stati eliminati definitivamente su un'unità che non ne ha uno."
 Nothing was updated: %s has changes that are not saved. Save it or close it first.,Non è stato aggiornato nulla: %s ha modifiche non salvate. Salvalo o chiudilo prima.
 The behaviours in this project that differ from the library's.,I comportamenti di questo progetto che differiscono da quelli della libreria.
-"Older than the library's, or changed by you. The old files go to the system trash.","Più vecchi di quelli della libreria, o modificati da te. I vecchi file vanno nel cestino di sistema."
+"Older than the library's, or changed by you. The old files go to the system trash, or are deleted permanently on a drive without one.","Più vecchi di quelli della libreria, o modificati da te. I vecchi file vanno nel cestino di sistema, o vengono eliminati definitivamente su un'unità che non ne ha uno."
+"Nothing was updated: %s is a link to another place, and an update would put a copy there instead.","Non è stato aggiornato nulla: %s è un collegamento a un altro posto, e un aggiornamento metterebbe una copia al suo posto."
+"Nothing was updated: this project is on a network drive, where the old files would be deleted permanently instead of going to the system trash.","Non è stato aggiornato nulla: questo progetto è su un'unità di rete, dove i vecchi file verrebbero eliminati definitivamente invece di andare nel cestino di sistema."
+"Nothing was updated, and %s could not be put back. What you had is kept in %s. Close other programs that use it and start Godot again, or move it back yourself.","Non è stato aggiornato nulla, e non è stato possibile rimettere a posto %s. Quello che avevi è conservato in %s. Chiudi gli altri programmi che lo usano e riavvia Godot, o rimettilo a posto tu."
 Updates (%d),Aggiornamenti (%d)
 Updates,Aggiornamenti
 Update all %d,Aggiorna tutti (%d)
