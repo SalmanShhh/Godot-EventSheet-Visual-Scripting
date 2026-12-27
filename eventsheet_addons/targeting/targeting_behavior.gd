@@ -84,6 +84,8 @@ var _looking: bool = false
 var _in_view: Array[Node2D] = []
 ## The physics tick that list was made on, so an old list is never trusted.
 var _in_view_tick: int = -1
+## The one ray query the sight check uses, filled in again before every cast.
+var _sight_query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.new()
 # @ace_hidden
 ## The nodes of a group that can be a target. A node freed with queue_free stays in its group until the
 ## end of the frame, so one that is waiting to be deleted is left out here.
@@ -334,9 +336,12 @@ func _view_is_clear(from_point: Vector2, to_point: Vector2) -> bool:
 			return bool(child.call("has_los_between", from_point, to_point))
 	if not host.is_inside_tree():
 		return true
-	var query: PhysicsRayQueryParameters2D = PhysicsRayQueryParameters2D.create(from_point, to_point)
-	query.collision_mask = blocker_mask
-	return host.get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+	_sight_query.from = from_point
+	_sight_query.to = to_point
+	_sight_query.collision_mask = blocker_mask
+	_sight_query.exclude = []
+	_sight_query.collide_with_areas = false
+	return host.get_world_2d().direct_space_state.intersect_ray(_sight_query).is_empty()
 
 # @ace_hidden
 ## Whether this project runs 2D physics on its own thread.

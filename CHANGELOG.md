@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: the packs that cast rays reuse their query
+
+- **Line Of Sight**, **Line Of Sight 3D**, **Targeting**, **Targeting 3D**, **Bullet** and **Bullet 3D** make one ray query and fill it in again before each cast, as Godot's class reference advises, instead of making a new one every time. What they answer is the same.
+
 ### Added: UI that moves with things in the world
 
 - **Keep Above** and **Stop Keeping Above** of the HUD Kit pack keep a control, such as a health bar, above a 2D or 3D object, in the same drawn frame, on a CanvasLayer that is moved, scaled, rotated or follows the view (with Follow Viewport Scale at 1).

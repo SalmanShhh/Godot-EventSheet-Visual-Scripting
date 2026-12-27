@@ -21,6 +21,13 @@ static func build() -> bool:
 	var about: CommentRow = CommentRow.new()
 	about.text = "Line of Sight 3D behavior (event-sheet parity): raycast LOS in 3D with range and an optional cone of view (degrees; 360 = all around, measured from the host's -Z forward). Conditions: Has Line Of Sight To, Has LOS Between positions."
 	sheet.events.append(about)
+	var query_block: RawCodeRow = RawCodeRow.new()
+	query_block.code = "\n".join(PackedStringArray([
+		"## The one ray query the sight check uses, filled in again before every cast.",
+		"var _sight_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()"
+	]))
+	sheet.events.append(query_block)
+
 	var extra_block_0: RawCodeRow = RawCodeRow.new()
 	extra_block_0.code = "\n".join(PackedStringArray([
 		"## @ace_condition",
@@ -40,9 +47,12 @@ static func build() -> bool:
 		"func has_los_between(from_point: Vector3, to_point: Vector3) -> bool:",
 		"\tif host == null:",
 		"\t\treturn false",
-		"\tvar query := PhysicsRayQueryParameters3D.create(from_point, to_point)",
-		"\tquery.collision_mask = collision_mask",
-		"\treturn host.get_world_3d().direct_space_state.intersect_ray(query).is_empty()",
+		"\t_sight_query.from = from_point",
+		"\t_sight_query.to = to_point",
+		"\t_sight_query.collision_mask = collision_mask",
+		"\t_sight_query.exclude = []",
+		"\t_sight_query.collide_with_areas = false",
+		"\treturn host.get_world_3d().direct_space_state.intersect_ray(_sight_query).is_empty()",
 		"",
 		"## @ace_expression",
 		"## @ace_name(\"Nearest Visible In Group\")",

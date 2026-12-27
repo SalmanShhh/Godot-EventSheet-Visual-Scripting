@@ -88,6 +88,8 @@ var _looking: bool = false
 var _in_view: Array[Node3D] = []
 ## The physics tick that list was made on, so an old list is never trusted.
 var _in_view_tick: int = -1
+## The one ray query the sight check uses, filled in again before every cast.
+var _sight_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
 # @ace_hidden
 ## Where a node stands, and which way it is turned. A node that has not entered the tree yet has
 ## no global transform to read - Godot answers the origin and complains - so its own transform is
@@ -408,9 +410,12 @@ func _view_is_clear(from_point: Vector3, to_point: Vector3) -> bool:
 			return bool(child.call("has_los_between", from_point, to_point))
 	if not host.is_inside_tree():
 		return true
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from_point, to_point)
-	query.collision_mask = blocker_mask
-	return host.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+	_sight_query.from = from_point
+	_sight_query.to = to_point
+	_sight_query.collision_mask = blocker_mask
+	_sight_query.exclude = []
+	_sight_query.collide_with_areas = false
+	return host.get_world_3d().direct_space_state.intersect_ray(_sight_query).is_empty()
 
 # @ace_hidden
 ## Whether this project runs 3D physics on its own thread.

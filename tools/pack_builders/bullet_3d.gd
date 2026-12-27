@@ -49,6 +49,13 @@ static func build() -> bool:
 	]))
 	sheet.events.append(gravity_block)
 
+	var query_block: RawCodeRow = RawCodeRow.new()
+	query_block.code = "\n".join(PackedStringArray([
+		"## The one ray query the swept path uses: made at the first cast, so a bullet that never steps has none, and filled in again before every cast.",
+		"var _step_query: PhysicsRayQueryParameters3D = null"
+	]))
+	sheet.events.append(query_block)
+
 	var ready_row: EventRow = EventRow.new()
 	ready_row.trigger_provider_id = "Core"
 	ready_row.trigger_id = "OnReady"
@@ -88,9 +95,14 @@ static func build() -> bool:
 		"# what the jump skipped. Off by default - the two lines below are the original path.",
 		"if stepping and motion != Vector3.ZERO and host.is_inside_tree():",
 		"\tvar step_from := host.global_position",
-		"\tvar step_query := PhysicsRayQueryParameters3D.create(step_from, step_from + motion, step_mask, [])",
-		"\tstep_query.collide_with_areas = step_hits_areas",
-		"\tvar step_hit := host.get_world_3d().direct_space_state.intersect_ray(step_query)",
+		"\tif _step_query == null:",
+		"\t\t_step_query = PhysicsRayQueryParameters3D.new()",
+		"\t_step_query.from = step_from",
+		"\t_step_query.to = step_from + motion",
+		"\t_step_query.collision_mask = step_mask",
+		"\t_step_query.exclude = []",
+		"\t_step_query.collide_with_areas = step_hits_areas",
+		"\tvar step_hit := host.get_world_3d().direct_space_state.intersect_ray(_step_query)",
 		"\tif not step_hit.is_empty():",
 		"\t\t# Park just SHORT of the surface: a ray that STARTS on a shape does not report it, so a",
 		"\t\t# bullet left exactly touching the wall would sail through if it were ever restarted.",

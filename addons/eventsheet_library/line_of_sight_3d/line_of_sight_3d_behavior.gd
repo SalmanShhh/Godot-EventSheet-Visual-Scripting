@@ -25,6 +25,9 @@ func _enter_tree() -> void:
 ## Physics layers the sight raycast tests against - anything on these layers blocks the view.
 @export var collision_mask: int = 1
 
+## The one ray query the sight check uses, filled in again before every cast.
+var _sight_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
+
 # @ace_expression
 # @ace_name("Nearest Visible In Group")
 ## The closest group member this node can actually SEE (range + cone + raycast) - scans every
@@ -72,8 +75,11 @@ func has_los_to(point: Vector3) -> bool:
 func has_los_between(from_point: Vector3, to_point: Vector3) -> bool:
 	if host == null:
 		return false
-	var query := PhysicsRayQueryParameters3D.create(from_point, to_point)
-	query.collision_mask = collision_mask
-	return host.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+	_sight_query.from = from_point
+	_sight_query.to = to_point
+	_sight_query.collision_mask = collision_mask
+	_sight_query.exclude = []
+	_sight_query.collide_with_areas = false
+	return host.get_world_3d().direct_space_state.intersect_ray(_sight_query).is_empty()
 
 # Line of Sight 3D behavior (event-sheet parity): raycast LOS in 3D with range and an optional cone of view (degrees; 360 = all around, measured from the host's -Z forward). Conditions: Has Line Of Sight To, Has LOS Between positions.
