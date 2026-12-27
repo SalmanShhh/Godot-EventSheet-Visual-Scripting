@@ -7,6 +7,8 @@
 #
 #   * what a pack drags along is read from `@ace_requires` - a class name is the folder declaring it,
 #     `pack:x` is folder x, an engine class brings nothing - transitively, each folder once;
+#   * and from the pack's own `.tres` and `.tscn` files: a file naming a script of another pack brings
+#     that pack; a loose helper script a pack names or loads is copied with it;
 #   * a folder the project already holds is never overwritten, and Godot's own import files are not
 #     copied;
 #   * "used by" counts the lines that name a pack's class, the node its rows reach or its folder;
@@ -149,6 +151,7 @@ static func run() -> bool:
 			FileAccess.get_file_as_string(packs_dir.path_join("runner/runner.gd.uid"))], [true, "uid://runner1\n"]],
 	]) and ok
 
+	ok = _pin_what_files_bring() and ok
 	ok = _pin_newer_engine_sidecar() and ok
 
 	# The real library, beside the plugin.
@@ -163,6 +166,55 @@ static func run() -> bool:
 	_clear(root)
 	EventSheetPackLibrary.forget()
 	return ok
+
+
+## Moods ships a file made from Mood File's script, Mood File's script names a class of Moods, and Moods
+## loads a loose helper by its path. Either one brings the other, once, and the helper with the helper it
+## names. Two packs that only have each other are both unused.
+static func _pin_what_files_bring() -> bool:
+	var pair_lib: String = root.path_join("pair/library")
+	var packs_dir: String = root.path_join("pair/project/eventsheet_addons")
+	_write(pair_lib.path_join(".gdignore"), "")
+	_write(pair_lib.path_join("moods/mood.gd"), "class_name PairMood\nextends Node\nvar mixer: Script = load(\"res://eventsheet_addons/pair_mixer.gd\")\n")
+	_write(pair_lib.path_join("moods/files/calm.tres"), "[ext_resource type=\"Script\" path=\"res://eventsheet_addons/mood_file/mood_file.gd\" id=\"1\"]\n[ext_resource type=\"Script\" path=\"res://eventsheet_addons/moods/mood.gd\" id=\"2\"]\n")
+	_write(pair_lib.path_join("mood_file/mood_file.gd"), "## @ace_requires(PairMood)\nclass_name PairMoodFile\nextends Resource\nvar moods: Array[PairMood] = []\n")
+	_write(pair_lib.path_join("stage/stage.gd"), "class_name PairStage\nextends Node\n")
+	_write(pair_lib.path_join("stage/stage.tscn"), "[ext_resource type=\"Resource\" path=\"res://eventsheet_addons/moods/files/calm.tres\" id=\"1\"]\n")
+	_write(pair_lib.path_join("_runtime/pair_mixer.gd"), "class_name PairMixer\nextends RefCounted\nvar tap: PairTap = null\n")
+	_write(pair_lib.path_join("_runtime/pair_mixer.gd.uid"), "uid://pairmixer1\n")
+	_write(pair_lib.path_join("_runtime/pair_tap.gd"), "class_name PairTap\nextends RefCounted\n")
+	_write(pair_lib.path_join("_runtime/pair_other.gd"), "class_name PairOther\nextends RefCounted\n")
+	var copied: Dictionary = EventSheetPackLibrary.copy_into_project(EventSheetPackLibrary.folders_to_add("moods", pair_lib, packs_dir), pair_lib, packs_dir)
+	var ok: bool = SUPPORT.pins(P, [
+		["a .tres made from another pack's script brings that pack", EventSheetPackLibrary.needs("moods", pair_lib), PackedStringArray(["mood_file"])],
+		["and two packs that need each other bring one another once", EventSheetPackLibrary.needs("mood_file", pair_lib), PackedStringArray(["moods"])],
+		["a .tscn does too, with what that pack's files bring", EventSheetPackLibrary.needs("stage", pair_lib), PackedStringArray(["moods", "mood_file"])],
+		["adding the one copies both", copied["copied"], PackedStringArray(["moods", "mood_file"])],
+		["and the loose helper it loads, its uid, and the helper that one names, no other", DirAccess.get_files_at(packs_dir),
+			PackedStringArray(["pair_mixer.gd", "pair_mixer.gd.uid", "pair_tap.gd"])],
+	])
+	EventSheetPackLibrary.copy_into_project(PackedStringArray(["moods", "mood_file"]), pair_lib, packs_dir)
+	var tidy: Array = EventSheetPackLibrary.tidy_rows([{"dir": "moods"}, {"dir": "mood_file"}],
+		EventSheetPackLibrary.usage_corpus(root.path_join("pair/project")), pair_lib, packs_dir)
+	ok = SUPPORT.check(P, "Tidy: two packs that only have each other are both unused",
+		tidy.map(func(row: Dictionary) -> int: return (row["users"] as Array).size()), [0, 0]) and ok
+	_write(root.path_join("pair/project/hero.gd"), "extends Node\nvar mood: PairMood = null\n")
+	tidy = EventSheetPackLibrary.tidy_rows([{"dir": "moods"}, {"dir": "mood_file"}],
+		EventSheetPackLibrary.usage_corpus(root.path_join("pair/project")), pair_lib, packs_dir)
+	ok = SUPPORT.check(P, "Tidy: and both are used once a script of the game uses one",
+		tidy.map(func(row: Dictionary) -> String: return EventSheetPackLibrary.used_by_text(row["users"])),
+		["used by mood_file.gd, hero.gd", "used by calm.tres"]) and ok
+	# The editor's two steps: the helper is a script, so it comes with the scripts.
+	_clear(packs_dir)
+	EventSheetPackLibrary.copy_into_project(PackedStringArray(["moods"]), pair_lib, packs_dir, true)
+	var first_step: PackedStringArray = DirAccess.get_files_at(packs_dir)
+	_write(packs_dir.path_join("pair_tap.gd"), "# the project's own\n")
+	EventSheetPackLibrary.copy_scripts(PackedStringArray(["moods"]), pair_lib, packs_dir)
+	return SUPPORT.pins(P, [
+		["the first step brings no helper", first_step, PackedStringArray()],
+		["the second brings it", FileAccess.file_exists(packs_dir.path_join("pair_mixer.gd")), true],
+		["a helper the project holds is left as it is", FileAccess.get_file_as_string(packs_dir.path_join("pair_tap.gd")), "# the project's own\n"],
+	]) and ok
 
 
 ## Godot 4.8 adds three default lines to the sidecar beside a pack's icon when it imports the pack. That is

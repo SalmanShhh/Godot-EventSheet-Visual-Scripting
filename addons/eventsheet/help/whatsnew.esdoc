@@ -44,6 +44,12 @@ What changed in the build you have installed (v0.21.0), in the words the release
 - For square tiles and for isometric tiles with a Diamond tile layout. Hexagons and the other isometric layouts do not work.
 - Three examples in the guide Tiles, Streaming and Mods: a unit that shows and walks its route, an enemy that takes one step each turn, a tower that may not close the last way.
 
+### Fixed: a behavior from the library brings every file it needs
+
+- Juice added on its own came without the Moment files that its six ready-made moments are made of, and every export printed errors about them. Screen FX, Codex, Prompts and Status Effects had the same gap. Each now brings the other behavior, and the Behaviour library names it before you add. In a project that already has Juice, add **Moment Resource** from the Behaviour library.
+- Juice and Object Pool also bring the small helper scripts they load, `bus_mix.gd` and `pooled_nodes.gd`. Without `pooled_nodes.gd` a Remove Node card freed a node of a pool and did not hand it back.
+- **Tidy behaviours** ticks two behaviors that only use each other, as nothing else in the project does.
+
 ### Fixed: adding a behavior no longer asks a node to be a file
 
 - Adding Stat Forge said \"this pack expects a StatSheetResource - the Doctor will say so until it has one\". That is a kind of file, which no node can be. The note is now given only for a pack that needs a kind of node.

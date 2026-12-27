@@ -24,10 +24,10 @@ const LIBRARY_ROOT := "res://addons/eventsheet_library"
 const PROJECT_ROOT := "res://eventsheet_addons"
 ## The file that makes Godot skip a folder: no import, no class registration, no export.
 const IGNORE_FILE := ".gdignore"
-## The library folder holding the loose runtime scripts a few built-in rows call (free spot, retire
-## and the rest). It is not a pack and is never listed as one; a row that needs a script copies it
-## into the project (addons/eventforge/runtime_helpers.gd).
+## The library folder holding the loose runtime scripts a few rows and packs call (free spot, retire and
+## the rest). It is not a pack and is never listed as one; HELPERS_PATH copies in what is needed.
 const HELPERS_FOLDER := "_runtime"
+const HELPERS_PATH := "res://addons/eventforge/runtime_helpers.gd"
 ## Files a folder copy leaves behind: Godot writes them itself on import, for this machine only.
 const GENERATED_EXTENSIONS: PackedStringArray = ["import", "translation"]
 ## The one import a pack ships: the sidecar beside its icon. It asks Godot to draw the icon in the editor's
@@ -170,7 +170,8 @@ static func tags_of(script_path: String) -> PackedStringArray:
 # --- what a pack drags along -------------------------------------------------------------------
 
 
-## Every entry a pack folder's scripts name in `## @ace_requires(...)`, in file order, once each.
+## Every entry a pack folder's scripts name in `## @ace_requires(...)`, in file order, once each, then
+## `pack:folder` for every other pack whose files its `.tres` and `.tscn` files name.
 static func requirement_entries(folder_path: String) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	var pattern: RegEx = RegEx.create_from_string("(?m)^\\s*#+\\s*@ace_requires\\(([^)]*)\\)")
@@ -180,6 +181,11 @@ static func requirement_entries(folder_path: String) -> PackedStringArray:
 				var said: String = entry.strip_edges().trim_prefix("\"").trim_suffix("\"")
 				if not said.is_empty() and not out.has(said):
 					out.append(said)
+	var named: RegEx = RegEx.create_from_string("\"res://eventsheet_addons/([^/\"]+)/")
+	for file_path: String in _scripts_in(folder_path, ["tres", "tscn"]):
+		for found: RegExMatch in named.search_all(FileAccess.get_file_as_string(file_path)):
+			if found.get_string(1) != folder_path.get_file() and not out.has("pack:" + found.get_string(1)):
+				out.append("pack:" + found.get_string(1))
 	return out
 
 
@@ -243,8 +249,8 @@ static func _declared_class(script_path: String, line_pattern: RegEx) -> String:
 	return ""
 
 
-## The library folders a pack needs, read from its own `@ace_requires` and theirs in turn - a class
-## name is the folder declaring that class, `pack:folder` is that folder. An engine class or an
+## The library folders a pack needs, read from its own `requirement_entries` and theirs in turn - a
+## class name is the folder declaring that class, `pack:folder` is that folder. An engine class or an
 ## `autoload:` entry is not a folder, so it brings nothing. The pack itself is not in the list.
 static func needs(pack_dir: String, root: String = LIBRARY_ROOT) -> PackedStringArray:
 	var index: Dictionary = class_index(root)
@@ -373,6 +379,8 @@ static func copy_into_project(wanted: PackedStringArray, root: String = LIBRARY_
 			return {"ok": false, "copied": PackedStringArray(), "kept": kept,
 				"message": EventSheetL10n.translate("%s could not be copied into the project (%s).") % [folder, error_string(error)]}
 		copied.append(folder)
+	if not scripts_later:
+		load(HELPERS_PATH).ensure_for_packs(copied, root, project_root)
 	return {"ok": true, "copied": copied, "kept": kept, "message": ""}
 
 
@@ -420,6 +428,7 @@ static func copy_scripts(folders: PackedStringArray, root: String = LIBRARY_ROOT
 			# pack, so the whole add is taken back.
 			take_back(folders, project_root)
 			return error
+	load(HELPERS_PATH).ensure_for_packs(folders, root, project_root)
 	return OK
 
 
@@ -448,15 +457,15 @@ static func _copy_tree(source: String, destination: String, part: int = 0) -> Er
 	return OK
 
 
-static func _scripts_in(folder_path: String) -> PackedStringArray:
+static func _scripts_in(folder_path: String, extensions: PackedStringArray = ["gd"]) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	if not DirAccess.dir_exists_absolute(folder_path):
 		return out
 	for file_name: String in DirAccess.get_files_at(folder_path):
-		if file_name.get_extension() == "gd":
+		if extensions.has(file_name.get_extension()):
 			out.append(folder_path.path_join(file_name))
 	for child: String in DirAccess.get_directories_at(folder_path):
-		out.append_array(_scripts_in(folder_path.path_join(child)))
+		out.append_array(_scripts_in(folder_path.path_join(child), extensions))
 	out.sort()
 	return out
 
@@ -543,27 +552,18 @@ static func tidy_rows(project_packs: Array[Dictionary], corpus: Array[Dictionary
 		var pack_dir: String = str(pack.get("dir", ""))
 		out.append({"dir": pack_dir, "name": str(pack.get("name", pack_dir)),
 			"users": users(pack_dir, corpus, project_root), "in_library": library.has(pack_dir)})
-	# A pack used only by packs nothing uses is unused too: Abilities going takes Ability Set
-	# Resource's only reader with it. Walked until nothing more drops out.
-	var dropped: bool = true
-	while dropped:
-		dropped = false
-		var unused: Dictionary = {}
+	# A pack only unused packs use is unused too, and so are two packs that only have each other.
+	var unused: Array = out.map(func(row: Dictionary) -> String: return project_root.path_join(str(row["dir"])) + "/")
+	var from_used: Callable = func(entry: Dictionary) -> bool:
+		return not unused.any(func(folder: String) -> bool: return str(entry["path"]).begins_with(folder))
+	var before: int = -1
+	while before != unused.size():
+		before = unused.size()
 		for row: Dictionary in out:
-			if (row["users"] as Array).is_empty():
-				unused[project_root.path_join(str(row["dir"])) + "/"] = true
-		for row: Dictionary in out:
-			var kept: Array[Dictionary] = []
-			for entry: Dictionary in row["users"]:
-				var path: String = str(entry.get("path", ""))
-				var from_unused: bool = false
-				for folder: String in unused:
-					from_unused = from_unused or path.begins_with(folder)
-				if not from_unused:
-					kept.append(entry)
-			if kept.size() != (row["users"] as Array).size():
-				row["users"] = kept
-				dropped = true
+			if (row["users"] as Array).any(from_used):
+				unused.erase(project_root.path_join(str(row["dir"])) + "/")
+	for row: Dictionary in out:
+		row["users"] = (row["users"] as Array).filter(from_used)
 	return out
 
 

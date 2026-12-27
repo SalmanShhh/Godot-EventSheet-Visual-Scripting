@@ -9,7 +9,8 @@ extends RefCounted
 # call to a class that does not exist. The plugin carries them in addons/eventsheet_library/_runtime/
 # (a folder Godot never imports) and this file copies the ones a piece of code names into the
 # project's eventsheet_addons/ the moment a row needing them is applied, the way a pack's
-# `@ace_requires` brings its helpers. Nothing here runs at boot; it is loaded by path when asked.
+# `@ace_requires` brings its helpers. A behaviour added from the library brings the ones its own scripts
+# load the same way. Nothing here runs at boot; it is loaded by path when asked.
 #
 # Every function takes the library and project folders as parameters with the real ones as defaults,
 # so a test hands it folders of its own under user:// and the rule it pins is the rule the editor runs.
@@ -141,6 +142,26 @@ static func ensure_for_text(text: String, library_dir: String = LIBRARY_DIR,
 	if wanted.is_empty():
 		return wanted
 	return copy_into_project(wanted, library_dir, project_dir)
+
+
+## The helper files library packs reach, by class name or by the path under eventsheet_addons/ their
+## scripts load, with the helpers those name in turn. `library_root` is the folder the packs are in.
+static func files_for_packs(folders: PackedStringArray, library_root: String) -> PackedStringArray:
+	var library_dir: String = library_root.path_join(LIBRARY_DIR.get_file())
+	var index: Dictionary = class_files(library_dir)
+	var text: String = ""
+	for folder: String in folders:
+		for script_path: String in EventSheetPackLibrary._scripts_in(library_root.path_join(folder)):
+			text += FileAccess.get_file_as_string(script_path) + "\n"
+	for helper_class: String in index.keys():
+		if text.contains("\"res://eventsheet_addons/%s\"" % index[helper_class]):
+			text += helper_class + "\n"
+	return files_named_in(text, library_dir, index)
+
+
+## Copies in the helpers these packs reach, once the packs themselves are in. Returns what it copied.
+static func ensure_for_packs(folders: PackedStringArray, library_root: String, project_dir: String) -> PackedStringArray:
+	return copy_into_project(files_for_packs(folders, library_root), library_root.path_join(LIBRARY_DIR.get_file()), project_dir)
 
 
 ## The helper files a script's source calls that the project does not hold. The Doctor

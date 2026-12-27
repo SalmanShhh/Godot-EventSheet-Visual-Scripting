@@ -12,7 +12,7 @@ extends ConfirmationDialog
 #
 # Sheet > Behaviour library… opens it. Under the search each pack that is not in the project yet sits
 # on a row: its icon, its name, a line saying what it is, and what else comes along because it needs
-# it (read from its own @ace_requires). One button, "Add to project", copies the folders in and lets
+# it (read from its own files). One button, "Add to project", copies the folders in and lets
 # Godot import them; a line then says to add it with Add Child Node under the node it acts on. "In this
 # project" lists the packs the project holds instead, and its button, "Remove from project…", asks
 # first and sends the folder to the system trash.
