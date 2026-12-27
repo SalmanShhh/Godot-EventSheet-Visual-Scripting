@@ -58,22 +58,26 @@ skeleton or without), `MultiMeshInstance3D` and `GridMap`. It works in the Compa
 Forward+ renderers, and needs Godot 4.7 or newer.
 
 **What it leaves alone.** A surface with a shader of your own, a material that adds light (blend mode Add,
-Subtract, Multiply), a billboard, a triplanar texture and an outline hull (cull mode Front) keep their own
-material, because they would look wrong without it. Normal maps, metal and glow of a material
+Subtract, Multiply), a billboard, a triplanar texture and an outline hull (cull mode Front, or Grow) keep their own
+material, because they would look wrong without it. An outline or a see-through layer in the **Next Pass** of a
+material comes along. The outline itself does not wobble. Normal maps, metal and glow of a material
 do not come along: these consoles had none.
 
 ---
 
 ## Setup
 
-**1. Add the behavior to the model.** Right-click the object in the Object bar, **Add behavior**, and type
+**1. Bring the pack into your project, once for each project.** Open **Menu > Sheet > Behaviour library…**, find
+**Retro 3D** and press **Add to project**.
+
+**2. Add the behavior to the model.** Right-click the object in the Object bar, **Add behavior**, and type
 `Retro3D`. Or use Godot's own Add Child Node on the model and pick `Retro3DBehavior`. To cover a whole
 level, put it under the root node of the level instead.
 
-**2. Run the game.** The look is put on when the game starts. The editor's 3D view keeps showing the model as
+**3. Run the game.** The look is put on when the game starts. The editor's 3D view keeps showing the model as
 it is.
 
-**3. Set the dials (optional).**
+**4. Set the dials (optional).**
 
 | Property | Default | What it does |
 |---|---|---|
@@ -269,6 +273,21 @@ turn on that it comes back. The wobble now plays with the shake, the flash and t
 - **The look belongs to a small picture.** At 320 by 240 the pixels, the grid and the textures all match. The
   guide above shows the project setting for it. In a large picture lower Grid Height until you like it.
 - **Meshes added later are not covered by themselves.** Switch Retro Enabled off and on again.
+- **The Material rows do not work on a model while it wears the look.** Set Colour, Set Surface Opacity, Set Texture, Set
+  Glow, Set Transparency, Set Sides and the Fade rows write to a StandardMaterial3D, and so does a script that sets
+  `albedo_color`. The surfaces have a shader material now, so the row stops with an error or changes nothing
+  you see. Set the shader value of the same name instead, for example to flash the mesh `Body` red:
+
+  ```gdscript
+  $Body.get_active_material(0).set_shader_parameter("albedo_color", Color.RED)
+  ```
+
+  Models under one behavior that use the same material change together. For an enemy that flashes alone, put a
+  behavior in the enemy's own scene.
+- **A copy made with Clone Into or Duplicate Node wears the look too.** With a behavior of its own it has its own
+  dials. Below the behavior of the level it follows the dials of the level.
+- **A layer that adds light can show in patches.** A Next Pass with blend mode Add, or with a shader of your own, lies
+  right on the surface and does not wobble with it. Set Wobble to 0 for that model, or let the layer grow a little.
 - **A script that keeps a `MultiMesh` in a variable** should read it from the node after the behavior is
   ready: the node gets a copy of it, and the original comes back when the look is switched off.
 - **The shadow of a lamp is gone from the floor.** In Mobile and Forward+ a surface lit per vertex shows only the

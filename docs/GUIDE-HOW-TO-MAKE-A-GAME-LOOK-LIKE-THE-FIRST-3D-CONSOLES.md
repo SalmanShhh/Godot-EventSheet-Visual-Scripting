@@ -53,6 +53,9 @@ Everything the game draws is small now, the text too. Use a pixel font, or a fon
 
 ## Step 2: wobbling corners and bending textures
 
+Bring the behavior into your project first, once for each project: open **Menu > Sheet > Behaviour library…**, find
+**Retro 3D** and press **Add to project**. The files of steps 3 and 4 come with it.
+
 Put a `Retro3DBehavior` under the root node of your level: right-click the object in the Object bar, choose
 **Add behavior** and type `Retro3D`. Godot's own **Add Child Node** works too. Everything below that node wears
 the look when the game runs, with its own textures and colours.
@@ -69,7 +72,7 @@ On Player Hit
 
 ## Step 3: fog that starts close by
 
-The fog is an ordinary Godot `Environment` file, and it comes with the Retro 3D pack.
+The fog is an ordinary Godot `Environment` file, and it comes with the Retro 3D pack of step 2.
 
 1. Select the `WorldEnvironment` node of your level, or add one.
 2. In the Inspector, click the arrow beside **Environment**, choose **Load**, and pick
@@ -87,7 +90,8 @@ On Cave Entered
 
 ## Step 4: few colours
 
-Add the **Screen FX** pack to your scene, then wear the look file that comes with the Retro 3D pack:
+Open **Menu > Sheet > Behaviour library…** again, find **Screen FX** and press **Add to project**. Add it to your scene
+with **Add behavior**, like the Retro 3D behavior, then wear the look file that came with the Retro 3D pack:
 
 ```
 On Ready
@@ -164,6 +168,19 @@ of the pack does not write over it.
 - **The scanlines are invisible or uneven.** A line needs about three pixels. In a picture 240 pixels high, keep
   `line_count` at 80.
 - **Edges look soft.** Turn antialiasing off: **Rendering > Anti Aliasing** in the Project Settings.
+- **`Retro3D` or `ScreenFx` is not in the list of Add behavior.** It is not in the project yet: **Menu > Sheet >
+  Behaviour library…**, then **Add to project**.
+- **Set Colour stops with an error, or a new colour does not show.** While a model wears the look, its surfaces have
+  a shader material. The **Material** rows (Set Colour, Set Texture, the Fade rows and the others) and scripts that set
+  `albedo_color` do not work on it. Set the shader value of the same name instead. This turns the mesh
+  `Body` red, and `Color.WHITE` gives a texture its own colours back:
+
+  ```gdscript
+  $Body.get_active_material(0).set_shader_parameter("albedo_color", Color.RED)
+  ```
+
+  Models under one behavior that use the same material change together. For an enemy that flashes alone, put a
+  behavior in the enemy's own scene.
 - **A model that appears later wears no look.** Turn Retro Enabled off and on again, or put the behavior in
   that model's own scene.
 
