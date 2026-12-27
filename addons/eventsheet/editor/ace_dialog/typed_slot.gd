@@ -8,7 +8,7 @@ extends RefCounted
 
 ## On a text box of the window: {held, shown, type}.
 const SLOT := "typed_slot"
-## On a tick or number box that stays one (a shader dial, a block's own field): {held, shown}.
+## On a tick or number box that stays one (a shader dial, a block's own field): {held, shown, moved, typed}.
 const KEPT := "held_value"
 
 
@@ -59,20 +59,36 @@ static func _check_as_typed(dialog: Object, box: LineEdit, row: Control) -> void
 	dialog.call("_validate_expression_field", box)
 
 
-## Keeps what a tick or number box was opened on.
+## Keeps what a tick or number box was opened on, and marks the box once somebody uses it: a value typed or picked
+## counts even when it is the one the box already showed (an empty value shows 0, and may be set to 0).
 static func keep(box: Control, held: Variant) -> void:
-	box.set_meta(KEPT, {"held": held, "shown": _position(box)})
+	var kept: Dictionary = {"held": held, "shown": _position(box), "moved": false, "typed": false}
+	box.set_meta(KEPT, kept)
+	if box is CheckBox:
+		(box as CheckBox).toggled.connect(func(_on: bool) -> void: kept["moved"] = true)
+		return
+	# Compared as written: a box that reads its own text back may differ in the last digit, which nobody chose.
+	(box as Range).value_changed.connect(func(value: float) -> void:
+		if str(value) != str(kept["shown"]):
+			kept["moved"] = true)
+	if box is SpinBox:
+		(box as SpinBox).get_line_edit().text_changed.connect(func(text: String) -> void:
+			kept["typed"] = text.strip_edges().is_valid_float())
 
 
 static func _position(box: Control) -> Variant:
 	return (box as CheckBox).button_pressed if box is CheckBox else (box as Range).value
 
 
-## What a box gives the row. null only for a tick or number box that was moved: the window then reads the box itself.
+## What a box gives the row. null only for a tick or number box that was used: the window then reads the box itself.
 static func read(dialog: Object, box: Control) -> Variant:
 	if box.has_meta(KEPT):
 		var kept: Dictionary = box.get_meta(KEPT)
-		return kept["held"] if _position(box) == kept["shown"] else null
+		if kept["typed"]:
+			(box as SpinBox).apply()
+		# The position is compared too: a number box outside the tree says nothing when its value is set.
+		var used: bool = kept["moved"] or kept["typed"] or str(_position(box)) != str(kept["shown"])
+		return null if used else kept["held"]
 	var slot: Dictionary = box.get_meta(SLOT)
 	var typed: String = str(box.get("text"))
 	if typed == str(slot["shown"]):
@@ -298,8 +314,46 @@ static func _in_the_sheet(dialog: Object) -> bool:
 	return mode.begins_with("replace") or mode == "batch_edit_params"
 
 
+## Selects the word a row holds in its dropdown, adding it to the list when the list does not have it, so the row
+## gets it back untouched.
+static func hold_word(dropdown: OptionButton, held: Variant, label: String = "") -> void:
+	for index: int in dropdown.item_count:
+		if not dropdown.is_item_separator(index) and str(dropdown.get_item_metadata(index)) == str(held):
+			dropdown.set_item_metadata(index, held)
+			dropdown.select(index)
+			return
+	var shown: String = label if not label.is_empty() else str(held)
+	dropdown.add_item(shown if not shown.is_empty() else EventSheetL10n.translate("(none)"))
+	dropdown.set_item_metadata(dropdown.item_count - 1, held)
+	dropdown.select(dropdown.item_count - 1)
+
+
+## True when the box stands for what a row already says, not for a row being added. The Properties bar borrows the
+## window's boxes without a form, and only for a row that is there.
+static func row_holds(dialog: Object, key: String) -> bool:
+	var formless: bool = dialog.get("_form") == null
+	if formless and str((dialog.get("_context") as Dictionary).get("mode", "")).is_empty():
+		return true
+	var edited: ACEDefinition = (dialog.get("_context") as Dictionary).get("definition") as ACEDefinition
+	var definition: ACEDefinition = dialog.get("_definition") as ACEDefinition
+	return _in_the_sheet(dialog) and (formless or (dialog.get("_opening_values") as Dictionary).has(key)) \
+		and (edited == null or definition == null or edited.id == definition.id)
+
+
+## True when a variable is of one of the classes in `wanted` ("A|B"), by its declared type or, where the type says no
+## class of its own, by the `Name.new()` it starts as.
+static func holds_class(type_name: String, written: String, wanted: String) -> bool:
+	var kind: String = type_name
+	if kind in ["", "Variant", "Resource", "RefCounted", "Object"]:
+		kind = written.get_slice(".new(", 0).strip_edges() if written.contains(".new(") else ""
+	return wanted.split("|").has(kind)
+
+
 ## False when a block's own field holds something a tick or number box cannot show, such as a name or a call.
 static func is_plain(type: int, held: Variant) -> bool:
 	if held == null or str(held).is_empty():
 		return true
-	return str(held) in ["true", "false"] if type == TYPE_BOOL else str(held).is_valid_float()
+	if type == TYPE_BOOL:
+		return str(held) in ["true", "false"]
+	var number: float = str(held).to_float()
+	return str(held).is_valid_float() and (type == TYPE_FLOAT or number == roundf(number))

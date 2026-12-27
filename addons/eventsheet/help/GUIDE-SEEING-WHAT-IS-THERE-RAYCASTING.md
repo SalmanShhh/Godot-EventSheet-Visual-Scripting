@@ -216,6 +216,8 @@ var ray_query := PhysicsRayQueryParameters3D.new()
 var ray_hit := PhysicsIntersectRayResult3D.new()
 ```
 
+To make them in the Add Variable window, choose **Resource** as the Type, type `PhysicsRayQueryParameters3D` (or `PhysicsIntersectRayResult3D`) in **Class**, untick **Show in the Inspector** (Godot cannot show these two there, and the script would not load), and type the same name followed by `.new()` as the **Value**.
+
 Then set the query and use the check as the **condition**. The actions under it run only when the ray hit:
 
 ```

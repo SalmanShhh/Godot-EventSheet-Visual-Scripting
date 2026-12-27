@@ -6,6 +6,11 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Fixed: the parameters window gives back the word and the number a row holds
+
+- A dropdown whose list does not have the word the row holds shows that word, and Done writes it back. It used to select the first choice and write that.
+- A custom block's number box and a shader dial show the exact number, and a value typed into it counts even when it is the number already shown, so an empty value can be set to 0.
+
 ### Added: the EventSheet tab can be a window of its own in Godot 4.8
 
 - Right-click the **EventSheet** tab and pick **Make Floating**, as with Godot's own 2D, 3D and Script screens. Closing the window puts the tab back with its sheets, and the editor starts with it floating where you left it. A window made before the tab was ever opened is given a usable size. Godot 4.6 and 4.7 are unchanged.
@@ -15,6 +20,7 @@ What changed in the build you have installed (v0.21.0), in the words the release
 - Conditions **Intersect Ray Into**, **Intersect Point Into** and **Intersect Shape Into**, 2D and 3D, for games that cast many times a frame. The check is the condition: its actions run only when something was hit. After a miss a ray result still holds the previous hit, so read it only under the check; a point or shape result is empty, with an Intersection Count of 0.
 - Expressions **Ray Into Position**, **Ray Into Normal**, **Ray Into Collider**, **Intersection Count** and **Intersection Collider** read it.
 - The picker offers them on Godot 4.8 and newer only. A script that uses the calls opens and saves unchanged on an older Godot, and its row says which version it needs. Older rows are unchanged.
+- Each of their variable boxes offers only variables of the class it needs.
 
 ### Changed: the packs that cast rays reuse their query
 

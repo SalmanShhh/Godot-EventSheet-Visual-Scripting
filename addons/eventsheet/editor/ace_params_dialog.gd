@@ -1470,6 +1470,8 @@ func _create_options_field(key: String, options: Array, default_value: Variant) 
 		dropdown.set_item_metadata(index, option_key)
 		if option_key == str(default_value):
 			dropdown.select(index)
+	if load(TYPED_SLOT).row_holds(self, key):
+		load(TYPED_SLOT).hold_word(dropdown, default_value)
 	_fields[key] = dropdown
 	return dropdown
 
@@ -1719,7 +1721,10 @@ func _create_sheet_group_field(key: String, default_value: Variant) -> Control:
 			str(entry.get("description", "")), str(entry.get("value", "")))
 		if str(entry.get("value", "")) == current:
 			picked = index
-	var editing: bool = _is_reedit_flow() or str(_context.get("mode", "")) == "batch_edit_params"
+	var editing: bool = load(TYPED_SLOT).row_holds(self, key)
+	if picked < 0 and current.is_empty() and editing:
+		load(TYPED_SLOT).hold_word(dropdown, default_value)
+		picked = dropdown.selected
 	if picked < 0 and not current.is_empty() and (editing or dropdown.item_count == 0):
 		picked = EventSheetPopupUI.add_described_item(dropdown, current,
 			EventSheetL10n.translate("No group of this sheet is called this, so the row switches nothing yet. Kept as it is written."), current)
@@ -2291,7 +2296,8 @@ func _create_variable_reference_field(key: String, default_value: Variant, hint:
 		_apply_blocked = true
 		var placeholder: LineEdit = LineEdit.new()
 		# A hint, never the box's text: the line under the form would write the sentence as code.
-		placeholder.placeholder_text = NO_VARIABLES_PLACEHOLDER if required_type.is_empty() else "No %s variables - add one first" % required_type
+		placeholder.placeholder_text = NO_VARIABLES_PLACEHOLDER if required_type.is_empty() \
+			else "No %s variables - add one first" % required_type.replace("|", " or ")
 		placeholder.editable = false
 		# A row that already names something keeps the name.
 		placeholder.text = current
@@ -2308,7 +2314,7 @@ func _create_variable_reference_field(key: String, default_value: Variant, hint:
 		add_button.pressed.connect(func() -> void:
 			var kinds: Dictionary = {"number": "int", "boolean": "bool"}
 			var takes: String = str(EventSheetVariableOwners.VARIABLE_VERB_TAKES.get(_definition.id, ""))
-			_variable_adder.call("", required_type if not required_type.is_empty() else str(kinds.get(takes, "int"))))
+			_variable_adder.call("", required_type.get_slice("|", 0) if not required_type.is_empty() else str(kinds.get(takes, "int"))))
 		row.add_child(add_button)
 		return row
 	var dropdown: OptionButton = OptionButton.new()
@@ -2320,6 +2326,8 @@ func _create_variable_reference_field(key: String, default_value: Variant, hint:
 			dropdown.select(index)
 	if dropdown.selected < 0 and dropdown.item_count > 0:
 		dropdown.select(0)
+	if current.is_empty() and load(TYPED_SLOT).row_holds(self, key):
+		load(TYPED_SLOT).hold_word(dropdown, default_value)
 	_fields[key] = dropdown
 	return dropdown
 
@@ -2343,15 +2351,21 @@ func _variable_matches_type(variable_name: String, required: String) -> bool:
 	if sheet == null:
 		return true
 	var type_name: String = ""
+	var written: String = ""
 	if sheet.variables.has(variable_name):
 		type_name = str((sheet.variables[variable_name] as Dictionary).get("type", ""))
+		written = str((sheet.variables[variable_name] as Dictionary).get("default", ""))
 	for entry in sheet.events:
 		if entry is LocalVariable and (entry as LocalVariable).name == variable_name:
 			type_name = (entry as LocalVariable).type_name
+			written = str((entry as LocalVariable).default_value)
 	# A global is not declared here: its kind is what its own script says.
 	for global_entry: Dictionary in _variable_entries:
 		if str(global_entry.get("insert_text", "")) == variable_name and variable_name.contains("."):
 			type_name = str(global_entry.get("type_name", ""))
+	# A physics query or result is one class and nothing else: an untyped number must not be offered for it.
+	if required.begins_with("Physics"):
+		return load(TYPED_SLOT).holds_class(type_name, written, required)
 	if type_name.is_empty() or type_name == "Variant":
 		return true
 	return type_name.begins_with(required)
@@ -2364,9 +2378,11 @@ func _variable_matches_type(variable_name: String, required: String) -> bool:
 ## them in &{...}); false stores raw names (On Signal connects them directly).
 func _create_signal_reference_field(key: String, default_value: Variant, quoted: bool = false) -> Control:
 	var options: Array[String] = _signal_options()
-	var current: String = str(default_value).strip_edges()
-	if quoted:
-		current = current.trim_prefix("\"").trim_suffix("\"")
+	var written: String = str(default_value).strip_edges()
+	# A variable or a &"name" in a quoted slot is shown as written: it is not a name to quote again.
+	var current: String = written
+	if quoted and written == format_quoted_literal(written.trim_prefix("\"").trim_suffix("\"")):
+		current = written.trim_prefix("\"").trim_suffix("\"")
 	if not current.is_empty() and not options.has(current):
 		options.insert(0, current)
 	if options.is_empty():
@@ -2381,9 +2397,10 @@ func _create_signal_reference_field(key: String, default_value: Variant, quoted:
 		var index: int = dropdown.item_count - 1
 		dropdown.set_item_metadata(index, format_quoted_literal(signal_name) if quoted else signal_name)
 		if signal_name == current:
+			dropdown.set_item_metadata(index, str(default_value))
 			dropdown.select(index)
-	if dropdown.selected < 0 and dropdown.item_count > 0:
-		dropdown.select(0)
+	if current.is_empty() and load(TYPED_SLOT).row_holds(self, key):
+		load(TYPED_SLOT).hold_word(dropdown, str(default_value))
 	_fields[key] = dropdown
 	return dropdown
 
@@ -2627,6 +2644,15 @@ func _dial_spin_box(value: String, uniform: Dictionary) -> SpinBox:
 	else:
 		spin.min_value = -999999.0
 		spin.max_value = 999999.0
+	# A value outside the ends, or between two steps, is shown as the row holds it rather than rounded to fit.
+	if value.is_valid_float() and not ends.is_empty():
+		spin.allow_greater = value.to_float() > spin.max_value
+		spin.allow_lesser = value.to_float() < spin.min_value
+	if value.is_valid_float() and not whole:
+		spin.value = value.to_float()
+		if str(spin.value) != str(value.to_float()):
+			spin.custom_arrow_step = spin.step
+			spin.step = 0.0
 	# An unanswered dial with ends opens at the bottom of them; one without ends opens at zero, never
 	# at the bottom of a range that only exists to stop the box refusing what somebody types.
 	spin.value = value.to_float() if value.is_valid_float() \
@@ -3853,8 +3879,8 @@ func _juice_card_typed_box(word: String, picked: Dictionary, key: String, carrie
 			var spin: SpinBox = SpinBox.new()
 			spin.allow_greater = true
 			spin.allow_lesser = true
-			spin.step = 0.001
-			spin.rounded = false
+			spin.step = 0.0
+			spin.custom_arrow_step = 0.001
 			spin.value = text.to_float()
 			_keep_held(spin, carried)
 			spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL

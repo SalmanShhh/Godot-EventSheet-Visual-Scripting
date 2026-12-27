@@ -139,6 +139,8 @@ func _make_field_control(field: Dictionary, current: Variant) -> Control:
 			chooser.set_item_metadata(chooser.item_count - 1, option_key)
 			if option_key == str(current):
 				chooser.selected = chooser.item_count - 1
+		if _target_block != null and _target_block.fields.has(str(field.get("id", ""))):
+			load(TYPED_SLOT).hold_word(chooser, current)
 		return chooser
 	# Schema extension: hint "resource_path" pairs the text field with a Browse button that
 	# opens the editor's resource file dialog - the variable-dialog affordance, on any kind.
@@ -169,7 +171,9 @@ func _make_field_control(field: Dictionary, current: Variant) -> Control:
 			return check
 		TYPE_INT, TYPE_FLOAT:
 			var spin: SpinBox = SpinBox.new()
-			spin.step = 1.0 if field_type == TYPE_INT else 0.01
+			# No step on a decimal: a step rounds what the box shows. The arrows still move by 0.01.
+			spin.step = 1.0 if field_type == TYPE_INT else 0.0
+			spin.custom_arrow_step = 0.01 if field_type == TYPE_FLOAT else 0.0
 			spin.allow_greater = true
 			spin.allow_lesser = true
 			spin.value = float(current) if current != null else 0.0
@@ -219,7 +223,7 @@ func _collect_fields(kind: EventSheetBlockKind) -> Dictionary:
 			var chooser: OptionButton = control as OptionButton
 			if chooser.selected >= 0:
 				var chosen: Variant = chooser.get_item_metadata(chooser.selected)
-				collected[field_id] = str(chosen) if chosen != null else chooser.get_item_text(chooser.selected)
+				collected[field_id] = chosen if chosen != null else chooser.get_item_text(chooser.selected)
 			else:
 				collected[field_id] = str(_field_default(field))
 		elif control is CheckBox:
