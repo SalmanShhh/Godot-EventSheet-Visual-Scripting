@@ -10,6 +10,7 @@ extends RefCounted
 const SUPPORT := preload("res://tests/support.gd")
 const FOLLOW_PATH := "res://addons/eventsheet/editor/inspector/theme_follow.gd"
 const LIST_PATH := "res://addons/eventsheet/editor/inspector/card_list_drawer.gd"
+const SHAPES_PATH := "res://addons/eventsheet/editor/inspector/drawing_prefab_steps_property.gd"
 const STRIP_PATH := "res://addons/eventsheet/editor/inspector/feedback_player_strip.gd"
 const TEST_NAME := "inspector_theme_switch_test"
 
@@ -30,6 +31,7 @@ class Shown:
 static func run() -> bool:
 	var ok: bool = _once_a_switch()
 	ok = _what_was_open() and ok
+	ok = _the_shapes() and ok
 	ok = _the_timeline() and ok
 	return ok
 
@@ -79,6 +81,28 @@ static func _what_was_open() -> bool:
 	return SUPPORT.pins(TEST_NAME, rows)
 
 
+## The shapes of a Drawing Prefab are the same card list with a vocabulary of its own, written as a class inside a file.
+static func _the_shapes() -> bool:
+	var follow: GDScript = load(FOLLOW_PATH)
+	var before: Shown = _shapes()
+	var after: Shown = _shapes()
+	var list: Control = after.get_child(0).call("cards") as Control
+	var said: Array = []
+	list.connect("selection_changed", func(cards: Array) -> void: said.append(cards))
+	var held: Control = before.get_child(0).call("cards") as Control
+	held.call("set_unfolded", 0, true)
+	held.call("select_card", 2)
+	follow.call("open_again", after, follow.call("opened_in", before))
+	var rows: Array = [
+		["the open shape is open, and no other", [list.call("is_unfolded", 0), list.call("is_unfolded", 1), list.call("is_unfolded", 2)], [true, false, false]],
+		["the selected shape is selected", list.call("selected_cards"), [2]],
+		["and the picture above the list is told, once", said, [[2]]],
+	]
+	for inspector: Shown in [before, after]:
+		inspector.free()
+	return SUPPORT.pins(TEST_NAME, rows)
+
+
 static func _the_timeline() -> bool:
 	var kept: EventSheetEditorStyle = EventSheetActiveTheme.active()
 	var rows: Array = []
@@ -120,4 +144,13 @@ static func _inspector() -> Shown:
 	list.call("set_value", [{"verb": "shake", "amount": 4.0, "seconds": 0.4}, {"verb": "zoom", "amount": 0.2, "seconds": 0.2}, {"verb": "pulse", "effect": "ghosting", "amount": 0.6, "seconds": 3.0}])
 	inspector.add_child(list)
 	inspector.add_child(load(STRIP_PATH).new())
+	return inspector
+
+
+## What the Inspector holds of a Drawing Prefab: its shapes, as cards.
+static func _shapes() -> Shown:
+	var inspector: Shown = Shown.new()
+	var view: Control = (load(SHAPES_PATH) as GDScript).get_script_constant_map()["ShapeStepsView"].new()
+	view.call("set_steps", [{"kind": "circle", "p1": 12.0}, {"kind": "rect", "p1": 20.0, "p2": 8.0}, {"kind": "circle", "p1": 4.0}])
+	inspector.add_child(view)
 	return inspector

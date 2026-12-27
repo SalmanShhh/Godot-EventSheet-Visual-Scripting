@@ -46,7 +46,16 @@ static func follow(inspector: Node, theme: Theme) -> void:
 ## The card lists and the strips under them, in the order the Inspector shows them.
 static func parts_of(inspector: Node) -> Array:
 	return inspector.find_children("*", "Control", true, false).filter(func(part: Node) -> bool:
-		return part.get_script() != null and not part.is_queued_for_deletion() and (part.get_script() as Script).resource_path in [CARD_LIST, PLAYER_STRIP])
+		return not part.is_queued_for_deletion() and (is_kind(part, CARD_LIST) or is_kind(part, PLAYER_STRIP)))
+
+
+## Whether `part` is made of the script at `path` or of one that extends it: a Drawing Prefab's shapes are a card list
+## with a vocabulary of its own.
+static func is_kind(part: Node, path: String) -> bool:
+	var script: Script = part.get_script()
+	while script != null and script.resource_path != path:
+		script = script.get_base_script()
+	return script != null
 
 
 ## What a person opened in each of those parts, or an empty list when nothing is open.
@@ -54,7 +63,7 @@ static func opened_in(inspector: Node) -> Array:
 	var open: Array = []
 	var any: bool = false
 	for part: Node in parts_of(inspector):
-		if (part.get_script() as Script).resource_path == CARD_LIST:
+		if is_kind(part, CARD_LIST):
 			var unfolded: Dictionary = part.get("_unfolded")
 			var selected: Dictionary = part.get("_selected")
 			any = any or unfolded.values().has(true) or not selected.is_empty()
@@ -71,10 +80,12 @@ static func open_again(inspector: Node, open: Array) -> void:
 	var parts: Array = parts_of(inspector)
 	for index: int in mini(parts.size(), open.size()):
 		var part: Node = parts[index]
-		if open[index] is Array and (part.get_script() as Script).resource_path == CARD_LIST:
+		if open[index] is Array and is_kind(part, CARD_LIST):
 			if open[index] != [part.get("_unfolded"), part.get("_selected")]:
 				part.set("_unfolded", open[index][0])
 				part.set("_selected", open[index][1])
 				part.call("_rebuild")
+				# A Drawing Prefab's picture shows the selected shapes and quietens the others.
+				part.call("_announce_selection")
 		elif open[index] is bool and open[index] != (part.get("_timeline") as Control).visible:
 			part.call("_on_debug")
