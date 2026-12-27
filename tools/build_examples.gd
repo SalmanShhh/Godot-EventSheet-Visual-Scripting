@@ -7922,5 +7922,8 @@ func _retro_picture(colour: Color, stone: Vector2i, bricks: bool) -> ImageTextur
 			var shift: int = floori(stone.x * 0.5) if bricks and floori(float(y) / stone.y) % 2 == 1 else 0
 			var gap: bool = (x + shift) % stone.x == 0 or y % stone.y == 0
 			var grain: float = float((x * 7 + y * 13 + x * y) % 5) * 0.03
-			picture.set_pixel(x, y, colour.darkened(0.55 if gap else grain))
+			var shade: Color = colour.darkened(0.55 if gap else grain)
+			# Whole steps of 255: Godot 4.7 cuts a colour down to one and 4.8 rounds it, and the saved
+			# scene has to come out the same in both. The quarter step is safe either way.
+			picture.set_pixel(x, y, Color(floorf(shade.r * 255.0) + 0.25, floorf(shade.g * 255.0) + 0.25, floorf(shade.b * 255.0) + 0.25) / 255.0)
 	return ImageTexture.create_from_image(picture)
