@@ -16,7 +16,7 @@ const SHADER := "res://eventsheet_addons/screen_fx/screen_fx.gdshader"
 
 const PROBE := "res://tests/screen_fx_probe.gd"
 ## How many things the probe looks at.
-const PROBE_CHECKS := 1012
+const PROBE_CHECKS := 1117
 
 ## Every dial a pulse turns.
 const PULSED: PackedStringArray = ["blur_pulse", "streak", "motion_amount", "zoom_streak", "invert", "dim"]
@@ -34,6 +34,7 @@ static func run() -> bool:
 	passed = _which_screen_fx_is_a_node_picked_in_the_inspector() and passed
 	passed = _kept_effects() and passed
 	passed = _both_new_rows_round_trip() and passed
+	passed = _the_window_keeps_a_variable() and passed
 	passed = _on_a_running_tree() and passed
 	_put_back("effect_strength", was_strength)
 	_put_back("no_flashing", was_flashing)
@@ -196,6 +197,28 @@ static func _both_new_rows_round_trip() -> bool:
 			output.contains("$ScreenFx.set_screen_effect(\"motion blur\", true, 1.0, 30.0)")], [true, true]],
 		["and the script opened again is saved byte for byte", SUPPORT.reemit(output, SUPPORT.own_path("kept_rows_again.gd")), output],
 	])
+
+
+## A checkbox's own word or a variable in On, Strength or Angle is still there after the parameters window's Done.
+static func _the_window_keeps_a_variable() -> bool:
+	var set_it: ACEDefinition = null
+	for definition: ACEDefinition in EventSheetPackReadingCheck.definitions_for_script(SCRIPT):
+		if definition.display_name == "Set Screen Effect":
+			set_it = definition
+	var parent: Node = Node.new()
+	var dialog: ACEParamsDialog = ACEParamsDialog.new()
+	dialog.init_dialog(parent)
+	var given: Array[Dictionary] = []
+	dialog.params_confirmed.connect(func(_definition: ACEDefinition, params: Dictionary, _context: Dictionary) -> void: given.append(params))
+	var written: Dictionary = {"target": "$ScreenFx", "effect": "directional blur", "on": "toggled_on", "strength": "smear", "angle": "aim * 2.0"}
+	for values: Dictionary in [{}, written]:
+		dialog.open_with_values(set_it, {}, values)
+		dialog._on_confirmed()
+	parent.free()
+	var texts: Array = given.map(func(params: Dictionary) -> String:
+		return ", ".join(["effect", "on", "strength", "angle"].map(func(key: String) -> String: return str(params.get(key)))))
+	return SUPPORT.pins(P, [["the window gives a new row its defaults, and gives a variable back", texts,
+		["motion blur, true, 1.0, 30.0", "directional blur, toggled_on, smear, aim * 2.0"]]])
 
 
 ## The property of a Juice Player and of Juice: empty, a node, and Godot's node window offers those of the pack only.

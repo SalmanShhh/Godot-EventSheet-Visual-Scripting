@@ -49,6 +49,10 @@ func _run() -> void:
 	await _kept_without_flashing()
 	await _kept_motion_blur()
 	await _kept_before_ready()
+	await _kept_in_a_new_layer()
+	await _kept_in_copies()
+	await _kept_motion_blur_stands_still()
+	await _kept_motion_blur_loses_its_camera()
 	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
 	quit(0)
 
@@ -1421,6 +1425,190 @@ func _kept_before_ready() -> void:
 	scene.add_child(layer)
 	await _frames(3)
 	_check("a row that ran before the layer was ready is heeded", [_value(layer, "streak"), layer._rect.visible], [12.0, true])
+
+
+## The scene of _open_scene whose layer wears a material file of the project's own, twice in a row, as a reload gives it.
+func _kept_in_a_new_layer() -> void:
+	var own: ShaderMaterial = ShaderMaterial.new()
+	own.shader = load("res://eventsheet_addons/screen_fx/screen_fx.gdshader")
+	own.resource_path = "res://an_own_screen_material.tres"
+	var scene: Node2D = Node2D.new()
+	for part: Node in [Camera2D.new(), (load(LAYER) as PackedScene).instantiate()]:
+		part.name = "Camera" if part is Camera2D else "Fx"
+		scene.add_child(part)
+		part.owner = scene
+	scene.set_editable_instance(scene.get_node("Fx"), true)
+	(scene.get_node("Fx/Screen") as ColorRect).material = own
+	var packed: PackedScene = PackedScene.new()
+	packed.pack(scene)
+	scene.free()
+	for calm: bool in [false, true]:
+		change_scene_to_packed(packed)
+		await _frames(3)
+		var layer: Node = current_scene.get_node("Fx")
+		_check("the material file of the project's own is the one worn", layer._screen == own, true)
+		Engine.set_meta("no_flashing", calm)
+		for word: String in layer.KEPT_EFFECTS:
+			layer.set_screen_effect(word)
+		await _frames(80)
+		# A layer that is taken out and put back keeps what it was asked to keep.
+		var home: Node = current_scene
+		home.remove_child(layer)
+		_check("a layer taken out leaves nothing in the file", _turned(layer), "")
+		home.add_child(layer)
+		await _frames(80)
+		_check("and put back it has them all again", _turned(layer), "chromatic,streak,motion_amount,zoom_streak,%s" % ("dim" if calm else "invert"))
+		change_scene_to_packed(packed)
+		await _frames(3)
+		Engine.set_meta("no_flashing", false)
+		layer = current_scene.get_node("Fx")
+		_check("the layer of the scene loaded again starts with nothing on", [_turned(layer), layer.screen_effect_is_on("invert"), layer._rect.visible], ["", false, false])
+		layer.shockwave(Vector2.ZERO, 0.5)
+		await _frames(120)
+		_check("and nothing shows after its first shockwave", _rest_again(layer), ["", false, false])
+	# The next level is put in before the last one goes, and both keep the same effect.
+	var before: Node = current_scene.get_node("Fx")
+	before.set_screen_effect("directional blur")
+	var next: Node = packed.instantiate()
+	root.add_child(next)
+	await _frames(3)
+	next.get_node("Fx").set_screen_effect("directional blur")
+	before.free()
+	await _frames(3)
+	_check("a layer that goes leaves the effect of another one in the same file", [_value(next.get_node("Fx"), "streak"), next.get_node("Fx")._rect.visible], [12.0, true])
+	next.free()
+	_check("and the last one takes it along", float(own.get_shader_parameter("streak")), 0.0)
+
+
+## A copy of a layer, and a scene saved with one, keep what the layer kept, and turn it off by themselves.
+func _kept_in_copies() -> void:
+	for calm: bool in [false, true]:
+		var scene: Node = await _open_scene()
+		var layer: Node = scene.get_node("Fx")
+		Engine.set_meta("no_flashing", calm)
+		for word: String in layer.KEPT_EFFECTS:
+			layer.set_screen_effect(word)
+		await _frames(80)
+		var packed: PackedScene = PackedScene.new()
+		packed.pack(layer)
+		var file: String = "user://screen_fx_probe_%d.tscn" % OS.get_process_id()
+		ResourceSaver.save(packed, file)
+		var others: Dictionary = {"copy": layer.duplicate(), "saved layer": (ResourceLoader.load(file, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene).instantiate()}
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+		for named: String in others:
+			var other: Node = others[named]
+			scene.add_child(other)
+			await _frames(80)
+			for word: String in layer.KEPT_EFFECTS:
+				_check("a %s made while %s is kept has it on, and says so" % [named, word],
+					[other.screen_effect_is_on(word), _value(other, layer.KEPT_EFFECTS[word][0])], [true, _value(layer, layer.KEPT_EFFECTS[word][0])])
+				other.set_screen_effect(word, false)
+				_check("and off turns %s off in the %s only" % [word, named], [other.screen_effect_is_on(word), layer.screen_effect_is_on(word)], [false, true])
+			await _frames(80)
+			_check("with all off the %s rests" % named, _rest_again(other), ["", false, false])
+			other.pulse_blur(2.0, 0.1)
+			await _frames(30)
+			_check("and rests again after a pulse", _rest_again(other), ["", false, false])
+			other.free()
+		Engine.set_meta("no_flashing", false)
+
+
+## A pause, a layer switched off and a clock that stands still all leave a sharp picture.
+func _kept_motion_blur_stands_still() -> void:
+	for way: String in ["pause", "off with its level", "time scale"]:
+		var scene: Node = await _open_scene()
+		var layer: Node = scene.get_node("Fx")
+		var camera: Camera2D = scene.get_node("Camera")
+		var move: Callable = func() -> float: return snappedf((layer._screen.get_shader_parameter("motion_move") as Vector2).x, 0.1)
+		var step: Callable = func() -> void: camera.position.x += 20.0
+		layer.set_screen_effect("motion blur")
+		await _frames(6)
+		physics_frame.connect(step)
+		await _frames(30)
+		var sharp: int = 0
+		for frame: int in range(60):
+			await process_frame
+			if move.call() == 0.0:
+				sharp += 1
+		_check("%s: kept motion blur does not flicker on a screen faster than physics" % way, sharp, 0)
+		physics_frame.disconnect(step)
+		match way:
+			"pause":
+				paused = true
+			"off with its level":
+				scene.process_mode = Node.PROCESS_MODE_DISABLED
+			"time scale":
+				Engine.time_scale = 0.0
+		await _frames(12)
+		_check("%s: the picture is sharp a moment later" % way, move.call(), 0.0)
+		await _frames(60)
+		_check("%s: and stays sharp" % way, move.call(), 0.0)
+		camera.position.x += 700.0
+		if way == "time scale":
+			await _frames(6)
+		paused = false
+		scene.process_mode = Node.PROCESS_MODE_INHERIT
+		Engine.time_scale = 1.0
+		var largest: float = 0.0
+		for frame: int in range(12):
+			await process_frame
+			largest = maxf(largest, absf(move.call()))
+		_check("%s: what the camera did meanwhile is no move" % way, largest, 0.0)
+		for frame: int in range(12):
+			await process_frame
+			camera.position.x += 20.0
+		await process_frame
+		_check("%s: and it is followed again" % way, move.call(), -20.0)
+
+
+## The current camera goes, and the next one shows its view only at its own next step.
+func _kept_motion_blur_loses_its_camera() -> void:
+	for callback: int in [Camera2D.CAMERA2D_PROCESS_PHYSICS, Camera2D.CAMERA2D_PROCESS_IDLE]:
+		for way: String in ["free", "queue_free in physics", "disabled", "taken out", "make_current"]:
+			var scene: Node = await _open_scene()
+			var layer: Node = scene.get_node("Fx")
+			var next: Camera2D = scene.get_node("Camera")
+			next.process_callback = callback
+			next.position = Vector2(-400.0, 0.0)
+			var player: Node2D = Node2D.new()
+			var camera: Camera2D = Camera2D.new()
+			camera.process_callback = callback
+			player.position = Vector2(300.0, 40.0)
+			player.add_child(camera)
+			scene.add_child(player)
+			camera.make_current()
+			layer.set_screen_effect("motion blur")
+			# The player is on the move when it goes.
+			var step: Callable = func() -> void: player.position.x += 5.0
+			physics_frame.connect(step)
+			await _frames(30)
+			_check("the player's camera is followed", (layer._screen.get_shader_parameter("motion_move") as Vector2).length() > 1.0, true)
+			if way == "queue_free in physics":
+				await physics_frame
+			physics_frame.disconnect(step)
+			match way:
+				"free":
+					player.free()
+				"queue_free in physics":
+					player.queue_free()
+				"disabled":
+					camera.enabled = false
+				"taken out":
+					scene.remove_child(player)
+				"make_current":
+					next.make_current()
+			var largest: float = 0.0
+			for frame: int in range(12):
+				await process_frame
+				largest = maxf(largest, (layer._screen.get_shader_parameter("motion_move") as Vector2).length())
+			_check("the camera goes (%s, callback %d): the next one taking over smears nothing beyond the last step" % [way, callback], largest <= 5.1, true)
+			step = func() -> void: next.position.x += 10.0
+			physics_frame.connect(step)
+			await _frames(20)
+			_check("and the next one is followed (%s, callback %d)" % [way, callback], snappedf((layer._screen.get_shader_parameter("motion_move") as Vector2).x, 0.1), -10.0)
+			physics_frame.disconnect(step)
+			if is_instance_valid(player) and not player.is_inside_tree():
+				player.free()
 
 
 func _check(label: String, actual: Variant, expected: Variant) -> void:

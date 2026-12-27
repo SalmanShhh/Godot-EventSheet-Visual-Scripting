@@ -353,7 +353,7 @@ func _on_motion_blur_button_toggled(toggled_on: bool) -> void:
 - A pulse of a kept effect (from a row or a Juice Player card) rises from the kept amount and comes back to it. Stopping the card does the same.
 - Clear Screen Effects turns kept effects off too.
 - The effect-strength dial scales a kept effect. With no flashing on, a kept invert is a half dim that fades in and out. Both choices are read when the effect is written, as with Add Post Effect: after changing one in an options menu, run Set Screen Effect again for the effects that are on.
-- The layer does not remember the choice between scenes or between runs. Save the checkbox's value with your other settings and run the row when the level starts, or make the layer an autoload.
+- The layer does not remember the choice between scenes or between runs. Save the checkbox's value with your other settings and run the row when the level starts, or make the layer an autoload. A copy of the layer made while an effect is on has it on too.
 
 ## ACE reference
 

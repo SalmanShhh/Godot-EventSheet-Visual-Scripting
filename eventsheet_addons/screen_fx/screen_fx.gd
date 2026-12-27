@@ -40,8 +40,8 @@ const KEPT_EFFECTS: Dictionary = {"chromatic": ["chromatic", 0.6, 1.0], "directi
 ## The longest smear of a motion blur that is kept on, in screen pixels.
 const KEPT_LONGEST: float = 24.0
 
-## What is kept on, by dial name: how much was asked for, and for a directional blur the way it points.
-var _kept: Dictionary = {}
+## How much of each effect is kept on, by dial name, and the way a directional blur points. Stored, so a copy or a saved layer keeps it too.
+@export_storage var _kept: Dictionary = {}
 
 ## Dial changes running now, by dial name; a new call replaces the old.
 var _walks: Dictionary = {}
@@ -66,6 +66,12 @@ var _motion_from_2d: Vector2 = Vector2.ZERO
 
 ## The last move the camera made, in pixels, kept over the frames that fall between two physics steps.
 var _motion_last: Vector2 = Vector2.ZERO
+
+## Whether the 2D view has yet to jump to a camera that took over, while motion blur is kept on.
+var _motion_jump_due: bool = false
+
+## The physics step the camera last moved in, counted from the start of the game.
+var _motion_step: int = 0
 
 ## Seconds the camera has been still.
 var _motion_still: float = 0.0
@@ -517,10 +523,8 @@ func _ready() -> void:
 	# Whatever the scene was saved with, a layer starts at rest: nothing is running yet, so
 	# nothing should be drawing.
 	_rect.visible = false
-	# What a row asked to keep on before the layer was ready.
-	for dial: String in _kept:
-		if AT_REST.has(dial):
-			_show_kept(dial)
+	# What a row asked to keep on before the layer was ready, or what the layer this one is a copy of kept.
+	_show_all_kept()
 
 # @ace_action
 # @ace_featured
@@ -691,9 +695,9 @@ func pulse_invert(amount: float = 1.0, seconds: float = 0.08, real_time: bool = 
 # @ace_name("Set Screen Effect")
 # @ace_display_template("Set screen effect [b]{effect}[/b] on: [b]{on}[/b]")
 # @ace_param(effect, options: chromatic=Chromatic|directional blur=Directional blur|motion blur=Motion blur|radial blur=Radial blur|invert=Invert, default: motion blur, desc: "Which effect. Each one costs graphics card time while it is on.")
-# @ace_param(on, default: true, desc: "On or off. A checkbox or a variable can say which.")
-# @ace_param(strength, default: 1.0, desc: "1 is the amount the effect's pulse starts with, 0.5 half of it, 2 twice. The effect-strength dial scales it.")
-# @ace_param(angle, default: 30.0, desc: "Read by Directional blur only: which way it smears, in degrees. 0 is sideways, 90 is up and down.")
+# @ace_param(on, hint: expression, default: true, desc: "On or off. A checkbox or a variable can say which.")
+# @ace_param(strength, hint: expression, default: 1.0, desc: "1 is the amount the effect's pulse starts with, 0.5 half of it, 2 twice. The effect-strength dial scales it.")
+# @ace_param(angle, hint: expression, default: 30.0, desc: "Read by Directional blur only: which way it smears, in degrees. 0 is sideways, 90 is up and down.")
 # @ace_codegen_template("$ScreenFx.set_screen_effect("{effect}", {on}, {strength}, {angle})")
 ## Keeps one effect on until it is turned off, or turns it off again: the row for an options checkbox, or for a state
 ## that lasts, such as being drunk. A pulse of a kept effect rises from the kept amount and comes back to it.
@@ -770,16 +774,34 @@ func end_pulse(effect: String, number: int) -> void:
 		_put_way_of(dial)
 
 ## A layer that leaves in the middle of a pulse ends it, so one that comes back does not start blurred or inverted.
+## What is kept on leaves with it too: a material file of the project's own is still there when the next scene opens.
 func _exit_tree() -> void:
 	for effect: String in _stack_walks.keys():
 		end_pulse(effect, pulse_number(effect))
 	for effect: String in PULSE_DIALS:
 		for dial: String in PULSE_DIALS[effect]:
 			if _walk_runs(dial):
-				_set_dial(dial, _rest_of(dial))
-				_put_way_of(dial)
-	if _walk_runs("chromatic") and _kept.has("chromatic"):
-		_set_dial("chromatic", _rest_of("chromatic"))
+				_set_dial(dial, 0.0)
+	if _kept.is_empty() or _screen == null:
+		return
+	for word: String in KEPT_EFFECTS:
+		if _kept.has(KEPT_EFFECTS[word][0]):
+			for dial: String in PULSE_DIALS.get(word, [word]):
+				_set_dial(dial, 0.0)
+	_forget_motion()
+	# Another layer that wears the same file keeps its own.
+	for other: Node in get_tree().get_nodes_in_group(POST_STACK_GROUP):
+		if other != self and other.get("_screen") == _screen:
+			other.call("_show_all_kept")
+
+## A layer that is put back wears what it kept again.
+func _enter_tree() -> void:
+	_show_all_kept()
+
+## A layer that stands still, in a pause or with its level switched off, would hold the last smear for as long.
+func _notification(what: int) -> void:
+	if (what == NOTIFICATION_PAUSED or what == NOTIFICATION_DISABLED) and _kept.has("motion_amount"):
+		_forget_motion()
 
 ## The player's effect-strength dial, 0 to 1 (the Engine meta effect_strength), which scales the pulsed effects.
 func _strength() -> float:
@@ -877,6 +899,12 @@ func _put_way_of(dial: String) -> void:
 			_zoom_follow = null
 			_screen.set_shader_parameter("zoom_centre", Vector2(0.5, 0.5))
 
+## Puts every kept effect on the screen.
+func _show_all_kept() -> void:
+	for dial: String in _kept:
+		if AT_REST.has(dial):
+			_show_kept(dial)
+
 ## Puts an effect that was just turned on or off on the screen. A pulse that is running is left to finish, and ends
 ## where the effect now is.
 func _show_kept(dial: String) -> void:
@@ -903,6 +931,7 @@ func _show_kept(dial: String) -> void:
 func _forget_motion() -> void:
 	_motion_camera = null
 	_motion_last = Vector2.ZERO
+	_motion_jump_due = false
 	if _screen != null:
 		_screen.set_shader_parameter("motion_move", Vector2.ZERO)
 
@@ -950,8 +979,13 @@ func _camera_move() -> Vector2:
 			watched = view.get_camera_2d()
 		if _motion_camera == watched:
 			moved = seen * _motion_from_2d - middle
+			# A camera that is updated by physics shows its view one step after it took over: that jump is no movement.
+			if _motion_jump_due and moved.length() >= 0.05:
+				_motion_jump_due = false
+				moved = Vector2.ZERO
 		elif _kept.has("motion_amount"):
 			_motion_last = Vector2.ZERO
+			_motion_jump_due = true
 		_motion_camera = watched
 		_motion_from_2d = seen.affine_inverse() * middle
 	# The smear is measured in the pixels the shader reads.
@@ -966,9 +1000,14 @@ func _process(delta: float) -> void:
 		# over those, so the smear does not flicker on a fast screen. Rounding leaves a trace of a pixel there.
 		if moved.length() < 0.05:
 			_motion_still += delta
-			if _motion_still < 1.0 / float(Engine.physics_ticks_per_second):
+			var between_steps: bool = _motion_still < 1.0 / float(Engine.physics_ticks_per_second)
+			# A kept one counts the steps themselves, because the clock stands still at a time scale of 0.
+			if _kept.has("motion_amount"):
+				between_steps = Engine.get_physics_frames() == _motion_step
+			if between_steps:
 				moved = _motion_last
 		else:
+			_motion_step = Engine.get_physics_frames()
 			_motion_still = 0.0
 			_motion_last = moved
 		_screen.set_shader_parameter("motion_move", moved)
