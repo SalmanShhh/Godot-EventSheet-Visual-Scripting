@@ -34,6 +34,15 @@ var _draws_soft: bool = true
 ## The same shader without the softer copies of the screen, made once for every layer.
 static var _sharp_shader: Shader = null
 
+## The effects Set Screen Effect takes: the dial each turns, how far a strength of 1 turns it, and the shader's limit.
+const KEPT_EFFECTS: Dictionary = {"chromatic": ["chromatic", 0.6, 1.0], "directional blur": ["streak", 12.0, INF],
+	"motion blur": ["motion_amount", 1.0, INF], "radial blur": ["zoom_streak", 0.08, 1.0], "invert": ["invert", 1.0, 1.0]}
+## The longest smear of a motion blur that is kept on, in screen pixels.
+const KEPT_LONGEST: float = 24.0
+
+## What is kept on, by dial name: how much was asked for, and for a directional blur the way it points.
+var _kept: Dictionary = {}
+
 ## Dial changes running now, by dial name; a new call replaces the old.
 var _walks: Dictionary = {}
 
@@ -508,6 +517,10 @@ func _ready() -> void:
 	# Whatever the scene was saved with, a layer starts at rest: nothing is running yet, so
 	# nothing should be drawing.
 	_rect.visible = false
+	# What a row asked to keep on before the layer was ready.
+	for dial: String in _kept:
+		if AT_REST.has(dial):
+			_show_kept(dial)
 
 # @ace_action
 # @ace_featured
@@ -577,8 +590,20 @@ func blur(amount: float = 2.0, seconds: float = 0.3) -> void:
 ## Pulls the colour channels apart and lets them snap back - the one-frame lens error that
 ## reads as impact.
 func chromatic_pulse(strength: float = 0.6, seconds: float = 0.35) -> void:
-	_set_dial("chromatic", clampf(strength, 0.0, 1.0))
-	_walk_dial("chromatic", 0.0, maxf(seconds, 0.0))
+	if _screen == null:
+		return
+	var peak: float = maxf(clampf(strength, 0.0, 1.0), _rest_of("chromatic"))
+	_set_dial("chromatic", peak)
+	if seconds <= 0.0 or not is_inside_tree():
+		_set_dial("chromatic", _rest_of("chromatic"))
+		return
+	if _rect != null:
+		_rect.visible = true
+	var walk: Tween = create_tween()
+	walk.set_meta(&"pulse", true)
+	walk.tween_method(_return_dial.bind("chromatic", peak), 0.0, 1.0, seconds)
+	walk.finished.connect(_pulse_over.bind("chromatic"))
+	_walks["chromatic"] = walk
 
 # @ace_action
 # @ace_name("Pulse Blur")
@@ -621,9 +646,7 @@ func pulse_motion_blur(amount: float = 1.0, longest: float = 24.0, seconds: floa
 	if _screen == null:
 		return
 	if not _is_playing("motion_amount"):
-		_motion_camera = null
-		_motion_last = Vector2.ZERO
-		_screen.set_shader_parameter("motion_move", Vector2.ZERO)
+		_forget_motion()
 	_screen.set_shader_parameter("motion_longest", maxf(longest, 0.0) * _strength())
 	_pulse_dial("motion_amount", maxf(amount, 0.0) * _strength(), seconds, real_time)
 	set_process(true)
@@ -665,11 +688,49 @@ func pulse_invert(amount: float = 1.0, seconds: float = 0.08, real_time: bool = 
 	_pulse_dial("invert", peak, seconds, real_time, 0.0, 0.0)
 
 # @ace_action
+# @ace_name("Set Screen Effect")
+# @ace_display_template("Set screen effect [b]{effect}[/b] on: [b]{on}[/b]")
+# @ace_param(effect, options: chromatic=Chromatic|directional blur=Directional blur|motion blur=Motion blur|radial blur=Radial blur|invert=Invert, default: motion blur, desc: "Which effect. Each one costs graphics card time while it is on.")
+# @ace_param(on, default: true, desc: "On or off. A checkbox or a variable can say which.")
+# @ace_param(strength, default: 1.0, desc: "1 is the amount the effect's pulse starts with, 0.5 half of it, 2 twice. The effect-strength dial scales it.")
+# @ace_param(angle, default: 30.0, desc: "Read by Directional blur only: which way it smears, in degrees. 0 is sideways, 90 is up and down.")
+# @ace_codegen_template("$ScreenFx.set_screen_effect("{effect}", {on}, {strength}, {angle})")
+## Keeps one effect on until it is turned off, or turns it off again: the row for an options checkbox, or for a state
+## that lasts, such as being drunk. A pulse of a kept effect rises from the kept amount and comes back to it.
+func set_screen_effect(effect: String = "motion blur", on: bool = true, strength: float = 1.0, angle: float = 30.0) -> void:
+	var word: String = effect.strip_edges().to_lower()
+	if not KEPT_EFFECTS.has(word):
+		push_warning("Set Screen Effect: no effect is called \"%s\" - the words are %s." % [effect, ", ".join(KEPT_EFFECTS.keys())])
+		return
+	var dial: String = KEPT_EFFECTS[word][0]
+	if on:
+		if dial == "motion_amount" and not _is_playing(dial):
+			_forget_motion()
+		_kept[dial] = clampf(float(KEPT_EFFECTS[word][1]) * strength, 0.0, float(KEPT_EFFECTS[word][2]))
+		if dial == "streak":
+			_kept["streak_way"] = Vector2.from_angle(deg_to_rad(angle))
+	elif not _kept.erase(dial):
+		return
+	elif dial == "streak":
+		_kept.erase("streak_way")
+	_show_kept(dial)
+
+# @ace_condition
+# @ace_name("Screen Effect Is On")
+# @ace_param(effect, options: chromatic=Chromatic|directional blur=Directional blur|motion blur=Motion blur|radial blur=Radial blur|invert=Invert, default: motion blur, desc: "Which effect.")
+# @ace_codegen_template("$ScreenFx.screen_effect_is_on("{effect}")")
+## True while the effect is kept on by Set Screen Effect. A pulse that is only passing does not count.
+func screen_effect_is_on(effect: String = "motion blur") -> bool:
+	var word: String = effect.strip_edges().to_lower()
+	return KEPT_EFFECTS.has(word) and _kept.has(KEPT_EFFECTS[word][0])
+
+# @ace_action
 # @ace_name("Clear Screen Effects")
 # @ace_codegen_template("$ScreenFx.clear_screen_effects()")
 ## Ends every effect at once and puts the screen back the way it was, which is the row a pause
 ## menu closing or a scene change wants.
 func clear_screen_effects() -> void:
+	_kept.clear()
 	for dial: String in AT_REST:
 		_set_dial(dial, float(AT_REST[dial]))
 
@@ -680,6 +741,8 @@ func clear_screen_effects() -> void:
 func screen_effect_is_running() -> bool:
 	if _screen == null:
 		return false
+	if not _kept.is_empty():
+		return true
 	for dial: String in AT_REST:
 		var held: Variant = _screen.get_shader_parameter(dial)
 		if held != null and absf(float(held) - float(AT_REST[dial])) > 0.001:
@@ -703,7 +766,8 @@ func end_pulse(effect: String, number: int) -> void:
 	if _pulse_on(effect) > 0:
 		_end_pulse_on(effect)
 	for dial: String in PULSE_DIALS.get(effect, []):
-		_set_dial(dial, 0.0)
+		_set_dial(dial, _rest_of(dial))
+		_put_way_of(dial)
 
 ## A layer that leaves in the middle of a pulse ends it, so one that comes back does not start blurred or inverted.
 func _exit_tree() -> void:
@@ -712,7 +776,10 @@ func _exit_tree() -> void:
 	for effect: String in PULSE_DIALS:
 		for dial: String in PULSE_DIALS[effect]:
 			if _walk_runs(dial):
-				_set_dial(dial, 0.0)
+				_set_dial(dial, _rest_of(dial))
+				_put_way_of(dial)
+	if _walk_runs("chromatic") and _kept.has("chromatic"):
+		_set_dial("chromatic", _rest_of("chromatic"))
 
 ## The player's effect-strength dial, 0 to 1 (the Engine meta effect_strength), which scales the pulsed effects.
 func _strength() -> float:
@@ -740,6 +807,8 @@ func _pulse_dial(dial: String, peak: float, seconds: float, real_time: bool, way
 	_stop_walk(dial)
 	_pulses_started += 1
 	_pulse_numbers[dial] = _pulses_started
+	# A kept effect is the floor of its own pulse.
+	peak = maxf(peak, _rest_of(dial))
 	if peak <= 0.0 or seconds <= 0.0 or not is_inside_tree():
 		_screen.set_shader_parameter(dial, maxf(peak, 0.0))
 		_settle()
@@ -748,21 +817,94 @@ func _pulse_dial(dial: String, peak: float, seconds: float, real_time: bool, way
 	var out: float = seconds - into if way_out < 0.0 else way_out
 	var hold: float = maxf(seconds - into - out, 0.0)
 	var walk: Tween = create_tween()
+	walk.set_meta(&"pulse", true)
 	walk.set_ignore_time_scale(real_time)
+	# The way there and back is worked out at every step, so an effect turned on or off meanwhile is heeded.
 	if into > 0.0:
-		walk.tween_property(_screen, "shader_parameter/" + dial, peak, into).set_trans(Tween.TRANS_SINE)
+		walk.tween_method(_rise_dial.bind(dial, _dial_now(dial), peak), 0.0, 1.0, into).set_trans(Tween.TRANS_SINE)
 	else:
 		_screen.set_shader_parameter(dial, peak)
 	if hold > 0.0:
 		walk.tween_interval(hold)
 	if out > 0.0:
-		walk.tween_property(_screen, "shader_parameter/" + dial, 0.0, out).set_trans(Tween.TRANS_SINE)
+		walk.tween_method(_return_dial.bind(dial, peak), 0.0, 1.0, out).set_trans(Tween.TRANS_SINE)
 	else:
-		walk.tween_callback(_screen.set_shader_parameter.bind(dial, 0.0))
-	walk.finished.connect(_settle)
+		walk.tween_callback(_return_dial.bind(1.0, dial, peak))
+	walk.finished.connect(_pulse_over.bind(dial))
 	_walks[dial] = walk
 	if _rect != null:
 		_rect.visible = true
+
+## One step of a pulse on its way in.
+func _rise_dial(weight: float, dial: String, from: float, peak: float) -> void:
+	_screen.set_shader_parameter(dial, maxf(lerpf(from, peak, weight), _rest_of(dial)))
+
+## One step of a pulse on its way out, down to whatever is kept at this moment.
+func _return_dial(weight: float, dial: String, peak: float) -> void:
+	var rest: float = _rest_of(dial)
+	_screen.set_shader_parameter(dial, maxf(lerpf(peak, rest, weight), rest))
+
+## A pulse has run out: what is kept takes its angle, longest smear and centre back.
+func _pulse_over(dial: String) -> void:
+	_put_way_of(dial)
+	# Both halves of a kept invert, in case no flashing was chosen or given up while the pulse ran.
+	if (dial == "invert" or dial == "dim") and _kept.has("invert"):
+		_screen.set_shader_parameter("invert", _rest_of("invert"))
+		_screen.set_shader_parameter("dim", _rest_of("dim"))
+	_settle()
+
+## What a dial comes back to: 0, or what is kept on, through the effect-strength dial. A kept invert is a half dim
+## while no flashing is on, and never the flip.
+func _rest_of(dial: String) -> float:
+	var calm: bool = bool(Engine.get_meta(&"no_flashing", false))
+	if dial == "dim":
+		return float(_kept.get("invert", 0.0)) * _strength() * 0.5 if calm else 0.0
+	if dial == "invert" and calm:
+		return 0.0
+	return float(_kept.get(dial, 0.0)) * _strength()
+
+## Gives a kept effect its own angle, longest smear or centre back.
+func _put_way_of(dial: String) -> void:
+	if _screen == null or not _kept.has(dial):
+		return
+	match dial:
+		"streak":
+			_screen.set_shader_parameter("streak_way", _kept["streak_way"])
+		"motion_amount":
+			_screen.set_shader_parameter("motion_longest", KEPT_LONGEST * _strength())
+			set_process(true)
+		"zoom_streak":
+			_zoom_follow = null
+			_screen.set_shader_parameter("zoom_centre", Vector2(0.5, 0.5))
+
+## Puts an effect that was just turned on or off on the screen. A pulse that is running is left to finish, and ends
+## where the effect now is.
+func _show_kept(dial: String) -> void:
+	if _screen == null:
+		return
+	for turned: String in (["invert", "dim"] if dial == "invert" else [dial]):
+		var walk: Tween = _walks.get(turned, null)
+		if walk != null and walk.is_valid() and walk.has_meta(&"pulse"):
+			_settle()
+			return
+	if dial != "invert":
+		_set_dial(dial, _rest_of(dial))
+		_put_way_of(dial)
+		return
+	_set_dial("invert", _rest_of("invert"))
+	# The dim a flip becomes while no flashing is on comes and goes slowly.
+	var dimmed: float = _rest_of("dim")
+	if dimmed != _dial_now("dim") or _walk_runs("dim"):
+		_walk_dial("dim", dimmed, 0.4)
+	else:
+		_settle()
+
+## The next camera move is measured from here, so a motion blur that starts has nothing to smear yet.
+func _forget_motion() -> void:
+	_motion_camera = null
+	_motion_last = Vector2.ZERO
+	if _screen != null:
+		_screen.set_shader_parameter("motion_move", Vector2.ZERO)
 
 ## Where a node shows on the screen, 0 to 1 across and down. The middle for no node, and for a 3D one behind the camera.
 func _place_of(node: Node) -> Vector2:
@@ -796,13 +938,21 @@ func _camera_move() -> Vector2:
 			var ahead: Vector3 = _motion_from_3d.origin - _motion_from_3d.basis.z * 10.0
 			if not camera.is_position_behind(ahead):
 				moved = camera.unproject_position(ahead) - middle
+		elif _kept.has("motion_amount"):
+			_motion_last = Vector2.ZERO
 		_motion_camera = camera
 		_motion_from_3d = camera.global_transform
 	else:
 		var seen: Transform2D = view.get_canvas_transform()
-		if _motion_camera == view:
+		# While motion blur is kept on, another 2D camera taking over is not a movement either.
+		var watched: Object = view
+		if _kept.has("motion_amount") and view.get_camera_2d() != null:
+			watched = view.get_camera_2d()
+		if _motion_camera == watched:
 			moved = seen * _motion_from_2d - middle
-		_motion_camera = view
+		elif _kept.has("motion_amount"):
+			_motion_last = Vector2.ZERO
+		_motion_camera = watched
 		_motion_from_2d = seen.affine_inverse() * middle
 	# The smear is measured in the pixels the shader reads.
 	return moved * _picture_scale(view)

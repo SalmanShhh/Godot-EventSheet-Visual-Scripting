@@ -44,6 +44,11 @@ func _run() -> void:
 	await _softer_copies_only_for_a_blur()
 	await _which_screen_fx()
 	await _held_on_its_own_layer()
+	await _kept_under_pulses()
+	await _kept_under_cards()
+	await _kept_without_flashing()
+	await _kept_motion_blur()
+	await _kept_before_ready()
 	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
 	quit(0)
 
@@ -1183,6 +1188,239 @@ func _at_rest(layers: Array) -> void:
 ## Whether anything shows on a layer now.
 func _is_on(layer: Node) -> bool:
 	return is_instance_valid(layer) and (not _turned(layer).is_empty() or layer._stack.any(func(entry: Object) -> bool: return entry.drawn))
+
+
+## What a kept effect holds, by word: its dial, the amount at strength 1, and a pulse bigger than that.
+func _kept_cases(layer: Node, target: Node) -> Array:
+	return [
+		["chromatic", "chromatic", 0.6, func(peak: float) -> void: layer.chromatic_pulse(peak, 0.3), 0.9],
+		["directional blur", "streak", 12.0, func(peak: float) -> void: layer.pulse_directional_blur(peak, 90.0, 0.3), 40.0],
+		["motion blur", "motion_amount", 1.0, func(peak: float) -> void: layer.pulse_motion_blur(peak, 300.0, 0.3), 2.0],
+		["radial blur", "zoom_streak", 0.08, func(peak: float) -> void: layer.pulse_radial_blur(peak, target, 0.3), 0.3],
+		["invert", "invert", 1.0, func(peak: float) -> void: layer.pulse_invert(peak, 0.3), 1.0],
+	]
+
+
+func _value(layer: Node, dial: String) -> float:
+	return snappedf(float(layer._screen.get_shader_parameter(dial)), 0.001)
+
+
+## The lowest and highest a dial is over a number of frames, and where it ends.
+func _watched(layer: Node, dial: String, count: int = 70) -> Array:
+	var lowest: float = INF
+	var highest: float = -INF
+	for frame: int in range(count):
+		await process_frame
+		lowest = minf(lowest, _value(layer, dial))
+		highest = maxf(highest, _value(layer, dial))
+	return [lowest, highest, _value(layer, dial)]
+
+
+func _rest_again(layer: Node) -> Array:
+	return [_turned(layer), layer._rect.visible, layer.is_processing()]
+
+
+func _kept_under_pulses() -> void:
+	var scene: Node = await _open_scene()
+	var layer: Node = scene.get_node("Fx")
+	(scene.get_node("Target") as Node2D).position = Vector2(200.0, 100.0)
+	for case: Array in _kept_cases(layer, scene.get_node("Target")):
+		var word: String = case[0]
+		var dial: String = case[1]
+		var held: float = case[2]
+		var pulse: Callable = case[3]
+		var peak: float = case[4]
+		layer.set_screen_effect(word)
+		await _frames(3)
+		pulse.call(peak)
+		var seen: Array = await _watched(layer, dial)
+		_check("a pulse over a kept %s rises from it and comes back to it" % word, [seen[0], seen[1] >= held + (peak - held) * 0.9, seen[2]], [held, true, held])
+		pulse.call(held * 0.25)
+		_check("a smaller pulse of %s never goes below what is kept" % word, await _watched(layer, dial), [held, held, held])
+		_check("and it is still on and running", [layer.screen_effect_is_on(word), layer.screen_effect_is_running(), layer._rect.visible], [true, true, true])
+		pulse.call(peak)
+		await _frames(10)
+		layer.set_screen_effect(word, false)
+		_check("turned off during a pulse, %s is not ended at once" % word, _value(layer, dial) > 0.0, true)
+		await _frames(70)
+		_check("and the pulse of %s ends at rest" % word, _rest_again(layer), ["", false, false])
+		pulse.call(peak)
+		await _frames(10)
+		layer.set_screen_effect(word)
+		await _frames(70)
+		_check("turned on during a pulse, %s ends at the kept amount" % word, _value(layer, dial), held)
+		layer.set_screen_effect(word, false)
+		await _frames(3)
+		_check("and off again %s rests" % word, _rest_again(layer), ["", false, false])
+	layer.set_screen_effect("directional blur", true, 1.0, 0.0)
+	layer.set_screen_effect("motion blur")
+	layer.set_screen_effect("radial blur")
+	layer.pulse_directional_blur(30.0, 90.0, 0.3)
+	layer.pulse_motion_blur(1.0, 300.0, 0.3)
+	layer.pulse_radial_blur(0.3, scene.get_node("Target"), 0.3)
+	await _frames(5)
+	_check("a pulse wears its own angle, longest and centre over kept ones", [
+		(layer._screen.get_shader_parameter("streak_way") as Vector2).is_equal_approx(Vector2.DOWN), _value(layer, "motion_longest"),
+		(layer._screen.get_shader_parameter("zoom_centre") as Vector2) != Vector2(0.5, 0.5)], [true, 300.0, true])
+	await _frames(70)
+	var kept_ways: Callable = func() -> Array: return [
+		(layer._screen.get_shader_parameter("streak_way") as Vector2).is_equal_approx(Vector2.RIGHT), _value(layer, "motion_longest"),
+		layer._screen.get_shader_parameter("zoom_centre")]
+	_check("and gives way to the kept ones when it is over", kept_ways.call(), [true, 24.0, Vector2(0.5, 0.5)])
+	layer.pulse_directional_blur(30.0, 90.0, 0.3)
+	layer.pulse_radial_blur(0.3, scene.get_node("Target"), 0.3)
+	await _frames(5)
+	layer.end_pulse("directional blur", layer.pulse_number("directional blur"))
+	layer.end_pulse("radial blur", layer.pulse_number("radial blur"))
+	await _frames(3)
+	_check("so does a pulse that is ended", [kept_ways.call(), _value(layer, "streak"), _value(layer, "zoom_streak")],
+		[[true, 24.0, Vector2(0.5, 0.5)], 12.0, 0.08])
+	for case: Array in _kept_cases(layer, scene.get_node("Target")):
+		layer.set_screen_effect(case[0])
+	for case: Array in _kept_cases(layer, scene.get_node("Target")):
+		(case[3] as Callable).call(case[4])
+	await _frames(5)
+	scene.remove_child(layer)
+	scene.add_child(layer)
+	await _frames(40)
+	_check("a layer that leaves in the middle of pulses comes back with the kept amounts",
+		_kept_cases(layer, null).map(func(case: Array) -> float: return _value(layer, case[1])), [0.6, 12.0, 1.0, 0.08, 1.0])
+	layer.clear_screen_effects()
+	await _frames(3)
+	_check("Clear Screen Effects turns every kept one off", [_rest_again(layer), layer.screen_effect_is_on("invert")], [["", false, false], false])
+	# The older way of leaving an effect on: a pulse over no time, which the next pulse takes away.
+	layer.pulse_directional_blur(8.0, 0.0, 0.0)
+	_check("a pulse of no time still leaves its effect on", [_value(layer, "streak"), layer.screen_effect_is_on("directional blur")], [8.0, false])
+	layer.pulse_directional_blur(8.0, 0.0, 0.2)
+	await _frames(45)
+	_check("and the next pulse still ends at rest", _rest_again(layer), ["", false, false])
+
+
+func _kept_under_cards() -> void:
+	var scene: Node = await _open_scene()
+	var layer: Node = scene.get_node("Fx")
+	for case: Array in _kept_cases(layer, null).slice(1):
+		layer.set_screen_effect(case[0])
+		var player: Node = _pulse_player(scene, case[0], 0.3)
+		for ending: String in ["", "stop", "restore"]:
+			player.play(1.0)
+			await _frames(10)
+			if not ending.is_empty():
+				player.call(ending)
+			await _frames(70)
+			_check("a Pulse card of a kept %s %s leaves the kept amount" % [case[0], ending], [_value(layer, case[1]), layer.screen_effect_is_on(case[0])], [case[2], true])
+		player.queue_free()
+		layer.set_screen_effect(case[0], false)
+		await _frames(3)
+
+
+func _kept_without_flashing() -> void:
+	var scene: Node = await _open_scene()
+	var layer: Node = scene.get_node("Fx")
+	Engine.set_meta("no_flashing", true)
+	layer.set_screen_effect("invert")
+	await process_frame
+	var first: float = _value(layer, "dim")
+	var seen: Array = await _watched(layer, "invert", 80)
+	_check("no flashing: a kept invert fades in as a half dim and never flips", [first < 0.1, _value(layer, "dim"), seen], [true, 0.5, [0.0, 0.0, 0.0]])
+	layer.pulse_invert(1.0, 0.3)
+	_check("a pulse over it never goes below the dim", await _watched(layer, "dim", 260), [0.5, 0.5, 0.5])
+	layer.set_screen_effect("invert", false)
+	await _frames(10)
+	_check("turned off it fades away", [_value(layer, "dim") > 0.0, _value(layer, "dim") < 0.5], [true, true])
+	await _frames(80)
+	_check("to nothing", _rest_again(layer), ["", false, false])
+	# The choice made while an effect is kept is heard at its next write, as with Add Post Effect.
+	Engine.set_meta("no_flashing", false)
+	layer.set_screen_effect("invert")
+	Engine.set_meta("no_flashing", true)
+	await _frames(5)
+	_check("no flashing chosen while invert is kept waits for the next write", _value(layer, "invert"), 1.0)
+	layer.set_screen_effect("invert")
+	_check("which takes the flip off at once", _value(layer, "invert"), 0.0)
+	await _frames(80)
+	Engine.set_meta("no_flashing", false)
+	layer.pulse_invert(0.5, 0.1)
+	await _frames(45)
+	_check("and given up again, a pulse comes back to the flip", [_value(layer, "invert"), _value(layer, "dim")], [1.0, 0.0])
+	layer.clear_screen_effects()
+
+
+func _kept_motion_blur() -> void:
+	var scene: Node = await _open_scene()
+	var layer: Node = scene.get_node("Fx")
+	var camera: Camera2D = scene.get_node("Camera")
+	var move: Callable = func() -> Vector2: return layer._screen.get_shader_parameter("motion_move")
+	camera.position = Vector2(100.0, 0.0)
+	layer.set_screen_effect("motion blur")
+	var largest: float = 0.0
+	for frame: int in range(5):
+		await process_frame
+		largest = maxf(largest, (move.call() as Vector2).length())
+	_check("kept motion blur has nothing to smear while the camera stands", largest, 0.0)
+	for frame: int in range(100):
+		await process_frame
+		camera.position.x += 10.0
+	await process_frame
+	_check("and follows the camera for as long as it is on", snappedf((move.call() as Vector2).x, 0.1), -10.0)
+	var other: Camera2D = Camera2D.new()
+	other.position = Vector2(5000.0, 900.0)
+	scene.add_child(other)
+	await process_frame
+	camera.position.x += 10.0
+	await process_frame
+	other.make_current()
+	largest = 0.0
+	for frame: int in range(4):
+		await process_frame
+		largest = maxf(largest, (move.call() as Vector2).length())
+	_check("another 2D camera taking over smears nothing", largest, 0.0)
+	for frame: int in range(6):
+		await process_frame
+		other.position.x += 20.0
+	await process_frame
+	_check("and the new one is followed", snappedf((move.call() as Vector2).x, 0.1), -20.0)
+	other.free()
+	camera.make_current()
+	await _frames(3)
+	var lenses: Array[Camera3D] = [Camera3D.new(), Camera3D.new()]
+	for lens: Camera3D in lenses:
+		scene.add_child(lens)
+	lenses[0].make_current()
+	largest = 0.0
+	for frame: int in range(3):
+		await process_frame
+		largest = maxf(largest, (move.call() as Vector2).length())
+	for frame: int in range(8):
+		await process_frame
+		lenses[0].position.x += 0.1
+	await process_frame
+	_check("a 3D camera is followed", (move.call() as Vector2).x < -1.0, true)
+	lenses[1].position = Vector3(30.0, 0.0, 0.0)
+	lenses[1].rotation.y = 1.0
+	lenses[1].make_current()
+	var after: float = 0.0
+	for frame: int in range(4):
+		await process_frame
+		after = maxf(after, (move.call() as Vector2).length())
+	_check("and another one taking over smears nothing", after, 0.0)
+	lenses[1].free()
+	await _frames(3)
+	lenses[0].free()
+	await _frames(3)
+	_check("still on after its cameras are gone", [layer.screen_effect_is_on("motion blur"), layer._rect.visible], [true, true])
+	layer.set_screen_effect("motion blur", false)
+	await _frames(3)
+	_check("off, nothing runs", _rest_again(layer), ["", false, false])
+
+
+func _kept_before_ready() -> void:
+	var scene: Node = await _open_scene()
+	var layer: Node = (load(LAYER) as PackedScene).instantiate()
+	layer.set_screen_effect("directional blur")
+	scene.add_child(layer)
+	await _frames(3)
+	_check("a row that ran before the layer was ready is heeded", [_value(layer, "streak"), layer._rect.visible], [12.0, true])
 
 
 func _check(label: String, actual: Variant, expected: Variant) -> void:

@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Added: five screen effects that stay on
+
+- **Set Screen Effect** of the Screen FX pack keeps chromatic, directional blur, motion blur, radial blur or invert on until it is turned off, for an options checkbox or a state that lasts, and **Screen Effect Is On** asks. A pulse of a kept effect comes back to the kept amount, and Clear Screen Effects turns it off.
+
 ### Added: Retro 3D, the look of the first 3D consoles
 
 - A new behavior, **Retro 3D**. Put it under a 3D model, or under the root of a level, and every surface wears the look while the game runs: corners that wobble on a coarse screen grid, textures that bend and show their pixels, light on corners instead of pixels. Textures, colours, holes, see-through parts and outlines come along.

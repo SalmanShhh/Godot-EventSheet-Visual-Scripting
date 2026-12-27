@@ -25,10 +25,11 @@ when the fade has landed. That is a scene transition, spelled as two rows in one
 5. [Looks - a whole screen as one file](#looks---a-whole-screen-as-one-file)
 6. [Colour vision and reduced flashing](#colour-vision-and-reduced-flashing)
 7. [Put an effect on some objects only](#put-an-effect-on-some-objects-only)
-8. [ACE reference](#ace-reference)
-9. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
-10. [Use cases](#use-cases)
-11. [Tips and common mistakes](#tips-and-common-mistakes)
+8. [Keep an effect on until the player turns it off](#keep-an-effect-on-until-the-player-turns-it-off)
+9. [ACE reference](#ace-reference)
+10. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+11. [Use cases](#use-cases)
+12. [Tips and common mistakes](#tips-and-common-mistakes)
 
 ---
 
@@ -70,7 +71,8 @@ Fade To goes to the colour, Fade Back comes from it, and a transition is one of 
 change between them.
 
 **Blur is a state, the others are moments.** Blur holds at whatever you set it to until something sets
-it back. Shockwave and Chromatic Pulse time themselves out. Fade holds where it lands.
+it back. Shockwave and Chromatic Pulse time themselves out. Fade holds where it lands. Set Screen Effect
+keeps one of five effects on until you turn it off.
 
 **Clear Screen Effects is the panic button.** It puts every dial back to rest at once, which is the
 row a pause menu closing or a scene change wants.
@@ -243,7 +245,7 @@ Five rows flash an effect on the layer's own shader and let it go. Each counts g
 | **Pulse Radial Blur** (`pulse_radial_blur(amount, from, seconds, real_time)`) | A shockwave you feel, rushing out from the boss: `pulse_radial_blur(0.1, boss, 0.3)`. |
 | **Pulse Invert** (`pulse_invert(amount, seconds, real_time)`) | The one hit that matters. With no flashing on the colours never flip: the screen dims slowly, at most half way. |
 
-A Juice Player's Pulse card plays the same five, and Ghosting and Double vision, and its Stop ends them. A layer that leaves the scene ends its own.
+A Juice Player's Pulse card plays the same five, and Ghosting and Double vision, and its Stop ends them. A layer that leaves the scene ends its own pulses, and keeps what Set Screen Effect turned on.
 
 ## Grayscale: the whole screen, or a circle of it
 
@@ -319,6 +321,40 @@ and 1 as To. Keep the On Ready row above, so there is something to pulse.
 
 ---
 
+## Keep an effect on until the player turns it off
+
+**Set Screen Effect** (`set_screen_effect(effect, on, strength, angle)`) turns one effect on and leaves it on. **Screen Effect Is On** asks whether it is.
+
+| Word | What a strength of 1 is | Most it goes to |
+| --- | --- | --- |
+| `chromatic` | 0.6, as a Chromatic Pulse | 1.0 |
+| `directional blur` | a smear of 12 pixels, at `angle` degrees | no limit |
+| `motion blur` | the camera's whole move in a frame, smeared at most 24 pixels | no limit |
+| `radial blur` | 0.08 of the way to the middle of the screen | 1.0 |
+| `invert` | every colour flipped | 1.0 |
+
+`strength` is 1 when the row says nothing, 0.5 is half and 2 is twice. `angle` is 30 and only directional blur reads it.
+
+An options menu with a CheckButton for motion blur is one event on its `toggled` signal:
+
+```
+On Toggled (toggled_on)
+  -> ScreenFx: Set Screen Effect "motion blur", toggled_on
+```
+
+In GDScript:
+
+```gdscript
+func _on_motion_blur_button_toggled(toggled_on: bool) -> void:
+	$ScreenFx.set_screen_effect("motion blur", toggled_on)
+```
+
+- A kept effect costs graphics card time in every frame while it is on. With all of them off the layer draws nothing again.
+- A pulse of a kept effect (from a row or a Juice Player card) rises from the kept amount and comes back to it. Stopping the card does the same.
+- Clear Screen Effects turns kept effects off too.
+- The effect-strength dial scales a kept effect. With no flashing on, a kept invert is a half dim that fades in and out. Both choices are read when the effect is written, as with Add Post Effect: after changing one in an options menu, run Set Screen Effect again for the effects that are on.
+- The layer does not remember the choice between scenes or between runs. Save the checkbox's value with your other settings and run the row when the level starts, or make the layer an autoload.
+
 ## ACE reference
 
 All rows carry an **On node** parameter (default `$ScreenFx`), so a project with a layer per viewport
@@ -333,10 +369,11 @@ picks which one it means.
 | **Fade Back** | `colour` (Color, default black), `seconds` (float, default `1.0`) | Starts fully at the colour and fades back to the game, and waits. |
 | **Blur** | `amount` (float, default `2.0`), `seconds` (float, default `0.3`) | Blurs the screen over a time. 0 is sharp again. |
 | **Chromatic Pulse** | `strength` (float, default `0.6`), `seconds` (float, default `0.35`) | Pulls the colour channels apart and lets them snap back. |
+| **Set Screen Effect** | `effect` (one of five words, default `motion blur`), `on` (default on), `strength` (float, default `1.0`), `angle` (float, default `30.0`) | Keeps an effect on, or turns it off again. |
 | **Grayscale** | `amount` (`1.0`), `seconds` (`1.0`), `fade_in` (`0.2`), `fade_out` (`0.4`), `stay` (off) | Puts the colour out of the whole screen and brings it back; with stay it holds until Clear Grayscale. Search words: grey, gray, black and white, monochrome, desaturate. |
 | **Grayscale From Point** | `point`, `reach` (`800` px), `seconds` (`1.0`), `amount`, `softness` (`0.2`), `colour_inside`, `fade_out`, `stay`, `in_screen` | A circle of grey grows from a point. |
 | **Clear Grayscale** | `seconds` (`0.4`) | Brings the colour back after either Grayscale row. |
-| **Clear Screen Effects** | none | Ends every effect at once. |
+| **Clear Screen Effects** | none | Ends every effect at once, the kept ones too. |
 | **Set Ring Seconds** | `value` (float) | How long a ring takes to cross. |
 | **Add Post Effect** | `effect` (one of the fourteen words), `called` (String, default empty), `strength` (float, default `0.6`) | Adds one effect to the top of the post stack and turns it on. An empty name calls it after its effect. |
 | **Pulse Post Effect** | `effect`, `strength` (float, default `0.6`), `seconds` (float, default `0.35`) | Turns an effect up and lets it fall back in one row, borrowing an entry and giving it back if the stack did not hold one. |
@@ -362,6 +399,7 @@ picks which one it means.
 | Row | What it answers |
 |---|---|
 | **Screen Effect Is Running** | True while any effect is running - a fade held on, a blur, a ring still travelling. |
+| **Screen Effect Is On** | True while Set Screen Effect keeps that effect on. A pulse that is passing does not count. |
 | **Post Effect Is On** | True while that entry is on the stack, enabled and actually drawing something. |
 | **Look Is** | True while that look is the one on the screen, compared by the look's own name. |
 

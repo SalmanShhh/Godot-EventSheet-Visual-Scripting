@@ -16,7 +16,7 @@ const SHADER := "res://eventsheet_addons/screen_fx/screen_fx.gdshader"
 
 const PROBE := "res://tests/screen_fx_probe.gd"
 ## How many things the probe looks at.
-const PROBE_CHECKS := 942
+const PROBE_CHECKS := 1012
 
 ## Every dial a pulse turns.
 const PULSED: PackedStringArray = ["blur_pulse", "streak", "motion_amount", "zoom_streak", "invert", "dim"]
@@ -32,6 +32,8 @@ static func run() -> bool:
 	passed = _no_flashing_never_flips() and passed
 	passed = _the_shader_and_the_rows() and passed
 	passed = _which_screen_fx_is_a_node_picked_in_the_inspector() and passed
+	passed = _kept_effects() and passed
+	passed = _both_new_rows_round_trip() and passed
 	passed = _on_a_running_tree() and passed
 	_put_back("effect_strength", was_strength)
 	_put_back("no_flashing", was_flashing)
@@ -94,6 +96,106 @@ static func _no_flashing_never_flips() -> bool:
 	Engine.set_meta("no_flashing", false)
 	layer.free()
 	return SUPPORT.pins(P, rows)
+
+
+## The dials a kept effect turns, after PULSED's own the one a Chromatic Pulse turns.
+static func _kept(layer: Node) -> String:
+	return "%s %s" % [_pulsed(layer), str(_dial(layer, "chromatic")).trim_suffix(".0")]
+
+
+static func _kept_effects() -> bool:
+	var layer: Node = _a_layer()
+	if not SUPPORT.check(P, "the layer has Set Screen Effect", layer.has_method("set_screen_effect"), true):
+		layer.free()
+		return false
+	var words: PackedStringArray = ["chromatic", "directional blur", "motion blur", "radial blur", "invert"]
+	var rows: Array = [["nothing is kept on a fresh layer", layer.screen_effect_is_on("motion blur"), false]]
+	var alone: Array = ["0 0 0 0 0 0 0.6", "0 12 0 0 0 0 0", "0 0 1 0 0 0 0", "0 0 0 0.08 0 0 0", "0 0 0 0 1 0 0"]
+	for at: int in words.size():
+		layer.set_screen_effect(words[at])
+		rows.append(["%s is kept on at its pulse's usual amount" % words[at], _kept(layer), alone[at]])
+		rows.append(["%s reads as on, running and drawn" % words[at], "%s %s" % [layer.screen_effect_is_on(words[at]), _running(layer)], "true true true"])
+		layer.set_screen_effect(words[at], false)
+		rows.append(["%s off again rests" % words[at], "%s %s %s" % [_kept(layer), layer.screen_effect_is_on(words[at]), _running(layer)], "0 0 0 0 0 0 0 false false false"])
+	layer.set_screen_effect("directional blur", true, 0.5, 90.0)
+	var way: Vector2 = layer._screen.get_shader_parameter("streak_way")
+	rows.append(["half is half, at the angle given", "%s %.0f %.0f" % [_dial(layer, "streak"), absf(way.x), way.y], "6.0 0 1"])
+	layer.set_screen_effect("directional blur", true, 2.0)
+	rows.append(["on twice with other numbers changes it", _dial(layer, "streak"), 24.0])
+	layer.set_screen_effect("radial blur", true, 100.0)
+	layer.set_screen_effect("chromatic", true, 100.0)
+	layer.set_screen_effect("invert", true, 100.0)
+	rows.append(["radial, chromatic and invert stop at the shader's limit", [_dial(layer, "zoom_streak"), _dial(layer, "chromatic"), _dial(layer, "invert")], [1.0, 1.0, 1.0]])
+	layer.set_screen_effect("motion blur")
+	rows.append(["kept motion blur has the usual longest smear", _dial(layer, "motion_longest"), 24.0])
+	layer.clear_screen_effects()
+	rows.append(["Clear Screen Effects turns kept ones off", "%s %s %s" % [_kept(layer), _running(layer), layer.screen_effect_is_on("invert")], "0 0 0 0 0 0 0 false false false"])
+	layer.pulse_directional_blur(12.0, 30.0, 0.25)
+	layer.set_screen_effect("directional blur", false)
+	rows.append(["off for one that is not kept does nothing", _dial(layer, "streak"), 12.0])
+	layer.set_screen_effect("sparkle")
+	rows.append(["an unknown word turns nothing", "%s %s" % [_kept(layer), layer.screen_effect_is_on("sparkle")], "0 12 0 0 0 0 0 false"])
+	layer.clear_screen_effects()
+	Engine.set_meta("effect_strength", 0.5)
+	for word: String in words:
+		layer.set_screen_effect(word)
+	rows.append(["the effect-strength dial scales kept ones", _kept(layer), "0 6 0.5 0.04 0.5 0 0.3"])
+	rows.append(["and the longest smear", _dial(layer, "motion_longest"), 12.0])
+	Engine.set_meta("effect_strength", 1.0)
+	rows.append(["a dial turned later waits for the next write, as Add Post Effect does", _dial(layer, "streak"), 6.0])
+	layer.clear_screen_effects()
+	Engine.set_meta("no_flashing", true)
+	layer.set_screen_effect("invert")
+	rows.append(["no flashing keeps a half dim and never the flip", [_dial(layer, "invert"), _dial(layer, "dim")], [0.0, 0.5]])
+	layer.pulse_invert(0.2, 0.08)
+	rows.append(["a smaller pulse does not lower it", [_dial(layer, "invert"), _dial(layer, "dim")], [0.0, 0.5]])
+	layer.set_screen_effect("invert", false)
+	rows.append(["and off takes the dim away", [_dial(layer, "invert"), _dial(layer, "dim")], [0.0, 0.0]])
+	Engine.set_meta("no_flashing", false)
+	layer.clear_screen_effects()
+	# A pulse that does not move in time (no tree) takes the larger of the two.
+	layer.set_screen_effect("directional blur")
+	layer.pulse_directional_blur(2.0, 30.0, 0.25)
+	rows.append(["a smaller pulse never goes below the kept amount", _dial(layer, "streak"), 12.0])
+	layer.pulse_directional_blur(30.0, 30.0, 0.25)
+	layer.end_pulse("directional blur", layer.pulse_number("directional blur"))
+	rows.append(["end_pulse gives back the kept amount", _dial(layer, "streak"), 12.0])
+	layer.set_screen_effect("chromatic", true, 0.5)
+	layer.chromatic_pulse(0.9, 0.0)
+	rows.append(["a Chromatic Pulse comes back to the kept amount", _dial(layer, "chromatic"), 0.3])
+	layer.free()
+	return SUPPORT.pins(P, rows)
+
+
+static func _both_new_rows_round_trip() -> bool:
+	var published: Dictionary = {}
+	for definition: ACEDefinition in EventSheetPackReadingCheck.definitions_for_script(SCRIPT):
+		published[definition.display_name] = definition
+	if not SUPPORT.check(P, "both rows are published", [published.has("Set Screen Effect"), published.has("Screen Effect Is On")], [true, true]):
+		return false
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.host_class = "Node"
+	var event: EventRow = EventRow.new()
+	event.trigger_provider_id = "Core"
+	event.trigger_id = "OnReady"
+	var asked: ACECondition = ACECondition.new()
+	var set_it: ACEAction = ACEAction.new()
+	for pair: Array in [[asked, "Screen Effect Is On"], [set_it, "Set Screen Effect"]]:
+		var definition: ACEDefinition = published[pair[1]]
+		pair[0].provider_id = definition.provider_id
+		pair[0].ace_id = definition.id
+		pair[0].codegen_template = str(definition.metadata.get("codegen_template", ""))
+	asked.params = {"target": "$ScreenFx", "effect": "invert"}
+	set_it.params = {"target": "$ScreenFx", "effect": "motion blur", "on": "true", "strength": "1.0", "angle": "30.0"}
+	event.conditions.append(asked)
+	event.actions.append(set_it)
+	sheet.events.append(event)
+	var output: String = SUPPORT.compile_output(sheet, SUPPORT.own_path("kept_rows.gd"))
+	return SUPPORT.pins(P, [
+		["the rows are plain calls", [output.contains("if $ScreenFx.screen_effect_is_on(\"invert\"):"),
+			output.contains("$ScreenFx.set_screen_effect(\"motion blur\", true, 1.0, 30.0)")], [true, true]],
+		["and the script opened again is saved byte for byte", SUPPORT.reemit(output, SUPPORT.own_path("kept_rows_again.gd")), output],
+	])
 
 
 ## The property of a Juice Player and of Juice: empty, a node, and Godot's node window offers those of the pack only.
