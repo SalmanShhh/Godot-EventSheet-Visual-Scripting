@@ -834,10 +834,10 @@ func _softer_copies_only_for_a_blur() -> void:
 			if is_instance_valid(one) and one._rect.is_visible_in_tree():
 				var blurs: bool = maxf(one._dial_now("blur"), one._dial_now("blur_pulse")) > 0.0
 				seen[blurs] = true
-				if blurs != (one._screen.shader == soft):
+				if blurs != one._draws_soft or one._screen.shader != soft:
 					wrong.append("%s at %s" % ["sharp" if blurs else "soft", _turned(one)])
 	process_frame.connect(watch)
-	_check("a layer starts without them", layer._screen.shader.code, soft.code.replace("filter_linear_mipmap", "filter_linear"))
+	_check("the shader without them is the same but for that", layer._sharp_shader.code, soft.code.replace("filter_linear_mipmap", "filter_linear"))
 	layer.fade_to(Color.RED, 0.3)
 	layer.pulse_blur(3.0, 0.1)
 	await _frames(20)
@@ -912,6 +912,39 @@ func _softer_copies_only_for_a_blur() -> void:
 	for one: Node in watched:
 		one.clear_screen_effects()
 	_check("nothing is asked in a frame without an effect", watched.map(func(one: Node) -> bool: return RenderingServer.frame_pre_draw.is_connected(one._fit_shader)), [false, false, false])
+	# A copy of a layer that has played, one saved while the game runs and opened again, and one that is made ready again.
+	seen.clear()
+	wrong.clear()
+	watched.assign([layer.duplicate()])
+	scene.add_child(watched[0])
+	packed = PackedScene.new()
+	packed.pack(layer)
+	watched.append(packed.instantiate())
+	scene.add_child(watched[1])
+	watched.append(layer)
+	layer.blur(1.0, 0.0)
+	await _frames(2)
+	scene.remove_child(layer)
+	layer.request_ready()
+	scene.add_child(layer)
+	for one: Node in watched:
+		one.fade_to(Color.RED, 0.0)
+		await _frames(2)
+		one.blur(2.0, 0.0)
+	await _frames(2)
+	_check("a copy, a saved one and one ready again have the pack's shader", watched.map(func(one: Node) -> bool: return one._screen.shader == soft), [true, true, true])
+	_check("and blur", [wrong, seen.size()], [[], 2])
+	# A material file of the project's own is the one that is drawn, as it is.
+	var own_file: ShaderMaterial = ShaderMaterial.new()
+	own_file.shader = soft
+	own_file.take_over_path("res://own_material_of_the_probe.tres")
+	var with_file: Node = (load(LAYER) as PackedScene).instantiate()
+	with_file.get_node("Screen").material = own_file
+	scene.add_child(with_file)
+	with_file.fade_to(Color.RED, 0.0)
+	await _frames(2)
+	_check("a material file of the project's own is left alone", [with_file._screen == own_file, with_file.get_node("Screen").material == own_file, with_file._draws_soft], [true, true, true])
+	with_file.free()
 	# A shader of the project's own keeps its place, also one that reads the softer copies all the time.
 	var theirs: Shader = Shader.new()
 	theirs.code = soft.code.replace("soft = max(blur, blur_pulse)", "soft = 3.0")

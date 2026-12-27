@@ -16,7 +16,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 ### Changed: screen effects cost less by themselves
 
 - Shockwave, the fades, Chromatic Pulse, the smears and Invert of the Screen FX pack, and what the Juice and Juice 3D behaviours draw over the screen, no longer ask Godot for the softer copies of the screen that only Blur needs. Blur asks for them while it plays. There is nothing to choose and nothing to change in a project.
-- The pictures stay what they were, also where a script or an animation turns the `blur` of the shader itself. A chromatic kick of a Juice behaviour can differ by a few steps of 255 along sharp edges. A shader or a material you put on the rectangle yourself is left alone.
+- The pictures stay what they were, also where a script or an animation turns the `blur` of the shader itself. A chromatic kick of a Juice behaviour can differ by a few steps of 255 along sharp edges. A shader of your own on the rectangle, or a material file of your own, is left alone.
 - The first shockwave and the second colour effect no longer stutter on a PC or in a browser that has not drawn them before: the Screen FX layer builds those shaders while its scene loads. An effect added at strength 0 is built then too.
 
 ### Added: an effect on some 2D objects only

@@ -48,6 +48,7 @@ func _run() -> void:
 	await _kept_sharp()
 	await _ghost_in_3d_and_inside_a_viewport()
 	await _without_softer_copies()
+	await _a_copy_a_saved_one_and_an_own_material()
 	await _made_ready_unseen()
 	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
 	quit(0)
@@ -715,6 +716,7 @@ func _without_softer_copies() -> void:
 		_check("%s %s shows" % held, _apart(plain, seen).x > 8, true)
 		_check("%s %s is the picture it always was" % held, _apart(seen, _picture()), Vector2i.ZERO)
 		_fx._screen.shader = ours
+		_fx._draws_soft = true
 		_fx.clear_screen_effects()
 	# The dial turned with no row, while another effect shows the rectangle.
 	_fx._set_dial("fade_amount", 0.3)
@@ -727,6 +729,45 @@ func _without_softer_copies() -> void:
 	_fx._screen.shader = always_soft
 	await _frames(2)
 	_check("as soft as it always was", _apart(blurred, _picture()), Vector2i.ZERO)
+
+
+## A COPY of a layer that has played and one saved while the game runs blur like the first. So does a layer with a material
+## file of the project's own, when a script turns the dial of the file. The shader without the softer copies paints
+## everything green here, so a frame it draws is told from the others.
+func _a_copy_a_saved_one_and_an_own_material() -> void:
+	await _open_scene()
+	var sharp: Shader = _fx._sharp_shader
+	var said: String = sharp.code
+	_fx.blur(3.0, 0.0)
+	_fx._set_dial("fade_amount", 0.3)
+	await _frames(2)
+	var blurred: Image = _picture()
+	sharp.code = said.insert(said.rfind("}"), "\tCOLOR = vec4(0.0, 1.0, 0.0, 1.0);\n")
+	_fx.blur(0.0, 0.0)
+	await _frames(2)
+	_check("a fade is drawn without them", _picture().get_pixel(320, 180), Color.GREEN)
+	var packed: PackedScene = PackedScene.new()
+	packed.pack(_fx)
+	var layers: Dictionary = {"a copy": _fx.duplicate(), "a saved one": packed.instantiate(), "one with a material file": (load(LAYER) as PackedScene).instantiate()}
+	var own_file: ShaderMaterial = ShaderMaterial.new()
+	own_file.shader = load("res://eventsheet_addons/screen_fx/screen_fx.gdshader")
+	own_file.take_over_path("res://own_material_of_the_probe.tres")
+	layers["one with a material file"].get_node("Screen").material = own_file
+	_fx.free()
+	for named: String in layers:
+		_fx = layers[named]
+		_scene.add_child(_fx)
+		_fx._set_dial("fade_amount", 0.3)
+		await _frames(2)
+		if named == "one with a material file":
+			own_file.set_shader_parameter("blur", 3.0)
+		else:
+			_check("%s fades without them" % named, _picture().get_pixel(320, 180), Color.GREEN)
+			_fx.blur(3.0, 0.0)
+		await _frames(1)
+		_check("%s blurs" % named, _apart(blurred, _picture()), Vector2i.ZERO)
+		_fx.free()
+	sharp.code = said
 
 
 ## MADE READY UNSEEN: a see-through viewport drawn in the frame the layer loads in shows nothing of it.

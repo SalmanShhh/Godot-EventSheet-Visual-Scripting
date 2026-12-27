@@ -16,7 +16,7 @@ const SHADER := "res://eventsheet_addons/screen_fx/screen_fx.gdshader"
 
 const PROBE := "res://tests/screen_fx_probe.gd"
 ## How many things the probe looks at.
-const PROBE_CHECKS := 939
+const PROBE_CHECKS := 942
 
 ## Every dial a pulse turns.
 const PULSED: PackedStringArray = ["blur_pulse", "streak", "motion_amount", "zoom_streak", "invert", "dim"]
@@ -141,7 +141,7 @@ static func _on_a_running_tree() -> bool:
 	for line: String in "\n".join(output).split("\n"):
 		if line.begins_with("screen_fx_probe checks="):
 			result = line.strip_edges()
-		elif line.begins_with("screen_fx_probe failed: ") or line.contains("SCRIPT ERROR"):
+		elif line.begins_with("screen_fx_probe failed: ") or line.contains("SCRIPT ERROR") or line.contains("is already connected"):
 			wrong.append(line.strip_edges())
 	return SUPPORT.pins(P, [
 		["the effects play, follow and end on a running tree", "\n".join(wrong), ""],

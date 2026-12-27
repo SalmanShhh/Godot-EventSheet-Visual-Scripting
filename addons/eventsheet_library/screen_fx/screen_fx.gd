@@ -25,8 +25,11 @@ var _rect: ColorRect = null
 ## Shader material that draws the effect.
 var _screen: ShaderMaterial = null
 
-## The pack's own shader, or null when the project has put another one on the rectangle.
+## The pack's own shader, or null when the project has put a shader or a material file on the rectangle.
 var _soft_shader: Shader = null
+
+## Whether the rectangle is drawn with the softer copies of the screen.
+var _draws_soft: bool = true
 
 ## The same shader without the softer copies of the screen, made once for every layer.
 static var _sharp_shader: Shader = null
@@ -489,15 +492,16 @@ func _ready() -> void:
 		push_warning("Screen FX expects a ColorRect named %s under it - add the pack's own screen_fx.tscn rather than a bare CanvasLayer." % RECT_NAME)
 		return
 	# Every layer of the pack's scene is given the same material, so each takes one of its own: what one plays
-	# never shows on another, and nothing is left in it for the next scene.
-	if _rect.material is ShaderMaterial:
+	# never shows on another, and nothing is left in it for the next scene. A material file of the project's own
+	# stays the one that is drawn, so a script that turns its dials is seen.
+	if _rect.material is ShaderMaterial and _rect.material.is_built_in():
 		_rect.material = _rect.material.duplicate()
 	_screen = _rect.material as ShaderMaterial
 	_seed_dials()
 	_draw_once(_shader_for("shared"))
 	if _screen != null:
 		_draw_once(_screen.shader)
-		_wear_sharp_shader()
+		_prepare_sharp_shader()
 	# The camera and a followed node are read after they have moved, and only while something needs them.
 	process_priority = 1000
 	set_process(false)
@@ -858,19 +862,20 @@ func _settle() -> void:
 	if _rect != null:
 		_rect.visible = screen_effect_is_running()
 
-## Puts the shader without the softer copies on the rectangle. A shader of the project's own is left alone.
-func _wear_sharp_shader() -> void:
+## Makes the shader without the softer copies ready. A shader or a material file of the project's own is left alone.
+func _prepare_sharp_shader() -> void:
 	# A shader that asks for a mipmap filter makes Godot work out a row of softer copies of the screen in every frame it is
 	# drawn. That is most of what these effects cost, and only a blur reads them.
-	if _screen.shader == null or _screen.shader.resource_path != POST_DIRECTORY + "screen_fx.gdshader":
+	if not _screen.is_built_in() or _screen.shader == null or _screen.shader.resource_path != POST_DIRECTORY + "screen_fx.gdshader":
 		return
 	_soft_shader = _screen.shader
+	_draws_soft = true
 	if _sharp_shader == null:
 		_sharp_shader = Shader.new()
 		_sharp_shader.code = _soft_shader.code.replace("filter_linear_mipmap", "filter_linear")
 	_draw_once(_sharp_shader)
-	_screen.shader = _sharp_shader
-	_rect.visibility_changed.connect(_watch_blur)
+	if not _rect.visibility_changed.is_connected(_watch_blur):
+		_rect.visibility_changed.connect(_watch_blur)
 
 ## Looks at the blur in every frame the rectangle is drawn in, and in no other.
 func _watch_blur() -> void:
@@ -881,9 +886,12 @@ func _watch_blur() -> void:
 
 ## Runs just before a frame is drawn: the softer copies while something blurs, whoever turned the dial.
 func _fit_shader() -> void:
-	var wanted: Shader = _soft_shader if maxf(_dial_now("blur"), _dial_now("blur_pulse")) > 0.0 else _sharp_shader
-	if _screen.shader != wanted and (_screen.shader == _soft_shader or _screen.shader == _sharp_shader):
-		_screen.shader = wanted
+	# Only the RenderingServer is told. The material keeps the pack's own shader, and so does a copy of the layer or a
+	# scene saved while the game runs.
+	var blurs: bool = maxf(_dial_now("blur"), _dial_now("blur_pulse")) > 0.0
+	if blurs != _draws_soft and _screen.shader == _soft_shader:
+		_draws_soft = blurs
+		RenderingServer.material_set_shader(_screen.get_rid(), (_soft_shader if blurs else _sharp_shader).get_rid())
 
 ## Writes every dial the shader declares, once, before anything reads or walks one. An un-set
 ## uniform reads back as null rather than as the shader's own value, and a tween cannot even
