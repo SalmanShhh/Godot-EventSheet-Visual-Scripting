@@ -73,6 +73,12 @@ hidden with `hide()`. A Container or anchors would move the control; Keep Above 
 frame, so give a kept control a parent that does not lay it out. With physics interpolation on, a bar
 over a 2D object can run up to one physics tick ahead of it.
 
+The control may sit on a CanvasLayer that is moved, scaled, rotated or follows the view. One that follows
+the view needs its Follow Viewport Scale at 1: at another scale Godot draws the layer somewhere else than
+it reports. An enemy scene can carry its own HUD Kit: when it is freed, the control it kept is hidden with
+it, wherever that control lives. When only the HUD Kit is freed, the control stays where it is and is
+drawn again. Before another HUD Kit takes a control over, use **Stop Keeping Above** on the first one.
+
 **Text targets are any node with a text property.** Set Text writes to a named `Label`, `RichTextLabel`, `Button`, or `LineEdit` - anything with a `text` property. One action covers captions, buttons, and input fields.
 
 **One trigger for the whole button set.** At startup the behavior walks its host subtree, finds every `Button` (technically any `BaseButton`), and connects each one's pressed signal into a single `On Button Pressed` trigger. When any button is clicked, that one trigger fires and the button's name lands in Last Button Name. You react by branching with the Button Is condition (or reading Last Button Name), so a menu with many buttons needs exactly one trigger event and zero manual signal connections. The auto-wiring is controlled by the `auto_connect_buttons` Inspector toggle; if you spawn buttons after startup, re-run the wiring with the Connect Buttons action (it is idempotent - a button already connected is skipped).
@@ -132,7 +138,7 @@ All ACEs live in the **UI** category and act on the `HudKitBehavior` behavior of
 | Set Bar | `bar_name` (String), `value` (float), `max_value` (float) | Sets a named ProgressBar / TextureProgressBar (any Range) value. Also sets its max when `max_value` is greater than 0; pass 0 to leave the range untouched. |
 | Set Bar Lag | `bar_name` (String), `seconds` (float), `lag_colour` (Color) | Gives a named bar an underlay that follows it DOWN after a delay, so a hit shows how much was just lost. It WATCHES the bar rather than being told, so any way the value is set trails the same. Seconds of 0 takes the underlay away again. |
 | Set Needle | `needle_name` (String), `value` (float), `warn_at` (float) | Shows a value from -1 to 1 as a needle inside a named Control, with a mark at dead centre. The needle is built the first time this runs, so the scene only needs an empty box of the right size. Past the warning mark the needle turns `needle_warning_colour`. |
-| Keep Above | `ui` (Control), `object` (Node), `offset` (Vector2) | Keeps a control above a 2D or 3D object on screen: the bottom middle of the control sits at the object's place plus the offset in screen pixels. Stays until Stop Keeping Above. |
+| Keep Above | `ui` (Control), `object` (Node), `offset` (Vector2) | Keeps a control above a 2D or 3D object on screen: the bottom middle of the control sits at the object's place plus the offset in screen pixels. Stays until Stop Keeping Above. On a CanvasLayer that follows the view, leave Follow Viewport Scale at 1. |
 | Stop Keeping Above | `ui` (Control) | Lets go of a kept control: it stays where it is, shown or hidden as your game left it. |
 | Show Panel | `panel_name` (String) | Makes a named panel (any CanvasItem) visible. |
 | Hide Panel | `panel_name` (String) | Hides a named panel (any CanvasItem). |

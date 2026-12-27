@@ -502,12 +502,27 @@ static func build() -> bool:
 		"\tvar parent: CanvasItem = null if ui.top_level else ui.get_parent() as CanvasItem",
 		"\tvar to_screen: Transform2D = parent.get_global_transform_with_canvas() if parent != null else ui.get_canvas_transform()",
 		"\tif not is_zero_approx(to_screen.determinant()):",
-		"\t\tui.position += to_screen.affine_inverse().basis_xform(gap)"
+		"\t\tui.position += to_screen.affine_inverse().basis_xform(gap)",
+		"",
+		"# Nothing moves the kept controls once this node is freed, so it lets go of them: hidden when their",
+		"# object goes too, as with an enemy that carries its own HUD Kit, and drawn again when it stays.",
+		"func _notification(what: int) -> void:",
+		"\tif what != NOTIFICATION_PREDELETE:",
+		"\t\treturn",
+		"\tfor kept: Dictionary in _kept_above.values():",
+		"\t\tif not is_instance_valid(kept[\"ui\"]):",
+		"\t\t\tcontinue",
+		"\t\tvar ui: Control = kept[\"ui\"]",
+		"\t\tvar object: Node = kept[\"object\"] if is_instance_valid(kept[\"object\"]) else null",
+		"\t\tif object == null or object.is_queued_for_deletion() or not object.is_inside_tree():",
+		"\t\t\tui.hide()",
+		"\t\telif kept[\"hidden\"]:",
+		"\t\t\tRenderingServer.canvas_item_set_visible(ui.get_canvas_item(), ui.visible)"
 	]))
 	sheet.events.append(kept_block)
 
 	Lib.append_function(sheet, "keep_above", "Keep Above", "UI",
-		"Keeps a control above an object on screen until Stop Keeping Above: the bottom middle of the control sits at the object's place plus the offset, in screen pixels. Good for a health bar over an enemy. The object may be a 2D or 3D node. The control is not drawn while the object is hidden or behind the camera, and is hidden when the object is freed. Keeping the same control again changes its object and offset.",
+		"Keeps a control above an object on screen until Stop Keeping Above: the bottom middle of the control sits at the object's place plus the offset, in screen pixels. Good for a health bar over an enemy. The object may be a 2D or 3D node. The control is not drawn while the object is hidden or behind the camera, and is hidden when the object is freed. Keeping the same control again changes its object and offset. On a CanvasLayer that follows the view, leave Follow Viewport Scale at 1.",
 		[["ui", "Control", "The control to move, such as a health bar."], ["object", "Node", "The thing in the world it stays above."], ["offset", "Vector2", "Screen pixels from the object's place; negative Y is up."]],
 		"\n".join(PackedStringArray([
 		"if ui == null or object == null or not (object is Node3D or object is CanvasItem):",

@@ -9,6 +9,8 @@ var _frames: int = 0
 var _hud: Node
 var _layer: CanvasLayer
 var _camera_3d: Camera3D
+## Whether each control's drawing was last turned on or off, for the kits _watched_kit() makes.
+var _drawing: Dictionary = {}
 
 
 func _initialize() -> void:
@@ -36,6 +38,7 @@ func _process(_delta: float) -> bool:
 	_play_2d()
 	_play_3d()
 	_play_endings()
+	_play_kit_freed()
 	_play_expressions()
 	print(PREFIX, "finished")
 	return true
@@ -139,12 +142,104 @@ func _play_endings() -> void:
 	print(PREFIX, "the object freed: visible=", bar.visible, " ", _drawn())
 
 
+
+## The kit goes while it keeps a control: alone, or with the enemy that carries it.
+func _play_kit_freed() -> void:
+	var enemy: Node2D = _enemy()
+	var bar: Control = _bar()
+	# show() and hide() turn the drawing on and off as well.
+	bar.visibility_changed.connect(func() -> void: _drawing[bar.get_canvas_item()] = bar.visible)
+	var kit: Node = _watched_kit(_layer)
+	kit.call("keep_above", bar, enemy, Vector2.ZERO)
+	kit.free()
+	print(PREFIX, "the kit freed alone: ", _shown(bar))
+	kit = _watched_kit(_layer)
+	kit.call("keep_above", bar, enemy, Vector2.ZERO)
+	enemy.hide()
+	kit.call("_place_kept")
+	print(PREFIX, "its object hidden: ", _shown(bar))
+	kit.free()
+	print(PREFIX, "the kit freed while its object is hidden: ", _shown(bar))
+	enemy.show()
+	kit = _watched_kit(enemy)
+	kit.call("keep_above", bar, enemy, Vector2.ZERO)
+	enemy.free()
+	print(PREFIX, "an enemy freed with its own kit: ", _shown(bar))
+	bar.show()
+	enemy = _enemy()
+	kit = _watched_kit(enemy)
+	kit.call("keep_above", bar, enemy, Vector2.ZERO)
+	enemy.hide()
+	kit.call("_place_kept")
+	enemy.free()
+	enemy = _enemy()
+	kit = _watched_kit(enemy)
+	bar.show()
+	kit.call("keep_above", bar, enemy, Vector2.ZERO)
+	kit.call("_place_kept")
+	print(PREFIX, "the bar over the next enemy: ", _shown(bar))
+	var level: Node2D = Node2D.new()
+	root.add_child(level)
+	enemy.reparent(level)
+	_watched_kit(level).call("keep_above", bar, enemy, Vector2.ZERO)
+	kit.call("stop_keeping_above", bar)
+	level.free()
+	print(PREFIX, "a level freed with its kit and enemy: ", _shown(bar))
+	bar.show()
+	enemy = _enemy()
+	kit = _watched_kit(_layer)
+	kit.call("keep_above", bar, enemy, Vector2.ZERO)
+	kit.call("keep_above", _bar(), enemy, Vector2.ZERO)
+	enemy.queue_free()
+	kit.free()
+	print(PREFIX, "the kit freed just before its object: ", _shown(bar))
+	kit = _watched_kit(bar)
+	enemy = _enemy()
+	kit.call("keep_above", bar, enemy, Vector2.ZERO)
+	bar.free()
+	print(PREFIX, "a bar freed with its own kit: still connected=", _connections())
+
+
+func _enemy() -> Node2D:
+	var enemy: Node2D = Node2D.new()
+	root.add_child(enemy)
+	return enemy
+
+
+## The shipped pack, with its calls that turn a control's drawing on and off passing through drawing_set().
+## The rendering server has no way to ask for that state back.
+func _watched_kit(parent: Node) -> Node:
+	var script: GDScript = GDScript.new()
+	script.source_code = FileAccess.get_file_as_string(PACK).replace("class_name HudKitBehavior\n", "") \
+		.replace("RenderingServer.canvas_item_set_visible(", "Engine.get_main_loop().drawing_set(")
+	script.reload()
+	var kit: Node = script.new()
+	parent.add_child(kit)
+	return kit
+
+
+func drawing_set(item: RID, on: bool) -> void:
+	_drawing[item] = on
+	RenderingServer.canvas_item_set_visible(item, on)
+
+
+## What the game asked for, and whether the drawing agrees with it.
+func _shown(bar: Control) -> String:
+	return "visible=%s drawing=%s" % [bar.visible, _drawing.get(bar.get_canvas_item(), true)]
+
+
+func _connections() -> int:
+	return RenderingServer.frame_pre_draw.get_connections().size()
+
+
 func _play_expressions() -> void:
 	var world: Vector2 = Vector2(123, 45)
 	var screen: Vector2 = root.get_canvas_transform() * world
 	var follow: CanvasLayer = CanvasLayer.new()
 	follow.follow_viewport_enabled = true
-	follow.follow_viewport_scale = 1.5
+	# At any other Follow Viewport Scale the layer is drawn scaled around the middle of the view, which
+	# get_canvas_transform() leaves out, so agreeing with that getter would prove nothing.
+	follow.follow_viewport_scale = 1.0
 	follow.scale = Vector2(2, 2)
 	root.add_child(follow)
 	for holder: Node in [_layer, follow, root]:

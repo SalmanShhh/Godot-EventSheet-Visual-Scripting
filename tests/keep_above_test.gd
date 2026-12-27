@@ -26,6 +26,14 @@ const MOMENTS: PackedStringArray = [
 	"3D back: true",
 	"a control freed: kept=1 connected=true",
 	"the object freed: visible=false kept=0 connected=false",
+	"the kit freed alone: visible=true drawing=true",
+	"its object hidden: visible=true drawing=false",
+	"the kit freed while its object is hidden: visible=true drawing=true",
+	"an enemy freed with its own kit: visible=false drawing=false",
+	"the bar over the next enemy: visible=true drawing=true",
+	"a level freed with its kit and enemy: visible=false drawing=false",
+	"the kit freed just before its object: visible=false drawing=false",
+	"a bar freed with its own kit: still connected=0",
 	"expressions: for_ui=true under=true for_ui_3d=true",
 	"expressions: for_ui=true under=true for_ui_3d=true",
 	"expressions: for_ui=true under=true for_ui_3d=true",
@@ -33,6 +41,10 @@ const MOMENTS: PackedStringArray = [
 	"no camera: (0.0, 0.0, 0.0) (0.0, 0.0)",
 	"finished",
 ]
+
+## Godot draws a layer whose Follow Viewport Scale is not 1 somewhere else than it reports, so each row
+## that places a control says to leave it at 1.
+const FOLLOW_LIMIT: String = "On a CanvasLayer that follows the view, leave Follow Viewport Scale at 1."
 
 const HAND_WRITTEN: String = "extends Node3D\n\n\nfunc _process(_delta: float) -> void:\n\tvar cam: Camera3D = get_viewport().get_camera_3d()\n\tvar at: Vector2 = get_viewport().get_mouse_position()\n\tglobal_position = cam.project_position(at, 12.0)\n\t$Bar.global_position = ($Bar.get_canvas_transform().affine_inverse() * (get_viewport().get_canvas_transform() * Vector2.ZERO))\n\t$HudKitBehavior.keep_above($Bar, self, Vector2(0, -40))\n\t$HudKitBehavior.stop_keeping_above($Bar)\n"
 
@@ -48,7 +60,14 @@ static func run() -> bool:
 			said.append(line.trim_prefix(PREFIX).strip_edges())
 		elif line.contains("SCRIPT ERROR") or line.begins_with("ERROR:"):
 			wrong.append(line.strip_edges())
+	var silent: PackedStringArray = PackedStringArray()
+	for descriptor: ACEDescriptor in EventForgeSpatialACEs.get_descriptors():
+		if descriptor.ace_id in ["WorldPointForUI", "WorldPointForUI3D", "WorldPointUnderUI"] and not descriptor.description.contains(FOLLOW_LIMIT):
+			silent.append(descriptor.ace_id)
+	if not FileAccess.get_file_as_string("res://eventsheet_addons/hud_kit/hud_kit_behavior.gd").contains(FOLLOW_LIMIT):
+		silent.append("keep_above")
 	return SUPPORT.pins(TEST_NAME, [
+		["rows that place a control name the Follow Viewport Scale they need", ", ".join(silent), ""],
 		["the scene raises no error", "\n".join(wrong), ""],
 		["keep above and the UI positions, moment by moment", "\n".join(said), "\n".join(MOMENTS)],
 		["hand-written projection lines save byte for byte", SUPPORT.reemit(HAND_WRITTEN, SUPPORT.own_path("keep_above_hand_written.gd")), HAND_WRITTEN],

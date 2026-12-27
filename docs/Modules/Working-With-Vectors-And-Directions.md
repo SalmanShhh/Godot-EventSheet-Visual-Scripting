@@ -114,7 +114,7 @@ are exact opposites, so the pair round-trips; everything else here is built on o
 | World Point To Screen | Where a world point sits on screen right now, camera zoom and scroll included. | `(get_viewport().get_canvas_transform() * {world_point})` |
 | Screen Point To World | The world position under a screen pixel - the exact opposite. | `(get_viewport().get_canvas_transform().affine_inverse() * {screen_point})` |
 | Screen Point To World (3D) | The 3D point under a screen pixel, a chosen distance in front of the camera. Reads 0,0,0 while there is no camera. | `(get_viewport().get_camera_3d().project_position({screen_point}, {distance}) if get_viewport().get_camera_3d() != null else Vector3.ZERO)` |
-| World Point For UI | The position a control needs to sit over a world point, on any CanvasLayer (moved, scaled, following the view). | `({target}.get_canvas_transform().affine_inverse() * (get_viewport().get_canvas_transform() * {world_point}))` |
+| World Point For UI | The position a control needs to sit over a world point, on a CanvasLayer that is moved, scaled, rotated or follows the view. | `({target}.get_canvas_transform().affine_inverse() * (get_viewport().get_canvas_transform() * {world_point}))` |
 | World Point For UI (3D) | The same for a 3D point. | `({target}.get_canvas_transform().affine_inverse() * get_viewport().get_camera_3d().unproject_position({world_point}) if get_viewport().get_camera_3d() != null else Vector2.ZERO)` |
 | World Point Under UI | The way back: the 2D world point under the middle of a control. | `(get_viewport().get_canvas_transform().affine_inverse() * ({target}.get_global_transform_with_canvas() * ({target}.size / 2.0)))` |
 | Project To Screen (3D) | Where a 3D world point lands on screen. Reads 0,0 while there is no camera. | `(get_viewport().get_camera_3d().unproject_position({world_point}) if get_viewport().get_camera_3d() != null else Vector2.ZERO)` |
@@ -124,6 +124,9 @@ are exact opposites, so the pair round-trips; everything else here is built on o
 | Marker Angle Toward | The rotation in degrees an on-screen arrow needs to point from the middle of the view at a world thing. | `rad_to_deg(((get_viewport().get_canvas_transform() * {world_point}) - get_viewport().get_visible_rect().size * 0.5).angle())` |
 | Visible World Rect | The rectangle of the world the camera can currently see, in world coordinates. | `(get_viewport().get_canvas_transform().affine_inverse() * get_viewport().get_visible_rect())` |
 | Wrap Inside The View (3D) | **Action.** The Asteroids rule in 3D: off one side of the view, back on the other, at the same distance from the camera. | a camera-guarded `wrapf` of the projected position |
+
+The three **For UI** and **Under UI** rows need **Follow Viewport Scale** at 1 on a CanvasLayer that follows
+the view. At another scale Godot draws the layer somewhere else than it reports, and the answers are off.
 
 ### Bounce, slide and aim (Movement)
 

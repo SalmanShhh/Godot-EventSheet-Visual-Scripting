@@ -6,8 +6,8 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Added: UI that moves with things in the world
 
-- **Keep Above** and **Stop Keeping Above** of the HUD Kit pack keep a control, such as a health bar, above a 2D or 3D object, in the same drawn frame, on any CanvasLayer.
-- New expressions: **Screen Point To World (3D)**, **World Point For UI**, **World Point For UI (3D)** and **World Point Under UI**, for controls on a CanvasLayer that is moved, scaled or follows the view. The descriptions of World Point To Screen, Project To Screen (3D) and Set Control World Position say where they stop.
+- **Keep Above** and **Stop Keeping Above** of the HUD Kit pack keep a control, such as a health bar, above a 2D or 3D object, in the same drawn frame, on a CanvasLayer that is moved, scaled, rotated or follows the view (with Follow Viewport Scale at 1).
+- New expressions: **Screen Point To World (3D)**, **World Point For UI**, **World Point For UI (3D)** and **World Point Under UI**, for controls on a CanvasLayer that is moved, scaled or follows the view (with Follow Viewport Scale at 1). The descriptions of World Point To Screen, Project To Screen (3D) and Set Control World Position say where they stop.
 
 ### Added: five screen effects that stay on
 

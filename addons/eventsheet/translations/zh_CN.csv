@@ -12672,14 +12672,14 @@ Screen Point To World (3D),屏幕点转世界 (3D)
 3D world position of screen point [b]{screen_point}[/b] at distance [b]{distance}[/b],屏幕点 [b]{screen_point}[/b] 在距离 [b]{distance}[/b] 处的 3D 世界位置
 "How far in front of the camera, in metres.",摄像机前方的距离（米）。
 World Point For UI,供界面使用的世界点
-"Where to put a control so it sits over a world point on screen, even when its CanvasLayer is moved, scaled, rotated or follows the view. Give the answer to Set Control World Position or tween global_position to it - a health bar flying to an enemy, coins flying out of a chest.",让控件在屏幕上正好位于某个世界点上方应放的位置，即使其 CanvasLayer 被移动、缩放、旋转或跟随视口。把结果交给 Set Control World Position，或让 global_position 补间到它，例如飞向敌人的生命条、从宝箱飞出的金币。
+"Where to put a control so it sits over a world point on screen, even when its CanvasLayer is moved, scaled, rotated or follows the view. Give the answer to Set Control World Position or tween global_position to it - a health bar flying to an enemy, coins flying out of a chest. On a CanvasLayer that follows the view, leave Follow Viewport Scale at 1.",让控件在屏幕上正好位于某个世界点上方应放的位置，即使其 CanvasLayer 被移动、缩放、旋转或跟随视口。把结果交给 Set Control World Position，或让 global_position 补间到它，例如飞向敌人的生命条、从宝箱飞出的金币。在跟随视口的 CanvasLayer 上，请让 Follow Viewport Scale 保持为 1。
 world point [b]{world_point}[/b] as a UI position for {target},世界点 [b]{world_point}[/b] 作为 {target} 的界面位置
 The control being placed.,要放置的控件。
 World Point For UI (3D),供界面使用的世界点 (3D)
-"Where to put a control so it sits over a 3D point on screen, even when its CanvasLayer is moved or scaled. Give the answer to Set Control World Position. Reads as 0,0 while there is no active 3D camera. Check Is Behind Camera (3D) first: a point behind you still projects to a number.","让控件在屏幕上正好位于某个 3D 点上方应放的位置，即使其 CanvasLayer 被移动或缩放。把结果交给 Set Control World Position。没有活动的 3D 摄像机时为 0,0。请先检查 Is Behind Camera (3D)：背后的点也会得到数值。"
+"Where to put a control so it sits over a 3D point on screen, even when its CanvasLayer is moved or scaled. Give the answer to Set Control World Position. Reads as 0,0 while there is no active 3D camera. Check Is Behind Camera (3D) first: a point behind you still projects to a number. On a CanvasLayer that follows the view, leave Follow Viewport Scale at 1.","让控件在屏幕上正好位于某个 3D 点上方应放的位置，即使其 CanvasLayer 被移动或缩放。把结果交给 Set Control World Position。没有活动的 3D 摄像机时为 0,0。请先检查 Is Behind Camera (3D)：背后的点也会得到数值。在跟随视口的 CanvasLayer 上，请让 Follow Viewport Scale 保持为 1。"
 3D point [b]{world_point}[/b] as a UI position for {target},3D 点 [b]{world_point}[/b] 作为 {target} 的界面位置
 World Point Under UI,界面下方的世界点
-"The 2D world position under the middle of a control on screen - drop an item where its icon was dragged, or spawn coins that leave from a HUD button. The way back from World Point For UI.",屏幕上控件中心下方的 2D 世界位置，可把物品放到图标被拖到的地方，或生成从 HUD 按钮飞出的金币。是 World Point For UI 的反向操作。
+"The 2D world position under the middle of a control on screen - drop an item where its icon was dragged, or spawn coins that leave from a HUD button. The way back from World Point For UI. On a CanvasLayer that follows the view, leave Follow Viewport Scale at 1.",屏幕上控件中心下方的 2D 世界位置，可把物品放到图标被拖到的地方，或生成从 HUD 按钮飞出的金币。是 World Point For UI 的反向操作。在跟随视口的 CanvasLayer 上，请让 Follow Viewport Scale 保持为 1。
 world point under {target},{target} 下方的世界点
 The control on screen.,屏幕上的控件。
 "Places a control at an exact place on its canvas, whatever box it sits in. On a CanvasLayer that is moved or scaled that is not the screen's own pixels: World Point For UI gives the number that fits.",把控件放到其画布上的确切位置，无论它处于哪个框内。在移动或缩放过的 CanvasLayer 上，这并不是屏幕像素：World Point For UI 给出合适的数值。
