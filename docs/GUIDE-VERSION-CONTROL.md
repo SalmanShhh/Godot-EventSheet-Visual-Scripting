@@ -305,6 +305,22 @@ branches that disagree about it resolve by taking either side: the value only mo
 next edit rewrites it. There is no sidecar file, nothing machine-local, and nothing anybody has to
 remember to commit.
 
+### When a pull changes a sheet you have open
+
+Every tab remembers what its file held when it was opened or last saved. If git, or another program, has
+changed the file since then, the editor asks when you come back to it, and again when you press Save. With
+unsaved changes of your own there are three buttons:
+
+- **Keep mine** keeps your version in the tab. The next Save writes it over the file.
+- **Use the file on disk** loads the other version into the tab.
+- **What Changed...** shows the differences as rows first, and the question stays open. It is there for `.gd` sheets.
+
+The version you do not choose is kept in **Menu > Tools > Sheet Backups...**, so neither answer loses work. Closing
+the question chooses nothing and writes nothing. With nothing unsaved the choice is **Reload** or **Keep this version**.
+
+A save that cannot ask, such as Godot's Save All or Run, does not write that sheet. It stays unsaved, and the
+message names it and says to open its tab and press Save.
+
 ### The branch gate is two questions
 
 **Does it hold the contracts?** `addons/eventforge/cli/verify_sheets.gd`, above. Run it in CI and a branch cannot

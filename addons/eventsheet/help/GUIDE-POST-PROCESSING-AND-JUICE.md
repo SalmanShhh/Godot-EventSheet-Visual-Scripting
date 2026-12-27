@@ -35,6 +35,7 @@ own field shows the rest of the list from there.
 2. [How two pictures meet: blending](#how-two-pictures-meet-blending)
 3. [Masks, and a node's children drawn inside its own shape](#masks-and-a-nodes-children-drawn-inside-its-own-shape)
 4. [The post stack: the whole screen as a named list](#the-post-stack-the-whole-screen-as-a-named-list)
+   - [An effect that stays on, and the quick pulses](#an-effect-that-stays-on-and-the-quick-pulses)
 5. [Post under the HUD, or over it](#post-under-the-hud-or-over-it)
 6. [Colour vision, and the flashing setting that already exists](#colour-vision-and-the-flashing-setting-that-already-exists)
 7. [A look is a file you own](#a-look-is-a-file-you-own)
@@ -185,6 +186,40 @@ Ctrl+Z in the scene puts the children back.
 
 ---
 
+### Blur or pixelate only some objects
+
+A `CanvasGroup` can also wear an effect, and then only the objects under it change: far mountains out of focus,
+one enemy in big square blocks. The Screen FX pack brings four materials for it: `group_blur.tres`, `group_pixelate.tres`,
+`group_desaturate.tres` and `group_dither.tres`, in `eventsheet_addons/screen_fx/`.
+
+1. Add a `CanvasGroup` to the scene and drag the 2D objects under it.
+2. In the Inspector open **CanvasItem > Material** and choose one of the four files. It shows in the editor at once.
+3. Every one has a `strength`: 0 leaves the group as it is, 1 is the whole effect. To fade it in, set it to 0 first and
+   let a row walk it up.
+
+```
+On Ready
+  -> FarAway: Set effect.strength to 0
+
+On Boss Appears
+  -> FarAway: Fade effect.strength to 1 over 0.5 s
+```
+
+```gdscript
+func _ready() -> void:
+	$FarAway.material.set_shader_parameter(&"strength", 0.0)
+
+
+func _on_boss_appears() -> void:
+	create_tween().tween_method(func(v): $FarAway.material.set_shader_parameter(&"strength", v), 0.0, 1.0, 0.5)
+```
+
+Two groups that use the same file change together. For one alone, open the arrow beside the Material and choose **Make
+Unique**. A blur larger than 10 is cut off at the edge until **Fit Margin** and **Clear Margin** of the
+CanvasGroup are at least as large as the blur.
+
+---
+
 ## The post stack: the whole screen as a named list
 
 A full-screen effect in Godot is a `CanvasLayer` holding a `ColorRect` whose shader reads
@@ -271,6 +306,51 @@ own between two effects, takes that effect out of the shared pass.
 which starts fine and ends as a two-hundred-line file where turning the vignette on changes the
 grain. Separate entries in a list cannot do that to each other, and an entry you are not using is an
 entry you can take off.
+
+---
+
+## An effect that stays on, and the quick pulses
+
+Beside the stack, a Screen FX layer has effects of its own. They need no entry in the list.
+
+**Set Screen Effect** keeps one effect on until you turn it off: the motion blur of an options menu, or the split colours
+of a poisoned player. **Screen Effect Is On** asks whether it is on, and **Clear Screen Effects** turns all of them off.
+
+| Word | What it looks like |
+|---|---|
+| `chromatic` | The colours come apart at the edges. |
+| `directional blur` | Everything is smeared one way. **Angle** says which way, in degrees. Only this effect reads it. |
+| `motion blur` | The screen smears along the way the camera moves. A camera that stands still smears nothing. |
+| `radial blur` | Everything rushes out from the middle of the screen. |
+| `invert` | The colours are flipped. With no flashing on, the screen dims by half instead. |
+
+**Strength** 1 is the usual amount, 0.5 is half of it. A checkbox in an options menu is one row on its `toggled` signal:
+
+```
+On Toggled (toggled_on)
+  -> ScreenFx: Set Screen Effect "motion blur", toggled_on
+```
+
+```gdscript
+func _on_motion_blur_button_toggled(toggled_on: bool) -> void:
+	$ScreenFx.set_screen_effect("motion blur", toggled_on)
+```
+
+The layer does not remember the choice between scenes or runs. Save the checkbox with your other settings, and run the
+row again when a level starts. An effect that stays on costs graphics card time in every frame.
+
+**For one moment** there are five pulses that come and go by themselves: **Pulse Blur**, **Pulse Directional Blur**, **Pulse
+Motion Blur**, **Pulse Radial Blur** (it can rush out from a node you name) and **Pulse Invert**. A pulse of an effect you keep on rises from the kept amount
+and comes back to it.
+
+**Black and white** has rows of its own. **Grayscale** takes the colour out of the screen for a time, or until **Clear
+Grayscale** when **Stay** is on. **Grayscale From Point** does it in a circle that grows from a place in the world.
+
+```gdscript
+$ScreenFx.pulse_radial_blur(0.1, $Boss, 0.3)
+$ScreenFx.grayscale(1.0, 2.0)
+$ScreenFx.grayscale_from($Boss.global_position, 800.0, 1.0)
+```
 
 ---
 
@@ -551,6 +631,9 @@ row that plays it changes with it.
 one, so a hit never builds a second full-screen rectangle to fight with the one already there.
 Without a Screen FX layer a vignette pulse falls back to the Juice pack's own overlay and the other
 screen words quietly do nothing - add `screen_fx.tscn` to the scene and they all light up.
+
+**Two Screen FX layers, or split screen?** A Juice Player plays on the first layer it finds. To choose, select the Juice Player and put the
+layer in its **Screen Fx** property. Every card of that player then plays there.
 
 ---
 

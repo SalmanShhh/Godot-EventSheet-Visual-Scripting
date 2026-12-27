@@ -53,6 +53,20 @@ that cannot be written is named with the reason (never saved so it has no file y
 merge markers, open read-only, or a sheet that does not compile yet) and is left alone rather than
 overwritten.
 
+**Closed without saving?** When Godot closes, or the plugin is switched off, every sheet that still has
+unsaved changes is copied first. A new sheet that was never saved is copied too. At the next start a small
+window lists the copies and asks what to do:
+
+- **Open them** shows each one in a tab, still unsaved. No file is written until you press Save.
+- **Later** asks again at the next start.
+- **Stop asking** leaves the copies in the folder `user://eventsheet_recovery` and does not ask about them again.
+
+The copies are made while Godot closes. A crash, or a computer that loses power, gives no time to make them.
+
+**When the file changed outside the editor.** Another program, or a git pull, can change a file you have open.
+The editor asks which version you want, and your Save does not write over the other one without asking. A save
+that cannot ask, such as Save All or Run, leaves that sheet unsaved and says why.
+
 When you save a sheet and Godot cannot compile the script it wrote, the save still happens (nothing you
 typed is dropped), the row it came from is marked, and the status line gives Godot's own words, the line
 and the file, then where the way back is: the version before that save is in **Tools > Sheet Backups**.
@@ -94,11 +108,11 @@ One button, five groups, then two doors at its foot:
 
 | Group | What lives there |
 |-------|------------------|
-| **Sheet** | The file's own life: New, Open, Save, Save As, Export GDScript, Import event sheet, Save as Text, Open in Script Editor, Show in FileSystem, Sheet Type, shared sheets, Manage Shared Sheets, the behaviour / Behaviour library / editor-tool / inspector-look / data-table starters, This sheet in other sheets, Inspector Designer, Export Addon, Publish New Version, Name Raw Calls, Tidy This Script, Health, Export (image / PDF / Markdown), Workspaces, Start page |
+| **Sheet** | The file's own life: New, Open, Save, Save As, Export GDScript, Import event sheet, Save as Text, Open in Script Editor, Show in FileSystem, Sheet Type, shared sheets, Manage Shared Sheets, Custom Actions, the behaviour / Behaviour library / editor-tool / inspector-look / data-table starters, This sheet in other sheets, Inspector Designer, Export Addon, Publish New Version, Name Raw Calls, Tidy This Script, Health, Export (image / PDF / Markdown), Workspaces, Start page |
 | **Add** | The whole authoring vocabulary: Event, Condition, Action, Section, Comment (each printing its key), signals, the three kinds of variable, the Declare submenu, functions, shared sheets, sub-events, Or, Else, Pattern, a code block, and one entry per registered custom block kind |
 | **Edit** | Copy, Paste, Undo, Redo, Extract Selection to Shared Sheet, Find References, Generate from Description |
 | **View** | Everything about what is on screen: the panels and lenses, zoom, split and detached views, Sheet theme, Load / Reload Theme, the Theme Editor, Preview In Language, Simple Mode, Familiar Words, the Outline, the Sheet Map, the Debugger, Saved Views, Arrange by, the collapse sweeps, Add toolbar, Full toolbar, Text labels |
-| **Tools** | Debug and project work: breakpoints, Live Values, Event Trace, Bookmarks, Find in Project, Project View, Project Doctor, Check Sheet for Errors, the Studios, Lift Report and Workbench, Compare With, Loose Ends, Find Repeated Rows, Run Tests, the Replay Recorder, Welcome, the Tour, Settings, Words |
+| **Tools** | Debug and project work: breakpoints, Live Values, Event Trace, Bookmarks, Publish Preview, Test Bench, Find in Project, Project View, Project Doctor, Check Sheet for Errors, Vocabulary Doc, Docs Housekeeping, Write a CI Workflow, Sheet Backups, Save as Template, Attach to Selected Node, the Studios, Lift Report and Workbench, Compare With, Loose Ends, Find Repeated Rows, Run Tests, the Replay Recorder, Run With Profiler, Optimise This Sheet, Welcome, the Tour, Settings, Words |
 | _(foot)_ | **Manual...** and **What's new...**, the two doors a reader looks for by name rather than by group |
 
 That is a long list behind one button, which is exactly why it is behind one button.

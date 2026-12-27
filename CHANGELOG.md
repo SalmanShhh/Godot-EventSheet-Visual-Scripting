@@ -814,6 +814,11 @@ before. A row that already held such a value can be closed unchanged.
 - With that setting and sight checking on, Lock On To Nearest, Assisted Aim, Magnetism and Snap On Aim Down Sights also work from On Process, where they stopped with an error. A search or a snap is carried out at the start of the next physics tick, and the aim help reads what the last tick saw.
 - A row that casts a ray on every frame, in an On Process event or one with no trigger, is marked in a project that runs that physics on its own thread, where Godot cannot answer it.
 
+### Changed: the guides match the editor as it is now
+
+- Sentences, menu names and defaults that no longer matched the editor are corrected in the guides, and the pictures of the redesigned windows are taken again.
+- New passages: typing GDScript to get a row, the Translations window step by step, a sheet whose file changed outside the editor, sheets kept when Godot closes, the Test Bench, the Lift Workbench, screen effects that stay on, a loading screen without a pack, and worked examples for placing UI over things in the world.
+
 ### Fixed: the version control guide can be followed from the plugin zip
 
 - The diff and merge scripts, the sheet check and the tidy command now ship inside the plugin, in `addons/eventforge/cli/`. The `tools/` names keep working in this repository.

@@ -75,7 +75,32 @@ Two common routes, both plain Godot:
 - **gettext (.po)**: hand the generated POT to translators; import the returned `.po`
   files the same way.
 
-The Translation Studio (Tools menu) finds the text and hands a CSV to a translator, or takes the translation in its own table: double-click a cell, or press Enter on it. A text with a line break in it is typed on one line, with `\n` where the break goes; turning a finished language on, and mapping one asset per language, are Godot's own: **Project Settings > Localization > Translations** and **Remaps**.
+- **The Translations window** makes and fills the CSV for you. The next part goes through it.
+
+### The Translations window, step by step
+
+Open **Menu > Tools > Translation Studio...**. The window is called **Translations** and is one table: the text in
+the game on the left, then one column for each language, with its progress in the title.
+
+1. Press **Scan Project**. It collects every text you marked with the globe, and the text in your data files (`.tres`),
+   which Godot's POT page does not find by itself. Scan again whenever you like: a cell you filled is never overwritten.
+2. Press **Add Language...**, choose the language and press **Add**. It becomes a new, empty column.
+3. Fill it in. Double-click a cell, or press Enter on it, and type. A text with a line break is typed on one line,
+   with `\n` where the break goes. Right-click a line to open it in a window of its own, where **Open where it is
+   used** shows the script or the data file that says it.
+4. Or send it to a translator: the table is saved as CSV files in the folder `i18n` of your project, one for each folder of the game
+   that has text. Press **Import...** to bring a finished file back. Its empty cells leave yours as they are.
+5. Tick **Missing only** to see just the lines some language still lacks. In the full list, a line the game no longer
+   says is grey. Nothing is deleted for you.
+6. Turn the finished language on yourself, in Godot: **Project Settings > Localization > Translations**, and add the
+   `.translation` files Godot made from the CSV. **Remaps**, beside it, is for one picture or sound per language.
+
+**Test before the translations are back.** The last entry of **Add Language...** is **Fake Language (for testing)**. It
+fills a column with accented, longer text. Turn it on like any other, run **Set Language** with `qps`, and look for text that is cut
+off, and for plain text: that was never marked. Leave this language out of the ones players can choose.
+
+A CSV you made by hand is only read. The window never writes to it.
+
 
 That registration step is what makes `tr()` return translated text. The Project Doctor
 reminds you if sheets translate text while the project has no catalog registered yet.

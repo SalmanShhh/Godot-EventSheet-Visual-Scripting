@@ -87,12 +87,39 @@ is `muted is false`. The variable is still the variable; only the way it is spel
 
 ## Seeing the GDScript for any row
 
-Three ways, all of them one click:
+Rest the pointer on a condition or an action and the hover ends with the line of GDScript it writes. To turn
+that off, switch off **Project Settings > Eventsheets > Editor > Code On Hover** (`eventsheets/editor/code_on_hover`;
+turn on **Advanced Settings** to see it).
+
+Three more ways, all of them one click:
 
 - **Show GDScript** on a row's page in the Manual prints exactly the code that row writes.
 - **View ▸ GDScript Panel** shows the whole sheet's generated code beside the sheet, live.
 - **Right-click a row ▸ What does this do?** (or F1) answers "what does this actually do" in one card, with
   the code under it.
+
+**What the idea is called.** Select a row and the strip under the sheet names the idea it is in GDScript, with
+the words to search for: `In GDScript: if statement  ·  Search: GDScript if else`. The link beside it opens Godot's own page about it. The
+hover and the F1 page name it too.
+
+## Typing GDScript to get a row
+
+You do not have to know what a row is called. Type the line you would write, and the sheet finds its row.
+
+1. Add an action (or a condition) as always, and type the line in the search box: `velocity.y = -400`.
+2. The row it means comes first in the list, marked **from your code**. Press **Enter**.
+3. The parameters window opens with the values of your line already in its boxes. Press **Done**.
+
+For a condition type only the test, such as `is_on_floor()`, without `if` and the colon.
+
+The parameters window works the same way round: its **Code** line is a box you can type in. Change the line and
+the boxes above it follow; change a box and the line follows. When the line you type is another row, a sentence
+under it says which, with two buttons: **Switch to** that row, or **Keep** this one.
+
+**A line that no row writes** can still go in, as a line of GDScript. The search box offers **Keep as a GDScript line** and the
+parameters window offers **Keep as GDScript**. Both are for actions only, because a condition has to be a row.
+
+Plain words and numbers are never taken for code, so searching works as it always did.
 
 ## Practising: write an event yourself
 

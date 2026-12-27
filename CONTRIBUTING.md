@@ -47,6 +47,13 @@ edited guide whose copy was not regenerated fails the suite. Run the builder abo
 `help: pages=N drifted=0`) and commit the regenerated files with your guide edit. Pass
 `-- --check` to report drift without writing anything.
 
+**Before every push**, run `godot --headless --path . --script tools/before_push.gd`. It takes about 15 seconds for an ordinary change and names each
+file you forgot to refresh (pictures, help copies, vocabulary, translations) and each broken text rule, with
+the command that repairs it. It is not the verdict: GitHub runs everything on every push.
+
+**A new script ships its `.uid` file.** Run the import above and commit the `.uid` Godot writes beside every new `.gd`,
+`.gdshader` or `.gdshaderinc`. Delete or rename the two together. `tests/uid_sidecars_test.gd` checks it.
+
 Quirks worth knowing:
 - The **full suite can segfault on exit AFTER printing its summary** - that's harmless;
   read the verdict line, `All tests passed.` or `Some tests failed.`, and ignore the exit code. Do not
@@ -87,7 +94,7 @@ its lifter counterpart in the same commit and regenerate goldens:
 ```text
 godot --headless --script tools/regenerate_demo_golden.gd
 godot --headless --script tools/build_sample_behaviors.gd  # then tools/audit_addons.gd (drifted=0)
-godot --headless --script tools/build_examples.gd          # the playable showcases (carousel/starfall/quest_fsm/platformer_shooter/swarm/family_arena/inspector_playground)
+godot --headless --script tools/build_examples.gd          # the 35 playable showcases in demo/showcase/
 godot --headless --script tools/build_theme_presets.gd     # after theme-token additions
 ```
 

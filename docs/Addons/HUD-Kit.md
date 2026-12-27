@@ -73,6 +73,13 @@ hidden with `hide()`. A Container or anchors would move the control; Keep Above 
 frame, so give a kept control a parent that does not lay it out. With physics interpolation on, a bar
 over a 2D object can run up to one physics tick ahead of it.
 
+**A bar you use again needs Show.** When its object is freed, the bar is hidden and let go. **Keep Above** on a new
+object moves the bar but does not show it, so add **Show Panel** (or Godot's own Show) beside it.
+
+**With a SubViewport, keep the bar in the same one as the object.** Keep Above uses the object's place in the
+viewport the object is in. A bar outside that SubViewport, for example on the main screen of a split screen game,
+ends up in the wrong place. Put a CanvasLayer with the bar inside the SubViewport, next to the object's level.
+
 The control may sit on a CanvasLayer that is moved, scaled, rotated or follows the view. One that follows
 the view needs its Follow Viewport Scale at 1: at another scale Godot draws the layer somewhere else than
 it reports. An enemy scene can carry its own HUD Kit: when it is freed, the control it kept is hidden with
@@ -145,6 +152,7 @@ All ACEs live in the **UI** category and act on the `HudKitBehavior` behavior of
 | Toggle Panel | `panel_name` (String) | Flips a named panel's visibility on or off. |
 | Switch Screen | `panel_name` (String) | Shows the named panel and hides its sibling panels - one call flips a whole menu screen. |
 | Show Toast | `text` (String) | Pops a bottom-centre message that fades out after `toast_seconds`. Creates and frees the label for you. |
+| Pop Floating Text | `text` (String), `at` (Vector2), `color` (Color) | Pops a damage number or a score in the colour you give it. It drifts up, fades out and frees itself. |
 | Pop Floating Text As | `text` (String), `style` (String), `at` (Vector2) | Pops a damage number in the colour its kind is drawn in - fire orange, ice blue - taken from the DamageTypeSet in this behaviour's Inspector rather than typed into the row. The style `crit` draws the number `crit_text_scale` times bigger. Point Text Styles at a FloatingTextStyles file and the style also says how big, how far it rises, how hard it shakes and how long it stays. A style nothing names is drawn white and plain, so a game with neither file still gets its numbers. |
 
 ### Conditions
@@ -175,6 +183,8 @@ All ACEs live in the **UI** category and act on the `HudKitBehavior` behavior of
 |---|---|---|---|
 | `auto_connect_buttons` | bool | `true` | on / off |
 | `toast_seconds` | float | `2.0` | 0.2 - 10 (step 0.1) |
+| `needle_colour` | Color | light blue | the needle of Set Needle, inside its warning mark |
+| `needle_warning_colour` | Color | red | the needle once the value is past the mark |
 | `damage_types` | Resource | (none) | a DamageTypeSet, or empty |
 | `crit_text_scale` | float | `1.6` | 1 - 4 (step 0.1) |
 | `text_styles` | Resource | (none) | a FloatingTextStyles, or empty |
@@ -453,6 +463,33 @@ On Damaged (Enemy)
   Condition: Health | Health  Last Hit Was A Crit
     -> Action: UI | HUD Kit  Pop Floating Text As  Enemy.last_damage_dealt, "crit", Enemy.global_position
 ```
+
+### 17. One health bar for the enemy you hit last
+
+The scene has one `EnemyBar` (a ProgressBar) under the HUD root, hidden at the start. Every enemy that is hit
+borrows it.
+
+```
+On Ready
+  -> HUD | HUD Kit: Hide Panel  "EnemyBar"
+
+On Enemy Hit  (enemy)
+  -> HUD | HUD Kit: Keep Above  $EnemyBar, enemy, Vector2(0, -40)
+  -> HUD | HUD Kit: Set Bar  "EnemyBar", enemy.health, enemy.max_health
+  -> HUD | HUD Kit: Show Panel  "EnemyBar"
+```
+
+In GDScript, on the HUD root:
+
+```gdscript
+func _on_enemy_hit(enemy: Node2D) -> void:
+	$HudKitBehavior.keep_above($EnemyBar, enemy, Vector2(0, -40))
+	$HudKitBehavior.set_bar("EnemyBar", enemy.health, enemy.max_health)
+	$HudKitBehavior.show_panel("EnemyBar")
+```
+
+When that enemy is freed the bar hides by itself. Show Panel is what brings it back for the next one: Keep Above
+alone moves the bar and leaves it hidden.
 
 ### Other use cases
 

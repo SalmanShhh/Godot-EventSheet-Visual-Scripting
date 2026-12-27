@@ -11,6 +11,12 @@ acts on (or right-click the object in the sheet's Object bar > Add behavior…),
 Godot's Inspector. If it is not in the list yet, add it to the project from **Sheet > Behaviour
 library…**.
 
+**Acts On: a behaviour that is not a direct child.** A behaviour works on its parent. Most of them also have an
+**Acts On** field at the top of the Inspector. Leave it empty for the parent, or drag another node into it, and the
+behaviour works on that node from wherever it sits. So all behaviours of a player can be kept together under one plain
+`Behaviours` node. The node has to be of the kind the behaviour needs: when nothing fits, a warning in Output says which
+kind that is. Set it before the game runs, because the behaviour looks at it once, when it enters the scene.
+
 A pack without a guide here is not a dead end: the Manual gives it a reference page listing
 everything it publishes, with a **Write this guide** button that scaffolds one.
 

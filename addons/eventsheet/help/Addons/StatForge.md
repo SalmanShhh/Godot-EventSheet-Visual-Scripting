@@ -112,6 +112,7 @@ All ACEs live in the **StatForge** category and target the `StatForge` behavior 
 | Has Buffs With Tag | `tag` (String) | Whether any buff in the stack carries the tag. |
 | Has Buffs From Source | `source` (String) | Whether any buff in the stack was applied by this source. |
 | Stat Is At Least | `stat` (String), `value` (float) | The beginner-friendly stat compare: whether Stat Total is greater than or equal to the value. (Stat Total works in any expression too.) |
+| For Each Buff | (none) | Runs the event's actions once for every buff in the stack, active or not. Read its id as `buff_id`, and the rest with Buff Value and Buff Time Left. |
 
 ### Expressions
 

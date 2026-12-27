@@ -84,6 +84,12 @@ written back exactly as it was. While such a box is empty, Done stays off. A
 physics mask written as a name, a shader dial's number and a custom block's fields are kept the same way. A row that
 already lost its value has to be typed in again.
 
+A box emptied where the row needs something, such as the seconds of **Wait**, is now said under the box with Done off,
+instead of being written as a line that does not parse; the value editor on the sheet and a custom block's number and
+on/off boxes say the same. A box that may be empty still may be: an optional argument, or words between quotes. A comma
+in a box for one value is refused too, and `1,5` says to write `1.5`; boxes that take a list of arguments take one as
+before. A row that already held such a value can be closed unchanged.
+
 ### Fixed: a behavior from the library brings every file it needs
 
 - Juice added on its own came without the Moment files that its six ready-made moments are made of, and every export printed errors about them. Screen FX, Codex, Prompts and Status Effects had the same gap. Each now brings the other behavior, and the Behaviour library names it before you add. In a project that already has Juice, add **Moment Resource** from the Behaviour library.
@@ -809,6 +815,11 @@ already lost its value has to be typed in again.
 - With Physics > 2D or 3D > Run On Separate Thread on, Bullet, Bullet 3D, Follow, Move To and Move To 3D with **Stepping** on did not move at all, and Targeting and Targeting 3D with sight checking on dropped a lock on the first frame. With Stepping on, those five now move and ask on the physics tick; the two Targeting behaviours check their lock there. With Stepping off nothing changes.
 - With that setting and sight checking on, Lock On To Nearest, Assisted Aim, Magnetism and Snap On Aim Down Sights also work from On Process, where they stopped with an error. A search or a snap is carried out at the start of the next physics tick, and the aim help reads what the last tick saw.
 - A row that casts a ray on every frame, in an On Process event or one with no trigger, is marked in a project that runs that physics on its own thread, where Godot cannot answer it.
+
+### Changed: the guides match the editor as it is now
+
+- Sentences, menu names and defaults that no longer matched the editor are corrected in the guides, and the pictures of the redesigned windows are taken again.
+- New passages: typing GDScript to get a row, the Translations window step by step, a sheet whose file changed outside the editor, sheets kept when Godot closes, the Test Bench, the Lift Workbench, screen effects that stay on, a loading screen without a pack, and worked examples for placing UI over things in the world.
 
 ### Fixed: the version control guide can be followed from the plugin zip
 

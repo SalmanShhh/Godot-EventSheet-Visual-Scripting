@@ -322,6 +322,22 @@ It needs a **current Camera3D**, and it needs the pointer to be **free**. A firs
 | **Mouse Ray Hits Something / Collider / Point** (3D) | Condition / Expression | Single-shot versions of the mouse pick. |
 | **Mouse Ray Origin / Direction** (3D) | Expression | The two halves of the cursor ray, if you want to build it yourself. |
 
+### Checks that fill a result you keep (2D and 3D, Godot 4.8 and newer)
+
+The picker lists these rows only in Godot 4.8 and newer. [Many casts a frame](#many-casts-a-frame-godot-48-and-newer)
+says when they are worth it.
+
+| Name | Kind | What it does |
+| --- | --- | --- |
+| **Intersect Ray Into** | Condition | Casts the ray of a query you keep. True when it hits. |
+| **Intersect Point Into** | Condition | True when something is at the point of the query. |
+| **Intersect Shape Into** | Condition | True when the shape of the query overlaps something. |
+| **Ray Into Position** | Expression | Where the ray hit. Read it only under Intersect Ray Into. |
+| **Ray Into Normal** | Expression | Which way the surface faces there. Read it only under Intersect Ray Into. |
+| **Ray Into Collider** | Expression | The object the ray hit. Read it only under Intersect Ray Into. |
+| **Intersection Count** | Expression | How many objects the point or shape check found. 0 after a miss. |
+| **Intersection Collider** | Expression | One of those objects, counted from 0. |
+
 ### Ray result readers (2D and 3D)
 
 **Ray Result Hit Something**, **Ray Result Is In Group** (conditions); **Ray Result Collider**, **Point**, **Normal**, **Shape Index**, **Face Index** (expressions).
@@ -370,3 +386,4 @@ It needs a **current Camera3D**, and it needs the pointer to be **free**. A firs
 - **Check "hit something" before reading the collider.** A cleared ray has no collider, and calling a method on nothing crashes. **Ray Result Is In Group** already guards this for you.
 - **Volume queries are not free.** Cap them with Max Results, and prefer running them on an event rather than every tick when you can.
 - **The exception actions need a physics object.** **Ignore Node In RayCast** takes a `CollisionObject2D` or `CollisionObject3D` - a plain Node will not compile.
+- **With physics on its own thread, cast in On Physics Process.** When **Project Settings > Physics > 2D** (or **3D**) **> Run On Separate Thread** is on, Godot answers a world query only during the physics tick. A **Cast Ray Into** or a volume query in On Process then stops its event with the error "Space state is inaccessible right now". The setting is off unless you turned it on. RayCast and ShapeCast nodes are not affected: they are read, not asked.

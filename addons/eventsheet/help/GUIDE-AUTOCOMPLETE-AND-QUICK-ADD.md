@@ -109,6 +109,9 @@ The Add window and the Quick add box run one search, so the same words give the 
 - A signal your sheet's class does not have, such as **button clicked**, is aimed at a node of the
   scene that has it.
 
+- **A line of GDScript** works too: `velocity.y = -400` finds the row that writes that line, marked
+  **from your code**, with its values filled in. In a place for actions, a line no row writes can be kept as code.
+
 The word lists are English. The order and your own names work in every language.
 
 ## Quick add: type the sentence, get the row

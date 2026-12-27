@@ -158,6 +158,9 @@ All ACEs live in the **Save System** category and are called on the `SaveSystem`
 | Slot Is From A Newer Version | `slot_index` (int) | Whether that slot belongs to a newer version of the game than this one: its game version or its Save Version is above this game's. Once this game has gone on with the slot and saved it, the answer is no, until a newer version saves it again. A slot that records neither is not newer. Nothing is loaded - grey out the tile with it. |
 | Addon Saves Itself | `addon_name` (String) | Whether that autoload takes part in Save All Addons (it exposes save_state, itself or through a behavior child). Invert it to catch the pack somebody forgot to give a save seam. |
 | Can Open Save Folder | (none) | Whether this platform has a save folder to show: true on Windows, macOS and Linux, false on the web and on phones. Hide the button that opens the folder where it cannot work. |
+| For Each Saved Slot | (none) | Runs the event's actions once for every slot that has a save file. Read the slot as `slot_index`. |
+| For Each Backup Of Slot | `slot_index` (int) | Runs the event's actions once for every earlier version kept of that slot, newest first. Read its file path as `backup_path`. |
+| For Each Saveable Addon | (none) | Runs the event's actions once for every autoload that saves itself. Read its name as `addon_name`. |
 
 ### Expressions
 

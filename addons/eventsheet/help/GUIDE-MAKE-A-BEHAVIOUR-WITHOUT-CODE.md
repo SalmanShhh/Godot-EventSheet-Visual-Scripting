@@ -61,6 +61,15 @@ Where each kind of value lives:
 
 Typed knobs get a live Inspector **drawer** (direction dial, colour swatch, curve, progress bar, texture preview); group many with `@export_group` / `@export_subgroup`.
 
+### Try it without building a scene
+
+A behaviour cannot run on its own: it works on another node. So **Run Scene** on a behaviour sheet offers the **Test Bench**
+button. Press it, and the editor makes a small scene with a node of the kind your **Works on** field names, puts the behaviour
+under it and plays it. **Menu > Tools > Test Bench** does the same.
+
+It works with changes you have not saved yet, and none of your own scenes is touched. The bench node is bare: it has no
+picture and no collision shape, so for a behaviour that needs those, attach it in a scene of your own.
+
 ---
 
 ## 4. React - Triggers

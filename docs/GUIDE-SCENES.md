@@ -236,6 +236,31 @@ beside the pack. Neither the **Loading Scene** nor the **Loading Tips File** fie
 both open empty, so a project COPIES them and rewrites them rather than inheriting a screen and a
 table of tips the pack owns. A loading screen is the most branded ten seconds in a game.
 
+**Without the pack**, four built-in rows of the Scene section do the loading, and the waiting is yours. This is the sheet of a loading screen of your own:
+
+```
+On Ready
+  -> System: Load "res://scenes/forest.tscn" in the background
+
+On Process
+  Condition: System: "res://scenes/forest.tscn" has finished loading
+    -> System: Go To Loaded Scene  "res://scenes/forest.tscn"
+```
+
+```gdscript
+func _ready() -> void:
+	ResourceLoader.load_threaded_request("res://scenes/forest.tscn")
+
+
+func _process(_delta: float) -> void:
+	if ResourceLoader.load_threaded_get_status("res://scenes/forest.tscn") == ResourceLoader.THREAD_LOAD_LOADED:
+		get_tree().change_scene_to_packed(ResourceLoader.load_threaded_get("res://scenes/forest.tscn"))
+```
+
+**Load File In The Background** and **File Has Finished Loading** take any file, not only a scene: an enemy, a sound, a
+Juice list. For a bar, the **Loading Progress** expression goes from 0 to 1. A misspelled path never finishes loading, so check Output when the screen never ends. A web game exported without **Thread Support** loads the
+file at once and stands still while it does.
+
 **The Doctor's quiet note.** A scene over a megabyte reached by a plain, uncovered Change Scene gets
 an info note in the Doctor's inbox, with its size and this row named as the door out. It is a note and
 not a warning: an uncovered change is the right answer for a small scene, and most scenes are small.

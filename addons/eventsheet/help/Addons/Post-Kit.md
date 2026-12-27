@@ -73,6 +73,9 @@ turns **strength**; a project that wants a red vignette rather than a black one 
 `post_vignette.gd` straight onto a Compositor in the Inspector and sets `shade` there. Nothing
 in this pack is a fixed house style: the effects are ordinary resources you own.
 
+The outline is a sixth file there, `post_outline.gd`, with `ink` for its colour. You do not add it yourself: the Outline
+rows below put it in place and write their own colour into it.
+
 ## What it costs
 
 - **One pass over the frame, per effect that is on.** A compute shader reads and writes every

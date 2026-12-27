@@ -426,5 +426,18 @@ motivated it. A curated ACE with a matching template claims those lines from the
 that was reading the plainer way upgrades in place the next time the file is opened - same bytes,
 better words.
 
+**To try one line first, use the Lift Workbench** (**Menu > Tools > Lift Workbench...**). It shows how pasted code opens as a sheet,
+without a file:
+
+1. Paste or type code on the left.
+2. The **Lines** tab names what reads each line. **Stays code** means that nothing does. Picking a line on
+   one side picks it on the other.
+3. The **As Rows** tab draws the same code as a sheet.
+4. The line of text under them says **Saves back the same.**, or, in red, which line would come back different.
+
+**Draft an Example...** is for people who add readings to the plugin itself. Pick a line that stays code, mark its values as
+`[[name: text]]` and press **Check**. **Add Draft** tries the reading in this window. Drafts are gone when Godot closes, and
+nothing in your project is changed.
+
 And when neither is worth doing, nothing is wrong. The lines stay code, the ledger goes on counting
 them, and the file goes on running exactly as it always did.

@@ -166,6 +166,7 @@ These next actions write to the exported knobs at runtime and are reflected from
 | `require_line_of_sight` | bool | `false` | Whether geometry hides a target and breaks a lock. |
 | `blocker_mask` | int | `1` | The physics layers a wall lives on, for this pack's own sight ray. |
 | `magnetism_slowdown` | float | `0.5` | The factor Magnetism multiplies a turn rate by while the aim crosses a target. |
+| `process_callback` | Physics / Idle | `Physics` | When a held lock is checked: on the physics tick, or on every drawn frame. |
 
 ---
 

@@ -128,6 +128,14 @@ are exact opposites, so the pair round-trips; everything else here is built on o
 The three **For UI** and **Under UI** rows need **Follow Viewport Scale** at 1 on a CanvasLayer that follows
 the view. At another scale Godot draws the layer somewhere else than it reports, and the answers are off.
 
+**World Point For UI** answers for the control's **top left corner**, because that is the point Godot places a
+control by. **World Point Under UI** reads the control's **middle**. So going there and back with the two moves you
+by half the control. To put the middle over the point, take half the control's size off the answer, as use cases
+39 and 40 do.
+
+All of them use the viewport the sheet's own node is in. An object inside a SubViewport and a control outside it do not
+share one, so put the control in the same SubViewport.
+
 ### Bounce, slide and aim (Movement)
 
 The rows that CONSUME a surface normal. Every hit trigger and every cast in the plugin hands one back -
@@ -600,6 +608,59 @@ extends Node
 
 func _process(delta: float) -> void:
 	$RadarBlip.position = ((get_viewport().get_canvas_transform() * $Contact.global_position).clamp(Vector2(120.0, 120.0), get_viewport().get_visible_rect().size - Vector2(120.0, 120.0)))
+```
+
+**39. A damage number over an enemy, on a HUD layer that is scaled.**
+
+**World Point For UI** gives the place, **Set Control World Position** puts the label there. Half the label's size
+comes off so that its middle, not its corner, is over the enemy.
+
+```
+On Enemy Hit
+  -> Popup: Set Control World Position  World Point For UI(Enemy.global_position, Popup) - Popup.size / 2.0
+```
+
+```gdscript
+extends Node2D
+
+
+func _on_enemy_hit() -> void:
+	$Hud/Popup.set_global_position(($Hud/Popup.get_canvas_transform().affine_inverse() * (get_viewport().get_canvas_transform() * $Enemy.global_position)) - $Hud/Popup.size / 2.0)
+```
+
+To keep it over an enemy that moves, use Keep Above of the HUD Kit behavior instead of a row every frame.
+
+**40. A pin over a door in a 3D level.**
+
+**World Point For UI (3D)** is the same thing for a 3D point. Ask **Is Behind Camera (3D)** first, or the pin also
+shows when the player looks away from the door.
+
+```gdscript
+extends Node3D
+
+
+func _process(_delta: float) -> void:
+	$Hud/Pin.visible = not (get_viewport().get_camera_3d() == null or get_viewport().get_camera_3d().is_position_behind($Door.global_position))
+	if $Hud/Pin.visible:
+		$Hud/Pin.set_global_position(($Hud/Pin.get_canvas_transform().affine_inverse() * get_viewport().get_camera_3d().unproject_position($Door.global_position) if get_viewport().get_camera_3d() != null else Vector2.ZERO) - $Hud/Pin.size / 2.0)
+```
+
+**41. Drop an item into the level where its icon was let go.**
+
+**World Point Under UI** goes the other way, from the control to the level. It reads the middle of the icon, so
+nothing has to be added or taken off.
+
+```
+On Icon Dropped
+  -> Loot: Set World Position  World Point Under UI($Hud/Icon)
+```
+
+```gdscript
+extends Node2D
+
+
+func _on_icon_dropped() -> void:
+	$Loot.set_global_position((get_viewport().get_canvas_transform().affine_inverse() * ($Hud/Icon.get_global_transform_with_canvas() * ($Hud/Icon.size / 2.0))))
 ```
 
 ### Other use cases

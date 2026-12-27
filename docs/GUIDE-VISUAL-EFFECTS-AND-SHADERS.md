@@ -284,6 +284,17 @@ moment one starts, and a hidden `Control` is not drawn at all. That is also the 
 fifth check looks for: a visible screen rectangle with every dial still at its declared default is a
 whole screen of work for no change, and if you build your own layer it should hide itself too.
 
+**To keep an effect on**, use **Set Screen Effect** of the same pack: `chromatic`, `directional blur`, `motion blur`, `radial blur` or
+`invert` stays until the row turns it off again. It is what a motion blur checkbox in an options menu needs:
+
+```gdscript
+$ScreenFx.set_screen_effect("motion blur", true)
+```
+
+**To change only some 2D objects**, put them under a `CanvasGroup` and give that node one of the pack's four materials,
+`group_blur.tres`, `group_pixelate.tres`, `group_desaturate.tres` or `group_dither.tres`. The rows that turn the dials of any
+other material turn theirs too, starting with `effect.strength`.
+
 ## What the head says about the effect
 
 The head of the sheet grows one **effect** band per node of the attached scene that wears a material,

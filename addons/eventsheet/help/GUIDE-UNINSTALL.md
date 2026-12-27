@@ -43,7 +43,7 @@ A CI test (`tests/clean_removal_test.gd`) enforces the zero-runtime-dependency c
 | Keep (your game needs these) | Remove (plugin-only) |
 |---|---|
 | `*_generated.gd` - the compiled scripts your scenes attach | `addons/eventforge/` |
-| `eventsheet_addons/**/*.gd` - behavior packs, and the runtime classes the emitted code calls (`free_spot.gd`, `pooled_nodes.gd`, `world_look.gd`), are plain `class_name` classes the game uses | `addons/eventsheet/` |
+| `eventsheet_addons/**/*.gd` - behavior packs, and the helper scripts beside them that rows call (`bus_mix.gd`, `free_spot.gd`, `haptic_pattern.gd`, `haptics.gd`, `pooled_nodes.gd`, `sequence.gd`, `sequencer.gd`, `world_look.gd`), are plain `class_name` classes the game uses | `addons/eventsheet/` |
 | Your **autoload-sheet singletons** (they point at compiled `.gd`, not at the plugin) | Nothing in your Autoload list: the plugin adds no autoload (an old `EventForgeBridge` line is removed on first start) |
 | Generated scenes (`.tscn`) and resources | The legacy `.tres` sheet sources, if any (optional - default `.gd` sheets stay editable as plain code; a `.tres` is only needed to re-edit those specific sheets) |
 
@@ -87,6 +87,6 @@ One line in the Output panel says what happened, for example:
 
 - **Run Project Doctor first, every time.** It recompiles every sheet and fails loudly on drift. Do not delete anything until it reports **safe**.
 - **Do not delete your autoload-sheet singletons.** They point at compiled `.gd` files, not at the plugin; removing them breaks the game. The plugin itself adds no autoload.
-- **Behavior packs stay, and so does the runtime the rows call.** Everything under `eventsheet_addons/` is plain `class_name` GDScript the game uses at runtime; it is not part of the plugin. That includes the three files a spawn, a retire or a world-look row names by class - `free_spot.gd`, `pooled_nodes.gd` and `world_look.gd` - which is exactly why those rows keep working after the plugin is gone.
+- **Behavior packs stay, and so does the runtime the rows call.** Everything under `eventsheet_addons/` is plain `class_name` GDScript the game uses at runtime; it is not part of the plugin. That includes the helper scripts at the top of that folder, which spawn, retire, world look, sound bus, vibration and sequence rows name by class. They are why those rows keep working after the plugin is gone, so keep every one your project has.
 - **Legacy `.tres` sources are optional to keep.** Default `.gd` sheets stay editable as plain code; a `.tres` is only needed if you want to re-edit those specific sheets after re-installing.
 - **Removal is reversible.** The code was always the source of truth, so re-installing the plugin recovers full sheet editing with nothing lost.
