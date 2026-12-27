@@ -18,6 +18,7 @@ static func run() -> bool:
 	ok = _what_it_cannot_stand_in_for_is_left_alone() and ok
 	ok = _many_meshes_and_grids() and ok
 	ok = _two_copies_share_nothing() and ok
+	ok = _the_two_look_files() and ok
 	return ok
 
 
@@ -187,3 +188,29 @@ static func _two_copies_share_nothing() -> bool:
 	for node: Node in [on_first, on_second, first, second]:
 		node.free()
 	return ok
+
+
+## The screen look names effects and dials the post stack has, and the world look fades into its background.
+static func _the_two_look_files() -> bool:
+	var folder: String = PACK.get_base_dir()
+	var rows: Array = (load(folder + "/retro_3d_screen_look.tres") as Resource).get("rows")
+	var ok: bool = SUPPORT.check(P, "the screen look: dither on, scanlines waiting",
+		rows.map(func(row: Dictionary) -> Array: return [row["effect"], row["strength"]]), [["dither", 1.0], ["scanlines", 0.0]])
+	var unknown: PackedStringArray = PackedStringArray()
+	for row: Dictionary in rows:
+		var shader: Shader = load("res://eventsheet_addons/screen_fx/post_%s.gdshader" % row["effect"]) as Shader
+		var dials: Array = shader.get_shader_uniform_list().map(func(uniform: Dictionary) -> String: return uniform["name"])
+		for dial: String in row["params"]:
+			if not dials.has(dial):
+				unknown.append("%s %s" % [row["effect"], dial])
+	ok = SUPPORT.check(P, "every dial of it is one its shader has", unknown, PackedStringArray()) and ok
+	# A line of one pixel falls between the pixels of a picture 240 high and is not seen. Three pixels a line are.
+	ok = SUPPORT.check(P, "a scanline has three pixels at 240 lines", 240.0 / float(rows[1]["params"]["line_count"]), 3.0) and ok
+	var world: Environment = load(folder + "/retro_3d_world_look.tres") as Environment
+	return SUPPORT.pins(P, [
+		["the world look has fog", world.fog_enabled, true],
+		["that begins close by", [world.fog_mode, world.fog_depth_begin, world.fog_depth_end], [Environment.FOG_MODE_DEPTH, 4.0, 18.0]],
+		["and ends in the background", world.fog_light_color, world.background_color],
+		["without glow", world.glow_enabled, false],
+		["adding the pack brings the class the screen look is made of", EventSheetPackLibrary.needs("retro_3d"), PackedStringArray(["screen_look_resource"])],
+	]) and ok

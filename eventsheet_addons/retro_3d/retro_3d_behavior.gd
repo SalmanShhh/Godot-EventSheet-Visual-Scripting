@@ -1,6 +1,7 @@
 # @ace_tags(3d, effects, shader, visual)
 # @ace_category("Retro 3D")
 # @ace_expose_all(node)
+# @ace_requires(ScreenLookResource)
 # @ace_version(1.0.0)
 @icon("res://eventsheet_addons/retro_3d/icon.svg")
 class_name Retro3DBehavior
@@ -164,4 +165,4 @@ func pulse_wobble(amount: float = 6.0, seconds: float = 0.4) -> void:
 	_pulse_tween = create_tween()
 	_pulse_tween.tween_property(self, "_pulse", 0.0, seconds)
 
-# Retro 3D: put this under a 3D model, or under the root of a level, and everything in it wears the look of the first 3D consoles while the game runs. Wobble, Grid Height and Warp are the dials, and Pulse Wobble shakes the corners for a moment. The four shaders beside this pack also work alone, as the shader of a ShaderMaterial. This pack is an event sheet - extend it by editing it.
+# Retro 3D: put this under a 3D model, or under the root of a level, and everything in it wears the look of the first 3D consoles while the game runs. Wobble, Grid Height and Warp are the dials, and Pulse Wobble shakes the corners for a moment. The four shaders beside this pack also work alone, as the shader of a ShaderMaterial. Two look files go with them: retro_3d_screen_look.tres for Use Look and retro_3d_world_look.tres for the environment of a WorldEnvironment. This pack is an event sheet - extend it by editing it.

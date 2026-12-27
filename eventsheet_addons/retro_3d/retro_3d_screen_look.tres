@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ScreenLookResource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://eventsheet_addons/screen_look_resource/screen_look_resource.gd" id="1_screen_look"]
+
+[resource]
+script = ExtResource("1_screen_look")
+look_name = "Retro 3D"
+rows = [{
+"called": "dither",
+"effect": "dither",
+"strength": 1.0,
+"params": {
+"levels": 32.0,
+"dot_size": 1.0
+}
+}, {
+"called": "scanlines",
+"effect": "scanlines",
+"strength": 0.0,
+"params": {
+"line_count": 80.0
+}
+}]

@@ -10,7 +10,7 @@ extends RefCounted
 # it is every one of them at once, saved as an Environment file somebody made in the Inspector - so
 # it is the one environment word that is a function rather than a line, and this is that function.
 #
-# NOTHING HERE IS A STYLE. No look ships with the plugin and none is named in it: a look is an
+# NOTHING HERE IS A STYLE, and no look is named in it: a look is an
 # ordinary `.tres` a person saved out of their own scene, and these two calls put one on and take one
 # off. What the file holds is entirely theirs.
 #

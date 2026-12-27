@@ -5,8 +5,7 @@
 # somebody built in the Inspector and saved, and these rows put one on, cross over to one, and answer
 # which one is being worn.
 #
-# NOTHING HERE IS A STYLE, and that is deliberate. No look ships with this plugin and none is named
-# in it. A look is a `.tres` in the project, made the ordinary Godot way - open a WorldEnvironment,
+# NOTHING HERE IS A STYLE, and that is deliberate: no look is named in these rows. A look is a `.tres` in the project, made the ordinary Godot way - open a WorldEnvironment,
 # set the world the way you want it, save the Environment out - and these rows take the path to it.
 # The vocabulary supplies the verbs; the looks are entirely the project's own.
 #
