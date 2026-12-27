@@ -2,8 +2,8 @@
 class_name EventSheetBehaviourLibraryFlow
 extends RefCounted
 
-# The editor's half of the behaviour library: copying a pack in and attaching it, taking one out,
-# tidying away the ones nothing uses. EventSheetPackLibrary answers the
+# The editor's half of the behaviour library: copying a pack in and attaching it, updating one, taking
+# one out, tidying away the ones nothing uses. EventSheetPackLibrary answers the
 # questions (what a pack needs, who uses it); this file does the work in
 # the open editor - the copy, Godot's import of what was copied, the node, the undo step, the trash -
 # and says what it did in the dock's status line.
@@ -16,6 +16,12 @@ extends RefCounted
 const IMPORT_WAIT_SECONDS := 60.0
 ## The files a pack folder holds that Godot reads as they are, with no import step.
 const READ_AS_IS: PackedStringArray = ["gd", "uid", "gdshader", "gdshaderinc", "tres", "tscn", "res", "md", "txt", "cfg", "json"]
+
+## Finds the copies that differ from the library and replaces them.
+const UPDATE_PATH := "res://addons/eventsheet/ace/pack_update.gd"
+const BACKGROUND_PATH := "res://addons/eventforge/doctor_background.gd"
+## The most behaviours the sentence after an update names; more are counted.
+const UPDATED_NAMES_SHOWN := 3
 
 var _dock: Control = null
 var _remove_window: ConfirmationDialog = null
@@ -188,7 +194,9 @@ func _classes_registered(folders: PackedStringArray) -> void:
 ## The scan finds the new files but imports their pictures and sounds a step later, and a rebuild of
 ## the vocabulary in between loads a pack icon that is not imported yet. So once the scan is done,
 ## this also waits until every copied file Godot imports has its import.
-func import_folders(folders: PackedStringArray) -> void:
+##
+## `files` are single files to wait for in the same way.
+func import_folders(folders: PackedStringArray, files: PackedStringArray = PackedStringArray()) -> void:
 	if not Engine.is_editor_hint() or not Engine.has_singleton("EditorInterface") or _dock == null or not _dock.is_inside_tree():
 		return
 	var filesystem: EditorFileSystem = EditorInterface.get_resource_filesystem()
@@ -200,7 +208,7 @@ func import_folders(folders: PackedStringArray) -> void:
 		await _dock.get_tree().process_frame
 	# Godot refuses a second import started while its own runs, so this waits for the files it is
 	# importing to arrive rather than importing them itself.
-	while give_up.time_left > 0.0 and not _all_imported(folders):
+	while give_up.time_left > 0.0 and not (_all_imported(folders) and Array(files).all(_is_imported)):
 		await _dock.get_tree().process_frame
 
 
@@ -248,6 +256,131 @@ func _after_change() -> void:
 		_dock._refresh_ace_registry()
 	if on_changed.is_valid():
 		on_changed.call()
+
+
+# --- updating ----------------------------------------------------------------------------------
+
+
+## Puts the library's version of behaviours the project already holds in place, with what they need, and
+## lets Godot, the open sheets and the Script editor read the new files. pack_update.gd holds the rules and
+## the order of steps. `wanted` are folder names, EventSheetPackLibrary.HELPERS_FOLDER for the loose scripts.
+## Returns `plan`'s answer with "ok" and the "message" that was said, "" when there was nothing to do.
+## `trash` stands in for the system trash in a test.
+## A coroutine: await it.
+func update_in_project(wanted: PackedStringArray, trash: Callable = Callable()) -> Dictionary:
+	var updater: GDScript = load(UPDATE_PATH)
+	var background: GDScript = load(BACKGROUND_PATH)
+	updater.recover()
+	var classes: Array = ProjectSettings.get_global_class_list()
+	var planned: Dictionary = await background.run_work(func() -> Dictionary: return updater.plan(wanted, EventSheetPackLibrary.LIBRARY_ROOT,
+		EventSheetPackLibrary.PROJECT_ROOT, classes), _dock.get_tree())
+	var items: PackedStringArray = planned["items"]
+	var failed: String = str(planned["message"])
+	if failed.is_empty():
+		failed = _unsaved_words(items)
+	if failed.is_empty() and not items.is_empty():
+		# The dock builds its vocabulary again whenever files change; here it does once, when all are in.
+		var files: Signal = EditorInterface.get_resource_filesystem().filesystem_changed if Engine.is_editor_hint() else Signal()
+		var listening: bool = not files.is_null() and files.is_connected(_dock._on_translations_maybe_changed)
+		if listening:
+			files.disconnect(_dock._on_translations_maybe_changed)
+		# The new pictures first, for the reason copy_and_import gives.
+		var pictures: PackedStringArray = updater.bring_pictures(planned)
+		if not pictures.is_empty():
+			await import_folders(PackedStringArray(), PackedStringArray(Array(pictures).filter(
+				func(path: String) -> bool: return path.get_extension() != "import")))
+		failed = await background.run_work(func() -> String: return updater.prepare(planned), _dock.get_tree())
+		if failed.is_empty():
+			failed = updater.swap(planned, EventSheetPackLibrary.PROJECT_ROOT, trash)
+		if not failed.is_empty():
+			updater.take_out(pictures, planned)
+		await import_folders(PackedStringArray())
+		await _classes_registered(items)
+		if listening:
+			files.connect(_dock._on_translations_maybe_changed)
+	planned["ok"] = failed.is_empty()
+	if bool(planned["ok"]) and items.is_empty():
+		return planned
+	planned["message"] = failed if not failed.is_empty() else updated_sentence(items)
+	if bool(planned["ok"]):
+		_reload_in_order(items)
+		_after_change()
+		_read_again(items)
+	_dock._set_status(str(planned["message"]), not bool(planned["ok"]))
+	return planned
+
+
+## What is said once an update is in: the behaviours by name, or the helper scripts when it was only those.
+static func updated_sentence(items: PackedStringArray) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for item: String in items:
+		if item.get_extension() != "gd":
+			names.append(str(EventSheetPackCatalog.describe(item).get("name", item)))
+	names.reverse()
+	if names.is_empty():
+		names = items
+	var said: String = EventSheetL10n.translate("Updated %s.") % _and_list(names) if names.size() <= UPDATED_NAMES_SHOWN \
+		else EventSheetL10n.translate("Updated %d behaviours.") % names.size()
+	return said + " " + EventSheetL10n.translate("What was there before is in the system trash.")
+
+
+## Why an update waits: a file of these behaviours is open with changes that are not saved, "" when none is.
+func _unsaved_words(items: PackedStringArray) -> String:
+	var open: PackedStringArray = PackedStringArray()
+	_dock._sync_active_tab_state()
+	for index: int in range(_dock._open_tabs.size()):
+		if bool(_dock._open_tabs[index].get("dirty", false)):
+			open.append(_dock._external_watcher.file_of(index))
+	# Asked for by name: Godot 4.6 does not have them all.
+	for asked: Array in [[EditorInterface, "get_unsaved_scenes"], [EditorInterface.get_script_editor(), "get_unsaved_files"]] if Engine.is_editor_hint() else []:
+		if (asked[0] as Object).has_method(asked[1]):
+			open.append_array((asked[0] as Object).call(asked[1]))
+	for path: String in open:
+		for item: String in items:
+			var held: String = EventSheetPackLibrary.PROJECT_ROOT.path_join(item)
+			if path == held or path.begins_with(held + "/"):
+				return EventSheetL10n.translate("Nothing was updated: %s has changes that are not saved. Save it or close it first.") % path
+	return ""
+
+
+## The updated scripts that are in use, read again, each after the one it extends. Godot reads changed scripts
+## by itself, but in the order of their names, so one can be left standing on the old version of the script it
+## extends.
+static func _reload_in_order(items: PackedStringArray) -> void:
+	var in_use: Array[Script] = []
+	for path: String in _scripts_of(items):
+		if ResourceLoader.has_cached(path):
+			in_use.append(load(path) as Script)
+	in_use.sort_custom(func(first: Script, second: Script) -> bool: return _bases_of(first) < _bases_of(second))
+	for script: Script in in_use:
+		script.source_code = FileAccess.get_file_as_string(script.resource_path)
+		script.reload(true)
+
+
+## The scripts of these folders and loose helpers in the project.
+static func _scripts_of(items: PackedStringArray) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for item: String in items:
+		var held: String = EventSheetPackLibrary.PROJECT_ROOT.path_join(item)
+		out.append_array(EventSheetPackLibrary._scripts_in(held) if item.get_extension() != "gd" else PackedStringArray([held]))
+	return out
+
+
+## The open sheets and the open scripts that show an updated file read it again. None has unsaved changes.
+func _read_again(items: PackedStringArray) -> void:
+	var paths: Dictionary = {}
+	for path: String in _scripts_of(items):
+		paths[path] = true
+	_dock._external_watcher.reread_clean_tabs(paths)
+	if _dock._external_watcher.sheet_changed_on_disk() and paths.has(_dock._external_watcher.watched_path()):
+		_dock._external_watcher.reload_external_sheet()
+	if Engine.is_editor_hint() and EditorInterface.get_script_editor().has_method("reload_open_files"):
+		EditorInterface.get_script_editor().call("reload_open_files")
+
+
+static func _bases_of(script: Script) -> int:
+	var base: Script = script.get_base_script()
+	return 0 if base == null else 1 + _bases_of(base)
 
 
 # --- removing ----------------------------------------------------------------------------------

@@ -836,6 +836,10 @@ func _remove_old_bridge_autoload() -> bool:
 func _enter_tree() -> void:
 	# A project that enabled the plugin before the bridge stopped being an autoload loses the line once.
 	_remove_old_bridge_autoload()
+	# The editor was closed in the middle of updating a behaviour: an old folder that is missing goes back.
+	if DirAccess.dir_exists_absolute("res://eventsheet_addons/.eventsheet_update"):
+		load("res://addons/eventsheet/ace/pack_update.gd").recover()
+		get_tree().create_timer(SCENE_INDEX_IDLE_DELAY_SEC).timeout.connect(get_editor_interface().get_resource_filesystem().scan)
 	# Every eventsheets/* setting becomes visible + documented in Project Settings
 	# (value-neutral: defaults match the in-code fallbacks).
 	# A project that ticked a setting under its old key gets the choice saved under the new key once.

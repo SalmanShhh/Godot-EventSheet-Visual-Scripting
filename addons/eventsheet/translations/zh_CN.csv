@@ -12684,3 +12684,10 @@ world point under {target},{target} 下方的世界点
 The control on screen.,屏幕上的控件。
 "Places a control at an exact place on its canvas, whatever box it sits in. On a CanvasLayer that is moved or scaled that is not the screen's own pixels: World Point For UI gives the number that fits.",把控件放到其画布上的确切位置，无论它处于哪个框内。在移动或缩放过的 CanvasLayer 上，这并不是屏幕像素：World Point For UI 给出合适的数值。
 "Where on the control's canvas, from its top-left corner.",在控件所在画布上的位置，从左上角算起。
+"Nothing was updated: %s is this project's own, not a copy from the library.",未更新任何内容：%s 是此项目自己的，不是库中的副本。
+"Nothing was updated. Godot allows one class per name, and %s already has the class %s.",未更新任何内容。Godot 每个名称只允许一个类，而 %s 已有类 %s。
+"Nothing was updated: %s could not be written or moved. Is it open in another program, or is the disk full?",未更新任何内容：无法写入或移动 %s。它是否在其他程序中打开，或者磁盘已满？
+Updated %s.,已更新 %s。
+Updated %d behaviours.,已更新 %d 个行为。
+What was there before is in the system trash.,之前的内容在系统回收站中。
+Nothing was updated: %s has changes that are not saved. Save it or close it first.,未更新任何内容：%s 有未保存的更改。请先保存或关闭它。

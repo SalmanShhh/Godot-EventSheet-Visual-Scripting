@@ -12684,3 +12684,10 @@ world point under {target},{target} の下のワールド点
 The control on screen.,画面上のコントロール。
 "Places a control at an exact place on its canvas, whatever box it sits in. On a CanvasLayer that is moved or scaled that is not the screen's own pixels: World Point For UI gives the number that fits.",コントロールを、どの箱に入っていても、そのキャンバス上の正確な場所に置きます。移動や拡大をした CanvasLayer では画面のピクセルと一致しません。合う値は World Point For UI が返します。
 "Where on the control's canvas, from its top-left corner.",コントロールのキャンバス上の位置 (左上が原点)。
+"Nothing was updated: %s is this project's own, not a copy from the library.",何も更新されませんでした。%s はこのプロジェクト独自のもので、ライブラリのコピーではありません。
+"Nothing was updated. Godot allows one class per name, and %s already has the class %s.",何も更新されませんでした。Godot ではクラス名ごとに 1 つのクラスしか使えず、%s には既にクラス %s があります。
+"Nothing was updated: %s could not be written or moved. Is it open in another program, or is the disk full?",何も更新されませんでした。%s を書き込みまたは移動できませんでした。別のプログラムで開いているか、ディスクがいっぱいではありませんか？
+Updated %s.,%s を更新しました。
+Updated %d behaviours.,ビヘイビア %d 個を更新しました。
+What was there before is in the system trash.,以前のものはシステムのごみ箱にあります。
+Nothing was updated: %s has changes that are not saved. Save it or close it first.,何も更新されませんでした。%s に保存されていない変更があります。先に保存するか閉じてください。

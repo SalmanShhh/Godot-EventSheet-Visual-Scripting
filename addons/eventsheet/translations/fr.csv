@@ -12684,3 +12684,10 @@ world point under {target},point du monde sous {target}
 The control on screen.,Le contrôle à l'écran.
 "Places a control at an exact place on its canvas, whatever box it sits in. On a CanvasLayer that is moved or scaled that is not the screen's own pixels: World Point For UI gives the number that fits.","Place un contrôle à un endroit exact de son canevas, quelle que soit sa boîte. Sur un CanvasLayer déplacé ou mis à l'échelle, ce ne sont pas les pixels de l'écran : World Point For UI donne le bon nombre."
 "Where on the control's canvas, from its top-left corner.","Où sur le canevas du contrôle, depuis son coin supérieur gauche."
+"Nothing was updated: %s is this project's own, not a copy from the library.",Rien n'a été mis à jour : %s appartient à ce projet et n'est pas une copie de la bibliothèque.
+"Nothing was updated. Godot allows one class per name, and %s already has the class %s.","Rien n'a été mis à jour. Godot n'autorise qu'une classe par nom, et %s a déjà la classe %s."
+"Nothing was updated: %s could not be written or moved. Is it open in another program, or is the disk full?","Rien n'a été mis à jour : %s n'a pas pu être écrit ou déplacé. Est-il ouvert dans un autre programme, ou le disque est-il plein ?"
+Updated %s.,%s mis à jour.
+Updated %d behaviours.,%d comportements mis à jour.
+What was there before is in the system trash.,Ce qu'il y avait avant est dans la corbeille du système.
+Nothing was updated: %s has changes that are not saved. Save it or close it first.,Rien n'a été mis à jour : %s a des modifications non enregistrées. Enregistrez-le ou fermez-le d'abord.

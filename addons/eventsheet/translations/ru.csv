@@ -12684,3 +12684,10 @@ world point under {target},точка мира под {target}
 The control on screen.,Элемент на экране.
 "Places a control at an exact place on its canvas, whatever box it sits in. On a CanvasLayer that is moved or scaled that is not the screen's own pixels: World Point For UI gives the number that fits.","Ставит элемент в точное место его холста, в каком бы контейнере он ни был. На сдвинутом или масштабированном CanvasLayer это не пиксели экрана: подходящее число даёт World Point For UI."
 "Where on the control's canvas, from its top-left corner.","Где на холсте элемента, от его левого верхнего угла."
+"Nothing was updated: %s is this project's own, not a copy from the library.","Ничего не обновлено: %s принадлежит этому проекту, это не копия из библиотеки."
+"Nothing was updated. Godot allows one class per name, and %s already has the class %s.","Ничего не обновлено. Godot допускает один класс на имя, а в %s уже есть класс %s."
+"Nothing was updated: %s could not be written or moved. Is it open in another program, or is the disk full?","Ничего не обновлено: не удалось записать или переместить %s. Возможно, он открыт в другой программе или диск заполнен?"
+Updated %s.,Обновлено: %s.
+Updated %d behaviours.,Обновлено поведений: %d.
+What was there before is in the system trash.,"То, что было раньше, лежит в системной корзине."
+Nothing was updated: %s has changes that are not saved. Save it or close it first.,Ничего не обновлено: в %s есть несохранённые изменения. Сначала сохраните или закройте.
