@@ -95,7 +95,8 @@ static func attach_node(pack: Dictionary, host: Node, values: Dictionary) -> Dic
 	if str(shipped.get("scene", "")).is_empty():
 		message += _install_shipped_effect(str(shipped.get("shader", "")), host)
 	var requirement: String = host_requirement(pack)
-	if not requirement.is_empty() and not host.is_class(requirement):
+	# A pack may also need a class that is a file (a stat sheet, a screen look), which no node can be.
+	if ClassDB.is_parent_class(requirement, "Node") and not host.is_class(requirement):
 		message += EventSheetL10n.agree_article(" Note: this pack expects a %s - the Doctor will say so until it has one." % requirement, requirement)
 	return {"ok": true, "message": message, "node": behavior}
 

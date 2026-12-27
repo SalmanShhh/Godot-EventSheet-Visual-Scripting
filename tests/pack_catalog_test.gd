@@ -93,6 +93,22 @@ static func run() -> bool:
 	all_passed = _check("adding to nothing says what to do first",
 		str(EventSheetAddBehavior.attach_node({"name": "Health"}, null, {}).get("message", "")),
 		"Pick the object to add the behavior to first.") and all_passed
+	# A pack may need a file class (a stat sheet, a screen look). No node can be one, so nothing is said of it.
+	var spatial: Node3D = Node3D.new()
+	for folder: String in ["retro_3d", "stat_forge"]:
+		var attached: Dictionary = EventSheetAddBehavior.attach_node(EventSheetPackCatalog.describe(folder), spatial, {})
+		all_passed = _check("%s is added without a word about what the node lacks" % folder,
+			[attached.get("ok"), str(attached.get("message", "")).contains("expects")], [true, false]) and all_passed
+	spatial.free()
+	var walker_path: String = SUPPORT.own_path("needs_a_body.gd")
+	var walker_file: FileAccess = FileAccess.open(walker_path, FileAccess.WRITE)
+	walker_file.store_string("## @ace_requires(CharacterBody2D)\nextends Node\n")
+	walker_file.close()
+	for row: Array in [[Node2D.new(), true], [CharacterBody2D.new(), false]]:
+		var told: String = str(EventSheetAddBehavior.attach_node({"name": "Walker", "path": walker_path}, row[0], {}).get("message", ""))
+		all_passed = _check("a pack for a CharacterBody2D under a %s" % (row[0] as Node).get_class(),
+			told.contains("this pack expects a CharacterBody2D"), row[1]) and all_passed
+		(row[0] as Node).free()
 	all_passed = _check("a pack that does not declare it can be written in refuses to be",
 		bool(EventSheetAddBehavior.write_into_sheet({"name": "Health", "inline_capable": false},
 			EventSheetResource.new(), {}).get("ok", true)), false) and all_passed
