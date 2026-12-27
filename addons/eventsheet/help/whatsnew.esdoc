@@ -6,6 +6,13 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Added: Retro 3D, the look of the first 3D consoles
+
+- A new behavior, **Retro 3D**. Put it under a 3D model, or under the root of a level, and every surface wears the look while the game runs: corners that wobble on a coarse screen grid, textures that bend and show their pixels, light on corners instead of pixels. Textures, colours, holes and see-through parts come along.
+- Dials for the wobble, the lines of the grid and the bend of the textures, and one row, **Pulse Wobble**, for a hit or an explosion. A pulse on one copy of a model leaves the other copies alone.
+- The model's files are not changed. **Retro Enabled** off gives the model its own materials back.
+- For models with a skeleton, MultiMesh and GridMap, in the Compatibility, Mobile and Forward+ renderers. It needs Godot 4.7 or newer. The shaders are ordinary `.gdshader` files that a ShaderMaterial can wear without the behavior.
+
 ### Added: find a way across a grid
 
 - Eight **Grid Pathfinding** rows for tactics, roguelikes and tower defence, on Godot's own `AStarGrid2D`. **Make Grid From Tilemap** reads the walls from a TileMapLayer, **Route Between Cells** gives the way as a list for a For Each, and **There Is A Route** and **Cell Is Free** answer questions. **Block Cell**, **Free Cell**, **Set Cell Cost** and **Set Diagonal Movement** change the grid. A cell outside the grid gives no route, without the error Godot prints.
