@@ -82,6 +82,12 @@ written back exactly as it was. While such a box is empty, Done stays off. A
 physics mask written as a name, a shader dial's number and a custom block's fields are kept the same way. A row that
 already lost its value has to be typed in again.
 
+A box emptied where the row needs something, such as the seconds of **Wait**, is now said under the box with Done off,
+instead of being written as a line that does not parse; the value editor on the sheet and a custom block's number and
+on/off boxes say the same. A box that may be empty still may be: an optional argument, or words between quotes. A comma
+in a box for one value is refused too, and `1,5` says to write `1.5`; boxes that take a list of arguments take one as
+before. A row that already held such a value can be closed unchanged.
+
 ### Fixed: a behavior from the library brings every file it needs
 
 - Juice added on its own came without the Moment files that its six ready-made moments are made of, and every export printed errors about them. Screen FX, Codex, Prompts and Status Effects had the same gap. Each now brings the other behavior, and the Behaviour library names it before you add. In a project that already has Juice, add **Moment Resource** from the Behaviour library.

@@ -12759,3 +12759,5 @@ Intersection Count (3D),Число пересечений (3D)
 Intersection Collider (3D),Объект пересечения (3D)
 Godot is still reading the project. The button comes on by itself when it is done.,"Godot ещё читает проект. Кнопка включится сама, когда он закончит."
 Godot is still reading the project. This goes on by itself when it is done.,"Godot ещё читает проект. Когда он закончит, всё продолжится само."
+Write %s with a point. A comma here writes two values.,Напишите %s через точку. Запятая здесь даёт два значения.
+%s takes one value. The comma here writes two.,%s принимает одно значение. Запятая здесь даёт два.

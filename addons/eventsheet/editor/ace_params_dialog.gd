@@ -4853,6 +4853,11 @@ func _structural_problem_of(box: Dictionary) -> String:
 ## lint context is healthy), and the shared per-parameter check - a required field left blank, a name
 ## that is not a variable - which is the SAME answer the reason beside OK is already showing.
 func _blocking_expression_field(while_typing: bool = false) -> Dictionary:
+	for key: Variant in _fields.keys():
+		var refused: Dictionary = load(TYPED_SLOT).refusal(self, str(key))
+		if not refused.is_empty():
+			return {"field": _focus_target_of(_fields[key] as Control), "message": "✗ %s" % str(refused["body"]),
+				"reason": str(refused["reason"])}
 	var structural_field: Control = _first_structural_error_field()
 	if structural_field != null:
 		var structural_message: String = ""
@@ -4942,6 +4947,10 @@ func blocking_problem_for(param: Dictionary, value: String, is_expression: bool,
 		takes, sheet, _scope_names_for(sheet))
 	if str(note.get("level", "")) == EventSheetParamFieldFactory.LEVEL_ERROR:
 		return {"message": str(note.get("body", "")), "reason": str(note.get("reason", ""))}
+	var refused: Dictionary = load(TYPED_SLOT).problem(self, param, template, value, values) \
+		if is_expression or not template.is_empty() else {}
+	if not refused.is_empty():
+		return {"message": refused["body"], "reason": refused["reason"]}
 	var arguments_slot: bool = slot_is_call_arguments(template, str(param.get("id", "")))
 	if not is_expression and not arguments_slot:
 		return {}
@@ -5489,6 +5498,11 @@ func _tint_field(field: Control, level: String) -> void:
 ## first (it was computed as the field was typed and knows things a table cannot), then the shared
 ## per-parameter checks.
 func _note_for(key: String) -> Dictionary:
+	var refused: Dictionary = load(TYPED_SLOT).refusal(self, key)
+	if not refused.is_empty():
+		return {"level": EventSheetParamFieldFactory.LEVEL_ERROR, "body": refused["body"], "reason": refused["reason"],
+			"heading": EventSheetParamFieldFactory.strip_heading(_param_dict(key), EventSheetL10n.translate("needed")),
+			"fixes": []}
 	# What the type check last found for this text, if it has run: an error outranks every other note, a
 	# "cannot be known yet" note only speaks when nothing else has anything to say.
 	var type_finding: Dictionary = {}

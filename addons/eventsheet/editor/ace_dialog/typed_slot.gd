@@ -99,13 +99,203 @@ static func asked(dialog: Object, key: String, param: Dictionary) -> Dictionary:
 	var box: Control = (dialog.get("_fields") as Dictionary)[key]
 	if not box.has_meta(SLOT) or not str(box.get("text")).strip_edges().is_empty():
 		return param
-	var mode: String = str((dialog.get("_context") as Dictionary).get("mode", ""))
-	var in_the_sheet: bool = mode.begins_with("replace") or mode == "batch_edit_params"
-	if in_the_sheet and str((box.get_meta(SLOT) as Dictionary)["shown"]).strip_edges().is_empty():
+	if _in_the_sheet(dialog) and str((box.get_meta(SLOT) as Dictionary)["shown"]).strip_edges().is_empty():
 		return param
 	var required: Dictionary = param.duplicate()
 	required["required"] = true
 	return required
+
+
+## What a box of the window would write that no line can hold: {body, reason}, or {}. Nothing where the row needs
+## something, or a comma that writes two values where one is asked for. A row of the sheet closed as it opened is
+## never refused. A number or on/off box says it is blank through asked().
+static func refusal(dialog: Object, key: String) -> Dictionary:
+	var definition: ACEDefinition = dialog.get("_definition") as ACEDefinition
+	var box: Variant = (dialog.get("_fields") as Dictionary).get(key)
+	if definition == null or not (box is Control) or not is_instance_valid(box):
+		return {}
+	var param: Dictionary = dialog.call("_param_dict", key)
+	var texts: PackedStringArray = PackedStringArray()
+	if (box as Control).has_meta("vector_axis_edits"):
+		for axis: Variant in (box as Control).get_meta("vector_axis_edits"):
+			texts.append((axis as LineEdit).text)
+	elif (box is LineEdit or box is TextEdit) and not bool(dialog.call("_holds_foreign_reading", box)):
+		texts.append(str(box.get("text")))
+	if param.is_empty() or texts.is_empty() or str(param.get("hint", "")).begins_with("variable_reference"):
+		return {}
+	var held: String = str(dialog.call("_extract_value", box))
+	var opening: Variant = (dialog.get("_opening_values") as Dictionary).get(key)
+	if _in_the_sheet(dialog) and opening != null and str(opening) == held:
+		return {}
+	var blank: bool = false
+	for text: String in texts:
+		blank = blank or text.strip_edges().is_empty()
+	# A box of words that is switched to translate writes tr("") when empty, which is a line.
+	if blank and ((box as Control).has_meta(SLOT) or held.begins_with("tr(")):
+		return {}
+	var values: Dictionary = (dialog.call("_slot_values") as Dictionary).duplicate()
+	values["__host"] = str(definition.metadata.get("node_type", ""))
+	var was: String = str(opening) if _in_the_sheet(dialog) and opening != null else ""
+	# An axis left out is the window's own check, which names the axis.
+	if blank and (box as Control).has_meta("vector_axis_edits"):
+		return {}
+	var template: String = str(definition.metadata.get("codegen_template", ""))
+	if not blank and writes_two_values(was):
+		return {}
+	return problem(dialog, param, template, "" if blank else _first_listing(texts), values)
+
+
+static func _first_listing(texts: PackedStringArray) -> String:
+	for text: String in texts:
+		if writes_two_values(text):
+			return text
+	return texts[0]
+
+
+## The same answer for one value, wherever it is typed: {body, reason}, or {}. `values` holds the row's other values,
+## and under "__host" the class the verb runs on.
+static func problem(dialog: Object, param: Dictionary, template: String, value: String, values: Dictionary) -> Dictionary:
+	var id: String = str(param.get("id", ""))
+	var name_text: String = str(param.get("display_name", id))
+	if value.strip_edges().is_empty():
+		var typed: bool = int(param.get("type", TYPE_NIL)) in [TYPE_BOOL, TYPE_INT, TYPE_FLOAT] \
+				or is_true_or_false(param.get("options", []))
+		if not typed and (str(param.get("default_value", "")).strip_edges().is_empty()
+				or blank_is_code(dialog, template, id, values)):
+			return {}
+		return _blank(param)
+	if not writes_two_values(value) or takes_a_list(template, id, str(param.get("hint", ""))):
+		return {}
+	var parts: PackedStringArray = value.strip_edges().split(",")
+	var decimal: bool = parts.size() == 2 and parts[0].strip_edges().is_valid_int() and parts[1].strip_edges().is_valid_int()
+	return {"body": EventSheetL10n.translate("Write %s with a point. A comma here writes two values.")
+			% ("%s.%s" % [parts[0].strip_edges(), parts[1].strip_edges()]) if decimal
+			else EventSheetL10n.translate("%s takes one value. The comma here writes two.") % name_text,
+		"reason": EventSheetL10n.translate("fix %s first") % name_text}
+
+
+static func _blank(param: Dictionary) -> Dictionary:
+	var name_text: String = str(param.get("display_name", param.get("id", "")))
+	return {"body": EventSheetL10n.translate("%s cannot be left blank - the row has nothing to write.") % name_text,
+		"reason": EventSheetL10n.translate("%s is empty") % name_text}
+
+
+## True when `text` has a comma outside every bracket and quote.
+static func writes_two_values(text: String) -> bool:
+	var depth: int = 0
+	var quote: String = ""
+	var index: int = 0
+	while index < text.length():
+		var glyph: String = text[index]
+		if not quote.is_empty():
+			if glyph == "\\":
+				index += 1
+			elif glyph == quote:
+				quote = ""
+		elif glyph == "\"" or glyph == "'":
+			quote = glyph
+		elif glyph == "#":
+			return false
+		elif "([{".contains(glyph):
+			depth += 1
+		elif ")]}".contains(glyph):
+			depth -= 1
+		elif glyph == "," and depth == 0:
+			return true
+		index += 1
+	return false
+
+
+static func _in_quotes(template: String, id: String) -> bool:
+	var at: int = template.find("{%s}" % id)
+	if at < 0:
+		return false
+	var before: String = template.substr(0, at)
+	return before.get_slice("\n", before.count("\n")).count("\"") % 2 == 1
+
+
+## True when the slot really takes a list, or holds words between quotes, so a comma belongs in it.
+static func takes_a_list(template: String, id: String, hint: String) -> bool:
+	var slot: String = "{%s}" % id
+	if hint == "parameter_list" or template.contains("{, %s}" % id) or _in_quotes(template, id):
+		return true
+	if id in ["args", "params", "values"]:
+		return template.contains("(%s)" % slot) or template.contains("[%s]" % slot) or template.contains(", %s)" % slot)
+	var printed: RegEx = RegEx.create_from_string(
+		"(print|print_rich|printerr|push_error|push_warning|\\{level\\})\\(\\{%s\\}\\)" % id)
+	return printed.search(template) != null
+
+
+## True when the line the verb writes is still GDScript with this slot empty: an optional part, or an argument the
+## method has its own default for. The row as this sheet would write it decides where it can: a variable's type says
+## whether the method needs the argument. Where that line does not load with the verb's own default either, the verb
+## is asked about on its own class.
+static func blank_is_code(dialog: Object, template: String, id: String, values: Dictionary) -> bool:
+	# Between quotes an empty slot is an empty word, which is a line.
+	if template.contains("{, %s}" % id) or template.contains("{%s.}" % id) or _in_quotes(template, id):
+		return true
+	var without: Dictionary = values.merged({id: ""}, true)
+	if not EventSheetActionCodegen.collapse_optional_segments(template, without).contains("{%s}" % id):
+		return true
+	var sheet: EventSheetResource = dialog.call("_lint_sheet") as EventSheetResource
+	var definition: ACEDefinition = dialog.get("_definition") as ACEDefinition
+	# A list or dictionary variable is written as an empty one: declared by name alone it would take any call.
+	for entry: Variant in definition.parameters if definition != null else []:
+		var kind: String = str((entry as Dictionary).get("hint", "")).trim_prefix("variable_reference:")
+		if kind in ["Array", "Dictionary"] and str((entry as Dictionary).get("id", "")) != id:
+			template = template.replace("{%s}" % str((entry as Dictionary).get("id", "")), "[]" if kind == "Array" else "{}")
+	if sheet != null:
+		if _line_loads(dialog, template, without, sheet):
+			return true
+		for entry: Variant in definition.parameters if definition != null else []:
+			if str((entry as Dictionary).get("id", "")) == id and _line_loads(dialog, template,
+					values.merged({id: str((entry as Dictionary).get("default_value", ""))}, true), sheet):
+				return false
+	var probe: EventSheetResource = EventSheetResource.new()
+	var host: String = str(values.get("__host", ""))
+	probe.host_class = host if ClassDB.class_exists(host) else (sheet.host_class if sheet != null else "Node")
+	return bool(dialog.call("compiles_in_its_slot", _with_literals(dialog, template, id), id, "", values, probe,
+			PackedStringArray(["delta", "event"])))
+
+
+## The template with what the other slots are known to be written in: a choice from a list, a class or function name,
+## a quoted word or a vector. A stand-in of no type would let any call through.
+static func _with_literals(dialog: Object, template: String, id: String) -> String:
+	var definition: ACEDefinition = dialog.get("_definition") as ACEDefinition
+	var written: String = template
+	var literal: RegEx = RegEx.create_from_string("^(\".*\"|Vector[234]i?[(.].*|Color[(.].*)$")
+	for entry: Variant in definition.parameters if definition != null else []:
+		var other: Dictionary = entry
+		var slot: String = "{%s}" % str(other.get("id", ""))
+		if str(other.get("id", "")) == id or written.contains("\"" + slot) or written.contains("var " + slot):
+			continue
+		var held: String = str(other.get("default_value", ""))
+		var called: bool = written.contains(slot + "(") or written.contains(slot + ".new(")
+		if held.is_empty() or not (called or literal.search(held) != null
+				or not (other.get("options", []) as Array).is_empty()):
+			continue
+		written = written.replace(slot, held)
+	return written
+
+
+static func _line_loads(dialog: Object, template: String, values: Dictionary, sheet: EventSheetResource) -> bool:
+	var host: String = "host." if sheet.behavior_mode else ""
+	var line: String = EventSheetActionCodegen._apply_template(template.replace("{host.}", host),
+		values.merged({"uid": "0"}, true))
+	var lines: PackedStringArray = PackedStringArray()
+	for scope_name: String in dialog.call("_scope_names_for", sheet) as PackedStringArray:
+		if scope_name.is_valid_identifier():
+			lines.append("var %s = null" % scope_name)
+	lines.append(line)
+	if bool(EventSheetGDScriptLint.lint("\n".join(lines), true, sheet, true).get("ok", false)):
+		return true
+	lines[lines.size() - 1] = "var __slot_value__ = %s" % line
+	return bool(EventSheetGDScriptLint.lint("\n".join(lines), true, sheet, true).get("ok", false))
+
+
+static func _in_the_sheet(dialog: Object) -> bool:
+	var mode: String = str((dialog.get("_context") as Dictionary).get("mode", ""))
+	return mode.begins_with("replace") or mode == "batch_edit_params"
 
 
 ## False when a block's own field holds something a tick or number box cannot show, such as a name or a call.

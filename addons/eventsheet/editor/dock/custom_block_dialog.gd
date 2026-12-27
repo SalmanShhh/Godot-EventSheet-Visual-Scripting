@@ -20,6 +20,7 @@ var _fields_box: VBoxContainer = null
 var _field_controls: Dictionary = {}   # field id -> Control (rebuilt per open; kinds differ)
 var _target_block: CustomBlockRow = null   # non-null = edit mode
 var _target_kind: EventSheetBlockKind = null
+var _text_checks: Dictionary = {}   # number or on/off field id held as text -> the note under its box
 
 
 ## Add mode: prompt for a new block of this kind, inserted below the selection on OK.
@@ -58,6 +59,7 @@ func _open(kind: EventSheetBlockKind, block: CustomBlockRow) -> void:
 	for stale: Node in _fields_box.get_children():
 		stale.queue_free()
 	_field_controls.clear()
+	_text_checks.clear()
 	for field: Dictionary in kind.fields():
 		var field_id: String = str(field.get("id", ""))
 		var current: Variant = block.fields.get(field_id, _field_default(field)) if block != null else _field_default(field)
@@ -67,6 +69,12 @@ func _open(kind: EventSheetBlockKind, block: CustomBlockRow) -> void:
 		# but the row shows the edit + its Browse button together.
 		var row_control: Control = control.get_parent() as Control if control.get_parent() is Control and control.has_meta("browse_wrapped") else control
 		_fields_box.add_child(EventSheetPopupUI.form_row(EventSheetL10n.translate(str(field.get("label", field_id))), row_control))
+		if control is LineEdit and int(field.get("type", TYPE_STRING)) in [TYPE_BOOL, TYPE_INT, TYPE_FLOAT]:
+			var note: EventSheetPopupUI.StateNote = EventSheetPopupUI.StateNote.new()
+			_fields_box.add_child(note)
+			_text_checks[field_id] = {"field": field, "note": note}
+			(control as LineEdit).text_changed.connect(func(_t: String) -> void: _check_text_boxes())
+	_check_text_boxes()
 	EventSheetPopupUI.popup_fitted(_dialog)
 	# Focus the first field so add flows are type-and-Enter.
 	if not kind.fields().is_empty():
@@ -76,6 +84,26 @@ func _open(kind: EventSheetBlockKind, block: CustomBlockRow) -> void:
 
 
 const TYPED_SLOT := "res://addons/eventsheet/editor/ace_dialog/typed_slot.gd"
+
+
+## A number or on/off field held as text is refused empty, or with a comma that writes two values: said under the
+## box, with the main button off. True when the form may be applied.
+func _check_text_boxes() -> bool:
+	var fine: bool = true
+	for field_id: String in _text_checks:
+		var field: Dictionary = _text_checks[field_id]["field"]
+		var note: EventSheetPopupUI.StateNote = _text_checks[field_id]["note"]
+		var param: Dictionary = {"id": field_id, "type": field.get("type"),
+			"display_name": EventSheetL10n.translate(str(field.get("label", field_id)))}
+		var text: String = (_field_controls[field_id] as LineEdit).text
+		var untouched: bool = _target_block != null and text == str(_target_block.fields.get(field_id))
+		var refused: Dictionary = {} if untouched else load(TYPED_SLOT).problem(null, param, "", text, {})
+		note.visible = not refused.is_empty()
+		if not refused.is_empty():
+			note.say(str(refused["body"]), EventSheetParamFieldFactory.LEVEL_ERROR)
+			fine = false
+	_dialog.get_ok_button().disabled = not fine
+	return fine
 
 
 ## A block being edited gets its own value back from a tick or number box that was not moved.
@@ -169,8 +197,9 @@ func _make_field_control(field: Dictionary, current: Variant) -> Control:
 			var edit: LineEdit = LineEdit.new()
 			edit.text = str(current) if current != null else ""
 			edit.text_submitted.connect(func(_t: String) -> void:
-				_apply()
-				_dialog.hide()
+				if _check_text_boxes():
+					_apply()
+					_dialog.hide()
 			)
 			return edit
 
@@ -215,7 +244,7 @@ func _open_resource_browser(path_edit: LineEdit) -> void:
 
 ## One-shot apply (guarded on the kind so confirmed + text_submitted can't double-fire).
 func _apply() -> void:
-	if _target_kind == null:
+	if _target_kind == null or not _check_text_boxes():
 		return
 	var kind: EventSheetBlockKind = _target_kind
 	var block: CustomBlockRow = _target_block

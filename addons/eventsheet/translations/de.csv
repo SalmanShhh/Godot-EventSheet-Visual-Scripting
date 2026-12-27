@@ -12759,3 +12759,5 @@ Intersection Count (3D),Anzahl Schnitte (3D)
 Intersection Collider (3D),Schnitt-Objekt (3D)
 Godot is still reading the project. The button comes on by itself when it is done.,"Godot liest das Projekt noch. Die Schaltfläche wird von selbst aktiv, sobald es fertig ist."
 Godot is still reading the project. This goes on by itself when it is done.,Godot liest das Projekt noch. Danach geht es von selbst weiter.
+Write %s with a point. A comma here writes two values.,Schreibe %s mit einem Punkt. Ein Komma ergibt hier zwei Werte.
+%s takes one value. The comma here writes two.,%s nimmt einen Wert an. Das Komma ergibt hier zwei.

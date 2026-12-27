@@ -1,0 +1,157 @@
+# Godot EventSheets - what the parameters window refuses to write. A box emptied where the row needs something, and a
+# comma that would write two values where one is asked for, are said under the box with Done off. Every row the editor
+# offers is opened on its own defaults and none of them is refused.
+@tool
+extends RefCounted
+
+
+const SUPPORT := preload("res://tests/support.gd")
+const TYPED := preload("res://addons/eventsheet/editor/ace_dialog/typed_slot.gd")
+const NAME := "window_refused_values_test"
+
+
+static func run() -> bool:
+	var sheet: EventSheetResource = SUPPORT.reopen("extends Node2D\n\nvar speed: float = 1.0\nvar bag: Array = []\n\n\nfunc f():\n\tpass\n")
+	sheet.external_source_path = SUPPORT.own_path("window_refused_values.gd")
+	var dock: EventSheetDock = EventSheetDock.new()
+	dock.setup(sheet)
+	var pins: Array = []
+	pins.append_array(_every_default(dock))
+	pins.append_array(_in_the_window(dock))
+	pins.append_array(_in_the_value_editor(dock))
+	pins.append_array(_in_a_block(dock))
+	dock.free()
+	return SUPPORT.pins(NAME, pins)
+
+
+static func _every_default(dock: EventSheetDock) -> Array:
+	var refused: PackedStringArray = PackedStringArray()
+	var asked: int = 0
+	for definition: ACEDefinition in dock._ace_registry.get_all_definitions():
+		var template: String = str(definition.metadata.get("codegen_template", ""))
+		for entry: Variant in definition.parameters:
+			var param: Dictionary = entry
+			var value: String = str(param.get("default_value", ""))
+			asked += 1
+			if TYPED.writes_two_values(value) and not TYPED.takes_a_list(template, str(param.get("id", "")),
+					str(param.get("hint", ""))):
+				refused.append("%s/%s %s: %s" % [definition.provider_id, definition.id, param.get("id"), value])
+	return [
+		["defaults were read", asked > 3000, true],
+		["no default is read as two values", Array(refused.slice(0, 12)), []],
+		["where a comma is read as two", ["1,5", "1, 2", "(1, 2)", "[1, 2]", "\"a,b\"", "f(a, b)", "1 # a, b"]
+			.map(func(text: String) -> bool: return TYPED.writes_two_values(text)),
+			[true, true, false, false, false, false, false]],
+	]
+
+
+static func _in_the_window(dock: EventSheetDock) -> Array:
+	var dialog: ACEParamsDialog = dock._ace_params
+	var written: Array = []
+	dialog.params_confirmed.connect(func(_definition: ACEDefinition, values: Dictionary, _context: Dictionary) -> void:
+		written.append(values.duplicate(true)))
+	var wait: ACEDefinition = dock._ace_registry.find_definition("Core", "Wait")
+	var effect: ACEDefinition = dock._ace_registry.find_definition("ScreenFx", "method:set_screen_effect")
+	var blank: String = "%s cannot be left blank - the row has nothing to write."
+	var pins: Array = []
+	for entry: Array in [
+		["Wait emptied", wait, "seconds", "", blank % "Seconds"],
+		["Wait given a decimal comma", wait, "seconds", "1,5", "Write 1.5 with a point. A comma here writes two values."],
+		["Wait given two names", wait, "seconds", "speed, speed", "Seconds takes one value. The comma here writes two."],
+		["a screen effect's strength emptied", effect, "strength", "", blank % "Strength"],
+		["a screen effect's strength with a comma", effect, "strength", "0,5", "Write 0.5 with a point. A comma here writes two values."],
+	]:
+		written.clear()
+		dialog.open_with_values(entry[1], {"mode": "append_action"}, {})
+		_type_into(dialog, entry[2], entry[3])
+		dialog._on_confirmed()
+		var note: EventSheetPopupUI.StateNote = (dialog._rows[entry[2]] as Dictionary)["note"]
+		pins.append(["%s is not written, is marked, and Done is off" % entry[0],
+			[written.size(), note.text if note.visible else "", dialog._dialog.get_ok_button().disabled], [0, entry[4], true]])
+		pins.append(["%s stays as typed" % entry[0], str(dialog._fields[entry[2]].get("text")), entry[3]])
+		_type_into(dialog, entry[2], "1.5")
+		pins.append(["%s: Done is on once there is one value" % entry[0], dialog._dialog.get_ok_button().disabled, false])
+	# A list verb writes the sheet's own variable: where its type says the method needs the argument, blank is refused.
+	var append: ACEDefinition = dock._ace_registry.find_definition("Core", "ArrayAppend")
+	dialog.open_with_values(append, {"mode": "append_action"}, {"var_name": "bag"})
+	_type_into(dialog, "value", "")
+	pins.append(["Add to a list with nothing to add is refused", TYPED.refusal(dialog, "value").is_empty(), false])
+	ACEParamsDialog._remembered_values.erase(append.id)
+	dialog.open_with_values(wait, {"mode": "replace_action"}, {"seconds": "1.0, false"})
+	_type_into(dialog, "seconds", "2.0, false")
+	pins.append(["a row that already held two values may be given two", TYPED.refusal(dialog, "seconds"), {}])
+	for held: String in ["", "1,5"]:
+		written.clear()
+		dialog.open_with_values(wait, {"mode": "replace_action"}, {"seconds": held})
+		var off: bool = dialog._dialog.get_ok_button().disabled
+		dialog._on_confirmed()
+		pins.append(["a row that held '%s' closes unchanged" % held,
+			[off, str(written[0]["seconds"]) if not written.is_empty() else "refused"], [false, held]])
+	# A value the verb has its own default for, and a list, take what they took.
+	for entry: Array in [
+		["Core", "PrintLog", "message", ""], ["Core", "PrintLog", "message", "\"a\", 2"],
+		["Core", "Choose", "values", "4, 5"], ["Core", "CanvasItemDrawLine", "width", ""],
+		["Core", "VibrateHandheld", "milliseconds", ""],
+	]:
+		written.clear()
+		var definition: ACEDefinition = dock._ace_registry.find_definition(entry[0], entry[1])
+		dialog.open_with_values(definition, {"mode": "append_action"}, {})
+		_type_into(dialog, entry[2], entry[3])
+		pins.append(["%s takes '%s'" % [entry[1], entry[3]], TYPED.refusal(dialog, entry[2]), {}])
+	for id: String in [wait.id, effect.id, "PrintLog", "Choose", "CanvasItemDrawLine", "VibrateHandheld"]:
+		ACEParamsDialog._remembered_values.erase(id)
+	dialog._dialog.hide()
+	return pins
+
+
+static func _type_into(dialog: ACEParamsDialog, key: String, text: String) -> void:
+	var box: Control = dialog._fields[key]
+	box.set("text", text)
+	if box is LineEdit:
+		(box as LineEdit).text_changed.emit(text)
+	else:
+		(box as CodeEdit).text_changed.emit()
+
+
+static func _in_the_value_editor(dock: EventSheetDock) -> Array:
+	var row: ACEAction = ACEAction.new()
+	row.provider_id = "Core"
+	row.ace_id = "Wait"
+	row.params = {"seconds": "1.0"}
+	var pins: Array = []
+	for entry: Array in [["", true], ["1,5", true], ["2.5", false], ["1.0", false]]:
+		pins.append(["the value editor on the sheet and '%s'" % entry[0],
+			not dock._inline_params.blocking_problem_of_edit(row, "seconds", entry[0]).is_empty(), entry[1]])
+	return pins
+
+
+class NumbersKind:
+	extends EventSheetBlockKind
+
+	func fields() -> Array[Dictionary]:
+		return [{"id": "count", "type": TYPE_INT, "label": "Count"}, {"id": "on", "type": TYPE_BOOL, "label": "On"}]
+
+
+static func _in_a_block(dock: EventSheetDock) -> Array:
+	var blocks: Object = load("res://addons/eventsheet/editor/dock/custom_block_dialog.gd").new()
+	blocks.init(dock)
+	var kind: NumbersKind = NumbersKind.new()
+	var block: CustomBlockRow = CustomBlockRow.new()
+	block.fields = {"count": "lives", "on": "is_ready()"}
+	blocks._open(kind, block)
+	var pins: Array = []
+	for entry: Array in [["count", "", true], ["count", "1,5", true], ["count", "max(1, 2)", false],
+			["on", " ", true], ["on", "not speed", false], ["count", "lives", false]]:
+		var box: LineEdit = blocks._field_controls[entry[0]]
+		box.text = entry[1]
+		box.text_changed.emit(entry[1])
+		blocks._target_kind = kind
+		pins.append(["a block's %s box holding '%s' turns the button off" % [entry[0], entry[1]],
+			blocks._dialog.get_ok_button().disabled, entry[2]])
+		box.text = "lives" if entry[0] == "count" else "is_ready()"
+		box.text_changed.emit(box.text)
+	blocks._field_controls["count"].text = ""
+	blocks._apply()
+	pins.append(["and applying it writes nothing", block.fields["count"], "lives"])
+	blocks._dialog.hide()
+	return pins

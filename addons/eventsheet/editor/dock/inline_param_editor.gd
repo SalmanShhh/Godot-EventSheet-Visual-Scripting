@@ -177,8 +177,13 @@ func blocking_problem_of_edit(ace: Resource, key: String, new_text: String) -> D
 				_check_factory.init(_dock)
 			var is_expression: bool = EventSheetCompletions.kind_for_param(
 				str((parameter as Dictionary).get("hint", "")), key) == EventSheetCompletions.FIELD_EXPRESSION
+			var held: String = str((ace.get("params") as Dictionary).get(key, ""))
+			if load("res://addons/eventsheet/editor/ace_dialog/typed_slot.gd").writes_two_values(held) \
+					and not new_text.strip_edges().is_empty():
+				return {}
 			return _check_factory.blocking_problem(parameter as Dictionary, new_text, is_expression, definition.id,
-				str(definition.metadata.get("codegen_template", "")), ace.get("params") as Dictionary)
+				str(definition.metadata.get("codegen_template", "")),
+				(ace.get("params") as Dictionary).merged({"__host": str(definition.metadata.get("node_type", ""))}))
 	return {}
 
 
