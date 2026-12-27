@@ -150,6 +150,9 @@ of your sheet with that type. Drop **Make Grid From Tilemap**, press **New varia
   with one **Block Cell**.
 - **The cells are the layer's own**, so Tile Under, Tile Under Cursor and Tile To Position fit the
   fields, and cells with negative numbers work.
+- **Tile To Position answers in the layer's own space.** The examples below have the layers and the
+  units under one parent, with the layers at position (0, 0). To place the level elsewhere, move the
+  parent.
 
 ### A unit that shows its route and walks it
 
