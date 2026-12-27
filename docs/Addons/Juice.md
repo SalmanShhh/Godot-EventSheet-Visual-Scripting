@@ -839,6 +839,7 @@ All ACEs live in the **Juice** category and target the `JuiceBehavior` on the no
 | `squash_stiffness` | float | `250.0` | 1.0 - 1000.0 |
 | `squash_damping` | float | `0.6` | 0.0 - 1.0 |
 | `recoil_recovery` | float | `140.0` | 10.0 - 2000.0 |
+| `screen_fx` | ScreenFx node | none | the Screen FX this node's moments play on; empty is the first one in the scene |
 
 All camera effects (shake, recoil, bob, jitter, tilt) sum around ONE captured rest pose, so they
 compose freely - a recoil during a shake during a head bob just works, and the camera is handed

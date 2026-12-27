@@ -20,6 +20,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - It goes with a Game Settings choice like any other graphics setting. The Low, Medium and High presets that are written into an empty folder now hold `effect_quality`. Presets you already have are not changed.
 - The first shockwave and the second colour effect no longer stutter on a PC or in a browser that has not drawn them before: the Screen FX layer builds those shaders while its scene loads. An effect added at strength 0 is built then too.
 
+### Added: choose which Screen FX a Juice Player plays on
+
+- For a scene with more than one Screen FX: pick a node in the new **Screen Fx** property of a Juice Player, and all its cards play on that one. A list file needs nothing in it, so one file serves scenes with different layers. The Juice behaviour has the same property for its moments. Empty is the first one in the scene, as before.
+
 ### Changed: Load Scene In The Background loads any file, a Juice list too
 
 - The first play of a Juice list, or the first spawn of an enemy that has one, reads the card kinds, sounds and scenes of the list in that frame, 25 to 90 ms on the PC it was measured on. **Load File In The Background**, the new name of Load Scene In The Background, loads them behind a loading screen, and the first play takes 1 to 4 ms. **File Has Finished Loading** says when the file is there. Every row uses it as before.

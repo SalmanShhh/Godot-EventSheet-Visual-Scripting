@@ -42,6 +42,7 @@ func _run() -> void:
 	await _camera_pulses()
 	await _preview_ended()
 	await _quality_follows()
+	await _which_screen_fx()
 	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
 	quit(0)
 
@@ -880,6 +881,147 @@ func _quality_follows() -> void:
 	_fx_script(next).set_effect_quality(0)
 	_check("and full puts it all back", _quality_of(next), "full full")
 	Engine.remove_meta(&"effect_quality")
+
+
+## WHICH SCREEN FX: a scene with two of them, and a player that has one chosen or none. Every kind of card goes to the same
+## one, also the four the Juice node beside the player plays, and so does what puts them back.
+func _which_screen_fx() -> void:
+	const CARDS: Dictionary = {
+		"blur": {"verb": "pulse", "effect": "blur", "amount": 2.0, "seconds": 3.0},
+		"vignette": {"verb": "pulse", "effect": "vignette", "amount": 0.6, "seconds": 3.0},
+		"shockwave": {"verb": "shockwave", "amount": 1.0},
+		"chromatic": {"verb": "chromatic", "amount": 1.0, "seconds": 3.0},
+		"hold": {"verb": "hold", "effect": "glitch", "amount": 0.8, "seconds": 0.1},
+		"grayscale": {"verb": "grayscale", "amount": 1.0, "seconds": 3.0},
+	}
+	for kind: String in ["juice/juice_behavior.gd", "juice_3d/juice_3d_behavior.gd"]:
+		var scene: Node = await _open_scene()
+		var first: Node = scene.get_node("Fx")
+		var second: Node = _another_layer(scene)
+		# A ring goes on to its end whatever else happens, so a short one, and a wait between two cases.
+		first.ring_seconds = 0.2
+		second.ring_seconds = 0.2
+		var host: Node = scene.get_node("Target")
+		if kind.begins_with("juice_3d"):
+			host = Node3D.new()
+			scene.add_child(host)
+		var juice: Node = (load("res://eventsheet_addons/" + kind) as GDScript).new()
+		host.add_child(juice)
+		var player: Node = (load(PLAYER) as GDScript).new()
+		host.add_child(player)
+		for card: String in CARDS:
+			var list: Array[Dictionary] = [CARDS[card]]
+			player.steps = list
+			for chosen: Node in [null, second, first]:
+				player.screen_fx = chosen
+				player.play(1.0)
+				await _frames(12)
+				var on_second: bool = chosen == second
+				_check("%s, %s, %s chosen" % [kind.get_file(), card, chosen], [_is_on(first), _is_on(second)], [not on_second, on_second])
+				player.restore()
+				# A ring and a kick run out by themselves, and Juice 3D leaves a Hold where it is.
+				if card not in (["shockwave", "chromatic"] if juice.has_method("play_moment") else ["shockwave", "chromatic", "hold"]):
+					_check("and %s is over after Restore" % card, [_is_on(first), _is_on(second)], [false, false])
+				await _at_rest([first, second])
+		# The Juice node has its own back after every card.
+		_check("%s keeps what it had chosen itself" % kind.get_file(), juice.screen_fx, null)
+		juice.screen_fx = second
+		player.screen_fx = null
+		var shock: Array[Dictionary] = [CARDS["shockwave"]]
+		player.steps = shock
+		player.play(1.0)
+		await _frames(3)
+		_check("a player with none chosen plays on the first one, whatever its Juice node has", [_is_on(first), _is_on(second), juice.screen_fx == second], [true, false, true])
+		await _at_rest([first, second])
+		if juice.has_method("play_moment"):
+			juice.define_moment("ring", _moment_of([CARDS["shockwave"], CARDS["vignette"]]))
+			juice.play_moment("ring")
+			await _frames(6)
+			_check("a moment of the Juice node plays on the one it has", [_is_on(first), _is_on(second)], [false, true])
+			await _at_rest([first, second])
+		juice.screen_fx = null
+		await _chosen_and_gone(scene, player, first, second)
+
+
+## A chosen one that leaves the scene for a while, comes back, or is freed. And the copies of a player that has one.
+func _chosen_and_gone(scene: Node, player: Node, first: Node, second: Node) -> void:
+	var list: Array[Dictionary] = [{"verb": "shockwave", "amount": 1.0}, {"verb": "pulse", "effect": "blur", "amount": 2.0, "seconds": 3.0}]
+	player.steps = list
+	player.screen_fx = second
+	var copy: Node = player.duplicate()
+	player.get_parent().add_child(copy)
+	_check("a copy has the same one", copy.screen_fx, second)
+	copy.play(1.0)
+	await _frames(3)
+	_check("and plays on it", [_is_on(first), _is_on(second)], [false, true])
+	copy.free()
+	await _at_rest([first, second])
+	# A list file plays on the one its player has, so one file serves two scenes.
+	var file: Resource = (load("res://eventsheet_addons/moment_resource/juice_list.gd") as GDScript).new()
+	file.steps = list
+	for chosen: Node in [second, first]:
+		player.moment_file = file
+		player.screen_fx = chosen
+		player.play(1.0)
+		await _frames(3)
+		_check("a list file on a player with %s" % chosen.name, [_is_on(first), _is_on(second)], [chosen == first, chosen == second])
+		player.stop()
+		await _at_rest([first, second])
+	player.moment_file = null
+	player.screen_fx = second
+	scene.remove_child(second)
+	player.play(1.0)
+	await _frames(3)
+	_check("while it is out of the scene nothing plays, on the other one neither", [_is_on(first), _is_on(second)], [false, false])
+	player.stop()
+	scene.add_child(second)
+	player.play(1.0)
+	await _frames(3)
+	_check("back in the scene it plays again", [_is_on(first), _is_on(second)], [false, true])
+	second.free()
+	player.stop()
+	player.play(1.0)
+	await _frames(3)
+	_check("freed is as if none was chosen", _is_on(first), true)
+	player.restore()
+	first.clear_screen_effects()
+	# Saved with the scene, the way the Inspector writes it, and played again after loading.
+	var kept: Node = (load(LAYER) as PackedScene).instantiate()
+	kept.name = "Chosen"
+	scene.add_child(kept)
+	player.screen_fx = kept
+	for node: Node in [kept, player.get_parent(), player]:
+		node.name = {kept: "Chosen", player: "Player"}.get(node, "Host")
+		node.owner = scene
+	var again: Node = _packed_again(scene).instantiate()
+	var loaded: Node = again.get_node("Host/Player")
+	_check("a saved scene finds its own again", loaded.screen_fx, again.get_node("Chosen"))
+	# An enemy scene that is spawned knows nothing of the level, until the row that spawns it says which.
+	player.owner = player.get_parent()
+	var spawned: Node = _packed_again(player.get_parent()).instantiate()
+	_check("a scene of its own cannot name one outside it", spawned.get_node("Player").screen_fx, null)
+	again.free()
+	spawned.free()
+
+
+func _another_layer(scene: Node) -> Node:
+	var made: Node = (load(LAYER) as PackedScene).instantiate()
+	made.name = "Second"
+	scene.add_child(made)
+	return made
+
+
+## Ends what plays on some layers, and a ring that is still under way.
+func _at_rest(layers: Array) -> void:
+	await _frames(40)
+	for layer: Node in layers:
+		layer.clear_screen_effects()
+		layer.clear_look()
+
+
+## Whether anything shows on a layer now.
+func _is_on(layer: Node) -> bool:
+	return is_instance_valid(layer) and (not _turned(layer).is_empty() or layer._stack.any(func(entry: Object) -> bool: return entry.drawn))
 
 
 func _fx_script(layer: Node) -> GDScript:

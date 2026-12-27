@@ -16,7 +16,7 @@ const SHADER := "res://eventsheet_addons/screen_fx/screen_fx.gdshader"
 
 const PROBE := "res://tests/screen_fx_probe.gd"
 ## How many things the probe looks at.
-const PROBE_CHECKS := 844
+const PROBE_CHECKS := 920
 
 ## Every dial a pulse turns.
 const PULSED: PackedStringArray = ["blur_pulse", "streak", "motion_amount", "zoom_streak", "invert", "dim"]
@@ -31,6 +31,7 @@ static func run() -> bool:
 	passed = _effect_strength_scales_every_one() and passed
 	passed = _no_flashing_never_flips() and passed
 	passed = _the_shader_and_the_rows() and passed
+	passed = _which_screen_fx_is_a_node_picked_in_the_inspector() and passed
 	passed = _on_a_running_tree() and passed
 	_put_back("effect_strength", was_strength)
 	_put_back("no_flashing", was_flashing)
@@ -92,6 +93,22 @@ static func _no_flashing_never_flips() -> bool:
 	rows.append(["a smaller flip is a smaller dim", _dial(layer, "dim"), 0.1])
 	Engine.set_meta("no_flashing", false)
 	layer.free()
+	return SUPPORT.pins(P, rows)
+
+
+## The property of a Juice Player and of Juice: empty, a node, and Godot's node window offers those of the pack only.
+static func _which_screen_fx_is_a_node_picked_in_the_inspector() -> bool:
+	var rows: Array = []
+	for path: String in ["res://eventsheet_addons/juice/juice_player.gd", "res://eventsheet_addons/juice/juice_behavior.gd"]:
+		var node: Node = (load(path) as GDScript).new()
+		var told: Dictionary = {}
+		for property: Dictionary in node.get_property_list():
+			if property["name"] == "screen_fx":
+				told = property
+		rows.append(["%s has it, empty" % path.get_file(), [told.is_empty(), node.screen_fx], [false, null]])
+		rows.append(["as a node of the Screen FX pack", [told.get("type"), told.get("hint"), told.get("hint_string")], [TYPE_OBJECT, PROPERTY_HINT_NODE_TYPE, "ScreenFx"]])
+		rows.append(["shown and saved", int(told.get("usage", 0)) & PROPERTY_USAGE_DEFAULT, PROPERTY_USAGE_DEFAULT])
+		node.free()
 	return SUPPORT.pins(P, rows)
 
 

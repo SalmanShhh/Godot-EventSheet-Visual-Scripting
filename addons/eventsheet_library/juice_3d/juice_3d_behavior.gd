@@ -585,6 +585,10 @@ var _step_rest: Dictionary = {}
 ## What each Juice Player's play leaves behind when it is stopped: where its cards would have put each value.
 var _step_ends: Dictionary = {}
 
+# @ace_hidden
+## The Screen FX a Juice Player beside this node has chosen, while it plays a card here.
+var screen_fx: CanvasLayer = null
+
 # Asking the tree for a group is a
 # dictionary read, so a game that has no post stack at all pays nothing to be told so again.
 ## Group the screen effects layer joins so moments can find it.
@@ -620,7 +624,11 @@ var _moment_told_scene: Node = null
 ## one group lookup, so re-asking on the next beat is cheaper than the mistake of never asking
 ## again. The layer must be in the group above, which the Screen FX pack's own layer joins as it
 ## enters the tree - a hand-built post layer joins it in one line to be found the same way.
+##
+## One that was chosen in Screen FX is the only one asked for, and nothing plays while it is out of the scene.
 func _moment_screen_fx() -> CanvasLayer:
+	if is_instance_valid(screen_fx):
+		return screen_fx if screen_fx.is_inside_tree() and screen_fx.has_method("pulse_post_effect") else null
 	if _moment_screen != null and is_instance_valid(_moment_screen) and _moment_screen.is_inside_tree():
 		return _moment_screen
 	_moment_screen = null

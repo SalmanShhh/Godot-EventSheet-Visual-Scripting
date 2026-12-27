@@ -374,6 +374,10 @@ const SLOWMO_EASE_OUT_IN := "out_in"
 @export_range(0.0, 1.0, 0.01) var squash_damping: float = 0.6
 ## How fast a Recoil kick returns to centre, in pixels per second.
 @export_range(10.0, 2000.0, 5.0) var recoil_recovery: float = 140.0
+# The hint is the one Godot gives a ScreenFx variable, so its node window lists those only. Written as a hint, the
+# script loads in a project without the Screen FX pack too.
+## The Screen FX the moments of this node play on, when there is more than one. Empty: the first one in the scene.
+@export_custom(PROPERTY_HINT_NODE_TYPE, "ScreenFx") var screen_fx: CanvasLayer = null
 
 # --- Internal state ---
 ## Current shake strength from 0 to 1; it decays over time.
@@ -751,7 +755,11 @@ const SCREEN_DIAL_STARTS: Dictionary = {"blur": 0.3, "directional blur": 0.25, "
 ## one group lookup, so re-asking on the next beat is cheaper than the mistake of never asking
 ## again. The layer must be in the group above, which the Screen FX pack's own layer joins as it
 ## enters the tree - a hand-built post layer joins it in one line to be found the same way.
+##
+## One that was chosen in Screen FX is the only one asked for, and nothing plays while it is out of the scene.
 func _moment_screen_fx() -> CanvasLayer:
+	if is_instance_valid(screen_fx):
+		return screen_fx if screen_fx.is_inside_tree() and screen_fx.has_method("pulse_post_effect") else null
 	if _moment_screen != null and is_instance_valid(_moment_screen) and _moment_screen.is_inside_tree():
 		return _moment_screen
 	_moment_screen = null

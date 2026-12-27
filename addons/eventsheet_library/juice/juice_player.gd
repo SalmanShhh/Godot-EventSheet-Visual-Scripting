@@ -81,6 +81,8 @@ signal on_loop(loops_left: int)
 @export var cooldown: float = 0.0
 ## A Juice list file (or an old moment file) played INSTEAD of the list. Edit it once and every player using it changes. Make Unique gives one object its own.
 @export var moment_file: Resource = null
+## The Screen FX this player's cards play on, when there is more than one. Empty: the first one in the scene.
+@export_custom(PROPERTY_HINT_NODE_TYPE, "ScreenFx") var screen_fx: CanvasLayer = null
 
 # --- Choices (the words the choice parameters take; saved scenes keep them) ---
 ## The word amount.
@@ -1177,10 +1179,13 @@ const SCREEN_FX_GROUP: StringName = &"screen_fx_post_stack"
 
 ## The Screen FX layer a Grayscale card greyed, so Stop, Restore and leaving the scene can bring the colour back.
 var _gray_screen: Node = null
-## The Screen FX layer of the running scene, or null when there is none.
+## The Screen FX layer the cards play on: the one chosen in Screen FX, or else the first one in the scene. Null when
+## there is none, and while the chosen one is out of the scene.
 func _screen_fx() -> Node:
 	if not is_inside_tree():
 		return null
+	if is_instance_valid(screen_fx):
+		return screen_fx if screen_fx.is_inside_tree() else null
 	return get_tree().get_first_node_in_group(SCREEN_FX_GROUP)
 # @ace_hidden
 ## Shakes ONLY the position of a node for `seconds`, by up to `amount` (pixels for a 2D node or a Control, metres for a
@@ -2449,7 +2454,7 @@ func _play_card(card: Dictionary, at_strength: float, skipping: bool = false) ->
 				juice.call("shake_from_card", card, at)
 			elif juice != null:
 				var pulse_before: int = _screen_pulse_number(effect)
-				juice.call("moment_step", word, amount, effect, seconds, at)
+				_ask_juice(juice, "moment_step", [word, amount, effect, seconds, at])
 				if word == "pulse":
 					_keep_screen_pulse(effect, pulse_before)
 
@@ -3464,8 +3469,15 @@ func _tell_juice_began(list: Array) -> void:
 	if juice != null and juice.has_method("juice_player_began"):
 		var screen: Node = _screen_fx()
 		var layer_ends_them: bool = screen != null and screen.has_method("end_pulse")
-		juice.call("juice_player_began", _key(), list.filter(func(card: Variant) -> bool:
-			return not layer_ends_them or not card is Dictionary or word_of(card) != "pulse"))
+		_ask_juice(juice, "juice_player_began", [_key(), list.filter(func(card: Variant) -> bool:
+			return not layer_ends_them or not card is Dictionary or word_of(card) != "pulse")])
+
+## Calls a method of the Juice node. For as long as that takes it plays on this player's Screen FX and not on its own.
+func _ask_juice(juice: Node, method: String, arguments: Array) -> void:
+	var its_own: Variant = juice.get("screen_fx")
+	juice.set("screen_fx", screen_fx if is_instance_valid(screen_fx) else null)
+	juice.callv(method, arguments)
+	juice.set("screen_fx", its_own if is_instance_valid(its_own) else null)
 
 ## Tells the Juice node this player's cards are over: with `put_back` false every value lands where the
 ## cards would have left it, with true it goes back to what it was before the first card. The shake, the
@@ -3476,7 +3488,7 @@ func _tell_juice_ended(put_back: bool) -> void:
 	_end_screen_pulses()
 	var juice: Node = _juice_quiet()
 	if juice != null and juice.has_method("juice_player_ended"):
-		juice.call("juice_player_ended", _key(), put_back)
+		_ask_juice(juice, "juice_player_ended", [_key(), put_back])
 
 ## Ends everything the cards of this player set going, whether or not the walk is still on: the tweens it
 ## started (a value stays where it had got to), a fade on a bus, the sounds, the forces, the cards of your

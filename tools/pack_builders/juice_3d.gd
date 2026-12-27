@@ -772,6 +772,12 @@ static func _step_lines() -> PackedStringArray:
 		"var _step_ends: Dictionary = {}",
 		"",
 	])
+	lines.append_array(PackedStringArray([
+		"## The Screen FX a Juice Player beside this node has chosen, while it plays a card here.",
+		"## @ace_hidden",
+		"var screen_fx: CanvasLayer = null",
+		"",
+	]))
 	lines.append_array(Lib.juice_screen_fx_declaration_lines())
 	lines.append_array(PackedStringArray([
 		"",

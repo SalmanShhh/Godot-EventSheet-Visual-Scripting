@@ -141,6 +141,8 @@ Play Player now picks the other player instead of asking for its name; an older 
 
 Pick the **Effect** on a Pulse card and it shows only the settings that effect takes. Picking one of these seven puts its starting numbers on the card. All of them are played by the scene's Screen FX layer, so its effect-strength dial and no-flashing choice hold them, and the card's strength scales **Amount** only. With the card's **Clock** on real time they count real seconds.
 
+In a scene with two Screen FX, choose one in the player's **Screen Fx** property and every card of that player plays on it. A player in a scene that is spawned gets it from a row: `Set Screen Fx`.
+
 | Effect | Settings | A use |
 | --- | --- | --- |
 | **Blur** | Amount (`2.0`, up to 6), Seconds (`0.3`) | A knock to the head, or a menu opening over the game. |
@@ -419,6 +421,7 @@ All rows live in the **Juice Player** category and are read on the player node.
 | `loop_times` | int | `0` | How many passes a loop makes before it stops by itself. 0 is until stopped. |
 | `loop_wait` | float | `0.0` | Seconds between one pass and the next. 0 waits one frame. |
 | `moment_file` | Resource | none | Optional: a moment file to play INSTEAD of the list. Drop one here to share a beat between objects. |
+| `screen_fx` | ScreenFx node | none | The Screen FX all cards of this player play on, in a scene with more than one. Empty: the first one in the scene. |
 
 ### Inspector properties are ACEs too
 
