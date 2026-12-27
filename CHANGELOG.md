@@ -28,6 +28,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 ### Added: choose which Screen FX a Juice Player plays on
 
 - For a scene with more than one Screen FX: pick a node in the new **Screen Fx** property of a Juice Player, and all its cards play on that one. A list file needs nothing in it, so one file serves scenes with different layers. The Juice behaviour has the same property for its moments. Empty is the first one in the scene, as before.
+- A **Hold** card or moment step gives its effect back to the Screen FX it was held on. Stop, Restore and Revert wrote the strength to whichever Screen FX was found by then, so another one could lose an effect of its own or keep one it never had. When the held one is gone, nothing is written.
 
 ### Changed: Load Scene In The Background loads any file, a Juice list too
 

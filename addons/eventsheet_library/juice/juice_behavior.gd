@@ -2456,13 +2456,14 @@ func _moment_remember(key: String, play: MomentPlay, steps: Array) -> void:
 	if screen != null and screen.has_method("end_pulse"):
 		steps = steps.filter(func(step: Variant) -> bool: return not _moment_step_pulses(step))
 	for touched: String in MomentRunner.touched_by_steps(steps):
-		var was: Variant = _moment_value_of(touched)
+		var place: String = _moment_place(touched)
+		var was: Variant = _moment_value_of(place)
 		if was == null:
 			continue
-		start[touched] = was
-		ends[touched] = _moment_settled(touched, was, steps)
-		if not kept.has(touched):
-			kept[touched] = was
+		start[place] = was
+		ends[place] = _moment_settled(touched, was, steps)
+		if not kept.has(place):
+			kept[place] = was
 	_moment_ledger[key] = kept
 
 # @ace_hidden
@@ -2499,6 +2500,18 @@ func _moment_end_pulses(key: String) -> void:
 			screen.call("end_pulse", effect, started[effect][1])
 
 # @ace_hidden
+## The name a value is recorded under. The strength of a screen effect belongs to one Screen FX layer, so its name has
+## the number Godot gave that layer in it: "post 1234 vignette". It is written back to that layer and to no other, also
+## when another one has been chosen since. Empty when there is no layer.
+func _moment_place(touched: String) -> String:
+	if not touched.begins_with(MomentRunner.TOUCH_POST_PREFIX):
+		return touched
+	var screen: CanvasLayer = _moment_screen_fx()
+	if screen == null:
+		return ""
+	return "%s%d %s" % [MomentRunner.TOUCH_POST_PREFIX, screen.get_instance_id(), touched.trim_prefix(MomentRunner.TOUCH_POST_PREFIX)]
+
+# @ace_hidden
 ## What one recorded value is worth right now. Every reach a moment has is here and nowhere
 ## else, so the layer that records a value, the one that walks it home and the one that puts it
 ## back are reading the same five answers. A value this game has no way to reach - a camera zoom
@@ -2522,10 +2535,11 @@ func _moment_value_of(key: String) -> Variant:
 			return cam.zoom
 		return null
 	if key.begins_with(MomentRunner.TOUCH_POST_PREFIX):
-		var screen: CanvasLayer = _moment_screen_fx()
+		var layer_and_effect: PackedStringArray = key.split(" ", true, 2)
+		var screen: Object = instance_from_id(layer_and_effect[1].to_int())
 		if screen == null:
 			return null
-		return float(screen.call("post_strength", key.substr(MomentRunner.TOUCH_POST_PREFIX.length())))
+		return float(screen.call("post_strength", layer_and_effect[2]))
 	return null
 
 # @ace_hidden
@@ -2551,9 +2565,10 @@ func _moment_write_value(key: String, value: Variant) -> void:
 			cam.zoom = value
 		return
 	if key.begins_with(MomentRunner.TOUCH_POST_PREFIX):
-		var screen: CanvasLayer = _moment_screen_fx()
+		var layer_and_effect: PackedStringArray = key.split(" ", true, 2)
+		var screen: Object = instance_from_id(layer_and_effect[1].to_int())
 		if screen != null:
-			screen.call("fade_post_strength", key.substr(MomentRunner.TOUCH_POST_PREFIX.length()), float(value), 0.0, 0.0)
+			screen.call("fade_post_strength", layer_and_effect[2], float(value), 0.0, 0.0)
 
 # @ace_hidden
 ## What one recorded value will be worth once the beat has run its course - which is where a
@@ -2640,12 +2655,13 @@ func juice_player_began(key: String, steps: Array) -> void:
 	var kept: Dictionary = _moment_ledger.get(key, {})
 	var ends: Dictionary = {}
 	for touched: String in MomentRunner.touched_by_steps(steps):
-		var was: Variant = _moment_value_of(touched)
+		var place: String = _moment_place(touched)
+		var was: Variant = _moment_value_of(place)
 		if was == null:
 			continue
-		ends[touched] = _moment_settled(touched, was, steps)
-		if not kept.has(touched):
-			kept[touched] = was
+		ends[place] = _moment_settled(touched, was, steps)
+		if not kept.has(place):
+			kept[place] = was
 	_moment_ledger[key] = kept
 	_player_ends[key] = ends
 

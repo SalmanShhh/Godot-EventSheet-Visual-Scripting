@@ -43,6 +43,7 @@ func _run() -> void:
 	await _preview_ended()
 	await _quality_follows()
 	await _which_screen_fx()
+	await _held_on_its_own_layer()
 	print("%s checks=%d fails=%d" % [RESULT_PREFIX, _checks, _fails])
 	quit(0)
 
@@ -920,7 +921,7 @@ func _which_screen_fx() -> void:
 				_check("%s, %s, %s chosen" % [kind.get_file(), card, chosen], [_is_on(first), _is_on(second)], [not on_second, on_second])
 				player.restore()
 				# A ring and a kick run out by themselves, and Juice 3D leaves a Hold where it is.
-				if card not in (["shockwave", "chromatic"] if juice.has_method("play_moment") else ["shockwave", "chromatic", "hold"]):
+				if card not in (["shockwave", "chromatic"] if juice.has_method("moment") else ["shockwave", "chromatic", "hold"]):
 					_check("and %s is over after Restore" % card, [_is_on(first), _is_on(second)], [false, false])
 				await _at_rest([first, second])
 		# The Juice node has its own back after every card.
@@ -933,9 +934,9 @@ func _which_screen_fx() -> void:
 		await _frames(3)
 		_check("a player with none chosen plays on the first one, whatever its Juice node has", [_is_on(first), _is_on(second), juice.screen_fx == second], [true, false, true])
 		await _at_rest([first, second])
-		if juice.has_method("play_moment"):
+		if juice.has_method("moment"):
 			juice.define_moment("ring", _moment_of([CARDS["shockwave"], CARDS["vignette"]]))
-			juice.play_moment("ring")
+			juice.moment("ring", 1.0)
 			await _frames(6)
 			_check("a moment of the Juice node plays on the one it has", [_is_on(first), _is_on(second)], [false, true])
 			await _at_rest([first, second])
@@ -1002,6 +1003,92 @@ func _chosen_and_gone(scene: Node, player: Node, first: Node, second: Node) -> v
 	_check("a scene of its own cannot name one outside it", spawned.get_node("Player").screen_fx, null)
 	again.free()
 	spawned.free()
+
+
+## A held effect belongs to the layer it was held on. When that one is gone, or another one is chosen by then, what ends the
+## play leaves every other layer as the game has it, and the layer it was held on gets its own back.
+func _held_on_its_own_layer() -> void:
+	const ENDINGS: PackedStringArray = ["stop", "restore", "revert", "free"]
+	for ending: String in ENDINGS:
+		var parts: Array = await _held_on_the_menu()
+		parts[1].free()
+		await _end_a_play(parts[2], ending)
+		_check("the held layer is freed, then %s: the world keeps its own" % ending, _vignettes(parts), [0.5])
+		parts = await _held_on_the_menu()
+		parts[2].screen_fx = parts[0]
+		await _end_a_play(parts[2], ending)
+		_check("another one is chosen, then %s: each has its own" % ending, _vignettes(parts), [0.5, 0.8 if ending in ["stop", "free"] else 0.0])
+		parts = await _held_on_the_menu()
+		current_scene.remove_child(parts[1])
+		await _end_a_play(parts[2], ending)
+		current_scene.add_child(parts[1])
+		await _frames(2)
+		_check("the held layer is out of the scene during %s" % ending, _vignettes(parts), [0.5, 0.8 if ending in ["stop", "free"] else 0.0])
+	# None chosen: the first one in the scene, which is freed.
+	var parts: Array = await _held_on_the_menu(false)
+	parts[0].free()
+	parts[1].add_post_effect("vignette", "", 0.3)
+	parts[2].restore()
+	_check("with none chosen, the next one in the scene keeps its own too", _vignettes(parts), [0.3])
+	# Held on one, then on the other: Restore gives both back.
+	parts = await _held_on_the_menu()
+	parts[2].screen_fx = parts[0]
+	parts[2].play(1.0)
+	await _frames(20)
+	_check("held on both", _vignettes(parts), [0.8, 0.8])
+	parts[2].restore()
+	_check("and Restore gives both back", _vignettes(parts), [0.5, 0.0])
+	# The moments of the Juice node, on the Screen FX it has itself.
+	for ending: String in ["moment_restore_values", "moment_revert", "moment_skip_to_end"]:
+		for gone: bool in [true, false]:
+			parts = await _held_on_the_menu()
+			parts[2].restore()
+			var juice: Node = parts[3]
+			juice.screen_fx = parts[1]
+			juice.define_moment("menu", _moment_of([{"verb": "hold", "effect": "vignette", "amount": 0.8, "seconds": 0.2}]))
+			juice.moment("menu", 1.0)
+			await _frames(12)
+			if gone:
+				parts[1].free()
+			else:
+				juice.screen_fx = parts[0]
+			juice.call(ending, "menu")
+			await _frames(60)
+			_check("%s with the layer %s" % [ending, "freed" if gone else "changed"], _vignettes(parts),
+				[0.5] if gone else [0.5, 0.8 if ending == "moment_skip_to_end" else 0.0])
+
+
+## A scene whose first Screen FX has a vignette of the game's own at 0.5, a second one for a menu, and a player that has
+## played a Hold card on the menu's (or, with none chosen, on the first). Answers the two, the player and its Juice node.
+func _held_on_the_menu(chosen: bool = true) -> Array:
+	var scene: Node = await _open_scene()
+	var world: Node = scene.get_node("Fx")
+	var menu: Node = _another_layer(scene)
+	world.add_post_effect("vignette", "", 0.5)
+	var juice: Node = (load("res://eventsheet_addons/juice/juice_behavior.gd") as GDScript).new()
+	scene.get_node("Target").add_child(juice)
+	var player: Node = (load(PLAYER) as GDScript).new()
+	scene.get_node("Target").add_child(player)
+	var cards: Array[Dictionary] = [{"verb": "hold", "effect": "vignette", "amount": 0.8, "seconds": 0.05}]
+	player.steps = cards
+	player.screen_fx = menu if chosen else null
+	player.play(1.0)
+	await _frames(20)
+	return [world, menu, player, juice]
+
+
+## Ends a play by one of its rows, or with "free" by freeing the object the player and its Juice node are on.
+func _end_a_play(player: Node, ending: String) -> void:
+	if ending == "free":
+		player.get_parent().queue_free()
+	else:
+		player.call(ending)
+	await _frames(3)
+
+
+## The strength of the vignette on each of the two layers that is still there.
+func _vignettes(parts: Array) -> Array:
+	return parts.slice(0, 2).filter(is_instance_valid).map(func(layer: Node) -> float: return snappedf(layer.post_strength("vignette"), 0.001))
 
 
 func _another_layer(scene: Node) -> Node:
