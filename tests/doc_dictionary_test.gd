@@ -24,6 +24,7 @@ static func run() -> bool:
 	passed = _every_row_is_a_real_reading(found) and passed
 	passed = _the_shipped_page_is_the_generated_one(found) and passed
 	passed = _the_guide_names_real_calls(found) and passed
+	passed = _the_page_leaves_out_rows_an_older_engine_lacks() and passed
 	return passed
 
 
@@ -99,6 +100,33 @@ static func _the_guide_names_real_calls(found: Array[Dictionary]) -> bool:
 			missing.append(call)
 	return _check("every call the written page names is one the dictionary lists",
 		" ".join(missing), "")
+
+
+## A vocabulary of one row, for asking the page about a row this engine may not offer.
+class OneRow:
+	extends RefCounted
+
+	var row: ACEDefinition = ACEDefinition.new()
+
+
+	func get_all_definitions() -> Array[ACEDefinition]:
+		return [row]
+
+
+## One page ships for every engine, so a row that only a newer engine offers takes no call on it, whichever
+## engine writes the page.
+static func _the_page_leaves_out_rows_an_older_engine_lacks() -> bool:
+	var taken: PackedStringArray = PackedStringArray()
+	for descriptor: ACEDescriptor in EventForgePhysicsResultACEs.listed_descriptors():
+		var vocabulary: OneRow = OneRow.new()
+		vocabulary.row.provider_id = descriptor.provider_id
+		vocabulary.row.id = descriptor.ace_id
+		vocabulary.row.display_name = descriptor.display_name
+		vocabulary.row.metadata = {"codegen_template": descriptor.codegen_template}
+		for entry: Dictionary in EventSheetDocDictionary.entries(vocabulary):
+			if str(entry.get("from", "")) == EventSheetDocDictionary.FROM_VOCABULARY and not taken.has(descriptor.ace_id):
+				taken.append(descriptor.ace_id)
+	return _check("no row that needs a newer Godot takes a call on the page", " ".join(taken), "")
 
 
 # ── Reading the entries ───────────────────────────────────────────────────────────────────────

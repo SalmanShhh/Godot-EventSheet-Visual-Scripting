@@ -103,8 +103,15 @@ static func entries(registry: Variant = null) -> Array[Dictionary]:
 static func _collect_vocabulary(registry: Variant, into: Dictionary) -> void:
 	if registry == null:
 		return
+	# One page ships for every engine, so a row only a newer engine offers is left out: on an older one its
+	# link would lead nowhere, and it would take calls from rows every engine has.
+	var newer_only: PackedStringArray = PackedStringArray()
+	for descriptor: ACEDescriptor in EventForgePhysicsResultACEs.listed_descriptors():
+		newer_only.append("%s/%s" % [descriptor.provider_id, descriptor.ace_id])
 	var best_rank: Dictionary = {}
 	for definition: ACEDefinition in registry.get_all_definitions():
+		if newer_only.has("%s/%s" % [definition.provider_id, definition.id]):
+			continue
 		for call: String in EventSheetCodeSearch.definition_calls(definition):
 			if not _is_plain_call(call):
 				continue
