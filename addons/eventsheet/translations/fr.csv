@@ -12719,13 +12719,13 @@ Ray Query,Requête de rayon
 Result,Résultat
 "A variable holding the ray result object, made once.","Une variable contenant l’objet résultat du rayon, créée une fois."
 Intersect Point Into (2D),Intersecter un point dans (2D)
-"Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.","Nécessite Godot 4.8. Demande ce qui se trouve en un point, est vraie s’il y a quelque chose et remplit le résultat que vous gardez. Lisez-le uniquement sous cette condition : après un échec, il peut contenir les impacts précédents."
+"Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. After a miss the result is empty: its intersection count is 0.","Nécessite Godot 4.8. Demande ce qui se trouve en un point, est vraie s’il y a quelque chose et remplit le résultat que vous gardez. Après un échec, le résultat est vide : son nombre d’intersections est 0."
 "point {query} hits, into {result}","le point {query} touche, dans {result}"
 Point Query,Requête de point
 "A variable holding the point's query parameters, made once. Set its position before this check.","Une variable contenant les paramètres de requête du point, créée une fois. Définissez position avant ce test."
 "A variable holding the point result object, made once.","Une variable contenant l’objet résultat du point, créée une fois."
 Intersect Shape Into (2D),Intersecter une forme dans (2D)
-"Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.","Nécessite Godot 4.8. Demande ce qu’une forme chevauche, est vraie si elle chevauche quelque chose et remplit le résultat que vous gardez. Lisez-le uniquement sous cette condition : après un échec, il peut contenir les impacts précédents."
+"Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. After a miss the result is empty: its intersection count is 0.","Nécessite Godot 4.8. Demande ce qu’une forme chevauche, est vraie si elle chevauche quelque chose et remplit le résultat que vous gardez. Après un échec, le résultat est vide : son nombre d’intersections est 0."
 "shape {query} hits, into {result}","la forme {query} touche, dans {result}"
 Shape Query,Requête de forme
 "A variable holding the shape's query parameters, made once. Set its shape and transform before this check.","Une variable contenant les paramètres de requête de la forme, créée une fois. Définissez shape et transform avant ce test."

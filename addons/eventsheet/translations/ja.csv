@@ -12719,13 +12719,13 @@ Ray Query,レイのクエリ
 Result,結果
 "A variable holding the ray result object, made once.",レイの結果オブジェクトを持つ変数です。一度だけ作ります。
 Intersect Point Into (2D),点交差の結果を格納 (2D)
-"Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.",Godot 4.8 が必要です。ある点に何があるかを調べ、何かあれば真になり、保持している結果に書き込みます。結果はこの条件の下でだけ読んでください。外れた後は前の命中が残っている場合があります。
+"Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. After a miss the result is empty: its intersection count is 0.",Godot 4.8 が必要です。ある点に何があるかを調べ、何かあれば真になり、保持している結果に書き込みます。外れた後は結果が空になり、交差の数は 0 です。
 "point {query} hits, into {result}",点 {query} が当たり、{result} に格納
 Point Query,点のクエリ
 "A variable holding the point's query parameters, made once. Set its position before this check.",点のクエリパラメーターを持つ変数です。一度だけ作ります。このチェックの前に position を設定してください。
 "A variable holding the point result object, made once.",点の結果オブジェクトを持つ変数です。一度だけ作ります。
 Intersect Shape Into (2D),形状交差の結果を格納 (2D)
-"Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.",Godot 4.8 が必要です。形状が何に重なるかを調べ、何かに重なれば真になり、保持している結果に書き込みます。結果はこの条件の下でだけ読んでください。外れた後は前の命中が残っている場合があります。
+"Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. After a miss the result is empty: its intersection count is 0.",Godot 4.8 が必要です。形状が何に重なるかを調べ、何かに重なれば真になり、保持している結果に書き込みます。外れた後は結果が空になり、交差の数は 0 です。
 "shape {query} hits, into {result}",形状 {query} が当たり、{result} に格納
 Shape Query,形状のクエリ
 "A variable holding the shape's query parameters, made once. Set its shape and transform before this check.",形状のクエリパラメーターを持つ変数です。一度だけ作ります。このチェックの前に shape と transform を設定してください。

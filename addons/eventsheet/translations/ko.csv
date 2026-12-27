@@ -12719,13 +12719,13 @@ Ray Query,레이 쿼리
 Result,결과
 "A variable holding the ray result object, made once.","레이 결과 객체를 담은 변수로, 한 번만 만듭니다."
 Intersect Point Into (2D),점 교차 결과 저장 (2D)
-"Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.","Godot 4.8이 필요합니다. 한 점에 무엇이 있는지 물어, 있으면 참이 되고 보관 중인 결과를 채웁니다. 결과는 이 조건 아래에서만 읽으세요. 빗나간 뒤에는 이전 명중이 남아 있을 수 있습니다."
+"Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. After a miss the result is empty: its intersection count is 0.","Godot 4.8이 필요합니다. 한 점에 무엇이 있는지 물어, 있으면 참이 되고 보관 중인 결과를 채웁니다. 빗나간 뒤에는 결과가 비워져 교차 수가 0입니다."
 "point {query} hits, into {result}","점 {query} 명중, {result}에 저장"
 Point Query,점 쿼리
 "A variable holding the point's query parameters, made once. Set its position before this check.","점의 쿼리 매개변수를 담은 변수로, 한 번만 만듭니다. 이 검사 전에 position을 설정하세요."
 "A variable holding the point result object, made once.","점 결과 객체를 담은 변수로, 한 번만 만듭니다."
 Intersect Shape Into (2D),셰이프 교차 결과 저장 (2D)
-"Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.","Godot 4.8이 필요합니다. 셰이프가 무엇과 겹치는지 물어, 겹치면 참이 되고 보관 중인 결과를 채웁니다. 결과는 이 조건 아래에서만 읽으세요. 빗나간 뒤에는 이전 명중이 남아 있을 수 있습니다."
+"Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. After a miss the result is empty: its intersection count is 0.","Godot 4.8이 필요합니다. 셰이프가 무엇과 겹치는지 물어, 겹치면 참이 되고 보관 중인 결과를 채웁니다. 빗나간 뒤에는 결과가 비워져 교차 수가 0입니다."
 "shape {query} hits, into {result}","셰이프 {query} 명중, {result}에 저장"
 Shape Query,셰이프 쿼리
 "A variable holding the shape's query parameters, made once. Set its shape and transform before this check.","셰이프의 쿼리 매개변수를 담은 변수로, 한 번만 만듭니다. 이 검사 전에 shape와 transform을 설정하세요."

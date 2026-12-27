@@ -12719,13 +12719,13 @@ Ray Query,Query del raggio
 Result,Risultato
 "A variable holding the ray result object, made once.","Una variabile con l’oggetto risultato del raggio, creata una volta."
 Intersect Point Into (2D),Interseca punto in (2D)
-"Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.","Richiede Godot 4.8. Chiede cosa c’è in un punto, è vera se c’è qualcosa e riempie il risultato che conservi. Leggilo solo sotto questa condizione: dopo un colpo a vuoto può contenere ancora i precedenti."
+"Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. After a miss the result is empty: its intersection count is 0.","Richiede Godot 4.8. Chiede cosa c’è in un punto, è vera se c’è qualcosa e riempie il risultato che conservi. Dopo un colpo a vuoto il risultato è vuoto: il numero di intersezioni è 0."
 "point {query} hits, into {result}","il punto {query} colpisce, in {result}"
 Point Query,Query del punto
 "A variable holding the point's query parameters, made once. Set its position before this check.","Una variabile con i parametri di query del punto, creata una volta. Imposta position prima di questo controllo."
 "A variable holding the point result object, made once.","Una variabile con l’oggetto risultato del punto, creata una volta."
 Intersect Shape Into (2D),Interseca forma in (2D)
-"Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.","Richiede Godot 4.8. Chiede cosa si sovrappone a una forma, è vera se qualcosa si sovrappone e riempie il risultato che conservi. Leggilo solo sotto questa condizione: dopo un colpo a vuoto può contenere ancora i precedenti."
+"Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. After a miss the result is empty: its intersection count is 0.","Richiede Godot 4.8. Chiede cosa si sovrappone a una forma, è vera se qualcosa si sovrappone e riempie il risultato che conservi. Dopo un colpo a vuoto il risultato è vuoto: il numero di intersezioni è 0."
 "shape {query} hits, into {result}","la forma {query} colpisce, in {result}"
 Shape Query,Query della forma
 "A variable holding the shape's query parameters, made once. Set its shape and transform before this check.","Una variabile con i parametri di query della forma, creata una volta. Imposta shape e transform prima di questo controllo."

@@ -1,8 +1,9 @@
 # EventForge module - ray, point and shape checks that fill a result you keep (Godot 4.8 and newer)
 #
 # The check IS the condition: the engine's own true or false decides whether the actions run, so
-# there is no stored flag and no "is it empty" test to forget. That matters because a result kept
-# from one check to the next still holds the PREVIOUS hit after a miss.
+# there is no stored flag and no "is it empty" test to forget. That matters because a ray result kept
+# from one check to the next still holds the PREVIOUS hit after a miss. A point or shape result is
+# emptied by a miss: its count is 0.
 #
 # The query and the result are two variables of the sheet, made once and used again.
 #
@@ -36,10 +37,10 @@ static func _add_checks(descriptors: Array[ACEDescriptor], dimension: String) ->
 	descriptors.append(F.cond("IntersectRayInto" + dimension, "Intersect Ray Into (%s)" % dimension, call_text % "ray", category, "ray {query} hits, into {result}", "Needs Godot 4.8. Casts the ray and is true when it hits, filling the result you keep. Read the result only under this condition: after a miss it still holds the previous hit.", host)
 		.param("query", "ray_query", "Ray Query", "A variable holding the ray's query parameters, made once. Set its from and to before this check.", "variable_reference")
 		.param("result", "ray_hit", "Result", "A variable holding the ray result object, made once.", "variable_reference"))
-	descriptors.append(F.cond("IntersectPointInto" + dimension, "Intersect Point Into (%s)" % dimension, call_text % "point", category, "point {query} hits, into {result}", "Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.", host)
+	descriptors.append(F.cond("IntersectPointInto" + dimension, "Intersect Point Into (%s)" % dimension, call_text % "point", category, "point {query} hits, into {result}", "Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. After a miss the result is empty: its intersection count is 0.", host)
 		.param("query", "point_query", "Point Query", "A variable holding the point's query parameters, made once. Set its position before this check.", "variable_reference")
 		.param("result", "point_hits", "Result", "A variable holding the point result object, made once.", "variable_reference"))
-	descriptors.append(F.cond("IntersectShapeInto" + dimension, "Intersect Shape Into (%s)" % dimension, call_text % "shape", category, "shape {query} hits, into {result}", "Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.", host)
+	descriptors.append(F.cond("IntersectShapeInto" + dimension, "Intersect Shape Into (%s)" % dimension, call_text % "shape", category, "shape {query} hits, into {result}", "Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. After a miss the result is empty: its intersection count is 0.", host)
 		.param("query", "shape_query", "Shape Query", "A variable holding the shape's query parameters, made once. Set its shape and transform before this check.", "variable_reference")
 		.param("result", "shape_hits", "Result", "A variable holding the shape result object, made once.", "variable_reference"))
 

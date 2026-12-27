@@ -5919,11 +5919,11 @@ ray, point and shape checks that fill a result you keep (Godot 4.8 and newer)
 
 #### Conditions
 - **Intersect Ray Into (2D)** (`query: String, result: String, target: String`) - Needs Godot 4.8. Casts the ray and is true when it hits, filling the result you keep. Read the result only under this condition: after a miss it still holds the previous hit.
-- **Intersect Point Into (2D)** (`query: String, result: String, target: String`) - Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.
-- **Intersect Shape Into (2D)** (`query: String, result: String, target: String`) - Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.
+- **Intersect Point Into (2D)** (`query: String, result: String, target: String`) - Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. After a miss the result is empty: its intersection count is 0.
+- **Intersect Shape Into (2D)** (`query: String, result: String, target: String`) - Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. After a miss the result is empty: its intersection count is 0.
 - **Intersect Ray Into (3D)** (`query: String, result: String, target: String`) - Needs Godot 4.8. Casts the ray and is true when it hits, filling the result you keep. Read the result only under this condition: after a miss it still holds the previous hit.
-- **Intersect Point Into (3D)** (`query: String, result: String, target: String`) - Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.
-- **Intersect Shape Into (3D)** (`query: String, result: String, target: String`) - Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.
+- **Intersect Point Into (3D)** (`query: String, result: String, target: String`) - Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. After a miss the result is empty: its intersection count is 0.
+- **Intersect Shape Into (3D)** (`query: String, result: String, target: String`) - Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. After a miss the result is empty: its intersection count is 0.
 
 #### Expressions
 - **Ray Into Collider (2D)** (`result: String`) - Needs Godot 4.8. The object the ray hit.

@@ -12719,13 +12719,13 @@ Ray Query,射线查询
 Result,结果
 "A variable holding the ray result object, made once.",保存射线结果对象的变量，只创建一次。
 Intersect Point Into (2D),点检测写入结果 (2D)
-"Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.",需要 Godot 4.8。查询某一点上有什么，有物体时为真，并写入你保留的结果。只在此条件下读取结果：未命中后它可能仍保留上一次的命中。
+"Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. After a miss the result is empty: its intersection count is 0.",需要 Godot 4.8。查询某一点上有什么，有物体时为真，并写入你保留的结果。未命中后结果为空：相交数量为 0。
 "point {query} hits, into {result}",点 {query} 命中，写入 {result}
 Point Query,点查询
 "A variable holding the point's query parameters, made once. Set its position before this check.",保存点查询参数的变量，只创建一次。在此检查之前设置它的 position。
 "A variable holding the point result object, made once.",保存点结果对象的变量，只创建一次。
 Intersect Shape Into (2D),形状检测写入结果 (2D)
-"Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.",需要 Godot 4.8。查询某个形状与什么重叠，有重叠时为真，并写入你保留的结果。只在此条件下读取结果：未命中后它可能仍保留上一次的命中。
+"Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. After a miss the result is empty: its intersection count is 0.",需要 Godot 4.8。查询某个形状与什么重叠，有重叠时为真，并写入你保留的结果。未命中后结果为空：相交数量为 0。
 "shape {query} hits, into {result}",形状 {query} 命中，写入 {result}
 Shape Query,形状查询
 "A variable holding the shape's query parameters, made once. Set its shape and transform before this check.",保存形状查询参数的变量，只创建一次。在此检查之前设置它的 shape 和 transform。

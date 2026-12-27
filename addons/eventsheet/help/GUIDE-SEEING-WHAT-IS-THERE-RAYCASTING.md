@@ -228,7 +228,9 @@ On Physics Process
 
 In GDScript that is `if get_world_3d().direct_space_state.intersect_ray_into(ray_query, ray_hit):` and then `ray_hit.position`.
 
-**Read the result only under the check.** A kept result is not emptied by a miss: it still holds the previous hit. So do not invert the check and read it, and do not read it in another event to ask whether something was hit.
+**Read a ray result only under the check.** A miss does not empty it: it still holds the previous hit. So do not invert the check and read it, and do not read it in another event to ask whether something was hit.
+
+A point or shape result is emptied by a miss: **Intersection Count** is then 0, so you can read the count anywhere. Read **Intersection Collider** only for an index below the count.
 
 | Check | What to set on the query | Read it with |
 |---|---|---|

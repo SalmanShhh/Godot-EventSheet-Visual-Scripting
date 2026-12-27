@@ -12719,13 +12719,13 @@ Ray Query,Запрос луча
 Result,Результат
 "A variable holding the ray result object, made once.","Переменная с объектом результата луча, создаётся один раз."
 Intersect Point Into (2D),Пересечение точки в результат (2D)
-"Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.","Нужен Godot 4.8. Спрашивает, что находится в точке, истинно, если там что-то есть, и заполняет ваш результат. Читайте его только под этим условием: после промаха в нём могут остаться прошлые попадания."
+"Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. After a miss the result is empty: its intersection count is 0.","Нужен Godot 4.8. Спрашивает, что находится в точке, истинно, если там что-то есть, и заполняет ваш результат. После промаха результат пуст: число пересечений равно 0."
 "point {query} hits, into {result}","точка {query} попадает, в {result}"
 Point Query,Запрос точки
 "A variable holding the point's query parameters, made once. Set its position before this check.","Переменная с параметрами запроса точки, создаётся один раз. Задайте position перед этой проверкой."
 "A variable holding the point result object, made once.","Переменная с объектом результата точки, создаётся один раз."
 Intersect Shape Into (2D),Пересечение формы в результат (2D)
-"Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.","Нужен Godot 4.8. Спрашивает, что перекрывает форма, истинно при перекрытии и заполняет ваш результат. Читайте его только под этим условием: после промаха в нём могут остаться прошлые попадания."
+"Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. After a miss the result is empty: its intersection count is 0.","Нужен Godot 4.8. Спрашивает, что перекрывает форма, истинно при перекрытии и заполняет ваш результат. После промаха результат пуст: число пересечений равно 0."
 "shape {query} hits, into {result}","форма {query} попадает, в {result}"
 Shape Query,Запрос формы
 "A variable holding the shape's query parameters, made once. Set its shape and transform before this check.","Переменная с параметрами запроса формы, создаётся один раз. Задайте shape и transform перед этой проверкой."

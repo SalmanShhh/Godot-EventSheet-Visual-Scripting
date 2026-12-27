@@ -12719,13 +12719,13 @@ Ray Query,Strahlabfrage
 Result,Ergebnis
 "A variable holding the ray result object, made once.",Eine einmal angelegte Variable mit dem Ergebnisobjekt des Strahls.
 Intersect Point Into (2D),Punkt schneiden in (2D)
-"Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.","Braucht Godot 4.8. Fragt, was an einem Punkt ist, ist wahr, wenn dort etwas ist, und füllt das Ergebnis, das du behältst. Lies das Ergebnis nur unter dieser Bedingung: Ohne Treffer kann es noch die vorigen enthalten."
+"Needs Godot 4.8. Asks what is at a point and is true when something is, filling the result you keep. After a miss the result is empty: its intersection count is 0.","Braucht Godot 4.8. Fragt, was an einem Punkt ist, ist wahr, wenn dort etwas ist, und füllt das Ergebnis, das du behältst. Ohne Treffer ist das Ergebnis leer: Die Anzahl der Schnitte ist 0."
 "point {query} hits, into {result}","Punkt {query} trifft, in {result}"
 Point Query,Punktabfrage
 "A variable holding the point's query parameters, made once. Set its position before this check.",Eine einmal angelegte Variable mit den Abfrageparametern des Punkts. Setze position vor dieser Prüfung.
 "A variable holding the point result object, made once.",Eine einmal angelegte Variable mit dem Ergebnisobjekt des Punkts.
 Intersect Shape Into (2D),Form schneiden in (2D)
-"Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. Read the result only under this condition: after a miss it may still hold the previous hits.","Braucht Godot 4.8. Fragt, was eine Form überlappt, ist wahr, wenn sie etwas überlappt, und füllt das Ergebnis, das du behältst. Lies das Ergebnis nur unter dieser Bedingung: Ohne Treffer kann es noch die vorigen enthalten."
+"Needs Godot 4.8. Asks what a shape overlaps and is true when it overlaps something, filling the result you keep. After a miss the result is empty: its intersection count is 0.","Braucht Godot 4.8. Fragt, was eine Form überlappt, ist wahr, wenn sie etwas überlappt, und füllt das Ergebnis, das du behältst. Ohne Treffer ist das Ergebnis leer: Die Anzahl der Schnitte ist 0."
 "shape {query} hits, into {result}","Form {query} trifft, in {result}"
 Shape Query,Formabfrage
 "A variable holding the shape's query parameters, made once. Set its shape and transform before this check.",Eine einmal angelegte Variable mit den Abfrageparametern der Form. Setze shape und transform vor dieser Prüfung.
