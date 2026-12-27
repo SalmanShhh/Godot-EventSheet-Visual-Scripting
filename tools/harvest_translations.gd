@@ -514,12 +514,17 @@ static func _collect_module(path: String, only_ids: PackedStringArray, seen: Dic
 	var script: GDScript = load(path)
 	if script == null:
 		return
-	# A module whose rows need a newer engine lists them here on any engine.
-	var listed: StringName = &"listed_descriptors" if script.get_script_method_list().any(func(method: Dictionary) -> bool: return method.name == "listed_descriptors") else &"get_descriptors"
-	for descriptor: ACEDescriptor in script.call(listed):
+	for descriptor: ACEDescriptor in listed_descriptors(script):
 		if not only_ids.is_empty() and not only_ids.has(descriptor.ace_id):
 			continue
 		collect_descriptor(descriptor, seen, keys)
+
+
+## Every row a module holds, the same on every engine: a module whose rows need a newer engine offers none of
+## them on an older one, and lists them here.
+static func listed_descriptors(module: GDScript) -> Array[ACEDescriptor]:
+	var listed: StringName = &"listed_descriptors" if module.get_script_method_list().any(func(method: Dictionary) -> bool: return method.name == "listed_descriptors") else &"get_descriptors"
+	return module.call(listed)
 
 
 ## The seven roles ONE verb routes through the translation layer: display name, description,

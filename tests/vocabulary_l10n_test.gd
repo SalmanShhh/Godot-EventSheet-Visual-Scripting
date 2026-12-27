@@ -423,6 +423,11 @@ const FULLY_KEYED_ACES: Array[String] = [
 	"GridCellIsFree", "GridHasRoute", "GridRoute",
 	# A screen point in 3D space, and positions for controls on a moved canvas layer.
 	"ScreenPointToWorld3D", "WorldPointForUI", "WorldPointForUI3D", "WorldPointUnderUI",
+	# The checks that fill a kept result. They are offered on Godot 4.8 and newer, and listed on every engine.
+	"IntersectRayInto2D", "IntersectPointInto2D", "IntersectShapeInto2D", "RayIntoCollider2D",
+	"RayIntoPosition2D", "RayIntoNormal2D", "IntersectCount2D", "IntersectCollider2D",
+	"IntersectRayInto3D", "IntersectPointInto3D", "IntersectShapeInto3D", "RayIntoCollider3D",
+	"RayIntoPosition3D", "RayIntoNormal3D", "IntersectCount3D", "IntersectCollider3D",
 ]
 
 
@@ -435,7 +440,7 @@ static func _test_covered_modules_stay_covered() -> bool:
 		var script: GDScript = load(path)
 		if script == null:
 			continue
-		for descriptor: ACEDescriptor in script.get_descriptors():
+		for descriptor: ACEDescriptor in HARVEST.listed_descriptors(script):
 			var seen: Dictionary = {}
 			var strings: PackedStringArray = PackedStringArray()
 			_collect_descriptor(descriptor, seen, strings)
