@@ -12691,3 +12691,18 @@ Updated %s.,%s mis à jour.
 Updated %d behaviours.,%d comportements mis à jour.
 What was there before is in the system trash.,Ce qu'il y avait avant est dans la corbeille du système.
 Nothing was updated: %s has changes that are not saved. Save it or close it first.,Rien n'a été mis à jour : %s a des modifications non enregistrées. Enregistrez-le ou fermez-le d'abord.
+The behaviours in this project that differ from the library's.,Les comportements de ce projet qui diffèrent de ceux de la bibliothèque.
+"Older than the library's, or changed by you. The old files go to the system trash.","Plus anciens que ceux de la bibliothèque, ou modifiés par vous. Les anciens fichiers vont dans la corbeille du système."
+Updates (%d),Mises à jour (%d)
+Updates,Mises à jour
+Update all %d,Tout mettre à jour (%d)
+Helper scripts,Scripts auxiliaires
+Comparing with the library…,Comparaison avec la bibliothèque…
+Every behaviour in this project is the same as the library's.,Tous les comportements de ce projet sont identiques à ceux de la bibliothèque.
+Differs from the library: %s.,Diffère de la bibliothèque : %s.
+The library has more files for it.,La bibliothèque contient d'autres fichiers pour lui.
+Update,Mettre à jour
+Updating…,Mise à jour…
+Open the EventSheets workspace to update the behaviours.,Ouvrez l'espace de travail EventSheets pour mettre à jour les comportements.
+1 behaviour differs from the library's version:,1 comportement diffère de la version de la bibliothèque :
+%d behaviours differ from the library's version:,%d comportements diffèrent de la version de la bibliothèque :

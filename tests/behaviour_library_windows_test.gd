@@ -4,7 +4,9 @@
 # the sentence an add leaves, the Remove from project… warning, Tidy behaviours' summary and
 # button, the Doctor's door on the unused-packs note, and the window itself
 # built over the real library: the packs the project lacks listed, "In this project" listing the
-# held ones instead, and the one button's words for each.
+# held ones instead, and the one button's words for each. Updates: there only when a pack in the project
+# differs from the library, each row naming the files an update replaces, one button for the chosen pack and
+# one for all, what is said afterwards, and the Doctor's one note with its door.
 @tool
 extends RefCounted
 
@@ -43,6 +45,11 @@ static func run() -> bool:
 				"after": "Those rows stay as written, and they need it back to run."}],
 		["a scene among the users makes them files", str(FLOW.remove_warning([{"path": "res://player.gd", "rows": 2}, {"path": "res://level.tscn", "rows": 1}])["heading"]),
 			"Used by 2 files"],
+		["an update waits for any unsaved file", FLOW.unsaved_sentence(PackedStringArray(["res://level.tscn", "res://player.gd"])),
+			"Nothing was updated: res://level.tscn has changes that are not saved. Save it or close it first."],
+		["one that was never saved has no path to name", FLOW.unsaved_sentence(PackedStringArray([""])),
+			"Nothing was updated: Untitled has changes that are not saved. Save it or close it first."],
+		["nothing unsaved holds nothing up", FLOW.unsaved_sentence(PackedStringArray()), ""],
 		["Tidy behaviours says what it holds and what is unused", FLOW.tidy_summary(140, 133),
 			"This project holds 140 behaviours. No sheet uses 133 of them. Ticked ones go to the trash and stay in the library."],
 		["Tidy behaviours' button counts the ticked", FLOW.tidy_button_text(133), "Remove 133 unused"],
@@ -100,8 +107,77 @@ static func run() -> bool:
 		["its button says Remove from project…", remove_words, "Remove from project…"],
 	]) and ok
 	dialog.free()
+	ok = _test_updates() and ok
 	ok = _test_adding_under_a_node() and ok
 	return ok
+
+
+## What the window shows of packs that differ from the library, handed to it as pack_update.gd answers them.
+static func _test_updates() -> bool:
+	var plan_of: Callable = func(replaced: Array, added: Array = [], message: String = "") -> Dictionary:
+		return {"items": PackedStringArray(), "replaced": PackedStringArray(replaced), "added": PackedStringArray(added), "message": message}
+	var dialog: ConfirmationDialog = DIALOG.new()
+	var held: Array[Dictionary] = []
+	for folder: String in ["juice", "sine", "timer", "wrap"]:
+		held.append({"dir": folder, "name": folder.capitalize(), "state": "project", "pitch": "", "path": ""})
+	dialog._packs = held
+	dialog._scope_held.button_pressed = true
+	dialog._rebuild_list()
+	var current: Array = [dialog._scope_updates.visible, dialog._update_all.visible, dialog.get_ok_button().text]
+	dialog.show_updates({"sine": plan_of.call(["sine/sine_behavior.gd"]), "juice": plan_of.call(["moment_resource/moment_resource.gd", "juice/juice_card.gd"], ["canvas_surface", "bus_mix.gd"]),
+		"wrap": plan_of.call([], [], "in the way"), "_runtime": plan_of.call(["world_look.gd"])})
+	var offered: Array = [dialog._scope_updates.visible, dialog._scope_updates.text, dialog._update_all.visible, dialog.rows().size()]
+	dialog._scope_updates.button_pressed = true
+	dialog._rebuild_list()
+	var listed: Array = dialog.rows().map(func(row: Button) -> String: return str(row.get_meta("pack_dir")))
+	var row_words: Array = dialog.rows()[1].find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+	var buttons: Array = [dialog.get_ok_button().text, dialog.get_ok_button().disabled, dialog._update_all.text, dialog._update_all.visible]
+	var asked: Array = []
+	var answers: Array = [{"ok": false, "message": "Nothing was updated.", "items": PackedStringArray()},
+		{"ok": true, "message": "Updated Juice.", "items": PackedStringArray(["moment_resource", "juice"])},
+		{"ok": true, "message": "Updated Sine.", "items": PackedStringArray(["world_look.gd", "sine"])}]
+	dialog.configure(Callable(), Callable(), func(folders: PackedStringArray) -> Dictionary:
+		asked.append(folders)
+		return answers[asked.size() - 1])
+	dialog._select("juice")
+	dialog._on_confirmed()
+	# Out of the tree a refresh reads the project's own packs; the ones of this test are handed back after each.
+	dialog._packs = held
+	dialog._rebuild_list()
+	var refused: Array = [dialog._clash_note.visible, dialog._clash_note.text, dialog._said_band.text, dialog._updates.has("juice")]
+	dialog._select("juice")
+	dialog._on_confirmed()
+	dialog._packs = held
+	dialog._rebuild_list()
+	var updated: Array = [dialog._clash_note.visible, dialog._said_band.text, dialog._updates.keys(), dialog._selected_dir]
+	dialog._update_all.pressed.emit()
+	dialog.show_updates({})
+	var done: Array = [dialog.rows().size(), dialog._no_match.text, dialog.get_ok_button().disabled, dialog._update_all.visible]
+	dialog.free()
+	var doctor: GDScript = load("res://addons/eventforge/pack_updates_doctor.gd")
+	var note: Array[Dictionary] = doctor.report({"sine": {}, "_runtime": {}, "wrap": {}, "timer": {}, "juice": {}})
+	return SUPPORT.pins(P, [
+		["a project whose packs are all current shows nothing new", current, [false, false, "Remove from project…"]],
+		["packs that differ are offered beside the two lists, which stay as they are", offered, [true, "Updates (4)", false, 4]],
+		["Updates lists only them, the helper scripts as one", listed, ["_runtime", "juice", "sine", "wrap"]],
+		["a row names every file that is replaced, and what comes along", row_words,
+			["Juice", "Differs from the library: moment_resource/moment_resource.gd, juice_card.gd. Also adds Canvas Surface and bus_mix.gd."]],
+		["a pack that only lacks files says so", DIALOG.update_line("wrap", plan_of.call([])), "The library has more files for it."],
+		["one button for the chosen pack, one for all that can be updated", buttons, ["Update", false, "Update all 3", true]],
+		["a refusal is said on the window and the pack stays listed", refused, [true, "Nothing was updated.", "", true]],
+		["an update is said, leaves the list, and the row below is chosen", updated, [false, "✓ Updated Juice.", ["sine", "wrap", "_runtime"], "sine"]],
+		["the buttons ask for the chosen one, and for all without the one that is refused", asked,
+			[PackedStringArray(["juice"]), PackedStringArray(["juice"]), PackedStringArray(["sine", "_runtime"])]],
+		["with none left the list says so and the button is off", done,
+			[0, "Every behaviour in this project is the same as the library's.", true, false]],
+		["the Doctor says nothing when nothing differs", doctor.report({}), []],
+		["one note for the lot, naming the first few", [note.size(), str(note[0]["severity"]), str(note[0]["path"]), str(note[0]["message"])],
+			[1, "info", "res://eventsheet_addons/sine/sine_behavior.gd", "5 behaviours differ from the library's version: Sine, Helper scripts, Wrap and 2 more."]],
+		["a note about helper scripts alone opens the script", doctor.report({"_runtime": {"changed": PackedStringArray(["world_look.gd"])}})[0]["path"],
+			"res://eventsheet_addons/world_look.gd"],
+		["the note's door is the library's window", EventSheetQuickFixes.fixes_for(note[0]),
+			[{"id": "open_updates", "label": "Behaviour library…", "check": "behaviour-updates"}]],
+	])
 
 
 ## What Godot's Create Node window hands back lands under the node: a behaviour's script path becomes

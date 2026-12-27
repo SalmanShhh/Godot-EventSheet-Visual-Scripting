@@ -12691,3 +12691,18 @@ Updated %s.,Se actualizó %s.
 Updated %d behaviours.,Se actualizaron %d comportamientos.
 What was there before is in the system trash.,Lo que había antes está en la papelera del sistema.
 Nothing was updated: %s has changes that are not saved. Save it or close it first.,No se actualizó nada: %s tiene cambios sin guardar. Guárdalo o ciérralo primero.
+The behaviours in this project that differ from the library's.,Los comportamientos de este proyecto que difieren de los de la biblioteca.
+"Older than the library's, or changed by you. The old files go to the system trash.","Más antiguos que los de la biblioteca, o cambiados por ti. Los archivos anteriores van a la papelera del sistema."
+Updates (%d),Actualizaciones (%d)
+Updates,Actualizaciones
+Update all %d,Actualizar los %d
+Helper scripts,Scripts auxiliares
+Comparing with the library…,Comparando con la biblioteca…
+Every behaviour in this project is the same as the library's.,Todos los comportamientos de este proyecto son iguales a los de la biblioteca.
+Differs from the library: %s.,Difiere de la biblioteca: %s.
+The library has more files for it.,La biblioteca tiene más archivos para él.
+Update,Actualizar
+Updating…,Actualizando…
+Open the EventSheets workspace to update the behaviours.,Abre el espacio de trabajo de EventSheets para actualizar los comportamientos.
+1 behaviour differs from the library's version:,1 comportamiento difiere de la versión de la biblioteca:
+%d behaviours differ from the library's version:,%d comportamientos difieren de la versión de la biblioteca:

@@ -16,6 +16,10 @@ extends ConfirmationDialog
 # Godot import them; a line then says to add it with Add Child Node under the node it acts on. "In this
 # project" lists the packs the project holds instead, and its button, "Remove from project…", asks
 # first and sends the folder to the system trash.
+#
+# "Updates" is there only when the project holds a pack whose files differ from the library's. Each row
+# names the files an update replaces, "Update" puts the library's version of the chosen one in place, and
+# "Update all" does it for every one. The comparison reads files on a worker thread after the window is up.
 
 ## The pack folder this window is on, kept across a rebuild.
 var _selected_dir: String = ""
@@ -25,6 +29,15 @@ var _list: VBoxContainer = null
 var _no_match: Label = null
 var _scope_waiting: Button = null
 var _scope_held: Button = null
+var _scope_updates: Button = null
+var _hint: Label = null
+var _update_all: Button = null
+## The packs in the project that differ from the library: folder -> what an update of it does (pack_update.gd's
+## `plan`). The loose helper scripts stand under EventSheetPackLibrary.HELPERS_FOLDER.
+var _updates: Dictionary = {}
+## Counts the comparisons begun, so one that ends after a newer one, or after an update, is left out.
+var _comparison: int = 0
+var _comparing: bool = false
 var _guide_link: Button = null
 var _said_band: Label = null
 ## Says why an add copied nothing (a class name the project already uses), in the quiet amber of a warning.
@@ -33,7 +46,9 @@ var _clash_note: EventSheetPopupUI.StateNote = null
 var _on_add: Callable = Callable()
 ## (pack) - Remove from project… on a pack the project holds.
 var _on_remove: Callable = Callable()
-## True while a copy is running, so a second click does not start another.
+## (folders) -> {"ok", "message"}, awaited: puts the library's version of these packs in place.
+var _on_update: Callable = Callable()
+## True while a copy or an update is running, so a second click does not start another.
 var _adding: bool = false
 
 
@@ -45,22 +60,29 @@ func _init() -> void:
 	cancel_button_text = EventSheetL10n.translate("Close")
 	add_child(EventSheetPopupUI.margined(_build_body()))
 	confirmed.connect(_on_confirmed)
+	_update_all = add_button("", false)
+	_update_all.visible = false
+	_update_all.pressed.connect(func() -> void: _update(all_updates()))
 
 
-## `on_add` (awaited) copies a library pack in; `on_remove` is Remove from project….
-func configure(on_add: Callable, on_remove: Callable = Callable()) -> void:
+## `on_add` (awaited) copies a library pack in; `on_remove` is Remove from project…; `on_update` (awaited)
+## updates the packs it is handed.
+func configure(on_add: Callable, on_remove: Callable = Callable(), on_update: Callable = Callable()) -> void:
 	_on_add = on_add
 	_on_remove = on_remove
+	_on_update = on_update
 
 
 ## Opens the window. `preselect` is a pack folder to open on - the picker's suggestion and a
-## behaviour's Manual page hand one over - and its name is put in the search so it shows first.
-func open(preselect: String = "") -> void:
+## behaviour's Manual page hand one over - and its name is put in the search so it shows first. `updates`
+## opens it on the packs that differ from the library.
+func open(preselect: String = "", updates: bool = false) -> void:
 	_selected_dir = ""
 	_said_band.text = ""
 	_clash_note.say("")
-	_scope_waiting.set_pressed_no_signal(true)
+	_scope_waiting.set_pressed_no_signal(not updates)
 	_scope_held.set_pressed_no_signal(false)
+	_scope_updates.set_pressed_no_signal(updates)
 	_load_packs()
 	_search.text = ""
 	for pack: Dictionary in _packs:
@@ -69,12 +91,49 @@ func open(preselect: String = "") -> void:
 			_selected_dir = preselect
 	_rebuild_list()
 	EventSheetWindowPlacement.popup_centered(self, Vector2i(int(EventSheetPalette.scaled_f(620.0)), int(EventSheetPalette.scaled_f(560.0))))
+	_compare()
 
 
 ## Reads the packs again and redraws the list - after a pack was added or removed.
 func refresh() -> void:
 	_load_packs()
 	_rebuild_list()
+	_compare()
+
+
+## Finds the packs that differ from the library, and lists them once it knows. What was found before stays
+## until then. Nothing is offered while Godot is still reading the project: its scripts would change under it.
+func _compare() -> void:
+	if _adding or not is_inside_tree() or not _has_library():
+		return
+	_comparison += 1
+	var mine: int = _comparison
+	_comparing = true
+	_no_match.text = _empty_words()
+	while Engine.is_editor_hint() and EditorInterface.get_resource_filesystem().is_scanning():
+		await get_tree().process_frame
+	var found: Dictionary = await load(EventSheetBehaviourLibraryFlow.UPDATE_PATH).offers_in_background(get_tree())
+	if mine != _comparison:
+		return
+	show_updates(found)
+
+
+## Takes the packs that differ, and draws them when the list shows them.
+func show_updates(found: Dictionary) -> void:
+	_updates = found
+	_comparing = false
+	if _updates_scope():
+		_rebuild_list()
+	else:
+		_say_scope()
+
+
+## What Update all updates: every pack listed under Updates, without one that cannot be updated, so it does
+## not hold back the others. When none can, all of them, so that the reason is said.
+func all_updates() -> PackedStringArray:
+	var folders: Array = _updates.keys()
+	var able: Array = folders.filter(func(folder: String) -> bool: return str(_updates[folder]["message"]).is_empty())
+	return PackedStringArray(able if not able.is_empty() else folders)
 
 
 ## The packs the project holds and the packs only the library holds, each marked in "state".
@@ -97,9 +156,8 @@ static func is_library_pack(pack: Dictionary) -> bool:
 func _build_body() -> Control:
 	var page: VBoxContainer = EventSheetPopupUI.form_box()
 	page.custom_minimum_size = Vector2(EventSheetPalette.scaled_f(560.0), EventSheetPalette.scaled_f(440.0))
-	page.add_child(EventSheetPopupUI.hint_label(EventSheetL10n.translate(
-		"Behaviours not in this project yet. Add one to the project, then add it to a node with Add Child Node (Ctrl+A) in the Scene dock."),
-		EventSheetPalette.scaled_f(540.0)))
+	_hint = EventSheetPopupUI.hint_label("", EventSheetPalette.scaled_f(540.0))
+	page.add_child(_hint)
 	_search = LineEdit.new()
 	_search.placeholder_text = EventSheetL10n.translate("search")
 	_search.right_icon = EventSheetPopupUI._editor_icon("Search")
@@ -118,7 +176,11 @@ func _build_body() -> Control:
 	_scope_held = Button.new()
 	_scope_held.text = EventSheetL10n.translate("In this project")
 	_scope_held.tooltip_text = EventSheetL10n.translate("The behaviours this project already holds, to remove from it.")
-	for scope_button: Button in [_scope_waiting, _scope_held]:
+	# The ones that differ from the library; there only when there are any.
+	_scope_updates = Button.new()
+	_scope_updates.tooltip_text = EventSheetL10n.translate("The behaviours in this project that differ from the library's.")
+	_scope_updates.visible = false
+	for scope_button: Button in [_scope_waiting, _scope_held, _scope_updates]:
 		scope_button.toggle_mode = true
 		scope_button.button_group = scope_group
 		scope_button.add_theme_color_override("font_pressed_color", EventSheetPopupUI.accent_color())
@@ -154,6 +216,7 @@ func _build_body() -> Control:
 	page.add_child(_said_band)
 	_clash_note = EventSheetPopupUI.StateNote.new(EventSheetPalette.scaled_f(540.0))
 	page.add_child(_clash_note)
+	_say_scope()
 	return page
 
 
@@ -162,18 +225,38 @@ func _waiting_scope() -> bool:
 	return _scope_waiting == null or _scope_waiting.button_pressed
 
 
+## True while the list shows the packs that differ from the library.
+func _updates_scope() -> bool:
+	return _scope_updates != null and _scope_updates.button_pressed
+
+
+## The words that go with the shown scope: the line above the list, the Updates button and Update all.
+func _say_scope() -> void:
+	_hint.text = EventSheetL10n.translate("Older than the library's, or changed by you. The old files go to the system trash.") if _updates_scope() \
+		else EventSheetL10n.translate("Behaviours not in this project yet. Add one to the project, then add it to a node with Add Child Node (Ctrl+A) in the Scene dock.")
+	_scope_updates.text = EventSheetL10n.translate("Updates (%d)") % _updates.size() if not _updates.is_empty() else EventSheetL10n.translate("Updates")
+	_scope_updates.visible = _updates_scope() or not _updates.is_empty()
+	if _update_all != null:
+		_update_all.text = EventSheetL10n.translate("Update all %d") % all_updates().size()
+		_update_all.visible = _updates_scope() and all_updates().size() > 1
+		_update_all.disabled = _adding
+
+
 ## The packs the shown scope lists.
 func _scoped_packs() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for pack: Dictionary in _packs:
-		if is_library_pack(pack) == _waiting_scope():
+		if is_library_pack(pack) == _waiting_scope() and (not _updates_scope() or _updates.has(pack.get("dir", ""))):
 			out.append(pack)
+	if _updates_scope() and _updates.has(EventSheetPackLibrary.HELPERS_FOLDER):
+		out.append({"dir": EventSheetPackLibrary.HELPERS_FOLDER, "name": EventSheetL10n.translate("Helper scripts"), "state": "project"})
 	return out
 
 
 func _rebuild_list() -> void:
 	if _list == null:
 		return
+	_say_scope()
 	for child: Node in _list.get_children():
 		child.free()
 	var shown: Array[Dictionary] = _scoped_packs()
@@ -210,6 +293,9 @@ func _filter() -> void:
 
 ## What the list says when it has nothing to show.
 func _empty_words() -> String:
+	if _updates_scope() and _updates.is_empty():
+		return EventSheetL10n.translate("Comparing with the library…") if _comparing \
+			else EventSheetL10n.translate("Every behaviour in this project is the same as the library's.")
 	if not _has_library() and _waiting_scope():
 		return EventSheetL10n.translate("This install carries no behaviour library.")
 	if _scoped_packs().is_empty():
@@ -277,7 +363,9 @@ func _build_row(pack: Dictionary) -> Button:
 	var second: String = "%s · %s" % [kind_line, pitch] if not pitch.is_empty() else kind_line
 	var said_lines: Array = [[str(pack.get("name", "")), EventSheetPopupUI.text_color(), 0],
 		[second, EventSheetPopupUI.muted_text_color(), EventSheetPalette.scaled(11)]]
-	if is_library_pack(pack):
+	if _updates_scope():
+		said_lines = [said_lines[0], [update_line(str(pack.get("dir", "")), _updates[pack["dir"]]), EventSheetPopupUI.muted_text_color(), EventSheetPalette.scaled(11)]]
+	elif is_library_pack(pack):
 		said_lines.append([needs_line(str(pack.get("dir", ""))), EventSheetPopupUI.muted_text_color(), EventSheetPalette.scaled(11)])
 	for said: Array in said_lines:
 		var label: Label = Label.new()
@@ -412,6 +500,22 @@ static func needs_line(pack_dir: String, root: String = EventSheetPackLibrary.LI
 	return EventSheetL10n.translate("Also adds %s.") % EventSheetBehaviourLibraryFlow._and_list(names)
 
 
+## What an update of one pack does, as its row says it: every file it replaces by name, those of the packs it
+## needs with their folder in front, and what comes in new. `planned` is pack_update.gd's `plan` for it.
+static func update_line(pack_dir: String, planned: Dictionary) -> String:
+	var files: PackedStringArray = PackedStringArray()
+	for file: String in planned["replaced"]:
+		files.append(file.trim_prefix(pack_dir + "/"))
+	var said: String = EventSheetL10n.translate("Differs from the library: %s.") % ", ".join(files) if not files.is_empty() \
+		else EventSheetL10n.translate("The library has more files for it.")
+	var added: PackedStringArray = PackedStringArray()
+	for item: String in planned["added"]:
+		added.append(str(EventSheetPackCatalog.describe(item, EventSheetPackLibrary.LIBRARY_ROOT).get("name", item)) if item.get_extension() != "gd" else item)
+	if not added.is_empty():
+		said += " " + EventSheetL10n.translate("Also adds %s.") % EventSheetBehaviourLibraryFlow._and_list(added)
+	return said
+
+
 ## The folders a library pack brings along, one per line, or a word saying it needs none.
 static func library_needs_text(pack_dir: String, root: String = EventSheetPackLibrary.LIBRARY_ROOT,
 		project_root: String = EventSheetPackLibrary.PROJECT_ROOT) -> String:
@@ -457,7 +561,8 @@ func _select(pack_dir: String) -> void:
 		_guide_link.visible = not guide.is_empty()
 		_guide_link.text = "%s · %s" % [str(pack.get("name", "")), EventSheetL10n.translate("Read the guide")]
 	if not _adding:
-		ok_button_text = EventSheetL10n.translate("Add to project") if _waiting_scope() else EventSheetL10n.translate("Remove from project…")
+		ok_button_text = EventSheetL10n.translate("Update") if _updates_scope() \
+			else EventSheetL10n.translate("Add to project") if _waiting_scope() else EventSheetL10n.translate("Remove from project…")
 		get_ok_button().disabled = pack.is_empty()
 
 
@@ -471,7 +576,10 @@ func selected_pack() -> Dictionary:
 
 func _on_confirmed() -> void:
 	var pack: Dictionary = selected_pack()
-	if pack.is_empty():
+	if pack.is_empty() or _adding:
+		return
+	if _updates_scope():
+		_update(PackedStringArray([_selected_dir]))
 		return
 	if not _waiting_scope():
 		if _on_remove.is_valid():
@@ -500,6 +608,43 @@ func _add_from_library(pack: Dictionary) -> void:
 		_said_band.text = ""
 		if bool(result.get("clash", false)):
 			_clash_note.say(str(result.get("message", "")), EventSheetPopupUI.TONE_WARNING)
+
+
+## Update and Update all: the window stays open while the files are exchanged, then says what was updated and
+## where the old files are, or why nothing was, and the list drops what is done.
+func _update(folders: PackedStringArray) -> void:
+	if _adding or not _on_update.is_valid():
+		return
+	_adding = true
+	_comparison += 1
+	_comparing = false
+	get_ok_button().disabled = true
+	_update_all.disabled = true
+	ok_button_text = EventSheetL10n.translate("Updating…")
+	_said_band.text = ""
+	_clash_note.say("")
+	var result: Dictionary = await _on_update.call(folders)
+	_adding = false
+	if bool(result.get("ok", false)):
+		# Gone from the list at once; the comparison that follows finds what else changed with them.
+		for done: String in folders + (result["items"] as PackedStringArray):
+			_updates.erase(done)
+		_selected_dir = _row_after(_selected_dir)
+		_said_band.text = "✓ %s" % result["message"] if not str(result["message"]).is_empty() else ""
+	else:
+		_clash_note.say(str(result.get("message", "")), EventSheetPopupUI.TONE_WARNING)
+	refresh()
+
+
+## The next row in view below `pack_dir` that still has an update, so the list stays where it was; "" when none is.
+func _row_after(pack_dir: String) -> String:
+	var passed: bool = false
+	for row: Button in rows():
+		var held: String = str(row.get_meta("pack_dir"))
+		passed = passed or held == pack_dir
+		if passed and row.visible and _updates.has(held):
+			return held
+	return ""
 
 
 ## The one line said after a behaviour is added to the project: where it goes from here.

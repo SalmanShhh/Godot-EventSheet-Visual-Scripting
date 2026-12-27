@@ -490,11 +490,26 @@ at.
 ## Taking a pack's new version
 
 A pack is a folder of ordinary scripts under `eventsheet_addons/`, **copied into your project** on
-purpose: once it is there it is your code, to read, edit and ship like anything else. That is also why
-there is nothing new to learn about updating one. It is the same move as for any Godot addon: replace
-the folder's files with the new version's (from the Asset Library, or a .zip you unpack yourself), and
-let version control show you what moved. Removing a pack is deleting its folder, and version control
-undoes that too.
+purpose: once it is there it is your code, to read, edit and ship like anything else. So a newer version
+of the plugin leaves the packs in your project as they are, until you ask for the new ones.
+
+**For the packs that come with the plugin**, open **Menu > Sheet > Behaviour library…** and press
+**Updates**. The button is there only when a pack in your project differs from the library's, and each row
+names the files an update replaces.
+
+1. Save your scenes, sheets and scripts. An update waits while any of them has unsaved changes.
+2. Pick a pack and press **Update**, or press **Update all**. The other packs and helper scripts it needs
+   come along.
+3. Open scenes, sheets and the picker follow the new files. The values saved in your scenes stay.
+
+A row cannot tell an older file from one you changed yourself, so read the names first if you edited a pack.
+Files of your own in the folder stay. The old folder goes to the system trash: to have it back, delete the new
+folder, then restore the old one from there. Ctrl+Z does not undo an update, and some network and USB drives
+have no trash, so commit first. The Project Doctor says the same in one note (`behaviour-updates`).
+
+**A pack from somewhere else** is updated like any Godot addon: replace the folder's files with the new
+version's (from the Asset Library, or a .zip you unpack yourself), and let version control show you what moved.
+Removing a pack is deleting its folder, and version control undoes that too.
 
 **Commit before you replace the folder.** Then the diff your version-control tool shows is the honest
 answer to "which of these files did I change?" - an edit of yours shows up as a line the new version

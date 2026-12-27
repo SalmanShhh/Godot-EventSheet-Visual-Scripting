@@ -22,6 +22,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Two look files come with the pack: a screen look with dither (and scanlines, switched off) for **Use Look**, and an `Environment` with fog close by for any `WorldEnvironment`.
 - A guide, [How to Make a Game Look Like the First 3D Consoles](docs/GUIDE-HOW-TO-MAKE-A-GAME-LOOK-LIKE-THE-FIRST-3D-CONSOLES.md), shows the whole look in four steps, the 320 by 240 picture as a project setting among them. A new showcase, **Retro Room**, wears all of it.
 
+### Added: update the behaviors a project already has
+
+- A newer version of the plugin leaves the behaviors in your project as they were. **Sheet > Behaviour library…** now has **Updates** when some of them differ from the library's. Each row names the files that would be replaced, **Update** does one, **Update all** does them all, and nothing is updated by itself.
+- The other behaviors and helper scripts it needs come along. Values saved in scenes stay, files of your own in the folder stay, and open sheets, scenes and the picker follow the new files. The old folder goes to the system trash. When a file cannot be written, or an open scene, sheet or script has unsaved changes, nothing is updated and the window says which file.
+- A file you changed yourself looks the same as an old one, so read the names first. Ctrl+Z does not undo an update.
+- The Project Doctor has one note about it, with a door to the window.
+
 ### Changed: screen effects cost less by themselves
 
 - Shockwave, the fades, Chromatic Pulse, the smears and Invert of the Screen FX pack, and what the Juice and Juice 3D behaviours draw over the screen, no longer ask Godot for the softer copies of the screen that only Blur needs. Blur asks for them while it plays. There is nothing to choose and nothing to change in a project.

@@ -70,6 +70,10 @@ const OFFERED := {
 	"unused-pack": [
 		{"id": "tidy_behaviours", "label": "Tidy behaviours…"},
 	],
+	# Behaviours that differ from the library. The door opens the library's window on them and stops there.
+	"behaviour-updates": [
+		{"id": "open_updates", "label": "Behaviour library…"},
+	],
 	# A behaviour under the wrong kind of node. Both doors work on the scene FILE, so neither needs
 	# a sheet open: the move rewrites the scene's text, and showing the node opens the scene on it.
 	"behaviour-host": [
@@ -339,6 +343,11 @@ static func apply(fix_id: String, finding: Dictionary, context: Dictionary) -> D
 				dock.call("open_tidy_behaviours")
 				return {"ok": true, "message": EventSheetL10n.translate("Tidy behaviours lists every behaviour in the project, the unused ones ticked.")}
 			return {"ok": false, "message": EventSheetL10n.translate("Open the EventSheets workspace to tidy the behaviours.")}
+		"open_updates":
+			if dock != null and dock.has_method("open_behaviour_library"):
+				dock.call("open_behaviour_library", "", true)
+				return {"ok": true, "message": ""}
+			return {"ok": false, "message": EventSheetL10n.translate("Open the EventSheets workspace to update the behaviours.")}
 		"open_pack":
 			return {"ok": true, "message": "Open %s and Sheet ▸ Publish New Version… lists what does not read yet, with the fix." % str(finding.get("path", "")).get_file()}
 		# The same gesture the note row under the event offers, reached from the report instead:

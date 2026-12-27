@@ -12691,3 +12691,18 @@ Updated %s.,%s을(를) 업데이트했습니다.
 Updated %d behaviours.,비헤이비어 %d개를 업데이트했습니다.
 What was there before is in the system trash.,이전 것은 시스템 휴지통에 있습니다.
 Nothing was updated: %s has changes that are not saved. Save it or close it first.,아무것도 업데이트되지 않았습니다. %s에 저장하지 않은 변경 사항이 있습니다. 먼저 저장하거나 닫으세요.
+The behaviours in this project that differ from the library's.,라이브러리의 동작과 다른 이 프로젝트의 동작입니다.
+"Older than the library's, or changed by you. The old files go to the system trash.",라이브러리보다 오래되었거나 직접 바꾼 것입니다. 이전 파일은 시스템 휴지통으로 갑니다.
+Updates (%d),업데이트 (%d)
+Updates,업데이트
+Update all %d,%d개 모두 업데이트
+Helper scripts,보조 스크립트
+Comparing with the library…,라이브러리와 비교하는 중…
+Every behaviour in this project is the same as the library's.,이 프로젝트의 모든 동작이 라이브러리의 것과 같습니다.
+Differs from the library: %s.,라이브러리와 다른 파일: %s.
+The library has more files for it.,라이브러리에 이 동작의 파일이 더 있습니다.
+Update,업데이트
+Updating…,업데이트하는 중…
+Open the EventSheets workspace to update the behaviours.,동작을 업데이트하려면 EventSheets 작업 공간을 여세요.
+1 behaviour differs from the library's version:,라이브러리 버전과 다른 동작이 1개 있습니다:
+%d behaviours differ from the library's version:,라이브러리 버전과 다른 동작이 %d개 있습니다:

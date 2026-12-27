@@ -70,6 +70,20 @@ static func differing_in_background(tree: SceneTree) -> Dictionary:
 	return await load(BACKGROUND_PATH).run_work(func() -> Dictionary: return differing(), tree)
 
 
+## `offers` read on a worker thread, for a window that lists the updates. A coroutine: await it.
+static func offers_in_background(tree: SceneTree) -> Dictionary:
+	var classes: Array = ProjectSettings.get_global_class_list()
+	return await load(BACKGROUND_PATH).run_work(func() -> Dictionary: return offers(LIBRARY.LIBRARY_ROOT, LIBRARY.PROJECT_ROOT, classes), tree)
+
+
+## `plan`'s answer for each entry of `differing`, by itself.
+static func offers(root: String = LIBRARY.LIBRARY_ROOT, project_root: String = LIBRARY.PROJECT_ROOT, class_list: Array = []) -> Dictionary:
+	var out: Dictionary = {}
+	for folder: String in differing(root, project_root):
+		out[folder] = plan(PackedStringArray([folder]), root, project_root, class_list)
+	return out
+
+
 ## The shipped files of one folder the project holds another version of ("changed") or not at all ("missing").
 static func differences(folder: String, root: String = LIBRARY.LIBRARY_ROOT, project_root: String = LIBRARY.PROJECT_ROOT) -> Dictionary:
 	var changed: PackedStringArray = PackedStringArray()

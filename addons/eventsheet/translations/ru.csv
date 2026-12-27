@@ -12691,3 +12691,18 @@ Updated %s.,Обновлено: %s.
 Updated %d behaviours.,Обновлено поведений: %d.
 What was there before is in the system trash.,"То, что было раньше, лежит в системной корзине."
 Nothing was updated: %s has changes that are not saved. Save it or close it first.,Ничего не обновлено: в %s есть несохранённые изменения. Сначала сохраните или закройте.
+The behaviours in this project that differ from the library's.,"Поведения в этом проекте, которые отличаются от библиотечных."
+"Older than the library's, or changed by you. The old files go to the system trash.",Старее библиотечных или изменены вами. Старые файлы попадают в системную корзину.
+Updates (%d),Обновления (%d)
+Updates,Обновления
+Update all %d,Обновить все (%d)
+Helper scripts,Вспомогательные скрипты
+Comparing with the library…,Сравнение с библиотекой…
+Every behaviour in this project is the same as the library's.,Все поведения в этом проекте совпадают с библиотечными.
+Differs from the library: %s.,Отличается от библиотеки: %s.
+The library has more files for it.,В библиотеке для него есть ещё файлы.
+Update,Обновить
+Updating…,Обновление…
+Open the EventSheets workspace to update the behaviours.,"Откройте рабочую область EventSheets, чтобы обновить поведения."
+1 behaviour differs from the library's version:,1 поведение отличается от версии в библиотеке:
+%d behaviours differ from the library's version:,"Отличаются от версии в библиотеке, поведений %d:"

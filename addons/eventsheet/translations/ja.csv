@@ -12691,3 +12691,18 @@ Updated %s.,%s を更新しました。
 Updated %d behaviours.,ビヘイビア %d 個を更新しました。
 What was there before is in the system trash.,以前のものはシステムのごみ箱にあります。
 Nothing was updated: %s has changes that are not saved. Save it or close it first.,何も更新されませんでした。%s に保存されていない変更があります。先に保存するか閉じてください。
+The behaviours in this project that differ from the library's.,このプロジェクトのビヘイビアのうち、ライブラリのものと異なるもの。
+"Older than the library's, or changed by you. The old files go to the system trash.",ライブラリより古いか、あなたが変更したものです。古いファイルはシステムのごみ箱に入ります。
+Updates (%d),更新 (%d)
+Updates,更新
+Update all %d,%d 件すべて更新
+Helper scripts,補助スクリプト
+Comparing with the library…,ライブラリと比較中…
+Every behaviour in this project is the same as the library's.,このプロジェクトのビヘイビアはすべてライブラリのものと同じです。
+Differs from the library: %s.,ライブラリと異なるファイル: %s。
+The library has more files for it.,ライブラリにはこのビヘイビアのファイルがさらにあります。
+Update,更新
+Updating…,更新中…
+Open the EventSheets workspace to update the behaviours.,ビヘイビアを更新するには EventSheets ワークスペースを開いてください。
+1 behaviour differs from the library's version:,ライブラリの版と異なるビヘイビアが 1 個あります:
+%d behaviours differ from the library's version:,ライブラリの版と異なるビヘイビアが %d 個あります:

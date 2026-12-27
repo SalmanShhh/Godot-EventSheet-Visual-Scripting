@@ -74,6 +74,9 @@ static func _pin_what_differs() -> bool:
 			UPDATE.differing(lib, packs), {
 				"painter": {"changed": PackedStringArray(["icon.svg", "painter.gd"]), "missing": PackedStringArray(["kinds/brush.gd"])},
 				"_runtime": {"changed": PackedStringArray(["up_pool.gd"]), "missing": PackedStringArray()}}],
+		["a list of updates is each one's own plan", UPDATE.offers(lib, packs, NO_CLASSES), {
+			"painter": UPDATE.plan(PackedStringArray(["painter"]), lib, packs, NO_CLASSES),
+			"_runtime": UPDATE.plan(PackedStringArray(["_runtime"]), lib, packs, NO_CLASSES)}],
 		["a folder that only has the name is not the library's", UPDATE.is_librarys("runner", lib, packs), false],
 	])
 

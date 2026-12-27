@@ -12691,3 +12691,18 @@ Updated %s.,已更新 %s。
 Updated %d behaviours.,已更新 %d 个行为。
 What was there before is in the system trash.,之前的内容在系统回收站中。
 Nothing was updated: %s has changes that are not saved. Save it or close it first.,未更新任何内容：%s 有未保存的更改。请先保存或关闭它。
+The behaviours in this project that differ from the library's.,本项目中与行为库不同的行为。
+"Older than the library's, or changed by you. The old files go to the system trash.",比行为库中的旧，或被你修改过。旧文件会移到系统回收站。
+Updates (%d),更新 (%d)
+Updates,更新
+Update all %d,全部更新（%d）
+Helper scripts,辅助脚本
+Comparing with the library…,正在与行为库比较…
+Every behaviour in this project is the same as the library's.,本项目中的所有行为都与行为库相同。
+Differs from the library: %s.,与行为库不同：%s。
+The library has more files for it.,行为库中有它的更多文件。
+Update,更新
+Updating…,正在更新…
+Open the EventSheets workspace to update the behaviours.,打开 EventSheets 工作区以更新行为。
+1 behaviour differs from the library's version:,1 个行为与行为库中的版本不同：
+%d behaviours differ from the library's version:,%d 个行为与行为库中的版本不同：

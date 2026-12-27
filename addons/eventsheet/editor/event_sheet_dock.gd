@@ -8948,18 +8948,19 @@ func open_new_inspector_look() -> void:
 
 
 ## Sheet ▸ Behaviour library…: the behaviours the plugin carries that the project does not hold yet,
-## each added with one button; `preselect` opens it on one pack's folder.
-func open_behaviour_library(preselect: String = "") -> void:
+## each added with one button; `preselect` opens it on one pack's folder, `updates` on those to update.
+func open_behaviour_library(preselect: String = "", updates: bool = false) -> void:
 	if _behaviour_library_window == null:
 		_behaviour_library_window = load(BEHAVIOUR_LIBRARY_WINDOW_PATH).new()
 		_behaviour_library_window.configure(
 			func(pack: Dictionary) -> Dictionary: return await _library_flow.add_to_project(pack),
-			func(pack: Dictionary) -> void: _library_flow.confirm_remove(pack))
+			func(pack: Dictionary) -> void: _library_flow.confirm_remove(pack),
+			func(folders: PackedStringArray) -> Dictionary: return await _library_flow.update_in_project(folders))
 		_library_flow.on_changed = func() -> void:
 			if _behaviour_library_window != null and _behaviour_library_window.visible:
 				_behaviour_library_window.refresh()
 		add_child(_behaviour_library_window)
-	_behaviour_library_window.open(preselect)
+	_behaviour_library_window.open(preselect, updates)
 
 
 ## Project Doctor ▸ the unused-packs note ▸ Tidy behaviours…: the project's packs, unused ones ticked.

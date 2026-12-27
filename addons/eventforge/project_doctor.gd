@@ -655,6 +655,7 @@ static func begin(options: Dictionary = {}) -> Dictionary:
 	steps.append(["coroutine_in_per_frame_trigger", func() -> void: check_coroutine_in_per_frame_trigger(context["sheet_paths"], findings)])
 	steps.append(["unused_packs", func() -> void: check_unused_packs(context["sheet_paths"], findings)])
 	steps.append(["pack_dependencies", func() -> void: check_pack_dependencies(context["sheet_paths"], findings)])
+	steps.append(["pack_updates", func() -> void: await load("res://addons/eventforge/pack_updates_doctor.gd").check(context["sheet_paths"], findings)])
 	steps.append(["rotated_gravity_pathfinding", func() -> void: check_rotated_gravity_pathfinding(findings)])
 	steps.append(["param_type_mismatches", func() -> void: check_param_type_mismatches(context["sheet_paths"], findings)])
 	steps.append(["shadowed_variables", func() -> void: check_shadowed_variables(context["sheet_paths"], findings)])

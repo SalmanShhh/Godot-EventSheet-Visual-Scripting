@@ -2129,7 +2129,9 @@ is instantiated to answer a question.
   Behaviors folder shows it, and the Project Doctor checks the host the pack needs (a CharacterBody2D
   for the platformer pack). If a behaviour is not in the list yet, it is in the plugin's library:
   **Sheet > Behaviour library…** lists the ones this project does not hold, with what else each brings
-  along, and **Add to project** copies its folder in so Create Node lists it from then on.
+  along, and **Add to project** copies its folder in so Create Node lists it from then on. After a newer
+  version of the plugin, **Updates** in the same window lists the ones of this project that differ from the
+  library's and puts the new version in place.
   Godot keeps one list of class names per project, so before copying anything the window checks the
   class names the behaviour would bring against that list. If one of your own scripts already has a
   name, nothing is copied and the window says which name and which of your files holds it: rename

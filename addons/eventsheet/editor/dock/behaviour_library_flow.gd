@@ -276,8 +276,8 @@ func update_in_project(wanted: PackedStringArray, trash: Callable = Callable()) 
 		EventSheetPackLibrary.PROJECT_ROOT, classes), _dock.get_tree())
 	var items: PackedStringArray = planned["items"]
 	var failed: String = str(planned["message"])
-	if failed.is_empty():
-		failed = _unsaved_words(items)
+	if failed.is_empty() and not items.is_empty():
+		failed = _unsaved_words()
 	if failed.is_empty() and not items.is_empty():
 		# The dock builds its vocabulary again whenever files change; here it does once, when all are in.
 		var files: Signal = EditorInterface.get_resource_filesystem().filesystem_changed if Engine.is_editor_hint() else Signal()
@@ -324,8 +324,10 @@ static func updated_sentence(items: PackedStringArray) -> String:
 	return said + " " + EventSheetL10n.translate("What was there before is in the system trash.")
 
 
-## Why an update waits: a file of these behaviours is open with changes that are not saved, "" when none is.
-func _unsaved_words(items: PackedStringArray) -> String:
+## Why an update waits: a sheet, scene or script is open with changes that are not saved, "" when none is. Any of
+## them, not only a file of these behaviours: Godot reads changed scripts again in the open editor, and right
+## after an editor starts that has closed it, which would take what was not saved with it.
+func _unsaved_words() -> String:
 	var open: PackedStringArray = PackedStringArray()
 	_dock._sync_active_tab_state()
 	for index: int in range(_dock._open_tabs.size()):
@@ -335,12 +337,15 @@ func _unsaved_words(items: PackedStringArray) -> String:
 	for asked: Array in [[EditorInterface, "get_unsaved_scenes"], [EditorInterface.get_script_editor(), "get_unsaved_files"]] if Engine.is_editor_hint() else []:
 		if (asked[0] as Object).has_method(asked[1]):
 			open.append_array((asked[0] as Object).call(asked[1]))
-	for path: String in open:
-		for item: String in items:
-			var held: String = EventSheetPackLibrary.PROJECT_ROOT.path_join(item)
-			if path == held or path.begins_with(held + "/"):
-				return EventSheetL10n.translate("Nothing was updated: %s has changes that are not saved. Save it or close it first.") % path
-	return ""
+	return unsaved_sentence(open)
+
+
+## The refusal for these open, unsaved files, "" for none. A sheet or scene never saved has no path yet.
+static func unsaved_sentence(open: PackedStringArray) -> String:
+	if open.is_empty():
+		return ""
+	return EventSheetL10n.translate("Nothing was updated: %s has changes that are not saved. Save it or close it first.") \
+		% (open[0] if not open[0].is_empty() else EventSheetL10n.translate("Untitled"))
 
 
 ## The updated scripts that are in use, read again, each after the one it extends. Godot reads changed scripts
