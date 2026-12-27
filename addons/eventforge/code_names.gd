@@ -40,6 +40,10 @@ const _TEXT_TYPES := ["String", "StringName", "NodePath"]
 ## What a variable's attributes hold that is words for a person, never a name of the script.
 const _WORDS := ["tooltip", "category", "group", "group_prefix", "subgroup", "label", "action_label", "suffix", "description"]
 
+## The lines a condition with a memory writes around its test: `__held += delta`.
+const _CONDITION_LINES := ["codegen_prelude", "codegen_on_true", "codegen_on_exit"]
+const _LIFTER_PATH := "res://addons/eventforge/importer/ace_lifter.gd"
+
 static var _tokens: RegEx = null
 ## What an opened file's own lines for an event are kept under.
 const _FILE_LINES: Array[StringName] = [&"__source_trigger_header", &"__source_connect_line", &"__source_lambda_connect",
@@ -67,6 +71,13 @@ var _scopes: Array[Dictionary] = []
 ## The classes whose bare names are this class's: itself, and those written inside the file that extend it.
 var _ours: PackedStringArray = PackedStringArray()
 var _map: Dictionary = {}
+## What a row that names no object acts on: the parent in a behaviour, the node of a "With node" event. "" is this object.
+var _host: String = ""
+var _node: String = ""
+## The same node for each event that stands in such an event, by instance id.
+var _nodes: Dictionary = {}
+## The lines lines_apart() listed for rows that say the name in no value of theirs.
+var own_lines: Dictionary = {}
 ## What the sheet read by look() compiles to.
 var echo: Dictionary = {}
 var _word: RegEx = null
@@ -626,6 +637,7 @@ func words(said: String) -> String:
 
 ## Reads what a sheet compiles to, so each of its rows is read where its lines stand.
 func look(target: EventSheetResource) -> void:
+	stand_in(target)
 	echo = EventSheetCompiler.echo(target)
 	var output: String = str(echo.get("output", ""))
 	read_script(output)
@@ -640,8 +652,31 @@ func look(target: EventSheetResource) -> void:
 			_map[str((entry as Dictionary).get("uid", ""))] = _scope_at(starts[line])
 
 
+## Reads the rows that follow as rows of this sheet: what they act on when they name no object.
+func stand_in(target: EventSheetResource) -> void:
+	_host = "host" if target.behavior_mode else ""
+	_nodes.clear()
+	_note_nodes(target.events, "")
+	for entry: Variant in target.functions:
+		if entry is EventFunction:
+			_note_nodes((entry as EventFunction).events + (entry as EventFunction).rows, "")
+
+
+func _note_nodes(entries: Array, node: String) -> void:
+	for entry: Variant in entries:
+		if entry is EventGroup:
+			_note_nodes((entry as EventGroup).events + (entry as EventGroup).rows, node)
+		elif entry is EventRow:
+			var own_node: String = (entry as EventRow).with_node_target.strip_edges()
+			var here: String = own_node if not own_node.is_empty() else node
+			if not here.is_empty():
+				_nodes[(entry as EventRow).get_instance_id()] = here
+			_note_nodes((entry as EventRow).sub_events, here)
+
+
 ## Reads what follows as code of this row.
 func at_row(row: Resource) -> void:
+	_node = str(_nodes.get(row.get_instance_id(), "")) if row != null else ""
 	_scope = _map.get(str(row.get_instance_id()), _scopes[0] if not _scopes.is_empty() else {}) if row != null else {}
 
 
@@ -857,6 +892,10 @@ func _inner_class(inner: InnerClassRow) -> void:
 
 
 func _event(event: EventRow) -> void:
+	var around: String = _node
+	_node = str(_nodes.get(event.get_instance_id(), event.with_node_target.strip_edges()))
+	if _node.is_empty():
+		_node = around
 	event.trigger_args = value("func _(", event.trigger_args, false, true)
 	if event.trigger != null:
 		_ace(event.trigger)
@@ -879,6 +918,7 @@ func _event(event: EventRow) -> void:
 			rows(pick.filter_conditions)
 	rows(event.actions)
 	rows(event.sub_events)
+	_node = around
 
 
 ## The lines an opened file wrote for the event, kept with it: its handler's own line and its connect.
@@ -908,21 +948,21 @@ func _ace(row: Resource) -> void:
 	var params: Dictionary = row.get("params")
 	if row.get("comment") is String:
 		row.set("comment", words(str(row.get("comment"))))
-	var template: String = str(row.get("codegen_template"))
-	if template.strip_edges().is_empty():
-		var descriptor: ACEDescriptor = ACERegistry.find_descriptor(str(row.get("provider_id")), str(row.get("ace_id")))
-		template = descriptor.codegen_template if descriptor != null else ""
-	else:
-		var settled: String = _template(template)
-		if settled != template:
-			row.set("codegen_template", settled)
-			template = settled
+	var template: String = _template_of(row)
+	var settled: String = _template(row, template)
+	var reads_new: bool = settled != template
+	if reads_new:
+		row.set("codegen_template", settled)
+		template = settled
+	if row is ACECondition:
+		for part: String in _CONDITION_LINES:
+			row.set(part, _template(row, str(row.get(part))))
 	if row is ACEAction:
 		var named: String = _with_named_super(template)
 		if named != template:
 			row.set("codegen_template", named)
 			template = named
-	var spelled: Dictionary = _spelled(template, params)
+	var spelled: Dictionary = _spelled(template, _acts_on(row, template))
 	var places: Dictionary = spelled["places"]
 	var found: Dictionary = uses(str(spelled["line"]))
 	for key: Variant in params:
@@ -946,6 +986,61 @@ func _ace(row: Resource) -> void:
 		for key: Variant in written.keys():
 			if written[key] is Dictionary:
 				written[key] = _laid_out(written[key])
+	if reads_new:
+		_read_again(row)
+
+
+## The line a row writes: its own, or the one its kind of row has.
+static func _template_of(row: Resource) -> String:
+	var template: String = str(row.get("codegen_template"))
+	if not template.strip_edges().is_empty():
+		return template
+	var descriptor: ACEDescriptor = ACERegistry.find_descriptor(str(row.get("provider_id")), str(row.get("ace_id")))
+	return descriptor.codegen_template if descriptor != null else ""
+
+
+## A row's values with the object it acts on filled in, as the compiler fills it.
+func _acts_on(row: Resource, template: String) -> Dictionary:
+	var params: Dictionary = row.get("params")
+	if row is ACEAction:
+		params = EventSheetActionCodegen._params_with_scope_target(row as ACEAction, _node, template)
+	return EventSheetActionCodegen._params_with_host(params, _host, template)
+
+
+## The code one row writes on one line, switched on and as it is before it is inverted.
+func _line_of(row: Resource) -> String:
+	var copy: Resource = row.duplicate()
+	copy.set("enabled", true)
+	if copy is ACEAction:
+		(copy as ACEAction).written_params = {}
+		return EventSheetActionCodegen.generate_action(copy as ACEAction, _node, _host)
+	(copy as ACECondition).negated = false
+	return EventSheetConditionCodegen.generate_condition(copy as ACECondition, _host)
+
+
+## A built-in row whose own words were renamed is not that row any more: `position = 5` sets a property,
+## `x = 5` a variable. It becomes the row an opened file shows for the line, and where there is none it keeps
+## its kind and writes the renamed line.
+func _read_again(row: Resource) -> void:
+	if str(row.get("provider_id")) != "Core" or not str(row.get("member_declaration") if row is ACECondition else "").is_empty():
+		return
+	var line: String = _line_of(row)
+	var read_as: Resource = load(_LIFTER_PATH).lift_one_line(line, row is ACECondition)
+	if read_as == null or read_as.get_script() != row.get_script() or _line_of(read_as) != line:
+		return
+	var params: Dictionary = read_as.get("params")
+	var written: Dictionary = {}
+	for key: Variant in ((row as ACEAction).written_params if row is ACEAction else {}):
+		var held: Variant = (row as ACEAction).written_params[key]
+		var now: Variant = key if str(key) == EventForgeValueLines.STATEMENT else params.find_key((row as ACEAction).params.get(key))
+		if now == null:
+			return
+		written[now] = held
+	for property: String in ["provider_id", "ace_id", "params", "codegen_template", "folds_literals", "display_text"]:
+		if property in row:
+			row.set(property, read_as.get(property))
+	if row is ACEAction:
+		(row as ACEAction).written_params = written
 
 
 ## The same for a `super(...)` one of a row's values says, where it is code in the row's line.
@@ -983,7 +1078,36 @@ func lines_apart(target: EventSheetResource) -> PackedStringArray:
 			if named if in_class else not named and _with_named_super(said) != said:
 				listed.append("%s → %s" % [said, text(said)])
 		at += line.length() + 1
+	own_lines.clear()
+	_own_lines(target.events, listed)
+	for entry: Variant in target.functions:
+		if entry is EventFunction:
+			_own_lines((entry as EventFunction).events if not (entry as EventFunction).events.is_empty() else (entry as EventFunction).rows, listed)
 	return listed
+
+
+## The rows that say the name in the words of their line and in none of their values: `value = 5`.
+func _own_lines(entries: Array, listed: PackedStringArray) -> void:
+	for entry: Variant in entries:
+		if entry is EventGroup:
+			_own_lines((entry as EventGroup).events if not (entry as EventGroup).events.is_empty() else (entry as EventGroup).rows, listed)
+		elif entry is EventRow:
+			at_row(entry as EventRow)
+			for row: Variant in (entry as EventRow).conditions + (entry as EventRow).actions:
+				if (row is ACEAction or row is ACECondition) and _says_it_itself(row as Resource):
+					for said: String in _line_of(row as Resource).split("\n"):
+						if not (uses(said)["mine"] as PackedInt32Array).is_empty():
+							own_lines[said.strip_edges()] = true
+							listed.append("%s → %s" % [said.strip_edges(), text(said).strip_edges()])
+							break
+			_own_lines((entry as EventRow).sub_events, listed)
+
+
+func _says_it_itself(row: Resource) -> bool:
+	if _own_words(row, _template_of(row)).is_empty():
+		return false
+	return not (row.get("params") as Dictionary).keys().any(func(key: Variant) -> bool:
+		return _word.search(str(row.get("params")[key])) != null and int(in_value(row, str(key))["mine"]) > 0)
 
 
 ## The defaults a function's own line gives its parameters that say the name: [{"text": the default, "said":
@@ -1051,12 +1175,40 @@ func in_value(row: Resource, key: String) -> Dictionary:
 	return said
 
 
-## A line kept with the row can say the name itself, between its slots.
-func _template(template: String) -> String:
-	var plain: String = template
-	for slot: RegExMatch in _re("\\{[^{}\\n]*?(\\.?)\\}").search_all(template):
-		var size: int = slot.get_end() - slot.get_start()
-		var mark: String = _PATH_MARK.repeat(size) if slot.get_string(1).is_empty() else _PATH_MARK.repeat(size - 1) + "."
-		plain = plain.substr(0, slot.get_start()) + mark + plain.substr(slot.get_end())
-	var moved: Dictionary = uses(plain)
-	return _written(template, moved["mine"], 0)
+## A row's line can say the name itself, between its slots: `amount = {amount}`.
+func _template(row: Resource, template: String) -> String:
+	return _written(template, _own_words(row, template), 0)
+
+
+## Where the words of a row's line, not its values, say the name. They are read behind the object the row acts on.
+func _own_words(row: Resource, template: String) -> PackedInt32Array:
+	var own_words: PackedInt32Array = PackedInt32Array()
+	if _word.search(template) == null:
+		return own_words
+	var params: Dictionary = _acts_on(row, template)
+	var plain: String = ""
+	var pieces: Array[Vector3i] = []
+	var from: int = 0
+	for slot: RegExMatch in _re("\\{([^{}\\n]*?)(\\.?)\\}").search_all(template):
+		pieces.append(Vector3i(plain.length(), from, slot.get_start() - from))
+		plain += template.substr(from, slot.get_start() - from)
+		from = slot.get_end()
+		if slot.get_string(2).is_empty():
+			plain += _PATH_MARK.repeat(slot.get_string().length())
+			continue
+		var object: String = str(params.get(slot.get_string(1), "")).strip_edges()
+		plain += object + "." if not object.is_empty() else ""
+	pieces.append(Vector3i(plain.length(), from, template.length() - from))
+	plain += template.substr(from)
+	# The texts and notes in a built-in line are the plugin's words, not the user's.
+	var said: Vector2i = Vector2i(int(in_texts), int(in_notes))
+	if str(row.get("codegen_template")).strip_edges().is_empty():
+		in_texts = false
+		in_notes = false
+	for at: int in uses(plain)["mine"]:
+		for piece: Vector3i in pieces:
+			if at >= piece.x and at < piece.x + piece.z:
+				own_words.append(at - piece.x + piece.y)
+	in_texts = bool(said.x)
+	in_notes = bool(said.y)
+	return own_words

@@ -212,7 +212,7 @@ func _apply_param_edit(data: Dictionary) -> void:
 				return false
 		# The body says the parameter by its old name: renamed with it, in the same step.
 		if param_index >= 0 and param.id != new_id:
-			EventSheetRefactor.rename_in_function(target, param.id, new_id)
+			EventSheetRefactor.rename_in_function(target, param.id, new_id, _dock._current_sheet)
 		param.id = new_id
 		param.type_name = str(data.get("type_name", "Variant"))
 		param.gdscript_default = str(data.get("default", ""))
@@ -319,7 +319,7 @@ func _apply_function_edit(data: Dictionary) -> bool:
 		# What uses a renamed parameter or the function itself is renamed in the same step.
 		var renamed: Dictionary = data.get("renamed_params", {})
 		for old_id: Variant in renamed:
-			EventSheetRefactor.rename_in_function(target, str(old_id), str(renamed[old_id]))
+			EventSheetRefactor.rename_in_function(target, str(old_id), str(renamed[old_id]), _dock._current_sheet)
 			EventSheetRefactor.rename_in_defaults(new_params, str(old_id), str(renamed[old_id]))
 		if str(data.get("name")) != original_name:
 			left[0] = int(EventSheetRefactor.rename_member(_dock._current_sheet, original_name, str(data.get("name")))["left"])

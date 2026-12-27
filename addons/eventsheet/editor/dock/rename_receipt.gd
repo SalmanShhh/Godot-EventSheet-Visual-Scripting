@@ -282,7 +282,7 @@ static func shown_lines(sheet: EventSheetResource, old_name: String, new_name: S
 			span = _head_lines(code, str((rows[index] as Dictionary)["head"]))
 		for line_number: int in range(maxi(span.x, 1), mini(span.y, code.size()) + 1):
 			var said: String = code[line_number - 1].strip_edges()
-			if taken.has(line_number) or (asked.uses(said)["mine"] as PackedInt32Array).is_empty():
+			if taken.has(line_number) or asked.own_lines.has(said) or (asked.uses(said)["mine"] as PackedInt32Array).is_empty():
 				continue
 			taken[line_number] = true
 			lines[first + index] = "%s → %s" % [said, asked.text(said)]

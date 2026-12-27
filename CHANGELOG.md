@@ -57,6 +57,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 ### Fixed: a parameter written with := is a parameter like the others
 
 - Renaming `amount` in `func g(amount := 2)` gives `func g(x := 2)`, with the body renamed too. The default was lost, and the body kept the old name.
+- A parameter, local or variable named like a Godot property (`amount`, `position`, `value`, `velocity`) is renamed in the lines that set it too. `position = position.round()` became `position = x.round()`, which moved the node. The Rename window lists these lines.
 - Edit Parameter accepts a change when a `:=` default stands after another default. It refused it, saying that a parameter with a default came before one without.
 - The other parameters of the function keep the spelling they were written with, and Type says **The default's type (:=)** for one that takes its type from its default.
 

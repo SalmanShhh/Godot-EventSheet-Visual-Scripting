@@ -100,7 +100,7 @@ static func inline_function_call(sheet: EventSheetResource, event: EventRow, cal
 		return false
 	var call_action: ACEAction = event.actions[call_index] as ACEAction
 	var function: EventFunction = find_function(sheet, called_function_name(call_action))
-	var spliced: Array[Resource] = _bound_body_copy(function, call_action)
+	var spliced: Array[Resource] = _bound_body_copy(function, call_action, sheet)
 	if spliced.is_empty():
 		return false
 	event.actions.remove_at(call_index)
@@ -170,7 +170,7 @@ static func summary(function_name: String, sites: int, rows: int) -> String:
 
 ## A deep copy of the verb's body actions with each parameter renamed to the argument the call
 ## passes, by the shipped rename_local (params, raw code and pick filters in one pass).
-static func _bound_body_copy(function: EventFunction, call_action: ACEAction) -> Array[Resource]:
+static func _bound_body_copy(function: EventFunction, call_action: ACEAction, sheet: EventSheetResource) -> Array[Resource]:
 	var copies: Array[Resource] = []
 	for action: Variant in body_actions(function):
 		if action is Resource:
@@ -185,9 +185,9 @@ static func _bound_body_copy(function: EventFunction, call_action: ACEAction) ->
 	# A VALUE substitution, not the author renaming a concept: a body that prints "who is out" keeps
 	# printing "who is out" after `who` is bound to the argument the call passed.
 	for index: int in range(pairs.size()):
-		EventSheetRefactor.rename_local([carrier], str((pairs[index] as Array)[0]), _PARAM_SENTINEL % index)
+		EventSheetRefactor.rename_local([carrier], str((pairs[index] as Array)[0]), _PARAM_SENTINEL % index, sheet)
 	for index: int in range(pairs.size()):
-		EventSheetRefactor.rename_local([carrier], _PARAM_SENTINEL % index, str((pairs[index] as Array)[1]))
+		EventSheetRefactor.rename_local([carrier], _PARAM_SENTINEL % index, str((pairs[index] as Array)[1]), sheet)
 	return carrier.actions
 
 

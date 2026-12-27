@@ -45,10 +45,10 @@ static func code_names() -> GDScript:
 ## A parameter renamed in the one function that declares it: the uses in its body and in the defaults of the
 ## parameters after it, never a member of
 ## something else spelled the same (`other.amount`), a key (`{amount = 1}`) or text inside quotes.
-## Returns how many.
-static func rename_in_function(event_function: EventFunction, old_name: String, new_name: String) -> int:
+## `sheet` is the one the function stands in. Returns how many.
+static func rename_in_function(event_function: EventFunction, old_name: String, new_name: String, sheet: EventSheetResource = null) -> int:
 	rename_in_defaults(event_function.params, old_name, new_name)
-	return rename_local(event_function.events, old_name, new_name) + rename_local(event_function.rows, old_name, new_name)
+	return rename_local(event_function.events, old_name, new_name, sheet) + rename_local(event_function.rows, old_name, new_name, sheet)
 
 
 ## The same in the defaults alone. The parameter may already wear its new name.
@@ -58,10 +58,13 @@ static func rename_in_defaults(params: Array[ACEParam], old_name: String, new_na
 
 
 ## The same for a name that belongs to some rows alone: a variable of one event, a parameter that is
-## replaced by the value a call passed.
-static func rename_local(rows: Array, old_name: String, new_name: String) -> int:
+## replaced by the value a call passed. `sheet` says what a row that names no object acts on: in a behaviour,
+## and in an event with a node of its own, `position = 5` is not the local of that name.
+static func rename_local(rows: Array, old_name: String, new_name: String, sheet: EventSheetResource = null) -> int:
 	var names: GDScript = code_names()
 	var renamer: RefCounted = names.of(names.LOCAL, old_name, new_name)
+	if sheet != null:
+		renamer.stand_in(sheet)
 	renamer.rows(rows)
 	return renamer.count
 

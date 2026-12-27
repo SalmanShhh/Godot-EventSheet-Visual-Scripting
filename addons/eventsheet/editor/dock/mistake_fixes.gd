@@ -610,7 +610,7 @@ static func _rename_local(dock: Control, finding: Dictionary) -> bool:
 		_say(dock, clash, true)
 		return true
 	var done: bool = bool(dock.call("_perform_undoable_sheet_edit", EventSheetL10n.translate("Rename the local to %s") % new_name, func() -> bool:
-		return EventSheetRefactor.rename_local([event_row], old_name, new_name) > 0))
+		return EventSheetRefactor.rename_local([event_row], old_name, new_name, dock.get("_current_sheet") as EventSheetResource) > 0))
 	if done:
 		_say(dock, EventSheetL10n.translate("The local is now %s.") % new_name, false)
 	return true
