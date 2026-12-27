@@ -18,8 +18,9 @@ wears the look with its own texture and colour. Nothing in the model's files cha
 4. [ACE reference](#ace-reference)
 5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
 6. [Using the shader without the behavior](#using-the-shader-without-the-behavior)
-7. [Use cases](#use-cases)
-8. [Tips and common mistakes](#tips-and-common-mistakes)
+7. [The two look files](#the-two-look-files)
+8. [Use cases](#use-cases)
+9. [Tips and common mistakes](#tips-and-common-mistakes)
 
 ---
 
@@ -126,6 +127,21 @@ under Material. There are four files, because the difference between them is a r
 | `retro_3d_see_through_double_sided.gdshader` | The same, drawn from both sides. |
 
 The behavior leaves such a material alone.
+
+---
+
+## The two look files
+
+The rest of the look, the picture around the models, comes as two ordinary files in
+`res://eventsheet_addons/retro_3d/`:
+
+| File | What it holds | Who wears it |
+|---|---|---|
+| `retro_3d_world_look.tres` | An `Environment`: fog from 4 to 18 metres, a background in the colour of the fog, soft light from all sides, no glow | A `WorldEnvironment`: load it in the Inspector, or use the **Use World Look** or **Blend To World Look** row |
+| `retro_3d_screen_look.tres` | A screen look: dither with 32 steps of each colour, and scanlines that start switched off (strength 0) | Screen FX, through **Use Look** or **Blend To Look** |
+
+Neither is put on by itself. [How to Make a Game Look Like the First 3D Consoles](../GUIDE-HOW-TO-MAKE-A-GAME-LOOK-LIKE-THE-FIRST-3D-CONSOLES.md)
+shows the whole look step by step, and the **Retro Room** showcase wears all of it.
 
 ---
 
@@ -250,8 +266,8 @@ turn on that it comes back. The wobble now plays with the shake, the flash and t
   triangles bends wildly right in front of the camera. A `PlaneMesh` has Subdivide Width and Subdivide
   Depth for this. A piece of about a metre looks right.
 - **Few corners wobble best.** On a model with thousands of corners the wobble is too fine to see.
-- **The look belongs to a small picture.** At 320 by 240 the pixels, the grid and the textures all match.
-  In a large window lower Grid Height until you like it.
+- **The look belongs to a small picture.** At 320 by 240 the pixels, the grid and the textures all match. The
+  guide above shows the project setting for it. In a large picture lower Grid Height until you like it.
 - **Meshes added later are not covered by themselves.** Switch Retro Enabled off and on again.
 - **A script that keeps a `MultiMesh` in a variable** should read it from the node after the behavior is
   ready: the node gets a copy of it, and the original comes back when the look is switched off.

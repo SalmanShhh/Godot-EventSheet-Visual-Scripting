@@ -455,9 +455,9 @@ and a zoom percentage. They are not amplitudes. Half a zoom is not half of anyth
 A **look** is the post stack written down: which effects, in which order, how far each one goes, and
 what its own dials are set to. It is a `ScreenLookResource` - an ordinary Godot resource file.
 
-**Nothing here is a preset.** This plugin ships no named looks and no dropdown of house styles. The
-one file that comes with the pack is `clean.tres`, which holds no rows at all: the screen as the game
-drew it. Every other look in your project is one you made.
+**Nothing here is a preset.** There is no dropdown of house styles. The one file that comes with the pack is
+`clean.tres`, which holds no rows at all: the screen as the game drew it. The Retro 3D pack brings one more,
+with dither. Every other look in your project is one you made.
 
 The recipe is three steps, and the first one is the one that matters:
 

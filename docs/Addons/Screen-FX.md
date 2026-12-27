@@ -177,9 +177,9 @@ what its own dials are set to. It is a `ScreenLookResource` - an ordinary Godot 
 `look_name` is what the look answers to: **Look Is** and **Current Look** compare it, so two files holding
 the same name are the same look to them.
 
-**Nothing here is a preset.** This plugin ships no named looks and no dropdown of house styles. The
-one file that comes with the pack is `clean.tres`, which holds no rows at all - the screen as the
-game drew it. Every other look in your project is one you made.
+**Nothing here is a preset.** There is no dropdown of house styles. The one file that comes with the pack is
+`clean.tres`, which holds no rows at all - the screen as the game drew it. The Retro 3D pack brings one more,
+with dither for the look of the first 3D consoles. Every other look in your project is one you made.
 
 **How a look is authored:**
 

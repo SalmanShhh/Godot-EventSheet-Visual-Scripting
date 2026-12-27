@@ -13,8 +13,9 @@ around the two facts a reader keeps tripping over: **a word is not a property na
 resource changes under everybody wearing it unless somebody takes a copy first**. The rows here fix
 both, and the emitted code shows exactly how.
 
-Nothing here is a style. No look, no grade and no named preset ships with the plugin: the words are
-the vocabulary, the looks are yours.
+Nothing here is a style: the words are the vocabulary, the looks are yours. The one ready-made world look
+belongs to the Retro 3D pack and is shown in
+[How to Make a Game Look Like the First 3D Consoles](GUIDE-HOW-TO-MAKE-A-GAME-LOOK-LIKE-THE-FIRST-3D-CONSOLES.md).
 
 ## Contents
 
@@ -502,8 +503,8 @@ answer which one is being worn, and hear the crossing finish.
 - **Current World Look** answers the path of the look this node's world came from.
 - **On World Look Blended** runs when a crossing lands, carrying the look it landed on.
 
-**Nothing here is a style, and that is deliberate.** No look ships with this plugin and none is named
-in it. You make one the ordinary Godot way: set a `WorldEnvironment` up until the scene looks right,
+**Nothing here is a style, and that is deliberate.** The rows name no look. The Retro 3D pack brings one as
+a file, with fog close by, and it is worn like any other. You make one the ordinary Godot way: set a `WorldEnvironment` up until the scene looks right,
 save its `Environment` out as a `.tres`, and the rows take the path to it. Rename it, put it in
 version control, send it to somebody else, edit it in the Inspector.
 
@@ -747,7 +748,7 @@ chain, so a layer laid over a surface counts its wearers too.
   before offering them in a settings menu.
 - **Setting `amount` on an emitter rebuilds its whole buffer.** Use it at a moment, never every frame,
   and never in a loop.
-- **A look is a file, not a preset.** Nothing named ships here. If you want a house look, author one
+- **A look is a file, not a preset.** If you want a house look, author one
   and put it in version control, where the rest of your team can edit it.
 - **The environment on a `WorldEnvironment` is usually a file two scenes are sharing.** The rows take
   the copy; a hand-written line in the same function does not, and mixing the two in one file is how a

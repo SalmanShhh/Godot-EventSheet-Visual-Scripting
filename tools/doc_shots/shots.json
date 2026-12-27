@@ -13,6 +13,8 @@
 		"docs/images/pin-modes-showcase.png": "a running-game frame with no editor in it; its showcase scene has not changed since it was taken",
 		"docs/images/raycast-lab-3d.png": "a running-game frame with no editor in it; its showcase scene has not changed since it was taken",
 		"docs/images/raycast-lab.png": "a running-game frame with no editor in it; its showcase scene has not changed since it was taken",
+		"docs/images/retro-3d-project-settings.png": "a crop of Godot's own Project Settings window with six values set in memory for the picture; nothing in this plugin draws it, and the list on its left holds this project's own settings",
+		"docs/images/retro-room-showcase.png": "a running-game frame with no editor in it, taken by a throwaway harness that runs the showcase scene and presses Tab once; the red ball moves, so it cannot be byte-stable",
 		"docs/images/second-view-running.png": "a running-game frame with no editor in it; its showcase scene has not changed since it was taken",
 		"docs/images/skate-park-3d.png": "a running-game frame with no editor in it; its showcase scene has not changed since it was taken",
 		"docs/images/skate-park.png": "a running-game frame with no editor in it; its showcase scene has not changed since it was taken",

@@ -12,6 +12,8 @@ What changed in the build you have installed (v0.21.0), in the words the release
 - Dials for the wobble, the lines of the grid and the bend of the textures, and one row, **Pulse Wobble**, for a hit or an explosion. A pulse on one copy of a model leaves the other copies alone.
 - The model's files are not changed. **Retro Enabled** off gives the model its own materials back.
 - For models with a skeleton, MultiMesh and GridMap, in the Compatibility, Mobile and Forward+ renderers. It needs Godot 4.7 or newer. In Mobile and Forward+ a surface with the look shows the shadows of the sun but not those of lamps, as with every material Godot lights per vertex. The shaders are ordinary `.gdshader` files that a ShaderMaterial can wear without the behavior.
+- Two look files come with the pack: a screen look with dither (and scanlines, switched off) for **Use Look**, and an `Environment` with fog close by for any `WorldEnvironment`.
+- A guide, [How to Make a Game Look Like the First 3D Consoles](docs/GUIDE-HOW-TO-MAKE-A-GAME-LOOK-LIKE-THE-FIRST-3D-CONSOLES.md), shows the whole look in four steps, the 320 by 240 picture as a project setting among them. A new showcase, **Retro Room**, wears all of it.
 
 ### Added: find a way across a grid
 
