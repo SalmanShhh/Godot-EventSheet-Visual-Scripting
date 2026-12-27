@@ -785,9 +785,14 @@ wakes the tick the behaviour already had.
 already holds. Where a walk is a tween it is one `Tween`, which the engine parks and frees the moment
 it lands, so a swept audio bus and a curve tween both cost nothing at rest.
 
-**The costs that are real, named honestly.** A screen effect is a full-screen shader pass, so a
-chromatic shake or a vignette pulse is the one thing in here that is measured in fill rate rather
-than in a few floats: on a phone, one at a time. A reverb Wash is the costliest of the three audio
+**The costs that are real, named honestly.** A screen effect works on every pixel of the screen, so it
+is the one thing in here that is measured in fill rate rather than in a few floats. Most of them also
+copy the whole screen first, every frame they are on. A vignette, a letterbox and scanlines do not:
+they are laid over the picture, so a vignette pulse is the cheap one to reach for. Colour effects that
+follow each other in the Screen FX stack (saturate, desaturate, colour grade, dither, film grain)
+share one copy. A chromatic shake, a bloom, a double vision or a ghosting takes a copy of its own.
+None of this has been measured on a phone or in a browser, so there play one effect that copies the
+screen at a time, and watch the frame rate on the weakest device you mean to run on. A reverb Wash is the costliest of the three audio
 sweeps, being a real effect on a bus. And a screen reader is a cost, counted once for the project
 rather than once per beat.
 

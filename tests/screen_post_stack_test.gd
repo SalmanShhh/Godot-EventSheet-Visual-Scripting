@@ -95,25 +95,25 @@ static func _the_stack_is_a_list() -> bool:
 	return SUPPORT.pins(P, rows)
 
 
-## EVERY EFFECT IS SEEN. Godot copies the screen for a layer once, so an effect without a copy of its own starts from
-## the plain game and hides the ones under it. The pictures themselves are compared by screen_fx_pictures_probe.gd,
+## EVERY EFFECT IS SEEN. Godot copies the screen for a layer once, so an effect that reads the screen without a copy of its
+## own starts from the plain game and hides the ones under it. The pictures themselves are compared by screen_fx_pictures_probe.gd,
 ## which needs a window; this asks for the copy each one draws from, just before it.
 static func _each_draws_over_the_ones_under_it() -> bool:
 	var layer: Node = _a_layer()
-	layer.add_post_effect("vignette", "", 0.4)
-	layer.add_post_effect("desaturate", "", 0.4)
+	layer.add_post_effect("pixelate", "", 0.4)
+	layer.add_post_effect("fisheye", "", 0.4)
 	var rows: Array = [["each effect has a copy of the screen just before it", _drawn(layer),
-		"copy PostVignette copy PostDesaturate"]]
-	layer.move_post_effect_before("desaturate", "vignette")
-	rows.append(["which moves with it", _drawn(layer), "copy PostDesaturate copy PostVignette"])
-	layer.set_post_strength("desaturate", 0.0)
-	rows.append(["an effect at nothing takes no copy", _drawn(layer), "copy PostVignette"])
-	layer.set_post_strength("desaturate", 0.4)
+		"copy PostPixelate copy PostFisheye"]]
+	layer.move_post_effect_before("fisheye", "pixelate")
+	rows.append(["which moves with it", _drawn(layer), "copy PostFisheye copy PostPixelate"])
+	layer.set_post_strength("fisheye", 0.0)
+	rows.append(["an effect at nothing takes no copy", _drawn(layer), "copy PostPixelate"])
+	layer.set_post_strength("fisheye", 0.4)
 	layer._stack[0].rect.free()
-	layer.set_post_strength("desaturate", 0.5)
-	rows.append(["a rectangle made again goes back to its place", _drawn(layer), "copy PostDesaturate copy PostVignette"])
+	layer.set_post_strength("fisheye", 0.5)
+	rows.append(["a rectangle made again goes back to its place", _drawn(layer), "copy PostFisheye copy PostPixelate"])
 	var copy: Node = layer._stack[0].copy
-	layer.remove_post_effect("desaturate")
+	layer.remove_post_effect("fisheye")
 	rows.append(["and a removed effect takes its copy with it", copy.is_queued_for_deletion(), true])
 	layer.free()
 	return SUPPORT.pins(P, rows)
@@ -122,7 +122,7 @@ static func _each_draws_over_the_ones_under_it() -> bool:
 ## GHOSTING IS DRAWN LAST, wherever it sits in the stack: an effect drawn over it would be taken into the picture it
 ## keeps, and pile up there. What it draws is compared by screen_fx_pictures_probe.gd, in a window.
 static func _ghosting_is_drawn_last() -> bool:
-	const LAST: String = "copy PostVignette copy PostDoubleVision copy PostGhosting"
+	const LAST: String = "PostVignette copy PostDoubleVision copy PostGhosting"
 	var layer: Node = _a_layer()
 	layer.add_post_effect("ghosting", "", 0.5)
 	layer.add_post_effect("vignette", "", 0.5)

@@ -34,6 +34,8 @@ func _run() -> void:
 	root.size = SIZE
 	print("%s renderer %s" % [RESULT_PREFIX, RenderingServer.get_current_rendering_method()])
 	await _two_effects()
+	await _shared_pass()
+	await _shared_pass_in_a_changing_window()
 	await _double_vision()
 	await _ghost_fades()
 	await _ghost_lives_with_the_others()
@@ -133,6 +135,90 @@ func _two_effects() -> void:
 	_check("and darkens its corner", over.get_pixel(2, 2).get_luminance() < 0.1, true)
 	_fx.clear_look()
 	_fx.clear_screen_effects()
+
+
+## A node of its own between every two effects of the stack, which keeps each of them on its own rectangle.
+func _part_them() -> Array[Node]:
+	var between: Array[Node] = []
+	for entry: Object in _fx._stack.slice(1):
+		between.append(Node2D.new())
+		_fx.add_child(between[-1])
+		_fx.move_child(between[-1], entry.copy.get_index())
+	return between
+
+
+func _passes_on() -> Array:
+	return _fx._passes.filter(func(made: Object) -> bool: return made.rect.visible).map(func(made: Object) -> int: return made.entries.size())
+
+
+## NEIGHBOURS DRAWN IN ONE PASS are the picture they are one by one, but for a rounding step for each of them.
+func _shared_pass() -> void:
+	await _open_scene()
+	for stack: Array in [["desaturate", "saturate"], ["saturate", "vignette", "desaturate"], ["film grain", "letterbox", "desaturate", "scanlines", "saturate"]]:
+		for word: String in stack:
+			_fx.add_post_effect(word, "", 0.5)
+		if stack.has("film grain"):
+			_fx.set_post_dial("film grain", "grain_speed", 0.0)
+		await _frames(2)
+		var named: String = " + ".join(stack)
+		_check("%s is one pass" % named, _passes_on(), [stack.size()])
+		var together: Image = _picture("shared " + named)
+		var between: Array[Node] = _part_them()
+		await _frames(3)
+		_check("%s parted is none" % named, _passes_on(), [])
+		var apart: Vector2i = _apart(together, _picture())
+		print("%s seen: %s in one pass and one by one: %s" % [RESULT_PREFIX, named, apart])
+		_check("%s in one pass is what it is one by one" % named, apart.x <= stack.size(), true)
+		for node: Node in between:
+			node.free()
+		_fx.clear_look()
+		await _frames(1)
+
+
+## THE WINDOW CHANGES under effects that are on: its size, its stretch, and whether what is behind it shows through. And
+## a dial is moved on the material of an effect, without any row.
+func _shared_pass_in_a_changing_window() -> void:
+	await _open_scene()
+	_fx.add_post_effect("desaturate", "", 0.5)
+	_fx.add_post_effect("saturate", "", 0.5)
+	root.size = Vector2i(900, 500)
+	await _frames(4)
+	_check("a window of another size keeps the pass", [_passes_on(), _fx._passes[0].rect.size], [[2], root.get_visible_rect().size])
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	root.content_scale_size = SIZE
+	root.content_scale_factor = 1.3
+	root.size = Vector2i(811, 603)
+	await _frames(4)
+	_check("and so does a stretched one", _passes_on(), [2])
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	root.content_scale_factor = 1.0
+	root.content_scale_size = Vector2i.ZERO
+	root.size = SIZE
+	await _frames(4)
+	var before: Image = _picture()
+	(_fx.get_node("PostDesaturate").material as ShaderMaterial).set_shader_parameter("strength", 1.0)
+	await _frames(1)
+	_check("a dial moved on the material shows in the next frame", _apart(before, _picture()).x > 20, true)
+	_fx.set_post_strength("desaturate", 0.5)
+	_fx.set_post_strength("saturate", 0.0)
+	await _frames(1)
+	var alone: Image = _picture()
+	_fx.set_post_strength("saturate", 0.002)
+	await _frames(1)
+	_check("an effect that starts from nothing brings no jump", _apart(alone, _picture()).x <= 2, true)
+	_fx.clear_look()
+	_fx.add_post_effect("vignette", "", 0.6)
+	await _frames(2)
+	var solid: Image = _picture()
+	root.transparent_bg = true
+	await _frames(2)
+	# The Compatibility renderer keeps 8 bits instead of 10 in such a window, which is a step more without any effect.
+	_check("a window that becomes see-through keeps its vignette solid", [root.get_texture().get_image().get_pixel(320, 180).a, _apart(solid, _picture()).x <= 2], [1.0, true])
+	_check("which takes a pass", _passes_on(), [1])
+	root.transparent_bg = false
+	await _frames(2)
+	_check("and none when it is not", [_passes_on(), _apart(solid, _picture()).x <= 1], [[], true])
+	_fx.clear_look()
 
 
 ## Everything twice, at rest untouched, and drifting.

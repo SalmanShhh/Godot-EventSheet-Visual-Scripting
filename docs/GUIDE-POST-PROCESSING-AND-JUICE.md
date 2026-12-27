@@ -239,14 +239,33 @@ when a row somewhere else should be able to reach this one.
 grade UNDER a vignette grades the game; the same grade OVER it grades the vignette too. **Move Post
 Effect Before** is how you say which.
 
-**What it costs, said once.** Every entry reads the whole screen back through a BackBufferCopy of
-the viewport, taken once per entry that is on - one full-screen copy plus one full-screen shader
-pass each. That copy is what lets two effects both be seen: each one starts from the picture the ones
-under it have already changed. A second effect adds about 0.1 ms of graphics card time a frame at
-1920x1080 on a laptop RTX 3060. Two or three is a look; all fourteen is a bill, and the frame rate will say so. **Post Effect
-Count** is the number to look at when the frame rate has gone. An entry whose
-strength is 0 hides its own rectangle, and a hidden Control is not drawn at all, so a stack at rest
-costs nothing.
+**What it costs, said once.** Every effect that is on works on every pixel of the screen, every frame.
+On top of that most of them need a copy of the whole screen first, and the stack takes as few of those
+as it can:
+
+- **Vignette, letterbox and scanlines need no copy.** They are laid over the picture, the way a
+  half-clear rectangle is.
+- **Colour effects next to each other share one copy and one pass.** Saturate, desaturate, colour
+  grade, dither, film grain and the two colour-vision effects each look at nothing but their own pixel.
+  Up to eight in a row are drawn together, in the order of the stack, with a vignette, a letterbox or
+  scanlines between them if you put one there.
+- **Bloom, pixelate, fisheye, glitch, ghosting and double vision take a copy each**, because they look
+  at the pixels around them. One of these between two colour effects parts them, so
+  `saturate, desaturate, bloom` is cheaper than `saturate, bloom, desaturate`. The order also decides
+  the picture, so choose it for the look first.
+
+Two or three effects is a look; all fourteen is a bill, and the frame rate will say so. **Post Effect
+Count** says how many effects are on, not how many copies they take. At strength 0 an effect is not
+drawn at all, so a stack at rest costs nothing.
+
+In a viewport with a transparent background a vignette, a letterbox and scanlines do take a copy: they
+have always made such a window solid, and laid over the picture they could not.
+
+**From a script,** an effect's rectangle is a child of the layer called `Post` and the effect's name
+(`$ScreenFx/PostDesaturate`), and its material holds the effect's dials. Turning a dial there works,
+also while the effect is drawn together with its neighbours. Its own rectangle is hidden then, so ask
+**Post Effect Is On** rather than `visible`. A shader of your own on that material, or a node of your
+own between two effects, takes that effect out of the shared pass.
 
 **The trap this removes.** The hand-written version of this is one shader with a uniform per effect,
 which starts fine and ends as a two-hundred-line file where turning the vignette on changes the

@@ -79,10 +79,11 @@ const POST_DIRECTORY: String = "res://eventsheet_addons/screen_fx/"
 const POST_PREFIX: String = "post_"
 
 # Each effect is one full-screen shader with a
-# `strength` dial and a few of its own. Every one of them READS THE SCREEN BACK, which is one screen
-# read per pixel of the viewport per entry that is on - so a stack of twelve is a thing to be
-# deliberate about, and a stack of two costs two. Bloom is the dear one: it reads the screen nine
-# times over rather than once, which is what gathering a spill from around each pixel costs.
+# `strength` dial and a few of its own. What one costs is mostly the COPY OF THE SCREEN it starts from, so
+# the stack takes as few as it can: the three that only cover the picture are blended over it and need none, and
+# neighbours that only change the colour of each pixel share one (see THE SHARED PASS below). The rest take one each.
+# Bloom is the dear one: it reads the screen nine times over rather than once, which is what gathering a spill from
+# around each pixel costs.
 #
 # Bloom, saturate and desaturate are what a moment is made of: a win swells the bloom and lifts the
 # colour, and danger drains it away again.
@@ -151,6 +152,48 @@ const ECHO_GAP: float = 0.1
 ## The most boxes ghosting can leave alone at once.
 const SHARP_MOST: int = 8
 
+## The effects that only cover the picture: their shaders blend over it, so they need no copy of the screen.
+const COVERING_EFFECTS: PackedStringArray = ["vignette", "letterbox", "scanlines"]
+
+# Each reads nothing but its own pixel, so several of them in a row can be worked out one after the other without going
+# back to the screen in between. The order here is the number post_shared.gdshader knows each one by, and the order of
+# the dials is the order it takes them in. The values are the ones the effect's own shader starts with.
+## The effects a shared pass can draw, each with its own dials and what they rest at.
+const SHARED_DIALS: Dictionary = {
+	"vignette": {"vignette_color": Color.BLACK, "softness": 0.7},
+	"letterbox": {"bar_colour": Color.BLACK, "bar_depth": 0.12, "feather": 0.0},
+	"scanlines": {"line_count": 240.0, "roll_speed": 0.0},
+	"desaturate": {"drain_towards": Color.WHITE, "reach": -1.0, "softness": 0.2, "colour_inside": false, "centre": Vector2(0.5, 0.5)},
+	"saturate": {"saturation": 1.8},
+	"colour grade": {"lut_size": 0.0},
+	"correct colours": {"vision": 0, "spread_green": 0.7, "spread_blue": 0.7},
+	"see as": {"vision": 0},
+	"dither": {"levels": 4.0, "dot_size": 1.0},
+	"film grain": {"grain_size": 2.0, "grain_speed": 24.0}
+}
+
+## The colour grade's lookup image, the one dial that is a texture. A shared pass has room for one.
+const TABLE_DIAL: String = "grade_table"
+
+## The most effects one shared pass draws. A longer row of them takes a second pass.
+const SHARED_MOST: int = 8
+
+# A project may have changed one of these files. Its version is then the one to draw, on a rectangle of its own, because
+# the shared pass only knows the effect as it shipped.
+## What the code of each of those shader files hashes to as it ships.
+const SHIPPED_CODE: Dictionary = {
+	"vignette": 1154477151,
+	"letterbox": 1227140404,
+	"scanlines": 3796249027,
+	"desaturate": 3401991612,
+	"saturate": 1787320620,
+	"colour grade": 3039421714,
+	"correct colours": 2345738748,
+	"see as": 2828996830,
+	"dither": 1746386234,
+	"film grain": 2288919946
+}
+
 ## Path of the look resource script, loaded by path.
 const LOOK_SCRIPT: String = "res://eventsheet_addons/screen_look_resource/screen_look_resource.gd"
 
@@ -176,6 +219,22 @@ class PostEntry extends RefCounted:
 	## Takes the screen as it is just before this effect, so the effect draws over the ones under it. Godot copies the
 	## screen for a layer once; without this every effect would start from the plain game and only the last would show.
 	var copy: BackBufferCopy = null
+	## Whether it is on the screen now, on its own rectangle or in a shared pass.
+	var drawn: bool = false
+	## Whether a shared pass draws it. Its own rectangle is hidden then, and its material still holds its dials.
+	var shared: bool = false
+	## Whether its shader and its dials were ones a shared pass knows when the stack was last grouped.
+	var plain: bool = false
+
+## THE SHARED PASS: one rectangle that draws several neighbours of the stack, over the copy of the screen the first of
+## them takes.
+class SharedPass extends RefCounted:
+	## The rectangle, just after the last effect it draws.
+	var rect: ColorRect = null
+	## What it draws, in the order of the stack.
+	var entries: Array[PostEntry] = []
+	## What the shader was last given, so that nothing is sent again while nothing changes.
+	var given: Array = []
 
 ## A strength change that is running on one entry, and how it leaves that entry.
 class StackWalk extends RefCounted:
@@ -315,6 +374,9 @@ var _stack: Array[PostEntry] = []
 ## The shaders loaded so far, by effect word. A project that only ever uses a vignette loads one.
 var _shaders: Dictionary = {}
 
+## Whether each shader file a shared pass can stand in for is still the one that shipped, by effect word.
+var _as_shipped: Dictionary = {}
+
 ## Strength changes running now, a StackWalk by entry; a new row replaces the old.
 var _stack_walks: Dictionary = {}
 
@@ -326,6 +388,15 @@ var _sharp: Array[int] = []
 
 ## Whether a ninth box has been warned about.
 var _sharp_warned: bool = false
+
+## The shared passes made so far. One that is not needed now is hidden and used again later.
+var _passes: Array[SharedPass] = []
+
+## Whether something the stack is grouped by has changed: the order of the nodes under this layer, or a shader.
+var _regroup_due: bool = false
+
+## Whether the viewport was see-through when the stack was last grouped.
+var _see_through: bool = false
 
 ## Name of the look last worn, or empty if the stack was built row by row.
 var _look_name: String = ""
@@ -369,6 +440,19 @@ func _shader_for(effect: String) -> Shader:
 		push_warning("Screen FX has no shader file for the \"%s\" effect at %s." % [effect, path])
 	_shaders[effect] = found
 	return found
+## Makes the rectangle of a shared pass.
+func _new_pass() -> SharedPass:
+	if not child_order_changed.is_connected(_note_order):
+		child_order_changed.connect(_note_order)
+	var made: SharedPass = SharedPass.new()
+	made.rect = ColorRect.new()
+	made.rect.name = "SharedPass"
+	made.rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	made.rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	made.rect.material = ShaderMaterial.new()
+	(made.rect.material as ShaderMaterial).shader = _shader_for("shared")
+	add_child(made.rect)
+	return made
 ## Where the boxes Keep Sharp named are on the screen now, 0 to 1 across and down: left, top, right, bottom. A turned
 ## one is its whole upright box. One that is hidden or gone takes no place.
 func _boxes_to_leave() -> PackedVector4Array:
@@ -795,7 +879,7 @@ func _seed_dials() -> void:
 # @ace_featured
 # @ace_name("Add Post Effect")
 # @ace_display_template("Add [b]{effect}[/b] at [b]{strength}[/b]")
-# @ace_param(effect, options: vignette=Vignette|film grain=Film grain|scanlines=Scanlines|pixelate=Pixelate|colour grade=Colour grade|dither=Dither|fisheye=Fisheye|glitch=Glitch|letterbox=Letterbox|bloom=Bloom|saturate=Saturate|desaturate=Desaturate|ghosting=Ghosting|double vision=Double vision, default: vignette, desc: "Which effect. Each one reads the screen back, so each one costs a screen read per pixel it covers.")
+# @ace_param(effect, options: vignette=Vignette|film grain=Film grain|scanlines=Scanlines|pixelate=Pixelate|colour grade=Colour grade|dither=Dither|fisheye=Fisheye|glitch=Glitch|letterbox=Letterbox|bloom=Bloom|saturate=Saturate|desaturate=Desaturate|ghosting=Ghosting|double vision=Double vision, default: vignette, desc: "Which effect. Each one costs graphics card time while it is on.")
 # @ace_param(called, default_word: "", desc: "What later rows address it by. Empty names it after its effect, which is what one of each wants.")
 # @ace_param(strength, default: 0.6, desc: "How far it goes, 0 to 1. Scaled by the effect-strength dial, and held under a ceiling while no flashing is on.")
 # @ace_codegen_template("$ScreenFx.add_post_effect("{effect}", "{called}", {strength})")
@@ -804,8 +888,7 @@ func _seed_dials() -> void:
 ## desaturate, ghosting and double vision; leave the name empty and the entry is called after its effect, which is what one of
 ## each wants.
 ##
-## Every entry reads the screen back, so each one costs one screen read per pixel of the viewport
-## while it is on. Two or three is a look; all of them is a bill.
+## Every effect costs graphics card time while it is on. Two or three is a look; all of them is a bill.
 ##
 ## Ghosting is always drawn last, wherever it sits in the stack, and only shows when something on the screen moves.
 func add_post_effect(effect: String = "vignette", called: String = "", strength: float = 0.6) -> void:
@@ -850,6 +933,7 @@ func remove_post_effect(called: String = "vignette") -> void:
 	if is_instance_valid(_stack[at].copy):
 		_stack[at].copy.queue_free()
 	_stack.remove_at(at)
+	_group()
 
 # @ace_action
 # @ace_name("Enable Post Effect")
@@ -1137,7 +1221,7 @@ func post_strength(called: String = "vignette") -> float:
 # @ace_name("Post Effect Count")
 # @ace_codegen_template("$ScreenFx.post_effect_count()")
 ## How many effects the stack is drawing right now - the number a reader wants when the frame rate
-## has gone, because every one of them reads the whole screen back.
+## has gone, because every one of them is work for the whole screen.
 func post_effect_count() -> int:
 	var drawing: int = 0
 	for entry: PostEntry in _stack:
@@ -1416,6 +1500,9 @@ func _apply(at: int) -> void:
 			entry.copy = BackBufferCopy.new()
 			entry.copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
 			add_child(entry.copy)
+		rect.visible = false
+		entry.copy.visible = false
+		entry.drawn = false
 		add_child(rect)
 		entry.rect = rect
 		_reorder()
@@ -1425,6 +1512,7 @@ func _apply(at: int) -> void:
 	var shader: Shader = _shader_for(entry.effect)
 	if worn.shader != shader:
 		worn.shader = shader
+		_regroup_due = true
 	var showing: float = _dialled(entry)
 	if not entry.enabled:
 		showing = 0.0
@@ -1436,11 +1524,197 @@ func _apply(at: int) -> void:
 	if DIZZY_EFFECTS.has(entry.effect):
 		_wake_ghost()
 
-## Draws an entry or not: its rectangle, and the copy of the screen it starts from.
+## Draws an entry or not.
 func _show_entry(entry: PostEntry, on: bool) -> void:
-	entry.rect.visible = on
-	if is_instance_valid(entry.copy):
-		entry.copy.visible = on
+	if entry.drawn != on or _regroup_due:
+		entry.drawn = on
+		_group()
+	elif not entry.shared:
+		entry.rect.visible = on
+
+## Says how every effect that is on reaches the screen: blended over it, in a shared pass with its neighbours, or on its
+## own rectangle over a copy of its own. Read from the order the nodes are really in, so something of the project's own
+## placed between two effects is still drawn between them.
+func _group() -> void:
+	_regroup_due = false
+	_see_through = is_inside_tree() and get_viewport().transparent_bg
+	var entry_of: Dictionary = {}
+	for entry: PostEntry in _stack:
+		if is_instance_valid(entry.rect):
+			entry_of[entry.rect] = entry
+			entry.shared = false
+			entry.plain = entry.drawn and not _shared_dials(entry).is_empty()
+	_passes = _passes.filter(func(made: SharedPass) -> bool: return is_instance_valid(made.rect) and not made.rect.is_queued_for_deletion())
+	var pass_rects: Array = _passes.map(func(made: SharedPass) -> ColorRect: return made.rect)
+	var runs: Array[Array] = [[]]
+	for child: Node in get_children():
+		var entry: PostEntry = entry_of.get(child, null)
+		if entry != null and entry.drawn:
+			var run: Array = runs[-1]
+			var second_table: bool = entry.effect == "colour grade" and run.any(func(other: PostEntry) -> bool: return other.effect == "colour grade")
+			if not entry.plain or second_table or run.size() == SHARED_MOST:
+				runs.append([])
+			if entry.plain:
+				runs[-1].append(entry)
+		elif entry == null and child is CanvasItem and not child is BackBufferCopy and not pass_rects.has(child) and not child.is_queued_for_deletion():
+			runs.append([])
+	var used: int = 0
+	for run: Array in runs:
+		# A covering effect costs less blended than anything else, so it only joins when it stands between two others.
+		# A see-through viewport is the exception: these effects have always made it solid, and blending cannot.
+		while not _see_through and not run.is_empty() and COVERING_EFFECTS.has(run[0].effect):
+			run.pop_front()
+		while not _see_through and not run.is_empty() and COVERING_EFFECTS.has(run[-1].effect):
+			run.pop_back()
+		var alone: bool = run.size() == 1 and not COVERING_EFFECTS.has(run[0].effect)
+		if run.is_empty() or alone or _shader_for("shared") == null:
+			continue
+		if used == _passes.size():
+			_passes.append(_new_pass())
+		_place_pass(_passes[used], run)
+		used += 1
+	for spare: SharedPass in _passes.slice(used):
+		spare.entries.clear()
+		spare.rect.visible = false
+	var watch: bool = used > 0
+	for entry: PostEntry in entry_of.values():
+		var blended: bool = entry.plain and not entry.shared and COVERING_EFFECTS.has(entry.effect)
+		watch = watch or blended
+		entry.rect.visible = entry.drawn and not entry.shared
+		if is_instance_valid(entry.copy):
+			entry.copy.visible = entry.rect.visible and not blended
+	for shared: SharedPass in _passes.slice(0, used):
+		if is_instance_valid(shared.entries[0].copy):
+			shared.entries[0].copy.visible = true
+	_regroup_due = false
+	if watch != RenderingServer.frame_pre_draw.is_connected(_keep_passes):
+		if watch:
+			RenderingServer.frame_pre_draw.connect(_keep_passes)
+		else:
+			RenderingServer.frame_pre_draw.disconnect(_keep_passes)
+
+## Gives a shared pass the effects it draws, and puts it just after the last of them.
+func _place_pass(shared: SharedPass, run: Array) -> void:
+	shared.entries.assign(run)
+	for entry: PostEntry in run:
+		entry.shared = true
+	var after: int = (run[-1] as PostEntry).rect.get_index()
+	var now: int = shared.rect.get_index()
+	if now != after + 1:
+		move_child(shared.rect, after if now < after else after + 1)
+	shared.rect.visible = true
+	_fill_pass(shared)
+
+## Remembers that the nodes under this layer have changed places.
+func _note_order() -> void:
+	_regroup_due = true
+
+## Runs just before a frame is drawn, while an effect is blended or shared. A dial set straight on the material of an
+## effect reaches the shared pass here. The stack is grouped again for the next frame when something it was grouped by has
+## changed: the order of the nodes, a material or a shader of the project's own, or a viewport that has become see-through.
+func _keep_passes() -> void:
+	if not visible:
+		return
+	var see_through: bool = is_inside_tree() and get_viewport().transparent_bg
+	var changed: bool = _regroup_due or see_through != _see_through
+	for entry: PostEntry in _stack:
+		if entry.plain and entry.drawn and (not is_instance_valid(entry.rect) or _shared_dials(entry).is_empty()):
+			changed = true
+	for shared: SharedPass in _passes:
+		changed = changed or not is_instance_valid(shared.rect)
+	if changed:
+		# Not now: a rectangle shown from here has nothing drawn on it until the next frame.
+		_regroup_due = true
+		_group.call_deferred()
+		return
+	for shared: SharedPass in _passes:
+		if not shared.entries.is_empty():
+			_fill_pass(shared)
+
+## Hands the shader of a shared pass the dials its effects have now.
+func _fill_pass(shared: SharedPass) -> void:
+	var kinds: PackedInt32Array = PackedInt32Array()
+	var numbers: PackedVector4Array = PackedVector4Array()
+	var colours: PackedColorArray = PackedColorArray()
+	var table: Texture2D = null
+	for entry: PostEntry in shared.entries:
+		var colour: Color = Color.WHITE
+		var held: PackedFloat32Array = PackedFloat32Array()
+		for value: Variant in _shared_dials(entry):
+			if value is Color:
+				colour = value
+			elif value is Vector2:
+				held.append_array([value.x, value.y])
+			else:
+				held.append(float(value))
+		held.resize(8)
+		kinds.append(SHARED_DIALS.keys().find(entry.effect))
+		numbers.append(Vector4(held[0], held[1], held[2], held[3]))
+		numbers.append(Vector4(held[4], held[5], held[6], held[7]))
+		colours.append(colour)
+		if entry.effect == "colour grade":
+			table = (entry.rect.material as ShaderMaterial).get_shader_parameter(TABLE_DIAL) as Texture2D
+	# Effects drawn one by one are rounded to what the screen can hold after each, and some of them show it: a dither
+	# falls the other way on a pixel that sits on the edge. The pass rounds the same way: not at all in HDR 2D, to 10 bits
+	# where the Compatibility renderer keeps 10, and to 8 bits everywhere else.
+	var view: Viewport = get_viewport() if is_inside_tree() else null
+	var levels: float = 255.0
+	if view != null and view.use_hdr_2d:
+		levels = 0.0
+	elif not _see_through and RenderingServer.get_rendering_device() == null:
+		levels = 1023.0
+	var given: Array = [kinds, numbers, colours, table, levels]
+	if given == shared.given:
+		return
+	shared.given = given
+	var worn: ShaderMaterial = shared.rect.material as ShaderMaterial
+	worn.set_shader_parameter("effect_count", kinds.size())
+	worn.set_shader_parameter("effect_kinds", _filled(kinds, SHARED_MOST))
+	worn.set_shader_parameter("effect_dials", _filled(numbers, SHARED_MOST * 2))
+	worn.set_shader_parameter("effect_colours", _filled(colours, SHARED_MOST))
+	worn.set_shader_parameter(TABLE_DIAL, table)
+	worn.set_shader_parameter("levels_kept", levels)
+
+## A packed array made as long as the shader's own.
+func _filled(values: Variant, count: int) -> Variant:
+	var full: Variant = values.duplicate()
+	full.resize(count)
+	return full
+
+## The strength of an entry and its dials, in the order the shared shader takes them, read from the material its rectangle
+## wears. Empty when a shared pass cannot stand in for that rectangle: another effect, a shader or a material of the
+## project's own, a dial that holds something else than it should, or a rectangle that was moved, resized or tinted.
+func _shared_dials(entry: PostEntry) -> Array:
+	var rect: ColorRect = entry.rect
+	var worn: ShaderMaterial = rect.material as ShaderMaterial
+	if worn == null or not _is_as_shipped(entry.effect, worn.shader):
+		return []
+	if rect.position != Vector2.ZERO or rect.scale != Vector2.ONE or rect.rotation != 0.0 \
+			or rect.modulate != Color.WHITE or rect.self_modulate != Color.WHITE:
+		return []
+	# Outside the tree there is no screen to be the size of.
+	if rect.is_inside_tree() and rect.size.distance_to(rect.get_parent_area_size()) > 1.0:
+		return []
+	var held: Variant = worn.get_shader_parameter(STRENGTH_DIAL)
+	var values: Array = [0.0 if held == null else held]
+	var rests: Dictionary = SHARED_DIALS[entry.effect]
+	for dial: String in rests:
+		held = worn.get_shader_parameter(dial)
+		var is_number: bool = held is float or held is int or held is bool
+		if held == null:
+			held = rests[dial]
+		elif typeof(held) != typeof(rests[dial]) and not (is_number and not (rests[dial] is Color or rests[dial] is Vector2)):
+			return []
+		values.append(held)
+	return values
+
+## Whether a shader is the file the pack ships for an effect a shared pass knows, unchanged.
+func _is_as_shipped(effect: String, shader: Shader) -> bool:
+	if shader == null or not SHARED_DIALS.has(effect) or shader != _shaders.get(effect, null):
+		return false
+	if not _as_shipped.has(effect):
+		_as_shipped[effect] = shader.code.replace("\r", "").hash() == SHIPPED_CODE[effect]
+	return _as_shipped[effect]
 
 ## Puts the rectangles back in stack order. Each one is moved to the end in turn, so the stack's own
 ## order becomes the tail of this layer's children, each with its copy of the screen just before it - and the
@@ -1455,6 +1729,7 @@ func _reorder() -> void:
 			if is_instance_valid(entry.copy) and entry.copy.get_parent() == self:
 				move_child(entry.copy, get_child_count() - 1)
 			move_child(rect, get_child_count() - 1)
+	_group()
 
 ## Starts the node that asks for a frame of the dizzy effects and keeps the ghost's picture, making it the first time.
 func _wake_ghost() -> void:
@@ -1479,7 +1754,7 @@ func _ghost_frame(delta: float) -> void:
 		# There is one memory, so a second ghosting entry waits until the first is gone.
 		var is_ghost: bool = entry.effect == GHOSTING
 		_show_entry(entry, strength > 0.001 and not (is_ghost and showing != null))
-		if is_ghost and entry.rect.visible:
+		if is_ghost and entry.drawn:
 			showing = entry
 		waiting = waiting or (entry.enabled and entry.strength > 0.001)
 	if showing == null:
@@ -1655,4 +1930,4 @@ func hold_post_effect(effect: String = "vignette", to: float = 1.0, seconds: flo
 		add_post_effect(effect, effect, 0.0)
 	fade_post_strength(effect, to, seconds, 0.0)
 
-# Screen FX: add screen_fx.tscn to your scene once (the pack does it for you when you add it to an object) and the four verbs are rows - Shockwave at a world point, Fade To a colour, Blur, Chromatic Pulse. Fade To is awaited, so the rows after it run when the fade lands: that is the scene transition. The rectangle turns itself off whenever nothing is running. On top of those sits the post stack: Add Post Effect and Pulse Post Effect wear one of fourteen shaders each on its own rectangle, in order, and a whole stack saves as one look file you own. This pack is an event sheet - extend it by editing it.
+# Screen FX: add screen_fx.tscn to your scene once (the pack does it for you when you add it to an object) and the four verbs are rows - Shockwave at a world point, Fade To a colour, Blur, Chromatic Pulse. Fade To is awaited, so the rows after it run when the fade lands: that is the scene transition. The rectangle turns itself off whenever nothing is running. On top of those sits the post stack: Add Post Effect and Pulse Post Effect wear one of fourteen shaders each, in order, and a whole stack saves as one look file you own. This pack is an event sheet - extend it by editing it.
