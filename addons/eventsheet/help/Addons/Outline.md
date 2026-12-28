@@ -123,8 +123,10 @@ parameter every pack row carries (default `$OutlineBehavior`).
 ## Reading it from expressions
 
 The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
-once the pack is attached, and they insert as `$OutlineBehavior.` chains:
-`$OutlineBehavior.is_outlined()` as a condition when a rule should only run on the highlighted
+once the pack is attached, and they insert as `$OutlineBehavior.` chains.
+
+`$OutlineBehavior.is_outlined()` is a yes/no reading, which the panel does not list: pick it as a
+condition in the picker, or type it by hand. It suits a rule that should only run on the highlighted
 thing.
 
 The dials read back through the picked dial rows: `effect.outline_width` as an expression is the

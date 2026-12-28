@@ -190,7 +190,9 @@ once the behaviour is attached (under **Other behaviours** until then), ready to
 The `$TraversalKit3D` token stays selected after insert, so retargeting to your child's actual name
 is one keystroke, or a node drag. Attaching this behaviour at runtime instead? Set **Behaviour
 lookups** in **EventSheets Settings** to `get_node_or_null` and the same entries insert as
-`get_node_or_null("TraversalKit3D")` chains, which survive auto-named children.
+`get_node_or_null("TraversalKit3D")` chains. These find the child only by that name, and a child added from code
+gets a name such as `@Node@3` unless you give it one: set its `name` to `TraversalKit3D` before `add_child()`, or
+put the running node's real name in the entry.
 
 ## Use cases
 

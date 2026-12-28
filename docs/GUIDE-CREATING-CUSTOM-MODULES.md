@@ -152,7 +152,7 @@ autocomplete)` is the long form behind all of them, and stays as it is.
 
 The `hint` picks the field's editor:
 
-- `"expression"` - a text field with the fx button (the value is a GDScript expression).
+- `"expression"` - a text field, with the Expressions panel beside it (the value is a GDScript expression).
 - `"property_reference"` / `"method_reference"` / `"signal_reference"` - name pickers for a node's members.
 - `"scene_path"` - a `.tscn` path picker.
 - `"key_capture"` - press-a-key to capture a keycode.

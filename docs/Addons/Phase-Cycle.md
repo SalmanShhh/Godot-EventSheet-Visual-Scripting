@@ -88,6 +88,15 @@ On Every Tick
 
 That is a complete day/night system. The cycle announces `"day"` on the first frame, so the lights are correct before the player sees anything, and every sixty seconds after that the world changes on its own.
 
+**The triggers need a line of GDScript each.** A sheet event with one of this pack's **On ...** triggers
+compiles with the warning `connection skipped` and never runs, because the autoload is a scene. Make a
+function in your sheet for the reaction instead (one that takes what the signal sends), and connect it
+with a GDScript line in **On Ready**. Keep the lines you need:
+
+```gdscript
+Phases.on_phase_changed.connect(when_phase_changed)  # On Phase Changed, sends previous and next
+```
+
 ---
 
 ## ACE reference

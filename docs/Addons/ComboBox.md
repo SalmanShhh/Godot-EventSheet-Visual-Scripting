@@ -88,6 +88,18 @@ Here each key event pushes its own token, so pressing down, then right, then Z w
 
 Because the pack is a live event sheet, you can also open it and extend it directly, but you never have to: the ACEs below cover the whole workflow.
 
+**The triggers need a line of GDScript each.** A sheet event with one of this pack's **On ...** triggers
+compiles with the warning `connection skipped` and never runs, because the autoload is a scene. Make a
+function in your sheet for the reaction instead (one that takes what the signal sends), and connect it
+with a GDScript line in **On Ready**. Keep the lines you need:
+
+```gdscript
+ComboBox.on_combo_matched.connect(when_combo_matched)  # On Combo Matched
+ComboBox.on_combo_failed.connect(when_combo_failed)  # On Combo Failed
+ComboBox.on_partial_progress.connect(when_partial_progress)  # On Partial Progress
+ComboBox.on_buffer_cleared.connect(when_buffer_cleared)  # On Buffer Cleared
+```
+
 ---
 
 ## ACE reference
@@ -210,7 +222,7 @@ Because the pack is an autoload there is no node to target: a reading is the aut
 - `ComboBox.buffer_length` reads **Buffer Length**
 - `ComboBox.debug_logging` reads **Debug Logging**
 
-The ƒx **Expressions dictionary** writes these two settings as `$ComboBoxAddon...`, which is for a copy of the pack placed as a child node. For the autoload, type `ComboBox` instead.
+In the **Expressions** panel the **ComboBox** group writes these two settings as `ComboBox.buffer_length` and `ComboBox.debug_logging`. The `$ComboBoxAddon...` entries under **Other behaviours** are for a copy of the pack placed as a child node. If the group shows that `$` form too, the panel read the pack before the autoload was registered: type the `ComboBox.` form instead.
 
 ## Use cases
 

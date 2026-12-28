@@ -86,6 +86,18 @@ On Upgrade Bought
 
 That is the whole loop: define once, buy against your balance, and pay the recorded cost when a purchase lands.
 
+**The triggers need a line of GDScript each.** A sheet event with one of this pack's **On ...** triggers
+compiles with the warning `connection skipped` and never runs, because the autoload is a scene. Make a
+function in your sheet for the reaction instead (one that takes what the signal sends), and connect it
+with a GDScript line in **On Ready**. Keep the lines you need:
+
+```gdscript
+Upgrades.on_upgrade_bought.connect(when_upgrade_bought)  # On Upgrade Bought
+Upgrades.on_purchase_failed.connect(when_purchase_failed)  # On Purchase Failed
+Upgrades.on_skill_unlocked.connect(when_skill_unlocked)  # On Skill Unlocked
+Upgrades.on_unlock_refused.connect(when_unlock_refused)  # On Unlock Refused
+```
+
 ---
 
 ## ACE reference

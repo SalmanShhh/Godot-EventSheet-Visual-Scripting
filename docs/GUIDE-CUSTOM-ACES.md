@@ -895,7 +895,7 @@ needed explaining.
 | Hint | Widget shown | Use for |
 |------|--------------|---------|
 | *(empty)* | Plain text field (or a dropdown if `options` is set) | Literals and fixed dropdowns. An option written as `{"key": …, "label": …, "note": …}` gets that note as the line reading under the choice in the dialog. |
-| `expression` | Text field with an `ƒx` button (Find Expressions - the floating Expressions dictionary; the same expressions also autocomplete as you type) | Any GDScript value or expression. The default choice. |
+| `expression` | Text field, with the Expressions panel beside the fields (the same expressions also autocomplete as you type) | Any GDScript value or expression. The default choice. |
 | `variable_reference` | Dropdown of sheet variables | A sheet variable name. |
 | `variable_reference:Array` (or `:Dictionary`, etc.) | Dropdown filtered to that variable type | A typed variable; only matching (or Variant) variables show. |
 | `color` | ColorPickerButton | A `Color`. |

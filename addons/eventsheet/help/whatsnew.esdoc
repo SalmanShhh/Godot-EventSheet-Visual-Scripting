@@ -11,6 +11,8 @@ What changed in the build you have installed (v0.21.0), in the words the release
 - The pack guides describe where the Expressions panel lists a behaviour, and the **Behaviour lookups** setting. The Self group they named is gone.
 - Guides for packs that use a resource say to add the resource pack from the Behaviour library.
 - The Time Slicer guide says that the shared queue's triggers do not reach a sheet, and gives the GDScript lines that connect them.
+- The guides of the other twenty-four autoload packs with triggers, and the rebinding guide, say the same about their **On ...** triggers and give the GDScript lines.
+- The guides no longer mention an fx button that is gone, list yes/no readings in the Expressions panel, or say that the guarded lookup finds a child added from code under any name. The loader behaviours are named as packs to add from the Behaviour library, and the Drunken Walkers readings are written as they are typed.
 - A guide written by **Write this guide** reads an autoload pack by its autoload name, never by a node path.
 
 ### Fixed: a raycast row's window, some hover help and batch edit

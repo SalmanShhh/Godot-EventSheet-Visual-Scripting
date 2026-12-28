@@ -79,15 +79,18 @@ something a sheet can read and change while the game runs.
 The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
 once the behaviour is attached (under **Other behaviours** until then), ready to insert:
 
-- `$HomeLeashBehavior.distance_from_home(0)` inserts the **Distance From Home** entry straight into
-  any expression
+- `$HomeLeashBehavior.distance_from_home(metric)` is what **Distance From Home** inserts from the list under
+  the object's name: replace `metric` with a number, `0` for straight line (the entry in the **Home & Leash**
+  group fills in `0` for you)
 - `$HomeLeashBehavior.capture_on_ready` inserts the **Capture On Ready** entry straight into any
   expression
 
 The `$HomeLeashBehavior` token stays selected after insert, so retargeting to your child's actual
 name is one keystroke, or a node drag. Attaching this behaviour at runtime instead? Set **Behaviour
 lookups** in **EventSheets Settings** to `get_node_or_null` and the same entries insert as
-`get_node_or_null("HomeLeashBehavior")` chains, which survive auto-named children.
+`get_node_or_null("HomeLeashBehavior")` chains. These find the child only by that name, and a child added from code
+gets a name such as `@Node@3` unless you give it one: set its `name` to `HomeLeashBehavior` before `add_child()`, or
+put the running node's real name in the entry.
 
 ## Use cases
 

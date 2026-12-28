@@ -78,6 +78,16 @@ On Boost Expired
 
 That is the whole loop: start a boost with one row, multiply production by Total Multiplier, and let On Boost Expired tell you when it ends.
 
+**The triggers need a line of GDScript each.** A sheet event with one of this pack's **On ...** triggers
+compiles with the warning `connection skipped` and never runs, because the autoload is a scene. Make a
+function in your sheet for the reaction instead (one that takes what the signal sends), and connect it
+with a GDScript line in **On Ready**. Keep the lines you need:
+
+```gdscript
+Boost.on_boost_started.connect(when_boost_started)  # On Boost Started
+Boost.on_boost_expired.connect(when_boost_expired)  # On Boost Expired
+```
+
 ---
 
 ## ACE reference

@@ -123,9 +123,11 @@ parameter every pack row carries (default `$GrayscaleBehavior`).
 ## Reading it from expressions
 
 The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
-once the pack is attached, and they insert as `$GrayscaleBehavior.` chains:
-`$GrayscaleBehavior.is_gray()` as a condition on a rule that should skip units out of play,
-`$GrayscaleBehavior.grayness()` where a number should follow the drain.
+once the pack is attached, and they insert as `$GrayscaleBehavior.` chains.
+
+`$GrayscaleBehavior.grayness()` is the one for a number that should follow the drain.
+`$GrayscaleBehavior.is_gray()` is a yes/no reading, which the panel does not list: pick it as a
+condition in the picker, or type it by hand. It suits a rule that should skip units out of play.
 
 The tint reads and writes through the picked dial rows: **Set** `effect.gray_tint` is the row that
 turns plain grey into sepia.

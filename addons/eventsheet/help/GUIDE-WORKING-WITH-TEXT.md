@@ -53,7 +53,7 @@ there instead of searching:
 | **Variables: Dictionary** | Missing Fields - the "what is this record still lacking" report. |
 | **Translation** | Translated Text From Pattern and Set Text (translated pattern). |
 
-Expressions are reached from any value field with the **ƒx** button; conditions from **Add Condition**;
+Expressions are listed in the **Expressions** panel beside a row's value fields; conditions from **Add Condition**;
 actions from **Add Action**.
 
 ---
@@ -78,7 +78,7 @@ Has Changed  current_objective
   -> Set Text                   Shorten To Whole Words(current_objective, 40, "...")
 ```
 
-**In the editor**: Add Action › General Actions › **Set Text**, then press **ƒx** on the Text field ›
+**In the editor**: Add Action › General Actions › **Set Text**, then, with the cursor in the Text field, pick from the **Expressions** panel:
 **Text** › **Shorten To Fit**. That is the same folder holding the shipped Left, Mid and Text Length.
 
 Three promises both expressions keep, so you never have to reason about the edges:
@@ -213,7 +213,7 @@ On Line Started
   -> Queue Line   speaker, says
 ```
 
-**In the editor**: Add Action › Variables › **Set value**, then **ƒx** on the Value field › **Text**
+**In the editor**: Add Action › Variables › **Set value**, then, with the cursor in the Value field, in the **Expressions** panel: **Text**
 › **Text Between**. The siblings sit in the same folder, next to the shipped Token At and Mid.
 
 What each one does when the marker is not there is deliberate, and it is the difference between a
@@ -286,7 +286,7 @@ LineEdit "Amount"   On Text Submitted
 ```
 
 **In the editor**: Add Condition › **Compare: Text** › **Text Is A Number** (the folder where Text Is
-Blank lives), then **ƒx** on the value field › **Variables: String** › **Number From Text**. The
+Blank lives), then, with the cursor in the value field, in the **Expressions** panel: **Variables: String** › **Number From Text**. The
 failure branch is the shipped **Add 'Else'** on the row menu.
 
 `"12.5"` is not a whole number, so Whole Number From Text lands on the fallback rather than quietly
@@ -347,7 +347,7 @@ On Ready
   -> Set value      items = Table From File("res://data/items.csv", ",")
 ```
 
-**In the editor**: Add Action › Variables › **Set value**, then **ƒx** on the Value field ›
+**In the editor**: Add Action › Variables › **Set value**, then, with the cursor in the Value field, in the **Expressions** panel:
 **Files: Tables** › **Table From File**. The **Separator** field is a dropdown - Comma, Semicolon,
 Tab - because those are what a spreadsheet export actually writes.
 
@@ -487,7 +487,7 @@ On Ready
     -> Log   "Level unusable, missing: " + Missing Fields(level_data, "name, tiles, spawn_point")   as Error
 ```
 
-**In the editor**: Add Action › Debug › **Log**, then **ƒx** on the Message field › **JSON** ›
+**In the editor**: Add Action › Debug › **Log**, then, with the cursor in the Message field, in the **Expressions** panel: **JSON** ›
 **Explain JSON Problem**. The invert is the shipped **Invert Condition** on the condition's row menu.
 
 Three things these promise:
@@ -526,8 +526,8 @@ The pattern you type - slots and all - IS the translation key, so `You have {coi
 that goes in your catalog. Re-run the label under **On Language Changed** so it follows a live
 language switch.
 
-**In the editor**: Add Action › **Translation** › **Set Text (translated pattern)**, or any text
-field's **ƒx** › **Translation** › **Translated Text From Pattern**.
+**In the editor**: Add Action › **Translation** › **Set Text (translated pattern)**, or, with the cursor in any text
+field, in the **Expressions** panel: **Translation** › **Translated Text From Pattern**.
 
 ---
 

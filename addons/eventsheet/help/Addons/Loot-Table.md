@@ -91,6 +91,17 @@ On Roll Complete
   -> Show text "Chest opened. Got " + str(LootBox.Total Rolls()) + " items"
 ```
 
+**The triggers need a line of GDScript each.** A sheet event with one of this pack's **On ...** triggers
+compiles with the warning `connection skipped` and never runs, because the autoload is a scene. Make a
+function in your sheet for the reaction instead (one that takes what the signal sends), and connect it
+with a GDScript line in **On Ready**. Keep the lines you need:
+
+```gdscript
+LootBox.on_roll_result.connect(when_roll_result)  # On Roll Result
+LootBox.on_roll_complete.connect(when_roll_complete)  # On Roll Complete
+LootBox.on_pity_triggered.connect(when_pity_triggered)  # On Pity Triggered
+```
+
 ---
 
 ## ACE reference
@@ -108,7 +119,7 @@ Every row below is exactly what the pack exposes. Parameter names and types are 
 | Action | Parameters | Description |
 |---|---|---|
 | Create Table | `table_id` (String) | Starts a fresh, empty loot table with this id (replaces any existing one). |
-| Load From Resource | `loot_table` (Resource) | Loads a whole table from a **LootTableResource** (a `.tres` you filled in the Inspector) - its name, entries, and pity - in one step. The data-driven alternative to Create Table plus a string of Add Entry actions. Drop the **Loot Table Loader** behaviour on a node to load one automatically on ready. |
+| Load From Resource | `loot_table` (Resource) | Loads a whole table from a **LootTableResource** (a `.tres` you filled in the Inspector) - its name, entries, and pity - in one step. The data-driven alternative to Create Table plus a string of Add Entry actions. Drop the **Loot Table Loader** behaviour on a node to load one automatically on ready (in the Behaviour library it is **Loot Loader**, added by itself). |
 | Add Entry | `table_id` (String), `item_id` (String), `weight` (float) | Adds an item to a table with a relative weight (higher = likelier). Quantity 1, no tags. |
 | Add Rare Entry | `table_id` (String), `item_id` (String), `weight` (float), `quantity` (float), `tags` (String) | Adds an item with a weight, a quantity, and comma-separated tags (tags drive guarantees + pity). |
 | Add Table Reference | `table_id` (String), `sub_table_id` (String), `weight` (float) | Adds an entry that rolls ANOTHER table inline when picked (shared common-loot pools). Depth-limited. |
@@ -541,6 +552,9 @@ On Ready
 ```
 
 **As a behaviour**, when you just want it loaded before anything asks: attach the **Loot Table Loader** behaviour to any node, drop the `.tres` onto its `Loot Table` slot in the Inspector, and it registers the table on ready. The Scene dock shows a warning until a resource is attached, so you cannot ship a loader that loads nothing.
+
+If you added Loot Table from the Behaviour library, add **Loot Loader** from it too: that is the library's
+name for the Loot Table Loader behaviour, and adding Loot Table does not bring it.
 
 Either way the result is identical to building the table by hand - `Roll`, `Roll Times`, `Set Pity` and every other entry work exactly the same, and you can still `Add Entry` afterwards to extend what the asset seeded. Variants are just other `.tres` files: a hard-mode table, a seasonal table, a per-biome table.
 

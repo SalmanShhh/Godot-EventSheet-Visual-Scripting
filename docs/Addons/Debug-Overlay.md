@@ -77,6 +77,15 @@ Two properties are on the root node of `debug_overlay.tscn`, in the Inspector:
 | `toggle_key` | `"F3"` | The key that shows and hides the overlay while the game runs, written by name (`F3`, `F1`, `Tab`, `Escape`). Leave it blank for no key at all. |
 | `start_hidden` | `false` | Start with the overlay hidden. Rows still record; nothing is drawn until you press the toggle key. |
 
+**The triggers need a line of GDScript each.** A sheet event with one of this pack's **On ...** triggers
+compiles with the warning `connection skipped` and never runs, because the autoload is a scene. Make a
+function in your sheet for the reaction instead (one that takes what the signal sends), and connect it
+with a GDScript line in **On Ready**. Keep the lines you need:
+
+```gdscript
+DebugOverlay.overlay_toggled.connect(when_overlay_toggled)  # On Overlay Toggled, sends shown
+```
+
 ## ACE reference
 
 ### Actions

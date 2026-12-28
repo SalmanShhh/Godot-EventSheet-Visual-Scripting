@@ -128,9 +128,11 @@ parameter every pack row carries (default `$HitFlashBehavior`).
 ## Reading it from expressions
 
 The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
-once the pack is attached, and they insert as `$HitFlashBehavior.` chains:
-`$HitFlashBehavior.is_flashing()` in a condition, `$HitFlashBehavior.own_material` where a rule
-needs to know whether this node flashes alone.
+once the pack is attached, and they insert as `$HitFlashBehavior.` chains.
+
+`$HitFlashBehavior.own_material` is there for a rule that needs to know whether this node flashes
+alone. `$HitFlashBehavior.is_flashing()` is a yes/no reading, which the panel does not list: pick it
+as a condition in the picker, or type it by hand.
 
 The dials read back the same way through the picked dial rows: `effect.flash_amount` as an
 expression is how far through a wash the node is, which is a fine input to a sound's volume or a

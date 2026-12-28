@@ -144,6 +144,16 @@ The pack answers what happens next with triggers, so each answer is an ordinary 
 | **Pick another button** pressed | **Settings** ▸ Pick Another Key |
 | **Settings** ▸ On Binding Cancelled **action** | hide the panel; the old key stays |
 
+**The On Binding rows need a line of GDScript each.** A sheet event with one of them compiles with the
+warning `connection skipped` and never runs, because `Settings` is a scene autoload. Make a function in
+your sheet for each of the three rows instead, and connect it with a GDScript line in **On Ready**:
+
+```gdscript
+Settings.binding_changed.connect(when_binding_changed)  # sends action
+Settings.binding_conflict.connect(when_binding_conflict)  # sends action and taken_by
+Settings.binding_cancelled.connect(when_binding_cancelled)  # sends action
+```
+
 - **Swap The Binding** trades the two controls' keys, so nobody is left without one. **Take The Binding Anyway**
   gives the key to the control being rebound and leaves the other without it (it turns up in *Unbound
   Actions*). **Pick Another Key** forgets the press and goes on listening.

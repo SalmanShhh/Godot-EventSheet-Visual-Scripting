@@ -81,7 +81,9 @@ The `$CameraRailBehavior` token stays selected after insert, so retargeting to y
 name is one keystroke, or a node drag. The 3D twin answers to `$CameraRail3DBehavior` with the same
 entries. Attaching the behaviour at runtime instead? Set **Behaviour lookups** in **EventSheets
 Settings** to `get_node_or_null` and the same entries insert as
-`get_node_or_null("CameraRailBehavior")` chains, which survive auto-named children.
+`get_node_or_null("CameraRailBehavior")` chains. These find the child only by that name, and a child added from code
+gets a name such as `@Node@3` unless you give it one: set its `name` to `CameraRailBehavior` before `add_child()`, or
+put the running node's real name in the entry.
 
 ## Use cases
 

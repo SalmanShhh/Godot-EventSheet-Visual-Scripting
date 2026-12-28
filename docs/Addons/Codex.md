@@ -54,6 +54,15 @@ On Death -> Enemy | Codex: Discover  "enemies", Enemy.kind
 The file's name is the entry's name, so `Discover "enemies", "slime"` finds `slime.tres`. There
 is nothing to preload and nothing to register per page.
 
+**The triggers need a line of GDScript each.** A sheet event with one of this pack's **On ...** triggers
+compiles with the warning `connection skipped` and never runs, because the autoload is a scene. Make a
+function in your sheet for the reaction instead (one that takes what the signal sends), and connect it
+with a GDScript line in **On Ready**. Keep the lines you need:
+
+```gdscript
+Codex.first_discovered.connect(when_first_discovered)  # On First Discovered, sends set_name and entry_id
+```
+
 ## ACE reference
 
 On the canvas these rows read as styled sentences - parameter values in **bold**, node

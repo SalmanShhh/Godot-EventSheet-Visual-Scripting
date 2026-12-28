@@ -62,6 +62,15 @@ Then:
 1. Agree on channel names with yourself early. `boss_defeated` and `money_changed` are good names;
    `event1` is not.
 
+**The triggers need a line of GDScript each.** A sheet event with one of this pack's **On ...** triggers
+compiles with the warning `connection skipped` and never runs, because the autoload is a scene. Make a
+function in your sheet for the reaction instead (one that takes what the signal sends), and connect it
+with a GDScript line in **On Ready**. Keep the lines you need:
+
+```gdscript
+EventBus.event_raised.connect(when_event_raised)  # On Event, sends channel and payload
+```
+
 ## ACE reference
 
 On the canvas these rows read as styled sentences - parameter values in **bold**, exactly as the

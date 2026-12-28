@@ -203,7 +203,9 @@ once the behaviour is attached (under **Other behaviours** until then), ready to
 The `$StatForge` token stays selected after insert, so retargeting to your child's actual name is
 one keystroke, or a node drag. Attaching this behaviour at runtime instead? Set **Behaviour
 lookups** in **EventSheets Settings** to `get_node_or_null` and the same entries insert as
-`get_node_or_null("StatForge")` chains, which survive auto-named children. While **Live Values**
+`get_node_or_null("StatForge")` chains. These find the child only by that name, and a child added from code
+gets a name such as `@Node@3` unless you give it one: set its `name` to `StatForge` before `add_child()`, or
+put the running node's real name in the entry. While **Live Values**
 streams from a running game, the list is read from the running node, so a behaviour attached at
 runtime appears under its real name. With your node selected in the Scene dock, or its scene open,
 the list is read from that node's own children before you press Run.

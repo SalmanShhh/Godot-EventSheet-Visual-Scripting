@@ -431,9 +431,12 @@ picks which one it means.
 ## Reading it from expressions
 
 The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
-once the pack is attached, and they insert as `$ScreenFx.` chains:
-`$ScreenFx.screen_effect_is_running()` as a condition on a rule that should hold off while a
-transition is in flight, `$ScreenFx.ring_seconds` where a timer should match the ring.
+once the pack is attached, and they insert as `$ScreenFx.` chains.
+
+`$ScreenFx.ring_seconds` is there where a timer should match the ring.
+`$ScreenFx.screen_effect_is_running()` is a yes/no reading, which the panel does not list: pick it
+as a condition in the picker, or type it by hand. It suits a rule that should hold off while a
+transition is in flight.
 
 ---
 

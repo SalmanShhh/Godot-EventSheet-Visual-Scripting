@@ -108,6 +108,17 @@ On Mods Changed
   -> Set Label Text  ( "Mods: " + str( Mod Count() ) )
 ```
 
+**The triggers need a line of GDScript each.** A sheet event with one of this pack's **On ...** triggers
+compiles with the warning `connection skipped` and never runs, because the autoload is a scene. Make a
+function in your sheet for the reaction instead (one that takes what the signal sends), and connect it
+with a GDScript line in **On Ready**. Keep the lines you need:
+
+```gdscript
+Mods.mod_loaded.connect(when_mod_loaded)  # On Mod Loaded, sends loaded_name and loaded_version
+Mods.mod_refused.connect(when_mod_refused)  # On Mod Refused, sends refused_name and reason
+Mods.mods_changed.connect(when_mods_changed)  # On Mods Changed
+```
+
 ## The manifest
 
 Five fields, in either spelling. A `mod.json` a modder writes in any text editor:

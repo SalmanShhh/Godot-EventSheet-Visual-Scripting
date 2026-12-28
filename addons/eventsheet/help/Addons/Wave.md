@@ -123,8 +123,11 @@ every pack row carries (default `$WaveBehavior`).
 ## Reading it from expressions
 
 The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
-once the pack is attached, and they insert as `$WaveBehavior.` chains: `$WaveBehavior.is_waving()`
-as a condition, `$WaveBehavior.wave_strength()` where a sound or a camera should follow the sway.
+once the pack is attached, and they insert as `$WaveBehavior.` chains.
+
+`$WaveBehavior.wave_strength()` is the one to reach for where a sound or a camera should follow the
+sway. `$WaveBehavior.is_waving()` is a yes/no reading, which the panel does not list: pick it as a
+condition in the picker, or type it by hand.
 
 The shape dials read and write through the picked dial rows: **Set** `effect.wave_speed` is the row
 that turns calm water choppy.

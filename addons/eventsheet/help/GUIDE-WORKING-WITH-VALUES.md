@@ -93,7 +93,7 @@ On After Load
   -> Set value      settings    = Record Or(save_data.get("options"), {})
 ```
 
-**In the editor**: Add Action › Variables › **Set value**, then press **ƒx** on the Value field ›
+**In the editor**: Add Action › Variables › **Set value**, then, with the cursor in the Value field, in the **Expressions** panel:
 **Variables** › **Number Or**. That is the real category where Set value and Toggle boolean already live.
 
 Three things to know:
@@ -161,7 +161,7 @@ Area2D "Water"   On Body Entered
   -> Set value      fade_from = Part Of(modulate, Alpha (see-through))
 ```
 
-**In the editor**: in any number field press **ƒx** › **Variables: Vector** › **Part Of**, then pick
+**In the editor**: put the cursor in any number field and pick, in the **Expressions** panel, **Variables: Vector** › **Part Of**, then pick
 the part from the dropdown. The write side is Add Action › **Variables: Vector** › **Set Part Of**.
 
 Four notes:
@@ -211,7 +211,7 @@ IS the whole check:
     -> Set Property   "stats" of Enemy to Copy Resource (Independent) of stats
 ```
 
-**In the editor**: Add Action › Variables › **Set value**, then **ƒx** › **Helpers** ›
+**In the editor**: Add Action › Variables › **Set value**, then, in the **Expressions** panel, **Helpers** ›
 **Copy Resource (Independent)**. Deep Copy sits beside the shipped Copy Array under **Variables:
 Array** and beside Copy Dictionary under **Variables: Dictionary**.
 
@@ -286,7 +286,7 @@ On Ready
     -> Log   "mod content loaded"
 ```
 
-**In the editor**: Add Action › Variables › **Set value**, then **ƒx** on the Value field ›
+**In the editor**: Add Action › Variables › **Set value**, then, with the cursor in the Value field, in the **Expressions** panel:
 **Files** › **Resource In Folder**. "Files" is the real folder holding File Exists and Read Text File.
 
 Three guarantees these carry that a hand-rolled walk usually does not:

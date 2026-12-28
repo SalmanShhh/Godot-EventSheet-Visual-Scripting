@@ -136,9 +136,11 @@ parameter every pack row carries (default `$DissolveBehavior`).
 ## Reading it from expressions
 
 The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
-once the pack is attached, and they insert as `$DissolveBehavior.` chains:
-`$DissolveBehavior.burnt_away()` to drive a sound's volume down with the burn,
-`$DissolveBehavior.is_gone()` as a condition.
+once the pack is attached, and they insert as `$DissolveBehavior.` chains.
+
+`$DissolveBehavior.burnt_away()` can drive a sound's volume down with the burn.
+`$DissolveBehavior.is_gone()` is a yes/no reading, which the panel does not list: pick it as a
+condition in the picker, or type it by hand.
 
 The dials read back through the picked dial rows too: `effect.dissolve` as an expression is the same
 number, and `effect.edge_color` is the one to change when a fire enemy should burn red.

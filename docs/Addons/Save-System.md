@@ -107,6 +107,27 @@ On Save Written
 
 **Save Game** broadcasts On Before Save, so both `Save Number` rows run and write to the active slot's file, then On Save Written pops the toast. **Load Game** broadcasts On After Load, so both values are read back into the game. Because the writing and reading live next to the objects that own them, you can add a third sheet that saves its own keys the same way without editing this one.
 
+**The triggers need a line of GDScript each.** A sheet event with one of this pack's **On ...** triggers
+compiles with the warning `connection skipped` and never runs, because the autoload is a scene. Make a
+function in your sheet for the reaction instead (one that takes what the signal sends), and connect it
+with a GDScript line in **On Ready**. Keep the lines you need:
+
+```gdscript
+SaveSystem.save_written.connect(when_save_written)  # On Save Written, sends slot_index
+SaveSystem.before_save.connect(when_before_save)  # On Before Save, sends slot_index
+SaveSystem.after_load.connect(when_after_load)  # On After Load, sends slot_index
+SaveSystem.autosave_due.connect(when_autosave_due)  # On Autosave Due, sends slot_index
+SaveSystem.save_needs_upgrade.connect(when_save_needs_upgrade)  # On Save Needs Upgrade, sends save_data and from_version
+SaveSystem.save_is_from_a_newer_version.connect(when_save_is_from_a_newer_version)  # On Save Is From A Newer Version, sends slot_index, game_version and from_version
+SaveSystem.load_failed.connect(when_load_failed)  # On Load Failed, sends slot_index and reason
+SaveSystem.save_failed.connect(when_save_failed)  # On Save Failed, sends slot_index and reason
+SaveSystem.new_run_started.connect(when_new_run_started)  # On New Run Started, sends slot_index and run_number
+SaveSystem.key_saved.connect(when_key_saved)  # On Key Saved, sends key and slot_index
+SaveSystem.key_loaded.connect(when_key_loaded)  # On Key Loaded, sends key and slot_index
+SaveSystem.key_removed.connect(when_key_removed)  # On Key Removed, sends key and slot_index
+SaveSystem.save_key_missing.connect(when_save_key_missing)  # On Save Key Missing, sends key and slot_index
+```
+
 ---
 
 ## ACE reference
@@ -246,7 +267,7 @@ Because the pack is an autoload there is no node to target: a reading is the aut
 - `SaveSystem.autosave_interval` reads **Autosave Interval**
 - `SaveSystem.encryption_key` reads **Encryption Key**
 
-The ƒx **Expressions dictionary** writes these two settings as `$SaveSystemAddon...`, which is for a copy of the pack placed as a child node. For the autoload, type `SaveSystem` instead.
+In the **Expressions** panel the **Gameplay** group writes these two settings as `SaveSystem.autosave_interval` and `SaveSystem.encryption_key`. The `$SaveSystemAddon...` entries under **Other behaviours** are for a copy of the pack placed as a child node. If the group shows that `$` form too, the panel read the pack before the autoload was registered: type the `SaveSystem.` form instead.
 
 ## Use cases
 
