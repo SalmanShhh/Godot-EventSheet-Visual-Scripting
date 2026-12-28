@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a search on one node's page of the add window
+
+On the page of a picked node, **destroy** found nothing although the full search finds **Queue Free** for it, and **Add** stayed on with a row left over from an earlier search. The node's page now answers to the words the full search answers to, in the same order, and **Add** is off whenever no row is highlighted, on every list of that window.
+
 ### Fixed: the first save of a new sheet made its earlier undo steps useless
 
 After a new sheet was saved for the first time, or a sheet was saved under another name, Ctrl+Z did nothing for the steps made before and said they belonged to a tab that had been closed. Those steps can be taken back again, and saving afterwards writes the file the tab stands on now.

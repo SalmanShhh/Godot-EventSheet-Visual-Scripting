@@ -230,16 +230,10 @@ func fill_scope(tree: Tree, root: TreeItem, query: String, mode: String) -> void
 	var event: EventRow = _picker._context.get("selected_resource") as EventRow
 	var has_trigger: bool = event != null and (event.trigger != null or not event.trigger_id.is_empty())
 	var makes_event: bool = mode in ["new_event", "new_condition_event", "new_sub_condition_event"]
+	var found: Dictionary = _full_search_places(query, mode)
 	var denied: Dictionary = RowSearch.without_not(query)
 	if int(denied["count"]) > 0:
 		query = denied["text"]
-	var found: Dictionary = {}
-	if not query.is_empty():
-		for definition: ACEDefinition in _picker._registry.search(query):
-			found[definition.get_identifier()] = true
-		for synonym: String in _picker._c3_synonym_queries(query):
-			for definition: ACEDefinition in _picker._registry.search(synonym):
-				found[definition.get_identifier()] = true
 	var words: PackedStringArray = query.to_lower().split(" ", false)
 	for definition: ACEDefinition in _rows:
 		if makes_event and definition.ace_type == ACEDefinition.ACEType.ACTION:
@@ -256,7 +250,7 @@ func fill_scope(tree: Tree, root: TreeItem, query: String, mode: String) -> void
 		if definition != null:
 			offered.append(definition)
 	if not query.is_empty():
-		offered = EventSheetACERegistry.rank_for_query(offered, query)
+		offered = _ordered(offered, found, query)
 	var groups: Dictionary = {}
 	for definition: ACEDefinition in offered:
 		var heading: String = str(definition.metadata.get(Rows.HEADING_META, ""))
@@ -286,6 +280,45 @@ func fill_scope(tree: Tree, root: TreeItem, query: String, mode: String) -> void
 		var none: TreeItem = tree.create_item(root)
 		none.set_text(0, EventSheetL10n.translate("Nothing of %s matches that.") % str(scope.get("name", "")))
 		none.set_selectable(0, false)
+
+
+## What the window's full search finds for the same words, as {row identifier: its place in that list}: the
+## node's rows answer to every word the same rows answer to there.
+func _full_search_places(query: String, mode: String) -> Dictionary:
+	var places: Dictionary = {}
+	if query.is_empty():
+		return places
+	var typed: String = _picker._search.text.strip_edges()
+	var rows: Array[ACEDefinition] = RowSearch.find(typed, _picker._gather(query, mode, false),
+		_picker._search_context(query, mode, false))["rows"]
+	# The node's rows are all offered: what the full list greys is not greyed here.
+	_picker._gate_context = {}
+	for index: int in rows.size():
+		var id: String = rows[index].get_identifier()
+		if not places.has(id):
+			places[id] = index
+	# The page's "Queue Free" is the row that frees another node: it answers to the words of the one it stands for.
+	if places.has("Core::QueueFree") and not places.has("Core::QueueFreeNode"):
+		places["Core::QueueFreeNode"] = places["Core::QueueFree"]
+	return places
+
+
+## The rows the full search found, in its order, then those only their own name answers.
+static func _ordered(offered: Array[ACEDefinition], places: Dictionary, query: String) -> Array[ACEDefinition]:
+	var placed: Array = []
+	var named: Array[ACEDefinition] = []
+	for index: int in offered.size():
+		var id: String = offered[index].get_identifier()
+		if places.has(id):
+			placed.append([places[id], index])
+		else:
+			named.append(offered[index])
+	placed.sort()
+	var out: Array[ACEDefinition] = []
+	for entry: Array in placed:
+		out.append(offered[entry[1]])
+	out.append_array(EventSheetACERegistry.rank_for_query(named, query))
+	return out
 
 
 static func _holds_every_word(text: String, words: PackedStringArray) -> bool:

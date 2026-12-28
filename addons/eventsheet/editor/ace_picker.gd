@@ -3996,7 +3996,8 @@ func _select_first_match() -> void:
 		_scene_page.named_item.select(0)
 		return
 	var best: TreeItem = _best_match_item()
-	if best == null and _lead_ruled and not _search.text.strip_edges().is_empty():
+	# With no row drawn selected, Add has nothing to add: it must not keep the row of an earlier search.
+	if best == null and (_tree.get_selected() == null or _lead_ruled and not _search.text.strip_edges().is_empty()):
 		_highlight_nothing()
 	if best != null:
 		best.select(0)
