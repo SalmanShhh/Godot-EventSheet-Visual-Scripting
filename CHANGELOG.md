@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: Save & Quit writes your unsaved sheets
+
+- After any edit to a sheet, Godot quit, reloaded or returned to the project list with "Save modified resources before closing?", whose Save button writes resources only, so the sheet was not written. Godot now asks its question that names each unsaved sheet, and its Save button writes them. A sheet already saved is no longer asked about.
+- A sheet that cannot be written (never saved, say) is named with the reason, and Godot asks again after its Save button until you choose Don't Save or Cancel. After Don't Save it is offered at the next start.
+- One case is left, because Godot tells plugins nothing there: with a resource of your own also unsaved (edited in the Inspector, say), that question still appears and writes no script sheet. The sheets left unwritten are offered again at the next start.
+
 ### Fixed: the parameters window gives back the word and the number a row holds
 
 - A dropdown whose list does not have the word the row holds shows that word, and Done writes it back. It used to select the first choice and write that.

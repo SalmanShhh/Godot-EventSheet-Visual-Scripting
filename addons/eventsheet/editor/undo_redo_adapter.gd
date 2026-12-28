@@ -27,10 +27,14 @@ func has_manager() -> bool:
 	return _manager != null
 
 
-## Inside the editor the step is pinned to the context's history, the one has_undo and undo read.
+## Inside the editor the step is pinned to the context's history, the one has_undo and undo read, and
+## is not counted towards Godot's own unsaved marks. That history is the editor's global one, and while
+## it reads as unsaved Godot quits with "Save modified resources before closing?", which writes
+## resources only and asks no plugin, so Save & Quit would leave the sheet unwritten. The dock keeps its
+## own unsaved mark, and Godot's question then names each sheet and saves it.
 func create_action(action_name: String) -> void:
-	if _is_editor_manager() and _context != null:
-		_call("create_action", [action_name, UndoRedo.MERGE_DISABLE, _context], false)
+	if _is_editor_manager():
+		_call("create_action", [action_name, UndoRedo.MERGE_DISABLE, _context, false, false], false)
 		return
 	_call("create_action", [action_name], false)
 
