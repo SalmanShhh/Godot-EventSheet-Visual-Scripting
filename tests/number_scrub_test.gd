@@ -89,6 +89,11 @@ static func run() -> bool:
 		EventSheetNumberScrub.resolve_field(buttons_only), null) and ok
 	buttons_only.free()
 
+	# ---- A drag says the box changed, the way typing does ----
+	# The window's Code line, red text, hints and Done all listen for that, and setting a box's text
+	# sends nothing on its own.
+	ok = _says_it_changed() and ok
+
 	# ---- attach() is safe to call for anything ----
 	# The params dialog calls it for every row, so a control holding no number must be ignored
 	# rather than special-cased at each call site.
@@ -104,6 +109,30 @@ static func run() -> bool:
 	dropdown.free()
 	numeric_field.free()
 
+	return ok
+
+
+static func _says_it_changed() -> bool:
+	var heard: Array = []
+	var line_edit: LineEdit = LineEdit.new()
+	line_edit.text = "4200"
+	line_edit.caret_column = 2
+	line_edit.text_changed.connect(func(written: String) -> void: heard.append(written))
+	EventSheetNumberScrub.write_value(line_edit, "4300")
+	EventSheetNumberScrub.write_value(line_edit, "4300")
+	var ok: bool = _check("a text box says so once, and not again for the same number", heard, ["4300"])
+	ok = _check("and keeps its caret", line_edit.caret_column, 2) and ok
+	line_edit.free()
+	var code_edit: CodeEdit = CodeEdit.new()
+	code_edit.text = "250"
+	code_edit.set_caret_column(1)
+	var told: Array = []
+	code_edit.text_changed.connect(func() -> void: told.append(code_edit.text))
+	EventSheetNumberScrub.write_value(code_edit, "260")
+	EventSheetNumberScrub.write_value(code_edit, "260")
+	ok = _check("an expression box says so once", told, ["260"]) and ok
+	ok = _check("and keeps its caret", code_edit.get_caret_column(), 1) and ok
+	code_edit.free()
 	return ok
 
 

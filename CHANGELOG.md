@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: dragging a parameter's name refreshes the window
+
+- The Code line, the red text and the hints kept the number from before the drag, because the box never said it had changed. Done already wrote the dragged number.
+
 ### Fixed: a global added in Project Settings is recognised
 
 - Godot's Project Settings saves a global by id (`uid://`), and the plugin read the path. A global added there is now the same as one added by the plugin, whether it is a scene or a script: its rows write the global's name instead of asking for a node, and the picker, autocomplete, the Project Doctor and saving an autoload sheet find it. A global added, renamed or removed while the editor is open is noticed.

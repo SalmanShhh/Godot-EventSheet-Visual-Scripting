@@ -89,21 +89,31 @@ static func read_value(field: Control) -> String:
 	return ""
 
 
-## Writes a scrubbed value back. A CodeEdit keeps its caret where it was, so the field does not
-## jump around under a drag that is not touching the caret at all.
+## Writes a scrubbed value back and has the box say it changed, the way typing does: setting a box's
+## text sends nothing, and the Code line, the red text and the hints all listen for that signal. The
+## caret stays where it was, and a list of suggestions the signal opens is put away. A SpinBox says
+## it changed by itself.
 static func write_value(field: Control, text: String) -> void:
 	var control: Control = resolve_field(field)
 	if control is SpinBox:
 		(control as SpinBox).value = text.to_float()
+		return
+	if control == null or read_value(control) == text:
 		return
 	if control is CodeEdit:
 		var code_edit: CodeEdit = control as CodeEdit
 		var caret: int = code_edit.get_caret_column()
 		code_edit.text = text
 		code_edit.set_caret_column(mini(caret, text.length()))
-		return
-	if control is LineEdit:
-		(control as LineEdit).text = text
+		code_edit.text_changed.emit()
+	elif control is LineEdit:
+		var line_edit: LineEdit = control as LineEdit
+		var caret: int = line_edit.caret_column
+		line_edit.text = text
+		line_edit.caret_column = mini(caret, text.length())
+		line_edit.text_changed.emit(text)
+	if control.has_meta(EventSheetCompletionPopup.FIELD_META):
+		(control.get_meta(EventSheetCompletionPopup.FIELD_META) as EventSheetCompletionPopup).close()
 
 
 ## The increment one step of travel applies, derived from the value's own magnitude so a bullet
