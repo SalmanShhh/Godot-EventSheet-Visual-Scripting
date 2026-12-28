@@ -345,12 +345,7 @@ static func _run_open_scene(dock: Control, root: Node) -> void:
 
 
 static func _is_autoload(script_path: String) -> bool:
-	for property: Dictionary in ProjectSettings.get_property_list():
-		var key: String = str(property.get("name", ""))
-		if key.begins_with("autoload/") \
-				and ResourceUID.ensure_path(str(ProjectSettings.get_setting(key)).trim_prefix("*")) == script_path:
-			return true
-	return false
+	return EventSheetAutoloads.all().values().has(script_path)
 
 
 # -- The Scene dock -----------------------------------------------------------------------------------

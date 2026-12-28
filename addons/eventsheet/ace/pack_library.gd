@@ -540,9 +540,8 @@ static func users(pack_dir: String, corpus: Array[Dictionary], project_root: Str
 			out.append({"path": path, "rows": rows})
 	# An autoload is a use as well, and it lives in project.godot rather than in a file of the game.
 	var autoload_folder: String = own_folder
-	for property: Dictionary in ProjectSettings.get_property_list():
-		var setting: String = str(property.get("name", ""))
-		if setting.begins_with("autoload/") and str(ProjectSettings.get_setting(setting, "")).trim_prefix("*").begins_with(autoload_folder):
+	for path: String in EventSheetAutoloads.all().values():
+		if path.begins_with(autoload_folder):
 			out.append({"path": "res://project.godot", "rows": 1})
 			break
 	out.sort_custom(func(first: Dictionary, second: Dictionary) -> bool: return str(first["path"]) < str(second["path"]))

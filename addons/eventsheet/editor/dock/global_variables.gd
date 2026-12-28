@@ -37,25 +37,11 @@ static var _declared_cache: Dictionary = {}
 ## gesture and nothing caches it - the Project Settings dialog can add one at any moment.
 static func autoload_sheets() -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
-	for property_info: Dictionary in ProjectSettings.get_property_list():
-		var setting: String = str(property_info.get("name", ""))
-		if not setting.begins_with("autoload/"):
-			continue
-		var singleton: String = setting.trim_prefix("autoload/").strip_edges()
-		var path: String = autoload_path(str(ProjectSettings.get_setting(setting, "")))
-		if singleton.is_empty() or not SHEET_EXTENSIONS.has(path.get_extension()):
-			continue
-		found.append({"name": singleton, "path": path})
+	var globals: Dictionary = EventSheetAutoloads.all()
+	for singleton: String in globals:
+		if SHEET_EXTENSIONS.has(str(globals[singleton]).get_extension()):
+			found.append({"name": singleton, "path": globals[singleton]})
 	return found
-
-
-## The file an autoload setting loads. Godot's own Project Settings writes a uid, not a path.
-static func autoload_path(value: String) -> String:
-	var target: String = value.trim_prefix("*").strip_edges()
-	if not target.begins_with("uid://"):
-		return target
-	var id: int = ResourceUID.text_to_id(target)
-	return ResourceUID.get_id_path(id) if ResourceUID.has_id(id) else target
 
 
 ## The globals THIS sheet reads or writes: [{"autoload": "Game", "name": "Score"}], deduplicated and

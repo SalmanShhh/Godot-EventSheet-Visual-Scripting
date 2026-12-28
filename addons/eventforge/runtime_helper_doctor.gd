@@ -77,14 +77,9 @@ static func add_to_project(finding: Dictionary) -> Dictionary:
 	return {"ok": true, "message": "Added %s to eventsheet_addons/." % ", ".join(copied)}
 
 
-## Every global the project registers, as {name: path} with the leading `*` (the singleton flag) cut off.
+## Every global the project registers, as {name: file}.
 static func held_autoloads() -> Dictionary:
-	var out: Dictionary = {}
-	for property: Dictionary in ProjectSettings.get_property_list():
-		var setting: String = str(property.get("name", ""))
-		if setting.begins_with("autoload/"):
-			out[setting.trim_prefix("autoload/")] = str(ProjectSettings.get_setting(setting, "")).trim_prefix("*")
-	return out
+	return EventSheetAutoloads.all()
 
 
 ## A behaviour pack in the project says in its own description the global it is meant to be registered

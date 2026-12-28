@@ -496,14 +496,12 @@ static func _autoload_name_for(script: Script) -> String:
 static func autoload_name_for_path(script_path: String) -> String:
 	if script_path.is_empty():
 		return ""
-	for property_info: Dictionary in ProjectSettings.get_property_list():
-		var setting_name: String = str(property_info.get("name", ""))
-		if not setting_name.begins_with("autoload/"):
-			continue
-		var target: String = str(ProjectSettings.get_setting(setting_name, "")).trim_prefix("*")
+	var globals: Dictionary = EventSheetAutoloads.all()
+	for autoload_name: String in globals:
+		var target: String = globals[autoload_name]
 		if target == script_path or target == script_path.get_basename() + ".tscn" \
 				or (target.get_extension() == "tscn" and scene_root_script(target) == script_path):
-			return setting_name.trim_prefix("autoload/")
+			return autoload_name
 	return ""
 
 

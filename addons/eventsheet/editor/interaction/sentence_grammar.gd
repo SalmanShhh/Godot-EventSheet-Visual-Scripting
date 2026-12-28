@@ -5432,13 +5432,8 @@ static func _autoload_names() -> Dictionary:
 		return _cached_autoload_names
 	_autoload_cache_filled = true
 	_cached_autoload_names = {}
-	for property_info: Dictionary in ProjectSettings.get_property_list():
-		var setting: String = str(property_info.get("name", ""))
-		if not setting.begins_with("autoload/"):
-			continue
-		var singleton: String = setting.trim_prefix("autoload/").strip_edges()
-		if not singleton.is_empty():
-			_cached_autoload_names[singleton] = true
+	for singleton: String in EventSheetAutoloads.all():
+		_cached_autoload_names[singleton] = true
 	return _cached_autoload_names
 
 

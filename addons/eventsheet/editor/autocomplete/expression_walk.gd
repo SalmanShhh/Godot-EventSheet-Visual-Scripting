@@ -414,10 +414,7 @@ static func type_of_node(node: Node) -> String:
 
 ## The script an Autoload name points at, "" when it is no script autoload.
 static func _autoload_script(autoload_name: String) -> String:
-	var setting: String = "autoload/%s" % autoload_name
-	if not ProjectSettings.has_setting(setting):
-		return ""
-	var path: String = str(ProjectSettings.get_setting(setting)).trim_prefix("*")
+	var path: String = EventSheetAutoloads.file_of(autoload_name)
 	return path if path.ends_with(".gd") else ""
 
 

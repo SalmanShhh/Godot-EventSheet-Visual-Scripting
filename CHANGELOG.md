@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a global added in Project Settings is recognised
+
+- Godot's Project Settings saves a global by id (`uid://`), and the plugin read the path. A global added there is now the same as one added by the plugin, whether it is a scene or a script: its rows write the global's name instead of asking for a node, and the picker, autocomplete, the Project Doctor and saving an autoload sheet find it. A global added, renamed or removed while the editor is open is noticed.
+
 ### Changed: the Add toolbar is icons
 
 - The eight ways to add something are flat icon buttons with a rule between the pairs, drawn like Godot's own strips and following the editor's theme and scale: Event, Sub-event, Condition, Action, Group, Comment, Variable, Function. Resting the pointer shows the name, what it does and its key, including a key you have rebound since in Editor Settings. Function names its F, and Variable names the window's own field for making one the whole project shares. **View ▸ Text labels** brings the words back beside the icons; with words the strip takes two lines where it does not fit on one.

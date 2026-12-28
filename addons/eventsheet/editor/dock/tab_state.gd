@@ -210,11 +210,7 @@ func registry_signature() -> String:
 		parts.append("taught|%s|%s" % [str(taught_path), _saved_stamp(str(taught_path))])
 	# An autoload joins the vocabulary only once its script carries an annotation, so the file's
 	# own modification time is part of the answer - not just its path.
-	for property_info: Dictionary in ProjectSettings.get_property_list():
-		var setting_name: String = str(property_info.get("name", ""))
-		if not setting_name.begins_with("autoload/"):
-			continue
-		var autoload_path: String = str(ProjectSettings.get_setting(setting_name, "")).trim_prefix("*")
+	for autoload_path: String in EventSheetAutoloads.all().values():
 		if not autoload_path.ends_with(".gd"):
 			continue
 		var stamp: int = FileAccess.get_modified_time(autoload_path) if FileAccess.file_exists(autoload_path) else 0

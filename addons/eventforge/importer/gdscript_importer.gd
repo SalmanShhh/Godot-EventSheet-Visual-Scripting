@@ -87,27 +87,17 @@ func import_external(script_path: String, lift: bool = true) -> EventSheetResour
 static func _recover_autoload_identity(sheet: EventSheetResource, script_path: String) -> void:
 	if sheet == null or script_path.is_empty():
 		return
-	for property: Dictionary in ProjectSettings.get_property_list():
-		var setting_name: String = str(property.get("name", ""))
-		if not setting_name.begins_with("autoload/"):
-			continue
-		# Autoload values are the script path, optionally prefixed with "*" (enabled singleton).
-		if _autoload_target_matches(str(ProjectSettings.get_setting(setting_name, "")).trim_prefix("*"), script_path):
+	var globals: Dictionary = EventSheetAutoloads.all()
+	for autoload_name: String in globals:
+		if _autoload_target_matches(str(globals[autoload_name]), script_path):
 			sheet.autoload_mode = true
-			sheet.autoload_name = setting_name.trim_prefix("autoload/")
+			sheet.autoload_name = autoload_name
 			return
 
 
-## Whether an [autoload] target points at script_path. Handles both res:// values and uid:// values
-## (Godot 4.4+ frequently stores autoloads by UID once a .uid sidecar exists) by resolving the uid.
+## Whether an [autoload] target (res:// or uid://) points at script_path.
 static func _autoload_target_matches(target: String, script_path: String) -> bool:
-	if target == script_path:
-		return true
-	if target.begins_with("uid://"):
-		var uid: int = ResourceUID.text_to_id(target)
-		if uid != ResourceUID.INVALID_ID and ResourceUID.has_id(uid):
-			return ResourceUID.get_id_path(uid) == script_path
-	return false
+	return EventSheetAutoloads.file(target) == script_path
 
 
 ## Reads a script into a sheet. A file whose annotation comments are written with one hash (or that has none)

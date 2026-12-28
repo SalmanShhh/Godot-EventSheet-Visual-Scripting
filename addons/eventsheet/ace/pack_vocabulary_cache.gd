@@ -193,17 +193,14 @@ static func _file_stamp(path: String, stat_memo: Dictionary) -> String:
 	return stamp
 
 
-## Script path -> autoload name, read the way the generator reads it: the first `autoload/` setting
-## whose path, without the singleton star, is the script's own.
+## Script path -> autoload name, read the way the generator reads it: the first global whose file is
+## the script's own.
 static func _autoload_names() -> Dictionary:
 	var names: Dictionary = {}
-	for property_info: Dictionary in ProjectSettings.get_property_list():
-		var setting_name: String = str(property_info.get("name", ""))
-		if not setting_name.begins_with("autoload/"):
-			continue
-		var autoload_path: String = str(ProjectSettings.get_setting(setting_name, "")).trim_prefix("*")
-		if not names.has(autoload_path):
-			names[autoload_path] = setting_name.trim_prefix("autoload/")
+	var globals: Dictionary = EventSheetAutoloads.all()
+	for autoload_name: String in globals:
+		if not names.has(globals[autoload_name]):
+			names[globals[autoload_name]] = autoload_name
 	return names
 
 

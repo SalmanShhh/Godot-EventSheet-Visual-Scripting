@@ -2968,16 +2968,7 @@ const AUTOLOAD_ICON_NAMES: PackedStringArray = ["Environment", "World3D", "Node"
 ## other per-rebuild lens caches. Nothing here caches: a hidden cache on a settings list that the
 ## Project Settings dialog can change under it would go stale exactly when it mattered.
 static func autoload_singletons() -> Dictionary:
-	var found: Dictionary = {}
-	for property_info: Dictionary in ProjectSettings.get_property_list():
-		var setting: String = str(property_info.get("name", ""))
-		if not setting.begins_with("autoload/"):
-			continue
-		var singleton: String = setting.trim_prefix("autoload/").strip_edges()
-		if singleton.is_empty():
-			continue
-		found[singleton] = str(ProjectSettings.get_setting(setting, "")).trim_prefix("*").strip_edges()
-	return found
+	return EventSheetAutoloads.all()
 
 
 ## True when an object label names a registered autoload - the singleton name game code types.

@@ -1286,6 +1286,7 @@ func _on_shared_resources_counted() -> void:
 ## Dropping the cached read is the whole fix - the next row that asks re-reads project.godot.
 func _on_project_settings_changed() -> void:
 	EventSheetInputMapFacts.clear_cache()
+	EventSheetSentence.clear_autoload_cache()
 	if _viewport != null:
 		_viewport.queue_redraw()
 
@@ -4943,16 +4944,15 @@ func _register_autoload_entry(sheet: EventSheetResource, sheet_path: String, omi
 	if sheet_path.is_empty():
 		return "Save the sheet first - the autoload entry must point at a real file."
 	var output_path: String = sheet_path.get_basename() + ".gd"
-	var setting_name: String = "autoload/%s" % autoload_name
-	var target_value: String = "*%s" % output_path
-	load("res://addons/eventsheet/editor/dock/autoload_guard.gd").adopt_from_disk()
-	if ProjectSettings.has_setting(setting_name) and str(ProjectSettings.get_setting(setting_name)) != target_value:
+	var guard: GDScript = load("res://addons/eventsheet/editor/dock/autoload_guard.gd")
+	guard.adopt_from_disk()
+	if not guard.held_elsewhere(autoload_name, output_path).is_empty():
 		return "An autoload named \"%s\" already exists and points elsewhere - pick another name." % autoload_name
 	var compile_result: Dictionary = load(SHEET_COMPILER_PATH).compile(sheet, output_path, omit_banner)
 	if not bool(compile_result.get("success", false)):
 		return load("res://addons/eventforge/failure_words.gd").compile_problem(compile_result, "Autoload not registered: the sheet doesn't compile.")
 	# One step on Godot's own undo history; the .gd file written above stays on disk.
-	return load("res://addons/eventsheet/editor/dock/autoload_guard.gd").add(autoload_name, output_path)
+	return guard.add(autoload_name, output_path)
 
 # ── Addon-author loop - extracted to dock/author_loop.gd ─────────────────────────────
 var _author_loop: RefCounted = null
@@ -8476,11 +8476,9 @@ func _build_addon_ace_definitions() -> Array[ACEDefinition]:
 	# Registered autoloads with annotated scripts publish project-wide (event buses,
 	# game state) - zero-config, like eventsheet_addons/.
 	_autoload_provider_names.clear()
-	for property_info: Dictionary in ProjectSettings.get_property_list():
-		var setting_name: String = str(property_info.get("name", ""))
-		if not setting_name.begins_with("autoload/"):
-			continue
-		var autoload_path: String = str(ProjectSettings.get_setting(setting_name, "")).trim_prefix("*")
+	var globals: Dictionary = EventSheetAutoloads.all()
+	for global_name: String in globals:
+		var autoload_path: String = globals[global_name]
 		if not autoload_path.ends_with(".gd"):
 			continue
 		# Only ANNOTATED autoloads publish (reflection would otherwise dump every
@@ -8504,7 +8502,7 @@ func _build_addon_ace_definitions() -> Array[ACEDefinition]:
 			# baking looks this map up BY definition.provider_id, so a key in any other shape
 			# here silently skipped autoload trigger baking for class_name-less scripts.
 			provider_class = autoload_path.get_file().get_basename().to_pascal_case()
-		_autoload_provider_names[provider_class] = setting_name.trim_prefix("autoload/")
+		_autoload_provider_names[provider_class] = global_name
 		if not provider_paths.has(autoload_path):
 			provider_paths.append(autoload_path)
 	var reflected_paths: Array[String] = []

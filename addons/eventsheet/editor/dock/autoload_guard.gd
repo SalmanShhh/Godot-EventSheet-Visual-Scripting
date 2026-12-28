@@ -13,12 +13,8 @@ extends RefCounted
 ## Where the global named `autoload_name` points now when that is NOT `target` ("" when there is no such
 ## global, or it already points at `target`). The leading "*" that makes a name global is not part of it.
 static func held_elsewhere(autoload_name: String, target: String) -> String:
-	var key: String = "autoload/%s" % autoload_name
-	if not ProjectSettings.has_setting(key):
-		return ""
-	var held: String = load("res://addons/eventsheet/editor/dock/global_variables.gd").autoload_path(
-		str(ProjectSettings.get_setting(key)))
-	return "" if held == target.trim_prefix("*") else held
+	var held: String = EventSheetAutoloads.file_of(autoload_name)
+	return "" if held == EventSheetAutoloads.file(target) else held
 
 
 ## Reads the globals project.godot holds on disk and this editor does not know about (another editor or

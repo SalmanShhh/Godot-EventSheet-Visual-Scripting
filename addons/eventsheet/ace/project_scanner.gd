@@ -145,14 +145,11 @@ static func is_resource_class(declared_base: String, bases: Dictionary) -> bool:
 ## so the picker labels it the way the author named it.
 static func list_autoloads() -> Array:
 	var out: Array = []
-	for property_info: Dictionary in ProjectSettings.get_property_list():
-		var setting: String = str(property_info.get("name", ""))
-		if not setting.begins_with("autoload/"):
-			continue
-		var path: String = str(ProjectSettings.get_setting(setting, "")).trim_prefix("*")
+	var globals: Dictionary = EventSheetAutoloads.all()
+	for singleton: String in globals:
+		var path: String = globals[singleton]
 		if not path.ends_with(".gd") or not is_project_script_path(path):
 			continue
-		var singleton: String = setting.trim_prefix("autoload/")
 		var declared: String = class_name_for_path(path)
 		out.append({"name": declared if not declared.is_empty() else singleton,
 			"path": path, "kind": "autoload", "autoload": singleton})
@@ -259,10 +256,7 @@ static func _current_signature() -> String:
 	var parts: PackedStringArray = PackedStringArray()
 	for class_info: Dictionary in ProjectSettings.get_global_class_list():
 		parts.append("%s=%s" % [str(class_info.get("class", "")), str(class_info.get("path", ""))])
-	for property_info: Dictionary in ProjectSettings.get_property_list():
-		var setting: String = str(property_info.get("name", ""))
-		if setting.begins_with("autoload/"):
-			parts.append("%s=%s" % [setting, str(ProjectSettings.get_setting(setting, ""))])
+	parts.append(str(EventSheetAutoloads.all()))
 	parts.append_array(_extra_script_paths())
 	return "|".join(parts)
 

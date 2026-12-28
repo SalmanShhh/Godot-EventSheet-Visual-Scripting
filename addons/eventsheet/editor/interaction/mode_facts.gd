@@ -102,14 +102,7 @@ static func project_words(sheet: EventSheetResource) -> PackedStringArray:
 ## Every script the project registers as an Autoload, in the order project.godot lists them.
 static func autoload_scripts() -> PackedStringArray:
 	var paths: PackedStringArray = PackedStringArray()
-	for property: Dictionary in ProjectSettings.get_property_list():
-		var setting: String = str(property.get("name", ""))
-		if not setting.begins_with("autoload/"):
-			continue
-		var value: String = str(ProjectSettings.get_setting(setting, "")).trim_prefix("*")
-		var resolved: String = value
-		if value.begins_with("uid://"):
-			resolved = ResourceUID.get_id_path(ResourceUID.text_to_id(value))
+	for resolved: String in EventSheetAutoloads.all().values():
 		if resolved.ends_with(".gd") and FileAccess.file_exists(resolved):
 			paths.append(resolved)
 	return paths

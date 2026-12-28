@@ -127,11 +127,7 @@ static func script_is_reached(script_path: String) -> bool:
 			return true
 		turn += 1
 		await EventSheetProjectDoctor.breathe_every(turn)
-	for property: Dictionary in ProjectSettings.get_property_list():
-		if str(property.get("name", "")).begins_with("autoload/") \
-				and str(ProjectSettings.get_setting(str(property.get("name")))).trim_prefix("*") == script_path:
-			return true
-	return false
+	return EventSheetAutoloads.all().values().has(script_path)
 
 
 ## Whether a variable of this script is read or written anywhere the sheet's rows do not show: in the

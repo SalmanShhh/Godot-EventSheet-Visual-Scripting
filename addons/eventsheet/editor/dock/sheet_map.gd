@@ -263,8 +263,7 @@ static func _autoload_names() -> PackedStringArray:
 
 ## A global's script. A scene autoload answers with its scene, which is a node on the map too.
 static func _autoload_path(autoload_name: String) -> String:
-	var value: String = str(ProjectSettings.get_setting("autoload/%s" % autoload_name, ""))
-	return value.trim_prefix("*").strip_edges()
+	return EventSheetAutoloads.file_of(autoload_name)
 
 
 static func _read(path: String) -> String:

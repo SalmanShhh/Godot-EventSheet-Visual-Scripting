@@ -338,7 +338,7 @@ static func make_settings_scene(scene_path: String, global_name: String = SAVE_A
 	# A file of that name may be the reader's own: it is never written over. One this button made
 	# earlier, and already running as the global, needs nothing.
 	if FileAccess.file_exists(scene_path):
-		if str(ProjectSettings.get_setting("autoload/%s" % SAVE_AUTOLOAD, "")) == "*%s" % scene_path:
+		if EventSheetAutoloads.file_of(SAVE_AUTOLOAD) == scene_path:
 			return ""
 		return EventSheetL10n.translate("%s already exists, so nothing was changed. Rename or delete that file, or point the SaveSystem global at it yourself in Project Settings > Globals.") % scene_path
 	# A global of that name that loads something else is the reader's: it is never re-pointed.
@@ -368,7 +368,7 @@ static func pattern_for_format(pattern: String, fmt: String) -> String:
 
 
 func _scene_path() -> String:
-	return settings_scene(str(ProjectSettings.get_setting("autoload/%s" % SAVE_AUTOLOAD, "")))
+	return settings_scene(EventSheetAutoloads.file_of(SAVE_AUTOLOAD))
 
 
 func _pattern() -> String:

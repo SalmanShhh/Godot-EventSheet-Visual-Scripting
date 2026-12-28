@@ -1229,9 +1229,9 @@ static func check_autoload_registration(sheet_paths: PackedStringArray, findings
 		if not ProjectSettings.has_setting(key):
 			_add(findings, "warning", "autoload", sheet_path,
 				"Autoload sheet \"%s\" is not registered - add it in Project > Project Settings > Globals > Autoload." % sheet.autoload_name)
-		elif str(ProjectSettings.get_setting(key)).trim_prefix("*") != expected:
+		elif EventSheetAutoloads.file_of(sheet.autoload_name) != expected:
 			_add(findings, "warning", "autoload", sheet_path,
-				"Autoload \"%s\" points at %s, but this sheet compiles to %s." % [sheet.autoload_name, str(ProjectSettings.get_setting(key)).trim_prefix("*"), expected])
+				"Autoload \"%s\" points at %s, but this sheet compiles to %s." % [sheet.autoload_name, EventSheetAutoloads.file_of(sheet.autoload_name), expected])
 
 
 ## Reverse scene lookup: a compiled sheet nothing instances is usually a forgotten
@@ -2289,9 +2289,7 @@ static func unused_packs(sheet_paths: PackedStringArray) -> Array[Dictionary]:
 		corpus_parts.append(source_of(script_path))
 	for scene_path: String in _list_files_with_extension("tscn"):
 		corpus_parts.append(source_of(scene_path))
-	for property: Dictionary in ProjectSettings.get_property_list():
-		if str(property.get("name", "")).begins_with("autoload/"):
-			corpus_parts.append(str(ProjectSettings.get_setting(str(property.get("name")))))
+	corpus_parts.append_array(EventSheetAutoloads.all().values())
 	var corpus: String = "\n".join(corpus_parts)
 	var class_regex: RegEx = RegEx.create_from_string("(?m)^class_name\\s+([A-Za-z_][A-Za-z0-9_]*)")
 	for script_path: String in pack_scripts:
@@ -2342,9 +2340,7 @@ static func check_pack_dependencies(sheet_paths: PackedStringArray, findings: Ar
 	# A resource pack is in use through the files made from it: a scene names the file, the file names the pack.
 	for resource_path: String in EventSheetDoctorSection.own_paths(_list_files_with_extension("tres")):
 		corpus_parts.append(source_of(resource_path))
-	for property: Dictionary in ProjectSettings.get_property_list():
-		if str(property.get("name", "")).begins_with("autoload/"):
-			corpus_parts.append(str(ProjectSettings.get_setting(str(property.get("name")))))
+	corpus_parts.append_array(EventSheetAutoloads.all().values())
 	var corpus: String = "\n".join(corpus_parts)
 	var class_regex: RegEx = RegEx.create_from_string("(?m)^class_name\\s+([A-Za-z_][A-Za-z0-9_]*)")
 	var requires_regex: RegEx = RegEx.create_from_string("(?m)^## @ace_requires\\(([^)]*)\\)")
@@ -3410,7 +3406,7 @@ const GAME_SETTINGS_PACK_PATHS: Array[String] = [
 static func check_settings_global(_sheet_paths: PackedStringArray, findings: Array[Dictionary]) -> void:
 	if not ProjectSettings.has_setting("autoload/Settings"):
 		return
-	var held: String = str(ProjectSettings.get_setting("autoload/Settings")).trim_prefix("*")
+	var held: String = EventSheetAutoloads.file_of("Settings")
 	var pack_source: String = ""
 	for pack_path: String in GAME_SETTINGS_PACK_PATHS:
 		if FileAccess.file_exists(pack_path):

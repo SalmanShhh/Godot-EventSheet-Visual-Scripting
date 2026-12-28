@@ -469,8 +469,7 @@ static func _write_global_row(undo: Object, key: String, new_key: String, value:
 ## written by hand answers the same way as one this form wrote.
 static func answers_of(source: String, path: String) -> Dictionary:
 	var global_name: String = EventSheetACEGenerator.autoload_name_for_path(path)
-	var target: String = str(ProjectSettings.get_setting("autoload/" + global_name, "")).trim_prefix("*") \
-		if not global_name.is_empty() else ""
+	var target: String = EventSheetAutoloads.file_of(global_name) if not global_name.is_empty() else ""
 	var works_on: String = Scaffold.host_class_of(source)
 	var answers: Dictionary = {"path": path, "global": not global_name.is_empty(), "name": global_name,
 		"works_on": works_on if not works_on.is_empty() else "Node", "scene": target.get_extension() == "tscn",
@@ -583,7 +582,7 @@ func _write_global_row_for(before: Dictionary, after: Dictionary) -> String:
 		if not taken.is_empty():
 			return " " + EventSheetL10n.translate("Its row in Project Settings > Globals > Autoload keeps the name %s: there is already a global named %s that loads %s.") % [
 				current, str(after["name"]), taken]
-	var target: String = str(ProjectSettings.get_setting("autoload/" + current, "")).trim_prefix("*")
+	var target: String = EventSheetAutoloads.file_of(current)
 	if scene != bool(before["scene"]):
 		# A scene made here sits beside the script, the way a global's scene does.
 		target = str(before["path"]).get_basename() + ".tscn" if scene else str(before["path"])

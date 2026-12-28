@@ -2392,8 +2392,7 @@ func _on_objects_tree_gui_input(input_event: InputEvent) -> void:
 ## The script the global an object card stands for runs - its Autoload row's script, or the script on
 ## the root of its scene - or "" when the card is not a global.
 static func global_script_for(card: String) -> String:
-	var target: String = str(ProjectSettings.get_setting("autoload/" + card, "")).trim_prefix("*") \
-		if not card.is_empty() else ""
+	var target: String = EventSheetAutoloads.file_of(card) if not card.is_empty() else ""
 	if target.is_empty():
 		# The cards of globals the vocabulary does not publish are named by their class_name.
 		for entry: Dictionary in EventSheetProjectScanner.list_autoloads() if not card.is_empty() else []:

@@ -253,17 +253,13 @@ static func _script_path_for_class(target_class: String) -> String:
 	for class_info: Dictionary in ProjectSettings.get_global_class_list():
 		if str(class_info.get("class", "")) == target_class:
 			return str(class_info.get("path", ""))
-	for property_info: Dictionary in ProjectSettings.get_property_list():
-		var setting: String = str(property_info.get("name", ""))
-		if not setting.begins_with("autoload/"):
-			continue
-		var autoload_path: String = str(ProjectSettings.get_setting(setting, "")).trim_prefix("*")
-		if not autoload_path.ends_with(".gd"):
-			continue
+	var globals: Dictionary = EventSheetAutoloads.all()
+	for autoload_name: String in globals:
 		# Match either the singleton name or the path-derived name the scanner assigns.
-		if setting.trim_prefix("autoload/") == target_class \
-				or autoload_path.get_file().get_basename().to_pascal_case() == target_class:
-			return autoload_path
+		var path: String = globals[autoload_name]
+		if path.ends_with(".gd") and (autoload_name == target_class
+				or path.get_file().get_basename().to_pascal_case() == target_class):
+			return path
 	return ""
 
 
