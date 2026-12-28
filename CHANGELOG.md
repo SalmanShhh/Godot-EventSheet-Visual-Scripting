@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: rows saved in the sheet were lost when the same script was saved in Godot's Script tab
+
+Godot reads a changed file again only when its window gets the focus back, so after a sheet was saved the Script tab still showed the old text, and Ctrl+S there wrote it over the new rows. Every script the plugin writes is now brought up to date in Godot at once. A Script tab holding typing you have not saved is not replaced: Godot asks what to do, with its own window. **Reload from disk** takes the sheet's rows, and **Ignore external changes** writes the tab's text over the file.
+
 ### Fixed: what the README and the uninstall guide say
 
 - The uninstall guide told you to wait for a Doctor verdict it never gives, with a command a normal install does not have. It now shows the Doctor's last line, says that no errors is enough, and names all three folders.

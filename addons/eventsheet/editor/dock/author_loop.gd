@@ -271,6 +271,7 @@ static func _drop_class_name(script_path: String) -> void:
 	if file != null:
 		file.store_string(named.sub(source, ""))
 		file.close()
+		load("res://addons/eventforge/safe_file.gd").tell_godot(script_path)
 
 
 ## A copy an older bench left behind may hold the behaviour's class name, which keeps the behaviour itself

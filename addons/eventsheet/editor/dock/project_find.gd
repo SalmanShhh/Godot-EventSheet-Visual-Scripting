@@ -375,6 +375,7 @@ static func write_script_text(script_path: String, text: String) -> bool:
 	handle.store_buffer(files.text_bytes(text, marked))
 	var landed: bool = handle.get_error() == OK
 	handle.close()
+	files.tell_godot(script_path)
 	return landed
 
 

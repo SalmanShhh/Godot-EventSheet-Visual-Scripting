@@ -1583,6 +1583,7 @@ static func publish_pack_version(script_path: String, bump: String, note: String
 		return result
 	handle.store_string(str(bumped.get("source", original)))
 	handle.close()
+	load("res://addons/eventforge/safe_file.gd").tell_godot(clean_path)
 	result["ok"] = true
 	return result
 

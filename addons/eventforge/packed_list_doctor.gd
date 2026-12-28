@@ -92,6 +92,7 @@ class Bulk extends RefCounted:
 		if handle != null:
 			handle.store_string(text)
 			handle.close()
+			load("res://addons/eventforge/safe_file.gd").tell_godot(path)
 
 	func _tell_editor() -> void:
 		if not (Engine.is_editor_hint() and Engine.has_singleton("EditorInterface")):

@@ -291,6 +291,7 @@ static func write_sheets(paths: Array, old_path: String, new_path: String, is_fo
 			continue
 		file.store_string(spelled)
 		file.close()
+		load("res://addons/eventforge/safe_file.gd").tell_godot(path)
 		written += 1
 	return written
 
