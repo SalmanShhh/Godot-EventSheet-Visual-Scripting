@@ -2677,6 +2677,11 @@ static func _emit_grouped_trigger_functions(event_rows: Array, lines: PackedStri
 	var signatures: Dictionary = {}
 	var function_names_taken: Dictionary = {}
 	var ready_connections: Array = []
+	# Handlers a written connect line keeps to itself (once, bound, deferred). A new event may not take the name.
+	var kept_names: Dictionary = {}
+	for key: String in trigger_order:
+		if key.ends_with("::kept"):
+			kept_names[str(grouped[key][0].get_meta("__source_trigger_header", "")).get_slice("(", 0).trim_prefix("func ")] = true
 	for key: String in trigger_order:
 		var events: Array = grouped.get(key, [])
 		if events.is_empty():
@@ -2686,6 +2691,8 @@ static func _emit_grouped_trigger_functions(event_rows: Array, lines: PackedStri
 		# not parse: the later one gets back the short number it would have had, so only it is named differently.
 		if (events[0] as EventRow).readable_handler_name and function_names_taken.has(str(signature.get("function_name", ""))):
 			signature = EventSheetTriggerResolver.resolve_trigger(events[0], true)
+		if not key.ends_with("::kept") and kept_names.has(signature["function_name"]):
+			signature["function_name"] += "_2"
 		function_names_taken[str(signature.get("function_name", ""))] = true
 		signatures[key] = signature
 		# A lambda-wired event IS its connect line: the wiring and the handler are one statement, so

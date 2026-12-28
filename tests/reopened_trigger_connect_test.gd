@@ -27,6 +27,7 @@ static func run() -> bool:
 	var passed: bool = _added_after_reopening(dock)
 	passed = _added_from_the_signal_list(dock) and passed
 	passed = _other_spellings() and passed
+	passed = _beside_a_flagged_line() and passed
 	dock.free()
 	ProjectSettings.set_setting("autoload/" + GLOBAL, null)
 	return passed
@@ -80,6 +81,36 @@ static func _other_spellings() -> bool:
 	var saved_both: String = _compile(both)
 	rows.append(["a child node named like the global keeps its connect", saved_both.count("$Boost.opened.connect("), 1])
 	rows.append(["and the global gets its own", saved_both.count("\tBoost.opened.connect("), 1])
+	return SUPPORT.pins(NAME, rows)
+
+
+## A hand-written line that asks for once, a bound value or a later call keeps its handler to itself, even
+## where that handler has the name a new one would get. A plain hand-written line is joined.
+static func _beside_a_flagged_line() -> bool:
+	var rows: Array = []
+	for case: Array in [["_mine", "", 1], ["_mine, CONNECT_ONE_SHOT", "", 2],
+			["_mine.bind(3)", "n: int", 2], ["_mine, CONNECT_DEFERRED", "", 2],
+			["_on_boost_on_boost_expired, CONNECT_ONE_SHOT", "", 2], ["_on_boost_on_boost_expired.bind(3)", "n: int", 2]]:
+		var handler: String = str(case[0]).get_slice(",", 0).get_slice(".", 0)
+		var text: String = "extends Node2D\n\n\nfunc _ready() -> void:\n\tBoost.on_boost_expired.connect(%s)\n\n\nfunc %s(%s) -> void:\n\tprint(\"first\")\n" % [case[0], handler, case[1]]
+		var sheet: EventSheetResource = _reopen(text)
+		rows.append(["%s: opens and saves unchanged" % case[0], _compile(sheet), text])
+		sheet.events.append(_event("BoostAddon", "signal:on_boost_expired", "autoload:Boost", "second"))
+		var saved: String = _compile(sheet)
+		rows.append(["%s: connect lines" % case[0], saved.count(CONNECT), case[2]])
+		rows.append(["%s: the written line stays" % case[0], saved.count("%s%s)\n" % [CONNECT, case[0]]), 1])
+		rows.append(["%s: one function each" % case[0], saved.count("\nfunc "), 1 + int(case[2])])
+		rows.append(["%s: no two functions of one name" % case[0], saved.count("func %s(" % handler), 1])
+		rows.append(["%s: the result opens and saves unchanged" % case[0], _compile(_reopen(saved)), saved])
+	# The same for a node's own signal, whose picked event names no pack.
+	for flags: String in ["", ", CONNECT_ONE_SHOT"]:
+		var text: String = "extends Node2D\n\n\nfunc _ready() -> void:\n\t$Door.opened.connect(_on_door_opened%s)\n\n\nfunc _on_door_opened() -> void:\n\tprint(\"first\")\n" % flags
+		var sheet: EventSheetResource = _reopen(text)
+		sheet.events.append(_event("", "signal:opened", "Door", "second"))
+		rows.append(["a node's signal%s: functions" % flags, _compile(sheet).count("\nfunc "), 2 if flags.is_empty() else 3])
+	# Several written handlers on one signal, plain and flagged, are left as they are.
+	var several: String = "extends Node2D\n\n\nfunc _ready() -> void:\n\t$Door.opened.connect(_a)\n\t$Door.opened.connect(_b, CONNECT_ONE_SHOT)\n\t$Door.opened.connect(_c.bind(1))\n\n\nfunc _a() -> void:\n\tprint(\"a\")\n\n\nfunc _b() -> void:\n\tprint(\"b\")\n\n\nfunc _c(n: int) -> void:\n\tprint(n)\n"
+	rows.append(["several handlers open and save unchanged", _compile(_reopen(several)), several])
 	return SUPPORT.pins(NAME, rows)
 
 

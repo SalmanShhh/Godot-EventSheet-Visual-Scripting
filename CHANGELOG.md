@@ -6,7 +6,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Fixed: a second event on the same signal no longer connects it twice
 
-Adding another event with a trigger to a sheet that had been saved and reopened could write its `connect` line a second time, and Godot then reported the signal as already connected on every start. The two events now share one line and one handler. A file that already has the line twice keeps it: delete one of the two in its `_ready` code.
+Adding another event with a trigger to a sheet that had been saved and reopened could write its `connect` line a second time, and Godot then reported the signal as already connected on every start. The two events now share one line and one handler. A line of your own that asks for `CONNECT_ONE_SHOT`, `CONNECT_DEFERRED` or `.bind()` keeps its handler to itself, and the new event gets its own. A file that already has the line twice keeps it: delete one of the two in its `_ready` code.
 
 ### Fixed: the guides say what the Expressions panel and autoload packs do
 

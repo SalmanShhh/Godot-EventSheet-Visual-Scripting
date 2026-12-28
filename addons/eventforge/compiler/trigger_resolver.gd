@@ -96,10 +96,14 @@ static func get_trigger_key(event: EventRow) -> String:
 	# A plain signal handler is the signal and the object it comes off, whoever made the event: a
 	# picked one names a pack and marks a global `autoload:`, one read back from the file has neither
 	# and may carry another id (On Signal, a built-in trigger). Kept apart, `_ready` connects twice.
+	# A line with a flag or a bind is a handler of its own: an event joining a one-shot would run once.
 	var signature: Dictionary = resolve_trigger(event)
 	var signal_name: String = str(signature.get("signal_name", ""))
+	var asked: String = str(event.get_meta("__source_connect_line", "")).strip_edges().get_slice(".connect(", 1).trim_suffix(")")
 	if not signal_name.is_empty() and str(signature.get("function_name", "")) == "_on%s_%s" % [
 			_identifier_for_source(event.trigger_source_path.strip_edges(), event.readable_handler_name), signal_name]:
+		if not asked.is_empty() and not asked.is_valid_identifier():
+			return "%s::%s::%s::kept" % [provider_id, trigger_id, event.trigger_source_path]
 		return "::signal:%s::%s" % [signal_name, _connected_object(event)]
 	return "%s::%s::%s" % [provider_id, trigger_id, event.trigger_source_path]
 
