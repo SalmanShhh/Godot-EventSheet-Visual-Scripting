@@ -178,6 +178,20 @@ static func asked(dialog: Object, key: String, param: Dictionary) -> Dictionary:
 	return required
 
 
+## A value remembered from the last row may name what this sheet does not have. Such a box opens on its default.
+static func forget_stale(dialog: Object, definition: ACEDefinition, shown: Dictionary, given: Dictionary) -> void:
+	if is_same(shown, given):
+		return
+	var notes: Dictionary = dialog.get("_field_notes")
+	var stale: Array = shown.keys().filter(func(key: Variant) -> bool:
+		return (str((notes.get(str(key), {}) as Dictionary).get("level", "")) == EventSheetParamFieldFactory.LEVEL_ERROR
+			or str((dialog.call("_type_finding_for", str(key)) as Dictionary).get("level", "")) == EventSheetTypeCheck.LEVEL_ERROR))
+	for key: Variant in stale:
+		shown.erase(key)
+	if not stale.is_empty():
+		dialog.call("_build_form", definition, shown)
+
+
 ## What a box of the window would write that no line can hold: {body, reason}, or {}. Nothing where the row needs
 ## something, or a comma that writes two values where one is asked for. A row of the sheet closed as it opened is
 ## never refused. A number or on/off box says it is blank through asked().

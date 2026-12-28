@@ -137,6 +137,14 @@ static func _in_the_window(dock: EventSheetDock) -> Array:
 		dialog.open_with_values(definition, {"mode": "append_action"}, {})
 		_type_into(dialog, entry[2], entry[3])
 		pins.append(["%s takes '%s'" % [entry[1], entry[3]], TYPED.refusal(dialog, entry[2]), {}])
+	# A value remembered from a row of another sheet may name what this one does not have: that box opens on its
+	# default, and a name the sheet does have is kept.
+	ACEParamsDialog._remembered_values[effect.id] = {"on": "toggled_on", "strength": "speed", "angle": "aim * 2.0"}
+	dialog.open_with_values(effect, {"mode": "append_action"}, {})
+	pins.append(["a new row forgets the names this sheet lacks",
+		[str(dialog._extract_value(dialog._fields["on"])), str(dialog._extract_value(dialog._fields["strength"])),
+			str(dialog._extract_value(dialog._fields["angle"])), dialog._dialog.get_ok_button().disabled],
+		["true", "speed", "30.0", false]])
 	for id: String in [wait.id, effect.id, "PrintLog", "Choose", "CanvasItemDrawLine", "VibrateHandheld"]:
 		ACEParamsDialog._remembered_values.erase(id)
 	dialog._dialog.hide()

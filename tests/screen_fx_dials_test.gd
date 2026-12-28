@@ -214,6 +214,7 @@ static func _the_window_keeps_a_variable() -> bool:
 	for values: Dictionary in [{}, written]:
 		dialog.open_with_values(set_it, {}, values)
 		dialog._on_confirmed()
+	ACEParamsDialog._remembered_values.erase(set_it.id)
 	parent.free()
 	var texts: Array = given.map(func(params: Dictionary) -> String:
 		return ", ".join(["effect", "on", "strength", "angle"].map(func(key: String) -> String: return str(params.get(key)))))

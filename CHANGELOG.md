@@ -13,6 +13,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Fixed: a raycast row's window, some hover help and batch edit
 
+- A new row no longer opens with a value of the last row that names what this sheet does not have, such as a variable of another sheet. That box opens on its default, so Done is not off before anything is typed.
 - When a variable box has nothing to offer, the head of the window names the class that is missing instead of saying the sheet has no variables, and says nothing when the empty box says it itself. **New variable...** is the one button beside the box, and it starts with the name the row expects.
 - The hover help of boxes that refuse an empty box says what to write instead (`""` or `null`): Copy Values From, Matches Properties Of, Instantiate Scene's group, Preview Table Rolls, Set Draw Style and others.
 - In batch edit, a box whose "all" tick is off is not written, so emptying it no longer keeps Done off, and what it holds is not remembered: the next new row of that action opens with the default.

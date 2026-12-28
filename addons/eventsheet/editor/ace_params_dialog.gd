@@ -388,13 +388,13 @@ func open_with_values(definition: ACEDefinition, context: Dictionary, initial_va
 	# Read before the form is built: the fields check themselves as they are made, and a probe that
 	# cannot run must not paint every one of them red.
 	_lint_paused_reason = _lint_unhealthy_reason()
-	# Fresh add (no existing params, not a re-edit) prefills from session memory of
-	# the last values used for this ACE.
+	# A fresh add (not a re-edit) prefills from the values last used for this ACE.
 	var form_values: Dictionary = initial_values
 	if initial_values.is_empty() and not _is_reedit_flow() and _remembered_values.has(definition.id):
 		form_values = (_remembered_values[definition.id] as Dictionary).duplicate(true)
 	_opening_values = form_values
 	_build_form(definition, form_values)
+	load(TYPED_SLOT).forget_stale(self, definition, form_values, initial_values)
 	_attach_recent_value_combos()
 	_fill_header()
 	# A line typed in the last window and what it said do not carry over into this one.
