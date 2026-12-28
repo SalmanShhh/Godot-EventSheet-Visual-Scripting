@@ -26,7 +26,7 @@ static func run() -> bool:
 	all_passed = _check("count: breaks at the per-frame count", out_count.contains("__done_loopA_0 >= 2"), true) and all_passed
 	all_passed = _check("count: guards the break so each frame consumes at least one item", out_count.contains("if __done_loopA_0 > 0 and ("), true) and all_passed
 	all_passed = _check("count: advances the cursor", out_count.contains("__loop_cursor_loopA_0 += 1"), true) and all_passed
-	all_passed = _check("count: skips freed instances", out_count.contains("if num is Object and not is_instance_valid(num):"), true) and all_passed
+	all_passed = _check("count: skips freed instances", out_count.contains("if typeof(num) == TYPE_OBJECT and not is_instance_valid(num):"), true) and all_passed
 	all_passed = _check("count: body runs inside the loop", out_count.contains("print(num)"), true) and all_passed
 	all_passed = _check("count: output parses", _parses(out_count), true) and all_passed
 

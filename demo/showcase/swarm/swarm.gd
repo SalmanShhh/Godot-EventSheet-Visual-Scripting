@@ -31,7 +31,7 @@ func _process(delta: float) -> void:
 		var dot = __loop_items_wobble_0[__loop_cursor_wobble_0]
 		__loop_cursor_wobble_0 += 1
 		__done_wobble_0 += 1
-		if dot is Object and not is_instance_valid(dot):
+		if typeof(dot) == TYPE_OBJECT and not is_instance_valid(dot):
 			continue
 		dot.offset = Vector2(sin(t * 2.0 + dot.position.x * 0.02) * 10.0, cos(t * 2.4 + dot.position.y * 0.02) * 10.0)
 		dot.modulate = Color.from_hsv(fmod(t * 0.08 + dot.position.x * 0.0008, 1.0), 0.65, 1.0)

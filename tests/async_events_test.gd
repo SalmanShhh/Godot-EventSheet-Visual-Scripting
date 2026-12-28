@@ -22,7 +22,7 @@ static func run() -> bool:
 	var awaiting_sheet: EventSheetResource = _loop_sheet(true)
 	var awaiting_output: String = str(EventSheetCompiler.compile(awaiting_sheet, "user://async_guard_probe.gd").get("output", ""))
 	all_passed = _check("an awaiting loop guards freed iterators",
-		awaiting_output.contains("\t\tif child is Object and not is_instance_valid(child): continue"), true) and all_passed
+		awaiting_output.contains("\t\tif typeof(child) == TYPE_OBJECT and not is_instance_valid(child): continue"), true) and all_passed
 	all_passed = _check("the guard sits before the awaiting action",
 		awaiting_output.find("is_instance_valid(child)") < awaiting_output.find("await get_tree()"), true) and all_passed
 	var parsed: GDScript = GDScript.new()
@@ -55,12 +55,12 @@ static func run() -> bool:
 	while_parsed.source_code = while_output
 	all_passed = SUPPORT.pins(PREFIX, [
 		["an awaiting while loop emits no validity guard", while_output.contains("is_instance_valid"), false],
-		["and never names the fallback iterator", while_output.contains("item is Object"), false],
+		["and never names the fallback iterator", while_output.contains("typeof(item)"), false],
 		["the while-loop coroutine parses", while_parsed.reload(true) == OK, true],
 		["the while-loop coroutine round-trips byte-exact",
 			SUPPORT.reemit(while_output, "user://async_while_verify.gd"), while_output],
 		["a for-each over a pick still gets the guard, under its own iterator name",
-			awaiting_output.contains("if child is Object and not is_instance_valid(child): continue"), true],
+			awaiting_output.contains("if typeof(child) == TYPE_OBJECT and not is_instance_valid(child): continue"), true],
 	]) and all_passed
 
 	# ---- the async chip: awaiting actions are detected by VALUE ----

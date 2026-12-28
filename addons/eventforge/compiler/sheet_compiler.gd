@@ -3895,8 +3895,7 @@ static func _emit_pick_filters(event_row: EventRow, lines: PackedStringArray, bo
 			lines.append("%svar %s = __loop_items_%s[__loop_cursor_%s]" % [indent, iterator, uid, uid])
 			lines.append("%s__loop_cursor_%s += 1" % [indent, uid])
 			lines.append("%s__done_%s += 1" % [indent, uid])
-			load(FREED_GUARD_PATH).add(lines, pick, "%sif %s is Object and not is_instance_valid(%s):" % [indent, iterator, iterator])
-			lines.append("%s\tcontinue" % indent)
+			load(FREED_GUARD_PATH).add_to_slice(lines, indent, iterator)
 		else:
 			# Event-sheet loop index (opt-in): a named 0-based counter - declared just above
 			# the loop, bumped as the body's FIRST statement. The importer lifts this exact
@@ -3939,15 +3938,15 @@ static func _emit_pick_filters(event_row: EventRow, lines: PackedStringArray, bo
 				var taken_type: String = pick.iterator_type.strip_edges()
 				lines.append("%svar %s%s = %s.%s()" % [indent, iterator, (": " + taken_type) if not taken_type.is_empty() else "",
 					collection, "pop_front" if pick.collection_kind == PickFilter.CollectionKind.DRAIN_FRONT else "pop_back"])
-			# Unpick-on-free: an awaiting body skips an item freed while it was suspended (not over plain
-			# values, where Godot refuses the check). One flat line, so it lifts as a leading statement.
+			# Unpick-on-free: an awaiting body skips an item freed while it was suspended. One flat line,
+			# which the lift reads back as part of the loop.
 			# Only `for <iterator> in <collection>` gets it: a `while` has no loop variable, a repeat ints.
 			var guards_iterator: bool = pick.collection_kind != PickFilter.CollectionKind.WHILE \
 				and not is_drain \
 				and pick.collection_kind != PickFilter.CollectionKind.REPEAT \
 				and iterator.is_valid_identifier()
 			if event_awaits and guards_iterator:
-				load(FREED_GUARD_PATH).add(lines, pick, "%sif %s is Object and not is_instance_valid(%s): continue" % [indent, iterator, iterator])
+				load(FREED_GUARD_PATH).add(lines, pick, indent, iterator)
 		var predicate: String = pick.predicate_expression.strip_edges()
 		if not predicate.is_empty():
 			lines.append(_skip_unless_line(indent, predicate, pick.filter_flipped))

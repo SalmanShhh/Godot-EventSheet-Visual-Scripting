@@ -401,7 +401,6 @@ static func attempt_lift(sheet: EventSheetResource, source: String, lift_functio
 
 static func _attempt_lift_locked(sheet: EventSheetResource, source: String, lift_functions: bool = true) -> bool:
 	lift_attempts += 1
-	_read_lines = source.split("\n")
 	# Only the OUTER pass owns the progress counters - the event-only retry below re-enters this
 	# function and must not restart the bar the user is watching. The body has many early returns
 	# (GDScript has no try/finally), so the finalize lives here in the wrapper.
@@ -3894,6 +3893,11 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 			# take is the loop's own and regenerates from the row, so the body starts past it.
 			if is_while and loop_body_start < lines.size() and _lift_drain_loop(lifted_pick, lines[loop_body_start], depth + 1):
 				loop_body_start += 1
+			# The check a waiting loop makes for freed objects is the loop's own as well.
+			var freed_check: String = ""
+			if is_for and loop_body_start < lines.size():
+				freed_check = load(EventSheetCompiler.FREED_GUARD_PATH).spelling_of(lines[loop_body_start], "\t".repeat(depth + 1), lifted_pick.iterator_name)
+				loop_body_start += 0 if freed_check.is_empty() else 1
 			# A filter the row places over the loop (`if not ((node is Node2D)):` then `continue`) is the loop's
 			# own, written by the pick filter, so it is read back as that filter rather than as a block and a
 			# Next row under it. Only the one-term shape the compiler writes, and only straight under the header.
@@ -3926,7 +3930,13 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 				continue
 			_flush_raw(current, pending_raw, blank_box)
 			current = null
-			_consume_pick_validity_guard(loop_event, lines.slice(0, index))
+			if is_for and EventSheetCompiler._subtree_awaits(loop_event):
+				load(EventSheetCompiler.FREED_GUARD_PATH).keep(lifted_pick, freed_check)
+			elif not freed_check.is_empty():
+				# Nothing in the loop waits, so the compiler will not write the check: it stays a line of its own.
+				var written_check: RawCodeRow = RawCodeRow.new()
+				written_check.code = freed_check % [lifted_pick.iterator_name, lifted_pick.iterator_name] + " continue"
+				loop_event.actions.push_front(written_check)
 			if header_extra > 0:
 				loop_event.set_meta(EventSheetCompiler.SOURCE_HEADER_META, {"one_line": rest.replace(BREAK_MARK, "\n"), "written": header_written})
 			# A grouped loop event carries its group too (the marker precedes ANY grouped
@@ -4314,8 +4324,6 @@ static var _group_tags_stay_notes: bool = false
 # The `## @ace_group` declarations of the file being read, {slug: fields}. A `# @group:` tag above an event of a
 # stranded handler is only taken for a group the file declares; any other stays a note, written back where it was.
 static var _declared_groups: Dictionary = {}
-# The lines of the file being lifted: what a loop's list is declared as is read off them.
-static var _read_lines: PackedStringArray = PackedStringArray()
 static var _group_tags_declared_only: bool = false
 # Whether a handler the per-handler gate does not ask may read its comments as rows (only the whole-file
 # verify judges it), and whether one did in the lift running now: _lift_body_reading_comments reads the
@@ -4807,24 +4815,6 @@ static func _lift_async_func_event(func_code: String, handler_header: String, co
 		return null
 	(events[0] as EventRow).event_uid = uid
 	return events[0]
-
-
-## The compiler writes a validity guard first in an awaiting loop body, so the lift consumes it, and
-## notes on the loop whether the file wrote it: a file that has or lacks it keeps its own bytes.
-static func _consume_pick_validity_guard(loop_event: EventRow, function_lines: PackedStringArray) -> void:
-	if loop_event.pick_filters.is_empty() or not EventSheetCompiler._subtree_awaits(loop_event):
-		return
-	var pick: PickFilter = loop_event.pick_filters[0] as PickFilter
-	var guard: String = "if %s is Object and not is_instance_valid(%s): continue" % [pick.iterator_name, pick.iterator_name]
-	var written: bool = false
-	var raw: RawCodeRow = loop_event.actions[0] as RawCodeRow if not loop_event.actions.is_empty() else null
-	if raw != null and (raw.code == guard or raw.code.begins_with(guard + "\n")):
-		written = true
-		if raw.code == guard:
-			loop_event.actions.remove_at(0)
-		else:
-			raw.code = raw.code.substr(guard.length() + 1)
-	load(EventSheetCompiler.FREED_GUARD_PATH).note_read(pick, written, _read_lines, function_lines)
 
 
 ## The one filter term a loop's first two lines place over it - `if not ((<expression>)):` and, under it,

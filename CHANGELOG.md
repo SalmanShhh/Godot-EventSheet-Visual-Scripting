@@ -28,7 +28,9 @@ Godot reads a changed file again only when its window gets the focus back, so af
 
 ### Fixed: For Each over a list of plain values with a Wait
 
-- A **For Each** over numbers, texts, vectors, enums or other plain values, in an event with a **Wait**, wrote a script Godot refused to load. The check for objects freed during the wait is now written only where the list can hold objects, or where its contents are not known.
+- A **For Each** over numbers, texts, vectors, enums or other plain values, in an event with a **Wait**, wrote a script Godot refused to load. The check for objects freed during the wait is now written in a way Godot takes for any list, and left out over a variable declared to hold plain values.
+- That check now also works in a game run from the editor. A freed object in the list stopped the event with "previously freed instance", there and in a **For Each** spread over several frames.
+- A script saved before keeps the check it has until the loop's list is changed. A waiting **For Each** in a script, with or without the check, now opens as a row instead of code.
 
 ### Fixed: Juice waits in a recorded movie, an older Juice pack, and a new save folder
 
