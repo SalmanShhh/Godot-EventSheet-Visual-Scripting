@@ -82,10 +82,18 @@ ship unless you have a reason.
 
 ## Setup
 
-1. Attach `ModsAddon` as an autoload named **Mods** (Project Settings ▸ Autoload).
-2. Decide where mods live. `user://mods` is the default and the right answer: a folder under
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
+
+1. Make a new scene. For its root choose **Other Node** and search for `ModsAddon`. Save it as `mods.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `mods.tscn`. Godot takes the name from the file, so the new line reads `Mods`, the name every row uses.
+
+Pick the scene, not `mods_addon.gd`: Godot refuses that script here, because it would name the autoload `ModsAddon`, and that is already the name of its class.
+
+Then:
+
+1. Decide where mods live. `user://mods` is the default and the right answer: a folder under
    `res://` is packed into the export, and a player cannot put anything into it once you ship.
-3. Load them at boot, data only.
+2. Load them at boot, data only.
 
 ```
 On Ready
@@ -93,7 +101,7 @@ On Ready
   -> Mods: Load Mods From  "user://mods", true
 ```
 
-4. Read what arrived, and show it.
+3. Read what arrived, and show it.
 
 ```
 On Mods Changed

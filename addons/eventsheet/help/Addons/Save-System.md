@@ -1,6 +1,6 @@
 # Save System - Slot-Based Persistence Any Sheet Can Write To
 
-Save System is a Godot EventSheets behavior pack that stores your game's values to disk and reads them back, keyed by name. It is an **autoload singleton**: you register the `SaveSystemAddon` sheet once as the `SaveSystem` autoload, and from then on every sheet in your project calls its ACEs as `SaveSystem: Save Number`, `SaveSystem: Save Game`, and so on. There is no save object to pass around. A save file is just a bag of `key -> value` pairs living in one **slot** (each slot is its own file), and where those files go, what they are named, whether they are encrypted, and whether they are config, JSON, binary, CSV, INI, or XML is all set once in the Inspector. The headline trick is the lifecycle broadcast: calling **Save Game** fires **On Before Save** so every sheet writes its own piece, then confirms with **On Save Written**; calling **Load Game** fires **On After Load** so every sheet reads its own piece back. No sheet needs to know what any other sheet saves. This pack is itself an event sheet, so its deepest extension point is opening it and adding your own functions.
+Save System is a Godot EventSheets behavior pack that stores your game's values to disk and reads them back, keyed by name. It is an **autoload singleton**: you add it to the project's autoloads once as `SaveSystem` ([Setup](#setup)), and from then on every sheet in your project calls its ACEs as `SaveSystem: Save Number`, `SaveSystem: Save Game`, and so on. There is no save object to pass around. A save file is just a bag of `key -> value` pairs living in one **slot** (each slot is its own file), and where those files go, what they are named, whether they are encrypted, and whether they are config, JSON, binary, CSV, INI, or XML is all set once in the Inspector. The headline trick is the lifecycle broadcast: calling **Save Game** fires **On Before Save** so every sheet writes its own piece, then confirms with **On Save Written**; calling **Load Game** fires **On After Load** so every sheet reads its own piece back. No sheet needs to know what any other sheet saves. This pack is itself an event sheet, so its deepest extension point is opening it and adding your own functions.
 
 ---
 
@@ -64,9 +64,14 @@ The model is small. Learn these ideas and the rest of the pack is just calling t
 
 ## Setup
 
-**1. Register the autoload.** In your Godot project settings, add the pack's `SaveSystemAddon` script as an autoload named exactly `SaveSystem` (the pack sheet lives at `eventsheet_addons/save_system/save_system_addon.gd`). Once it is an autoload, every sheet can call the `SaveSystem` ACEs. The autoload node is a `Node`.
+**1. Add the autoload.** Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
 
-**2. Set the Inspector strategy.** Select the `SaveSystem` autoload and decide how saves are stored:
+1. Make a new scene. For its root choose **Other Node** and search for `SaveSystemAddon`. Save it as `save_system.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `save_system.tscn`. Godot takes the name from the file, so the new line reads `SaveSystem`, the name every row uses.
+
+Pick the scene, not `save_system_addon.gd`: Godot refuses that script here, because it would name the autoload `SaveSystemAddon`, and that is already the name of its class. After that every sheet can call the `SaveSystem` ACEs.
+
+**2. Set the Inspector strategy.** Open `save_system.tscn`, select its root node and decide how saves are stored:
 
 | Property | Default | What it does |
 |---|---|---|
@@ -236,19 +241,12 @@ change while the game runs.
 
 ## Reading it from expressions - the Self section
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs and value expressions as ready-to-insert chains once the behaviour is attached:
+Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 
-- `$SaveSystemAddon.autosave_interval` inserts the **Autosave Interval** entry straight into any expression
-- `$SaveSystemAddon.encryption_key` inserts the **Encryption Key** entry straight into any expression
+- `SaveSystem.autosave_interval` reads **Autosave Interval**
+- `SaveSystem.encryption_key` reads **Encryption Key**
 
-The `$SaveSystemAddon` token stays selected after insert, so retargeting to your child's actual name is one
-keystroke, or a node drag. Attaching this behaviour at runtime instead? Tick **Robust behaviour
-lookups** in the dictionary and the same entries insert as `get_node_or_null("SaveSystemAddon")` chains,
-which survive auto-named children. While **Live Values** streams from a running game, the group
-upgrades to *Behaviours (live - on your node)* and reads the RUNNING instance - behaviours
-attached at runtime included, under their real names. And with your node selected in the Scene
-dock, the section grounds to that node's actual children before you even press Run.
+Under **Self ▸ Behaviours** the ƒx **Expressions dictionary** writes these as `$SaveSystemAddon...`, which is for a copy of the pack placed as a child node. For the autoload, type `SaveSystem` instead.
 
 ## Use cases
 

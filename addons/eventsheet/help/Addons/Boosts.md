@@ -127,19 +127,12 @@ Every id and tag below is a string. Multipliers and durations are numbers (secon
 
 ## Reading it from expressions - the Self section
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs and value expressions as ready-to-insert chains once the behaviour is attached:
+Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 
-- `$BoostAddon.total_multiplier()` inserts the **Total Multiplier** entry straight into any expression
-- `$BoostAddon.multiplier_for_tag(tag)` inserts the **Multiplier For Tag** entry straight into any expression
+- `Boost.total_multiplier()` reads **Total Multiplier**
+- `Boost.multiplier_for_tag(tag)` reads **Multiplier For Tag**
 
-The `$BoostAddon` token stays selected after insert, so retargeting to your child's actual name is one
-keystroke, or a node drag. Attaching this behaviour at runtime instead? Tick **Robust behaviour
-lookups** in the dictionary and the same entries insert as `get_node_or_null("BoostAddon")` chains,
-which survive auto-named children. While **Live Values** streams from a running game, the group
-upgrades to *Behaviours (live - on your node)* and reads the RUNNING instance - behaviours
-attached at runtime included, under their real names. And with your node selected in the Scene
-dock, the section grounds to that node's actual children before you even press Run.
+Under **Self ▸ Behaviours** the ƒx **Expressions dictionary** writes these as `$BoostAddon...`, which is for a copy of the pack placed as a child node. For the autoload, type `Boost` instead.
 
 ## Use cases
 

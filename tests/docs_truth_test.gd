@@ -10,7 +10,7 @@
 #   3. Is a UI name the plugin removed described as present anywhere a reader looks?
 #   4. Does every repo path a doc puts in backticks exist?
 #   5. Is every number a doc states about the repo measured here, instead of typed twice?
-#   6. Does the guide of a pack that is an autoload send the reader to Project Settings to add it?
+#   6. Does the guide of a pack that is an autoload give the reader the steps that add it?
 #
 # (One more question, whether a picture in docs/previews/ is shown by anything, lives with the
 # other picture checks in docs_integrity_test.)
@@ -80,14 +80,6 @@ const PATH_ALLOWED: Dictionary = {
 
 ## Where the pack builders live: a builder names the autoload its pack is used as.
 const BUILDERS_DIR := "res://tools/pack_builders"
-
-## Guides of autoload packs that do not name the Project Settings step yet, as { "guide file": why }.
-const AUTOLOAD_STEP_OWED: Dictionary = {
-	"ComboBox.md": "its Setup still says the pack is registered already",
-	"Game-Settings.md": "its Setup still says the pack registers the autoload",
-	"Quest.md": "its Setup still says the pack registers the autoload",
-	"Storylet-Weaver.md": "its Setup still says the pack is registered already",
-}
 
 ## The top folders a backticked path is checked under.
 const PATH_ROOTS: PackedStringArray = ["addons", "tools", "tests", "docs", "eventsheet_addons", "demo", ".github"]
@@ -419,36 +411,39 @@ static func _test_measured_numbers(docs: Dictionary) -> bool:
 
 
 ## Adding a pack never adds an autoload to the project, and the rows of an autoload pack call it by its
-## global name, so nothing in it works until the reader has added it. Its guide has to say where.
+## global name, so nothing in it works until the reader has added it. Its guide has to give the steps
+## Godot accepts: a scene rooted at the pack's class, picked in the Autoload list. Godot refuses most of
+## these scripts there, and takes the others under a name the rows do not call.
 static func _test_autoload_packs_name_the_step(docs: Dictionary) -> bool:
 	var declared: RegEx = RegEx.create_from_string("(?:autoload_name = |\\.autoload\\()\"[A-Za-z]")
 	var swept: int = 0
 	var silent: PackedStringArray = PackedStringArray()
 	var claims: PackedStringArray = PackedStringArray()
-	var owed: int = 0
+	var child_readings: PackedStringArray = PackedStringArray()
 	for file_name: String in DirAccess.get_files_at(BUILDERS_DIR):
 		if file_name.get_extension() != "gd" \
 				or declared.search(FileAccess.get_file_as_string(BUILDERS_DIR.path_join(file_name))) == null:
 			continue
 		swept += 1
 		var guide: String = "res://" + EventSheets.addon_guide_target(file_name.get_basename())
-		var text: String = _one_line(str(docs.get(guide, "")))
-		if text.contains("registers itself"):
+		var page: String = str(docs.get(guide, ""))
+		var text: String = _one_line(page)
+		if text.contains("registers itself") or text.contains("It registers the `") \
+				or text.contains("is registered as the **"):
 			claims.append(guide.get_file())
-		if text.contains("Project Settings"):
-			continue
-		if AUTOLOAD_STEP_OWED.has(guide.get_file()):
-			owed += 1
-		else:
+		if not (text.contains("Project Settings") and text.contains("**Other Node**")
+				and text.contains("**Select Script/Scene**")):
 			silent.append(guide.get_file())
+		if page.contains("\n- `$"):
+			child_readings.append(guide.get_file())
 	var passed: bool = true
 	passed = SUPPORT.check(PREFIX, "the autoload sweep read real packs", swept > 20, true) and passed
 	passed = SUPPORT.check(PREFIX, "no guide says a pack registers itself (found: %s)" % ", ".join(claims),
 		claims.size(), 0) and passed
-	passed = SUPPORT.check(PREFIX, "every autoload pack's guide names the Project Settings step (missing: %s)"
+	passed = SUPPORT.check(PREFIX, "every autoload pack's guide gives the steps that add it (missing: %s)"
 		% ", ".join(silent), silent.size(), 0) and passed
-	passed = SUPPORT.check(PREFIX, "every guide still owed the step is still without it",
-		owed, AUTOLOAD_STEP_OWED.size()) and passed
+	passed = SUPPORT.check(PREFIX, "no autoload pack's guide lists its readings as a child node's (found: %s)"
+		% ", ".join(child_readings), child_readings.size(), 0) and passed
 	return passed
 
 

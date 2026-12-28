@@ -1,6 +1,6 @@
 # ComboBox
 
-ComboBox is a headless input-sequence detector you drop into any Godot EventSheets project. It ships as the **`ComboBox` autoload singleton**, so it is available from every sheet with zero wiring: just type `ComboBox:` in the action picker and the whole vocabulary is there. It keeps a rolling buffer of named input **tokens**, matches that buffer against the **sequences** you register after every input, and fires **On Combo Matched** the moment a sequence completes. The key idea: **it detects, you react.** ComboBox reads no hardware input itself. You call **Press Input** with a token string from your own events - a key, a gamepad button, a swipe, a gesture recognizer, a network packet - so it works with any input source, and all the payoff (hit sparks, combo counters, input displays) is your work, driven by the triggers. This guide covers the whole pack: the mental model, setup, every Action, Condition, Expression, and Trigger, a stack of concrete use cases, and the traps to avoid.
+ComboBox is a headless input-sequence detector you drop into any Godot EventSheets project. It ships as an **autoload**: once you add it to the project's autoloads ([Setup](#setup)) it is the `ComboBox` singleton, available from every sheet: just type `ComboBox:` in the action picker and the whole vocabulary is there. It keeps a rolling buffer of named input **tokens**, matches that buffer against the **sequences** you register after every input, and fires **On Combo Matched** the moment a sequence completes. The key idea: **it detects, you react.** ComboBox reads no hardware input itself. You call **Press Input** with a token string from your own events - a key, a gamepad button, a swipe, a gesture recognizer, a network packet - so it works with any input source, and all the payoff (hit sparks, combo counters, input displays) is your work, driven by the triggers. This guide covers the whole pack: the mental model, setup, every Action, Condition, Expression, and Trigger, a stack of concrete use cases, and the traps to avoid.
 
 ## Table of Contents
 
@@ -59,7 +59,12 @@ The whole detector is a handful of ideas: **tokens**, the **rolling buffer**, **
 
 ## Setup
 
-There is nothing to install per scene and nothing to attach. ComboBox is registered as the **`ComboBox` autoload**, so every sheet can call it. In your action picker, choose the **ComboBox** category; in an expression field, type `ComboBox.` and the expressions autocomplete.
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
+
+1. Make a new scene. For its root choose **Other Node** and search for `ComboBoxAddon`. Save it as `combo_box.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `combo_box.tscn`. Godot takes the name from the file, so the new line reads `ComboBox`, the name every row uses.
+
+Pick the scene, not `combo_box_addon.gd`: Godot refuses that script here, because it would name the autoload `ComboBoxAddon`, and that is already the name of its class. After that every sheet can call `ComboBox` by name, with nothing to attach. In your action picker, choose the **ComboBox** category; in an expression field, type `ComboBox.` and the expressions autocomplete.
 
 A minimal first example, as event-sheet rows. It registers one combo on ready, presses tokens from your own key events, and reacts when the combo lands:
 
@@ -180,7 +185,7 @@ On Player Hit    -> Player | ComboBox: Drop the chain
 
 ### Inspector knobs
 
-Select the ComboBox autoload node to see these; each also has a live-set action.
+Open `combo_box.tscn` and select its root node to see these; each also has a live-set action.
 
 | Knob | Type | Default | What it does |
 | --- | --- | --- | --- |
@@ -200,19 +205,12 @@ change while the game runs.
 
 ## Reading it from expressions - the Self section
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs and value expressions as ready-to-insert chains once the behaviour is attached:
+Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 
-- `$ComboBoxAddon.buffer_length` inserts the **Buffer Length** entry straight into any expression
-- `$ComboBoxAddon.debug_logging` inserts the **Debug Logging** entry straight into any expression
+- `ComboBox.buffer_length` reads **Buffer Length**
+- `ComboBox.debug_logging` reads **Debug Logging**
 
-The `$ComboBoxAddon` token stays selected after insert, so retargeting to your child's actual name is one
-keystroke, or a node drag. Attaching this behaviour at runtime instead? Tick **Robust behaviour
-lookups** in the dictionary and the same entries insert as `get_node_or_null("ComboBoxAddon")` chains,
-which survive auto-named children. While **Live Values** streams from a running game, the group
-upgrades to *Behaviours (live - on your node)* and reads the RUNNING instance - behaviours
-attached at runtime included, under their real names. And with your node selected in the Scene
-dock, the section grounds to that node's actual children before you even press Run.
+Under **Self ▸ Behaviours** the ƒx **Expressions dictionary** writes these as `$ComboBoxAddon...`, which is for a copy of the pack placed as a child node. For the autoload, type `ComboBox` instead.
 
 ## Use cases
 

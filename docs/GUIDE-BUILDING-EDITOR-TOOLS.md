@@ -33,7 +33,7 @@ And with the plugin's public **EventSheets** API (covered in section 4) you can 
 
 ### Pick the shape from the list, not from Godot's class reference
 
-Godot has fifteen ways to extend its editor, and **New Sheet ▸ Editor Tool…** asks "What do you want to make?" and
+Godot has fifteen ways to extend its editor, and **Menu ▸ Sheet ▸ New Editor Tool…** asks "What do you want to make?" and
 shows all of them in three groups, each with one plain sentence; the one you select names its Godot class:
 
 ![The New editor tool window, with all fifteen editor shapes in three groups](images/new-sheet-editor-tool-shapes.png)

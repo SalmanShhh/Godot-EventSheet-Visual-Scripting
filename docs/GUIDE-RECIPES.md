@@ -412,7 +412,7 @@ instead of *polling*: rather than checking a condition every tick (a per-frame `
 connect to a signal that fires only when the thing actually happens - fewer wasted checks, and the intent
 reads straight off the event row.
 
-**1. A coin is a behavior component, not a god-sheet.** New Sheet → **Behavior Component (signal-driven)**.
+**1. A coin is a behavior component, not a god-sheet.** **Menu ▸ Sheet ▸ New…**, then **Behavior Component (signal-driven)**.
 You get a `PickupBehavior` you attach as a *child* of each Coin's `Area2D` (the Godot answer to a C3
 behavior). It *reacts* to the host's `body_entered` signal - no per-frame overlap check - and *emits*
 `collected`; `value` is an exported knob you tune per coin in the Inspector. It compiles to:
@@ -434,7 +434,7 @@ func _ready() -> void:
             host.queue_free())
 ```
 
-**2. The score lives in one place - an autoload.** Don't declare `score` in five sheets. New Sheet →
+**2. The score lives in one place - an autoload.** Don't declare `score` in five sheets. **Menu ▸ Sheet ▸ New…**, then
 **Game State (Autoload)**, add `score`, register it (Project > Project Settings > Globals > Autoload). If you *do* sprinkle it
 around, keep an eye on it yourself: the **Project Doctor** notes a global declared in more than one `.tres` sheet,
 and it does not look for this in `.gd` scripts, which is what a new sheet is.

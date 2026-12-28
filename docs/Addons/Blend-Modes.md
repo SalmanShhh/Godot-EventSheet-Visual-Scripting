@@ -15,10 +15,17 @@ per mode. Plus a **mask**, so a second picture decides where the first is allowe
 
 ## Setup
 
-1. Add `blend_modes_addon.gd` as the **BlendModes** autoload (Project Settings ▸ Autoload),
-   or let the Add Behavior flow do it.
-2. Drop a **Blend As** row. It opens on `self` and `screen`, so it is already a sentence.
-3. The mode field shows a little picture of every mode. Pick the one that looks right.
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
+
+1. Make a new scene. For its root choose **Other Node** and search for `BlendModesAddon`. Save it as `blend_modes.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `blend_modes.tscn`. Godot takes the name from the file, so the new line reads `BlendModes`, the name every row uses.
+
+Pick the scene, not `blend_modes_addon.gd`: Godot refuses that script here, because it would name the autoload `BlendModesAddon`, and that is already the name of its class.
+
+Then:
+
+1. Drop a **Blend As** row. It opens on `self` and `screen`, so it is already a sentence.
+2. The mode field shows a little picture of every mode. Pick the one that looks right.
 
 ```
 On ready -> Muzzle | Blend As: self, screen, 1.0

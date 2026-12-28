@@ -81,10 +81,17 @@ And the Editor Tools row **Render Scene To Image** is the one-shot cousin: it ph
 
 ## Setup
 
-1. Add it under **Project > Project Settings > Globals > Autoload**
-   on `res://eventsheet_addons/second_view/second_view_addon.gd`. It registers as `SecondView`.
-2. Put a `TextureRect` on your HUD where you want the view to appear.
-3. Two rows: **Make A View** naming the view and the node it follows, then **Show View In** naming
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
+
+1. Make a new scene. For its root choose **Other Node** and search for `SecondViewPackAddon`. Save it as `second_view.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `second_view.tscn`. Godot takes the name from the file, so the new line reads `SecondView`, the name every row uses.
+
+Pick the scene, not `second_view_addon.gd`: Godot takes that script under the name `SecondViewAddon`, and the rows call `SecondView`.
+
+Then:
+
+1. Put a `TextureRect` on your HUD where you want the view to appear.
+2. Two rows: **Make A View** naming the view and the node it follows, then **Show View In** naming
    that view and that `TextureRect`.
 
 ## ACE reference

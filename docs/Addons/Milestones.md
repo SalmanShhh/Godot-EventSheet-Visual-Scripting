@@ -130,19 +130,12 @@ Every id below is a string. Thresholds, values, and rewards are numbers. All nam
 
 ## Reading it from expressions - the Self section
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs and value expressions as ready-to-insert chains once the behaviour is attached:
+Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 
-- `$MilestonesAddon.progress(id)` inserts the **Progress** entry straight into any expression
-- `$MilestonesAddon.threshold_of(id)` inserts the **Threshold Of** entry straight into any expression
+- `Milestones.progress(id)` reads **Progress**
+- `Milestones.threshold_of(id)` reads **Threshold Of**
 
-The `$MilestonesAddon` token stays selected after insert, so retargeting to your child's actual name is one
-keystroke, or a node drag. Attaching this behaviour at runtime instead? Tick **Robust behaviour
-lookups** in the dictionary and the same entries insert as `get_node_or_null("MilestonesAddon")` chains,
-which survive auto-named children. While **Live Values** streams from a running game, the group
-upgrades to *Behaviours (live - on your node)* and reads the RUNNING instance - behaviours
-attached at runtime included, under their real names. And with your node selected in the Scene
-dock, the section grounds to that node's actual children before you even press Run.
+Under **Self ▸ Behaviours** the ƒx **Expressions dictionary** writes these as `$MilestonesAddon...`, which is for a copy of the pack placed as a child node. For the autoload, type `Milestones` instead.
 
 ## Use cases
 

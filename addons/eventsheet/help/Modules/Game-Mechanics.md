@@ -129,7 +129,7 @@ Between Runs** on it. Neither needs anything new.
 ## The four starters
 
 Each of the four shapes on this page ships as a starter sheet, so the first version is rows you read
-rather than rows you assemble. They are in the workspace's **New Sheet** menu and in the FileSystem's
+rather than rows you assemble. They are in the list **Menu ▸ Sheet ▸ New…** opens and in the FileSystem's
 **Create New ▸ Event Sheet** dialog:
 
 | Starter | What you get |

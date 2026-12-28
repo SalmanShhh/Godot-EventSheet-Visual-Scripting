@@ -157,19 +157,12 @@ Every row below is exactly what the pack exposes. Parameter names and types are 
 
 ## Reading it from expressions - the Self section
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs and value expressions as ready-to-insert chains once the behaviour is attached:
+Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 
-- `$LootBoxAddon.table_count()` inserts the **Table Count** entry straight into any expression
-- `$LootBoxAddon.entry_count(table_id)` inserts the **Entry Count** entry straight into any expression
+- `LootBox.table_count()` reads **Table Count**
+- `LootBox.entry_count(table_id)` reads **Entry Count**
 
-The `$LootBoxAddon` token stays selected after insert, so retargeting to your child's actual name is one
-keystroke, or a node drag. Attaching this behaviour at runtime instead? Tick **Robust behaviour
-lookups** in the dictionary and the same entries insert as `get_node_or_null("LootBoxAddon")` chains,
-which survive auto-named children. While **Live Values** streams from a running game, the group
-upgrades to *Behaviours (live - on your node)* and reads the RUNNING instance - behaviours
-attached at runtime included, under their real names. And with your node selected in the Scene
-dock, the section grounds to that node's actual children before you even press Run.
+Under **Self ▸ Behaviours** the ƒx **Expressions dictionary** writes these as `$LootBoxAddon...`, which is for a copy of the pack placed as a child node. For the autoload, type `LootBox` instead.
 
 ## Use cases
 

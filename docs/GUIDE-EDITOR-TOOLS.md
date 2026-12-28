@@ -38,7 +38,7 @@ There is a second, softer flavor of editor tool that does not use `EditorScript`
 
 ## 2. Your first tool in 60 seconds
 
-**1. Scaffold it.** In the workspace toolbar open **Menu ▸ Sheet** and pick **New Editor Tool…** (it is also in the New Sheet menu, on the Start page and in the FileSystem dock's Create New list). A window asks "What do you want to make?" in three groups; leave **One-click chore** selected and press **Make it**.
+**1. Scaffold it.** In the workspace toolbar open **Menu ▸ Sheet** and pick **New Editor Tool…** (it is also in the list **Menu ▸ Sheet ▸ New…** opens, as **Editor Tool…**, on the Start page and in the FileSystem dock's Create New list). A window asks "What do you want to make?" in three groups; leave **One-click chore** selected and press **Make it**.
 
 **2. Read what you got.** The starter is deliberately tiny - one comment explaining the shape, and two events, the same before and after you save:
 
@@ -97,6 +97,8 @@ You do not have to leave the sheet to run a tool. A tool sheet's head bar carrie
 | **Editor Plugin** | `@tool extends EditorPlugin` | The editor switches it on. Tick **a dock**, **a Tools menu item**, **a custom object type** or **an Inspector button** in the dialog and the sheet arrives with each one added in **On Plugin Enabled** and removed again in **On Plugin Disabled**. |
 | **Import Tool** | `@tool extends EditorScript` | Godot finishes importing files. The paths that landed arrive as `paths` in **On File Imported**. |
 | **Export Hook** | `@tool extends EditorScript` | A project export begins, in **On Project Export**, with `is_debug` and the preset's `features`. |
+| **Editor Add-on** | `@tool extends` the editor class you give as its host, `EditorInspectorPlugin` when you leave it empty | The editor asks it, once a plugin has handed it over: an Inspector add-on, an importer, a thumbnail maker, a context menu, a debugger panel. |
+| **Command Tool** | `@tool extends SceneTree` | The Godot binary runs the script with `--script`, without the editor. Its event is **On run**. |
 
 The two import/export types compile to a plain named function the editor calls (`_on_files_imported`, `_on_project_export`) rather than a signal connection. That is deliberate: a plain function has zero plugin dependency, and it is what lets an opened tool read back as the event that wrote it.
 
@@ -130,7 +132,7 @@ rows:
 
 Every page is still gated to Tool sheets: a game sheet's picker never offers any of them.
 
-**Writing a command tool from the picker.** New Sheet ▸ **Command tool** starts you on an **On run**
+**Writing a command tool from the picker.** **Menu ▸ Sheet ▸ New Editor Tool…**, then **Command tool** and **Make it**, starts you on an **On run**
 event rather than a hand-written `_init`, and the four rows above write exactly the lines a
 hand-written `tools/*.gd` already reads back as - `_init`, `OS.get_cmdline_user_args()`, `quit()` and
 `quit(n)`. So a tool you author here and one you type by hand are the same file, and opening either

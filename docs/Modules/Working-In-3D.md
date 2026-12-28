@@ -382,8 +382,8 @@ Weapon** is the name to look ammo up by.
 **Mark Secret Found** counts a secret once and never again, so walking back through the room does
 not count it twice; **Secrets Found** is the number an end-of-level screen shows.
 
-Movement is not this page's job - add the FPS Controller behaviour for that. New Sheet ▸ Boomer
-Arsenal (3D) wires firing, switching, ammo and secrets together to start from:
+Movement is not this page's job - add the FPS Controller behaviour for that. **Menu ▸ Sheet ▸ New…**, then
+**Boomer Arsenal (3D)**, wires firing, switching, ammo and secrets together to start from:
 
 ![The Boomer Arsenal starter: a fire event that spends a round and fires a hitscan shot, a switch-weapon event, and a row that marks a secret found, under the weapons, ammo and secrets variables.](../images/boomer-arsenal-starter.png)
 
@@ -404,8 +404,8 @@ flag it sets is what makes the slide happen once however many times the door is 
 thud, the red flash and the "you need the red keycard" line go.
 
 A door, in full, is any node carrying three things: a `needs_key` text property, an `open_door()`
-function, and the `locked_door_tried(key)` handler that trigger compiles into. New Sheet ▸ Keycard
-Door (3D) writes all three, so taking the starter means never typing one. And a door object whose
+function, and the `locked_door_tried(key)` handler that trigger compiles into. **Menu ▸ Sheet ▸ New…**, then
+**Keycard Door (3D)**, writes all three, so taking the starter means never typing one. And a door object whose
 script exports `needs_key` OFFERS the event that tries it the moment you drop it on the canvas - an
 offer, so dismissing it still drops the row you asked for. To get it on a door of your own, give the
 door's script `@export var needs_key: String` and set the key in the Inspector.

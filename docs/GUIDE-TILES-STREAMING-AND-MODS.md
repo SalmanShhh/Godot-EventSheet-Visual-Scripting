@@ -496,7 +496,7 @@ all of it would be the one thing the pack exists to avoid.
 
 ## The folder players add to
 
-**Mods** ships as the `Mods` autoload: the folder players put their own content in, and the rows that
+**Mods** ships as the `Mods` autoload, which you add once as its [Setup](Addons/Mods.md#setup) shows. It is the folder players put their own content in, and the rows that
 read it. A mod is a folder with a manifest in it, or a `.pck` / `.zip` that Godot loads on top of the
 game's own files.
 

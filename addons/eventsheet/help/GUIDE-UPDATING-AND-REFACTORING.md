@@ -371,7 +371,7 @@ A ticked line is written by **Rename**. An unticked one is named and left exactl
 - **Every other script** that says the name follows, line by line, and here the ticks are yours. A line
   that certainly means this name - it is on a variable typed as this script's class - starts ticked. Any
   other line may be calling something else that happens to share the spelling, so it starts unticked.
-  Read it, then tick it if it is yours.
+  Read it, then tick it if it is yours. A sheet saved as a resource (a `.tres`) is only counted: it stands in the tree with its number of places, and none of its lines can be ticked.
 - A file with unsaved changes in its own tab is named and not changed.
 - The behaviours that ship with the plugin are left out, unless a file refers to your script by its path
   or its class name: each pack has variables and functions of its own. One grey line at the end of the

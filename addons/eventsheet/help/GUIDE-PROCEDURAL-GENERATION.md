@@ -16,7 +16,7 @@ This is a workflow guide, not a single-pack reference. For the full list of Adva
 
 ## The one shared random source
 
-Advanced Random ships as an **autoload** called `AdvancedRandom`. Because it is a single global singleton, it holds one shared seed. Seed it once and every draw after that - numbers, dice, noise, weighted picks - replays in the exact same order on the next run. That is the whole point: one seed gives you a reproducible game.
+Advanced Random ships as an **autoload** called `AdvancedRandom`, which you add once as its [Setup](Addons/Advanced-Random.md#setup) shows. Because it is a single global singleton, it holds one shared seed. Seed it once and every draw after that - numbers, dice, noise, weighted picks - replays in the exact same order on the next run. That is the whole point: one seed gives you a reproducible game.
 
 Two things then plug into that shared source so your other systems reproduce from the same seed:
 

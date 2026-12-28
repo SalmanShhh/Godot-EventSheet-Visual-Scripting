@@ -170,19 +170,12 @@ Every id and tag below is a string. Costs, budgets, and effects are numbers. All
 
 ## Reading it from expressions - the Self section
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs and value expressions as ready-to-insert chains once the behaviour is attached:
+Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 
-- `$UpgradesAddon.cost_of(id)` inserts the **Cost Of** entry straight into any expression
-- `$UpgradesAddon.level_of(id)` inserts the **Level Of** entry straight into any expression
+- `Upgrades.cost_of(id)` reads **Cost Of**
+- `Upgrades.level_of(id)` reads **Level Of**
 
-The `$UpgradesAddon` token stays selected after insert, so retargeting to your child's actual name is one
-keystroke, or a node drag. Attaching this behaviour at runtime instead? Tick **Robust behaviour
-lookups** in the dictionary and the same entries insert as `get_node_or_null("UpgradesAddon")` chains,
-which survive auto-named children. While **Live Values** streams from a running game, the group
-upgrades to *Behaviours (live - on your node)* and reads the RUNNING instance - behaviours
-attached at runtime included, under their real names. And with your node selected in the Scene
-dock, the section grounds to that node's actual children before you even press Run.
+Under **Self ▸ Behaviours** the ƒx **Expressions dictionary** writes these as `$UpgradesAddon...`, which is for a copy of the pack placed as a child node. For the autoload, type `Upgrades` instead.
 
 ## The Skill Tree data asset
 
@@ -269,7 +262,7 @@ file and any shop all read one balance. Leave it alone and the pack keeps the nu
 Persistence is the Save System's usual seam: the pack's own `save_state` / `load_state` carry the
 unlocked table and the points beside the upgrade levels, and loading re-applies every grant.
 
-For the SCREEN, **New Sheet ▸ Skill Tree Screen** writes the whole thing: one button per skill laid
+For the SCREEN, **Menu ▸ Sheet ▸ New…**, then **Skill Tree Screen**, writes the whole thing: one button per skill laid
 out from the asset (or by depth when the asset leaves `column`/`row` at -1), a line drawn to each
 node a skill requires, the three states as tints, a click that is one Unlock row, a hover that shows
 the Grants cell, and a points-left label - all bound through the **HUD Kit** pack.

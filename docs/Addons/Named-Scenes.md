@@ -48,11 +48,18 @@ Argument** for reading the handoff.
 
 ## Setup
 
-1. Add it under **Project > Project Settings > Globals > Autoload**
-   on `res://eventsheet_addons/named_scenes/named_scenes_addon.gd`. It registers as `NamedScenes`.
-2. Register your scenes once, in a boot sheet the game always runs first - either one Register Scene
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
+
+1. Make a new scene. For its root choose **Other Node** and search for `NamedScenesPackAddon`. Save it as `named_scenes.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `named_scenes.tscn`. Godot takes the name from the file, so the new line reads `NamedScenes`, the name every row uses.
+
+Pick the scene, not `named_scenes_addon.gd`: Godot takes that script under the name `NamedScenesAddon`, and the rows call `NamedScenes`.
+
+Then:
+
+1. Register your scenes once, in a boot sheet the game always runs first - either one Register Scene
    row per level, or a single Register Scenes In Folder over `res://levels`.
-3. Replace the `res://` paths in your existing Go To Scene rows with names. The old path-addressed
+2. Replace the `res://` paths in your existing Go To Scene rows with names. The old path-addressed
    actions keep working, so you can move over one row at a time.
 
 ## ACE reference

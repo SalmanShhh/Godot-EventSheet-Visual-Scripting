@@ -57,8 +57,12 @@ one hand-wired control per setting.
 
 ## Setup
 
-Enable the **Game Settings** pack. It registers the `Settings` autoload, so there is nothing to
-attach - the vocabulary is in the picker's **Settings** section from any sheet.
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
+
+1. Make a new scene. For its root choose **Other Node** and search for `GameSettingsAddon`. Save it as `settings.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `settings.tscn`. Godot takes the name from the file, so the new line reads `Settings`, the name every row uses.
+
+Pick the scene, not `game_settings_addon.gd`: Godot refuses that script here, because it would name the autoload `GameSettingsAddon`, and that is already the name of its class. The vocabulary is in the picker's **Settings** section from any sheet.
 
 Then declare your settings once, load, and apply:
 
@@ -218,7 +222,7 @@ rows the "Using the Save Studio" guide lists under Player settings. Two ways to 
 - **Keep the node in a scene** (Save Studio ▸ Save File ▸ *Keep Them in a Scene* does the same for the
   Save System) and edit `settings_file` in the Inspector.
 - **Set it in code before Load All Settings**, for example `Settings.settings_file = "user://my_game.cfg"`.
-  A script added as an autoload has no Inspector, so this is the way when the pack is a bare autoload.
+  The autoload is the scene from [Setup](#setup), so you can also open `settings.tscn` and set it on the root node there.
 
 The pack loads the file first and rewrites only its own sections (`settings`, `bindings`), so a section a
 teammate's code keeps in the same file survives. A teammate's code that writes a fresh ConfigFile to the same

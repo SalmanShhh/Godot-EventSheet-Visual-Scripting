@@ -49,8 +49,14 @@ prewarm; and the custom way, Create Empty Pool then Add To Pool your own nodes. 
 
 ## Setup
 
-Register **ObjectPool** as an autoload (Project Settings, Autoload). Then create a pool once and spawn from
-it.
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
+
+1. Make a new scene. For its root choose **Other Node** and search for `ObjectPoolAddon`. Save it as `object_pool.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `object_pool.tscn`. Godot takes the name from the file, so the new line reads `ObjectPool`, the name every row uses.
+
+Pick the scene, not `object_pool_addon.gd`: Godot refuses that script here, because it would name the autoload `ObjectPoolAddon`, and that is already the name of its class.
+
+Then create a pool once and spawn from it.
 
 The pool can instead be added to a scene as a child node (so the rows read `$ObjectPool.spawn(...)`). A node
 records which pool handed it out, so **Retire** sends it back to that pool wherever the pool sits, and a
@@ -114,19 +120,12 @@ On the canvas these rows read as styled sentences - parameter values in **bold**
 
 ## Reading it from expressions - the Self section
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs and value expressions as ready-to-insert chains once the behaviour is attached:
+Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 
-- `$ObjectPoolAddon.spawn(pool_name)` inserts the **Spawn** entry straight into any expression
-- `$ObjectPoolAddon.last_spawned()` inserts the **Last Spawned** entry straight into any expression
+- `ObjectPool.spawn(pool_name)` reads **Spawn**
+- `ObjectPool.last_spawned()` reads **Last Spawned**
 
-The `$ObjectPoolAddon` token stays selected after insert, so retargeting to your child's actual name is one
-keystroke, or a node drag. Attaching this behaviour at runtime instead? Tick **Robust behaviour
-lookups** in the dictionary and the same entries insert as `get_node_or_null("ObjectPoolAddon")` chains,
-which survive auto-named children. While **Live Values** streams from a running game, the group
-upgrades to *Behaviours (live - on your node)* and reads the RUNNING instance - behaviours
-attached at runtime included, under their real names. And with your node selected in the Scene
-dock, the section grounds to that node's actual children before you even press Run.
+Under **Self ▸ Behaviours** the ƒx **Expressions dictionary** writes these as `$ObjectPoolAddon...`, which is for a copy of the pack placed as a child node. For the autoload, type `ObjectPool` instead.
 
 ## Use cases
 

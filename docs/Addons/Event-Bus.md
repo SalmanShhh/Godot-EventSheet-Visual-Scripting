@@ -50,11 +50,16 @@ remember to check.
 
 ## Setup
 
-1. Add it under **Project > Project Settings > Globals > Autoload** from
-   `res://eventsheet_addons/event_bus/event_bus_addon.gd`. It registers as `EventBus`.
-2. Nothing else. There is no node to place and no wiring: every sheet in the project can reach the
-   vocabulary the moment the autoload exists.
-3. Agree on channel names with yourself early. `boss_defeated` and `money_changed` are good names;
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
+
+1. Make a new scene. For its root choose **Other Node** and search for `EventBusPackAddon`. Save it as `event_bus.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `event_bus.tscn`. Godot takes the name from the file, so the new line reads `EventBus`, the name every row uses.
+
+Pick the scene, not `event_bus_addon.gd`: Godot takes that script under the name `EventBusAddon`, and the rows call `EventBus`. There is nothing else to place or wire: every sheet in the project can reach the vocabulary the moment the autoload exists.
+
+Then:
+
+1. Agree on channel names with yourself early. `boss_defeated` and `money_changed` are good names;
    `event1` is not.
 
 ## ACE reference

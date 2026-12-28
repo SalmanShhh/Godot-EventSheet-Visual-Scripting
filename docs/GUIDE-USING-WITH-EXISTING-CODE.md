@@ -426,7 +426,7 @@ written by **Rename**; an unticked one is named and left as it is.
   any of them.
 - A script open in its tab with unsaved changes is named and not changed.
 - The behaviours that ship with the plugin are left out unless a file refers to your script by its path
-  or its class name.
+  or its class name. A sheet saved as a resource (a `.tres`) is only counted: it stands in the tree with its number of places, and none of its lines can be ticked.
 
 **Rename** is the only place it happens. The rows of this sheet and the ticked lines of other scripts
 are one undo step, so one Ctrl+Z takes all of it back. The exception is a sheet that *includes* this

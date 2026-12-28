@@ -568,7 +568,8 @@ and both emit the same call:
 
 Sometimes the answer is not another scene at all: it is a second *view* of the one that is running.
 A minimap, a security monitor on a wall screen, a portrait of a character standing in the room. The
-**Second View** pack is that, and it ships as the `SecondView` autoload.
+**Second View** pack is that, and it ships as the `SecondView` autoload,
+which you add once as its [Setup](Addons/Second-View.md#setup) shows.
 
 A view is a SubViewport **sharing the running world**, plus a camera of its own that follows a node
 you name. Four rows and one expression are the whole vocabulary: **Make A View**, **Show View In**,

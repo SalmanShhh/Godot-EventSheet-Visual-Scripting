@@ -58,12 +58,19 @@ you play.
 
 ## Setup
 
-Adding it under **Project > Project Settings > Globals > Autoload** installs it once, under the name `DebugOverlay`. That is the whole
-setup: the picker then grows a **Debug Overlay** section and its vocabulary drops into any sheet like any
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
+
+1. Make a new scene. For its root choose **Other Node** and search for `DebugOverlayAddon`. Save it as `debug_overlay.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `debug_overlay.tscn`. Godot takes the name from the file, so the new line reads `DebugOverlay`, the name every row uses.
+
+Pick the scene, not `debug_overlay_addon.gd`: Godot refuses that script here, because it would name the autoload `DebugOverlayAddon`, and that is already the name of its class.
+
+That is the whole
+setup: the picker has a **Debug Overlay** section and its vocabulary drops into any sheet like any
 other pack's. There is no **Tools > Attach to Selected Node** step, because it is a singleton rather
 than a behavior.
 
-Two properties are on the autoload node in the Inspector:
+Two properties are on the root node of `debug_overlay.tscn`, in the Inspector:
 
 | Property | Default | What it does |
 |----------|---------|--------------|
@@ -106,9 +113,9 @@ a row under On Overlay Toggled never sees a repeat of the state it is already in
 
 ## Reading it from expressions - the Self section
 
-Type `self` in any ƒx field and the registered pack's entries insert as `$DebugOverlay.member`
-chains, the same way every other pack exposes its innards. The one you will reach for is
-`is_overlay_visible()`, so a HUD can dim itself while the debug display is up.
+Because the pack is an autoload there is no node to target: type `DebugOverlay.` followed by the member in any
+ƒx field. The one you will reach for is `DebugOverlay.is_overlay_visible()`, so a HUD can dim itself while the
+debug display is up.
 
 ## Use cases
 

@@ -101,15 +101,14 @@ depends on registration order. Three Inspector knobs, all under the **Pity** gro
 
 ## Setup
 
-SkinVault is an autoload. Register it once and the `SkinVault` singleton is available in every sheet, with
-the whole SkinVault category showing up in the picker. There is nothing to attach to a node.
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
 
-1. Enable the EventSheets plugin and make sure the SkinVault pack is present under
-   `eventsheet_addons/skin_vault/`.
-2. Register it as the autoload (Project > Project Settings > Globals > Autoload) so the `SkinVault` singleton exists at
-   run time. From then on, every sheet can call SkinVault actions and read SkinVault expressions with no
-   further wiring.
-3. Set the pity knobs on the SkinVault autoload in the Inspector if you want to change the defaults.
+1. Make a new scene. For its root choose **Other Node** and search for `SkinVaultAddon`. Save it as `skin_vault.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `skin_vault.tscn`. Godot takes the name from the file, so the new line reads `SkinVault`, the name every row uses.
+
+Pick the scene, not `skin_vault_addon.gd`: Godot refuses that script here, because it would name the autoload `SkinVaultAddon`, and that is already the name of its class. After that every sheet can call SkinVault actions and read SkinVault expressions.
+
+To change the pity defaults, open `skin_vault.tscn` and set them on the root node in the Inspector.
 
 A minimal first example - register a tiny catalog, roll on a button, and show what was won:
 
@@ -204,7 +203,7 @@ On the canvas these rows read as styled sentences - parameter values in **bold**
 
 ### Inspector properties
 
-All three live under the **Pity** group on the SkinVault autoload.
+All three live under the **Pity** group on the root node of `skin_vault.tscn`.
 
 | Property | Type | Default | Description |
 |---|---|---|---|
@@ -224,19 +223,12 @@ change while the game runs.
 
 ## Reading it from expressions - the Self section
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs and value expressions as ready-to-insert chains once the behaviour is attached:
+Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 
-- `$SkinVaultAddon.enable_pity` inserts the **Enable Pity** entry straight into any expression
-- `$SkinVaultAddon.pity_rarity` inserts the **Pity Rarity** entry straight into any expression
+- `SkinVault.enable_pity` reads **Enable Pity**
+- `SkinVault.pity_rarity` reads **Pity Rarity**
 
-The `$SkinVaultAddon` token stays selected after insert, so retargeting to your child's actual name is one
-keystroke, or a node drag. Attaching this behaviour at runtime instead? Tick **Robust behaviour
-lookups** in the dictionary and the same entries insert as `get_node_or_null("SkinVaultAddon")` chains,
-which survive auto-named children. While **Live Values** streams from a running game, the group
-upgrades to *Behaviours (live - on your node)* and reads the RUNNING instance - behaviours
-attached at runtime included, under their real names. And with your node selected in the Scene
-dock, the section grounds to that node's actual children before you even press Run.
+Under **Self ▸ Behaviours** the ƒx **Expressions dictionary** writes these as `$SkinVaultAddon...`, which is for a copy of the pack placed as a child node. For the autoload, type `SkinVault` instead.
 
 ## Use cases
 
@@ -392,7 +384,7 @@ fires instead of On Skin Unlocked.
 ### 9. Guarantee an epic-or-better after N misses
 
 **Scenario:** you want a hard pity that forces at least an epic after ten unlucky rolls. This is pure
-Inspector setup on the SkinVault autoload, plus rarities with sensible tiers.
+Inspector setup on the root node of `skin_vault.tscn`, plus rarities with sensible tiers.
 
 ```
 On Ready

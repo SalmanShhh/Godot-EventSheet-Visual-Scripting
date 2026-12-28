@@ -7,9 +7,14 @@ the Construct Platform Info idea, shaped to what Godot actually exposes. Every c
 expression is a direct engine query (no caching, no state), and the pack itself is an event sheet -
 open it and extend it.
 
-**Setup**: register `eventsheet_addons/platform_info/platform_info_addon.gd` as an autoload named
-`PlatformInfo` (Project Settings > Globals), or let the Doctor's autoload check nudge you. The whole
-vocabulary then appears in the picker under **Platform Info**.
+## Setup
+
+Do this once per project. Adding the pack does not do it for you, and no row of the pack works before it.
+
+1. Make a new scene. For its root choose **Other Node** and search for `PlatformInfoAddon`. Save it as `platform_info.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `platform_info.tscn`. Godot takes the name from the file, so the new line reads `PlatformInfo`, the name every row uses.
+
+Pick the scene, not `platform_info_addon.gd`: Godot refuses that script here, because it would name the autoload `PlatformInfoAddon`, and that is already the name of its class. The whole vocabulary is in the picker under **Platform Info**.
 
 ## The vocabulary
 
@@ -31,19 +36,12 @@ Expressions: **OS Name**, **OS Version**, **Device Model**, **Locale**, **Locale
 
 ## Reading it from expressions - the Self section
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs and value expressions as ready-to-insert chains once the behaviour is attached:
+Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 
-- `$PlatformInfoAddon.os_name()` inserts the **Os Name** entry straight into any expression
-- `$PlatformInfoAddon.os_version()` inserts the **Os Version** entry straight into any expression
+- `PlatformInfo.os_name()` reads **Os Name**
+- `PlatformInfo.os_version()` reads **Os Version**
 
-The `$PlatformInfoAddon` token stays selected after insert, so retargeting to your child's actual name is one
-keystroke, or a node drag. Attaching this behaviour at runtime instead? Tick **Robust behaviour
-lookups** in the dictionary and the same entries insert as `get_node_or_null("PlatformInfoAddon")` chains,
-which survive auto-named children. While **Live Values** streams from a running game, the group
-upgrades to *Behaviours (live - on your node)* and reads the RUNNING instance - behaviours
-attached at runtime included, under their real names. And with your node selected in the Scene
-dock, the section grounds to that node's actual children before you even press Run.
+Under **Self ▸ Behaviours** the ƒx **Expressions dictionary** writes these as `$PlatformInfoAddon...`, which is for a copy of the pack placed as a child node. For the autoload, type `PlatformInfo` instead.
 
 ## Use cases
 

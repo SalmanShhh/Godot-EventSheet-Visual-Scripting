@@ -75,6 +75,9 @@ Two common routes, both plain Godot:
 - **gettext (.po)**: hand the generated POT to translators; import the returned `.po`
   files the same way.
 
+That registration step is what makes `tr()` return translated text. The Project Doctor
+reminds you if sheets translate text while the project has no catalog registered yet.
+
 - **The Translations window** makes and fills the CSV for you. The next part goes through it.
 
 ### The Translations window, step by step
@@ -100,10 +103,6 @@ fills a column with accented, longer text. Turn it on like any other, run **Set 
 off, and for plain text: that was never marked. Leave this language out of the ones players can choose.
 
 A CSV you made by hand is only read. The window never writes to it.
-
-
-That registration step is what makes `tr()` return translated text. The Project Doctor
-reminds you if sheets translate text while the project has no catalog registered yet.
 
 ## 5. Switch languages from events
 

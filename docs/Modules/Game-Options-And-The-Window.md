@@ -373,7 +373,7 @@ covers a sound played some other way. Turning on the `eventsheets/doctor/caption
 setting makes the Doctor list scripts that play sounds with no caption. **Speak** and **Stop
 Speaking** read a line out loud through the voices the player's own system has.
 
-New Sheet ▸ Game Options scaffolds the whole screen, with every setting remembered between runs:
+**Menu ▸ Sheet ▸ New…**, then **Game Options**, scaffolds the whole screen, with every setting remembered between runs:
 
 ![The Game Options starter: remapping and the four accessibility dials](../images/game-options-starter.png)
 
