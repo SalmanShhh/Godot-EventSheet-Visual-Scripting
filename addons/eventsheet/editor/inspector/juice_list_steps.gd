@@ -19,7 +19,16 @@ const READ: StringName = &"juice_read"
 static func steps_of(holder: Object) -> Array:
 	if holder == null or not ResourceLoader.exists(RUNNER_PATH):
 		return []
-	return load(RUNNER_PATH).call("steps_of", holder) as Array
+	return steps_with(load(RUNNER_PATH) as Script, holder)
+
+
+## The same, asked of one pack's runner script.
+static func steps_with(runner: Script, holder: Object) -> Array:
+	# A Juice pack not yet updated has no typed cards: its holders keep their cards as plain steps.
+	if runner == null or not runner.has_method("steps_of"):
+		var plain: Variant = holder.get("steps")
+		return plain as Array if plain is Array else []
+	return runner.call("steps_of", holder) as Array
 
 
 ## Shows a holder's cards in the card editor and in the strip under it. The echo of an edit made in the list reads the same
