@@ -8,6 +8,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 Adding another event with a trigger to a sheet that had been saved and reopened could write its `connect` line a second time, and Godot then reported the signal as already connected on every start. The two events now share one line and one handler. A line of your own that asks for `CONNECT_ONE_SHOT`, `CONNECT_DEFERRED` or `.bind()` keeps its handler to itself, and the new event gets its own. A file that already has the line twice keeps it: delete one of the two in its `_ready` code.
 
+### Faster: checking the kind of a value while you type, in a large sheet
+
+On the largest pack, 438 functions, checking an accepted value takes about 32 ms instead of 100 ms, and the first check of the whole sheet about 0.7 s instead of 1 s. The answers are the same.
+
 ### Fixed: the guides say what the Expressions panel and autoload packs do
 
 - The pack guides describe where the Expressions panel lists a behaviour, and the **Behaviour lookups** setting. The Self group they named is gone.

@@ -282,7 +282,7 @@ static func _probe(body_lines: PackedStringArray, sheet: EventSheetResource, typ
 		code = str(rewritten["code"])
 		extra = rewritten["lines"]
 	extra.append_array(helper_lines)
-	var source: String = EventSheetGDScriptLint.build_probe_source(code, true, sheet, typed, extra)
+	var source: String = EventSheetGDScriptLint.build_probe_source(code, true, sheet, typed, extra, true)
 	var probe_lines: PackedStringArray = source.split("\n")
 	var result: Dictionary = {"ok": EventSheetGDScriptLint.quietly_loads(source)} if only_whether else run_probe(source)
 	result["first_line"] = probe_lines.find("func __eventsheet_lint() -> void:") + 2
@@ -666,14 +666,16 @@ static func _judge_unseen(sheet: EventSheetResource, unseen: Array[Dictionary], 
 	var scope: Dictionary = {}
 	for scope_name: String in EventSheetGDScriptLint.scope_names_of(sheet):
 		scope[scope_name] = true
+	var classes: Dictionary = EventSheetGDScriptLint._global_class_names()
 	var pending: Array[Dictionary] = []
 	var stand_ins: Dictionary = {}
 	for line: Dictionary in unseen:
-		var function_text: String = _row_function(line, scope, true, node_classes, stand_ins)
+		var function_text: String = _row_function(line, scope, true, node_classes, stand_ins, classes)
 		if function_text.is_empty():
 			continue
 		line["typed"] = function_text
-		line["untyped"] = _row_function(line, scope, false, {}, stand_ins)
+		# Only a node reference is written differently in the two, and preparing a line is most of a first sweep.
+		line["untyped"] = _row_function(line, scope, false, {}, stand_ins, classes) if str(line["code"]).contains("$") or str(line["code"]).contains("%") else function_text
 		pending.append(line)
 	var declarations: PackedStringArray = PackedStringArray()
 	for stand_in: Variant in stand_ins.keys():
@@ -693,14 +695,14 @@ static func _judge_unseen(sheet: EventSheetResource, unseen: Array[Dictionary], 
 
 ## One line as a function of its own, in the stand-in `typed` or not. "" for a line that is not whole code on
 ## its own (a verbatim block that opens something the next one closes).
-static func _row_function(line: Dictionary, scope: Dictionary, typed: bool, node_classes: Dictionary, stand_ins: Dictionary) -> String:
+static func _row_function(line: Dictionary, scope: Dictionary, typed: bool, node_classes: Dictionary, stand_ins: Dictionary, classes: Dictionary) -> String:
 	var code: String = str(line["code"])
 	if not EventSheetGDScriptLint.structural_syntax_error(code).is_empty() or code.strip_edges(false, true).ends_with(":"):
 		return ""
 	var masked: String = mask_strings(code)
 	if _opens_with_a_clause(masked):
 		return ""
-	if _says_nothing_about_kinds(masked):
+	if _says_nothing_about_kinds(masked, classes):
 		return ""
 	var declared: Dictionary = {}
 	var body: PackedStringArray = PackedStringArray()
@@ -754,11 +756,11 @@ static func _opens_with_a_clause(masked: String) -> bool:
 ## A line this stand-in would fail for a reason that is not a kind of value: a local inferred from a value that
 ## is untyped here, or one of a type declared only in the real script. Godot prints every failed line in the
 ## Output, so one that can say nothing is not compiled at all.
-static func _says_nothing_about_kinds(masked: String) -> bool:
+static func _says_nothing_about_kinds(masked: String, classes: Dictionary) -> bool:
 	if masked.contains(":="):
 		return true
 	var typed_local: RegExMatch = RegEx.create_from_string("\\bvar\\s+[A-Za-z_][A-Za-z0-9_]*\\s*:\\s*([A-Za-z_][A-Za-z0-9_.\\[\\]]*)").search(masked)
-	return typed_local != null and not EventSheetGDScriptLint.is_known_type(typed_local.get_string(1), PackedStringArray(), EventSheetGDScriptLint._global_class_names())
+	return typed_local != null and not EventSheetGDScriptLint.is_known_type(typed_local.get_string(1), PackedStringArray(), classes)
 
 
 ## `$Path` in a line rewritten to a typed stand-in variable; `stand_ins` is told what to declare.

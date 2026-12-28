@@ -263,7 +263,7 @@ static func structural_syntax_error(code: String) -> String:
 ## their real signatures (see typed_variable_lines / typed_function_lines), so Godot's own analyzer
 ## judges the kinds of value; `extra_lines` goes in front of the code (stand-ins for `$Node`
 ## references). The default keeps the untyped stand-ins every existing caller was written against.
-static func build_probe_source(code: String, in_flow: bool, sheet: EventSheetResource, typed: bool = false, extra_lines: PackedStringArray = PackedStringArray()) -> String:
+static func build_probe_source(code: String, in_flow: bool, sheet: EventSheetResource, typed: bool = false, extra_lines: PackedStringArray = PackedStringArray(), only_named: bool = false) -> String:
 	var lines: PackedStringArray = PackedStringArray()
 	# A project class (`extends Player`) is what the real script extends too, so its members and its `self` are
 	# the real ones. A class that will not load fails every probe, which is what pauses the check.
@@ -292,8 +292,7 @@ static func build_probe_source(code: String, in_flow: bool, sheet: EventSheetRes
 				lines.append_array((entry as RawCodeRow).code.split("
 "))
 	if typed:
-		lines.append_array(typed_variable_lines(sheet))
-		lines.append_array(typed_function_lines(sheet))
+		lines += typed_variable_lines(sheet) + typed_function_lines(sheet, "\n".join(lines + extra_lines) + code if only_named else "")
 	else:
 		for variable_name in _sheet_variable_names(sheet):
 			lines.append("var %s" % variable_name)
@@ -711,8 +710,9 @@ static func typed_variable_lines(sheet: EventSheetResource) -> PackedStringArray
 ## The `func` line of every sheet function as the compiler writes it - its parameters with their types,
 ## its return type - and the stub the compiler writes for an empty body, so the probe knows what the real
 ## script knows. A function naming a type the probe cannot resolve, or whose parameter default is more than
-## a literal, keeps the loose eight-optional-arguments stand-in: that one function checks as before.
-static func typed_function_lines(sheet: EventSheetResource) -> PackedStringArray:
+## a literal, keeps the loose eight-optional-arguments stand-in: that one function checks as before. With
+## `named_in` only the functions that text names: Godot compiles each one, and one field names few of hundreds.
+static func typed_function_lines(sheet: EventSheetResource, named_in: String = "") -> PackedStringArray:
 	var lines: PackedStringArray = PackedStringArray()
 	if sheet == null:
 		return lines
@@ -725,7 +725,7 @@ static func typed_function_lines(sheet: EventSheetResource) -> PackedStringArray
 			entries.append(function_resource as EventFunction)
 	entries.sort_custom(func(a: EventFunction, b: EventFunction) -> bool: return a.function_name < b.function_name)
 	for event_function: EventFunction in entries:
-		if seen.has(event_function.function_name):
+		if seen.has(event_function.function_name) or not (named_in.is_empty() or named_in.contains(event_function.function_name)):
 			continue
 		seen[event_function.function_name] = true
 		if _function_is_spellable(event_function, enum_names, classes):

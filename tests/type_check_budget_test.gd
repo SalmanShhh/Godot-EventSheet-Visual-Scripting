@@ -2,13 +2,12 @@
 class_name TypeCheckBudgetTest
 extends RefCounted
 
-# The keystroke path stays responsive: one type check on the biggest shipped pack (114 variables, 217
-# functions, so the largest stand-in script the check ever builds) is a few milliseconds. Measured at
-# 13 to 15 ms warm on an idle development machine for a refused value and 19 to 22 ms for an accepted one
-# (5 runs), and 26 to 28 ms refused and 35 to 43 ms accepted while the parallel suite was running beside it. The
-# budget is 100 ms: more than twice the loaded worst, so a busy machine passes, and a check that grew a second
-# probe per field (twice the time, then a probe per keystroke) or a stand-in rebuilt on every call (ten times)
-# still does not.
+# The keystroke path stays responsive: one type check on the biggest shipped pack (336 variables, 438
+# functions). A field's stand-in script declares only the functions the field's own text names, so the time
+# does not grow with every function a sheet has: 31 to 33 ms for an accepted value and 21 to 22 ms for a refused
+# one on an idle development machine. With every function declared it was 100 ms. The budget is 100 ms, about
+# three times that, so a busy machine passes, and a check that compiles the whole sheet again, or a second probe
+# per keystroke beside it, does not.
 
 const SUPPORT := preload("res://tests/support.gd")
 const NAME := "type_check_budget_test"
@@ -16,9 +15,8 @@ const PACK_PATH := "res://eventsheet_addons/platformer_pathfinding/platformer_pa
 ## The median time of one check, in milliseconds.
 const CHECK_BUDGET_MS: float = 100.0
 ## What the row sweep adds to the biggest sheet, in milliseconds: every line compiled at once the first time
-## the sheet's types are seen (210 to 234 ms idle, 318 to 480 ms under the parallel suite), and with every line
-## known, what an edit costs on top of the walk (10 to 13 ms idle, 22 to 25 ms loaded). Both a little over twice
-## the loaded worst, rounded up.
+## the sheet's types are seen (2,456 lines in 708 to 723 ms idle), and with every line known, what an edit costs
+## on top of the walk (15 ms idle).
 const SWEEP_COLD_BUDGET_MS: float = 1000.0
 const SWEEP_WARM_BUDGET_MS: float = 60.0
 
