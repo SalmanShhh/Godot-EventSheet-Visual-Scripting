@@ -543,6 +543,8 @@ i18n (Godot translations).
 - Drag conditions/actions to reorder; drag events onto events to nest sub-events.
 - Copy/paste works across projects (snippet text on the system clipboard) - and **pasting
   plain GDScript converts to events automatically** when it contains trigger functions.
+- Selected conditions and actions (Ctrl+click for several, also across events) copy, cut and paste by
+  themselves, into the selected event. Paste gives what was copied last, wherever it was copied.
 - Behaviors are added to objects (here: child nodes via the Create Node dialog) and
   configured per-instance in the Inspector.
 - **The add keys meet you before you type.** `E` / `C` / `A` open the Ghost Row - a small
