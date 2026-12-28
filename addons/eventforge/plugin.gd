@@ -317,8 +317,12 @@ func _schedule_plugin_icon_refresh() -> void:
 
 
 ## The flag stays up through the check: a reimport runs frames of its own, and a timer that fired in one
-## of them started a second reimport inside the first, which the editor refuses.
+## of them started a second reimport inside the first, which the editor refuses. And it waits for the next
+## frame to begin: Godot goes through its list of timers while it calls this, the frames of the reimport
+## go through the same list and drop the timer, and the editor closed on the memory it had given back.
 func _on_plugin_icon_refresh_due() -> void:
+	if is_inside_tree():
+		await get_tree().process_frame
 	if is_inside_tree():
 		_refresh_plugin_icon_import()
 		_refresh_workspace_dock_icon()

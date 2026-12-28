@@ -59,6 +59,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 ### Fixed: Godot no longer crashes after one of the plugin's windows was open during an import
 
 - Godot has one progress window, which it shows inside the window that is open just then and leaves in there. When that window was thrown away, Godot crashed the next time it had progress to show, so opening Welcome a second time could end in a crash, and in a project without the behaviors it was adding. The progress window goes back to the main window as soon as it is hidden, whichever window it was shown in.
+- Switching between a dark and a light editor theme and then turning the plugin off and on again no longer closes Godot while it redraws the plugin's icons.
 
 ### Changed: screen effects cost less by themselves
 
