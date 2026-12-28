@@ -6,6 +6,13 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Changed: copy, cut and paste of conditions and actions
+
+- Paste now gives what was copied last. After copying a row and then one action, Ctrl+V pasted the row again: conditions and actions now go to the system clipboard too, so they paste in another project or editor window, and text copied in another program is not answered with an older row.
+- **Cut** with a condition or action selected takes that cell only. It deleted the whole event.
+- Ctrl+click several conditions and actions, in one event or in several, and Copy or Cut takes them all in the order of the sheet. Paste adds them to the selected event, conditions with the conditions and actions with the actions.
+- A new condition or action now lands under the selected one instead of at the end: from the add window (several with Shift+Done), from a quick add, from a typed line and from a paste. With none of that list selected, or from a **+ Add** link, it goes to the end as before.
+
 ### Added: a call to your own function leads there and explains itself
 
 A condition or action that calls a function of the sheet now has **Go to Function** on its right-click menu, and Ctrl+click on the function's name goes there too, unfolding what hides it. Ctrl+click elsewhere on the cell still adds it to the selection. The hover words of such a call list the parameters that have a description, with their types.
