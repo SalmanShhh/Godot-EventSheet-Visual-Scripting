@@ -23,6 +23,16 @@ static func manager_for(undo: Object) -> Object:
 	return null
 
 
+## Opens a step for a change that is on disk once it is made: a project setting, a folder copied in. It is not
+## counted towards Godot's own unsaved marks. Counted, Godot quits with "Save modified resources before
+## closing?" although nothing is left to save, and that question writes no unsaved sheet.
+static func open_written_step(manager: Object, label: String) -> void:
+	if manager is UndoRedo:
+		manager.call("create_action", label)
+	else:
+		manager.call("create_action", label, UndoRedo.MERGE_DISABLE, null, false, false)
+
+
 ## Adds `child` under `host`, owned by `scene_owner` so the scene saves it. Ctrl+Z removes it again.
 static func add_child_step(host: Node, child: Node, scene_owner: Node, label: String, undo: Object = null) -> void:
 	var manager: Object = manager_for(undo)
@@ -78,7 +88,7 @@ static func project_setting_step(key: String, value: Variant, label: String, sav
 	if manager == null:
 		_write_setting(key, value, save)
 		return
-	manager.call("create_action", label)
+	open_written_step(manager, label)
 	_do(manager, ProjectSettings, "set_setting", [key, value])
 	_undo(manager, ProjectSettings, "set_setting", [key, before])
 	if save and Engine.is_editor_hint():

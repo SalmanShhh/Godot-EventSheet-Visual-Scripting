@@ -46,19 +46,28 @@ In reading order, left to right:
 | 7 | **The chevron** | Expands the strip to every button it has, and back |  |
 
 **Godot saves your sheets too.** An event sheet with edits that are not saved yet (a dot on its tab) is
-part of what Godot's own Save All (`Ctrl+Shift+Alt+S`), Run, and quitting or reloading the project look
-after. Quit with one open and Godot's "save changes?" window lists it by name; its Save button writes it the
-way the Save button does, Don't Save leaves the file as it was, and Cancel keeps the editor open. A sheet
-that cannot be written is named with the reason (never saved so it has no file yet, a file still holding
-merge markers, open read-only, or a sheet that does not compile yet) and is left alone rather than
-overwritten. After the Save button Godot then asks again about that one: Don't Save quits, and it is offered at
-the next start; Cancel keeps the editor open so you can deal with it.
+part of what Godot looks after when you run, quit or reload the project. Quit with one open and nothing else
+unsaved, and Godot's "save changes?" window lists it by name; its Save button writes it the way the Save button
+does, Don't Save leaves the file as it was, and Cancel keeps the editor open. A sheet that cannot be written is
+named with the reason (never saved so it has no file yet, a file still holding merge markers, open read-only,
+or a sheet that does not compile yet) and is left alone rather than overwritten. After the Save button Godot
+then asks again about that one: Don't Save quits, and it is offered at the next start; Cancel keeps the editor
+open so you can deal with it.
 
-If something else in the editor is unsaved too, such as a resource you edited in the Inspector, Godot asks
-"Save modified resources before closing?" instead. That question writes resources only and does not tell
-plugins what you answered, so no script sheet is written (a `.tres` sheet is a resource, so Godot writes
-it, without rebuilding its script). Each sheet left unwritten is offered again at the next start, as below.
-Save your sheets first (`Ctrl+S` on each, or Save All) to have them written.
+Godot's own Save All Scenes (`Ctrl+Shift+Alt+S`) writes your sheets only when an open scene has unsaved changes.
+With no such scene it writes nothing. `Ctrl+S` in a sheet saves that sheet either way.
+
+If something else in the editor is unsaved too, Godot asks about that instead and does not name your sheets:
+
+- **A scene with unsaved changes.** Save & Close writes the scene and your sheets. Don't Save quits, and no script
+  sheet is written. With the editor setting **Save Each Scene on Quit** turned off, one question lists the scenes,
+  and neither Save & Quit nor Don't Save writes a script sheet.
+- **A resource of your own**, edited in the Inspector, say. Godot asks "Save modified resources before closing?",
+  and neither Save & Quit nor Don't Save writes a script sheet.
+
+Each sheet left unwritten is offered again at the next start, as below. A `.tres` sheet is a resource, so Godot
+writes it itself, without rebuilding its script: with Save & Quit on the question about resources, and also with
+Don't Save on the question about a scene. To be sure of your sheets, press `Ctrl+S` in each before you quit.
 
 **Closed without saving?** When Godot closes, or the plugin is switched off, every sheet that still has
 unsaved changes is copied first. A new sheet that was never saved is copied too. At the next start a small

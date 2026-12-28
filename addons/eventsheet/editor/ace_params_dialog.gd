@@ -2150,7 +2150,7 @@ func _write_layer_name(number: int, dimension: String, wanted: String) -> bool:
 	var undo: Object = _undo_manager()
 	if undo == null:
 		return EventForgePhysicsLayers.name_layer(number, dimension, wanted)
-	undo.call("create_action", EventSheetL10n.translate("Name physics layer"))
+	load("res://addons/eventforge/editor/undo_steps.gd").open_written_step(undo, EventSheetL10n.translate("Name physics layer"))
 	undo.call("add_do_method", EventForgePhysicsLayers, "name_layer", number, dimension, wanted)
 	undo.call("add_undo_method", EventForgePhysicsLayers, "unname_layer", number, dimension)
 	undo.call("commit_action")

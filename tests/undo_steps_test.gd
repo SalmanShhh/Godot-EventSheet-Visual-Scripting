@@ -1,9 +1,58 @@
 # Godot EventSheets - the scene and settings edits are one step each on the undo history.
+#
+# A step whose change is on disk already is not counted towards Godot's own unsaved marks. Counted, it made
+# Godot quit with its question about resources, whose Save button writes no unsaved sheet. A step that
+# changes the open scene is counted, because the scene still has to be saved.
 extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
 const TEST_NAME := "undo_steps_test"
 const STEPS := "res://addons/eventforge/editor/undo_steps.gd"
+const PARAMS_DIALOG := preload("res://addons/eventsheet/editor/ace_params_dialog.gd")
+
+
+## The editor's manager as far as the steps ask it, with its arguments and defaults. It performs nothing.
+class StandInManager extends RefCounted:
+	var marked: Dictionary = {}
+	var calls: PackedStringArray = PackedStringArray()
+
+
+	func create_action(action_name: String, _merge: int = 0, _context: Object = null, _backward: bool = false,
+			mark_unsaved: bool = true) -> void:
+		marked[action_name] = mark_unsaved
+
+
+	func add_do_method(_object: Object, method: StringName, ..._args: Array) -> void:
+		calls.append("do " + method)
+
+
+	func add_undo_method(_object: Object, method: StringName, ..._args: Array) -> void:
+		calls.append("undo " + method)
+
+
+	func add_do_property(_object: Object, _property: StringName, _value: Variant) -> void:
+		pass
+
+
+	func add_undo_property(_object: Object, _property: StringName, _value: Variant) -> void:
+		pass
+
+
+	func add_do_reference(_object: Object) -> void:
+		pass
+
+
+	func commit_action(_execute: bool = true) -> void:
+		pass
+
+
+## The parameters window with that manager in place of the editor's.
+class LayerWindow extends PARAMS_DIALOG:
+	var manager: StandInManager = null
+
+
+	func _undo_manager() -> Object:
+		return manager
 
 
 static func run() -> bool:
@@ -89,6 +138,35 @@ static func run() -> bool:
 		["a setting step writes the setting", written, true],
 		["Ctrl+Z clears it", ProjectSettings.has_setting(key), false],
 	]) and passed
+	passed = _what_godot_counts_as_unsaved(steps, root, host, mover) and passed
 	for node: Node in [child, mover, root]:
 		node.free()
 	return passed
+
+
+static func _what_godot_counts_as_unsaved(steps: GDScript, root: Node, host: Node, mover: Node) -> bool:
+	var manager: StandInManager = StandInManager.new()
+	steps.project_setting_step("eventforge_test/undo_steps_probe", 1, "setting", false, manager)
+	manager.calls.clear()
+	EventSheetNewAddonPanel.set_global_row("ZzStepGlobal", "res://zz_step_global.gd", "", manager)
+	var global_calls: PackedStringArray = manager.calls.duplicate()
+	manager.calls.clear()
+	EventSheetBehaviourLibraryFlow.new()._record_added("behaviour", PackedStringArray(["flash"]), manager)
+	var library_calls: PackedStringArray = manager.calls.duplicate()
+	var window: LayerWindow = LayerWindow.new()
+	window.manager = manager
+	window._write_layer_name(31, "2D", "zz_step_layer")
+	var added: Node = Node.new()
+	steps.add_child_step(host, added, root, "attach", manager)
+	steps.reparent_step(mover, host, root, "move", manager)
+	steps.set_property_step(host, "name", "Other", "property", manager)
+	added.free()
+	return SUPPORT.pins(TEST_NAME, [
+		["a step already on disk leaves Godot's unsaved marks alone, a change of the scene sets them", manager.marked, {
+			"setting": false, "Turn on global ZzStepGlobal": false, "behaviour": false, "Name physics layer": false,
+			"attach": true, "move": true, "property": true}],
+		["turning a global on writes the project file, and so does taking it back", global_calls,
+			PackedStringArray(["do set_setting", "do save", "undo set_setting", "undo save"])],
+		["an added behaviour is still one step to take back", library_calls,
+			PackedStringArray(["do _restore_folders", "undo _trash_folders"])],
+	])

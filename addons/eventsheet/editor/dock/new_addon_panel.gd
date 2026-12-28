@@ -413,8 +413,9 @@ func _open_made(path: String, message: String) -> void:
 
 ## Writes a global's row in Godot's own list as one undo step in the editor: `target` is the script or
 ## scene Godot loads ("" takes the row away), and a `new_name` renames the row where it stands, so the
-## load order is kept. A row already there keeps whether its name is global (the "*").
-static func set_global_row(global_name: String, target: String, new_name: String = "") -> void:
+## load order is kept. A row already there keeps whether its name is global (the "*"). `undo` is a manager a
+## test hands in.
+static func set_global_row(global_name: String, target: String, new_name: String = "", undo: Object = null) -> void:
 	var key: String = "autoload/" + global_name
 	var new_key: String = "autoload/" + (new_name if not new_name.is_empty() else global_name)
 	var before: Variant = ProjectSettings.get_setting(key) if ProjectSettings.has_setting(key) else null
@@ -424,21 +425,22 @@ static func set_global_row(global_name: String, target: String, new_name: String
 	var action: String = EventSheetL10n.translate("Turn off global %s") % global_name if after == null \
 		else EventSheetL10n.translate("Turn on global %s") % global_name if before == null \
 		else EventSheetL10n.translate("Change global %s") % global_name
-	var undo: EditorUndoRedoManager = EditorInterface.get_editor_undo_redo() if Engine.is_editor_hint() else null
-	if undo == null:
+	var steps: GDScript = load("res://addons/eventforge/editor/undo_steps.gd")
+	var manager: Object = steps.manager_for(undo)
+	if manager == null:
 		_write_global_row(null, key, new_key, after, order)
 	else:
-		undo.create_action(action)
-		_write_global_row(undo, key, new_key, after, order)
-		_write_global_row(undo, new_key, key, before, order, true)
-		undo.commit_action()
+		steps.open_written_step(manager, action)
+		_write_global_row(manager, key, new_key, after, order)
+		_write_global_row(manager, new_key, key, before, order, true)
+		manager.call("commit_action")
 	EventSheetSentence.clear_autoload_cache()
 
 
 ## One side of a global's row change, done now (no `undo`) or added to `undo` as its do side (or, with
 ## `as_undo`, its undo side): `key` is cleared when the row moves to `new_key`, which then holds `value`
 ## (null takes it away) at `order` in Godot's list (-1 leaves it where Godot puts it).
-static func _write_global_row(undo: EditorUndoRedoManager, key: String, new_key: String, value: Variant,
+static func _write_global_row(undo: Object, key: String, new_key: String, value: Variant,
 		order: int, as_undo: bool = false) -> void:
 	var calls: Array = []
 	if key != new_key:
@@ -452,9 +454,9 @@ static func _write_global_row(undo: EditorUndoRedoManager, key: String, new_key:
 		if undo == null:
 			ProjectSettings.callv(str(call[0]), call.slice(1))
 		elif as_undo:
-			undo.add_undo_method.callv([ProjectSettings, call[0]] + call.slice(1))
+			undo.callv("add_undo_method", [ProjectSettings, call[0]] + call.slice(1))
 		else:
-			undo.add_do_method.callv([ProjectSettings, call[0]] + call.slice(1))
+			undo.callv("add_do_method", [ProjectSettings, call[0]] + call.slice(1))
 
 
 # ── Behaviour settings… / Global settings… ──────────────────────────────────────────────────────

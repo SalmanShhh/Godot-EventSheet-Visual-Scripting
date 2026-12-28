@@ -12,9 +12,9 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ### Fixed: Save & Quit writes your unsaved sheets
 
-- After any edit to a sheet, Godot quit, reloaded or returned to the project list with \"Save modified resources before closing?\", whose Save button writes resources only, so the sheet was not written. Godot now asks its question that names each unsaved sheet, and its Save button writes them. A sheet already saved is no longer asked about.
+- After any edit to a sheet, Godot quit, reloaded or returned to the project list with \"Save modified resources before closing?\", whose Save button writes resources only, so the sheet was not written. Godot now asks its question that names each unsaved sheet, and its Save button writes them. A sheet already saved is no longer asked about. The same goes for a sheet left unsaved after you added a behaviour from the Behaviour library, turned a global on or off, named a physics layer or added a control: Godot no longer counts those as unsaved, because they are on disk already.
 - A sheet that cannot be written (never saved, say) is named with the reason, and Godot asks again after its Save button until you choose Don't Save or Cancel. After Don't Save it is offered at the next start.
-- One case is left, because Godot tells plugins nothing there: with a resource of your own also unsaved (edited in the Inspector, say), that question still appears and writes no script sheet. The sheets left unwritten are offered again at the next start.
+- Godot does not name the sheets when something else of yours is unsaved too, and tells plugins nothing there. With a resource edited in the Inspector, \"Save modified resources before closing?\" still appears and writes no script sheet. With a scene, Don't Save on its question quits without writing a script sheet. The sheets left unwritten are offered again at the next start. A `.tres` sheet is a resource, and Godot writes it itself, even after Don't Save on the scene.
 
 ### Fixed: the parameters window gives back the word and the number a row holds
 

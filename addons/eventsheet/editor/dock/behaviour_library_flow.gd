@@ -19,6 +19,7 @@ const READ_AS_IS: PackedStringArray = ["gd", "uid", "gdshader", "gdshaderinc", "
 
 ## Finds the copies that differ from the library and replaces them.
 const UPDATE_PATH := "res://addons/eventsheet/ace/pack_update.gd"
+const UNDO_STEPS_PATH := "res://addons/eventforge/editor/undo_steps.gd"
 const BACKGROUND_PATH := "res://addons/eventforge/doctor_background.gd"
 ## Says whether Godot is still reading the project's scripts, when a scan could crash it.
 const READING_PATH := "res://addons/eventsheet/editor/project_reading.gd"
@@ -102,14 +103,8 @@ func add_to_project(pack: Dictionary) -> Dictionary:
 		if folder != pack_dir:
 			needed_names.append(str(EventSheetPackCatalog.describe(folder).get("name", folder)))
 	var said: String = added_sentence(str(pack.get("name", pack_dir)), needed_names, added.size())
-	if not added.is_empty() and Engine.is_editor_hint() and Engine.has_singleton("EditorInterface"):
-		# The folders are already in; the step only teaches Ctrl+Z to send them back to the trash and
-		# Ctrl+Y to copy them in again.
-		var undo: EditorUndoRedoManager = EditorInterface.get_editor_undo_redo()
-		undo.create_action(EventSheetL10n.translate("Add behaviour %s to the project") % str(pack.get("name", pack_dir)))
-		undo.add_do_method(self, "_restore_folders", added)
-		undo.add_undo_method(self, "_trash_folders", added)
-		undo.commit_action(false)
+	if not added.is_empty():
+		_record_added(EventSheetL10n.translate("Add behaviour %s to the project") % str(pack.get("name", pack_dir)), added)
 	_after_change()
 	_dock._set_status(said, false)
 	return {"ok": true, "message": said, "copied": added}
@@ -129,17 +124,25 @@ func add_folders_to_project(pack_dirs: PackedStringArray) -> void:
 	var added: PackedStringArray = copied.get("copied", PackedStringArray())
 	if added.is_empty():
 		return
-	if Engine.is_editor_hint() and Engine.has_singleton("EditorInterface"):
-		var undo: EditorUndoRedoManager = EditorInterface.get_editor_undo_redo()
-		undo.create_action(EventSheetL10n.translate("Add behaviours to the project"))
-		undo.add_do_method(self, "_restore_folders", added)
-		undo.add_undo_method(self, "_trash_folders", added)
-		undo.commit_action(false)
+	_record_added(EventSheetL10n.translate("Add behaviours to the project"), added)
 	_after_change()
 	var names: PackedStringArray = PackedStringArray()
 	for folder: String in added:
 		names.append(str(EventSheetPackCatalog.describe(folder).get("name", folder)))
 	_dock._set_status(EventSheetL10n.translate("Added %s to the project.") % _and_list(names), false)
+
+
+## The undo step of an add. The folders are already in; the step only teaches Ctrl+Z to send them to the trash
+## and Ctrl+Y to copy them in again. `undo` is a manager a test hands in; the editor's own is used otherwise.
+func _record_added(label: String, added: PackedStringArray, undo: Object = null) -> void:
+	var steps: GDScript = load(UNDO_STEPS_PATH)
+	var manager: Object = steps.manager_for(undo)
+	if manager == null:
+		return
+	steps.open_written_step(manager, label)
+	manager.call("add_do_method", self, "_restore_folders", added)
+	manager.call("add_undo_method", self, "_trash_folders", added)
+	manager.call("commit_action", false)
 
 
 ## Copies the folders back in from the library, for the redo of an add.
