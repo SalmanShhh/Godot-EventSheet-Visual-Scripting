@@ -69,6 +69,7 @@ static func keep(box: Control, held: Variant) -> void:
 		return
 	# Compared as written: a box that reads its own text back may differ in the last digit, which nobody chose.
 	(box as Range).value_changed.connect(func(value: float) -> void:
+		kept["typed"] = false
 		if str(value) != str(kept["shown"]):
 			kept["moved"] = true)
 	if box is SpinBox:
@@ -76,8 +77,63 @@ static func keep(box: Control, held: Variant) -> void:
 			kept["typed"] = text.strip_edges().is_valid_float())
 
 
+## A number box that moves by `step` and still shows, and takes, a number that lies between two steps. A step rounds
+## what the box holds, so such a number turns it off; the arrows, the wheel and a drag turn it on again.
+static func number_box(spin: SpinBox, step: float, value: float) -> void:
+	spin.custom_arrow_step = step
+	spin.step = step
+	_make_room_for(spin, value)
+	spin.value = value
+	spin.get_line_edit().text_changed.connect(func(text: String) -> void:
+		if text.strip_edges().is_valid_float():
+			_make_room_for(spin, text.to_float()))
+	step_when_moved(spin, spin)
+
+
+## `mover` is the box itself, or the slider beside it. A click into the box's text moves nothing.
+static func step_when_moved(spin: SpinBox, mover: Control) -> void:
+	mover.gui_input.connect(func(event: InputEvent) -> void:
+		var press: InputEventMouseButton = event as InputEventMouseButton
+		var moves: bool = press != null and press.pressed
+		if mover != spin:
+			moves = moves or event.is_action_pressed("ui_left", true) or event.is_action_pressed("ui_right", true)
+		elif moves and spin.get_line_edit().get_rect().has_point(press.position):
+			moves = press.button_index != MOUSE_BUTTON_LEFT and spin.get_line_edit().is_editing()
+		if moves:
+			spin.step = spin.custom_arrow_step)
+
+
+static func _make_room_for(spin: SpinBox, value: float) -> void:
+	var step: float = spin.step
+	if step <= 0.0 or (String.num(value, step_decimals(step)).to_float() == value
+			and absf(snappedf(value - spin.min_value, step) + spin.min_value - value) < 1e-9):
+		return
+	# The box writes its text again when its number reads differently without the step, over what is being typed.
+	var shown: float = number(spin)
+	spin.step = 0.0
+	spin.set_value_no_signal(shown)
+
+
+## The number a box shows, without the last digits that adding steps leaves behind.
+static func number(spin: SpinBox) -> float:
+	if spin.step <= 0.0:
+		return spin.value
+	return String.num(spin.value, maxi(step_decimals(spin.step), step_decimals(spin.min_value))).to_float()
+
+
 static func _position(box: Control) -> Variant:
 	return (box as CheckBox).button_pressed if box is CheckBox else (box as Range).value
+
+
+## The number being typed into a box, as the box takes it on Enter. The window reads it while somebody types, so the
+## box itself is left alone: applying it there turns "0." into "0.0" under the cursor.
+static func _typed_number(spin: SpinBox) -> Variant:
+	var typed: float = spin.get_line_edit().text.to_float()
+	if not spin.allow_greater:
+		typed = minf(typed, spin.max_value)
+	if not spin.allow_lesser:
+		typed = maxf(typed, spin.min_value)
+	return roundi(typed) if is_equal_approx(spin.step, 1.0) else typed
 
 
 ## What a box gives the row. null only for a tick or number box that was used: the window then reads the box itself.
@@ -85,9 +141,9 @@ static func read(dialog: Object, box: Control) -> Variant:
 	if box.has_meta(KEPT):
 		var kept: Dictionary = box.get_meta(KEPT)
 		if kept["typed"]:
-			(box as SpinBox).apply()
+			return _typed_number(box)
 		# The position is compared too: a number box outside the tree says nothing when its value is set.
-		var used: bool = kept["moved"] or kept["typed"] or str(_position(box)) != str(kept["shown"])
+		var used: bool = kept["moved"] or str(_position(box)) != str(kept["shown"])
 		return null if used else kept["held"]
 	var slot: Dictionary = box.get_meta(SLOT)
 	var typed: String = str(box.get("text"))
@@ -151,6 +207,7 @@ static func refusal(dialog: Object, key: String) -> Dictionary:
 		return {}
 	var values: Dictionary = (dialog.call("_slot_values") as Dictionary).duplicate()
 	values["__host"] = str(definition.metadata.get("node_type", ""))
+	values["__verb"] = "%s/%s" % [definition.provider_id, definition.id]
 	var was: String = str(opening) if _in_the_sheet(dialog) and opening != null else ""
 	# An axis left out is the window's own check, which names the axis.
 	if blank and (box as Control).has_meta("vector_axis_edits"):
@@ -169,7 +226,7 @@ static func _first_listing(texts: PackedStringArray) -> String:
 
 
 ## The same answer for one value, wherever it is typed: {body, reason}, or {}. `values` holds the row's other values,
-## and under "__host" the class the verb runs on.
+## under "__host" the class the verb runs on, and under "__verb" its provider and id.
 static func problem(dialog: Object, param: Dictionary, template: String, value: String, values: Dictionary) -> Dictionary:
 	var id: String = str(param.get("id", ""))
 	var name_text: String = str(param.get("display_name", id))
@@ -180,7 +237,8 @@ static func problem(dialog: Object, param: Dictionary, template: String, value: 
 				or blank_is_code(dialog, template, id, values)):
 			return {}
 		return _blank(param)
-	if not writes_two_values(value) or takes_a_list(template, id, str(param.get("hint", ""))):
+	if not writes_two_values(value) or takes_a_list(template, id, str(param.get("hint", "")), param,
+			str(values.get("__verb", ""))):
 		return {}
 	var parts: PackedStringArray = value.strip_edges().split(",")
 	var decimal: bool = parts.size() == 2 and parts[0].strip_edges().is_valid_int() and parts[1].strip_edges().is_valid_int()
@@ -230,16 +288,45 @@ static func _in_quotes(template: String, id: String) -> bool:
 	return before.get_slice("\n", before.count("\n")).count("\"") % 2 == 1
 
 
-## True when the slot really takes a list, or holds words between quotes, so a comma belongs in it.
-static func takes_a_list(template: String, id: String, hint: String) -> bool:
+## True when the slot really takes a list, or holds words between quotes, so a comma belongs in it. `param` and `verb`
+## ("provider/id") say what the author of a verb made of it.
+static func takes_a_list(template: String, id: String, hint: String, param: Dictionary = {}, verb: String = "") -> bool:
 	var slot: String = "{%s}" % id
 	if hint == "parameter_list" or template.contains("{, %s}" % id) or _in_quotes(template, id):
+		return true
+	# The whole of an array, or of a value made of several numbers.
+	var whole: RegEx = RegEx.create_from_string(("((^|[^\\w)\\]\"'])\\[\\s*%s\\s*\\]"
+		+ "|\\b(Vector[234]i?|Color|Rect2i?|Plane|Quaternion|AABB|Basis|Transform[23]D|Projection)\\(\\s*%s\\s*\\))")
+		% [_as_pattern(slot), _as_pattern(slot)])
+	if whole.search(template) != null or _made_for_several(template, id, hint, param, verb):
 		return true
 	if id in ["args", "params", "values"]:
 		return template.contains("(%s)" % slot) or template.contains("[%s]" % slot) or template.contains(", %s)" % slot)
 	var printed: RegEx = RegEx.create_from_string(
 		"(print|print_rich|printerr|push_error|push_warning|\\{level\\})\\(\\{%s\\}\\)" % id)
 	return printed.search(template) != null
+
+
+static func _as_pattern(slot: String) -> String:
+	return slot.replace("{", "\\{").replace("}", "\\}")
+
+
+## True when the author of a verb gave the slot several values to start with, or, in a verb that is not the plugin's
+## own, a place that may take several: all the arguments of a call, or a place in an array. There one value is asked
+## for when the parameter has a type or starts as a number, or when the verb is that very function, with its own
+## parameters.
+static func _made_for_several(template: String, id: String, hint: String, param: Dictionary, verb: String) -> bool:
+	var starts_as: String = str(param.get("default_value", "")).strip_edges()
+	if writes_two_values(starts_as):
+		return true
+	var verb_id: String = verb.get_slice("/", 1)
+	if verb.is_empty() or verb.begins_with("Core/") or not hint in ["", "expression"] or starts_as.is_valid_float() \
+			or not int(param.get("type", TYPE_NIL)) in [TYPE_NIL, TYPE_STRING] or starts_as in ["true", "false"] \
+			or (verb_id.begins_with("method:") and template.contains("%s({%s})" % [verb_id.trim_prefix("method:"), id])):
+		return false
+	var several: RegEx = RegEx.create_from_string("(\\(\\s*%s\\s*\\)|(^|[^\\w)\\]\"'])\\[[^\\[\\]]*%s)"
+		% [_as_pattern("{%s}" % id), _as_pattern("{%s}" % id)])
+	return several.search(template) != null
 
 
 ## True when the line the verb writes is still GDScript with this slot empty: an optional part, or an argument the
@@ -341,11 +428,13 @@ static func row_holds(dialog: Object, key: String) -> bool:
 
 
 ## True when a variable is of one of the classes in `wanted` ("A|B"), by its declared type or, where the type says no
-## class of its own, by the `Name.new()` it starts as.
+## class of its own, by the `Name.new()`, `Name.create(...)` or `... as Name` it starts as.
 static func holds_class(type_name: String, written: String, wanted: String) -> bool:
 	var kind: String = type_name
 	if kind in ["", "Variant", "Resource", "RefCounted", "Object"]:
-		kind = written.get_slice(".new(", 0).strip_edges() if written.contains(".new(") else ""
+		var made: RegExMatch = RegEx.create_from_string(
+			"(?s)^\\s*(\\w+)\\.(?:new|create)(\\((?:[^()]|(?2))*\\))\\s*$|\\bas\\s+(\\w+)\\s*$").search(written)
+		kind = made.get_string(1) + made.get_string(3) if made != null else ""
 	return wanted.split("|").has(kind)
 
 

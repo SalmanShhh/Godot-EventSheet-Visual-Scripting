@@ -183,7 +183,8 @@ func blocking_problem_of_edit(ace: Resource, key: String, new_text: String) -> D
 				return {}
 			return _check_factory.blocking_problem(parameter as Dictionary, new_text, is_expression, definition.id,
 				str(definition.metadata.get("codegen_template", "")),
-				(ace.get("params") as Dictionary).merged({"__host": str(definition.metadata.get("node_type", ""))}))
+				(ace.get("params") as Dictionary).merged({"__host": str(definition.metadata.get("node_type", "")),
+					"__verb": "%s/%s" % [definition.provider_id, definition.id]}))
 	return {}
 
 

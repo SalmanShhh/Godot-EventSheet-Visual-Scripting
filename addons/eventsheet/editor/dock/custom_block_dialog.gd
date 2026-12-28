@@ -171,12 +171,12 @@ func _make_field_control(field: Dictionary, current: Variant) -> Control:
 			return check
 		TYPE_INT, TYPE_FLOAT:
 			var spin: SpinBox = SpinBox.new()
-			# No step on a decimal: a step rounds what the box shows. The arrows still move by 0.01.
-			spin.step = 1.0 if field_type == TYPE_INT else 0.0
-			spin.custom_arrow_step = 0.01 if field_type == TYPE_FLOAT else 0.0
 			spin.allow_greater = true
 			spin.allow_lesser = true
-			spin.value = float(current) if current != null else 0.0
+			if field_type == TYPE_FLOAT:
+				load(TYPED_SLOT).number_box(spin, 0.01, float(current) if current != null else 0.0)
+			else:
+				spin.value = float(current) if current != null else 0.0
 			_keep_held(spin, current)
 			return spin
 		TYPE_COLOR:
@@ -229,7 +229,7 @@ func _collect_fields(kind: EventSheetBlockKind) -> Dictionary:
 		elif control is CheckBox:
 			collected[field_id] = (control as CheckBox).button_pressed
 		elif control is SpinBox:
-			var numeric: float = (control as SpinBox).value
+			var numeric: float = load(TYPED_SLOT).number(control)
 			collected[field_id] = int(numeric) if int(field.get("type", TYPE_STRING)) == TYPE_INT else numeric
 		elif control is LineEdit:
 			collected[field_id] = (control as LineEdit).text

@@ -15,7 +15,7 @@ What changed in the build you have installed (v0.21.0), in the words the release
 ### Fixed: the parameters window gives back the word and the number a row holds
 
 - A dropdown whose list does not have the word the row holds shows that word, and Done writes it back. It used to select the first choice and write that.
-- A custom block's number box and a shader dial show the exact number, and a value typed into it counts even when it is the number already shown, so an empty value can be set to 0.
+- A custom block's number box and a shader dial show the exact number, and a value typed into it counts even when it is the number already shown, so an empty value can be set to 0. The arrows, the wheel and a drag still move by the step, and a dial's slider and box agree on its ends.
 
 ### Added: the EventSheet tab can be a window of its own in Godot 4.8
 
@@ -26,7 +26,7 @@ What changed in the build you have installed (v0.21.0), in the words the release
 - Conditions **Intersect Ray Into**, **Intersect Point Into** and **Intersect Shape Into**, 2D and 3D, for games that cast many times a frame. The check is the condition: its actions run only when something was hit. After a miss a ray result still holds the previous hit, so read it only under the check; a point or shape result is empty, with an Intersection Count of 0.
 - Expressions **Ray Into Position**, **Ray Into Normal**, **Ray Into Collider**, **Intersection Count** and **Intersection Collider** read it.
 - The picker offers them on Godot 4.8 and newer only. A script that uses the calls opens and saves unchanged on an older Godot, and its row says which version it needs. Older rows are unchanged.
-- Each of their variable boxes offers only variables of the class it needs.
+- Each of their variable boxes offers only variables of the class it needs, made with `new()` or with `create(...)`. **New variable...** beside an empty one opens Add Variable with the class, its `new()` and the Inspector box off, so the script loads.
 
 ### Changed: the packs that cast rays reuse their query
 
@@ -104,7 +104,7 @@ A box emptied where the row needs something, such as the seconds of **Wait**, is
 instead of being written as a line that does not parse; the value editor on the sheet and a custom block's number and
 on/off boxes say the same. A box that may be empty still may be: an optional argument, or words between quotes. A comma
 in a box for one value is refused too, and `1,5` says to write `1.5`; boxes that take a list of arguments take one as
-before. A row that already held such a value can be closed unchanged.
+before, and so does a box of your own verb that starts on several values or writes a whole array or vector. A row that already held such a value can be closed unchanged.
 
 ### Fixed: a behavior from the library brings every file it needs
 

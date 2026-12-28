@@ -2600,7 +2600,8 @@ func _create_dial_slider_field(key: String, value: String, uniform: Dictionary) 
 	row.add_theme_constant_override("separation", 8)
 	var spin: SpinBox = _dial_spin_box(value, uniform)
 	var slider: HSlider = HSlider.new()
-	slider.share(spin)
+	spin.share(slider)
+	load(TYPED_SLOT).step_when_moved(spin, slider)
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.custom_minimum_size = Vector2(140.0, 0.0)
@@ -2635,7 +2636,6 @@ func _dial_spin_box(value: String, uniform: Dictionary) -> SpinBox:
 	var ends: Dictionary = uniform.get("range", {})
 	var whole: bool = str(uniform.get("type", "")) == EventForgeShaderUniforms.TYPE_INT
 	var spin: SpinBox = SpinBox.new()
-	spin.step = 1.0 if whole else maxf(float(ends.get("step", 0.0)), 0.001)
 	spin.allow_greater = ends.is_empty()
 	spin.allow_lesser = ends.is_empty()
 	if not ends.is_empty():
@@ -2648,15 +2648,13 @@ func _dial_spin_box(value: String, uniform: Dictionary) -> SpinBox:
 	if value.is_valid_float() and not ends.is_empty():
 		spin.allow_greater = value.to_float() > spin.max_value
 		spin.allow_lesser = value.to_float() < spin.min_value
-	if value.is_valid_float() and not whole:
-		spin.value = value.to_float()
-		if str(spin.value) != str(value.to_float()):
-			spin.custom_arrow_step = spin.step
-			spin.step = 0.0
 	# An unanswered dial with ends opens at the bottom of them; one without ends opens at zero, never
 	# at the bottom of a range that only exists to stop the box refusing what somebody types.
-	spin.value = value.to_float() if value.is_valid_float() \
-		else clampf(0.0, spin.min_value, spin.max_value)
+	var opens_on: float = value.to_float() if value.is_valid_float() else clampf(0.0, spin.min_value, spin.max_value)
+	if whole:
+		spin.value = opens_on
+	else:
+		load(TYPED_SLOT).number_box(spin, maxf(float(ends.get("step", 0.0)), 0.001), opens_on)
 	spin.custom_minimum_size = Vector2(96.0, 0.0)
 	return spin
 
@@ -3879,9 +3877,7 @@ func _juice_card_typed_box(word: String, picked: Dictionary, key: String, carrie
 			var spin: SpinBox = SpinBox.new()
 			spin.allow_greater = true
 			spin.allow_lesser = true
-			spin.step = 0.0
-			spin.custom_arrow_step = 0.001
-			spin.value = text.to_float()
+			load(TYPED_SLOT).number_box(spin, 0.001, text.to_float())
 			_keep_held(spin, carried)
 			spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			_fields[key] = spin
@@ -4730,7 +4726,7 @@ func _extract_value(field: Control) -> Variant:
 		var spin: SpinBox = field as SpinBox
 		if is_equal_approx(spin.step, 1.0):
 			return int(spin.value)
-		return spin.value
+		return load(TYPED_SLOT).number(spin)
 	if field is ColorPickerButton:
 		return color_to_literal((field as ColorPickerButton).color)
 	if field is Button and field.has_meta("key_constant"):

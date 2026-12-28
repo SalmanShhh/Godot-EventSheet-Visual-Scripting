@@ -18,6 +18,7 @@ static func run() -> bool:
 	var pins: Array = []
 	pins.append_array(_every_default(dock))
 	pins.append_array(_in_the_window(dock))
+	pins.append_array(_in_a_verb_of_a_project(dock))
 	pins.append_array(_in_the_value_editor(dock))
 	pins.append_array(_in_a_block(dock))
 	dock.free()
@@ -100,6 +101,43 @@ static func _in_the_window(dock: EventSheetDock) -> Array:
 		pins.append(["%s takes '%s'" % [entry[1], entry[3]], TYPED.refusal(dialog, entry[2]), {}])
 	for id: String in [wait.id, effect.id, "PrintLog", "Choose", "CanvasItemDrawLine", "VibrateHandheld"]:
 		ACEParamsDialog._remembered_values.erase(id)
+	dialog._dialog.hide()
+	return pins
+
+
+## A verb somebody made for their own game may take several values in one box, and says so by where it writes them and
+## by the default it gives.
+static func _in_a_verb_of_a_project(dock: EventSheetDock) -> Array:
+	var dialog: ACEParamsDialog = dock._ace_params
+	var pins: Array = []
+	for entry: Array in [
+		["spawn", "$Waves.spawn(Vector2({at}), [{kinds}])", {"at": "100, 200", "kinds": "1, 2, 3"}, "kinds", "4, 5", false],
+		["spawn at", "$Waves.spawn(Vector2({at}), [{kinds}])", {"at": "100, 200", "kinds": "1, 2, 3"}, "at", "1,5", false],
+		["a default alone", "$Waves.paint(1, {cells})", {"cells": "3, 4"}, "cells", "5, 6", false],
+		["an array with one default", "$Waves.set_all([{kinds}])", {"kinds": "1"}, "kinds", "1,5", false],
+		["a vector with no default", "$Waves.go(Vector2i({cell}))", {"cell": ""}, "cell", "1, 5", false],
+		["the end of an array", "$Waves.set_all([0, {rest}])", {"rest": "speed"}, "rest", "speed, speed", false],
+		["all the arguments", "$Talk.say({lines_said})", {"lines_said": "\"hello\""}, "lines_said", "\"a\", \"b\"", false],
+		["a number", "$Waves.wait_for({seconds})", {"seconds": "1.0"}, "seconds", "1,5", true],
+		["one axis", "$Waves.go(Vector2({x}, {y}))", {"x": "1", "y": "2"}, "x", "1,5", true],
+		["an index", "bag[{at}] = 1", {"at": "0"}, "at", "1, 5", true],
+	]:
+		var definition: ACEDefinition = ACEDefinition.new()
+		definition.provider_id = "MyGame"
+		definition.id = "Verb"
+		definition.metadata["codegen_template"] = entry[1]
+		for id: String in entry[2]:
+			definition.parameters.append({"id": id, "display_name": id, "type": TYPE_STRING, "hint": "expression",
+				"default_value": entry[2][id]})
+		dialog.open_with_values(definition, {"mode": "append_action"}, {})
+		var opened: Array = (entry[2] as Dictionary).keys().map(func(id: String) -> Dictionary: return TYPED.refusal(dialog, id))
+		pins.append(["%s opens on its own defaults" % entry[0], opened.all(func(said: Dictionary) -> bool: return said.is_empty()), true])
+		_type_into(dialog, entry[3], entry[4])
+		pins.append(["%s given '%s' is refused" % [entry[0], entry[4]], not TYPED.refusal(dialog, entry[3]).is_empty(), entry[5]])
+		ACEParamsDialog._remembered_values.erase(definition.id)
+	# A function of the project's own offered as a verb takes its own parameters and no more.
+	pins.append(["a function given two values for one", TYPED.takes_a_list("Talk.say({words})", "words", "",
+		{"type": TYPE_STRING}, "Talk/method:say"), false])
 	dialog._dialog.hide()
 	return pins
 

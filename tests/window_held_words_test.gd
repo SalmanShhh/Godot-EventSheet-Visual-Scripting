@@ -19,6 +19,10 @@ var point_hits := PhysicsIntersectPointResult3D.new()
 var shape_hits: Resource = PhysicsIntersectShapeResult3D.new()
 var flat_query := PhysicsRayQueryParameters2D.new()
 var other = null
+var cast_down := PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.DOWN * (2.0 + 1.0))
+var start := PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.DOWN).from
+@onready var ready_made := PhysicsRayQueryParameters3D.create(position, Vector3.DOWN)
+var kept_file = load("res://ray.tres") as PhysicsRayQueryParameters3D
 
 
 func f():
@@ -153,6 +157,21 @@ static func _block_numbers() -> Array:
 		_type(blocks._field_controls["rate"], "0")
 		pins.append(["and 0 typed into it is written", [blocks._collect_fields(kind)["count"],
 			blocks._collect_fields(kind)["rate"]], [0, 0.0]])
+	# The wheel and a drag move by the step, so the box keeps one whenever its number fits.
+	block = CustomBlockRow.new()
+	block.fields = {"count": "3", "rate": "0.3"}
+	blocks._open(kind, block)
+	var steady: SpinBox = blocks._field_controls["rate"]
+	pins.append(["a decimal box moves by its step", steady.step, 0.01])
+	for _press: int in 12:
+		steady.value += 0.01
+	pins.append(["and stays a clean number", str(blocks._collect_fields(kind)["rate"]), "0.42"])
+	_type(steady, "0.")
+	pins.append(["a number half typed is read and left as it is", [blocks._collect_fields(kind)["rate"],
+		steady.get_line_edit().text], [0.0, "0."]])
+	_type(steady, "0.12345")
+	pins.append(["a number between two steps can be typed", blocks._collect_fields(kind)["rate"], 0.12345])
+	pins.append_array(_pressed(steady, 0.01))
 	block = CustomBlockRow.new()
 	block.fields = {"count": "3", "rate": "1e-3", "on": "true"}
 	blocks._open(kind, block)
@@ -164,6 +183,20 @@ static func _block_numbers() -> Array:
 	blocks._dialog.hide()
 	dock.free()
 	return pins
+
+
+## The step is back as soon as an arrow or the wheel is used, and a click into the text leaves the number alone.
+static func _pressed(spin: SpinBox, step: float) -> Array:
+	var steps: Array = [spin.step]
+	var text: Rect2 = spin.get_line_edit().get_rect()
+	for at: Vector2 in [text.get_center(), text.end + Vector2(4, 0)]:
+		var press: InputEventMouseButton = InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.pressed = true
+		press.position = at
+		spin.gui_input.emit(press)
+		steps.append(spin.step)
+	return [["a number between two steps has no step until the arrows are used", steps, [0.0, 0.0, step]]]
 
 
 static func _dial_numbers() -> Array:
@@ -182,6 +215,26 @@ static func _dial_numbers() -> Array:
 		_type(spin, "0.5")
 		pins.append(["and takes a typed value", str(dialog._extract_value(spin)), "0.5"])
 		control.free()
+	# A dial with ends has a slider beside its box, and the two are one number.
+	for entry: Array in [["0.12345", 0.12345, 0.0], ["5", 5.0, 0.1], ["0.3", 0.3, 0.1], ["", 0.0, 0.1]]:
+		dialog._form_values = {"value": entry[0]}
+		dialog._fields.clear()
+		var row: Control = dialog._create_dial_slider_field("value", entry[0], ends)
+		var slider: HSlider = row.get_child(0)
+		var spin: SpinBox = dialog._fields["value"]
+		pins.append(["a dial with a slider holding '%s'" % entry[0], [spin.value, slider.value, spin.min_value,
+			spin.max_value, spin.step], [entry[1], entry[1], 0.0, 1.0, entry[2]]])
+		if not str(entry[0]).is_empty():
+			pins.append(["and gives '%s' back" % entry[0], str(dialog._extract_value(spin)), entry[0]])
+			_type(spin, "0.0701")
+			pins.append(["and takes a typed number", dialog._extract_value(spin), 0.0701])
+			pins.append_array(_pressed(spin, 0.1))
+			_type(spin, "7")
+			pins.append(["and no more than the dial goes to", dialog._extract_value(spin), 7.0 if spin.allow_greater else 1.0])
+		slider.value = 0.7
+		spin.value_changed.emit(spin.value)
+		pins.append(["and the slider moves it", dialog._extract_value(spin), 0.7])
+		row.free()
 	dialog.release()
 	parent.free()
 	return pins
@@ -210,7 +263,8 @@ static func _ray_boxes() -> Array:
 	dialog._variable_names = dialog._resolve_variable_names()
 	dialog._form_values = {}
 	var pins: Array = [
-		["a ray query box", offered.call("IntersectRayInto3D", "query"), ["ray_query"]],
+		["a ray query box", offered.call("IntersectRayInto3D", "query"),
+			["cast_down", "kept_file", "ray_query", "ready_made"]],
 		["a ray result box", offered.call("IntersectRayInto3D", "result"), ["ray_hit"]],
 		["a point result box", offered.call("IntersectPointInto3D", "result"), ["point_hits"]],
 		["a shape result box", offered.call("IntersectShapeInto3D", "result"), ["shape_hits"]],
@@ -227,5 +281,26 @@ static func _ray_boxes() -> Array:
 		"No PhysicsPointQueryParameters3D variables - add one first"]])
 	pins.append(["and Done is off", dialog._apply_blocked, true])
 	control.free()
+	pins.append_array(_made_from_the_box(dock))
 	dock.free()
+	return pins
+
+
+## "New variable..." beside a box of a class only code makes: the window opens ready to add one Godot loads.
+static func _made_from_the_box(dock: EventSheetDock) -> Array:
+	var pins: Array = []
+	for entry: Array in [["PhysicsRayQueryParameters3D", false, "PhysicsRayQueryParameters3D.new()"],
+			["PhysicsIntersectRayResult3D", false, "PhysicsIntersectRayResult3D.new()"],
+			["AStarGrid2D", false, "AStarGrid2D.new()"], ["Dictionary", true, null], ["int", true, null]]:
+		dock._variables.open_add_variable_named("", entry[0])
+		var window: Object = dock._variable_dlg
+		if entry[2] != null:
+			pins.append(["a new %s starts as one" % entry[0], window._default_edit.text, entry[2]])
+		pins.append(["a new %s is shown in the Inspector" % entry[0], window._exported_check.button_pressed, entry[1]])
+	dock._variables.open_add_variable_named("made_here", "PhysicsRayQueryParameters3D")
+	dock._variable_dlg._on_confirmed()
+	var source: String = str(EventSheetCompiler.echo(dock._current_sheet).get("output", ""))
+	pins.append(["the line it writes", Array(source.split("\n")).filter(func(line: String) -> bool: return line.contains("made_here")),
+		["var made_here: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()"]])
+	dock._variable_dlg._dialog.hide()
 	return pins

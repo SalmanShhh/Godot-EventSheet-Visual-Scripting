@@ -92,8 +92,12 @@ func _on_add_instance_variable_requested() -> void:
 func open_add_variable_named(variable_name: String, type_name: String = "int") -> void:
 	if not _dock._ensure_sheet_for_editing():
 		return
-	_dock._variable_dlg.open_for_edit(EventSheetVariableSentence.SCOPE_INSTANCE, {},
-		variable_name.strip_edges(), type_name, "", false, "Create Variable")
+	# An object that only code makes, such as a physics query, starts as a new one: Godot refuses it in the Inspector,
+	# and empty it is null. The results of the kept queries are not known to a Godot older than 4.8.
+	var made_in_code: bool = type_name.begins_with("PhysicsIntersect") or (ClassDB.can_instantiate(type_name)
+		and not ClassDB.is_parent_class(type_name, "Resource") and not ClassDB.is_parent_class(type_name, "Node"))
+	_dock._variable_dlg.open_for_edit(EventSheetVariableSentence.SCOPE_INSTANCE, {}, variable_name.strip_edges(),
+		type_name, "%s.new()" % type_name if made_in_code else "", false, "Create Variable", false, not made_in_code)
 
 
 func _on_add_local_variable_requested() -> void:
