@@ -854,8 +854,8 @@ func _save_sheet_as_gdscript(path: String) -> bool:
 	# Replace the ACTIVE tab's sheet in place. Calling setup() would append a SECOND tab (its dedup
 	# matches by object identity, and `backed` is a freshly-imported resource), duplicating the sheet.
 	if _dock._active_tab_index >= 0 and _dock._active_tab_index < _dock._open_tabs.size():
-		_dock._open_tabs[_dock._active_tab_index] = {"sheet": backed, "path": path, "dirty": false}
-		_dock._activate_tab(_dock._active_tab_index)  # reloads the viewport + sets _current_sheet/_path/_dirty + clears undo
+		_dock._open_tabs[_dock._active_tab_index] = {"sheet": backed, "path": path, "dirty": false, "id": _dock._tab_state.tab_id(_dock._active_tab_index)}
+		_dock._activate_tab(_dock._active_tab_index)  # reloads the viewport + sets _current_sheet/_path/_dirty; the kept id keeps the undo steps
 	else:
 		_dock.setup(backed)
 		_dock._current_sheet_path = path

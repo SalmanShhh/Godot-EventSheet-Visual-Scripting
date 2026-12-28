@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: the first save of a new sheet made its earlier undo steps useless
+
+After a new sheet was saved for the first time, or a sheet was saved under another name, Ctrl+Z did nothing for the steps made before and said they belonged to a tab that had been closed. Those steps can be taken back again, and saving afterwards writes the file the tab stands on now.
+
 ### Fixed: rows saved in the sheet were lost when the same script was saved in Godot's Script tab
 
 Godot reads a changed file again only when its window gets the focus back, so after a sheet was saved the Script tab still showed the old text, and Ctrl+S there wrote it over the new rows. Every script the plugin writes is now brought up to date in Godot at once. A Script tab holding typing you have not saved is not replaced: Godot asks what to do, with its own window. **Reload from disk** takes the sheet's rows, and **Ignore external changes** writes the tab's text over the file.

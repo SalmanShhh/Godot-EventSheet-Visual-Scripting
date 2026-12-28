@@ -8693,7 +8693,7 @@ func _restore_sheet_snapshot(snapshot: EventSheetResource) -> void:
 	# superseded version's lists push out ones that are still being asked for.
 	_clear_if_loaded(COMPLETIONS_PATH, "invalidate", [_current_sheet])
 	var was: EventSheetResource = _current_sheet
-	_current_sheet = snapshot.duplicate(true)
+	_current_sheet = load("res://addons/eventsheet/editor/dock/step_file.gd").onto(self, snapshot)
 	# Only a sheet saved as its own resource owns its path. One read from a .gd (or a scene) is a reading
 	# of somebody else's file: taking that path over would hand every later load of the script this sheet.
 	if _current_sheet_path.get_extension() in ["tres", "res"]:
