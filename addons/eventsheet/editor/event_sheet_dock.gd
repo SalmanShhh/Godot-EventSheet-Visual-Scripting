@@ -8628,8 +8628,8 @@ func _scripts_with_unsaved_changes() -> Dictionary:
 ## every file naming its states are on disk together, and the project compiles whether or not the tab is
 ## ever saved again. A file that no longer holds the text this step expects is never written over; the
 ## step then writes nothing, leaves the sheet unsaved, and says which file.
-func _restore_with_project_texts(snapshot: EventSheetResource, texts: Dictionary, expected: Dictionary) -> void:
-	_restore_sheet_snapshot(snapshot)
+func _restore_with_project_texts(snapshot: EventSheetResource, texts: Dictionary, expected: Dictionary, step: String = "", redone: bool = false) -> void:
+	_restore_sheet_snapshot(snapshot, step, redone)
 	var owner_tab: String = _tab_state.snapshot_owner(snapshot)
 	if not owner_tab.is_empty() and owner_tab != _tab_state.active_tab_id():
 		return
@@ -8661,13 +8661,12 @@ func _save_with_project_texts(texts: Dictionary, expected: Dictionary) -> bool:
 	return true
 
 
-func _restore_sheet_snapshot(snapshot: EventSheetResource) -> void:
+func _restore_sheet_snapshot(snapshot: EventSheetResource, step: String = "", redone: bool = false) -> void:
 	if snapshot == null:
 		return
-	# An undo stack that outlives a tab switch has to know whose edit it is undoing, or a Ctrl+Z on
-	# one sheet would restore another sheet's snapshot over it. Every edit is tagged with the tab it
-	# was made on: the tab comes back to the screen first, and the restore lands where the edit did.
-	# An edit whose tab has since been closed restores nothing - there is nowhere for it to go.
+	# The undo stack outlives a tab switch, so every edit is tagged with the tab it was made on: that
+	# tab comes back to the screen first and the restore lands where the edit did. An edit whose tab
+	# has since been closed restores nothing - there is nowhere for it to go.
 	var owner_tab: String = _tab_state.snapshot_owner(snapshot)
 	var landed_elsewhere: bool = false
 	if not owner_tab.is_empty() and owner_tab != _tab_state.active_tab_id():
@@ -8680,28 +8679,18 @@ func _restore_sheet_snapshot(snapshot: EventSheetResource) -> void:
 			return
 		_activate_tab(owner_index)
 		landed_elsewhere = true
-	# What a field completes with is held against the sheet OBJECT, and the line below replaces that
-	# object with a fresh duplicate - so the drop has to happen while the sheet those lists were
-	# built for is still the current one. Afterwards it drops nothing at all, and every superseded
-	# version's lists sit in the cache pushing out ones that are still being asked for.
+	# What a field completes with is held against the sheet OBJECT, which is replaced below, so it is
+	# dropped while that sheet is still the current one: afterwards nothing is dropped, and every
+	# superseded version's lists push out ones that are still being asked for.
 	_clear_if_loaded(COMPLETIONS_PATH, "invalidate", [_current_sheet])
+	var was: EventSheetResource = _current_sheet
 	_current_sheet = snapshot.duplicate(true)
-	# Only a sheet saved as its own resource owns its path. A sheet read from a .gd (or a scene) is a
-	# reading of somebody else's file: taking that path over would hand every later load of the script
-	# this sheet instead, and a resource made from the script could no longer be given it.
+	# Only a sheet saved as its own resource owns its path. One read from a .gd (or a scene) is a reading
+	# of somebody else's file: taking that path over would hand every later load of the script this sheet.
 	if _current_sheet_path.get_extension() in ["tres", "res"]:
 		_current_sheet.take_over_path(_current_sheet_path)
 	_refresh_after_edit()
-	# An undo pressed on one tab can land on another: the stack is the host editor's, and every
-	# step on it is tagged with the tab it was made on. The tab under the reader has just changed
-	# for them, so the line says which sheet the step went back into rather than leaving them to
-	# work it out from the canvas.
-	if landed_elsewhere:
-		var owner_label: String = _current_sheet_path.get_file() \
-			if not _current_sheet_path.is_empty() else EventSheetL10n.translate("(unsaved EventSheet)")
-		_mark_dirty(EventSheetL10n.translate("Applied undo/redo on %s.") % owner_label)
-		return
-	_mark_dirty("Applied undo/redo.")
+	_mark_dirty(load("res://addons/eventsheet/editor/dock/step_said.gd").say(self, was, step, redone, landed_elsewhere))
 
 
 ## True when the last edit sent through the funnel below was taken back because it would have written one function twice;
@@ -8785,13 +8774,13 @@ func _perform_undoable_sheet_edit(action_name: String, operation: Callable, file
 	_tab_state.remember_snapshot_owner(after)
 	_undo_redo_adapter.create_action(action_name)
 	if texts_after.is_empty():
-		_undo_redo_adapter.add_do_method(self, "_restore_sheet_snapshot", [after])
-		_undo_redo_adapter.add_undo_method(self, "_restore_sheet_snapshot", [before])
+		_undo_redo_adapter.add_do_method(self, "_restore_sheet_snapshot", [after, action_name, true])
+		_undo_redo_adapter.add_undo_method(self, "_restore_sheet_snapshot", [before, action_name, false])
 	else:
 		# Each side saves the sheet and writes the files it reached, in that order, so the project on
 		# disk is whole after the edit, after its Undo and after its Redo.
-		_undo_redo_adapter.add_do_method(self, "_restore_with_project_texts", [after, texts_after, texts_before])
-		_undo_redo_adapter.add_undo_method(self, "_restore_with_project_texts", [before, texts_before, texts_after])
+		_undo_redo_adapter.add_do_method(self, "_restore_with_project_texts", [after, texts_after, texts_before, action_name, true])
+		_undo_redo_adapter.add_undo_method(self, "_restore_with_project_texts", [before, texts_before, texts_after, action_name, false])
 	_undo_redo_adapter.commit_action()
 	# The plain UndoRedo (no editor around) records the step without running it, so the save and the
 	# file writes the do method would have made are made here.

@@ -191,10 +191,10 @@ static func declared_functions(source: String) -> Dictionary:
 static func changed_event_uids(before: EventSheetResource, after: EventSheetResource) -> PackedStringArray:
 	var was: Dictionary = {}
 	if before != null:
-		_digest_rows(before.events, was)
+		_digest_rows(before.events + before.functions, was)
 	var now: Dictionary = {}
 	if after != null:
-		_digest_rows(after.events, now)
+		_digest_rows(after.events + after.functions, now)
 	var out: PackedStringArray = PackedStringArray()
 	for uid: Variant in now:
 		if str(was.get(uid, "")) != str(now[uid]):
@@ -205,6 +205,8 @@ static func changed_event_uids(before: EventSheetResource, after: EventSheetReso
 
 static func _digest_rows(rows: Array, into: Dictionary) -> void:
 	for entry: Variant in rows:
+		if entry is EventGroup or entry is EventFunction:
+			_digest_rows(entry.events if not entry.events.is_empty() else entry.rows, into)
 		var event: EventRow = entry as EventRow
 		if event == null:
 			continue

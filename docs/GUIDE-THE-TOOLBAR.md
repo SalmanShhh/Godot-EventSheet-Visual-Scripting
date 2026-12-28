@@ -39,7 +39,7 @@ In reading order, left to right:
 |---|---------|-----------|-----|
 | 1 | **Menu** | One button holding five cascading submenus (Sheet, Add, Edit, View, Tools) plus the Manual and What's new |  |
 | 2 | **Save** | An icon over the same save the key and Sheet > Save run. Compile-on-save keeps the generated script fresh | `Ctrl+S` |
-| 3 | **Undo** | An icon over the dock's undo funnel. It greys out when the history is empty | `Ctrl+Z` |
+| 3 | **Undo** | An icon over the dock's undo funnel. It greys out when the history is empty. After an undo or redo the status line names the step and the event, and a changed row that was off screen is brought to the middle of the view | `Ctrl+Z` |
 | 4 | **Redo** | The same, the other way | `Ctrl+Shift+Z` |
 | 5 | **The play button** | A face that performs the run this project chose, beside a narrow arrow holding the four ways to play | see below |
 | 6 | **Quick add or find** | Type a whole row (`heal 5`, `boss fla 0.4`) and press Enter, or read the answers underneath: the states, rows, variables, functions, signals, modes and Doctor findings that match what you typed |  |

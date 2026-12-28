@@ -7169,7 +7169,6 @@ fired by %s,вызывается %s
 Changed on disk: %s - these rows are the editor's copy.,Изменён на диске: %s - эти строки являются копией редактора.
 That step belongs to a tab that has been closed - there is nothing to put it back into.,"Этот шаг принадлежит вкладке, которая была закрыта - вернуть его некуда."
 (unsaved EventSheet),(несохранённый EventSheet)
-Applied undo/redo on %s.,Отмена/повтор применены в %s.
 Panels,Панели
 "The left rail's panels. A panel slid off the rail is not closed - it waits in a tab at the foot of the rail, and this list brings it back at the size it had.","Панели левой рейки. Убранная с рейки панель не закрыта - её имя ждёт во вкладке внизу рейки, и этот список вернёт её в прежнем размере."
 Reset Lane Split,Сбросить разделитель полос
@@ -12774,3 +12773,8 @@ Cut %d condition(s) and %d action(s).,"Вырезано условий: %d, де
 Pasted %d condition(s) and %d action(s).,"Вставлено условий: %d, действий: %d."
 "Nothing in this selection can be copied. Select conditions, actions or whole events.","В этом выделении нечего копировать. Выберите условия, действия или события целиком."
 "The clipboard holds no events, conditions, actions or GDScript.","В буфере обмена нет событий, условий, действий или GDScript."
+Redid: %s,Повторено: %s
+Undid: %s,Отменено: %s
+"%s, event %d","%s, событие %d"
+%s (%d rows changed),%s (изменено строк: %d)
+"%s, in %s","%s, в %s"

@@ -7169,7 +7169,6 @@ fired by %s,ausgelöst von %s
 Changed on disk: %s - these rows are the editor's copy.,Auf der Festplatte geändert: %s - diese Zeilen sind die Kopie des Editors.
 That step belongs to a tab that has been closed - there is nothing to put it back into.,"Dieser Schritt gehört zu einem Tab, der geschlossen wurde - es gibt nichts mehr, wohin er zurückgelegt werden könnte."
 (unsaved EventSheet),(ungespeichertes EventSheet)
-Applied undo/redo on %s.,Rückgängig/Wiederholen auf %s angewendet.
 Panels,Bereiche
 "The left rail's panels. A panel slid off the rail is not closed - it waits in a tab at the foot of the rail, and this list brings it back at the size it had.","Die Bereiche der linken Leiste. Ein weggeschobener Bereich ist nicht geschlossen - sein Name wartet in einem Reiter am Fuß der Leiste, und diese Liste holt ihn in seiner alten Größe zurück."
 Reset Lane Split,Spaltentrenner zurücksetzen
@@ -12774,3 +12773,8 @@ Cut %d condition(s) and %d action(s).,%d Bedingung(en) und %d Aktion(en) ausgesc
 Pasted %d condition(s) and %d action(s).,%d Bedingung(en) und %d Aktion(en) eingefügt.
 "Nothing in this selection can be copied. Select conditions, actions or whole events.","Nichts in dieser Auswahl lässt sich kopieren. Wähle Bedingungen, Aktionen oder ganze Ereignisse aus."
 "The clipboard holds no events, conditions, actions or GDScript.","Die Zwischenablage enthält keine Ereignisse, Bedingungen, Aktionen oder GDScript."
+Redid: %s,Wiederholt: %s
+Undid: %s,Rückgängig: %s
+"%s, event %d","%s, Ereignis %d"
+%s (%d rows changed),%s (%d Zeilen geändert)
+"%s, in %s","%s (bei %s)"

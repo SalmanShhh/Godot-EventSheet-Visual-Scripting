@@ -7169,7 +7169,6 @@ fired by %s,%s에서 발생
 Changed on disk: %s - these rows are the editor's copy.,디스크에서 변경됨: %s - 이 행들은 에디터의 사본입니다.
 That step belongs to a tab that has been closed - there is nothing to put it back into.,그 단계는 이미 닫힌 탭의 것입니다 - 되돌릴 곳이 없습니다.
 (unsaved EventSheet),(저장되지 않은 EventSheet)
-Applied undo/redo on %s.,%s 에서 실행 취소/다시 실행을 적용했습니다.
 Panels,패널
 "The left rail's panels. A panel slid off the rail is not closed - it waits in a tab at the foot of the rail, and this list brings it back at the size it had.","왼쪽 레일의 패널입니다. 레일에서 밀어낸 패널은 닫힌 것이 아닙니다 - 이름이 레일 아래 탭에 남아 있고, 이 목록에서 원래 크기로 되돌릴 수 있습니다."
 Reset Lane Split,레인 분할 초기화
@@ -12774,3 +12773,8 @@ Cut %d condition(s) and %d action(s).,조건 %d개와 액션 %d개를 잘라냈�
 Pasted %d condition(s) and %d action(s).,조건 %d개와 액션 %d개를 붙여넣었습니다.
 "Nothing in this selection can be copied. Select conditions, actions or whole events.","이 선택에는 복사할 수 있는 것이 없습니다. 조건, 액션 또는 이벤트 전체를 선택하세요."
 "The clipboard holds no events, conditions, actions or GDScript.","클립보드에 이벤트, 조건, 액션, GDScript가 없습니다."
+Redid: %s,다시 실행: %s
+Undid: %s,실행 취소: %s
+"%s, event %d","%s, 이벤트 %d"
+%s (%d rows changed),%s (%d개 행 변경)
+"%s, in %s",%s (%s)

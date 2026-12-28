@@ -198,7 +198,7 @@ static func _run_open_keeps_other_tabs() -> bool:
 		dock._current_sheet.variables.has("hp"), false) and all_passed
 	# ...and it says so, because the tab under the reader has just changed for them.
 	all_passed = _check("and says which sheet it landed on",
-		dock._status_label.text.begins_with("Applied undo/redo on "), true) and all_passed
+		dock._status_label.text.begins_with("Undid: Add hp, in "), true) and all_passed
 	dock.free()
 	return all_passed
 

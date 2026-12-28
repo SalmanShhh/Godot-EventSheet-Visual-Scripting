@@ -7169,7 +7169,6 @@ fired by %s,由 %s 触发
 Changed on disk: %s - these rows are the editor's copy.,磁盘上已更改：%s - 这些行是编辑器中的副本。
 That step belongs to a tab that has been closed - there is nothing to put it back into.,该步骤属于一个已经关闭的标签页 - 没有地方可以还原它。
 (unsaved EventSheet),(未保存的事件表)
-Applied undo/redo on %s.,已在 %s 上应用撤销/重做。
 Panels,面板
 "The left rail's panels. A panel slid off the rail is not closed - it waits in a tab at the foot of the rail, and this list brings it back at the size it had.",左侧栏的面板。移出栏外的面板并未关闭 - 名字会留在栏底的标签里，这个列表能把它按原来的大小带回来。
 Reset Lane Split,重置分栏位置
@@ -12774,3 +12773,8 @@ Cut %d condition(s) and %d action(s).,已剪切 %d 个条件和 %d 个动作。
 Pasted %d condition(s) and %d action(s).,已粘贴 %d 个条件和 %d 个动作。
 "Nothing in this selection can be copied. Select conditions, actions or whole events.",所选内容中没有可复制的项。请选择条件、动作或整个事件。
 "The clipboard holds no events, conditions, actions or GDScript.",剪贴板中没有事件、条件、动作或 GDScript。
+Redid: %s,已重做：%s
+Undid: %s,已撤销：%s
+"%s, event %d",%s，事件 %d
+%s (%d rows changed),%s（更改了 %d 行）
+"%s, in %s",%s，位于 %s

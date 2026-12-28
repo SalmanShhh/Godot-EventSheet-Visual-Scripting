@@ -11,6 +11,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Ctrl+click several conditions and actions, in one event or in several, and Copy or Cut takes them all in the order of the sheet. Paste adds them to the selected event, conditions with the conditions and actions with the actions.
 - A new condition or action now lands under the selected one instead of at the end: from the add window (several with Shift+Done), from a quick add, from a typed line and from a paste. With none of that list selected, or from a **+ Add** link, it goes to the end as before.
 
+### Changed: undo and redo say what changed, and show it
+
+The status line names the step and the event, as in **Undid: Delete Row, event 12**, and says how many rows changed when it is more than one. A changed row that is off screen is brought to the middle of the view, unfolding what hides it, and it pulses once (not with Reduced Motion). A row already on screen leaves the view where it is.
+
 ### Fixed: Play after "Check the project" could print script errors and leave the plugin half working
 
 Pressing Play or Save shortly after **Check the project** could print `Could not find script for class` errors, on a project Godot was still reading for the first time. A script of the plugin that failed stayed broken until the editor was restarted, and with it, for some of them, saving unsaved sheets on Play. The plugin had been marking some of its own scripts as edited, so Godot rewrote and reloaded them on every Save and Play. It no longer does.

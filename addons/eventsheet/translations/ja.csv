@@ -7169,7 +7169,6 @@ fired by %s,%s から発火
 Changed on disk: %s - these rows are the editor's copy.,ディスク上で変更されました: %s - これらの行はエディタ側のコピーです。
 That step belongs to a tab that has been closed - there is nothing to put it back into.,その操作は閉じられたタブのものです - 戻す先がありません。
 (unsaved EventSheet),(未保存の EventSheet)
-Applied undo/redo on %s.,%s で元に戻す/やり直しを適用しました。
 Panels,パネル
 "The left rail's panels. A panel slid off the rail is not closed - it waits in a tab at the foot of the rail, and this list brings it back at the size it had.",左レールのパネルです。レールから外したパネルは閉じたわけではありません - 名前はレール下部のタブに残り、この一覧から元の大きさで戻せます。
 Reset Lane Split,レーンの区切りをリセット
@@ -12774,3 +12773,8 @@ Cut %d condition(s) and %d action(s).,条件 %d 件とアクション %d 件を�
 Pasted %d condition(s) and %d action(s).,条件 %d 件とアクション %d 件を貼り付けました。
 "Nothing in this selection can be copied. Select conditions, actions or whole events.",この選択にはコピーできるものがありません。条件、アクション、またはイベント全体を選択してください。
 "The clipboard holds no events, conditions, actions or GDScript.",クリップボードにはイベント、条件、アクション、GDScript がありません。
+Redid: %s,やり直し: %s
+Undid: %s,元に戻しました: %s
+"%s, event %d",%s、イベント %d
+%s (%d rows changed),%s（%d 行が変更されました）
+"%s, in %s",%s（%s）
