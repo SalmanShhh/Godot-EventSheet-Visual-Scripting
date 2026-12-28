@@ -719,6 +719,7 @@ func enable_plugin() -> void:
 	var plugin_script: String = target.get_file() if is_plugin_sheet(_dock._current_sheet) else "plugin.gd"
 	var wanted: String = plugin_cfg_to_write(existing, plugin_name, _dock._current_sheet.class_description,
 		plugin_script)
+	var later: String = ""
 	if not wanted.is_empty():
 		var file: FileAccess = FileAccess.open(cfg_path, FileAccess.WRITE)
 		if file == null:
@@ -726,13 +727,13 @@ func enable_plugin() -> void:
 			return
 		file.store_string(wanted)
 		file.close()
-		load("res://addons/eventsheet/editor/project_reading.gd").tell(PackedStringArray([cfg_path, target.get_base_dir().path_join(plugin_script)]))
+		later = load("res://addons/eventsheet/editor/project_reading.gd").tell(PackedStringArray([cfg_path, target.get_base_dir().path_join(plugin_script)]))
 	if EditorInterface.is_plugin_enabled(folder):
 		_dock._set_status("%s is already enabled - use Reload to pick up your changes." % plugin_name)
 		return
 	EditorInterface.set_plugin_enabled(folder, true)
 	_dock._refresh_after_edit()
-	_dock._set_status("%s is on. Project Settings ▸ Plugins can switch it off again." % plugin_name + load("res://addons/eventsheet/editor/project_reading.gd").later)
+	_dock._set_status("%s is on. Project Settings ▸ Plugins can switch it off again." % plugin_name + later)
 
 
 ## Where a compiled plugin script's folder sits relative to res://addons, as Godot's enabled-plugins
