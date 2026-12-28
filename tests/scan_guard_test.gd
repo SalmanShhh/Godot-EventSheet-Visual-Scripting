@@ -24,17 +24,19 @@ static func run() -> bool:
 	var reading: GDScript = load(READING_PATH)
 	var found: Dictionary = {}
 	_count("res://addons", RegEx.create_from_string("(?i)(filesystem(\\(\\))?|file_system|files|scanned\\w*)\\.(scan|scan_sources)\\b|[\"'](scan|scan_sources)[\"']\\s*[,)]"), found)
-	var done_at: Callable = reading.done_at
-	var counts: Array[int] = [400, 100]
+	var is_over: Callable = reading.is_over
 	var one_by_one: Callable = reading.takes_one_by_one
 	return SUPPORT.pins(P, [
 		["no other file of the plugin asks for a scan", found, ALLOWED],
 		["a script in a folder Godot lists is told alone", one_by_one.call("res://a.gd", true), true],
 		["a new folder takes a scan", one_by_one.call("res://new/a.gd", false), false],
 		["and so does a picture, which is imported", one_by_one.call("res://icon.png", true), false],
-		["a first scan that outlasts the two minutes does not end the wait", done_at.call(8000, 200000, 8500, true, false, counts), 260000],
-		["one that ends just before them does not either", done_at.call(8000, 110000, 8500, true, false, counts), 170000],
-		["a short one leaves two minutes", done_at.call(8000, 9000, 8500, true, false, counts), 128000],
+		["with scripts still to come the wait goes on", is_over.call(300, 119), false],
+		["also with one", is_over.call(1, 20), false],
+		["when nothing more has come for a minute it ends", is_over.call(1, 120), true],
+		["the last script has only just been seen", is_over.call(0, 19), false],
+		["ten seconds after it the wait is over", is_over.call(0, 20), true],
+		["Godot keeps the scripts it has read loaded, which the wait counts on", _kept_after_reading(), [false, true, false, true]],
 	])
 
 
@@ -49,3 +51,18 @@ static func _count(folder: String, pattern: RegEx, found: Dictionary) -> void:
 				found[path] = int(found.get(path, 0)) + 1
 	for child: String in DirAccess.get_directories_at(folder):
 		_count(folder.path_join(child), pattern, found)
+
+
+## Whether a script nobody holds is loaded before it is read and after: a sound one, then one that does not parse.
+static func _kept_after_reading() -> Array[bool]:
+	var kept: Array[bool] = []
+	var sources: PackedStringArray = ["extends Node\n", "extends Node\nvar broken: = = 1\n"]
+	for index: int in range(sources.size()):
+		var path: String = SUPPORT.own_path("kept_%d.gd" % index)
+		var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(sources[index])
+		file.close()
+		kept.append(ResourceLoader.has_cached(path))
+		load(path)
+		kept.append(ResourceLoader.has_cached(path))
+	return kept

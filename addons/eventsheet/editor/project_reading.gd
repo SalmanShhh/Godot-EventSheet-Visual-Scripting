@@ -6,102 +6,78 @@
 # project replaces the list, and in Godot 4.7 the editor then crashes. So nothing of the behaviour library asks
 # for a scan before the thread is done.
 #
-# Godot does not say when that is. What can be seen is `read_by_godot.gd`: the thread goes through the folders
-# in the order of the file list and leaves that script loaded. The scripts that come after it in the list get
-# the time they need at the speed measured until then.
+# Godot does not say when that is, but it keeps every script it has read loaded, one that does not parse too.
+# So the reading is over when every script the editor lists is loaded, whichever thread read it. A script counts
+# as loaded from the moment its reading begins, hence the ten seconds after the last one.
 #
 # DELIBERATELY NO `class_name`: the plugin reaches it by path at boot, where every class named is compiled.
 @tool
 extends RefCounted
 
 const HELP_CACHE := "res://.godot/editor/editor_script_doc_cache.res"
-const MARK := "res://addons/eventsheet/read_by_godot.gd"
 ## What Godot reads as it is. Anything else is imported, which only a scan of the project does.
 const READ_AS_IS: PackedStringArray = ["gd", "tres", "res", "tscn", "scn", "cfg", "md", "json", "txt", "gdshader"]
-## Added to the measured time, in milliseconds.
-const SPARE := 3000
-## How long to wait when the mark was read by the main thread, which says nothing about the other one.
-const NO_MARK_WAIT := 120000
-## And how long after the end of the first scan at least: the reading goes on past it, however long it took.
-const NO_MARK_AFTER_SCAN := 60000
-## After this long the wait ends whatever was seen, so it can never go on for good.
-const GIVE_UP := 600000
+## Seconds between two looks at which scripts are still to come.
+const LOOK := 0.5
+## Looks after the last script was seen: ten seconds. Looks and not time, because an editor that is stuck for a
+## while can hold up the reading too.
+const LOOKS_AFTER_LAST := 20
+## Looks without any script more while some are missing, a minute: those are not going to be read (a script in
+## a language that lets go of what it has read), so the wait can never go on for good.
+const LOOKS_WITHOUT_MORE := 120
 
-## When the plugin started, in milliseconds since the editor did; -1 before that.
-static var _began: int = -1
+static var _begun: bool = false
 static var _reading: bool = false
-## True when Godot had never listed this project's files: the main thread then reads every script itself
-## before the first scan ends.
-static var _first_start: bool = false
-static var _scan_ended: int = -1
 ## What the last `tell` returned, for a status line built right after it.
 static var later: String = ""
-## The scripts Godot reads before the mark and after it, counted once.
-static var _counts: Array[int] = []
 
 
 ## Called once by the plugin when it starts, while Godot's help cache of the last session is still there.
 ## A plugin switched on later, in an editor that is up, finds no first scan and waits for nothing.
 static func begin() -> void:
-	if _began >= 0:
+	if _begun:
 		return
-	_began = Time.get_ticks_msec()
+	_begun = true
 	_reading = EditorInterface.get_resource_filesystem().is_scanning() and not FileAccess.file_exists(HELP_CACHE)
-	_first_start = not Array(DirAccess.get_files_at(HELP_CACHE.get_base_dir())).any(
-		func(file_name: String) -> bool: return file_name.begins_with("filesystem_cache"))
 	if _reading:
-		_note_scan_end()
+		_watch()
 
 
-## The end of the first scan, noted when it happens: the first question may come much later, and a wait counted
-## from that would start over.
-static func _note_scan_end() -> void:
-	while EditorInterface.get_resource_filesystem().is_scanning():
-		await EditorInterface.get_base_control().get_tree().process_frame
-	if _scan_ended < 0:
-		_scan_ended = Time.get_ticks_msec()
+## Looks every half second which scripts are not loaded yet, from the end of the first scan on: only then does the
+## editor hold the list of files.
+static func _watch() -> void:
+	var tree: SceneTree = EditorInterface.get_base_control().get_tree()
+	var files: EditorFileSystem = EditorInterface.get_resource_filesystem()
+	while files.is_scanning():
+		await tree.process_frame
+	var missing: Array[String] = []
+	list_scripts(files.get_filesystem(), missing)
+	var looks: int = 0
+	while not is_over(missing.size(), looks):
+		await tree.create_timer(LOOK).timeout
+		var before: int = missing.size()
+		missing = missing.filter(func(path: String) -> bool: return not ResourceLoader.has_cached(path))
+		looks = looks + 1 if missing.size() == before else 0
+	_reading = false
 
 
 ## True while a scan of the project could crash Godot.
 static func is_reading() -> bool:
-	if not _reading:
-		return false
-	var files: EditorFileSystem = EditorInterface.get_resource_filesystem()
-	var now: int = Time.get_ticks_msec()
-	if _scan_ended < 0:
-		if files.is_scanning():
-			return true
-		_scan_ended = now
-	if _counts.is_empty():
-		_counts = [0, 0]
-		count_scripts(files.get_filesystem(), _counts)
-	var mark: GDScript = load(MARK) as GDScript if ResourceLoader.has_cached(MARK) else null
-	_reading = now < done_at(_began, _scan_ended, mark.seen_at if mark != null else -1,
-		mark != null and mark.by_main_thread, _first_start, _counts)
 	return _reading
 
 
-## When the reading is over, in the same milliseconds as `began`. `seen_at` is when the mark was read, -1 for
-## not yet; `counts` the scripts before the mark and after it.
-static func done_at(began: int, scan_ended: int, seen_at: int, by_main_thread: bool, first_start: bool, counts: Array[int]) -> int:
-	if seen_at < 0:
-		return began + GIVE_UP
-	if by_main_thread and not first_start:
-		return maxi(began + NO_MARK_WAIT, scan_ended + NO_MARK_AFTER_SCAN)
-	var rest: int = (seen_at - began) * counts[1] / maxi(counts[0], 1)
-	return mini(maxi(scan_ended, seen_at + rest) + SPARE, began + GIVE_UP)
+## Whether the reading is over, with `missing` scripts not loaded and that number unchanged for `looks` looks.
+static func is_over(missing: int, looks: int) -> bool:
+	return looks >= (LOOKS_AFTER_LAST if missing == 0 else LOOKS_WITHOUT_MORE)
 
 
-## Counts the scripts of `folder` in the order Godot reads them (folders first, then files): `counts` holds
-## those up to the mark and those after it.
-static func count_scripts(folder: EditorFileSystemDirectory, counts: Array[int], passed: bool = false) -> bool:
+## Adds the path of every script in `folder` and below it to `paths`.
+static func list_scripts(folder: EditorFileSystemDirectory, paths: Array[String]) -> void:
 	for index: int in range(folder.get_subdir_count()):
-		passed = count_scripts(folder.get_subdir(index), counts, passed)
+		list_scripts(folder.get_subdir(index), paths)
 	for index: int in range(folder.get_file_count()):
 		if str(folder.get_file_type(index)).ends_with("Script"):
-			counts[1 if passed else 0] += 1
-			passed = passed or folder.get_file_path(index) == MARK
-	return passed
+			paths.append(folder.get_file_path(index))
 
 
 ## Waits until the reading is over; at once in every other session. A coroutine: await it.

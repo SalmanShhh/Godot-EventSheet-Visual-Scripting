@@ -10,7 +10,7 @@ Pressing Play or Save shortly after **Check the project** could print `Could not
 
 ### Fixed: closing the editor could end in an access violation
 
-Godot could end with error 0xC0000005 while closing, after the plugin had unloaded, when one of the two background reads of the workspace (the behaviour library's search list, the guides' recipes) had not been taken back.
+Godot could end with error 0xC0000005 while closing, after the plugin had unloaded, when one of the two background reads of the workspace (the behaviour library's search list, the guides' recipes) had not been taken back. Godot itself can still end that way when it is closed during the first open of a project, while it reads every script for its help: it does so without the plugin too.
 
 ### Fixed: a second event on the same signal no longer connects it twice
 
@@ -99,7 +99,7 @@ On the largest pack, 438 functions, checking an accepted value takes about 32 ms
 - A newer version of the plugin leaves the behaviors in your project as they were. **Sheet > Behaviour library…** now has **Updates** when some of them differ from the library's. Each row names the files that would be replaced, **Update** does one, **Update all** does them all, and nothing is updated by itself. Nothing of the plugin loads a behaviour's scripts until Godot has registered its new classes, so adding or updating one prints no red parse errors.
 - The other behaviors and helper scripts it needs come along. Values saved in scenes stay, files of your own in the folder stay, and open sheets, scenes and the picker follow the new files. The old folder goes to the system trash, or is deleted permanently on a drive that has none. When a file cannot be written, an open scene, sheet or script has unsaved changes, the folder has a link in it or the project was opened by a network path, nothing is updated and the window says why.
 - A file you changed yourself looks the same as an old one, so read the names first. Ctrl+Z does not undo an update.
-- Right after an editor that was not closed normally, Godot reads every script of the project again, and in that minute new files can crash Godot 4.7. The window opens and lists as always, and its buttons come on by themselves when Godot is done. The same holds for everything else that makes files: a saved template, a shared sheet, a data table, a global, a tool, a rename with a scene open. The file is there at once or, in a new folder, when Godot is done, and the status line says so. After an update the wait is also no shorter than a minute past Godot's first look at the files.
+- Right after an editor that was not closed normally, Godot reads every script of the project again, and in that minute new files can crash Godot 4.7. The window opens and lists as always, and its buttons come on by themselves when Godot is done. The same holds for everything else that makes files: a saved template, a shared sheet, a data table, a global, a tool, a rename with a scene open. The file is there at once or, in a new folder, when Godot is done, and the status line says so. The wait ends about ten seconds after Godot has read the last script.
 - The Project Doctor has one note about it, with a door to the window.
 
 ### Fixed: Godot no longer crashes after one of the plugin's windows was open during an import

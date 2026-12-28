@@ -152,9 +152,6 @@ static func _test_waiting_for_godot() -> bool:
 	dialog._wait_for_reading()
 	var update_on: Array = [dialog.get_ok_button().disabled, dialog._update_all.disabled, dialog._wait_line.visible]
 	dialog.free()
-	# Milliseconds since the editor started: the plugin at 8000, Godot's first scan over at 9000.
-	var done_at: Callable = load("res://addons/eventsheet/editor/project_reading.gd").done_at
-	var before_and_after: Array[int] = [400, 100]
 	return SUPPORT.pins(P, [
 		["while Godot reads the project the list is there, Add to project is off and a line says why", add_off, [1, true, true]],
 		["and so is Remove from project…", remove_off, [2, true, true]],
@@ -164,10 +161,6 @@ static func _test_waiting_for_godot() -> bool:
 			["Godot is still reading the project. The button comes on by itself when it is done.",
 			"These differ from the library's: another version, or changed by you. The old files go to the system trash, or are deleted permanently on a drive without one."]],
 		["the buttons come on by themselves", update_on, [false, false, false]],
-		["Godot has not come to the plugin's last script: it waits, ten minutes at most", done_at.call(8000, 9000, -1, false, false, before_and_after), 608000],
-		["it has, after 40 s for 400 scripts: 100 more take 10 s, and 3 s to spare", done_at.call(8000, 9000, 48000, false, false, before_and_after), 61000],
-		["the main thread read that script, which says nothing: two minutes", done_at.call(8000, 9000, 8500, true, false, before_and_after), 128000],
-		["in a project's very first start the main thread reads them all before the scan ends", done_at.call(8000, 70000, 50000, true, true, before_and_after), 73000],
 	])
 
 
