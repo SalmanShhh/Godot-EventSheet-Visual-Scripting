@@ -93,7 +93,27 @@ static func get_trigger_key(event: EventRow) -> String:
 			str((CollisionFilters.FILTERED_TRIGGERS[trigger_id] as Dictionary)["stem"]),
 			event.trigger_source_path,
 			CollisionFilters.handler_suffix(CollisionFilters.group_of(event))]
+	# A plain signal handler is the signal and the object it comes off, whoever made the event: a
+	# picked one names a pack and marks a global `autoload:`, one read back from the file has neither
+	# and may carry another id (On Signal, a built-in trigger). Kept apart, `_ready` connects twice.
+	var signature: Dictionary = resolve_trigger(event)
+	var signal_name: String = str(signature.get("signal_name", ""))
+	if not signal_name.is_empty() and str(signature.get("function_name", "")) == "_on%s_%s" % [
+			_identifier_for_source(event.trigger_source_path.strip_edges(), event.readable_handler_name), signal_name]:
+		return "::signal:%s::%s" % [signal_name, _connected_object(event)]
 	return "%s::%s::%s" % [provider_id, trigger_id, event.trigger_source_path]
+
+
+## The object a plain signal handler is connected to, spelled one way. A bare name on the file's own
+## connect line is a global or a variable, which a child node of the same name is not.
+static func _connected_object(event: EventRow) -> String:
+	var source: String = event.trigger_source_path.strip_edges()
+	if source == "self":
+		return ""
+	var line: String = str(event.get_meta("__source_connect_line", "")).strip_edges()
+	if not source.is_empty() and not source.begins_with("%") and line.begins_with(source + "."):
+		return "autoload:" + source
+	return source
 
 
 ## The trigger every menu item's event carries. The menu it belongs to and the item's id ride in
