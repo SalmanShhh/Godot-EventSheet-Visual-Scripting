@@ -494,7 +494,7 @@ func build_pack() -> void:
 	load("res://addons/eventsheet/editor/project_reading.gd").scan_when_over()
 	_dock._refresh_after_edit()
 	if built:
-		_dock._set_status("Built %s." % built_pack_path(_dock._current_sheet).get_base_dir().get_file())
+		_dock._set_status("Built %s." % built_pack_path(_dock._current_sheet).get_base_dir().get_file() + load("res://addons/eventsheet/editor/project_reading.gd").tail())
 	else:
 		_dock._set_status("%s did not build - Output has what it printed." % target.get_file(), true)
 
@@ -732,7 +732,7 @@ func enable_plugin() -> void:
 		return
 	EditorInterface.set_plugin_enabled(folder, true)
 	_dock._refresh_after_edit()
-	_dock._set_status("%s is on. Project Settings ▸ Plugins can switch it off again." % plugin_name)
+	_dock._set_status("%s is on. Project Settings ▸ Plugins can switch it off again." % plugin_name + load("res://addons/eventsheet/editor/project_reading.gd").later)
 
 
 ## Where a compiled plugin script's folder sits relative to res://addons, as Godot's enabled-plugins

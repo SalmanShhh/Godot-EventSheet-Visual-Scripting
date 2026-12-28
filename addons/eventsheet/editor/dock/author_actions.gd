@@ -817,7 +817,7 @@ func _save_selection_snippet_named(snippet_name: String) -> String:
 		return ""
 	if Engine.is_editor_hint() and _dock.is_inside_tree():
 		load("res://addons/eventsheet/editor/project_reading.gd").tell(PackedStringArray([path]))
-	_dock._set_status("Snippet saved: %s - Insert Snippet… lists it now." % path)
+	_dock._set_status("Snippet saved: %s - Insert Snippet… lists it now." % path + load("res://addons/eventsheet/editor/project_reading.gd").later)
 	return path
 
 

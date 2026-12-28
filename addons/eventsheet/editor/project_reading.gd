@@ -34,6 +34,8 @@ static var _reading: bool = false
 ## before the first scan ends.
 static var _first_start: bool = false
 static var _scan_ended: int = -1
+## What the last `tell` returned, for a status line built right after it.
+static var later: String = ""
 ## The scripts Godot reads before the mark and after it, counted once.
 static var _counts: Array[int] = []
 
@@ -118,6 +120,7 @@ static func scan_when_over() -> void:
 ## file Godot imports, is only found by a scan of the project, which waits until that is safe. Returns what the
 ## status line adds when the files show up later, "" when nothing has to wait.
 static func tell(paths: PackedStringArray) -> String:
+	later = ""
 	if not Engine.is_editor_hint():
 		return ""
 	var files: EditorFileSystem = EditorInterface.get_resource_filesystem()
@@ -129,7 +132,7 @@ static func tell(paths: PackedStringArray) -> String:
 			scan_needed = true
 	if not scan_needed:
 		return ""
-	var later: String = " " + waiting_words() if is_reading() else ""
+	later = tail()
 	scan_when_over()
 	return later
 
@@ -151,6 +154,11 @@ static func reread(scenes: PackedStringArray) -> void:
 ## True for a file Godot takes in when told of it alone: in a folder it lists, and not one it imports.
 static func takes_one_by_one(path: String, folder_listed: bool) -> bool:
 	return folder_listed and READ_AS_IS.has(path.get_extension().to_lower())
+
+
+## What a status line adds after a scan was asked for: nothing, unless it has to wait.
+static func tail() -> String:
+	return " " + waiting_words() if is_reading() else ""
 
 
 ## The one sentence for a person who would otherwise wonder why nothing has happened yet.

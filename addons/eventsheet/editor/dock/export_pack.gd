@@ -102,4 +102,4 @@ func _export_addon_pack(base_dir_override: String = "", replace_confirmed: bool 
 	if Engine.is_editor_hint() and _dock.is_inside_tree():
 		load("res://addons/eventsheet/editor/project_reading.gd").scan_when_over()
 	var bundle_note: String = " (+%d bundled include(s))" % bundled_count if bundled_count > 0 else ""
-	_dock._set_status("Exported addon pack to %s (.tres + .gd)%s - its ACEs are now published project-wide." % [base_dir, bundle_note])
+	_dock._set_status("Exported addon pack to %s (.tres + .gd)%s - its ACEs are now published project-wide." % [base_dir, bundle_note] + load("res://addons/eventsheet/editor/project_reading.gd").tail())

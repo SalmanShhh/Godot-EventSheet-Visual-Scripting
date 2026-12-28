@@ -5558,7 +5558,7 @@ func _save_as_project_template() -> void:
 		return
 	if Engine.is_editor_hint() and is_inside_tree():
 		load("res://addons/eventsheet/editor/project_reading.gd").tell(PackedStringArray([target]))
-	_set_status("Template saved: %s - it's in the New… menu now." % target)
+	_set_status("Template saved: %s - it's in the New… menu now." % target + load("res://addons/eventsheet/editor/project_reading.gd").later)
 
 
 static func list_project_sheets() -> PackedStringArray:

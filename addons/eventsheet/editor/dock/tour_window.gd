@@ -376,7 +376,7 @@ func _start_practice_game() -> bool:
 		if filesystem != null:
 			load("res://addons/eventsheet/editor/project_reading.gd").scan_when_over()
 	_dock.open_new_sheet(str(made["script_path"]))
-	_dock._set_status(EventSheetL10n.translate("The practice game is in %s.") % _folder_edit.text.strip_edges().rstrip("/"))
+	_dock._set_status(EventSheetL10n.translate("The practice game is in %s.") % _folder_edit.text.strip_edges().rstrip("/") + load("res://addons/eventsheet/editor/project_reading.gd").tail())
 	return true
 
 
