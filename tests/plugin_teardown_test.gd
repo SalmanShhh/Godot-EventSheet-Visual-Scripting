@@ -41,7 +41,7 @@ static func run() -> bool:
 	var exit_tree: String = source.get_slice("func _exit_tree()", 1).get_slice("\nfunc ", 0)
 	passed = _check("the workspace dock is removed and freed in _exit_tree",
 		[exit_tree.contains("\"remove_dock\", _workspace_dock"), exit_tree.contains("_workspace_dock.queue_free()"),
-		exit_tree.contains("show_workspace = Callable()")], [true, true, true]) and passed
+		exit_tree.contains("hold_show_workspace(Callable())")], [true, true, true]) and passed
 	return passed
 
 
