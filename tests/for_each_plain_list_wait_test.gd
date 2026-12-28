@@ -12,14 +12,14 @@ extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
 const PREFIX := "for_each_plain_list_wait_test"
-const DECLARATIONS := "enum Kind {A, B}\n\nconst NAMES: Array[String] = [\"a\"]\n\nvar held: Array = []\n\nvar anything: Array[Variant] = []\n\nvar by_name: Dictionary[String, int] = {}\n\nvar loose: Dictionary = {}\n\nvar packed := PackedInt32Array()\n\nvar word: String = \"ab\"\n\nvar pick: PickFilter = null"
+const DECLARATIONS := "enum Kind {A, B}\n\nconst NAMES: Array[String] = [\"a\"]\n\nvar held: Array = []\n\nvar anything: Array[Variant] = []\n\nvar by_name: Dictionary[String, int] = {}\n\nvar loose: Dictionary = {}\n\nvar packed := PackedInt32Array()\n\nvar word: String = \"ab\"\n\nvar pick: PickFilter = null\n\nvar line: Line2D = null"
 
 ## The lists that hand out plain values only.
 const PLAIN: PackedStringArray = [
 	"ints", "self.ints", "floats", "bools", "words", "cells", "points", "tints", "calls", "kinds", "nested",
 	"tables", "modes", "NAMES", "by_name", "packed", "word", "\"ab\"", "3", "range(3)", "PackedVector2Array()",
 	"word.split(\",\")", "word.split_floats(\",\")", "make_ints()", "make_names()", "get_groups()",
-	"get_property_list()", "DirAccess.get_files_at(\"res://\")", "ints + ints", "loop_kinds", "pick.collection_value",
+	"get_property_list()", "DirAccess.get_files_at(\"res://\")", "ints + ints", "loop_kinds", "pick.collection_value", "line.points",
 ]
 
 ## The lists that can hold objects, or that Godot is not told the contents of.
@@ -42,6 +42,14 @@ static func run() -> bool:
 	var sliced_text: String = SUPPORT.compile_output(sliced, SUPPORT.own_path("plain_sliced.gd"))
 	rows.append(["a sliced loop over ints has no check", sliced_text.contains("is_instance_valid"), false])
 	rows.append(["and loads", _loads(sliced_text), true])
+
+	# A property of the class the sheet extends is declared by the engine, not by the script.
+	var drawn: EventSheetResource = _sheet("points")
+	drawn.host_class = "Line2D"
+	(drawn.events[0] as RawCodeRow).code = "var unused: int = 0"
+	var drawn_text: String = SUPPORT.compile_output(drawn, SUPPORT.own_path("plain_host.gd"))
+	rows.append(["a property of the host class has no check", drawn_text.contains("is_instance_valid"), false])
+	rows.append(["and loads", _loads(drawn_text), true])
 
 	# A file written with the check over a plain list keeps its own bytes, and one over a list of
 	# objects written without it does too.

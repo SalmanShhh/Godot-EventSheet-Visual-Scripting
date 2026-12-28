@@ -160,7 +160,9 @@ static func _type_of(expression: String, lines: PackedStringArray, at: int, seen
 	# A member of a class of the project, or of an autoload, is read off that class's own lines.
 	var other: PackedStringArray = _class_lines(owner if not owner.is_empty() else receiver)
 	if other.is_empty():
-		return ""
+		if not ClassDB.class_exists(owner):
+			return ""
+		return _engine_type(owner, member) if open >= 0 else _property_type(owner, member)
 	return _returned(member, other) if open >= 0 else _declared(member, other, -1, seen + 1)
 
 
@@ -186,7 +188,8 @@ static func _declared(name: String, lines: PackedStringArray, at: int, seen: int
 		var found: RegExMatch = declaration.search(lines[member])
 		if found != null:
 			return _written_type(found, lines, member, seen)
-	return ""
+	# Nothing in the script declares it: a property of the class the script extends, or nothing known.
+	return _property_type(_host(lines), name)
 
 
 static func _written_type(found: RegExMatch, lines: PackedStringArray, at: int, seen: int) -> String:
@@ -212,11 +215,22 @@ static func _returned(function: String, lines: PackedStringArray) -> String:
 static func _engine_type(class_text: String, method: String) -> String:
 	for entry: Dictionary in ClassDB.class_get_method_list(class_text):
 		if str(entry["name"]) == method:
-			var returned: Dictionary = entry["return"]
-			if int(returned["type"]) == TYPE_ARRAY and int(returned["hint"]) == PROPERTY_HINT_ARRAY_TYPE:
-				return "Array[%s]" % str(returned["hint_string"])
-			return type_string(int(returned["type"])) if int(returned["type"]) != TYPE_NIL else ""
+			return _info_type(entry["return"])
 	return ""
+
+
+static func _property_type(class_text: String, property: String) -> String:
+	for entry: Dictionary in ClassDB.class_get_property_list(class_text):
+		if str(entry["name"]) == property:
+			return _info_type(entry)
+	return ""
+
+
+## The type a property or a returned value is described with by the engine.
+static func _info_type(info: Dictionary) -> String:
+	if int(info["type"]) == TYPE_ARRAY and int(info["hint"]) == PROPERTY_HINT_ARRAY_TYPE:
+		return "Array[%s]" % str(info["hint_string"])
+	return type_string(int(info["type"])) if int(info["type"]) != TYPE_NIL else ""
 
 
 static func _host(lines: PackedStringArray) -> String:
