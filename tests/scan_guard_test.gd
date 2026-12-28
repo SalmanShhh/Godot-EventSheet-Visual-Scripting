@@ -37,7 +37,30 @@ static func run() -> bool:
 		["the last script has only just been seen", is_over.call(0, 19), false],
 		["ten seconds after it the wait is over", is_over.call(0, 20), true],
 		["Godot keeps the scripts it has read loaded, which the wait counts on", _kept_after_reading(), [false, true, false, true]],
+		["an open scene reads again the script of a scene it instances", _reread_through_a_scene(), "var force: int = 1"],
+		["switching a plugin on never says an earlier action's waiting sentence",
+			FileAccess.get_file_as_string("res://addons/eventsheet/editor/dock/editor_tool_bar.gd").contains("project_reading.gd\").later"), false],
 	])
+
+
+## A scene that instances another: the inner script changes on disk, and the outer scene is read again.
+static func _reread_through_a_scene() -> String:
+	var script_path: String = SUPPORT.own_path("reread_sub.gd")
+	var sub_path: String = SUPPORT.own_path("reread_sub.tscn")
+	var main_path: String = SUPPORT.own_path("reread_main.tscn")
+	_write(script_path, "extends Node\n\n@export var power: int = 1\n")
+	_write(sub_path, "[gd_scene format=3]\n\n[ext_resource type=\"Script\" path=\"%s\" id=\"1\"]\n\n[node name=\"Sub\" type=\"Node\"]\nscript = ExtResource(\"1\")\n" % script_path)
+	_write(main_path, "[gd_scene format=3]\n\n[ext_resource type=\"PackedScene\" path=\"%s\" id=\"1\"]\n\n[node name=\"Main\" type=\"Node\"]\n\n[node name=\"Sub\" parent=\".\" instance=ExtResource(\"1\")]\n" % sub_path)
+	var script: GDScript = load(script_path)
+	_write(script_path, "extends Node\n\n@export var force: int = 1\n")
+	load(READING_PATH)._reload_scripts(main_path, {})
+	return script.source_code.get_slice("\n", 2).trim_prefix("@export ")
+
+
+static func _write(path: String, text: String) -> void:
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
 
 
 ## Lines that match, per script under `folder`. A comment is not a call.
