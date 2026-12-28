@@ -6,7 +6,7 @@ hours.
 
 ## Dev setup
 
-- **Godot 4.6+** (`EditorDock` and `add_dock` arrived in 4.6; CI uses **4.7 stable**,
+- **Godot 4.7+** (the oldest version tested; CI uses **4.7 stable**,
   the current primary target, and the nightly serial suite also runs 4.8 stable). Open the repository root as the project.
 - Run the suite before and after every change (see *The verification loop*).
 - Line endings are **LF and load-bearing**: byte-exact golden tests fail on CRLF.

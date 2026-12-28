@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: what the README and the uninstall guide say
+
+- The uninstall guide told you to wait for a Doctor verdict it never gives, with a command a normal install does not have. It now shows the Doctor's last line, says that no errors is enough, and names all three folders.
+- The README called the MCP server opt-in. It is on from the start and can be switched off.
+- Godot 4.7 is the oldest version tested; the README said 4.6 or newer.
+
 ### Fixed: For Each over a list of plain values with a Wait
 
 - A **For Each** over numbers, texts, vectors, enums or other plain values, in an event with a **Wait**, wrote a script Godot refused to load. The check for objects freed during the wait is now written only where the list can hold objects, or where its contents are not known.
@@ -1240,7 +1246,7 @@ before, and so does a box of your own verb that starts on several values or writ
 - The Dock panel and Bottom panel starters now make a whole folder when Enable plugin is first pressed: your sheet saved as `panel.gd`, a scene `panel.tscn` with a label and a button already wired to it, and an already written `plugin.gd` that hangs the scene on Godot's current calls (`EditorDock` and `add_dock`) and takes it down again. The Inspector add-on, Context menu item, Thumbnail maker and Debugger panel starters do the same with their own file and a `plugin.gd` that registers it. Enable plugin and Reload work from your sheet or from `plugin.gd`.
 - New rows under Editor Tools, Panels & menus: Make Panel (title and place, including the bottom row), Add Panel, Remove Panel, Add Scene (hang a scene you drew inside the panel), Add Label, Add Button, Add Text Box, Add Tick and Add Slider for controls only known while the tool runs, and an Add and a Remove row for a context menu, a Debugger panel, an importer, an export hook and a thumbnail maker. A hand-written plugin that uses these lines opens as these rows and saves back byte for byte.
 - Add Dock, Remove Dock, Add Bottom Panel and Remove Bottom Panel keep their ids and templates and still work in old sheets, but leave the picker: Godot has marked the calls behind them as the old way. A column or a row is Add New Node with the type VBoxContainer or HBoxContainer, so it has no row of its own.
-- Godot 4.6 is now the stated minimum: the editor plugin already hung its own documentation panel with `EditorDock`, which Godot added in 4.6.
+- The stated minimum is Godot 4.7, the oldest version tested. The editor plugin hangs its documentation panel with `EditorDock`, which Godot added in 4.6, and the test suite does not pass on 4.6.
 
 ### Added: one guide for editor tools, and an Editor Tools showcase
 
@@ -1286,7 +1292,7 @@ before, and so does a box of your own verb that starts on several values or writ
 
 - The New editor tool window's group titles, one-line sentences and "where it goes" lines are now collected by the translation harvest and translated into all eight other languages; before they were data tables the harvest could not see, so they stayed English.
 - The Outline under an "Arranged by object" view says the chosen word for the built-in rows too (it still said System). The text export carries no object word, so it reads the same under any word.
-- The README, CONTRIBUTING and the demo guide now say Godot 4.6 is the oldest version the plugin runs on: the editor plugin hangs its documentation panel with `EditorDock` and `add_dock`, which Godot added in 4.6 (the 4.5 class reference has neither). They said 4.5.
+- The README, CONTRIBUTING and the demo guide said Godot 4.5 was enough. They now say 4.7, the oldest version tested.
 
 ### Fixed: double-clicking a match arm, three loose ends of typing code
 
