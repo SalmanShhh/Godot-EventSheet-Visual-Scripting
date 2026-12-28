@@ -115,16 +115,27 @@ static func tell(paths: PackedStringArray) -> String:
 
 ## Reads open scenes again from disk with their scripts as they are on disk now, which a scan would do.
 static func reread(scenes: PackedStringArray) -> void:
+	var seen: Dictionary = {}
 	for scene: String in scenes:
-		for dependency: String in ResourceLoader.get_dependencies(scene):
-			var path: String = dependency.get_slice("::", 2) if dependency.contains("::") else dependency
-			if path.ends_with(".gd") and ResourceLoader.has_cached(path):
-				var script: GDScript = load(path) as GDScript
-				var source: String = FileAccess.get_file_as_string(path)
-				if script != null and script.source_code != source:
-					script.source_code = source
-					script.reload(true)
+		_reload_scripts(scene, seen)
 		EditorInterface.reload_scene_from_path.call_deferred(scene)
+
+
+## Reloads every loaded script `path` stands on, through the scenes and resources it instances and the
+## scripts its scripts stand on, each one after what it stands on.
+static func _reload_scripts(path: String, seen: Dictionary) -> void:
+	for dependency: String in ResourceLoader.get_dependencies(path):
+		var at: String = dependency.get_slice("::", 2) if dependency.contains("::") else dependency
+		if seen.has(at):
+			continue
+		seen[at] = true
+		_reload_scripts(at, seen)
+		if at.ends_with(".gd") and ResourceLoader.has_cached(at):
+			var script: GDScript = load(at) as GDScript
+			var source: String = FileAccess.get_file_as_string(at)
+			if script != null and script.source_code != source:
+				script.source_code = source
+				script.reload(true)
 
 
 ## True for a file Godot takes in when told of it alone: in a folder it lists, and not one it imports.
