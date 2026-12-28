@@ -19,7 +19,7 @@ right answer for a node that has none.
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -125,11 +125,12 @@ parameter every pack row carries (default `$HitFlashBehavior`).
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` into any ƒx field on a node carrying the pack and its members insert as
-`$HitFlashBehavior.` chains: `$HitFlashBehavior.is_flashing()` in a condition,
-`$HitFlashBehavior.own_material` where a rule needs to know whether this node flashes alone.
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the pack is attached, and they insert as `$HitFlashBehavior.` chains:
+`$HitFlashBehavior.is_flashing()` in a condition, `$HitFlashBehavior.own_material` where a rule
+needs to know whether this node flashes alone.
 
 The dials read back the same way through the picked dial rows: `effect.flash_amount` as an
 expression is how far through a wash the node is, which is a fine input to a sound's volume or a

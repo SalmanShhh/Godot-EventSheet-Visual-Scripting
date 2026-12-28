@@ -27,7 +27,7 @@ when the fade has landed. That is a scene transition, spelled as two rows in one
 7. [Put an effect on some objects only](#put-an-effect-on-some-objects-only)
 8. [Keep an effect on until the player turns it off](#keep-an-effect-on-until-the-player-turns-it-off)
 9. [ACE reference](#ace-reference)
-10. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+10. [Reading it from expressions](#reading-it-from-expressions)
 11. [Use cases](#use-cases)
 12. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -428,9 +428,10 @@ picks which one it means.
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` into any ƒx field on the layer and its members insert as `$ScreenFx.` chains:
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the pack is attached, and they insert as `$ScreenFx.` chains:
 `$ScreenFx.screen_effect_is_running()` as a condition on a rule that should hold off while a
 transition is in flight, `$ScreenFx.ring_seconds` where a timer should match the ring.
 

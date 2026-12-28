@@ -37,7 +37,7 @@ do that once, in the steps below, and no row of the pack works before it.
 2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick
    `drunken_walkers.tscn`. Godot takes the name from the file, so the new line reads
    `DrunkenWalkers`, the name every row uses. Pick the scene, not `drunken_walkers_addon.gd`:
-   Godot refuses that script here, because it would name the autoload `DrunkenWalkersAddon`, and
+   Godot will not take that script as it is, because it would name the autoload `DrunkenWalkersAddon`, and
    that is already the name of its class. One autoload means **one grid for the project**, which
    is what makes a seed the whole description of a run.
 3. Decide what your cell values mean and stick to it. A common convention is 0 empty rock,

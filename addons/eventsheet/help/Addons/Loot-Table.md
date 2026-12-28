@@ -10,7 +10,7 @@ Because it is an autoload, you write `LootBox: Roll  "chest"` from any sheet and
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [The data-driven path: a LootTableResource asset](#the-data-driven-path-a-loottableresource-asset)
 8. [Tips and common mistakes](#tips-and-common-mistakes)
@@ -155,7 +155,7 @@ Every row below is exactly what the pack exposes. Parameter names and types are 
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
 Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 
@@ -514,6 +514,10 @@ On Roll Result
 Everything above builds a table with actions - `Create Table` then a run of `Add Entry`. That is ideal for a table whose contents depend on live game state. For a table that is mostly **content** - the chest drops, the boss table, the fishing pool - it is easier to author it as **data**: one file, filled in a table in the Inspector, versioned on its own.
 
 **LootTableResource** is a plain Godot `Resource` you create as a `.tres`. It holds:
+
+If you added Loot Table from the Behaviour library, add **Loot Table Resource** from it too (**Menu ▸ Sheet ▸
+Behaviour library…**): adding Loot Table does not bring it, and without it there is no **LootTableResource** to
+create.
 
 | Field | What it is |
 | --- | --- |

@@ -74,11 +74,10 @@ Two common routes, both plain Godot:
   those files under **Project Settings > Localization > Translations**.
 - **gettext (.po)**: hand the generated POT to translators; import the returned `.po`
   files the same way.
+- **The Translations window** makes and fills the CSV for you. The next part goes through it.
 
 That registration step is what makes `tr()` return translated text. The Project Doctor
 reminds you if sheets translate text while the project has no catalog registered yet.
-
-- **The Translations window** makes and fills the CSV for you. The next part goes through it.
 
 ### The Translations window, step by step
 

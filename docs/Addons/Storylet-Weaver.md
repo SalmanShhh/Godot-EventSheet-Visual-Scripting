@@ -8,7 +8,7 @@ Storylet Weaver is a quality-based narrative (QBN) engine you drop into any Godo
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [The data-driven path: a StoryletResource asset](#the-data-driven-path-a-storyletresource-asset)
 8. [Tips and common mistakes](#tips-and-common-mistakes)
@@ -177,7 +177,7 @@ Every name below is exactly what appears in the picker. Parameters are listed in
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
 Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 
@@ -693,6 +693,10 @@ The `awarded` prerequisite plus the on-draw **Add Effect** that sets it make thi
 Everything above builds the library with discrete actions on a sheet - **Define Storylet**, then **Add Requirement** / **Add Choice** / **Add Effect** keyed by id. That is perfect for a handful of beats and for rules that come from live game state. But a large, mostly-static storybook is more comfortable to author as **data**: one file, filled in a table, versioned on its own. That is what **StoryletResource** is.
 
 A StoryletResource is a plain Godot `Resource` (it `extends Resource`, with zero plugin dependency at runtime) that you create and edit as a `.tres` in Godot's own Inspector - no sheet, no code. It holds a whole book: a **Storylets** grid plus parallel grids for **Requirements**, **Choices**, **Choice Requirements**, **Effects**, **Choice Effects**, and **Meta**. At runtime you hand it to **Load From Resource** and the autoload replays the whole thing into the live library in one step.
+
+If you added Storylet Weaver from the Behaviour library, add **Storylet Resource** from it too (**Menu ▸ Sheet ▸
+Behaviour library…**): adding Storylet Weaver does not bring it, and without it there is no **StoryletResource** to
+create.
 
 ### A storylet holds its own parts
 

@@ -18,7 +18,7 @@ green and blue, so a saturated red and a saturated blue do not come out as the s
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -120,11 +120,12 @@ parameter every pack row carries (default `$GrayscaleBehavior`).
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` into any ƒx field on a node carrying the pack and its members insert as
-`$GrayscaleBehavior.` chains: `$GrayscaleBehavior.is_gray()` as a condition on a rule that should
-skip units out of play, `$GrayscaleBehavior.grayness()` where a number should follow the drain.
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the pack is attached, and they insert as `$GrayscaleBehavior.` chains:
+`$GrayscaleBehavior.is_gray()` as a condition on a rule that should skip units out of play,
+`$GrayscaleBehavior.grayness()` where a number should follow the drain.
 
 The tint reads and writes through the picked dial rows: **Set** `effect.gray_tint` is the row that
 turns plain grey into sepia.

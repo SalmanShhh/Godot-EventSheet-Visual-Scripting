@@ -8,7 +8,7 @@ Big Numbers is the number-formatting layer an idle or incremental game lives on,
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -61,7 +61,7 @@ Do this once per project. Adding the pack does not do it for you, and no row of 
 1. Make a new scene. For its root choose **Other Node** and search for `BigNumberAddon`. Save it as `big_number.tscn`.
 2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `big_number.tscn`. Godot takes the name from the file, so the new line reads `BigNumber`, the name every row uses.
 
-Pick the scene, not `big_number_addon.gd`: Godot refuses that script here, because it would name the autoload `BigNumberAddon`, and that is already the name of its class. After that every sheet can call `BigNumber` by name, with no reference to pass around.
+Pick the scene, not `big_number_addon.gd`: Godot will not take that script as it is, because it would name the autoload `BigNumberAddon`, and that is already the name of its class. After that every sheet can call `BigNumber` by name, with no reference to pass around.
 
 A minimal first display, as event-sheet rows:
 
@@ -132,7 +132,7 @@ This pack ships **no triggers**. Formatting is pure and instant, so there is not
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
 Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 

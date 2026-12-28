@@ -10,7 +10,7 @@ HUD Kit is a Godot EventSheets behavior pack that drives a whole menu or HUD by 
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Floating text styles - the file the manners live in](#floating-text-styles---the-file-the-manners-live-in)
 7. [Use cases](#use-cases)
 8. [Tips and common mistakes](#tips-and-common-mistakes)
@@ -199,27 +199,32 @@ change while the game runs.
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs and value expressions as ready-to-insert chains once the behaviour is attached:
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the behaviour is attached (under **Other behaviours** until then), ready to insert:
 
 - `$HudKitBehavior.auto_connect_buttons` inserts the **Auto Connect Buttons** entry straight into any expression
 - `$HudKitBehavior.toast_seconds` inserts the **Toast Seconds** entry straight into any expression
 
-The `$HudKitBehavior` token stays selected after insert, so retargeting to your child's actual name is one
-keystroke, or a node drag. Attaching this behaviour at runtime instead? Tick **Robust behaviour
-lookups** in the dictionary and the same entries insert as `get_node_or_null("HudKitBehavior")` chains,
-which survive auto-named children. While **Live Values** streams from a running game, the group
-upgrades to *Behaviours (live - on your node)* and reads the RUNNING instance - behaviours
-attached at runtime included, under their real names. And with your node selected in the Scene
-dock, the section grounds to that node's actual children before you even press Run.
+The `$HudKitBehavior` token stays selected after insert, so retargeting to your child's actual name
+is one keystroke, or a node drag. Attaching this behaviour at runtime instead? Set **Behaviour
+lookups** in **EventSheets Settings** to `get_node_or_null` and the same entries insert as
+`get_node_or_null("HudKitBehavior")` chains, which survive auto-named children. While **Live
+Values** streams from a running game, the list is read from the running node, so a behaviour
+attached at runtime appears under its real name. With your node selected in the Scene dock, or its
+scene open, the list is read from that node's own children before you press Run.
 
 ## Floating text styles - the file the manners live in
 
 A damage number, a heal, a coin, a critical: the same pop in different manners. **FloatingTextStyles**
 is where a project writes that handful down - a plain Godot resource you own, in your own folder,
 holding one row per manner:
+
+If you added HUD Kit from the Behaviour library, add **Floating Text Styles Resource** from it too (**Menu ▸ Sheet ▸
+Behaviour library…**): adding HUD Kit does not bring it, and without it there is no **FloatingTextStyles** to
+create.
+The damage colours come from a **DamageTypeSet**, which is **Damage Type Set Resource** in the library.
 
 | Field | What it says |
 | --- | --- |

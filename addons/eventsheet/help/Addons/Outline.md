@@ -18,7 +18,7 @@ looks like a debug box.
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -120,11 +120,12 @@ parameter every pack row carries (default `$OutlineBehavior`).
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` into any ƒx field on a node carrying the pack and its members insert as
-`$OutlineBehavior.` chains: `$OutlineBehavior.is_outlined()` as a condition when a rule should only
-run on the highlighted thing.
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the pack is attached, and they insert as `$OutlineBehavior.` chains:
+`$OutlineBehavior.is_outlined()` as a condition when a rule should only run on the highlighted
+thing.
 
 The dials read back through the picked dial rows: `effect.outline_width` as an expression is the
 current thickness, which is a fine input to a pulse.

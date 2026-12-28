@@ -62,7 +62,7 @@ Do this once per project. Adding the pack does not do it for you, and no row of 
 1. Make a new scene. For its root choose **Other Node** and search for `GameSettingsAddon`. Save it as `settings.tscn`.
 2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `settings.tscn`. Godot takes the name from the file, so the new line reads `Settings`, the name every row uses.
 
-Pick the scene, not `game_settings_addon.gd`: Godot refuses that script here, because it would name the autoload `GameSettingsAddon`, and that is already the name of its class. The vocabulary is in the picker's **Settings** section from any sheet.
+Pick the scene, not `game_settings_addon.gd`: Godot will not take that script as it is, because it would name the autoload `GameSettingsAddon`, and that is already the name of its class. The vocabulary is in the picker's **Settings** section from any sheet.
 
 Then declare your settings once, load, and apply:
 

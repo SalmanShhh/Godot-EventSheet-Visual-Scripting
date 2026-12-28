@@ -18,7 +18,7 @@ deletes its own parent is a behavior nobody can debug.
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -133,11 +133,12 @@ parameter every pack row carries (default `$DissolveBehavior`).
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` into any ƒx field on a node carrying the pack and its members insert as
-`$DissolveBehavior.` chains: `$DissolveBehavior.burnt_away()` to drive a sound's volume down with the
-burn, `$DissolveBehavior.is_gone()` as a condition.
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the pack is attached, and they insert as `$DissolveBehavior.` chains:
+`$DissolveBehavior.burnt_away()` to drive a sound's volume down with the burn,
+`$DissolveBehavior.is_gone()` as a condition.
 
 The dials read back through the picked dial rows too: `effect.dissolve` as an expression is the same
 number, and `effect.edge_color` is the one to change when a fire enemy should burn red.

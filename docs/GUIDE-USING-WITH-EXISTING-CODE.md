@@ -92,7 +92,7 @@ inside the editor, and it updates when you edit a script rather than at the next
 card: those are the things a sheet acts on. Data `Resource`s, `RefCounted` helpers, tool
 scripts and test classes are deliberately excluded - you would never pick an *action* on
 them, and listing everything would bury the entries you actually want. They stay reachable
-where they belong, in expressions and the Self section. A script that already publishes as a
+where they belong, in expressions, where the object's own list shows them. A script that already publishes as a
 provider - it lives in `eventsheet_addons/`, or you taught it explicitly - is skipped too: its
 entries already reach the picker with your own names, kinds and hidden marks, so reflecting it
 again would list everything twice.

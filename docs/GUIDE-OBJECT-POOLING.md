@@ -58,7 +58,7 @@ already have: an **Instantiate** row that makes a copy of a scene, and a **Destr
 1. **Add the pack and make it the global.** Add **Object Pool** from **Menu ▸ Sheet ▸ Behaviour library…**. Adding
    it does not make it an autoload. Make a new scene whose root is `ObjectPoolAddon`, save it as
    `object_pool.tscn`, and add that scene under **Project > Project Settings > Globals > Autoload**.
-   Godot refuses the pack's `.gd` script there. The two steps are spelled out in the
+   Godot will not take the pack's `.gd` script there as it is. The two steps are spelled out in the
    [ObjectPool guide's Setup](Addons/ObjectPool.md#setup).
 2. **Make the pool once.** In an **On ready** event add the action **Create pool**: a name (`sparks`), the
    scene path, and a prewarm count. Prewarm builds that many copies now, while nothing else is

@@ -20,7 +20,7 @@ you play.
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -63,7 +63,7 @@ Do this once per project. Adding the pack does not do it for you, and no row of 
 1. Make a new scene. For its root choose **Other Node** and search for `DebugOverlayAddon`. Save it as `debug_overlay.tscn`.
 2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `debug_overlay.tscn`. Godot takes the name from the file, so the new line reads `DebugOverlay`, the name every row uses.
 
-Pick the scene, not `debug_overlay_addon.gd`: Godot refuses that script here, because it would name the autoload `DebugOverlayAddon`, and that is already the name of its class.
+Pick the scene, not `debug_overlay_addon.gd`: Godot will not take that script as it is, because it would name the autoload `DebugOverlayAddon`, and that is already the name of its class.
 
 That is the whole
 setup: the picker has a **Debug Overlay** section and its vocabulary drops into any sheet like any
@@ -111,7 +111,7 @@ Two properties are on the root node of `debug_overlay.tscn`, in the Inspector:
 The trigger only fires on a real change, so showing an already-visible overlay announces nothing and
 a row under On Overlay Toggled never sees a repeat of the state it is already in.
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
 Because the pack is an autoload there is no node to target: type `DebugOverlay.` followed by the member in any
 ƒx field. The one you will reach for is `DebugOverlay.is_overlay_visible()`, so a HUD can dim itself while the

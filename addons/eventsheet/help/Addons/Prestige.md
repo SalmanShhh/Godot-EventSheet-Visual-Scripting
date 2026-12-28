@@ -8,7 +8,7 @@ Prestige is the reset-for-a-permanent-multiplier loop at the heart of every incr
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -61,7 +61,7 @@ Do this once per project. Adding the pack does not do it for you, and no row of 
 1. Make a new scene. For its root choose **Other Node** and search for `PrestigeAddon`. Save it as `prestige.tscn`.
 2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `prestige.tscn`. Godot takes the name from the file, so the new line reads `Prestige`, the name every row uses.
 
-Pick the scene, not `prestige_addon.gd`: Godot refuses that script here, because it would name the autoload `PrestigeAddon`, and that is already the name of its class. After that every sheet can call `Prestige` by name, with no reference to pass around.
+Pick the scene, not `prestige_addon.gd`: Godot will not take that script as it is, because it would name the autoload `PrestigeAddon`, and that is already the name of its class. After that every sheet can call `Prestige` by name, with no reference to pass around.
 
 A minimal first prestige loop, as event-sheet rows:
 
@@ -132,7 +132,7 @@ Every name below is the exact display name from the pack. Amounts are numbers.
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
 Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 

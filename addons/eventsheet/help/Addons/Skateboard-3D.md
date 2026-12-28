@@ -166,11 +166,10 @@ you: an expression named after the property reads it, a **Set ...** action write
 number properties **Add To ...** and **Subtract From ...** adjust it by an amount. They sit in the
 pack's own category alongside the vocabulary above.
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs and value expressions as ready-to-insert chains once the behaviour is
-attached:
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the behaviour is attached (under **Other behaviours** until then), ready to insert:
 
 - `$Skateboard3DMovement.surface_normal()` inserts the **Surface Normal** entry, which is what an
   align-to-the-ground row wants

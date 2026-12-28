@@ -13,7 +13,7 @@ prewarm; and the custom way, Create Empty Pool then Add To Pool your own nodes. 
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -54,7 +54,7 @@ Do this once per project. Adding the pack does not do it for you, and no row of 
 1. Make a new scene. For its root choose **Other Node** and search for `ObjectPoolAddon`. Save it as `object_pool.tscn`.
 2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `object_pool.tscn`. Godot takes the name from the file, so the new line reads `ObjectPool`, the name every row uses.
 
-Pick the scene, not `object_pool_addon.gd`: Godot refuses that script here, because it would name the autoload `ObjectPoolAddon`, and that is already the name of its class.
+Pick the scene, not `object_pool_addon.gd`: Godot will not take that script as it is, because it would name the autoload `ObjectPoolAddon`, and that is already the name of its class.
 
 Then create a pool once and spawn from it.
 
@@ -118,7 +118,7 @@ On the canvas these rows read as styled sentences - parameter values in **bold**
 | On Spawned | Fires each time a node is spawned. |
 | On Despawned | Fires each time a node is despawned. |
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
 Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 

@@ -42,8 +42,8 @@ once, in the steps below, and no row of the pack works before it.
    as `prompts.tscn`.
 2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick
    `prompts.tscn`. Godot takes the name from the file, so the new line reads `Prompts`, the name
-   every row uses. Pick the scene, not `prompts_addon.gd`: Godot refuses that script here,
-   because it would name the autoload `PromptsAddon`, and that is already the name of its class.
+   every row uses. Pick the scene, not `prompts_addon.gd`: Godot will not take that
+   script as it is, because it would name the autoload `PromptsAddon`, and that is already the name of its class.
 3. Drag `plain_glyphs.tres` into the **Glyphs** slot of that scene's root to see something on
    the first run. It draws flat coloured circles on purpose - it is a starter to replace, not a
    set to use.

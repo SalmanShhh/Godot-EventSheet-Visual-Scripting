@@ -10,7 +10,7 @@ Follow is a Godot EventSheets behavior pack. You attach a `FollowBehavior` to a 
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -139,21 +139,21 @@ All ACEs live in the **Follow** category and target the `FollowBehavior` on the 
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs and value expressions as ready-to-insert chains once the behaviour is attached:
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the behaviour is attached (under **Other behaviours** until then), ready to insert:
 
 - `$FollowBehavior.delay` inserts the **Delay** entry straight into any expression
 - `$FollowBehavior.follow_speed` inserts the **Follow Speed** entry straight into any expression
 
-The `$FollowBehavior` token stays selected after insert, so retargeting to your child's actual name is one
-keystroke, or a node drag. Attaching this behaviour at runtime instead? Tick **Robust behaviour
-lookups** in the dictionary and the same entries insert as `get_node_or_null("FollowBehavior")` chains,
-which survive auto-named children. While **Live Values** streams from a running game, the group
-upgrades to *Behaviours (live - on your node)* and reads the RUNNING instance - behaviours
-attached at runtime included, under their real names. And with your node selected in the Scene
-dock, the section grounds to that node's actual children before you even press Run.
+The `$FollowBehavior` token stays selected after insert, so retargeting to your child's actual name
+is one keystroke, or a node drag. Attaching this behaviour at runtime instead? Set **Behaviour
+lookups** in **EventSheets Settings** to `get_node_or_null` and the same entries insert as
+`get_node_or_null("FollowBehavior")` chains, which survive auto-named children. While **Live
+Values** streams from a running game, the list is read from the running node, so a behaviour
+attached at runtime appears under its real name. With your node selected in the Scene dock, or its
+scene open, the list is read from that node's own children before you press Run.
 
 ## Use cases
 

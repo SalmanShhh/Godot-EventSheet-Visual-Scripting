@@ -66,6 +66,10 @@ The pack has two halves that never overlap: **swipes** and **drawn shapes**. One
 
 **2. Optionally attach a shape library.** If you want taught shapes to survive the run, create a `TouchShapeLibraryResource` (a data asset with a `library_name` label and a `shapes` dictionary of name to drawn outline), save it as a `.tres` somewhere in your project, and drop it on the behavior's **shape_library** knob. Leave the knob empty and taught shapes are still fully usable, they just vanish when the game closes.
 
+If you added Touch Gestures from the Behaviour library, add **Touch Shape Library Resource** from it too (**Menu ▸ Sheet ▸
+Behaviour library…**): adding Touch Gestures does not bring it, and without it there is no **TouchShapeLibraryResource** to
+create.
+
 **3. On desktop, turn on touch emulation.** The behavior listens for touch events, which a mouse does not produce by default. Open Project Settings > Input Devices > Pointing and turn on **Emulate Touch From Mouse** so you can draw and swipe with the mouse while you build. Without it nothing will fire on a desktop run and the pack will look broken.
 
 **4. React to the triggers.** A minimal first sheet, teaching one shape and reacting to a swipe:

@@ -10,7 +10,7 @@ Because it is an autoload, you write `AdvancedRandom: Set Seed  12345` from any 
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [Odds as a data asset: RandomTableResource](#odds-as-a-data-asset-randomtableresource)
 8. [Tips and common mistakes](#tips-and-common-mistakes)
@@ -62,7 +62,7 @@ Do this once per project. Adding the pack does not do it for you, and no row of 
 1. Make a new scene. For its root choose **Other Node** and search for `AdvancedRandomAddon`. Save it as `advanced_random.tscn`.
 2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `advanced_random.tscn`. Godot takes the name from the file, so the new line reads `AdvancedRandom`, the name every row uses.
 
-Pick the scene, not `advanced_random_addon.gd`: Godot refuses that script here, because it would name the autoload `AdvancedRandomAddon`, and that is already the name of its class. After that every sheet can call `AdvancedRandom` by name, with no reference to pass around.
+Pick the scene, not `advanced_random_addon.gd`: Godot will not take that script as it is, because it would name the autoload `AdvancedRandomAddon`, and that is already the name of its class. After that every sheet can call `AdvancedRandom` by name, with no reference to pass around.
 
 The one setting worth knowing is on that scene's root node. Open `advanced_random.tscn`, select the root and set `seed_on_start` in the Inspector:
 
@@ -157,7 +157,7 @@ change while the game runs.
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
 Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 
@@ -375,6 +375,10 @@ On enemy dodge
 `Weighted Index` works from a weights array you keep in step with a parallel array of items. That is fine for three outcomes and tiresome for thirty. **RandomTableResource** puts both columns in one file instead.
 
 It is a plain Godot `Resource` you create as a `.tres`, with a single `outcomes` grid you fill in the Inspector. Each row is a small `RandomTableEntry` resource with two named boxes:
+
+If you added Advanced Random from the Behaviour library, add **Random Table Resource** from it too (**Menu ▸ Sheet ▸
+Behaviour library…**): adding Advanced Random does not bring it, and without it there is no **RandomTableResource** to
+create.
 
 | Box | What it is |
 | --- | --- |

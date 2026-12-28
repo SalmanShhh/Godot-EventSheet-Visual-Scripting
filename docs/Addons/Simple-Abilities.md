@@ -12,7 +12,7 @@ Simple Abilities is a Godot EventSheets behavior pack that gives any node a smal
 4. [Setup](#setup)
 5. [Data-driven loadouts (AbilitySetResource)](#data-driven-loadouts-abilitysetresource)
 6. [ACE reference](#ace-reference)
-7. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+7. [Reading it from expressions](#reading-it-from-expressions)
 8. [Use cases](#use-cases)
 9. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -116,6 +116,10 @@ On Ability Ready
 ## Data-driven loadouts (AbilitySetResource)
 
 The examples above build abilities with a burst of Create rows in `On Ready`. That is perfect for one player, but once you have several classes - a mage, a rogue, a knight - or you want a designer to tune numbers without touching the sheet, it is nicer to keep each loadout in a **data file**. That is what `AbilitySetResource` is for: a small Custom Resource that lists a whole set of abilities as a grid, saved as a `.tres` asset you edit in Godot's Inspector.
+
+If you added Simple Abilities from the Behaviour library, add **Ability Set Resource** from it too (**Menu ▸ Sheet ▸
+Behaviour library…**): adding Simple Abilities does not bring it, and without it there is no **AbilitySetResource** to
+create.
 
 **What the grid holds.** An `AbilitySetResource` has one row per ability in its `loadout` list, each a small `AbilitySetAbility` resource with these named boxes:
 
@@ -253,21 +257,21 @@ change while the game runs.
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs and value expressions as ready-to-insert chains once the behaviour is attached:
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the behaviour is attached (under **Other behaviours** until then), ready to insert:
 
 - `$SimpleAbilitiesBehavior.ability_set` inserts the **Ability Set** entry straight into any expression
 - `$SimpleAbilitiesBehavior.cooldown_multiplier` inserts the **Cooldown Multiplier** entry straight into any expression
 
-The `$SimpleAbilitiesBehavior` token stays selected after insert, so retargeting to your child's actual name is one
-keystroke, or a node drag. Attaching this behaviour at runtime instead? Tick **Robust behaviour
-lookups** in the dictionary and the same entries insert as `get_node_or_null("SimpleAbilitiesBehavior")` chains,
-which survive auto-named children. While **Live Values** streams from a running game, the group
-upgrades to *Behaviours (live - on your node)* and reads the RUNNING instance - behaviours
-attached at runtime included, under their real names. And with your node selected in the Scene
-dock, the section grounds to that node's actual children before you even press Run.
+The `$SimpleAbilitiesBehavior` token stays selected after insert, so retargeting to your child's
+actual name is one keystroke, or a node drag. Attaching this behaviour at runtime instead? Set
+**Behaviour lookups** in **EventSheets Settings** to `get_node_or_null` and the same entries insert
+as `get_node_or_null("SimpleAbilitiesBehavior")` chains, which survive auto-named children. While
+**Live Values** streams from a running game, the list is read from the running node, so a behaviour
+attached at runtime appears under its real name. With your node selected in the Scene dock, or its
+scene open, the list is read from that node's own children before you press Run.
 
 ## Use cases
 

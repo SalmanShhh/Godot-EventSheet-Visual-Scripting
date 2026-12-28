@@ -162,10 +162,10 @@ an expression named after the property reads it, a **Set ...** action writes it,
 alongside the vocabulary above, so any knob you can set in the Inspector is also something a sheet can read and
 change while the game runs.
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs and value expressions as ready-to-insert chains once the behaviour is attached:
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the behaviour is attached (under **Other behaviours** until then), ready to insert:
 
 - `$PinBehavior.pin_mode` inserts the **Pin Mode** entry straight into any expression
 - `$PinBehavior.pin_length` inserts the **Pin Length** entry straight into any expression

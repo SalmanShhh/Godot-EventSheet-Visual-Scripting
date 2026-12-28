@@ -14,7 +14,7 @@ Do this once per project. Adding the pack does not do it for you, and no row of 
 1. Make a new scene. For its root choose **Other Node** and search for `PlatformInfoAddon`. Save it as `platform_info.tscn`.
 2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `platform_info.tscn`. Godot takes the name from the file, so the new line reads `PlatformInfo`, the name every row uses.
 
-Pick the scene, not `platform_info_addon.gd`: Godot refuses that script here, because it would name the autoload `PlatformInfoAddon`, and that is already the name of its class. The whole vocabulary is in the picker under **Platform Info**.
+Pick the scene, not `platform_info_addon.gd`: Godot will not take that script as it is, because it would name the autoload `PlatformInfoAddon`, and that is already the name of its class. The whole vocabulary is in the picker under **Platform Info**.
 
 ## The vocabulary
 
@@ -34,7 +34,7 @@ Expressions: **OS Name**, **OS Version**, **Device Model**, **Locale**, **Locale
 - **Safe Area Top**, **Safe Area Left**, **Safe Area Bottom Inset** and **Safe Area Right Inset** - the pixels
   a notch, rounded corner or home indicator shaves off each edge of the screen; keep buttons inside them.
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
 Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 

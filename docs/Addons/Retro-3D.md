@@ -16,7 +16,7 @@ wears the look with its own texture and colour. Nothing in the model's files cha
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Using the shader without the behavior](#using-the-shader-without-the-behavior)
 7. [The two look files](#the-two-look-files)
 8. [Use cases](#use-cases)
@@ -110,10 +110,11 @@ pick it there.
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` into any ƒx field on a node carrying the pack and its members insert as
-`$Retro3DBehavior.` chains: `$Retro3DBehavior.wobble`, `$Retro3DBehavior.grid_height`.
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the pack is attached, and they insert as `$Retro3DBehavior.` chains: `$Retro3DBehavior.wobble`,
+`$Retro3DBehavior.grid_height`.
 
 ---
 

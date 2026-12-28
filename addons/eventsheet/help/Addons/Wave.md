@@ -18,7 +18,7 @@ nothing in physics ever hears about it.
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -120,11 +120,11 @@ every pack row carries (default `$WaveBehavior`).
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` into any ƒx field on a node carrying the pack and its members insert as `$WaveBehavior.`
-chains: `$WaveBehavior.is_waving()` as a condition, `$WaveBehavior.wave_strength()` where a sound or a
-camera should follow the sway.
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the pack is attached, and they insert as `$WaveBehavior.` chains: `$WaveBehavior.is_waving()`
+as a condition, `$WaveBehavior.wave_strength()` where a sound or a camera should follow the sway.
 
 The shape dials read and write through the picked dial rows: **Set** `effect.wave_speed` is the row
 that turns calm water choppy.

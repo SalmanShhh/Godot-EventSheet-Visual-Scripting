@@ -8,7 +8,7 @@ ProcRoom is a seeded procedural room-map generator for Godot EventSheets. Regist
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -57,7 +57,7 @@ Do this once per project. Adding the pack does not do it for you, and no row of 
 1. Make a new scene. For its root choose **Other Node** and search for `ProcRoomAddon`. Save it as `proc_room.tscn`.
 2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `proc_room.tscn`. Godot takes the name from the file, so the new line reads `ProcRoom`, the name every row uses.
 
-Pick the scene, not `proc_room_addon.gd`: Godot refuses that script here, because it would name the autoload `ProcRoomAddon`, and that is already the name of its class. After that every sheet can call `ProcRoom` by name, with no reference to pass around.
+Pick the scene, not `proc_room_addon.gd`: Godot will not take that script as it is, because it would name the autoload `ProcRoomAddon`, and that is already the name of its class. After that every sheet can call `ProcRoom` by name, with no reference to pass around.
 
 A minimal first map is two ideas: register the types you want the generator to pick from, then Generate with a seed. Here is a complete first example as event-sheet rows:
 
@@ -159,7 +159,7 @@ All names below are the exact display names you will see in the picker. Because 
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
 Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 

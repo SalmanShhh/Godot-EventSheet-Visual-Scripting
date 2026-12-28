@@ -15,7 +15,7 @@ arrival is a trigger - **On Path Finished** - not something you poll for.
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -103,10 +103,10 @@ On Ready
 | `rotate_to_face` | bool | `false` | When on, the host turns to face the direction it is travelling. |
 | `auto_start` | bool | `false` | Start walking the route as soon as the scene runs, with no Follow Path row needed. |
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` in any ƒx field and **Self ▸ Behaviours** lists this pack's knobs and value expressions as
-ready-to-insert chains once the behaviour is attached:
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the behaviour is attached (under **Other behaviours** until then), ready to insert:
 
 - `$PathFollowBehavior.travel_speed` inserts the **Travel Speed** knob straight into any expression
 - `$PathFollowBehavior.progress_along_path()` inserts the progress reading, ready to drive a bar

@@ -20,7 +20,7 @@ Do this once per project. Adding the pack does not do it for you, and no row of 
 1. Make a new scene. For its root choose **Other Node** and search for `BlendModesAddon`. Save it as `blend_modes.tscn`.
 2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `blend_modes.tscn`. Godot takes the name from the file, so the new line reads `BlendModes`, the name every row uses.
 
-Pick the scene, not `blend_modes_addon.gd`: Godot refuses that script here, because it would name the autoload `BlendModesAddon`, and that is already the name of its class.
+Pick the scene, not `blend_modes_addon.gd`: Godot will not take that script as it is, because it would name the autoload `BlendModesAddon`, and that is already the name of its class.
 
 Then:
 

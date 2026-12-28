@@ -59,6 +59,10 @@ Enable the **Priced Tables** pack, then create the table: in the FileSystem dock
 **Resource**, pick **PriceTableResource**, fill it in, and save it as (for example)
 `res://shops/blacksmith.tres`.
 
+If you added Priced Tables from the Behaviour library, add **Price Table Resource** from it too (**Menu ▸ Sheet ▸
+Behaviour library…**): adding Priced Tables does not bring it, and without it there is no **PriceTableResource** to
+create.
+
 | Field | Example |
 |-------|---------|
 | Table Name | `Blacksmith` |

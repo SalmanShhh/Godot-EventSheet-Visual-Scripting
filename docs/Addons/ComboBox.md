@@ -8,7 +8,7 @@ ComboBox is a headless input-sequence detector you drop into any Godot EventShee
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -64,7 +64,7 @@ Do this once per project. Adding the pack does not do it for you, and no row of 
 1. Make a new scene. For its root choose **Other Node** and search for `ComboBoxAddon`. Save it as `combo_box.tscn`.
 2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `combo_box.tscn`. Godot takes the name from the file, so the new line reads `ComboBox`, the name every row uses.
 
-Pick the scene, not `combo_box_addon.gd`: Godot refuses that script here, because it would name the autoload `ComboBoxAddon`, and that is already the name of its class. After that every sheet can call `ComboBox` by name, with nothing to attach. In your action picker, choose the **ComboBox** category; in an expression field, type `ComboBox.` and the expressions autocomplete.
+Pick the scene, not `combo_box_addon.gd`: Godot will not take that script as it is, because it would name the autoload `ComboBoxAddon`, and that is already the name of its class. After that every sheet can call `ComboBox` by name, with nothing to attach. In your action picker, choose the **ComboBox** category; in an expression field, type `ComboBox.` and the expressions autocomplete.
 
 A minimal first example, as event-sheet rows. It registers one combo on ready, presses tokens from your own key events, and reacts when the combo lands:
 
@@ -203,7 +203,7 @@ change while the game runs.
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
 Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 

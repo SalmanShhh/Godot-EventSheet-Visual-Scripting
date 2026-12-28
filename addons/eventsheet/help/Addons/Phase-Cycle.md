@@ -66,7 +66,7 @@ Do this once per project. Adding the pack does not do it for you, and no row of 
 1. Make a new scene. For its root choose **Other Node** and search for `PhaseCycleAddon`. Save it as `phases.tscn`.
 2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `phases.tscn`. Godot takes the name from the file, so the new line reads `Phases`, the name every row uses.
 
-Pick the scene, not `phase_cycle_addon.gd`: Godot refuses that script here, because it would name the autoload `PhaseCycleAddon`, and that is already the name of its class. After that every sheet can call `Phases` by name, with no reference to pass around.
+Pick the scene, not `phase_cycle_addon.gd`: Godot will not take that script as it is, because it would name the autoload `PhaseCycleAddon`, and that is already the name of its class. After that every sheet can call `Phases` by name, with no reference to pass around.
 
 Start the cycle once, then listen:
 

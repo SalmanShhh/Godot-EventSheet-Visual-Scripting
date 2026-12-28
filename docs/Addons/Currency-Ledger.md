@@ -8,7 +8,7 @@ Currency Ledger is a data-driven economy you drive from any event sheet. Registe
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -62,7 +62,7 @@ Do this once per project. Adding the pack does not do it for you, and no row of 
 1. Make a new scene. For its root choose **Other Node** and search for `CurrencyLedgerAddon`. Save it as `currency_ledger.tscn`.
 2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `currency_ledger.tscn`. Godot takes the name from the file, so the new line reads `CurrencyLedger`, the name every row uses.
 
-Pick the scene, not `currency_ledger_addon.gd`: Godot refuses that script here, because it would name the autoload `CurrencyLedgerAddon`, and that is already the name of its class. After that every sheet can call `CurrencyLedger` by name, with no reference to pass around.
+Pick the scene, not `currency_ledger_addon.gd`: Godot will not take that script as it is, because it would name the autoload `CurrencyLedgerAddon`, and that is already the name of its class. After that every sheet can call `CurrencyLedger` by name, with no reference to pass around.
 
 A minimal first economy, as event-sheet rows:
 
@@ -152,7 +152,7 @@ Every id below is a string. Amounts are numbers. All names are the exact display
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
 Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 

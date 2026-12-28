@@ -4,6 +4,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: the guides say what the Expressions panel and autoload packs do
+
+- The pack guides describe where the Expressions panel lists a behaviour, and the **Behaviour lookups** setting. The Self group they named is gone.
+- Guides for packs that use a resource say to add the resource pack from the Behaviour library.
+- The Time Slicer guide says that the shared queue's triggers do not reach a sheet, and gives the GDScript lines that connect them.
+- A guide written by **Write this guide** reads an autoload pack by its autoload name, never by a node path.
+
 ### Fixed: a raycast row's window, some hover help and batch edit
 
 - When a variable box has nothing to offer, the head of the window names the class that is missing instead of saying the sheet has no variables, and says nothing when the empty box says it itself. **New variable...** is the one button beside the box, and it starts with the name the row expects.

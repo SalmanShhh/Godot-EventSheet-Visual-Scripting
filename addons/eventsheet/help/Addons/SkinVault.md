@@ -18,7 +18,7 @@ this pack exposes. Nothing is invented.
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [The data-driven path: a SkinCatalogResource asset](#the-data-driven-path-a-skincatalogresource-asset)
 8. [Tips and common mistakes](#tips-and-common-mistakes)
@@ -106,7 +106,7 @@ Do this once per project. Adding the pack does not do it for you, and no row of 
 1. Make a new scene. For its root choose **Other Node** and search for `SkinVaultAddon`. Save it as `skin_vault.tscn`.
 2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `skin_vault.tscn`. Godot takes the name from the file, so the new line reads `SkinVault`, the name every row uses.
 
-Pick the scene, not `skin_vault_addon.gd`: Godot refuses that script here, because it would name the autoload `SkinVaultAddon`, and that is already the name of its class. After that every sheet can call SkinVault actions and read SkinVault expressions.
+Pick the scene, not `skin_vault_addon.gd`: Godot will not take that script as it is, because it would name the autoload `SkinVaultAddon`, and that is already the name of its class. After that every sheet can call SkinVault actions and read SkinVault expressions.
 
 To change the pity defaults, open `skin_vault.tscn` and set them on the root node in the Inspector.
 
@@ -221,7 +221,7 @@ change while the game runs.
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
 Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 
@@ -574,6 +574,10 @@ designs, for example clearing the streak after a paid ten-pull.
 The Register actions above are perfect while a catalog is small or built from live data. A shipped cosmetics catalog is usually neither - it is a long, mostly-fixed list that a designer wants to edit without opening a sheet. For that, author it as **data**.
 
 **SkinCatalogResource** is a plain Godot `Resource` you create as a `.tres`, holding two lists you fill in the Inspector, each row a small resource of its own (`SkinCatalogRarity`, `SkinCatalogSkin`):
+
+If you added Skin Vault from the Behaviour library, add **Skin Catalog Resource** from it too (**Menu ▸ Sheet ▸
+Behaviour library…**): adding Skin Vault does not bring it, and without it there is no **SkinCatalogResource** to
+create.
 
 | Grid | Columns |
 | --- | --- |

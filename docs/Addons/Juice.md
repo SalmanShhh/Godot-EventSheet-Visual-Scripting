@@ -14,7 +14,7 @@ Juice is a Godot EventSheets behavior pack that adds game feel to a scene withou
 6. [The sixty cards, one small resource each](#the-sixty-cards-one-small-resource-each)
 7. [Channels - a shake heard by everything listening](#channels---a-shake-heard-by-everything-listening)
 8. [ACE reference](#ace-reference)
-9. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+9. [Reading it from expressions](#reading-it-from-expressions)
 10. [Use cases](#use-cases)
 11. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -856,21 +856,21 @@ change while the game runs.
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs and value expressions as ready-to-insert chains once the behaviour is attached:
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the behaviour is attached (under **Other behaviours** until then), ready to insert:
 
 - `$JuiceBehavior.max_offset` inserts the **Max Offset** entry straight into any expression
 - `$JuiceBehavior.max_roll_degrees` inserts the **Max Roll Degrees** entry straight into any expression
 
-The `$JuiceBehavior` token stays selected after insert, so retargeting to your child's actual name is one
-keystroke, or a node drag. Attaching this behaviour at runtime instead? Tick **Robust behaviour
-lookups** in the dictionary and the same entries insert as `get_node_or_null("JuiceBehavior")` chains,
-which survive auto-named children. While **Live Values** streams from a running game, the group
-upgrades to *Behaviours (live - on your node)* and reads the RUNNING instance - behaviours
-attached at runtime included, under their real names. And with your node selected in the Scene
-dock, the section grounds to that node's actual children before you even press Run.
+The `$JuiceBehavior` token stays selected after insert, so retargeting to your child's actual name
+is one keystroke, or a node drag. Attaching this behaviour at runtime instead? Set **Behaviour
+lookups** in **EventSheets Settings** to `get_node_or_null` and the same entries insert as
+`get_node_or_null("JuiceBehavior")` chains, which survive auto-named children. While **Live Values**
+streams from a running game, the list is read from the running node, so a behaviour attached at
+runtime appears under its real name. With your node selected in the Scene dock, or its scene open,
+the list is read from that node's own children before you press Run.
 
 ## Use cases
 

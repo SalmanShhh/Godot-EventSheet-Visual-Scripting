@@ -10,7 +10,7 @@ Health is a Godot EventSheets behavior pack that gives any node a real health mo
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -65,6 +65,10 @@ The model is small. Learn these six ideas and every ACE in the pack is just a le
 **Credit is only taken for a hit that landed.** Take Damage From and Take Damage Of Type record who dealt it, but not when the hit changed nothing: a kind the actor is immune to, a hit inside its invincibility window, or a hit while it is invulnerable leaves Last Hit From and Assists Of exactly as they were. A boss that turns on whoever hurt it last never turns on somebody who did not.
 
 **The kinds are yours, in a file.** A damage type is only ever a word, so nothing in this pack holds a list of them. A **DamageTypeSet** resource - names and the colour each is drawn in - is a file your game owns; the type field of the typed rows suggests the names in it, the HUD Kit's Pop Floating Text As takes a number's colour from it, and the Doctor uses it to notice a row dealing a kind no set names. The set holds two lists read in step: `type_names` (the kinds of damage this game deals - "fire", "ice", "bleed" - the words the typed-damage rows offer while you author) and `type_colors` (one colour per name, in the same order, which a floating damage number takes its colour from). One starter ships beside the pack with physical, fire, ice and poison in it, to edit or replace. None of it is required: a game with no set deals typed damage perfectly well and simply gets no suggestions and no colours.
+
+If you added Health from the Behaviour library, add **Damage Type Set Resource** from it too (**Menu ▸ Sheet ▸
+Behaviour library…**): adding Health does not bring it, and without it there is no **DamageTypeSet** to
+create.
 
 **The report is written before On Damaged fires.** After every typed hit the behaviour holds what kind it was (Last Damage Type), what it came to (Last Damage Dealt), what it was worth before this actor's resistance, armour and critical touched it (Last Damage Before Mitigation), and whether it rolled a critical (Last Hit Was A Crit). They are properties rather than signal arguments on purpose: On Damaged is a shipped trigger that existing sheets are already connected to, and growing its arity would break every one of them.
 
@@ -233,21 +237,21 @@ change while the game runs.
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs and value expressions as ready-to-insert chains once the behaviour is attached:
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the behaviour is attached (under **Other behaviours** until then), ready to insert:
 
 - `$SimpleHealthBehavior.destroy_on_death` inserts the **Destroy On Death** entry straight into any expression
 - `$SimpleHealthBehavior.invulnerable` inserts the **Invulnerable** entry straight into any expression
 
-The `$SimpleHealthBehavior` token stays selected after insert, so retargeting to your child's actual name is one
-keystroke, or a node drag. Attaching this behaviour at runtime instead? Tick **Robust behaviour
-lookups** in the dictionary and the same entries insert as `get_node_or_null("SimpleHealthBehavior")` chains,
-which survive auto-named children. While **Live Values** streams from a running game, the group
-upgrades to *Behaviours (live - on your node)* and reads the RUNNING instance - behaviours
-attached at runtime included, under their real names. And with your node selected in the Scene
-dock, the section grounds to that node's actual children before you even press Run.
+The `$SimpleHealthBehavior` token stays selected after insert, so retargeting to your child's actual
+name is one keystroke, or a node drag. Attaching this behaviour at runtime instead? Set **Behaviour
+lookups** in **EventSheets Settings** to `get_node_or_null` and the same entries insert as
+`get_node_or_null("SimpleHealthBehavior")` chains, which survive auto-named children. While **Live
+Values** streams from a running game, the list is read from the running node, so a behaviour
+attached at runtime appears under its real name. With your node selected in the Scene dock, or its
+scene open, the list is read from that node's own children before you press Run.
 
 ## Use cases
 

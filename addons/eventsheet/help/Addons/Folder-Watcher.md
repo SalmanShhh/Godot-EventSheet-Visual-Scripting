@@ -20,7 +20,7 @@ somebody else's slow disk.
 4. [What one look costs](#what-one-look-costs)
 5. [The Doctor's note about a watch nobody stops](#the-doctors-note-about-a-watch-nobody-stops)
 6. [ACE reference](#ace-reference)
-7. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+7. [Reading it from expressions](#reading-it-from-expressions)
 8. [Use cases](#use-cases)
 9. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -157,23 +157,22 @@ rebuilding it.
 | `only_names_like` | `*` | Which file names count, as a pattern with `*` and `?` in it. Names that do not match raise nothing and are not looked up. |
 | `watch_on_ready` | `false` | Start watching as soon as the node is ready, using the two settings above. Off by default, because a watcher is usually started at the moment the game actually cares. |
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self > Behaviours**
-lists this pack's knobs and value expressions as ready-to-insert chains once the behaviour is
-attached:
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the behaviour is attached (under **Other behaviours** until then), ready to insert:
 
 - `$FolderWatcher.watched_folder` inserts the **Watched Folder** entry straight into any expression
 - `$FolderWatcher.look_every_seconds` inserts the **Look Every Seconds** entry
 - `$FolderWatcher.only_names_like` inserts the **Only Names Like** entry
 - `$FolderWatcher.watch_on_ready` inserts the **Watch On Ready** entry
 
-The `$FolderWatcher` token stays selected after insert, so retargeting to your child's actual name is
-one keystroke, or a node drag. Attaching this behaviour at runtime instead? Tick **Robust behaviour
-lookups** in the dictionary and the same entries insert as `get_node_or_null("FolderWatcher")`
-chains, which survive auto-named children. While **Live Values** streams from a running game, the
-group upgrades to *Behaviours (live - on your node)* and reads the running instance, which is the
-quickest way to see whether a watch is actually running and what its last look found.
+The `$FolderWatcher` token stays selected after insert, so retargeting to your child's actual name
+is one keystroke, or a node drag. Attaching this behaviour at runtime instead? Set **Behaviour
+lookups** in **EventSheets Settings** to `get_node_or_null` and the same entries insert as
+`get_node_or_null("FolderWatcher")` chains, which survive auto-named children. While **Live Values**
+streams from a running game, the list is read from the running node, so a behaviour attached at
+runtime appears under its real name.
 
 ## Use cases
 

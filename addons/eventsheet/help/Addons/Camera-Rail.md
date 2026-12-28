@@ -69,20 +69,19 @@ and `ease_in_out`. A word the pack does not know plays the shot straight rather 
 | `shot_ease` | `ease_in_out` | The curve a shot follows when a row names no ease of its own. |
 | `current_on_ready` | `true` | Makes the rail's own camera current the moment the scene runs. |
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs and value expressions as ready-to-insert chains once the behaviour is
-attached:
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the behaviour is attached (under **Other behaviours** until then), ready to insert:
 
 - `$CameraRailBehavior.rail_progress()` inserts the **Rail Progress** entry straight into any expression
 - `$CameraRailBehavior.shot_seconds` inserts the **Shot Seconds** knob the same way
 
 The `$CameraRailBehavior` token stays selected after insert, so retargeting to your child's actual
 name is one keystroke, or a node drag. The 3D twin answers to `$CameraRail3DBehavior` with the same
-entries. Attaching the behaviour at runtime instead? Tick **Robust behaviour lookups** in the
-dictionary and the same entries insert as `get_node_or_null("CameraRailBehavior")` chains, which
-survive auto-named children.
+entries. Attaching the behaviour at runtime instead? Set **Behaviour lookups** in **EventSheets
+Settings** to `get_node_or_null` and the same entries insert as
+`get_node_or_null("CameraRailBehavior")` chains, which survive auto-named children.
 
 ## Use cases
 

@@ -87,7 +87,7 @@ Do this once per project. Adding the pack does not do it for you, and no row of 
 1. Make a new scene. For its root choose **Other Node** and search for `ModsAddon`. Save it as `mods.tscn`.
 2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `mods.tscn`. Godot takes the name from the file, so the new line reads `Mods`, the name every row uses.
 
-Pick the scene, not `mods_addon.gd`: Godot refuses that script here, because it would name the autoload `ModsAddon`, and that is already the name of its class.
+Pick the scene, not `mods_addon.gd`: Godot will not take that script as it is, because it would name the autoload `ModsAddon`, and that is already the name of its class.
 
 Then:
 
@@ -123,6 +123,10 @@ Five fields, in either spelling. A `mod.json` a modder writes in any text editor
 ```
 
 Or a `mod.tres` saved from **ModManifest**, filled in the Inspector:
+
+If you added Mods from the Behaviour library, add **Mod Manifest Resource** from it too (**Menu ▸ Sheet ▸
+Behaviour library…**): adding Mods does not bring it, and without it there is no **ModManifest** to
+create.
 
 | Field | Default | What it means |
 |---|---|---|

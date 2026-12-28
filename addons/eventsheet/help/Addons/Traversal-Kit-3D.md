@@ -15,7 +15,7 @@ call from the sheet, so a character grabs a ledge only when your events say it s
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -179,18 +179,18 @@ an expression named after the property reads it, a **Set ...** action writes it,
 alongside the vocabulary above, so any knob you can set in the Inspector is also something a sheet can read and
 change while the game runs - a longer wall run is a **Set Wall Run Max Time** row, not a new behavior.
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs and value expressions as ready-to-insert chains once the behaviour is attached:
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the behaviour is attached (under **Other behaviours** until then), ready to insert:
 
 - `$TraversalKit3D.water_depth()` inserts the **Water Depth** entry straight into any expression
 - `$TraversalKit3D.vault_distance` inserts the **Vault Distance** knob straight into any expression
 
-The `$TraversalKit3D` token stays selected after insert, so retargeting to your child's actual name is
-one keystroke, or a node drag. Attaching this behaviour at runtime instead? Tick **Robust behaviour
-lookups** in the dictionary and the same entries insert as `get_node_or_null("TraversalKit3D")` chains,
-which survive auto-named children.
+The `$TraversalKit3D` token stays selected after insert, so retargeting to your child's actual name
+is one keystroke, or a node drag. Attaching this behaviour at runtime instead? Set **Behaviour
+lookups** in **EventSheets Settings** to `get_node_or_null` and the same entries insert as
+`get_node_or_null("TraversalKit3D")` chains, which survive auto-named children.
 
 ## Use cases
 

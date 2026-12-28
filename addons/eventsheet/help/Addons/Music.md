@@ -42,7 +42,7 @@ once, in the steps below, and no row of the pack works before it.
    `music.tscn`.
 3. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick
    `music.tscn`. Godot takes the name from the file, so the new line reads `Music`, the name
-   every row uses. Pick the scene, not `music_addon.gd`: Godot refuses that script here, because
+   every row uses. Pick the scene, not `music_addon.gd`: Godot will not take that script as it is, because
    it would name the autoload `MusicAddon`, and that is already the name of its class.
 4. If you added Music from the Behaviour library, add **Music Track Resource** from it too
    (**Menu ▸ Sheet ▸ Behaviour library…**): adding Music does not bring it.

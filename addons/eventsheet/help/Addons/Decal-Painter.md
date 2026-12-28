@@ -57,21 +57,21 @@ an expression named after the property reads it, a **Set ...** action writes it,
 alongside the vocabulary above, so any knob you can set in the Inspector is also something a sheet can read and
 change while the game runs.
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs and value expressions as ready-to-insert chains once the behaviour is attached:
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the behaviour is attached (under **Other behaviours** until then), ready to insert:
 
 - `$DecalPainter.max_decals` inserts the **Max Decals** entry straight into any expression
 - `$DecalPainter.fade_seconds` inserts the **Fade Seconds** entry straight into any expression
 
-The `$DecalPainter` token stays selected after insert, so retargeting to your child's actual name is one
-keystroke, or a node drag. Attaching this behaviour at runtime instead? Tick **Robust behaviour
-lookups** in the dictionary and the same entries insert as `get_node_or_null("DecalPainter")` chains,
-which survive auto-named children. While **Live Values** streams from a running game, the group
-upgrades to *Behaviours (live - on your node)* and reads the RUNNING instance - behaviours
-attached at runtime included, under their real names. And with your node selected in the Scene
-dock, the section grounds to that node's actual children before you even press Run.
+The `$DecalPainter` token stays selected after insert, so retargeting to your child's actual name is
+one keystroke, or a node drag. Attaching this behaviour at runtime instead? Set **Behaviour
+lookups** in **EventSheets Settings** to `get_node_or_null` and the same entries insert as
+`get_node_or_null("DecalPainter")` chains, which survive auto-named children. While **Live Values**
+streams from a running game, the list is read from the running node, so a behaviour attached at
+runtime appears under its real name. With your node selected in the Scene dock, or its scene open,
+the list is read from that node's own children before you press Run.
 
 ## Use cases
 

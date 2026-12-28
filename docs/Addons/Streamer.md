@@ -59,10 +59,10 @@ in *italic*, exactly as the rows draw them:
 | `keep_radius_cells` | `1` | How many rings beyond the radius a chunk is kept before it is released - the hysteresis. |
 | `chunk_prefix` | `chunk` | The words before the cell numbers. Do not end it with a digit: the numbers at the END of a name are the address. |
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs as ready-to-insert chains once the behaviour is attached:
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the behaviour is attached (under **Other behaviours** until then), ready to insert:
 
 - `$StreamerBehavior.cell_size` inserts the **Cell Size** entry straight into any expression
 - `$StreamerBehavior.keep_radius_cells` inserts the **Keep Radius Cells** entry

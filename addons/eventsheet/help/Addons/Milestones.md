@@ -8,7 +8,7 @@ Milestones is a threshold-achievement engine for incremental games, driven from 
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -59,7 +59,7 @@ Do this once per project. Adding the pack does not do it for you, and no row of 
 1. Make a new scene. For its root choose **Other Node** and search for `MilestonesAddon`. Save it as `milestones.tscn`.
 2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `milestones.tscn`. Godot takes the name from the file, so the new line reads `Milestones`, the name every row uses.
 
-Pick the scene, not `milestones_addon.gd`: Godot refuses that script here, because it would name the autoload `MilestonesAddon`, and that is already the name of its class. After that every sheet can call `Milestones` by name, with no reference to pass around.
+Pick the scene, not `milestones_addon.gd`: Godot will not take that script as it is, because it would name the autoload `MilestonesAddon`, and that is already the name of its class. After that every sheet can call `Milestones` by name, with no reference to pass around.
 
 A minimal first milestone, as event-sheet rows:
 
@@ -128,7 +128,7 @@ Every id below is a string. Thresholds, values, and rewards are numbers. All nam
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
 Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 

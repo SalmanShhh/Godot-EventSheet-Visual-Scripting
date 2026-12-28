@@ -10,7 +10,7 @@ Save System is a Godot EventSheets behavior pack that stores your game's values 
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [Use cases](#use-cases)
 7. [Tips and common mistakes](#tips-and-common-mistakes)
 
@@ -69,7 +69,7 @@ The model is small. Learn these ideas and the rest of the pack is just calling t
 1. Make a new scene. For its root choose **Other Node** and search for `SaveSystemAddon`. Save it as `save_system.tscn`.
 2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `save_system.tscn`. Godot takes the name from the file, so the new line reads `SaveSystem`, the name every row uses.
 
-Pick the scene, not `save_system_addon.gd`: Godot refuses that script here, because it would name the autoload `SaveSystemAddon`, and that is already the name of its class. After that every sheet can call the `SaveSystem` ACEs.
+Pick the scene, not `save_system_addon.gd`: Godot will not take that script as it is, because it would name the autoload `SaveSystemAddon`, and that is already the name of its class. After that every sheet can call the `SaveSystem` ACEs.
 
 **2. Set the Inspector strategy.** Open `save_system.tscn`, select its root node and decide how saves are stored:
 
@@ -239,7 +239,7 @@ change while the game runs.
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
 Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 

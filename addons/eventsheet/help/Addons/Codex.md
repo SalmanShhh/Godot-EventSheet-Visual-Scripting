@@ -39,7 +39,7 @@ once, in the steps below, and no row of the pack works before it.
    `codex.tscn`.
 2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick
    `codex.tscn`. Godot takes the name from the file, so the new line reads `Codex`, the name
-   every row uses. Pick the scene, not `codex_addon.gd`: Godot refuses that script here, because
+   every row uses. Pick the scene, not `codex_addon.gd`: Godot will not take that script as it is, because
    it would name the autoload `CodexAddon`, and that is already the name of its class.
 3. Make a folder for your pages, `res://codex/` by default, and a **folder per set** inside it -
    `res://codex/enemies/`, `res://codex/recipes/`.

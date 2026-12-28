@@ -8,7 +8,7 @@ Upgrades is the stacking buff engine an incremental game is built from, driven f
 2. [Core concepts](#core-concepts)
 3. [Setup](#setup)
 4. [ACE reference](#ace-reference)
-5. [Reading it from expressions - the Self section](#reading-it-from-expressions---the-self-section)
+5. [Reading it from expressions](#reading-it-from-expressions)
 6. [The Skill Tree data asset](#the-skill-tree-data-asset)
 7. [Progression - prerequisites, points and grants](#progression---prerequisites-points-and-grants)
 8. [Use cases](#use-cases)
@@ -67,7 +67,7 @@ Do this once per project. Adding the pack does not do it for you, and no row of 
 1. Make a new scene. For its root choose **Other Node** and search for `UpgradesAddon`. Save it as `upgrades.tscn`.
 2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `upgrades.tscn`. Godot takes the name from the file, so the new line reads `Upgrades`, the name every row uses.
 
-Pick the scene, not `upgrades_addon.gd`: Godot refuses that script here, because it would name the autoload `UpgradesAddon`, and that is already the name of its class. After that every sheet can call `Upgrades` by name, with no reference to pass around. Because it does not hold money, it pairs with the Currency Ledger pack for the wallet and the Big Numbers pack for display - both referenced by name below.
+Pick the scene, not `upgrades_addon.gd`: Godot will not take that script as it is, because it would name the autoload `UpgradesAddon`, and that is already the name of its class. After that every sheet can call `Upgrades` by name, with no reference to pass around. Because it does not hold money, it pairs with the Currency Ledger pack for the wallet and the Big Numbers pack for display - both referenced by name below.
 
 A minimal first upgrade, as event-sheet rows:
 
@@ -168,7 +168,7 @@ Every id and tag below is a string. Costs, budgets, and effects are numbers. All
 
 ---
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
 Because the pack is an autoload there is no node to target: a reading is the autoload's name followed by the member, the same from every sheet. Type it that way in any ƒx field:
 

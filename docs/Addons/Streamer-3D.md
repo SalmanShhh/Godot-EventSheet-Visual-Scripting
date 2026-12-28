@@ -70,10 +70,10 @@ in *italic*, exactly as the rows draw them:
 | `stream_height` | `false` | Whether height is a cell axis. Off is a flat grid; on stacks cells, and multiplies how many a radius asks for. |
 | `chunk_prefix` | `chunk` | The words before the cell numbers. Do not end it with a digit: the numbers at the END of a name are the address. |
 
-## Reading it from expressions - the Self section
+## Reading it from expressions
 
-Type `self` in any ƒx field, or open the ƒx **Expressions dictionary**, and **Self ▸ Behaviours**
-lists this pack's knobs as ready-to-insert chains once the behaviour is attached:
+The ƒx **Expressions** panel lists this pack's settings and readings under the object's own name
+once the behaviour is attached (under **Other behaviours** until then), ready to insert:
 
 - `$Streamer3DBehavior.cell_size` inserts the **Cell Size** entry straight into any expression
 - `$Streamer3DBehavior.stream_height` inserts the **Stream Height** entry

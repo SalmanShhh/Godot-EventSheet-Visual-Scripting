@@ -172,9 +172,9 @@ is the pair that must load.
 - **A teammate's own settings file.** If your project already keeps `user://settings.cfg`, the Game Settings
   pack loads the file first and rewrites only its own `[settings]` and `[bindings]` sections, so another
   section survives. Code that writes a brand-new ConfigFile to that path without loading it first would
-  wipe them. Point the pack somewhere else with its `settings_file` property: set it in the Inspector when the
-  node lives in a scene, or in code before **Load All Settings** when it is an autoload (a bare script added
-  as an autoload has no Inspector).
+  wipe them. Point the pack somewhere else with its `settings_file` property: open `settings.tscn`, the
+  autoload scene from the pack's setup, and set it in the Inspector on the root node, or set it in code before
+  **Load All Settings**.
 - **What a teammate reads without the plugin:** a `[bindings]` section where each key is a control name and
   each value is the list of its InputEvents, ordinary Godot ConfigFile data that `ConfigFile.load` reads and
   `InputMap.action_add_event` accepts.

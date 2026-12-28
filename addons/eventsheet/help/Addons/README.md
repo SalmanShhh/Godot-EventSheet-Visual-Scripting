@@ -2,8 +2,8 @@
 
 Deep-dive guides for the bundled behavior packs in `eventsheet_addons/`. Each one covers when to reach
 for the pack, its full ACE reference (Actions, Conditions, Expressions, Triggers), how to read its
-knobs and values from any ƒx field through the **Self section** (type `self` and the attached pack's
-entries insert as `$PackName.member` chains), fifteen or more worked use cases as event-sheet rows,
+settings and values from any ƒx field (the **Expressions** panel lists an attached behaviour under
+the object's own name), fifteen or more worked use cases as event-sheet rows,
 and the tips and gotchas that bite in practice.
 
 A behaviour is a node: add it with Add Child Node (Ctrl+A) in Godot's Scene dock under the node it

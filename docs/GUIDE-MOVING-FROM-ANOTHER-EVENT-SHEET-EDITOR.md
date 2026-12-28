@@ -411,16 +411,16 @@ i18n (Godot translations).
   (search for the action's name), so a key that differs from the one your fingers know - X to invert, Ctrl+E to
   collapse and expand - is rebound there like any other editor key. E / S / C / A / G / Q / V / B already match.
 
-- **Typing `Self.` still answers "what does my object know about itself"**: type `self` in any
-  ƒx field (or open the ƒx Expressions dictionary) and a pinned **Self** section lists your
-  variables, your host's common properties under their C3 names, your value-returning functions,
-  and your attached behaviours. Every entry shows both spellings and inserts plain GDScript -
-  `Self.X` is the label, `position.x` is what lands in the field, so the section teaches the
+- **Typing `Self.` still answers "what does my object know about itself"**: type `self` in the
+  filter box of the ƒx **Expressions** panel and only the object's own list is left, under the
+  object's name: your variables, its properties, your value-returning functions and your attached
+  behaviours. The old names are searchable there and what lands in the field is plain GDScript:
+  type `self.x` and the entry inserts `position.x`, so the panel teaches the
   real language while your muscle memory still works. The mapping in short: `Self.X` is
   `position.x`, `Self.Angle` is `rotation`, `Self.Opacity` is `modulate.a`, `Self.MyVariable` is
   the bare `my_variable`, and `Self.Platform.VectorX` is `$PlatformerMovement.velocity.x` - a
   child node, because behaviours here ARE child nodes. Select your node in the Scene dock and
-  the Behaviours group grounds to its actual children under their real names; while Live Values
+  the behaviours listed are its actual children under their real names; while Live Values
   streams from a running game it reads the RUNNING instance, behaviours attached at runtime
   included.
 - **Double-click empty space and you get C3's two-step add**: page one is *object cards* -
