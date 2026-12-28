@@ -66,7 +66,7 @@ while __loop_cursor_<id> < __loop_items_<id>.size():
     var enemy = __loop_items_<id>[__loop_cursor_<id>]
     __loop_cursor_<id> += 1
     __done_<id> += 1
-    if enemy is Object and not is_instance_valid(enemy):
+    if typeof(enemy) == TYPE_OBJECT and not is_instance_valid(enemy):
         continue                            # snapshot entry was freed since last frame
     # ... your loop body ...
 ```

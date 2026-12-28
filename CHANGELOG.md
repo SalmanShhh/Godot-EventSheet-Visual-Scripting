@@ -22,7 +22,7 @@ Godot reads a changed file again only when its window gets the focus back, so af
 
 ### Fixed: what the README and the uninstall guide say
 
-- The uninstall guide told you to wait for a Doctor verdict it never gives, with a command a normal install does not have. It now shows the Doctor's last line, says that no errors is enough, and names all three folders.
+- The uninstall guide told you to wait for a Doctor verdict it never gives, with a command a normal install does not have. It now shows the line at the top of the Doctor's window, says to wait until the check is finished and that no errors is enough, and names all three folders.
 - The README called the MCP server opt-in. It is on from the start and can be switched off.
 - Godot 4.7 is the oldest version tested; the README said 4.6 or newer.
 

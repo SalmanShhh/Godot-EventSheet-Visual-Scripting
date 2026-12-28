@@ -24,8 +24,9 @@ A CI test (`tests/clean_removal_test.gd`) enforces the zero-runtime-dependency c
 
 1. **Check the project while the plugin is still installed.** In the EventSheet tab, open
    **Menu > Tools > Project Doctor…**. If the Tools menu is short and does not list it, choose
-   **Show everything** at the foot of that menu first. The window is titled **Check the project**, and
-   its last line reads like this:
+   **Show everything** at the foot of that menu first. The window is titled **Check the project**.
+   Wait until the line that starts with **Checking the project** is gone: the numbers still change
+   until then. The line at the top of the window then begins like this:
 
    ```text
    Project Doctor: 0 errors, 2 warnings, 5 notes.
@@ -94,7 +95,7 @@ One line in the Output panel says what happened, for example:
 
 ## 7. Tips and Common Mistakes
 
-- **Run Project Doctor first, every time.** It recompiles every sheet. Do not delete anything until its last line says **0 errors**.
+- **Run Project Doctor first, every time.** It recompiles every sheet. Do not delete anything until the check is finished and the line at the top of its window says **0 errors**.
 - **Do not delete your autoload-sheet singletons.** They point at compiled `.gd` files, not at the plugin; removing them breaks the game. The plugin itself adds no autoload.
 - **Behavior packs stay, and so does the runtime the rows call.** Everything under `eventsheet_addons/` is plain `class_name` GDScript the game uses at runtime; it is not part of the plugin. That includes the helper scripts at the top of that folder, which spawn, retire, world look, sound bus, vibration and sequence rows name by class. They are why those rows keep working after the plugin is gone, so keep every one your project has.
 - **Legacy `.tres` sources are optional to keep.** Default `.gd` sheets stay editable as plain code; a `.tres` is only needed if you want to re-edit those specific sheets after re-installing.
