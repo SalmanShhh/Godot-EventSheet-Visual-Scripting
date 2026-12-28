@@ -15,6 +15,11 @@ extends RefCounted
 static var show_workspace: Callable = Callable()
 
 
+## The only way to set it: a static variable assigned from another script makes Godot rewrite and reload this one.
+static func hold_show_workspace(show: Callable) -> void:
+	show_workspace = show
+
+
 ## True on a Godot whose main screens are docks (4.8 and later). Asked of the class list, because the
 ## constant cannot be written where an older parser would read it.
 static func main_screens_are_docks() -> bool:

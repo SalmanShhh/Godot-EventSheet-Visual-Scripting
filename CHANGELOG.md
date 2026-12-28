@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: Play after "Check the project" could print script errors and leave the plugin half working
+
+Pressing Play or Save shortly after **Check the project** could print `Could not find script for class` errors, on a project Godot was still reading for the first time. A script of the plugin that failed stayed broken until the editor was restarted, and with it, for some of them, saving unsaved sheets on Play. The plugin had been marking some of its own scripts as edited, so Godot rewrote and reloaded them on every Save and Play. It no longer does.
+
 ### Fixed: closing the editor could end in an access violation
 
 Godot could end with error 0xC0000005 while closing, after the plugin had unloaded, when one of the two background reads of the workspace (the behaviour library's search list, the guides' recipes) had not been taken back.

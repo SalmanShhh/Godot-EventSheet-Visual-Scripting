@@ -3518,7 +3518,7 @@ func _open_replace_object_dialog() -> void:
 			# still compiles, and then fails at runtime - so it is said here and recorded for the
 			# Doctor rather than left to be discovered by a crash.
 			var missing: PackedStringArray = load(REPLACE_OBJECT_PATH).missing_members(targets, from_ref, to_ref, scene_root, _current_sheet)
-			load(REPLACE_OBJECT_PATH).last_missing = {"from": from_ref, "to": to_ref, "members": missing, "path": _current_sheet_path}
+			load(REPLACE_OBJECT_PATH).last_missing.assign({"from": from_ref, "to": to_ref, "members": missing, "path": _current_sheet_path})
 			# Registered only while there IS something to report, so a clean project never carries
 			# a check that can only answer "nothing".
 			if missing.is_empty():

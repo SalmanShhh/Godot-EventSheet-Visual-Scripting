@@ -1015,7 +1015,7 @@ func _enter_tree() -> void:
 	_doc_dock = load(DOC_DOCK_PATH).new()
 	add_dock(_doc_dock)
 	var workspace_door: Script = load(WORKSPACE_DOOR_PATH)
-	workspace_door.show_workspace = _show_workspace
+	workspace_door.hold_show_workspace(_show_workspace)
 	if workspace_door.main_screens_are_docks():
 		_add_workspace_dock()
 	# The workspace editor (the ~3400-line dock, its ~45 delegates, every dialog, and the addon-folder
@@ -1288,7 +1288,7 @@ func _exit_tree() -> void:
 		# workspace, and the frame's end is the first moment nothing of it is on the stack.
 		_event_sheet_editor.queue_free()
 		_event_sheet_editor = null
-	load(WORKSPACE_DOOR_PATH).show_workspace = Callable()
+	load(WORKSPACE_DOOR_PATH).hold_show_workspace(Callable())
 	if _workspace_dock != null:
 		_workspace_dock.visibility_changed.disconnect(_on_workspace_dock_visibility_changed)
 		call("remove_dock", _workspace_dock)

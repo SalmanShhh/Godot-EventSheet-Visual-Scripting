@@ -117,8 +117,7 @@ func begin(paths: PackedStringArray, open_job_class: GDScript, mode: String = "s
 	if _thread.start(_run, Thread.PRIORITY_LOW) != OK:
 		_thread = null
 		return false
-	open_job_class.preempt_background = ask_to_stop
-	open_job_class.background_running = is_running
+	open_job_class.hold_background(ask_to_stop, is_running)
 	_running_job = self
 	return true
 
@@ -196,8 +195,7 @@ func finish(open_job_class: GDScript) -> Dictionary:
 	if _running_job == self:
 		_running_job = null
 	if open_job_class.preempt_background == ask_to_stop:
-		open_job_class.preempt_background = Callable()
-		open_job_class.background_running = Callable()
+		open_job_class.hold_background(Callable(), Callable())
 	EventSheetACELifter.set_cancel_requested(false)
 	EventSheetACELifter.set_progress_phase("")
 	return {"sheets": _sheets, "done": _done}

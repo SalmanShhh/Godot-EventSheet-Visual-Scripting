@@ -382,8 +382,7 @@ static func _build_scene_index() -> void:
 	var paths: PackedStringArray = scene_connections.scene_paths()
 	var index: Dictionary = await in_background(func() -> Dictionary: return scene_connections.index_scenes(paths))
 	# Marked built only once the whole index is in: a half-filled one would answer "no scene uses this".
-	scene_connections._scenes_by_script = index
-	scene_connections._scenes_by_script_built = true
+	scene_connections._adopt_prepared({"paths": paths, "index": index})
 
 
 ## Builds the project share index (what holds what, and who calls what) a slice at a time, for a section that
@@ -894,7 +893,7 @@ static func run_sliced(session: Dictionary, tree: SceneTree, cancelled: Callable
 		return _interrupts != interrupts or (cancelled.is_valid() and bool(cancelled.call()))
 	_spent_slice = true
 	_share_locks(true)
-	load(BACKGROUND_PATH).set("stopping", false)
+	load(BACKGROUND_PATH).allow_work()
 	var steps: Array = session["steps"]
 	while int(session["index"]) < steps.size():
 		if _interrupts != interrupts:

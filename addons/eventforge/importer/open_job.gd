@@ -28,14 +28,9 @@ extends RefCounted
 ## The lifted-sheet memory, by path so the first open of a session compiles it only when a file is read.
 const LIFT_CACHE_PATH: String = "res://addons/eventforge/importer/lift_cache.gd"
 
-## Set while the Project Doctor is opening scripts on a worker of its own: called by `start()` so the
-## reader's open takes the lifter first (the Doctor's worker stops and carries on once this one is done).
-## It only ASKS that worker to stop; it never waits for it.
+## The Project Doctor's worker, while it has one (see `hold_background`): `start()` asks it to stop, without waiting.
 static var preempt_background: Callable = Callable()
-## The question that goes with it: is the Doctor's worker still running. The reader's own worker is started
-## once the answer is no, and the open call returns at once - waiting for the Doctor's worker to leave the
-## function it is in was as long as that function took, on a very large script most of a second, in the click that
-## opened a sheet.
+## Whether that worker is still running: the reader's own is started once the answer is no.
 static var background_running: Callable = Callable()
 ## The job most recently started, to answer `lifting_now`.
 static var _latest: WeakRef = null
@@ -68,6 +63,13 @@ static func warm_registries() -> void:
 	# The codegen template regex, compiled lazily on first substitution: the verify compile would
 	# otherwise build it on the worker thread.
 	EventSheetActionCodegen._apply_template("{warm}", {"warm": ""})
+
+
+## Both at once, and only through here: a static variable assigned from another script marks this one edited, and
+## Godot then writes it to disk and reloads it on the next Save or Play.
+static func hold_background(preempt: Callable, running: Callable) -> void:
+	preempt_background = preempt
+	background_running = running
 
 
 ## Whether a job of this kind has its worker running right now: what anything else that wants the lifter waits on.

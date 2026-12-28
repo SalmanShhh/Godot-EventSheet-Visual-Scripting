@@ -44,6 +44,12 @@ static var work_totals: Dictionary = {}
 static var stopping: bool = false
 
 
+## Lets a new audit's work run after a `stop_all`. A method, never an assignment from outside: assigning a static
+## variable of another script marks it edited, and Godot then rewrites and reloads it on the next Save or Play.
+static func allow_work() -> void:
+	stopping = false
+
+
 ## The project's folders and files, and which `.tres` files are event sheets, made on a worker.
 ## A coroutine (await it); answers {"listing": Array, "verdicts": {path: SHEET_*}} or {} when `cancelled`.
 static func list_project(tree: SceneTree, cancelled: Callable) -> Dictionary:
