@@ -33,7 +33,8 @@ class EditorManagerStandIn:
 	var _open: UndoRedo = null
 
 
-	func create_action(action_name: String, merge_mode: int = UndoRedo.MERGE_DISABLE, custom_context: Object = null) -> void:
+	func create_action(action_name: String, merge_mode: int = UndoRedo.MERGE_DISABLE, custom_context: Object = null,
+			_backward_undo_ops: bool = false, _mark_unsaved: bool = true) -> void:
 		context_seen = custom_context
 		_open = histories[get_object_history_id(custom_context)]
 		_open.create_action(action_name, merge_mode)
