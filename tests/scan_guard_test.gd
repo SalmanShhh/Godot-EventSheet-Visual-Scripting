@@ -37,6 +37,7 @@ static func run() -> bool:
 		["the last script has only just been seen", is_over.call(0, 19), false],
 		["ten seconds after it the wait is over", is_over.call(0, 20), true],
 		["Godot keeps the scripts it has read loaded, which the wait counts on", _kept_after_reading(), [false, true, false, true]],
+		["a script is not yet loaded while Godot is still reading it, only after", _loaded_while_read(), [false, true]],
 		["an open scene reads again the script of a scene it instances", _reread_through_a_scene(), "var force: int = 1"],
 		["switching a plugin on never says an earlier action's waiting sentence",
 			FileAccess.get_file_as_string("res://addons/eventsheet/editor/dock/editor_tool_bar.gd").contains("project_reading.gd\").later"), false],
@@ -89,3 +90,42 @@ static func _kept_after_reading() -> Array[bool]:
 		load(path)
 		kept.append(ResourceLoader.has_cached(path))
 	return kept
+
+
+## Whether a script counts as loaded in the middle of its own reading (asked by the loader of a file it preloads,
+## which Godot calls from inside that reading), and after it. A script a second script names by type can count a
+## moment earlier, which this does not cover.
+static func _loaded_while_read() -> Array[bool]:
+	var path: String = SUPPORT.own_path("asks.gd")
+	var probe: String = SUPPORT.own_path("asks.readprobe")
+	_write(probe, "")
+	_write(path, "extends Node\n\nconst ASKED := preload(\"%s\")\n" % probe)
+	var loader := AskingLoader.new()
+	loader.script_path = path
+	ResourceLoader.add_resource_format_loader(loader, true)
+	load(path)
+	ResourceLoader.remove_resource_format_loader(loader)
+	loader.seen.append(ResourceLoader.has_cached(path))
+	return loader.seen
+
+
+class AskingLoader extends ResourceFormatLoader:
+	var script_path: String = ""
+	var seen: Array[bool] = []
+
+
+	func _get_recognized_extensions() -> PackedStringArray:
+		return PackedStringArray(["readprobe"])
+
+
+	func _handles_type(_type: StringName) -> bool:
+		return true
+
+
+	func _get_resource_type(path: String) -> String:
+		return "Resource" if path.get_extension() == "readprobe" else ""
+
+
+	func _load(_path: String, _original_path: String, _use_sub_threads: bool, _cache_mode: int) -> Variant:
+		seen.append(ResourceLoader.has_cached(script_path))
+		return Resource.new()

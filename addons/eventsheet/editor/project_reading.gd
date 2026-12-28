@@ -8,7 +8,8 @@
 #
 # Godot does not say when that is, but it keeps every script it has read loaded, one that does not parse too.
 # So the reading is over when every script the editor lists is loaded, whichever thread read it. A script counts
-# as loaded from the moment its reading begins, hence the ten seconds after the last one.
+# as loaded once it has been read to the end, with everything it preloads (one that another script names by type
+# can count a moment before that). The ten seconds waited after the last one are a margin.
 #
 # DELIBERATELY NO `class_name`: the plugin reaches it by path at boot, where every class named is compiled.
 @tool
@@ -19,8 +20,8 @@ const HELP_CACHE := "res://.godot/editor/editor_script_doc_cache.res"
 const READ_AS_IS: PackedStringArray = ["gd", "tres", "res", "tscn", "scn", "cfg", "md", "json", "txt", "gdshader"]
 ## Seconds between two looks at which scripts are still to come.
 const LOOK := 0.5
-## Looks after the last script was seen: ten seconds. Looks and not time, because an editor that is stuck for a
-## while can hold up the reading too.
+## Looks after the last script was seen: ten seconds. Looks and not time, so that a stretch in which the editor is
+## stuck counts as one look and cannot use up a wait by itself.
 const LOOKS_AFTER_LAST := 20
 ## Looks without any script more while some are missing, a minute: those are not going to be read (a script in
 ## a language that lets go of what it has read), so the wait can never go on for good.
