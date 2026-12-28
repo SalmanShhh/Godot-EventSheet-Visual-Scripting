@@ -14,6 +14,8 @@ static func run() -> bool:
 	passed = _saving_a_tab_behind_comes_back() and passed
 	passed = _undo_and_redo_name_the_step() and passed
 	passed = _compare_finds_the_row() and passed
+	passed = _compare_sees_a_change_of_level() and passed
+	passed = _compare_counts_only_changed_rows() and passed
 	passed = _live_edit_looks_inside() and passed
 	return _off_screen_rows_are_centred() and passed
 
@@ -153,6 +155,61 @@ static func _compare_finds_the_row() -> bool:
 		["a deleted row answers with the row in its place", said.compare(before, deleted).get("row") == deleted.events[1], true],
 		["a moved row is the one found", said.compare(before, moved).get("row") == moved.events[2], true],
 		["a move is one row", said.compare(before, moved).get("count"), 1],
+	])
+
+
+static func _uids(from: int, to: int) -> Array:
+	var out: Array = []
+	for i: int in range(from, to + 1):
+		out.append(_event("e%d" % i, "step %d" % i))
+	return out
+
+
+## [uid of the row the line names and pulses, how many rows it says changed].
+static func _found(before: EventSheetResource, after: EventSheetResource) -> Array:
+	var found: Dictionary = load(STEP_SAID).compare(before, after)
+	var row: Resource = found.get("row")
+	return [(row as EventRow).event_uid if row is EventRow else "", found.get("count", 0)]
+
+
+static func _compare_sees_a_change_of_level() -> bool:
+	var flat: EventSheetResource = _sheet(4)
+	var nested: EventSheetResource = flat.duplicate(true)
+	(nested.events[1] as EventRow).sub_events.append(nested.events.pop_at(2))
+	var grouped: EventSheetResource = _sheet(1)
+	var group := EventGroup.new()
+	group.events.assign(_uids(2, 3))
+	grouped.events.append(group)
+	var left_group: EventSheetResource = grouped.duplicate(true)
+	left_group.events.append((left_group.events[1] as EventGroup).events.pop_back())
+	return SUPPORT.pins(TEST_NAME, [
+		["nesting a row is one changed row", _found(flat, nested), ["e3", 1]],
+		["un-nesting the last sub-event is one too", _found(nested, flat), ["e3", 1]],
+		["a group's last row moved out below it", _found(grouped, left_group), ["e3", 1]],
+		["and moved back in", _found(left_group, grouped), ["e3", 1]],
+	])
+
+
+static func _compare_counts_only_changed_rows() -> bool:
+	var ten: EventSheetResource = _sheet(10)
+	var two_gone: EventSheetResource = ten.duplicate(true)
+	two_gone.events.remove_at(8)
+	two_gone.events.remove_at(1)
+	# e14 and its three sub-events, moved up to stand just above e11.
+	var long: EventSheetResource = _sheet(20)
+	(long.events[13] as EventRow).sub_events.assign(_uids(31, 33))
+	var moved: EventSheetResource = long.duplicate(true)
+	moved.events.insert(10, moved.events.pop_at(13))
+	# The same block moved past one event only, which is fewer rows than the block holds.
+	var past_one: EventSheetResource = long.duplicate(true)
+	past_one.events.insert(12, past_one.events.pop_at(13))
+	return SUPPORT.pins(TEST_NAME, [
+		["two rows deleted far apart come back as two", _found(two_gone, ten), ["e2", 2]],
+		["and go again as two", _found(ten, two_gone), ["e3", 2]],
+		["a moved event with sub-events is the one named", _found(long, moved), ["e14", 4]],
+		["and on its way back", _found(moved, long), ["e14", 4]],
+		["also past fewer rows than it holds", _found(long, past_one), ["e14", 4]],
+		["and back past them", _found(past_one, long), ["e14", 4]],
 	])
 
 

@@ -9,6 +9,10 @@ const ROW_CENTRE: GDScript = preload("res://addons/eventsheet/editor/interaction
 static var _comparers: Dictionary = {}
 
 
+## The plain saved variables of each row class, listed once.
+static var _plain_names: Dictionary = {}
+
+
 ## snapshot instance id -> [the step's name, whether restoring it is the redo]. Kept here rather than
 ## handed to the step's methods, whose arguments stay the snapshot and the files.
 static var _steps: Dictionary = {}
@@ -71,8 +75,9 @@ static func _show(dock: Control, found: Dictionary) -> int:
 
 
 ## The first row of `now` that differs from `was`, as {row, owner, count}; {} when the step changed no
-## row. For a deleted row it is the row that now stands in its place. Rows are compared in step and a
-## comparison stops at the first field that differs, so the cost stays low on a large sheet.
+## row. For a deleted row it is the row that now stands in its place. A row differs when it holds
+## something else, sits at another level or has moved; the rows that only shifted past it do not count.
+## The unchanged rows at both ends are set aside first, so a small edit stays cheap on a large sheet.
 static func compare(was: EventSheetResource, now: EventSheetResource) -> Dictionary:
 	if was == null or now == null:
 		return {}
@@ -89,25 +94,151 @@ static func compare(was: EventSheetResource, now: EventSheetResource) -> Diction
 		tail += 1
 	var removed: Array = old.slice(head, old.size() - tail)
 	var added: Array = new.slice(head, new.size() - tail)
-	var at: int = head
-	var count: int = maxi(removed.size(), added.size())
-	if added.is_empty():
-		if at >= new.size() or new[at][1] != removed[0][1]:
+	# A drag and rows edited where they stand are told without reading every row's key.
+	var block: Vector2i = _moved_block(removed, added)
+	if block.y > 0:
+		return _found(new, head + block.x, block.y)
+	var partner: PackedInt32Array = _same_places(removed, added)
+	if partner.is_empty():
+		partner = _partners(removed, added)
+	var stayed: Dictionary = _in_order(partner)
+	var paired: Dictionary = {}
+	var touched: int = 0
+	var first: int = -1
+	for index: int in added.size():
+		var from: int = partner[index]
+		if from >= 0:
+			paired[from] = true
+		if stayed.has(index) and _same(removed[from][0], added[index][0]):
+			continue
+		touched += 1
+		if first < 0:
+			first = index
+	var gone: int = removed.size() - paired.size()
+	var first_gone: int = 0
+	while first_gone < removed.size() and paired.has(first_gone):
+		first_gone += 1
+	var at: int = head + first
+	if gone > 0 and (first < 0 or first_gone < first):
+		at = head + first_gone
+		if at >= new.size() or new[at][1] != removed[first_gone][1]:
 			at -= 1
-	elif added.size() > 1 and removed.size() == added.size():
-		# One row dragged elsewhere leaves the rows it passed one place over.
-		if _same_row(added[0], removed[1]) and _same_row(added[-1], removed[0]):
-			at = head + added.size() - 1
-			count = 1
-		elif _same_row(added[0], removed[-1]) and _same_row(added[-1], removed[-2]):
-			count = 1
-		else:
-			count = 0
-			for index: int in added.size():
-				count += int(not _same_row(removed[index], added[index]))
-	if at < 0 or at >= new.size():
+	elif first < 0:
+		return {}
+	return _found(new, at, maxi(touched, gone))
+
+
+static func _found(rows: Array, at: int, count: int) -> Dictionary:
+	if at < 0 or at >= rows.size():
 		return {"row": null, "owner": null, "count": count}
-	return {"row": new[at][0], "owner": new[at][2], "count": count}
+	return {"row": rows[at][0], "owner": rows[at][2], "count": count}
+
+
+## The partners of a step that left every row where it was: each row its own place. Empty when a row was
+## added, removed, moved or put at another level.
+static func _same_places(removed: Array, added: Array) -> PackedInt32Array:
+	var partner := PackedInt32Array()
+	if removed.size() != added.size():
+		return partner
+	for index: int in added.size():
+		var old: Resource = removed[index][0]
+		var new: Resource = added[index][0]
+		if removed[index][1] != added[index][1] or old.get_script() != new.get_script() \
+				or (old is EventRow and (old as EventRow).event_uid != (new as EventRow).event_uid):
+			return PackedInt32Array()
+		partner.append(index)
+	return partner
+
+
+## For each row of `added`, the index in `removed` of the same row, or -1. An event is the same row by
+## its uid, any other by its class and plain values; either way only at the same level.
+static func _partners(removed: Array, added: Array) -> PackedInt32Array:
+	var waiting: Dictionary = {}
+	for index: int in range(removed.size() - 1, -1, -1):
+		waiting.get_or_add(_key(removed[index]), []).append(index)
+	var partner := PackedInt32Array()
+	for entry: Array in added:
+		var queue: Array = waiting.get(_key(entry), [])
+		partner.append(-1 if queue.is_empty() else int(queue.pop_back()))
+	return partner
+
+
+static func _key(entry: Array) -> String:
+	var row: Resource = entry[0]
+	if row is EventRow and not (row as EventRow).event_uid.is_empty():
+		return "%d %s" % [entry[1], (row as EventRow).event_uid]
+	var script: Script = row.get_script()
+	if script == null:
+		return "%d %s" % [entry[1], row.resource_path]
+	var names: Variant = _plain_names.get(script)
+	if names == null:
+		names = PackedStringArray()
+		for property: Dictionary in script.get_script_property_list():
+			if int(property["usage"]) & PROPERTY_USAGE_STORAGE != 0 and not property["type"] in [TYPE_OBJECT, TYPE_ARRAY]:
+				names.append(property["name"])
+		_plain_names[script] = names
+	var words: Array = [entry[1], script.resource_path]
+	for name: String in names:
+		words.append(row.get(name))
+	return str(words)
+
+
+## The added indices whose partners kept their order (the longest such run): those rows did not move.
+static func _in_order(partner: PackedInt32Array) -> Dictionary:
+	var ends := PackedInt32Array()
+	var end_at := PackedInt32Array()
+	var before: Dictionary = {}
+	for index: int in partner.size():
+		if partner[index] < 0:
+			continue
+		var length: int = ends.bsearch(partner[index])
+		before[index] = end_at[length - 1] if length > 0 else -1
+		if length == ends.size():
+			ends.append(partner[index])
+			end_at.append(index)
+		else:
+			ends[length] = partner[index]
+			end_at[length] = index
+	var stayed: Dictionary = {}
+	var walk: int = -1 if end_at.is_empty() else end_at[-1]
+	while walk >= 0:
+		stayed[walk] = true
+		walk = before[walk]
+	return stayed
+
+
+## (start, size) within `added` of the rows that were moved, when the step did nothing but swap two
+## neighbouring stretches of rows; size 0 otherwise. The one that moved is the stretch that is a single
+## row with what it holds. Two such are told apart by size (the larger), two that are not by the smaller.
+static func _moved_block(removed: Array, added: Array) -> Vector2i:
+	var size: int = added.size()
+	if size < 2 or removed.size() != size:
+		return Vector2i.ZERO
+	var lead: String = _key(added[0])
+	if _key(removed[0]) == lead:
+		return Vector2i.ZERO
+	var shift: int = 1
+	while shift < size and (removed[shift][1] != added[0][1] or _key(removed[shift]) != lead):
+		shift += 1
+	if shift == size:
+		return Vector2i.ZERO
+	for index: int in size:
+		if not _same_row(removed[(index + shift) % size], added[index]):
+			return Vector2i.ZERO
+	var cut: int = size - shift
+	var first_is_one: bool = _is_one_row(added, 0, cut)
+	var take_first: bool = first_is_one
+	if first_is_one == _is_one_row(added, cut, size):
+		take_first = cut > shift if first_is_one else cut < shift
+	return Vector2i(0, cut) if take_first else Vector2i(cut, shift)
+
+
+## Whether rows[from:to] is one row and what sits under it.
+static func _is_one_row(rows: Array, from: int, to: int) -> bool:
+	for index: int in range(from + 1, to):
+		if rows[index][1] <= rows[from][1]:
+			return false
+	return true
 
 
 ## Every row of a sheet in reading order, as [resource, depth, the row it sits under].
@@ -130,8 +261,9 @@ static func _walk(rows: Array, depth: int, owner: Resource, out: Array) -> void:
 			_walk(row.events if not row.events.is_empty() else row.rows, depth + 1, row, out)
 
 
+## Whether two entries of _rows_of are one unchanged row at one level.
 static func _same_row(first: Array, second: Array) -> bool:
-	return _same(first[0], second[0])
+	return first[1] == second[1] and _same(first[0], second[0])
 
 
 ## Whether two copies of a value hold the same: a resource by its script variables (the lists of rows
