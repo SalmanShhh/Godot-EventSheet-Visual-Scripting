@@ -24,12 +24,17 @@ static func run() -> bool:
 	var reading: GDScript = load(READING_PATH)
 	var found: Dictionary = {}
 	_count("res://addons", RegEx.create_from_string("(?i)(filesystem(\\(\\))?|file_system|files|scanned\\w*)\\.(scan|scan_sources)\\b|[\"'](scan|scan_sources)[\"']\\s*[,)]"), found)
+	var done_at: Callable = reading.done_at
+	var counts: Array[int] = [400, 100]
 	var one_by_one: Callable = reading.takes_one_by_one
 	return SUPPORT.pins(P, [
 		["no other file of the plugin asks for a scan", found, ALLOWED],
 		["a script in a folder Godot lists is told alone", one_by_one.call("res://a.gd", true), true],
 		["a new folder takes a scan", one_by_one.call("res://new/a.gd", false), false],
 		["and so does a picture, which is imported", one_by_one.call("res://icon.png", true), false],
+		["a first scan that outlasts the two minutes does not end the wait", done_at.call(8000, 200000, 8500, true, false, counts), 260000],
+		["one that ends just before them does not either", done_at.call(8000, 110000, 8500, true, false, counts), 170000],
+		["a short one leaves two minutes", done_at.call(8000, 9000, 8500, true, false, counts), 128000],
 	])
 
 

@@ -22,6 +22,8 @@ const READ_AS_IS: PackedStringArray = ["gd", "tres", "res", "tscn", "scn", "cfg"
 const SPARE := 3000
 ## How long to wait when the mark was read by the main thread, which says nothing about the other one.
 const NO_MARK_WAIT := 120000
+## And how long after the end of the first scan at least: the reading goes on past it, however long it took.
+const NO_MARK_AFTER_SCAN := 60000
 ## After this long the wait ends whatever was seen, so it can never go on for good.
 const GIVE_UP := 600000
 
@@ -45,6 +47,17 @@ static func begin() -> void:
 	_reading = EditorInterface.get_resource_filesystem().is_scanning() and not FileAccess.file_exists(HELP_CACHE)
 	_first_start = not Array(DirAccess.get_files_at(HELP_CACHE.get_base_dir())).any(
 		func(file_name: String) -> bool: return file_name.begins_with("filesystem_cache"))
+	if _reading:
+		_note_scan_end()
+
+
+## The end of the first scan, noted when it happens: the first question may come much later, and a wait counted
+## from that would start over.
+static func _note_scan_end() -> void:
+	while EditorInterface.get_resource_filesystem().is_scanning():
+		await EditorInterface.get_base_control().get_tree().process_frame
+	if _scan_ended < 0:
+		_scan_ended = Time.get_ticks_msec()
 
 
 ## True while a scan of the project could crash Godot.
@@ -72,7 +85,7 @@ static func done_at(began: int, scan_ended: int, seen_at: int, by_main_thread: b
 	if seen_at < 0:
 		return began + GIVE_UP
 	if by_main_thread and not first_start:
-		return began + NO_MARK_WAIT
+		return maxi(began + NO_MARK_WAIT, scan_ended + NO_MARK_AFTER_SCAN)
 	var rest: int = (seen_at - began) * counts[1] / maxi(counts[0], 1)
 	return mini(maxi(scan_ended, seen_at + rest) + SPARE, began + GIVE_UP)
 
