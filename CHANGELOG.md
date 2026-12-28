@@ -38,7 +38,7 @@ Godot reads a changed file again only when its window gets the focus back, so af
 
 ### Fixed: going back to a long sheet showed a blank page and lost your place
 
-Switching from a short sheet back to a long one could show a mostly blank sheet with no scroll bar, and every switch back started at the top again. A tab now comes back whole and scrollable, at the place you left it, across and down, also after zooming while you were on another tab or after its sheet changed in the meantime.
+Switching from a short sheet back to a long one could show a mostly blank sheet with no scroll bar, and every switch back started at the top again. A tab now comes back whole and scrollable, at the place you left it, across and down, also at the very end of a sheet and after the sheet changed in the meantime. After a zoom on another tab, the row that was at the top of the view is back at the top, or as near to it as the end of the sheet allows.
 
 ### Changed: copy, cut and paste of conditions and actions
 

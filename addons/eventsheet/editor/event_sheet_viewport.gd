@@ -696,9 +696,7 @@ func capture_view_state() -> Dictionary:
 		"tunable_uids": _tunable_uids.duplicate(),
 		"display_by_model": _display_by_model.duplicate(),
 		"branch_growth": _branch_growth,
-		"scroll_vertical": get_scroll_offset(),
-		"scroll_horizontal": get_horizontal_scroll(),
-		"zoom": _zoom_factor
+		"left_at": load("res://addons/eventsheet/editor/interaction/row_centre.gd").left_at(self)
 	}
 
 
@@ -752,7 +750,7 @@ func adopt_view_state(sheet: EventSheetResource, state: Dictionary) -> bool:
 	_hovered_span_index = -1
 	_hover_is_drag_zone = false
 	_update_canvas_min_size()
-	load("res://addons/eventsheet/editor/interaction/row_centre.gd").place(self, state)
+	load("res://addons/eventsheet/editor/interaction/row_centre.gd").place(self, state["left_at"])
 	queue_redraw()
 	return true
 

@@ -21,7 +21,8 @@
 #     compiling, and an edit makes it stale.
 #  7. Selection and scroll come back exactly as they were left.
 #  8. In a real window, a long sheet returned to from a short one has its own scroll range on every
-#     return, and the place it was left at, also after a zoom or a rebuild while it was away.
+#     return, and the place it was left at: also after a rebuild while it was away, after a zoom that wraps
+#     its rows to other heights, and at the foot of a sheet whose selected row brings a line under the view.
 @tool
 class_name TabRetentionTest
 extends RefCounted
@@ -349,8 +350,24 @@ func _go(sheet: EventSheetResource, said: String = "") -> void:
 	if not said.is_empty():
 		var view: Control = dock.get_viewport_control()
 		var scroll: ScrollContainer = view.get_parent()
-		print("PROBE %s: whole %s, at %d" % [said,
-			is_equal_approx(scroll.get_v_scroll_bar().max_value, view.size.y), scroll.scroll_vertical])
+		print("PROBE %s: whole %s, at %s" % [said,
+			is_equal_approx(scroll.get_v_scroll_bar().max_value, view.size.y), _place()])
+
+
+# The row at the top of the view and how much of it is above the view, as the pixel says too little: a zoom
+# wraps the rows to other heights. To the nearest 5 percent, as a scroll position is a whole pixel.
+func _place() -> String:
+	var view: EventSheetViewport = dock.get_viewport_control()
+	var y: float = view.get_scroll_offset() / view.get_zoom_factor()
+	var row: int = view._row_metrics_helper.row_index_at_y(y)
+	return "row %d and %d%%" % [row, snappedi(
+		(y - view._row_metrics_helper.row_top(row)) / view._row_metrics_helper.row_height(row) * 100.0, 5)]
+
+
+func _to_row(row: int) -> void:
+	var view: EventSheetViewport = dock.get_viewport_control()
+	view.set_scroll_offset(roundi((view._row_metrics_helper.row_top(row)
+		+ view._row_metrics_helper.row_height(row) * 0.25) * view.get_zoom_factor()))
 
 
 func _sheet(rows: int) -> EventSheetResource:
@@ -358,8 +375,12 @@ func _sheet(rows: int) -> EventSheetResource:
 	sheet.host_class = "Node"
 	for index: int in rows:
 		var comment: CommentRow = CommentRow.new()
-		comment.text = "row %d" % index
+		comment.text = "row %d %s" % [index, "says more than one line holds ".repeat(index % 4 * 4)]
 		sheet.events.append(comment)
+	var event: EventRow = EventRow.new()
+	event.trigger_provider_id = "Core"
+	event.trigger_id = "OnReady"
+	sheet.events.append(event)
 	return sheet
 
 
@@ -377,18 +398,28 @@ func _run() -> void:
 	await _frames()
 	await _go(long_sheet)
 	var view: EventSheetViewport = dock.get_viewport_control()
-	view.set_scroll_offset(600)
+	_to_row(31)
 	for turn: int in 3:
 		await _go(short_sheet)
 		await _go(long_sheet, "return %d" % turn)
-	await _go(short_sheet)
-	view.set_zoom_factor(view.get_zoom_factor() * 2.0)
-	await _frames()
-	await _go(long_sheet, "zoomed while away")
+	for zoom: float in [2.0, 0.5, 1.0]:
+		await _go(short_sheet)
+		view.set_zoom_factor(zoom)
+		await _frames()
+		await _go(long_sheet, "at %d%% while away" % roundi(zoom * 100.0))
 	await _go(short_sheet)
 	var tab: Dictionary = dock._open_tabs[_tab_of(long_sheet)]
 	tab["rev"] = int(tab.get("rev", 0)) + 1
 	await _go(long_sheet, "rebuilt while away")
+	view.select_resource(long_sheet.events[200])
+	await _frames()
+	view.set_scroll_offset(1000000)
+	var foot: int = view.get_scroll_offset()
+	var height: float = (view.get_parent() as Control).size.y
+	await _go(short_sheet)
+	var grew: bool = (view.get_parent() as Control).size.y > height
+	await _go(long_sheet)
+	print("PROBE at the foot: the view was taller away %s, moved by %d" % [grew, view.get_scroll_offset() - foot])
 	quit()
 """
 
@@ -407,11 +438,14 @@ static func _run_scroll_range_in_a_window() -> bool:
 		if line.begins_with("PROBE "):
 			said.append(line.strip_edges().trim_prefix("PROBE "))
 	return _check("every return shows the whole sheet where it was left", said, PackedStringArray([
-		"return 0: whole true, at 600",
-		"return 1: whole true, at 600",
-		"return 2: whole true, at 600",
-		"zoomed while away: whole true, at 1200",
-		"rebuilt while away: whole true, at 1200"]))
+		"return 0: whole true, at row 31 and 25%",
+		"return 1: whole true, at row 31 and 25%",
+		"return 2: whole true, at row 31 and 25%",
+		"at 200% while away: whole true, at row 31 and 25%",
+		"at 50% while away: whole true, at row 31 and 25%",
+		"at 100% while away: whole true, at row 31 and 25%",
+		"rebuilt while away: whole true, at row 31 and 25%",
+		"at the foot: the view was taller away true, moved by 0"]))
 
 
 # ── Fixtures ─────────────────────────────────────────────────────────────────

@@ -44,22 +44,66 @@ static func _settle(scroll: ScrollContainer, wanted: int) -> void:
 	scroll.set_deferred("scroll_vertical", wanted)
 
 
-## Lays the scroll range out for the sheet a tab switch just seated, then puts back the place kept in
-## `state` (empty for a first reading, which only gets the layout). The container sizes its bars from the
+## Where the reader is in the sheet, as the row at the top of the view and how far into it the view starts.
+## A pixel would not do: a zoom changes how the rows wrap, so the same pixel is another row afterwards.
+static func left_at(view: Control) -> Dictionary:
+	var metrics: RefCounted = view.get("_row_metrics_helper")
+	var zoom: float = view.get("_zoom_factor")
+	var y: float = float(view.call("get_scroll_offset")) / zoom
+	var row: int = maxi(0, metrics.call("row_index_at_y", y))
+	return {"row": row, "into": y - float(metrics.call("row_top", row)), "height": metrics.call("row_height", row),
+		"across": float(view.call("get_horizontal_scroll")) / zoom}
+
+
+## Lays the scroll range out for the sheet a tab switch just seated, then puts back the place `kept` there
+## by left_at (empty for a first reading, which only gets the layout). The container sizes its bars from the
 ## content size it last measured, and the sort the canvas queues can run before that measuring, leaving the
 ## previous sheet's range. So both are asked for here, in order, before anything is drawn.
-static func place(view: Control, state: Dictionary) -> void:
+static func place(view: Control, kept: Dictionary) -> void:
 	var scroll: ScrollContainer = view.call("_get_scroll_container")
 	if scroll == null:
 		return
+	_stop_following(scroll.get_instance_id())
 	scroll.get_minimum_size()
 	scroll.notification(Container.NOTIFICATION_SORT_CHILDREN)
-	if state.is_empty():
+	if kept.is_empty():
 		return
-	# A zoom changed on another tab moves the same row to another pixel.
-	var scale: float = float(view.get("_zoom_factor")) / float(state.get("zoom", view.get("_zoom_factor")))
-	scroll.scroll_vertical = int(round(int(state.get("scroll_vertical", 0)) * scale))
-	scroll.scroll_horizontal = int(round(int(state.get("scroll_horizontal", 0)) * scale))
+	scroll.scroll_horizontal = int(round(float(kept["across"]) * float(view.get("_zoom_factor"))))
+	var wanted: int = _pixel_of(view, kept)
+	scroll.scroll_vertical = wanted
+	if scroll.scroll_vertical >= wanted:
+		return
+	# The view can be taller now than it will be drawn: the lines under the sheet for the selected row show
+	# only after this. The place is asked for again as the range grows, until the frame is drawn.
+	scroll.get_v_scroll_bar().changed.connect(_follow.bind(scroll, wanted, {"at": scroll.scroll_vertical}))
+	RenderingServer.frame_pre_draw.connect(_stop_following.bind(scroll.get_instance_id()), CONNECT_ONE_SHOT)
+
+
+## The scroll position of a place left_at kept, in the rows as they are laid out now.
+static func _pixel_of(view: Control, kept: Dictionary) -> int:
+	var metrics: RefCounted = view.get("_row_metrics_helper")
+	var row: int = mini(kept["row"], (view.get("_flat_rows") as Array).size() - 1)
+	var into: float = kept["into"]
+	# Inside a row the share of it is kept, as the row may wrap to another height. The gaps between do not wrap.
+	if into > 0.0 and into <= float(kept["height"]):
+		into *= float(metrics.call("row_height", row)) / float(kept["height"])
+	return int(round((float(metrics.call("row_top", row)) + into) * float(view.get("_zoom_factor"))))
+
+
+## The scroll range changed before the first frame of a tab switched to. Leaves a view that has been
+## scrolled to somewhere else since (a Go to that switched the tab) alone.
+static func _follow(scroll: ScrollContainer, wanted: int, placed: Dictionary) -> void:
+	if scroll.scroll_vertical == int(placed["at"]):
+		scroll.scroll_vertical = wanted
+		placed["at"] = scroll.scroll_vertical
+
+
+static func _stop_following(scroll_id: int) -> void:
+	var scroll: ScrollContainer = instance_from_id(scroll_id) as ScrollContainer
+	if scroll != null and scroll.get_v_scroll_bar().changed.is_connected(_follow):
+		scroll.get_v_scroll_bar().changed.disconnect(_follow)
+	if RenderingServer.frame_pre_draw.is_connected(_stop_following):
+		RenderingServer.frame_pre_draw.disconnect(_stop_following)
 
 
 ## Shows the row backing `resource` without selecting it, unfolding what hides it. Null when the sheet
