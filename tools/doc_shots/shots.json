@@ -431,7 +431,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "c59097efc981126005fa15f1a6c8fb112ecfca94769ccb0f486fa794beb913b5",
-				"reading": "05c39c702f569062fe59f364d8cf94c82f862f13cc144daec1c25d0ee58f9bfc"
+				"reading": "7925a3291633c89ddafe8350d929ecd9e1d998c23893da1a4541eaf8ea179fd9"
 			},
 			"layout": "vertical",
 			"name": "editor-plugin-reading",
@@ -1343,7 +1343,7 @@
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
 				"png": "b6a25bf3601b79e8b2a516cc4c935418906b6720f2c8678c9f92ca9b01a069bf",
-				"reading": "05c39c702f569062fe59f364d8cf94c82f862f13cc144daec1c25d0ee58f9bfc"
+				"reading": "7925a3291633c89ddafe8350d929ecd9e1d998c23893da1a4541eaf8ea179fd9"
 			},
 			"name": "this-editor-plugin-bar",
 			"rows": [
