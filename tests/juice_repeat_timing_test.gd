@@ -70,17 +70,63 @@ static func _starts(real: bool, time_scale: float, early: Array, frame: float, e
 	return found
 
 
-## Movie Maker and --fixed-fps give every frame a fixed length of film, and the clocks count those frames.
+## How frames are counted, driven with chosen frames: [wall seconds, the length the engine gave the frame before].
+## A game run as usual counts the time that passed, slow frames included, though a smooth screen gives every frame
+## the same length and a slow frame is only reported two frames later. A film counts its frames.
 static func _film_frames() -> bool:
+	var smooth: float = 1.0 / 120.0
 	var frame: float = 1.0 / 60.0
+	var steady: Array = _times([smooth, smooth], 8)
+	var hitch: Array = steady + [[0.3, smooth], [0.001, smooth], [0.001, 0.293]] + _times([smooth, smooth], 60)
+	var hidden: Array = _times([smooth, smooth], 4) + _times([frame, smooth], 1) + _times([0.0001, smooth], 1) + _times([smooth, smooth], 80)
 	return SUPPORT.pins(TEST_NAME, [
-		["a film frame made slower than real time counts as film", RUNNER.JuiceStopwatch.fixed_length(frame, frame, 0.03, false), frame],
-		["a film frame made faster than real time counts as film", RUNNER.JuiceStopwatch.fixed_length(frame, frame, 0.001, false), frame],
-		["a game that keeps pace counts real time", RUNNER.JuiceStopwatch.fixed_length(frame, frame, 0.0167, false), 0.0],
-		["a slow frame after a quick one counts real time", RUNNER.JuiceStopwatch.fixed_length(0.1, frame, 0.3, false), 0.0],
-		["a measured length is no fixed one", RUNNER.JuiceStopwatch.fixed_length(0.016123, 0.016123, 0.03, false), 0.0],
-		["Movie Maker needs no second frame", RUNNER.JuiceStopwatch.fixed_length(frame, 0.0, 0.03, true), frame]
+		["a smooth game counts a frame made slow in a physics step", _frames_until(0.5, hitch, false), 27],
+		["and ends at once when that frame reached the time", _frames_until(0.2, hitch, false), 11],
+		["a small slip that evens out makes no film", _frames_until(0.5, hidden, false), 60],
+		["frames made faster than real time count as film", _frames_until(0.5, _times([0.001, frame], 60), false), 30],
+		["frames made slower than real time count as film", _frames_until(0.5, _times([0.03, frame], 60), false), 30],
+		["a slow frame in a film that keeps pace is one frame", _frames_until(0.5, _times([frame, frame], 5) + [[0.4, frame]] + _times([frame, frame], 60), false), 30],
+		["Movie Maker counts frames from the first", _frames_until(0.05, [[0.2, 0.0]] + _times([0.2, frame], 20), true), 3],
+		["measured frames are real time", _frames_until(0.5, _alternating(0.016667, 0.016652, 60), false), 30],
 	])
+
+
+static func _times(frame: Array, count: int) -> Array:
+	var frames: Array = []
+	for index: int in count:
+		frames.append(frame)
+	return frames
+
+
+static func _alternating(one: float, other: float, count: int) -> Array:
+	var frames: Array = []
+	for index: int in count:
+		var length: float = one if index % 2 == 0 else other
+		frames.append([length, length])
+	return frames
+
+
+## The frame a wait of `seconds` ends on, 0 when it never does. What a run has shown itself to be is put back after.
+static func _frames_until(seconds: float, frames: Array, movie: bool) -> int:
+	var watch_class: GDScript = RUNNER.JuiceStopwatch
+	var kept: Array = [watch_class.film_step, watch_class.measured, watch_class._only_step]
+	watch_class.film_step = 0.0
+	watch_class.measured = false
+	watch_class._only_step = 0.0
+	var watch: Object = watch_class.new(null, true)
+	var ended: Array[bool] = [false]
+	var goal: Signal = watch.call("until", seconds)
+	goal.connect(func() -> void: ended[0] = true)
+	var found: int = 0
+	for index: int in frames.size():
+		watch.call("count", frames[index][0], 1, frames[index][1], 1.0, movie)
+		if ended[0]:
+			found = index + 1
+			break
+	watch_class.film_step = kept[0]
+	watch_class.measured = kept[1]
+	watch_class._only_step = kept[2]
+	return found
 
 
 ## The card editor reads a holder of a Juice pack from before typed cards without asking it for what it lacks.
