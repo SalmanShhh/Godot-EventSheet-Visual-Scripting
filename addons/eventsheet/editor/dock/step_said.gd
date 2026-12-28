@@ -9,11 +9,27 @@ const ROW_CENTRE: GDScript = preload("res://addons/eventsheet/editor/interaction
 static var _comparers: Dictionary = {}
 
 
-## `was` is the sheet the step replaced; the dock's current sheet is the one it brought back. A step
-## with no name (an edit that was refused and taken back) says what it always said.
-static func say(dock: Control, was: EventSheetResource, step: String, redone: bool, elsewhere: bool) -> String:
-	if step.is_empty():
+## snapshot instance id -> [the step's name, whether restoring it is the redo]. Kept here rather than
+## handed to the step's methods, whose arguments stay the snapshot and the files.
+static var _steps: Dictionary = {}
+
+
+static func remember(before: Resource, after: Resource, step: String) -> void:
+	_steps[before.get_instance_id()] = [step, false]
+	_steps[after.get_instance_id()] = [step, true]
+	# Capped like the tab tags beside it, oldest first.
+	while _steps.size() > 1024:
+		_steps.erase(_steps.keys()[0])
+
+
+## `was` is the sheet the step replaced; the dock's current sheet is the one `snapshot` brought back. A
+## snapshot with no step behind it (an edit that was refused and taken back) says what it always said.
+static func say(dock: Control, was: EventSheetResource, snapshot: Resource, elsewhere: bool) -> String:
+	var known: Array = _steps.get(snapshot.get_instance_id(), [])
+	if known.is_empty():
 		return "Applied undo/redo."
+	var step: String = known[0]
+	var redone: bool = known[1]
 	var name: String = EventSheetL10n.translate(step)
 	# The editor runs a new step's own "do" as it commits it: that is the edit, not a redo.
 	var manager: Variant = dock._undo_redo_adapter.get_manager()

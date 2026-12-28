@@ -8637,8 +8637,8 @@ func _scripts_with_unsaved_changes() -> Dictionary:
 ## every file naming its states are on disk together, and the project compiles whether or not the tab is
 ## ever saved again. A file that no longer holds the text this step expects is never written over; the
 ## step then writes nothing, leaves the sheet unsaved, and says which file.
-func _restore_with_project_texts(snapshot: EventSheetResource, texts: Dictionary, expected: Dictionary, step: String = "", redone: bool = false) -> void:
-	_restore_sheet_snapshot(snapshot, step, redone)
+func _restore_with_project_texts(snapshot: EventSheetResource, texts: Dictionary, expected: Dictionary) -> void:
+	_restore_sheet_snapshot(snapshot)
 	var owner_tab: String = _tab_state.snapshot_owner(snapshot)
 	if not owner_tab.is_empty() and owner_tab != _tab_state.active_tab_id():
 		return
@@ -8670,7 +8670,7 @@ func _save_with_project_texts(texts: Dictionary, expected: Dictionary) -> bool:
 	return true
 
 
-func _restore_sheet_snapshot(snapshot: EventSheetResource, step: String = "", redone: bool = false) -> void:
+func _restore_sheet_snapshot(snapshot: EventSheetResource) -> void:
 	if snapshot == null:
 		return
 	# The undo stack outlives a tab switch, so every edit is tagged with the tab it was made on: that
@@ -8699,7 +8699,7 @@ func _restore_sheet_snapshot(snapshot: EventSheetResource, step: String = "", re
 	if _current_sheet_path.get_extension() in ["tres", "res"]:
 		_current_sheet.take_over_path(_current_sheet_path)
 	_refresh_after_edit()
-	_mark_dirty(load("res://addons/eventsheet/editor/dock/step_said.gd").say(self, was, step, redone, landed_elsewhere))
+	_mark_dirty(load("res://addons/eventsheet/editor/dock/step_said.gd").say(self, was, snapshot, landed_elsewhere))
 
 
 ## True when the last edit sent through the funnel below was taken back because it would have written one function twice;
@@ -8782,14 +8782,15 @@ func _perform_undoable_sheet_edit(action_name: String, operation: Callable, file
 	_tab_state.remember_snapshot_owner(before)
 	_tab_state.remember_snapshot_owner(after)
 	_undo_redo_adapter.create_action(action_name)
+	load("res://addons/eventsheet/editor/dock/step_said.gd").remember(before, after, action_name)
 	if texts_after.is_empty():
-		_undo_redo_adapter.add_do_method(self, "_restore_sheet_snapshot", [after, action_name, true])
-		_undo_redo_adapter.add_undo_method(self, "_restore_sheet_snapshot", [before, action_name, false])
+		_undo_redo_adapter.add_do_method(self, "_restore_sheet_snapshot", [after])
+		_undo_redo_adapter.add_undo_method(self, "_restore_sheet_snapshot", [before])
 	else:
 		# Each side saves the sheet and writes the files it reached, in that order, so the project on
 		# disk is whole after the edit, after its Undo and after its Redo.
-		_undo_redo_adapter.add_do_method(self, "_restore_with_project_texts", [after, texts_after, texts_before, action_name, true])
-		_undo_redo_adapter.add_undo_method(self, "_restore_with_project_texts", [before, texts_before, texts_after, action_name, false])
+		_undo_redo_adapter.add_do_method(self, "_restore_with_project_texts", [after, texts_after, texts_before])
+		_undo_redo_adapter.add_undo_method(self, "_restore_with_project_texts", [before, texts_before, texts_after])
 	_undo_redo_adapter.commit_action()
 	# The plain UndoRedo (no editor around) records the step without running it, so the save and the
 	# file writes the do method would have made are made here.
