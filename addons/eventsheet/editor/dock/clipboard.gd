@@ -44,31 +44,40 @@ func init(dock: Control) -> void:
 var _clipboard: Dictionary = {}
 
 
-func _on_copy_requested() -> void:
+## Returns false when nothing was copied.
+func _on_copy_requested() -> bool:
 	var context: Dictionary = _dock._active_view().get_selected_context()
 	var selected_resource: Resource = context.get("source_resource", null)
 	if selected_resource == null:
 		_dock._set_status("Nothing selected to copy.", true)
-		return
+		return false
 	var cell_clipboard: GDScript = load(CELL_CLIPBOARD_PATH)
 	var cells: Array = cell_clipboard.selected(_dock)
 	if not cells.is_empty():
 		var kept: Dictionary = cell_clipboard.copy(_dock, cells)
 		if kept.is_empty():
-			_dock._set_status(EventSheetL10n.translate("Nothing in this selection can be copied. Select conditions, actions or whole events."), true)
-			return
+			return _say_nothing_to_copy()
 		_clipboard = kept
 		_dock._set_status(cell_clipboard.said("Copied", kept["cells"]))
-		return
+		return true
 	# Rows go out as a portable snippet, so they can be shared across projects, editor instances
 	# and forum posts (see EventSheetSnippet).
 	var top_level: Array = _top_level_selected_resources()
 	if top_level.is_empty():
 		top_level = [selected_resource]
 	var text: String = EventSheetSnippet.serialize_rows(top_level, _dock._current_sheet)
+	# A branch of a match travels with its match only: an empty snippet would replace what was copied.
+	if (EventSheetSnippet.deserialize(text).get("rows", []) as Array).is_empty():
+		return _say_nothing_to_copy()
 	cell_clipboard.write(text)
 	_clipboard = {"text": text}
 	_dock._set_status("Copied %d row(s) - shareable snippet placed on the clipboard." % top_level.size())
+	return true
+
+
+func _say_nothing_to_copy() -> bool:
+	_dock._set_status(EventSheetL10n.translate("Nothing in this selection can be copied. Select conditions, actions or whole events."), true)
+	return false
 
 
 ## "Copy as text" (Ctrl+Shift+C): the selection as the PLAIN LISTING every event-sheet community
@@ -80,8 +89,6 @@ func _on_copy_requested() -> void:
 ## declaration IS its own reading and stays pasteable.
 func _copy_selection_as_text() -> void:
 	var targets: Array = _top_level_selected_resources()
-	if targets.is_empty() and _dock._context_row != null and _dock._context_row.source_resource != null:
-		targets = [_dock._context_row.source_resource]
 	if targets.is_empty():
 		_dock._set_status("Nothing selected to copy as text.", true)
 		return

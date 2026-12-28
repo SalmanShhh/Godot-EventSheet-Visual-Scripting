@@ -144,6 +144,14 @@ static func paste(dock: Control, text: String, kept: Dictionary) -> bool:
 		for cell: Dictionary in cells:
 			var copied: Resource = (cell["resource"] as Resource).duplicate(true)
 			var lane: String = str(cell["lane"])
+			# Its own locals and members, as a pasted event gets them: the same one declared twice
+			# does not parse.
+			var holder: EventRow = EventRow.new()
+			if copied is ACEAction:
+				holder.actions.append(copied)
+			elif copied is ACECondition:
+				holder.conditions.append(copied)
+			dock._add_rows.assign_fresh_event_uids(holder)
 			match lane:
 				"condition", "action":
 					last[lane] = places.put(event.conditions if lane == "condition" else event.actions, copied, next[lane])
@@ -168,8 +176,8 @@ static func cut(clipboard_glue: RefCounted) -> void:
 	var dock: Control = clipboard_glue._dock
 	var cells: Array = selected(dock)
 	if cells.is_empty():
-		clipboard_glue._on_copy_requested()
-		dock._row_edit_ops._delete_selected_rows(false)
+		if clipboard_glue._on_copy_requested():
+			dock._row_edit_ops._delete_selected_rows(false)
 		return
 	var view: EventSheetViewport = dock._active_view()
 	for row_data: EventRowData in view.get_selected_rows():

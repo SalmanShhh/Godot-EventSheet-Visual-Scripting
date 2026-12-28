@@ -90,20 +90,16 @@ func event_rows_use_or_mode(event_rows: Array[EventRow]) -> bool:
 	return true
 
 
+## What a command acts on: the selected rows, or the row a menu was opened on when nothing is selected.
+## A right press selects what it opens its menu on, so a row right-clicked earlier, maybe in another tab,
+## is never acted on in place of the selection.
 func get_selected_rows_from_context() -> Array[EventRowData]:
 	if _dock._viewport == null:
 		return []
 	var selected_rows: Array[EventRowData] = _dock._active_view().get_selected_rows()
-	if selected_rows.is_empty():
-		if _dock._context_row != null:
-			return [_dock._context_row]
-		return []
-	if _dock._context_row == null:
-		return selected_rows
-	for row_data in selected_rows:
-		if row_data.row_uid == _dock._context_row.row_uid:
-			return selected_rows
-	return [_dock._context_row]
+	if selected_rows.is_empty() and _dock._context_row != null:
+		return [_dock._context_row]
+	return selected_rows
 
 
 func get_selected_event_rows_from_context() -> Array[EventRow]:

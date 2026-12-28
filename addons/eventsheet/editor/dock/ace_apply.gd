@@ -592,6 +592,7 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 				else:
 					_insert_row_below_selection(condition_event)
 				_give_input_trigger(condition_event, definition)
+				place["new"] = condition_event
 				message["text"] = "Added event."
 				return true
 			"new_sub_condition_event":
@@ -762,6 +763,7 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 					event_row.actions.append(_create_action_from_definition(definition, params))
 				_insert_row_below_selection(event_row)
 				_give_input_trigger(event_row, definition)
+				place["new"] = event_row
 				message["text"] = "Added event."
 				return true
 		return false
@@ -790,6 +792,8 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 			last_landed = places.landed(_dock, (selected_resource as EventRow).event_uid, lane, int(place["at"]))
 			if under >= 0:
 				places.select(_dock, last_landed)
+		elif place.has("new"):
+			last_landed = places.first_of(_dock, place["new"])
 		_dock._mark_dirty(("%s %s" % [message.get("text", "Applied."), _trigger_note]).strip_edges())
 		if must_parse:
 			_bring_runtime_helpers(definition, params)

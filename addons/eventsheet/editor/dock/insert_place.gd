@@ -60,6 +60,15 @@ static func landed(dock: Control, event_uid: String, lane: String, index: int) -
 	return {}
 
 
+## The cell of the kind just added that a new event holds, or {}: what the follow-up editor opens on.
+static func first_of(dock: Control, event: EventRow) -> Dictionary:
+	for lane: String in ["condition", "action"]:
+		var found: Dictionary = landed(dock, event.event_uid, lane, 0)
+		if not found.is_empty():
+			return found
+	return {}
+
+
 ## Selects that cell, so the next one added lands under it.
 static func select(dock: Control, cell: Dictionary) -> void:
 	var view: EventSheetViewport = dock._active_view()

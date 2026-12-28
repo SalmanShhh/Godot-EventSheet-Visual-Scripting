@@ -665,10 +665,8 @@ func _delete_selected_spans(only: Array = []) -> bool:
 
 ## `own_comments` false leaves the comments above a deleted event: a cut holds only what was selected.
 func _delete_selected_rows(own_comments: bool = true) -> void:
-	var selected_rows: Array[EventRowData] = _dock._queries.get_selected_rows_from_context()
-	if selected_rows.is_empty():
-		_delete_context_row()
-		return
+	# Only what is selected: with nothing selected a row right-clicked earlier stays where it is.
+	var selected_rows: Array[EventRowData] = _dock._active_view().get_selected_rows()
 	var resources_to_delete: Array[Resource] = []
 	for row_data in selected_rows:
 		# Deleting inside a locked function body is an edit the lock refuses, and says why.

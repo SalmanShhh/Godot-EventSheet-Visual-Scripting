@@ -10,6 +10,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - **Cut** with a condition or action selected takes that cell only. It deleted the whole event.
 - Ctrl+click several conditions and actions, in one event or in several, and Copy or Cut takes them all in the order of the sheet. Paste adds them to the selected event, conditions with the conditions and actions with the actions.
 - A new condition or action now lands under the selected one instead of at the end: from the add window (several with Shift+Done), from a quick add, from a typed line and from a paste. With none of that list selected, or from a **+ Add** link, it goes to the end as before.
+- A condition or action pasted back into its own event gets local variable names of its own, as a pasted event does. A copied **Play Sound** declared the same variable twice, and the saved script did not load.
+- **Copy**, **Cut** and **Delete** take what is selected. An event right-clicked earlier, even on another tab, was taken in place of the one selected since.
+- With only a branch of a match selected, **Copy** and **Cut** say there is nothing to copy and leave the clipboard as it was. They wrote an empty snippet over it.
+- After a quick add of a new event, its first value opens on that event. A later event with the same condition was opened and selected instead.
 
 ### Added: a call to your own function leads there and explains itself
 
