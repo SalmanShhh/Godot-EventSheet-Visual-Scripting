@@ -39,4 +39,33 @@ static func run() -> bool:
 	var bytes: PackedByteArray = SAFE_FILE.text_bytes("extends Node\n")
 	rows.append(["a write still answers that it wrote", SAFE_FILE.write(written, bytes), SAFE_FILE.WRITTEN])
 	rows.append(["and the file holds the bytes", FileAccess.get_file_as_string(written), "extends Node\n"])
+	rows.append_array(_tab_rows())
 	return SUPPORT.pins(TEST_NAME, rows)
+
+
+## Godot goes by the time of a file in whole seconds, so a second write in the same second leaves the tab behind
+## and the text is given to it from here.
+static func _tab_rows() -> Array:
+	var first: String = "extends Node\n\nvar one: int = 1\n"
+	var second: String = "extends Node\n\nvar two: int = 2\n"
+	var script: GDScript = GDScript.new()
+	script.source_code = first
+	var tab: CodeEdit = CodeEdit.new()
+	tab.text = first
+	tab.tag_saved_version()
+	tab.set_caret_line(2)
+	tab.set_caret_column(4)
+	var rows: Array = [
+		["a tab with the text from before the write is behind", SAFE_FILE.other_text(tab.text, second), true],
+		["other line endings alone are not", SAFE_FILE.other_text(tab.text, first.replace("\n", "\r\n")), false],
+	]
+	SAFE_FILE.give_text(script, tab, second)
+	rows.append_array([
+		["the tab shows what the file holds", tab.text, second],
+		["and so does its script", script.source_code, second],
+		["the tab counts as saved", tab.get_version(), tab.get_saved_version()],
+		["the caret stays on its line", tab.get_caret_line(), 2],
+		["and at its letter", tab.get_caret_column(), 4],
+	])
+	tab.free()
+	return rows

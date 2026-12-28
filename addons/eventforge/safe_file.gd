@@ -33,6 +33,7 @@ static func write(path: String, bytes: PackedByteArray) -> int:
 	if had and is_read_only(path):
 		return REFUSED
 	var before: PackedByteArray = FileAccess.get_file_as_bytes(path) if had else PackedByteArray()
+	var written_before: int = FileAccess.get_modified_time(path) if had else 0
 	var temp_path: String = path + TEMP_ENDING
 	var file: FileAccess = FileAccess.open(temp_path, FileAccess.WRITE)
 	if file == null:
@@ -46,7 +47,7 @@ static func write(path: String, bytes: PackedByteArray) -> int:
 		return REFUSED
 	for attempt: int in range(RETRIES):
 		if DirAccess.rename_absolute(absolute_temp, ProjectSettings.globalize_path(path)) == OK:
-			tell_godot(path)
+			tell_godot(path, written_before)
 			return WRITTEN
 		OS.delay_msec(RETRY_MSEC)
 	if had and not _holds(path, before):
@@ -65,21 +66,83 @@ static func write(path: String, bytes: PackedByteArray) -> int:
 ## replaced: Godot asks which to keep. Call it after any write of a `.gd` that does not go through `write`. Nothing
 ## happens outside the editor, or for a script nothing has loaded.
 ## Godot is deliberately not told through its file list (`update_file`): every listener then reads the project's
-## files again, most of a second on a large project.
-static func tell_godot(path: String) -> void:
+## files again, most of a second on a large project. `written_before` is the time the file had until this write.
+static func tell_godot(path: String, written_before: int = 0) -> void:
 	if not Engine.is_editor_hint() or not Engine.has_singleton(&"EditorInterface") or not is_told_about(path):
 		return
 	if OS.get_thread_caller_id() != OS.get_main_thread_id():
-		tell_godot.call_deferred(path)
+		tell_godot.call_deferred(path, written_before)
 		return
 	var scripts: Object = Engine.get_singleton(&"EditorInterface").call(&"get_script_editor")
 	if scripts != null and scripts.has_method(&"reload_open_files"):
 		for open: Script in scripts.call(&"get_open_scripts"):
 			if open.resource_path == path:
-				# Godot's own reading of changed files, which asks first where the tab holds typing.
-				scripts.call_deferred(&"reload_open_files")
+				_reload_tab.call_deferred(path, written_before)
 				return
 	refresh_loaded(path)
+
+
+## Godot's own reading of changed files, which asks first where the tab holds typing. It goes by the time of a
+## file, in whole seconds, so a tab read or saved in the same second as this write is not seen to be out of date.
+## Such a tab is given the text here, as Godot would have done. Where Godot has to ask, the same bytes are written
+## once more when the second is over, and it asks then.
+static func _reload_tab(path: String, written_before: int) -> void:
+	Engine.get_singleton(&"EditorInterface").call(&"get_script_editor").call(&"reload_open_files")
+	if not _is_tab_behind(path):
+		return
+	var tab: TextEdit = _tab_of(path)
+	if tab.get_version() == tab.get_saved_version() and _reloads_unasked():
+		give_text(load(path) as Script, tab, FileAccess.get_file_as_string(path))
+	elif written_before == FileAccess.get_modified_time(path):
+		var bytes: PackedByteArray = FileAccess.get_file_as_bytes(path)
+		await (Engine.get_main_loop() as SceneTree).create_timer(1.0).timeout
+		if _holds(path, bytes) and _is_tab_behind(path):
+			write(path, bytes)
+
+
+## The text of the Script tab showing `path`, or null. Godot lists its tabs and its open scripts in the same
+## order, the tabs of other text files among the first only.
+static func _tab_of(path: String) -> TextEdit:
+	var scripts: Object = Engine.get_singleton(&"EditorInterface").call(&"get_script_editor")
+	var tabs: Array = scripts.call(&"get_open_script_editors").filter(func(tab: Object) -> bool:
+		return tab.get_class() == "ScriptTextEditor")
+	var open: Array = scripts.call(&"get_open_scripts")
+	if tabs.size() != open.size():
+		return null
+	for index: int in range(open.size()):
+		if (open[index] as Script).resource_path == path:
+			return tabs[index].call(&"get_base_editor") as TextEdit
+	return null
+
+
+## True when a tab shows `path` with another text than the file has, line endings aside.
+static func _is_tab_behind(path: String) -> bool:
+	var tab: TextEdit = _tab_of(path)
+	return tab != null and FileAccess.file_exists(path) and other_text(tab.text, FileAccess.get_file_as_string(path))
+
+
+static func other_text(shown: String, held: String) -> bool:
+	return shown.replace("\r", "") != held.replace("\r", "")
+
+
+## False when the reader has asked Godot to ask before it reads any changed script again.
+static func _reloads_unasked() -> bool:
+	return bool(Engine.get_singleton(&"EditorInterface").call(&"get_editor_settings").call(
+		&"get_setting", "text_editor/behavior/files/auto_reload_scripts_on_external_change"))
+
+
+## Puts the text a file holds in its script and in the tab, which stays at its line and counts as saved.
+static func give_text(script: Script, tab: TextEdit, text: String) -> void:
+	script.source_code = text
+	script.reload(true)
+	var at: Vector2i = Vector2i(tab.get_caret_column(), tab.get_caret_line())
+	var scrolled: Vector2 = Vector2(tab.scroll_horizontal, tab.scroll_vertical)
+	tab.text = text
+	tab.set_caret_line(at.y)
+	tab.set_caret_column(at.x)
+	tab.scroll_horizontal = int(scrolled.x)
+	tab.scroll_vertical = scrolled.y
+	tab.tag_saved_version()
 
 
 ## Gives a script Godot has loaded, and no tab shows, the text its file now holds. The script is not reloaded, so

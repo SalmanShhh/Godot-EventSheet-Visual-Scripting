@@ -20,7 +20,7 @@ After a new sheet was saved for the first time, or a sheet was saved under anoth
 
 ### Fixed: rows saved in the sheet were lost when the same script was saved in Godot's Script tab
 
-Godot reads a changed file again only when its window gets the focus back, so after a sheet was saved the Script tab still showed the old text, and Ctrl+S there wrote it over the new rows. Every script the plugin writes is now brought up to date in Godot at once. A Script tab holding typing you have not saved is not replaced: Godot asks what to do, with its own window. **Reload from disk** takes the sheet's rows, and **Ignore external changes** writes the tab's text over the file.
+Godot reads a changed file again only when its window gets the focus back, so after a sheet was saved the Script tab still showed the old text, and Ctrl+S there wrote it over the new rows. Every script the plugin writes is now brought up to date in Godot at once, also when it is written twice within a second, as by a quick undo and redo. A Script tab holding typing you have not saved is not replaced: Godot asks what to do, with its own window. **Reload from disk** takes the sheet's rows, and **Ignore external changes** writes the tab's text over the file.
 
 ### Fixed: what the README and the uninstall guide say
 
