@@ -196,9 +196,21 @@ static func _test_the_add_toolbar_only_adds() -> bool:
 	var labels: PackedStringArray = PackedStringArray()
 	for child: Node in strip.get_children():
 		labels.append(_t(str((child as Button).text)) if child is Button else str(child.get_class()))
+	var rule: String = "VSeparator"
 	var ok: bool = _check("the Add toolbar is the eight Add gestures and nothing else", labels,
-		PackedStringArray([_t("+ Event"), _t("+ Sub-event"), _t("+ Condition"), _t("+ Action"),
-			_t("+ Group"), _t("+ Comment"), _t("+ Variable"), _t("+ Function")]))
+		PackedStringArray([_t("+ Event"), _t("+ Sub-event"), rule, _t("+ Condition"), _t("+ Action"), rule,
+			_t("+ Group"), _t("+ Comment"), rule, _t("+ Variable"), _t("+ Function")]))
+	var first: Button = strip.get_child(0)
+	ok = _check("each is a flat button a screen reader can name, with its name leading the tooltip",
+		[first.theme_type_variation, first.accessibility_name, first.tooltip_text.get_slice("\n", 0)],
+		[&"FlatButton", _t("Event"), _t("Event")]) and ok
+	var missing: PackedStringArray = PackedStringArray()
+	for entry: Variant in EventSheetBeginnerToolbar.BUTTONS:
+		var path: String = "res://addons/eventsheet/icons/%s.svg" % str((entry as Array)[0])
+		var image: Image = Image.new()
+		if image.load_svg_from_string(FileAccess.get_file_as_string(path)) != OK or image.get_size() != Vector2i(16, 16):
+			missing.append(path)
+	ok = _check("every button has a 16 px drawing of its own", missing, PackedStringArray()) and ok
 	root.free()
 	return ok
 

@@ -12761,3 +12761,4 @@ Godot is still reading the project. The button comes on by itself when it is don
 Godot is still reading the project. This goes on by itself when it is done.,"Godot ещё читает проект. Когда он закончит, всё продолжится само."
 Write %s with a point. A comma here writes two values.,Напишите %s через точку. Запятая здесь даёт два значения.
 %s takes one value. The comma here writes two.,%s принимает одно значение. Запятая здесь даёт два.
+Sub-event,Подсобытие

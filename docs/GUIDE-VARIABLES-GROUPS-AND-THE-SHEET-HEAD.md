@@ -288,7 +288,7 @@ asks the one that matters. Double-clicking a variable row, or **Edit Variable** 
 the same window titled *Edit Variable*. With a group head selected, `V` adds one of that group's own
 locals.
 
-**+ Variable** on the add toolbar opens the same window for the sheet you are on. For a value the whole
+**Variable**, the (x) icon on the Add toolbar, opens the same window for the sheet you are on. For a value the whole
 project shares, turn on **Advanced** at the foot and set **Belongs to** to **The whole project**. A
 global lives on an autoload script: a new one is added to Project Settings > Globals for you, you stay
 on your own sheet, and Edit > Undo takes it out again. Every global of every autoload script is offered

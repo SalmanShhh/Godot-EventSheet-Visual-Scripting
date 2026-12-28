@@ -421,8 +421,9 @@ func refresh_view_switch() -> void:
 	_view_switch.choose(current_sheet_view(), false)
 
 
-## The switch as three icons, or as words while the strip is laid out as words.
+## The switch as three icons, or as words while the strip is laid out as words. The Add toolbar follows it.
 func face_view_switch() -> void:
+	_dock._beginner_toolbar.face()
 	if _view_switch != null:
 		load(ICON_FACES_PATH).call("wear_switch", _view_switch, view_switch_words(), _dock._menu_bar != null and _dock._menu_bar.text_labels())
 

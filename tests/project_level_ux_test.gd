@@ -50,7 +50,7 @@ static func _toolbar_and_preview_buttons() -> bool:
 	# Each button teaches the key it stands in for, which is what makes the strip temporary.
 	all_passed = _check("a button names its key on hover",
 		EventSheetBeginnerToolbar.tooltip_for("add_event"),
-		"Start a new event.  (E)") and all_passed
+		"Event\nStart a new event.  (E)") and all_passed
 	all_passed = _check("a function is added with F",
 		EventSheetShortcuts.binding_for("add_function"), "F") and all_passed
 	var preview_ids: PackedStringArray = PackedStringArray()

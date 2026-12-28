@@ -2,7 +2,7 @@
 class_name EventSheetBeginnerToolbar
 extends RefCounted
 
-# THE BEGINNER TOOLBAR. The eight Add gestures as buttons, above the canvas, on in Simple mode
+# THE BEGINNER TOOLBAR. The eight Add gestures as icon buttons, above the canvas, on in Simple mode
 # and off otherwise (View ▸ Add toolbar turns it on by hand at any time).
 #
 # Adding things is keys, the Add menu, right-click and the Ghost Row - all of which a beginner on day
@@ -39,18 +39,16 @@ func init(dock: Control) -> void:
 	_dock = dock
 
 
-## The tooltip a button wears: what it does, then the key that does the same thing. A button whose
-## gesture has no key of its own simply says what it does.
+## The tooltip a button wears: its name, what it does, then the key that does the same thing. A button
+## whose gesture has no key of its own simply says what it does.
 static func tooltip_for(button_id: String) -> String:
 	for entry: Variant in BUTTONS:
 		var record: Array = entry
 		if str(record[0]) != button_id:
 			continue
-		var what: String = EventSheetL10n.translate(str(record[3]))
+		var what: String = "%s\n%s" % [EventSheetL10n.translate(str(record[1]).trim_prefix("+ ")), EventSheetL10n.translate(str(record[3]))]
 		var action: String = str(record[2])
-		if action.is_empty():
-			return what
-		var binding: String = EventSheetShortcuts.binding_for(action)
+		var binding: String = "" if action.is_empty() else EventSheetShortcuts.binding_for(action)
 		return what if binding.is_empty() else "%s  (%s)" % [what, binding]
 	return ""
 
@@ -65,10 +63,9 @@ func build(root: Node) -> Control:
 	for entry: Variant in BUTTONS:
 		var record: Array = entry
 		var button := Button.new()
-		button.text = EventSheetL10n.translate(str(record[1]))
-		button.tooltip_text = tooltip_for(str(record[0]))
 		button.pressed.connect(activate.bind(str(record[0])))
 		_strip.add_child(button)
+	face()
 	root.add_child(_strip)
 	return _strip
 
@@ -120,7 +117,7 @@ func apply_visibility() -> void:
 		return
 	var chosen: Variant = EventSheetEditorSettings.stored_flag(_META_KEY)
 	_strip.visible = should_show(chosen, _dock.is_simple_mode())
-	_refresh_tooltips()
+	face()
 	_sync_view_menu(_strip.visible)
 
 
@@ -133,14 +130,15 @@ func set_shown(shown: bool) -> void:
 		else "Add toolbar hidden. View ▸ Add toolbar brings it back.")
 
 
-## Re-reads every key, so rebinding one (or applying a shortcuts preset) shows through immediately.
-func _refresh_tooltips() -> void:
+## Icons, or words under View ▸ Text labels, and every key read again, so rebinding one shows at once.
+func face() -> void:
 	if _strip == null:
 		return
+	load("res://addons/eventsheet/editor/dock/add_strip_faces.gd").call("face", _strip, BUTTONS,
+		_dock != null and _dock._menu_bar != null and _dock._menu_bar.text_labels())
+	var buttons: Array = _strip.get_children().filter(func(child: Node) -> bool: return child is Button)
 	for index: int in BUTTONS.size():
-		var button: Node = _strip.get_child(index)
-		if button is Button:
-			(button as Button).tooltip_text = tooltip_for(str((BUTTONS[index] as Array)[0]))
+		(buttons[index] as Button).tooltip_text = tooltip_for(str((BUTTONS[index] as Array)[0]))
 
 
 func _sync_view_menu(shown: bool) -> void:

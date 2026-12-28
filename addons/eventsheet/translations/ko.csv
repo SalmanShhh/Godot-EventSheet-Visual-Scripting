@@ -12761,3 +12761,4 @@ Godot is still reading the project. The button comes on by itself when it is don
 Godot is still reading the project. This goes on by itself when it is done.,Godot이 아직 프로젝트를 읽고 있습니다. 끝나면 저절로 이어집니다.
 Write %s with a point. A comma here writes two values.,%s처럼 마침표로 쓰세요. 여기서 쉼표는 값을 두 개로 만듭니다.
 %s takes one value. The comma here writes two.,%s에는 값이 하나만 들어갑니다. 여기의 쉼표는 값을 두 개로 만듭니다.
+Sub-event,하위 이벤트

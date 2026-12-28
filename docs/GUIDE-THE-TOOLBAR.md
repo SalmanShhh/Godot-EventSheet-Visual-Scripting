@@ -197,7 +197,7 @@ them:
 | 10 | **Quick add on the strip** | Type the whole row and press Enter |
 | 11 | **Menu > Add** | The complete vocabulary, with the five reflexes at its head and their keys printed |
 | 12 | **Menu > Add > Pattern...** | The Manual's Common Game Patterns page, each pattern drawn as its real rows with an Insert that lands them here |
-| 13 | **The beginner Add toolbar** | Simple mode's own strip: eight buttons, Event through Function, each with its key on hover |
+| 13 | **The beginner Add toolbar** | Simple mode's own strip: eight icon buttons, Event through Function, each with its name and key on hover |
 | 14 | **The expanded strip's four Add buttons** | Add Event, Add Condition, Add Action, Add Code |
 | 15 | **Godot's Command Palette** (Ctrl+Shift+P) | Add Event / Condition / Action / Global Variable / Function, among everything else. Ctrl+P is a Go to window for a symbol, a sheet, a Manual page or a pasted error line |
 | 16 | **Paste, and Duplicate** | `Ctrl+V` on copied rows, and duplicating a selection |
@@ -309,9 +309,9 @@ that disagree about what is on them help nobody. What it does do, all of it:
 - **Turns on reading mode.** Body comments render as italic captions, intent first and mechanics
   under it, on every open view. It is a view state: turning Simple Mode off restores the programmer
   look instantly and no row is touched.
-- **Shows the beginner Add toolbar.** The eight-button strip below the sheet: Event, Sub-event,
-  Condition, Action, Group, Comment, Variable, Function, each with its key on hover. It adds; it
-  does not run anything.
+- **Shows the beginner Add toolbar.** The strip of eight icon buttons above the sheet: Event,
+  Sub-event, Condition, Action, Group, Comment, Variable, Function, each with its name and key on
+  hover. View > Text labels puts the words beside the icons. It adds; it does not run anything.
 - **Pins variable rows to the sentence.** The one-sentence reading rather than the sentence plus its
   compiled echo. Turning Simple Mode off does not push the dial back: your own choice of dial stays
   yours.

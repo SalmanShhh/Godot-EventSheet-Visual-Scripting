@@ -12761,3 +12761,4 @@ Godot is still reading the project. The button comes on by itself when it is don
 Godot is still reading the project. This goes on by itself when it is done.,Godot 仍在读取项目。完成后会自动继续。
 Write %s with a point. A comma here writes two values.,请用小数点写成 %s。这里的逗号会写出两个值。
 %s takes one value. The comma here writes two.,%s 只接受一个值。这里的逗号会写出两个。
+Sub-event,子事件

@@ -6,6 +6,10 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Changed: the Add toolbar is icons
+
+- The eight ways to add something are flat icon buttons with a rule between the pairs, drawn like Godot's own strips and following the editor's theme and scale: Event, Sub-event, Condition, Action, Group, Comment, Variable, Function. Resting the pointer shows the name, what it does and its key. **View ▸ Text labels** brings the words back beside the icons; with words the strip takes two lines where it does not fit on one.
+
 ### Fixed: Save & Quit writes your unsaved sheets
 
 - After any edit to a sheet, Godot quit, reloaded or returned to the project list with \"Save modified resources before closing?\", whose Save button writes resources only, so the sheet was not written. Godot now asks its question that names each unsaved sheet, and its Save button writes them. A sheet already saved is no longer asked about.

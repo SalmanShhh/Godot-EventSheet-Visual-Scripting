@@ -2610,8 +2610,8 @@ Three smaller surfaces are worth knowing on day one:
   (arms Event Trace, Live Values and breakpoints first), Run with profiler and Play as host + client.
   While a game runs the face reads `■ Stop`. Which one the button's face does is yours to pick,
   under *Main button* at the foot of that dropdown.
-- **View ▸ Add toolbar** - the eight Add gestures as buttons above the canvas, each naming its key on
-  hover, on by default in Simple mode. Its keys, like every other sheet key, are listed and rebound in Godot's own **Editor Settings ▸ Shortcuts**.
+- **View ▸ Add toolbar** - the eight Add gestures as icon buttons above the canvas, each naming itself and
+  its key on hover, on by default in Simple mode. Its keys, like every other sheet key, are listed and rebound in Godot's own **Editor Settings ▸ Shortcuts**.
 
 ![The Add toolbar on the expanded strip: Add Event, Add Condition, Add Action, Add Code, GDScript, Quick add and Sentences, with the Events, Code and Both buttons under it.](images/beginner-toolbar.png)
 
