@@ -14,7 +14,14 @@ static func run() -> bool:
 		markdown.begins_with("# Sine - Makes a Node2D oscillate"), true) and all_passed
 	all_passed = _check("a real action verb is in the table", markdown.contains("| `set_sine_phase` | degrees: float |"), true) and all_passed
 	all_passed = _check("a real knob row carries type and default", markdown.contains("| `magnitude` | float | `50.0` |"), true) and all_passed
-	all_passed = _check("the Self section carries the real chain", markdown.contains("$SineBehavior."), true) and all_passed
+	all_passed = _check("the expressions section carries the real chain", markdown.contains("- `$SineBehavior."), true) and all_passed
+	all_passed = _check("it says where the panel lists them",
+		markdown.contains("under the object's own\nname once the behaviour is attached"), true) and all_passed
+	all_passed = _check("no section names a group the panel no longer has",
+		markdown.contains("Self ▸") or markdown.contains("Self section"), false) and all_passed
+	var music_markdown: String = EventSheetAddonGuideScaffold.generate("res://eventsheet_addons/music/music_addon.gd")
+	all_passed = _check("an autoload pack is read by its autoload name", music_markdown.contains("- `Music."), true) and all_passed
+	all_passed = _check("an autoload pack is never read by a node path", music_markdown.contains("$MusicAddon"), false) and all_passed
 	all_passed = _check("private members never leak", markdown.contains("`_"), false) and all_passed
 
 	# The house standard's blanks: exactly 15 use-case headings + 5 one-liner bullets.

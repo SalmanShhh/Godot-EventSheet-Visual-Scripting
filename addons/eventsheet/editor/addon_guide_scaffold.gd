@@ -1,5 +1,5 @@
 # EventSheet - addon guide scaffolder: emits a docs/Addons-style guide SKELETON for a pack,
-# pre-filled with the pack's REAL tables (verbs, knobs, signals, the Self section) so the parts a
+# pre-filled with the pack's REAL tables (verbs, knobs, signals, expression readings) so the parts a
 # human must write - the 15 use cases, the tips - are the only blanks left. Everything factual is
 # derived from the script the same way the editor derives it (script-level: property list, method
 # list, `## @ace_*` annotations from source - never instance reflection, which is editor-dead for
@@ -89,7 +89,7 @@ static func generate(script_path: String) -> String:
 	out.append("## Table of Contents")
 	out.append("")
 	var sections: Array = ["Where this pack shines", "Core concepts", "Setup", "ACE reference",
-		"Reading it from expressions - the Self section", "Use cases", "Tips and common mistakes"]
+		"Reading it from expressions", "Use cases", "Tips and common mistakes"]
 	for i: int in range(sections.size()):
 		var slug: String = str(sections[i]).to_lower().replace(" - ", "---").replace(" ", "-")
 		out.append("%d. [%s](#%s)" % [i + 1, sections[i], slug])
@@ -132,7 +132,7 @@ static func generate(script_path: String) -> String:
 		for knob: String in knobs:
 			out.append(knob)
 	out.append("")
-	_self_section(out, script, pack_class)
+	_expressions_section(out, script, pack_class, source, script_path)
 	out.append("## Use cases")
 	out.append("")
 	for i: int in range(1, USE_CASE_COUNT + 1):
@@ -224,19 +224,43 @@ static func _table(out: PackedStringArray, title: String, rows: Array) -> void:
 	out.append("")
 
 
-static func _self_section(out: PackedStringArray, script: Script, pack_class: String) -> void:
-	out.append("## Reading it from expressions - the Self section")
+## How an expression reads the pack. A pack that ships as an autoload has no node to reach, so it is
+## read by the autoload's name; any other is a child of the object, read by its node path.
+static func _expressions_section(out: PackedStringArray, script: Script, pack_class: String,
+		source: String, script_path: String) -> void:
+	var global_name: String = _autoload_name(source, script_path, pack_class)
+	out.append("## Reading it from expressions")
 	out.append("")
-	out.append("Type `self` in any ƒx field and **Self ▸ Behaviours** lists this pack's knobs and value")
-	out.append("expressions as ready-to-insert chains once the behaviour is attached:")
+	if global_name.is_empty():
+		out.append("The ƒx **Expressions** panel lists this pack's settings and readings under the object's own")
+		out.append("name once the behaviour is attached (under **Other behaviours** until then), ready to insert:")
+	else:
+		out.append("This pack is an autoload, so there is no node to target: a reading is `%s.` followed by" % global_name)
+		out.append("the member, typed that way in any ƒx field:")
 	out.append("")
 	var entries: Array = EventSheetSelfExpressions.pack_entries_from_script(script, pack_class, false)
 	if entries.is_empty():
 		out.append("(this pack publishes no knobs or value expressions)")
 	for entry: Dictionary in entries.slice(0, 2):
-		out.append("- `%s` inserts the **%s** entry straight into any expression" % [
-			str(entry.get("fragment")), str(entry.get("label")).split(" · ")[0]])
+		var fragment: String = str(entry.get("fragment"))
+		if not global_name.is_empty():
+			fragment = global_name + fragment.trim_prefix("$" + pack_class)
+		out.append("- `%s` reads **%s**" % [fragment, str(entry.get("label")).split(" · ")[0]])
 	out.append("")
+
+
+## The name a pack is reached by when it is an autoload, or "": the one the project registers it
+## under, else the one its own verbs call ("Music.play(...)" rather than "$SineBehavior.play(...)").
+static func _autoload_name(source: String, script_path: String, pack_class: String) -> String:
+	var registered: String = EventSheetACEGenerator.autoload_name_for_path(script_path)
+	if not registered.is_empty():
+		return registered
+	var called: RegEx = RegEx.create_from_string("(?m)^## @ace_codegen_template\\(\"(?:await )?([A-Z]\\w*)\\.")
+	for found: RegExMatch in called.search_all(EventSheetAnnotationLine.canonical_text(source)):
+		var name: String = found.get_string(1)
+		if name != pack_class and not ClassDB.class_exists(name) and not Engine.has_singleton(name):
+			return name
+	return ""
 
 
 ## One member as {name, params}: the parameter list is "name: Type" per argument, joined - the
