@@ -1,7 +1,7 @@
 # Where the sheet scrolls to when something leads to a row (Find, a bookmark, Go to, an undo): a row
 # already on screen stays where it is, and any other lands in the middle, as Godot's script editor does
 # with a line it is sent to. Arrow keys and typing keep the viewport's edge rule.
-# Loaded by path when a row is first led to.
+# Also where a tab switched to gets its scroll place back. Loaded by path when first needed.
 extends RefCounted
 
 
@@ -42,6 +42,24 @@ static func bring(view: Control, index: int, typing: bool = false) -> void:
 static func _settle(scroll: ScrollContainer, wanted: int) -> void:
 	scroll.queue_sort()
 	scroll.set_deferred("scroll_vertical", wanted)
+
+
+## Lays the scroll range out for the sheet a tab switch just seated, then puts back the place kept in
+## `state` (empty for a first reading, which only gets the layout). The container sizes its bars from the
+## content size it last measured, and the sort the canvas queues can run before that measuring, leaving the
+## previous sheet's range. So both are asked for here, in order, before anything is drawn.
+static func place(view: Control, state: Dictionary) -> void:
+	var scroll: ScrollContainer = view.call("_get_scroll_container")
+	if scroll == null:
+		return
+	scroll.get_minimum_size()
+	scroll.notification(Container.NOTIFICATION_SORT_CHILDREN)
+	if state.is_empty():
+		return
+	# A zoom changed on another tab moves the same row to another pixel.
+	var scale: float = float(view.get("_zoom_factor")) / float(state.get("zoom", view.get("_zoom_factor")))
+	scroll.scroll_vertical = int(round(int(state.get("scroll_vertical", 0)) * scale))
+	scroll.scroll_horizontal = int(round(int(state.get("scroll_horizontal", 0)) * scale))
 
 
 ## Shows the row backing `resource` without selecting it, unfolding what hides it. Null when the sheet

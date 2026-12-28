@@ -20,6 +20,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - A Juice pack from before typed cards no longer shows "0 juice cards" and red lines in the Inspector: its cards are counted as before.
 - **Save System** makes its save folder before it writes. A **Save Directory** such as `user://saves` that did not exist saved nothing. A folder that cannot be made still fires **On Save Failed**, and says so. Update the Save System pack to get it.
 
+### Fixed: going back to a long sheet showed a blank page and lost your place
+
+Switching from a short sheet back to a long one could show a mostly blank sheet with no scroll bar, and every switch back started at the top again. A tab now comes back whole and scrollable, at the place you left it, across and down, also after zooming while you were on another tab or after its sheet changed in the meantime.
+
 ### Changed: copy, cut and paste of conditions and actions
 
 - Paste now gives what was copied last. After copying a row and then one action, Ctrl+V pasted the row again: conditions and actions now go to the system clipboard too, so they paste in another project or editor window, and text copied in another program is not answered with an older row.

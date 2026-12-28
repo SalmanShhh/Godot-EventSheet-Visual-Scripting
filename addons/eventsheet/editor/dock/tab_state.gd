@@ -169,6 +169,7 @@ func seat(index: int) -> String:
 			verdict = "rebuilt"
 	tab["view"] = {}
 	_dock._viewport.set_sheet(_dock._current_sheet)
+	load("res://addons/eventsheet/editor/interaction/row_centre.gd").place(_dock._viewport, kept)
 	return verdict
 
 

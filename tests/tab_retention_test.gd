@@ -20,6 +20,8 @@
 #  6. The code panel's output is kept against the same revision - a switch back shows it without
 #     compiling, and an edit makes it stale.
 #  7. Selection and scroll come back exactly as they were left.
+#  8. In a real window, a long sheet returned to from a short one has its own scroll range on every
+#     return, and the place it was left at, also after a zoom or a rebuild while it was away.
 @tool
 class_name TabRetentionTest
 extends RefCounted
@@ -37,6 +39,7 @@ static func run() -> bool:
 	all_passed = _run_registry_kept() and all_passed
 	all_passed = _run_code_panel_cached() and all_passed
 	all_passed = _run_selection_and_scroll() and all_passed
+	all_passed = _run_scroll_range_in_a_window() and all_passed
 	return all_passed
 
 
@@ -312,6 +315,103 @@ static func _run_selection_and_scroll() -> bool:
 		viewport.get_scroll_offset(), scroll_left_at) and all_passed
 	dock.free()
 	return all_passed
+
+
+# ── 8. The scroll range is laid out again on the way back ────────────────────
+
+const SCROLL_PROBE := """extends SceneTree
+
+var dock: EventSheetDock = null
+var long_sheet: EventSheetResource = null
+var short_sheet: EventSheetResource = null
+
+
+func _init() -> void:
+	process_frame.connect(_run, CONNECT_ONE_SHOT)
+
+
+func _frames() -> void:
+	for index: int in 4:
+		await process_frame
+
+
+# A tree restores the tabs of an earlier session, so a tab is found by its sheet and not by its number.
+func _tab_of(sheet: EventSheetResource) -> int:
+	for index: int in dock._open_tabs.size():
+		if dock._open_tabs[index].get("sheet") == sheet:
+			return index
+	return -1
+
+
+func _go(sheet: EventSheetResource, said: String = "") -> void:
+	dock._activate_tab(_tab_of(sheet))
+	await _frames()
+	if not said.is_empty():
+		var view: Control = dock.get_viewport_control()
+		var scroll: ScrollContainer = view.get_parent()
+		print("PROBE %s: whole %s, at %d" % [said,
+			is_equal_approx(scroll.get_v_scroll_bar().max_value, view.size.y), scroll.scroll_vertical])
+
+
+func _sheet(rows: int) -> EventSheetResource:
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.host_class = "Node"
+	for index: int in rows:
+		var comment: CommentRow = CommentRow.new()
+		comment.text = "row %d" % index
+		sheet.events.append(comment)
+	return sheet
+
+
+func _run() -> void:
+	dock = EventSheetEditor.new() as EventSheetDock
+	root.size = Vector2i(1200, 700)
+	root.add_child(dock)
+	dock.size = Vector2(1200, 700)
+	long_sheet = _sheet(200)
+	short_sheet = _sheet(2)
+	await _frames()
+	dock._open_sheet_in_tab(long_sheet, "")
+	await _frames()
+	dock._open_sheet_in_tab(short_sheet, "")
+	await _frames()
+	await _go(long_sheet)
+	var view: EventSheetViewport = dock.get_viewport_control()
+	view.set_scroll_offset(600)
+	for turn: int in 3:
+		await _go(short_sheet)
+		await _go(long_sheet, "return %d" % turn)
+	await _go(short_sheet)
+	view.set_zoom_factor(view.get_zoom_factor() * 2.0)
+	await _frames()
+	await _go(long_sheet, "zoomed while away")
+	await _go(short_sheet)
+	var tab: Dictionary = dock._open_tabs[_tab_of(long_sheet)]
+	tab["rev"] = int(tab.get("rev", 0)) + 1
+	await _go(long_sheet, "rebuilt while away")
+	quit()
+"""
+
+
+## A test runs before there is a tree, and only a tree lays a scroll container out, so a process of its own asks.
+static func _run_scroll_range_in_a_window() -> bool:
+	var path: String = SUPPORT.own_path("tab_scroll_probe.gd")
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(SCROLL_PROBE)
+	file.close()
+	var output: Array = []
+	OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"),
+		"--script", ProjectSettings.globalize_path(path)], output, true)
+	var said: PackedStringArray = []
+	for line: String in str(output[0]).split("\n"):
+		if line.begins_with("PROBE "):
+			said.append(line.strip_edges().trim_prefix("PROBE "))
+	return _check("every return shows the whole sheet where it was left", said, PackedStringArray([
+		"return 0: whole true, at 600",
+		"return 1: whole true, at 600",
+		"return 2: whole true, at 600",
+		"zoomed while away: whole true, at 1200",
+		"rebuilt while away: whole true, at 1200"]))
 
 
 # ── Fixtures ─────────────────────────────────────────────────────────────────

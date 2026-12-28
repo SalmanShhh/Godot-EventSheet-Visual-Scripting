@@ -697,7 +697,8 @@ func capture_view_state() -> Dictionary:
 		"display_by_model": _display_by_model.duplicate(),
 		"branch_growth": _branch_growth,
 		"scroll_vertical": get_scroll_offset(),
-		"scroll_horizontal": get_horizontal_scroll()
+		"scroll_horizontal": get_horizontal_scroll(),
+		"zoom": _zoom_factor
 	}
 
 
@@ -751,12 +752,7 @@ func adopt_view_state(sheet: EventSheetResource, state: Dictionary) -> bool:
 	_hovered_span_index = -1
 	_hover_is_drag_zone = false
 	_update_canvas_min_size()
-	# The canvas is the size of these rows again first, so the scroll container has somewhere to
-	# scroll TO - set before it, the offset is clamped against the previous sheet's height.
-	var scroll: ScrollContainer = _get_scroll_container()
-	if scroll != null:
-		scroll.scroll_vertical = int(state.get("scroll_vertical", 0))
-		scroll.scroll_horizontal = int(state.get("scroll_horizontal", 0))
+	load("res://addons/eventsheet/editor/interaction/row_centre.gd").place(self, state)
 	queue_redraw()
 	return true
 
