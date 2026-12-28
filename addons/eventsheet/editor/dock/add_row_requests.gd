@@ -224,7 +224,7 @@ func _add_region_group() -> void:
 func begin_group_rename(group: EventGroup) -> void:
 	var view: EventSheetViewport = _dock._active_view()
 	if view != null:
-		view.select_resource(group)
+		view.select_resource(group, true)
 	_dock._add_rows.on_group_edit_requested(group)
 
 

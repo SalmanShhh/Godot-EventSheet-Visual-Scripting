@@ -4760,7 +4760,7 @@ func _begin_region_rename() -> void:
 	var view: EventSheetViewport = _active_view()
 	if view == null:
 		return
-	view.select_resource(opener)
+	view.select_resource(opener, true)
 	if not view.begin_edit_selected():
 		_set_status("Couldn't start renaming that region.", true)
 
@@ -7148,7 +7148,7 @@ func apply_object_bar_drop(object_label: String, target_event: Resource, on_acti
 	if not _ensure_sheet_for_editing():
 		return
 	if target_event != null and _active_view() != null:
-		_active_view().select_resource(target_event)
+		_active_view().select_resource(target_event, true)
 	# What Godot knows about the node decides the offer: the group `secret` has one event worth
 	# writing, a script that exports `needs_key` has the door event, the group `water` has the pair
 	# that raise and lower the in-water flag. An offer, not a rule: dismissing the dialog falls

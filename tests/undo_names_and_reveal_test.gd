@@ -9,6 +9,14 @@ const STEP_SAID := "res://addons/eventsheet/editor/dock/step_said.gd"
 const ROW_CENTRE := "res://addons/eventsheet/editor/interaction/row_centre.gd"
 
 
+## Stands in for the add window, which waits on frames a headless run does not have.
+class ClosedPicker:
+	extends RefCounted
+
+	func open(_mode: String, _signals_only: bool, _selected: Resource, _context: Dictionary = {}) -> void:
+		pass
+
+
 static func run() -> bool:
 	var passed: bool = _closing_behind_keeps_the_front()
 	passed = _saving_a_tab_behind_comes_back() and passed
@@ -17,6 +25,8 @@ static func run() -> bool:
 	passed = _compare_sees_a_change_of_level() and passed
 	passed = _compare_counts_only_changed_rows() and passed
 	passed = _adding_keeps_the_edge_rule() and passed
+	passed = _own_edits_keep_the_edge_rule() and passed
+	passed = _a_named_row_keeps_the_edge_rule() and passed
 	passed = _live_edit_looks_inside() and passed
 	return _off_screen_rows_are_centred() and passed
 
@@ -246,6 +256,137 @@ static func _adding_keeps_the_edge_rule() -> bool:
 		["the landed cell moves the view to the edge only", after_insert, at_the_edge],
 		["a typed row does too", after_typing, at_the_edge],
 	])
+
+
+## A dock on 60 events, with a sheet window 400 px high that can scroll as far as asked.
+static func _long_dock(sheet: EventSheetResource) -> EventSheetDock:
+	var dock: EventSheetDock = _dock()
+	dock.setup(sheet)
+	var scroll: ScrollContainer = dock._active_view().get_parent() as ScrollContainer
+	scroll.size = Vector2(900, 400)
+	scroll.get_v_scroll_bar().max_value = 100000.0
+	# Rows measured at this width, as they are again after an edit.
+	dock._active_view()._refresh_rows()
+	return dock
+
+
+## The scroll that puts the bottom of the selected row on the bottom edge.
+static func _selected_at_the_edge(dock: EventSheetDock) -> int:
+	var view: EventSheetViewport = dock._active_view()
+	var metrics: RefCounted = view._row_metrics_helper
+	var index: int = view.get_selected_row_index()
+	return int(round((metrics.row_top(index) + metrics.row_height(index)) * view._zoom_factor)) - 400
+
+
+## Selects `row` and scrolls until the bottom edge cuts 10 px off it.
+static func _cut(dock: EventSheetDock, row: Resource) -> void:
+	dock._active_view().reveal_resource(row)
+	(dock._active_view().get_parent() as ScrollContainer).scroll_vertical = _selected_at_the_edge(dock) - 10
+
+
+## [whether `row` is the selected one, how far the view stands from having it on the bottom edge].
+static func _landed(dock: EventSheetDock, row: Resource) -> Array:
+	var view: EventSheetViewport = dock._active_view()
+	return [view.get_selected_context().get("source_resource", null) == row,
+		(view.get_parent() as ScrollContainer).scroll_vertical - _selected_at_the_edge(dock)]
+
+
+## An event the reader changed or added moves the view just far enough to show it.
+static func _own_edits_keep_the_edge_rule() -> bool:
+	var rows: Array = []
+	var dock: EventSheetDock = _long_dock(_sheet(60))
+	var event: EventRow = dock._current_sheet.events[30]
+	var lines: PackedStringArray = PackedStringArray()
+	for line: String in EventSheetPracticeCheck.event_code(dock._current_sheet, event)["lines"]:
+		lines.append("\t" + line)
+	_cut(dock, event)
+	dock._code_edit = CodeEdit.new()
+	dock._code_edit.text = "\n".join(lines).replace("step 31", "step 32")
+	dock._panel_edit._uid = event.event_uid
+	dock._panel_edit._range = Vector2i(0, lines.size() - 1)
+	rows.append(["the lines typed in the side panel are applied", dock._panel_edit.apply(), true])
+	rows.append(["and their event keeps its place", _landed(dock, dock._current_sheet.events[30]), [true, 0]])
+	if is_instance_valid(dock._code_edit) and dock._code_edit.get_parent() == null:
+		dock._code_edit.free()
+	dock.free()
+
+	dock = _long_dock(_sheet(60))
+	# The commit of a real editor's history is what builds the new event's row.
+	dock.set_undo_redo_manager(EventSheetEditorTest.FakeEditorUndoRedoManager.new())
+	_cut(dock, dock._current_sheet.events[30])
+	rows.append(["the quick add takes the sentence", dock._quick_add("on process"), true])
+	rows.append(["and the new event is shown at the edge", _landed(dock, dock._current_sheet.events[31]), [true, 0]])
+	dock.free()
+
+	# A trigger added with an event inside another selected goes after the outer one, which is led to first.
+	var nested: EventSheetResource = _sheet(60)
+	(nested.events[30] as EventRow).sub_events.assign(_uids(61, 61))
+	dock = _long_dock(nested)
+	dock.set_undo_redo_manager(EventSheetEditorTest.FakeEditorUndoRedoManager.new())
+	var outer: EventRow = dock._current_sheet.events[30]
+	_cut(dock, outer)
+	dock._active_view()._select_row(dock._active_view().get_selected_row_index() + 1, -1)
+	dock._quick_add("on process")
+	rows.append(["the one after an outer event is shown at the edge", _landed(dock, dock._current_sheet.events[31]), [true, 0]])
+	dock.free()
+
+	# With the outer one cut by the top edge, being led to it moves the view up by the cut only.
+	dock = _long_dock(nested)
+	dock.set_undo_redo_manager(EventSheetEditorTest.FakeEditorUndoRedoManager.new())
+	var view: EventSheetViewport = dock._active_view()
+	var scroll: ScrollContainer = view.get_parent() as ScrollContainer
+	view.reveal_resource(outer)
+	var outer_index: int = view.get_selected_row_index()
+	var outer_top: int = int(round(view._row_metrics_helper.row_top(outer_index) * view._zoom_factor))
+	view._select_row(outer_index + 1, -1)
+	scroll.scroll_vertical = outer_top + 20
+	dock._quick_add("on process")
+	rows.append(["and the outer event cut by the top edge is shown whole", scroll.scroll_vertical, outer_top])
+	dock.free()
+	return SUPPORT.pins(TEST_NAME, rows)
+
+
+## A row the reader renames, or drops an object on, moves the view just far enough to show it.
+static func _a_named_row_keeps_the_edge_rule() -> bool:
+	var rows: Array = []
+	var sheet: EventSheetResource = _sheet(60)
+	var opener := CustomBlockRow.new()
+	opener.kind_id = "region"
+	opener.fields = {"label": "Doors", "is_end": false}
+	var closer := CustomBlockRow.new()
+	closer.kind_id = "region"
+	closer.fields = {"label": "", "is_end": true}
+	sheet.events.insert(30, opener)
+	sheet.events.insert(32, closer)
+	var group := EventGroup.new()
+	group.group_name = "Coins"
+	sheet.events.insert(40, group)
+	var dock: EventSheetDock = _long_dock(sheet)
+	var view: EventSheetViewport = dock._active_view()
+
+	_cut(dock, opener)
+	dock._context_row = view.get_selected_row_data()
+	dock._begin_region_rename()
+	rows.append(["a region being renamed keeps its place", _landed(dock, opener), [true, 0]])
+	view._cancel_edit()
+
+	_cut(dock, group)
+	dock._begin_group_rename(group)
+	rows.append(["a new group being named does too", _landed(dock, group), [true, 0]])
+	dock._quick_prompts._group_edit_dialog.hide()
+
+	var event: EventRow = sheet.events[50]
+	_cut(dock, event)
+	dock._ace_picker = ClosedPicker.new()
+	dock.apply_object_bar_drop("Player", event, false)
+	rows.append(["and an event an object is dropped on", _landed(dock, event), [true, 0]])
+
+	view._select_row(0, -1)
+	(view.get_parent() as ScrollContainer).scroll_vertical = 0
+	view.select_resource(event)
+	rows.append(["a row that is only led to still lands in the middle", _landed(dock, event)[1] > 100, true])
+	dock.free()
+	return SUPPORT.pins(TEST_NAME, rows)
 
 
 static func _live_edit_looks_inside() -> bool:

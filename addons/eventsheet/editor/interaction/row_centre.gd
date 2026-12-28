@@ -14,19 +14,22 @@ static func offset(top: int, height: int, scroll: int, view_height: int) -> int:
 	return maxi(0, top - int((view_height - height) / 2.0))
 
 
-## Scrolls `view` (an EventSheetViewport) to the flat row at `index`. A row the reader is typing into
-## (`typing`, and then `index` is the selected row) keeps the edge rule instead.
+## Scrolls `view` (an EventSheetViewport) to the flat row at `index`. A row the reader is adding, naming or
+## typing into (`typing`) keeps the edge rule instead: the view moves just far enough to show it.
 static func bring(view: Control, index: int, typing: bool = false) -> void:
-	if typing:
-		view.call("ensure_selection_visible")
-		return
 	var scroll: ScrollContainer = view.call("_get_scroll_container")
 	if scroll == null or index < 0:
 		return
 	var metrics: RefCounted = view.get("_row_metrics_helper")
 	var zoom: float = view.get("_zoom_factor")
-	var wanted: int = offset(int(round(metrics.call("row_top", index) * zoom)), int(round(metrics.call("row_height", index) * zoom)),
-		scroll.scroll_vertical, int(view.call("_get_viewport_height")))
+	var top: int = int(round(metrics.call("row_top", index) * zoom))
+	var view_height: int = int(view.call("_get_viewport_height"))
+	var wanted: int = 0
+	if typing:
+		var bottom: int = int(round((metrics.call("row_top", index) + metrics.call("row_height", index)) * zoom))
+		wanted = top if top < scroll.scroll_vertical else maxi(scroll.scroll_vertical, bottom - view_height)
+	else:
+		wanted = offset(top, int(round(metrics.call("row_height", index) * zoom)), scroll.scroll_vertical, view_height)
 	if wanted == scroll.scroll_vertical:
 		return
 	scroll.scroll_vertical = wanted

@@ -1864,15 +1864,15 @@ func visible_rows_at(scroll_offset: float, viewport_height: float) -> Vector2i:
 ## Selects (and scrolls to) the row backed by the given resource. Used by reverse
 ## provenance - clicking generated code in the GDScript panel selects its sheet row.
 ## Returns false when the resource has no row of its own (e.g. an ACE resource inside an
-## event); callers fall back to the enclosing row's resource.
-func select_resource(resource: Resource) -> bool:
+## event); callers fall back to the enclosing row's resource. `typing` keeps the edge rule.
+func select_resource(resource: Resource, typing: bool = false) -> bool:
 	if resource == null:
 		return false
 	for index in range(_flat_rows.size()):
 		var row_data: EventRowData = _flat_rows[index].get("row")
 		if row_data != null and row_data.source_resource == resource:
 			_select_row(index, -1)
-			load("res://addons/eventsheet/editor/interaction/row_centre.gd").bring(self, index)
+			load("res://addons/eventsheet/editor/interaction/row_centre.gd").bring(self, index, typing)
 			queue_redraw()
 			return true
 	return false

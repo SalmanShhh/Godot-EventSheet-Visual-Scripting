@@ -241,7 +241,7 @@ func apply() -> bool:
 	if first != null and _dock._viewport != null:
 		var live: EventRow = EventSheetPracticeCheck.find_event(_dock._current_sheet.events, first.event_uid)
 		if live != null:
-			_dock._viewport.select_resource(live)
+			_dock._viewport.select_resource(live, true)
 			if _dock._idea_strip.has_receipt():
 				_dock._update_row_help_strip(_dock._viewport.get_selected_row_data())
 	return true

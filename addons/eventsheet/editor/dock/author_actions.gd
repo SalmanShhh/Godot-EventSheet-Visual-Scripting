@@ -623,7 +623,7 @@ func _add_where_it_goes(definition: ACEDefinition, params: Dictionary, said_afte
 			elif root.is_empty():
 				insert_into = sheet
 			elif not is_top:
-				view.reveal_resource(root[0])
+				view.reveal_resource(root[0], true)
 		elif not RowSearch.reads_the_event(definition) or RowSearch.has_the_event(sheet, event, false):
 			mode = "append_condition"
 	var target_uid: String = (selected_resource as EventRow).event_uid \
@@ -655,7 +655,7 @@ func _select_added(event: EventRow, definition: ACEDefinition, joined: bool) -> 
 	if joined and not cell.is_empty():
 		load(_dock._ace_apply.INSERT_PLACE_PATH).select(_dock, cell)
 		return
-	if not view.reveal_resource(event) or not joined:
+	if not view.reveal_resource(event, true) or not joined:
 		return
 	var kind: String = "action"
 	var index: int = event.actions.size() - 1
