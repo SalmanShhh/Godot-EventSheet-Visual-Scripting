@@ -159,7 +159,7 @@ Because the pack is an autoload there is no node to target: a reading is the aut
 - `CurrencyLedger.balance(id)` reads **Balance**
 - `CurrencyLedger.cap(id)` reads **Cap**
 
-Under **Self ▸ Behaviours** the ƒx **Expressions dictionary** writes these as `$CurrencyLedgerAddon...`, which is for a copy of the pack placed as a child node. For the autoload, type `CurrencyLedger` instead.
+In the ƒx **Expressions dictionary** the **Currency** group writes them this way. Entries that start `$CurrencyLedgerAddon` (in the **Other behaviours** group at the very end) are for a copy of the pack placed as a child node.
 
 ## Use cases
 

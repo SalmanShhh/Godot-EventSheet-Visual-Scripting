@@ -135,7 +135,7 @@ Because the pack is an autoload there is no node to target: a reading is the aut
 - `Milestones.progress(id)` reads **Progress**
 - `Milestones.threshold_of(id)` reads **Threshold Of**
 
-Under **Self ▸ Behaviours** the ƒx **Expressions dictionary** writes these as `$MilestonesAddon...`, which is for a copy of the pack placed as a child node. For the autoload, type `Milestones` instead.
+In the ƒx **Expressions dictionary** the **Milestones** group writes them this way. Entries that start `$MilestonesAddon` (in the **Other behaviours** group at the very end) are for a copy of the pack placed as a child node.
 
 ## Use cases
 

@@ -228,7 +228,7 @@ Because the pack is an autoload there is no node to target: a reading is the aut
 - `SkinVault.enable_pity` reads **Enable Pity**
 - `SkinVault.pity_rarity` reads **Pity Rarity**
 
-Under **Self ▸ Behaviours** the ƒx **Expressions dictionary** writes these as `$SkinVaultAddon...`, which is for a copy of the pack placed as a child node. For the autoload, type `SkinVault` instead.
+The ƒx **Expressions dictionary** writes these two settings as `$SkinVaultAddon...`, which is for a copy of the pack placed as a child node. For the autoload, type `SkinVault` instead.
 
 ## Use cases
 

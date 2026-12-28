@@ -31,7 +31,8 @@ does not count it twice. Read the running total anywhere with the **Secrets Foun
 
 ## The end-of-level screen
 
-**Menu ▸ Sheet ▸ New…**, then **Level Stats Screen**, is the other half. It is a `Control` script you attach to your
+**Menu ▸ Sheet ▸ New…**, then **Level Stats Screen**, is the other half. The menu lists it once the
+**HUD Kit** pack is in the project, so add that first. It is a `Control` script you attach to your
 UI root, and it does four things:
 
 1. Counts `level_seconds` up every physics tick while `level_over` is off.

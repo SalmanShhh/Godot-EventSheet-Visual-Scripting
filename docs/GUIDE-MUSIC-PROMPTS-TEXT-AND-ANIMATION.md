@@ -35,8 +35,9 @@ The Audio rows play a sound **on a player**: the right shape for a footstep, the
 song. A song is one thing at a time, crossfaded rather than cut, that survives a scene change and
 keeps playing under a pause menu.
 
-The **Music** pack is that other shape. It installs as an autoload the same way Scene Flow and Save
-System do, so every sheet reaches it by name with no node path and nothing to place in a scene.
+The **Music** pack is that other shape. It is used as an autoload, so every sheet reaches it by name
+with no node path and nothing to place in a level. Adding the pack does not make it one: do the steps
+in [Music's Setup](Addons/Music.md#setup) once.
 
 A song is a **`MusicTrackResource`** file you own: the stream, its layers, its tempo, its bar length
 and its loop points, saved wherever you keep your music. The pack ships none, and there is no list
@@ -621,7 +622,8 @@ has nothing to be checked against and is passed over in silence rather than repo
 - **Grade Is asks about the last prompt to end**, not about the one that is open. Ask it under On
   Prompt Hit, where the answer is about the prompt that just fired the event.
 - **Register both autoloads.** Every Music and Prompts row addresses `Music.` or `Prompts.` by name.
-  Without the registration the emitted lines have nothing to talk to, and the error arrives at run
+  Adding the packs does not register them: the steps are in the Setup of
+  [Music](Addons/Music.md#setup) and [Prompts](Addons/Prompts.md#setup). Without the registration the emitted lines have nothing to talk to, and the error arrives at run
   time.
 - **Replace the starter glyph sheet.** `plain_glyphs.tres` is flat coloured circles on purpose. It
   proves the wiring and it is not art.

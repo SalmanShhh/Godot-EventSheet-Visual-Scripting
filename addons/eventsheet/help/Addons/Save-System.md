@@ -246,7 +246,7 @@ Because the pack is an autoload there is no node to target: a reading is the aut
 - `SaveSystem.autosave_interval` reads **Autosave Interval**
 - `SaveSystem.encryption_key` reads **Encryption Key**
 
-Under **Self ▸ Behaviours** the ƒx **Expressions dictionary** writes these as `$SaveSystemAddon...`, which is for a copy of the pack placed as a child node. For the autoload, type `SaveSystem` instead.
+The ƒx **Expressions dictionary** writes these two settings as `$SaveSystemAddon...`, which is for a copy of the pack placed as a child node. For the autoload, type `SaveSystem` instead.
 
 ## Use cases
 

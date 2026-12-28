@@ -44,10 +44,12 @@ once, in the steps below, and no row of the pack works before it.
    `music.tscn`. Godot takes the name from the file, so the new line reads `Music`, the name
    every row uses. Pick the scene, not `music_addon.gd`: Godot refuses that script here, because
    it would name the autoload `MusicAddon`, and that is already the name of its class.
-4. Make a folder for your songs, `res://music/` by default, and create a **MusicTrackResource**
+4. If you added Music from the Behaviour library, add **Music Track Resource** from it too
+   (**Menu ▸ Sheet ▸ Behaviour library…**): adding Music does not bring it.
+5. Make a folder for your songs, `res://music/` by default, and create a **MusicTrackResource**
    in it per song: New Resource > MusicTrackResource, drop the audio file into **Stream**, set
    **BPM**, save it as `forest.tres`.
-5. Play it by the file's name, with no path and no preloading:
+6. Play it by the file's name, with no path and no preloading:
 
 ```
 On Ready -> Music: Play  "forest", 2.0

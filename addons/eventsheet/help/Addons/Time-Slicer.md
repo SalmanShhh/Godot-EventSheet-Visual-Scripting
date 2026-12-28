@@ -1,6 +1,6 @@
 # Time Slicer - Spread Heavy Work Across Frames, No Hitch
 
-Time Slicer is a Godot EventSheets behavior pack that turns "do this to a big pile of things" into "do a little of it every frame until it is done". You attach a `TimeSlicerBehavior` to a Node and it becomes a managed work queue. You **enqueue** items (nodes, numbers, dictionaries, positions - anything) in one event, and the slicer drains them a slice at a time each frame, emitting **On Process Item** for each one, until a per-frame **budget** runs out. Reacting to On Process Item feels exactly like reacting to a signal: you write the heavy per-item work once, and the slicer decides how many items to run this frame so the game never stalls. Spawning 500 enemies, deserializing a save, carving a dungeon, damaging a whole crowd - work that would freeze the frame if done all at once self-spreads across as many frames as the budget needs, with no manual loop, no `await`, and no coroutine bookkeeping. Attach one per node, or register a single `TimeSlicerBehavior` as an autoload for one global slicer the whole game shares.
+Time Slicer is a Godot EventSheets behavior pack that turns "do this to a big pile of things" into "do a little of it every frame until it is done". You attach a `TimeSlicerBehavior` to a Node and it becomes a managed work queue. You **enqueue** items (nodes, numbers, dictionaries, positions - anything) in one event, and the slicer drains them a slice at a time each frame, emitting **On Process Item** for each one, until a per-frame **budget** runs out. Reacting to On Process Item feels exactly like reacting to a signal: you write the heavy per-item work once, and the slicer decides how many items to run this frame so the game never stalls. Spawning 500 enemies, deserializing a save, carving a dungeon, damaging a whole crowd - work that would freeze the frame if done all at once self-spreads across as many frames as the budget needs, with no manual loop, no `await`, and no coroutine bookkeeping. Attach one per node, or make a single one an autoload ([Setup](#setup)) for one global slicer the whole game shares.
 
 ---
 
@@ -28,7 +28,7 @@ Time Slicer is a Godot EventSheets behavior pack that turns "do this to a big pi
 - **Batch node processing.** Run "do X to every node in this group" (open all doors, reset all pickups, rebake all lights) evenly across frames with Enqueue Group.
 - **Loot and pickup explosions.** Queue each drop from a slain boss so a hundred coins scatter over a few frames instead of one dropped-frame pop.
 - **Fixed-rate drip.** Set the mode to count and cap items per frame to release work at an exact, predictable pace (a steady spawner, a metered particle emitter).
-- **Deferred cross-scene work.** Register one slicer as an autoload and have any scene enqueue background jobs onto the single shared queue.
+- **Deferred cross-scene work.** Make one slicer an autoload ([Setup](#setup)) and have any scene enqueue background jobs onto the single shared queue.
 - **Anything that currently freezes.** Any `for` loop over a big list that drops a frame is a candidate: enqueue the list, move the loop body into On Process Item, and the freeze becomes a smooth spread.
 
 ---
@@ -68,7 +68,12 @@ The whole pack is one idea - a queue that empties itself within a budget - plus 
 
 **1. Attach the slicer (per-node).** Add a `TimeSlicerBehavior` as a child of the node that owns the work - a spawner, a level manager, a boss. It reads its parent as its host, so any Node parent works. Open the pack sheet and use Tools > Attach to Selected Node, or drop the pack node in as a child.
 
-**2. Or register one as an autoload (global).** If you want a single queue the whole game shares, add one `TimeSlicerBehavior` as an autoload in Project Settings and call its ACEs on that global node. One slicer, one queue, available from every scene.
+**2. Or register one as an autoload (global).** If you want a single queue the whole game shares, make it an autoload in two steps:
+
+1. Make a new scene. For its root choose **Other Node** and search for `TimeSlicerBehavior`. Save it as `time_slicer.tscn`.
+2. In **Project > Project Settings > Globals > Autoload** press **Select Script/Scene** and pick `time_slicer.tscn`. Godot takes the name from the file, so the new line reads `TimeSlicer`.
+
+Pick the scene, not `time_slicer_behavior.gd`: Godot refuses that script here, because it would name the autoload `TimeSlicerBehavior`, and that is already the name of its class. Then set **On node** to `TimeSlicer` in the Time Slicer actions and conditions that should use the shared queue.
 
 **3. Set the Inspector knobs.** Select the slicer node and tune the budget:
 

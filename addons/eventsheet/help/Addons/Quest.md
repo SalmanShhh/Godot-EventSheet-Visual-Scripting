@@ -59,7 +59,9 @@ Do this once per project. Adding the pack does not do it for you, and no row of 
 Pick the scene, not `quest_addon.gd`: Godot takes that script under the name `QuestAddon`, and the rows call `Quests`. The whole vocabulary is in the picker's **Quest** section from any sheet.
 
 Then create the quest itself: in the FileSystem dock, create a new **Resource**, pick **QuestResource**,
-fill it in, and save it as (for example) `res://quests/gem_hunt.tres`.
+fill it in, and save it as (for example) `res://quests/gem_hunt.tres`. If you added Quest from the
+Behaviour library, add **Quest Resource** from it too (**Menu ▸ Sheet ▸ Behaviour library…**): adding Quest does not
+bring it, and without it there is no **QuestResource** to pick.
 
 | Field | Example |
 |-------|---------|

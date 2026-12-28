@@ -166,7 +166,7 @@ Because the pack is an autoload there is no node to target: a reading is the aut
 - `ProcRoom.graph_seed()` reads **Graph Seed**
 - `ProcRoom.total_rooms()` reads **Total Rooms**
 
-Under **Self ▸ Behaviours** the ƒx **Expressions dictionary** writes these as `$ProcRoomAddon...`, which is for a copy of the pack placed as a child node. For the autoload, type `ProcRoom` instead.
+In the ƒx **Expressions dictionary** the **ProcRoom** group writes them this way. Entries that start `$ProcRoomAddon` (in the **Other behaviours** group at the very end) are for a copy of the pack placed as a child node.
 
 ## Use cases
 

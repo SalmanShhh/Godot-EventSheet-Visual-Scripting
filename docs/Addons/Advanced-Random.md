@@ -164,7 +164,7 @@ Because the pack is an autoload there is no node to target: a reading is the aut
 - `AdvancedRandom.seed_on_start` reads **Seed On Start**
 - `AdvancedRandom.random_value()` reads **Random Value**
 
-Under **Self ▸ Behaviours** the ƒx **Expressions dictionary** writes these as `$AdvancedRandomAddon...`, which is for a copy of the pack placed as a child node. For the autoload, type `AdvancedRandom` instead.
+In the ƒx **Expressions dictionary** the **Advanced Random: Numbers** group writes `random_value()` this way. The setting is written there as `$AdvancedRandomAddon.seed_on_start`, which is for a copy of the pack placed as a child node. For the autoload, type `AdvancedRandom.seed_on_start` instead.
 
 ## Use cases
 

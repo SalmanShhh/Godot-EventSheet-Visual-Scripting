@@ -55,8 +55,11 @@ The pool is the **Object Pool** pack. In your own project it is an autoload name
 (Project Settings, Globals, Autoload), so its rows read `ObjectPool.spawn(...)`. Start from a spawn you
 already have: an **Instantiate** row that makes a copy of a scene, and a **Destroy** row that frees it.
 
-1. **Add the pack.** Add the Object Pool behaviour to the project from the behaviour library and
-   register it as the autoload `ObjectPool`.
+1. **Add the pack and make it the global.** Add **Object Pool** from **Menu ▸ Sheet ▸ Behaviour library…**. Adding
+   it does not make it an autoload. Make a new scene whose root is `ObjectPoolAddon`, save it as
+   `object_pool.tscn`, and add that scene under **Project > Project Settings > Globals > Autoload**.
+   Godot refuses the pack's `.gd` script there. The two steps are spelled out in the
+   [ObjectPool guide's Setup](Addons/ObjectPool.md#setup).
 2. **Make the pool once.** In an **On ready** event add the action **Create pool**: a name (`sparks`), the
    scene path, and a prewarm count. Prewarm builds that many copies now, while nothing else is
    happening, so the first burst does not pay for them. Leave it at 0 to let the pool grow as needed,

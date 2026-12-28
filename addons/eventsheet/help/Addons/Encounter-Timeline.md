@@ -59,7 +59,9 @@ hidden.
 
 ## Setup
 
-Enable the **Encounter Timeline** pack, then create the plan: in the FileSystem dock, create a new
+Enable the **Encounter Timeline** pack. If you added it from the Behaviour library, add
+**Encounter Resource** from it too (**Menu ▸ Sheet ▸ Behaviour library…**): adding Encounter Timeline does not bring it.
+Then create the plan: in the FileSystem dock, create a new
 **Resource**, pick **EncounterResource**, fill it in, and save it as (for example)
 `res://encounters/wave_3.tres`.
 

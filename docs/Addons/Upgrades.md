@@ -175,7 +175,7 @@ Because the pack is an autoload there is no node to target: a reading is the aut
 - `Upgrades.cost_of(id)` reads **Cost Of**
 - `Upgrades.level_of(id)` reads **Level Of**
 
-Under **Self ▸ Behaviours** the ƒx **Expressions dictionary** writes these as `$UpgradesAddon...`, which is for a copy of the pack placed as a child node. For the autoload, type `Upgrades` instead.
+In the ƒx **Expressions dictionary** the **Upgrades** group writes them this way. Entries that start `$UpgradesAddon` (in the **Other behaviours** group at the very end) are for a copy of the pack placed as a child node.
 
 ## The Skill Tree data asset
 
@@ -262,7 +262,8 @@ file and any shop all read one balance. Leave it alone and the pack keeps the nu
 Persistence is the Save System's usual seam: the pack's own `save_state` / `load_state` carry the
 unlocked table and the points beside the upgrade levels, and loading re-applies every grant.
 
-For the SCREEN, **Menu ▸ Sheet ▸ New…**, then **Skill Tree Screen**, writes the whole thing: one button per skill laid
+For the SCREEN, add the **HUD Kit** pack to the project first: the menu does not list this entry
+without it. Then **Menu ▸ Sheet ▸ New…**, then **Skill Tree Screen**, writes the whole thing: one button per skill laid
 out from the asset (or by depth when the asset leaves `column`/`row` at -1), a line drawn to each
 node a skill requires, the three states as tints, a click that is one Unlock row, a hover that shows
 the Grants cell, and a points-left label - all bound through the **HUD Kit** pack.

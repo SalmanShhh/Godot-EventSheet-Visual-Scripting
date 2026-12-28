@@ -520,7 +520,7 @@ per-frame **budget**. Three tools, easiest first; pick by how heavy the work is.
 **Tools ▸ Project Doctor…** flags a heavy For Each running every frame that isn't capped or budgeted.)
 
 **The easy path - the Time Slicer pack (no loop, no `await`).** Attach **Time Slicer** as a child (or make
-it an autoload for one global slicer). It owns a queue and drains it within a per-frame budget:
+it an autoload for one global slicer, through a small scene: see the [Time Slicer Setup](Addons/Time-Slicer.md#setup)). It owns a queue and drains it within a per-frame budget:
 
 1. **Enqueue** the work in one event - **Enqueue Group** `"enemies"` (every node in a group), **Enqueue
    Items** (an array), or **Enqueue Item** (one).

@@ -36,7 +36,7 @@ Every tool speaks the same budget language: a wall-clock millisecond fence, `Tim
 
 *Beginner, no caveats.*
 
-Attach the **Time Slicer** behavior as a child (or register it as an autoload for one global slicer). It owns a work queue and drains it within a per-frame budget - **time (ms)**, **count**, or both. You never write a loop or an `await`:
+Attach the **Time Slicer** behavior as a child (or make it an autoload for one global slicer, through a small scene: see the [Time Slicer Setup](Addons/Time-Slicer.md#setup)). It owns a work queue and drains it within a per-frame budget - **time (ms)**, **count**, or both. You never write a loop or an `await`:
 
 1. **Enqueue** the work in one event - `Enqueue Item`, `Enqueue Items` (an array), or `Enqueue Group` (every node in a group).
 2. **React** to **On Process Item(item)** in another event and do the per-item work - exactly like reacting to a signal. The slicer hands you items only as fast as the budget allows.
