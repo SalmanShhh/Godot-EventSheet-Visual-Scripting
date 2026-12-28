@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: the missing node warning looked at the saved scene, not the open one
+
+A node added, renamed or removed in the editor was only seen by the sheet's checks after the scene was saved, so the sheet warned about a node that was there, or said nothing about one that was gone. A scene that is open, in front or in a tab behind, is now read as it stands, and the sheet checks again when its nodes change. A closed scene is read from its file as before. Godot 4.6 reads the open nodes of the front scene only.
+
 ### Fixed: a search on one node's page of the add window
 
 On the page of a picked node, **destroy** found nothing although the full search finds **Queue Free** for it, and **Add** stayed on with a row left over from an earlier search. The node's page now answers to the words the full search answers to, in the same order, and **Add** is off whenever no row is highlighted, on every list of that window.

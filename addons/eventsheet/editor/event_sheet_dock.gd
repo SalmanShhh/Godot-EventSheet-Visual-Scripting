@@ -1791,9 +1791,10 @@ func set_undo_redo_manager(undo_redo: Variant) -> void:
 	# The toolbar's Undo and Redo answer for the editor's newest step, which a scene edit changes too,
 	# so they follow the editor's own history rather than only the sheet's edits.
 	var history_source: Object = undo_redo as Object
-	if history_source != null and history_source.has_signal("version_changed") \
-			and not history_source.is_connected("version_changed", _on_editor_history_moved):
-		history_source.connect("version_changed", _on_editor_history_moved, CONNECT_DEFERRED)
+	# An undo or a redo moves the history's version; a new step, a scene edit's among them, only changes it.
+	for moved: String in ["version_changed", "history_changed"]:
+		if history_source != null and history_source.has_signal(moved) and not history_source.is_connected(moved, _on_editor_history_moved):
+			history_source.connect(moved, _on_editor_history_moved, CONNECT_DEFERRED)
 	if _exposed_node != null:
 		_exposed_node.set_undo_redo_manager(_undo_redo_adapter.get_manager())
 	if not _exposed_node.row_param_changed.is_connected(_on_exposed_row_param_changed):
@@ -1803,6 +1804,8 @@ func set_undo_redo_manager(undo_redo: Variant) -> void:
 func _on_editor_history_moved() -> void:
 	if _menu_bar != null:
 		_menu_bar.refresh_history_buttons()
+	if _viewport != null and load("res://addons/eventsheet/editor/interaction/open_scene_nodes.gd").moved():
+		_viewport.rebuild_rows()
 
 
 func add_ace_provider_script(path: String) -> bool:

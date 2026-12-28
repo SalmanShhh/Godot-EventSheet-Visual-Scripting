@@ -692,10 +692,15 @@ static func _scan(text: String, keep_strings: bool) -> String:
 # -- Scene facts ----------------------------------------------------------------------------------
 
 
+## `_saved_scene_facts` with a scene that is open in the editor read as it stands now, saved or not.
+static func scene_facts(script_path: String) -> Dictionary:
+	return load("res://addons/eventsheet/editor/interaction/open_scene_nodes.gd").over(script_path, _saved_scene_facts(script_path))
+
+
 ## What the scene(s) running this script say about their nodes, or {"known": false} when no scene
 ## does. {"known", "scenes": [files], "tables": [{"paths": {relative path: class}, "unique": {name: class},
 ## "instanced": [relative path prefixes], "inherited": bool, "host_class": String}]}.
-static func scene_facts(script_path: String) -> Dictionary:
+static func _saved_scene_facts(script_path: String) -> Dictionary:
 	if script_path.is_empty() or not script_path.begins_with("res://"):
 		return {"known": false}
 	if _scene_cache.has(script_path):
@@ -721,6 +726,11 @@ static func scene_facts(script_path: String) -> Dictionary:
 
 ## One scene's nodes as the script's own node sees them: paths relative to the node the script is on.
 static func _scene_table(scene_path: String, host: String) -> Dictionary:
+	return _table_of(EventSheetSceneConnections.nodes_of_scene(scene_path), host)
+
+
+## `_scene_table` over a node list already in hand, from a file or from an open scene.
+static func _table_of(nodes: Array, host: String) -> Dictionary:
 	var paths: Dictionary = {}
 	var unique: Dictionary = {}
 	var instanced: PackedStringArray = PackedStringArray()
@@ -730,7 +740,7 @@ static func _scene_table(scene_path: String, host: String) -> Dictionary:
 	var every: Dictionary = {}
 	var every_instance: Dictionary = {}
 	var below: String = "%s/" % host
-	for entry: Variant in EventSheetSceneConnections.nodes_of_scene(scene_path):
+	for entry: Variant in nodes:
 		var node: Dictionary = entry
 		var node_path: String = str(node.get("path", ""))
 		var node_class: String = str(node.get("type", ""))
