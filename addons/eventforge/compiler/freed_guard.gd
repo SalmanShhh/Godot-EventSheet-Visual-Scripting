@@ -12,7 +12,8 @@
 extends RefCounted
 
 ## Stands between a check the compiler has written and the list its loop walks, until settle() judges it.
-const MARK := "\u0001"
+## Words of its own, because a script may hold a control character in a text.
+const MARK := "\u0001freed check over\u0001"
 ## On a loop read from a file: [the spelling the file has, "" for no check, the list it was read with].
 const META := "eventforge_freed_guard"
 const SPELLING := "if typeof(%s) == TYPE_OBJECT and not is_instance_valid(%s):"
@@ -42,7 +43,7 @@ static func settle(lines: PackedStringArray, source_map: Array = []) -> void:
 		var mark: int = lines[at].find(MARK)
 		if mark < 0:
 			continue
-		var list: String = lines[at].substr(mark + 1)
+		var list: String = lines[at].substr(mark + MARK.length())
 		lines[at] = lines[at].substr(0, mark)
 		if not is_plain(list, lines):
 			continue

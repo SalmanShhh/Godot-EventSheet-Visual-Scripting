@@ -64,6 +64,9 @@ static func run() -> bool:
 	rows.append(["a check in a loop that does not wait is kept", SUPPORT.reemit(idle, SUPPORT.own_path("plain_kept.gd")), idle])
 	rows.append(["and stays in the loop when a Wait is added", _text_with_wait(idle).count(OLD_CHECK), 1])
 
+	var control: String = "extends Node\n\nconst SPLIT := \"a%sb\"\n" % char(1)
+	rows.append(["a text with a control character is written whole", SUPPORT.reemit(control, SUPPORT.own_path("plain_kept.gd")), control])
+
 	rows.append(["the check skips a freed item and nothing else", _items_left(), [1, "a", null]])
 	return SUPPORT.pins(PREFIX, rows)
 
