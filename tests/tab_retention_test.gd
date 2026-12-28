@@ -370,6 +370,12 @@ func _to_row(row: int) -> void:
 		+ view._row_metrics_helper.row_height(row) * 0.25) * view.get_zoom_factor()))
 
 
+func _say_whole(said: String) -> void:
+	var view: Control = dock.get_viewport_control()
+	print("PROBE %s: whole %s" % [said,
+		is_equal_approx((view.get_parent() as ScrollContainer).get_v_scroll_bar().max_value, view.size.y)])
+
+
 func _sheet(rows: int) -> EventSheetResource:
 	var sheet: EventSheetResource = EventSheetResource.new()
 	sheet.host_class = "Node"
@@ -411,6 +417,17 @@ func _run() -> void:
 	var tab: Dictionary = dock._open_tabs[_tab_of(long_sheet)]
 	tab["rev"] = int(tab.get("rev", 0)) + 1
 	await _go(long_sheet, "rebuilt while away")
+	view.zoom_in(Vector2(300.0, 200.0))
+	await _frames()
+	_say_whole("zoomed in front by the wheel")
+	dock._apply_sheet_zoom(1.0)
+	await _frames()
+	dock._multi_view._toggle_split_view()
+	await _frames()
+	dock._multi_view._toggle_split_view()
+	await _frames()
+	_say_whole("split closed")
+	_to_row(31)
 	view.select_resource(long_sheet.events[200])
 	await _frames()
 	view.set_scroll_offset(1000000)
@@ -445,6 +462,8 @@ static func _run_scroll_range_in_a_window() -> bool:
 		"at 50% while away: whole true, at row 31 and 25%",
 		"at 100% while away: whole true, at row 31 and 25%",
 		"rebuilt while away: whole true, at row 31 and 25%",
+		"zoomed in front by the wheel: whole true",
+		"split closed: whole true",
 		"at the foot: the view was taller away true, moved by 0"]))
 
 

@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: the sheet could not be scrolled to its end after zooming with the mouse wheel
+
+After a Ctrl+mouse wheel zoom the scroll bar kept the length the sheet had before it, so zooming in left the lower part out of reach until you changed tabs. Closing the split view could leave the opposite: a scroll bar longer than the sheet, scrolling into empty space. The scroll bar now matches the sheet in both cases.
+
 ### Fixed: the missing node warning looked at the saved scene, not the open one
 
 A node added, renamed or removed in the editor was only seen by the sheet's checks after the scene was saved, so the sheet warned about a node that was there, or said nothing about one that was gone. A scene that is open, in front or in a tab behind, is now read as it stands, and the sheet checks again when its nodes change. A closed scene is read from its file as before. Godot 4.6 reads the open nodes of the front scene only.

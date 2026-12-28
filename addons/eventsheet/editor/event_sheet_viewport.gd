@@ -4781,6 +4781,10 @@ func _update_canvas_min_size() -> void:
 	update_minimum_size()
 	if size != target_size:
 		set_size(target_size)
+	# A layout already queued (by a scroll move or a new parent) would size the bars from the height the
+	# container measured last, so it measures again now. This lays nothing out.
+	if _get_scroll_container() != null:
+		_get_scroll_container().get_minimum_size()
 
 
 ## A figure's canvas is its CONTENT in both axes: no host fill, no 240 px height floor, no
