@@ -15,6 +15,14 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 The status line names the step and the event, as in **Undid: Delete Row, event 12**, and says how many rows changed when it is more than one. A changed row that is off screen is brought to the middle of the view, unfolding what hides it, and it pulses once (not with Reduced Motion). A row already on screen leaves the view where it is.
 
+### Changed: a found row lands in the middle of the view
+
+Find, bookmarks, the Doctor, the Outline and the other places that lead to a row now put a row that was off screen, or cut by an edge, in the middle of the view instead of at its edge. Arrow keys scroll as before.
+
+### Fixed: closing a tab that is not in front switched the sheet you were reading
+
+Closing a tab behind the front one now leaves the front sheet as it is, with its selection and scroll place. Saving from the close prompt of such a tab brings you back too.
+
 ### Fixed: Play after "Check the project" could print script errors and leave the plugin half working
 
 Pressing Play or Save shortly after **Check the project** could print `Could not find script for class` errors, on a project Godot was still reading for the first time. A script of the plugin that failed stayed broken until the editor was restarted, and with it, for some of them, saving unsaved sheets on Play. The plugin had been marking some of its own scripts as edited, so Godot rewrote and reloaded them on every Save and Play. It no longer does.

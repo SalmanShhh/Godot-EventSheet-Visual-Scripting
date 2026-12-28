@@ -1872,7 +1872,7 @@ func select_resource(resource: Resource) -> bool:
 		var row_data: EventRowData = _flat_rows[index].get("row")
 		if row_data != null and row_data.source_resource == resource:
 			_select_row(index, -1)
-			ensure_selection_visible()
+			load("res://addons/eventsheet/editor/interaction/row_centre.gd").bring(self, index)
 			queue_redraw()
 			return true
 	return false
@@ -2563,7 +2563,7 @@ func reveal_resource(resource: Resource) -> bool:
 			var row_data: EventRowData = _row_at(index)
 			if row_data != null and row_data.source_resource == resource:
 				_select_row(index, -1)
-				ensure_selection_visible()
+				load("res://addons/eventsheet/editor/interaction/row_centre.gd").bring(self, index)
 				queue_redraw()
 				return true
 		# Hidden inside folded groups: unfold the ancestors on the path and re-flatten.
@@ -2667,7 +2667,7 @@ func jump_to_bookmark(direction: int = 1) -> bool:
 		if target == -1:
 			target = marked[marked.size() - 1]
 	_select_row(target, -1)
-	ensure_selection_visible()
+	load("res://addons/eventsheet/editor/interaction/row_centre.gd").bring(self, target)
 	queue_redraw()
 	return true
 

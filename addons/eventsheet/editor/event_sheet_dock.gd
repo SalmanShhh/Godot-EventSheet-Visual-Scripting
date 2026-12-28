@@ -1483,6 +1483,12 @@ func _close_tab(index: int) -> void:
 	if _open_tabs[index].has("kept_from"):
 		load("res://addons/eventsheet/editor/dock/recovery.gd").settle(_open_tabs[index])
 	_open_tabs.remove_at(index)
+	# A tab behind the front one goes without a switch.
+	if _active_tab_index >= 0 and index != _active_tab_index:
+		_active_tab_index -= int(index < _active_tab_index)
+		_refresh_tab_bar()
+		_persist_session()
+		return
 	_active_tab_index = -1
 	if _open_tabs.is_empty():
 		setup(null)
@@ -1695,6 +1701,7 @@ func _on_unsaved_close_save() -> void:
 	_pending_close_index = -1
 	if index < 0 or index >= _open_tabs.size():
 		return
+	var front: String = _tab_state.active_tab_id()
 	if index != _active_tab_index:
 		_activate_tab(index)
 	# A sheet that was never saved opens Save As instead of writing, so the close waits for that
@@ -1703,9 +1710,11 @@ func _on_unsaved_close_save() -> void:
 		var saved_index: int = _active_tab_index
 		if saved_index >= 0 and saved_index < _open_tabs.size():
 			_close_tab(saved_index)
+			_activate_tab(_tab_state.index_of_tab_id(front))
 	_sheet_io._on_save_requested(close_after_save_as)
 	if not _dirty:
 		_close_tab(index)
+		_activate_tab(_tab_state.index_of_tab_id(front))
 
 
 ## Whether any open tab has unsaved changes (for an editor-level "discard all?" prompt).

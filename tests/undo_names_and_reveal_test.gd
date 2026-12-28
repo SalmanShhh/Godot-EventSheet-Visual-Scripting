@@ -1,0 +1,185 @@
+# EventForge - an undo says which step it took back and which event changed, a found row lands in the
+# middle of the view, and closing a tab behind the front one leaves the front sheet alone.
+@tool
+extends RefCounted
+
+const SUPPORT := preload("res://tests/support.gd")
+const TEST_NAME := "undo_names_and_reveal_test"
+const STEP_SAID := "res://addons/eventsheet/editor/dock/step_said.gd"
+const ROW_CENTRE := "res://addons/eventsheet/editor/interaction/row_centre.gd"
+
+
+static func run() -> bool:
+	var passed: bool = _closing_behind_keeps_the_front()
+	passed = _saving_a_tab_behind_comes_back() and passed
+	passed = _undo_and_redo_name_the_step() and passed
+	passed = _compare_finds_the_row() and passed
+	passed = _live_edit_looks_inside() and passed
+	return _off_screen_rows_are_centred() and passed
+
+
+static func _event(uid: String, message: String) -> EventRow:
+	var row := EventRow.new()
+	row.event_uid = uid
+	row.trigger_provider_id = "Core"
+	row.trigger_id = "OnProcess"
+	var action := ACEAction.new()
+	action.provider_id = "Core"
+	action.ace_id = "PrintLog"
+	action.codegen_template = "print({message})"
+	action.params = {"message": "\"%s\"" % message}
+	row.actions.append(action)
+	return row
+
+
+static func _sheet(count: int = 3) -> EventSheetResource:
+	var sheet := EventSheetResource.new()
+	sheet.host_class = "Node"
+	for i: int in range(1, count + 1):
+		sheet.events.append(_event("e%d" % i, "step %d" % i))
+	return sheet
+
+
+static func _dock() -> EventSheetDock:
+	var dock: EventSheetDock = EventSheetEditor.new() as EventSheetDock
+	dock.set_undo_redo_manager(UndoRedo.new())
+	return dock
+
+
+static func _closing_behind_keeps_the_front() -> bool:
+	var dock: EventSheetDock = _dock()
+	var front: EventSheetResource = _sheet()
+	dock.setup(_sheet())
+	dock._open_sheet_in_tab(_sheet(), "")
+	dock._open_sheet_in_tab(front, "")
+	dock._active_view().reveal_resource(dock._current_sheet.events[1])
+	dock._mark_dirty("edited")
+	dock._close_tab(0)
+	var selected: EventRowData = dock._active_view().get_selected_row_data()
+	var rows: Array = [
+		["the front sheet stays in front", dock._current_sheet == front, true],
+		["its index follows the strip", dock._active_tab_index, 1],
+		["its selection is kept", selected != null and selected.source_resource == front.events[1], true],
+		["it is still unsaved", dock._dirty, true],
+		["two tabs are left", dock._open_tabs.size(), 2],
+	]
+	dock._close_tab(1)
+	rows.append(["closing the front tab goes to its neighbour", dock._active_tab_index, 0])
+	dock.free()
+	return SUPPORT.pins(TEST_NAME, rows)
+
+
+static func _saving_a_tab_behind_comes_back() -> bool:
+	var dock: EventSheetDock = _dock()
+	var behind_path: String = SUPPORT.own_path("behind_tab.tres")
+	ResourceSaver.save(_sheet(), behind_path)
+	var front: EventSheetResource = _sheet()
+	dock._open_sheet_in_tab(load(behind_path), behind_path)
+	dock._mark_dirty("edited")
+	dock._open_sheet_in_tab(_sheet(), "")
+	dock._open_sheet_in_tab(front, "")
+	dock._pending_close_index = 0
+	dock._on_unsaved_close_save()
+	var rows: Array = [
+		["the saved tab was closed", dock._open_tabs.size(), 2],
+		["and the sheet that was in front is in front again", dock._current_sheet == front, true],
+	]
+	dock.free()
+	return SUPPORT.pins(TEST_NAME, rows)
+
+
+static func _undo_and_redo_name_the_step() -> bool:
+	var dock: EventSheetDock = _dock()
+	dock.setup(_sheet())
+	dock._perform_undoable_sheet_edit("Add Action", func() -> bool:
+		(dock._current_sheet.events[1] as EventRow).actions.append(ACEAction.new())
+		return true)
+	dock._undo_redo_adapter.undo()
+	var undone: String = dock._status_label.text
+	dock._undo_redo_adapter.redo()
+	var redone: String = dock._status_label.text
+	dock._perform_undoable_sheet_edit("Delete Rows", func() -> bool:
+		dock._current_sheet.events.remove_at(0)
+		dock._current_sheet.events.remove_at(0)
+		return true)
+	dock._undo_redo_adapter.redo()
+	dock._undo_redo_adapter.undo()
+	var two_back: String = dock._status_label.text
+	dock._perform_undoable_sheet_edit("Add Variable", func() -> bool:
+		dock._current_sheet.variables["hp"] = {"type": "int", "default": "3"}
+		return true)
+	dock._undo_redo_adapter.undo()
+	var no_row: String = dock._status_label.text
+	dock._open_sheet_in_tab(_sheet(), "")
+	dock._undo_redo_adapter.undo()
+	var elsewhere: String = dock._status_label.text
+	dock.free()
+	return SUPPORT.pins(TEST_NAME, [
+		["undo names the step and the event", undone, "Undid: Add Action, event 2 *"],
+		["redo does too", redone, "Redid: Add Action, event 2 *"],
+		["many rows say how many", two_back, "Undid: Delete Rows, event 1 (2 rows changed) *"],
+		["a step with no row names only itself", no_row, "Undid: Add Variable *"],
+		["a step on another tab keeps naming the sheet", elsewhere, "Undid: Add Action, event 2, in (unsaved EventSheet) *"],
+	])
+
+
+static func _compare_finds_the_row() -> bool:
+	if not ResourceLoader.exists(STEP_SAID):
+		return SUPPORT.check(TEST_NAME, "the comparison is there", false, true)
+	var said: GDScript = load(STEP_SAID)
+	var before: EventSheetResource = _sheet(4)
+	var group := EventGroup.new()
+	group.events.append(_event("in_group", "a"))
+	before.events.append(group)
+	var function := EventFunction.new()
+	function.function_name = "heal"
+	function.events.append(_event("in_function", "b"))
+	before.functions.append(function)
+
+	var same: Dictionary = said.compare(before, before.duplicate(true))
+	var in_group: EventSheetResource = before.duplicate(true)
+	(in_group.events[4].events[0] as EventRow).enabled = false
+	var in_function: EventSheetResource = before.duplicate(true)
+	(in_function.functions[0].events[0] as EventRow).enabled = false
+	var deleted: EventSheetResource = before.duplicate(true)
+	deleted.events.remove_at(1)
+	var moved: EventSheetResource = before.duplicate(true)
+	var taken: Resource = moved.events.pop_at(0)
+	moved.events.insert(2, taken)
+	return SUPPORT.pins(TEST_NAME, [
+		["a copy has no changed row", same.is_empty(), true],
+		["a row inside a group is found", said.compare(before, in_group).get("row") == in_group.events[4].events[0], true],
+		["a row inside a function is found", said.compare(before, in_function).get("row") == in_function.functions[0].events[0], true],
+		["a deleted row answers with the row in its place", said.compare(before, deleted).get("row") == deleted.events[1], true],
+		["a moved row is the one found", said.compare(before, moved).get("row") == moved.events[2], true],
+		["a move is one row", said.compare(before, moved).get("count"), 1],
+	])
+
+
+static func _live_edit_looks_inside() -> bool:
+	var before: EventSheetResource = _sheet(1)
+	var group := EventGroup.new()
+	group.events.append(_event("in_group", "a"))
+	before.events.append(group)
+	var function := EventFunction.new()
+	function.events.append(_event("in_function", "b"))
+	before.functions.append(function)
+	var after: EventSheetResource = before.duplicate(true)
+	(after.events[1].events[0] as EventRow).enabled = false
+	(after.functions[0].events[0] as EventRow).enabled = false
+	return SUPPORT.check(TEST_NAME, "changed events inside a group and a function are listed",
+		Array(EventSheetLiveEdit.changed_event_uids(before, after)), ["in_function", "in_group"])
+
+
+static func _off_screen_rows_are_centred() -> bool:
+	if not ResourceLoader.exists(ROW_CENTRE):
+		return SUPPORT.check(TEST_NAME, "the centring is there", false, true)
+	var centre: GDScript = load(ROW_CENTRE)
+	return SUPPORT.pins(TEST_NAME, [
+		["a row on screen leaves the view alone", centre.offset(200, 50, 100, 600), 100],
+		["a row below lands in the middle", centre.offset(2000, 50, 100, 600), 1725],
+		["a row above lands in the middle", centre.offset(400, 50, 1000, 600), 125],
+		["a row cut by the edge lands in the middle", centre.offset(680, 50, 100, 600), 405],
+		["a row taller than the view shows its top", centre.offset(2000, 900, 100, 600), 2000],
+		["near the top the view stops at the start", centre.offset(20, 50, 1000, 600), 0],
+	])

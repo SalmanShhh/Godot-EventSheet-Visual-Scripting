@@ -6,12 +6,17 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
-### Changed: copy, cut and paste of conditions and actions
+### Changed: undo and redo say what changed, and show it
 
-- Paste now gives what was copied last. After copying a row and then one action, Ctrl+V pasted the row again: conditions and actions now go to the system clipboard too, so they paste in another project or editor window, and text copied in another program is not answered with an older row.
-- **Cut** with a condition or action selected takes that cell only. It deleted the whole event.
-- Ctrl+click several conditions and actions, in one event or in several, and Copy or Cut takes them all in the order of the sheet. Paste adds them to the selected event, conditions with the conditions and actions with the actions.
-- A new condition or action now lands under the selected one instead of at the end: from the add window (several with Shift+Done), from a quick add, from a typed line and from a paste. With none of that list selected, or from a **+ Add** link, it goes to the end as before.
+The status line names the step and the event, as in **Undid: Delete Row, event 12**, and says how many rows changed when it is more than one. A changed row that is off screen is brought to the middle of the view, unfolding what hides it, and it pulses once (not with Reduced Motion). A row already on screen leaves the view where it is.
+
+### Changed: a found row lands in the middle of the view
+
+Find, bookmarks, the Doctor, the Outline and the other places that lead to a row now put a row that was off screen, or cut by an edge, in the middle of the view instead of at its edge. Arrow keys scroll as before.
+
+### Fixed: closing a tab that is not in front switched the sheet you were reading
+
+Closing a tab behind the front one now leaves the front sheet as it is, with its selection and scroll place. Saving from the close prompt of such a tab brings you back too.
 
 ### Fixed: Play after \"Check the project\" could print script errors and leave the plugin half working
 
