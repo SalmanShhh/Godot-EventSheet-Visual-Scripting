@@ -191,6 +191,8 @@ var _load_stopped: bool = false
 # window when the inner write finished. Is Saving and Is Loading read these.
 ## How many saves are being written at once, so a save does not start another.
 var _write_depth: int = 0
+## Why the folder for the last write could not be made ("" when it was there or was made).
+var _folder_problem: String = ""
 ## How many loads are running at once, so a load does not start another.
 var _load_depth: int = 0
 
@@ -522,6 +524,7 @@ func capture_slot_thumbnail(width: int, height: int) -> void:
 	# save nobody may inspect must not ship a readable screenshot of itself beside it. Written to
 	# a .tmp and renamed like every save, so a crash leaves the old picture, never half a new one.
 	var tmp: String = _thumbnail_path(slot) + ".tmp"
+	_ensure_folder(tmp)
 	var out: FileAccess = _open_write(tmp)
 	if out == null:
 		push_warning("Save System: the slot picture could not be written - the slot keeps its previous one.")
@@ -564,7 +567,7 @@ func copy_slot(from_slot: int, to_slot: int) -> void:
 	if not FileAccess.file_exists(source):
 		_fail_save(to_slot, "slot %d has no save file to copy." % from_slot)
 		return
-	DirAccess.make_dir_recursive_absolute(_slot_path(to_slot).get_base_dir())
+	_ensure_folder(_slot_path(to_slot))
 	if DirAccess.copy_absolute(source, _slot_path(to_slot)) != Error.OK:
 		_fail_save(to_slot, "slot %d could not be copied to slot %d." % [from_slot, to_slot])
 		return
@@ -817,6 +820,7 @@ func restore_slot_from_backup(slot_index: int, how_many_back: int) -> void:
 	# Restored through the same .tmp-then-rename the six write backends use, so a crash
 	# mid-restore leaves the current save intact rather than a half file.
 	var tmp: String = _slot_path(slot_index) + ".tmp"
+	_ensure_folder(tmp)
 	var out: FileAccess = FileAccess.open(tmp, FileAccess.WRITE)
 	if out == null:
 		_fail_load(slot_index, "slot %d could not be written while restoring its backup." % slot_index)
@@ -1048,6 +1052,14 @@ func _thumbnail_path(target_slot: int = -1) -> String:
 	# takes it along and Delete Slot takes it away.
 	return _slot_path(target_slot) + ".png"
 
+func _ensure_folder(path: String) -> bool:
+	# Makes the folder a file is about to be written in, so a Save Directory nobody made yet works.
+	var folder: String = path.get_base_dir()
+	DirAccess.make_dir_recursive_absolute(folder)
+	var made: bool = DirAccess.dir_exists_absolute(folder)
+	_folder_problem = "" if made else "the save folder %s could not be made" % folder
+	return made
+
 func _to_jsonable(value: Variant) -> Variant:
 	match typeof(value):
 		TYPE_NIL, TYPE_BOOL, TYPE_FLOAT, TYPE_STRING:
@@ -1153,6 +1165,10 @@ func _fail_save(slot_index: int, reason: String) -> void:
 	# One place for every failure: it becomes a plain sentence a label can show, it still
 	# reaches the Output panel for the developer, and it fires the matching trigger so the
 	# sheet can tell the player. push_error alone was a developer-only channel.
+	# A missing folder is the true reason a write failed, so it is the one said.
+	if not _folder_problem.is_empty():
+		reason = "slot %d could not be written - %s." % [slot_index, _folder_problem]
+		_folder_problem = ""
 	_last_problem = reason
 	push_error("Save System: %s" % reason)
 	save_failed.emit(slot_index, reason)
@@ -1510,6 +1526,8 @@ func _write_file(data: Dictionary, stamp_current_version: bool = false) -> bool:
 	# Reached through _write_all, which is the door that opens and closes the write window.
 	var path: String = _slot_path()
 	var tmp: String = path + ".tmp"
+	if not _ensure_folder(path):
+		return false
 	# Three facts get applied on the way out, to a copy: keys marked Never Save This Key are
 	# dropped whichever row wrote them, a build past Save Version 1 stamps which SHAPE the file
 	# holds (no stamp = version 1), and every file records the game version and the time.
