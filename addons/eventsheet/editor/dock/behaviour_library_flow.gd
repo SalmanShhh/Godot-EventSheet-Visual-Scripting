@@ -25,6 +25,8 @@ const BACKGROUND_PATH := "res://addons/eventforge/doctor_background.gd"
 const READING_PATH := "res://addons/eventsheet/editor/project_reading.gd"
 ## The most behaviours the sentence after an update names; more are counted.
 const UPDATED_NAMES_SHOWN := 3
+## Set on the dock while behaviour scripts are being put in; the dock asks for it by this name.
+const HELD := &"packs_coming_in"
 
 var _dock: Control = null
 var _remove_window: ConfirmationDialog = null
@@ -166,6 +168,29 @@ func _trash_folders(folders: PackedStringArray) -> void:
 ## what copy_into_project returns. A coroutine: await it.
 func copy_and_import(wanted: PackedStringArray) -> Dictionary:
 	await _when_read()
+	_hold(1)
+	var copied: Dictionary = await _copy_in(wanted)
+	_hold(-1)
+	return copied
+
+
+## While behaviour scripts are being put in, the dock builds no vocabulary: the build loads every pack's
+## scripts, and one loaded before Godot has registered its classes prints a parse error for each. A count,
+## since an add can start while another copy is still waiting.
+func _hold(step: int) -> void:
+	if _dock == null:
+		return
+	var held: int = int(_dock.get_meta(HELD, 0)) + step
+	if held > 0:
+		_dock.set_meta(HELD, held)
+		return
+	_dock.remove_meta(HELD)
+	# A change of files that came in meanwhile was not answered.
+	if _dock.has_method("_on_translations_maybe_changed") and _dock.is_inside_tree():
+		_dock._on_translations_maybe_changed.call_deferred()
+
+
+func _copy_in(wanted: PackedStringArray) -> Dictionary:
 	# A class name the project already uses would make one of two scripts fail to parse, so the add
 	# stops before anything is copied and says which name and which file.
 	var clashing: Array[Dictionary] = EventSheetPackLibrary.clashes(wanted)
@@ -309,6 +334,8 @@ func update_in_project(wanted: PackedStringArray, trash: Callable = Callable()) 
 		var listening: bool = not files.is_null() and files.is_connected(_dock._on_translations_maybe_changed)
 		if listening:
 			files.disconnect(_dock._on_translations_maybe_changed)
+		# Other news reaches the dock too (the scene index), so the vocabulary itself is held.
+		_hold(1)
 		# The new pictures first, for the reason copy_and_import gives.
 		var pictures: PackedStringArray = updater.bring_pictures(planned)
 		if not pictures.is_empty():
@@ -321,6 +348,7 @@ func update_in_project(wanted: PackedStringArray, trash: Callable = Callable()) 
 			updater.take_out(pictures, planned)
 		await import_folders(PackedStringArray())
 		await _classes_registered(items)
+		_hold(-1)
 		if listening:
 			files.connect(_dock._on_translations_maybe_changed)
 	planned["ok"] = failed.is_empty()

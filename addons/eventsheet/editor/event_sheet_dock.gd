@@ -8413,17 +8413,17 @@ static func _resolve_sheet_path(sheet: EventSheetResource, explicit_path: String
 
 
 func _refresh_ace_registry() -> void:
+	if has_meta(&"packs_coming_in") and _ace_registry != null:
+		return  # Their scripts load once Godot has their classes (dock/behaviour_library_flow.gd).
 	if _ace_registry == null:
 		_ace_registry = EventSheetACERegistry.new()
 	_release_ace_sources()
 	var owned_sources: Array[Object] = _build_sheet_ace_sources()
 	var combined_sources: Array[Object] = owned_sources.duplicate()
 	combined_sources.append_array(_manual_ace_sources)
-	# Zero-config addons: scripts under res://eventsheet_addons/ register project-wide
-	# automatically - purely additive (they never displace the builtin vocabulary or the
-	# sheet's own providers; deduped against the sheet's provider list). Their definitions come
-	# remembered from the last session where the scripts are unchanged, so the fleet is neither
-	# compiled nor reflected again; they are stored after every source, as they always were.
+	# Zero-config addons (res://eventsheet_addons/) are additive: they never displace the builtins or the
+	# sheet's own providers. Unchanged scripts answer from the last session's memory, so they are neither
+	# compiled nor reflected again; they are stored after every source.
 	var addon_definitions: Array[ACEDefinition] = _build_addon_ace_definitions()
 	_ace_sources = owned_sources
 	_ace_registry.refresh_from_sources(combined_sources, true, addon_definitions)
