@@ -5116,12 +5116,15 @@ func _commit(chain: bool) -> void:
 	var values: Dictionary = {}
 	for key: Variant in _fields.keys():
 		values[str(key)] = _lens_rewritten(str(key), _angled(str(key), _extract_value(_fields[key])))
-	_remembered_values[_definition.id] = values.duplicate(true)
+	var written: Dictionary = values.duplicate(true)
+	for key: Variant in _batch_apply_checks.keys().filter(_unwritten):
+		written.erase(key)
+	_remembered_values[_definition.id] = written
 	values = with_chain_defaults(_definition, values)
 	# Recent values: every committed STRING value joins its parameter's project-wide ring, so the
 	# suggestion combo can offer it next time (bools/checkboxes have nothing worth ringing).
 	for key: Variant in values.keys():
-		if values[key] is String:
+		if values[key] is String and not _unwritten(str(key)):
 			EventSheetRecentParamValues.record(_definition.provider_id, _definition.id, str(key), str(values[key]))
 	var context: Dictionary = _context.duplicate(true)
 	if chain:

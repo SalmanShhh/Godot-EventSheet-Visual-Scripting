@@ -93,6 +93,22 @@ static func _in_the_window(dock: EventSheetDock) -> Array:
 	pins.append(["unticked, Done is on and nothing is said", [dialog._dialog.get_ok_button().disabled, quiet.visible], [false, false]])
 	dialog._on_confirmed()
 	pins.append(["and Done goes through", written.size(), 1])
+	# What was not written is not remembered: the next new row opens with the default, not the empty or broken box.
+	for held: String in ["", "1 +"]:
+		ACEParamsDialog._remembered_values.erase(wait.id)
+		EventSheetRecentParamValues.reset_for_tests()
+		dialog.open_with_values(wait, {"mode": "batch_edit_params", "batch_count": 2, "batch_kind": "action"}, {"seconds": "1.0"})
+		_type_into(dialog, "seconds", held)
+		tick = dialog._batch_apply_checks["seconds"]
+		tick.button_pressed = false
+		tick.toggled.emit(false)
+		dialog._on_confirmed()
+		pins.append(["unticked '%s' is not remembered" % held,
+			(ACEParamsDialog._remembered_values[wait.id] as Dictionary).has("seconds"), false])
+		pins.append(["nor listed as a recent value '%s'" % held,
+			EventSheetRecentParamValues.recent_for(wait.provider_id, wait.id, "seconds").has(held), false])
+		dialog.open_with_values(wait, {"mode": "append_action"}, {})
+		pins.append(["the next new row opens ready after '%s'" % held, dialog._dialog.get_ok_button().disabled, false])
 	# A number dragged by its name is heard like a typed one: the Code line, Done and what Done writes.
 	written.clear()
 	dialog.open_with_values(wait, {"mode": "append_action"}, {})
