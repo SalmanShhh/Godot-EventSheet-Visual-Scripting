@@ -479,6 +479,6 @@ static func _sky_kind_rows() -> Array[ACEDescriptor]:
 			CAT, "Use {%s} as the sky" % IMAGE_PARAM,
 			"Wraps one picture around the whole world as the sky - a photographed or painted panorama, which is what a stylised or a photoreal scene wants instead of a drawn gradient. Sets the backdrop to sky so it is actually drawn. The five sky words do not reach a panorama: those are the drawn sky's own colours.",
 			S.HOST).param_typed("String", IMAGE_PARAM, "null", "Picture",
-			"The panorama image, as an equirectangular picture in the project - a `.png`, `.exr` or `.hdr`. Browse writes the preload the line needs; leaving it blank installs a panorama sky with no picture in it yet.",
+			"The panorama image, as an equirectangular picture in the project - a `.png`, `.exr` or `.hdr`. Browse writes the preload the line needs; null installs a panorama sky with no picture in it yet.",
 			RESOURCE_HINT)
 	]

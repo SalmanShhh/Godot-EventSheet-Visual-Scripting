@@ -9828,6 +9828,7 @@ Spawn Scene (Full),장면 생성 (전체)
 "Spawn {path} (rot {rotation}, group {group}), as a child of this node","{path} 생성 (회전 {rotation}, 그룹 {group}), 이 노드의 자식으로"
 Rotation in degrees.,회전(도)입니다.
 Optional group to add the spawned node to (blank = none).,생성된 노드를 추가할 선택 그룹입니다(비우면 없음).
+"Optional group to add the spawned node to ("""" = none).","생성한 노드를 추가할 그룹 (선택, """" = 없음)."
 Spawn Scene In The World,장면을 월드에 생성
 Loads a scene and drops a copy into the current scene at a place in the level. Spawn Scene At adds the copy under this node and measures its place from this node instead.,장면을 불러와 복사본을 현재 장면의 레벨 내 위치에 놓습니다. 장면을 위치에 생성은 복사본을 이 노드 아래에 추가하고 위치를 이 노드 기준으로 잽니다.
 Spawn {path} in the level at {position},{path}을(를) 레벨의 {position}에 생성
@@ -12762,3 +12763,8 @@ Godot is still reading the project. This goes on by itself when it is done.,Godo
 Write %s with a point. A comma here writes two values.,%s처럼 마침표로 쓰세요. 여기서 쉼표는 값을 두 개로 만듭니다.
 %s takes one value. The comma here writes two.,%s에는 값이 하나만 들어갑니다. 여기의 쉼표는 값을 두 개로 만듭니다.
 Sub-event,하위 이벤트
+This row still needs a variable of class %s.,이 행에는 %s 클래스의 변수가 아직 없습니다.
+This sheet has no variable for this row yet.,이 시트에는 이 행에 쓸 변수가 아직 없습니다.
+"Comma-separated property names. """" copies every variable the source's script declares.","쉼표로 구분한 속성 이름들. """"이면 원본 스크립트가 선언한 모든 변수를 복사합니다."
+"Comma-separated property names to compare. With """" there is nothing to compare, so it is true.","비교할 속성 이름을 쉼표로 구분해 적습니다. """"이면 비교할 것이 없으므로 참입니다."
+"The panorama image, as an equirectangular picture in the project - a `.png`, `.exr` or `.hdr`. Browse writes the preload the line needs; null installs a panorama sky with no picture in it yet.","파노라마 이미지를, 프로젝트 안의 등장방형 그림(`.png`, `.exr`, `.hdr`)으로 지정합니다. 찾아보기는 줄에 필요한 preload를 써 주며, null이면 아직 그림이 없는 파노라마 하늘을 설치합니다."

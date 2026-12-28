@@ -9828,6 +9828,7 @@ Spawn Scene (Full),Crear escena (completo)
 "Spawn {path} (rot {rotation}, group {group}), as a child of this node","Crear {path} (rot {rotation}, grupo {group}), como hijo de este nodo"
 Rotation in degrees.,Rotación en grados.
 Optional group to add the spawned node to (blank = none).,Grupo opcional al que añadir el nodo creado (vacío = ninguno).
+"Optional group to add the spawned node to ("""" = none).","Grupo opcional al que se añade el nodo creado ("""" = ninguno)."
 Spawn Scene In The World,Crear escena en el mundo
 Loads a scene and drops a copy into the current scene at a place in the level. Spawn Scene At adds the copy under this node and measures its place from this node instead.,Carga una escena y deja una copia en la escena actual en un lugar del nivel. Crear escena en añade la copia bajo este nodo y mide su posición desde este nodo en su lugar.
 Spawn {path} in the level at {position},Crear {path} en el nivel en {position}
@@ -12762,3 +12763,8 @@ Godot is still reading the project. This goes on by itself when it is done.,Godo
 Write %s with a point. A comma here writes two values.,Escribe %s con un punto. Aquí una coma escribe dos valores.
 %s takes one value. The comma here writes two.,%s admite un solo valor. Aquí la coma escribe dos.
 Sub-event,Subevento
+This row still needs a variable of class %s.,A esta fila todavía le falta una variable de la clase %s.
+This sheet has no variable for this row yet.,Esta hoja todavía no tiene una variable para esta fila.
+"Comma-separated property names. """" copies every variable the source's script declares.","Nombres de propiedades separados por comas. """" copia todas las variables que declara el script del origen."
+"Comma-separated property names to compare. With """" there is nothing to compare, so it is true.","Nombres de propiedades separados por comas que se comparan. Con """" no hay nada que comparar, así que es verdadera."
+"The panorama image, as an equirectangular picture in the project - a `.png`, `.exr` or `.hdr`. Browse writes the preload the line needs; null installs a panorama sky with no picture in it yet.","La imagen del panorama, como una imagen equirectangular del proyecto: un `.png`, `.exr` o `.hdr`. Examinar escribe el preload que necesita la línea; null instala un cielo de panorama todavía sin imagen."

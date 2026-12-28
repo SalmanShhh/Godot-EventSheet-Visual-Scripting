@@ -81,6 +81,28 @@ static func _in_the_window(dock: EventSheetDock) -> Array:
 	dialog.open_with_values(wait, {"mode": "replace_action"}, {"seconds": "1.0, false"})
 	_type_into(dialog, "seconds", "2.0, false")
 	pins.append(["a row that already held two values may be given two", TYPED.refusal(dialog, "seconds"), {}])
+	# Batch edit: a box whose "all" tick is off is not written, so what it holds keeps nothing off.
+	written.clear()
+	dialog.open_with_values(wait, {"mode": "batch_edit_params", "batch_count": 2, "batch_kind": "action"}, {"seconds": "1.0"})
+	_type_into(dialog, "seconds", "")
+	pins.append(["an emptied box that is ticked keeps Done off", dialog._dialog.get_ok_button().disabled, true])
+	var tick: CheckBox = dialog._batch_apply_checks["seconds"]
+	tick.button_pressed = false
+	tick.toggled.emit(false)
+	var quiet: EventSheetPopupUI.StateNote = (dialog._rows["seconds"] as Dictionary)["note"]
+	pins.append(["unticked, Done is on and nothing is said", [dialog._dialog.get_ok_button().disabled, quiet.visible], [false, false]])
+	dialog._on_confirmed()
+	pins.append(["and Done goes through", written.size(), 1])
+	# A number dragged by its name is heard like a typed one: the Code line, Done and what Done writes.
+	written.clear()
+	dialog.open_with_values(wait, {"mode": "append_action"}, {})
+	_type_into(dialog, "seconds", "")
+	EventSheetNumberScrub.write_value(dialog._fields["seconds"], "7.5")
+	pins.append(["after a drag Done is on again", dialog._dialog.get_ok_button().disabled, false])
+	pins.append(["after a drag the Code line has the dragged number", dialog._help_strip.code_line.edit.text.contains("7.5"), true])
+	dialog._on_confirmed()
+	pins.append(["and Done writes it", str(written[0]["seconds"]) if not written.is_empty() else "refused", "7.5"])
+	ACEParamsDialog._remembered_values.erase(wait.id)
 	for held: String in ["", "1,5"]:
 		written.clear()
 		dialog.open_with_values(wait, {"mode": "replace_action"}, {"seconds": held})

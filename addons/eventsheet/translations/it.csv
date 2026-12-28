@@ -9828,6 +9828,7 @@ Spawn Scene (Full),Crea scena (completo)
 "Spawn {path} (rot {rotation}, group {group}), as a child of this node","Crea {path} (rot {rotation}, gruppo {group}), come figlio di questo nodo"
 Rotation in degrees.,Rotazione in gradi.
 Optional group to add the spawned node to (blank = none).,Gruppo opzionale a cui aggiungere il nodo creato (vuoto = nessuno).
+"Optional group to add the spawned node to ("""" = none).","Gruppo facoltativo a cui aggiungere il nodo creato ("""" = nessuno)."
 Spawn Scene In The World,Crea scena nel mondo
 Loads a scene and drops a copy into the current scene at a place in the level. Spawn Scene At adds the copy under this node and measures its place from this node instead.,Carica una scena e lascia una copia nella scena corrente in un punto del livello. Crea scena in aggiunge la copia sotto questo nodo e ne misura la posizione da questo nodo.
 Spawn {path} in the level at {position},Crea {path} nel livello in {position}
@@ -12762,3 +12763,8 @@ Godot is still reading the project. This goes on by itself when it is done.,Godo
 Write %s with a point. A comma here writes two values.,Scrivi %s con un punto. Qui una virgola scrive due valori.
 %s takes one value. The comma here writes two.,%s accetta un solo valore. Qui la virgola ne scrive due.
 Sub-event,Sotto-evento
+This row still needs a variable of class %s.,A questa riga manca ancora una variabile della classe %s.
+This sheet has no variable for this row yet.,Questo foglio non ha ancora una variabile per questa riga.
+"Comma-separated property names. """" copies every variable the source's script declares.","Nomi di proprietà separati da virgole. """" copia ogni variabile dichiarata dallo script della sorgente."
+"Comma-separated property names to compare. With """" there is nothing to compare, so it is true.","Nomi di proprietà separati da virgole da confrontare. Con """" non c'è nulla da confrontare, quindi è vero."
+"The panorama image, as an equirectangular picture in the project - a `.png`, `.exr` or `.hdr`. Browse writes the preload the line needs; null installs a panorama sky with no picture in it yet.","L'immagine del panorama, come immagine equirettangolare nel progetto - un `.png`, `.exr` o `.hdr`. Sfoglia scrive il preload che serve alla riga; null installa un cielo panoramico ancora senza immagine."

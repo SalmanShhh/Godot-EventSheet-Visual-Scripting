@@ -59,7 +59,9 @@ static func run() -> bool:
 
 	# Hint text: blocked apply explains the missing-variable situation.
 	dialog._apply_blocked = true
-	all_passed = _check("blocked hint mentions adding a variable", dialog._build_hint_text().to_lower().contains("add a variable"), true) and all_passed
+	dialog._missing_classes = PackedStringArray([""])
+	all_passed = _check("blocked hint says there is no variable", dialog._build_hint_text(), "This sheet has no variable for this row yet.") and all_passed
+	dialog._missing_classes = PackedStringArray()
 	dialog._apply_blocked = false
 	dialog._context = {"mode": "append_action"}
 	all_passed = _check("append_action hint", dialog._build_hint_text().begins_with("Adding an action"), true) and all_passed

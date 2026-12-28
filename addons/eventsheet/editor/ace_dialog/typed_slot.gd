@@ -184,7 +184,7 @@ static func asked(dialog: Object, key: String, param: Dictionary) -> Dictionary:
 static func refusal(dialog: Object, key: String) -> Dictionary:
 	var definition: ACEDefinition = dialog.get("_definition") as ACEDefinition
 	var box: Variant = (dialog.get("_fields") as Dictionary).get(key)
-	if definition == null or not (box is Control) or not is_instance_valid(box):
+	if definition == null or not (box is Control) or not is_instance_valid(box) or bool(dialog.call("_unwritten", key)):
 		return {}
 	var param: Dictionary = dialog.call("_param_dict", key)
 	var texts: PackedStringArray = PackedStringArray()

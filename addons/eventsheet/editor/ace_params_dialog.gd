@@ -108,6 +108,9 @@ var _registry: EventSheetACERegistry = null
 var _variable_names_provider: Callable = Callable()
 var _variable_names: PackedStringArray = PackedStringArray()
 var _apply_blocked: bool = false
+## Per blocked box that holds a name of its own: the class it has no variable of ("" when any would do). A box
+## showing its placeholder says this itself and is not listed.
+var _missing_classes: PackedStringArray = PackedStringArray()
 var _back_button: Button = null
 
 # Sheet-context source for live expression validation (set by the dock; returns the active sheet).
@@ -339,7 +342,7 @@ func _fill_header() -> void:
 	var doing: String = _build_hint_text().strip_edges()
 	# A batch edit, or a row that cannot be applied yet, is a warning about what OK will do: it is
 	# said where it is read. Otherwise the sentence is what the row does.
-	var warns: bool = _apply_blocked or str(_context.get("mode", "")) == "batch_edit_params"
+	var warns: bool = (_apply_blocked and not doing.is_empty()) or str(_context.get("mode", "")) == "batch_edit_params"
 	_header_about.text = doing if warns else summary_sentence(described)
 	_header_about.max_lines_visible = -1 if warns else 2
 	_header_about.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING if warns else TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
@@ -517,6 +520,7 @@ func _build_form(definition: ACEDefinition, initial_values: Dictionary) -> void:
 	_learn_more_words = ""
 	_batch_apply_checks.clear()
 	_apply_blocked = false
+	_missing_classes.clear()
 	_single_param_form = definition.parameters.size() == 1
 	_place_fixes(null)
 	for child in _form.get_children():
@@ -719,6 +723,7 @@ func _add_param_row(param_dict: Dictionary, initial_values: Dictionary) -> void:
 		apply_check.tooltip_text = "Checked: this value overwrites every matching instance.\nUnchecked: each instance keeps its own value for this parameter."
 		row.add_child(apply_check)
 		_batch_apply_checks[key] = apply_check
+		apply_check.toggled.connect(func(_on: bool) -> void: _refresh_live_reading())
 	# Drag the param's NAME to scrub its number (the Inspector gesture). Only arms while the field
 	# holds a plain number, so an expression can never be flattened into a literal by a stray drag.
 	EventSheetNumberScrub.attach(label, field)
@@ -735,6 +740,12 @@ func _add_param_row(param_dict: Dictionary, initial_values: Dictionary) -> void:
 	if hint == "file_path":
 		_attach_place_lead(key, row)
 	_watch_field(key, label)
+
+
+## Whether a batch edit leaves this parameter alone: its "all" tick is off, so nothing in its box is judged.
+func _unwritten(key: String) -> bool:
+	var tick: CheckBox = _batch_apply_checks.get(key)
+	return tick != null and is_instance_valid(tick) and not tick.button_pressed
 
 
 ## The pick rows that choose among instances, and the parameter that names the set they choose from.
@@ -2294,6 +2305,8 @@ func _create_variable_reference_field(key: String, default_value: Variant, hint:
 	if offered_names.is_empty():
 		# No (matching) variables exist: surface a disabled placeholder and block apply.
 		_apply_blocked = true
+		if not current.is_empty() and not _missing_classes.has(required_type.replace("|", " / ")):
+			_missing_classes.append(required_type.replace("|", " / "))
 		var placeholder: LineEdit = LineEdit.new()
 		# A hint, never the box's text: the line under the form would write the sentence as code.
 		placeholder.placeholder_text = NO_VARIABLES_PLACEHOLDER if required_type.is_empty() \
@@ -2314,7 +2327,7 @@ func _create_variable_reference_field(key: String, default_value: Variant, hint:
 		add_button.pressed.connect(func() -> void:
 			var kinds: Dictionary = {"number": "int", "boolean": "bool"}
 			var takes: String = str(EventSheetVariableOwners.VARIABLE_VERB_TAKES.get(_definition.id, ""))
-			_variable_adder.call("", required_type.get_slice("|", 0) if not required_type.is_empty() else str(kinds.get(takes, "int"))))
+			_variable_adder.call(current if current.is_valid_identifier() else "", required_type.get_slice("|", 0) if not required_type.is_empty() else str(kinds.get(takes, "int"))))
 		row.add_child(add_button)
 		return row
 	var dropdown: OptionButton = OptionButton.new()
@@ -4774,7 +4787,7 @@ func _expression_boxes() -> Array[Dictionary]:
 	var boxes: Array[Dictionary] = []
 	for key: Variant in _fields.keys():
 		var field: Control = _fields[key]
-		if field == null or not is_instance_valid(field):
+		if field == null or not is_instance_valid(field) or _unwritten(str(key)):
 			continue
 		if field is CodeEdit or field.has_meta("typed_slot"):
 			if not _holds_foreign_reading(field):
@@ -4894,12 +4907,12 @@ func _blocking_expression_field(while_typing: bool = false) -> Dictionary:
 	if not wrong_kind.is_empty():
 		return wrong_kind
 	var swap_note: Dictionary = _swap_type_note()
-	if not swap_note.is_empty():
+	if not swap_note.is_empty() and not _unwritten(SWAP_SECOND_FIELD):
 		# Said once, under the field: the strip and the reason beside OK stay quiet about it.
 		return {"field": _focus_target_of(_fields[SWAP_SECOND_FIELD] as Control), "message": "✗ %s" % str(swap_note["body"]),
 			"reason": "", "quiet": true}
 	var no_node: Dictionary = _node_missing_note()
-	if not no_node.is_empty():
+	if not no_node.is_empty() and not _unwritten("target"):
 		return {"field": _focus_target_of(_fields["target"] as Control), "message": "✗ %s" % str(no_node["body"]),
 			"reason": "", "quiet": true}
 	return _blocking_param_note()
@@ -4910,7 +4923,7 @@ func _blocking_expression_field(while_typing: bool = false) -> Dictionary:
 func _blocking_type_finding(while_typing: bool = false) -> Dictionary:
 	for key: Variant in _fields.keys():
 		var field: Variant = _fields[key]
-		if not (field is Control) or not is_instance_valid(field) or not _is_type_checked(str(key), field as Control):
+		if not (field is Control) or not is_instance_valid(field) or _unwritten(str(key)) or not _is_type_checked(str(key), field as Control):
 			continue
 		# A field still being typed into is judged when the typing pauses, not on each key.
 		if while_typing and bool((field as Control).get_meta("type_check_waits", false)):
@@ -4932,7 +4945,7 @@ func _blocking_param_note() -> Dictionary:
 	for key: Variant in _fields.keys():
 		var field: Control = _fields[key]
 		var param: Dictionary = _param_dict(str(key))
-		if param.is_empty() or field == null or not is_instance_valid(field):
+		if param.is_empty() or field == null or not is_instance_valid(field) or _unwritten(str(key)):
 			continue
 		var takes: String = str(EventSheetVariableOwners.VARIABLE_VERB_TAKES.get(_definition.id, ""))
 		var note: Dictionary = EventSheetParamFieldFactory.validate(load(TYPED_SLOT).asked(self, str(key), param), str(_extract_value(field)),
@@ -5520,6 +5533,8 @@ func _tint_field(field: Control, level: String) -> void:
 ## first (it was computed as the field was typed and knows things a table cannot), then the shared
 ## per-parameter checks.
 func _note_for(key: String) -> Dictionary:
+	if _unwritten(key):
+		return {}
 	var refused: Dictionary = load(TYPED_SLOT).refusal(self, key)
 	if not refused.is_empty():
 		return {"level": EventSheetParamFieldFactory.LEVEL_ERROR, "body": refused["body"], "reason": refused["reason"],
@@ -6104,6 +6119,10 @@ func _fix_offers(key: String, note: Dictionary) -> Array:
 					"pressed": func() -> void: _write_field(key, name_text),
 				})
 			"add":
+				# A box with no variable to offer has New variable... beside it, which knows the class.
+				var box: Variant = _fields.get(key)
+				if box is Control and is_instance_valid(box) and (box as Control).has_meta("awaits_variable"):
+					continue
 				offers.append({
 					"text": EventSheetL10n.translate("Add %s…") % name_text,
 					"pressed": func() -> void: _add_variable_named(key, name_text),
@@ -6321,7 +6340,12 @@ func _option_notes_for(param_dict: Dictionary) -> Dictionary:
 
 func _build_hint_text() -> String:
 	if _apply_blocked:
-		return "This needs a sheet variable, but none exist yet. Add a variable to the sheet first (Add > Global Variable), then come back."
+		var classes: PackedStringArray = _missing_classes.duplicate()
+		while classes.has(""):
+			classes.remove_at(classes.find(""))
+		if not classes.is_empty():
+			return EventSheetL10n.translate("This row still needs a variable of class %s.") % ", ".join(classes)
+		return "" if _missing_classes.is_empty() else EventSheetL10n.translate("This sheet has no variable for this row yet.")
 	var mode: String = str(_context.get("mode", ""))
 	var base: String = "Fill in parameters, then press OK to apply."
 	match mode:

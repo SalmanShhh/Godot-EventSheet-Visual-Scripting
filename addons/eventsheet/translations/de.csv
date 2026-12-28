@@ -9828,6 +9828,7 @@ Spawn Scene (Full),Szene erzeugen (vollständig)
 "Spawn {path} (rot {rotation}, group {group}), as a child of this node","{path} erzeugen (Drehung {rotation}, Gruppe {group}), als Kind dieses Knotens"
 Rotation in degrees.,Drehung in Grad.
 Optional group to add the spawned node to (blank = none).,"Optionale Gruppe, der der erzeugte Knoten hinzugefügt wird (leer = keine)."
+"Optional group to add the spawned node to ("""" = none).","Optionale Gruppe, der der erzeugte Knoten hinzugefügt wird ("""" = keine)."
 Spawn Scene In The World,Szene in der Welt erzeugen
 Loads a scene and drops a copy into the current scene at a place in the level. Spawn Scene At adds the copy under this node and measures its place from this node instead.,Lädt eine Szene und setzt eine Kopie an einem Ort im Level in die aktuelle Szene. Szene erzeugen bei fügt die Kopie unter diesem Knoten hinzu und misst ihre Position stattdessen von diesem Knoten aus.
 Spawn {path} in the level at {position},{path} im Level bei {position} erzeugen
@@ -12762,3 +12763,8 @@ Godot is still reading the project. This goes on by itself when it is done.,Godo
 Write %s with a point. A comma here writes two values.,Schreibe %s mit einem Punkt. Ein Komma ergibt hier zwei Werte.
 %s takes one value. The comma here writes two.,%s nimmt einen Wert an. Das Komma ergibt hier zwei.
 Sub-event,Unterereignis
+This row still needs a variable of class %s.,Dieser Zeile fehlt noch eine Variable der Klasse %s.
+This sheet has no variable for this row yet.,Dieses Blatt hat noch keine Variable für diese Zeile.
+"Comma-separated property names. """" copies every variable the source's script declares.","Kommagetrennte Eigenschaftsnamen. """" kopiert jede Variable, die das Skript der Quelle deklariert."
+"Comma-separated property names to compare. With """" there is nothing to compare, so it is true.","Kommagetrennte Eigenschaftsnamen zum Vergleichen. Mit """" gibt es nichts zu vergleichen, also ist es wahr."
+"The panorama image, as an equirectangular picture in the project - a `.png`, `.exr` or `.hdr`. Browse writes the preload the line needs; null installs a panorama sky with no picture in it yet.","Das Panoramabild, als equirektanguläre Grafik im Projekt - eine `.png`, `.exr` oder `.hdr`. Durchsuchen schreibt das benötigte preload; null richtet einen Panoramahimmel ein, der noch kein Bild enthält."

@@ -9828,6 +9828,7 @@ Spawn Scene (Full),生成场景(完整)
 "Spawn {path} (rot {rotation}, group {group}), as a child of this node","生成 {path}(旋转 {rotation},分组 {group}),作为此节点的子节点"
 Rotation in degrees.,旋转角度(度)。
 Optional group to add the spawned node to (blank = none).,"可选分组,生成的节点将加入其中(留空 = 不加入)。"
+"Optional group to add the spawned node to ("""" = none).","把生成的节点加入的可选分组（"""" 表示不加入）。"
 Spawn Scene In The World,在世界中生成场景
 Loads a scene and drops a copy into the current scene at a place in the level. Spawn Scene At adds the copy under this node and measures its place from this node instead.,"加载场景并把副本放入当前场景中关卡里的某个位置。“在指定位置生成场景”则把副本添加到此节点之下,并从此节点开始测量位置。"
 Spawn {path} in the level at {position},在关卡的 {position} 生成 {path}
@@ -12762,3 +12763,8 @@ Godot is still reading the project. This goes on by itself when it is done.,Godo
 Write %s with a point. A comma here writes two values.,请用小数点写成 %s。这里的逗号会写出两个值。
 %s takes one value. The comma here writes two.,%s 只接受一个值。这里的逗号会写出两个。
 Sub-event,子事件
+This row still needs a variable of class %s.,此行还缺少一个 %s 类的变量。
+This sheet has no variable for this row yet.,此工作表还没有供这一行使用的变量。
+"Comma-separated property names. """" copies every variable the source's script declares.","用逗号分隔的属性名。"""" 表示复制来源脚本声明的所有变量。"
+"Comma-separated property names to compare. With """" there is nothing to compare, so it is true.","用逗号分隔、要比较的属性名。为 """" 时没有可比的内容，因此为真。"
+"The panorama image, as an equirectangular picture in the project - a `.png`, `.exr` or `.hdr`. Browse writes the preload the line needs; null installs a panorama sky with no picture in it yet.",全景图片，即项目里的等距柱状投影图像 - `.png`、`.exr` 或 `.hdr`。浏览会写入该行需要的 preload；null 会安装一个还没有图片的全景天空。

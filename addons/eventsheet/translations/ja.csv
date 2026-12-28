@@ -9828,6 +9828,7 @@ Spawn Scene (Full),シーンを生成(詳細)
 "Spawn {path} (rot {rotation}, group {group}), as a child of this node",{path} を生成(回転 {rotation}、グループ {group})、このノードの子として
 Rotation in degrees.,回転(度)。
 Optional group to add the spawned node to (blank = none).,生成したノードを追加する任意のグループ(空欄 = なし)。
+"Optional group to add the spawned node to ("""" = none).","生成したノードを追加するグループ（省略可。"""" はなし）。"
 Spawn Scene In The World,シーンをワールドに生成
 Loads a scene and drops a copy into the current scene at a place in the level. Spawn Scene At adds the copy under this node and measures its place from this node instead.,シーンを読み込み、そのコピーを現在のシーンのレベル内の位置に置きます。「シーンを指定位置に生成」はコピーをこのノードの下に追加し、位置をこのノードから測ります。
 Spawn {path} in the level at {position},{path} をレベルの {position} に生成
@@ -12762,3 +12763,8 @@ Godot is still reading the project. This goes on by itself when it is done.,Godo
 Write %s with a point. A comma here writes two values.,%s はピリオドで書いてください。ここではコンマは 2 つの値になります。
 %s takes one value. The comma here writes two.,%s に入る値は 1 つです。このコンマは 2 つの値になります。
 Sub-event,サブイベント
+This row still needs a variable of class %s.,この行には、クラス %s の変数がまだありません。
+This sheet has no variable for this row yet.,このシートには、この行で使う変数がまだありません。
+"Comma-separated property names. """" copies every variable the source's script declares.","カンマ区切りのプロパティ名。"""" にすると、コピー元スクリプトが宣言するすべての変数をコピーします。"
+"Comma-separated property names to compare. With """" there is nothing to compare, so it is true.","比較するプロパティ名をカンマ区切りで。"""" なら比べるものが無いので真になります。"
+"The panorama image, as an equirectangular picture in the project - a `.png`, `.exr` or `.hdr`. Browse writes the preload the line needs; null installs a panorama sky with no picture in it yet.",パノラマの画像を、プロジェクト内の正距円筒図法の絵（`.png`、`.exr`、`.hdr`）として指定します。参照ボタンは行に必要な preload を書き込みます。null にすると、まだ絵の無いパノラマの空を設定します。

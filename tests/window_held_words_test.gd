@@ -280,6 +280,13 @@ static func _ray_boxes() -> Array:
 		(box as LineEdit).placeholder_text], [true, "point_query",
 		"No PhysicsPointQueryParameters3D variables - add one first"]])
 	pins.append(["and Done is off", dialog._apply_blocked, true])
+	# The box holds a name, so the head says which class is missing; an empty box says it itself.
+	pins.append(["the head names the missing class", dialog._build_hint_text(),
+		"This row still needs a variable of class PhysicsPointQueryParameters3D."])
+	dialog._missing_classes = PackedStringArray()
+	var bare: Control = dialog._create_variable_reference_field("query", "", rows["IntersectPointInto3D"]["query"])
+	pins.append(["with the box saying it, the head adds nothing", dialog._build_hint_text(), ""])
+	bare.free()
 	control.free()
 	pins.append_array(_made_from_the_box(dock))
 	dock.free()

@@ -9828,6 +9828,7 @@ Spawn Scene (Full),Создать сцену (полностью)
 "Spawn {path} (rot {rotation}, group {group}), as a child of this node","Создать {path} (поворот {rotation}, группа {group}), как потомка этого узла"
 Rotation in degrees.,Поворот в градусах.
 Optional group to add the spawned node to (blank = none).,"Необязательная группа, в которую добавляется созданный узел (пусто = нет)."
+"Optional group to add the spawned node to ("""" = none).","Необязательная группа для созданного узла ("""" = без группы)."
 Spawn Scene In The World,Создать сцену в мире
 Loads a scene and drops a copy into the current scene at a place in the level. Spawn Scene At adds the copy under this node and measures its place from this node instead.,Загружает сцену и помещает копию в текущую сцену в место на уровне. «Создать сцену в» добавляет копию под этим узлом и отсчитывает её место от этого узла.
 Spawn {path} in the level at {position},Создать {path} на уровне в {position}
@@ -12762,3 +12763,8 @@ Godot is still reading the project. This goes on by itself when it is done.,"God
 Write %s with a point. A comma here writes two values.,Напишите %s через точку. Запятая здесь даёт два значения.
 %s takes one value. The comma here writes two.,%s принимает одно значение. Запятая здесь даёт два.
 Sub-event,Подсобытие
+This row still needs a variable of class %s.,Этой строке всё ещё нужна переменная класса %s.
+This sheet has no variable for this row yet.,В этом листе пока нет переменной для этой строки.
+"Comma-separated property names. """" copies every variable the source's script declares.","Имена свойств через запятую. """" копирует все переменные, объявленные скриптом источника."
+"Comma-separated property names to compare. With """" there is nothing to compare, so it is true.","Имена свойств для сравнения через запятую. При """" сравнивать нечего, поэтому условие истинно."
+"The panorama image, as an equirectangular picture in the project - a `.png`, `.exr` or `.hdr`. Browse writes the preload the line needs; null installs a panorama sky with no picture in it yet.","Изображение панорамы - равнопромежуточная (equirectangular) картинка в проекте: `.png`, `.exr` или `.hdr`. Обзор записывает нужный строке preload; null создаёт панорамное небо пока без картинки."
