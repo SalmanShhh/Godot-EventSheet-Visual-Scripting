@@ -34,6 +34,8 @@ static var _loaded: bool = false
 ## The worker parsing the guides and what it found. -1 when none is out.
 static var _task: int = -1
 static var _task_made: Array[Dictionary] = []
+## The parser the worker calls. Held here, not bound to the task (see _read_on_worker).
+static var _task_markdown: Script = null
 ## Set while stop_warm waits, so the worker gives up at its next page.
 static var _stop: bool = false
 
@@ -55,9 +57,15 @@ static func warm() -> void:
 		return
 	var pages: Array[Dictionary] = _pages()
 	# Loaded here, on the main thread: the worker only calls it.
-	var markdown: Script = ReadingDoors.doc_markdown()
-	_task = WorkerThreadPool.add_task(func() -> void: _task_made = _code_blocks_of(pages, markdown),
-		false, "event sheet picker recipes")
+	_task_markdown = ReadingDoors.doc_markdown()
+	# A static method with plain data bound, never a lambda: see _read_on_worker.
+	_task = WorkerThreadPool.add_task(_read_on_worker.bind(pages), false, "event sheet picker recipes")
+
+
+## The worker's side of `warm`. A lambda, or a bound script or object, is kept by a task nobody takes back
+## until after the script language has shut down, and releasing it there takes the closing editor down.
+static func _read_on_worker(pages: Array[Dictionary]) -> void:
+	_task_made = _code_blocks_of(pages, _task_markdown)
 
 
 ## True when `search` answers at once.

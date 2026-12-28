@@ -691,8 +691,14 @@ static func warm_search(root: String = LIBRARY_ROOT) -> void:
 	if _search_task >= 0 or _search_index_cache.has(root) or not exists(root):
 		return
 	_search_task_root = root
-	_search_task = WorkerThreadPool.add_task(func() -> void: _search_task_made = _read_search_index(root),
-		false, "event sheet behaviour search list")
+	# A static method with plain data bound, never a lambda: see _read_on_worker.
+	_search_task = WorkerThreadPool.add_task(_read_on_worker.bind(root), false, "event sheet behaviour search list")
+
+
+## The worker's side of `warm_search`. A lambda, or a bound script or object, is kept by a task nobody takes
+## back until after the script language has shut down, and releasing it there takes the closing editor down.
+static func _read_on_worker(root: String) -> void:
+	_search_task_made = _read_search_index(root)
 
 
 ## True when `search` over this library answers at once.
