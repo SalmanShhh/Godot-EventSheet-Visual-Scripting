@@ -22,7 +22,7 @@ A sheet isn't interpreted - it **compiles to a plain `.gd` script** you attach a
 
 - **On ready** → *Print* `"Spawned"`
 - **On physics process** → *Set velocity* `Vector2.ZERO`, then *Keyboard* `"ui_right"` *is down* → *Set velocity* `Vector2(speed, 0)`, then *Move and slide*
-- **Hitbox** · **On collision with** *(body)* · *body in* `"enemy"` → *Subtract* `10` *from health*
+- **Hitbox** · **On body entered** *(body)* · *body in* `"enemy"` → *Subtract* `10` *from health*
 
 become exactly this - typed GDScript with zero references to the plugin:
 
@@ -46,9 +46,9 @@ func _on_hitbox_body_entered(body: Node2D) -> void:
 		health -= 10
 ```
 
-The hit is wired in the scene, not in code: `player.tscn` has an `Area2D` child named `Hitbox` whose `body_entered` signal is connected to `_on_hitbox_body_entered`, so the sheet reads it as a real *On collision with* trigger on the `Hitbox`. The script does not have to sit on the scene's first node for that. The example lives in `demo/readme_example/`.
+The hit is wired in the scene, not in code: `player.tscn` has an `Area2D` child named `Hitbox` whose `body_entered` signal is connected to `_on_hitbox_body_entered`, so the sheet reads it as a real *On body entered* trigger on the `Hitbox`. The script does not have to sit on the scene's first node for that. The example lives in `demo/readme_example/`.
 
-Delete the plugin and this script still runs. The reverse works too: **open *any* `.gd` as a sheet** - the round-trip is lossless and byte-identical, so you edit visually or in Godot's script editor with the two in sync. Measured with the project's own verify command over 2,085 of this repo's sheet and script files (the deliberately broken test fixtures left out), every one reopens and re-saves byte-for-byte with no answer owed; of the 387,928 rows drawn when this repository's 1,683 scripts (its showcases, behaviour packs, tools and plugin scripts) are opened, none is plain code, and no function is drawn as a card holding its code (measured by `tests/code_rows_test.gd`, which fails and names the file and line of any row or function left as code); anything the vocabulary cannot match stays an honest, editable row rather than being reformatted behind your back.
+Delete the plugin and this script still runs. The reverse works too: **open *any* `.gd` as a sheet** - the round-trip is lossless and byte-identical, so you edit visually or in Godot's script editor with the two in sync. Measured with the project's own verify command over 2,382 of this repo's sheet and script files (the deliberately broken test fixtures left out), every one reopens and re-saves byte-for-byte with no answer owed; of the 436,347 rows drawn when this repository's 1,857 scripts (its showcases, behaviour packs, tools and plugin scripts) are opened, none is plain code, and no function is drawn as a card holding its code (measured by `tests/code_rows_test.gd`, which fails and names the file and line of any row or function left as code); anything the vocabulary cannot match stays an honest, editable row rather than being reformatted behind your back.
 
 **View > GDScript Panel (toggle)** puts the compiled output beside the sheet, refreshed live as you edit:
 
@@ -62,7 +62,7 @@ Delete the plugin and this script still runs. The reverse works too: **open *any
 1. Copy `addons/eventforge/`, `addons/eventsheet/` and `addons/eventsheet_library/` into your Godot **4.6+** project (the editor plugin hangs its documentation panel with `EditorDock`, which Godot added in 4.6; tested through **4.7 stable**, with the test suite also run on **4.8 stable**). The library holds the 141 behavior packs in a folder Godot never imports (it carries a `.gdignore`), so none of them reach the picker or your exported game until you add one: the Behaviour library (**Sheet > Behaviour library**) and Godot's own **Create Node** window add the ones you pick to `eventsheet_addons/`. A few built-in rows (a free-spot spawn, a retire that works whether the Object Pool is an autoload or a child node of a scene, a bus mix) call a small script of their own; the plugin carries those too and copies one into `eventsheet_addons/` the moment you apply a row that needs it. Removal is clean - see [uninstall](docs/GUIDE-UNINSTALL.md).
 2. **Project Settings → Plugins** → enable **Godot EventSheets**.
 3. Open the **EventSheet** tab in the main editor strip (next to 2D/3D/Script). The first time, it asks three short questions, one a page: how you make games, what you are making, and what to start with.
-4. **New… → Platformer Starter**, add events (live search also understands other editors' words like *"every tick"*), and Run.
+4. **Menu > Sheet > New…**, then pick **Platformer Starter**. The note at the top of the sheet says what the scene needs: a CharacterBody2D with a CollisionShape2D and a Sprite2D (give it a picture), and a floor under it. Make those, save the sheet, attach it to the CharacterBody2D and Run. Then add events (live search also understands other editors' words like *"every tick"*).
 
 Everything else is in the **[documentation index](docs/README.md)** and inside the editor (**Menu > Manual**, or F1 on anything selected) - including the [migration guide for Construct users](docs/GUIDE-MOVING-FROM-ANOTHER-EVENT-SHEET-EDITOR.md), [common game patterns](docs/GUIDE-COMMON-GAME-PATTERNS.md), and [using EventSheets with your existing code](docs/GUIDE-USING-WITH-EXISTING-CODE.md).
 
@@ -100,7 +100,7 @@ Everything else is in the **[documentation index](docs/README.md)** and inside t
 
   <picture>
 	<source media="(prefers-color-scheme: light)" srcset="docs/previews/editor-type-check-light.png">
-	<img alt="The parameters window with a string typed where a number belongs: the exact span is underlined and a plain sentence plus Godot's own words explain why it would be refused." src="docs/previews/editor-type-check.png">
+	<img alt="The parameters window with a string typed where a number belongs: the exact span is underlined and a plain sentence plus Godot's own words explain why it would be refused, and Done is greyed out." src="docs/previews/editor-type-check.png">
   </picture>
 
 - **Tooling** - Project Doctor (dock, CLI, CI; runs in the background on a large project, with a search box), live debugging, Tools > Run Tests for your test sheets (they run in a second copy of Godot and report back in the same window), Save Studio, Translation Studio (nine editor languages; the tutorials and the Doctor read in the editor's language too), the Manual inside the editor, a public [`EventSheets` API](docs/GUIDE-BUILDING-ON-EVENTSHEETS.md) and an opt-in MCP server.
@@ -114,9 +114,9 @@ The latest tagged release is **`v0.21.0` - "Small to Large"** ([release notes](h
 
 Each item is in the [CHANGELOG](docs/changelog/v0.21.0.md); the release notes list what you must know when you upgrade (nine renamed plugin classes, no plugin autoload, panels and windows removed because Godot has them, some older rows that now say "N rows ask you").
 
-- **Game feel and drawing.** A Juice Player holds a list of juice cards you can play, copy and reorder without running the game, or keep in a Juice list file that many objects share (each card is a small resource of its own kind, such as `JuiceShakeCard`, and also a typed function for scripts), with sound cards that muffle, thin, echo, wobble or sweep an audio bus for a moment (Bus Effect) and slow every sound under a slow motion (Sound Speed), blur, smear along the camera, rush out from a point, invert, ghost or double the screen (Pulse), a Drawing Prefab draws shapes from a list of small resources, one for each shape, with names like `radius` and `size`, your own numbers can go in Godot's Monitors tab, and a guide called "Is my game slow" walks from a doubt to the fix.
+- **Game feel and drawing.** A Juice Player holds a list of juice cards you can play, copy and reorder without running the game, a Drawing Prefab draws shapes from a list, your own numbers can go in Godot's Monitors tab, and a guide called "Is my game slow" walks from a doubt to the fix.
 - **Godot's words by default.** On ready, On process, scene, group, Queue free, Instantiate; the other editors' words are an opt-in Familiar preset and still work as search.
-- **Behaviours are added through Godot's own Create Node window** and a Behaviour library, which also updates the ones an older version of the plugin left in the project. The ones you tune by eye have a Preview button that never changes your saved scene.
+- **Behaviours are added through Godot's own Create Node window** and a Behaviour library, and the ones you tune by eye have a Preview button that never changes your saved scene.
 - **The everyday object rows**, a correct on-screen check, and Godot groups in place of marks.
 - **Fewer panels.** The plugin panels that repeated Godot's own docks are gone, and a Doctor check warns when a behaviour sits under the wrong kind of node (with an optional "Acts on").
 - **More of your code opens as rows**, plus stacks, queues and lists of instances, Godot's own drawing calls as actions, and your own functions editing like events.
@@ -135,7 +135,8 @@ Each item is in the [CHANGELOG](docs/changelog/v0.21.0.md); the release notes li
 
 Not released yet. On `main` now:
 
-- **Your tables as typed resources.** Loot tables, random tables, storylets and plans are lists of small resources you edit in the Inspector, and a Drawing Prefab's shapes show a thumbnail in the FileSystem.
+- **Your tables as typed resources.** Loot tables, random tables, storylets and plans are lists of small resources you edit in the Inspector, and a Drawing Prefab's shapes are small resources with names like `radius` and `size`, with a thumbnail in the FileSystem.
+- **Juice cards as resources.** Each card is a resource of its own kind (`JuiceShakeCard` has `amount` and `seconds`) and a typed function for scripts, many objects can share one Juice list file (an old moment file turns into one), Bus Effect can also thin, echo, wobble or sweep a bus, and Sound Speed slows every sound under a slow motion.
 - **Every script opens as events.** Opening any script in the repo shows no function as a block of code, and a row that only repeated its own line now names its object and says what it does, such as `directory | current is dir`. An Every X Seconds row reads back as one row with its clock inside it, and a group of rows in the middle of a script reopens as the group.
 - **Input gestures as rows.** On Double Press, On Held For, Is Held For, On Tap, On Pressed Together and On Pressed In Order (its controls shown as chips), plus the Count Hold Time action for a charge bar, on your Input Map's actions, with a playable showcase. Times and controls can come from a variable, a player option or a save, in these rows and in the input rows that already ship.
 - **Editor tools, start to finish.** One "What do you want to make?" window, starters that open as the file they save as, a name-and-save prompt the first time you press Run now, errors in Output that name the event they came from, a form on Run now that asks for a chore's values, one Ctrl+Z for a tool that edits a whole selection, an Editor Tools showcase, and panels and add-ons (Dock panel, Bottom panel, Inspector add-on and the other add-on starters) that make their scene, their sheet and an already written plugin.gd together, on Godot's current EditorDock calls.

@@ -8772,7 +8772,7 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "e675864c3e3b75d08d5390ea63ca01cf6992be317cc5c6e805c157107021f427"
+				"png": "bbe06b489331f7406e0ed40be510b43d6f16ed63ec88397494dad19f10e87b08"
 			},
 			"name": "editor-type-check",
 			"steps": [
@@ -8810,13 +8810,6 @@
 						"amount": "\"hello\"",
 						"var_name": "level_seconds"
 					}
-				},
-				{
-					"do": "popup_size",
-					"frame": true,
-					"frames": 40.0,
-					"height": 903.0,
-					"width": 1674.0
 				}
 			],
 			"target": "docs/previews/editor-type-check.png",
@@ -8984,7 +8977,7 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "31a564a8f881e2065f3b6a9e2f8db63f1cfe90cba13570e99a090d671d9094cd"
+				"png": "38b8f88c690e3af892cd616a33f1e9575049b30250fc1cbed879a046cfbdcad4"
 			},
 			"name": "editor-type-check-light",
 			"steps": [
@@ -9022,13 +9015,6 @@
 						"amount": "\"hello\"",
 						"var_name": "level_seconds"
 					}
-				},
-				{
-					"do": "popup_size",
-					"frame": true,
-					"frames": 40.0,
-					"height": 903.0,
-					"width": 1674.0
 				}
 			],
 			"target": "docs/previews/editor-type-check-light.png",
