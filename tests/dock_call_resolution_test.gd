@@ -97,7 +97,8 @@ static func _delegate_kinds(dock_source: String) -> Dictionary:
 # The script a dock variable is filled from: its getter's or an assignment's load/preload path,
 # or a preloaded const it is built from.
 static func _script_path_for(name: String, dock_source: String, consts: Dictionary) -> String:
-	var load_re := RegEx.create_from_string("\\b%s\\s*(?::[^=\\n]*)?=\\s*(?:load|preload)\\(\"([^\"]+\\.gd)\"\\)" % name)
+	# A script loaded only to call something on it (`x = load(path).answer()`) is not what the variable holds.
+	var load_re := RegEx.create_from_string("\\b%s\\s*(?::[^=\\n]*)?=\\s*(?:load|preload)\\(\"([^\"]+\\.gd)\"\\)(?!\\.(?!new\\())" % name)
 	var found: RegExMatch = load_re.search(dock_source)
 	if found != null:
 		return found.get_string(1)
