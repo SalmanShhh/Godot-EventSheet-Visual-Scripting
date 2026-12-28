@@ -146,8 +146,8 @@ own default, written as the GDScript the row will emit - so `= vec4(1.0, 0.6, 0.
 swatch for `Color(1.0, 0.6, 0.2, 1.0)`, the way the Inspector opens on it.
 
 **Never a dead end.** A dial is still a value, and a value can be an expression. Type `hp / 100.0`
-into a slider's slot and the field goes back to being the ordinary value box, with its `ƒx` picker
-and its completions - the derived editor is for the common answer, not a cage around the rare one.
+into a slider's slot and the field goes back to being the ordinary value box, with the Expressions
+panel beside it and its completions - the derived editor is for the common answer, not a cage around the rare one.
 
 ## The shared-material trap
 

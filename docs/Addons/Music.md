@@ -142,7 +142,7 @@ retune it in the Inspector, duplicate it, share it.
 
 ## Reading it from expressions
 
-Type `Music` in any fx field, or open the fx **Expressions dictionary**, and the pack's seven
+Type `Music` in any fx field, or open the fx **Expressions** panel, and the pack's seven
 expressions are listed ready to insert: `Music.beat_phase()` for a pulse, `Music.next_beat_at()`
 for a graded press, `Music.current_track()` for a now-playing label.
 

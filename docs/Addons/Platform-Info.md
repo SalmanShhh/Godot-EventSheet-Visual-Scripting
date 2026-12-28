@@ -41,7 +41,7 @@ Because the pack is an autoload there is no node to target: a reading is the aut
 - `PlatformInfo.os_name()` reads **Os Name**
 - `PlatformInfo.os_version()` reads **Os Version**
 
-In the ƒx **Expressions dictionary** the **Platform Info** group writes them this way. Entries that start `$PlatformInfoAddon` (in the **Other behaviours** group at the very end) are for a copy of the pack placed as a child node.
+In the ƒx **Expressions** panel the **Platform Info** group writes them this way. Entries that start `$PlatformInfoAddon` (in the **Other behaviours** group at the very end) are for a copy of the pack placed as a child node.
 
 ## Use cases
 

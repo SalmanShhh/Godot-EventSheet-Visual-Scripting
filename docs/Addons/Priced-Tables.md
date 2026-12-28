@@ -55,7 +55,7 @@ answers, in order, and falls back to one exported number when nothing does.
 
 ## Setup
 
-Enable the **Priced Tables** pack, then create the table: in the FileSystem dock, create a new
+Create the table first: in the FileSystem dock, create a new
 **Resource**, pick **PriceTableResource**, fill it in, and save it as (for example)
 `res://shops/blacksmith.tres`.
 

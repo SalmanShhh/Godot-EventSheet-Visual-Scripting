@@ -139,7 +139,7 @@ Because the pack is an autoload there is no node to target: a reading is the aut
 - `BigNumber.fmt_short(value, decimals)` reads **Fmt Short**
 - `BigNumber.fmt_scientific(value, decimals)` reads **Fmt Scientific**
 
-In the ƒx **Expressions dictionary** the **Big Numbers** group writes them this way. Entries that start `$BigNumberAddon` (in the **Other behaviours** group at the very end) are for a copy of the pack placed as a child node.
+In the ƒx **Expressions** panel the **Big Numbers** group writes them this way. Entries that start `$BigNumberAddon` (in the **Other behaviours** group at the very end) are for a copy of the pack placed as a child node.
 
 ## Use cases
 

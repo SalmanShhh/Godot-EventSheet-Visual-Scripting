@@ -53,7 +53,7 @@ once, in the steps below, and no row of the pack works before it.
 On Boss Grabbed -> Prompts: Prompt  "jump", 0.8, Player
 ```
 
-4. Branch on the answer:
+5. Branch on the answer:
 
 ```
 On Prompt Hit     Prompts: Grade Is "perfect" -> Player | Break Free
@@ -163,7 +163,7 @@ down. It is an ordinary resource: rename it, duplicate it for a large-print set,
 
 ## Reading it from expressions
 
-Type `Prompts` in any fx field, or open the fx **Expressions dictionary**, and the pack's five
+Type `Prompts` in any fx field, or open the fx **Expressions** panel, and the pack's five
 expressions are listed ready to insert: `Prompts.glyph_for("interact")` for a HUD hint,
 `Prompts.prompt_time_left()` for a bar drawn elsewhere, `Prompts.last_grade()` for a score.
 

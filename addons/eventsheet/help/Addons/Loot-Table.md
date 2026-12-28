@@ -162,7 +162,7 @@ Because the pack is an autoload there is no node to target: a reading is the aut
 - `LootBox.table_count()` reads **Table Count**
 - `LootBox.entry_count(table_id)` reads **Entry Count**
 
-In the ƒx **Expressions dictionary** the **Loot** group writes them this way. Entries that start `$LootBoxAddon` (in the **Other behaviours** group at the very end) are for a copy of the pack placed as a child node.
+In the ƒx **Expressions** panel the **Loot** group writes them this way. Entries that start `$LootBoxAddon` (in the **Other behaviours** group at the very end) are for a copy of the pack placed as a child node.
 
 ## Use cases
 

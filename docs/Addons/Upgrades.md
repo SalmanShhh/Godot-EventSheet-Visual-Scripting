@@ -175,7 +175,7 @@ Because the pack is an autoload there is no node to target: a reading is the aut
 - `Upgrades.cost_of(id)` reads **Cost Of**
 - `Upgrades.level_of(id)` reads **Level Of**
 
-In the ƒx **Expressions dictionary** the **Upgrades** group writes them this way. Entries that start `$UpgradesAddon` (in the **Other behaviours** group at the very end) are for a copy of the pack placed as a child node.
+In the ƒx **Expressions** panel the **Upgrades** group writes them this way. Entries that start `$UpgradesAddon` (in the **Other behaviours** group at the very end) are for a copy of the pack placed as a child node.
 
 ## The Skill Tree data asset
 

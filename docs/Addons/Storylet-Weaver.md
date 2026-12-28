@@ -184,7 +184,7 @@ Because the pack is an autoload there is no node to target: a reading is the aut
 - `Storylets.quality_number(key)` reads **Quality Number**
 - `Storylets.quality_text(key)` reads **Quality Text**
 
-In the ƒx **Expressions dictionary** the **Storylets** group writes them this way. Entries that start `$StoryletsAddon` (in the **Other behaviours** group at the very end) are for a copy of the pack placed as a child node.
+In the ƒx **Expressions** panel the **Storylets** group writes them this way. Entries that start `$StoryletsAddon` (in the **Other behaviours** group at the very end) are for a copy of the pack placed as a child node.
 
 ## Use cases
 

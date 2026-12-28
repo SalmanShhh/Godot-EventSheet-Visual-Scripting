@@ -129,7 +129,7 @@ All rows live in the **Phase Cycle** category and are called on the `Phases` aut
 
 ## Reading it from expressions
 
-Type `Phases` in any ƒx field, or open the ƒx **Expressions dictionary**, and the autoload's value expressions
+Type `Phases` in any ƒx field, or open the ƒx **Expressions** panel, and the autoload's value expressions
 list as ready-to-insert chains:
 
 - `Phases.current_phase()` inserts the **Current Phase** entry

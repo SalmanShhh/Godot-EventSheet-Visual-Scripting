@@ -139,7 +139,7 @@ Because the pack is an autoload there is no node to target: a reading is the aut
 - `ClickPower.click_yield(current_cps)` reads **Click Yield**
 - `ClickPower.last_click()` reads **Last Click**
 
-In the ƒx **Expressions dictionary** the **Click Power** group writes them this way. Entries that start `$ClickPowerAddon` (in the **Other behaviours** group at the very end) are for a copy of the pack placed as a child node.
+In the ƒx **Expressions** panel the **Click Power** group writes them this way. Entries that start `$ClickPowerAddon` (in the **Other behaviours** group at the very end) are for a copy of the pack placed as a child node.
 
 ## Use cases
 
