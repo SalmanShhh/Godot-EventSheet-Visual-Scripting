@@ -37,10 +37,16 @@ static func face(strip: Control, records: Array, as_words: bool) -> void:
 		var again: Callable = _draw.bind(button)
 		if not button.theme_changed.is_connected(again):
 			button.theme_changed.connect(again)
+			# Nothing tells the strip that a key was rebound in Editor Settings, so it is read on the way in.
+			button.mouse_entered.connect(_read_key.bind(button, str(record[0])))
 			if RULE_AFTER.has(str(record[0])):
 				var rule := VSeparator.new()
 				strip.add_child(rule)
 				strip.move_child(rule, button.get_index() + 1)
+
+
+static func _read_key(button: Button, button_id: String) -> void:
+	button.tooltip_text = EventSheetBeginnerToolbar.tooltip_for(button_id)
 
 
 ## The icon alone, the icon and its word under Text labels, or the plus and the word without an icon.

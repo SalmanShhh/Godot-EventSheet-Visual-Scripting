@@ -6,7 +6,11 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Changed: the Add toolbar is icons
 
-- The eight ways to add something are flat icon buttons with a rule between the pairs, drawn like Godot's own strips and following the editor's theme and scale: Event, Sub-event, Condition, Action, Group, Comment, Variable, Function. Resting the pointer shows the name, what it does and its key. **View ▸ Text labels** brings the words back beside the icons; with words the strip takes two lines where it does not fit on one.
+- The eight ways to add something are flat icon buttons with a rule between the pairs, drawn like Godot's own strips and following the editor's theme and scale: Event, Sub-event, Condition, Action, Group, Comment, Variable, Function. Resting the pointer shows the name, what it does and its key, including a key you have rebound since in Editor Settings. Function names its F, and Variable names the window's own field for making one the whole project shares. **View ▸ Text labels** brings the words back beside the icons; with words the strip takes two lines where it does not fit on one.
+
+### Fixed: a new group asks for its name
+
+- On a sheet not yet saved as a script, the Group button and `G` added the group and printed an error in Output, and no window opened. **Edit group** now opens with the name selected, for an empty group and for one wrapped around the selected rows, and what you type is kept.
 
 ### Fixed: Save & Quit writes your unsaved sheets
 

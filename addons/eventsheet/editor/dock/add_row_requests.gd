@@ -154,13 +154,14 @@ func on_add_group_requested() -> void:
 	# existing Group Selection command) and drops straight into naming it; with nothing selected there
 	# is nothing to wrap, so it adds an empty group at the cursor instead.
 	var selected: Array = _dock._top_level_selected_resources()
+	var edited: EventSheetResource = _dock._current_sheet
 	if not selected.is_empty():
 		var wrap_problem: String = _dock._row_edit_ops._bulk_group_rows(selected)
 		if not wrap_problem.is_empty():
 			_dock._set_status(wrap_problem, true)
 			return
 		if _dock._row_edit_ops.last_group_created != null:
-			call_deferred("_begin_group_rename", _dock._row_edit_ops.last_group_created)
+			load("res://addons/eventsheet/editor/dock/new_group_naming.gd").call("name_after", _dock, edited, _dock._row_edit_ops.last_group_created)
 		return
 	# Authoring symmetry - on a .gd sheet the file is the truth, and the file's own way of
 	# grouping is `#region Name` / `#endregion`, which Godot folds in the script editor. So a Group
@@ -181,7 +182,7 @@ func on_add_group_requested() -> void:
 		# Drop straight into renaming the new group so naming it is obvious and immediate -
 		# the same inline title edit you'd reach by double-clicking it or pressing Enter,
 		# just triggered for you. Deferred so it runs after the viewport rebuilds.
-		call_deferred("_begin_group_rename", group)
+		load("res://addons/eventsheet/editor/dock/new_group_naming.gd").call("name_after", _dock, edited, group)
 
 
 ## Add Group on a GDScript-backed sheet: an empty `#region Group` / `#endregion` pair inserted below

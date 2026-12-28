@@ -27,8 +27,8 @@ const BUTTONS: Array = [
 	["add_action", "+ Action", "add_action", "Add an action to the selected event - one more thing it does."],
 	["add_group", "+ Group", "add_group", "Wrap events in a named group you can collapse."],
 	["add_comment", "+ Comment", "add_comment", "Write a note in the sheet."],
-	["add_variable", "+ Variable", "add_variable_chord", "Add a variable to this sheet. Its Scope list also offers Global."],
-	["add_function", "+ Function", "", "Add a function - actions you can call from anywhere by name."],
+	["add_variable", "+ Variable", "add_variable_chord", "Add a variable to this sheet. Under Advanced, Belongs to also offers The whole project."],
+	["add_function", "+ Function", "add_function", "Add a function - actions you can call from anywhere by name."],
 ]
 
 var _dock: Control = null
@@ -39,8 +39,8 @@ func init(dock: Control) -> void:
 	_dock = dock
 
 
-## The tooltip a button wears: its name, what it does, then the key that does the same thing. A button
-## whose gesture has no key of its own simply says what it does.
+## The tooltip a button wears: its name, what it does, then the key that does the same thing. A key the
+## reader has cleared leaves what it does.
 static func tooltip_for(button_id: String) -> String:
 	for entry: Variant in BUTTONS:
 		var record: Array = entry
@@ -130,7 +130,7 @@ func set_shown(shown: bool) -> void:
 		else "Add toolbar hidden. View ▸ Add toolbar brings it back.")
 
 
-## Icons, or words under View ▸ Text labels, and every key read again, so rebinding one shows at once.
+## Icons, or words under View ▸ Text labels, and every key read again (and again as the mouse arrives).
 func face() -> void:
 	if _strip == null:
 		return
