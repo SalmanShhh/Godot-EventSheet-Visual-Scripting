@@ -77,6 +77,10 @@ Two properties are on the root node of `debug_overlay.tscn`, in the Inspector:
 | `toggle_key` | `"F3"` | The key that shows and hides the overlay while the game runs, written by name (`F3`, `F1`, `Tab`, `Escape`). Leave it blank for no key at all. |
 | `start_hidden` | `false` | Start with the overlay hidden. Rows still record; nothing is drawn until you press the toggle key. |
 
+An event with one of this pack's **On ...** triggers that was made by an earlier version and warns
+`connection skipped`: click its trigger and pick it again. If it reopened as a function, add the trigger
+again and move the actions into it.
+
 ## ACE reference
 
 ### Actions

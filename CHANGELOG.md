@@ -24,7 +24,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Fixed: a global added in Project Settings is recognised
 
-- Godot's Project Settings saves a global by id (`uid://`), and the plugin read the path. A global added there is now the same as one added by the plugin, whether it is a scene or a script: its rows write the global's name instead of asking for a node, and the picker, autocomplete, the Project Doctor and saving an autoload sheet find it. A global added, renamed or removed while the editor is open is noticed.
+- Godot's Project Settings saves a global by id (`uid://`), and the plugin read the path. A global added there is now the same as one added by the plugin, whether it is a scene or a script: its rows write the global's name instead of asking for a node, and the picker, autocomplete, the Project Doctor and saving an autoload sheet find it. A global added, renamed or removed while the editor is open is noticed. An **On ...** trigger of a pack whose global is a scene now connects. An event made before this that warns `connection skipped` is mended by picking its trigger again (if it reopened as a function, add the trigger again and move its actions into it).
 
 ### Changed: the Add toolbar is icons
 

@@ -144,6 +144,10 @@ The pack answers what happens next with triggers, so each answer is an ordinary 
 | **Pick another button** pressed | **Settings** ▸ Pick Another Key |
 | **Settings** ▸ On Binding Cancelled **action** | hide the panel; the old key stays |
 
+An event with one of the **On Binding** triggers that was made by an earlier version and warns
+`connection skipped`: click its trigger and pick it again. If it reopened as a function, add the trigger
+again and move the actions into it.
+
 - **Swap The Binding** trades the two controls' keys, so nobody is left without one. **Take The Binding Anyway**
   gives the key to the control being rebound and leaves the other without it (it turns up in *Unbound
   Actions*). **Pick Another Key** forgets the press and goes on listening.

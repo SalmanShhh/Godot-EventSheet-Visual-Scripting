@@ -84,6 +84,10 @@ than by script, so anything wearing the same names works:
 | `HitLine` | the lane | Where a note has to reach on its moment. A lane without one lands its notes at its own left edge. |
 | `Note` | the lane | The hidden child every note is a copy of. The art is the lane's, not this pack's. |
 
+An event with one of this pack's **On ...** triggers that was made by an earlier version and warns
+`connection skipped`: click its trigger and pick it again. If it reopened as a function, add the trigger
+again and move the actions into it.
+
 ## ACE reference
 
 On the canvas these rows read as styled sentences - parameter values in **bold**, node

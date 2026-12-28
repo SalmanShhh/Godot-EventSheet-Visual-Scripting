@@ -54,6 +54,10 @@ On Death -> Enemy | Codex: Discover  "enemies", Enemy.kind
 The file's name is the entry's name, so `Discover "enemies", "slime"` finds `slime.tres`. There
 is nothing to preload and nothing to register per page.
 
+An event with one of this pack's **On ...** triggers that was made by an earlier version and warns
+`connection skipped`: click its trigger and pick it again. If it reopened as a function, add the trigger
+again and move the actions into it.
+
 ## ACE reference
 
 On the canvas these rows read as styled sentences - parameter values in **bold**, node

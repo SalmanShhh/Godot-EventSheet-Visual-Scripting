@@ -80,6 +80,10 @@ On Milestone Reached
 
 That is the whole loop: define once, report the number on every change, and let On Milestone Reached recompute your multiplier from Total Reward.
 
+An event with one of this pack's **On ...** triggers that was made by an earlier version and warns
+`connection skipped`: click its trigger and pick it again. If it reopened as a function, add the trigger
+again and move the actions into it.
+
 ---
 
 ## ACE reference

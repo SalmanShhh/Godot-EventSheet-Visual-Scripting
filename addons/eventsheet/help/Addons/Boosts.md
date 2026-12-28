@@ -78,6 +78,10 @@ On Boost Expired
 
 That is the whole loop: start a boost with one row, multiply production by Total Multiplier, and let On Boost Expired tell you when it ends.
 
+An event with one of this pack's **On ...** triggers that was made by an earlier version and warns
+`connection skipped`: click its trigger and pick it again. If it reopened as a function, add the trigger
+again and move the actions into it.
+
 ---
 
 ## ACE reference

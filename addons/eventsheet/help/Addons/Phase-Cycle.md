@@ -88,6 +88,10 @@ On Every Tick
 
 That is a complete day/night system. The cycle announces `"day"` on the first frame, so the lights are correct before the player sees anything, and every sixty seconds after that the world changes on its own.
 
+An event with one of this pack's **On ...** triggers that was made by an earlier version and warns
+`connection skipped`: click its trigger and pick it again. If it reopened as a function, add the trigger
+again and move the actions into it.
+
 ---
 
 ## ACE reference

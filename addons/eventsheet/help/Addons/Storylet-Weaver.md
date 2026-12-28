@@ -86,6 +86,10 @@ Here `courage` is `5`, so `courage >= 3` passes, the `tavern` storylet is eligib
 
 Because the pack is a live event sheet, you can also open it and extend it directly, but you never have to: the ACEs below cover the whole workflow.
 
+An event with one of this pack's **On ...** triggers that was made by an earlier version and warns
+`connection skipped`: click its trigger and pick it again. If it reopened as a function, add the trigger
+again and move the actions into it.
+
 ---
 
 ## ACE reference

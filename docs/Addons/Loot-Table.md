@@ -91,6 +91,10 @@ On Roll Complete
   -> Show text "Chest opened. Got " + str(LootBox.Total Rolls()) + " items"
 ```
 
+An event with one of this pack's **On ...** triggers that was made by an earlier version and warns
+`connection skipped`: click its trigger and pick it again. If it reopened as a function, add the trigger
+again and move the actions into it.
+
 ---
 
 ## ACE reference

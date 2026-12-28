@@ -107,6 +107,10 @@ On Save Written
 
 **Save Game** broadcasts On Before Save, so both `Save Number` rows run and write to the active slot's file, then On Save Written pops the toast. **Load Game** broadcasts On After Load, so both values are read back into the game. Because the writing and reading live next to the objects that own them, you can add a third sheet that saves its own keys the same way without editing this one.
 
+An event with one of this pack's **On ...** triggers that was made by an earlier version and warns
+`connection skipped`: click its trigger and pick it again. If it reopened as a function, add the trigger
+again and move the actions into it.
+
 ---
 
 ## ACE reference
