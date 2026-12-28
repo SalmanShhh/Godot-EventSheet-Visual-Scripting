@@ -12778,3 +12778,4 @@ Undid: %s,Отменено: %s
 "%s, event %d","%s, событие %d"
 %s (%d rows changed),%s (изменено строк: %d)
 "%s, in %s","%s, в %s"
+Go to Function,Перейти к функции

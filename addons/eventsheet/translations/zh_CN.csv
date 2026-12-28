@@ -12778,3 +12778,4 @@ Undid: %s,已撤销：%s
 "%s, event %d",%s，事件 %d
 %s (%d rows changed),%s（更改了 %d 行）
 "%s, in %s",%s，位于 %s
+Go to Function,转到函数

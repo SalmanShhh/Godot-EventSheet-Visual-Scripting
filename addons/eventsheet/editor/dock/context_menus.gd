@@ -735,6 +735,7 @@ func _build_row_more_submenu(is_event: bool) -> void:
 func _show_popup_menu(menu: PopupMenu, global_position: Vector2) -> void:
 	if menu == null:
 		return
+	_dock._navigate.offer_function(menu)
 	_configure_context_menu(menu)
 	menu.reset_size()
 	EventSheetWindowPlacement.popup_at(menu, Vector2i(global_position))

@@ -199,16 +199,10 @@ func ace_description(provider_id: String, ace_id: String) -> String:
 	return prefix.strip_edges()
 
 
-## The description of the Function a Call-Function action targets (the named verb you created), or "".
-func function_call_description(action: ACEAction) -> String:
-	var call_params: Dictionary = action.params if not action.params.is_empty() else action.parameters
-	var function_name: String = str(call_params.get("function_name", "")).strip_edges()
-	if function_name.is_empty() or _viewport._sheet == null:
-		return ""
-	for function_entry: Variant in _viewport._sheet.functions:
-		if function_entry is EventFunction and (function_entry as EventFunction).function_name == function_name:
-			return str((function_entry as EventFunction).description).strip_edges()
-	return ""
+## The words of the sheet's own function a cell calls, or `otherwise` when it calls none.
+func function_call_description(ace: Resource, otherwise: String = "") -> String:
+	var said: String = load("res://addons/eventsheet/editor/dock/navigate.gd").call_words(_viewport._sheet, ace)
+	return otherwise if said.is_empty() else said
 
 
 ## The `signal …` line a signal row compiles to, for that row's hover. The row itself reads by the

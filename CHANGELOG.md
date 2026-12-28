@@ -11,6 +11,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 - Ctrl+click several conditions and actions, in one event or in several, and Copy or Cut takes them all in the order of the sheet. Paste adds them to the selected event, conditions with the conditions and actions with the actions.
 - A new condition or action now lands under the selected one instead of at the end: from the add window (several with Shift+Done), from a quick add, from a typed line and from a paste. With none of that list selected, or from a **+ Add** link, it goes to the end as before.
 
+### Added: a call to your own function leads there and explains itself
+
+A condition or action that calls a function of the sheet now has **Go to Function** on its right-click menu, and Ctrl+click on the function's name goes there too, unfolding what hides it. Ctrl+click elsewhere on the cell still adds it to the selection. The hover words of such a call list the parameters that have a description, with their types.
+
 ### Changed: undo and redo say what changed, and show it
 
 The status line names the step and the event, as in **Undid: Delete Row, event 12**, and says how many rows changed when it is more than one. A changed row that is off screen is brought to the middle of the view, unfolding what hides it, and it pulses once (not with Reduced Motion). A row already on screen leaves the view where it is.

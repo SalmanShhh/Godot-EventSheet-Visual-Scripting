@@ -6,6 +6,10 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Added: a call to your own function leads there and explains itself
+
+A condition or action that calls a function of the sheet now has **Go to Function** on its right-click menu, and Ctrl+click on the function's name goes there too, unfolding what hides it. Ctrl+click elsewhere on the cell still adds it to the selection. The hover words of such a call list the parameters that have a description, with their types.
+
 ### Changed: undo and redo say what changed, and show it
 
 The status line names the step and the event, as in **Undid: Delete Row, event 12**, and says how many rows changed when it is more than one. A changed row that is off screen is brought to the middle of the view, unfolding what hides it, and it pulses once (not with Reduced Motion). A row already on screen leaves the view where it is.

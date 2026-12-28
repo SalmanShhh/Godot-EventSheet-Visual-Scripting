@@ -133,6 +133,7 @@ func _is_inert_figure() -> bool:
 func handle_mouse_motion(event: InputEventMouseMotion) -> void:
 	if _is_inert_figure():
 		return
+	_viewport._drag_pointer_position = _viewport._to_logical_position(event.position)
 	# Ctrl-hover affordance: the hand cursor advertises the Ctrl+Click jump on resolvable cells.
 	if _viewport.navigation_probe.is_valid() and (event.ctrl_pressed or event.meta_pressed):
 		var nav_hit: Dictionary = _viewport._hit_test(_viewport._to_logical_position(event.position))
@@ -182,10 +183,9 @@ func handle_mouse_motion(event: InputEventMouseMotion) -> void:
 		# A proven noun in a comment: the same hand the rest of the sheet's links wear.
 		_viewport.clear_divider_guide()
 		_viewport.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	else:
+	elif not (event.ctrl_pressed or event.meta_pressed):
 		_viewport.clear_divider_guide()
 		_viewport.mouse_default_cursor_shape = Control.CURSOR_ARROW
-	_viewport._drag_pointer_position = local_position
 	# A held press that has travelled LIFTS what it pressed: from here the sheet is drawn in motion
 	# (the ghost, the gap, the fold), and the pointer is read back through that drawing before the
 	# drop target is asked for, so a gap opening under the pointer never moves the target.

@@ -2292,6 +2292,7 @@ func _draw_spans(
 						chip_text_width, _family_ink(event_style, NativeVariableMarks.FAMILY_OBJECT),
 						NativeVariableMarks.frame_ink(section_fill(event_style, false)))
 			text_width = max(span.rect.size.x - (text_x - span.rect.position.x) - right_padding, 1.0)
+		metadata["text_at"] = Vector2(text_x, draw_font_size)  # Where the words begin, for a click on a name.
 		var value_ranges: Array = metadata.get("value_ranges", []) if span_index != editing_span_index else []
 		# What the painter walks: the value ranges, plus - where the theme colours variables - the
 		# variable names the row builder found in the sentence. Kept apart from value_ranges, which the

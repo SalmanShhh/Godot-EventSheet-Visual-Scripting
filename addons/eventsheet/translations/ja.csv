@@ -12778,3 +12778,4 @@ Undid: %s,元に戻しました: %s
 "%s, event %d",%s、イベント %d
 %s (%d rows changed),%s（%d 行が変更されました）
 "%s, in %s",%s（%s）
+Go to Function,関数へ移動

@@ -12778,3 +12778,4 @@ Undid: %s,실행 취소: %s
 "%s, event %d","%s, 이벤트 %d"
 %s (%d rows changed),%s (%d개 행 변경)
 "%s, in %s",%s (%s)
+Go to Function,함수로 이동

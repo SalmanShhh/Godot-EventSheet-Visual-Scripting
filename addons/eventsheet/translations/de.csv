@@ -12778,3 +12778,4 @@ Undid: %s,Rückgängig: %s
 "%s, event %d","%s, Ereignis %d"
 %s (%d rows changed),%s (%d Zeilen geändert)
 "%s, in %s","%s (bei %s)"
+Go to Function,Zur Funktion springen

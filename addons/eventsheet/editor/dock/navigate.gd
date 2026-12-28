@@ -8,8 +8,14 @@ extends RefCounted
 # are sealed). Built-in Core/module ACEs have no user-meaningful definition file, so they resolve to
 # nothing and Ctrl+Click keeps its multi-select meaning there (the viewport's probe arbitrates per cell).
 #
+# A row that calls a function of this sheet leads to that function too: Ctrl+Click on its name, or Go to
+# Function on the right-click menu. The same three answers give the call its hover words.
+#
 # ONE helper on the dock (the future home of the back/forward jump history); the viewport stays a dumb
 # emitter: it asks can_navigate() to pick the gesture and emits navigate_requested when it wins.
+
+## The right-click item's id, far outside the ids the menus' own dispatchers match.
+const MENU_GO_TO_FUNCTION := 9760
 
 var _dock: Control = null
 # class_name -> res:// script path over the addon folders; built once per session, invalidated never
@@ -43,6 +49,12 @@ func resolve_target(row_data: EventRowData, metadata: Dictionary) -> Dictionary:
 	var view: EventSheetViewport = _dock._active_view()
 	if view == null:
 		return {}
+	var function: EventFunction = _function_behind(view, row_data, metadata)
+	if function != null:
+		# Only the name itself leads there: a Ctrl+Click elsewhere on the cell still adds it to the selection.
+		if on_name(row_data, metadata, function, view._drag_pointer_position.x, view._get_font()):
+			return {"kind": "function", "name": function.function_name}
+		return {}
 	var ace: Resource = view._resolve_ace_resource(row_data.source_resource, kind, int(metadata.get("ace_index", -1)))
 	var provider: String = ""
 	if ace is ACECondition:
@@ -63,12 +75,148 @@ func navigate(row_data: EventRowData, _span_index: int, metadata: Dictionary) ->
 	var target: Dictionary = resolve_target(row_data, metadata)
 	if target.is_empty():
 		return
+	if str(target.get("kind")) == "function":
+		go_to_function(str(target.get("name")))
+		return
 	record_current()
 	open_or_focus(str(target.get("path")))
 	if str(metadata.get("include_path", "")).strip_edges().is_empty():
 		_dock._set_status("Opened %s - the behaviour that defines this action (Alt+Left jumps back)." % str(target.get("path")).get_file())
 	else:
 		_dock._set_status("Opened %s - the sheet this one includes (Alt+Left jumps back)." % str(target.get("path")).get_file())
+
+# ── Calls of this sheet's own functions ────────────────────────────────────────────────────────
+
+
+## The function of this sheet that a condition or action cell calls, or null. A function body that is not
+## unlocked still answers: following a call reads, it writes nothing.
+func _function_behind(view: EventSheetViewport, row_data: EventRowData, metadata: Dictionary) -> EventFunction:
+	var owner_row: EventRow = row_data.source_resource as EventRow
+	if owner_row == null and row_data.source_resource is EventFunction:
+		owner_row = (row_data.source_resource as EventFunction).lane_event()
+	var index: int = int(metadata.get("ace_index", -1))
+	if owner_row == null or index < 0:
+		return null
+	var cells: Array = []
+	match str(metadata.get("kind", "")):
+		"condition":
+			cells = owner_row.conditions
+		"action":
+			cells = owner_row.actions
+	if index >= cells.size() or not (cells[index] is Resource):
+		return null
+	return called_function(view._sheet, cells[index])
+
+
+## The function of `sheet` that `ace` is a call of: a Call row, a call on self, a condition or a line that
+## is one call and nothing else. Null for every other row, and for a name two functions share.
+static func called_function(sheet: EventSheetResource, ace: Resource) -> EventFunction:
+	var wanted: String = ""
+	if ace is RawCodeRow:
+		wanted = _name_of_call((ace as RawCodeRow).code)
+	elif (ace is ACEAction or ace is ACECondition) and str(ace.get("provider_id")) in ["", "Core"]:
+		var params: Dictionary = ace.get("params")
+		if params.is_empty():
+			params = ace.get("parameters")
+		match str(ace.get("ace_id")):
+			"CallFunction":
+				wanted = str(params.get("function_name", "")).strip_edges()
+			"CallMethod":
+				if str(params.get("target", "")).strip_edges() in ["", "self"]:
+					wanted = str(params.get("method", "")).strip_edges()
+			"ExpressionIsTrue":
+				wanted = _name_of_call(str(params.get("expr", "")))
+	if sheet == null or wanted.is_empty():
+		return null
+	var found: Array = sheet.functions.filter(func(entry: Variant) -> bool:
+		return entry is EventFunction and (entry as EventFunction).function_name == wanted)
+	return found[0] as EventFunction if found.size() == 1 else null
+
+
+## "heal" for `heal(1)`, `self.heal(1)`, `await heal(1)` and `not heal(1)`; "" for anything that is more than
+## one call, and for a call on another object.
+static func _name_of_call(code: String) -> String:
+	var text: String = code.strip_edges().trim_prefix("not ").trim_prefix("await ").trim_prefix("self.")
+	var open_at: int = text.find("(")
+	if open_at <= 0 or not text.ends_with(")") or not text.substr(0, open_at).is_valid_ascii_identifier():
+		return ""
+	var depth: int = 0
+	for at: int in range(open_at, text.length()):
+		if text[at] == "(":
+			depth += 1
+		elif text[at] == ")":
+			depth -= 1
+			if depth == 0:
+				return text.substr(0, open_at) if at == text.length() - 1 else ""
+	return ""
+
+
+## Whether `x` lies on the function's name in the cell's words. The painter leaves where a cell's words
+## begin on the span ("text_at": x and font size).
+static func on_name(row_data: EventRowData, metadata: Dictionary, function: EventFunction, x: float, font: Font) -> bool:
+	var text_at: Vector2 = metadata.get("text_at", Vector2.ZERO)
+	for span: EventSheetSemanticSpan in row_data.spans:
+		if not is_same(span.metadata, metadata):
+			continue
+		# As written, as published, or as words: the row may say any of the three.
+		for said: String in [function.ace_display_name.strip_edges(), function.function_name,
+				function.function_name.replace("_", " ").strip_edges()]:
+			var at: int = -1 if said.is_empty() else span.text.findn(said)
+			if at < 0:
+				continue
+			var from_x: float = text_at.x + font.get_string_size(span.text.left(at), HORIZONTAL_ALIGNMENT_LEFT, -1.0, int(text_at.y)).x
+			var width: float = font.get_string_size(span.text.substr(at, said.length()), HORIZONTAL_ALIGNMENT_LEFT, -1.0, int(text_at.y)).x
+			return text_at.y > 0.0 and x >= from_x and x <= from_x + width
+	return false
+
+
+## Folds open what hides the function, brings its row into view and selects it.
+func go_to_function(function_name: String) -> void:
+	var view: EventSheetViewport = _dock._active_view()
+	view._input_handlers._jump_to_function(function_name)
+
+
+## Go to Function on the condition and action menus, there only when the right-clicked cell is such a call.
+func offer_function(menu: PopupMenu) -> void:
+	if menu != _dock._action_context_menu and menu != _dock._condition_context_menu:
+		return
+	var old: int = menu.get_item_index(MENU_GO_TO_FUNCTION)
+	if old >= 0:
+		menu.remove_item(old)
+	var view: EventSheetViewport = _dock._active_view()
+	if view == null or _dock._context_row == null:
+		return
+	var function: EventFunction = _function_behind(view, _dock._context_row, _dock._context_hit.get("span_metadata", {}))
+	if function == null:
+		return
+	menu.add_item(EventSheetL10n.translate("Go to Function"), MENU_GO_TO_FUNCTION)
+	menu.set_item_metadata(menu.get_item_index(MENU_GO_TO_FUNCTION), function.function_name)
+	if not menu.id_pressed.is_connected(_on_menu_id):
+		menu.id_pressed.connect(_on_menu_id.bind(menu))
+
+
+func _on_menu_id(id: int, menu: PopupMenu) -> void:
+	if id == MENU_GO_TO_FUNCTION:
+		go_to_function(str(menu.get_item_metadata(menu.get_item_index(id))))
+
+
+## What a call says on hover: the function's description, then each parameter that has ## words, with its
+## name and type. "" for a row that is no such call, or one with nothing written.
+static func call_words(sheet: EventSheetResource, ace: Resource) -> String:
+	var function: EventFunction = called_function(sheet, ace)
+	if function == null:
+		return ""
+	var lines: PackedStringArray = PackedStringArray()
+	for entry: Variant in function.params:
+		var param: ACEParam = entry as ACEParam
+		if param != null and not param.get_param_description().strip_edges().is_empty():
+			lines.append("%s (%s): %s" % [param.id, param.type_name,
+				EventSheetBBCodeLite.literal(param.get_param_description().strip_edges())])
+	var description: String = function.description.strip_edges()
+	if not lines.is_empty():
+		description += ("" if description.is_empty() else "\n\n") + "\n".join(lines)
+	return description
+
 
 # ── Jump history (Alt+Left / Alt+Right) - the licence for fearless clicking ─────────────────────
 # Two stacks of sheet paths. Every jump-away records the CURRENT file-backed sheet on the back stack
