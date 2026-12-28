@@ -545,6 +545,8 @@ i18n (Godot translations).
   plain GDScript converts to events automatically** when it contains trigger functions.
 - Selected conditions and actions (Ctrl+click for several, also across events) copy, cut and paste by
   themselves, into the selected event. Paste gives what was copied last, wherever it was copied.
+- A new or pasted condition or action lands under the selected one; with none selected in that list it
+  goes to the end.
 - Behaviors are added to objects (here: child nodes via the Create Node dialog) and
   configured per-instance in the Inspector.
 - **The add keys meet you before you type.** `E` / `C` / `A` open the Ghost Row - a small
