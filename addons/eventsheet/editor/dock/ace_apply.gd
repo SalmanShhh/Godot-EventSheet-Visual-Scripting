@@ -50,11 +50,16 @@ const CLASS_KINDS_PATH := "res://addons/eventsheet/editor/dock/class_kinds.gd"
 const RowSearch := preload("res://addons/eventsheet/editor/row_search.gd")
 const NODE_REFERENCE_PATH := "res://addons/eventsheet/editor/node_reference.gd"
 const PARSE_GUARD_PATH := "res://addons/eventsheet/editor/dock/parse_guard.gd"
+## Where a new condition or action goes, under the selected one.
+const INSERT_PLACE_PATH := "res://addons/eventsheet/editor/dock/insert_place.gd"
 const LIVE_ROWS_PATH := "res://addons/eventsheet/editor/dock/live_rows.gd"
 const TRIGGER_VALUES_PATH := "res://addons/eventsheet/editor/trigger_values.gd"
 const LEGACY_INSTANCE_PREFIX: String = "__eventsheet_provider_"
 
 var _dock: Control = null
+## The condition or action the last apply put into an event that was already there, as {row, ace, lane,
+## index} on the live sheet, or {}.
+var last_landed: Dictionary = {}
 
 
 func init(dock: Control) -> void:
@@ -243,9 +248,9 @@ func _on_viewport_ace_picker_requested(row_data: EventRowData, lane: String) -> 
 		return
 	match lane:
 		"action":
-			_dock._ace_picker.open("append_action", false, event_row, {"object_first": true})
+			_dock._ace_picker.open("append_action", false, event_row, {"object_first": true, "at_end": true})
 		_:
-			_dock._ace_picker.open("append_condition", false, event_row, {"object_first": true})
+			_dock._ace_picker.open("append_condition", false, event_row, {"object_first": true, "at_end": true})
 
 
 ## The step a function head's "+ Add action" fills when the function has no step of its own to show
@@ -349,7 +354,8 @@ func _on_ace_params_confirmed(definition: ACEDefinition, values: Dictionary, con
 		var mode: String = str(context.get("mode", ""))
 		var selected_resource: Resource = context.get("selected_resource", null)
 		if mode in ["append_condition", "append_action"] and (selected_resource is EventRow or selected_resource is MatchCase):
-			_dock._ace_picker.open(mode, false, selected_resource, {"object_first": true})
+			_dock._ace_picker.open(mode, false, selected_resource,
+				{"object_first": true, "at_end": context.get("at_end", false)})
 
 
 ## An Is On Screen row asks a VisibleOnScreenNotifier2D, so adding the row adds one under the node it asks
@@ -546,6 +552,14 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 		return
 	var selected_resource: Resource = context.get("selected_resource", null)
 	var message := {"text": ""}
+	# A new condition or action goes under the selected one; `at_end` is a "+ Add" link's or a drop's.
+	var places: GDScript = load(INSERT_PLACE_PATH)
+	var lane: String = "condition" if mode == "append_condition" else "action" if mode == "append_action" else ""
+	var under: int = -1
+	if not lane.is_empty() and selected_resource is EventRow and not bool(context.get("at_end", false)):
+		under = places.under_selected(_dock, selected_resource as EventRow, lane, context.get("cell", {}))
+	var place := {"at": -1}
+	last_landed = {}
 	_trigger_note = str(context.get("said_after", ""))
 	# This lambda runs inside the dock's undo funnel and captures `self` (this helper), so every
 	# dock state reference below is written `_dock.` while calls into helper methods stay bare.
@@ -625,7 +639,7 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 						target_event.trigger = condition_entry
 						_bake_trigger_signature(target_event, definition)
 					else:
-						target_event.conditions.append(condition_entry)
+						place["at"] = places.put(target_event.conditions, condition_entry, under)
 					_give_input_trigger(target_event, definition)
 					message["text"] = "Added condition."
 					return true
@@ -639,7 +653,7 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 					return true
 				if selected_resource is EventRow:
 					var action_entry: ACEAction = _create_action_from_definition(definition, params)
-					(selected_resource as EventRow).actions.append(action_entry)
+					place["at"] = places.put((selected_resource as EventRow).actions, action_entry, under)
 					message["text"] = "Added action."
 					return true
 				if selected_resource is MatchCase:
@@ -772,6 +786,10 @@ func _apply_ace_definition(definition: ACEDefinition, params: Dictionary, contex
 		# one outcome the author cannot act on.
 		_dock._set_status(str(message["text"]), true)
 	if changed:
+		if int(place["at"]) >= 0:
+			last_landed = places.landed(_dock, (selected_resource as EventRow).event_uid, lane, int(place["at"]))
+			if under >= 0:
+				places.select(_dock, last_landed)
 		_dock._mark_dirty(("%s %s" % [message.get("text", "Applied."), _trigger_note]).strip_edges())
 		if must_parse:
 			_bring_runtime_helpers(definition, params)
@@ -795,6 +813,9 @@ func _on_gdscript_line_kept(line: String, context: Dictionary) -> void:
 	if bool(context.get("must_parse", false)):
 		_dock._next_edit_check = func(before: EventSheetResource) -> String:
 			return load(PARSE_GUARD_PATH).refusal(before, _dock._current_sheet, null, {"line": line.strip_edges()})
+	var places: GDScript = load(INSERT_PLACE_PATH)
+	var under: int = places.under_selected(_dock, target as EventRow, "action") if replace_index < 0 else -1
+	var place := {"at": -1}
 	var changed: bool = _dock._perform_undoable_sheet_edit("Keep as GDScript", func() -> bool:
 		var live: EventRow = target as EventRow
 		var kept: RawCodeRow = RawCodeRow.new()
@@ -802,9 +823,11 @@ func _on_gdscript_line_kept(line: String, context: Dictionary) -> void:
 		if replace_index >= 0 and replace_index < live.actions.size():
 			live.actions[replace_index] = kept
 		else:
-			live.actions.append(kept)
+			place["at"] = places.put(live.actions, kept, under)
 		return true)
 	if changed:
+		if under >= 0:
+			places.select(_dock, places.landed(_dock, (target as EventRow).event_uid, "action", int(place["at"])))
 		_dock._mark_dirty(EventSheetL10n.translate("Kept the line as GDScript."))
 
 

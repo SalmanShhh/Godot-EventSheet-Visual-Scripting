@@ -651,6 +651,10 @@ func _add_where_it_goes(definition: ACEDefinition, params: Dictionary, said_afte
 ## Selects the event that was added, or the cell that was added to one.
 func _select_added(event: EventRow, definition: ACEDefinition, joined: bool) -> void:
 	var view: EventSheetViewport = _dock._active_view()
+	var cell: Dictionary = _dock._ace_apply.last_landed
+	if joined and not cell.is_empty():
+		load(_dock._ace_apply.INSERT_PLACE_PATH).select(_dock, cell)
+		return
 	if not view.reveal_resource(event) or not joined:
 		return
 	var kind: String = "action"

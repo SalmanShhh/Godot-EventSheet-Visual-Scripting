@@ -130,17 +130,25 @@ static func paste(dock: Control, text: String, kept: Dictionary) -> bool:
 		dock._set_status(EventSheetL10n.translate("Select an event to paste them into."), true)
 		return true
 	var required: Dictionary = (payload as Dictionary).get("required_variables", {})
+	# Each lane's cells go under the selected one and follow one another.
+	var places: GDScript = load(dock._ace_apply.INSERT_PLACE_PATH)
+	var under: Dictionary = {}
+	for lane: String in ["condition", "action"]:
+		under[lane] = places.under_selected(dock, event, lane)
+	var next: Dictionary = under.duplicate()
+	var last: Dictionary = {}
 	var changed: bool = dock._perform_undoable_sheet_edit("Paste", func() -> bool:
 		for variable_name: Variant in required.keys():
 			if not EventSheetSnippet.sheet_declares(dock._current_sheet, str(variable_name)):
 				dock._current_sheet.variables[variable_name] = required[variable_name]
 		for cell: Dictionary in cells:
 			var copied: Resource = (cell["resource"] as Resource).duplicate(true)
-			match str(cell["lane"]):
-				"condition":
-					event.conditions.append(copied)
-				"action":
-					event.actions.append(copied)
+			var lane: String = str(cell["lane"])
+			match lane:
+				"condition", "action":
+					last[lane] = places.put(event.conditions if lane == "condition" else event.actions, copied, next[lane])
+					if int(next[lane]) >= 0:
+						next[lane] = int(last[lane]) + 1
 				"trigger":
 					event.trigger = copied
 					# Bake the identity the compiler keys on, or the event compiles to nothing.
@@ -148,6 +156,9 @@ static func paste(dock: Control, text: String, kept: Dictionary) -> bool:
 		return true
 	)
 	if changed:
+		for lane: String in last:
+			if int(under[lane]) >= 0:
+				places.select(dock, places.landed(dock, event.event_uid, lane, int(last[lane])))
 		dock._mark_dirty(said("Pasted", cells))
 	return true
 

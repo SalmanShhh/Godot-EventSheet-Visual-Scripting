@@ -6168,7 +6168,7 @@ func _on_condition_context_menu_id_pressed(id: int) -> void:
 		CONDITION_MENU_EDIT:
 			_ace_apply._on_viewport_ace_edit_requested(_context_row, int(_context_hit.get("span_index", -1)), _context_hit.get("span_metadata", {}))
 		CONDITION_MENU_ADD:
-			_ace_picker.open("append_condition", false, _context_row.source_resource, {"object_first": true})
+			_ace_picker.open("append_condition", false, _context_row.source_resource, {"object_first": true, "cell": _context_hit.get("span_metadata", {})})
 		CONDITION_MENU_REPLACE:
 			var replace_context: Dictionary = _queries.build_ace_edit_context(_context_row.source_resource as EventRow, int(_context_hit.get("span_index", -1)), _context_hit.get("span_metadata", {}))
 			if not replace_context.is_empty():
@@ -6371,7 +6371,7 @@ func _on_action_context_menu_id_pressed(id: int) -> void:
 		ACTION_MENU_EDIT:
 			_ace_apply._on_viewport_ace_edit_requested(_context_row, int(_context_hit.get("span_index", -1)), _context_hit.get("span_metadata", {}))
 		ACTION_MENU_ADD:
-			_ace_picker.open("append_action", false, _context_row.source_resource, {"object_first": true})
+			_ace_picker.open("append_action", false, _context_row.source_resource, {"object_first": true, "cell": _context_hit.get("span_metadata", {})})
 		ACTION_MENU_REPLACE:
 			var replace_context: Dictionary = _queries.build_ace_edit_context(_context_row.source_resource as EventRow, int(_context_hit.get("span_index", -1)), _context_hit.get("span_metadata", {}))
 			if not replace_context.is_empty():
@@ -6468,7 +6468,7 @@ func _apply_property_drop(target_event: Resource, node_reference: String, proper
 		"value": value_literal if not value_literal.is_empty() else str(definition.parameters[2].get("default_value", "null")),
 	}
 	var mode: String = "append_action" if target_event is EventRow else "new_event"
-	_ace_apply._apply_ace_definition(definition, params, {"mode": mode, "selected_resource": target_event})
+	_ace_apply._apply_ace_definition(definition, params, {"mode": mode, "selected_resource": target_event, "at_end": true})
 
 
 ## Routes each dropped file through the EventSheets asset-drop seam (the built-in

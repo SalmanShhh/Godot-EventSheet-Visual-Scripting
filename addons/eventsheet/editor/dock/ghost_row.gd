@@ -386,13 +386,17 @@ var _last_follow_up: Dictionary = {}
 ## continues the stream right below it.
 func _continue_into_params(definition: ACEDefinition, filled: Dictionary) -> void:
 	_last_follow_up = {}
-	var found: Dictionary = _find_applied_ace(definition)
+	# The cell the apply just put in the selected event; a new event is searched for.
+	var found: Dictionary = _dock._ace_apply.last_landed
+	if found.is_empty() or str(found["ace"].get("ace_id")) != definition.id:
+		found = _find_applied_ace(definition)
 	if found.is_empty():
 		return
 	var view: EventSheetViewport = _dock._active_view()
-	if view != null:
-		view.reveal_resource(found.get("row"))
 	var ace: Resource = found.get("ace")
+	# A cell added under the selected one is selected already, and stays so for the next.
+	if view != null and view.get_selected_ace_resource() != ace:
+		view.reveal_resource(found.get("row"))
 	for parameter: Variant in definition.parameters:
 		if not (parameter is Dictionary):
 			continue
