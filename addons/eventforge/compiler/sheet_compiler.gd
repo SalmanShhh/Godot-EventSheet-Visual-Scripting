@@ -219,6 +219,7 @@ static var _row_fences_after: Dictionary = {}
 # carry, which are written nowhere else.
 const BODY_REGIONS_PATH := "res://addons/eventforge/compiler/body_regions.gd"
 const CODE_SCAN_PATH := "res://addons/eventforge/code_scan.gd"
+const FREED_GUARD_PATH := "res://addons/eventforge/compiler/freed_guard.gd"
 static var _body_region_rows: Dictionary = {}
 # A comment row among a sheet's top-level or grouped rows is written right above the event it sits
 # over, at that event's indent, inside the function the event lands in. Each such EventRow maps to the
@@ -1108,6 +1109,7 @@ static func _compile_body(sheet: EventSheetResource, output_path: String = "", o
 	_append_saved_variables(lines, sheet, result)
 	UnusedParams.finish(lines)
 	_write_node_variables(lines, sheet, result)
+	load(FREED_GUARD_PATH).settle(lines, result.get("source_map", []))
 	if sheet.behavior_mode and sheet.previews:
 		BehaviorPreviewEmit.guard_callbacks(lines, result.get("source_map", []))
 	if sheet.behavior_mode:
@@ -1446,6 +1448,7 @@ static func _compile_external(sheet: EventSheetResource, result: Dictionary, out
 		if not held.is_empty():
 			_insert_declarations(lines, _emit_variables(held, result["warnings"], external_function_names, external_controllers),
 				exported_ones, source_map)
+	load(FREED_GUARD_PATH).settle(lines, source_map)
 	var output: String = _spelled(sheet, "\n".join(lines) + "\n")
 	result["output"] = output
 	var final_output_path: String = output_path if not output_path.is_empty() else sheet.external_source_path
@@ -1918,6 +1921,7 @@ static func emit_anchored_trigger_text(events: Array, group_guards: Dictionary =
 	_row_group_path = {}
 	_compile_mutex.unlock()
 	UnusedParams.finish(lines)
+	load(FREED_GUARD_PATH).settle(lines)
 	return "\n".join(lines)
 
 
@@ -1936,6 +1940,7 @@ static func emit_function_block_text(event_function: EventFunction, sheet: Event
 	var discarded_result: Dictionary = {"warnings": [], "errors": []}
 	_emit_function_block(event_function, sheet, lines, [], discarded_result)
 	_compile_mutex.unlock()
+	load(FREED_GUARD_PATH).settle(lines)
 	return "\n".join(lines)
 
 
@@ -3890,7 +3895,7 @@ static func _emit_pick_filters(event_row: EventRow, lines: PackedStringArray, bo
 			lines.append("%svar %s = __loop_items_%s[__loop_cursor_%s]" % [indent, iterator, uid, uid])
 			lines.append("%s__loop_cursor_%s += 1" % [indent, uid])
 			lines.append("%s__done_%s += 1" % [indent, uid])
-			lines.append("%sif %s is Object and not is_instance_valid(%s):" % [indent, iterator, iterator])
+			load(FREED_GUARD_PATH).add(lines, pick, "%sif %s is Object and not is_instance_valid(%s):" % [indent, iterator, iterator])
 			lines.append("%s\tcontinue" % indent)
 		else:
 			# Event-sheet loop index (opt-in): a named 0-based counter - declared just above
@@ -3934,20 +3939,15 @@ static func _emit_pick_filters(event_row: EventRow, lines: PackedStringArray, bo
 				var taken_type: String = pick.iterator_type.strip_edges()
 				lines.append("%svar %s%s = %s.%s()" % [indent, iterator, (": " + taken_type) if not taken_type.is_empty() else "",
 					collection, "pop_front" if pick.collection_kind == PickFilter.CollectionKind.DRAIN_FRONT else "pop_back"])
-			# Unpick-on-free (the async-events rule): when this event's body awaits, an item
-			# can be freed while the handler is suspended - guard every iteration so freed
-			# objects are skipped, exactly like the budgeted loop's validity check. One flat
-			# line on purpose: it lifts as a plain leading statement and regenerates on emit.
-			# ONLY a `for <iterator> in <collection>` loop gets it, and only when the iterator
-			# is a name the header actually declares. A `while` loop has no loop variable at
-			# all, so the guard there would name the default `item` that nothing declared and
-			# the emitted file would not parse; a `range()` repeat yields ints, never Objects.
+			# Unpick-on-free: an awaiting body skips an item freed while it was suspended (not over plain
+			# values, where Godot refuses the check). One flat line, so it lifts as a leading statement.
+			# Only `for <iterator> in <collection>` gets it: a `while` has no loop variable, a repeat ints.
 			var guards_iterator: bool = pick.collection_kind != PickFilter.CollectionKind.WHILE \
 				and not is_drain \
 				and pick.collection_kind != PickFilter.CollectionKind.REPEAT \
 				and iterator.is_valid_identifier()
 			if event_awaits and guards_iterator:
-				lines.append("%sif %s is Object and not is_instance_valid(%s): continue" % [indent, iterator, iterator])
+				load(FREED_GUARD_PATH).add(lines, pick, "%sif %s is Object and not is_instance_valid(%s): continue" % [indent, iterator, iterator])
 		var predicate: String = pick.predicate_expression.strip_edges()
 		if not predicate.is_empty():
 			lines.append(_skip_unless_line(indent, predicate, pick.filter_flipped))

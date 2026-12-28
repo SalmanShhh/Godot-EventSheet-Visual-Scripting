@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: For Each over a list of plain values with a Wait
+
+- A **For Each** over numbers, texts, vectors, enums or other plain values, in an event with a **Wait**, wrote a script Godot refused to load. The check for objects freed during the wait is now written only where the list can hold objects, or where its contents are not known.
+
 ### Fixed: Juice waits in a recorded movie, an older Juice pack, and a new save folder
 
 - With Movie Maker or `--fixed-fps`, a delayed, repeating or held juice card now waits in film time: half a second is half a second of the movie, however long its frames took to make. Play Juice and Wait, the cooldown and the progress of a play count the same way. A normal run is unchanged. Update the Juice pack to get it.
