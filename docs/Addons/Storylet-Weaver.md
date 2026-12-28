@@ -86,17 +86,6 @@ Here `courage` is `5`, so `courage >= 3` passes, the `tavern` storylet is eligib
 
 Because the pack is a live event sheet, you can also open it and extend it directly, but you never have to: the ACEs below cover the whole workflow.
 
-**The triggers need a line of GDScript each.** A sheet event with one of this pack's **On ...** triggers
-compiles with the warning `connection skipped` and never runs, because the autoload is a scene. Make a
-function in your sheet for the reaction instead (one that takes what the signal sends), and connect it
-with a GDScript line in **On Ready**. Keep the lines you need:
-
-```gdscript
-Storylets.on_storylet_drawn.connect(when_storylet_drawn)  # On Storylet Drawn
-Storylets.on_choice_made.connect(when_choice_made)  # On Choice Made
-Storylets.on_none_available.connect(when_none_available)  # On None Available
-```
-
 ---
 
 ## ACE reference

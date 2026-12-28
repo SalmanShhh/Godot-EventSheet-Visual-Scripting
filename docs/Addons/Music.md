@@ -59,17 +59,6 @@ On Ready -> Music: Play  "forest", 2.0
 A track file already carries its tempo, so that second row is only for a song whose file does
 not, or for a tempo that changes mid-piece.
 
-**The triggers need a line of GDScript each.** A sheet event with one of this pack's **On ...** triggers
-compiles with the warning `connection skipped` and never runs, because the autoload is a scene. Make a
-function in your sheet for the reaction instead (one that takes what the signal sends), and connect it
-with a GDScript line in **On Ready**. Keep the lines you need:
-
-```gdscript
-Music.beat.connect(when_beat)  # On Beat, sends number
-Music.bar.connect(when_bar)  # On Bar, sends number
-Music.nth_beat.connect(when_nth_beat)  # On Beat Number, sends number
-```
-
 ## ACE reference
 
 On the canvas these rows read as styled sentences - parameter values in **bold**, node

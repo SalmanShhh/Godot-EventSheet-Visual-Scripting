@@ -84,17 +84,6 @@ than by script, so anything wearing the same names works:
 | `HitLine` | the lane | Where a note has to reach on its moment. A lane without one lands its notes at its own left edge. |
 | `Note` | the lane | The hidden child every note is a copy of. The art is the lane's, not this pack's. |
 
-**The triggers need a line of GDScript each.** A sheet event with one of this pack's **On ...** triggers
-compiles with the warning `connection skipped` and never runs, because the autoload is a scene. Make a
-function in your sheet for the reaction instead (one that takes what the signal sends), and connect it
-with a GDScript line in **On Ready**. Keep the lines you need:
-
-```gdscript
-Prompts.prompt_hit.connect(when_prompt_hit)  # On Prompt Hit, sends action and grade
-Prompts.prompt_missed.connect(when_prompt_missed)  # On Prompt Missed, sends action
-Prompts.sequence_finished.connect(when_sequence_finished)  # On Sequence Finished, sends completed
-```
-
 ## ACE reference
 
 On the canvas these rows read as styled sentences - parameter values in **bold**, node

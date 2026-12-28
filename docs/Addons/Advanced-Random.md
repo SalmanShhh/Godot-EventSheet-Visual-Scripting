@@ -164,7 +164,7 @@ Because the pack is an autoload there is no node to target: a reading is the aut
 - `AdvancedRandom.seed_on_start` reads **Seed On Start**
 - `AdvancedRandom.random_value()` reads **Random Value**
 
-In the **Expressions** panel the **Gameplay** group writes the setting as `AdvancedRandom.seed_on_start`, and the **Advanced Random: Numbers** group writes `random_value()` the same way. The `$AdvancedRandomAddon...` entries under **Other behaviours** are for a copy of the pack placed as a child node. If the group shows that `$` form too, the panel read the pack before the autoload was registered: type the `AdvancedRandom.` form instead.
+In the **Expressions** panel the **Gameplay** group writes the setting as `AdvancedRandom.seed_on_start`, and the **Advanced Random: Numbers** group writes `random_value()` the same way. The `$AdvancedRandomAddon...` entries under **Other behaviours** are for a copy of the pack placed as a child node.
 
 ## Use cases
 

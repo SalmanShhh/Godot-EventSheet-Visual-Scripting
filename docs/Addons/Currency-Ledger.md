@@ -81,19 +81,6 @@ On Amount Changed
 
 That is the whole loop: define once, earn and spend with single rows, and let On Amount Changed refresh the display.
 
-**The triggers need a line of GDScript each.** A sheet event with one of this pack's **On ...** triggers
-compiles with the warning `connection skipped` and never runs, because the autoload is a scene. Make a
-function in your sheet for the reaction instead (one that takes what the signal sends), and connect it
-with a GDScript line in **On Ready**. Keep the lines you need:
-
-```gdscript
-CurrencyLedger.on_amount_changed.connect(when_amount_changed)  # On Amount Changed
-CurrencyLedger.on_spend_failed.connect(when_spend_failed)  # On Spend Failed
-CurrencyLedger.on_cap_hit.connect(when_cap_hit)  # On Cap Hit
-CurrencyLedger.on_daily_cap_hit.connect(when_daily_cap_hit)  # On Daily Cap Hit
-CurrencyLedger.on_offline_gain.connect(when_offline_gain)  # On Offline Gain
-```
-
 ---
 
 ## ACE reference

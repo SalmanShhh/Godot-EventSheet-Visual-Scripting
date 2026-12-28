@@ -88,17 +88,6 @@ On Traversal Blocked
   -> Show message  ProcRoom.Block Reason()
 ```
 
-**The triggers need a line of GDScript each.** A sheet event with one of this pack's **On ...** triggers
-compiles with the warning `connection skipped` and never runs, because the autoload is a scene. Make a
-function in your sheet for the reaction instead (one that takes what the signal sends), and connect it
-with a GDScript line in **On Ready**. Keep the lines you need:
-
-```gdscript
-ProcRoom.on_graph_generated.connect(when_graph_generated)  # On Graph Generated
-ProcRoom.on_room_entered.connect(when_room_entered)  # On Room Entered
-ProcRoom.on_traversal_blocked.connect(when_traversal_blocked)  # On Traversal Blocked
-```
-
 ---
 
 ## ACE reference

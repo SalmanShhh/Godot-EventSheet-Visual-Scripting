@@ -133,20 +133,6 @@ Register the catalog once (On Ready is the natural place). The catalog is rebuil
 saved - only the owned ids and pity counter are, which is what keeps old save files safe when your catalog
 grows.
 
-**The triggers need a line of GDScript each.** A sheet event with one of this pack's **On ...** triggers
-compiles with the warning `connection skipped` and never runs, because the autoload is a scene. Make a
-function in your sheet for the reaction instead (one that takes what the signal sends), and connect it
-with a GDScript line in **On Ready**. Keep the lines you need:
-
-```gdscript
-SkinVault.on_skin_rolled.connect(when_skin_rolled)  # On Skin Rolled
-SkinVault.on_skin_unlocked.connect(when_skin_unlocked)  # On Skin Unlocked
-SkinVault.on_purchase_requested.connect(when_purchase_requested)  # On Purchase Requested
-SkinVault.on_purchase_cancelled.connect(when_purchase_cancelled)  # On Purchase Cancelled
-SkinVault.on_skin_revoked.connect(when_skin_revoked)  # On Skin Revoked
-SkinVault.on_pool_empty.connect(when_pool_empty)  # On Pool Empty
-```
-
 ---
 
 ## ACE reference
@@ -242,7 +228,7 @@ Because the pack is an autoload there is no node to target: a reading is the aut
 - `SkinVault.enable_pity` reads **Enable Pity**
 - `SkinVault.pity_rarity` reads **Pity Rarity**
 
-In the **Expressions** panel the **SkinVault** group writes these two settings as `SkinVault.enable_pity` and `SkinVault.pity_rarity`. The `$SkinVaultAddon...` entries under **Other behaviours** are for a copy of the pack placed as a child node. If the group shows that `$` form too, the panel read the pack before the autoload was registered: type the `SkinVault.` form instead.
+In the **Expressions** panel the **SkinVault** group writes these two settings as `SkinVault.enable_pity` and `SkinVault.pity_rarity`. The `$SkinVaultAddon...` entries under **Other behaviours** are for a copy of the pack placed as a child node.
 
 ## Use cases
 

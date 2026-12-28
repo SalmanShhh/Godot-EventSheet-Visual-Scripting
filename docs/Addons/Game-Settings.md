@@ -95,22 +95,6 @@ On Setting Changed
     -> Set Bus Volume (percent)  "Master", Setting Value("master_volume")
 ```
 
-**The triggers need a line of GDScript each.** A sheet event with one of this pack's **On ...** triggers
-compiles with the warning `connection skipped` and never runs, because the autoload is a scene. Make a
-function in your sheet for the reaction instead (one that takes what the signal sends), and connect it
-with a GDScript line in **On Ready**. Keep the lines you need:
-
-```gdscript
-Settings.setting_changed.connect(when_setting_changed)  # On Setting Changed, sends setting_name and value
-Settings.settings_kept.connect(when_settings_kept)  # On Settings Kept
-Settings.settings_reverted.connect(when_settings_reverted)  # On Settings Reverted
-Settings.binding_changed.connect(when_binding_changed)  # On Binding Changed, sends action
-Settings.binding_conflict.connect(when_binding_conflict)  # On Binding Conflict, sends action and taken_by
-Settings.binding_cancelled.connect(when_binding_cancelled)  # On Binding Cancelled, sends action
-Settings.difficulty_changed.connect(when_difficulty_changed)  # On Difficulty Changed, sends difficulty
-Settings.assist_changed.connect(when_assist_changed)  # On Assist Changed, sends assist_name and on
-```
-
 ## ACE reference
 
 On the canvas these read as styled sentences - parameter values in **bold**, exactly as the rows

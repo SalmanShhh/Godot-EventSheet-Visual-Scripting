@@ -56,20 +56,6 @@ On Ready -> Drunken Walkers: Set Seed  "hello-world"
 Before you have a tilemap at all, put `DrunkenWalkers.as_text(".#")` in a Label: one character per cell,
 one line per row, and the whole map is on screen in one row of event sheet.
 
-**The triggers need a line of GDScript each.** A sheet event with one of this pack's **On ...** triggers
-compiles with the warning `connection skipped` and never runs, because the autoload is a scene. Make a
-function in your sheet for the reaction instead (one that takes what the signal sends), and connect it
-with a GDScript line in **On Ready**. Keep the lines you need:
-
-```gdscript
-DrunkenWalkers.cell_carved.connect(when_cell_carved)  # On Cell Carved, sends x, y, value and walker_id
-DrunkenWalkers.walker_stepped.connect(when_walker_stepped)  # On Walker Stepped, sends walker_id
-DrunkenWalkers.walker_finished.connect(when_walker_finished)  # On Walker Finished, sends walker_id
-DrunkenWalkers.mark_placed.connect(when_mark_placed)  # On Mark Placed, sends tag
-DrunkenWalkers.walkers_by_tag_complete.connect(when_walkers_by_tag_complete)  # On Walkers By Tag Complete, sends tag
-DrunkenWalkers.generation_complete.connect(when_generation_complete)  # On Generation Complete
-```
-
 ## ACE reference
 
 On the canvas these rows read as styled sentences - parameter values in **bold**, node
@@ -246,8 +232,7 @@ every sheet in the project.
 In the **Expressions** panel the group is called **Drunken Walkers**. It holds the expressions and the
 settings, written with the autoload's name, such as `DrunkenWalkers.cell_size`, because the prefix is the
 part that cannot be dropped. The `$DrunkenWalkersAddon...` entries under **Other behaviours** are for a
-copy placed as a child node. If the group shows that `$` form too, the panel read the pack before the
-autoload was registered: type the `DrunkenWalkers.` form instead.
+copy placed as a child node.
 
 ## Use cases
 

@@ -75,13 +75,6 @@ The whole pack is one idea - a queue that empties itself within a budget - plus 
 
 Pick the scene, not `time_slicer_behavior.gd`: Godot will not take that script as it is, because it would name the autoload `TimeSlicerBehavior`, and that is already the name of its class. Then set **On node** to `TimeSlicer` in the Time Slicer actions and conditions that should use the shared queue.
 
-The triggers do not reach the shared queue from a sheet: an **On Process Item** or **On Drained** event compiles with the warning `connection skipped` and never runs. Connect them yourself, with a GDScript line in **On Ready** for each, naming a function of your sheet:
-
-```gdscript
-TimeSlicer.process_item.connect(on_slice)     # on_slice(item) is your function
-TimeSlicer.drained.connect(on_slices_done)
-```
-
 **3. Set the Inspector knobs.** Select the slicer node and tune the budget:
 
 | Property | Default | What it does |
