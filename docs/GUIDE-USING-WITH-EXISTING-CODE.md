@@ -2613,7 +2613,7 @@ Three smaller surfaces are worth knowing on day one:
 - **View ▸ Add toolbar** - the eight Add gestures as icon buttons above the canvas, each naming itself and
   its key on hover, on by default in Simple mode. Its keys, like every other sheet key, are listed and rebound in Godot's own **Editor Settings ▸ Shortcuts**.
 
-![The Add toolbar on the expanded strip: Add Event, Add Condition, Add Action, Add Code, GDScript, Quick add and Sentences, with the Events, Code and Both buttons under it.](images/beginner-toolbar.png)
+![The expanded strip, which has four Add buttons of its own: Add Event, Add Condition, Add Action, Add Code, GDScript, Quick add and Sentences, with the Events, Code and Both icons under it.](images/beginner-toolbar.png)
 
 ### Tool code: the five shapes an editor is written in
 

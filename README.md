@@ -5,7 +5,7 @@
 The point is **speed-to-game**: whether you've never written code, want logic to pour out faster, or you're mid-jam - events get you from idea to *playing it* in minutes, and keep up when the project balloons to thousands of events.
 
 > [!NOTE]
-> **Early.** Every feature ships with tests (over 1,300 test files gated in CI, byte-exact round-trip gates, performance-parity contracts), but the project hasn't yet earned real-world mileage and may see sweeping changes between releases. Pin a release tag and report what you hit - issues are read and acted on.
+> **Early.** Every feature ships with tests (over 1,400 test files gated in CI, byte-exact round-trip gates, performance-parity contracts), but the project hasn't yet earned real-world mileage and may see sweeping changes between releases. Pin a release tag and report what you hit - issues are read and acted on.
 
 Godot EventSheets (engine codename *EventForge*, the prefix on internal class names) brings the C3 event-sheet workflow into the Godot editor: a fast visual editor where events read like sentences, and a compiler that turns every sheet into **typed, idiomatic GDScript** - no runtime interpreter, no plugin dependency in your exported game, and **zero performance difference from hand-written code** (a tested contract).
 
@@ -81,7 +81,7 @@ Everything else is in the **[documentation index](docs/README.md)** and inside t
 
 - **It is a bridge, not a wall.** Complex logic eventually pulls you toward GDScript, by design.
 - **2D-first.** The 3D vocabularies are real, but deeper 3D still reaches for expressions.
-- **The first sheet tab of a session is slow** on a large project (about 21 s on our test machine, in this repository's own project). After that, editing is smooth.
+- **The first sheet tab of a session is slow** on a large project (about 21 s on our test machine, in this repository's own project, as measured at `v0.21.0`). After that, editing is smooth.
 - **Experimental.** A large CI suite stands in for mileage it has not earned yet.
 
 ## Feature tour
@@ -90,11 +90,11 @@ Everything else is in the **[documentation index](docs/README.md)** and inside t
 - **Getting unstuck** - a failure is said beside what you pressed, with its next step; Run Scene on a sheet that is on no node offers to attach it (one undo step); and Simple mode shortens the menus, with every key still working.
 - **The language** - events, sub-events, Else, loops and picking, typed functions, enums, signals, `match`, `await`, and a Custom Block API for your own row kinds.
 - **Any script opens as a sheet** - handlers as triggers, input branches as events, signal wiring as triggers; every reading is gated by saving back the same bytes.
-- **2,380 native ACEs** (111 triggers) across scenes, spawning, tweens, audio, cameras, lights, shaders, collisions, raycasts, files, multiplayer, UI, particles, tilemaps and input (holds, double presses and two controls at once among them). Add Event, Add Condition and Add Action list the open scene's own nodes: pick one and its rows are already written on it, with no path to type. Rows name a node the way your scene does, with its icon, instead of by its path. The picker finds a row by what you would call it (typing `slow`, `lag`, `fps` or `profiler` finds the measuring rows) and pre-selects the best match, so a word and Enter adds it. It reads your own words (`player touches coin`, `make invisible`, `add 1 to score`), lists behaviours you have not added beside your rows, and highlights nothing when no row says what you typed.
+- **2,384 native ACEs** (111 triggers) across scenes, spawning, tweens, audio, cameras, lights, shaders, collisions, raycasts, files, multiplayer, UI, particles, tilemaps and input (holds, double presses and two controls at once among them). Add Event, Add Condition and Add Action list the open scene's own nodes: pick one and its rows are already written on it, with no path to type. Rows name a node the way your scene does, with its icon, instead of by its path. The picker finds a row by what you would call it (typing `slow`, `lag`, `fps` or `profiler` finds the measuring rows) and pre-selects the best match, so a word and Enter adds it. It reads your own words (`player touches coin`, `make invisible`, `add 1 to score`), lists behaviours you have not added beside your rows, and highlights nothing when no row says what you typed.
 - **141 behavior packs**, all authored as event sheets: movement, AI, combat, narrative, drawing, lighting, shaders. See [docs/Addons/](docs/Addons/README.md).
 - **Game feel and drawing** - a Juice Player holds a list of juice cards you can play, copy and reorder without running the game (or keep in a Juice list file that many objects share; an old moment file turns into one on its first edit or from the Doctor), each card is a small resource of its own kind with named settings (`JuiceShakeCard` with `amount` and `seconds`), and every card is a typed function a script can call too; a Drawing Prefab draws shapes from a list of small resources, one for each shape, with names like `radius` and `size`; eighteen behaviours have a Preview button; your own numbers can go in Godot's Monitors tab.
 - **Your own code is vocabulary** - the picker lists your classes and autoloads as actions, conditions and expressions with zero setup, and a call you wrote by hand (`$Enemy.take_damage(25.0)`) offers to become the matching row from the right-click menu.
-- **Learn GDScript by doing** - every row is named for the idea it is in GDScript (`if statement`, `for loop`, `await`) with the words to search for and a link to Godot's own page, on the strip under the sheet, in the hover and on the F1 page. Type a line of GDScript where you add a row, or in the Parameters window's In code line, and the sheet reads it back as the row it means (or keeps it as code when no row writes it). Right-click an event to write it yourself in GDScript and have it checked, or pick one of eight short tours from the Start page's Learn tab.
+- **Learn GDScript by doing** - every row is named for the idea it is in GDScript (`if statement`, `for loop`, `await`) with the words to search for and a link to Godot's own page, on the strip under the sheet, in the hover and on the F1 page. Type a line of GDScript where you add a row, or in the Parameters window's Code line, and the sheet reads it back as the row it means (or keeps it as code when no row writes it). Right-click an event to write it yourself in GDScript and have it checked, or pick one of eight short tours from the Start page's Learn tab.
 - **Rows say what they are about.** A line the sheet has no sentence for still reads as the object it is about and the words of what is done to it (`directory | current is dir`, `button | pressed is on`), with the line one hover away; across the plugin, its tools, the packs and the showcases 338 distinct lines are left as their own words, counted without comparisons, which keep their symbol.
 - **Mistakes caught as you type** - type checking with Godot's own analyzer, autocomplete that follows the code, checks for the errors Godot only reports when the game runs, and the behaviours a sheet calls declared once with their type (`@onready var hud_kit: HudKitBehavior = $HudKit`), so Godot lists what a node can do the moment you type its name and a dot.
 
@@ -127,7 +127,7 @@ Each item is in the [CHANGELOG](docs/changelog/v0.21.0.md); the release notes li
 - **Building at run time with rows.** Add New Node and Add Behaviour put what you made under the running scene and keep its name for the rows after it, Remove Behaviour takes one away, Pause Node and Unpause Node switch a node or a behaviour off and on, and Keep As Prefab packs a branch of what you built into a prefab.
 - **Inspector looks made as event sheets.** Sheet > New inspector look writes a small working look and opens it as a sheet, so a look is made and improved with the same rows as anything else.
 
-**Measured** on our test machine: enabling the plugin takes **440 to 450 ms**; the first sheet tab of a session **about 21 s** (20.7 to 20.8 s in three runs of `tools/measure_editor_boot.gd` inside a real editor; about 30 s at `v0.18.0`).
+**Measured** at `v0.21.0` on our test machine: enabling the plugin takes **440 to 450 ms**; the first sheet tab of a session **about 21 s** (20.7 to 20.8 s in three runs of `tools/measure_editor_boot.gd` inside a real editor; about 30 s at `v0.18.0`).
 
 **Quality** - the full test suite and CI run on every push; byte-exact round-trips guard your files; generated code never depends on the plugin. **Verified on Godot 4.7 stable; the test suite also passes on 4.8 stable.**
 
@@ -144,8 +144,10 @@ Not released yet. On `main` now:
 - **Showcases that read like the code you would write.** Starfall, Platformer-Shooter, Swarm and Family Arena spawn from a scene slot the Inspector shows, and nine showcases beat on a Timer node in the scene instead of a clock kept by hand; Every X Seconds stays where its clock has a reason, and says why.
 - **Screen effects for one moment, and a drunk player.** Blur, Directional Blur, Motion Blur, Radial Blur, Invert, Ghosting and Double Vision on the Pulse card and as rows, two screen effects at once are both seen, and a guide example of a player whose drinks wear off.
 - **Screen effects that ask less of the graphics card.** Only Blur still needs softer copies of the screen, and only while it plays; there is nothing to set. Load File In The Background loads a Juice list behind a loading screen, so its first play makes no stutter.
+- **More for your game.** Retro 3D, the look of the first 3D consoles (Godot 4.7 and newer); Set Screen Effect, which stays on until you turn it off; blur and other effects on some 2D objects only; Grid Pathfinding rows and more in Platformer Pathfinding; saves that know which version of the game wrote them, so a newer one can be left alone; and HUD Kit's Keep Above for a health bar over an object, with rows between UI and world positions.
+- **In the editor.** The Add toolbar is icons; quitting Godot with only sheets unsaved now asks about them and saves them; the Behaviour library updates the behaviours a project already has; and on Godot 4.8 the EventSheet tab can float as its own window and there are ray, point and shape checks that fill a result you keep.
 
-Still being built for this release: the last of the editor tools (cutting the two older editor tool guides down to the reference they are), and a faster first sheet open and drop on large sheets.
+Still to do for this release: cutting the two older editor tool guides down to the reference they are.
 
 ## Milestones
 
@@ -160,7 +162,7 @@ Every release has full notes under [docs/changelog](https://github.com/SalmanShh
 | `v0.18.0` | Refactor anything, render anything, feel everything |
 | `v0.20.0` | Feel native: the Editor Native look, type checking, autocomplete and mistake checks |
 | `v0.21.0` | Small to large: the Doctor, saves, renames and the first open stay quick on thousands of files; the Juice Player and Drawing Prefab; saves never overwrite your scripts; the sheet reads in Godot's own words |
-| `v0.22.0` (next) | Tables as typed resources, every script opens as events, input gestures, editor tools start to finish, more juice cards |
+| `v0.22.0` (next) | Tables as typed resources, every script opens as events, input gestures, editor tools start to finish, more juice cards and screen effects, Retro 3D, grid pathfinding, save versions, behaviour updates |
 
 ## Project layout
 
