@@ -97,7 +97,7 @@ static func definitions_for(paths: Array[String], stats: Dictionary = {}) -> Arr
 	last_reflected = PackedStringArray()
 	var output: Array[ACEDefinition] = []
 	var stat_memo: Dictionary = stats
-	var autoloads: Dictionary = _autoload_names()
+	var autoloads: Dictionary = EventSheetACEGenerator.autoload_names_by_script()
 	var changed: bool = false
 	for path: String in paths:
 		if path.strip_edges().is_empty() or not ResourceLoader.exists(path):
@@ -191,17 +191,6 @@ static func _file_stamp(path: String, stat_memo: Dictionary) -> String:
 		stamp = "%d:%d" % [FileAccess.get_modified_time(path), file.get_length()]
 	stat_memo[path] = stamp
 	return stamp
-
-
-## Script path -> autoload name, read the way the generator reads it: the first global whose file is
-## the script's own.
-static func _autoload_names() -> Dictionary:
-	var names: Dictionary = {}
-	var globals: Dictionary = EventSheetAutoloads.all()
-	for autoload_name: String in globals:
-		if not names.has(globals[autoload_name]):
-			names[globals[autoload_name]] = autoload_name
-	return names
 
 
 # ── Reflecting one script ─────────────────────────────────────────────────────────────────────

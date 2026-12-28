@@ -494,15 +494,20 @@ static func _autoload_name_for(script: Script) -> String:
 ## as a scene writes) is taken without reading it; a scene elsewhere or under another name - common
 ## in existing projects - is read for its root node's script.
 static func autoload_name_for_path(script_path: String) -> String:
-	if script_path.is_empty():
-		return ""
+	return "" if script_path.is_empty() else str(autoload_names_by_script().get(script_path, ""))
+
+
+## Every file a global answers for, mapped to its name: the first global that claims one keeps it.
+static func autoload_names_by_script() -> Dictionary:
+	var names: Dictionary = {}
 	var globals: Dictionary = EventSheetAutoloads.all()
 	for autoload_name: String in globals:
 		var target: String = globals[autoload_name]
-		if target == script_path or target == script_path.get_basename() + ".tscn" \
-				or (target.get_extension() == "tscn" and scene_root_script(target) == script_path):
-			return autoload_name
-	return ""
+		names.get_or_add(target, autoload_name)
+		if target.get_extension() == "tscn":
+			names.get_or_add(target.get_basename() + ".gd", autoload_name)
+			names.get_or_add(scene_root_script(target), autoload_name)
+	return names
 
 
 ## The script on a .tscn scene's root node, read off the scene's text without loading it, or "".

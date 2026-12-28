@@ -1287,6 +1287,8 @@ func _on_shared_resources_counted() -> void:
 func _on_project_settings_changed() -> void:
 	EventSheetInputMapFacts.clear_cache()
 	EventSheetSentence.clear_autoload_cache()
+	if _tab_state != null and _tab_state.registry_needs_rebuild():
+		_refresh_ace_registry()
 	if _viewport != null:
 		_viewport.queue_redraw()
 
@@ -8479,6 +8481,8 @@ func _build_addon_ace_definitions() -> Array[ACEDefinition]:
 	var globals: Dictionary = EventSheetAutoloads.all()
 	for global_name: String in globals:
 		var autoload_path: String = globals[global_name]
+		if autoload_path.ends_with(".tscn"):
+			autoload_path = EventSheetACEGenerator.scene_root_script(autoload_path)
 		if not autoload_path.ends_with(".gd"):
 			continue
 		# Only ANNOTATED autoloads publish (reflection would otherwise dump every

@@ -17,6 +17,8 @@ const SHEET_MAP := preload("res://addons/eventsheet/editor/dock/sheet_map.gd")
 const SCRIPT_GLOBAL := "AuditByIdScript"
 const SCENE_GLOBAL := "AuditByIdScene"
 const LOST := "*uid://cannotbeknown0"
+const RANDOM_PACK := "res://eventsheet_addons/advanced_random/advanced_random_addon.gd"
+const BUS_PACK := "res://eventsheet_addons/event_bus/event_bus_addon.gd"
 const SHEET_GLOBAL := "AuditByIdSheet"
 
 static var _ids: Dictionary = {}
@@ -29,7 +31,82 @@ static func run() -> bool:
 	for label: String in by_path:
 		rows.append(["by id reads as by path: " + label, by_uid[label], by_path[label]])
 	var passed: bool = SUPPORT.pins(NAME, rows)
+	passed = _scene_global_after_the_pack() and passed
+	passed = _followed_while_open() and passed
 	return _lost_and_renamed() and passed
+
+
+## The usual order of work: the pack is in the project first, its scene global is added afterwards. The
+## vocabulary remembered on disk has to answer with the global's name then, and drop it again when the
+## global is renamed or removed, also in a new editor session.
+static func _scene_global_after_the_pack() -> bool:
+	var saved_path: String = EventSheetPackVocabularyCache.cache_path
+	EventSheetPackVocabularyCache.forget()
+	EventSheetPackVocabularyCache.cache_path = SUPPORT.own_path("by_id_vocabulary.bin")
+	EventSheetPackVocabularyCache.forget(true)
+	var scene: String = "*" + _scene_carrying(RANDOM_PACK)
+	var rows: Array = [["with no global, a row asks for a node", _seed_target(), "{target}"]]
+	for step: Array in [["added", SCENE_GLOBAL, "", SCENE_GLOBAL],
+			["renamed", SCRIPT_GLOBAL, SCENE_GLOBAL, SCRIPT_GLOBAL], ["removed", "", SCRIPT_GLOBAL, "{target}"]]:
+		if not str(step[2]).is_empty():
+			ProjectSettings.set_setting("autoload/" + str(step[2]), null)
+		if not str(step[1]).is_empty():
+			ProjectSettings.set_setting("autoload/" + str(step[1]), scene)
+		rows.append(["a scene global %s: the session that was open" % step[0], _seed_target(), step[3]])
+		EventSheetPackVocabularyCache.forget()
+		rows.append(["a scene global %s: the next session" % step[0], _seed_target(), step[3]])
+	EventSheetPackVocabularyCache.forget(true)
+	EventSheetPackVocabularyCache.cache_path = saved_path
+	return SUPPORT.pins(NAME, rows)
+
+
+## What Set Seed On Start writes in front of the property, as the vocabulary cache answers it.
+static func _seed_target() -> String:
+	for definition: ACEDefinition in EventSheetPackVocabularyCache.definitions_for([RANDOM_PACK] as Array[String]):
+		var template: String = str(definition.metadata.get("codegen_template", ""))
+		if template.contains(".seed_on_start = "):
+			return template.get_slice(".seed_on_start", 0)
+	return ""
+
+
+## The open editor: a scene global's trigger is given the global's name, and a global added, renamed or
+## removed in Project Settings rebuilds the vocabulary without a tab switch.
+static func _followed_while_open() -> bool:
+	var dock: EventSheetEditor = EventSheetEditor.new()
+	dock.setup(EventSheetResource.new())
+	var rows: Array = []
+	for kind: Array in [["scene", "*" + _scene_carrying(BUS_PACK)], ["script", "*" + BUS_PACK]]:
+		var before: String = ""
+		for step: Array in [["added", SCENE_GLOBAL, ""], ["renamed", SCRIPT_GLOBAL, SCENE_GLOBAL], ["removed", "", SCRIPT_GLOBAL]]:
+			if not str(step[2]).is_empty():
+				ProjectSettings.set_setting("autoload/" + str(step[2]), null)
+			if not str(step[1]).is_empty():
+				ProjectSettings.set_setting("autoload/" + str(step[1]), kind[1])
+			var builds: int = dock._tab_state.registry_builds()
+			dock._on_project_settings_changed()
+			var trigger: ACEDefinition = ACEDefinition.new()
+			trigger.provider_id = "EventBusPackAddon"
+			trigger.id = "signal:event_raised"
+			trigger.ace_type = ACEDefinition.ACEType.TRIGGER
+			var event: EventRow = EventRow.new()
+			dock._ace_apply._bake_trigger_signature(event, trigger)
+			before = "" if str(step[1]).is_empty() else "autoload:%s" % step[1]
+			rows.append(["a %s global %s is noticed" % [kind[0], step[0]], dock._tab_state.registry_builds() - builds, 1])
+			rows.append(["a %s global %s: a picked trigger's source" % [kind[0], step[0]], event.trigger_source_path, before])
+		var idle: int = dock._tab_state.registry_builds()
+		dock._on_project_settings_changed()
+		rows.append(["a %s global: another setting rebuilds nothing" % kind[0], dock._tab_state.registry_builds() - idle, 0])
+	dock.free()
+	return SUPPORT.pins(NAME, rows)
+
+
+## A scene of the test's own whose root carries `script_path`, named unlike it, as a hand-made one may be.
+static func _scene_carrying(script_path: String) -> String:
+	var path: String = SUPPORT.own_path("by_id_%s_scene.tscn" % script_path.get_file().get_basename())
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string("[gd_scene load_steps=2 format=3]\n\n[ext_resource type=\"Script\" path=\"%s\" id=\"1\"]\n\n[node name=\"Root\" type=\"Node\"]\nscript = ExtResource(\"1\")\n" % script_path)
+	file.close()
+	return path
 
 
 ## What every reader of an autoload's value says with the two globals registered as given.
@@ -48,7 +125,7 @@ static func _answers(script_value: String, scene_value: String) -> Dictionary:
 		"the script a class name stands for": EventSheetClassDBSource._script_path_for_class(SCRIPT_GLOBAL),
 		"the project scanner's globals": listed,
 		"the runtime scripts section": [held.get(SCRIPT_GLOBAL), held.get(SCENE_GLOBAL)],
-		"the vocabulary cache": EventSheetPackVocabularyCache._autoload_names().get(SCRIPT_FILE, ""),
+		"the vocabulary cache": EventSheetACEGenerator.autoload_names_by_script().get(SCRIPT_FILE, ""),
 		"autocomplete": EventSheetExpressionWalk._autoload_script(SCRIPT_GLOBAL),
 		"the picker's script card": ACEPickerDialog.global_script_for(SCRIPT_GLOBAL),
 		"the picker's scene card": ACEPickerDialog.global_script_for(SCENE_GLOBAL),

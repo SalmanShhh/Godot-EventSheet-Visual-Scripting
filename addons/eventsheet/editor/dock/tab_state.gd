@@ -210,11 +210,13 @@ func registry_signature() -> String:
 		parts.append("taught|%s|%s" % [str(taught_path), _saved_stamp(str(taught_path))])
 	# An autoload joins the vocabulary only once its script carries an annotation, so the file's
 	# own modification time is part of the answer - not just its path.
-	for autoload_path: String in EventSheetAutoloads.all().values():
-		if not autoload_path.ends_with(".gd"):
-			continue
-		var stamp: int = FileAccess.get_modified_time(autoload_path) if FileAccess.file_exists(autoload_path) else 0
-		parts.append("autoload|%s|%d" % [autoload_path, stamp])
+	var globals: Dictionary = EventSheetAutoloads.all()
+	for global_name: String in globals:
+		var path: String = globals[global_name]
+		if path.ends_with(".tscn"):
+			path = EventSheetACEGenerator.scene_root_script(path)
+		var stamp: int = FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else 0
+		parts.append("autoload|%s|%s|%d" % [global_name, path, stamp])
 	parts.append("manual|%d" % _dock._manual_ace_sources.size())
 	return "\n".join(parts)
 
