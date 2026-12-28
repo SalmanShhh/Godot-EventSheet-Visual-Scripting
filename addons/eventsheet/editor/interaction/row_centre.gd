@@ -14,8 +14,12 @@ static func offset(top: int, height: int, scroll: int, view_height: int) -> int:
 	return maxi(0, top - int((view_height - height) / 2.0))
 
 
-## Scrolls `view` (an EventSheetViewport) to the flat row at `index`.
-static func bring(view: Control, index: int) -> void:
+## Scrolls `view` (an EventSheetViewport) to the flat row at `index`. A row the reader is typing into
+## (`typing`, and then `index` is the selected row) keeps the edge rule instead.
+static func bring(view: Control, index: int, typing: bool = false) -> void:
+	if typing:
+		view.call("ensure_selection_visible")
+		return
 	var scroll: ScrollContainer = view.call("_get_scroll_container")
 	if scroll == null or index < 0:
 		return

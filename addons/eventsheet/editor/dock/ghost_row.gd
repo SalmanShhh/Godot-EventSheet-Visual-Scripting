@@ -396,7 +396,7 @@ func _continue_into_params(definition: ACEDefinition, filled: Dictionary) -> voi
 	var ace: Resource = found.get("ace")
 	# A cell added under the selected one is selected already, and stays so for the next.
 	if view != null and view.get_selected_ace_resource() != ace:
-		view.reveal_resource(found.get("row"))
+		view.reveal_resource(found.get("row"), true)
 	for parameter: Variant in definition.parameters:
 		if not (parameter is Dictionary):
 			continue

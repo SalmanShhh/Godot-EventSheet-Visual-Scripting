@@ -2555,7 +2555,7 @@ func _search_row_tree(row_data: EventRowData, needle: String, into: Array[Resour
 
 ## Selects and scrolls to the row backing `resource`, unfolding any folded ancestor
 ## groups so find can land inside collapsed regions. Returns false when not found.
-func reveal_resource(resource: Resource) -> bool:
+func reveal_resource(resource: Resource, typing: bool = false) -> bool:
 	if resource == null:
 		return false
 	for attempt in range(2):
@@ -2563,7 +2563,7 @@ func reveal_resource(resource: Resource) -> bool:
 			var row_data: EventRowData = _row_at(index)
 			if row_data != null and row_data.source_resource == resource:
 				_select_row(index, -1)
-				load("res://addons/eventsheet/editor/interaction/row_centre.gd").bring(self, index)
+				load("res://addons/eventsheet/editor/interaction/row_centre.gd").bring(self, index, typing)
 				queue_redraw()
 				return true
 		# Hidden inside folded groups: unfold the ancestors on the path and re-flatten.

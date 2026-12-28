@@ -72,7 +72,7 @@ static func first_of(dock: Control, event: EventRow) -> Dictionary:
 ## Selects that cell, so the next one added lands under it.
 static func select(dock: Control, cell: Dictionary) -> void:
 	var view: EventSheetViewport = dock._active_view()
-	if view == null or cell.is_empty() or not view.reveal_resource(cell["row"]):
+	if view == null or cell.is_empty() or not view.reveal_resource(cell["row"], true):
 		return
 	var row_data: EventRowData = view.get_selected_row_data()
 	for span_index: int in row_data.spans.size():

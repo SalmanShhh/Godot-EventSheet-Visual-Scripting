@@ -16,6 +16,7 @@ static func run() -> bool:
 	passed = _compare_finds_the_row() and passed
 	passed = _compare_sees_a_change_of_level() and passed
 	passed = _compare_counts_only_changed_rows() and passed
+	passed = _adding_keeps_the_edge_rule() and passed
 	passed = _live_edit_looks_inside() and passed
 	return _off_screen_rows_are_centred() and passed
 
@@ -210,6 +211,40 @@ static func _compare_counts_only_changed_rows() -> bool:
 		["and on its way back", _found(moved, long), ["e14", 4]],
 		["also past fewer rows than it holds", _found(long, past_one), ["e14", 4]],
 		["and back past them", _found(past_one, long), ["e14", 4]],
+	])
+
+
+## A cell added by typing or from the picker keeps the edge rule: a row cut by the bottom edge moves up
+## just far enough, and is not thrown to the middle.
+static func _adding_keeps_the_edge_rule() -> bool:
+	var dock: EventSheetDock = _dock()
+	dock.setup(_sheet(60))
+	var view: EventSheetViewport = dock._active_view()
+	var scroll: ScrollContainer = view.get_parent() as ScrollContainer
+	scroll.size = Vector2(900, 400)
+	scroll.get_v_scroll_bar().max_value = 100000.0
+	var event: EventRow = dock._current_sheet.events[30]
+	view.reveal_resource(event)
+	var metrics: RefCounted = view._row_metrics_helper
+	var index: int = view.get_selected_row_index()
+	var bottom: int = int(round((metrics.row_top(index) + metrics.row_height(index)) * view._zoom_factor))
+	var at_the_edge: int = bottom - 400
+	var cut: int = at_the_edge - 10
+	scroll.scroll_vertical = cut
+	load("res://addons/eventsheet/editor/dock/insert_place.gd").select(dock,
+		{"row": event, "ace": event.actions[0], "lane": "action", "index": 0})
+	var after_insert: int = scroll.scroll_vertical
+	view._select_row(0, -1)
+	scroll.scroll_vertical = cut
+	var definition := ACEDefinition.new()
+	definition.id = "PrintLog"
+	dock._ace_apply.last_landed = {"row": event, "ace": event.actions[0]}
+	dock._ghost_row._continue_into_params(definition, {})
+	var after_typing: int = scroll.scroll_vertical
+	dock.free()
+	return SUPPORT.pins(TEST_NAME, [
+		["the landed cell moves the view to the edge only", after_insert, at_the_edge],
+		["a typed row does too", after_typing, at_the_edge],
 	])
 
 
