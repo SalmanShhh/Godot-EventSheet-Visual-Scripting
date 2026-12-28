@@ -268,7 +268,7 @@ func _after_script_moved(old_script: String, new_script: String, old_sheet: Stri
 			file.close()
 	if Engine.is_editor_hint() and Engine.has_singleton("EditorInterface"):
 		_refresh_open_script_tab()
-		EditorInterface.get_resource_filesystem().scan.call_deferred()
+		load("res://addons/eventsheet/editor/project_reading.gd").scan_when_over.call_deferred()
 
 
 ## A script open in Godot's own script editor keeps showing the text it was opened with, so after the header

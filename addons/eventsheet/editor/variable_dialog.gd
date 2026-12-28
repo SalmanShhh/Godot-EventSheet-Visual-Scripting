@@ -1333,7 +1333,7 @@ func _copy_look_into_project() -> void:
 	if copied:
 		var editor: Object = _editor()
 		if editor != null:
-			editor.get_resource_filesystem().scan()
+			load("res://addons/eventsheet/editor/project_reading.gd").scan_when_over()
 		_rebuild_look_details()
 	_look_note.say(str(result.get("message", "")), EventSheetPopupUI.TONE_OK if copied else EventSheetPopupUI.TONE_WARNING)
 

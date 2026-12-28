@@ -16,6 +16,8 @@ extends RefCounted
 
 const HELP_CACHE := "res://.godot/editor/editor_script_doc_cache.res"
 const MARK := "res://addons/eventsheet/read_by_godot.gd"
+## What Godot reads as it is. Anything else is imported, which only a scan of the project does.
+const READ_AS_IS: PackedStringArray = ["gd", "tres", "res", "tscn", "scn", "cfg", "md", "json", "txt", "gdshader"]
 ## Added to the measured time, in milliseconds.
 const SPARE := 3000
 ## How long to wait when the mark was read by the main thread, which says nothing about the other one.
@@ -97,3 +99,47 @@ static func over() -> void:
 static func scan_when_over() -> void:
 	await over()
 	EditorInterface.get_resource_filesystem().scan()
+
+
+## Tells Godot about files just written or deleted the way its own docks do, one by one. A new folder, or a
+## file Godot imports, is only found by a scan of the project, which waits until that is safe. Returns what the
+## status line adds when the files show up later, "" when nothing has to wait.
+static func tell(paths: PackedStringArray) -> String:
+	if not Engine.is_editor_hint():
+		return ""
+	var files: EditorFileSystem = EditorInterface.get_resource_filesystem()
+	var scan_needed: bool = false
+	for path: String in paths:
+		if takes_one_by_one(path, files.get_filesystem_path(path.get_base_dir()) != null):
+			files.update_file(path)
+		else:
+			scan_needed = true
+	if not scan_needed:
+		return ""
+	var later: String = " " + waiting_words() if is_reading() else ""
+	scan_when_over()
+	return later
+
+
+## Reads open scenes again from disk with their scripts as they are on disk now, which a scan would do.
+static func reread(scenes: PackedStringArray) -> void:
+	for scene: String in scenes:
+		for dependency: String in ResourceLoader.get_dependencies(scene):
+			var path: String = dependency.get_slice("::", 2) if dependency.contains("::") else dependency
+			if path.ends_with(".gd") and ResourceLoader.has_cached(path):
+				var script: GDScript = load(path) as GDScript
+				var source: String = FileAccess.get_file_as_string(path)
+				if script != null and script.source_code != source:
+					script.source_code = source
+					script.reload(true)
+		EditorInterface.reload_scene_from_path.call_deferred(scene)
+
+
+## True for a file Godot takes in when told of it alone: in a folder it lists, and not one it imports.
+static func takes_one_by_one(path: String, folder_listed: bool) -> bool:
+	return folder_listed and READ_AS_IS.has(path.get_extension().to_lower())
+
+
+## The one sentence for a person who would otherwise wonder why nothing has happened yet.
+static func waiting_words() -> String:
+	return load("res://addons/eventsheet/editor/l10n.gd").translate("Godot is still reading the project. This goes on by itself when it is done.")

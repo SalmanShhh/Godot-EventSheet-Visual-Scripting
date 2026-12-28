@@ -624,7 +624,7 @@ func _on_create() -> void:
 		return
 	_dialog.hide()
 	if Engine.is_editor_hint() and Engine.has_singleton("EditorInterface"):
-		EditorInterface.get_resource_filesystem().scan()
+		load("res://addons/eventsheet/editor/project_reading.gd").tell(PackedStringArray([str(written.get("entry_gd", written["gd"])), str(written["gd"]), str(written["tres"])]))
 	_dock._load_sheet_from_path(str(written["gd"]))
 	_dock._set_status(str(written["message"]))
 

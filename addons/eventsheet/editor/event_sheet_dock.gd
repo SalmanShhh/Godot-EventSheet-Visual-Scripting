@@ -5318,7 +5318,7 @@ func _generate_vocabulary_doc() -> void:
 		_set_status("Couldn't write the vocabulary doc to %s." % load(VOCABULARY_DOC_PATH).doc_path(), true)
 		return
 	if Engine.is_editor_hint() and is_inside_tree():
-		EditorInterface.get_resource_filesystem().scan()
+		load("res://addons/eventsheet/editor/project_reading.gd").tell(PackedStringArray([doc_path]))
 	_set_status("Vocabulary doc written to %s." % doc_path)
 
 
@@ -5557,7 +5557,7 @@ func _save_as_project_template() -> void:
 		_set_status("Couldn't write the template to %s." % target, true)
 		return
 	if Engine.is_editor_hint() and is_inside_tree():
-		EditorInterface.get_resource_filesystem().scan()
+		load("res://addons/eventsheet/editor/project_reading.gd").tell(PackedStringArray([target]))
 	_set_status("Template saved: %s - it's in the New… menu now." % target)
 
 

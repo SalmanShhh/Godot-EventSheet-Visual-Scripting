@@ -92,7 +92,7 @@ func _create_shared_sheet() -> void:
 	file.close()
 	new_window.hide()
 	if Engine.is_editor_hint() and Engine.has_singleton("EditorInterface"):
-		EditorInterface.get_resource_filesystem().scan()
+		load("res://addons/eventsheet/editor/project_reading.gd").tell(PackedStringArray([path]))
 	_dock._set_status(EventSheetL10n.translate("Made %s - include it from any script with Add > %s") % [path.get_file(), EventSheetWords.shared_sheet_menu_label()])
 	_dock._load_sheet_from_path(path)
 

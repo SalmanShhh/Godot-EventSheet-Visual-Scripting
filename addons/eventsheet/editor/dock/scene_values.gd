@@ -246,9 +246,14 @@ static func write_all(texts: Dictionary) -> String:
 		if file_system != null:
 			# A whole rescan is for an open scene waiting to be read again; a few known files are told
 			# to the editor one by one, which opens no progress window over the one the step shows.
-			if open_scenes.is_empty():
+			# While Godot still reads the project a scan could crash it, so the files are told one by one then
+			# too, and the open scenes are read again without one.
+			var reading: GDScript = load("res://addons/eventsheet/editor/project_reading.gd")
+			if open_scenes.is_empty() or reading.is_reading():
 				for path: Variant in texts:
 					file_system.update_file(str(path))
+				reading.reread(open_scenes)
+				open_scenes.clear()
 			else:
 				file_system.scan()
 		if not open_scenes.is_empty() and file_system != null:

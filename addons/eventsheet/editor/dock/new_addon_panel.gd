@@ -402,7 +402,9 @@ func _write_default_icon(script_path: String) -> String:
 
 func _open_made(path: String, message: String) -> void:
 	if Engine.is_editor_hint():
-		EditorInterface.get_resource_filesystem().scan()
+		if load("res://addons/eventsheet/editor/project_reading.gd").is_reading():
+			_dock._set_status(load("res://addons/eventsheet/editor/project_reading.gd").waiting_words(), false)
+		await load("res://addons/eventsheet/editor/project_reading.gd").scan_when_over()
 	_dock._refresh_ace_registry()
 	_dock._navigate.record_current()
 	_dock._navigate.open_or_focus(path)

@@ -374,7 +374,7 @@ func _start_practice_game() -> bool:
 	if Engine.is_editor_hint() and Engine.has_singleton("EditorInterface"):
 		var filesystem: Object = Engine.get_singleton("EditorInterface").call("get_resource_filesystem")
 		if filesystem != null:
-			filesystem.call("scan")
+			load("res://addons/eventsheet/editor/project_reading.gd").scan_when_over()
 	_dock.open_new_sheet(str(made["script_path"]))
 	_dock._set_status(EventSheetL10n.translate("The practice game is in %s.") % _folder_edit.text.strip_edges().rstrip("/"))
 	return true
@@ -434,7 +434,7 @@ func _delete_game() -> void:
 	if Engine.is_editor_hint() and Engine.has_singleton("EditorInterface"):
 		var filesystem: Object = Engine.get_singleton("EditorInterface").call("get_resource_filesystem")
 		if filesystem != null:
-			filesystem.call("scan")
+			load("res://addons/eventsheet/editor/project_reading.gd").scan_when_over()
 	_practice["paths"] = PackedStringArray()
 	_action_row.visible = false
 	_practice["deleted"] = EventSheetL10n.counted("1 file was deleted.", "%d files were deleted.", gone)

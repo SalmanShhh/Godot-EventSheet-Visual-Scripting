@@ -101,7 +101,7 @@ func _on_confirmed() -> void:
 		return
 	_dialog.hide()
 	if Engine.is_editor_hint() and Engine.has_singleton("EditorInterface"):
-		Engine.get_singleton("EditorInterface").get_resource_filesystem().scan()
+		load("res://addons/eventsheet/editor/project_reading.gd").tell(PackedStringArray([str(result["path"])]))
 	created.emit(str(result["path"]))
 
 

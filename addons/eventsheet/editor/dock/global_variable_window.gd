@@ -266,7 +266,7 @@ func _create_global_sheet(variable_name: String, type_name: String, value: Varia
 	# The reading caches which names are autoloads; a global added a moment ago has to read as one.
 	EventSheetSentence.clear_autoload_cache()
 	if Engine.is_editor_hint():
-		EditorInterface.get_resource_filesystem().scan()
+		load("res://addons/eventsheet/editor/project_reading.gd").tell(PackedStringArray([path]))
 	_dock._set_status("Added global variable %s to %s, a new autoload (Project Settings > Globals > Autoload). Edit > Undo in Godot takes the autoload out again." % [variable_name, autoload_name])
 
 

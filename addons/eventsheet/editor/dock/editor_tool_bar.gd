@@ -102,7 +102,7 @@ func ask_name_then(kind: String, then: Callable) -> void:
 			if not problem.is_empty():
 				_dock._set_status(problem, true)
 				return
-			EditorInterface.get_resource_filesystem().scan()
+			load("res://addons/eventsheet/editor/project_reading.gd").tell(PackedStringArray([path, path.get_base_dir().path_join("plugin.gd")]))
 		then.call())
 
 
@@ -491,7 +491,7 @@ func build_pack() -> void:
 		built_box[0] = bool(recipe.call(EventSheetToolFiles.RECIPE_ENTRY_NAME)))
 	var built: bool = bool(built_box[0])
 	record_output(target, listener.lines)
-	EditorInterface.get_resource_filesystem().scan()
+	load("res://addons/eventsheet/editor/project_reading.gd").scan_when_over()
 	_dock._refresh_after_edit()
 	if built:
 		_dock._set_status("Built %s." % built_pack_path(_dock._current_sheet).get_base_dir().get_file())
@@ -726,7 +726,7 @@ func enable_plugin() -> void:
 			return
 		file.store_string(wanted)
 		file.close()
-		EditorInterface.get_resource_filesystem().scan()
+		load("res://addons/eventsheet/editor/project_reading.gd").tell(PackedStringArray([cfg_path, target.get_base_dir().path_join(plugin_script)]))
 	if EditorInterface.is_plugin_enabled(folder):
 		_dock._set_status("%s is already enabled - use Reload to pick up your changes." % plugin_name)
 		return
