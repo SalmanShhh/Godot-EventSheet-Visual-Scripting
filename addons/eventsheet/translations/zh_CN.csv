@@ -12768,3 +12768,9 @@ This sheet has no variable for this row yet.,此工作表还没有供这一行�
 "Comma-separated property names. """" copies every variable the source's script declares.","用逗号分隔的属性名。"""" 表示复制来源脚本声明的所有变量。"
 "Comma-separated property names to compare. With """" there is nothing to compare, so it is true.","用逗号分隔、要比较的属性名。为 """" 时没有可比的内容，因此为真。"
 "The panorama image, as an equirectangular picture in the project - a `.png`, `.exr` or `.hdr`. Browse writes the preload the line needs; null installs a panorama sky with no picture in it yet.",全景图片，即项目里的等距柱状投影图像 - `.png`、`.exr` 或 `.hdr`。浏览会写入该行需要的 preload；null 会安装一个还没有图片的全景天空。
+Select an event to paste them into.,请选择要粘贴到的事件。
+Copied %d condition(s) and %d action(s).,已复制 %d 个条件和 %d 个动作。
+Cut %d condition(s) and %d action(s).,已剪切 %d 个条件和 %d 个动作。
+Pasted %d condition(s) and %d action(s).,已粘贴 %d 个条件和 %d 个动作。
+"Nothing in this selection can be copied. Select conditions, actions or whole events.",所选内容中没有可复制的项。请选择条件、动作或整个事件。
+"The clipboard holds no events, conditions, actions or GDScript.",剪贴板中没有事件、条件、动作或 GDScript。

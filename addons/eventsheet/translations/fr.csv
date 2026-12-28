@@ -12768,3 +12768,9 @@ This sheet has no variable for this row yet.,Cette feuille n'a pas encore de var
 "Comma-separated property names. """" copies every variable the source's script declares.","Noms de propriétés séparés par des virgules. """" copie toutes les variables déclarées par le script de la source."
 "Comma-separated property names to compare. With """" there is nothing to compare, so it is true.","Noms de propriétés séparés par des virgules à comparer. Avec """" il n'y a rien à comparer, c'est donc vrai."
 "The panorama image, as an equirectangular picture in the project - a `.png`, `.exr` or `.hdr`. Browse writes the preload the line needs; null installs a panorama sky with no picture in it yet.","L'image du panorama, en tant qu'image équirectangulaire du projet - un `.png`, `.exr` ou `.hdr`. Parcourir écrit le preload dont la ligne a besoin ; null installe un ciel panoramique encore sans image."
+Select an event to paste them into.,Sélectionnez un événement où les coller.
+Copied %d condition(s) and %d action(s).,Copié : %d condition(s) et %d action(s).
+Cut %d condition(s) and %d action(s).,Coupé : %d condition(s) et %d action(s).
+Pasted %d condition(s) and %d action(s).,Collé : %d condition(s) et %d action(s).
+"Nothing in this selection can be copied. Select conditions, actions or whole events.","Rien dans cette sélection ne peut être copié. Sélectionnez des conditions, des actions ou des événements entiers."
+"The clipboard holds no events, conditions, actions or GDScript.","Le presse-papiers ne contient ni événements, ni conditions, ni actions, ni GDScript."

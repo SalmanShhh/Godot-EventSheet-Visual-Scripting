@@ -12768,3 +12768,9 @@ This sheet has no variable for this row yet.,Dieses Blatt hat noch keine Variabl
 "Comma-separated property names. """" copies every variable the source's script declares.","Kommagetrennte Eigenschaftsnamen. """" kopiert jede Variable, die das Skript der Quelle deklariert."
 "Comma-separated property names to compare. With """" there is nothing to compare, so it is true.","Kommagetrennte Eigenschaftsnamen zum Vergleichen. Mit """" gibt es nichts zu vergleichen, also ist es wahr."
 "The panorama image, as an equirectangular picture in the project - a `.png`, `.exr` or `.hdr`. Browse writes the preload the line needs; null installs a panorama sky with no picture in it yet.","Das Panoramabild, als equirektanguläre Grafik im Projekt - eine `.png`, `.exr` oder `.hdr`. Durchsuchen schreibt das benötigte preload; null richtet einen Panoramahimmel ein, der noch kein Bild enthält."
+Select an event to paste them into.,"Wähle ein Ereignis aus, in das sie eingefügt werden sollen."
+Copied %d condition(s) and %d action(s).,%d Bedingung(en) und %d Aktion(en) kopiert.
+Cut %d condition(s) and %d action(s).,%d Bedingung(en) und %d Aktion(en) ausgeschnitten.
+Pasted %d condition(s) and %d action(s).,%d Bedingung(en) und %d Aktion(en) eingefügt.
+"Nothing in this selection can be copied. Select conditions, actions or whole events.","Nichts in dieser Auswahl lässt sich kopieren. Wähle Bedingungen, Aktionen oder ganze Ereignisse aus."
+"The clipboard holds no events, conditions, actions or GDScript.","Die Zwischenablage enthält keine Ereignisse, Bedingungen, Aktionen oder GDScript."

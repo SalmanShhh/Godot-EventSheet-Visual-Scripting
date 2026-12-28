@@ -12768,3 +12768,9 @@ This sheet has no variable for this row yet.,이 시트에는 이 행에 쓸 변
 "Comma-separated property names. """" copies every variable the source's script declares.","쉼표로 구분한 속성 이름들. """"이면 원본 스크립트가 선언한 모든 변수를 복사합니다."
 "Comma-separated property names to compare. With """" there is nothing to compare, so it is true.","비교할 속성 이름을 쉼표로 구분해 적습니다. """"이면 비교할 것이 없으므로 참입니다."
 "The panorama image, as an equirectangular picture in the project - a `.png`, `.exr` or `.hdr`. Browse writes the preload the line needs; null installs a panorama sky with no picture in it yet.","파노라마 이미지를, 프로젝트 안의 등장방형 그림(`.png`, `.exr`, `.hdr`)으로 지정합니다. 찾아보기는 줄에 필요한 preload를 써 주며, null이면 아직 그림이 없는 파노라마 하늘을 설치합니다."
+Select an event to paste them into.,붙여넣을 이벤트를 선택하세요.
+Copied %d condition(s) and %d action(s).,조건 %d개와 액션 %d개를 복사했습니다.
+Cut %d condition(s) and %d action(s).,조건 %d개와 액션 %d개를 잘라냈습니다.
+Pasted %d condition(s) and %d action(s).,조건 %d개와 액션 %d개를 붙여넣었습니다.
+"Nothing in this selection can be copied. Select conditions, actions or whole events.","이 선택에는 복사할 수 있는 것이 없습니다. 조건, 액션 또는 이벤트 전체를 선택하세요."
+"The clipboard holds no events, conditions, actions or GDScript.","클립보드에 이벤트, 조건, 액션, GDScript가 없습니다."

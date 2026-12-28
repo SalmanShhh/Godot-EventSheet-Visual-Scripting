@@ -2,15 +2,12 @@
 class_name EventSheetClipboard
 extends RefCounted
 # The CLIPBOARD / COPY-PASTE cluster. This helper owns:
-#   • Copy - an ACE (condition/action/trigger) or the selected row(s). Row copies are written in two
-#     forms at once: the internal `_clipboard` (rich, same-session pastes) and a portable text snippet
-#     on the SYSTEM clipboard (shareable across projects, editor instances, forum/Discord posts),
-#   • Paste - priority order: portable snippets → raw GDScript copied from anywhere (auto-converted to
-#     events/rows through the .gd-import pipeline) → the internal clipboard for same-session rich pastes,
+#   • Copy - the selected conditions and actions (dock/cell_clipboard.gd) or the selected row(s), both
+#     written to the system clipboard as a portable text snippet,
+#   • Paste - what the clipboard holds: a snippet, or raw GDScript copied from anywhere (auto-converted
+#     to events/rows through the .gd-import pipeline),
 #   • the two shareable/GDScript paste paths (`_paste_snippet_text`, `_paste_gdscript_text`) and the
-#     "Add GDScript action" context action,
-#   • the internal-clipboard STATE `_clipboard` itself (no external reader - confirmed by grep before
-#     the move; only this helper reads/writes it).
+#     "Add GDScript action" context action.
 #
 # Extracted from event_sheet_dock.gd to keep that file maintainable.
 #
@@ -31,18 +28,10 @@ extends RefCounted
 # - so those callers resolve unchanged. `_looks_like_gdscript` is internal-only (called only from
 # `_paste_gdscript_text`, both here) so it needs no delegate; it stays STATIC.
 #
-# CLOSURE NOTES - 4 undoable lambdas:
-#   • `_on_paste_requested`'s lambda captures the LOCALS `clip_type` / `payload` / `selected_resource`
-#     / `result` and calls `_dock._ace_apply._insert_row_below_selection`,
-#   • `_paste_snippet_text`'s lambda captures `required_variables` / `counters` / `rows` and reaches
-#     `_dock._current_sheet.variables` / `_dock._active_view` / `_dock._add_rows.assign_fresh_event_uids` /
-#     `_dock._ace_apply._insert_row_below_selection`. The `counters` / `result` mutate-by-Dictionary idiom (GDScript
-#     lambdas capture by value, so a Dictionary is how the closure writes a running total back out) is
-#     preserved EXACTLY - not reindented or renamed,
-#   • `_add_gdscript_action_to_context_row`'s lambda captures the LOCAL `target_event` (clean),
-#   • `_paste_gdscript_text`'s lambda captures `rows` / `anchor` and calls `_dock._ace_apply._insert_row_below_selection`.
-#   Inside each lambda: dock state/STAY-methods → `_dock.`; moved siblings
-#   (`_top_level_selected_resources`, `_looks_like_gdscript`) stay bare.
+# CLOSURE NOTES - the undoable lambdas capture locals by value, so a running total goes back out
+# through a Dictionary (`counters`), and dock state inside them is reached as `_dock.`.
+
+const CELL_CLIPBOARD_PATH := "res://addons/eventsheet/editor/dock/cell_clipboard.gd"
 
 var _dock: Control = null
 
@@ -50,8 +39,8 @@ var _dock: Control = null
 func init(dock: Control) -> void:
 	_dock = dock
 
-# The internal clipboard: rich, same-session copies of a row/condition/action/trigger. No external
-# reader - this helper is the only owner (grep-confirmed before the move).
+## The last copy made here ({text, cells}): what keeps a cell whole on its way back, and what a
+## paste reads where the display has no clipboard.
 var _clipboard: Dictionary = {}
 
 
@@ -61,31 +50,24 @@ func _on_copy_requested() -> void:
 	if selected_resource == null:
 		_dock._set_status("Nothing selected to copy.", true)
 		return
-	var metadata: Dictionary = context.get("span_metadata", {})
-	if selected_resource is EventRow and not metadata.is_empty():
-		var event_row: EventRow = selected_resource as EventRow
-		var kind: String = str(metadata.get("kind", ""))
-		var ace_index: int = int(metadata.get("ace_index", -1))
-		if kind == "condition" and ace_index >= 0 and ace_index < event_row.conditions.size():
-			_clipboard = {"type": "condition", "payload": event_row.conditions[ace_index].duplicate(true)}
-			_dock._set_status("Copied condition.")
+	var cell_clipboard: GDScript = load(CELL_CLIPBOARD_PATH)
+	var cells: Array = cell_clipboard.selected(_dock)
+	if not cells.is_empty():
+		var kept: Dictionary = cell_clipboard.copy(_dock, cells)
+		if kept.is_empty():
+			_dock._set_status(EventSheetL10n.translate("Nothing in this selection can be copied. Select conditions, actions or whole events."), true)
 			return
-		if kind == "action" and ace_index >= 0 and ace_index < event_row.actions.size() and event_row.actions[ace_index] is ACEAction:
-			_clipboard = {"type": "action", "payload": (event_row.actions[ace_index] as ACEAction).duplicate(true)}
-			_dock._set_status("Copied action.")
-			return
-		if kind == "trigger" and event_row.trigger != null:
-			_clipboard = {"type": "trigger", "payload": event_row.trigger.duplicate(true)}
-			_dock._set_status("Copied trigger.")
-			return
-	# Row copies are written in two forms: the internal clipboard (rich, same-session
-	# pastes) and a portable text snippet on the SYSTEM clipboard, so rows can be shared
-	# across projects, editor instances, and forum/Discord posts (see EventSheetSnippet).
+		_clipboard = kept
+		_dock._set_status(cell_clipboard.said("Copied", kept["cells"]))
+		return
+	# Rows go out as a portable snippet, so they can be shared across projects, editor instances
+	# and forum posts (see EventSheetSnippet).
 	var top_level: Array = _top_level_selected_resources()
 	if top_level.is_empty():
 		top_level = [selected_resource]
-	DisplayServer.clipboard_set(EventSheetSnippet.serialize_rows(top_level, _dock._current_sheet))
-	_clipboard = {"type": "row", "payload": selected_resource.duplicate(true)}
+	var text: String = EventSheetSnippet.serialize_rows(top_level, _dock._current_sheet)
+	cell_clipboard.write(text)
+	_clipboard = {"text": text}
 	_dock._set_status("Copied %d row(s) - shareable snippet placed on the clipboard." % top_level.size())
 
 
@@ -185,54 +167,14 @@ func _top_level_selected_resources() -> Array:
 
 func _on_paste_requested() -> void:
 	var _here: RefCounted = load("res://addons/eventsheet/editor/said_here.gd").here(_dock, "row")
-	# Paste priority: portable snippets (in-app copies refresh them too) → raw GDScript
-	# copied from anywhere (auto-converted to events/rows) → the internal clipboard for
-	# same-session rich pastes.
-	if _paste_snippet_text(DisplayServer.clipboard_get()):
+	# The clipboard is the one truth, so a paste gives what was copied last: conditions and actions,
+	# rows, or raw GDScript copied from anywhere (converted to events and rows).
+	var cell_clipboard: GDScript = load(CELL_CLIPBOARD_PATH)
+	var text: String = cell_clipboard.clipboard(_clipboard)
+	if cell_clipboard.paste(_dock, text, _clipboard) or _paste_snippet_text(text) or _paste_gdscript_text(text):
 		return
-	if _paste_gdscript_text(DisplayServer.clipboard_get()):
-		return
-	if _clipboard.is_empty():
-		_dock._set_status("Clipboard is empty.", true)
-		return
-	if not _dock._ensure_sheet_for_editing():
-		return
-	var clip_type: String = str(_clipboard.get("type", ""))
-	var payload: Variant = _clipboard.get("payload", null)
-	var context: Dictionary = _dock._active_view().get_selected_context()
-	var selected_resource: Resource = context.get("source_resource", null)
-	var result := {"label": ""}
-	var changed: bool = _dock._perform_undoable_sheet_edit("Paste", func() -> bool:
-		match clip_type:
-			"row":
-				if payload is Resource:
-					_dock._ace_apply._insert_row_below_selection((payload as Resource).duplicate(true))
-					result["label"] = "Pasted row."
-					return true
-			"condition":
-				if selected_resource is EventRow and payload is ACECondition:
-					(selected_resource as EventRow).conditions.append((payload as ACECondition).duplicate(true))
-					result["label"] = "Pasted condition."
-					return true
-			"action":
-				if selected_resource is EventRow and payload is ACEAction:
-					(selected_resource as EventRow).actions.append((payload as ACEAction).duplicate(true))
-					result["label"] = "Pasted action."
-					return true
-			"trigger":
-				if selected_resource is EventRow and payload is ACECondition:
-					(selected_resource as EventRow).trigger = (payload as ACECondition).duplicate(true)
-					# Bake the identity the compiler keys on - an unbaked pasted trigger
-					# rendered fine but compiled the whole event to nothing.
-					_dock._ace_apply.bake_trigger_from_condition(selected_resource as EventRow)
-					result["label"] = "Pasted trigger."
-					return true
-		return false
-	)
-	if not changed:
-		_dock._set_status("Paste target is not valid for clipboard payload.", true)
-	else:
-		_dock._mark_dirty(str(result.get("label", "Pasted.")))
+	_dock._set_status("Clipboard is empty." if text.strip_edges().is_empty()
+		else EventSheetL10n.translate("The clipboard holds no events, conditions, actions or GDScript."), true)
 
 
 ## Pastes a shareable snippet from text (see EventSheetSnippet). Returns false when the

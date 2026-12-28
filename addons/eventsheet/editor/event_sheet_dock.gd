@@ -7541,8 +7541,7 @@ func _on_replace_ace_key() -> void:
 ## Cut = Copy + Delete: the copy is clipboard-only state, so the delete is the ONE undo step
 ## (undoing a Cut restores the rows and the clipboard still holds the copy - the event-sheet behaviour).
 func _cut_selected_rows() -> void:
-	_on_copy_requested()
-	_row_edit_ops._delete_selected_rows(false)
+	load("res://addons/eventsheet/editor/dock/cell_clipboard.gd").cut(_clipboard_glue)
 
 
 # ── Per-ACE comments (condition/action notes) ──────────────────────────────────────

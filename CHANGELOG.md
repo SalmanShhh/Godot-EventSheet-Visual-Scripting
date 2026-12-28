@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Changed: copy, cut and paste of conditions and actions
+
+- Paste now gives what was copied last. After copying a row and then one action, Ctrl+V pasted the row again: conditions and actions now go to the system clipboard too, so they paste in another project or editor window, and text copied in another program is not answered with an older row.
+- **Cut** with a condition or action selected takes that cell only. It deleted the whole event.
+- Ctrl+click several conditions and actions, in one event or in several, and Copy or Cut takes them all in the order of the sheet. Paste adds them to the selected event, conditions with the conditions and actions with the actions.
+
 ### Fixed: Play after "Check the project" could print script errors and leave the plugin half working
 
 Pressing Play or Save shortly after **Check the project** could print `Could not find script for class` errors, on a project Godot was still reading for the first time. A script of the plugin that failed stayed broken until the editor was restarted, and with it, for some of them, saving unsaved sheets on Play. The plugin had been marking some of its own scripts as edited, so Godot rewrote and reloaded them on every Save and Play. It no longer does.

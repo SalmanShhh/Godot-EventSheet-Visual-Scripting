@@ -1,0 +1,195 @@
+# Copy, cut and paste of selected conditions and actions, and the one question a paste asks first: what
+# was copied last. Loaded by path the first time a copy or a paste is asked for.
+#
+# Copied cells go to the system clipboard as a snippet, the same text shape copied rows use, with a
+# "cells" list beside an empty "rows" list. So a paste here, in another project or in another editor
+# window gets what was copied last, and a copy made in any other program replaces it. The snippets of
+# copied rows are written and read as before.
+@tool
+extends RefCounted
+
+
+## The selected condition, action and trigger cells in the order of the sheet, one entry each, as
+## {target, resource}. Empty when a whole row is selected: the selection is then copied as rows.
+## A cell nothing can carry has a null resource.
+static func selected(dock: Control) -> Array:
+	var view: EventSheetViewport = dock._active_view()
+	if view == null:
+		return []
+	var targets: Array = view.get_selected_span_targets()
+	var with_cells: Dictionary = {}
+	for row_data: EventRowData in view.get_selected_rows():
+		if not (view._selected_span_indices.get(row_data.row_uid, []) as Array).is_empty():
+			with_cells[row_data.statement_uid()] = true
+	for row_data: EventRowData in view.get_selected_rows():
+		if not with_cells.has(row_data.statement_uid()):
+			return []
+	var cells: Array = []
+	var seen: Dictionary = {}
+	for target: Dictionary in targets:
+		var source: Resource = target.get("source_resource", null)
+		if not (source is EventRow or source is EventFunction):
+			continue
+		var kind: String = str(target.get("kind", ""))
+		var index: int = int(target.get("ace_index", -1))
+		var key: String = "%d/%s/%d" % [source.get_instance_id(), kind, index]
+		if seen.has(key):
+			continue
+		seen[key] = true
+		var owner: EventRow = view.ace_owner(source)
+		var found: Resource = null
+		if owner != null:
+			if kind == "trigger":
+				found = owner.trigger
+			elif kind == "condition" and index >= 0 and index < owner.conditions.size():
+				found = owner.conditions[index]
+			elif kind == "action" and index >= 0 and index < owner.actions.size():
+				found = owner.actions[index]
+				if not (found is ACEAction or found is RawCodeRow or found is CommentRow):
+					found = null
+		cells.append({"target": target, "lane": kind, "resource": found})
+	return cells
+
+
+## Puts the cells on the clipboard. Returns what to remember ({text, cells}), or {} when none of them
+## can be copied.
+static func copy(dock: Control, cells: Array) -> Dictionary:
+	var kept: Array = []
+	var datas: Array = []
+	for cell: Dictionary in cells:
+		var resource: Resource = cell.get("resource", null)
+		if resource == null:
+			continue
+		var data: Dictionary
+		if resource is ACECondition:
+			data = EventSheetSnippet._ace_to_dict(resource as ACECondition)
+		elif resource is ACEAction:
+			data = EventSheetSnippet._action_to_dict(resource as ACEAction)
+		else:
+			data = EventSheetSnippet._row_to_dict(resource)
+		var lane: String = str(cell.get("lane", ""))
+		datas.append({"lane": lane, "data": data})
+		kept.append({"lane": lane, "resource": resource.duplicate(true)})
+	if kept.is_empty():
+		return {}
+	var payload: Dictionary = {
+		"version": 1,
+		"rows": [],
+		"cells": datas,
+		"required_variables": EventSheetSnippet._collect_required_variables(datas, dock._current_sheet),
+		"providers": EventSheetSnippet._collect_provider_ids(datas)
+	}
+	var text: String = "%s\n%s\n%s" % [EventSheetSnippet.HEADER, var_to_str(payload), EventSheetSnippet.FOOTER]
+	write(text)
+	return {"text": text, "cells": kept}
+
+
+static func write(text: String) -> void:
+	if DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
+		DisplayServer.clipboard_set(text)
+
+
+## What a paste works from: the system clipboard, or the last copy where there is no system clipboard.
+static func clipboard(kept: Dictionary) -> String:
+	if not DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
+		return str(kept.get("text", ""))
+	return DisplayServer.clipboard_get()
+
+
+## Pastes the cells `text` holds into the selected event. Returns false when the text holds no cells.
+## The cells copied in this window keep everything about them; text from elsewhere is read back.
+static func paste(dock: Control, text: String, kept: Dictionary) -> bool:
+	if not EventSheetSnippet.is_snippet_text(text):
+		return false
+	var body: String = text.strip_edges().trim_prefix(EventSheetSnippet.HEADER).trim_suffix(EventSheetSnippet.FOOTER)
+	var payload: Variant = str_to_var(body.strip_edges())
+	if not (payload is Dictionary) or not (payload as Dictionary).has("cells"):
+		return false
+	var cells: Array = []
+	if _same(text, str(kept.get("text", ""))):
+		cells = kept.get("cells", [])
+	else:
+		for entry: Variant in (payload as Dictionary)["cells"]:
+			if not (entry is Dictionary and (entry as Dictionary).get("data") is Dictionary):
+				continue
+			var lane: String = str((entry as Dictionary).get("lane", ""))
+			var data: Dictionary = (entry as Dictionary)["data"]
+			var resource: Resource = null
+			if lane == "condition" or lane == "trigger":
+				resource = EventSheetSnippet._dict_to_condition(data)
+			elif lane == "action":
+				resource = EventSheetSnippet._dict_to_action(data) if str(data.get("kind", "action")) == "action" \
+					else EventSheetSnippet._dict_to_row(data)
+			if resource != null:
+				cells.append({"lane": lane, "resource": resource})
+	if cells.is_empty() or not dock._ensure_sheet_for_editing():
+		return true
+	var context: Dictionary = dock._active_view().get_selected_context()
+	var event: EventRow = context.get("source_resource", null) as EventRow
+	if event == null:
+		dock._set_status(EventSheetL10n.translate("Select an event to paste them into."), true)
+		return true
+	var required: Dictionary = (payload as Dictionary).get("required_variables", {})
+	var changed: bool = dock._perform_undoable_sheet_edit("Paste", func() -> bool:
+		for variable_name: Variant in required.keys():
+			if not EventSheetSnippet.sheet_declares(dock._current_sheet, str(variable_name)):
+				dock._current_sheet.variables[variable_name] = required[variable_name]
+		for cell: Dictionary in cells:
+			var copied: Resource = (cell["resource"] as Resource).duplicate(true)
+			match str(cell["lane"]):
+				"condition":
+					event.conditions.append(copied)
+				"action":
+					event.actions.append(copied)
+				"trigger":
+					event.trigger = copied
+					# Bake the identity the compiler keys on, or the event compiles to nothing.
+					dock._ace_apply.bake_trigger_from_condition(event)
+		return true
+	)
+	if changed:
+		dock._mark_dirty(said("Pasted", cells))
+	return true
+
+
+## Cut takes what Copy takes and nothing else: the cells by the road Delete takes for them, or the rows.
+static func cut(clipboard_glue: RefCounted) -> void:
+	var dock: Control = clipboard_glue._dock
+	var cells: Array = selected(dock)
+	if cells.is_empty():
+		clipboard_glue._on_copy_requested()
+		dock._row_edit_ops._delete_selected_rows(false)
+		return
+	var view: EventSheetViewport = dock._active_view()
+	for row_data: EventRowData in view.get_selected_rows():
+		var locked: String = view.locked_function_for_row(row_data, {"kind": "action"})
+		if not locked.is_empty():
+			dock._ace_apply._on_viewport_locked_body_gesture(locked)
+			return
+	var targets: Array = []
+	var taken: Array = []
+	for cell: Dictionary in cells:
+		if cell["resource"] != null:
+			targets.append(cell["target"])
+			taken.append(cell)
+	clipboard_glue._on_copy_requested()
+	if not targets.is_empty() and dock._row_edit_ops._delete_selected_spans(targets):
+		dock._mark_dirty(said("Cut", taken))
+
+
+## "Copied 2 condition(s) and 1 action(s)." in the editor's language.
+static func said(verb: String, cells: Array) -> String:
+	var actions: int = 0
+	for cell: Dictionary in cells:
+		if str(cell["lane"]) == "action":
+			actions += 1
+	var sentence: String = EventSheetL10n.translate("Copied %d condition(s) and %d action(s).")
+	if verb == "Cut":
+		sentence = EventSheetL10n.translate("Cut %d condition(s) and %d action(s).")
+	elif verb == "Pasted":
+		sentence = EventSheetL10n.translate("Pasted %d condition(s) and %d action(s).")
+	return sentence % [cells.size() - actions, actions]
+
+
+static func _same(first: String, second: String) -> bool:
+	return first.replace("\r\n", "\n").strip_edges() == second.replace("\r\n", "\n").strip_edges()

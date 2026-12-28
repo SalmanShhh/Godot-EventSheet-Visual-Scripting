@@ -614,10 +614,10 @@ func _delete_selected_content() -> void:
 	_delete_selected_rows()
 
 
-func _delete_selected_spans() -> bool:
+func _delete_selected_spans(only: Array = []) -> bool:
 	if _dock._viewport == null:
 		return false
-	var selected_targets: Array = _dock._active_view().get_selected_span_targets()
+	var selected_targets: Array = only if not only.is_empty() else _dock._active_view().get_selected_span_targets()
 	if selected_targets.is_empty():
 		return false
 	var deleted: bool = _dock._perform_undoable_sheet_edit("Delete Cell", func() -> bool:
@@ -638,7 +638,7 @@ func _delete_selected_spans() -> bool:
 				return int(a.get("ace_index", -1)) > int(b.get("ace_index", -1))
 			)
 			for target_dict in targets_for_row:
-				var event_row: EventRow = target_dict.get("source_resource", null) as EventRow
+				var event_row: EventRow = _dock._active_view().ace_owner(target_dict.get("source_resource", null))
 				if event_row == null:
 					continue
 				var kind: String = str(target_dict.get("kind", ""))
@@ -647,6 +647,7 @@ func _delete_selected_spans() -> bool:
 					"trigger":
 						if event_row.trigger != null:
 							event_row.trigger = null
+							_dock._ace_apply.clear_baked_trigger(event_row)
 					"condition":
 						if ace_index >= 0 and ace_index < event_row.conditions.size():
 							event_row.conditions.remove_at(ace_index)
