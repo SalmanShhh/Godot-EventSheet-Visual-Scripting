@@ -40,6 +40,8 @@ static func run() -> bool:
 	var player_text: String = FileAccess.get_file_as_string(PLAYER_PATH)
 	ok = SUPPORT.check(TEST_NAME, "the player measures each pass from the first", player_text.contains("await started.until(float(pass_index) * MomentRunner.seconds_of(interval))"), true) and ok
 	ok = SUPPORT.check(TEST_NAME, "the player starts that stopwatch before the first pass", player_text.find("MomentRunner.stopwatch(self, clock)") < player_text.find("_do_step(card, at_strength)\n\tawait _repeat_rest"), true) and ok
+	ok = _film_frames() and ok
+	ok = _an_older_pack_is_counted() and ok
 	return ok
 
 
@@ -66,3 +68,30 @@ static func _starts(real: bool, time_scale: float, early: Array, frame: float, e
 		if found.size() >= count - 1:
 			break
 	return found
+
+
+## Movie Maker and --fixed-fps give every frame a fixed length of film, and the clocks count those frames.
+static func _film_frames() -> bool:
+	var frame: float = 1.0 / 60.0
+	return SUPPORT.pins(TEST_NAME, [
+		["a film frame made slower than real time counts as film", RUNNER.JuiceStopwatch.fixed_length(frame, frame, 0.03, false), frame],
+		["a film frame made faster than real time counts as film", RUNNER.JuiceStopwatch.fixed_length(frame, frame, 0.001, false), frame],
+		["a game that keeps pace counts real time", RUNNER.JuiceStopwatch.fixed_length(frame, frame, 0.0167, false), 0.0],
+		["a slow frame after a quick one counts real time", RUNNER.JuiceStopwatch.fixed_length(0.1, frame, 0.3, false), 0.0],
+		["a measured length is no fixed one", RUNNER.JuiceStopwatch.fixed_length(0.016123, 0.016123, 0.03, false), 0.0],
+		["Movie Maker needs no second frame", RUNNER.JuiceStopwatch.fixed_length(frame, 0.0, 0.03, true), frame]
+	])
+
+
+## The card editor reads a holder of a Juice pack from before typed cards without asking it for what it lacks.
+static func _an_older_pack_is_counted() -> bool:
+	var steps_reader: GDScript = load("res://addons/eventsheet/editor/inspector/juice_list_steps.gd")
+	var holder: Node = (load(PLAYER_PATH) as GDScript).new()
+	var cards: Array[Dictionary] = [{"verb": "flash"}, {"verb": "punch"}]
+	holder.set("steps", cards)
+	var older: GDScript = GDScript.new()
+	older.source_code = "extends RefCounted\n"
+	older.reload()
+	var ok: bool = SUPPORT.check(TEST_NAME, "a pack with no steps_of: the plain steps", steps_reader.call("steps_with", older, holder), cards)
+	holder.free()
+	return ok

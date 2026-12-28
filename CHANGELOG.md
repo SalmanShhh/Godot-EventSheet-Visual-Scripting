@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: Juice waits in a recorded movie, an older Juice pack, and a new save folder
+
+- With Movie Maker or `--fixed-fps`, a delayed, repeating or held juice card now waits in film time: half a second is half a second of the movie, however long its frames took to make. Play Juice and Wait, the cooldown and the progress of a play count the same way. A normal run is unchanged. Update the Juice pack to get it.
+- A Juice pack from before typed cards no longer shows "0 juice cards" and red lines in the Inspector: its cards are counted as before.
+- **Save System** makes its save folder before it writes. A **Save Directory** such as `user://saves` that did not exist saved nothing. A folder that cannot be made still fires **On Save Failed**, and says so. Update the Save System pack to get it.
+
 ### Changed: copy, cut and paste of conditions and actions
 
 - Paste now gives what was copied last. After copying a row and then one action, Ctrl+V pasted the row again: conditions and actions now go to the system clipboard too, so they paste in another project or editor window, and text copied in another program is not answered with an older row.

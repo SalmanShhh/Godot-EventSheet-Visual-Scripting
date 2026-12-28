@@ -1234,7 +1234,7 @@ func play(at_strength: float) -> void:
 func play_and_wait(at_strength: float) -> void:
 	if _may_start():
 		await _play_list(at_strength, direction == BOTTOM_TO_TOP)
-		var still: float = _ends_at - float(Time.get_ticks_msec()) / 1000.0
+		var still: float = _ends_at - MomentRunner.JuiceStopwatch.clock_seconds()
 		if still > 0.0:
 			await MomentRunner.then(self, still, MomentRunner.CLOCK_REAL)
 
@@ -2095,7 +2095,7 @@ func _may_start() -> bool:
 			_told_switched_off = true
 			push_warning("Juice Player: %s did not play because every Juice Player is switched off (Set All Juice Players Enabled)." % name)
 		return false
-	var now: float = float(Time.get_ticks_msec()) / 1000.0
+	var now: float = MomentRunner.JuiceStopwatch.clock_seconds()
 	if cooldown > 0.0 and now - _last_played_at < cooldown:
 		return false
 	if playing and while_playing == IGNORE:
@@ -2299,7 +2299,7 @@ func _take(order: Array, index: int, card: Dictionary, at_strength: float, token
 func _feel(card: Dictionary, at_strength: float, clock: String, token: int) -> void:
 	now_playing = str(card.get("label", word_of(card)))
 	on_feedback_started.emit(_label_of(card))
-	_ends_at = maxf(_ends_at, float(Time.get_ticks_msec()) / 1000.0 + card_span(card))
+	_ends_at = maxf(_ends_at, MomentRunner.JuiceStopwatch.clock_seconds() + card_span(card))
 	# Every pass is measured from THIS instant on the card's own clock, so a late frame moves one pass and not the ones after it.
 	var started: MomentRunner.JuiceStopwatch = MomentRunner.stopwatch(self, clock)
 	_do_step(card, at_strength)
@@ -2313,7 +2313,7 @@ func _run_beside(card: Dictionary, at_strength: float, clock: String, token: int
 	_next_ticket += 1
 	var ticket: int = _next_ticket
 	var delay: float = maxf(float(card.get("delay", 0.0)), 0.0)
-	_ends_at = maxf(_ends_at, float(Time.get_ticks_msec()) / 1000.0 + delay + card_span(card))
+	_ends_at = maxf(_ends_at, MomentRunner.JuiceStopwatch.clock_seconds() + delay + card_span(card))
 	if delay > 0.0:
 		_waiting[ticket] = card
 		await MomentRunner.at(self, delay, clock)
@@ -2609,7 +2609,7 @@ func _begin(order: Array, at_strength: float) -> int:
 	_held = false
 	_jump_to = ""
 	progress = 0.0
-	_started_at = float(Time.get_ticks_msec()) / 1000.0
+	_started_at = MomentRunner.JuiceStopwatch.clock_seconds()
 	_ends_at = _started_at
 	_order = order
 	_head = 0
@@ -2906,7 +2906,7 @@ func _landing(order: Array, index: int) -> int:
 func _progress_of(label: String) -> float:
 	if not playing:
 		return 0.0
-	var elapsed: float = float(Time.get_ticks_msec()) / 1000.0 - _started_at
+	var elapsed: float = MomentRunner.JuiceStopwatch.clock_seconds() - _started_at
 	for entry: Variant in schedule_of(_steps_now()):
 		var plan: Dictionary = entry as Dictionary
 		if _label_of(plan.get("card") as Dictionary) != label.strip_edges():

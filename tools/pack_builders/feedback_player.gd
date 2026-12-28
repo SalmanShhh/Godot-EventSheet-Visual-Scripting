@@ -377,7 +377,7 @@ static func _verbs(sheet: EventSheetResource) -> void:
 	Lib.append_function(sheet, "play_and_wait", "Play Juice And Wait", "Juice Player",
 		"Plays the list and WAITS for the last card to finish - the rows under this one are what happens afterwards. Use it when the hit has to land before the death animation starts.",
 		[["at_strength", "float", "Scales every amount in the list, exactly as Play Juice does."]],
-		"if _may_start():\n\tawait _play_list(at_strength, direction == BOTTOM_TO_TOP)\n\tvar still: float = _ends_at - float(Time.get_ticks_msec()) / 1000.0\n\tif still > 0.0:\n\t\tawait MomentRunner.then(self, still, MomentRunner.CLOCK_REAL)")
+		"if _may_start():\n\tawait _play_list(at_strength, direction == BOTTOM_TO_TOP)\n\tvar still: float = _ends_at - MomentRunner.JuiceStopwatch.clock_seconds()\n\tif still > 0.0:\n\t\tawait MomentRunner.then(self, still, MomentRunner.CLOCK_REAL)")
 	_default(sheet, "at_strength", "1.0")
 	_await_call(sheet, "play_and_wait({at_strength})")
 	Lib.append_function(sheet, "play_backwards", "Play Juice Backwards", "Juice Player",
@@ -1063,7 +1063,7 @@ static func _player_lines() -> PackedStringArray:
 		"\t\t\t_told_switched_off = true",
 		"\t\t\tpush_warning(\"Juice Player: %s did not play because every Juice Player is switched off (Set All Juice Players Enabled).\" % name)",
 		"\t\treturn false",
-		"\tvar now: float = float(Time.get_ticks_msec()) / 1000.0",
+		"\tvar now: float = MomentRunner.JuiceStopwatch.clock_seconds()",
 		"\tif cooldown > 0.0 and now - _last_played_at < cooldown:",
 		"\t\treturn false",
 		"\tif playing and while_playing == IGNORE:",
@@ -1267,7 +1267,7 @@ static func _player_lines() -> PackedStringArray:
 		"func _feel(card: Dictionary, at_strength: float, clock: String, token: int) -> void:",
 		"\tnow_playing = str(card.get(\"label\", word_of(card)))",
 		"\ton_feedback_started.emit(_label_of(card))",
-		"\t_ends_at = maxf(_ends_at, float(Time.get_ticks_msec()) / 1000.0 + card_span(card))",
+		"\t_ends_at = maxf(_ends_at, MomentRunner.JuiceStopwatch.clock_seconds() + card_span(card))",
 		"\t# Every pass is measured from THIS instant on the card's own clock, so a late frame moves one pass and not the ones after it.",
 		"\tvar started: MomentRunner.JuiceStopwatch = MomentRunner.stopwatch(self, clock)",
 		"\t_do_step(card, at_strength)",
@@ -1281,7 +1281,7 @@ static func _player_lines() -> PackedStringArray:
 		"\t_next_ticket += 1",
 		"\tvar ticket: int = _next_ticket",
 		"\tvar delay: float = maxf(float(card.get(\"delay\", 0.0)), 0.0)",
-		"\t_ends_at = maxf(_ends_at, float(Time.get_ticks_msec()) / 1000.0 + delay + card_span(card))",
+		"\t_ends_at = maxf(_ends_at, MomentRunner.JuiceStopwatch.clock_seconds() + delay + card_span(card))",
 		"\tif delay > 0.0:",
 		"\t\t_waiting[ticket] = card",
 		"\t\tawait MomentRunner.at(self, delay, clock)",
@@ -1653,7 +1653,7 @@ static func _player_lines() -> PackedStringArray:
 		"\t_held = false",
 		"\t_jump_to = \"\"",
 		"\tprogress = 0.0",
-		"\t_started_at = float(Time.get_ticks_msec()) / 1000.0",
+		"\t_started_at = MomentRunner.JuiceStopwatch.clock_seconds()",
 		"\t_ends_at = _started_at",
 		"\t_order = order",
 		"\t_head = 0",
@@ -2058,7 +2058,7 @@ static func _addressing_lines() -> PackedStringArray:
 		"func _progress_of(label: String) -> float:",
 		"\tif not playing:",
 		"\t\treturn 0.0",
-		"\tvar elapsed: float = float(Time.get_ticks_msec()) / 1000.0 - _started_at",
+		"\tvar elapsed: float = MomentRunner.JuiceStopwatch.clock_seconds() - _started_at",
 		"\tfor entry: Variant in schedule_of(_steps_now()):",
 		"\t\tvar plan: Dictionary = entry as Dictionary",
 		"\t\tif _label_of(plan.get(\"card\") as Dictionary) != label.strip_edges():",
