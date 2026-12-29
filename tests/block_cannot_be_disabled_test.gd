@@ -82,6 +82,7 @@ static func run() -> bool:
 	editor.free()
 	ok = _rows_a_script_leaves_out() and ok
 	ok = _rows_under_a_refused_one() and ok
+	ok = _a_row_with_no_switch() and ok
 
 	# A sheet that already holds a block marked off keeps compiling the same bytes, and the row says so.
 	var enabled_text: String = SUPPORT.compile_output(_sheet_with_block(true))
@@ -169,6 +170,37 @@ static func _rows_under_a_refused_one() -> bool:
 	ok = SUPPORT.check(P, "every row selected: the one event outside switches off", _rows_off(editor._viewport), 1) and ok
 	ok = SUPPORT.check(P, "and the status line counts it beside the reason", editor._status_label.text.contains("Toggled 1 row(s). "), true) and ok
 	editor.free()
+	return ok
+
+
+# A variable row has no on and off at all, so it is left alone like the others in every kind of sheet, and
+# the rows selected beside it switch as one step with their count.
+static func _a_row_with_no_switch() -> bool:
+	var ok: bool = true
+	for path: String in ["", "res://kept.tres"]:
+		var variable: LocalVariable = LocalVariable.new()
+		variable.name = "speed"
+		var before: CommentRow = CommentRow.new()
+		before.text = "before"
+		var after: CommentRow = CommentRow.new()
+		after.text = "after"
+		var sheet: EventSheetResource = EventSheetResource.new()
+		sheet.host_class = "Node"
+		sheet.events.assign([before, variable, after])
+		var editor: EventSheetEditor = EventSheetEditor.new()
+		editor.setup(sheet)
+		editor.set_undo_redo_manager(NoopUndoManager.new())
+		editor._current_sheet_path = path
+		var kind: String = "a .tres sheet" if not path.is_empty() else "a script"
+		editor._viewport._selection_anchor_index = _index_of_source(editor._viewport, before)
+		editor._viewport._select_range(_index_of_source(editor._viewport, after))
+		editor._toggle_selected_rows_enabled()
+		ok = SUPPORT.check(P, "%s: the rows on both sides of a variable switch off" % kind, [before.enabled, after.enabled], [false, false]) and ok
+		ok = SUPPORT.check(P, "%s: the sheet is marked unsaved" % kind, editor._dirty, true) and ok
+		ok = SUPPORT.check(P, "%s: and the status line counts them beside the reason" % kind,
+			[editor._status_label.text.contains("Toggled 2 row(s). "),
+			editor._status_label.text.contains("Only events, groups and comments can be disabled")], [true, true]) and ok
+		editor.free()
 	return ok
 
 

@@ -21,7 +21,7 @@ static func toggle_selected(dock: Control) -> void:
 			continue
 		if source is CustomBlockRow:
 			refuse = Callable(dock, "_refuse_block_disable")
-		elif keeps_rows or source.get("enabled") == false or source is EventRow or source is EventGroup or source is CommentRow:
+		elif source.get("enabled") != null and (keeps_rows or source.get("enabled") == false or source is EventRow or source is EventGroup or source is CommentRow):
 			targets.append(source)
 			continue
 		else:
