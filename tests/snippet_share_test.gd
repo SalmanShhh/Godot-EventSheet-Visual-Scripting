@@ -285,6 +285,23 @@ static func _copies_have_names_of_their_own() -> bool:
 		rows.append(["%s: refused, and the sheet is as it was" % name, [_text(refused), refused._status_label.tooltip_text], [PRESSED + body,
 			"Nothing added: %s is already a variable where the copy would run, and the copy uses it in a way that cannot be renamed for you. Rename one of them first, then try again." % name]])
 		refused.free()
+	# The same lines copied from a script as text: the reason stays on the status line.
+	var typed: String = "func _process(delta: float) -> void:\n\tvar k := 1\n\tfor i in 3:  # words\n\t\tk += i\n"
+	var from_text: EventSheetEditor = _editor_on(HEAD + typed)
+	_select_event(from_text, false)
+	from_text._clipboard_glue._clipboard = {"text": typed}
+	from_text._on_paste_requested()
+	rows.append(["refused as pasted GDScript too, for the same reason", [_text(from_text), from_text._status_label.tooltip_text.begins_with("Nothing added: k is")], [HEAD + typed, true]])
+	from_text.free()
+	# A signal event that brings the variable it listens to, beside a copy that needs a new name.
+	var bringing: EventSheetEditor = _editor_on("extends Control\n\nvar button: Button = null\nvar score: int = 0\n\n\nfunc _ready() -> void:\n\tbutton.pressed.connect(_on_button_pressed)\n\n\nfunc _on_button_pressed() -> void:\n\tscore += 5\n\n\nfunc _process(delta: float) -> void:\n" + BODY)
+	var brought: String = EventSheetSnippet.serialize_rows(bringing._current_sheet.events.filter(func(row: Resource) -> bool: return row is EventRow), bringing._current_sheet)
+	bringing.free()
+	bringing = _editor_on(HEAD + "func _process(delta: float) -> void:\n" + BODY)
+	_select_event(bringing, false)
+	bringing._paste_snippet_text(brought)
+	rows.append(["pasted with the variable it listens to, beside a name that is taken", [_text(bringing).contains("var button: Button = null\n"), _text(bringing).contains(BODY + COPY), _text(bringing).contains("button.pressed.connect(")], [true, true, true]])
+	bringing.free()
 	return SUPPORT.pins("snippet_share_test", rows)
 
 

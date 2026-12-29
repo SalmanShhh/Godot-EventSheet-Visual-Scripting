@@ -216,8 +216,8 @@ func paste_snippet(snippet: Dictionary, action_name: String = "Paste Snippet", e
 	_dock._check_copies(rows)
 	var copies_check: Callable = _dock._next_edit_check
 	_dock._next_edit_check = func(before: EventSheetResource) -> String:
-		var unheard: String = load("res://addons/eventsheet/editor/dock/parse_guard.gd").unheard(before, _dock._current_sheet, rows)
-		return unheard if not unheard.is_empty() else copies_check.call(before)
+		var clash: String = copies_check.call(before)  # first: a name declared twice would read as one the sheet lacks
+		return clash if not clash.is_empty() else load("res://addons/eventsheet/editor/dock/parse_guard.gd").unheard(before, _dock._current_sheet, rows)
 	var changed: bool = _dock._perform_undoable_sheet_edit(action_name, func() -> bool:
 		for variable_name in required_variables.keys():
 			if not EventSheetSnippet.sheet_declares(_dock._current_sheet, str(variable_name)):
@@ -385,7 +385,7 @@ func _paste_gdscript_text(text: String) -> bool:
 		return true
 	)
 	if not changed:
-		return false
+		return _dock._last_edit_refused  # refused, and the status line says why
 	for row: Variant in rows:
 		if row is EventRow:
 			lifted_events += 1
