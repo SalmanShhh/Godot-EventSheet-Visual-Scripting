@@ -859,7 +859,11 @@ func apply_band_value(band_kind: String, new_value: String) -> void:
 	if _dock._current_sheet == null:
 		return
 	var written: bool = _dock._perform_undoable_sheet_edit("Edit Sheet Head", func() -> bool:
-		return write_head_line(band_kind, new_value)
+		if write_head_line(band_kind, new_value):
+			return true
+		# The line says that already, which is what was asked for, so the reader is told the same.
+		_dock._set_status(head_status_text(band_kind, new_value))
+		return false
 	)
 	if not written:
 		return

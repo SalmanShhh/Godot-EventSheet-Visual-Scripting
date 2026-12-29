@@ -235,6 +235,9 @@ static func _a_note_among_the_head_lines() -> bool:
 			var text: String = source % note
 			var dock: EventSheetEditor = _dock_on("head_notes.gd", text)
 			dock._head_actions.apply_band_value(EventSheetHeadBands.BAND_EXTENDS, "Sprite2D")
+			dock._status_label.text = ""
+			dock._head_actions.apply_band_value(EventSheetHeadBands.BAND_EXTENDS, "Sprite2D")
+			rows.append(["the base it has already is said too", dock._status_label.text, "This sheet now extends Sprite2D."])
 			dock._sheet_io._on_save_requested()
 			rows.append(["a new base class is one line of %s" % text.c_escape(), FileAccess.get_file_as_string(SUPPORT.own_path("head_notes.gd")), text.replace("Node2D", "Sprite2D")])
 			dock._sheet_io._save_sheet_to_path(SUPPORT.own_path("head_notes.tres"))
