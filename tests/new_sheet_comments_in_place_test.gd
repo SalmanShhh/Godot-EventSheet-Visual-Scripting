@@ -43,6 +43,8 @@ static func run() -> bool:
 	notes_only = _quotes_in_a_note_open_no_text() and notes_only
 	notes_only = _a_note_among_the_head_lines() and notes_only
 	notes_only = _the_description_is_the_note() and notes_only
+	notes_only = _a_description_edit_keeps_the_lines_it_does_not_show() and notes_only
+	notes_only = _a_description_without_an_extends_line() and notes_only
 	return SUPPORT.pins(P, [
 		["the opening note is above the first function", at_top >= 0 and at_top < ready_at, true],
 		["the note between two events is above the second function", between > ready_at and between < process_at, true],
@@ -262,6 +264,7 @@ static func _the_description_is_the_note() -> bool:
 	for member: String in ["## Emitted when hit.\nsignal hit\n", "## Emitted when hit.\n## @ace_hidden\nsignal hit\n", "## The bullet.\nconst B := preload(\"res://icon.svg\")\n",
 			"## Starts.\nfunc _ready() -> void:\n\tprint(1)\n", "## An inner.\nclass In:\n\tvar a := 1\n"]:
 		cases.append(["extends Node\n\n# Signals\n\n" + member, "extends Node\n## Runs.\n\n# Signals\n\n" + member, "extends Node\n\n# Signals\n\n" + member])
+	cases.append(["@abstract\nclass_name FeBetween\nextends Node2D\n\nvar speed := 1\n", "@abstract\nclass_name FeBetween\nextends Node2D\n## Runs.\n\nvar speed := 1\n", ""])
 	cases.append(["## Emitted when hit.\nsignal hit\n", "## Runs.\n\n## Emitted when hit.\nsignal hit\n", "## Emitted when hit.\nsignal hit\n"])
 	for case: Array in cases:
 		var label: String = str(case[0]).c_escape()
@@ -321,6 +324,96 @@ static func _the_description_is_the_note() -> bool:
 	rows.append(["and writes the description beside it", FileAccess.get_file_as_string(SUPPORT.own_path("described.gd")), signalled.replace("extends Node\n", "extends Node\n## Takes hits.\n")])
 	signal_dock.free()
 	return SUPPORT.pins(P, rows)
+
+
+# A `## @tutorial`, `## @deprecated` or `## @experimental` line of the description, and a `##Tight` one below it, stay
+# in the file when a field that does not show them is edited or cleared, and the one-line fields open on the card's words.
+static func _a_description_edit_keeps_the_lines_it_does_not_show() -> bool:
+	var rows: Array = []
+	var link: String = "## @tutorial(Guide): https://example.com\n"
+	# [the script with %s where the description goes, a first line, the lines that stay]
+	for case: Array in [
+		["class_name FeKept\nextends Node2D\n%s\nvar speed := 1.0\n", "## Moves the hero.\n", link],
+		["class_name FeKept\nextends Node2D\n%s\nvar speed := 1.0\n", "## Moves the hero.\n", "##Tight\n## @deprecated: Use Other.\n## @experimental\n"],
+		["class_name FeKept\nextends Node2D\n%s\nvar speed := 1.0\n", "", link],
+		["class_name FeKept\nextends Node2D\n\n%s\nvar speed := 1.0\n", "## Moves the hero.\n", link],
+		["class_name FeKept\n\n%s\nextends Node2D\n\nvar speed := 1.0\n", "## Moves the hero.\n", link],
+		["%sclass_name FeKept\nextends Node2D\n\nvar speed := 1.0\n", "## Moves the hero.\n", link],
+	]:
+		var text: String = case[0] % (case[1] + case[2])
+		for field: String in ["one line", "form"]:
+			for wanted: String in ["Swims far.", ""]:
+				var label: String = "%s, \"%s\": %s" % [field, wanted, text.c_escape()]
+				var dock: EventSheetEditor = _dock_on("kept.gd", text)
+				var card: String = EventSheetViewportRowBuilder.new().head_card_description(dock._head_actions.description_text())
+				rows.append(["the field opens on the card's words: %s" % label, dock._head_actions.description_words(), card])
+				if field == "one line":
+					dock._head_actions.apply_band_value(EventSheetHeadBands.BAND_DESCRIPTION, wanted)
+				else:
+					# The form shows the whole of a paragraph of its own, so there the words are changed in what it shows.
+					var shown: String = dock._head_actions.description_text()
+					_apply_form(dock, shown.replace("Moves the hero.", wanted) if shown.contains("@") else wanted)
+				dock._sheet_io._on_save_requested()
+				rows.append(["the lines below the words stay: %s" % label, FileAccess.get_file_as_string(SUPPORT.own_path("kept.gd")), case[0] % (("" if wanted.is_empty() else "## %s\n" % wanted) + case[2])])
+				dock.free()
+	# Words that stand below such a line.
+	var below: String = "class_name FeKept\nextends Node2D\n%s## Moves the hero.\n\nvar speed := 1.0\n" % link
+	for field: String in ["one line", "form"]:
+		var under: EventSheetEditor = _dock_on("kept.gd", below)
+		if field == "one line":
+			under._head_actions.apply_band_value(EventSheetHeadBands.BAND_DESCRIPTION, "Swims far.")
+		else:
+			_apply_form(under, "Swims far.")
+		under._sheet_io._on_save_requested()
+		rows.append(["words below the link are written: %s" % field, FileAccess.get_file_as_string(SUPPORT.own_path("kept.gd")), below.replace("Moves the hero.", "Swims far.")])
+		under.free()
+	# The behaviour settings write the words and keep the line.
+	var behaviour: String = "class_name FeKept\nextends Node\n\n## Moves the hero.\n%s\nvar host: Node2D = null\n" % link
+	var settings: EventSheetEditor = _dock_on("kept.gd", behaviour)
+	settings._new_addon_panel.open_settings(SUPPORT.own_path("kept.gd"))
+	rows.append(["the settings open on the card's words", settings._new_addon_panel._desc_edit.text, "Moves the hero."])
+	settings._new_addon_panel._desc_edit.text = "Runs."
+	settings._new_addon_panel._on_create()
+	rows.append(["and keep the line below them", FileAccess.get_file_as_string(SUPPORT.own_path("kept.gd")), behaviour.replace("Moves the hero.", "Runs.")])
+	settings.free()
+	return SUPPORT.pins(P, rows)
+
+
+# A script with no `extends` line of its own takes its first description above everything it declares: the `extends`
+# line of an inner class, or one inside a text, is not the script's.
+static func _a_description_without_an_extends_line() -> bool:
+	var rows: Array = []
+	var inner: String = "\nclass In:\n\textends RefCounted\n\tvar a := 1\n\nvar speed := 1\n"
+	var texts: Dictionary = {
+		"class_name FeAlone extends Node\n" + inner: "",
+		"class_name FeAlone\n" + inner: "",
+		inner.trim_prefix("\n"): "\n",
+		"class_name FeAlone\n\nconst T := \"\"\"\nextends Node\n\"\"\"\n": "",
+	}
+	for text: String in texts:
+		for field: String in ["one line", "form"]:
+			if field == "form" and not text.begins_with("class_name"):
+				continue
+			var dock: EventSheetEditor = _dock_on("alone.gd", text)
+			if field == "one line":
+				dock._head_actions.apply_band_value(EventSheetHeadBands.BAND_DESCRIPTION, "Runs.")
+			else:
+				_apply_form(dock, "Runs.")
+			dock._sheet_io._on_save_requested()
+			var written: String = FileAccess.get_file_as_string(SUPPORT.own_path("alone.gd"))
+			rows.append(["the first description is written once: %s: %s" % [field, text.c_escape()], written, "## Runs.\n" + texts[text] + text])
+			dock.free()
+			if field == "form":
+				continue
+			dock = _dock_on("alone.gd", written)
+			rows.append(["and is read again: %s: %s" % [field, text.c_escape()], dock._head_actions.description_words(), "Runs."])
+			dock.free()
+	return SUPPORT.pins(P, rows)
+
+
+# Presses Apply on the Sheet Type form of a named class with `words` in its description.
+static func _apply_form(dock: EventSheetEditor, words: String) -> void:
+	dock._sheet_type_glue.apply_sheet_type_settings(1, dock._current_sheet.custom_class_name, "", "", false, PackedStringArray(), PackedStringArray(), PackedStringArray(), PackedStringArray(), "", words)
 
 
 static func _dock_on(file_name: String, text: String) -> EventSheetEditor:

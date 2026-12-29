@@ -188,7 +188,8 @@ static func facts(sheet: EventSheetResource, scaffold_code: String, attached: bo
 	if str(head["icon"]).is_empty():
 		head["icon"] = sheet.custom_class_icon.strip_edges()
 	head["tool"] = bool(head["tool"]) or sheet.tool_mode
-	if str(head["description"]).is_empty():
+	# A script's field that opens on a `## @tutorial` line holds no words of its own.
+	if str(head["description"]).is_empty() and (sheet.external_source_path.is_empty() or not sheet.class_description.strip_edges().begins_with("@")):
 		head["description"] = sheet.class_description.strip_edges()
 	if str(head["description"]).is_empty():
 		head["description_note"] = description_note(sheet)

@@ -906,7 +906,9 @@ func write_head_line(band_kind: String, new_value: String) -> bool:
 			# under `extends` too, and there the band is the block's first line.
 			var shown: String = description_text()
 			if shown.is_empty() or not _described_by_field(shown):
-				return new_value.strip_edges() != description_words() and write_description(new_value)
+				# Its `@tutorial` and other `@` lines are in no one-line field, so they stay below the new words.
+				return new_value.strip_edges() != description_words() and write_description("\n".join([new_value] \
+					+ Array(shown.split("\n")).filter(func(line: String) -> bool: return line.strip_edges().begins_with("@"))))
 			sheet.class_description = EventSheetHeadBands.replace_description_line(sheet.class_description, new_value)
 			if EventSheetHeadBands.description_place(EventSheetHeadBands.prelude_text(sheet)) == Vector2i.ZERO:
 				return true
@@ -930,7 +932,7 @@ func description_words() -> String:
 	if _described_by_field(said):
 		return EventSheetHeadBands.description_line(said)
 	return " ".join(Array(said.split("\n")).map(func(line: String) -> String: return line.strip_edges()) \
-		.filter(func(line: String) -> bool: return not line.is_empty()))
+		.filter(func(line: String) -> bool: return not line.is_empty() and not line.begins_with("@")))
 
 
 ## The whole class description, one line per line of the file.
@@ -946,7 +948,7 @@ func _described_by_field(said: String) -> bool:
 
 
 ## Writes the whole description where it stands: the comment row or the `##` block among the script's first
-## lines, else the sheet's field. "" takes it out. False when it says that already.
+## lines, else the sheet's field, whose other lines stay. "" takes it out. False when it says that already.
 func write_description(words: String) -> bool:
 	var sheet: EventSheetResource = _dock._current_sheet
 	var said: String = description_text()
@@ -955,12 +957,16 @@ func write_description(words: String) -> bool:
 	var note: CommentRow = head_facts()["description_note"] as CommentRow
 	if note != null:
 		return write_description_note(sheet, note, words)
-	if _described_by_field(said):
-		sheet.class_description = words.strip_edges()
-	if said.is_empty():
-		return _add_description(sheet, words)
+	if said.is_empty() and _add_description(sheet, words):
+		return true
+	var held: PackedStringArray = sheet.class_description.split("\n")
+	var size: int = 0 if said.is_empty() else said.split("\n").size()
+	for first: int in range(held.size()):
+		if "\n".join(held.slice(first, first + size)).strip_edges() == said:
+			sheet.class_description = "\n".join(held.slice(0, first) + PackedStringArray([words.strip_edges()]) + held.slice(first + size)).strip_edges()
+			break
 	var place: Vector2i = EventSheetHeadBands.description_place(EventSheetHeadBands.prelude_text(sheet))
-	if place == Vector2i.ZERO:
+	if place == Vector2i.ZERO or said.is_empty():
 		return true
 	var at: int = 0
 	for entry: Resource in sheet.events.slice(0, sheet.events.find(EventSheetHeadBands.prelude_rows(sheet)[-1]) + 1):
@@ -985,18 +991,20 @@ static func _description_lines(words: String) -> PackedStringArray:
 		func(line: String) -> String: return "##" if line.is_empty() else "## " + line))
 
 
-## The first description of a script. The save writes the sheet's field under `extends`; a script without that
-## line gets it above `class_name`, and one without either as its first line. Always true.
+## Writes the first description of a script without its own `extends` line, above `class_name` or as the first
+## line. False for any other sheet, whose save writes the field under `extends`.
 func _add_description(sheet: EventSheetResource, words: String) -> bool:
 	var named: RawCodeRow = null
 	for entry: Variant in sheet.events:
 		var raw: RawCodeRow = entry as RawCodeRow
-		if raw != null and _block_carries(raw.code, EventSheetHeadBands.BAND_EXTENDS):
-			return true
+		# An inner class's line is indented, and one inside a text stands below three quotes.
+		var above: PackedStringArray = PackedStringArray() if raw == null else ("\n" + raw.code).split("\nextends ")
+		if above.size() > 1 and not above[0].contains("\"\"\"") and not above[0].contains("'''"):
+			return false
 		if raw != null and named == null and _block_carries(raw.code, EventSheetHeadBands.BAND_NAME):
 			named = raw
 	if sheet.external_source_path.is_empty():
-		return true
+		return false
 	var written: String = "\n".join(_description_lines(words))
 	if named != null:
 		named.code = "\n".join(_insert_head_line(named.code.split("\n"), EventSheetHeadBands.BAND_DESCRIPTION, written))
