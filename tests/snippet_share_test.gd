@@ -275,6 +275,13 @@ static func _copies_have_names_of_their_own() -> bool:
 		"\tvar coin_scene = load(\"res://coin.tscn\")\n\tvar coin = coin_scene.instantiate()\n\tadd_child(coin)\n"
 		+ "\tvar coin2_scene = load(\"res://coin.tscn\")\n\tvar coin2 = coin2_scene.instantiate()\n\tadd_child(coin2)\n"])
 	spawning.free()
+	# Two copies that both declare it: each has a name of its own.
+	var stop: String = "\tvar k := 1\n\t$Play.visible = k > 0\n"
+	var several: EventSheetEditor = _editor_on(HEAD + "func _process(delta: float) -> void:\n" + stop)
+	several._on_duplicate_events_confirmed("Stop, Back", "Play")
+	rows.append(["duplicated for two objects at once", _text(several), HEAD + "func _process(delta: float) -> void:\n" + stop
+		+ stop.replace("$Play", "$Stop").replace("k ", "k3 ") + stop.replace("$Play", "$Back").replace("k ", "k2 ")])
+	several.free()
 	# What cannot be renamed for certain: a block of code, and a value that reads the script's variable of that name.
 	for body: String in ["\tvar k := 1\n\tfor i in 3:  # words\n\t\tk += i\n", "\tvar score := score * 2\n\tprint(score)\n"]:
 		var refused: EventSheetEditor = _editor_on(PRESSED + body)

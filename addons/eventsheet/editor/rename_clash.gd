@@ -192,7 +192,9 @@ static func copies_line(sheet: EventSheetResource, rows: Array) -> String:
 						or (not bool(other["parameter"]) and _over(entry["span"], int(other["at"]))))))
 			if clashing.is_empty():
 				continue
-			var its: int = _span_over(spans, int(clashing[0]["at"]))
+			# The last one first: two copies may both declare the name, and the later one is a variable of its own.
+			var last: Dictionary = clashing[-1]
+			var its: int = _span_over(spans, int(last["at"]))
 			held[name] = (held.get(name, []) as Array) + [copies[its]]
 			var attempt: int = 2
 			while given.has("%s%d" % [name, attempt]) or _re("\\b%s%d\\b" % [name, attempt]).search(script) != null:
@@ -203,7 +205,7 @@ static func copies_line(sheet: EventSheetResource, rows: Array) -> String:
 			renamer.in_notes = false
 			# The copies after it in the same block say the same variable.
 			for index: int in copies.size():
-				if index == its or _over(clashing[0]["span"], spans[index].x):
+				if index == its or _over(last["span"], spans[index].x):
 					renamer.rows([copies[index]])
 			# One written from a name just given up is read again under its new name.
 			if renamer.in_blocks > 0 or (renamer.count == 0 and renamed == 0):
