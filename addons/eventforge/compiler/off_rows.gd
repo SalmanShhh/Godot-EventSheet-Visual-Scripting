@@ -75,10 +75,21 @@ static func _name_left_out(rows: Array, among_actions: bool, named: PackedString
 static func _is_kept(row: Resource, among_actions: bool) -> bool:
 	if row is ACECondition:
 		return not EventSheetCompiler._keeps_state(row)
-	return row is EventRow or row is EventGroup or row is CommentRow or row is CustomBlockRow or among_actions
+	if row is EventRow:
+		return not is_code_else(row)
+	return row is EventGroup or row is CommentRow or row is CustomBlockRow or among_actions
+
+
+## An event that is the `else:` or `elif` of the one above as a line of code (`else:  # words`): behind the false
+## guard of an event that is off, that line would stand under an `if` it does not go on from.
+static func is_code_else(event: EventRow) -> bool:
+	var first: Variant = event.actions.front()
+	return first is RawCodeRow and (first.code.begins_with("else:") or first.code.begins_with("elif "))
 
 
 static func _words_of(row: Resource) -> String:
+	if row is EventRow:
+		return _words_of(row.actions[0])
 	if row is SignalRow:
 		return "signal " + row.signal_name
 	if row is EnumRow:

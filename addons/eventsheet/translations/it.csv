@@ -12783,3 +12783,4 @@ Go to Function,Vai alla funzione
 "This script's first lines are written in a way this form cannot change, so edit the line in the script.","Le prime righe di questo script sono scritte in un modo che questo modulo non può cambiare, quindi modifica la riga nello script."
 "Not saved. A script cannot keep a row like this while it is off: %s. Switch it on, delete it, or save as .tres.","Non salvato. Uno script non può tenere una riga come questa mentre è disattivata: %s. Attivala, eliminala o salva come .tres."
 "A connect event runs as a line of a function, so it has to stay inside a function or another event.","Un evento connect viene eseguito come riga di una funzione, quindi deve restare dentro una funzione o un altro evento."
+"This event is the else of the event above, written as code, so it cannot be disabled by itself.","Questo evento è l'else dell'evento sopra, scritto come codice, quindi non può essere disattivato da solo."

@@ -87,6 +87,7 @@ static func run() -> bool:
 		all_passed = _check_case(case) and all_passed
 	all_passed = _check_stateful() and all_passed
 	all_passed = _check_written_shapes() and all_passed
+	all_passed = _check_noted_lines() and all_passed
 	# On again, the file is the one it was.
 	var off_once: Dictionary = _cycle(func(sheet: EventSheetResource) -> void: _top(sheet, "OnProcess", 0).enabled = false)
 	_write(FILE_PATH, str(off_once.get("saved", "")))
@@ -136,6 +137,7 @@ static func _check_written_shapes() -> bool:
 		["an elif on one line", "\tif score > 1: score = 0\n\telif lives > 1: score = 5\n\telse: lives = 3\n", 1,
 			"\t# @off\n\telif false and lives > 1: score = 5\n\telse: lives = 3\n"],
 		["an else on one line", "\tif score > 1: score = 0\n\telse: lives = 3\n", 1, "\t# @off\n\telif false: lives = 3\n"],
+		["an else on one line under a comment", "\tif score > 1: score = 0\n\t# words\n\telse: lives = 3\n", 1, "\t# words\n\t# @off\n\telif false: lives = 3\n"],
 		["an if with a note behind it", "\tif score > 1:  # player only\n\t\tscore = 0\n", 0,
 			"\t# @off\n\tif false and score > 1:  # player only\n\t\tscore = 0\n"],
 		["an if over two lines", "\tif score > 1 \\\n\t\t\tand lives > 0:\n\t\tscore = 0\n", 0,
@@ -169,6 +171,29 @@ static func _check_written_shapes() -> bool:
 			event.enabled = true
 		EventSheetCompiler.compile(reopened, FILE_PATH)
 		ok = SUPPORT.pins(TEST_NAME, [["%s: on again, the file is back to what it was" % shape[0], FileAccess.get_file_as_string(FILE_PATH), source]]) and ok
+	return ok
+
+
+## A note behind an `if` stays on the line while its condition is off. An else with a note behind it is read as code
+## and has no place under a false guard, so switching it off is refused; its `if` still switches.
+static func _check_noted_lines() -> bool:
+	var source: String = "extends Node\n\nvar score: int = 0\n\n\nfunc _process(_delta: float) -> void:\n\tif score > 1:  # one\n\t\tscore = 0\n\telse:  # two\n\t\tscore = 3\n"
+	_write(FILE_PATH, source)
+	var sheet: EventSheetResource = EventSheetGDScriptImporter.new().import_external(FILE_PATH)
+	_top(sheet, "OnProcess", 0).conditions[0].enabled = false
+	EventSheetCompiler.compile(sheet, FILE_PATH)
+	var ok: bool = SUPPORT.check(TEST_NAME, "a condition off keeps the note of its line", FileAccess.get_file_as_string(FILE_PATH), source.replace("if score > 1:", "if (true or score > 1):"))
+	var reopened: EventSheetResource = EventSheetGDScriptImporter.new().import_external(FILE_PATH)
+	_top(reopened, "OnProcess", 0).conditions[0].enabled = true
+	EventSheetCompiler.compile(reopened, FILE_PATH)
+	ok = SUPPORT.check(TEST_NAME, "and on again gives the file its first bytes", FileAccess.get_file_as_string(FILE_PATH), source) and ok
+	var guard: GDScript = load("res://addons/eventsheet/editor/dock/parse_guard.gd")
+	for row: Array in [[0, ""], [1, "This event is the else of the event above, written as code, so it cannot be disabled by itself."]]:
+		var after: EventSheetResource = EventSheetGDScriptImporter.new().import_external(FILE_PATH)
+		_top(after, "OnProcess", row[0]).enabled = false
+		ok = SUPPORT.check(TEST_NAME, "event %d of the chain switched off" % row[0], guard.new_fault(reopened, after), row[1]) and ok
+		after.external_source_path = ""
+		ok = SUPPORT.check(TEST_NAME, "event %d off in a .tres sheet, which holds any row while it is off" % row[0], guard.new_fault(reopened, after), "") and ok
 	return ok
 
 

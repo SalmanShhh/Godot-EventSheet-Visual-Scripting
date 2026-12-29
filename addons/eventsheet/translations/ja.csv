@@ -12783,3 +12783,4 @@ Go to Function,関数へ移動
 "This script's first lines are written in a way this form cannot change, so edit the line in the script.","このスクリプトの最初の数行は、このフォームでは変更できない書き方になっています。スクリプトの行を直接編集してください。"
 "Not saved. A script cannot keep a row like this while it is off: %s. Switch it on, delete it, or save as .tres.","保存していません。無効な間、スクリプトはこのような行を保持できません: %s。有効にするか、削除するか、.tres として保存してください。"
 "A connect event runs as a line of a function, so it has to stay inside a function or another event.","connect イベントは関数の中の 1 行として実行されるため、関数または別のイベントの中に置いておく必要があります。"
+"This event is the else of the event above, written as code, so it cannot be disabled by itself.",このイベントは上のイベントの else で、コードとして書かれているため、単独では無効にできません。

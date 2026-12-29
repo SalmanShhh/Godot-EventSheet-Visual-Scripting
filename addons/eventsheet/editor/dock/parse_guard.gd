@@ -42,7 +42,26 @@ static func new_fault(before: EventSheetResource, after: EventSheetResource) -> 
 	var loose: int = _loose_connects(after.events)
 	if loose > 0 and loose > _loose_connects(before.events):
 		return EventSheetL10n.translate("A connect event runs as a line of a function, so it has to stay inside a function or another event.")
+	if after.external_source_path.ends_with(".gd") and _off_code_else(after) > _off_code_else(before):
+		return EventSheetL10n.translate("This event is the else of the event above, written as code, so it cannot be disabled by itself.")
 	return ""
+
+
+## The events of `sheet` that are off and that a script cannot hold while they are: an else written as code.
+static func _off_code_else(sheet: EventSheetResource) -> int:
+	var found: int = 0
+	var off_rows: GDScript = load("res://addons/eventforge/compiler/off_rows.gd")
+	var pending: Array = sheet.events + sheet.functions
+	while not pending.is_empty():
+		var row: Variant = pending.pop_back()
+		if row is EventGroup:
+			pending.append_array((row as EventGroup).child_rows())
+		elif row is EventFunction:
+			pending.append_array((row as EventFunction).events)
+		elif row is EventRow:
+			pending.append_array((row as EventRow).sub_events)
+			found += int(not (row as EventRow).enabled and off_rows.is_code_else(row))
+	return found
 
 
 ## The connect events read inside a function that stand among `rows`, the top of a sheet, or in a group there.

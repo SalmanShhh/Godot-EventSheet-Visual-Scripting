@@ -20,6 +20,9 @@ Events, groups, comments and actions that are off were kept behind their markers
 
 An event whose body stands on the header's line, such as `if score > 1: return`, was written behind `# @off` and `if false and` when it was switched off, and drawn as an event that is on, with a condition `false`, when the script was opened again. So was an event with a note behind its `if`. An `elif` or `else` on one line became a line of code. These events now reopen as they were, off. A loop that is off no longer comes back inside an event of its own, and an `if` over several lines keeps those lines while it is off.
 
+- An `else` on one line with a comment above it, such as `else: lives = 3`, is an event of the chain now. Switched off as the line of code it was, it left a script that Godot did not load.
+- An `else` with a note behind it is still a line of code. Switching that event off in a script is refused with one line, and so is saving a .tres sheet as a script while it is off, because both left a script that did not load.
+- The note behind an `if` stays in the file while the condition it follows is off.
 - An action that is off in such a line stays there, as `if score > 1: pass  # @off: return`, so switching it on again gives the file its first bytes.
 - A `match` that is off is kept in a script behind `# @off:`, where it was left out of the file, and its branches are drawn as off.
 

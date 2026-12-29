@@ -113,7 +113,11 @@ static func _check_rows_that_are_off(dock: EventSheetDock) -> bool:
 	every.provider_id = "Core"
 	every.ace_id = "EveryXSeconds"
 	every.member_declaration = "var __every_t1: float = 0.0"
-	for lost: Array in [[signal_row, "signal landed"], [enum_row, "enum Mood"], [function, "func jump()"],
+	var code_else: RawCodeRow = RawCodeRow.new()
+	code_else.code = "else:  # words\n\tprint(2)"
+	var else_event: EventRow = event.duplicate()
+	else_event.actions = [code_else] as Array[Resource]
+	for lost: Array in [[else_event, "else:  # words"], [signal_row, "signal landed"], [enum_row, "enum Mood"], [function, "func jump()"],
 			[top_code, "func by_hand() -> int:"], [every, "Every X Seconds"], [arm, ": 1."]]:
 		_remove_probe()
 		var held: EventSheetResource = EventSheetResource.new()

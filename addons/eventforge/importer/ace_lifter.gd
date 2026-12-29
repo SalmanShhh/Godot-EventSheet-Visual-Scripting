@@ -3805,7 +3805,7 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 			# The marker of an else that is off stands between the notes and its header.
 			var goes_on: int = note_end + int(note_end < lines.size() and lines[note_end] == indent + EventSheetCompiler.OFF_ROW_MARKER)
 			if goes_on < lines.size() and lines[goes_on].begins_with(indent) \
-					and (lines[goes_on].substr(depth).begins_with("elif ") or lines[goes_on].substr(depth) == "else:"):
+					and (lines[goes_on].substr(depth).begins_with("elif ") or lines[goes_on].substr(depth).begins_with("else:")):
 				var between: Array = _note_rows(note_lines)
 				if not between.is_empty():
 					_stamp_body_blanks(between[0], blank_box)

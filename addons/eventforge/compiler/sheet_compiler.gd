@@ -3740,7 +3740,7 @@ static func action_note_suffix(action: ACEAction) -> String:
 static func condition_note_suffix(event_row: EventRow) -> String:
 	for index: int in range(event_row.conditions.size() - 1, -1, -1):
 		var condition: ACECondition = event_row.conditions[index] as ACECondition
-		if condition == null or not condition.enabled or condition.comment_marker.is_empty():
+		if condition == null or not (condition.enabled or _keeps_off_rows) or condition.comment_marker.is_empty():
 			continue
 		var note: String = condition.comment.replace("\r", "").replace("\n", " ").strip_edges()
 		return "" if note.is_empty() else condition.comment_marker + note
