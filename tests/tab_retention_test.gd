@@ -348,12 +348,14 @@ func _tab_of(sheet: EventSheetResource) -> int:
 
 func _go(sheet: EventSheetResource, said: String = "") -> void:
 	dock._activate_tab(_tab_of(sheet))
+	# Before any frame is drawn: the place has to be right already.
+	var first: String = "" if said.is_empty() else _place()
 	await _frames()
 	if not said.is_empty():
 		var view: Control = dock.get_viewport_control()
 		var scroll: ScrollContainer = view.get_parent()
-		print("PROBE %s: whole %s, at %s" % [said,
-			is_equal_approx(scroll.get_v_scroll_bar().max_value, view.size.y), _place()])
+		print("PROBE %s: whole %s, at %s%s" % [said, is_equal_approx(scroll.get_v_scroll_bar().max_value, view.size.y),
+			first, "" if first == _place() else " then " + _place()])
 
 
 # The row at the top of the view and how much of it is above the view, as the pixel says too little: a zoom
@@ -372,6 +374,16 @@ func _to_row(row: int) -> void:
 		+ view._row_metrics_helper.row_height(row) * 0.25) * view.get_zoom_factor()))
 
 
+func _there_and_back(said: String) -> void:
+	await _frames()
+	_to_row(190)
+	await _frames()
+	var width: float = (dock.get_viewport_control().get_parent() as Control).size.x
+	await _go(short_sheet)
+	var wider: bool = (dock.get_viewport_control().get_parent() as Control).size.x > width
+	await _go(long_sheet, "%s, wider while away %s" % [said, wider])
+
+
 func _say_whole(said: String) -> void:
 	var view: Control = dock.get_viewport_control()
 	print("PROBE %s: whole %s" % [said,
@@ -383,7 +395,8 @@ func _sheet(rows: int) -> EventSheetResource:
 	sheet.host_class = "Node"
 	for index: int in rows:
 		var comment: CommentRow = CommentRow.new()
-		comment.text = "row %d %s" % [index, "says more than one line holds ".repeat(index % 4 * 4)]
+		# Many lengths, so that some rows wrap anew when the view is only a little narrower.
+		comment.text = "row %d %s%s" % [index, "says more than one line holds ".repeat(index % 4 * 4), "on ".repeat(index % 37)]
 		sheet.events.append(comment)
 	var event: EventRow = EventRow.new()
 	event.trigger_provider_id = "Core"
@@ -410,6 +423,34 @@ func _run() -> void:
 	for turn: int in 3:
 		await _go(short_sheet)
 		await _go(long_sheet, "return %d" % turn)
+	# The long sheet has the minimap beside it and the short one has not, so the view is narrower on the way back.
+	print("PROBE the minimap: %s" % dock._minimap.visible)
+	for zoom: float in [1.25, 1.5]:
+		view.set_zoom_factor(zoom)
+		await _frames()
+		_to_row(101)
+		await _frames()
+		await _go(short_sheet)
+		await _go(long_sheet, "left and back at %d%%" % roundi(zoom * 100.0))
+	# The code panel and the split view each put a container of their own around the sheet, and the panel's stays
+	# when it is closed.
+	dock._code_panel_glue.toggle_code_panel()
+	await _there_and_back("the code panel open")
+	dock._code_panel_glue.toggle_code_panel()
+	await _there_and_back("the code panel closed again")
+	root.size = Vector2i(2400, 700)
+	dock.size = Vector2(2400, 700)
+	view.set_zoom_factor(1.0)
+	dock._multi_view._toggle_split_view()
+	await _there_and_back("split view")
+	dock._code_panel_glue.toggle_code_panel()
+	await _there_and_back("split view and the code panel")
+	dock._code_panel_glue.toggle_code_panel()
+	dock._multi_view._toggle_split_view()
+	root.size = Vector2i(1200, 700)
+	dock.size = Vector2(1200, 700)
+	await _frames()
+	_to_row(31)
 	for zoom: float in [2.0, 0.5, 1.0]:
 		await _go(short_sheet)
 		view.set_zoom_factor(zoom)
@@ -540,6 +581,13 @@ static func _run_scroll_range_in_a_window() -> bool:
 		"return 0: whole true, at row 31 and 25%",
 		"return 1: whole true, at row 31 and 25%",
 		"return 2: whole true, at row 31 and 25%",
+		"the minimap: true",
+		"left and back at 125%: whole true, at row 101 and 25%",
+		"left and back at 150%: whole true, at row 101 and 25%",
+		"the code panel open, wider while away true: whole true, at row 190 and 25%",
+		"the code panel closed again, wider while away true: whole true, at row 190 and 25%",
+		"split view, wider while away true: whole true, at row 190 and 25%",
+		"split view and the code panel, wider while away true: whole true, at row 190 and 25%",
 		"at 200% while away: whole true, at row 31 and 25%",
 		"at 50% while away: whole true, at row 31 and 25%",
 		"at 100% while away: whole true, at row 31 and 25%",

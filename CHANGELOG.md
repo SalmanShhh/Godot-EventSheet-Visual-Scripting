@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: switching back to a long sheet's tab lost the place
+
+A long sheet shows the minimap beside it and a short one does not. Coming back to a long sheet with wrapping rows, such as long comments, from a short one, the place was put back before the minimap took its width, so the rows wrapped again and the view landed somewhere else, further off the more the sheet was zoomed. The width is now settled first, and the row at the top of the view is the one that was there, also with the code panel or the split view open. The rows are not wrapped twice on the way any more, so going back to a sheet of thousands of rows is quicker too.
+
 ### Fixed: Ctrl+/ switched off rows that a script cannot keep, and the save dropped them
 
 A signal, an enum, a code block or a function switched off with Ctrl+/ was left out of the .gd at the next save without a word. A script has no place for such a row while it is off, so Ctrl+/ now leaves it on, and the rows under it that a click selects with it stay as they are. The status line says that only events, groups and comments can be disabled, after the number of rows that were toggled when there are any. A row that is already off can be switched on, and a sheet kept as a .tres switches them both ways as before. A block row, which could not be disabled before either, now leaves the rows inside it alone in the same way.

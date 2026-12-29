@@ -158,18 +158,26 @@ func seat(index: int) -> String:
 	var kept: Dictionary = tab.get("view", {})
 	var disk_now: int = disk_stamp(index)
 	var verdict: String = "loaded"
+	var centre: GDScript = load("res://addons/eventsheet/editor/interaction/row_centre.gd")
 	if not kept.is_empty():
 		if int(kept.get("built_disk", 0)) != disk_now:
 			verdict = "reloaded"
 		elif int(kept.get("built_rev", -1)) != int(tab.get("rev", 0)):
 			verdict = "rebuilt"
-		elif _dock._viewport.adopt_view_state(_dock._current_sheet, kept):
-			return "kept"
 		else:
+			# What stands beside the sheet is settled before the rows go in: it narrows the view, and they were
+			# wrapped to that width.
+			_dock._apply_minimap_pref((kept.get("flat_rows", []) as Array).size())
+			centre.settle_width(_dock._viewport)
+			if _dock._viewport.adopt_view_state(_dock._current_sheet, kept):
+				return "kept"
 			verdict = "rebuilt"
 	tab["view"] = {}
 	_dock._viewport.set_sheet(_dock._current_sheet)
-	load("res://addons/eventsheet/editor/interaction/row_centre.gd").place(_dock._viewport, kept.get("left_at", {}))
+	_dock._apply_minimap_pref()
+	centre.settle_width(_dock._viewport)
+	_dock._viewport._update_canvas_min_size()
+	centre.place(_dock._viewport, kept.get("left_at", {}))
 	return verdict
 
 

@@ -1359,7 +1359,6 @@ func _activate_tab(index: int) -> void:
 	# sheet changed in memory or on disk since they were put away.
 	var seating: String = _tab_state.seat(index)
 	_menu_bar.refresh_history_buttons()
-	_apply_minimap_pref()
 	_multi_view._sync_split_sheet()
 	_refresh_anatomy_panel()
 	_code_panel_glue.refresh_functions_list()
@@ -5612,18 +5611,18 @@ func _minimap_choice() -> int:
 	return MINIMAP_AUTO
 
 
-func _minimap_enabled() -> bool:
-	var event_count: int = _viewport.get_total_row_count() if _viewport != null else 0
+func _minimap_enabled(rows: int = -1) -> bool:
+	var event_count: int = _viewport.get_total_row_count() if rows < 0 and _viewport != null else maxi(rows, 0)
 	return minimap_shown_for(_minimap_choice(), event_count)
 
 
 ## Re-decides the column's visibility after a sheet is opened or rebuilt. Hidden costs nothing:
-## a hidden Control never draws, and the column holds no state of its own.
-func _apply_minimap_pref() -> void:
+## a hidden Control never draws, and the column holds no state of its own. `rows` counts a sheet not seated yet.
+func _apply_minimap_pref(rows: int = -1) -> void:
 	if _minimap == null:
 		return
 	_minimap.set_source(_viewport)
-	_minimap.visible = _minimap_enabled()
+	_minimap.visible = _minimap_enabled(rows)
 	if _minimap.visible:
 		_minimap.queue_redraw()
 

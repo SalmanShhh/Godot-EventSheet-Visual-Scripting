@@ -72,6 +72,20 @@ static func left_at(view: Control, at: Vector2 = Vector2.ZERO) -> Dictionary:
 		"across": (float(view.call("get_horizontal_scroll")) + at.x) / zoom, "at": at}
 
 
+## Gives the view's scroll area its final width now, after the minimap beside it came or went, or the rows wrap
+## anew after a place is put back. The code panel and the split view each put a container of their own around
+## the scroll area, so every one from the minimap's row down to it is laid out, the outer first.
+static func settle_width(view: Control) -> void:
+	var around: Array[Container] = []
+	var scroll: ScrollContainer = view.call("_get_scroll_container")
+	var next: Container = scroll.get_parent() as Container if scroll != null else null
+	while next != null:
+		around.push_front(next)
+		next = null if next.name == &"EventSheetCanvasRow" else next.get_parent() as Container
+	for container: Container in around:
+		container.notification(Container.NOTIFICATION_SORT_CHILDREN)
+
+
 ## Lays the scroll range out for the sheet a tab switch just seated, then puts back the place `kept` there
 ## by left_at (empty for a first reading, which only gets the layout). The container sizes its bars from the
 ## content size it last measured, and the sort the canvas queues can run before that measuring, leaving the
