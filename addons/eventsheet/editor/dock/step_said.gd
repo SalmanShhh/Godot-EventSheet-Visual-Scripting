@@ -61,10 +61,17 @@ static func _show(dock: Control, found: Dictionary) -> int:
 	var resource: Resource = found["row"]
 	if view == null or resource == null:
 		return 0
-	var row: EventRowData = ROW_CENTRE.show(view, resource, found["beside"])
+	var beside: Array = found["beside"]
+	# Of the rows a move swapped, the selected one is the one the reader moved. Any selected row shows the place.
+	var selected: Array = ROW_CENTRE.selected(view)
+	var moved: Array = selected.filter(found.get("swapped", []).has)
+	if not moved.is_empty():
+		resource = moved[0]
+		beside = selected
+	var row: EventRowData = ROW_CENTRE.show(view, resource, beside)
 	# A function's first step is drawn on the function's own row.
 	if row == null:
-		row = ROW_CENTRE.show(view, found["owner"], found["beside"])
+		row = ROW_CENTRE.show(view, found["owner"], beside)
 	if resource is EventRow and not EventSheetAccessibility.reduced_motion():
 		for pane: EventSheetViewport in [dock._viewport, dock._multi_view._split_viewport, dock._detached_viewport]:
 			if pane != null:
@@ -76,7 +83,8 @@ static func _show(dock: Control, found: Dictionary) -> int:
 
 ## The first row of `now` that differs from `was`, as {row, owner, count, beside}; {} when the step changed no
 ## row. For a deleted row it is the row that now stands in its place. `beside` are the rows that show the place of
-## the step as well: those a move swapped and the rows around them, the rows around those that came or went. A row differs when it holds
+## the step as well: those a move swapped and the rows around them, the rows around those that came or went. A move
+## also has `swapped`, the rows that changed sides. A row differs when it holds
 ## something else, sits at another level or has moved; the rows that only shifted past it do not count.
 ## The unchanged rows at both ends are set aside first, so a small edit stays cheap on a large sheet.
 static func compare(was: EventSheetResource, now: EventSheetResource) -> Dictionary:
@@ -98,7 +106,9 @@ static func compare(was: EventSheetResource, now: EventSheetResource) -> Diction
 	# A drag and rows edited where they stand are told without reading every row's key.
 	var block: Vector2i = _moved_block(removed, added)
 	if block.y > 0:
-		return _found(new, head + block.x, block.y, range(head - 1, head + added.size() + 1))
+		var move: Dictionary = _found(new, head + block.x, block.y, range(head - 1, head + added.size() + 1))
+		move["swapped"] = _resources(added)
+		return move
 	var partner: PackedInt32Array = _same_places(removed, added)
 	if partner.is_empty():
 		partner = _partners(removed, added)
@@ -134,7 +144,11 @@ static func _found(rows: Array, at: int, count: int, places: Array) -> Dictionar
 	if at < 0 or at >= rows.size():
 		return {"row": null, "owner": null, "count": count, "beside": []}
 	var beside: Array = places.filter(func(place: int) -> bool: return place >= 0 and place < rows.size())
-	return {"row": rows[at][0], "owner": rows[at][2], "count": count, "beside": beside.map(func(place: int) -> Resource: return rows[place][0])}
+	return {"row": rows[at][0], "owner": rows[at][2], "count": count, "beside": _resources(beside.map(func(place: int) -> Array: return rows[place]))}
+
+
+static func _resources(entries: Array) -> Array:
+	return entries.map(func(entry: Array) -> Resource: return entry[0])
 
 
 ## The partners of a step that left every row where it was: each row its own place. Empty when a row was

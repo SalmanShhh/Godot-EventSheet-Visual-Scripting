@@ -27,6 +27,7 @@ static func run() -> bool:
 	passed = _adding_keeps_the_edge_rule() and passed
 	passed = _own_edits_keep_the_edge_rule() and passed
 	passed = _a_named_row_keeps_the_edge_rule() and passed
+	passed = _a_moved_row_stays_in_view() and passed
 	passed = _live_edit_looks_inside() and passed
 	return _off_screen_rows_are_centred() and passed
 
@@ -388,6 +389,30 @@ static func _a_named_row_keeps_the_edge_rule() -> bool:
 	(view.get_parent() as ScrollContainer).scroll_vertical = 0
 	view.select_resource(event)
 	rows.append(["a row that is only led to still lands in the middle", _landed(dock, event)[1] > 100, true])
+	dock.free()
+	return SUPPORT.pins(TEST_NAME, rows)
+
+
+## A row moved out of the top of the view is followed, and its undo and redo show it: by the edge rule, and only
+## when no part worth reading of it is left in view.
+static func _a_moved_row_stays_in_view() -> bool:
+	var rows: Array = []
+	var dock: EventSheetDock = _long_dock(_sheet(60))
+	dock.set_undo_redo_manager(EventSheetEditorTest.FakeEditorUndoRedoManager.new())
+	var view: EventSheetViewport = dock._active_view()
+	var scroll: ScrollContainer = view.get_parent() as ScrollContainer
+	view.reveal_resource(dock._current_sheet.events[30])
+	var top: Callable = func() -> int: return int(round(view._row_metrics_helper.row_top(view.get_selected_row_index()) * view._zoom_factor))
+	scroll.scroll_vertical = top.call()
+	dock._move_selected_row(-1)
+	rows.append(["a row moved past the top edge is at the edge", scroll.scroll_vertical, top.call()])
+	dock._undo_redo_adapter.undo()
+	scroll.scroll_vertical = top.call()
+	dock._undo_redo_adapter.redo()
+	rows.append(["the redo shows the moved row, not only the one it passed", scroll.scroll_vertical <= top.call(), true])
+	var still: int = scroll.scroll_vertical
+	dock._undo_redo_adapter.undo()
+	rows.append(["an undo in view leaves the view alone", scroll.scroll_vertical, still])
 	dock.free()
 	return SUPPORT.pins(TEST_NAME, rows)
 

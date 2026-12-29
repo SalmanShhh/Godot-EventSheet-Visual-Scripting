@@ -62,7 +62,7 @@ An action with a note, such as `score += 1  # words`, was saved without the note
 
 ### Fixed: an edit in a long sheet could throw you far away from the row you were editing
 
-In a sheet of more than a hundred rows with long comments or texts, any edit (Ctrl+/, a value, a row added or deleted, an undo) could leave the view thousands of pixels away. The row at the top of the view now stays there, at the same share of its height, also when rows were added or deleted above it. When that row itself is deleted or moved, the first row under it that stayed keeps its place instead, and an undo or redo beside rows in view leaves the view alone. The same goes for both panes of a split view, and for a script read again after its file changed on disk: while its events are worked out it shows the code of that function, then the row you were at.
+In a sheet of more than a hundred rows with long comments or texts, any edit (Ctrl+/, a value, a row added or deleted, an undo) could leave the view thousands of pixels away. The row at the top of the view now stays there, at the same share of its height, also when rows were added or deleted above it. When that row itself is deleted or moved, the first row under it that stayed keeps its place instead, and an undo or redo beside rows in view leaves the view alone. A row you drag or move with Alt+Up and Alt+Down is followed when it would leave the view, also by the undo and redo of that move. The same goes for both panes of a split view, and for a script read again after its file changed on disk: while its events are worked out it shows the code of that function, then the row you were at.
 
 ### Fixed: switching back to a long sheet's tab lost the place
 

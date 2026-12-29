@@ -1611,6 +1611,7 @@ func _move_rows(source_rows: Array, target_row: EventRowData, drop_mode: String,
 		return true
 	)
 	if moved:
+		load("res://addons/eventsheet/editor/interaction/row_centre.gd").keep_selected(_dock._active_view())
 		_dock._mark_dirty("Copied row via drag and drop." if copy_mode else "Moved row via drag and drop.")
 
 

@@ -432,7 +432,7 @@ static func _stop_following(scroll_id: int) -> void:
 
 
 ## Shows the row backing `resource` without selecting it, unfolding what hides it. Null when the sheet
-## draws no row for it. The view stays as it is when one of the rows `beside` it is whole in it.
+## draws no row for it. The view stays as it is when a line of one of the rows `beside` it is in it.
 static func show(view: Control, resource: Resource, beside: Array = []) -> EventRowData:
 	if resource == null:
 		return null
@@ -453,13 +453,25 @@ static func show(view: Control, resource: Resource, beside: Array = []) -> Event
 	return null
 
 
+## After a drag or Alt+Up and Alt+Down: the view follows, by the edge rule, only when no moved row is left in it.
+static func keep_selected(view: Control) -> void:
+	if not _shows_one_of(view, selected(view)):
+		view.call("ensure_selection_visible")
+
+
+static func selected(view: Control) -> Array:
+	return view.call("get_selected_rows").map(func(row: EventRowData) -> Resource: return row.source_resource)
+
+
 static func _shows_one_of(view: Control, resources: Array) -> bool:
 	var metrics: RefCounted = view.get("_row_metrics_helper")
 	var from: float = float(view.call("get_scroll_offset")) / float(view.get("_zoom_factor"))
 	var to: float = from + float(view.call("_get_viewport_height")) / float(view.get("_zoom_factor"))
 	var rows: Array = view.get("_flat_rows")
 	for index: int in rows.size() if not resources.is_empty() else 0:
-		if resources.has(_source(rows[index])) and metrics.call("row_top", index) >= from \
-				and metrics.call("row_top", index) + metrics.call("row_height", index) <= to:
+		var top: float = metrics.call("row_top", index)
+		var height: float = metrics.call("row_height", index)
+		# A line of it is enough to know it by.
+		if resources.has(_source(rows[index])) and minf(to, top + height) - maxf(from, top) >= minf(height, EventSheetPalette.ROW_HEIGHT):
 			return true
 	return false
