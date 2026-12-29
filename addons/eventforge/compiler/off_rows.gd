@@ -83,7 +83,7 @@ static func _is_kept(row: Resource, among_actions: bool) -> bool:
 ## An event that is the `else:` or `elif` of the one above as a line of code (`else:  # words`): behind the false
 ## guard of an event that is off, that line would stand under an `if` it does not go on from.
 static func is_code_else(event: EventRow) -> bool:
-	var first: Variant = event.actions.front()
+	var first: Variant = null if event.actions.is_empty() else event.actions[0]
 	return first is RawCodeRow and (first.code.begins_with("else:") or first.code.begins_with("elif "))
 
 
