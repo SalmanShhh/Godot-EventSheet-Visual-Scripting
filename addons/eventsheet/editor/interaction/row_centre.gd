@@ -99,6 +99,18 @@ static func settle_width(view: Control) -> void:
 		container.notification(Container.NOTIFICATION_SORT_CHILDREN)
 
 
+## Builds the rows of the sheet in front of `dock`, at the place the tab was left at: the one its reading `kept`,
+## or, for a tab that did not just come forward, the one the view is at.
+static func seat(dock: Control, kept: Dictionary, came_forward: bool) -> void:
+	var view: Control = dock.get("_viewport")
+	view.call("set_sheet", dock.get("_current_sheet"))
+	var left: Dictionary = {} if came_forward else left_at(view)
+	dock.call("_apply_minimap_pref")
+	settle_width(view)
+	view.call("_update_canvas_min_size")
+	place(view, left if kept.is_empty() else followed(view, kept["left_at"], kept["flat_rows"]))
+
+
 ## Lays the scroll range out for the sheet a tab switch just seated, then puts back the place `kept` there
 ## by left_at (empty for a first reading, which only gets the layout). The container sizes its bars from the
 ## content size it last measured, and the sort the canvas queues can run before that measuring, leaving the
@@ -118,6 +130,8 @@ static func place(view: Control, kept: Dictionary) -> void:
 	var at: Vector2 = kept["at"]
 	scroll.scroll_horizontal = int(round(float(kept["across"]) * float(view.get("_zoom_factor")) - at.x))
 	var wanted: int = maxi(0, _pixel_of(view, kept) - int(round(at.y)))
+	if view.has_meta(WAITS):
+		(view.get_meta(WAITS) as Dictionary)["scroll"] = wanted
 	scroll.scroll_vertical = wanted
 	if scroll.scroll_vertical >= wanted:
 		return
@@ -172,8 +186,11 @@ static func leave(view: Control) -> Dictionary:
 		return {}
 	var waiting: Dictionary = view.get_meta(WAITS, {})
 	view.remove_meta(WAITS)
-	if not waiting.is_empty() and absi(int(waiting["scroll"]) - int(view.call("get_scroll_offset"))) <= 2:
-		return waiting["kept"]
+	if not waiting.is_empty():
+		# The code can be too short to scroll that far, and the view is then at its foot.
+		var bar: VScrollBar = (view.call("_get_scroll_container") as ScrollContainer).get_v_scroll_bar()
+		if absi(mini(int(waiting["scroll"]), int(bar.max_value - bar.page)) - int(view.call("get_scroll_offset"))) <= 2:
+			return waiting["kept"]
 	var kept: Dictionary = left_at(view)
 	kept["rows"] = (view.get("_flat_rows") as Array).duplicate()
 	return kept
@@ -186,10 +203,10 @@ static func come_back(view: Control, kept: Dictionary, nearest: bool = true) -> 
 	if kept.is_empty() or (view.get("_flat_rows") as Array).is_empty():
 		return
 	var place_now: Dictionary = followed(view, kept, kept["rows"])
+	if place_now.has("as_code"):
+		view.set_meta(WAITS, {"kept": kept, "scroll": 0})
 	if nearest or not place_now.has("gone"):
 		place(view, place_now)
-	if place_now.has("as_code"):
-		view.set_meta(WAITS, {"kept": kept, "scroll": view.call("get_scroll_offset")})
 
 
 ## The views' rows belong to the tab that was left: the next sheet they are given is another one.
@@ -231,13 +248,13 @@ static func followed(view: Control, kept: Dictionary, old: Array) -> Dictionary:
 ## Where the row at `at` of the rows `old` stands in the rows `new`, as (index, 1), or (the nearest one above it
 ## that is left, 0), or (the code that holds it, 2). An event, a group and a function keep their names over an
 ## edit and are looked up. A comment, or anything in a file read again, is found between the nearest two that
-## did, by what it says.
+## did, by what it says; so is a row with no name, such as one that asks which of several values matches.
 static func _row_now(old: Array, at: int, new: Array) -> Vector2i:
-	if at < new.size() and _uid(old[at]) == _uid(new[at]):
+	if at < new.size() and not _uid(old[at]).is_empty() and _uid(old[at]) == _uid(new[at]):
 		return Vector2i(at, 1)
 	var places: Dictionary = {}
 	for index: int in new.size():
-		if not places.has(_uid(new[index])):
+		if not _uid(new[index]).is_empty() and not places.has(_uid(new[index])):
 			places[_uid(new[index])] = index
 	if places.has(_uid(old[at])):
 		return Vector2i(places[_uid(old[at])], 1)
@@ -271,20 +288,33 @@ static func _row_now(old: Array, at: int, new: Array) -> Vector2i:
 	var same_place: int = first_now + at - first
 	if end - first == end_now - first_now and _kind(old[at]) == _kind(new[same_place]):
 		return Vector2i(same_place, 1)
+	# A script read again shows its functions as code until its events are worked out: the one the row is in.
+	for index: int in range(at, -1, -1):
+		var function: String = _function_of(old[index])
+		if function.is_empty():
+			continue
+		var was_code: bool = _source(old[index]) is RawCodeRow
+		for index_now: int in new.size():
+			if (_source(new[index_now]) is RawCodeRow) != was_code and _function_of(new[index_now]) == function:
+				return Vector2i(index_now, 0 if was_code else 2)
+		break
 	for index: int in range(at - 1, first - 1, -1):
 		if said.has(_says(old[index])):
 			return Vector2i(said[_says(old[index])], 0)
-	# A script read again shows its functions as code until its events are worked out.
-	for index: int in range(at, -1, -1):
-		var function: EventFunction = _source(old[index]) as EventFunction
-		if function == null:
-			continue
-		for index_now: int in new.size():
-			var code: RawCodeRow = _source(new[index_now]) as RawCodeRow
-			if code != null and code.code.contains("func %s(" % function.function_name):
-				return Vector2i(index_now, 2)
-		break
 	return Vector2i(maxi(first_now - 1, 0), 0)
+
+
+## The function a row starts: a function's own row, an event with a trigger, or a function still shown as code.
+static func _function_of(entry: Dictionary) -> String:
+	var source: Resource = _source(entry)
+	if source is EventFunction:
+		return source.function_name
+	if source is EventRow and not source.trigger_id.is_empty():
+		return str(EventSheetTriggerResolver.resolve_trigger(source).get("function_name", ""))
+	if source is RawCodeRow:
+		var code: String = ("\n" + source.code).replace("\nstatic func ", "\nfunc ")
+		return code.get_slice("\nfunc ", 1).get_slice("(", 0) if code.contains("\nfunc ") else ""
+	return ""
 
 
 static func _uid(entry: Dictionary) -> String:

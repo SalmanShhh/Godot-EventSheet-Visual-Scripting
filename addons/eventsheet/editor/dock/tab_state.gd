@@ -175,12 +175,7 @@ func seat(index: int, came_forward: bool = false) -> String:
 				return "kept"
 			verdict = "rebuilt"
 	tab["view"] = {}
-	_dock._viewport.set_sheet(_dock._current_sheet)
-	var left: Dictionary = {} if came_forward else centre.left_at(_dock._viewport)
-	_dock._apply_minimap_pref()
-	centre.settle_width(_dock._viewport)
-	_dock._viewport._update_canvas_min_size()
-	centre.place(_dock._viewport, left if kept.is_empty() else centre.followed(_dock._viewport, kept["left_at"], kept["flat_rows"]))
+	centre.seat(_dock, kept, came_forward)
 	return verdict
 
 

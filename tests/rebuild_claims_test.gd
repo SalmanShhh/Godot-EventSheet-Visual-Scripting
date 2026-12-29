@@ -72,7 +72,7 @@ static func _rows_above_the_view_are_all_counted() -> bool:
 # leaves the view with the nearest one above it.
 static func _a_row_is_found_again_in_new_rows() -> bool:
 	const CENTRE := preload("res://addons/eventsheet/editor/interaction/row_centre.gd")
-	var script: String = "extends Node\n\nvar health: int = 3\n"
+	var script: String = "extends Node\n\nvar health: int = 3\n\n\nfunc _process(delta: float) -> void:\n\t# a tick\n\tif health > 90:\n\t\tprint(90)\n"
 	for index: int in 20:
 		script += "\n\nfunc step_%d() -> void:\n\t# about %d\n\tprint(%d)\n\tif health > %d:\n\t\tprint(1)\n" % [index, index, index, index]
 	var added: String = script.replace("func step_3()", "func more() -> void:\n\tprint(9)\n\n\nfunc step_3()")
@@ -81,6 +81,24 @@ static func _a_row_is_found_again_in_new_rows() -> bool:
 	var at: int = _row_saying(was, '"value": "12"')
 	var read_again: Dictionary = CENTRE.followed(now, {"row": at, "into": 4.0, "height": 20.0}, was._flat_rows)
 	var gone: Dictionary = CENTRE.followed(was, {"row": _row_saying(now, "func more"), "into": 4.0, "height": 20.0}, now._flat_rows)
+	var code: EventSheetViewport = _view_of(EventSheetGDScriptImporter.new().import_external_source(script, false))
+	var tick_code: Dictionary = CENTRE.followed(code, {"row": _row_saying(was, '"value": "90"')}, was._flat_rows)
+	var step_code: Dictionary = CENTRE.followed(code, {"row": at}, was._flat_rows)
+	var events_again: Dictionary = CENTRE.followed(was, {"row": step_code["row"]}, code._flat_rows)
+	# A row that asks which of several values matches has no name of its own.
+	var asks: String = "extends Node\n\nvar health: int = 3\n"
+	for index: int in 3:
+		asks += "\n\nfunc ask_%d() -> void:\n\tmatch health:\n\t\t1:\n\t\t\tprint(%d)\n\t\t_:\n\t\t\tprint(0)\n" % [index, index]
+	var asked: EventSheetViewport = _view_of(EventSheetGDScriptImporter.new().import_external_source(asks))
+	var one_more: EventSheetResource = asked._sheet.duplicate(true)
+	one_more.events.push_front(CommentRow.new())
+	var asked_now: EventSheetViewport = _view_of(one_more)
+	var unnamed: Array[int] = []
+	var unnamed_now: Array[int] = []
+	for index: int in asked._flat_rows.size():
+		if asked._row_at(index).row_uid.is_empty():
+			unnamed.append(index + asked_now._flat_rows.size() - asked._flat_rows.size())
+			unnamed_now.append(CENTRE.followed(asked_now, {"row": index}, asked._flat_rows)["row"])
 	var notes: EventSheetResource = EventSheetResource.new()
 	for index: int in 40:
 		var comment: CommentRow = CommentRow.new()
@@ -98,10 +116,16 @@ static func _a_row_is_found_again_in_new_rows() -> bool:
 		["at the same place in it", read_again["into"], 4.0],
 		["a function that is gone leaves the last row of the one above it", gone["row"], _row_saying(was, "func step_3") - 1],
 		["and says so", gone.has("gone"), true],
+		["an event of a callback, while the file still shows as code", _code_at(code, tick_code["row"]).contains("func _process("), true],
+		["an event of a function, the same", _code_at(code, step_code["row"]).contains("func step_12("), true],
+		["both wait for the events", [tick_code.has("as_code"), step_code.has("as_code")], [true, true]],
+		["a function read as code, once its events are there", events_again["row"], _row_saying(was, "func step_12")],
+		["the rows with no name are there", unnamed.size() >= 3, true],
+		["and found again under a new row above", unnamed_now, unnamed],
 		["a comment among comments, after rows came and went at both sides",
 			CENTRE.followed(after, {"row": _row_saying(before, "note 20")}, before._flat_rows)["row"], _row_saying(after, "note 20")],
 	])
-	for view: EventSheetViewport in [was, now, before, after]:
+	for view: EventSheetViewport in [was, now, code, asked, asked_now, before, after]:
 		view.free()
 	return ok
 
@@ -112,6 +136,11 @@ static func _view_of(sheet: EventSheetResource) -> EventSheetViewport:
 	view.size = Vector2(900.0, 500.0)
 	view.set_sheet(sheet)
 	return view
+
+
+static func _code_at(view: EventSheetViewport, index: int) -> String:
+	var source: RawCodeRow = view._row_at(index).source_resource as RawCodeRow
+	return source.code if source != null else ""
 
 
 # The first row whose source says `words`: a comment by its text, a function by its name, an event by its values.
