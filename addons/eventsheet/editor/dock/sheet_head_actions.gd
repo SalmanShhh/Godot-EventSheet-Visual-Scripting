@@ -86,8 +86,7 @@ func handle(action: String) -> void:
 		EventSheetHeadBands.BAND_DESCRIPTION:
 			# The band's own line, not the whole doc-comment block: a one-line field cannot hold a
 			# block, and seeding it with one would write the block back as a single line.
-			_prompt_for_text(EventSheetHeadBands.BAND_DESCRIPTION, "Description",
-				EventSheetHeadBands.description_line(_dock._current_sheet.class_description))
+			_prompt_for_text(EventSheetHeadBands.BAND_DESCRIPTION, "Description", description_words())
 		EventSheetHeadBands.BAND_AUTOLOAD:
 			_dock._set_status(EventSheetL10n.translate(
 				"Project Settings ▸ Autoload is where this name lives - it is not in this file."))
@@ -116,11 +115,6 @@ func handle(action: String) -> void:
 		"show_in_filesystem":
 			var shown: String = str(_dock._current_sheet.external_source_path).strip_edges()
 			browse_to_scene(shown if not shown.is_empty() else _dock._current_sheet.resource_path)
-		EventSheetViewportRowBuilder.HEAD_ACTION_EDIT_DESCRIPTION_NOTE:
-			# The description is the paragraph the file closes on, kept off the canvas: edit that note.
-			var claimed: CommentRow = EventSheetViewportRowBuilder.claimed_description_note(_dock._viewport._root_rows)
-			if claimed != null:
-				_dock._open_comment_dialog(claimed)
 		"file_settings":
 			_dock._new_addon_panel.open_settings(str(_dock._current_sheet.external_source_path))
 		"add_behaviour":
@@ -910,16 +904,68 @@ func write_head_line(band_kind: String, new_value: String) -> bool:
 		EventSheetHeadBands.BAND_TOOL:
 			sheet.tool_mode = new_value == "true"
 		EventSheetHeadBands.BAND_DESCRIPTION:
-			sheet.class_description = EventSheetHeadBands.replace_description_line(
-				sheet.class_description, new_value)
+			var facts: Dictionary = head_facts()
+			var note: CommentRow = facts["description_note"] as CommentRow
+			if note != null:
+				return new_value.strip_edges() != description_words() and write_description_note(sheet, note, new_value)
+			# One home: a `##` line above the class's own lines stays there alone, and a script with none gets
+			# its description from the field, which the save writes under `extends`.
+			var shown: String = EventSheetHeadBands.description_line(str(facts["description"]))
+			var own_line: String = EventSheetHeadBands.description_line(sheet.class_description)
+			if shown.is_empty() or shown == own_line:
+				sheet.class_description = EventSheetHeadBands.replace_description_line(sheet.class_description, new_value)
+			if shown.is_empty() and _block_carries(_prelude_text(), EventSheetHeadBands.BAND_EXTENDS):
+				return true
 	var target: RawCodeRow = _prelude_row_for(sheet, band_kind)
 	if target == null:
 		return true
 	var rewritten: String = rewrite_prelude(target.code, band_kind, new_value)
 	if rewritten == target.code:
 		return true
+	# A block that was that one line goes with it, or it would leave an empty line behind.
+	if rewritten.is_empty() and not target.code.contains("\n"):
+		sheet.events.erase(target)
 	target.code = rewritten
 	return true
+
+
+## The description as its one-line fields open with it: the whole of a `##` paragraph that is a comment row,
+## the words the name's card shows, else the first line of the `##` block.
+func description_words() -> String:
+	var facts: Dictionary = head_facts()
+	var said: String = str(facts["description"])
+	if facts["description_note"] == null:
+		return EventSheetHeadBands.description_line(said)
+	return " ".join(Array(said.split("\n")).map(func(line: String) -> String: return line.strip_edges()) \
+		.filter(func(line: String) -> bool: return not line.is_empty()))
+
+
+## Writes the class description into the comment row the script keeps it in, or takes that row out for "" and
+## leaves the empty lines above it. Always true.
+static func write_description_note(sheet: EventSheetResource, note: CommentRow, words: String) -> bool:
+	note.text = words.strip_edges()
+	if note.text.is_empty():
+		var at: int = sheet.events.find(note)
+		sheet.events.remove_at(at)
+		if note.blank_lines_before > 0:
+			var gap: RawCodeRow = RawCodeRow.new()
+			gap.code = "\n".repeat(note.blank_lines_before - 1)
+			sheet.events.insert(at, gap)
+	return true
+
+
+## The blocks holding a script's first lines, in order. The comment rows among and above those lines are
+## passed over; a sheet that is no script writes its own first lines, so there a comment ends them.
+static func prelude_rows(sheet: EventSheetResource) -> Array[RawCodeRow]:
+	var rows: Array[RawCodeRow] = []
+	for entry: Variant in sheet.events:
+		if entry is CommentRow and not sheet.external_source_path.is_empty():
+			continue
+		var raw: RawCodeRow = entry as RawCodeRow
+		if raw == null or not EventSheetViewport.is_scaffolding_code(raw.code):
+			break
+		rows.append(raw)
+	return rows
 
 
 ## The prelude row a band's line lives in: the one already carrying that line, else the identity row
@@ -927,18 +973,13 @@ func write_head_line(band_kind: String, new_value: String) -> bool:
 ## sheet has no prelude text at all, which is a `.tres` sheet - its fields are the whole answer.
 func _prelude_row_for(sheet: EventSheetResource, band_kind: String) -> RawCodeRow:
 	var identity: RawCodeRow = null
-	var first: RawCodeRow = null
-	for entry: Variant in sheet.events:
-		var raw: RawCodeRow = entry as RawCodeRow
-		if raw == null or not EventSheetViewport.is_scaffolding_code(raw.code):
-			break
-		if first == null:
-			first = raw
+	var rows: Array[RawCodeRow] = prelude_rows(sheet)
+	for raw: RawCodeRow in rows:
 		if _block_carries(raw.code, band_kind):
 			return raw
 		if identity == null and (raw.code.contains("class_name ") or raw.code.contains("extends ")):
 			identity = raw
-	return identity if identity != null else first
+	return identity if identity != null or rows.is_empty() else rows[0]
 
 
 ## True when this block of prelude text already carries the line a band stands for.
@@ -1018,9 +1059,6 @@ func _prelude_text() -> String:
 	var blocks: PackedStringArray = PackedStringArray()
 	if _dock._current_sheet == null:
 		return ""
-	for entry: Variant in _dock._current_sheet.events:
-		var raw: RawCodeRow = entry as RawCodeRow
-		if raw == null or not EventSheetViewport.is_scaffolding_code(raw.code):
-			break
+	for raw: RawCodeRow in prelude_rows(_dock._current_sheet):
 		blocks.append(raw.code)
 	return "\n".join(blocks)

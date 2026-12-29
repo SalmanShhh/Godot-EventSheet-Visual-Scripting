@@ -125,7 +125,7 @@ func open() -> void:
 		"name": _heads._current_class_name(),
 		"extends": str(facts.get("extends", "")).strip_edges(),
 		"icon": str(facts.get("icon", "")).strip_edges(),
-		"description": EventSheetHeadBands.description_line(_dock._current_sheet.class_description),
+		"description": _heads.description_words(),
 	}
 	_compiled = ""
 	_compiled_ready = false

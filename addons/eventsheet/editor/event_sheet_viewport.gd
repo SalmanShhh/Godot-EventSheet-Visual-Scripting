@@ -4163,14 +4163,7 @@ func _build_rows_from_sheet(sheet: EventSheetResource) -> Array[EventRowData]:
 				and root_rows[root_rows.size() - 1].source_resource is CommentRow:
 			closing_notes.push_front(root_rows.pop_back())
 	root_rows.append_array(_row_builder.build_trailing_verb_rows(sheet))
-	# The paragraph the head bar's name card says as the file's description reads THERE, once: its row
-	# stays off the canvas, and the card's Edit description… edits it. Pure view - the note is still in
-	# sheet.events and the file.
 	root_rows.append_array(closing_notes)
-	var claimed_note: CommentRow = EventSheetViewportRowBuilder.claimed_description_note(root_rows)
-	if claimed_note != null:
-		root_rows.assign(root_rows.filter(func(note_row: EventRowData) -> bool:
-			return note_row.indent != 0 or note_row.source_resource != claimed_note))
 	# Every function reads where the file writes it; a read-only preview only drops the two helpers
 	# its head already says (a constructor that stores its object, a test's harness). Pure view.
 	if not file_order:

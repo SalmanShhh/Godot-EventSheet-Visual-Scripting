@@ -153,7 +153,7 @@ static func facts(sheet: EventSheetResource, scaffold_code: String, attached: bo
 	# Every key answered, so a reader of the facts can address any of them whatever the sheet is.
 	var head: Dictionary = {
 		"class_name": "", "file_name": "", "extends": "", "icon": "", "tool": false,
-		"description": "", "autoload": "", "source_path": "", "host": "",
+		"description": "", "description_note": null, "autoload": "", "source_path": "", "host": "",
 		"remembered": PackedStringArray(), "includes": PackedStringArray(), "attached": attached,
 		# {count, since} - how many of this sheet's rows have a newer spelling, and the version the
 		# project's record says they were written under. Left empty here because it is not a fact
@@ -192,7 +192,9 @@ static func facts(sheet: EventSheetResource, scaffold_code: String, attached: bo
 	if str(head["description"]).is_empty():
 		head["description"] = sheet.class_description.strip_edges()
 	if str(head["description"]).is_empty():
-		head["description"] = _described_by_head_notes(sheet)
+		head["description_note"] = description_note(sheet)
+		if head["description_note"] != null:
+			head["description"] = (head["description_note"] as CommentRow).text.strip_edges()
 	var source_path: String = str(sheet.external_source_path).strip_edges()
 	# A file deleted behind its open tab leaves the work with the name it had.
 	head["file_name"] = (source_path if not source_path.is_empty() else sheet.gone_file_path).get_file()
@@ -221,16 +223,16 @@ static func facts(sheet: EventSheetResource, scaffold_code: String, attached: bo
 
 
 ## The class description a script keeps as a `##` paragraph of its own among its first lines, which the
-## sheet reads as comment rows that show in the manual. "" when there is none.
-static func _described_by_head_notes(sheet: EventSheetResource) -> String:
-	var found: PackedStringArray = PackedStringArray()
+## sheet reads as a comment row that shows in the manual: the first of them, null when there is none.
+static func description_note(sheet: EventSheetResource) -> CommentRow:
 	for entry: Variant in sheet.events:
 		var note: CommentRow = entry as CommentRow
 		if note == null and not entry is RawCodeRow:
-			break
-		if note != null and note.enabled and note.written_in_place and note.is_documentation():
-			found.append(note.text.strip_edges())
-	return "\n".join(found)
+			return null
+		if note != null and note.enabled and note.written_in_place and note.is_documentation() \
+				and not note.text.strip_edges().begins_with("@"):
+			return note
+	return null
 
 
 ## True when one line of a file IS the line a band stands for.

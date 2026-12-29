@@ -40,6 +40,9 @@ static func run() -> bool:
 	var notes_only: bool = _notes_with_nothing_to_stand_over()
 	notes_only = _the_notes_a_first_save_draws() and notes_only
 	notes_only = _manual_and_at_notes_a_first_save_draws() and notes_only
+	notes_only = _quotes_in_a_note_open_no_text() and notes_only
+	notes_only = _a_note_among_the_head_lines() and notes_only
+	notes_only = _the_description_is_the_note() and notes_only
 	return SUPPORT.pins(P, [
 		["the opening note is above the first function", at_top >= 0 and at_top < ready_at, true],
 		["the note between two events is above the second function", between > ready_at and between < process_at, true],
@@ -90,16 +93,20 @@ static func _the_notes_a_first_save_draws() -> bool:
 		"a note off below another": [["First note.", true], ["Off note.", false]],
 		"a note off above another": [["Off note.", false], ["Last note.", true]],
 		"only a note off": [["Off note,\n\nin two paragraphs.", false]],
+		"only a note as long as a paragraph": [["A note as long as a paragraph, which says what the whole of this sheet is for.", true]],
+		"a note as long as a paragraph below one that is off": [["Off note.", false], ["A note as long as a paragraph, which says what the whole of this sheet is for.", true]],
 	}
 	for case_name: String in cases:
-		for below: String in ["nothing", "a function", "an event"]:
+		for below: String in ["nothing", "a variable", "a function", "an event"]:
 			var sheet: EventSheetResource = EventSheetResource.new()
 			sheet.host_class = "Node"
 			for wanted: Array in cases[case_name]:
 				var note: CommentRow = _comment(wanted[0])
 				note.enabled = wanted[1]
 				sheet.events.append(note)
-			if below == "a function":
+			if below == "a variable":
+				sheet.variables = {"score": {"type": "int", "default": 0}}
+			elif below == "a function":
 				var function: EventFunction = EventFunction.new()
 				function.function_name = "jump"
 				function.events.append(_event("", "print(\"up\")"))
@@ -113,7 +120,7 @@ static func _the_notes_a_first_save_draws() -> bool:
 			# Two notes that are on, right above a function or an event, are written with no line between
 			# them and come back as one note of the same lines.
 			var wanted_notes: Array = cases[case_name]
-			if below != "nothing" and case_name == "a note with an empty line":
+			if ["a function", "an event"].has(below) and case_name == "a note with an empty line":
 				wanted_notes = [["First note.\nSecond note.\n\nIts second paragraph.", true]]
 			rows.append(["%s: drawn as before the save" % label, _drawn_notes(SUPPORT.reopen(written, true, path)), wanted_notes])
 			rows.append(["%s: writes back byte for byte" % label, SUPPORT.reemit(written, SUPPORT.own_path("notes_drawn_again.gd")), written])
@@ -135,6 +142,7 @@ static func _manual_and_at_notes_a_first_save_draws() -> bool:
 		"only one in the manual": [["About this sheet.", true]],
 		"opening with an at sign": [["@Sam please check the jump", false]],
 		"an at sign on its second line": [["Ask about the jump\n@Sam knows", false]],
+		"as long as a paragraph, in the manual": [["A note as long as a paragraph, which says what the whole of this sheet is for.", true]],
 	}
 	for case_name: String in cases:
 		for below: String in ["nothing", "a variable", "a signal", "a class name", "a function", "an event"]:
@@ -177,6 +185,118 @@ static func _manual_and_at_notes_a_first_save_draws() -> bool:
 	rows.append(["and the head still says it as the class's description", str(EventSheetHeadBands.facts(read, "extends Node")["description"]), "The class."])
 	rows.append(["and the hand-written file writes back byte for byte", SUPPORT.reemit(by_hand, SUPPORT.own_path("by_hand_again.gd")), by_hand])
 	return SUPPORT.pins(P, rows)
+
+
+# Three quotes in a note open no text, whatever holds the note, so the notes and events under it stay the rows
+# they were. A `#` inside a text written over lines is no note.
+static func _quotes_in_a_note_open_no_text() -> bool:
+	var marks: String = "Wrap the name in \"\"\" marks"
+	var rows: Array = []
+	for in_event: bool in [false, true]:
+		var sheet: EventSheetResource = EventSheetResource.new()
+		sheet.host_class = "Node"
+		sheet.events.append(_comment("First."))
+		if in_event:
+			var ready: EventRow = _event("OnReady", "print(\"ready\")")
+			ready.actions.append(_comment(marks))
+			ready.actions.append(_action("print(\"second\")"))
+			sheet.events.append(ready)
+			sheet.events.append(_comment("Between."))
+			sheet.events.append(_event("OnProcess", "print(\"tick\")"))
+		else:
+			sheet.events.append(_comment(marks))
+		sheet.events.append(_comment("Last."))
+		var path: String = SUPPORT.own_path("notes_quotes.gd")
+		EventSheetCompiler.compile(sheet, path, true, true, true)
+		var written: String = FileAccess.get_file_as_string(path)
+		var reopened: EventSheetResource = SUPPORT.reopen(written, true, path)
+		var label: String = "three quotes in a note %s" % ("inside an event" if in_event else "of the sheet")
+		rows.append(["%s: every note is drawn" % label, _drawn_notes(reopened), [["First.", true], ["Between.", true], ["Last.", true]] if in_event else [["First.", true], [marks, true], ["Last.", true]]])
+		rows.append(["%s: the events stay events" % label, reopened.events.filter(func(row: Variant) -> bool: return row is EventRow).size(), 2 if in_event else 0])
+		rows.append(["%s: writes back byte for byte" % label, SUPPORT.reemit(written, SUPPORT.own_path("notes_quotes_again.gd")), written])
+	var text: String = "extends Node\n\nvar plain: String = \"one\n# not a note\ntwo\"\nconst LONG := \"\"\"\n# not a note either\n\"\"\" # \"\"\"\n\n# A note.\n"
+	rows.append(["a line with a # inside a text is no note", _drawn_notes(SUPPORT.reopen(text, true, SUPPORT.own_path("by_hand.gd"))), [["A note.", true]]])
+	rows.append(["and that file writes back byte for byte", SUPPORT.reemit(text, SUPPORT.own_path("by_hand_again.gd")), text])
+	return SUPPORT.pins(P, rows)
+
+
+# A note between or above the lines a script opens with leaves them one head: a new base class is written over the
+# line that is there, the behaviour's category line is found, and a copy saved as a .tres writes `extends` once.
+static func _a_note_among_the_head_lines() -> bool:
+	var rows: Array = []
+	for note: String in ["## Moves the hero.", "# Moves the hero."]:
+		for source: String in ["class_name FeBetween\n\n%s\n\nextends Node2D\n\nvar speed := 1\n", "class_name FeBetween\n%s\nextends Node2D\n\nvar speed := 1\n",
+				"%s\n\nextends Node2D\n\nvar speed := 1\n", "extends Node2D\n\n%s\n\nvar speed := 1\n"]:
+			var text: String = source % note
+			var dock: EventSheetEditor = _dock_on("head_notes.gd", text)
+			dock._head_actions.apply_band_value(EventSheetHeadBands.BAND_EXTENDS, "Sprite2D")
+			dock._sheet_io._on_save_requested()
+			rows.append(["a new base class is one line of %s" % text.c_escape(), FileAccess.get_file_as_string(SUPPORT.own_path("head_notes.gd")), text.replace("Node2D", "Sprite2D")])
+			dock._sheet_io._save_sheet_to_path(SUPPORT.own_path("head_notes.tres"))
+			var headed: String = str(EventSheetCompiler.echo(dock._current_sheet).get("output", ""))
+			rows.append(["and its .tres copy writes the head once and keeps the note: %s" % text.c_escape(), [headed.count("extends "), headed.count("class_name "), headed.count("Moves the hero.")], [1, text.count("class_name "), 1]])
+			dock.free()
+	var shelf: EventSheetEditor = _dock_on("head_notes.gd", "# Mine.\n\n## @ace_category(\"Old\")\nextends Node\n\nsignal hit\n")
+	EventSheetNewAddonPanel.write_category(shelf._current_sheet, "New")
+	rows.append(["the category line under a note is written over", str(EventSheetCompiler.echo(shelf._current_sheet).get("output", "")), "# Mine.\n\n## @ace_category(\"New\")\nextends Node\n\nsignal hit\n"])
+	shelf.free()
+	return SUPPORT.pins(P, rows)
+
+
+# The description a script keeps as a `##` paragraph of its own is edited where it stands: each field opens on the
+# words the head's card shows, and the file holds one description after an edit and none after a clearing.
+static func _the_description_is_the_note() -> bool:
+	var rows: Array = []
+	var cases: Array = [
+		["extends Node2D\n\n## Moves the hero.\n\nvar speed := 1\n", "extends Node2D\n\n## Runs.\n\nvar speed := 1\n", "extends Node2D\n\nvar speed := 1\n"],
+		["class_name FeBetween\n\n## Moves\n## the hero.\n\nextends Node2D\n\nvar speed := 1\n", "class_name FeBetween\n\n## Runs.\n\nextends Node2D\n\nvar speed := 1\n", "class_name FeBetween\n\nextends Node2D\n\nvar speed := 1\n"],
+		["## Moves the hero.\nclass_name FeBetween\nextends Node2D\n\nvar speed := 1\n", "## Runs.\nclass_name FeBetween\nextends Node2D\n\nvar speed := 1\n", "class_name FeBetween\nextends Node2D\n\nvar speed := 1\n"],
+		["extends Node2D\n## Moves the hero.\n\nvar speed := 1\n", "extends Node2D\n## Runs.\n\nvar speed := 1\n", "extends Node2D\n\nvar speed := 1\n"],
+		["# Moves\n\nextends Node2D\n\nvar speed := 1\n", "# Moves\n\nextends Node2D\n## Runs.\n\nvar speed := 1\n", ""],
+	]
+	for case: Array in cases:
+		var label: String = str(case[0]).c_escape()
+		for wanted: String in ["Runs.", ""]:
+			if str(case[1 if wanted == "Runs." else 2]).is_empty():
+				continue
+			var dock: EventSheetEditor = _dock_on("described.gd", case[0])
+			var shown: String = EventSheetViewportRowBuilder.new().head_card_description(str(dock._head_actions.head_facts()["description"]))
+			rows.append(["the field opens on the words the card shows: %s" % label, dock._head_actions.description_words(), shown])
+			dock._head_actions.apply_band_value(EventSheetHeadBands.BAND_DESCRIPTION, shown)
+			dock._sheet_io._on_save_requested()
+			rows.append(["the same words write nothing: %s" % label, FileAccess.get_file_as_string(SUPPORT.own_path("described.gd")), case[0]])
+			dock._head_actions.apply_band_value(EventSheetHeadBands.BAND_DESCRIPTION, wanted)
+			dock._sheet_io._on_save_requested()
+			rows.append(["\"%s\" is written where the description stands: %s" % [wanted, label], FileAccess.get_file_as_string(SUPPORT.own_path("described.gd")), case[1 if wanted == "Runs." else 2]])
+			rows.append(["and the card shows it: %s" % label, dock._head_actions.description_words(), wanted])
+			dock.free()
+	# The Behaviour settings and Sheet Type forms open on the same words and write the same row.
+	var behaviour: String = "class_name FeSettings\nextends Node\n\n## Moves the hero.\n\n# Mine.\n\nvar host: Node2D = null\n"
+	var form_dock: EventSheetEditor = _dock_on("described.gd", behaviour)
+	var panel: EventSheetNewAddonPanel = form_dock._new_addon_panel
+	panel.open_settings(SUPPORT.own_path("described.gd"))
+	rows.append(["the settings form opens on the words", panel._desc_edit.text, "Moves the hero."])
+	panel._desc_edit.text = "Runs."
+	panel._on_create()
+	rows.append(["and writes them where they stand", FileAccess.get_file_as_string(SUPPORT.own_path("described.gd")), behaviour.replace("Moves the hero.", "Runs.")])
+	form_dock._sheet_type.open()
+	rows.append(["the Sheet Type form opens on them", form_dock._sheet_type._sheet_type_description_edit.text, "Runs."])
+	form_dock._sheet_type_glue.apply_sheet_type_settings(1, "FeSettings", "", "Node", false, PackedStringArray(), PackedStringArray(), PackedStringArray(), PackedStringArray(), "", "Runs.\nFar.")
+	form_dock._sheet_io._on_save_requested()
+	rows.append(["and writes them there too", FileAccess.get_file_as_string(SUPPORT.own_path("described.gd")), behaviour.replace("Moves the hero.", "Runs.\n## Far.")])
+	form_dock.free()
+	return SUPPORT.pins(P, rows)
+
+
+static func _dock_on(file_name: String, text: String) -> EventSheetEditor:
+	var path: String = SUPPORT.own_path(file_name)
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+	var dock: EventSheetEditor = EventSheetEditor.new()
+	dock._load_sheet_from_path(path)
+	dock._preview_glue._on_preview_edit_requested()
+	return dock
 
 
 # [text, on] of every comment row the canvas draws for `sheet`, top to bottom.

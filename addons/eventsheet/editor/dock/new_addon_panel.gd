@@ -80,6 +80,7 @@ func open_settings(path: String) -> void:
 	if _dock._current_sheet == null or _dock._current_sheet.external_source_path != path:
 		return
 	var answers: Dictionary = answers_of(Scaffold.source_of(_dock._current_sheet), path)
+	answers["description"] = Scaffold._one_line(_dock._head_actions.description_words())
 	_global = bool(answers["global"])
 	_for_object = {}
 	_editing = answers
@@ -621,10 +622,8 @@ static func write_category(sheet: EventSheetResource, category: String) -> void:
 	var value: String = Scaffold._one_line(category)
 	var wanted: String = "" if value.is_empty() else "## @ace_category(\"%s\")" % value
 	sheet.addon_category = value
-	for entry: Variant in sheet.events:
-		var raw: RawCodeRow = entry as RawCodeRow
-		if raw == null or not EventSheetViewport.is_scaffolding_code(raw.code):
-			break
+	var rows: Array[RawCodeRow] = EventSheetHeadActions.prelude_rows(sheet)
+	for raw: RawCodeRow in rows:
 		var lines: PackedStringArray = raw.code.split("\n")
 		for index: int in range(lines.size()):
 			if not lines[index].strip_edges().begins_with("## @ace_category("):
@@ -635,9 +634,8 @@ static func write_category(sheet: EventSheetResource, category: String) -> void:
 				lines[index] = wanted
 			raw.code = "\n".join(lines)
 			return
-	var first: RawCodeRow = sheet.events[0] as RawCodeRow if not sheet.events.is_empty() else null
-	if not wanted.is_empty() and first != null and EventSheetViewport.is_scaffolding_code(first.code):
-		first.code = "%s\n%s" % [wanted, first.code]
+	if not wanted.is_empty() and not rows.is_empty():
+		rows[0].code = "%s\n%s" % [wanted, rows[0].code]
 
 
 ## A behaviour moved onto another kind of object: its `host` variable is typed `works_on`, and the

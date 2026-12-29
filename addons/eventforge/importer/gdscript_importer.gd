@@ -237,24 +237,20 @@ func _import_canonical(source: String, lift: bool = true, script_path: String = 
 			# A text written over several lines (a plain one, or a triple-quoted one) holds the lines it runs
 			# over whatever their indent, so a line of it at column 0 does not end the function.
 			var open_text: String = EventForgeValueLines.open_quote_after(line, "")
-			var open_triple: bool = line.count("\"\"\"") % 2 == 1
 			# A head whose parameters run over several lines goes on until its brackets close, and the line
 			# that closes them (`) -> void:`) is written at column 0 as often as not.
 			var head_open: int = EventSheetACELifter._bracket_delta(line)
 			while index < lines.size():
 				var body_line: String = lines[index]
 				var is_body: bool = body_line.strip_edges().is_empty() or body_line.begins_with("\t") or body_line.begins_with(" ") \
-					or not open_text.is_empty() or open_triple or head_open > 0
+					or not open_text.is_empty() or head_open > 0
 				if not is_body:
 					break
 				function_lines.append(body_line)
 				index += 1
 				if head_open > 0:
 					head_open += EventSheetACELifter._bracket_delta(body_line)
-				if body_line.count("\"\"\"") % 2 == 1:
-					open_triple = not open_triple
-				elif not open_triple and not body_line.contains("\"\"\""):
-					open_text = EventForgeValueLines.open_quote_after(body_line, open_text)
+				open_text = EventForgeValueLines.open_quote_after(body_line, open_text)
 			# Trailing blank lines belong to whatever follows, not to the function block. Moved as a
 			# slice IN SOURCE ORDER: popping them off the end one at a time reversed the run, which
 			# swapped a whitespace-only separator line (a stray lone tab) with the empty line beside
@@ -2248,19 +2244,6 @@ func _flush_pending(pending: PackedStringArray, sheet: EventSheetResource) -> vo
 	pending.clear()
 
 
-## Which lines sit INSIDE a triple-quoted string. A multi-line string is ONE value however its
-## content is indented, and its body routinely starts at column 0 - so without this a split point
-## lands in the middle of a string literal and leaves rows that are fragments of one value.
-func _string_interior_mask(pending: PackedStringArray) -> PackedInt32Array:
-	var mask: PackedInt32Array = PackedInt32Array()
-	var inside: bool = false
-	for line: String in pending:
-		mask.append(1 if inside else 0)
-		if line.count("\"\"\"") % 2 == 1:
-			inside = not inside
-	return mask
-
-
 ## Splits a run of verbatim lines into pieces so each one can be recognised for what it is: a
 ## column-0 multi-line collection literal gets a piece of its own, and a run of COMMENTS is
 ## separated from the code around it. A block that is part note and part code can be read as
@@ -2273,7 +2256,7 @@ func _split_literal_blocks(pending: PackedStringArray) -> Array[PackedStringArra
 	var current: PackedStringArray = PackedStringArray()
 	var piece_has_code: bool = false
 	var piece_has_comment: bool = false
-	var interior: PackedInt32Array = _string_interior_mask(pending)
+	var interior: PackedInt32Array = EventForgeValueLines.interior_mask(pending)
 	var index: int = 0
 	while index < pending.size():
 		var close_index: int = -1 if interior[index] == 1 else _literal_close_index(pending, index)

@@ -1,6 +1,6 @@
-# EventForge - the `#` paragraph a script closes on, said by the head bar's name card as the file's
-# description, reads once: in the card, not again as the sheet's last row. The card's Edit
-# description… edits that very note, and a marked-up comment row never echoes its raw markup.
+# EventForge - the `#` paragraph a script closes on reads once: as the comment row it is, the sheet's last
+# row. The head bar's name card does not say it as the file's description, so Edit description… writes the
+# description and never that note, and a marked-up comment row never echoes its raw markup.
 @tool
 extends RefCounted
 
@@ -9,10 +9,8 @@ const P := "closing_description_reads_once_test"
 
 const CAROUSEL := "res://demo/showcase/carousel/showcase_carousel.gd"
 
-## The file a script shows when it closes on a paragraph and has no `##` prose of its own: the showcase's
-## own description moved out of its class description into a `#` note at the end of the file, written to
-## this process's folder. The showcases now keep the description as a class description, and this is
-## the older spelling a file written before that still has.
+## A file that closes on a paragraph and has no `##` prose of its own: the showcase's description moved out of
+## its class description into a `#` note at the end of the file, written to this process's folder.
 const CLOSING_NOTE_FILE := "closing_note_carousel.gd"
 
 
@@ -25,19 +23,16 @@ static func run() -> bool:
 	var closing: CommentRow = _last_note(sheet)
 	var ok: bool = SUPPORT.pins(P, [
 		["the file keeps its closing paragraph", closing != null, true],
-		["the name card says it as the description", str((card.get("lines", PackedStringArray()) as PackedStringArray)[0]).left(37),
-			"Carousel of Juice - 8 tiles sine-sway"],
-		["no row of the canvas draws it again", _rows_drawing(view, closing), 0],
-		["the canvas ends on juice_tile's rows", _last_root_uid(view).begins_with("define_fn_juice_tile"), true],
+		["the name card does not say it as the description", card.get("lines", PackedStringArray()), PackedStringArray()],
+		["one row of the canvas draws it", _rows_drawing(view, closing), 1],
+		["and the canvas ends on it", _last_root_row(view).source_resource == closing, true],
 		["no span puts raw markup on the sheet", _raw_markup_spans(view), PackedStringArray()],
-		["Edit description… edits the claimed note", _door_action(card, "Edit description…"),
-			EventSheetViewportRowBuilder.HEAD_ACTION_EDIT_DESCRIPTION_NOTE],
-		["the door finds that note on the built rows", EventSheetViewportRowBuilder.claimed_description_note(view._root_rows) == closing, true],
+		["Edit description… edits the description", _door_action(card, "Edit description…"), EventSheetHeadBands.BAND_DESCRIPTION],
 		["the file still re-emits byte for byte", str(EventSheetCompiler.compile(sheet).get("output", "")),
 			FileAccess.get_file_as_string(path)],
 	])
 	view.free()
-	# A marked-up note in the middle of a sheet is not claimed, keeps its row, and wears no echo.
+	# A marked-up note in the middle of a sheet keeps its row, and wears no echo.
 	var marked: EventSheetResource = EventSheetResource.new()
 	var note := CommentRow.new()
 	note.text = "A [b]short[/b] note."
@@ -50,7 +45,6 @@ static func run() -> bool:
 	ok = SUPPORT.pins(P, [
 		["a mid-file note keeps its row", _rows_drawing(marked_view, _first_note(marked)), 1],
 		["a marked-up note echoes no raw markup", _raw_markup_spans(marked_view), PackedStringArray()],
-		["the head card claims no mid-file note", EventSheetViewportRowBuilder.claimed_description_note(marked_view._root_rows) == null, true],
 	]) and ok
 	marked_view.free()
 	return ok
@@ -118,13 +112,13 @@ static func _rows_drawing(view: EventSheetViewport, note: CommentRow) -> int:
 	return found
 
 
-static func _last_root_uid(view: EventSheetViewport) -> String:
+static func _last_root_row(view: EventSheetViewport) -> EventRowData:
 	var rows: Array[EventRowData] = view._root_rows
 	for index: int in range(rows.size() - 1, -1, -1):
 		# The "+ Add event…" footer is the sheet's own last line, not a row of the file.
 		if rows[index].indent == 0 and not rows[index].row_uid.begins_with("add_event_footer_"):
-			return rows[index].row_uid
-	return ""
+			return rows[index]
+	return null
 
 
 ## Every span whose DRAWN text carries `[b]`: a span drawn through BBCode segments draws the

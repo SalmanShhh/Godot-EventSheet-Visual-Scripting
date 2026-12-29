@@ -553,7 +553,7 @@ static func _opens_with_task_word(text: String) -> bool:
 ## `blank_above` and `blank_below` say whether the file has an empty line (or its end) on that side of the block.
 static func _split_block_comments(block: RawCodeRow, blank_above: bool, blank_below: bool) -> Array:
 	var lines: PackedStringArray = block.code.split("\n")
-	var interior: PackedInt32Array = _string_interior_mask(lines)
+	var interior: PackedInt32Array = EventForgeValueLines.interior_mask(lines)
 	var free: PackedByteArray = _free_doc_lines(lines, interior, blank_above, blank_below)
 	var pieces: Array = []
 	var code_run: PackedStringArray = PackedStringArray()
@@ -5660,11 +5660,11 @@ static func ends_in_continuation(line: String) -> bool:
 
 ## True when line `index` sits inside a triple-quoted string opened above it in `lines`.
 static func _inside_long_string(lines: PackedStringArray, index: int) -> bool:
-	var inside: bool = false
+	var open_text: String = ""
 	for scan: int in range(mini(index, lines.size())):
-		if lines[scan].count("\"\"\"") % 2 == 1:
-			inside = not inside
-	return inside
+		if lines[scan].contains("\"\"\""):
+			open_text = EventForgeValueLines.open_quote_after(lines[scan], open_text if open_text.length() == 3 else "")
+	return open_text.length() == 3
 
 
 ## A statement written over lines `start`..`last` - a declaration, an assignment, a call - read as ONE
@@ -6069,24 +6069,6 @@ static func _is_base_note_piece(piece: PackedStringArray) -> bool:
 	return true
 
 
-## Which lines sit INSIDE a triple-quoted string. A multi-line string is ONE statement however its
-## content is indented, and its body routinely starts at column 0 - so without this a split point
-## can land in the middle of a string literal, leaving rows that are fragments of one value.
-static func _string_interior_mask(lines: PackedStringArray) -> PackedInt32Array:
-	var mask: PackedInt32Array = PackedInt32Array()
-	var inside: bool = false
-	# The quote a plain text (`"..."`) written over several lines is still open inside: the lines it runs
-	# over are its interior just as a triple-quoted string's are.
-	var open_text: String = ""
-	for line: String in lines:
-		mask.append(1 if inside or not open_text.is_empty() else 0)
-		if line.count("\"\"\"") % 2 == 1:
-			inside = not inside
-		elif not inside and not line.contains("\"\"\""):
-			open_text = EventForgeValueLines.open_quote_after(line, open_text)
-	return mask
-
-
 ## One verbatim row PER STATEMENT for a run of lines. Every place that parks unmatched code on an
 ## event goes through this, so a match-case body, an inlined-async residue and an ordinary run all
 ## produce the same thing: rows, not a wall. Byte-neutral - the rows re-emit by appending their
@@ -6139,7 +6121,7 @@ static func _bracket_delta(line: String) -> int:
 ## lines ride with the statement they follow. Line-preserving: the pieces always concatenate back
 ## to the input, which is what lets the caller prove the split changed no bytes.
 static func _split_statements(pending_raw: PackedStringArray) -> Array[PackedStringArray]:
-	var interior: PackedInt32Array = _string_interior_mask(pending_raw)
+	var interior: PackedInt32Array = EventForgeValueLines.interior_mask(pending_raw)
 	var base_indent: int = -1
 	for scan_index: int in pending_raw.size():
 		if pending_raw[scan_index].strip_edges().is_empty() or interior[scan_index] == 1:
@@ -6173,7 +6155,7 @@ static func _split_statements(pending_raw: PackedStringArray) -> Array[PackedStr
 	# its OWN shallowest indent it becomes ordinary statement rows under the header row, exactly
 	# the rule everything else already gets. Recursion terminates because the sub-run's base is
 	# strictly deeper, and the result is still line-preserving.
-	if pieces.size() > 0 and _no_line_at_indent(pieces[0], base_indent, _string_interior_mask(pieces[0])):
+	if pieces.size() > 0 and _no_line_at_indent(pieces[0], base_indent, EventForgeValueLines.interior_mask(pieces[0])):
 		var lead_pieces: Array[PackedStringArray] = _split_statements(pieces[0])
 		if lead_pieces.size() > 1:
 			pieces = lead_pieces + pieces.slice(1)

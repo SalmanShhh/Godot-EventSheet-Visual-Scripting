@@ -813,8 +813,9 @@ func _drop_script_header(sheet: EventSheetResource) -> void:
 	var rows: Array = []
 	var leading: bool = true
 	for row: Variant in sheet.events:
-		leading = leading and row is RawCodeRow
-		if not leading:
+		# The comment rows above and among the header's lines stay, and do not end it.
+		leading = leading and (row is RawCodeRow or row is CommentRow)
+		if not leading or row is CommentRow:
 			rows.append(row)
 			continue
 		var kept: PackedStringArray = PackedStringArray()

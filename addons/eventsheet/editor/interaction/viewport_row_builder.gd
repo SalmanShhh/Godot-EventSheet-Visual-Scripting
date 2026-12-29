@@ -1457,8 +1457,6 @@ const HEAD_CARD_FILE_WIDTH: float = 330.0
 ## A file's description is a paragraph; the name's card says its first sentence when the whole of it
 ## runs past this many characters.
 const HEAD_CARD_DESCRIPTION_LIMIT: int = 240
-## The name card's Edit description… door when the description is the `#` paragraph the file closes on.
-const HEAD_ACTION_EDIT_DESCRIPTION_NOTE := "edit_description_note"
 
 
 ## The migration band alone, for a sheet whose head is the bar and nothing else (a `.tres` has no
@@ -1816,8 +1814,7 @@ func _head_name_card(sheet: EventSheetResource, facts: Dictionary, hovered_facts
 			notes.append(card_lines[1].left(1).to_upper() + card_lines[1].substr(1))
 		doors.append([EventSheetL10n.translate("Global settings…") if is_autoload(sheet)
 			else EventSheetL10n.translate("Behaviour settings…"), "file_settings"])
-	var described: String = head_card_description(sheet, str(facts.get("description", "")))
-	var claimed_note: CommentRow = closing_description_note(sheet, str(facts.get("description", "")))
+	var described: String = head_card_description(str(facts.get("description", "")))
 	if not described.is_empty():
 		lines.append(described)
 	# What the file is BEYOND its first lines - a data type, the store or helper it is to the editor,
@@ -1881,16 +1878,12 @@ func _head_name_card(sheet: EventSheetResource, facts: Dictionary, hovered_facts
 	if not scene_door.is_empty():
 		doors.append(scene_door)
 	if not sheet.read_only:
-		# The paragraph the file closes on IS the description when the card claims it, so that note is
-		# what the door edits.
-		doors.append([EventSheetL10n.translate("Edit description…"), HEAD_ACTION_EDIT_DESCRIPTION_NOTE
-			if claimed_note != null else EventSheetHeadBands.BAND_DESCRIPTION])
+		doors.append([EventSheetL10n.translate("Edit description…"), EventSheetHeadBands.BAND_DESCRIPTION])
 	if not script_kind_word(sheet).is_empty():
 		# A behaviour's or a global's card is its facts and its options, as a short menu: what it works
 		# on or loads as, what it offers, and what can be done with the file.
 		return {"id": "name", "title": title, "subtitle": subtitle, "lines": lines, "notes": notes,
-			"doors": doors, "doors_layout": "list", "width": HEAD_CARD_FILE_WIDTH, "anchor": "left",
-			"description_row": claimed_note}
+			"doors": doors, "doors_layout": "list", "width": HEAD_CARD_FILE_WIDTH, "anchor": "left"}
 	return {
 		"id": "name",
 		"title": title,
@@ -1901,7 +1894,6 @@ func _head_name_card(sheet: EventSheetResource, facts: Dictionary, hovered_facts
 		"doors": doors,
 		"width": HEAD_CARD_NAME_WIDTH,
 		"anchor": "left",
-		"description_row": claimed_note,
 	}
 
 
@@ -1925,65 +1917,21 @@ func head_identity_words(sheet: EventSheetResource) -> String:
 	return " ".join(words)
 
 
-## The words a head card says about the file: its `##` prose, joined into one paragraph; for a file
-## with none, the paragraph it closes on (the `#` note some showcases and packs end with), with its
-## markup taken out. A long paragraph is cut to its first sentence. "" when the file says nothing.
-func head_card_description(sheet: EventSheetResource, band_description: String) -> String:
+## The words a head card says about the file: its `##` prose, joined into one paragraph, with its markup
+## taken out. A long paragraph is cut to its first sentence. "" when the file says nothing.
+func head_card_description(band_description: String) -> String:
 	var prose: PackedStringArray = PackedStringArray()
 	for line: String in band_description.split("\n"):
 		var said: String = line.strip_edges()
 		if not said.is_empty() and not said.begins_with("@"):
 			prose.append(said)
 	var text: String = " ".join(prose)
-	if text.is_empty():
-		var closing: CommentRow = closing_description_note(sheet, band_description)
-		if closing != null:
-			text = closing.text.strip_edges()
 	text = RegEx.create_from_string("\\[/?[a-z]+[^\\]]*\\]").sub(text, "", true).strip_edges()
 	if text.length() > HEAD_CARD_DESCRIPTION_LIMIT:
 		var stop: int = text.find(". ")
 		if stop > 0:
 			text = text.substr(0, stop + 1)
 	return text
-
-
-## The `#` paragraph a file closes on when the name's card says it as the file's description: the
-## last entry of the file (blank blocks skipped) when it is a note of a paragraph's length and the file
-## has no `##` prose of its own. The card is then where that paragraph reads and is edited, so the
-## canvas leaves its row out (a view choice: the file keeps the line). null when nothing is claimed.
-func closing_description_note(sheet: EventSheetResource, band_description: String) -> CommentRow:
-	if sheet == null:
-		return null
-	# An editor add-on's note stays a row on the canvas: the card of such a file already says what it is
-	# in its own words (the add-on's kind), and the note is the first thing a person making one reads - what
-	# the editor calls, and what the file beside it already does - so it is never moved behind a click.
-	if EventSheetEditorPluginWords.is_editor_plugin_class(sheet.host_class):
-		return null
-	for line: String in band_description.split("\n"):
-		var said: String = line.strip_edges()
-		if not said.is_empty() and not said.begins_with("@"):
-			return null
-	for index: int in range(sheet.events.size() - 1, -1, -1):
-		var entry: Variant = sheet.events[index]
-		if entry is RawCodeRow and is_blank_block((entry as RawCodeRow).code.split("\n")):
-			continue
-		if entry is CommentRow and (entry as CommentRow).text.strip_edges().length() >= 60:
-			return entry as CommentRow
-		return null
-	return null
-
-
-## The note the head bar's name card claimed as the file's description, read off the built rows (the
-## bar's name span carries its card); null when the rows have no head bar or the card claimed none.
-static func claimed_description_note(rows: Array[EventRowData]) -> CommentRow:
-	for row: EventRowData in rows:
-		if row == null or not row.row_uid.begins_with(SHEET_HEAD_BAR_UID_PREFIX):
-			continue
-		for span: EventSheetSemanticSpan in row.spans:
-			var card: Variant = (span.metadata as Dictionary).get("head_card") if span.metadata is Dictionary else null
-			if card is Dictionary and str((card as Dictionary).get("id", "")) == "name":
-				return (card as Dictionary).get("description_row") as CommentRow
-	return null
 
 
 ## How many parts of the file stay as code - the top-level script blocks the sheet draws where they sit.
@@ -5888,20 +5836,6 @@ static func _annotation_string_arg(line: String) -> String:
 	return line.substr(open_quote + 1, close_quote - open_quote - 1)
 
 
-## Which lines sit INSIDE a triple-quoted string, so they are never mistaken for statements of
-## their own. A multi-line string is one statement no matter how its content is indented, and its
-## body routinely starts at column 0 - which read as a wall of separate statements.
-static func _string_interior_mask(lines: PackedStringArray) -> PackedInt32Array:
-	var mask: PackedInt32Array = PackedInt32Array()
-	var inside: bool = false
-	for line: String in lines:
-		# A line INSIDE the string is not a statement of its own, and must never be a split point.
-		mask.append(1 if inside else 0)
-		if line.count("\"\"\"") % 2 == 1:
-			inside = not inside
-	return mask
-
-
 ## True when a verbatim row is a SINGLE statement - one line, or a header plus the lines it owns
 ## that the canvas cannot show any other way. A single statement is an action: it renders with
 ## the ordinary action chrome the rows around it use, rather than the GDScript code-cell
@@ -5963,7 +5897,7 @@ static func is_single_statement(code: String) -> bool:
 	# unlifted `if` or `for` is entirely indented, and measuring from column 0 would find no
 	# statement in it at all and render a single nested line as a wall of code.
 	var base_indent: int = -1
-	var indent_mask: PackedInt32Array = _string_interior_mask(lines)
+	var indent_mask: PackedInt32Array = EventForgeValueLines.interior_mask(lines)
 	for scan_index: int in lines.size():
 		if lines[scan_index].strip_edges().is_empty() or indent_mask[scan_index] == 1:
 			continue
@@ -5971,7 +5905,7 @@ static func is_single_statement(code: String) -> bool:
 		base_indent = indent if base_indent < 0 else mini(base_indent, indent)
 	if base_indent < 0:
 		return false
-	var interior: PackedInt32Array = _string_interior_mask(lines)
+	var interior: PackedInt32Array = EventForgeValueLines.interior_mask(lines)
 	var seen_statement: bool = false
 	var open_brackets: int = 0
 	var continued: bool = false

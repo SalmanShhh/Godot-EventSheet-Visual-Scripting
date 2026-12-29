@@ -108,6 +108,19 @@ static func open_quote_after(line: String, quote_in: String) -> String:
 	return quote
 
 
+## Which lines sit INSIDE a text written over several lines, plain or triple-quoted: 1 for each of them. Such a
+## text is ONE value however its content is indented, and its body routinely starts at column 0, so without this
+## a split point lands in the middle of it. Quotes in a `#` comment open no text; a `#` inside a text is no comment.
+static func interior_mask(lines: PackedStringArray) -> PackedInt32Array:
+	var mask: PackedInt32Array = PackedInt32Array()
+	var open_text: String = ""
+	for line: String in lines:
+		mask.append(0 if open_text.is_empty() else 1)
+		if not open_text.is_empty() or line.contains("\"") or line.contains("'"):
+			open_text = open_quote_after(line, open_text)
+	return mask
+
+
 ## The key an action's whole statement is kept under in its written_params, beside the parameter ids: the
 ## lines a call was written over when they cannot be kept value by value. Its layout reads like any other,
 ## {"one_line": the statement as the row writes it, "written": the lines as the file has them}.
