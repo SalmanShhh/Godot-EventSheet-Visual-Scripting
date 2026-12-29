@@ -208,8 +208,10 @@ var _next_token: int = 0
 var _paused: bool = false
 ## True once the list has played at least once, which Skip Next Time reads.
 var _played_once: bool = false
-## The real time since this list last started to play, or null before the first play: what its cooldown and a card's progress are read from.
+## The real time since the last Play was let through, or null before the first: what the cooldown and a card's progress are read from.
 var _play_clock: MomentRunner.JuiceStopwatch = null
+## What the play clock said when this pass through the list began. A looping list makes several passes in one play.
+var _pass_began: float = 0.0
 ## The cards in the order this play walks them.
 var _order: Array = []
 ## Index in the order of the card being played.
@@ -2611,6 +2613,7 @@ func _begin(order: Array, at_strength: float) -> int:
 	_jump_to = ""
 	progress = 0.0
 	_ends_at = 0.0
+	_pass_began = _play_clock.passed()
 	_order = order
 	_head = 0
 	_head_strength = at_strength
@@ -2902,11 +2905,11 @@ func _landing(order: Array, index: int) -> int:
 
 ## How far through ONE card the play is, 0 before it starts and 1 once it is done. Read off the
 ## plan rather than off a tick: the schedule says when each card starts and how long it lasts and
-## the clock says how long this play has been going, so nothing has to run to answer it.
+## the clock says how long this pass has been going, so nothing has to run to answer it.
 func _progress_of(label: String) -> float:
 	if not playing:
 		return 0.0
-	var elapsed: float = _play_clock.passed()
+	var elapsed: float = _play_clock.passed() - _pass_began
 	for entry: Variant in schedule_of(_steps_now()):
 		var plan: Dictionary = entry as Dictionary
 		if _label_of(plan.get("card") as Dictionary) != label.strip_edges():

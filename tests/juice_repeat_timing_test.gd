@@ -84,17 +84,25 @@ static func _frames_are_counted() -> bool:
 		["a frame in slow motion", watch.scale_of(0.02, 0.01, 8, 60, 1.0), 0.5],
 		["a frame that began in a hit stop", watch.scale_of(0.02, 0.0, 8, 60, 1.0), 0.0],
 		["a frame the engine cut short", watch.scale_of(0.3, 0.15, 8, 60, 1.0), 1.0],
-		["a count a little ahead of real time holds on", snappedf(watch.lead_of(0.5, 0.49, frame, 60), 0.0001), 0.01],
-		["a count behind real time does not", watch.lead_of(0.5, 0.6, frame, 60), 0.0],
-		["a film made faster than it plays does not", watch.lead_of(0.5, 0.1, frame, 60), 0.0],
+		["a count several frames ahead of real time holds on", snappedf(watch.lead_of(0.5, 0.46), 0.0001), 0.04],
+		["a count behind real time does not", watch.lead_of(0.5, 0.6), 0.0],
+		["a frame after a hitch shows a game", watch.shows_real_time(0.1, frame, 60), true],
+		["a frame of no length shows a game", watch.shows_real_time(0.0003, 0.011, 60), true],
+		["the even frames of a film do not", watch.shows_real_time(frame, frame, 60), false],
+		["a film's long frame moved by a whole physics step does not", watch.shows_real_time(0.05, 0.05 - frame, 60), false],
+		["a film's short frame moved by half a step does not", watch.shows_real_time(1.0 / 120.0, frame, 60), false],
+		["a short frame moved by more shows a game", watch.shows_real_time(0.003, frame, 60), true],
+		["a film of a thousand frames a second does not", watch.shows_real_time(0.001, 0.001 + frame / 2.0, 60), false],
 	])
 
 
 ## Several waits open at once in a real run, after a long first frame. As a game none ends before its time, and none
-## later than the longest frame allows. As a film each takes its own number of frames, one more at most.
+## later than the longest frame allows. As a film each takes its own number of frames, one more at most, also when the
+## machine makes the film at about the speed it plays.
 static func _several_waits_at_once() -> bool:
 	var game: Dictionary = _probe(["--max-fps", "60"])
 	var film: Dictionary = _probe(["--fixed-fps", "60"])
+	var even_film: Dictionary = _probe(["--fixed-fps", "60", "--", "slow=14"])
 	var early: PackedStringArray = PackedStringArray()
 	var late: PackedStringArray = PackedStringArray()
 	for which: String in game.waits:
@@ -104,32 +112,52 @@ static func _several_waits_at_once() -> bool:
 		# The hit stop of the second round lasts six frames, and holds up the game clock only.
 		if wait.took > wait.asked + game.longest * (8.0 if which.begins_with("physics") and which.contains("game") else 2.0) + 0.05:
 			late.append("%s took %.3f of %.2f" % [which, wait.took, wait.asked])
+	return SUPPORT.pins(TEST_NAME, [
+		["a game: every wait of every round ended", game.waits.size(), 27],
+		["a game: none ended early", "\n".join(early), ""],
+		["a game: none ended late", "\n".join(late), ""],
+		["a film: every wait of every round ended", film.waits.size(), 27],
+		["a film: each took its number of frames", _off_by_frames(film), ""],
+		["a film made as fast as it plays: each took its number of frames", _off_by_frames(even_film), ""],
+		["a looping player: the first card is about half way in the first pass", _is_half_way(film.loops.get(1, -1.0)), true],
+		["a looping player: and in the second", _is_half_way(film.loops.get(2, -1.0)), true],
+		["100 open waits make nothing new each frame", film.made >= 0 and film.made < 100, true],
+	])
+
+
+## The waits of a film that did not take their own number of frames, or one more.
+static func _off_by_frames(film: Dictionary) -> String:
 	var off: PackedStringArray = PackedStringArray()
 	for which: String in film.waits:
 		var wait: Dictionary = film.waits[which]
 		var due: int = roundi(wait.asked * 60.0) + (6 if which.begins_with("physics") and which.contains("game") else 0)
 		if wait.frames < due or wait.frames > due + 1:
 			off.append("%s took %d frames, not %d" % [which, wait.frames, due])
-	return SUPPORT.pins(TEST_NAME, [
-		["a game: every wait of both rounds ended", game.waits.size(), 18],
-		["a game: none ended early", "\n".join(early), ""],
-		["a game: none ended late", "\n".join(late), ""],
-		["a film: every wait of both rounds ended", film.waits.size(), 18],
-		["a film: each took its number of frames", "\n".join(off), ""],
-	])
+	return "\n".join(off)
 
 
-## What the probe says of each wait, by "<when> <which>", and how long its longest frame was.
+## Nine frames into a card of 0.3 seconds, of which six to nine have been counted.
+static func _is_half_way(progress: float) -> bool:
+	return progress > 0.3 and progress < 0.55
+
+
+## What the probe says of each wait, by "<when> <which>", of each pass of the looping player, of the objects made
+## while waits were open, and how long its longest frame was.
 static func _probe(arguments: Array) -> Dictionary:
 	var output: Array = []
 	OS.execute(OS.get_executable_path(), PackedStringArray(["--headless", "--audio-driver", "Dummy", "--path",
 		ProjectSettings.globalize_path("res://"), "--script", PROBE] + arguments), output, true)
-	var said: Dictionary = {"waits": {}, "longest": 0.0}
+	var said: Dictionary = {"waits": {}, "loops": {}, "made": -1, "longest": 0.0}
 	var wait_line: RegEx = RegEx.create_from_string("juice_waits (\\w+ \\w+) asked=([\\d.]+) took=([\\d.]+) frames=(\\d+)")
 	var longest_line: RegEx = RegEx.create_from_string("juice_waits longest_frame=([\\d.]+)")
 	var text: String = "\n".join(output)
 	for found: RegExMatch in wait_line.search_all(text):
 		said.waits[found.get_string(1)] = {"asked": float(found.get_string(2)), "took": float(found.get_string(3)), "frames": int(found.get_string(4))}
+	for found: RegExMatch in RegEx.create_from_string("juice_loop pass=(\\d+) progress=([\\d.]+)").search_all(text):
+		said.loops[int(found.get_string(1))] = float(found.get_string(2))
+	var made: RegExMatch = RegEx.create_from_string("juice_waits objects_made=(\\d+)").search(text)
+	if made != null:
+		said.made = int(made.get_string(1))
 	var longest: RegExMatch = longest_line.search(text)
 	if longest != null:
 		said.longest = float(longest.get_string(1))

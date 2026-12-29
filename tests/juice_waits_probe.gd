@@ -1,9 +1,13 @@
 # Godot EventSheets - what juice_repeat_timing_test runs in a process of its own, because a wait needs a scene tree.
 #
 # Several waits open at once after a long first frame: plain ones, delayed cards and a repeating card, on the game clock
-# and the real clock, asked for in _ready of the first scene and again from a physics step. One line says how each ended:
+# and the real clock, asked for in _ready of the first scene, again from a physics step and again from _process. One
+# line says how each ended:
 #   juice_waits <when> <which> asked=<seconds> took=<seconds> frames=<process frames>
-# and the last line says how long the longest frame was, which is how late a wait may be in a normal run.
+# Then a looping Juice Player says how far its first card is, nine frames after each pass began:
+#   juice_loop pass=<number> progress=<0 to 1>
+# and the last lines say how many objects 100 open waits made in ten frames, and how long the longest frame was, which
+# is how late a wait may be in a normal run. `-- slow=<msec>` makes every frame take at least that long.
 extends SceneTree
 
 const RUNNER := preload("res://eventsheet_addons/juice/moment_runner.gd")
@@ -27,10 +31,14 @@ class Waits extends Node:
 	var _stopped_at: int = -1
 	var _last_frame_usec: int = 0
 	var _longest_usec: int = 0
+	var _slow_msec: int = 0
+	var _quiet_waits: Array = []
 
 
 	func _enter_tree() -> void:
 		OS.delay_msec(LOAD_MSEC)
+		for argument: String in OS.get_cmdline_user_args():
+			_slow_msec = int(argument.trim_prefix("slow="))
 
 
 	func _ready() -> void:
@@ -50,6 +58,12 @@ class Waits extends Node:
 			_stopped_at = -1
 
 
+	func _process(_delta: float) -> void:
+		OS.delay_msec(_slow_msec)
+		if _when == "physics" and _open == 0:
+			_ask("process")
+
+
 	func _physics_process(_delta: float) -> void:
 		if _open > 0 or _when == "":
 			if _steps >= 0:
@@ -63,9 +77,42 @@ class Waits extends Node:
 		if _when == "ready":
 			_steps = 0
 			_ask("physics")
-		else:
-			print("juice_waits longest_frame=%.4f" % (_longest_usec / 1000000.0))
-			get_tree().quit()
+		elif _when == "process":
+			_when = "loop"
+			_open += 1
+			_loop()
+
+
+	func _loop() -> void:
+		var player: Node = PLAYER.new()
+		var steps: Array[Dictionary] = [{"verb": "signal", "label": "first", "seconds": 0.3}, {"verb": "pause", "seconds": 0.3}]
+		player.steps = steps
+		player.loop = true
+		player.loop_times = 2
+		player.loop_wait = 0.1
+		add_child(player)
+		player.play(1.0)
+		for pass_number: int in [1, 2]:
+			if pass_number > 1:
+				await player.on_feedbacks_started
+			for frame: int in range(9):
+				await get_tree().process_frame
+			print("juice_loop pass=%d progress=%.4f" % [pass_number, player.feedback_progress("first")])
+		player.stop()
+		for index: int in range(100):
+			_quiet_waits.append(RUNNER.wait(self, 5.0, RUNNER.CLOCK_REAL))
+		await get_tree().process_frame
+		var before: int = _objects_made()
+		for frame: int in range(10):
+			await get_tree().process_frame
+		print("juice_waits objects_made=%d" % (_objects_made() - before))
+		print("juice_waits longest_frame=%.4f" % (_longest_usec / 1000000.0))
+		get_tree().quit()
+
+
+	# An object's id holds the running number the engine gave it above the 24 bits of its slot.
+	func _objects_made() -> int:
+		return (RefCounted.new().get_instance_id() & 0x7FFFFFFFFFFFFFFF) >> 24
 
 
 	func _ask(when: String) -> void:

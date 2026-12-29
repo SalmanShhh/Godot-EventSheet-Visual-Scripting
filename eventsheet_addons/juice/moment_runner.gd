@@ -112,8 +112,9 @@ static func wait(host: Node, seconds: float, clock: String = CLOCK_GAME) -> Sign
 ## follows the time scale and the real clock does not; neither stops while the tree is paused. A scene
 ## tree's own timer is credited the whole length of the frame it is made in, so after a slow frame (a first
 ## play loading what it needs) it fires early by that much. This one adds up the lengths the engine gives the
-## frames that begin after it was made, so it cannot. Those are real time in a game, and with Movie Maker or
-## --fixed-fps they are the film's own time: half a second is half a second of film, however long it took to make.
+## frames that begin after it was made, so it cannot. In a game those follow real time, and a wait holds on when they
+## run ahead of it. With Movie Maker or --fixed-fps they are the film's own time: half a second is half a second of
+## film, however long it took to make.
 static func stopwatch(host: Node, clock: String = CLOCK_GAME) -> JuiceStopwatch:
 	return JuiceStopwatch.new(_tree(host), clock == CLOCK_REAL)
 ## The counting behind stopwatch(). It looks once a frame, and only while a wait is open.
@@ -124,6 +125,10 @@ class JuiceStopwatch:
 	const REACHED_WITHIN: float = 0.002
 	## How long the engine timer that adds up the frames can run, in seconds: over a hundred days.
 	const ENGINE_COUNT: float = 10000000.0
+	## The furthest, in seconds, a wait holds on for frames that are counted ahead of real time.
+	const MOST_LEAD: float = 0.25
+	## A frame shorter than this, in seconds, is a game's: no film is made at over a thousand frames a second.
+	const SHORTEST_FILM_FRAME: float = 0.0009
 	## Said when the open wait is reached.
 	signal reached
 	## Seconds of this clock counted since it was made.
@@ -131,6 +136,9 @@ class JuiceStopwatch:
 	# One timer for all of them that ignores the time scale and the pause: what it has lost is the length of
 	# every frame so far. A frame's own delta will not do, the engine cuts that short after a hitch.
 	static var _engine_timer: SceneTreeTimer = null
+	# The length of the last frame counted, and whether two of them have shown that this run keeps real time.
+	static var _last_length: float = -1.0
+	static var _is_in_real_time: bool = false
 	var _real: bool = false
 	var _tree: SceneTree = null
 	var _made_usec: int = 0
@@ -143,8 +151,12 @@ class JuiceStopwatch:
 	# The frames counted so far, without the time scale, and how far they are ahead of real time on this clock.
 	var _frames_seconds: float = 0.0
 	var _ahead: float = 0.0
+	# On this clock: how much shorter than it was the first frame was counted, and how long the last frame was.
+	var _left_out: float = 0.0
+	var _last_worth: float = 0.0
 	var _goal: float = -1.0
-	var _looking: bool = false
+	# Calls _look at the end of each frame, null while no wait is open.
+	var _looker: Tween = null
 
 
 	func _init(tree: SceneTree, real: bool) -> void:
@@ -160,7 +172,7 @@ class JuiceStopwatch:
 			_engine_timer = tree.create_timer(ENGINE_COUNT, true, false, true)
 		tree.physics_frame.connect(_on_frame_began)
 		tree.process_frame.connect(_on_frame_began)
-		_look_after_this_frame()
+		_look_each_frame()
 
 
 	## Counts `seconds` of frame time, worth `seconds * time_scale` on the game clock, and ends the wait it reaches.
@@ -179,7 +191,7 @@ class JuiceStopwatch:
 		if _tree != null and _is_reached(seconds):
 			return _tree.create_timer(0.0, true, false, true).timeout
 		_goal = seconds
-		_look_after_this_frame()
+		_look_each_frame()
 		return reached
 
 
@@ -190,7 +202,7 @@ class JuiceStopwatch:
 
 
 	## The seconds the first new frame counts for: its length holds what came before the ask as well, a slow load say,
-	## so never more than the time since the ask. A film made faster than it plays ends one frame later for it.
+	## so never more than the time since the ask. A film made faster than it plays may end one frame later for it.
 	## Nobody sees a frame before the game's first one, so there a film's frame must not count as a whole one.
 	static func first_seconds(length: float, since_made: float, before_the_game: bool) -> float:
 		return minf(length - REACHED_WITHIN * 2.0 if before_the_game else length, since_made)
@@ -203,15 +215,26 @@ class JuiceStopwatch:
 
 
 	## How far the counted frames are ahead of real time. The engine evens out the lengths it gives, so in a game they
-	## can lead by a few milliseconds, and a wait holds on for those. A larger lead is a film made faster than it
-	## plays, and there the film's own time is the right one.
-	static func lead_of(counted: float, since_made: float, length: float, physics_rate: int) -> float:
-		var lead: float = counted - since_made
-		return lead if lead > 0.0 and lead < maxf(length, 1.0 / physics_rate) else 0.0
+	## can lead by several frames, and a wait holds on for those.
+	static func lead_of(counted: float, since_made: float) -> float:
+		return clampf(counted - since_made, 0.0, MOST_LEAD)
 
 
+	## Whether a frame and the one before it show that the run keeps real time. A film's frames are all one length, give
+	## or take what the engine moves to fit the physics steps: one step at most, and half a step between frames that
+	## are shorter than one. A larger jump is a game's.
+	static func shows_real_time(length: float, before: float, physics_rate: int) -> bool:
+		var step: float = 1.0 / physics_rate
+		var film_jump: float = step if minf(length, before) > step - 0.0001 else step / 2.0
+		return length < SHORTEST_FILM_FRAME or absf(length - before) > film_jump + REACHED_WITHIN
+
+
+	# Until the run has shown that it keeps real time it may be a film, whose own time is the right one: there a wait
+	# holds on for one frame more than its frames add up to, and no longer.
 	func _is_reached(seconds: float) -> bool:
-		return elapsed - _ahead + REACHED_WITHIN >= seconds
+		if elapsed - _ahead + REACHED_WITHIN >= seconds:
+			return true
+		return not _is_in_real_time and elapsed + _left_out - _last_worth + REACHED_WITHIN >= seconds
 
 
 	# The first signal of a frame that began after the ask, before anything in that frame can take time.
@@ -225,20 +248,20 @@ class JuiceStopwatch:
 			_until_new_frame = _since_made()
 
 
-	# Timers run at the end of a frame, after the engine timer has taken its length off. The lambda holds this
-	# object, so a wait nobody else keeps is not freed while it is open, and nothing is kept after.
-	func _look_after_this_frame() -> void:
-		if _looking or _tree == null:
+	# Tweens run at the end of a frame, after the engine timer has taken its length off. This one only calls back, once a
+	# frame. Its lambda holds this object, so a wait nobody else keeps is not freed while it is open.
+	func _look_each_frame() -> void:
+		if _looker != null or _tree == null:
 			return
-		_looking = true
-		_tree.create_timer(0.0, true, false, true).timeout.connect(func() -> void: _look())
+		_looker = _tree.create_tween().set_ignore_time_scale().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_looker.tween_method(func(_done: float) -> void: _look(), 0.0, 1.0, ENGINE_COUNT)
 
 
 	func _look() -> void:
 		_count(true)
-		_looking = false
-		if _goal >= 0.0 or _counted_to < 0.0:
-			_look_after_this_frame()
+		if _goal < 0.0 and _counted_to >= 0.0:
+			_looker.kill()
+			_looker = null
 
 
 	# Counts what the engine timer has lost since the last count: `one_frame` when that is exactly the frame now ending.
@@ -253,12 +276,19 @@ class JuiceStopwatch:
 		var time_scale: float = Engine.time_scale
 		if one_frame:
 			time_scale = scale_of(length, _tree.root.get_process_delta_time(), Engine.max_physics_steps_per_frame, Engine.physics_ticks_per_second, time_scale)
+			if _last_length >= 0.0 and shows_real_time(length, _last_length, Engine.physics_ticks_per_second):
+				_is_in_real_time = true
+			_last_length = length
+		var worth: float = 1.0 if _real else maxf(time_scale, 0.0)
+		_last_worth = length * worth
 		if _until_new_frame >= 0.0:
 			length = first_seconds(length, _until_new_frame, _made_frame < 0)
+			_left_out = _last_worth - length * worth
 			_until_new_frame = -1.0
 		_frames_seconds += length
-		if not OS.has_feature("movie"):
-			_ahead = lead_of(_frames_seconds, _since_made(), length, Engine.physics_ticks_per_second) * (1.0 if _real else time_scale)
+		# A stopped game clock keeps the lead it had.
+		if worth > 0.0 and not OS.has_feature("movie"):
+			_ahead = lead_of(_frames_seconds, _since_made()) * worth
 		tick(length, time_scale)
 
 
