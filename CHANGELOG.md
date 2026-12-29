@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a comment above an else, or above an event that is off, moved inside it at the next save
+
+A comment written directly above `else:`, or above an event switched off, was moved under it by saving the script without an edit. A line reading `# @group:` and a name, typed by hand inside a loop or an event, was left out of the file. Both now stay where they were written, and the comment is a row between the two events. The check that a script comes back byte for byte when it is opened now covers these lines too: a function it cannot write back opens as a block of code instead.
+
 ### Fixed: a line after a loop or an event could turn a whole function into code
 
 With a connect that is off inside a loop or an `if`, a next line such as `_else = 1` or `orelse(1)` was taken for an `else`, and the function opened as one block of code. An `elif` or `else` followed by a tab was not seen as one.

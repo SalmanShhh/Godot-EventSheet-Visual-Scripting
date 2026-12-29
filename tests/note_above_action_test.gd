@@ -74,7 +74,42 @@ static func run() -> bool:
 			rows.append(["the moved action writes its note directly above it", written.contains("\t# remember to flash\n\t# then reset the score\n\tscore = 0\n\tlives -= 1\n"), true])
 			rows.append(["the note is written once", written.count("# remember to flash"), 1])
 			rows.append(["the line it left is not written with the note", written.contains("\t# remember to flash\n\tlives -= 1"), false])
-	return SUPPORT.pins(P, rows)
+	return SUPPORT.pins(P, rows + _notes_that_stay())
+
+
+## A note directly above an else or an event switched off belongs to no statement inside it, and a group tag
+## somebody typed where no group's event can stand is a note: each stays on the line it was written on. Each
+## body is read in a function, in an event's own handler and in `_ready`, and none of it opens as code.
+static func _notes_that_stay() -> Array:
+	var rows: Array = []
+	var wired: String = "\t\tb.pressed.connect(func() -> void: score += 1)\n"
+	var off_wired: String = "\t\t# @off\n\t\tif false:\n\t\t\tb.pressed.connect(func() -> void: score += 1)\n"
+	var bodies: Dictionary = {
+		"above an else": "\tif score > 3:\n\t\tprint(3)\n\t# n\n\telse:\n\t\tprint(1)\n",
+		"above an else, in a loop": "\tfor i in 3:\n\t\tif score > 3:\n\t\t\tprint(3)\n\t\t# n\n\t\telse:\n\t\t\tprint(1)\n",
+		"above an else on one line": "\tif score > 3:\n\t\tprint(3)\n\t# n\n\telse: print(1)\n",
+		"above an elif": "\tif score > 3:\n\t\tprint(3)\n\t# n\n\telif score > 1:\n\t\tprint(1)\n",
+		"above an else switched off": "\tif score > 3:\n\t\tprint(3)\n\t# n\n\t# @off\n\telif false:\n\t\tprint(1)\n",
+		"above an off event": "\tprint(0)\n\t# n\n\t# @off\n\tif false:\n\t\tprint(1)\n",
+		"above an off event, after a branch": "\tif score > 3:\n\t\tprint(3)\n\t# n\n\t# @off\n\tif false:\n\t\tprint(1)\n",
+		"above an off event, in a branch": "\tif score > 3:\n\t\tif score > 4:\n\t\t\tprint(3)\n\t\t# n\n\t\t# @off\n\t\tif false:\n\t\t\tprint(1)\n",
+	}
+	for holder: String in ["for i in 3:", "if score > 2:"]:
+		for held: Array in [["an off connect", off_wired], ["a connect", wired], ["an if", "\t\tif score > 3:\n\t\t\tprint(3)\n"]]:
+			bodies["a typed tag after %s, in %s" % [held[0], holder]] = "\t%s\n%s\t\t# @group:calm\n" % [holder, held[1]]
+			bodies["a typed tag between %s and a statement, in %s" % [held[0], holder]] = "\t%s\n%s\t\t# @group:calm\n\t\tprint(4)\n" % [holder, held[1]]
+	var path: String = SUPPORT.own_path("_note_places.gd")
+	for label: String in bodies:
+		for declared: String in ["", "## @ace_group(uid=\"calm\", name=\"Calm\")\n\n"]:
+			for where: String in ["func wire() -> void:\n", "func _process(delta: float) -> void:\n", "func _ready() -> void:\n"]:
+				var source: String = "extends Control\n\n%svar score: int = 0\nvar b: Button = null\n\n\n%s%s" % [declared, where, bodies[label]]
+				var called: String = "%s, %s%s" % [label, where.get_slice("(", 0), "" if declared.is_empty() else ", the group declared"]
+				var sheet: EventSheetResource = SUPPORT.reopen(source, true, "")
+				rows.append(["%s: opens as rows" % called, sheet.events.any(func(row: Resource) -> bool:
+					return row is RawCodeRow and (row as RawCodeRow).code.contains("func ")), false])
+				sheet.external_source_path = path
+				rows.append(["%s: saved untouched it is unchanged" % called, SUPPORT.compile_output(sheet, path), source])
+	return rows
 
 
 static func _function_event(sheet: EventSheetResource) -> EventRow:

@@ -460,10 +460,6 @@ static func read_comment_runs(sheet: EventSheetResource) -> void:
 		changed = true
 	if changed:
 		sheet.events = _to_resource_array(rebuilt)
-	_attach_notes_above(sheet.events)
-	for function_row: Variant in sheet.functions:
-		if function_row is EventFunction:
-			_attach_notes_above((function_row as EventFunction).events)
 
 
 ## A `#` note written among a function's statements belongs to the statement it sits directly above, so
@@ -483,14 +479,15 @@ static func _attach_notes_above(entries: Array) -> void:
 			_attach_notes_above(event.sub_events)
 	# A note between a branch and the plain statements after it stands in the body's own list, directly
 	# above the row that carries those statements: it is the note of the first of them, as long as that
-	# row is a bare run of statements (no trigger, no condition, no loop) so its first line is its first
-	# action's line.
+	# row is a bare run of statements (no trigger, no condition, no loop, not an else and not switched off)
+	# so its first line is its first action's line.
 	var index: int = 1
 	while index < entries.size():
 		var note: CommentRow = entries[index - 1] as CommentRow
 		var carrier: EventRow = entries[index] as EventRow
 		if note != null and carrier != null and _is_attachable_note(note) and carrier.trigger_id.is_empty() \
 				and carrier.conditions.is_empty() and carrier.pick_filters.is_empty() \
+				and carrier.enabled and carrier.else_mode == EventRow.ElseMode.NONE \
 				and not carrier.has_meta("__source_body_blanks") and not carrier.actions.is_empty():
 			var first: ACEAction = carrier.actions[0] as ACEAction
 			if first != null and first.enabled and first.note_above.is_empty() and not first.has_meta("__source_body_blanks"):
@@ -1361,19 +1358,17 @@ static func _attempt_lift_body(sheet: EventSheetResource, source: String, lift_f
 		_rebuilt_group_slugs(sheet.events, opened_slugs)
 		if not opened_slugs.is_empty():
 			sheet.set_meta(EventSheetCompiler.SOURCE_GROUP_SLUGS_META, opened_slugs)
+	# The notes ride on their statements before the file is compared, so a note that moved is refused too.
+	_attach_notes_above(sheet.events)
+	for noted_function: EventFunction in sheet.functions:
+		_attach_notes_above(noted_function.events)
 	# Verify: the lifted sheet must reproduce the source byte-for-byte.
 	progress_phase = "verifying"
 	var saved_path: String = sheet.external_source_path
 	sheet.external_source_path = "user://eventforge_lift_verify.gd"
 	var output: String = str(EventSheetCompiler.echo(sheet).get("output", ""))
 	sheet.external_source_path = saved_path
-	# Group markers (## @ace_group declarations + # @group:<slug> row tags) are cosmetic comments with
-	# zero runtime weight - the groups dissolve into the flat trigger sections at compile, so a sheet
-	# whose groups interleave within one trigger bucket may re-emit a marker in a slightly different
-	# place. Strip them from BOTH sides before the byte-compare so such a sheet still lifts (with
-	# approximate grouping) rather than falling back to a verbatim block; the runtime-bearing code
-	# still has to match exactly. When a sheet has no groups this strips nothing (identity compare).
-	if _strip_group_markers(output) == _strip_group_markers(source):
+	if output == source:
 		# The whole file reproduces. One reading is still owed: a lifted `_on_state_changed` is a run
 		# of signal-handler rows comparing the handler's own arguments, which is the mechanism rather
 		# than the meaning - so the arms of a CANONICAL one are adopted as the two rows that wrote
@@ -1489,7 +1484,7 @@ static func _adopt_state_change_triggers(sheet: EventSheetResource, source: Stri
 	sheet.external_source_path = "user://eventforge_lift_verify.gd"
 	var output: String = str(EventSheetCompiler.echo(sheet).get("output", ""))
 	sheet.external_source_path = saved_path
-	if _strip_group_markers(output) != _strip_group_markers(source):
+	if output != source:
 		EventForgeStateLift.restore(adopted)
 
 
@@ -1504,7 +1499,7 @@ static func _adopt_every_clocks(sheet: EventSheetResource, source: String) -> vo
 	sheet.external_source_path = "user://eventforge_lift_verify.gd"
 	var output: String = str(EventSheetCompiler.echo(sheet).get("output", ""))
 	sheet.external_source_path = saved_path
-	if _strip_group_markers(output) != _strip_group_markers(source):
+	if output != source:
 		clock_lift.call("restore", folded)
 
 
@@ -1618,9 +1613,8 @@ static func _retry_or_fail(sheet: EventSheetResource, source: String, lift_funct
 	return false
 
 
-## Removes the cosmetic event-group marker lines (`## @ace_group(…)` declarations and `# @group:<slug>`
-## row tags) so the lift's byte-verify compares only the runtime-bearing code. Stripping nothing when a
-## sheet has no groups, so it leaves the strict byte-compare untouched for the common case.
+## Removes the event-group marker lines (`## @ace_group(…)` declarations and `# @group:<slug>` row tags), for
+## the check of one handler alone, which writes no tags. The whole-file check compares every line.
 static func _strip_group_markers(text: String) -> String:
 	var kept: PackedStringArray = PackedStringArray()
 	for line: String in text.split("\n"):
@@ -3057,10 +3051,8 @@ static func _lift_handler(function_lines: PackedStringArray, connections: Dictio
 
 static func _anchored_handler_read(mid_row: RawCodeRow, connections: Dictionary, tool_sheet: bool, tags_are_notes: bool) -> Array:
 	_group_tags_stay_notes = tags_are_notes
-	_group_tags_declared_only = not tags_are_notes
 	var handler_lift: Dictionary = _lift_handler(mid_row.code.split("\n"), connections)
 	_group_tags_stay_notes = false
-	_group_tags_declared_only = false
 	if not bool(handler_lift.get("ok", false)):
 		return []
 	var handler_events: Array = handler_lift.get("events", [])
@@ -3751,8 +3743,9 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 			rest = str(wrapped_header["text"])
 			header_extra = int(wrapped_header["extra"])
 			header_written = str(wrapped_header["written"])
-		if rest.begins_with("# @group:") and not _group_tags_stay_notes \
-				and (not _group_tags_declared_only or _declared_groups.has(rest.substr(9))):
+		# Only where a group's events can stand: in a handler's own body, over a line, in a group the file declares.
+		if rest.begins_with("# @group:") and not _group_tags_stay_notes and not trigger_id.is_empty() \
+				and _declared_groups.has(rest.substr(9)) and index + 1 < lines.size() and lines[index + 1].begins_with(indent):
 			pending_group_slug = rest.substr(9)  # 9 == len("# @group:")
 			index += 1
 			continue
@@ -3811,8 +3804,10 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 					and (_is_plain_note_line(lines[note_end].substr(depth)) or _is_annotation_note_line(lines[note_end].substr(depth))):
 				note_lines.append(lines[note_end].substr(depth))
 				note_end += 1
-			if note_end < lines.size() and lines[note_end].begins_with(indent) \
-					and (lines[note_end].substr(depth).begins_with("elif ") or lines[note_end].substr(depth) == "else:"):
+			# The marker of an else that is off stands between the notes and its header.
+			var goes_on: int = note_end + int(note_end < lines.size() and lines[note_end] == indent + EventSheetCompiler.OFF_ROW_MARKER)
+			if goes_on < lines.size() and lines[goes_on].begins_with(indent) \
+					and (lines[goes_on].substr(depth).begins_with("elif ") or lines[goes_on].substr(depth) == "else:"):
 				var between: Array = _note_rows(note_lines)
 				if not between.is_empty():
 					_stamp_body_blanks(between[0], blank_box)
@@ -4425,7 +4420,6 @@ static var _group_tags_stay_notes: bool = false
 # The `## @ace_group` declarations of the file being read, {slug: fields}. A `# @group:` tag above an event of a
 # stranded handler is only taken for a group the file declares; any other stays a note, written back where it was.
 static var _declared_groups: Dictionary = {}
-static var _group_tags_declared_only: bool = false
 # Whether a handler the per-handler gate does not ask may read its comments as rows (only the whole-file
 # verify judges it), and whether one did in the lift running now: _lift_body_reading_comments reads the
 # file again without them when that lift fails.
