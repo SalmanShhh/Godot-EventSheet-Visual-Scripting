@@ -809,6 +809,7 @@ func _save_sheet_to_path(path: String) -> void:
 func _drop_script_header(sheet: EventSheetResource) -> void:
 	var bare: EventSheetResource = sheet.duplicate()
 	bare.events = []
+	bare.file_layout = {}  # The rows hold plain lines, so the header is compared in plain lines too.
 	var header: PackedStringArray = str(load(SHEET_COMPILER_PATH).echo(bare).get("output", "")).split("\n")
 	var rows: Array = []
 	var leading: bool = true
@@ -821,7 +822,7 @@ func _drop_script_header(sheet: EventSheetResource) -> void:
 		var kept: PackedStringArray = PackedStringArray()
 		for line: String in str(row.code).split("\n"):
 			if not (line.begins_with("extends ") or line.begins_with("class_name ") \
-					or (not line.strip_edges().is_empty() and header.has(line))):
+					or (not line.strip_edges().is_empty() and header.has(line.trim_suffix("\r")))):
 				kept.append(line)
 		if not "\n".join(kept).strip_edges().is_empty():
 			var trimmed: RawCodeRow = row.duplicate()

@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a script with Windows line ends wrote its first lines twice when saved as a .tres
+
+A script with Windows line ends and `@tool` or `@icon` in it, saved as a .tres, had those lines twice in the script that sheet writes, and Godot did not load it. A `## @ace_tags` line and a one-line description were doubled too. Each is written once now, also when a file mixes the two line ends. `class_name` and `extends` were not doubled.
+
 ### Fixed: a connect event moved to the top of a sheet could leave a script that did not load
 
 A `signal.connect(func(): ...)` inside a function is drawn as an event there. Taken out to the top of the sheet with the indent keys or a drag, its line was written into a function that the signal calls: the connection was made only once the signal had fired, and when the line used a variable of the function it came from, Godot did not load the script. Cut and pasted, it lost the node it listened to. The move or the paste is now refused, the sheet stays as it was, and one line says that the event has to stay inside a function or another event. Copied and pasted inside a function or an event, it is written as the connect line it was, where its actions ran on the spot before. A connect at the very top of `_ready` is an event at the top of the sheet already, and nothing changed for it.

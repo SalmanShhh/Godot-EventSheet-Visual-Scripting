@@ -53,6 +53,24 @@ static func run() -> bool:
 	ok = _check("so is @tool", written.count("\n@tool"), 1) and ok
 	ok = _check("and Godot reads the script", script.reload(), OK) and ok
 
+	# With Windows line ends too, on every line or on all but one: none of its first lines is written twice.
+	var first_lines: String = "@tool\n@icon(\"res://icon.svg\")\n## @ace_tags(a, b)\nclass_name HeadedCopyProbe\nextends Node2D\n## A headed script.\n"
+	var windows: String = (first_lines + "\nvar hp: int = 3\n\n\nfunc _ready() -> void:\n\thp = 2\n").replace("\n", "\r\n")
+	for ends: Array in [["windows", windows], ["mixed", windows.replace("hp = 2\r\n", "hp = 2\n")]]:
+		var windows_file: FileAccess = FileAccess.open(headed, FileAccess.WRITE)
+		windows_file.store_string(ends[1])
+		windows_file.close()
+		dock._load_sheet_from_path(headed)
+		dock._preview_glue._on_preview_edit_requested()
+		dock._sheet_io._save_sheet_to_path("%s/%s_copy.tres" % [folder, ends[0]])
+		dock._sheet_io._on_save_requested()
+		var copied: String = FileAccess.get_file_as_string("%s/%s_copy_generated.gd" % [folder, ends[0]])
+		ok = _check("%s line ends: each first line is written once" % ends[0], Array(first_lines.strip_edges().split("\n")).map(
+			func(line: String) -> int: return copied.count(line)), [1, 1, 1, 1, 1, 1]) and ok
+		var copied_script: GDScript = GDScript.new()
+		copied_script.source_code = copied
+		ok = _check("%s line ends: and Godot reads the script" % ends[0], copied_script.reload(), OK) and ok
+
 	dock.free()
 	var dir: DirAccess = DirAccess.open(folder)
 	for name: String in dir.get_files():
