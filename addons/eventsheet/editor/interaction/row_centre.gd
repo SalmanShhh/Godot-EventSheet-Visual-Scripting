@@ -2,7 +2,8 @@
 # already on screen stays where it is, and any other lands in the middle, as Godot's script editor does
 # with a line it is sent to. Arrow keys and typing keep the viewport's edge rule.
 # Also where a tab switched to gets its scroll place back, where a zoom by the wheel keeps the row under
-# the pointer, and where an edit, which builds every row again, leaves the row at the top of the view there.
+# the pointer, and where an edit, which builds every row again, leaves the row at the top of the view there, or
+# the first one below it that stayed when that row went or was moved.
 # Loaded by path when first needed.
 extends RefCounted
 
@@ -193,6 +194,14 @@ static func leave(view: Control) -> Dictionary:
 			return waiting["kept"]
 	var kept: Dictionary = left_at(view)
 	kept["rows"] = (view.get("_flat_rows") as Array).duplicate()
+	# How far below the view's top each row in view starts.
+	var metrics: RefCounted = view.get("_row_metrics_helper")
+	var zoom: float = view.get("_zoom_factor")
+	var top: float = float(view.call("get_scroll_offset")) / zoom
+	var starts: PackedFloat32Array = []
+	for row: int in range(kept["row"], (view.call("visible_rows_at", top, float(view.call("_get_viewport_height")) / zoom) as Vector2i).y + 1):
+		starts.append(float(metrics.call("row_top", row)) - top)
+	kept["starts"] = starts
 	return kept
 
 
@@ -205,6 +214,8 @@ static func come_back(view: Control, kept: Dictionary, nearest: bool = true) -> 
 	var place_now: Dictionary = followed(view, kept, kept["rows"])
 	if place_now.has("as_code"):
 		view.set_meta(WAITS, {"kept": kept, "scroll": 0})
+	elif nearest and (place_now.has("gone") or place_now["row"] != kept["row"]):
+		place_now.merge(_stayed(kept, view.get("_flat_rows")), true)
 	if nearest or not place_now.has("gone"):
 		place(view, place_now)
 
@@ -245,17 +256,53 @@ static func followed(view: Control, kept: Dictionary, old: Array) -> Dictionary:
 	return now
 
 
+## The first row in view that is still there and that no named row has changed sides with, as the part of a place to
+## put in for the row at the top. Empty when that is the top row itself or when there is none.
+static func _stayed(kept: Dictionary, new: Array) -> Dictionary:
+	var old: Array = kept["rows"]
+	var starts: PackedFloat32Array = kept["starts"]
+	var places: Dictionary = _places(new)
+	var last_above: PackedInt32Array = []
+	var last: int = -1
+	for entry: Dictionary in old:
+		last_above.append(last)
+		last = maxi(last, places.get(_uid(entry), -1))
+	var still: Dictionary = {}
+	var first_below: int = new.size()
+	for index: int in range(old.size() - 1, -1, -1):
+		var now: int = places.get(_uid(old[index]), -1)
+		if now >= 0:
+			if now >= last_above[index] and now <= first_below:
+				still[_uid(old[index])] = now
+			first_below = mini(first_below, now)
+	for offset_in_view: int in starts.size():
+		var index: int = kept["row"] + offset_in_view
+		if still.has(_uid(old[index])) or not places.has(_uid(old[index])):
+			var found: Vector2i = _row_now(old, index, new, still)
+			if found.y == 1:
+				return {} if offset_in_view == 0 else {"row": found.x, "into": -starts[offset_in_view]}
+	return {}
+
+
+## The place of each named row, by its name.
+static func _places(rows: Array) -> Dictionary:
+	var places: Dictionary = {}
+	for index: int in rows.size():
+		if not _uid(rows[index]).is_empty() and not places.has(_uid(rows[index])):
+			places[_uid(rows[index])] = index
+	return places
+
+
 ## Where the row at `at` of the rows `old` stands in the rows `new`, as (index, 1), or (the nearest one above it
 ## that is left, 0), or (the code that holds it, 2). An event, a group and a function keep their names over an
 ## edit and are looked up. A comment, or anything in a file read again, is found between the nearest two that
-## did, by what it says; so is a row with no name, such as one that asks which of several values matches.
-static func _row_now(old: Array, at: int, new: Array) -> Vector2i:
+## did, by what it says; so is a row with no name, such as one that asks which of several values matches. `places`
+## are the names to go by, all of them when it is empty.
+static func _row_now(old: Array, at: int, new: Array, places: Dictionary = {}) -> Vector2i:
 	if at < new.size() and not _uid(old[at]).is_empty() and _uid(old[at]) == _uid(new[at]):
 		return Vector2i(at, 1)
-	var places: Dictionary = {}
-	for index: int in new.size():
-		if not _uid(new[index]).is_empty() and not places.has(_uid(new[index])):
-			places[_uid(new[index])] = index
+	if places.is_empty():
+		places = _places(new)
 	if places.has(_uid(old[at])):
 		return Vector2i(places[_uid(old[at])], 1)
 	# The stretch between them, from the first row after the one to the one before the other, in both lists.
@@ -385,8 +432,8 @@ static func _stop_following(scroll_id: int) -> void:
 
 
 ## Shows the row backing `resource` without selecting it, unfolding what hides it. Null when the sheet
-## draws no row for it.
-static func show(view: Control, resource: Resource) -> EventRowData:
+## draws no row for it. The view stays as it is when one of the rows `beside` it is whole in it.
+static func show(view: Control, resource: Resource, beside: Array = []) -> EventRowData:
 	if resource == null:
 		return null
 	for attempt: int in 2:
@@ -394,7 +441,8 @@ static func show(view: Control, resource: Resource) -> EventRowData:
 		for index: int in rows.size():
 			var row: EventRowData = view.call("_row_at", index)
 			if row != null and row.source_resource == resource:
-				bring(view, index)
+				if not _shows_one_of(view, beside):
+					bring(view, index)
 				return row
 		var unfolded: bool = false
 		for root: EventRowData in view.get("_root_rows"):
@@ -403,3 +451,15 @@ static func show(view: Control, resource: Resource) -> EventRowData:
 			return null
 		view.call("_refresh_rows")
 	return null
+
+
+static func _shows_one_of(view: Control, resources: Array) -> bool:
+	var metrics: RefCounted = view.get("_row_metrics_helper")
+	var from: float = float(view.call("get_scroll_offset")) / float(view.get("_zoom_factor"))
+	var to: float = from + float(view.call("_get_viewport_height")) / float(view.get("_zoom_factor"))
+	var rows: Array = view.get("_flat_rows")
+	for index: int in rows.size() if not resources.is_empty() else 0:
+		if resources.has(_source(rows[index])) and metrics.call("row_top", index) >= from \
+				and metrics.call("row_top", index) + metrics.call("row_height", index) <= to:
+			return true
+	return false

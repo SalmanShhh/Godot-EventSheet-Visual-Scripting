@@ -166,6 +166,9 @@ static func _compare_finds_the_row() -> bool:
 		["a deleted row answers with the row in its place", said.compare(before, deleted).get("row") == deleted.events[1], true],
 		["a moved row is the one found", said.compare(before, moved).get("row") == moved.events[2], true],
 		["a move is one row", said.compare(before, moved).get("count"), 1],
+		["the view stays when one of the rows it swapped, or one beside them, is in it", said.compare(before, moved).get("beside"), moved.events.slice(0, 4)],
+		["or one beside a deleted row", said.compare(before, deleted).get("beside"), deleted.events.slice(0, 2)],
+		["a row changed where it stands is shown itself", said.compare(before, in_group).get("beside"), []],
 	])
 
 

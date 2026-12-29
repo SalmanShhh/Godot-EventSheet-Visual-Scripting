@@ -576,6 +576,11 @@ func _edits_leave_the_top_row() -> void:
 			var comment: CommentRow = _at_top()
 			comment.text += " and a few more words in it that need a line".repeat(3))],
 		["the top row deleted", 0, _edit.bind(func(rows: Array) -> void: rows.erase(_at_top()))],
+		["the top event moved below the next three", 1, _edit.bind(func(rows: Array) -> void: rows.insert(rows.find(_at_top()) + 6, rows.pop_at(rows.find(_at_top()))))],
+		["the top event and the next two rows gone", 1, _edit.bind(func(rows: Array) -> void:
+			var at: int = rows.find(_at_top())
+			for turn: int in 3:
+				rows.remove_at(at))],
 		["the rows built again before the words are", 0, func() -> void:
 			view.rebuild_rows()
 			process_frame.connect(view.rebuild_rows, CONNECT_ONE_SHOT)],
@@ -811,9 +816,11 @@ static func _run_scroll_range_in_a_window() -> bool:
 		"a comment added right above: note 200 at 25%",
 		"three rows deleted above: one more at 25%",
 		"the top comment typed in: note 201 at 25%",
-		"the top row deleted: note 201 at 25% then event 199 at 0%",
+		"the top row deleted: note 201 at 25% then note 200 at 60%",
+		"the top event moved below the next three: event 201 at 25% then note 202 at 55%",
+		"the top event and the next two rows gone: note 203 at 25% then note 200 at 95%",
 		"the rows built again before the words are: note 202 at 25%",
-		"an edit at the foot: event 297 at 95%",
+		"an edit at the foot: event 296 at 95%",
 		"the first pane, edited in the second: note 202 at 25%",
 		"the second pane, edited in the first: true",
 		"another sheet starts where it did: true"]))

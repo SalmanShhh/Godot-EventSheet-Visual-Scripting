@@ -61,10 +61,10 @@ static func _show(dock: Control, found: Dictionary) -> int:
 	var resource: Resource = found["row"]
 	if view == null or resource == null:
 		return 0
-	var row: EventRowData = ROW_CENTRE.show(view, resource)
+	var row: EventRowData = ROW_CENTRE.show(view, resource, found["beside"])
 	# A function's first step is drawn on the function's own row.
 	if row == null:
-		row = ROW_CENTRE.show(view, found["owner"])
+		row = ROW_CENTRE.show(view, found["owner"], found["beside"])
 	if resource is EventRow and not EventSheetAccessibility.reduced_motion():
 		for pane: EventSheetViewport in [dock._viewport, dock._multi_view._split_viewport, dock._detached_viewport]:
 			if pane != null:
@@ -74,8 +74,9 @@ static func _show(dock: Control, found: Dictionary) -> int:
 	return row.event_number if row != null else 0
 
 
-## The first row of `now` that differs from `was`, as {row, owner, count}; {} when the step changed no
-## row. For a deleted row it is the row that now stands in its place. A row differs when it holds
+## The first row of `now` that differs from `was`, as {row, owner, count, beside}; {} when the step changed no
+## row. For a deleted row it is the row that now stands in its place. `beside` are the rows that show the place of
+## the step as well: those a move swapped and the rows around them, the rows around those that came or went. A row differs when it holds
 ## something else, sits at another level or has moved; the rows that only shifted past it do not count.
 ## The unchanged rows at both ends are set aside first, so a small edit stays cheap on a large sheet.
 static func compare(was: EventSheetResource, now: EventSheetResource) -> Dictionary:
@@ -97,7 +98,7 @@ static func compare(was: EventSheetResource, now: EventSheetResource) -> Diction
 	# A drag and rows edited where they stand are told without reading every row's key.
 	var block: Vector2i = _moved_block(removed, added)
 	if block.y > 0:
-		return _found(new, head + block.x, block.y)
+		return _found(new, head + block.x, block.y, range(head - 1, head + added.size() + 1))
 	var partner: PackedInt32Array = _same_places(removed, added)
 	if partner.is_empty():
 		partner = _partners(removed, added)
@@ -125,13 +126,15 @@ static func compare(was: EventSheetResource, now: EventSheetResource) -> Diction
 			at -= 1
 	elif first < 0:
 		return {}
-	return _found(new, at, maxi(touched, gone))
+	var stands: bool = first >= 0 and at == head + first and partner[first] >= 0
+	return _found(new, at, maxi(touched, gone), [] if stands else range(at - 1, at + touched + 1))
 
 
-static func _found(rows: Array, at: int, count: int) -> Dictionary:
+static func _found(rows: Array, at: int, count: int, places: Array) -> Dictionary:
 	if at < 0 or at >= rows.size():
-		return {"row": null, "owner": null, "count": count}
-	return {"row": rows[at][0], "owner": rows[at][2], "count": count}
+		return {"row": null, "owner": null, "count": count, "beside": []}
+	var beside: Array = places.filter(func(place: int) -> bool: return place >= 0 and place < rows.size())
+	return {"row": rows[at][0], "owner": rows[at][2], "count": count, "beside": beside.map(func(place: int) -> Resource: return rows[place][0])}
 
 
 ## The partners of a step that left every row where it was: each row its own place. Empty when a row was
