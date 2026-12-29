@@ -250,8 +250,9 @@ static func curve_of(card: Dictionary) -> Curve:
 	var kept: String = str(held).strip_edges()
 	return load(kept) as Curve if not kept.is_empty() and ResourceLoader.exists(kept) else null
 
-## What time it is, in microseconds: the one clock every wait, cooldown and progress of a juice list reads. It is
-## the wall clock, and with Movie Maker the film's own time. A game run with --fixed-fps alone keeps the wall clock.
+## What time it is, in microseconds: the clock of every wait made here, and of a Juice Player's cooldown and progress.
+## The Wait Between of a looping list, and a card that changes something for a time, use a scene tree timer instead.
+## It is the wall clock, and with Movie Maker the film's own time. A game run with --fixed-fps alone keeps the wall clock.
 static func now_usec() -> int:
 	if not _in_film:
 		return Time.get_ticks_usec()

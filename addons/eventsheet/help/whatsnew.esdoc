@@ -48,8 +48,8 @@ Godot reads a changed file again only when its window gets the focus back, so af
 
 ### Fixed: Juice waits in a recorded movie, an older Juice pack, and a new save folder
 
-- With Movie Maker, a delayed, repeating or held juice card now waits in film time: half a second is half a second of the movie, at most one frame more, however long its frames took to make. Play Juice and Wait, the cooldown and the progress of a play count the same way. A game started with `--fixed-fps` but without Movie Maker keeps real time for all of these.
-- In a normal run a juice wait counts from the moment it was asked for and ends in the first frame that reaches its length, also in `_ready` after a slow load, with several waits open at once and through a slow frame. Update the Juice pack to get both.
+- With Movie Maker, the delay and the repeats of a juice card, a **Pause**, a **Hold** and a **Loop Back** now wait in film time: half a second is half a second of the movie, at most one frame more, however long its frames took to make. Play Juice and Wait, the cooldown and the progress of a play count the same way. A game started with `--fixed-fps` but without Movie Maker keeps real time for all of these.
+- In a normal run these waits count from the moment they were asked for and end in the first frame that reaches their length, give or take two thousandths of a second, also in `_ready` after a slow load, with several waits open at once and through a slow frame. The **Wait Between** of a looping list, and a card that changes something for a time, count as they did before: after a slow frame they can end early. Update the Juice pack to get both.
 - A Juice pack from before typed cards no longer shows \"0 juice cards\" and red lines in the Inspector: its cards are counted as before.
 - **Save System** makes its save folder before it writes. A **Save Directory** such as `user://saves` that did not exist saved nothing. A folder that cannot be made still fires **On Save Failed**, and says so. Update the Save System pack to get it.
 

@@ -261,7 +261,7 @@ var _sounding: Dictionary = {}
 var _bus_restore: Dictionary = {}
 ## The tweens that are moving a bus volume right now.
 var _bus_tweens: Array[Tween] = []
-## When the card that ends last will have ended, on the wall clock, so a wait can last until the cards are done.
+## When the card that ends last will have ended, on the runner's clock, so a wait can last until the cards are done.
 var _ends_at: float = 0.0
 ## Which voice a run of hits takes next once every voice is busy.
 var _next_voice: int = 0
@@ -439,7 +439,7 @@ var _held: bool = false
 ## Label of the card a Jump To Juice Card asked to carry on from, or empty.
 var _jump_to: String = ""
 
-## When this play began, on the wall clock, so one card's own progress can be answered without a tick running to count it.
+## When this play began, on the runner's clock, so one card's own progress can be answered without a tick running to count it.
 var _started_at: float = 0.0
 
 # --- Cards that reach other nodes: particles, animation, scenes, bodies, UI and shaders ---
@@ -2096,7 +2096,10 @@ func _may_start() -> bool:
 			push_warning("Juice Player: %s did not play because every Juice Player is switched off (Set All Juice Players Enabled)." % name)
 		return false
 	var now: int = MomentRunner.now_usec()
-	if cooldown > 0.0 and now - _last_played_at < cooldown * 1000000.0:
+	# The same few thousandths of a second a wait forgives, or the frame that lands on the end is refused. Half of a
+	# cooldown shorter than that, so it still refuses a second play in the same frame.
+	var gap: float = cooldown - minf(MomentRunner.JuiceStopwatch.REACHED_WITHIN, cooldown * 0.5)
+	if cooldown > 0.0 and now - _last_played_at < gap * 1000000.0:
 		return false
 	if playing and while_playing == IGNORE:
 		return false

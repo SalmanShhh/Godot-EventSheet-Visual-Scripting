@@ -47,6 +47,7 @@ static func run() -> bool:
 	ok = SUPPORT.check(TEST_NAME, "the player starts that stopwatch before the first pass", player_text.find("MomentRunner.stopwatch(self, clock)") < player_text.find("_do_step(card, at_strength)\n\tawait _repeat_rest"), true) and ok
 	# In a run that makes no film the one clock is the wall clock.
 	ok = SUPPORT.check(TEST_NAME, "a game reads the wall clock", absi(RUNNER.now_usec() - Time.get_ticks_usec()) < 1000000, true) and ok
+	ok = _a_cooldown() and ok
 	ok = _a_game() and ok
 	ok = _a_film() and ok
 	ok = _an_older_pack_is_counted() and ok
@@ -76,6 +77,24 @@ static func _starts(real: bool, time_scale: float, early: Array, frame: float, e
 		if found.size() >= count - 1:
 			break
 	return found
+
+
+## The frame that lands on the end of a cooldown can read a few microseconds under it. It plays, as it ends a wait.
+static func _a_cooldown() -> bool:
+	return SUPPORT.pins(TEST_NAME, [
+		["a cooldown of 0.5: a play a thousandth early is taken", _plays_after(0.499), true],
+		["a cooldown of 0.5: a play at 0.4 is refused", _plays_after(0.4), false],
+	])
+
+
+## Whether a Juice Player with a cooldown of half a second plays again `seconds` after its last play.
+static func _plays_after(seconds: float) -> bool:
+	var player: Node = (load(PLAYER_PATH) as GDScript).new()
+	player.set("cooldown", 0.5)
+	player.set("_last_played_at", RUNNER.now_usec() - roundi(seconds * 1000000.0))
+	var plays: bool = player.call("_may_start")
+	player.free()
+	return plays
 
 
 ## A real run after a long first frame, with 8 milliseconds of work in each frame. No wait ends before its time, and none
