@@ -8701,6 +8701,9 @@ func _check_copies(copies: Array) -> void:
 ## scripts the same change rewrites (a state renamed in the States window, named by other files). They are
 ## written with the edit and written back by its Undo, in the same step, so the project is one undo.
 func _perform_undoable_sheet_edit(action_name: String, operation: Callable, file_edits: Dictionary = {}) -> bool:
+	# Taken first, so that an edit refused below leaves none to the next one.
+	var check: Callable = _next_edit_check
+	_next_edit_check = Callable()
 	if _current_sheet == null or not operation.is_valid():
 		return false
 	# A file a merge has not finished with is blocked TOTALLY, and this is the funnel every edit in
@@ -8722,9 +8725,10 @@ func _perform_undoable_sheet_edit(action_name: String, operation: Callable, file
 	var was_dirty: bool = _dirty
 	var before: EventSheetResource = _capture_sheet_snapshot()
 	var changed: bool = bool(operation.call())
-	# Set by the caller, or by the edit itself when it finds that it cannot be made.
-	var check: Callable = _next_edit_check
-	_next_edit_check = Callable()
+	# The edit itself sets one when it finds that it cannot be made.
+	if _next_edit_check.is_valid():
+		check = _next_edit_check
+		_next_edit_check = Callable()
 	if not changed:
 		return false
 	# A script written before typed node variables existed is written in the new form from its first edit

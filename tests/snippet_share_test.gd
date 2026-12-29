@@ -292,6 +292,27 @@ static func _copies_have_names_of_their_own() -> bool:
 		rows.append(["%s: refused, and the sheet is as it was" % name, [_text(refused), refused._status_label.tooltip_text], [PRESSED + body,
 			"Nothing added: %s is already a variable where the copy would run, and the copy uses it in a way that cannot be renamed for you. Rename one of them first, then try again." % name]])
 		refused.free()
+	# A paste into a file that cannot be edited leaves no check behind for the edit after it. One an edit sets while it runs counts.
+	for lock: Array in [["conflict_marker_lines", PackedInt32Array([3]), PackedInt32Array()], ["foreign_text", true, false]]:
+		var locked: EventSheetEditor = _editor_on(PRESSED + BODY)
+		var copied: String = EventSheetSnippet.serialize_rows(locked._current_sheet.events.filter(func(row: Resource) -> bool: return row is EventRow), locked._current_sheet)
+		locked._current_sheet.set(lock[0], lock[1])
+		var refusals: Array = []
+		for asks: Callable in [func() -> void: locked._paste_snippet_text(copied), func() -> void:
+			locked._next_edit_check = func(_before: EventSheetResource) -> String: return "a paste's reason"
+			locked._perform_undoable_sheet_edit("Paste", func() -> bool: return true)]:
+			asks.call()
+			refusals.append(locked._next_edit_check.is_valid())
+		locked._current_sheet.set(lock[0], lock[2])
+		rows.append(["%s: the paste is refused and leaves no check" % lock[0], [_text(locked), refusals], [PRESSED + BODY, [false, false]]])
+		var note: Callable = func() -> bool:
+			locked._current_sheet.events.append(CommentRow.new())
+			return true
+		rows.append(["%s: the next edit lands" % lock[0], [locked._perform_undoable_sheet_edit("Edit", note), locked._last_edit_refused], [true, false]])
+		rows.append(["%s: a check set by the edit itself refuses it" % lock[0], [locked._perform_undoable_sheet_edit("Edit", func() -> bool:
+			locked._next_edit_check = func(_before: EventSheetResource) -> String: return "its own reason"
+			return note.call()), locked._status_label.tooltip_text], [false, "its own reason"]])
+		locked.free()
 	# The same lines copied from a script as text: the reason stays on the status line.
 	var typed: String = "func _process(delta: float) -> void:\n\tvar k := 1\n\tfor i in 3:  # words\n\t\tk += i\n"
 	var from_text: EventSheetEditor = _editor_on(HEAD + typed)
