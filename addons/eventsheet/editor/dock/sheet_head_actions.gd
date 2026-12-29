@@ -9,10 +9,9 @@ extends RefCounted
 # annotation, the description edits in place, and "+ add" offers only the lines this sheet could
 # have and does not.
 #
-# The rewrite itself is `rewrite_prelude()` - pure, static and testable: a block of prelude text and
-# one band goes in, the same text with that one line written goes out. Nothing here stores a fact
-# anywhere but in the file (and, for a `.tres` sheet whose prelude the compiler writes, in the
-# matching sheet field), so a band can never disagree with the line it echoes.
+# The writing itself is one file, WRITER_PATH, for every form that edits those lines. Nothing here stores a
+# fact anywhere but in the file (and, for a `.tres` sheet whose prelude the compiler writes, in the matching
+# sheet field), so a band can never disagree with the line it echoes.
 
 ## Loaded only when a class rename asks, so opening a sheet never reads it.
 const SAVE_CHOICES_PATH: String = "res://addons/eventforge/compiler/save_choices.gd"
@@ -23,6 +22,8 @@ const CLASS_WINDOW_PATH: String = "res://addons/eventsheet/editor/dock/class_win
 ## The Manual's patterns page, loaded only when an event number's card door asks for it.
 const PATTERN_MANUAL_PATH: String = "res://addons/eventsheet/editor/docs/doc_patterns.gd"
 
+## The one writer of a script's first lines, loaded only when an edit asks.
+const WRITER_PATH: String = "res://addons/eventsheet/editor/dock/sheet_head_writer.gd"
 const SAFE_FILE_PATH: String = "res://addons/eventforge/safe_file.gd"
 ## The files a class rename writes, as one undo step holds them.
 const CLASS_RENAME_EDITS_PATH: String = "res://addons/eventsheet/editor/dock/class_rename_edits.gd"
@@ -885,44 +886,29 @@ static func head_status_text(band_kind: String, new_value: String) -> String:
 	return EventSheetL10n.translate("Sheet head updated.")
 
 
-## Writes one band's line into the sheet - the prelude row it lives in for a `.gd` sheet, the
-## matching field for both. Runs INSIDE the undo funnel, and re-reads the live sheet rather than
-## holding a row from before the edit.
+## Writes one band's line, as a one-line field holds it. Runs INSIDE the undo funnel, and re-reads the live
+## sheet rather than holding a row from before the edit. False when the line says that already.
 func write_head_line(band_kind: String, new_value: String) -> bool:
-	var sheet: EventSheetResource = _dock._current_sheet
-	if sheet == null:
-		return false
-	match band_kind:
-		EventSheetHeadBands.BAND_NAME:
-			sheet.custom_class_name = new_value.strip_edges()
-		EventSheetHeadBands.BAND_EXTENDS:
-			sheet.host_class = new_value.strip_edges()
-		EventSheetHeadBands.BAND_ICON:
-			sheet.custom_class_icon = new_value.strip_edges()
-		EventSheetHeadBands.BAND_TOOL:
-			sheet.tool_mode = new_value == "true"
-		EventSheetHeadBands.BAND_DESCRIPTION:
-			# One home: the text the head's card shows is changed where it stands. The field holds the block right
-			# under `extends` too, and there the band is the block's first line.
-			var shown: String = description_text()
-			if shown.is_empty() or not _described_by_field(shown):
-				# Its `@tutorial` and other `@` lines are in no one-line field, so they stay below the new words.
-				return new_value.strip_edges() != description_words() and write_description("\n".join([new_value] \
-					+ Array(shown.split("\n")).filter(func(line: String) -> bool: return line.strip_edges().begins_with("@"))))
-			sheet.class_description = EventSheetHeadBands.replace_description_line(sheet.class_description, new_value)
-			if EventSheetHeadBands.description_place(EventSheetHeadBands.prelude_text(sheet)) == Vector2i.ZERO:
-				return true
-	var target: RawCodeRow = _prelude_row_for(sheet, band_kind)
-	if target == null:
-		return true
-	var rewritten: String = rewrite_prelude(target.code, band_kind, new_value)
-	if rewritten == target.code:
-		return true
-	# A block that was that one line goes with it, or it would leave an empty line behind.
-	if rewritten.is_empty() and not target.code.contains("\n"):
-		sheet.events.erase(target)
-	target.code = rewritten
-	return true
+	return write_head_lines({band_kind: new_value})
+
+
+## Writes several bands' lines at once, {band: value}: all of them, or none when one cannot be written. Then the
+## undo funnel takes the whole step back and says why.
+func write_head_lines(changes: Dictionary) -> bool:
+	var whole: Dictionary = changes.duplicate()
+	if whole.has(EventSheetHeadBands.BAND_DESCRIPTION):
+		whole[EventSheetHeadBands.BAND_DESCRIPTION] = _whole_description(str(whole[EventSheetHeadBands.BAND_DESCRIPTION]))
+	return write_whole_lines(whole)
+
+
+## The same with the whole description, one line per line of the file.
+func write_whole_lines(changes: Dictionary) -> bool:
+	var writer: GDScript = load(WRITER_PATH)
+	var outcome: int = writer.write(_dock._current_sheet, changes)
+	if outcome == writer.REFUSED:
+		_dock._next_edit_check = func(_before: EventSheetResource) -> String:
+			return EventSheetL10n.translate("This script's first lines are written in a way this form cannot change, so edit the line in the script.")
+	return outcome != writer.UNCHANGED
 
 
 ## The description as its one-line fields open with it: every word of it, the words the name's card shows,
@@ -935,6 +921,14 @@ func description_words() -> String:
 		.filter(func(line: String) -> bool: return not line.is_empty() and not line.begins_with("@")))
 
 
+## The whole description after a one-line field was set to `words`.
+func _whole_description(words: String) -> String:
+	var said: String = description_text()
+	if words.strip_edges() == description_words():
+		return said
+	return EventSheetHeadBands.replace_description_line(said, words) if _described_by_field(said) else words
+
+
 ## The whole class description, one line per line of the file.
 func description_text() -> String:
 	return str(head_facts()["description"])
@@ -945,168 +939,6 @@ func description_text() -> String:
 func _described_by_field(said: String) -> bool:
 	return EventSheetHeadBands.description_line(said) \
 		== EventSheetHeadBands.description_line(_dock._current_sheet.class_description)
-
-
-## Writes the whole description where it stands: the comment row or the `##` block among the script's first
-## lines, else the sheet's field, whose other lines stay. "" takes it out. False when it says that already.
-func write_description(words: String) -> bool:
-	var sheet: EventSheetResource = _dock._current_sheet
-	var said: String = description_text()
-	if words.strip_edges() == said:
-		return false
-	var note: CommentRow = head_facts()["description_note"] as CommentRow
-	if note != null:
-		return write_description_note(sheet, note, words)
-	if said.is_empty() and _add_description(sheet, words):
-		return true
-	var held: PackedStringArray = sheet.class_description.split("\n")
-	var size: int = 0 if said.is_empty() else said.split("\n").size()
-	for first: int in range(held.size()):
-		if "\n".join(held.slice(first, first + size)).strip_edges() == said:
-			sheet.class_description = "\n".join(held.slice(0, first) + PackedStringArray([words.strip_edges()]) + held.slice(first + size)).strip_edges()
-			break
-	var place: Vector2i = EventSheetHeadBands.description_place(EventSheetHeadBands.prelude_text(sheet))
-	if place == Vector2i.ZERO or said.is_empty():
-		return true
-	var at: int = 0
-	for entry: Resource in sheet.events.slice(0, sheet.events.find(EventSheetHeadBands.prelude_rows(sheet)[-1]) + 1):
-		if entry is CommentRow:
-			at += 1
-			continue
-		var kept: PackedStringArray = PackedStringArray()
-		for line: String in (entry as RawCodeRow).code.split("\n"):
-			if at == place.x and not words.strip_edges().is_empty():
-				kept.append_array(_description_lines(words))
-			if at < place.x or at >= place.y:
-				kept.append(line)
-			at += 1
-		(entry as RawCodeRow).code = "\n".join(kept)
-		if kept.is_empty():
-			sheet.events.erase(entry)
-	return true
-
-
-static func _description_lines(words: String) -> PackedStringArray:
-	return PackedStringArray(Array(words.strip_edges().split("\n")).map(
-		func(line: String) -> String: return "##" if line.is_empty() else "## " + line))
-
-
-## Writes the first description of a script without its own `extends` line, above `class_name` or as the first
-## line. False for any other sheet, whose save writes the field under `extends`.
-func _add_description(sheet: EventSheetResource, words: String) -> bool:
-	var named: RawCodeRow = null
-	for entry: Variant in sheet.events:
-		var raw: RawCodeRow = entry as RawCodeRow
-		# An inner class's line is indented, and one inside a text stands below three quotes.
-		var above: PackedStringArray = PackedStringArray() if raw == null else ("\n" + raw.code).split("\nextends ")
-		if above.size() > 1 and not above[0].contains("\"\"\"") and not above[0].contains("'''"):
-			return false
-		if raw != null and named == null and _block_carries(raw.code, EventSheetHeadBands.BAND_NAME):
-			named = raw
-	if sheet.external_source_path.is_empty():
-		return false
-	var written: String = "\n".join(_description_lines(words))
-	if named != null:
-		named.code = "\n".join(_insert_head_line(named.code.split("\n"), EventSheetHeadBands.BAND_DESCRIPTION, written))
-		return true
-	var first: RawCodeRow = RawCodeRow.new()
-	first.code = written + "\n"
-	sheet.events.insert(0, first)
-	return true
-
-
-## Writes the class description into the comment row the script keeps it in, or takes that row out for "" and
-## leaves the empty lines above it. Always true.
-static func write_description_note(sheet: EventSheetResource, note: CommentRow, words: String) -> bool:
-	note.text = words.strip_edges()
-	if note.text.is_empty():
-		var at: int = sheet.events.find(note)
-		sheet.events.remove_at(at)
-		if note.blank_lines_before > 0:
-			var gap: RawCodeRow = RawCodeRow.new()
-			gap.code = "\n".repeat(note.blank_lines_before - 1)
-			sheet.events.insert(at, gap)
-	return true
-
-
-## The prelude row a band's line lives in: the one already carrying that line, else the identity row
-## (the block with `class_name` / `extends`), else the first block of scaffolding. null when this
-## sheet has no prelude text at all, which is a `.tres` sheet - its fields are the whole answer.
-func _prelude_row_for(sheet: EventSheetResource, band_kind: String) -> RawCodeRow:
-	var identity: RawCodeRow = null
-	var rows: Array[RawCodeRow] = EventSheetHeadBands.prelude_rows(sheet)
-	for raw: RawCodeRow in rows:
-		if _block_carries(raw.code, band_kind):
-			return raw
-		if identity == null and (raw.code.contains("class_name ") or raw.code.contains("extends ")):
-			identity = raw
-	return identity if identity != null or rows.is_empty() else rows[0]
-
-
-## True when this block of prelude text already carries the line a band stands for.
-static func _block_carries(code: String, band_kind: String) -> bool:
-	for raw_line: String in code.split("\n"):
-		if EventSheetHeadBands.line_is(raw_line.strip_edges(), band_kind):
-			return true
-	return false
-
-
-## One block of prelude text with one band's line written into it: replaced where it is there,
-## inserted where GDScript wants it when it is not, removed when the new value is empty (or "false"
-## for the `@tool` switch). PURE - the whole head-writing contract, testable without a dock.
-static func rewrite_prelude(code: String, band_kind: String, new_value: String) -> String:
-	var wanted: String = EventSheetHeadBands.line_text(band_kind, new_value)
-	var lines: PackedStringArray = code.split("\n")
-	var kept: PackedStringArray = PackedStringArray()
-	var replaced: bool = false
-	for line: String in lines:
-		# ONE line is written: the FIRST the band matches. Every later one is left exactly as it was,
-		# because the band never stood for it - a `##` block of several lines is several lines of
-		# prose, and dropping the ones the band does not show rewrote a hand-written file behind its
-		# author's back, which is the one thing the lossless rule forbids.
-		if replaced or not EventSheetHeadBands.line_is(line.strip_edges(), band_kind):
-			kept.append(line)
-			continue
-		replaced = true
-		if wanted.is_empty():
-			continue  # the line goes away
-		kept.append(wanted)
-	if wanted.is_empty() or replaced:
-		return "\n".join(kept)
-	return "\n".join(_insert_head_line(kept, band_kind, wanted))
-
-
-## Where a line GDScript has rules about goes when the file does not have it yet: `@tool` opens the
-## file, `@icon` and the `##` description sit directly above `class_name`, and `class_name` sits
-## directly above `extends`.
-static func _insert_head_line(lines: PackedStringArray, band_kind: String, wanted: String) -> PackedStringArray:
-	var at: int = lines.size()
-	match band_kind:
-		EventSheetHeadBands.BAND_TOOL:
-			at = 0
-			while at < lines.size() and lines[at].strip_edges().begins_with("#"):
-				at += 1
-		EventSheetHeadBands.BAND_NAME:
-			at = _index_of_line(lines, EventSheetHeadBands.BAND_EXTENDS, lines.size())
-		_:
-			at = _index_of_line(lines, EventSheetHeadBands.BAND_NAME,
-				_index_of_line(lines, EventSheetHeadBands.BAND_EXTENDS, lines.size()))
-	var out: PackedStringArray = PackedStringArray()
-	for index: int in range(lines.size()):
-		if index == at:
-			out.append(wanted)
-		out.append(lines[index])
-	if at >= lines.size():
-		out.append(wanted)
-	return out
-
-
-## The index of the line a band stands for, or `fallback` when the block has no such line.
-static func _index_of_line(lines: PackedStringArray, band_kind: String, fallback: int) -> int:
-	for index: int in range(lines.size()):
-		if EventSheetHeadBands.line_is(lines[index].strip_edges(), band_kind):
-			return index
-	return fallback
 
 
 ## What the open sheet's head says now - class name, extends, icon, @tool, description, file - read

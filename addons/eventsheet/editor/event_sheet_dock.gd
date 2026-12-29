@@ -8682,8 +8682,8 @@ func _restore_sheet_snapshot(snapshot: EventSheetResource) -> void:
 	_mark_dirty(load("res://addons/eventsheet/editor/dock/step_said.gd").say(self, was, snapshot, landed_elsewhere))
 
 
-## True when the last edit sent through the funnel below was taken back because it would have written one function twice;
-## its own message is on the status line, and a caller does not put a message of its own over it.
+## True when the last edit sent through the funnel below was taken back; its own message
+## is on the status line, and a caller does not put a message of its own over it.
 var _last_edit_refused: bool = false
 ## Asked once by the next edit: Callable(before) -> why it is taken back, "" to keep it.
 var _next_edit_check: Callable = Callable()
@@ -8712,11 +8712,12 @@ func _perform_undoable_sheet_edit(action_name: String, operation: Callable, file
 	if _current_sheet.foreign_text:
 		return false
 	_last_edit_refused = false
-	var check: Callable = _next_edit_check
-	_next_edit_check = Callable()
 	var was_dirty: bool = _dirty
 	var before: EventSheetResource = _capture_sheet_snapshot()
 	var changed: bool = bool(operation.call())
+	# Set by the caller, or by the edit itself when it finds that it cannot be made.
+	var check: Callable = _next_edit_check
+	_next_edit_check = Callable()
 	if not changed:
 		return false
 	# A script written before typed node variables existed is written in the new form from its first edit
@@ -8724,26 +8725,21 @@ func _perform_undoable_sheet_edit(action_name: String, operation: Callable, file
 	# calls. The step's own undo puts the old form back, since `before` was taken above.
 	if _current_sheet.external_source_path.ends_with(".gd"):
 		_current_sheet.typed_node_variables = true
+	var why: String = check.call(before) if check.is_valid() else ""
 	# An edit that leaves the script declaring one function name twice (a trigger row for a callback a
 	# function row already writes, say) is taken back whole: Godot does not load such a script.
-	if file_edits.is_empty() and before != null:
-		var new_clash: String = _new_function_name_clash(before)
-		if not new_clash.is_empty():
-			_restore_sheet_snapshot(before)
-			# The sheet is as it was, so the tab is as saved as it was.
-			_dirty = was_dirty
-			_refresh_title_strip()
-			_last_edit_refused = true
-			_set_status(EventSheetL10n.translate(
-				"%s is already a function of this sheet, so an event for it would write it twice. Put the rows inside that function, or rename one.") % new_clash, true)
-			return false
-	if check.is_valid():
-		var why: String = check.call(before)
-		if not why.is_empty():
-			_restore_sheet_snapshot(before)
-			_last_edit_refused = true
-			_set_status(why, true)
-			return false
+	var new_clash: String = _new_function_name_clash(before) if file_edits.is_empty() and before != null else ""
+	if not new_clash.is_empty():
+		why = EventSheetL10n.translate(
+			"%s is already a function of this sheet, so an event for it would write it twice. Put the rows inside that function, or rename one.") % new_clash
+	if not why.is_empty():
+		_restore_sheet_snapshot(before)
+		# The sheet is as it was, so the tab is as saved as it was.
+		_dirty = was_dirty
+		_refresh_title_strip()
+		_last_edit_refused = true
+		_set_status(why, true)
+		return false
 	var after: EventSheetResource = _capture_sheet_snapshot()
 	if before == null or after == null:
 		return false

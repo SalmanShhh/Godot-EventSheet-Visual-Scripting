@@ -552,6 +552,9 @@ func write_settings(name: String) -> void:
 		written = _dock._head_actions.apply_class_rename_to(name, action, write)
 	else:
 		written = _dock._perform_undoable_sheet_edit(action, write)
+	# The status line says why the first lines were not written.
+	if _dock._last_edit_refused:
+		return
 	var elsewhere: String = ""
 	if _global and name != current:
 		# Every other sheet reaches a global by its name, so they are renamed by the same walk.
@@ -596,46 +599,19 @@ func _write_global_row_for(before: Dictionary, after: Dictionary) -> String:
 		target.get_file(), str(after["name"])]
 
 
-## Writes into `sheet` the answers that differ between `before` and `after`: the `@icon` line and the
-## `##` description line through the head's own writer (`head`), the `## @ace_category` line, and the
-## type of a behaviour's host. True when anything was written. Runs inside the undo funnel.
+## Writes into `sheet` the answers that differ between `before` and `after`: the `@icon`, `##` description and
+## `## @ace_category` lines through the head's own writer (`head`), and the type of a behaviour's host. True
+## when anything was written. Runs inside the undo funnel.
 static func write_answers(sheet: EventSheetResource, before: Dictionary, after: Dictionary, head: RefCounted) -> bool:
-	var changed: bool = false
-	if str(after["icon"]) != str(before["icon"]):
-		head.write_head_line(EventSheetHeadBands.BAND_ICON, str(after["icon"]))
-		changed = true
-	if str(after["description"]) != str(before["description"]):
-		head.write_head_line(EventSheetHeadBands.BAND_DESCRIPTION, str(after["description"]))
-		changed = true
-	if str(after["category"]) != str(before["category"]):
-		write_category(sheet, str(after["category"]))
-		changed = true
+	var lines: Dictionary = {}
+	for pair: Array in [["icon", EventSheetHeadBands.BAND_ICON], ["description", EventSheetHeadBands.BAND_DESCRIPTION], ["category", EventSheetHeadBands.BAND_CATEGORY]]:
+		if str(after[pair[0]]) != str(before[pair[0]]):
+			lines[pair[1]] = Scaffold._one_line(str(after[pair[0]]))
+	var changed: bool = head.write_head_lines(lines)
 	if not bool(before["global"]) and str(after["works_on"]) != str(before["works_on"]):
 		retarget_host(sheet, str(before["works_on"]), str(after["works_on"]))
 		changed = true
 	return changed
-
-
-## The `## @ace_category("...")` line of `sheet`'s header written as `category`: replaced where it is,
-## put at the top of the file when it is not, taken out for "". The sheet's own field follows it.
-static func write_category(sheet: EventSheetResource, category: String) -> void:
-	var value: String = Scaffold._one_line(category)
-	var wanted: String = "" if value.is_empty() else "## @ace_category(\"%s\")" % value
-	sheet.addon_category = value
-	var rows: Array[RawCodeRow] = EventSheetHeadBands.prelude_rows(sheet)
-	for raw: RawCodeRow in rows:
-		var lines: PackedStringArray = raw.code.split("\n")
-		for index: int in range(lines.size()):
-			if not lines[index].strip_edges().begins_with("## @ace_category("):
-				continue
-			if wanted.is_empty():
-				lines.remove_at(index)
-			else:
-				lines[index] = wanted
-			raw.code = "\n".join(lines)
-			return
-	if not wanted.is_empty() and not rows.is_empty():
-		rows[0].code = "%s\n%s" % [wanted, rows[0].code]
 
 
 ## A behaviour moved onto another kind of object: its `host` variable is typed `works_on`, and the

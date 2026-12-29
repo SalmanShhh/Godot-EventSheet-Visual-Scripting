@@ -12780,3 +12780,4 @@ Undid: %s,Rückgängig: %s
 "%s, in %s","%s (bei %s)"
 Go to Function,Zur Funktion springen
 "Only events, groups and comments can be disabled. Delete this row to leave it out of the script.","Nur Ereignisse, Gruppen und Kommentare können deaktiviert werden. Löschen Sie diese Zeile, damit sie nicht im Skript steht."
+"This script's first lines are written in a way this form cannot change, so edit the line in the script.","Die ersten Zeilen dieses Skripts sind so geschrieben, dass dieses Formular sie nicht ändern kann. Bearbeiten Sie die Zeile daher im Skript."

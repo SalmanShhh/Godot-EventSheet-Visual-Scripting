@@ -173,8 +173,9 @@ func open() -> void:
 			_select_type(0)
 	_sheet_type_name_edit.text = _dock._current_sheet.custom_class_name
 	_sheet_type_icon_edit.text = _dock._current_sheet.custom_class_icon
-	_sheet_type_description_edit.text = _dock._head_actions.description_text()
-	_sheet_type_host_edit.text = _dock._current_sheet.host_class
+	var facts: Dictionary = _dock._head_actions.head_facts()
+	_sheet_type_description_edit.text = str(facts["description"])
+	_sheet_type_host_edit.text = _dock._current_sheet.host_class if _dock._current_sheet.behavior_mode else str(facts["extends"])
 	_sheet_type_tool_check.button_pressed = _dock._current_sheet.tool_mode
 	_sheet_type_family_check.button_pressed = _dock._current_sheet.is_family
 	_sheet_type_tags_edit.text = ", ".join(_dock._current_sheet.addon_tags)
@@ -229,7 +230,9 @@ static func identity_preview(type_index: int, class_name_text: String, host_text
 	var shown: Dictionary = field_visibility(type_index)
 	var class_name_value: String = class_name_text.strip_edges()
 	var host_value: String = host_text.strip_edges()
-	if bool(shown.get("host", false)) and not host_value.is_empty() and not _class_is_known(host_value):
+	# A script is extended by its path in quotes, a class inside another one after a dot.
+	if bool(shown.get("host", false)) and not host_value.is_empty() and not host_value.begins_with("\"") \
+			and not _class_is_known(host_value.get_slice(".", 0)):
 		var suggestion: String = _nearest_class(host_value)
 		return "x Unknown class \"%s\"%s" % [host_value, (" - did you mean %s?" % suggestion) if not suggestion.is_empty() else ""]
 	if bool(shown.get("name", false)) and not class_name_value.is_empty():

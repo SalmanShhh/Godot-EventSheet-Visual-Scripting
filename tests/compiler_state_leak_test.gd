@@ -90,6 +90,8 @@ const PURE_HELPERS: Array[String] = [
 	"inspector_conditions", "inspector_condition_controllers", "inspector_conditions_function",
 	# The lines one class written inside a file writes: its body through echo(), nothing kept.
 	"inner_class_lines",
+	# The class description right under `extends`: lines in, words out.
+	"description_under_extends",
 	# The comment written after an action's code: a read of the action handed in, nothing kept.
 	"action_note_suffix",
 	# The comment written after an event's `if` line: a read of the event handed in, nothing kept.

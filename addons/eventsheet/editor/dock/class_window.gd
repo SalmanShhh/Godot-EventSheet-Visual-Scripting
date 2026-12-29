@@ -256,16 +256,13 @@ func apply() -> void:
 	if _dock._current_sheet.read_only:
 		_dock._preview_glue._on_preview_edit_requested()
 	var heads: RefCounted = _heads
-	var others: Callable = func() -> void:
-		for band: String in written:
-			if band != EventSheetHeadBands.BAND_NAME:
-				heads.write_head_line(band, str(written[band]))
-	if written.has(EventSheetHeadBands.BAND_NAME):
-		heads.apply_class_rename_to(str(written[EventSheetHeadBands.BAND_NAME]), "Edit Class", others)
+	var new_name: String = str(written.get(EventSheetHeadBands.BAND_NAME, ""))
+	written.erase(EventSheetHeadBands.BAND_NAME)
+	var others: Callable = func() -> bool: return heads.write_head_lines(written)
+	if not new_name.is_empty():
+		heads.apply_class_rename_to(new_name, "Edit Class", others)
 		return
-	var done: bool = _dock._perform_undoable_sheet_edit("Edit Class", func() -> bool:
-		others.call()
-		return true)
+	var done: bool = _dock._perform_undoable_sheet_edit("Edit Class", others)
 	if not done:
 		return
 	_dock._refresh_after_edit()

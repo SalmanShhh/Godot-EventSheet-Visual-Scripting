@@ -48,11 +48,11 @@ func apply_sheet_type_settings(type_index: int, class_name_text: String, icon_pa
 	var apply_type: Callable = func() -> bool:
 		_dock._current_sheet.behavior_mode = type_index == 2
 		# The class description rides with the named-type identity (cleared for a plain sheet,
-		# which has no class_name to attach a doc to). A script has it changed where it stands.
-		if type_index != 0:
-			_dock._head_actions.write_description(class_description_text)
+		# which has no class_name to attach a doc to). A script has the lines the form shows written where they stand.
+		if not _dock._current_sheet.external_source_path.is_empty():
+			_dock._head_actions.write_whole_lines(_shown_lines(type_index, class_name_text, icon_path, host_class_text, tool_enabled, class_description_text))
 		else:
-			_dock._current_sheet.class_description = ""
+			_dock._current_sheet.class_description = class_description_text.strip_edges() if type_index != 0 else ""
 		# Autoload (Singleton) sheets: extends Node, addressed project-wide by name.
 		_dock._current_sheet.autoload_mode = type_index == 4
 		_dock._current_sheet.autoload_name = autoload_name_text.strip_edges() if type_index == 4 else ""
@@ -134,3 +134,22 @@ func apply_sheet_type_settings(type_index: int, class_name_text: String, icon_pa
 		_dock._refresh_title_strip()
 		_dock._refresh_tab_bar()
 		_dock._mark_dirty("Sheet type updated.")
+
+
+## The first lines of a script the form changed, {band: value}. A field the chosen type hides says nothing about the
+## script, and a behaviour's Works on is the type of its host variable, not its base.
+func _shown_lines(type_index: int, class_name_text: String, icon_path: String, host_class_text: String, tool_enabled: bool, description: String) -> Dictionary:
+	var sheet: EventSheetResource = _dock._current_sheet
+	var facts: Dictionary = _dock._head_actions.head_facts()
+	var shown: Dictionary = load(SHEET_TYPE_DIALOG_PATH).field_visibility(type_index)
+	var changed: Dictionary = {}
+	for field: Array in [
+		[EventSheetHeadBands.BAND_NAME, shown["name"], class_name_text, sheet.custom_class_name],
+		[EventSheetHeadBands.BAND_ICON, shown["icon"], icon_path, sheet.custom_class_icon],
+		[EventSheetHeadBands.BAND_EXTENDS, shown["host"] and type_index != 2 and not host_class_text.strip_edges().is_empty(), host_class_text, facts["extends"]],
+		[EventSheetHeadBands.BAND_TOOL, true, str(tool_enabled), str(sheet.tool_mode)],
+		[EventSheetHeadBands.BAND_DESCRIPTION, shown["description"], description, facts["description"]],
+	]:
+		if field[1] and str(field[2]).strip_edges() != str(field[3]).strip_edges():
+			changed[field[0]] = field[2]
+	return changed

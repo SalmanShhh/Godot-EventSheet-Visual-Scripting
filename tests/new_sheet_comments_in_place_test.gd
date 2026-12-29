@@ -45,6 +45,7 @@ static func run() -> bool:
 	notes_only = _the_description_is_the_note() and notes_only
 	notes_only = _a_description_edit_keeps_the_lines_it_does_not_show() and notes_only
 	notes_only = _a_description_without_an_extends_line() and notes_only
+	notes_only = _the_first_lines_have_one_writer() and notes_only
 	return SUPPORT.pins(P, [
 		["the opening note is above the first function", at_top >= 0 and at_top < ready_at, true],
 		["the note between two events is above the second function", between > ready_at and between < process_at, true],
@@ -185,7 +186,7 @@ static func _manual_and_at_notes_a_first_save_draws() -> bool:
 	var read: EventSheetResource = SUPPORT.reopen(by_hand, true, SUPPORT.own_path("by_hand.gd"))
 	rows.append(["only the paragraph that describes nothing is a note", _drawn_notes(read), [["The class.", true]]])
 	read.external_source_path = SUPPORT.own_path("by_hand.gd")
-	rows.append(["and the head still says it as the class's description", str(EventSheetHeadBands.facts(read, "extends Node")["description"]), "The class."])
+	rows.append(["and the head still says it as the class's description", str(EventSheetHeadBands.facts(read, EventSheetHeadBands.prelude_text(read))["description"]), "The class."])
 	rows.append(["and the hand-written file writes back byte for byte", SUPPORT.reemit(by_hand, SUPPORT.own_path("by_hand_again.gd")), by_hand])
 	return SUPPORT.pins(P, rows)
 
@@ -240,7 +241,7 @@ static func _a_note_among_the_head_lines() -> bool:
 			rows.append(["and its .tres copy writes the head once and keeps the note: %s" % text.c_escape(), [headed.count("extends "), headed.count("class_name "), headed.count("Moves the hero.")], [1, text.count("class_name "), 1]])
 			dock.free()
 	var shelf: EventSheetEditor = _dock_on("head_notes.gd", "# Mine.\n\n## @ace_category(\"Old\")\nextends Node\n\nsignal hit\n")
-	EventSheetNewAddonPanel.write_category(shelf._current_sheet, "New")
+	shelf._head_actions.write_head_line(EventSheetHeadBands.BAND_CATEGORY, "New")
 	rows.append(["the category line under a note is written over", str(EventSheetCompiler.echo(shelf._current_sheet).get("output", "")), "# Mine.\n\n## @ace_category(\"New\")\nextends Node\n\nsignal hit\n"])
 	shelf.free()
 	return SUPPORT.pins(P, rows)
@@ -256,9 +257,9 @@ static func _the_description_is_the_note() -> bool:
 		["## Moves the hero.\nclass_name FeBetween\nextends Node2D\n\nvar speed := 1\n", "## Runs.\nclass_name FeBetween\nextends Node2D\n\nvar speed := 1\n", "class_name FeBetween\nextends Node2D\n\nvar speed := 1\n"],
 		["extends Node2D\n## Moves the hero.\n\nvar speed := 1\n", "extends Node2D\n## Runs.\n\nvar speed := 1\n", "extends Node2D\n\nvar speed := 1\n"],
 		["# Moves\n\nextends Node2D\n\nvar speed := 1\n", "# Moves\n\nextends Node2D\n## Runs.\n\nvar speed := 1\n", ""],
-		["## Moves.\n## Fast.\n\nclass_name FeBetween\nextends Node2D\n\nvar speed := 1\n", "## Runs.\n\nclass_name FeBetween\nextends Node2D\n\nvar speed := 1\n", "\nclass_name FeBetween\nextends Node2D\n\nvar speed := 1\n"],
+		["## Moves.\n## Fast.\n\nclass_name FeBetween\nextends Node2D\n\nvar speed := 1\n", "## Runs.\n\nclass_name FeBetween\nextends Node2D\n\nvar speed := 1\n", "class_name FeBetween\nextends Node2D\n\nvar speed := 1\n"],
 		["class_name FeBetween\n## Moves.\n## Fast.\nextends Node2D\n\nvar speed := 1\n", "class_name FeBetween\n## Runs.\nextends Node2D\n\nvar speed := 1\n", "class_name FeBetween\nextends Node2D\n\nvar speed := 1\n"],
-		["extends Node2D\n\n## Moves.\n##\n## Fast.\n\nfunc _ready() -> void:\n\tprint(1)\n", "extends Node2D\n\n## Runs.\n\nfunc _ready() -> void:\n\tprint(1)\n", "extends Node2D\n\n\nfunc _ready() -> void:\n\tprint(1)\n"],
+		["extends Node2D\n\n## Moves.\n##\n## Fast.\n\nfunc _ready() -> void:\n\tprint(1)\n", "extends Node2D\n\n## Runs.\n\nfunc _ready() -> void:\n\tprint(1)\n", "extends Node2D\n\nfunc _ready() -> void:\n\tprint(1)\n"],
 	]
 	# A `##` line right above a member is that member's: no field opens on it and no edit or clearing touches it.
 	for member: String in ["## Emitted when hit.\nsignal hit\n", "## Emitted when hit.\n## @ace_hidden\nsignal hit\n", "## The bullet.\nconst B := preload(\"res://icon.svg\")\n",
@@ -408,6 +409,72 @@ static func _a_description_without_an_extends_line() -> bool:
 			dock = _dock_on("alone.gd", written)
 			rows.append(["and is read again: %s: %s" % [field, text.c_escape()], dock._head_actions.description_words(), "Runs."])
 			dock.free()
+	return SUPPORT.pins(P, rows)
+
+
+# Shapes of a script's first lines that an edit of the head used to break: [what is done, the script, the file after
+# the save]. "ok" presses Apply on the Sheet Type form with nothing changed.
+static func _the_first_lines_have_one_writer() -> bool:
+	var rows: Array = []
+	var tail: String = "\nvar speed := 1\n"
+	var name: String = EventSheetHeadBands.BAND_NAME
+	var base: String = EventSheetHeadBands.BAND_EXTENDS
+	var words: String = EventSheetHeadBands.BAND_DESCRIPTION
+	for case: Array in [
+		# class_name and extends on one line.
+		[{base: "Node2D"}, "class_name FeOne extends Node\n" + tail, "class_name FeOne extends Node2D\n" + tail],
+		[{base: "Node2D"}, "class_name FeOne extends \"res://a b.gd\"  # Mine.\n" + tail, "class_name FeOne extends Node2D  # Mine.\n" + tail],
+		[{name: "FeTwo"}, "class_name FeOne extends Node # Mine.\n" + tail, "class_name FeTwo extends Node # Mine.\n" + tail],
+		# A region among the first lines.
+		[{base: "Node2D"}, "#region Head\nclass_name FeOne\nextends Node\n#endregion\n" + tail, "#region Head\nclass_name FeOne\nextends Node2D\n#endregion\n" + tail],
+		[{base: "Node2D"}, "# Mine.\n\n#region Head\nextends Node\n#endregion\n" + tail, "# Mine.\n\n#region Head\nextends Node2D\n#endregion\n" + tail],
+		# @abstract and @static_unload.
+		[{base: "Node2D"}, "@abstract\nclass_name FeOne\nextends Node\n" + tail, "@abstract\nclass_name FeOne\nextends Node2D\n" + tail],
+		[{words: "Runs."}, "@static_unload\nclass_name FeOne\nextends Node\n" + tail, "@static_unload\nclass_name FeOne\nextends Node\n## Runs.\n" + tail],
+		[{words: "Runs."}, "## Walks.\n@abstract\nclass_name FeOne\nextends Node\n" + tail, "## Runs.\n@abstract\nclass_name FeOne\nextends Node\n" + tail],
+		# `##` lines that run on to the first member are the comment of that member.
+		[{words: "Runs."}, "extends Node\n## Of speed.\n## @deprecated\nvar speed := 1\n", "extends Node\n## Runs.\n\n## Of speed.\n## @deprecated\nvar speed := 1\n"],
+		[{words: "Runs."}, "extends Node\n## @deprecated\nvar speed := 1\n", "extends Node\n## Runs.\n\n## @deprecated\nvar speed := 1\n"],
+		# The Sheet Type form on a script without a class name.
+		["ok", "extends Node\n## Walks.\n" + tail, "extends Node\n## Walks.\n" + tail],
+		# A description first and a base after it, in one session.
+		[{words: "Runs.", base: "Node2D"}, "class_name FeOne\n" + tail, "## Runs.\nclass_name FeOne\nextends Node2D\n" + tail],
+	]:
+		var dock: EventSheetEditor = _dock_on("first_lines.gd", case[1])
+		if case[0] is Dictionary:
+			for band: String in case[0]:
+				if band == name:
+					dock._head_actions.apply_class_rename_to(case[0][band])
+				else:
+					dock._head_actions.apply_band_value(band, case[0][band])
+		else:
+			dock._sheet_type.open()
+			dock._sheet_type._on_sheet_type_confirmed()
+		dock._sheet_io._on_save_requested()
+		rows.append(["%s on %s" % [case[0], str(case[1]).c_escape()], FileAccess.get_file_as_string(SUPPORT.own_path("first_lines.gd")), case[2]])
+		dock.free()
+	return SUPPORT.pins(P, rows) and _what_cannot_be_written_is_left()
+
+
+# An edit that cannot be shown to change its own line alone is not made: the text the sheet saves, its saved mark
+# and its undo steps are what they were, and the status line says where to make the change. Clearing one paragraph
+# here would make Godot take the next one for the description, and the base would be a second `extends`.
+static func _what_cannot_be_written_is_left() -> bool:
+	var rows: Array = []
+	for case: Array in [
+		[EventSheetHeadBands.BAND_DESCRIPTION, "", "extends Node\n## Walks.\n\n## Runs.\n\nvar speed := 1\n"],
+		[EventSheetHeadBands.BAND_EXTENDS, "Node2D", "class_name FeOne\n\nconst TEXT := \"\"\"\nextends Node\n\"\"\"\n"],
+	]:
+		var dock: EventSheetEditor = _dock_on("not_written.gd", case[2])
+		var steps: EventSheetEditorTest.FakeEditorUndoRedoManager = EventSheetEditorTest.FakeEditorUndoRedoManager.new()
+		dock.set_undo_redo_manager(steps)
+		dock._dirty = false
+		dock._head_actions.apply_band_value(case[0], case[1])
+		rows.append(["%s '%s' on %s is not written" % [case[0], case[1], str(case[2]).c_escape()],
+			[str(EventSheetCompiler.echo(dock._current_sheet).get("output", "")), dock._dirty, steps.has_undo(),
+				dock._status_label.text.contains("edit the line in the script")],
+			[case[2], false, false, true]])
+		dock.free()
 	return SUPPORT.pins(P, rows)
 
 

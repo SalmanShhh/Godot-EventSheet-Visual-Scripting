@@ -12780,3 +12780,4 @@ Undid: %s,Отменено: %s
 "%s, in %s","%s, в %s"
 Go to Function,Перейти к функции
 "Only events, groups and comments can be disabled. Delete this row to leave it out of the script.","Отключать можно только события, группы и комментарии. Удалите эту строку, чтобы её не было в скрипте."
+"This script's first lines are written in a way this form cannot change, so edit the line in the script.","Первые строки этого скрипта написаны так, что эта форма не может их изменить, поэтому измените строку в скрипте."

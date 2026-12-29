@@ -5304,33 +5304,12 @@ static func _class_description_lines(sheet: EventSheetResource) -> PackedStringA
 static func _keep_class_description(lines: PackedStringArray, sheet: EventSheetResource, source_map: Array) -> PackedStringArray:
 	if sheet == null:
 		return lines
-	var extends_at: int = -1
-	for index: int in range(lines.size()):
-		if lines[index].begins_with("extends "):
-			extends_at = index
-			break
-	if extends_at < 0:
-		return lines
-	var block_end: int = extends_at
-	while block_end + 1 < lines.size() and lines[block_end + 1].begins_with("##") \
-			and not lines[block_end + 1].begins_with("## @ace_"):
-		block_end += 1
-	var after: int = block_end + 1
-	var ends_cleanly: bool = after >= lines.size() or lines[after].strip_edges().is_empty() or lines[after].begins_with("#")
-	if block_end == extends_at or not ends_cleanly:
-		block_end = extends_at
-	var read: PackedStringArray = PackedStringArray()
-	for index: int in range(extends_at + 1, block_end + 1):
-		var doc_line: String = lines[index]
-		if doc_line == "##":
-			read.append("")
-		elif doc_line.begins_with("## "):
-			read.append(doc_line.substr(3))
-		else:
-			read.append(doc_line.substr(2))
+	var block: Vector2i = _block_under_extends(lines)
+	var extends_at: int = block.x
+	var block_end: int = block.y
 	# Compared as the lift reads it: trailing blank lines dropped and nothing else, so a block that
 	# opens on a bare `##` compares equal to the description it was read into.
-	if _without_trailing_blanks("\n".join(read)) == _without_trailing_blanks(sheet.class_description):
+	if extends_at < 0 or description_under_extends(lines) == _without_trailing_blanks(sheet.class_description):
 		return lines
 	var wanted: PackedStringArray = _class_description_lines(sheet)
 	var removed: Dictionary = {}
@@ -5344,6 +5323,32 @@ static func _keep_class_description(lines: PackedStringArray, sheet: EventSheetR
 			and not lines[next_line].strip_edges().is_empty():
 		wanted.append("")
 	return GroupHeaders._rebuilt(lines, {}, removed, {extends_at: wanted}, source_map)
+
+
+## The `extends` line at the left edge and the last line of the `##` block right under it (the line itself when
+## there is none), (-1, -1) for a file with no such line.
+static func _block_under_extends(lines: PackedStringArray) -> Vector2i:
+	var extends_at: int = -1
+	for index: int in range(lines.size()):
+		if lines[index].begins_with("extends "):
+			extends_at = index
+			break
+	var block_end: int = extends_at
+	while extends_at >= 0 and block_end + 1 < lines.size() and lines[block_end + 1].begins_with("##") \
+			and not lines[block_end + 1].begins_with("## @ace_"):
+		block_end += 1
+	var after: int = block_end + 1
+	var ends_cleanly: bool = after >= lines.size() or lines[after].strip_edges().is_empty() or lines[after].begins_with("#")
+	return Vector2i(extends_at, block_end if ends_cleanly else extends_at)
+
+
+## The words of that block, which is what a sheet's class_description holds for an opened file.
+static func description_under_extends(lines: PackedStringArray) -> String:
+	var block: Vector2i = _block_under_extends(lines)
+	var read: PackedStringArray = PackedStringArray()
+	for doc_line: String in lines.slice(block.x + 1, block.y + 1):
+		read.append(doc_line.substr(3 if doc_line.begins_with("## ") else 2))
+	return _without_trailing_blanks("\n".join(read))
 
 
 ## A class description without the empty lines it ends on ("" when it holds nothing but blanks):

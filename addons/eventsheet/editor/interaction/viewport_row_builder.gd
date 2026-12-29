@@ -672,7 +672,7 @@ func build_head_band_rows(sheet: EventSheetResource, scaffold_rows: Array[EventR
 		if not (child.source_resource is RawCodeRow):
 			continue
 		var code: String = (child.source_resource as RawCodeRow).code
-		if description_source == null and _carries_class_description(code):
+		if description_source == null and EventSheetHeadBands.places(code.split("\n")).has(EventSheetHeadBands.BAND_DESCRIPTION):
 			description_source = child.source_resource
 	var head_facts: Dictionary = EventSheetHeadBands.facts(sheet, EventSheetHeadBands.prelude_text(sheet))
 	# "attach to a node" is a prompt, and a read-only preview asks nothing of the reader - it has no
@@ -1149,17 +1149,6 @@ func _build_head_add_row(sheet: EventSheetResource, add_text: String) -> EventRo
 	return row_data
 
 
-## True when a block of prelude code carries the file's own `##` prose (not just `## @ace_*`
-## annotations) - the block a description edit has to rewrite. Asked of the band model's own line
-## table, like the writer that rewrites the block, so the reader that finds the description's home
-## and the writer that edits it can never pick different blocks.
-func _carries_class_description(code: String) -> bool:
-	for raw_line: String in code.split("\n"):
-		if EventSheetHeadBands.line_is(raw_line.strip_edges(), EventSheetHeadBands.BAND_DESCRIPTION):
-			return true
-	return false
-
-
 ## Whether this sheet has already been placed - the one head fact no line of the file carries, and
 ## the only thing the "attach to a node" prompt waits on. A kind that places itself (an autoload, a
 ## behaviour, a data type, an editor tool), a class the project knows by name, and a file already on
@@ -1477,7 +1466,7 @@ func build_migration_band_rows(sheet: EventSheetResource) -> Array[EventRowData]
 ## scene's facts a quiet class head keeps off the canvas, said in the name's card instead.
 func build_sheet_head_bar_row(sheet: EventSheetResource, head_facts: Dictionary = {},
 		hovered_facts: PackedStringArray = PackedStringArray()) -> EventRowData:
-	var facts: Dictionary = head_facts if not head_facts.is_empty() else EventSheetHeadBands.facts(sheet, "")
+	var facts: Dictionary = head_facts if not head_facts.is_empty() else EventSheetHeadBands.facts(sheet, EventSheetHeadBands.prelude_text(sheet))
 	var event_style: EventSheetEventStyle = _viewport._get_event_style()
 	var reading_style: EventSheetReadingStyle = _viewport._get_reading_style()
 	var row_data := EventRowData.new()

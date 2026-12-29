@@ -22,6 +22,7 @@ extends RefCounted
 
 
 const SUPPORT := preload("res://tests/support.gd")
+const WRITER := preload("res://addons/eventsheet/editor/dock/sheet_head_writer.gd")
 
 
 static func run() -> bool:
@@ -164,47 +165,47 @@ static func _test_prelude_rewrite() -> bool:
 	var ok: bool = true
 	const PRELUDE := "class_name Player\nextends CharacterBody2D"
 	ok = _check("switching @tool on opens the file with it",
-		EventSheetHeadActions.rewrite_prelude(PRELUDE, EventSheetHeadBands.BAND_TOOL, "true"),
+		WRITER.rewritten(PRELUDE, EventSheetHeadBands.BAND_TOOL, "@tool"),
 		"@tool\nclass_name Player\nextends CharacterBody2D") and ok
 	ok = _check("switching @tool off takes the line out",
-		EventSheetHeadActions.rewrite_prelude("@tool\n" + PRELUDE, EventSheetHeadBands.BAND_TOOL, "false"),
+		WRITER.rewritten("@tool\n" + PRELUDE, EventSheetHeadBands.BAND_TOOL, ""),
 		PRELUDE) and ok
 	ok = _check("@tool goes UNDER a file-header comment, never above it",
-		EventSheetHeadActions.rewrite_prelude("# Patrol - walks a path.\n" + PRELUDE,
-			EventSheetHeadBands.BAND_TOOL, "true"),
+		WRITER.rewritten("# Patrol - walks a path.\n" + PRELUDE,
+			EventSheetHeadBands.BAND_TOOL, "@tool"),
 		"# Patrol - walks a path.\n@tool\nclass_name Player\nextends CharacterBody2D") and ok
 	ok = _check("the name band rewrites the class_name line",
-		EventSheetHeadActions.rewrite_prelude(PRELUDE, EventSheetHeadBands.BAND_NAME, "Hero"),
+		WRITER.rewritten(PRELUDE, EventSheetHeadBands.BAND_NAME, "Hero"),
 		"class_name Hero\nextends CharacterBody2D") and ok
 	ok = _check("a class_name the file lacks is written above extends",
-		EventSheetHeadActions.rewrite_prelude("extends Node", EventSheetHeadBands.BAND_NAME, "Hero"),
+		WRITER.rewritten("extends Node", EventSheetHeadBands.BAND_NAME, "Hero"),
 		"class_name Hero\nextends Node") and ok
 	ok = _check("the extends band rewrites the extends line",
-		EventSheetHeadActions.rewrite_prelude(PRELUDE, EventSheetHeadBands.BAND_EXTENDS, "Node2D"),
+		WRITER.rewritten(PRELUDE, EventSheetHeadBands.BAND_EXTENDS, "Node2D"),
 		"class_name Player\nextends Node2D") and ok
 	ok = _check("an icon is written above class_name",
-		EventSheetHeadActions.rewrite_prelude(PRELUDE, EventSheetHeadBands.BAND_ICON, "res://i.svg"),
+		WRITER.rewritten(PRELUDE, EventSheetHeadBands.BAND_ICON, "res://i.svg"),
 		"@icon(\"res://i.svg\")\nclass_name Player\nextends CharacterBody2D") and ok
 	ok = _check("an icon that is already there is replaced, not doubled",
-		EventSheetHeadActions.rewrite_prelude("@icon(\"res://old.svg\")\n" + PRELUDE,
+		WRITER.rewritten("@icon(\"res://old.svg\")\n" + PRELUDE,
 			EventSheetHeadBands.BAND_ICON, "res://new.svg"),
 		"@icon(\"res://new.svg\")\nclass_name Player\nextends CharacterBody2D") and ok
-	ok = _check("a description is written as the ## block above class_name",
-		EventSheetHeadActions.rewrite_prelude(PRELUDE, EventSheetHeadBands.BAND_DESCRIPTION, "The player avatar."),
-		"## The player avatar.\nclass_name Player\nextends CharacterBody2D") and ok
+	ok = _check("a description is written as the ## block under extends",
+		WRITER.rewritten(PRELUDE, EventSheetHeadBands.BAND_DESCRIPTION, "The player avatar."),
+		"class_name Player\nextends CharacterBody2D\n## The player avatar.") and ok
 	ok = _check("an emptied description takes its line away",
-		EventSheetHeadActions.rewrite_prelude("## The player avatar.\n" + PRELUDE,
+		WRITER.rewritten("## The player avatar.\n" + PRELUDE,
 			EventSheetHeadBands.BAND_DESCRIPTION, ""),
 		PRELUDE) and ok
 	ok = _check("an @ace_ annotation is never mistaken for the description",
-		EventSheetHeadActions.rewrite_prelude("## @ace_tags(movement)\n" + PRELUDE,
+		WRITER.rewritten("## @ace_tags(movement)\n" + PRELUDE,
 			EventSheetHeadBands.BAND_DESCRIPTION, "Walks a path."),
 		"## @ace_tags(movement)
-## Walks a path.
 class_name Player
-extends CharacterBody2D") and ok
+extends CharacterBody2D
+## Walks a path.") and ok
 	ok = _check("writing what is already there changes nothing",
-		EventSheetHeadActions.rewrite_prelude(PRELUDE, EventSheetHeadBands.BAND_NAME, "Player"),
+		WRITER.rewritten(PRELUDE, EventSheetHeadBands.BAND_NAME, "Player"),
 		PRELUDE) and ok
 	return ok
 
@@ -354,16 +355,12 @@ static func _test_a_doc_comment_block_keeps_its_other_lines() -> bool:
 	ok = _check("…so its echo is a line the file actually has",
 		_echo(facts, "description"), "## Player controller.") and ok
 	ok = _check("rewriting the band leaves the rest of the block alone",
-		EventSheetHeadActions.rewrite_prelude(BLOCK, EventSheetHeadBands.BAND_DESCRIPTION,
-			"The player avatar."),
-		"## The player avatar.\n## Handles input and movement.\nclass_name Player") and ok
-	ok = _check("and clearing it takes away one line, not the block",
-		EventSheetHeadActions.rewrite_prelude(BLOCK, EventSheetHeadBands.BAND_DESCRIPTION, ""),
-		"## Handles input and movement.\nclass_name Player") and ok
-	ok = _check("the sheet field the band mirrors keeps its other lines too",
 		EventSheetHeadBands.replace_description_line(
 			"Player controller.\nHandles input and movement.", "The player avatar."),
 		"The player avatar.\nHandles input and movement.") and ok
+	ok = _check("and clearing it takes away one line, not the block",
+		EventSheetHeadBands.replace_description_line("Player controller.\nHandles input and movement.", ""),
+		"Handles input and movement.") and ok
 	return ok
 
 

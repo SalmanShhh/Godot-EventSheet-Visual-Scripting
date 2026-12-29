@@ -117,19 +117,20 @@ const LEADERS: Dictionary = {
 	BAND_ATTACH: "attach",
 }
 
-## Band -> the LINE of the file it stands for: the `prefix` a line is recognised by, and the
-## `format` it is written with. One table, so the reader that finds a line, the parser that lifts
-## its value and the writer that replaces it can never disagree about which line a band is. `@tool`
-## matches whole (`exact`); the `##` description excludes `## @`, because an annotation is markup
-## and not the sheet's prose. A band with no row here has no line of its own - an autoload's name
-## lives in project.godot, an include is merged at compile time - and is never written by hand.
-const LINE_SHAPES: Dictionary = {
-	BAND_NAME: {"prefix": "class_name ", "format": "class_name %s"},
-	BAND_EXTENDS: {"prefix": "extends ", "format": "extends %s"},
-	BAND_ICON: {"prefix": "@icon", "format": "@icon(\"%s\")"},
-	BAND_TOOL: {"prefix": "@tool", "format": "@tool", "exact": true},
-	BAND_DESCRIPTION: {"prefix": "## ", "format": "## %s"},
+## The `## @ace_category("...")` line of a behaviour: no band shows it, and it is found and written like one.
+const BAND_CATEGORY: String = "category"
+## Band -> the part of a line it stands for, as group 1. GDScript lets several of them share a line
+## (`@tool class_name Hero extends Node2D  # Mine.`), so a band is never the whole of one. The one table the
+## reader and the writer of a script's first lines find them by.
+const LINE_PARTS: Dictionary = {
+	BAND_NAME: "^{before}class_name\\s+([^\\s#]+)",
+	BAND_EXTENDS: "^{before}(?:class_name\\s+[^\\s#]+\\s+)?extends\\s+(\"[^\"]*\"[^\\s#]*|'[^']*'[^\\s#]*|[^\\s#\"']+)",
+	BAND_ICON: "^{before}@icon\\(\\s*[\"']([^\"']*)[\"']",
+	BAND_TOOL: "^{before}(@tool)\\b",
+	BAND_CATEGORY: "^## @ace_category\\(\"([^\"]*)\"",
 }
+const ANNOTATIONS_BEFORE: String = "(?:@\\w+(?:\\([^)]*\\))?\\s+)*"
+static var _line_parts: Dictionary = {}
 
 ## The base classes whose sheets usually carry `@tool`, so an absent one shows as a switch in the
 ## off position (with its echo ghosted) rather than hiding under "+ add" - an editor script that
@@ -152,7 +153,7 @@ static func facts(sheet: EventSheetResource, scaffold_code: String, attached: bo
 	# Every key answered, so a reader of the facts can address any of them whatever the sheet is.
 	var head: Dictionary = {
 		"class_name": "", "file_name": "", "extends": "", "icon": "", "tool": false,
-		"description": "", "description_note": null, "autoload": "", "source_path": "", "host": "",
+		"description": "", "autoload": "", "source_path": "", "host": "",
 		"remembered": PackedStringArray(), "includes": PackedStringArray(), "attached": attached,
 		# {count, since} - how many of this sheet's rows have a newer spelling, and the version the
 		# project's record says they were written under. Left empty here because it is not a fact
@@ -160,23 +161,13 @@ static func facts(sheet: EventSheetResource, scaffold_code: String, attached: bo
 		# handed in beside these.
 		"migration": {},
 	}
-	for raw_line: String in scaffold_code.split("\n"):
-		var line: String = raw_line.strip_edges()
-		if line_is(line, BAND_NAME) and str(head["class_name"]).is_empty():
-			head["class_name"] = line.trim_prefix("class_name ").strip_edges()
-		elif line_is(line, BAND_EXTENDS) and str(head["extends"]).is_empty():
-			head["extends"] = line.trim_prefix("extends ").strip_edges()
-		elif line_is(line, BAND_ICON) and str(head["icon"]).is_empty():
-			head["icon"] = _quoted_argument(line)
-		elif line_is(line, BAND_TOOL):
-			head["tool"] = true
-		elif line.begins_with("func _enter_tree") or line.begins_with("host = get_parent"):
-			host_bound = true
-	# One entry per LINE, joined the way the sheet's own `class_description` field holds it. Joining
-	# them into one sentence would make the band echo a line the file does not have.
-	var place: Vector2i = description_place(scaffold_code)
-	head["description"] = "\n".join(Array(scaffold_code.split("\n").slice(place.x, place.y)).map(
-		func(line: String) -> String: return line.substr(3))).strip_edges()
+	var lines: PackedStringArray = scaffold_code.split("\n")
+	var found: Dictionary = places(lines)
+	for key: Array in [["class_name", BAND_NAME], ["extends", BAND_EXTENDS], ["icon", BAND_ICON], ["description", BAND_DESCRIPTION]]:
+		head[key[0]] = said_by(lines, found, key[1])
+	head["tool"] = found.has(BAND_TOOL)
+	for line: String in lines:
+		host_bound = host_bound or line.begins_with("func _enter_tree") or line.strip_edges().begins_with("host = get_parent")
 	if sheet == null:
 		return head
 	# The sheet's own fields answer for anything the prelude text did not say - a `.tres` sheet the
@@ -188,13 +179,8 @@ static func facts(sheet: EventSheetResource, scaffold_code: String, attached: bo
 	if str(head["icon"]).is_empty():
 		head["icon"] = sheet.custom_class_icon.strip_edges()
 	head["tool"] = bool(head["tool"]) or sheet.tool_mode
-	# A script's field that opens on a `## @tutorial` line holds no words of its own.
-	if str(head["description"]).is_empty() and (sheet.external_source_path.is_empty() or not sheet.class_description.strip_edges().begins_with("@")):
+	if str(head["description"]).is_empty() and (scaffold_code.is_empty() or sheet.external_source_path.is_empty()):
 		head["description"] = sheet.class_description.strip_edges()
-	if str(head["description"]).is_empty():
-		head["description_note"] = description_note(sheet)
-		if head["description_note"] != null:
-			head["description"] = (head["description_note"] as CommentRow).text.strip_edges()
 	var source_path: String = str(sheet.external_source_path).strip_edges()
 	# A file deleted behind its open tab leaves the work with the name it had.
 	head["file_name"] = (source_path if not source_path.is_empty() else sheet.gone_file_path).get_file()
@@ -222,89 +208,93 @@ static func facts(sheet: EventSheetResource, scaffold_code: String, attached: bo
 	return head
 
 
-## The class description a script keeps as a `##` paragraph of its own among its first lines, which the
-## sheet reads as a comment row that shows in the manual: the first of them, null when there is none. A
-## sheet that is no script writes its comments as `#` lines, so its description is its own field.
-static func description_note(sheet: EventSheetResource) -> CommentRow:
-	if sheet.external_source_path.is_empty():
-		return null
-	for entry: Variant in sheet.events:
-		var note: CommentRow = entry as CommentRow
-		if note == null and not entry is RawCodeRow:
-			return null
-		if note != null and note.enabled and note.written_in_place and note.is_documentation() \
-				and not note.text.strip_edges().begins_with("@"):
-			return note
-	return null
-
-
-## The blocks holding a script's first lines, in order. The comment rows among and above those lines are
-## passed over; a sheet that is no script writes its own first lines, so there a comment ends them.
-static func prelude_rows(sheet: EventSheetResource) -> Array[RawCodeRow]:
-	var rows: Array[RawCodeRow] = []
-	for entry: Variant in sheet.events:
-		if entry is CommentRow and not sheet.external_source_path.is_empty():
-			continue
-		var raw: RawCodeRow = entry as RawCodeRow
-		if raw == null or not EventSheetViewport.is_scaffolding_code(raw.code):
+## The rows holding the sheet's first lines, each as [row, the lines it writes], down to the first member, which
+## stands in as one line. A sheet that is no script writes its own first lines, so there a comment ends them.
+static func head_rows(sheet: EventSheetResource) -> Array:
+	var rows: Array = []
+	for entry: Variant in (sheet.events if sheet != null else []):
+		var written: PackedStringArray = PackedStringArray()
+		var note: CommentRow = entry as CommentRow if not sheet.external_source_path.is_empty() else null
+		if entry is RawCodeRow:
+			written = (entry as RawCodeRow).code.split("\n")
+		elif note != null:
+			written.resize(maxi(note.blank_lines_before, 0))
+			written.append_array(EventSheetCompiler._comment_written_lines(note))
+			written.resize(written.size() + maxi(note.blank_lines_after, 0))
+		elif EventSheetRegionFacts.is_fence(entry):
+			written = EventSheetBlockRegistry.get_kind(EventSheetRegionFacts.KIND_ID).emit(entry)
+		else:
+			if entry is EventRow or entry is EventGroup:
+				written.resize(clampi(int(entry.get_meta("__source_leading_blanks", 1)), 0, 1))
+			written.append("a member")
+		rows.append([entry, written])
+		if int(places(written)["end"]) < written.size():
 			break
-		rows.append(raw)
 	return rows
 
 
-## The sheet's whole prelude as text - what the band model reads. A comment row stands in it as `#`, and so do
-## a region line and an event, which has an empty line above it unless it is anchored. It ends on the line of
-## the member that follows, so a `##` line right above that member reads as its own.
+## The sheet's first lines as text - what the band model reads.
 static func prelude_text(sheet: EventSheetResource) -> String:
 	var lines: PackedStringArray = PackedStringArray()
-	if sheet == null:
-		return ""
-	var rows: Array[RawCodeRow] = prelude_rows(sheet)
-	for entry: Variant in sheet.events:
-		var raw: RawCodeRow = entry as RawCodeRow
-		if raw != null and rows.has(raw):
-			lines.append(raw.code)
-			continue
-		var apart: bool = entry is CommentRow or (entry is CustomBlockRow and (entry as CustomBlockRow).kind_id == "region") \
-			or ((entry is EventRow or entry is EventGroup) and int(entry.get_meta("__source_leading_blanks", 1)) > 0)
-		lines.append("#" if apart else ("a member" if raw == null else raw.code.trim_prefix("@abstract\n").get_slice("\n", 0).trim_prefix("#")))
-		if not entry is CommentRow:
-			break
+	for row: Array in head_rows(sheet):
+		lines.append_array(row[1])
 	return "\n".join(lines)
 
 
-## Where the class description stands among a script's first lines: its first line and the one after its
-## last, (0, 0) when there is none. It is the first `##` block that is not the comment of a member right
-## below it.
-static func description_place(head_text: String) -> Vector2i:
-	var lines: PackedStringArray = head_text.split("\n")
+## Where each fact of a script's first lines stands: the bands of LINE_PARTS as (line, start, end) of the part,
+## the description as (its first line, the one after its last), and "last" and "end", the last line that
+## belongs to the class and the line of the first member. The description is the first `##` block, as Godot
+## reads it, unless its `##` lines run on to the member below them: then they are the comment of that member.
+static func places(lines: PackedStringArray) -> Dictionary:
+	if _line_parts.is_empty():
+		for band: String in LINE_PARTS:
+			_line_parts[band] = RegEx.create_from_string(str(LINE_PARTS[band]).replace("{before}", ANNOTATIONS_BEFORE))
+	var found: Dictionary = {"last": -1, "end": lines.size()}
+	# The annotations that stand alone since the last line of the class: the first member's, when one follows.
+	var held: int = -1
+	for at: int in range(lines.size()):
+		var line: String = lines[at]
+		var of_class: bool = line.begins_with("@static_unload")
+		if not line.begins_with("#") or line.begins_with("## @ace_category"):
+			for band: String in _line_parts:
+				var part: RegExMatch = (_line_parts[band] as RegEx).search(line)
+				if part != null:
+					of_class = of_class or band != BAND_CATEGORY
+					if not found.has(band):
+						found[band] = Vector3i(at, part.get_start(1), part.get_end(1))
+		if of_class:
+			found["last"] = at
+			held = -1
+		elif line.begins_with("@") and not line.contains(" "):
+			held = at if held < 0 else held
+		elif not line.begins_with("#") and not line.strip_edges().is_empty():
+			found["end"] = at if held < 0 else held
+			break
+	var end: int = found["end"]
 	var first: int = 0
-	while first < lines.size():
-		var end: int = first
-		while end < lines.size() and (line_is(lines[end].strip_edges(), BAND_DESCRIPTION) \
-				or (end > first and lines[end].strip_edges() == "##")):
-			end += 1
-		var next: int = end
-		while next < lines.size() and lines[next].begins_with("## @"):
-			next += 1
-		var below: String = lines[next].strip_edges() if next < lines.size() else ""
-		if end > first and (below.is_empty() or ["#", "class_name ", "extends ", "@icon", "@tool", "@static_unload",
-				"@abstract class_name "].any(func(start: String) -> bool: return below.begins_with(start))):
-			return Vector2i(first, end)
-		first = end + 1
-	return Vector2i.ZERO
+	while first < end:
+		var after: int = first
+		while after < end and ((lines[after].begins_with("## ") and not lines[after].begins_with("## @")) or (after > first and lines[after] == "##")):
+			after += 1
+		var below: int = after
+		while below < end and lines[below].begins_with("##"):
+			below += 1
+		if after > first and (below < end or end == lines.size()):
+			found[BAND_DESCRIPTION] = Vector2i(first, after)
+			break
+		first = after + 1
+	return found
 
 
-## True when one line of a file IS the line a band stands for.
-static func line_is(line: String, band_kind: String) -> bool:
-	var shape: Dictionary = LINE_SHAPES.get(band_kind, {})
-	if shape.is_empty():
-		return false
-	if bool(shape.get("exact", false)):
-		return line == str(shape["prefix"])
-	if band_kind == BAND_DESCRIPTION and line.begins_with("## @"):
-		return false
-	return line.begins_with(str(shape["prefix"]))
+## What the lines say for a band, by the places found in them: "" when they do not say it.
+static func said_by(lines: PackedStringArray, found: Dictionary, band_kind: String) -> String:
+	if not found.has(band_kind):
+		return ""
+	if band_kind == BAND_DESCRIPTION:
+		var block: Vector2i = found[band_kind]
+		return "\n".join(Array(lines.slice(block.x, block.y)).map(func(line: String) -> String: return line.substr(3))).strip_edges()
+	var part: Vector3i = found[band_kind]
+	return lines[part.x].substr(part.y, part.z - part.y)
 
 
 ## The ONE line of a doc-comment block the `##` band stands for: its first. A doc comment is one
@@ -327,18 +317,6 @@ static func replace_description_line(description: String, new_line: String) -> S
 	var kept: PackedStringArray = PackedStringArray([written])
 	kept.append_array(rest)
 	return "\n".join(kept)
-
-
-## The exact line a band writes, "" when the band's value means "no such line" - an emptied field,
-## or the `@tool` switch turned off.
-static func line_text(band_kind: String, new_value: String) -> String:
-	var shape: Dictionary = LINE_SHAPES.get(band_kind, {})
-	if shape.is_empty():
-		return ""
-	var value: String = new_value.strip_edges()
-	if bool(shape.get("exact", false)):
-		return str(shape["format"]) if value == "true" else ""
-	return "" if value.is_empty() else str(shape["format"]) % value
 
 
 ## True when the file declares its `host` as a member variable of its own, which reads as that
@@ -716,17 +694,6 @@ static func _make(kind: String, value: String, echo: String) -> Dictionary:
 		"warning": false,
 		"control": control_label(kind),
 	}
-
-
-## The text inside the first pair of quotes on a line - `@icon("res://x.svg")` -> `res://x.svg`.
-static func _quoted_argument(line: String) -> String:
-	var opening: int = line.find("\"")
-	if opening < 0:
-		return ""
-	var closing: int = line.find("\"", opening + 1)
-	if closing < 0:
-		return ""
-	return line.substr(opening + 1, closing - opening - 1)
 
 
 ## The distinct values of a walk's entries, first mention first - the names a band spells.

@@ -42,13 +42,18 @@ Saving such a sheet as a .gd wrote the file without the comments, and the rows w
 
 The card on the sheet's name no longer says a long `#` comment at the end of a file as its description: it is a comment row, and Edit description… leaves it alone.
 
-### Fixed: a comment among a script's first lines broke changing its class
+### Fixed: changing a script's name, base, icon or description broke its first lines
 
-- With a comment between `class_name` and `extends`, or above them, giving the class another base wrote a second `extends` line, and so did saving the script as a .tres. The script no longer loaded. The line that is there is changed now, and the comment stays where it was.
-- When a script's description is a `##` paragraph of its own, or stands above `class_name`, Edit description…, the Class window, the Behaviour settings and the Sheet Type form opened with an empty field, and an edit left the file with two or three descriptions. They open with that text now, and an edit changes it where it stands or takes it away. A description of several lines directly under `extends` still opens with its first line in a one-line field, and an edit there changes that line alone. One above an `@abstract` class is not found yet.
-- A `##` line right above a script's first signal, preloaded constant, event or inner class is about that one. The card on the sheet's name no longer says it as the description, and no description edit touches it.
-- A description added to a script that had none was written twice, above and below `extends`. It is written once, below. A script with no `extends` line of its own takes it above `class_name`, also when an inner class in it has one; there the words were not saved.
-- A `## @tutorial`, `## @deprecated` or `## @experimental` line below the description stays in the file when the description is changed or cleared in a form that does not show that line. The one-line fields open on the description's words without it.
+Edit description…, the Class window, the Behaviour settings, the Sheet Type form and the fields of the sheet's head now write a script's first lines through one piece of code, and it checks its own work: an edit is kept only when the file would differ in the line you changed and nowhere else among those lines, and when it reads back what you typed. When it does not, the sheet stays as it was, there is no undo step, and the status line says to edit the line in the script.
+
+- With a comment, a `#region` line or an `@abstract` line among the first lines, or with `class_name` and `extends` on one line, giving the class another base wrote a second `extends` or nothing at all, and the script no longer loaded or kept its old base. The base that is there is changed now, and the rest of its line stays. Renaming such a one-line class keeps its base. Saving a script with such a comment as a .tres writes `extends` once.
+- When a script's description is a `##` paragraph of its own, or stands above `class_name` or `@abstract`, the forms opened with an empty field, and an edit left the file with two or three descriptions. They open with that text now, and an edit changes it where it stands or takes it away. With several `##` paragraphs the first is the description, as in Godot. A description of several lines directly under `extends` still opens with its first line in a one-line field, and an edit there changes that line alone.
+- Taking away a description that has an empty line on both sides takes one of the two with it.
+- The `##` lines that run on to a script's first member are about that member, as in Godot, also when one of them is a `## @tutorial` line. The card on the sheet's name does not say them as the description, and no description edit touches them.
+- A description added to a script that had none was written twice, above and below `extends`. It is written once, directly under `extends`, or above `class_name` in a script with no `extends` line of its own, also when a base is given to it later.
+- A `## @tutorial`, `## @deprecated` or `## @experimental` line below the description stays in the file when the description is changed or cleared.
+- **Apply** in the Sheet Type form took the `##` line under `extends` out of a script without a class name, with nothing changed. It changes nothing now. A name, a base, an icon or **Runs in the editor too** changed in that form is written into the script; before, only a new name for a class that had one was. A field the chosen type hides is left as the script has it. **Apply** also works for a script that extends another by its path, where it was off.
+- An icon given to a script that has `extends` above `class_name` is written above both, where Godot wants it.
 
 ### Fixed: zooming with the mouse wheel threw you to another part of the sheet
 

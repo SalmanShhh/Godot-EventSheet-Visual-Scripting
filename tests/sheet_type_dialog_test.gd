@@ -50,7 +50,40 @@ static func run() -> bool:
 	passed = _test_ok_waits_for_a_valid_identity() and passed
 	passed = _test_name_change_renames_uses() and passed
 	passed = _test_kind_and_advanced() and passed
+	passed = _test_a_script_gets_the_lines_the_form_shows() and passed
 	return passed
+
+
+## On a script the form writes the lines whose fields were changed and no other, in one undo step, and OK with
+## nothing changed writes nothing.
+static func _test_a_script_gets_the_lines_the_form_shows() -> bool:
+	var ok: bool = true
+	var path: String = SUPPORT.own_path("sheet_type_script.gd")
+	var written: String = "# Mine.\nclass_name ZzSheetTypeScript extends \"res://base.gd\"\n## Walks.\n\nvar speed := 1\n"
+	for change: bool in [false, true]:
+		var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(written)
+		file.close()
+		var editor: EventSheetEditor = EventSheetEditor.new()
+		editor._load_sheet_from_path(path)
+		editor._preview_glue._on_preview_edit_requested()
+		var recording: RecordingUndoManager = RecordingUndoManager.new()
+		editor.set_undo_redo_manager(recording)
+		var dialog: EventSheetSheetTypeDialog = editor._sheet_type as EventSheetSheetTypeDialog
+		dialog.open()
+		if change:
+			dialog._sheet_type_host_edit.text = "Node2D"
+			dialog._sheet_type_description_edit.text = "Runs.\nFar."
+			dialog._sheet_type_tool_check.button_pressed = true
+		dialog._on_sheet_type_confirmed()
+		var wanted: String = written if not change else \
+			"# Mine.\n@tool\nclass_name ZzSheetTypeScript extends Node2D\n## Runs.\n## Far.\n\nvar speed := 1\n"
+		ok = _check("OK on a script, %s" % ("three fields changed" if change else "nothing changed"),
+			str(EventSheetCompiler.echo(editor._current_sheet).get("output", "")), wanted) and ok
+		if change:
+			ok = _check("the changed fields are one undo step", recording.actions.size(), 1) and ok
+		editor.free()
+	return ok
 
 
 ## Opened on a custom node, the Kind box says what that kind is on hover, and Advanced is shut until

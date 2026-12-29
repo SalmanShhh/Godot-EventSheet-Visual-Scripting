@@ -414,10 +414,7 @@ static func write(sheet: EventSheetResource, var_name: String, category: String,
 ## Turns the sheet's Tool mode on or off the way the head's @tool switch does: the flag, and for an
 ## opened script the `@tool` line of its own prelude, which the file keeps as written.
 static func _set_tool(sheet: EventSheetResource, on: bool) -> void:
-	sheet.tool_mode = on
-	var prelude: RawCodeRow = EventSheetHeadActions.new()._prelude_row_for(sheet, EventSheetHeadBands.BAND_TOOL)
-	if prelude != null:
-		prelude.code = EventSheetHeadActions.rewrite_prelude(prelude.code, EventSheetHeadBands.BAND_TOOL, "true" if on else "false")
+	load(EventSheetHeadActions.WRITER_PATH).write(sheet, {EventSheetHeadBands.BAND_TOOL: str(on)})
 
 
 ## The code choosing `option_id` writes for `var_name`, as the file will hold it: the variable's own

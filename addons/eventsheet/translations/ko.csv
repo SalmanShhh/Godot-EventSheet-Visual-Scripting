@@ -12780,3 +12780,4 @@ Undid: %s,실행 취소: %s
 "%s, in %s",%s (%s)
 Go to Function,함수로 이동
 "Only events, groups and comments can be disabled. Delete this row to leave it out of the script.","이벤트, 그룹, 주석만 비활성화할 수 있습니다. 스크립트에 넣지 않으려면 이 행을 삭제하세요."
+"This script's first lines are written in a way this form cannot change, so edit the line in the script.","이 스크립트의 첫 줄들은 이 양식으로 바꿀 수 없는 방식으로 작성되어 있으니 스크립트에서 해당 줄을 편집하세요."
