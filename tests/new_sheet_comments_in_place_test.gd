@@ -38,6 +38,7 @@ static func run() -> bool:
 		if row is EventRow:
 			triggers.append((row as EventRow).trigger_id)
 	var notes_only: bool = _notes_with_nothing_to_stand_over()
+	notes_only = _the_notes_a_first_save_draws() and notes_only
 	return SUPPORT.pins(P, [
 		["the opening note is above the first function", at_top >= 0 and at_top < ready_at, true],
 		["the note between two events is above the second function", between > ready_at and between < process_at, true],
@@ -76,6 +77,65 @@ static func _notes_with_nothing_to_stand_over() -> bool:
 		rows.append(["%s: the notes read back in order" % case_name, read_back, ["First note.", "Second note,\non two lines."]])
 		rows.append(["%s: the file opens and writes back byte for byte" % case_name, SUPPORT.reemit(written, SUPPORT.own_path("notes_only_again.gd")), written])
 	return SUPPORT.pins(P, rows)
+
+
+# The sheet drawn after the first save shows the notes it showed before it, in the same order and as on
+# or off as they were: a note holding an empty line, one switched off below others, above them, alone,
+# and over a function or an event. The file it was read from writes back byte for byte.
+static func _the_notes_a_first_save_draws() -> bool:
+	var rows: Array = []
+	var cases: Dictionary = {
+		"a note with an empty line": [["First note.", true], ["Second note.\n\nIts second paragraph.", true]],
+		"a note off below another": [["First note.", true], ["Off note.", false]],
+		"a note off above another": [["Off note.", false], ["Last note.", true]],
+		"only a note off": [["Off note,\n\nin two paragraphs.", false]],
+	}
+	for case_name: String in cases:
+		for below: String in ["nothing", "a function", "an event"]:
+			var sheet: EventSheetResource = EventSheetResource.new()
+			sheet.host_class = "Node"
+			for wanted: Array in cases[case_name]:
+				var note: CommentRow = _comment(wanted[0])
+				note.enabled = wanted[1]
+				sheet.events.append(note)
+			if below == "a function":
+				var function: EventFunction = EventFunction.new()
+				function.function_name = "jump"
+				function.events.append(_event("", "print(\"up\")"))
+				sheet.functions.append(function)
+			elif below == "an event":
+				sheet.events.append(_event("OnReady", "print(\"ready\")"))
+			var path: String = SUPPORT.own_path("notes_drawn.gd")
+			EventSheetCompiler.compile(sheet, path, true, true, true)
+			var written: String = FileAccess.get_file_as_string(path)
+			var label: String = "%s, over %s" % [case_name, below]
+			# Two notes that are on, right above a function or an event, are written with no line between
+			# them and come back as one note of the same lines.
+			var wanted_notes: Array = cases[case_name]
+			if below != "nothing" and case_name == "a note with an empty line":
+				wanted_notes = [["First note.\nSecond note.\n\nIts second paragraph.", true]]
+			rows.append(["%s: drawn as before the save" % label, _drawn_notes(SUPPORT.reopen(written, true, path)), wanted_notes])
+			rows.append(["%s: writes back byte for byte" % label, SUPPORT.reemit(written, SUPPORT.own_path("notes_drawn_again.gd")), written])
+	# A bare `#` between two notes stays a line of the file, and the notes on both sides of it are drawn.
+	var by_hand: String = "extends Node\n\n# Above.\n#\n# Below.\n# \n#Tight.\n# \n"
+	rows.append(["the notes around a bare marker are drawn", _drawn_notes(SUPPORT.reopen(by_hand, true, SUPPORT.own_path("by_hand.gd"))), [["Above.", true], ["Below.", true], ["Tight.", true]]])
+	rows.append(["and that file writes back byte for byte", SUPPORT.reemit(by_hand, SUPPORT.own_path("by_hand_again.gd")), by_hand])
+	return SUPPORT.pins(P, rows)
+
+
+# [text, on] of every comment row the canvas draws for `sheet`, top to bottom.
+static func _drawn_notes(sheet: EventSheetResource) -> Array:
+	var view: EventSheetViewport = EventSheetViewport.new()
+	view.set_ace_registry(EventSheetACERegistry.new())
+	view.set_sheet(sheet)
+	var notes: Array = []
+	for entry: Dictionary in view.get_flat_rows():
+		var row: EventRowData = entry.get("row")
+		if row != null and row.source_resource is CommentRow:
+			var note: CommentRow = row.source_resource as CommentRow
+			notes.append([note.text, note.enabled])
+	view.free()
+	return notes
 
 
 static func _comment(words: String) -> CommentRow:

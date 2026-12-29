@@ -6,7 +6,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Fixed: a new sheet holding comments but no event and no function lost them at its first save
 
-Saving such a sheet as a .gd wrote the file without the comments, and the rows were gone from the screen. They are written into the file again, and the sheet reads them back. A sheet with a function keeps its comments where it did before.
+Saving such a sheet as a .gd wrote the file without the comments, and the rows were gone from the screen. They are written into the file again, and the sheet reads them back. A sheet with a function keeps its comments where it did before. Every comment stays on the screen after the save, also beside a comment with an empty line in it or one that is switched off, and a comment switched off comes back as that comment.
 
 ### Fixed: zooming with the mouse wheel threw you to another part of the sheet
 

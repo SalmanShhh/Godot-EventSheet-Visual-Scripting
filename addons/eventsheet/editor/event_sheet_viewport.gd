@@ -4074,11 +4074,11 @@ func _build_rows_from_sheet(sheet: EventSheetResource) -> Array[EventRowData]:
 			if child != null:
 				scaffold_rows.append(child)
 		if not scaffold_rows.is_empty():
-			# The head bar stays first, as it is on every opened script; the notes written above the file's first
-			# line follow it, as rows of their own.
+			# The head bar stays first, as it is on every opened script; the notes written above and between the
+			# lines it stands for follow it, as rows of their own.
 			root_rows.append_array(_row_builder.build_head_band_rows(sheet, scaffold_rows))
-			for note_index: int in range(leading_notes):
-				var note_row: EventRowData = _build_row_from_resource(sheet.events[note_index], 0)
+			for note_index: int in range(scaffold_end):
+				var note_row: EventRowData = _build_row_from_resource(sheet.events[note_index], 0) if sheet.events[note_index] is CommentRow else null
 				if note_row != null:
 					root_rows.append(note_row)
 			event_start = scaffold_end

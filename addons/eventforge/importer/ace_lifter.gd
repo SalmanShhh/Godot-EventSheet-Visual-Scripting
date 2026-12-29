@@ -550,7 +550,7 @@ static func _split_block_comments(block: RawCodeRow) -> Array:
 	var found_note: bool = false
 	var line_index: int = 0
 	while line_index < lines.size():
-		if interior[line_index] != 0 or not _is_plain_note_line(lines[line_index]):
+		if interior[line_index] != 0 or not (_is_plain_note_line(lines[line_index]) or _is_off_note_line(lines[line_index])):
 			code_run.append(lines[line_index])
 			line_index += 1
 			continue
@@ -563,10 +563,8 @@ static func _split_block_comments(block: RawCodeRow) -> Array:
 		if not code_run.is_empty():
 			pieces.append(_block_from(block, code_run))
 			code_run = PackedStringArray()
-		var note_run: PackedStringArray = PackedStringArray()
-		while line_index < lines.size() and interior[line_index] == 0 and _is_plain_note_line(lines[line_index]):
-			note_run.append(lines[line_index])
-			line_index += 1
+		var note_run: PackedStringArray = lines.slice(line_index, _note_run_end(lines, interior, line_index))
+		line_index += note_run.size()
 		var blanks_below: int = 0
 		while line_index < lines.size() and lines[line_index].is_empty() and interior[line_index] == 0:
 			blanks_below += 1
@@ -590,6 +588,32 @@ static func _is_plain_note_line(line: String) -> bool:
 	if line.begins_with("#region") or line.begins_with("#endregion") or line.begins_with("# @") or line.begins_with("#@"):
 		return false
 	return not line.strip_edges().trim_prefix("#").strip_edges().is_empty()
+
+
+## True for a line the compiler writes for a sheet-level comment row that is switched off, with words on it.
+static func _is_off_note_line(line: String) -> bool:
+	return line.begins_with(EventSheetCompiler.OFF_CELL_PREFIX) and line.length() > EventSheetCompiler.OFF_CELL_PREFIX.length()
+
+
+## The index after the last line of the notes that open at `from`: all on, or all switched off, so each
+## kind reads as rows of its own. A line holding only the marker is an empty line of the comment row it
+## stands inside, taken when prose with that same marker is on both sides; anywhere else it stays code.
+static func _note_run_end(lines: PackedStringArray, interior: PackedInt32Array, from: int) -> int:
+	var off: bool = _is_off_note_line(lines[from])
+	var marker: String = EventSheetCompiler.OFF_CELL_PREFIX if off else "# "
+	var end: int = from + 1
+	for index: int in range(from + 1, lines.size()):
+		if interior[index] != 0:
+			break
+		if lines[index] == marker:
+			continue
+		if not (_is_off_note_line(lines[index]) if off else _is_plain_note_line(lines[index])):
+			break
+		if index > end and not [lines[end - 1], lines[index]].all(func(line: String) -> bool:
+				return line.begins_with(marker) and CommentRow.code_text(line.trim_prefix(marker)).is_empty()):
+			break
+		end = index + 1
+	return end
 
 
 ## A note that names a GDScript annotation (`# @onready: deferred init`) is prose about the code, like any other note:
@@ -621,6 +645,7 @@ static func _note_rows(note_lines: PackedStringArray) -> Array:
 		note.text = "\n".join(texts)
 		note.source_marker = "" if marker == "# " else marker
 		note.written_in_place = true
+		_take_off_note(note)
 		rows.append(note)
 	return rows
 
