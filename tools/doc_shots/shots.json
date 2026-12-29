@@ -587,8 +587,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "082ab99a6d5301ec1267819ce53513dda639a811a232cbc57545f51d84da01b8",
-				"reading": "34ce2997306eabf6dd92d3b8e2db399dd202df6716fff07048c1edc53d0004b5"
+				"png": "c73d08a149472c97a97580cf5ff52dcbf5ccc42675b4eba144a239e51e48002f",
+				"reading": "bef2d7dd5f726844cb1e428fd46882c7ad3f308be3df677c08babba4d2481c50"
 			},
 			"name": "input-object-bar",
 			"source": "res://tests/fixtures/input_controls_fixture.gd",
@@ -3150,8 +3150,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "55e935d4305dd4f20c79afefeaca19c7ae29726e2493c85233f2a3b53e3625af",
-				"reading": "ed9ea73f46c7cec11e4336224dbf0e5dbc9d2607e03af083e90e369289e56cab"
+				"png": "d2800d70bf7497da38c6b26876dc8c5201ce927ff46fee2096f4301c0ccaef5c",
+				"reading": "c59a1aa8ff2034fbbd421c5124f6bd275a02579d04216efebc15145de4ba7a0c"
 			},
 			"name": "description-surfaces",
 			"rows": [
@@ -3262,8 +3262,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "5645622190ac913c6254e17e90d6579d92003cc4eaf9762b338fa6380da6f13b",
-				"reading": "8d979d674b33660ca0f700a8ebec07797a0c81bc6925ed42126a27b83ad174a1"
+				"png": "a8647d9a277b2c35e61a1bc9d6c1ae6646be89d77674d243fd3b3c7a34788129",
+				"reading": "3b08b1c2e2ea12b84a57472ff4a4d123d07db7634837343deb77bab9ef6c680b"
 			},
 			"name": "files-runs-reopened",
 			"rows": [
