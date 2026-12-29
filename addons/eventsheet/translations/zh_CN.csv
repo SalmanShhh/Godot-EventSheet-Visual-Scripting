@@ -12784,3 +12784,4 @@ Go to Function,转到函数
 "Not saved. A script cannot keep a row like this while it is off: %s. Switch it on, delete it, or save as .tres.","未保存。脚本无法保留处于禁用状态的此类行：%s。请启用它、删除它，或另存为 .tres。"
 "A connect event runs as a line of a function, so it has to stay inside a function or another event.","connect 事件作为函数中的一行运行，因此必须留在函数或另一个事件内。"
 "This event is the else of the event above, written as code, so it cannot be disabled by itself.",此事件是上方事件的 else，以代码形式编写，因此无法单独禁用。
+"An event that runs on a signal cannot go under another event or into a function: the signal would no longer run it.","由信号触发的事件不能放在其他事件下面或函数里：信号将不再运行它。"

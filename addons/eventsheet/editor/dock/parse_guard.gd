@@ -29,8 +29,9 @@ static func refusal(before: EventSheetResource, after: EventSheetResource, defin
 
 
 ## Why any edit from `before` to `after` is taken back, "" when it is kept: a function name now written twice (a
-## trigger row for a callback a function row already writes, say), or a connect event taken out of the function it
-## runs in. What was already so before the edit does not stop one that leaves it alone. Reads the rows only.
+## trigger row for a callback a function row already writes, say), a connect event taken out of the function it
+## runs in, or a signal's event put where nothing connects it. What was already so before the edit does not stop one
+## that leaves it alone. Reads the rows only.
 static func new_fault(before: EventSheetResource, after: EventSheetResource) -> String:
 	var compiler: GDScript = load(COMPILER_PATH)
 	var clashes: PackedStringArray = compiler.handler_name_clashes(after)
@@ -44,6 +45,15 @@ static func new_fault(before: EventSheetResource, after: EventSheetResource) -> 
 		return EventSheetL10n.translate("A connect event runs as a line of a function, so it has to stay inside a function or another event.")
 	if after.external_source_path.ends_with(".gd") and _off_code_else(after) > _off_code_else(before):
 		return EventSheetL10n.translate("This event is the else of the event above, written as code, so it cannot be disabled by itself.")
+	var stray: int = _stray_signals(after)
+	if stray > 0 and stray > _stray_signals(before):
+		return EventSheetL10n.translate("An event that runs on a signal cannot go under another event or into a function: the signal would no longer run it.")
+	var doubled: PackedStringArray = _doubled_heads(after.events)
+	var doubled_before: PackedStringArray = _doubled_heads(before.events) if not doubled.is_empty() else doubled
+	for name: String in doubled:
+		if not doubled_before.has(name):
+			return EventSheetL10n.translate(
+				"%s is already a function of this sheet, so an event for it would write it twice. Put the rows inside that function, or rename one.") % name
 	return ""
 
 
@@ -62,6 +72,48 @@ static func _off_code_else(sheet: EventSheetResource) -> int:
 			pending.append_array((row as EventRow).sub_events)
 			found += int(not (row as EventRow).enabled and off_rows.is_code_else(row))
 	return found
+
+
+## The events a signal runs that stand where nothing connects them: under an event another trigger runs, or in a
+## function. Under an event of the same signal the rows run on that signal, and a connect event writes its own line.
+static func _stray_signals(sheet: EventSheetResource) -> int:
+	var found: int = _signals_under(sheet.events, null, false)
+	for function: Variant in sheet.functions:
+		if function is EventFunction:
+			found += _signals_under((function as EventFunction).events, null, true)
+	return found
+
+
+## Those among `rows`, which `runner` runs: null at the top of the sheet, and in a function (`inside`).
+static func _signals_under(rows: Array, runner: EventRow, inside: bool) -> int:
+	var found: int = 0
+	for row: Variant in rows:
+		if row is EventGroup:
+			found += _signals_under((row as EventGroup).child_rows(), runner, inside)
+		elif row is EventRow:
+			var event: EventRow = row
+			var own: bool = not inside or event.has_meta(EventSheetCompiler.LAMBDA_IN_PLACE_META)
+			if not own and not event.trigger_id.is_empty() \
+					and not str(EventSheetTriggerResolver.resolve_trigger(event).get("signal_name", "")).is_empty() \
+					and (runner == null or EventSheetTriggerResolver.get_trigger_key(runner) != EventSheetTriggerResolver.get_trigger_key(event)):
+				found += 1
+			found += _signals_under(event.sub_events, event if own else runner, true)
+	return found
+
+
+## The handler names two signal events of different nodes or signals both keep from the files they were read from.
+static func _doubled_heads(rows: Array, held: Dictionary = {}) -> PackedStringArray:
+	var doubled: PackedStringArray = PackedStringArray()
+	for row: Variant in rows:
+		if row is EventGroup:
+			doubled.append_array(_doubled_heads((row as EventGroup).child_rows(), held))
+		elif row is EventRow and (row as EventRow).has_meta("__source_trigger_header"):
+			var name: String = str((row as EventRow).get_meta("__source_trigger_header")).get_slice("(", 0).trim_prefix("func ")
+			var key: String = EventSheetTriggerResolver.get_trigger_key(row as EventRow)
+			if held.get(name, key) != key and not doubled.has(name):
+				doubled.append(name)
+			held[name] = key
+	return doubled
 
 
 ## The connect events read inside a function that stand among `rows`, the top of a sheet, or in a group there.

@@ -117,8 +117,106 @@ static func run() -> bool:
 	all_passed = _check("cascade selection serializes only the top-most row",
 		top_level.size() == 1 and top_level[0] == pasted_group, true) and all_passed
 	editor.free()
-
+	all_passed = _signal_events_keep_their_signal() and all_passed
 	return all_passed
+
+
+## A signal event copied, or cut, and pasted runs on the same signal of the same node, written the way its file
+## wrote it. Put where no signal would run it, or beside a handler of the same name, it is refused with no undo step.
+static func _signal_events_keep_their_signal() -> bool:
+	const WIRED := "extends Control\n\nsignal hit(amount: int)\n\nvar button := Button.new()\nvar score: int = 0\n\n\nfunc _ready() -> void:\n\t%s\n\n\n%s\n\tscore += 1\n\n\nfunc _process(delta: float) -> void:\n\tif score > 4:\n\t\tscore = 2\n"
+	const LAMBDA := "extends Control\n\nvar score: int = 0\n\n\nfunc _ready() -> void:\n\t$Play.pressed.connect(func() -> void: score += 1)\n\n\nfunc _process(delta: float) -> void:\n\tif score > 4:\n\t\tscore = 2\n"
+	var rows: Array = []
+	var sources: Dictionary = {
+		"a node's signal": WIRED % ["$Play.pressed.connect(_on_play_pressed)", "func _on_play_pressed() -> void:"],
+		"a handler with a name and a value of its own": WIRED % ["$Area.body_entered.connect(_hit_by)", "func _hit_by(who: Node2D) -> void:"],
+		"a connect that runs once": WIRED % ["$Play.pressed.connect(_on_play_pressed, CONNECT_ONE_SHOT)", "func _on_play_pressed() -> void:"],
+		"a variable's signal": WIRED % ["button.pressed.connect(_on_button_pressed)", "func _on_button_pressed() -> void:"],
+		"the script's own signal": WIRED % ["hit.connect(_on_hit)", "func _on_hit(amount: int) -> void:"],
+		"a connect holding its rows": LAMBDA,
+	}
+	for label: String in sources:
+		var source: String = sources[label]
+		var editor: EventSheetEditor = _editor_on(source)
+		_select_event(editor, true)
+		editor._clipboard_glue._on_copy_requested()
+		editor._on_paste_requested()
+		var pasted: String = _text(editor)
+		rows.append(["%s: the copy runs beside the first, in one handler" % label,
+			[pasted.count(".connect("), pasted.count("\nfunc "), pasted.count("score += 1")], [1, source.count("\nfunc "), 2]])
+		editor.free()
+		editor = _editor_on(source)
+		_select_event(editor, true)
+		editor._cut_selected_rows()
+		_select_event(editor, false)
+		editor._on_paste_requested()
+		editor._sheet_io._on_save_requested()
+		var saved: String = FileAccess.get_file_as_string(editor._current_sheet.external_source_path)
+		rows.append(["%s: cut, pasted and saved it writes the functions it wrote" % label,
+			saved.substr(saved.find("func _ready")), source.substr(source.find("func _ready"))])
+		var cut: Dictionary = editor._clipboard_glue._clipboard.duplicate()
+		editor.free()
+		if label.begins_with("a node"):
+			# Another sheet connects it to the node of that name; one whose handler has the name already refuses it.
+			editor = _editor_on("extends Control\n\n\nfunc _process(delta: float) -> void:\n\tprint(delta)\n")
+			editor._clipboard_glue._clipboard = cut
+			editor._on_paste_requested()
+			rows.append(["pasted into another sheet it is connected there", _text(editor).contains("\t$Play.pressed.connect(_on_play_pressed)\n"), true])
+			editor.free()
+			var taken: String = source.replace("$Play", "$Stop")
+			editor = _editor_on(taken)
+			editor._clipboard_glue._clipboard = cut
+			editor._on_paste_requested()
+			rows.append(["beside a handler of that name for another node: refused", [_text(editor), editor._status_label.tooltip_text.begins_with("_on_play_pressed is already")], [taken, true]])
+			editor.free()
+	var words: String = "An event that runs on a signal cannot go under another event or into a function: the signal would no longer run it."
+	var two: String = sources["a node's signal"].replace("\tscore += 1\n", "\tif score > 1:\n\t\tscore += 1\n\tif score > 2:\n\t\tscore += 2\n")
+	var dock: EventSheetEditor = _editor_on(two)
+	var view: EventSheetViewport = dock._active_view()
+	_select_event(dock, true)
+	dock._on_row_drop_requested(view.get_selected_row_data(), view._row_at(_event_row(dock, false)), "inside")
+	rows.append(["dragged under another event: refused", [dock._status_label.tooltip_text, _text(dock)], [words, two]])
+	_select_event(dock, false)
+	dock._row_edit_ops._indent_selected_event()
+	rows.append(["an event of every frame goes under a signal event as before", _text(dock).contains("\t\tif score > 4:"), true])
+	dock._on_undo_requested()
+	rows.append(["one undo takes that back, the refused move left no step", _text(dock), two])
+	_select_event(dock, true, 1)
+	dock._row_edit_ops._indent_selected_event()
+	rows.append(["an event of the same signal goes under the first", _text(dock).contains("\t\tif score > 2:\n\t\t\tscore += 2"), true])
+	dock.free()
+	return SUPPORT.pins("snippet_share_test", rows)
+
+
+static func _editor_on(source: String) -> EventSheetEditor:
+	var path: String = SUPPORT.own_path("signal_copies.gd")
+	FileAccess.open(path, FileAccess.WRITE).store_string(source)
+	var editor: EventSheetEditor = EventSheetEditor.new()
+	editor.set_undo_redo_manager(EventSheetEditorTest.FakeEditorUndoRedoManager.new())
+	editor._load_sheet_from_path(path)
+	editor._preview_glue._on_preview_edit_requested()
+	return editor
+
+
+static func _text(editor: EventSheetEditor) -> String:
+	return str(EventSheetCompiler.echo(editor._current_sheet).get("output", ""))
+
+
+static func _select_event(editor: EventSheetEditor, on_a_signal: bool, nth: int = 0) -> void:
+	editor._active_view()._select_row(_event_row(editor, on_a_signal, nth), -1)
+
+
+## The row of the `nth` event that a signal runs, or that none does.
+static func _event_row(editor: EventSheetEditor, on_a_signal: bool, nth: int = 0) -> int:
+	var flat: Array[Dictionary] = editor._active_view().get_flat_rows()
+	for index: int in flat.size():
+		var event: EventRow = (flat[index]["row"] as EventRowData).source_resource as EventRow
+		if event == null or str(EventSheetTriggerResolver.resolve_trigger(event).get("signal_name", "")).is_empty() == on_a_signal:
+			continue
+		if nth == 0:
+			return index
+		nth -= 1
+	return -1
 
 
 static func _check(label: String, actual: Variant, expected: Variant) -> bool:

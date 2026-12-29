@@ -12784,3 +12784,4 @@ Go to Function,함수로 이동
 "Not saved. A script cannot keep a row like this while it is off: %s. Switch it on, delete it, or save as .tres.","저장하지 않았습니다. 비활성화된 동안 스크립트는 이런 행을 보관할 수 없습니다: %s. 활성화하거나 삭제하거나 .tres로 저장하세요."
 "A connect event runs as a line of a function, so it has to stay inside a function or another event.","connect 이벤트는 함수 안의 한 줄로 실행되므로 함수나 다른 이벤트 안에 있어야 합니다."
 "This event is the else of the event above, written as code, so it cannot be disabled by itself.",이 이벤트는 위 이벤트의 else이며 코드로 작성되어 있어 단독으로 비활성화할 수 없습니다.
+"An event that runs on a signal cannot go under another event or into a function: the signal would no longer run it.","시그널로 실행되는 이벤트는 다른 이벤트 아래나 함수 안에 둘 수 없습니다. 시그널이 더 이상 실행하지 않게 됩니다."

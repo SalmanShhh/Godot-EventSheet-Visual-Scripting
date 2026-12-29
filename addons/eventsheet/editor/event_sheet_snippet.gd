@@ -11,6 +11,14 @@ extends RefCounted
 const HEADER := "[eventsheet-snippet v1]"
 const FOOTER := "[/eventsheet-snippet]"
 
+## The keys of an event's "connect" entry that hold what the file it was read from said: the meta each is, and its type.
+const CONNECT_METAS: Dictionary = {
+	"spelling": ["__source_lambda_in_place", TYPE_DICTIONARY], "lambda": ["__source_lambda_connect", TYPE_DICTIONARY],
+	"lambda_id": ["__lambda_connect_id", TYPE_STRING], "line": ["__source_connect_line", TYPE_STRING],
+	"head": ["__source_trigger_header", TYPE_STRING], "head_respelled": ["__source_trigger_header_spelled", TYPE_BOOL],
+	"filter": ["__source_guard_lines", TYPE_PACKED_STRING_ARRAY],
+}
+
 
 ## The system clipboard's text, or "" where the display server has no clipboard at all (a headless
 ## run). Menus and dialogs ask "is there a snippet to paste?" while being BUILT, and an unguarded
@@ -166,10 +174,10 @@ static func _row_to_dict(resource: Variant) -> Dictionary:
 			"sub_events": [],
 			"local_variables": []
 		}
-		# A connect event inside a function is its connect line: without it the rows would run where they stand.
-		if event.has_meta(EventSheetCompiler.LAMBDA_IN_PLACE_META):
-			event_data["connect"] = {"spelling": event.get_meta(EventSheetCompiler.LAMBDA_IN_PLACE_META),
-				"source": event.trigger_source_path, "args": event.trigger_args}
+		# What starts a signal event travels with it: without its node and its connect line nothing would run the rows.
+		var connect_data: Dictionary = _connect_to_dict(event)
+		if not connect_data.is_empty():
+			event_data["connect"] = connect_data
 		for condition in event.conditions:
 			if condition is ACECondition:
 				(event_data["conditions"] as Array).append(_ace_to_dict(condition))
@@ -206,6 +214,25 @@ static func _row_to_dict(resource: Variant) -> Dictionary:
 	if resource is SignalRow:
 		return {"kind": "signal", "name": (resource as SignalRow).signal_name, "params": Array((resource as SignalRow).params), "enabled": (resource as SignalRow).enabled}
 	return {}
+
+
+## What connects a signal event, {} for an event no signal starts: its node, the values its handler takes, and how
+## the file it was read from wrote the connect line and the handler's head. A connection made in the scene is left
+## out, since the compiler asks the scene the pasted event ends up in.
+static func _connect_to_dict(event: EventRow) -> Dictionary:
+	if str(EventSheetTriggerResolver.resolve_trigger(event).get("signal_name", "")).is_empty() \
+			and not event.has_meta(EventSheetCompiler.LAMBDA_IN_PLACE_META):
+		return {}
+	var data: Dictionary = {"source": event.trigger_source_path, "args": event.trigger_args}
+	if not event.trigger_params.is_empty():
+		data["params"] = event.trigger_params.duplicate(true)
+	for flag: String in ["connect_short", "readable_handler_name"]:
+		if event.get(flag):
+			data[flag] = true
+	for key: String in CONNECT_METAS:
+		if event.has_meta(CONNECT_METAS[key][0]):
+			data[key] = event.get_meta(CONNECT_METAS[key][0])
+	return data
 
 
 static func _ace_to_dict(condition: ACECondition) -> Dictionary:
@@ -260,10 +287,8 @@ static func _dict_to_row(row_data: Dictionary) -> Resource:
 			event.comment = str(row_data.get("comment", ""))
 			event.enabled = bool(row_data.get("enabled", true))
 			var connect_data: Variant = row_data.get("connect")
-			if connect_data is Dictionary and (connect_data as Dictionary).get("spelling") is Dictionary:
-				event.set_meta(EventSheetCompiler.LAMBDA_IN_PLACE_META, connect_data["spelling"])
-				event.trigger_source_path = str((connect_data as Dictionary).get("source", ""))
-				event.trigger_args = str((connect_data as Dictionary).get("args", ""))
+			if connect_data is Dictionary:
+				_dict_to_connect(connect_data as Dictionary, event)
 			var trigger_data: Dictionary = row_data.get("trigger", {})
 			if not trigger_data.is_empty():
 				event.trigger = _dict_to_condition(trigger_data)
@@ -326,6 +351,19 @@ static func _dict_to_row(row_data: Dictionary) -> Resource:
 		"variable":
 			return _dict_to_variable(row_data)
 	return null
+
+
+## The other way round: what _connect_to_dict wrote, put on a pasted event. A key of another type is passed over.
+static func _dict_to_connect(data: Dictionary, event: EventRow) -> void:
+	event.trigger_source_path = str(data.get("source", ""))
+	event.trigger_args = str(data.get("args", ""))
+	if data.get("params") is Dictionary:
+		event.trigger_params = data["params"]
+	event.connect_short = bool(data.get("connect_short", false))
+	event.readable_handler_name = bool(data.get("readable_handler_name", false))
+	for key: String in CONNECT_METAS:
+		if typeof(data.get(key)) == CONNECT_METAS[key][1]:
+			event.set_meta(CONNECT_METAS[key][0], data[key])
 
 
 static func _dict_to_condition(data: Dictionary) -> ACECondition:

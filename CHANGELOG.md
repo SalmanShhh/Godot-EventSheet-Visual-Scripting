@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a copied signal event lost its signal, and one put under another event ran on the spot
+
+An event such as "On pressed" of `$Play`, copied or cut and then pasted, came back as a function nothing connected. The copied text now carries the node, the connect line and the values the handler takes, so the pasted event runs on the same signal, in one handler with the first when both are in the sheet. Pasted beside a handler that has the same name for another node, it is refused.
+
+Dragged or indented under an event that something else runs, a signal event kept its rows but lost its signal: they ran whenever the other event did. That is refused now, with the reason in the status bar and no undo step. It still goes under an event of the same signal.
+
 ### Fixed: a script with Windows line ends wrote its first lines twice when saved as a .tres
 
 A script with Windows line ends and `@tool` or `@icon` in it, saved as a .tres, had those lines twice in the script that sheet writes, and Godot did not load it. A `## @ace_tags` line and a one-line description were doubled too. Each is written once now, also when a file mixes the two line ends. `class_name` and `extends` were not doubled.
