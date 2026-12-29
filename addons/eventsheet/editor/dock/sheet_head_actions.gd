@@ -775,7 +775,7 @@ func open_icon_dialog() -> void:
 
 ## The `@tool` band's switch: the annotation goes in or comes out, in one undo step.
 func toggle_tool_mode() -> void:
-	var switching_on: bool = not _dock._current_sheet.tool_mode
+	var switching_on: bool = not head_facts()["tool"]
 	apply_band_value(EventSheetHeadBands.BAND_TOOL, "true" if switching_on else "false")
 
 

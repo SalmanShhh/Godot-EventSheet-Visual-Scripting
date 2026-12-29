@@ -176,7 +176,7 @@ func open() -> void:
 	var facts: Dictionary = _dock._head_actions.head_facts()
 	_sheet_type_description_edit.text = str(facts["description"])
 	_sheet_type_host_edit.text = _dock._current_sheet.host_class if _dock._current_sheet.behavior_mode else str(facts["extends"])
-	_sheet_type_tool_check.button_pressed = _dock._current_sheet.tool_mode
+	_sheet_type_tool_check.button_pressed = facts["tool"]
 	_sheet_type_family_check.button_pressed = _dock._current_sheet.is_family
 	_sheet_type_tags_edit.text = ", ".join(_dock._current_sheet.addon_tags)
 	_sheet_type_includes_edit.text = ", ".join(PackedStringArray(_dock._current_sheet.includes))

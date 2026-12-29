@@ -92,6 +92,8 @@ static func rewritten(code: String, band: String, value: String) -> String:
 ## first lines cannot take it.
 static func edit_of(lines: PackedStringArray, band: String, value: String) -> Array:
 	var found: Dictionary = Bands.places(lines)
+	if not found.has(band) and _is_unread(lines, found, band):
+		return []
 	if band == Bands.BAND_DESCRIPTION:
 		return _description_edit(lines, found, value)
 	if found.has(band):
@@ -103,13 +105,24 @@ static func edit_of(lines: PackedStringArray, band: String, value: String) -> Ar
 		var stop: int = part.z if band in [Bands.BAND_NAME, Bands.BAND_EXTENDS, Bands.BAND_TOOL] else line.find(")", part.z) + 1
 		var rest: String = (line.substr(0, line.rfind(WORDS[band][0], part.y)) + line.substr(stop).strip_edges()).strip_edges()
 		return [part.x, 1, PackedStringArray() if rest.is_empty() else PackedStringArray([rest])]
-	# A second `extends` or `class_name` below the lines that could be read would be one too many.
-	if band in [Bands.BAND_NAME, Bands.BAND_EXTENDS]:
-		for index: int in range(lines.size()):
-			if (index >= int(found["end"]) and lines[index].begins_with(WORDS[band][0] + " ")) \
-					or (index < int(found["end"]) and lines[index].ends_with("\\")):
-				return []
 	return [_place_for(lines, found, band), 0, PackedStringArray([WORDS[band][1] % value])]
+
+
+## True when a `class_name` or `extends` the edit has to know about may stand where the first lines could not be
+## read: a second one would be one too many, and a description added without it would stand in the wrong place.
+static func _is_unread(lines: PackedStringArray, found: Dictionary, band: String) -> bool:
+	var needed: Array = [band]
+	if band == Bands.BAND_DESCRIPTION:
+		needed = [] if found.has(Bands.BAND_NAME) or found.has(Bands.BAND_EXTENDS) else [Bands.BAND_NAME, Bands.BAND_EXTENDS]
+	elif not band in [Bands.BAND_NAME, Bands.BAND_EXTENDS]:
+		return false
+	for index: int in range(lines.size()):
+		if index < int(found["end"]) and lines[index].ends_with("\\"):
+			return true
+		for word: String in needed:
+			if index >= int(found["end"]) and lines[index].begins_with(WORDS[word][0] + " "):
+				return true
+	return false
 
 
 ## Where GDScript wants a line the script does not have yet.

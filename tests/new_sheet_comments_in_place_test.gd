@@ -327,15 +327,15 @@ static func _the_description_is_the_note() -> bool:
 	return SUPPORT.pins(P, rows)
 
 
-# A `## @tutorial`, `## @deprecated` or `## @experimental` line of the description, and a `##Tight` one below it, stay
-# in the file when a field that does not show them is edited or cleared, and the one-line fields open on the card's words.
+# A `## @tutorial`, `## @deprecated` or `## @experimental` line of the description stays in
+# the file when a field that does not show it is edited or cleared, and the one-line fields open on the card's words.
 static func _a_description_edit_keeps_the_lines_it_does_not_show() -> bool:
 	var rows: Array = []
 	var link: String = "## @tutorial(Guide): https://example.com\n"
 	# [the script with %s where the description goes, a first line, the lines that stay]
 	for case: Array in [
 		["class_name FeKept\nextends Node2D\n%s\nvar speed := 1.0\n", "## Moves the hero.\n", link],
-		["class_name FeKept\nextends Node2D\n%s\nvar speed := 1.0\n", "## Moves the hero.\n", "##Tight\n## @deprecated: Use Other.\n## @experimental\n"],
+		["class_name FeKept\nextends Node2D\n%s\nvar speed := 1.0\n", "## Moves the hero.\n", "## @deprecated: Use Other.\n## @experimental\n"],
 		["class_name FeKept\nextends Node2D\n%s\nvar speed := 1.0\n", "", link],
 		["class_name FeKept\nextends Node2D\n\n%s\nvar speed := 1.0\n", "## Moves the hero.\n", link],
 		["class_name FeKept\n\n%s\nextends Node2D\n\nvar speed := 1.0\n", "## Moves the hero.\n", link],
@@ -413,7 +413,7 @@ static func _a_description_without_an_extends_line() -> bool:
 
 
 # Shapes of a script's first lines that an edit of the head used to break: [what is done, the script, the file after
-# the save]. "ok" presses Apply on the Sheet Type form with nothing changed.
+# the save]. "ok" presses Apply on the Sheet Type form with nothing changed, "tool" clicks the @tool switch.
 static func _the_first_lines_have_one_writer() -> bool:
 	var rows: Array = []
 	var tail: String = "\nvar speed := 1\n"
@@ -432,9 +432,17 @@ static func _the_first_lines_have_one_writer() -> bool:
 		[{base: "Node2D"}, "@abstract\nclass_name FeOne\nextends Node\n" + tail, "@abstract\nclass_name FeOne\nextends Node2D\n" + tail],
 		[{words: "Runs."}, "@static_unload\nclass_name FeOne\nextends Node\n" + tail, "@static_unload\nclass_name FeOne\nextends Node\n## Runs.\n" + tail],
 		[{words: "Runs."}, "## Walks.\n@abstract\nclass_name FeOne\nextends Node\n" + tail, "## Runs.\n@abstract\nclass_name FeOne\nextends Node\n" + tail],
+		# Other annotations above the class, with a space or a note in them.
+		[{words: "Runs.", base: "Node2D"}, "@warning_ignore_start(\"unused_signal\", \"unused_parameter\")\nclass_name FeOne\nextends Node\n" + tail, "@warning_ignore_start(\"unused_signal\", \"unused_parameter\")\nclass_name FeOne\nextends Node2D\n## Runs.\n" + tail],
+		[{words: "Runs."}, "@abstract # Mine.\nclass_name FeOne\nextends Node\n## Walks.\n" + tail, "@abstract # Mine.\nclass_name FeOne\nextends Node\n## Runs.\n" + tail],
 		# `##` lines that run on to the first member are the comment of that member.
 		[{words: "Runs."}, "extends Node\n## Of speed.\n## @deprecated\nvar speed := 1\n", "extends Node\n## Runs.\n\n## Of speed.\n## @deprecated\nvar speed := 1\n"],
 		[{words: "Runs."}, "extends Node\n## @deprecated\nvar speed := 1\n", "extends Node\n## Runs.\n\n## @deprecated\nvar speed := 1\n"],
+		# A `##` line without a space after it is words too.
+		[{words: ""}, "class_name FeOne\nextends Node\n##Walks.\n" + tail, "class_name FeOne\nextends Node\n" + tail],
+		[{words: "Runs."}, "extends Node\n##Walks.\n##Far.\n" + tail, "extends Node\n## Runs.\n## Far.\n" + tail],
+		# The @tool switch on a line that holds a note too.
+		["tool", "@tool # Yes.\nextends Node\n" + tail, "# Yes.\nextends Node\n" + tail],
 		# The Sheet Type form on a script without a class name.
 		["ok", "extends Node\n## Walks.\n" + tail, "extends Node\n## Walks.\n" + tail],
 		# A description first and a base after it, in one session.
@@ -447,6 +455,8 @@ static func _the_first_lines_have_one_writer() -> bool:
 					dock._head_actions.apply_class_rename_to(case[0][band])
 				else:
 					dock._head_actions.apply_band_value(band, case[0][band])
+		elif case[0] == "tool":
+			dock._head_actions.toggle_tool_mode()
 		else:
 			dock._sheet_type.open()
 			dock._sheet_type._on_sheet_type_confirmed()
@@ -463,6 +473,7 @@ static func _what_cannot_be_written_is_left() -> bool:
 	var rows: Array = []
 	for case: Array in [
 		[EventSheetHeadBands.BAND_DESCRIPTION, "", "extends Node\n## Walks.\n\n## Runs.\n\nvar speed := 1\n"],
+		[EventSheetHeadBands.BAND_DESCRIPTION, "Runs.", "\"\"\"Old.\"\"\"\nextends Node\n## Walks.\n\nvar speed := 1\n"],
 		[EventSheetHeadBands.BAND_EXTENDS, "Node2D", "class_name FeOne\n\nconst TEXT := \"\"\"\nextends Node\n\"\"\"\n"],
 	]:
 		var dock: EventSheetEditor = _dock_on("not_written.gd", case[2])

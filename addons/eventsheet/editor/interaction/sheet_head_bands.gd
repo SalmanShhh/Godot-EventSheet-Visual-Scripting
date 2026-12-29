@@ -130,6 +130,8 @@ const LINE_PARTS: Dictionary = {
 	BAND_CATEGORY: "^## @ace_category\\(\"([^\"]*)\"",
 }
 const ANNOTATIONS_BEFORE: String = "(?:@\\w+(?:\\([^)]*\\))?\\s+)*"
+## A line of annotations and nothing else: it belongs to the line below it.
+const ANNOTATIONS_ALONE: String = "^(?:@\\w+(?:\\([^)]*\\))?\\s*)+(?:#.*)?$"
 static var _line_parts: Dictionary = {}
 
 ## The base classes whose sheets usually carry `@tool`, so an absent one shows as a switch in the
@@ -221,8 +223,8 @@ static func head_rows(sheet: EventSheetResource) -> Array:
 			written.resize(maxi(note.blank_lines_before, 0))
 			written.append_array(EventSheetCompiler._comment_written_lines(note))
 			written.resize(written.size() + maxi(note.blank_lines_after, 0))
-		elif EventSheetRegionFacts.is_fence(entry):
-			written = EventSheetBlockRegistry.get_kind(EventSheetRegionFacts.KIND_ID).emit(entry)
+		elif entry is CustomBlockRow and EventSheetBlockRegistry.get_kind((entry as CustomBlockRow).kind_id) != null:
+			written = EventSheetBlockRegistry.get_kind((entry as CustomBlockRow).kind_id).emit(entry)
 		else:
 			if entry is EventRow or entry is EventGroup:
 				written.resize(clampi(int(entry.get_meta("__source_leading_blanks", 1)), 0, 1))
@@ -249,6 +251,7 @@ static func places(lines: PackedStringArray) -> Dictionary:
 	if _line_parts.is_empty():
 		for band: String in LINE_PARTS:
 			_line_parts[band] = RegEx.create_from_string(str(LINE_PARTS[band]).replace("{before}", ANNOTATIONS_BEFORE))
+		_line_parts[ANNOTATIONS_ALONE] = RegEx.create_from_string(ANNOTATIONS_ALONE)
 	var found: Dictionary = {"last": -1, "end": lines.size()}
 	# The annotations that stand alone since the last line of the class: the first member's, when one follows.
 	var held: int = -1
@@ -256,7 +259,7 @@ static func places(lines: PackedStringArray) -> Dictionary:
 		var line: String = lines[at]
 		var of_class: bool = line.begins_with("@static_unload")
 		if not line.begins_with("#") or line.begins_with("## @ace_category"):
-			for band: String in _line_parts:
+			for band: String in LINE_PARTS:
 				var part: RegExMatch = (_line_parts[band] as RegEx).search(line)
 				if part != null:
 					of_class = of_class or band != BAND_CATEGORY
@@ -265,7 +268,7 @@ static func places(lines: PackedStringArray) -> Dictionary:
 		if of_class:
 			found["last"] = at
 			held = -1
-		elif line.begins_with("@") and not line.contains(" "):
+		elif (_line_parts[ANNOTATIONS_ALONE] as RegEx).search(line) != null:
 			held = at if held < 0 else held
 		elif not line.begins_with("#") and not line.strip_edges().is_empty():
 			found["end"] = at if held < 0 else held
@@ -274,7 +277,7 @@ static func places(lines: PackedStringArray) -> Dictionary:
 	var first: int = 0
 	while first < end:
 		var after: int = first
-		while after < end and ((lines[after].begins_with("## ") and not lines[after].begins_with("## @")) or (after > first and lines[after] == "##")):
+		while after < end and _is_words(lines[after]) and (after > first or lines[after] != "##"):
 			after += 1
 		var below: int = after
 		while below < end and lines[below].begins_with("##"):
@@ -286,13 +289,18 @@ static func places(lines: PackedStringArray) -> Dictionary:
 	return found
 
 
+## True for a `##` line whose words Godot shows: no `## @` line, and no `#####` line drawn across the file.
+static func _is_words(line: String) -> bool:
+	return line.begins_with("##") and not (line.begins_with("## @") or line.begins_with("##@") or line.begins_with("###"))
+
+
 ## What the lines say for a band, by the places found in them: "" when they do not say it.
 static func said_by(lines: PackedStringArray, found: Dictionary, band_kind: String) -> String:
 	if not found.has(band_kind):
 		return ""
 	if band_kind == BAND_DESCRIPTION:
 		var block: Vector2i = found[band_kind]
-		return "\n".join(Array(lines.slice(block.x, block.y)).map(func(line: String) -> String: return line.substr(3))).strip_edges()
+		return "\n".join(Array(lines.slice(block.x, block.y)).map(func(line: String) -> String: return line.substr(2).trim_prefix(" "))).strip_edges()
 	var part: Vector3i = found[band_kind]
 	return lines[part.x].substr(part.y, part.z - part.y)
 

@@ -147,7 +147,7 @@ func _shown_lines(type_index: int, class_name_text: String, icon_path: String, h
 		[EventSheetHeadBands.BAND_NAME, shown["name"], class_name_text, sheet.custom_class_name],
 		[EventSheetHeadBands.BAND_ICON, shown["icon"], icon_path, sheet.custom_class_icon],
 		[EventSheetHeadBands.BAND_EXTENDS, shown["host"] and type_index != 2 and not host_class_text.strip_edges().is_empty(), host_class_text, facts["extends"]],
-		[EventSheetHeadBands.BAND_TOOL, true, str(tool_enabled), str(sheet.tool_mode)],
+		[EventSheetHeadBands.BAND_TOOL, true, str(tool_enabled), str(facts["tool"])],
 		[EventSheetHeadBands.BAND_DESCRIPTION, shown["description"], description, facts["description"]],
 	]:
 		if field[1] and str(field[2]).strip_edges() != str(field[3]).strip_edges():
