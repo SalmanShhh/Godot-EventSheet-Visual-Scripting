@@ -153,8 +153,9 @@ static func run() -> bool:
 
 	var in_place_ok: bool = _off_in_place()
 	var top_ok: bool = _off_at_top()
+	var notes_ok: bool = _notes_in_the_body()
 	var chain_ok: bool = _off_before_an_else()
-	return in_place_ok and top_ok and chain_ok and ok
+	return in_place_ok and top_ok and notes_ok and chain_ok and ok
 
 
 ## A connect event switched off stays in the file, behind the guard round the whole connect, and comes
@@ -275,6 +276,69 @@ static func _off_before_an_else() -> bool:
 		var alone: EventSheetResource = _open(path, off.replace("var score", "var else_count: int = 0\nvar score") + after)
 		ok = _check("a connect that is off before %s is that connect" % after.strip_edges().get_slice("\n", 0),
 			_connects(alone).map(func(row: EventRow) -> bool: return row.enabled), [false]) and ok
+	return ok
+
+
+## An action of the lambda switched off, or given a note, is written so that the close never lands in the
+## comment: the script loads, nothing is lost, and the first bytes come back when the action is on again.
+static func _notes_in_the_body() -> bool:
+	var ok: bool = true
+	var open: String = "\tb.pressed.connect(func() -> void:"
+	# Label, the connect as written, which actions go off, and the lines then saved.
+	var cases: Array = [
+		["one line", open + " score += 1)\n", [0], open + " pass)  # @off: score += 1\n"],
+		["glued", open + "\n\t\tscore += 1)\n", [0], open + "\n\t\t# @off: score += 1\n\t\tpass)\n"],
+		["glued, the last of two", open + "\n\t\tscore += 1\n\t\tprint(score))\n", [1], open + "\n\t\tscore += 1\n\t\t# @off: print(score)\n\t\tpass)\n"],
+		["glued, the first of two", open + "\n\t\tscore += 1\n\t\tprint(score))\n", [0], open + "\n\t\t# @off: score += 1\n\t\tprint(score))\n"],
+		["glued, both", open + "\n\t\tscore += 1\n\t\tprint(score))\n", [0, 1], open + "\n\t\t# @off: score += 1\n\t\t# @off: print(score)\n\t\tpass)\n"],
+		["block", open + "\n\t\tscore += 1\n\t)\n", [0], open + "\n\t\t# @off: score += 1\n\t\tpass\n\t)\n"],
+		["block, the last of two", open + "\n\t\tscore += 1\n\t\tprint(score)\n\t)\n", [1], open + "\n\t\tscore += 1\n\t\t# @off: print(score)\n\t)\n"],
+	]
+	var path: String = SUPPORT.own_path("_lambda_notes.gd")
+	for where: String in ["func _ready() -> void:\n", "func _ready() -> void:\n\tprint(\"first\")\n", "func wire() -> void:\n"]:
+		var head: String = "extends Control\n\nvar score: int = 0\nvar b: Button = Button.new()\n\n\n" + where
+		for case: Array in cases:
+			var label: String = "an action off, %s, %s" % [case[0], where.strip_edges().get_slice("\n", 0) + (" lower" if where.contains("print") else "")]
+			var sheet: EventSheetResource = _open(path, head + str(case[1]))
+			var states: Array = (_connects(sheet)[0] as EventRow).actions.map(func(_action: Resource) -> bool: return true)
+			for nth: int in case[2]:
+				(_connects(sheet)[0] as EventRow).actions[nth].set("enabled", false)
+				states[nth] = false
+			EventSheetCompiler.compile(sheet, path)
+			var saved: String = FileAccess.get_file_as_string(path)
+			ok = _check("%s: it is saved in place" % label, saved, head + str(case[3])) and ok
+			ok = _check("%s: the saved script loads" % label, _loads(saved), OK) and ok
+			sheet = _open(path, saved)
+			ok = _check("%s: it reopens as the same event and actions" % label, _connects(sheet).map(func(row: EventRow) -> Array:
+				return [row.enabled, row.actions.map(func(action: Resource) -> bool: return bool(action.get("enabled")))]), [[true, states]]) and ok
+			EventSheetCompiler.compile(sheet, path)
+			ok = _check("%s: saved again untouched it is unchanged" % label, FileAccess.get_file_as_string(path), saved) and ok
+			for action: Resource in (_connects(sheet)[0] as EventRow).actions if not _connects(sheet).is_empty() else []:
+				action.set("enabled", true)
+			EventSheetCompiler.compile(sheet, path)
+			ok = _check("%s: on again gives the first bytes" % label, FileAccess.get_file_as_string(path), head + str(case[1])) and ok
+		# A note after the last action, and a body that is a note and nothing else. One line becomes a block.
+		for case: Array in [cases[0], cases[1], cases[5]]:
+			for only: bool in [false, true]:
+				var label: String = "%s, %s, %s" % ["only a note" if only else "a note after the action", case[0], where.strip_edges().get_slice("\n", 0)]
+				var sheet: EventSheetResource = _open(path, head + str(case[1]))
+				var wired: EventRow = _connects(sheet)[0]
+				if only:
+					var note: CommentRow = CommentRow.new()
+					note.text = "words"
+					wired.actions.assign([note])
+				else:
+					(wired.actions[0] as ACEAction).comment = "words"
+				EventSheetCompiler.compile(sheet, path)
+				var saved: String = FileAccess.get_file_as_string(path)
+				ok = _check("%s: the note is kept and the script loads" % label, [saved.contains("# words\n"), _loads(saved)], [true, OK]) and ok
+				sheet = _open(path, saved)
+				ok = _check("%s: it reopens as one connect event" % label, _connects(sheet).size(), 1) and ok
+				EventSheetCompiler.compile(sheet, path)
+				ok = _check("%s: saved again untouched it is unchanged" % label, FileAccess.get_file_as_string(path), saved) and ok
+	# A hash inside a text is no note.
+	var hashed: String = "extends Control\n\nvar b: Button = Button.new()\n\n\nfunc wire() -> void:\n" + open + " print(\"# 1\"))\n" + open + "\n\t\tprint(\"it's # 2\"))\n"
+	ok = _check("a hash inside a text leaves the line as it was", SUPPORT.reemit(hashed, path), hashed) and ok
 	return ok
 
 

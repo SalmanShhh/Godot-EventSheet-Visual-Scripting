@@ -1,47 +1,37 @@
 # Godot EventSheets - `signal.connect(func(): …)` read as an event, and written back as it was.
 #
-# The second measured lift wall. A handler written as a named function already opens as a trigger
-# event: `_ready` wires it, the lift reads the connect line, and the function becomes the event's
-# rows. A handler written as a LAMBDA in the connect call - which is how most people wire a button
-# or a timer once they know they can - had no name to find, so the whole `_ready` stayed code.
+# A handler written as a named function opens as a trigger event through the connect line that names it. A
+# LAMBDA in the connect call, which is how most people wire a button or a timer, has no name to find.
 #
-# WHAT IS READ AND WHAT IS KEPT. The signal, the emitter and the lambda's own parameters are read,
-# because they are what the event row says. Everything else is KEPT VERBATIM - the receiver
-# spelling (`$Timer`, `%Health`, `get_node("UI/Bar")`, a bare member), the author's spacing, the
-# single-line-versus-block shape - so re-emitting is exactly substituting the body back in. That is
-# the whole reason this can be gated byte-for-byte rather than approximately.
+# WHAT IS READ AND WHAT IS KEPT. The signal, the emitter and the lambda's own parameters are read, because
+# they are what the event row says. Everything else is KEPT VERBATIM - the receiver spelling (`$Timer`,
+# `%Health`, `get_node("UI/Bar")`, a bare member), the spacing, the single-line-versus-block shape - so
+# re-emitting is substituting the body back in, and can be held to the bytes.
 #
-# WHERE IT SITS. A lambda at the top of `_ready` becomes an event of its own beside On ready, because
-# emission writes connections at the top of `_ready`. One anywhere else - lower in `_ready`, or in any
-# other function - is the same event read IN PLACE: nested at the statement's own position, so it is
-# written back exactly there and the file keeps its order.
+# WHERE IT SITS. A lambda at the top of `_ready` becomes an event of its own beside On ready, because emission
+# writes connections there. One anywhere else is the same event read IN PLACE, written back at its own position.
 #
-# WHAT IS REFUSED, and refusing is not a failure: anything this cannot re-spell stays the statement
-# it already is. A body that cannot be read, an inline form without the ordinary space after the
-# colon, a blank line inside the body, a call with more after the lambda. The file still opens; those
-# lines simply stay code, which is what they were.
+# WHAT IS REFUSED stays the statement it already is: a body that cannot be read, an inline form without the
+# ordinary space after the colon, a blank line inside the body, a call with more after the lambda.
 #
-# WHY THIS IS NOT A LIFT-TABLE ENTRY, now that the table takes a run of statements as well as one.
-# A table entry claims a fixed list of whole statements and hands back a row with a template on it.
-# This claims a statement and then a REGION: the body between the connect line and its closing paren,
-# bounded by indentation, whose lines are not this family's to read at all - they are lifted as the
-# event's own rows, and this hands back the two halves of the spelling to put back around them
-# afterwards (see emitted_lines, which the compiler calls on the way out). There is no row here, no
-# template, and no statement count; a pattern list has nothing to say about any of it.
+# NOT A LIFT-TABLE ENTRY: a table entry claims whole statements and hands back a row with a template. This
+# claims a statement and the region under it, whose lines are lifted as the event's own rows, and hands back
+# the two halves of the spelling to put round them again (emitted_lines, which the compiler calls).
 #
 # PURE + STATIC: text in, plain values out. It never sees a sheet, a row or an editor.
 @tool
 class_name EventForgeConnectLambdaLift
 extends RefCounted
 
-## The receiver spellings a connect line may name, all kept verbatim. The same set the named-handler
-## connect reader admits, for the same reason: widening it to any call chain would start claiming
-## lines this reading has no words for.
+## The receiver spellings a connect line may name, all kept verbatim: the set the named-handler reader admits.
 const _SOURCE_PATTERN: String = "get_node\\(\"[^\"]+\"\\)|\\$\"[^\"]+\"|%\"[^\"]+\"|\\$[A-Za-z0-9_/]+|%[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*"
 
 ## One statement, matched: the prefix through `func(…):` or `func(…) -> Type:` (group 1), the emitter
 ## (2), the signal (3), the lambda's parameters (4), and whatever follows the colon on the same line (5).
 const _STATEMENT_PATTERN: String = "^(\\t+(?:(%s)\\.)?([A-Za-z_][A-Za-z0-9_]*)\\.connect\\(func\\(([^)]*)\\)(?: -> [A-Za-z_][A-Za-z0-9_.\\[\\]]*)?:)(.*)$"
+
+## What stands between the open and an action that is off, when both share one line.
+const _OFF_ON_ONE_LINE: String = " pass)  "
 
 
 ## Reads the connect-lambda statement starting at `index`, or {} when that line is not one.
@@ -70,10 +60,8 @@ static func match_statement(lines: PackedStringArray, index: int) -> Dictionary:
 	}
 	var tail: String = found.get_string(5)
 	if tail.is_empty():
-		# The block form: indented body lines, then the paren that closes `connect(` - alone on the
-		# statement's indent, or glued to the end of the last body line, which is how most hand-written
-		# connects spell it. The brackets are counted to tell the two apart, so a `)` that closes
-		# something inside the body is never taken for it.
+		# The block form: indented body lines, then the paren that closes `connect(` - alone on the statement's
+		# indent, or glued to the end of the last body line. The brackets are counted to tell the two apart.
 		var close: String = "%s)" % "\t".repeat(depth)
 		var open_brackets: int = 1
 		var cursor: int = index + 1
@@ -104,8 +92,10 @@ static func match_statement(lines: PackedStringArray, index: int) -> Dictionary:
 		parts.merge({"open": open, "close": ")", "inline": false, "glued": true, "inline_body": "",
 			"body_start": index + 1, "body_end": cursor + 1, "next": cursor + 1})
 		return parts
-	# The single-line form: one space, one statement, one closing paren. A different spacing is a
-	# spelling this cannot reproduce, so it is left alone rather than normalised.
+	# The single-line form whose one action is off: `pass` holds its place and the action stands after the call.
+	if tail.begins_with(_OFF_ON_ONE_LINE + EventSheetCompiler.OFF_CELL_PREFIX):
+		tail = " %s)" % tail.substr(_OFF_ON_ONE_LINE.length())
+	# The single-line form: one space, one statement, one closing paren. Any other spacing is left alone.
 	if not tail.begins_with(" ") or not tail.ends_with(")") or tail.length() < 3:
 		return {}
 	parts.merge({"open": "%s " % open, "close": ")", "inline": true, "glued": false,
@@ -122,38 +112,54 @@ static func spelling_of(parts: Dictionary) -> Dictionary:
 
 
 ## The body of a block-form statement as the body grammar reads it: the lines between the open and
-## the close, with a glued close taken off the last of them.
+## the close, without a glued close and the `pass` emitted_lines puts it on when a note ends the body.
 static func body_lines(lines: PackedStringArray, parts: Dictionary) -> PackedStringArray:
 	var body: PackedStringArray = lines.slice(int(parts.get("body_start", 0)), int(parts.get("body_end", 0)))
 	if bool(parts.get("glued", false)) and not body.is_empty():
-		body[body.size() - 1] = body[body.size() - 1].trim_suffix(")")
+		var last: int = body.size() - 1
+		body[last] = body[last].trim_suffix(")")
+		if last > 0 and body[last] == "\t".repeat(int(parts.get("depth", 1)) + 1) + "pass" and _ends_in_note(body.slice(0, last)):
+			body.resize(last)
 	return body
 
 
 ## The statement written back out: the kept spelling with `body_lines` (the event's own emitted body,
 ## at the indent the source used) substituted in.
 ##
-## An inline statement whose body no longer fits on one line - which is what editing the row can do -
-## is written as the block form instead. Rewriting the shape is the honest answer there: the two
-## spellings mean the same thing, and the alternative is dropping the wiring on the floor.
+## An inline statement whose body no longer fits on one line takes the block form, which means the same.
+## The close never lands in a note: a one-line body that ends in one takes the block form too, a glued close
+## goes on a `pass` of its own, and a one-line body that is one action switched off stands after the call.
+## A body of notes alone gets the `pass` GDScript asks for.
 static func emitted_lines(spelling: Dictionary, body_lines: PackedStringArray) -> PackedStringArray:
 	var open: String = str(spelling.get("open", ""))
 	var depth: int = open.length() - open.lstrip("\t").length()
-	var body: PackedStringArray = body_lines
-	if body.is_empty():
-		body = PackedStringArray(["%spass" % "\t".repeat(depth + 1)])
-	var written: PackedStringArray = PackedStringArray()
-	if bool(spelling.get("inline", false)) and body.size() == 1:
-		written.append("%s%s%s" % [open, body[0].strip_edges(), str(spelling.get("close", ""))])
-		return written
-	written.append(open.rstrip(" ") if bool(spelling.get("inline", false)) else open)
+	var body: PackedStringArray = body_lines.duplicate()
+	var inline: bool = bool(spelling.get("inline", false))
+	var in_note: bool = _ends_in_note(body)
+	if inline and body.size() == 1 and body[0].lstrip("\t").begins_with(EventSheetCompiler.OFF_CELL_PREFIX):
+		return PackedStringArray([open.rstrip(" ") + _OFF_ON_ONE_LINE + body[0].lstrip("\t")])
+	if not EventSheetCompiler._has_statement(body, 0) or (in_note and bool(spelling.get("glued", false))):
+		body.append("%spass" % "\t".repeat(depth + 1))
+	if inline and body.size() == 1 and not in_note:
+		return PackedStringArray(["%s%s%s" % [open, body[0].strip_edges(), str(spelling.get("close", ""))]])
+	var written: PackedStringArray = PackedStringArray([open.rstrip(" ") if inline else open])
 	written.append_array(body)
 	if bool(spelling.get("glued", false)):
 		written[written.size() - 1] += ")"
-		return written
-	written.append("%s)" % "\t".repeat(depth) if bool(spelling.get("inline", false)) \
-		else str(spelling.get("close", "")))
+	else:
+		written.append("%s)" % "\t".repeat(depth) if inline else str(spelling.get("close", "")))
 	return written
+
+
+## True when the last of `lines` ends in a note, so nothing written after it on that line would run.
+static func _ends_in_note(lines: PackedStringArray) -> bool:
+	var open_text: String = ""
+	var noted: bool = false
+	for line: String in lines:
+		# A quote put after a note opens nothing.
+		noted = EventForgeValueLines.open_quote_after(line + " '", open_text).is_empty()
+		open_text = EventForgeValueLines.open_quote_after(line, open_text)
+	return noted and open_text.is_empty()
 
 
 ## How many brackets `line` opens, less how many it closes, outside string literals and notes. `quote_in` is the

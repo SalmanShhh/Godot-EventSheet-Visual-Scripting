@@ -6,6 +6,10 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Fixed: an action switched off inside a connect left a script that did not load
+
+In `b.pressed.connect(func(): score += 1)`, switching the action off, not the event, put `# @off:` in front of the closing bracket, so the bracket became part of the comment and Godot did not load the script. So did a note typed on the last action, a connect whose bracket stands at the end of its last line, and one left with nothing but comments. The bracket now stays outside the comment. The action comes back switched off when the sheet is opened again, and switching it on and saving gives back the line as it was. A one-line connect that gets a note is written over several lines and stays that way.
+
 ### Fixed: switching back to a long sheet's tab lost the place
 
 A long sheet shows the minimap beside it and a short one does not. Coming back to a long sheet with wrapping rows, such as long comments, from a short one, the place was put back before the minimap took its width, so the rows wrapped again and the view landed somewhere else, further off the more the sheet was zoomed. The width is now settled first, and the row at the top of the view is the one that was there, also with the code panel or the split view open. The rows are not wrapped twice on the way any more, so going back to a sheet of thousands of rows is quicker too. The view also stays put when the rest of a long sheet's rows are built a moment later, which could move it a few rows up, with or without a change of tab.
