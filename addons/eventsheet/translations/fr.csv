@@ -12781,3 +12781,4 @@ Undid: %s,Annulé : %s
 Go to Function,Aller à la fonction
 "Only events, groups and comments can be disabled. Delete this row to leave it out of the script.","Seuls les événements, les groupes et les commentaires peuvent être désactivés. Supprimez cette ligne pour qu'elle ne soit pas dans le script."
 "This script's first lines are written in a way this form cannot change, so edit the line in the script.","Les premières lignes de ce script sont écrites d'une façon que ce formulaire ne peut pas modifier : modifiez la ligne dans le script."
+"Not saved. A script cannot keep a row like this while it is off: %s. Switch it on, delete it, or save as .tres.","Non enregistré. Un script ne peut pas garder une ligne comme celle-ci tant qu'elle est désactivée : %s. Activez-la, supprimez-la ou enregistrez en .tres."

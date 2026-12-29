@@ -2,7 +2,8 @@
 #
 # A .tres sheet holds a row that is off as the row it is. A script has only its lines, so an event stands
 # behind a false guard, an action behind OFF_CELL_PREFIX, a comment behind it too, and a group says so in its
-# header. No class_name and no state: the compiler loads this by path.
+# header. Any other row has no place in a script while it is off, and left_out() names those a save as a
+# script would lose. No class_name and no state: the compiler and the editor load this by path.
 @tool
 extends RefCounted
 
@@ -30,3 +31,72 @@ static func write_action(action: ACEAction, node_target: String, host: String, i
 static func hold_off(lines: PackedStringArray, from: int, indent: String) -> void:
 	for index: int in range(from, lines.size()):
 		lines[index] = indent + EventSheetCompiler.OFF_CELL_PREFIX + lines[index].trim_prefix(indent)
+
+
+## The rows of `sheet` that are off and that a script cannot keep while they are, each by its own words.
+static func left_out(sheet: EventSheetResource) -> PackedStringArray:
+	var named: PackedStringArray = PackedStringArray()
+	_name_left_out(sheet.events, false, named)
+	_name_left_out(sheet.functions, false, named)
+	return named
+
+
+static func _name_left_out(rows: Array, among_actions: bool, named: PackedStringArray) -> void:
+	for row: Variant in rows:
+		if not (row is Resource):
+			continue
+		if row.get("enabled") == false and not _is_kept(row, among_actions):
+			var words: String = _words_of(row).strip_edges()
+			if not words.is_empty():
+				named.append(words)
+		elif row is EventRow:
+			_name_left_out(row.conditions, false, named)
+			_name_left_out(row.pick_filters, false, named)
+			_name_left_out(row.actions, true, named)
+			_name_left_out(row.sub_events, false, named)
+		elif row is EventGroup:
+			_name_left_out(row.child_rows(), false, named)
+		elif row is EventFunction:
+			_name_left_out(EventSheetCompiler._function_body_rows(row), false, named)
+		elif row is MatchRow:
+			_name_left_out(row.cases, false, named)
+		elif row is MatchCase:
+			_name_left_out(row.events, false, named)
+		elif row is TimelineRow or row is MomentBlockRow:
+			_name_left_out(row.steps, false, named)
+		elif row is TimelineStep:
+			_name_left_out([row.action], false, named)
+		elif row is MomentStepRow:
+			_name_left_out(row.actions, false, named)
+
+
+## Whether a row that is off is still in the script: a block writes its line whether or not a flag says otherwise,
+## and an action's lines are kept in an event's own list, not in a branch of a match or a step.
+static func _is_kept(row: Resource, among_actions: bool) -> bool:
+	if row is ACECondition:
+		return not EventSheetCompiler._keeps_state(row)
+	return row is EventRow or row is EventGroup or row is CommentRow or row is CustomBlockRow or among_actions
+
+
+static func _words_of(row: Resource) -> String:
+	if row is SignalRow:
+		return "signal " + row.signal_name
+	if row is EnumRow:
+		return "enum " + row.enum_name
+	if row is EventFunction:
+		return "func %s()" % row.function_name if not row.function_name.strip_edges().is_empty() else ""
+	if row is RawCodeRow:
+		return row.code.strip_edges().get_slice("\n", 0).left(40)
+	if row is MatchRow:
+		return "match " + row.match_expression
+	if row is MatchCase:
+		return row.pattern
+	if row is PickFilter:
+		return "for %s in %s" % [row.iterator_name, row.collection_value]
+	if row is MomentBlockRow:
+		return row.moment_name
+	if row is TimelineStep:
+		return _words_of(row.action) if row.action != null else ""
+	if row is ACEAction or row is ACECondition:
+		return row.ace_id.capitalize()
+	return row.get_row_kind() if row.has_method("get_row_kind") else ""

@@ -836,6 +836,11 @@ func _drop_script_header(sheet: EventSheetResource) -> void:
 ## preserving for an already-backed one. The reopened sheet is editable (not the read-only preview a
 ## casual Open gives), since the user just authored it. Returns whether it saved.
 func _save_sheet_as_gdscript(path: String) -> bool:
+	# A row that is off and has no place in a script is named before a file is written, not lost.
+	var left_out: PackedStringArray = load("res://addons/eventforge/compiler/off_rows.gd").left_out(_dock._current_sheet)
+	if not left_out.is_empty():
+		_dock._set_status(EventSheetL10n.translate("Not saved. A script cannot keep a row like this while it is off: %s. Switch it on, delete it, or save as .tres.") % ", ".join(left_out), true)
+		return false
 	# omit_generated_banner: this .gd is the user's hand-editable source of truth, NOT a regenerated
 	# companion - it must not carry the "DO NOT EDIT / regenerated on every compile" banner.
 	# Save As over an existing .gd overwrites it - ring its pre-save bytes first.

@@ -12781,3 +12781,4 @@ Undid: %s,元に戻しました: %s
 Go to Function,関数へ移動
 "Only events, groups and comments can be disabled. Delete this row to leave it out of the script.",無効にできるのはイベント、グループ、コメントだけです。スクリプトに含めないようにするには、この行を削除してください。
 "This script's first lines are written in a way this form cannot change, so edit the line in the script.","このスクリプトの最初の数行は、このフォームでは変更できない書き方になっています。スクリプトの行を直接編集してください。"
+"Not saved. A script cannot keep a row like this while it is off: %s. Switch it on, delete it, or save as .tres.","保存していません。無効な間、スクリプトはこのような行を保持できません: %s。有効にするか、削除するか、.tres として保存してください。"

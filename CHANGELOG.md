@@ -4,9 +4,13 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: saving a .tres sheet as a script lost some rows that were off
+
+Events, groups, comments and actions that are off were kept behind their markers, but a signal, an enum, a function, a code block outside an event's actions, a loop's list or a branch of a match that was off was left out of the .gd without a word, and an Every X Seconds condition with a warning. Saving as a .gd now stops before a file is written and the status line names those rows. Switch them on, delete them, or save as .tres. A group that is off and has a comment above its first event no longer comes apart when the script is opened.
+
 ### Fixed: an event switched off in a script could be drawn as on after reopening
 
-An event whose body stands on the header's line, such as `if score > 1: return`, was written behind `# @off` and `if false and` when it was switched off, and drawn as an event that is on, with a condition `false`, when the script was opened again. An `elif` or `else` on one line became a line of code. So did an event with a note behind its `if`. These events now reopen as they were, off. A loop that is off no longer comes back inside an event of its own, and an `if` over several lines keeps those lines while it is off.
+An event whose body stands on the header's line, such as `if score > 1: return`, was written behind `# @off` and `if false and` when it was switched off, and drawn as an event that is on, with a condition `false`, when the script was opened again. So was an event with a note behind its `if`. An `elif` or `else` on one line became a line of code. These events now reopen as they were, off. A loop that is off no longer comes back inside an event of its own, and an `if` over several lines keeps those lines while it is off.
 
 - An action that is off in such a line stays there, as `if score > 1: pass  # @off: return`, so switching it on again gives the file its first bytes.
 - A `match` that is off is kept in a script behind `# @off:`, where it was left out of the file, and its branches are drawn as off.

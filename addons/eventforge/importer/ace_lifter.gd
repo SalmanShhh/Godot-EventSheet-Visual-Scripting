@@ -3890,10 +3890,16 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 			# A group that says who runs it wears its guard on every event under it. The guard is
 			# the GROUP's fact, so it comes off here and rides the EventGroup instead; re-emission puts
 			# back exactly the term that was taken away, which is what keeps the file byte-identical.
+			# A comment under the tag has taken the tag's slug, and the guard on the event below it is that group's.
+			var guard_slug: String = pending_group_slug
+			if guard_slug.is_empty() and current != null and current.has_meta("__group_slug") \
+					and not EventSheetCompiler._has_statement(pending_raw, 0) \
+					and current.actions.all(func(held: Variant) -> bool: return held is CommentRow):
+				guard_slug = str(current.get_meta("__group_slug"))
 			if pending_off:
-				expression = _without_off_guard(expression, pending_group_slug if is_if else "")
+				expression = _without_off_guard(expression, guard_slug if is_if else "")
 			if is_if:
-				expression = _without_group_guard(expression, pending_group_slug)
+				expression = _without_group_guard(expression, guard_slug)
 			var block_event: EventRow = _make_event(trigger_id, trigger_provider, trigger_args, trigger_source)
 			if pending_off:
 				block_event.enabled = false

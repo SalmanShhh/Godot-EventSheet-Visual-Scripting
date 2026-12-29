@@ -12781,3 +12781,4 @@ Undid: %s,Deshecho: %s
 Go to Function,Ir a la función
 "Only events, groups and comments can be disabled. Delete this row to leave it out of the script.","Solo se pueden desactivar eventos, grupos y comentarios. Elimina esta fila para que no esté en el script."
 "This script's first lines are written in a way this form cannot change, so edit the line in the script.","Las primeras líneas de este script están escritas de una forma que este formulario no puede cambiar, así que edita la línea en el script."
+"Not saved. A script cannot keep a row like this while it is off: %s. Switch it on, delete it, or save as .tres.","No se ha guardado. Un script no puede conservar una fila como esta mientras está desactivada: %s. Actívala, elimínala o guarda como .tres."

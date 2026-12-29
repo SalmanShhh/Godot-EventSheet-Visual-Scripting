@@ -131,7 +131,7 @@ const PAUSE_REQUESTS_META: String = "pause_requests"
 const STATIC_LOCAL_MARKER: String = "# @static_local:%s"
 ## Where the variables one event keeps are declared, and their names when two events keep the same one.
 const KEPT_VARIABLES_PATH: String = "res://addons/eventforge/compiler/kept_variables.gd"
-## How an action that is off is written.
+## How an action that is off is written, and which rows that are off a script has no place for.
 const OFF_ROWS_PATH: String = "res://addons/eventforge/compiler/off_rows.gd"
 
 ## An event lifted from `signal.connect(func(…): …)` carries the kept spelling of that statement
