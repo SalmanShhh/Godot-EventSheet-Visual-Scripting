@@ -12786,3 +12786,4 @@ Go to Function,转到函数
 "This event is the else of the event above, written as code, so it cannot be disabled by itself.",此事件是上方事件的 else，以代码形式编写，因此无法单独禁用。
 "An event that runs on a signal cannot go under another event or into a function: the signal would no longer run it.","由信号触发的事件不能放在其他事件下面或函数里：信号将不再运行它。"
 "Nothing pasted: the event listens to %s, which this sheet does not have. Add it first, then paste again.","未粘贴任何内容：该事件监听 %s，而此表中没有它。请先添加，再重新粘贴。"
+"Nothing added: %s is already a variable where the copy would run, and the copy uses it in a way that cannot be renamed for you. Rename one of them first, then try again.","未添加任何内容：副本运行的位置已有变量 %s，而副本使用它的方式无法自动重命名。请先重命名其中一个，然后重试。"

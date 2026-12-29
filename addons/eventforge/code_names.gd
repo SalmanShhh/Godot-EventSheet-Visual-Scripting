@@ -65,6 +65,8 @@ var count: int = 0
 var left: int = 0
 ## How many bare `super(...)` calls were given the name they run.
 var supers: int = 0
+## How many blocks of code were rewritten.
+var in_blocks: int = 0
 ## Where the code being read stands: what is declared around it. `_scopes` covers a whole text.
 var _scope: Dictionary = {}
 var _scopes: Array[Dictionary] = []
@@ -627,7 +629,7 @@ func _written(code: String, offsets: PackedInt32Array, shift: int) -> String:
 
 ## A comment or a description: words, so the name changes and a node path or a member keeps its own.
 func words(said: String) -> String:
-	if _is_foreign():
+	if not in_notes or _is_foreign():
 		return said
 	var offsets: PackedInt32Array = PackedInt32Array()
 	for found: RegExMatch in _said.search_all(said):
@@ -835,7 +837,9 @@ func _row(row: Resource) -> void:
 	if row is CommentRow:
 		(row as CommentRow).text = words((row as CommentRow).text)
 	elif row is RawCodeRow:
-		(row as RawCodeRow).code = text((row as RawCodeRow).code)
+		var written: String = text((row as RawCodeRow).code)
+		in_blocks += int(written != (row as RawCodeRow).code)
+		(row as RawCodeRow).code = written
 	elif row is LocalVariable:
 		_variable(row as LocalVariable)
 	elif row is EventGroup:
@@ -1133,6 +1137,7 @@ static func _spelled(template: String, params: Dictionary) -> Dictionary:
 		_slots = _re("\\{(,?)\\s*([A-Za-z_]\\w*)(\\.?)\\}")
 	var line: String = ""
 	var places: Dictionary = {}
+	var parts: Dictionary = {}
 	var from: int = 0
 	template = EventSheetActionCodegen.collapse_optional_segments(template, params)
 	for slot: RegExMatch in _slots.search_all(template):
@@ -1144,8 +1149,13 @@ static func _spelled(template: String, params: Dictionary) -> Dictionary:
 			continue
 		if slot.get_string(1) == ",":
 			line += ", "
-		if not places.has(key):
+		# In `{name}_scene` the value is a part of another word: the place that says it whole is the one read.
+		var part: bool = (not line.is_empty() and _is_word(line[-1])) or (from < template.length() and _is_word(template[from]))
+		if not places.has(key) or (parts.has(key) and not part):
 			places[key] = line.length()
+			parts.erase(key)
+			if part:
+				parts[key] = true
 		line += held
 		if slot.get_string(3) == ".":
 			line += "."

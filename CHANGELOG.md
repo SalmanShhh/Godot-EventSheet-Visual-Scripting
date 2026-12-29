@@ -16,6 +16,8 @@ A loop such as `for i in 3:  # words` opens as code. With an empty line in its b
 
 An event such as "On pressed" of `$Play`, copied or cut and then pasted, came back as a function nothing connected. The copied text now carries the node, the connect line and the values the handler takes, so the pasted event runs on the same signal, in one handler with the first when both are in the sheet. Pasted beside a handler that has the same name for another node, it is refused. So is a paste into a sheet without the variable or the signal that the event listens to: the script would not load.
 
+A copied event that declares a variable, such as `var k := 1` or an object it makes, joined a function that had the variable already, and Godot did not load the script. That was so for `_ready`, `_process` and `_input` too, and with Duplicate or a Ctrl+drag. The variable of the copy, and every use of it in the copy, now takes a free name such as `k2`. A copy that needs none is pasted word for word. Where a block of code uses the name the copy is refused, and one line says which name.
+
 Dragged or indented under an event that something else runs, a signal event kept its rows but lost its signal: they ran whenever the other event did. That is refused now, with the reason in the status bar and no undo step. It still goes under an event of the same signal.
 
 ### Fixed: a script with Windows line ends wrote its first lines twice when saved as a .tres

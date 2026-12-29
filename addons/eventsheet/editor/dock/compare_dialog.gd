@@ -237,6 +237,7 @@ func bring_row_over(index: int) -> bool:
 	# missing ones are CREATED, never overwritten - the same rule the paste path follows.
 	var required: Dictionary = EventSheetSnippet._collect_required_variables([copy], _other_sheet)
 	var created: Dictionary = {"count": 0}
+	_dock._check_copies([copy])
 	var changed: bool = _dock._perform_undoable_sheet_edit("Bring Row Over", func() -> bool:
 		for variable_name: Variant in required.keys():
 			if not EventSheetSnippet.sheet_declares(_dock._current_sheet, str(variable_name)):

@@ -251,6 +251,7 @@ func on_duplicate_requested() -> void:
 		return
 	var clone: EventRow = (selected_resource as EventRow).duplicate(true)
 	_dock._add_rows.assign_fresh_event_uids(clone)
+	_dock._check_copies([clone])
 	var changed: bool = _dock._perform_undoable_sheet_edit("Duplicate Event", func() -> bool:
 		_dock._ace_apply._insert_row_below_selection(clone, selected_resource)
 		return true

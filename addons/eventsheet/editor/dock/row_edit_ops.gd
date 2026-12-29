@@ -82,8 +82,9 @@ func _bulk_duplicate_rows(targets: Array) -> void:
 	if targets.is_empty():
 		_dock._set_status("Nothing selected to duplicate.", true)
 		return
+	var copies: Array = []
+	_dock._check_copies(copies)
 	var changed: bool = _dock._perform_undoable_sheet_edit("Duplicate Selection", func() -> bool:
-		var any: bool = false
 		for resource: Variant in targets:
 			var location: Dictionary = _dock._ace_apply._find_resource_location(resource)
 			if location.is_empty():
@@ -91,8 +92,8 @@ func _bulk_duplicate_rows(targets: Array) -> void:
 			var copy: Resource = (resource as Resource).duplicate(true)
 			_dock._refresh_clone_uids(copy)
 			(location.get("container") as Array).insert(int(location.get("index")) + 1, copy)
-			any = true
-		return any)
+			copies.append(copy)
+		return not copies.is_empty())
 	if changed:
 		_dock._mark_dirty("Duplicated %d row(s)." % targets.size())
 

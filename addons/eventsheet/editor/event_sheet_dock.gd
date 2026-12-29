@@ -8689,6 +8689,13 @@ var _last_edit_refused: bool = false
 var _next_edit_check: Callable = Callable()
 
 
+## The next edit puts `copies` into the sheet, or fills the list with those it makes: a variable of theirs that
+## is already declared where they end up gets a name of its own, else the edit is taken back.
+func _check_copies(copies: Array) -> void:
+	_next_edit_check = func(_before: EventSheetResource) -> String:
+		return load("res://addons/eventsheet/editor/rename_clash.gd").copies_line(_current_sheet, copies)
+
+
 ##
 ## `file_edits` is the edit's reach beyond the open sheet: {path: {"before", "after"}} of other project
 ## scripts the same change rewrites (a state renamed in the States window, named by other files). They are
@@ -9223,6 +9230,8 @@ func _on_duplicate_events_confirmed(typed: String, source: String) -> void:
 		_set_status(EventSheetL10n.translate("Name at least one object to duplicate for."), true)
 		return
 	var made: Dictionary = {"count": 0}
+	var added: Array = []
+	_check_copies(added)
 	var changed: bool = _perform_undoable_sheet_edit("Duplicate Events For", func() -> bool:
 		var source_reference: String = load(DUPLICATE_EVENTS_PATH).reference_for(_current_sheet, source)
 		for target: String in targets:
@@ -9230,10 +9239,12 @@ func _on_duplicate_events_confirmed(typed: String, source: String) -> void:
 			for copy: Variant in copies:
 				_add_rows.assign_fresh_event_uids(copy as Resource)
 				_current_sheet.events.append(copy)
+				added.append(copy)
 				made["count"] = int(made["count"]) + 1
 		return int(made["count"]) > 0)
 	if not changed:
-		_set_status(EventSheetL10n.translate("No events name %s.") % source, true)
+		if not _last_edit_refused:
+			_set_status(EventSheetL10n.translate("No events name %s.") % source, true)
 		return
 	_refresh_after_edit()
 	_mark_dirty(EventSheetL10n.translate("Duplicated %d event(s).") % int(made["count"]))

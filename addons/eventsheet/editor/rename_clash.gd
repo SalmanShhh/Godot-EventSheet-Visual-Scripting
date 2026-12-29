@@ -150,6 +150,104 @@ static func argument_line(sheet: EventSheetResource, function_name: String, para
 	return line(places, file_of(sheet), argument)
 
 
+## Gives the variables of `rows`, copies just put into `sheet`, names of their own where the function they run in
+## has the name already: declared twice, Godot does not load the script. The rows that say the name follow; texts,
+## notes and the rows that were there do not. The line to refuse the copies with when a block of code says the
+## name, or when what a row says would no longer be the same variable, else "".
+static func copies_line(sheet: EventSheetResource, rows: Array) -> String:
+	var copies: Array = []
+	var pending: Array = rows.duplicate()
+	while not pending.is_empty():
+		var row: Variant = pending.pop_front()
+		if row is EventGroup:
+			pending.append_array((row as EventGroup).child_rows())
+		else:
+			copies.append(row)
+	var held: Dictionary = {}
+	var given: Dictionary = {}
+	while true:
+		var echo: Dictionary = EventSheetCompiler.echo(sheet)
+		var script: String = str(echo.get("output", ""))
+		var spans: Array[Vector2i] = []
+		var names: Dictionary = {}
+		for copy: Resource in copies:
+			var lines: Vector2i = EventSheetLineRowMapper.range_for_resource(echo.get("source_map", []), copy)
+			var span: Vector2i = Vector2i(_line_start(script, lines.x), _line_start(script, lines.y + 1)) if lines.x > 0 else Vector2i.ZERO
+			spans.append(span)
+			for found: RegExMatch in _re("\\b(?:var|const|for)[ \\t]+(\\w+)").search_all(script, span.x, span.y):
+				names[found.get_string(1)] = true
+		if names.is_empty():
+			return ""
+		var code: Dictionary = _code(script)
+		var renamed: int = 0
+		# A row may write `coin_spot` from its `coin`, so the short name goes first.
+		var shortest_first: Array = names.keys()
+		shortest_first.sort_custom(func(one: String, two: String) -> bool: return one.length() < two.length())
+		for name: String in shortest_first:
+			var declared: Array[Dictionary] = _declared(code, name)
+			var clashing: Array = declared.filter(func(entry: Dictionary) -> bool:
+				var own: int = _span_over(spans, int(entry["at"]))
+				return own >= 0 and not bool(entry["parameter"]) and declared.any(func(other: Dictionary) -> bool:
+					return _span_over(spans, int(other["at"])) != own and (_over(other["span"], int(entry["at"])) \
+						or (not bool(other["parameter"]) and _over(entry["span"], int(other["at"]))))))
+			if clashing.is_empty():
+				continue
+			var its: int = _span_over(spans, int(clashing[0]["at"]))
+			held[name] = (held.get(name, []) as Array) + [copies[its]]
+			var attempt: int = 2
+			while given.has("%s%d" % [name, attempt]) or _re("\\b%s%d\\b" % [name, attempt]).search(script) != null:
+				attempt += 1
+			var code_names: GDScript = EventSheetRefactor.code_names()
+			var renamer: RefCounted = code_names.of(code_names.LOCAL, name, "%s%d" % [name, attempt])
+			renamer.stand_in(sheet)
+			renamer.in_notes = false
+			# The copies after it in the same block say the same variable.
+			for index: int in copies.size():
+				if index == its or _over(clashing[0]["span"], spans[index].x):
+					renamer.rows([copies[index]])
+			# One written from a name just given up is read again under its new name.
+			if renamer.in_blocks > 0 or (renamer.count == 0 and renamed == 0):
+				return _kept_name_line(name)
+			renamed += renamer.count
+			if renamer.count > 0:
+				given[renamer.new_name] = name
+		if renamed == 0:
+			return _no_longer_said(code, copies, spans, held, given)
+	return ""
+
+
+## The line for the first variable of the copies that a row of theirs would now read from elsewhere: a use of the
+## `given` name outside its variable, or of a `held` one that finds the variable of the rows already there.
+static func _no_longer_said(code: Dictionary, copies: Array, spans: Array[Vector2i], held: Dictionary, given: Dictionary) -> String:
+	for name: String in given.keys() + held.keys():
+		var declared: Array[Dictionary] = _declared(code, name)
+		for found: RegExMatch in _re("\\b%s\\b" % name).search_all(code["plain"]):
+			var at: int = found.get_start()
+			if not _is_use(code, at, name) or declared.any(func(entry: Dictionary) -> bool: return int(entry["at"]) == at):
+				continue
+			var own: int = _span_over(spans, at)
+			var bound: bool = _innermost(declared, at) >= 0
+			if (given.has(name) and not bound) or (not given.has(name) and bound and own >= 0 and (held[name] as Array).has(copies[own])):
+				return _kept_name_line(str(given.get(name, name)))
+	return ""
+
+
+static func _kept_name_line(name: String) -> String:
+	return EventSheetL10n.translate("Nothing added: %s is already a variable where the copy would run, and the copy uses it in a way that cannot be renamed for you. Rename one of them first, then try again.") % name
+
+
+static func _over(span: Vector2i, at: int) -> bool:
+	return at >= span.x and at < span.y
+
+
+## Which of `spans` holds `at`, or -1.
+static func _span_over(spans: Array[Vector2i], at: int) -> int:
+	for index: int in spans.size():
+		if _over(spans[index], at):
+			return index
+	return -1
+
+
 ## The script a sheet's code is known by, the one it opened or writes: its path, or words for a new sheet.
 static func path_of(sheet: EventSheetResource) -> String:
 	var path: String = sheet.external_source_path

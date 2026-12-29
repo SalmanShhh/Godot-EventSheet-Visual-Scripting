@@ -1562,11 +1562,17 @@ func _move_rows(source_rows: Array, target_row: EventRowData, drop_mode: String,
 	if source_resources.is_empty():
 		return
 	# Undo-funnel lambda captures `self` (this helper): helper calls stay bare, dock state is `_dock.`.
+	var copies: Array = []
+	if copy_mode:
+		_dock._check_copies(copies)
 	var moved: bool = _dock._perform_undoable_sheet_edit("Drag Row", func() -> bool:
 		var inserted_resources: Array[Resource] = []
 		if copy_mode:
 			for source_resource in source_resources:
-				inserted_resources.append(source_resource.duplicate(true))
+				var copy: Resource = source_resource.duplicate(true)
+				_dock._refresh_clone_uids(copy)
+				inserted_resources.append(copy)
+				copies.append(copy)
 		else:
 			# Only rows actually removed get re-inserted. A source we cannot locate in the live sheet - e.g.
 			# an inert function-body row, whose resource lives in event_function.events and NOT sheet.events -

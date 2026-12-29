@@ -118,6 +118,7 @@ static func run() -> bool:
 		top_level.size() == 1 and top_level[0] == pasted_group, true) and all_passed
 	editor.free()
 	all_passed = _signal_events_keep_their_signal() and all_passed
+	all_passed = _copies_have_names_of_their_own() and all_passed
 	return all_passed
 
 
@@ -199,6 +200,91 @@ static func _signal_events_keep_their_signal() -> bool:
 	dock._row_edit_ops._indent_selected_event()
 	rows.append(["an event of the same signal goes under the first", _text(dock).contains("\t\tif score > 2:\n\t\t\tscore += 2"), true])
 	dock.free()
+	return SUPPORT.pins("snippet_share_test", rows)
+
+
+## A variable an event declares stands twice in the function its copy joins. The copy's takes a free name, in the
+## copy alone and never in a text; where that cannot be done the copy is refused and the sheet is as it was.
+static func _copies_have_names_of_their_own() -> bool:
+	const HEAD := "extends Control\n\nvar score: int = 0\n\n\n"
+	const PRESSED := HEAD + "func _ready() -> void:\n\t$Play.pressed.connect(_on_play_pressed)\n\n\nfunc _on_play_pressed() -> void:\n"
+	const BODY := "\tvar k := 1\n\tscore += k\n\tprint(\"k\", k)\n"
+	const COPY := "\tvar k2 := 1\n\tscore += k2\n\tprint(\"k\", k2)\n"
+	const MADE := "\tvar coin = load(\"res://coin.tscn\").instantiate()\n\tadd_child(coin)\n\tcoin.name = \"coin\"\n"
+	var rows: Array = []
+	# What stands before the event's lines, those lines, and what the copy writes.
+	var sources: Dictionary = {
+		"a signal's handler": [PRESSED, BODY, COPY],
+		"an object that is made": [PRESSED, MADE, MADE.replace("coin.name", "coin2.name").replace("var coin ", "var coin2 ").replace("(coin)", "(coin2)")],
+		"_ready": [HEAD + "func _ready() -> void:\n", BODY, COPY],
+		"_process": [HEAD + "func _process(delta: float) -> void:\n", BODY, COPY],
+		"_physics_process": [HEAD + "func _physics_process(delta: float) -> void:\n", BODY, COPY],
+		"_input": [HEAD + "func _input(event: InputEvent) -> void:\n", BODY, COPY],
+		"a block of its own keeps its name": [PRESSED, "\tif score > 1:\n\t\tvar k := 1\n\t\tscore += k\n", "\tif score > 1:\n\t\tvar k := 1\n\t\tscore += k\n"],
+	}
+	for label: String in sources:
+		var parts: Array = sources[label]
+		var signal_event: bool = parts[0] == PRESSED
+		var editor: EventSheetEditor = _editor_on(parts[0] + parts[1])
+		_select_event(editor, signal_event)
+		editor._clipboard_glue._on_copy_requested()
+		editor._on_paste_requested()
+		rows.append(["%s: pasted" % label, _text(editor), parts[0] + parts[1] + parts[2]])
+		editor._on_undo_requested()
+		rows.append(["%s: one undo takes the paste back" % label, _text(editor), parts[0] + parts[1]])
+		_select_event(editor, signal_event)
+		editor._add_rows.on_duplicate_requested()
+		rows.append(["%s: duplicated" % label, _text(editor), parts[0] + parts[1] + parts[2]])
+		if parts[1] == BODY:
+			_select_event(editor, signal_event)
+			editor._on_paste_requested()
+			rows.append(["%s: a third event has a third name" % label, [_text(editor).count("\tvar k := 1\n"), _text(editor).count("\tvar k2 := 1\n"), _text(editor).count("\tvar k3 := 1\n")], [1, 1, 1]])
+			_select_event(editor, signal_event)
+			editor._row_edit_ops._bulk_duplicate_rows([editor._active_view().get_selected_context()["source_resource"]])
+			_select_event(editor, signal_event)
+			var row: EventRowData = editor._active_view().get_selected_row_data()
+			var onto: EventRowData = editor._active_view().get_flat_rows().map(func(line: Dictionary) -> EventRowData: return line["row"]).filter(
+				func(line: EventRowData) -> bool: return line.source_resource is EventRow and line.source_resource != row.source_resource)[0]
+			editor._on_row_drop_requested(row, onto, "after", true)
+			rows.append(["%s: so have one duplicated with the selection and one dragged with Ctrl" % label,
+				[_text(editor).count("\tvar k4 := 1\n"), _text(editor).count("\tvar k5 := 1\n"), _text(editor).count("\tprint(\"k\", k5)\n")], [1, 1, 1]])
+		editor.free()
+	# Two events that share the variable are pasted together, and the second says the name the first was given.
+	var pair: String = "\tvar k := 1\n\tif score > 1:\n\t\tscore += k\n"
+	var both: EventSheetEditor = _editor_on(PRESSED + pair)
+	var events: Array = both._current_sheet.events.filter(func(row: Resource) -> bool: return row is EventRow)
+	var text: String = EventSheetSnippet.serialize_rows(events, both._current_sheet)
+	_select_event(both, true)
+	both._paste_snippet_text(text)
+	rows.append(["two events that share it, pasted between them: both say the new name", _text(both),
+		PRESSED + pair.replace("\tif", pair.replace(" k", " k2") + "\tif")])
+	both.free()
+	# An action whose own lines declare names made from the one it is given.
+	var spawning: EventSheetEditor = _editor_on(PRESSED + BODY)
+	var spawn: ACEAction = ACEAction.new()
+	spawn.provider_id = "Core"
+	spawn.ace_id = "SetLocalVar"
+	spawn.codegen_template = "var {name}_scene = {scene}\nvar {name} = {name}_scene.instantiate()\nadd_child({name})"
+	spawn.params = {"name": "coin", "scene": "load(\"res://coin.tscn\")"}
+	var maker: EventRow = spawning._current_sheet.events.filter(func(row: Resource) -> bool: return row is EventRow)[0]
+	maker.actions.assign([spawn])
+	spawning._refresh_after_edit()
+	_select_event(spawning, true)
+	spawning._add_rows.on_duplicate_requested()
+	rows.append(["an action that declares two names", _text(spawning).get_slice("_pressed() -> void:\n", 1),
+		"\tvar coin_scene = load(\"res://coin.tscn\")\n\tvar coin = coin_scene.instantiate()\n\tadd_child(coin)\n"
+		+ "\tvar coin2_scene = load(\"res://coin.tscn\")\n\tvar coin2 = coin2_scene.instantiate()\n\tadd_child(coin2)\n"])
+	spawning.free()
+	# What cannot be renamed for certain: a block of code, and a value that reads the script's variable of that name.
+	for body: String in ["\tvar k := 1\n\tfor i in 3:  # words\n\t\tk += i\n", "\tvar score := score * 2\n\tprint(score)\n"]:
+		var refused: EventSheetEditor = _editor_on(PRESSED + body)
+		var held: Array = refused._current_sheet.events.filter(func(row: Resource) -> bool: return row is EventRow)
+		_select_event(refused, true)
+		refused._paste_snippet_text(EventSheetSnippet.serialize_rows(held, refused._current_sheet))
+		var name: String = "k" if body.contains("k") else "score"
+		rows.append(["%s: refused, and the sheet is as it was" % name, [_text(refused), refused._status_label.tooltip_text], [PRESSED + body,
+			"Nothing added: %s is already a variable where the copy would run, and the copy uses it in a way that cannot be renamed for you. Rename one of them first, then try again." % name]])
+		refused.free()
 	return SUPPORT.pins("snippet_share_test", rows)
 
 

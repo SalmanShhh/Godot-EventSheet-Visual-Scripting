@@ -12786,3 +12786,4 @@ Go to Function,함수로 이동
 "This event is the else of the event above, written as code, so it cannot be disabled by itself.",이 이벤트는 위 이벤트의 else이며 코드로 작성되어 있어 단독으로 비활성화할 수 없습니다.
 "An event that runs on a signal cannot go under another event or into a function: the signal would no longer run it.","시그널로 실행되는 이벤트는 다른 이벤트 아래나 함수 안에 둘 수 없습니다. 시그널이 더 이상 실행하지 않게 됩니다."
 "Nothing pasted: the event listens to %s, which this sheet does not have. Add it first, then paste again.","붙여넣지 않았습니다. 이벤트가 %s의 신호를 받는데 이 시트에는 없습니다. 먼저 추가한 뒤 다시 붙여넣으세요."
+"Nothing added: %s is already a variable where the copy would run, and the copy uses it in a way that cannot be renamed for you. Rename one of them first, then try again.","추가하지 않았습니다. 복사본이 실행될 곳에 이미 %s 변수가 있고, 복사본에서 쓰인 방식 때문에 이름을 자동으로 바꿀 수 없습니다. 먼저 둘 중 하나의 이름을 바꾼 뒤 다시 시도하세요."
