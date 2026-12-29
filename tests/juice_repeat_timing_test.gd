@@ -5,7 +5,8 @@
 # credited the whole length of the frame it is made in, so a first play that followed a slow frame (a scene
 # that had just loaded) had its second pass arrive early by that much: Every 0.5 gave a gap of 0.37 seconds
 # once, then 0.50 for the rest of the game. The player now counts with a Stopwatch, and the counting is one
-# function, `tick`, so this file drives it with chosen frame lengths instead of a running tree.
+# function, `tick`, so this file drives it with chosen frame lengths instead of a running tree. What the frame
+# lengths are in a real run, as a game and as a film, juice_waits_probe.gd shows with many waits open at once.
 extends RefCounted
 
 const SUPPORT := preload("res://tests/support.gd")
@@ -14,6 +15,7 @@ const TEST_NAME: String = "juice_repeat_timing"
 
 const RUNNER: GDScript = preload("res://eventsheet_addons/juice/moment_runner.gd")
 const PLAYER_PATH: String = "res://eventsheet_addons/juice/juice_player.gd"
+const PROBE: String = "res://tests/juice_waits_probe.gd"
 
 ## A frame of 1/16 second: exact in binary, so no pin below depends on rounding.
 const FRAME: float = 0.0625
@@ -40,7 +42,8 @@ static func run() -> bool:
 	var player_text: String = FileAccess.get_file_as_string(PLAYER_PATH)
 	ok = SUPPORT.check(TEST_NAME, "the player measures each pass from the first", player_text.contains("await started.until(float(pass_index) * MomentRunner.seconds_of(interval))"), true) and ok
 	ok = SUPPORT.check(TEST_NAME, "the player starts that stopwatch before the first pass", player_text.find("MomentRunner.stopwatch(self, clock)") < player_text.find("_do_step(card, at_strength)\n\tawait _repeat_rest"), true) and ok
-	ok = _film_frames() and ok
+	ok = _frames_are_counted() and ok
+	ok = _several_waits_at_once() and ok
 	ok = _an_older_pack_is_counted() and ok
 	return ok
 
@@ -70,63 +73,67 @@ static func _starts(real: bool, time_scale: float, early: Array, frame: float, e
 	return found
 
 
-## How frames are counted, driven with chosen frames: [wall seconds, the length the engine gave the frame before].
-## A game run as usual counts the time that passed, slow frames included, though a smooth screen gives every frame
-## the same length and a slow frame is only reported two frames later. A film counts its frames.
-static func _film_frames() -> bool:
-	var smooth: float = 1.0 / 120.0
+## The three small rules the stopwatch counts a frame by.
+static func _frames_are_counted() -> bool:
+	var watch: GDScript = RUNNER.JuiceStopwatch
 	var frame: float = 1.0 / 60.0
-	var steady: Array = _times([smooth, smooth], 8)
-	var hitch: Array = steady + [[0.3, smooth], [0.001, smooth], [0.001, 0.293]] + _times([smooth, smooth], 60)
-	var hidden: Array = _times([smooth, smooth], 4) + _times([frame, smooth], 1) + _times([0.0001, smooth], 1) + _times([smooth, smooth], 80)
 	return SUPPORT.pins(TEST_NAME, [
-		["a smooth game counts a frame made slow in a physics step", _frames_until(0.5, hitch, false), 27],
-		["and ends at once when that frame reached the time", _frames_until(0.2, hitch, false), 11],
-		["a small slip that evens out makes no film", _frames_until(0.5, hidden, false), 60],
-		["frames made faster than real time count as film", _frames_until(0.5, _times([0.001, frame], 60), false), 30],
-		["frames made slower than real time count as film", _frames_until(0.5, _times([0.03, frame], 60), false), 30],
-		["a slow frame in a film that keeps pace is one frame", _frames_until(0.5, _times([frame, frame], 5) + [[0.4, frame]] + _times([frame, frame], 60), false), 30],
-		["Movie Maker counts frames from the first", _frames_until(0.05, [[0.2, 0.0]] + _times([0.2, frame], 20), true), 3],
-		["measured frames are real time", _frames_until(0.5, _alternating(0.016667, 0.016652, 60), false), 30],
+		["the first frame after a slow load counts from the ask", watch.first_seconds(0.4, 0.05, true), 0.05],
+		["a film's first frame counts whole on a slow machine", watch.first_seconds(frame, 0.2, false), frame],
+		["asked before the first frame of a film, not quite", watch.first_seconds(frame, 0.2, true) < frame, true],
+		["a frame in slow motion", watch.scale_of(0.02, 0.01, 8, 60, 1.0), 0.5],
+		["a frame that began in a hit stop", watch.scale_of(0.02, 0.0, 8, 60, 1.0), 0.0],
+		["a frame the engine cut short", watch.scale_of(0.3, 0.15, 8, 60, 1.0), 1.0],
+		["a count a little ahead of real time holds on", snappedf(watch.lead_of(0.5, 0.49, frame, 60), 0.0001), 0.01],
+		["a count behind real time does not", watch.lead_of(0.5, 0.6, frame, 60), 0.0],
+		["a film made faster than it plays does not", watch.lead_of(0.5, 0.1, frame, 60), 0.0],
 	])
 
 
-static func _times(frame: Array, count: int) -> Array:
-	var frames: Array = []
-	for index: int in count:
-		frames.append(frame)
-	return frames
+## Several waits open at once in a real run, after a long first frame. As a game none ends before its time, and none
+## later than the longest frame allows. As a film each takes its own number of frames, one more at most.
+static func _several_waits_at_once() -> bool:
+	var game: Dictionary = _probe(["--max-fps", "60"])
+	var film: Dictionary = _probe(["--fixed-fps", "60"])
+	var early: PackedStringArray = PackedStringArray()
+	var late: PackedStringArray = PackedStringArray()
+	for which: String in game.waits:
+		var wait: Dictionary = game.waits[which]
+		if wait.took < wait.asked - 0.003:
+			early.append("%s took %.3f of %.2f" % [which, wait.took, wait.asked])
+		# The hit stop of the second round lasts six frames, and holds up the game clock only.
+		if wait.took > wait.asked + game.longest * (8.0 if which.begins_with("physics") and which.contains("game") else 2.0) + 0.05:
+			late.append("%s took %.3f of %.2f" % [which, wait.took, wait.asked])
+	var off: PackedStringArray = PackedStringArray()
+	for which: String in film.waits:
+		var wait: Dictionary = film.waits[which]
+		var due: int = roundi(wait.asked * 60.0) + (6 if which.begins_with("physics") and which.contains("game") else 0)
+		if wait.frames < due or wait.frames > due + 1:
+			off.append("%s took %d frames, not %d" % [which, wait.frames, due])
+	return SUPPORT.pins(TEST_NAME, [
+		["a game: every wait of both rounds ended", game.waits.size(), 18],
+		["a game: none ended early", "\n".join(early), ""],
+		["a game: none ended late", "\n".join(late), ""],
+		["a film: every wait of both rounds ended", film.waits.size(), 18],
+		["a film: each took its number of frames", "\n".join(off), ""],
+	])
 
 
-static func _alternating(one: float, other: float, count: int) -> Array:
-	var frames: Array = []
-	for index: int in count:
-		var length: float = one if index % 2 == 0 else other
-		frames.append([length, length])
-	return frames
-
-
-## The frame a wait of `seconds` ends on, 0 when it never does. What a run has shown itself to be is put back after.
-static func _frames_until(seconds: float, frames: Array, movie: bool) -> int:
-	var watch_class: GDScript = RUNNER.JuiceStopwatch
-	var kept: Array = [watch_class.film_step, watch_class.measured, watch_class._only_step]
-	watch_class.film_step = 0.0
-	watch_class.measured = false
-	watch_class._only_step = 0.0
-	var watch: Object = watch_class.new(null, true)
-	var ended: Array[bool] = [false]
-	var goal: Signal = watch.call("until", seconds)
-	goal.connect(func() -> void: ended[0] = true)
-	var found: int = 0
-	for index: int in frames.size():
-		watch.call("count", frames[index][0], 1, frames[index][1], 1.0, movie)
-		if ended[0]:
-			found = index + 1
-			break
-	watch_class.film_step = kept[0]
-	watch_class.measured = kept[1]
-	watch_class._only_step = kept[2]
-	return found
+## What the probe says of each wait, by "<when> <which>", and how long its longest frame was.
+static func _probe(arguments: Array) -> Dictionary:
+	var output: Array = []
+	OS.execute(OS.get_executable_path(), PackedStringArray(["--headless", "--audio-driver", "Dummy", "--path",
+		ProjectSettings.globalize_path("res://"), "--script", PROBE] + arguments), output, true)
+	var said: Dictionary = {"waits": {}, "longest": 0.0}
+	var wait_line: RegEx = RegEx.create_from_string("juice_waits (\\w+ \\w+) asked=([\\d.]+) took=([\\d.]+) frames=(\\d+)")
+	var longest_line: RegEx = RegEx.create_from_string("juice_waits longest_frame=([\\d.]+)")
+	var text: String = "\n".join(output)
+	for found: RegExMatch in wait_line.search_all(text):
+		said.waits[found.get_string(1)] = {"asked": float(found.get_string(2)), "took": float(found.get_string(3)), "frames": int(found.get_string(4))}
+	var longest: RegExMatch = longest_line.search(text)
+	if longest != null:
+		said.longest = float(longest.get_string(1))
+	return said
 
 
 ## The card editor reads a holder of a Juice pack from before typed cards without asking it for what it lacks.
