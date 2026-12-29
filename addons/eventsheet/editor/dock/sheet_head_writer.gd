@@ -12,7 +12,9 @@ extends RefCounted
 
 const Bands := preload("res://addons/eventsheet/editor/interaction/sheet_head_bands.gd")
 
-enum {UNCHANGED, WRITTEN, REFUSED}
+const UNCHANGED := 0
+const WRITTEN := 1
+const REFUSED := 2
 
 ## The sheet field that mirrors each band. A sheet that is no script has nothing but these.
 const FIELDS: Dictionary = {

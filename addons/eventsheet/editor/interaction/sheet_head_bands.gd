@@ -221,7 +221,7 @@ static func head_rows(sheet: EventSheetResource) -> Array:
 			written = (entry as RawCodeRow).code.split("\n")
 		elif note != null:
 			written.resize(maxi(note.blank_lines_before, 0))
-			written.append_array(EventSheetCompiler._comment_written_lines(note))
+			written.append_array(load("res://addons/eventforge/compiler/sheet_compiler.gd")._comment_written_lines(note))
 			written.resize(written.size() + maxi(note.blank_lines_after, 0))
 		elif entry is CustomBlockRow and EventSheetBlockRegistry.get_kind((entry as CustomBlockRow).kind_id) != null:
 			written = EventSheetBlockRegistry.get_kind((entry as CustomBlockRow).kind_id).emit(entry)
