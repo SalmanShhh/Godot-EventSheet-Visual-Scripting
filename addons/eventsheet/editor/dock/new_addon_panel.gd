@@ -622,7 +622,7 @@ static func write_category(sheet: EventSheetResource, category: String) -> void:
 	var value: String = Scaffold._one_line(category)
 	var wanted: String = "" if value.is_empty() else "## @ace_category(\"%s\")" % value
 	sheet.addon_category = value
-	var rows: Array[RawCodeRow] = EventSheetHeadActions.prelude_rows(sheet)
+	var rows: Array[RawCodeRow] = EventSheetHeadBands.prelude_rows(sheet)
 	for raw: RawCodeRow in rows:
 		var lines: PackedStringArray = raw.code.split("\n")
 		for index: int in range(lines.size()):

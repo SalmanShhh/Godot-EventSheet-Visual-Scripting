@@ -84,8 +84,6 @@ func handle(action: String) -> void:
 		EventSheetHeadBands.BAND_TOOL:
 			toggle_tool_mode()
 		EventSheetHeadBands.BAND_DESCRIPTION:
-			# The band's own line, not the whole doc-comment block: a one-line field cannot hold a
-			# block, and seeding it with one would write the block back as a single line.
 			_prompt_for_text(EventSheetHeadBands.BAND_DESCRIPTION, "Description", description_words())
 		EventSheetHeadBands.BAND_AUTOLOAD:
 			_dock._set_status(EventSheetL10n.translate(
@@ -904,17 +902,13 @@ func write_head_line(band_kind: String, new_value: String) -> bool:
 		EventSheetHeadBands.BAND_TOOL:
 			sheet.tool_mode = new_value == "true"
 		EventSheetHeadBands.BAND_DESCRIPTION:
-			var facts: Dictionary = head_facts()
-			var note: CommentRow = facts["description_note"] as CommentRow
-			if note != null:
-				return new_value.strip_edges() != description_words() and write_description_note(sheet, note, new_value)
-			# One home: a `##` line above the class's own lines stays there alone, and a script with none gets
-			# its description from the field, which the save writes under `extends`.
-			var shown: String = EventSheetHeadBands.description_line(str(facts["description"]))
-			var own_line: String = EventSheetHeadBands.description_line(sheet.class_description)
-			if shown.is_empty() or shown == own_line:
-				sheet.class_description = EventSheetHeadBands.replace_description_line(sheet.class_description, new_value)
-			if shown.is_empty() and _block_carries(_prelude_text(), EventSheetHeadBands.BAND_EXTENDS):
+			# One home: the text the head's card shows is changed where it stands. The field holds the block right
+			# under `extends` too, and there the band is the block's first line.
+			var shown: String = description_text()
+			if shown.is_empty() or not _described_by_field(shown):
+				return new_value.strip_edges() != description_words() and write_description(new_value)
+			sheet.class_description = EventSheetHeadBands.replace_description_line(sheet.class_description, new_value)
+			if EventSheetHeadBands.description_place(EventSheetHeadBands.prelude_text(sheet)) == Vector2i.ZERO:
 				return true
 	var target: RawCodeRow = _prelude_row_for(sheet, band_kind)
 	if target == null:
@@ -929,15 +923,88 @@ func write_head_line(band_kind: String, new_value: String) -> bool:
 	return true
 
 
-## The description as its one-line fields open with it: the whole of a `##` paragraph that is a comment row,
-## the words the name's card shows, else the first line of the `##` block.
+## The description as its one-line fields open with it: every word of it, the words the name's card shows,
+## but only the first line of a block right under `extends`.
 func description_words() -> String:
-	var facts: Dictionary = head_facts()
-	var said: String = str(facts["description"])
-	if facts["description_note"] == null:
+	var said: String = description_text()
+	if _described_by_field(said):
 		return EventSheetHeadBands.description_line(said)
 	return " ".join(Array(said.split("\n")).map(func(line: String) -> String: return line.strip_edges()) \
 		.filter(func(line: String) -> bool: return not line.is_empty()))
+
+
+## The whole class description, one line per line of the file.
+func description_text() -> String:
+	return str(head_facts()["description"])
+
+
+## True when `said` is the description the sheet's own field holds: the `##` block right under `extends`, or
+## that of a sheet that is no script.
+func _described_by_field(said: String) -> bool:
+	return EventSheetHeadBands.description_line(said) \
+		== EventSheetHeadBands.description_line(_dock._current_sheet.class_description)
+
+
+## Writes the whole description where it stands: the comment row or the `##` block among the script's first
+## lines, else the sheet's field. "" takes it out. False when it says that already.
+func write_description(words: String) -> bool:
+	var sheet: EventSheetResource = _dock._current_sheet
+	var said: String = description_text()
+	if words.strip_edges() == said:
+		return false
+	var note: CommentRow = head_facts()["description_note"] as CommentRow
+	if note != null:
+		return write_description_note(sheet, note, words)
+	if _described_by_field(said):
+		sheet.class_description = words.strip_edges()
+	if said.is_empty():
+		return _add_description(sheet, words)
+	var place: Vector2i = EventSheetHeadBands.description_place(EventSheetHeadBands.prelude_text(sheet))
+	if place == Vector2i.ZERO:
+		return true
+	var at: int = 0
+	for entry: Resource in sheet.events.slice(0, sheet.events.find(EventSheetHeadBands.prelude_rows(sheet)[-1]) + 1):
+		if entry is CommentRow:
+			at += 1
+			continue
+		var kept: PackedStringArray = PackedStringArray()
+		for line: String in (entry as RawCodeRow).code.split("\n"):
+			if at == place.x and not words.strip_edges().is_empty():
+				kept.append_array(_description_lines(words))
+			if at < place.x or at >= place.y:
+				kept.append(line)
+			at += 1
+		(entry as RawCodeRow).code = "\n".join(kept)
+		if kept.is_empty():
+			sheet.events.erase(entry)
+	return true
+
+
+static func _description_lines(words: String) -> PackedStringArray:
+	return PackedStringArray(Array(words.strip_edges().split("\n")).map(
+		func(line: String) -> String: return "##" if line.is_empty() else "## " + line))
+
+
+## The first description of a script. The save writes the sheet's field under `extends`; a script without that
+## line gets it above `class_name`, and one without either as its first line. Always true.
+func _add_description(sheet: EventSheetResource, words: String) -> bool:
+	var named: RawCodeRow = null
+	for entry: Variant in sheet.events:
+		var raw: RawCodeRow = entry as RawCodeRow
+		if raw != null and _block_carries(raw.code, EventSheetHeadBands.BAND_EXTENDS):
+			return true
+		if raw != null and named == null and _block_carries(raw.code, EventSheetHeadBands.BAND_NAME):
+			named = raw
+	if sheet.external_source_path.is_empty():
+		return true
+	var written: String = "\n".join(_description_lines(words))
+	if named != null:
+		named.code = "\n".join(_insert_head_line(named.code.split("\n"), EventSheetHeadBands.BAND_DESCRIPTION, written))
+		return true
+	var first: RawCodeRow = RawCodeRow.new()
+	first.code = written + "\n"
+	sheet.events.insert(0, first)
+	return true
 
 
 ## Writes the class description into the comment row the script keeps it in, or takes that row out for "" and
@@ -954,26 +1021,12 @@ static func write_description_note(sheet: EventSheetResource, note: CommentRow, 
 	return true
 
 
-## The blocks holding a script's first lines, in order. The comment rows among and above those lines are
-## passed over; a sheet that is no script writes its own first lines, so there a comment ends them.
-static func prelude_rows(sheet: EventSheetResource) -> Array[RawCodeRow]:
-	var rows: Array[RawCodeRow] = []
-	for entry: Variant in sheet.events:
-		if entry is CommentRow and not sheet.external_source_path.is_empty():
-			continue
-		var raw: RawCodeRow = entry as RawCodeRow
-		if raw == null or not EventSheetViewport.is_scaffolding_code(raw.code):
-			break
-		rows.append(raw)
-	return rows
-
-
 ## The prelude row a band's line lives in: the one already carrying that line, else the identity row
 ## (the block with `class_name` / `extends`), else the first block of scaffolding. null when this
 ## sheet has no prelude text at all, which is a `.tres` sheet - its fields are the whole answer.
 func _prelude_row_for(sheet: EventSheetResource, band_kind: String) -> RawCodeRow:
 	var identity: RawCodeRow = null
-	var rows: Array[RawCodeRow] = prelude_rows(sheet)
+	var rows: Array[RawCodeRow] = EventSheetHeadBands.prelude_rows(sheet)
 	for raw: RawCodeRow in rows:
 		if _block_carries(raw.code, band_kind):
 			return raw
@@ -1051,14 +1104,4 @@ static func _index_of_line(lines: PackedStringArray, band_kind: String, fallback
 ## What the open sheet's head says now - class name, extends, icon, @tool, description, file - read
 ## the way the bands read it, so every surface that shows one of those lines shows the same value.
 func head_facts() -> Dictionary:
-	return EventSheetHeadBands.facts(_dock._current_sheet, _prelude_text())
-
-
-## The sheet's whole prelude as text - what the band model reads.
-func _prelude_text() -> String:
-	var blocks: PackedStringArray = PackedStringArray()
-	if _dock._current_sheet == null:
-		return ""
-	for raw: RawCodeRow in prelude_rows(_dock._current_sheet):
-		blocks.append(raw.code)
-	return "\n".join(blocks)
+	return EventSheetHeadBands.facts(_dock._current_sheet, EventSheetHeadBands.prelude_text(_dock._current_sheet))

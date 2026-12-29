@@ -182,6 +182,7 @@ static func _manual_and_at_notes_a_first_save_draws() -> bool:
 	var by_hand: String = "extends Node\n\n## The class.\n\n## The score.\nvar score: int = 0\n\n# @ace_category(\"Notes\")\n\n## Kept\n##\n## as one.\n\n## The signal.\nsignal hit\n"
 	var read: EventSheetResource = SUPPORT.reopen(by_hand, true, SUPPORT.own_path("by_hand.gd"))
 	rows.append(["only the paragraph that describes nothing is a note", _drawn_notes(read), [["The class.", true]]])
+	read.external_source_path = SUPPORT.own_path("by_hand.gd")
 	rows.append(["and the head still says it as the class's description", str(EventSheetHeadBands.facts(read, "extends Node")["description"]), "The class."])
 	rows.append(["and the hand-written file writes back byte for byte", SUPPORT.reemit(by_hand, SUPPORT.own_path("by_hand_again.gd")), by_hand])
 	return SUPPORT.pins(P, rows)
@@ -253,7 +254,15 @@ static func _the_description_is_the_note() -> bool:
 		["## Moves the hero.\nclass_name FeBetween\nextends Node2D\n\nvar speed := 1\n", "## Runs.\nclass_name FeBetween\nextends Node2D\n\nvar speed := 1\n", "class_name FeBetween\nextends Node2D\n\nvar speed := 1\n"],
 		["extends Node2D\n## Moves the hero.\n\nvar speed := 1\n", "extends Node2D\n## Runs.\n\nvar speed := 1\n", "extends Node2D\n\nvar speed := 1\n"],
 		["# Moves\n\nextends Node2D\n\nvar speed := 1\n", "# Moves\n\nextends Node2D\n## Runs.\n\nvar speed := 1\n", ""],
+		["## Moves.\n## Fast.\n\nclass_name FeBetween\nextends Node2D\n\nvar speed := 1\n", "## Runs.\n\nclass_name FeBetween\nextends Node2D\n\nvar speed := 1\n", "\nclass_name FeBetween\nextends Node2D\n\nvar speed := 1\n"],
+		["class_name FeBetween\n## Moves.\n## Fast.\nextends Node2D\n\nvar speed := 1\n", "class_name FeBetween\n## Runs.\nextends Node2D\n\nvar speed := 1\n", "class_name FeBetween\nextends Node2D\n\nvar speed := 1\n"],
+		["extends Node2D\n\n## Moves.\n##\n## Fast.\n\nfunc _ready() -> void:\n\tprint(1)\n", "extends Node2D\n\n## Runs.\n\nfunc _ready() -> void:\n\tprint(1)\n", "extends Node2D\n\n\nfunc _ready() -> void:\n\tprint(1)\n"],
 	]
+	# A `##` line right above a member is that member's: no field opens on it and no edit or clearing touches it.
+	for member: String in ["## Emitted when hit.\nsignal hit\n", "## Emitted when hit.\n## @ace_hidden\nsignal hit\n", "## The bullet.\nconst B := preload(\"res://icon.svg\")\n",
+			"## Starts.\nfunc _ready() -> void:\n\tprint(1)\n", "## An inner.\nclass In:\n\tvar a := 1\n"]:
+		cases.append(["extends Node\n\n# Signals\n\n" + member, "extends Node\n## Runs.\n\n# Signals\n\n" + member, "extends Node\n\n# Signals\n\n" + member])
+	cases.append(["## Emitted when hit.\nsignal hit\n", "## Runs.\n\n## Emitted when hit.\nsignal hit\n", "## Emitted when hit.\nsignal hit\n"])
 	for case: Array in cases:
 		var label: String = str(case[0]).c_escape()
 		for wanted: String in ["Runs.", ""]:
@@ -270,6 +279,24 @@ static func _the_description_is_the_note() -> bool:
 			rows.append(["\"%s\" is written where the description stands: %s" % [wanted, label], FileAccess.get_file_as_string(SUPPORT.own_path("described.gd")), case[1 if wanted == "Runs." else 2]])
 			rows.append(["and the card shows it: %s" % label, dock._head_actions.description_words(), wanted])
 			dock.free()
+		# The Sheet Type form opens on every line of it and writes the same place.
+		var typed: EventSheetEditor = _dock_on("described.gd", case[0])
+		var type_form: EventSheetSheetTypeDialog = typed._sheet_type
+		type_form.open()
+		var said: String = type_form._sheet_type_description_edit.text
+		rows.append(["the Sheet Type form opens on the card's words: %s" % label, " ".join(said.split("\n", false)), typed._head_actions.description_words()])
+		for wanted: String in [said, "Runs."]:
+			typed._sheet_type_glue.apply_sheet_type_settings(1, typed._current_sheet.custom_class_name, "", "", false, PackedStringArray(), PackedStringArray(), PackedStringArray(), PackedStringArray(), "", wanted)
+			typed._sheet_io._on_save_requested()
+			rows.append(["and writes \"%s\" once: %s" % [wanted.c_escape(), label], FileAccess.get_file_as_string(SUPPORT.own_path("described.gd")), case[0 if wanted == said else 1]])
+		typed.free()
+	# A copy saved as a .tres writes its comments as `#` lines, so its description is its own field.
+	var copied: EventSheetEditor = _dock_on("described.gd", "class_name FeBetween\nextends Node2D\n\n## Moves the hero.\n\nvar speed := 1\n")
+	copied._sheet_io._save_sheet_to_path(SUPPORT.own_path("described.tres"))
+	copied._head_actions.apply_band_value(EventSheetHeadBands.BAND_DESCRIPTION, "Runs.")
+	copied._head_actions.apply_band_value(EventSheetHeadBands.BAND_DESCRIPTION, "Far.")
+	rows.append(["a .tres copy takes a description", str(EventSheetCompiler.echo(copied._current_sheet).get("output", "")).contains("extends Node2D\n## Far.\n\nvar speed := 1"), true])
+	copied.free()
 	# The Behaviour settings and Sheet Type forms open on the same words and write the same row.
 	var behaviour: String = "class_name FeSettings\nextends Node\n\n## Moves the hero.\n\n# Mine.\n\nvar host: Node2D = null\n"
 	var form_dock: EventSheetEditor = _dock_on("described.gd", behaviour)
@@ -285,6 +312,14 @@ static func _the_description_is_the_note() -> bool:
 	form_dock._sheet_io._on_save_requested()
 	rows.append(["and writes them there too", FileAccess.get_file_as_string(SUPPORT.own_path("described.gd")), behaviour.replace("Moves the hero.", "Runs.\n## Far.")])
 	form_dock.free()
+	var signalled: String = "class_name FeSettings\nextends Node\n\n# Mine.\n\n## Emitted when hit.\nsignal hit\n\nvar host: Node2D = null\n"
+	var signal_dock: EventSheetEditor = _dock_on("described.gd", signalled)
+	signal_dock._new_addon_panel.open_settings(SUPPORT.own_path("described.gd"))
+	rows.append(["the settings form leaves a signal's comment to the signal", signal_dock._new_addon_panel._desc_edit.text, ""])
+	signal_dock._new_addon_panel._desc_edit.text = "Takes hits."
+	signal_dock._new_addon_panel._on_create()
+	rows.append(["and writes the description beside it", FileAccess.get_file_as_string(SUPPORT.own_path("described.gd")), signalled.replace("extends Node\n", "extends Node\n## Takes hits.\n")])
+	signal_dock.free()
 	return SUPPORT.pins(P, rows)
 
 

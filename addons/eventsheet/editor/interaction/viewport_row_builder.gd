@@ -667,16 +667,14 @@ func build_head_band_rows(sheet: EventSheetResource, scaffold_rows: Array[EventR
 	var rows: Array[EventRowData] = []
 	if sheet == null:
 		return rows
-	var prelude_lines: PackedStringArray = PackedStringArray()
 	var description_source: Resource = null
 	for child: EventRowData in scaffold_rows:
 		if not (child.source_resource is RawCodeRow):
 			continue
 		var code: String = (child.source_resource as RawCodeRow).code
-		prelude_lines.append(code)
 		if description_source == null and _carries_class_description(code):
 			description_source = child.source_resource
-	var head_facts: Dictionary = EventSheetHeadBands.facts(sheet, "\n".join(prelude_lines))
+	var head_facts: Dictionary = EventSheetHeadBands.facts(sheet, EventSheetHeadBands.prelude_text(sheet))
 	# "attach to a node" is a prompt, and a read-only preview asks nothing of the reader - it has no
 	# gestures at all - so a previewed file is never told it is unattached.
 	head_facts["attached"] = sheet.read_only \

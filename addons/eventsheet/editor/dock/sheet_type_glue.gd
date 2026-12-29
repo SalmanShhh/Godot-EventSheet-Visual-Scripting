@@ -48,13 +48,11 @@ func apply_sheet_type_settings(type_index: int, class_name_text: String, icon_pa
 	var apply_type: Callable = func() -> bool:
 		_dock._current_sheet.behavior_mode = type_index == 2
 		# The class description rides with the named-type identity (cleared for a plain sheet,
-		# which has no class_name to attach a doc to).
-		# A script that keeps it as a comment row has it changed there, so it is never said twice.
-		var described: CommentRow = _dock._head_actions.head_facts()["description_note"] as CommentRow
-		if described == null:
-			_dock._current_sheet.class_description = class_description_text.strip_edges() if type_index != 0 else ""
-		elif type_index != 0:
-			_dock._head_actions.write_description_note(_dock._current_sheet, described, class_description_text)
+		# which has no class_name to attach a doc to). A script has it changed where it stands.
+		if type_index != 0:
+			_dock._head_actions.write_description(class_description_text)
+		else:
+			_dock._current_sheet.class_description = ""
 		# Autoload (Singleton) sheets: extends Node, addressed project-wide by name.
 		_dock._current_sheet.autoload_mode = type_index == 4
 		_dock._current_sheet.autoload_name = autoload_name_text.strip_edges() if type_index == 4 else ""

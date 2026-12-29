@@ -173,8 +173,7 @@ func open() -> void:
 			_select_type(0)
 	_sheet_type_name_edit.text = _dock._current_sheet.custom_class_name
 	_sheet_type_icon_edit.text = _dock._current_sheet.custom_class_icon
-	var described: CommentRow = _dock._head_actions.head_facts()["description_note"] as CommentRow
-	_sheet_type_description_edit.text = _dock._current_sheet.class_description if described == null else described.text
+	_sheet_type_description_edit.text = _dock._head_actions.description_text()
 	_sheet_type_host_edit.text = _dock._current_sheet.host_class
 	_sheet_type_tool_check.button_pressed = _dock._current_sheet.tool_mode
 	_sheet_type_family_check.button_pressed = _dock._current_sheet.is_family

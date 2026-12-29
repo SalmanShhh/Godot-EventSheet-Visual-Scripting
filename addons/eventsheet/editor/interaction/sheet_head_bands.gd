@@ -149,7 +149,6 @@ const TOOL_IS_EXPECTED_ON: PackedStringArray = [
 ## in, and the default is "yes" so nothing is asked of a sheet nobody asked about.
 static func facts(sheet: EventSheetResource, scaffold_code: String, attached: bool = true) -> Dictionary:
 	var host_bound: bool = false
-	var description_lines: PackedStringArray = PackedStringArray()
 	# Every key answered, so a reader of the facts can address any of them whatever the sheet is.
 	var head: Dictionary = {
 		"class_name": "", "file_name": "", "extends": "", "icon": "", "tool": false,
@@ -173,11 +172,11 @@ static func facts(sheet: EventSheetResource, scaffold_code: String, attached: bo
 			head["tool"] = true
 		elif line.begins_with("func _enter_tree") or line.begins_with("host = get_parent"):
 			host_bound = true
-		elif line_is(line, BAND_DESCRIPTION):
-			description_lines.append(line.trim_prefix("## ").strip_edges())
 	# One entry per LINE, joined the way the sheet's own `class_description` field holds it. Joining
 	# them into one sentence would make the band echo a line the file does not have.
-	head["description"] = "\n".join(description_lines).strip_edges()
+	var place: Vector2i = description_place(scaffold_code)
+	head["description"] = "\n".join(Array(scaffold_code.split("\n").slice(place.x, place.y)).map(
+		func(line: String) -> String: return line.substr(3))).strip_edges()
 	if sheet == null:
 		return head
 	# The sheet's own fields answer for anything the prelude text did not say - a `.tres` sheet the
@@ -223,8 +222,11 @@ static func facts(sheet: EventSheetResource, scaffold_code: String, attached: bo
 
 
 ## The class description a script keeps as a `##` paragraph of its own among its first lines, which the
-## sheet reads as a comment row that shows in the manual: the first of them, null when there is none.
+## sheet reads as a comment row that shows in the manual: the first of them, null when there is none. A
+## sheet that is no script writes its comments as `#` lines, so its description is its own field.
 static func description_note(sheet: EventSheetResource) -> CommentRow:
+	if sheet.external_source_path.is_empty():
+		return null
 	for entry: Variant in sheet.events:
 		var note: CommentRow = entry as CommentRow
 		if note == null and not entry is RawCodeRow:
@@ -233,6 +235,63 @@ static func description_note(sheet: EventSheetResource) -> CommentRow:
 				and not note.text.strip_edges().begins_with("@"):
 			return note
 	return null
+
+
+## The blocks holding a script's first lines, in order. The comment rows among and above those lines are
+## passed over; a sheet that is no script writes its own first lines, so there a comment ends them.
+static func prelude_rows(sheet: EventSheetResource) -> Array[RawCodeRow]:
+	var rows: Array[RawCodeRow] = []
+	for entry: Variant in sheet.events:
+		if entry is CommentRow and not sheet.external_source_path.is_empty():
+			continue
+		var raw: RawCodeRow = entry as RawCodeRow
+		if raw == null or not EventSheetViewport.is_scaffolding_code(raw.code):
+			break
+		rows.append(raw)
+	return rows
+
+
+## The sheet's whole prelude as text - what the band model reads. A comment row stands in it as `#`, and so do
+## a region line and an event, which has an empty line above it unless it is anchored. It ends on the line of
+## the member that follows, so a `##` line right above that member reads as its own.
+static func prelude_text(sheet: EventSheetResource) -> String:
+	var lines: PackedStringArray = PackedStringArray()
+	if sheet == null:
+		return ""
+	var rows: Array[RawCodeRow] = prelude_rows(sheet)
+	for entry: Variant in sheet.events:
+		var raw: RawCodeRow = entry as RawCodeRow
+		if raw != null and rows.has(raw):
+			lines.append(raw.code)
+			continue
+		var apart: bool = entry is CommentRow or (entry is CustomBlockRow and (entry as CustomBlockRow).kind_id == "region") \
+			or ((entry is EventRow or entry is EventGroup) and int(entry.get_meta("__source_leading_blanks", 1)) > 0)
+		lines.append("#" if apart else ("a member" if raw == null else raw.code.trim_prefix("@abstract\n").get_slice("\n", 0).trim_prefix("#")))
+		if not entry is CommentRow:
+			break
+	return "\n".join(lines)
+
+
+## Where the class description stands among a script's first lines: its first line and the one after its
+## last, (0, 0) when there is none. It is the first `##` block that is not the comment of a member right
+## below it.
+static func description_place(head_text: String) -> Vector2i:
+	var lines: PackedStringArray = head_text.split("\n")
+	var first: int = 0
+	while first < lines.size():
+		var end: int = first
+		while end < lines.size() and (line_is(lines[end].strip_edges(), BAND_DESCRIPTION) \
+				or (end > first and lines[end].strip_edges() == "##")):
+			end += 1
+		var next: int = end
+		while next < lines.size() and lines[next].begins_with("## @"):
+			next += 1
+		var below: String = lines[next].strip_edges() if next < lines.size() else ""
+		if end > first and (below.is_empty() or ["#", "class_name ", "extends ", "@icon", "@tool", "@static_unload",
+				"@abstract class_name "].any(func(start: String) -> bool: return below.begins_with(start))):
+			return Vector2i(first, end)
+		first = end + 1
+	return Vector2i.ZERO
 
 
 ## True when one line of a file IS the line a band stands for.

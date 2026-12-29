@@ -27,7 +27,8 @@ The card on the sheet's name no longer says a long `#` comment at the end of a f
 ### Fixed: a comment among a script's first lines broke changing its class
 
 - With a comment between `class_name` and `extends`, or above them, giving the class another base wrote a second `extends` line, and so did saving the script as a .tres. The script no longer loaded. The line that is there is changed now, and the comment stays where it was.
-- When a script's description is a `##` paragraph of its own, or a `##` line above `class_name`, Edit description… and the Class window opened with an empty field, and an edit left the file with two or three descriptions. They open with the words the card shows, and an edit changes that text itself or takes it away. For a `##` paragraph of its own, the Behaviour settings and Sheet Type forms do the same.
+- When a script's description is a `##` paragraph of its own, or stands above `class_name`, Edit description…, the Class window, the Behaviour settings and the Sheet Type form opened with an empty field, and an edit left the file with two or three descriptions. They open with that text now, and an edit changes it where it stands or takes it away. A description of several lines directly under `extends` still opens with its first line in a one-line field, and an edit there changes that line alone. One above an `@abstract` class is not found yet.
+- A `##` line right above a script's first signal, preloaded constant, event or inner class is about that one. The card on the sheet's name no longer says it as the description, and no description edit touches it.
 - A description added to a script that had none was written twice, above and below `extends`. It is written once, below.
 
 ### Fixed: zooming with the mouse wheel threw you to another part of the sheet
