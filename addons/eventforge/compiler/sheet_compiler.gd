@@ -3717,9 +3717,8 @@ static func _keeps_state(condition: ACECondition) -> bool:
 
 
 ## What an action's note adds to the end of its code line: two spaces and `# ` before the note (or the
-## spacing the file it came from used), the way a comment is written after a statement, or nothing when
-## the action has no note. A note is one line;
-## a line break typed into one is written as a space so the statement stays on its line.
+## spacing the file it came from used), or nothing when the action has no note. A line break typed into
+## a note is written as a space so the statement stays on its line.
 static func action_note_suffix(action: ACEAction) -> String:
 	if action == null:
 		return ""
@@ -3820,6 +3819,7 @@ static func _emit_off_action(action: ACEAction, node_target: String, indent: Str
 	var code_lines: PackedStringArray = code.split("\n")
 	if action.is_awaited or action.await_call:
 		code_lines[code_lines.size() - 1] = "await %s" % code_lines[code_lines.size() - 1]
+	code_lines[code_lines.size() - 1] += action_note_suffix(action)
 	var start: int = lines.size() + 1
 	lines.append_array(action.note_above_lines(indent))
 	for code_line: String in code_lines:

@@ -309,6 +309,9 @@ static func _notes_in_the_body() -> bool:
 		["glued, the first of two", open + "\n\t\tscore += 1\n\t\tprint(score))\n", [0], open + "\n\t\t# @off: score += 1\n\t\tprint(score))\n"],
 		["glued, both", open + "\n\t\tscore += 1\n\t\tprint(score))\n", [0, 1], open + "\n\t\t# @off: score += 1\n\t\t# @off: print(score)\n\t\tpass)\n"],
 		["block", open + "\n\t\tscore += 1\n\t)\n", [0], open + "\n\t\t# @off: score += 1\n\t\tpass\n\t)\n"],
+		["block, both, a note between", open + "\n\t\tscore += 1\n\t\t# words\n\t\tprint(score)\n\t)\n", [0, 1], open + "\n\t\t# @off: score += 1\n\t\t# words\n\t\t# @off: print(score)\n\t\tpass\n\t)\n"],
+		["block, a note under it", open + "\n\t\tscore += 1\n\t\t# words\n\t)\n", [0], open + "\n\t\t# @off: score += 1\n\t\t# words\n\t\tpass\n\t)\n"],
+		["glued, a note after it", open + "\n\t\tscore += 1  # words\n\t\tprint(score))\n", [0], open + "\n\t\t# @off: score += 1  # words\n\t\tprint(score))\n"],
 		["block, the last of two", open + "\n\t\tscore += 1\n\t\tprint(score)\n\t)\n", [1], open + "\n\t\tscore += 1\n\t\t# @off: print(score)\n\t)\n"],
 	]
 	var path: String = SUPPORT.own_path("_lambda_notes.gd")
@@ -317,17 +320,17 @@ static func _notes_in_the_body() -> bool:
 		for case: Array in cases:
 			var label: String = "an action off, %s, %s" % [case[0], where.strip_edges().get_slice("\n", 0) + (" lower" if where.contains("print") else "")]
 			var sheet: EventSheetResource = _open(path, head + str(case[1]))
-			var states: Array = (_connects(sheet)[0] as EventRow).actions.map(func(_action: Resource) -> bool: return true)
+			var acts: Array = (_connects(sheet)[0] as EventRow).actions.filter(func(action: Resource) -> bool: return action is ACEAction)
 			for nth: int in case[2]:
-				(_connects(sheet)[0] as EventRow).actions[nth].set("enabled", false)
-				states[nth] = false
+				acts[nth].set("enabled", false)
+			var states: Array = acts.map(func(action: Resource) -> bool: return bool(action.get("enabled")))
 			EventSheetCompiler.compile(sheet, path)
 			var saved: String = FileAccess.get_file_as_string(path)
 			ok = _check("%s: it is saved in place" % label, saved, head + str(case[3])) and ok
 			ok = _check("%s: the saved script loads" % label, _loads(saved), OK) and ok
 			sheet = _open(path, saved)
 			ok = _check("%s: it reopens as the same event and actions" % label, _connects(sheet).map(func(row: EventRow) -> Array:
-				return [row.enabled, row.actions.map(func(action: Resource) -> bool: return bool(action.get("enabled")))]), [[true, states]]) and ok
+				return [row.enabled, row.actions.filter(func(action: Resource) -> bool: return action is ACEAction).map(func(action: Resource) -> bool: return bool(action.get("enabled")))]), [[true, states]]) and ok
 			EventSheetCompiler.compile(sheet, path)
 			ok = _check("%s: saved again untouched it is unchanged" % label, FileAccess.get_file_as_string(path), saved) and ok
 			for action: Resource in (_connects(sheet)[0] as EventRow).actions if not _connects(sheet).is_empty() else []:
@@ -353,6 +356,12 @@ static func _notes_in_the_body() -> bool:
 				ok = _check("%s: it reopens as one connect event" % label, _connects(sheet).size(), 1) and ok
 				EventSheetCompiler.compile(sheet, path)
 				ok = _check("%s: saved again untouched it is unchanged" % label, FileAccess.get_file_as_string(path), saved) and ok
+	# A bracket that ends a note after the call closes nothing: the line is no connect event, the function still opens.
+	var after_call: String = "extends Control\n\nvar b: Button = Button.new()\n\n\nfunc wire() -> void:\n" + open + " print(1))  # words (more)\n"
+	var noted: EventSheetResource = _open(path, after_call)
+	ok = _check("a note in brackets after the call leaves the function open", [noted.functions.size(), _connects(noted).size()], [1, 0]) and ok
+	EventSheetCompiler.compile(noted, path)
+	ok = _check("and it is saved as it was", FileAccess.get_file_as_string(path), after_call) and ok
 	# A hash inside a text is no note.
 	var hashed: String = "extends Control\n\nvar b: Button = Button.new()\n\n\nfunc wire() -> void:\n" + open + " print(\"# 1\"))\n" + open + "\n\t\tprint(\"it's # 2\"))\n"
 	ok = _check("a hash inside a text leaves the line as it was", SUPPORT.reemit(hashed, path), hashed) and ok

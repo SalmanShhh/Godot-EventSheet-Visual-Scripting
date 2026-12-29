@@ -14,11 +14,8 @@
 # WHAT IS REFUSED stays the statement it already is: a body that cannot be read, an inline form without the
 # ordinary space after the colon, a blank line inside the body, a call with more after the lambda.
 #
-# NOT A LIFT-TABLE ENTRY: a table entry claims whole statements and hands back a row with a template. This
-# claims a statement and the region under it, whose lines are lifted as the event's own rows, and hands back
-# the two halves of the spelling to put round them again (emitted_lines, which the compiler calls).
-#
-# PURE + STATIC: text in, plain values out. It never sees a sheet, a row or an editor.
+# NOT A LIFT-TABLE ENTRY: this claims a statement and the region under it, whose lines are lifted as the
+# event's own rows. PURE + STATIC: text in, plain values out. It never sees a sheet, a row or an editor.
 @tool
 class_name EventForgeConnectLambdaLift
 extends RefCounted
@@ -95,6 +92,8 @@ static func match_statement(lines: PackedStringArray, index: int) -> Dictionary:
 	# The single-line form whose one action is off: `pass` holds its place and the action stands after the call.
 	if tail.begins_with(_OFF_ON_ONE_LINE + EventSheetCompiler.OFF_CELL_PREFIX):
 		tail = " %s)" % tail.substr(_OFF_ON_ONE_LINE.length())
+	elif _ends_in_note(PackedStringArray([tail])):
+		return {}  # The bracket at the end is a word of a note after the call.
 	# The single-line form: one space, one statement, one closing paren. Any other spacing is left alone.
 	if not tail.begins_with(" ") or not tail.ends_with(")") or tail.length() < 3:
 		return {}
@@ -127,9 +126,8 @@ static func body_lines(lines: PackedStringArray, parts: Dictionary) -> PackedStr
 ## at the indent the source used) substituted in.
 ##
 ## An inline statement whose body no longer fits on one line takes the block form, which means the same.
-## The close never lands in a note: a one-line body that ends in one takes the block form too, a glued close
-## goes on a `pass` of its own, and a one-line body that is one action switched off stands after the call.
-## A body of notes alone gets the `pass` GDScript asks for.
+## A body of notes alone gets a `pass`. The close never lands in a note: a one-line body that ends in one takes
+## the block form too, a glued close goes on a `pass` of its own, and one action switched off stands after the call.
 static func emitted_lines(spelling: Dictionary, body_lines: PackedStringArray) -> PackedStringArray:
 	var open: String = str(spelling.get("open", ""))
 	var depth: int = open.length() - open.lstrip("\t").length()

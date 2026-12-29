@@ -3685,10 +3685,8 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 	var current: EventRow = null
 	var pending_raw: PackedStringArray = PackedStringArray()
 	var chain_open: bool = false
-	# An event-group marker (`# @group:<slug>`) the compiler emits before a grouped event's `if`,
-	# captured here and stamped on the next opened event as transient meta - attempt_lift then rebuilds
-	# real EventGroups from these. Skipping the line keeps it out of the lifted body; the group re-emits
-	# it on recompile and the byte-verify strips group markers, so it still round-trips.
+	# An event-group marker (`# @group:<slug>`) written above a grouped event, stamped on the next opened event as
+	# transient meta: attempt_lift rebuilds the EventGroups from these, and the group writes the line back.
 	var pending_group_slug: String = ""
 	# An event that is switched off, in a sheet that is its own .gd: the compiler writes an
 	# OFF_ROW_MARKER line above it and a false guard at the front of its header. The marker is taken
@@ -4183,7 +4181,7 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 				continue
 			# The `pass` the compiler adds under a body whose every action is off (comments are no
 			# statement) is the stub of that body, not a row of its own.
-			if rest == "pass" and pending_raw.is_empty() and _only_off_actions(current) \
+			if rest == "pass" and not EventSheetCompiler._has_statement(pending_raw, 0) and _only_off_actions(current) \
 					and (index + 1 >= lines.size() or not lines[index + 1].begins_with(indent)):
 				index += 1
 				chain_open = false
@@ -4615,14 +4613,14 @@ static func _take_off_note(note: CommentRow) -> void:
 	note.enabled = false
 
 
-## True when an event holds actions and every one of them is an action (or a GDScript row) that is off.
+## True when an event holds an action (or a GDScript row) that is off, and nothing beside such rows but notes.
 static func _only_off_actions(event: EventRow) -> bool:
-	if event == null or event.actions.is_empty():
-		return false
+	var any_off: bool = false
 	for action: Variant in event.actions:
-		if not (action is ACEAction or action is RawCodeRow) or bool(action.get("enabled")):
+		if not (action is ACEAction or action is RawCodeRow or action is CommentRow) or (bool(action.get("enabled")) and not action is CommentRow):
 			return false
-	return true
+		any_off = any_off or not action is CommentRow
+	return any_off
 
 
 ## True when the line at `index` is the header an OFF_ROW_MARKER is written above: an `if` or `elif`
