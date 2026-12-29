@@ -28,6 +28,34 @@ static func refusal(before: EventSheetResource, after: EventSheetResource, defin
 		% (definition.display_name if definition != null else str(params.get("line", "")))
 
 
+## Why any edit from `before` to `after` is taken back, "" when it is kept: a function name now written twice (a
+## trigger row for a callback a function row already writes, say), or a connect event taken out of the function it
+## runs in. What was already so before the edit does not stop one that leaves it alone. Reads the rows only.
+static func new_fault(before: EventSheetResource, after: EventSheetResource) -> String:
+	var compiler: GDScript = load(COMPILER_PATH)
+	var clashes: PackedStringArray = compiler.handler_name_clashes(after)
+	var earlier: PackedStringArray = compiler.handler_name_clashes(before) if not clashes.is_empty() else clashes
+	for clash: String in clashes:
+		if not earlier.has(clash):
+			return EventSheetL10n.translate(
+				"%s is already a function of this sheet, so an event for it would write it twice. Put the rows inside that function, or rename one.") % clash
+	var loose: int = _loose_connects(after.events)
+	if loose > 0 and loose > _loose_connects(before.events):
+		return EventSheetL10n.translate("A connect event runs as a line of a function, so it has to stay inside a function or another event.")
+	return ""
+
+
+## The connect events read inside a function that stand among `rows`, the top of a sheet, or in a group there.
+static func _loose_connects(rows: Array) -> int:
+	var found: int = 0
+	for row: Variant in rows:
+		if row is EventGroup:
+			found += _loose_connects((row as EventGroup).child_rows())
+		elif row is EventRow and (row as EventRow).has_meta(EventSheetCompiler.LAMBDA_IN_PLACE_META):
+			found += 1
+	return found
+
+
 ## Why a row written for another class of node is not added with no node named, "" when it may be.
 static func for_another_node(definition: ACEDefinition, params: Dictionary, host: String) -> String:
 	var node_type: String = str(definition.metadata.get("node_type", "")) if definition != null else ""

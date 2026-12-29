@@ -6,6 +6,10 @@ What changed in the build you have installed (v0.21.0), in the words the release
 
 ## Unreleased
 
+### Fixed: a connect event moved to the top of a sheet could leave a script that did not load
+
+A `signal.connect(func(): ...)` inside a function is drawn as an event there. Taken out to the top of the sheet with the indent keys or a drag, its line was written into a function that the signal calls: the connection was made only once the signal had fired, and when the line used a variable of the function it came from, Godot did not load the script. Cut and pasted, it lost the node it listened to. The move or the paste is now refused, the sheet stays as it was, and one line says that the event has to stay inside a function or another event. Copied and pasted inside a function or an event, it is written as the connect line it was, where its actions ran on the spot before. A connect at the very top of `_ready` is an event at the top of the sheet already, and nothing changed for it.
+
 ### Fixed: saving a .tres sheet as a script lost some rows that were off
 
 Events, groups, comments and actions that are off were kept behind their markers, but a signal, an enum, a function, a code block outside an event's actions, a loop's list or a branch of a match that was off was left out of the .gd without a word, and an Every X Seconds condition with a warning. Saving as a .gd now stops before a file is written and the status line names those rows. Switch them on, delete them, or save as .tres. A group that is off and has a comment above its first event no longer comes apart when the script is opened.

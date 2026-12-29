@@ -166,6 +166,10 @@ static func _row_to_dict(resource: Variant) -> Dictionary:
 			"sub_events": [],
 			"local_variables": []
 		}
+		# A connect event inside a function is its connect line: without it the rows would run where they stand.
+		if event.has_meta(EventSheetCompiler.LAMBDA_IN_PLACE_META):
+			event_data["connect"] = {"spelling": event.get_meta(EventSheetCompiler.LAMBDA_IN_PLACE_META),
+				"source": event.trigger_source_path, "args": event.trigger_args}
 		for condition in event.conditions:
 			if condition is ACECondition:
 				(event_data["conditions"] as Array).append(_ace_to_dict(condition))
@@ -255,6 +259,11 @@ static func _dict_to_row(row_data: Dictionary) -> Resource:
 			event.else_mode = int(row_data.get("else_mode", 0))
 			event.comment = str(row_data.get("comment", ""))
 			event.enabled = bool(row_data.get("enabled", true))
+			var connect_data: Variant = row_data.get("connect")
+			if connect_data is Dictionary and (connect_data as Dictionary).get("spelling") is Dictionary:
+				event.set_meta(EventSheetCompiler.LAMBDA_IN_PLACE_META, connect_data["spelling"])
+				event.trigger_source_path = str((connect_data as Dictionary).get("source", ""))
+				event.trigger_args = str((connect_data as Dictionary).get("args", ""))
 			var trigger_data: Dictionary = row_data.get("trigger", {})
 			if not trigger_data.is_empty():
 				event.trigger = _dict_to_condition(trigger_data)

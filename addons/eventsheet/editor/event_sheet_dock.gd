@@ -8726,12 +8726,10 @@ func _perform_undoable_sheet_edit(action_name: String, operation: Callable, file
 	if _current_sheet.external_source_path.ends_with(".gd"):
 		_current_sheet.typed_node_variables = true
 	var why: String = check.call(before) if check.is_valid() else ""
-	# An edit that leaves the script declaring one function name twice (a trigger row for a callback a
-	# function row already writes, say) is taken back whole: Godot does not load such a script.
-	var new_clash: String = _new_function_name_clash(before) if file_edits.is_empty() and before != null else ""
-	if not new_clash.is_empty():
-		why = EventSheetL10n.translate(
-			"%s is already a function of this sheet, so an event for it would write it twice. Put the rows inside that function, or rename one.") % new_clash
+	# An edit that leaves rows Godot would not load as a script is taken back whole.
+	if file_edits.is_empty() and before != null:
+		var fault: String = load("res://addons/eventsheet/editor/dock/parse_guard.gd").new_fault(before, _current_sheet)
+		why = fault if not fault.is_empty() else why
 	if not why.is_empty():
 		_restore_sheet_snapshot(before)
 		# The sheet is as it was, so the tab is as saved as it was.
@@ -8778,21 +8776,6 @@ func _perform_undoable_sheet_edit(action_name: String, operation: Callable, file
 	# The step is on Godot's own EditorUndoRedoManager under the name the edit gave itself, so Godot's
 	# History dock lists it (Global history) and Ctrl+Z walks it; the plugin keeps no list of its own.
 	return true
-
-
-## The first function name the open sheet now writes twice that `before` did not, or "" when the edit
-## made none. A name that was already written twice does not stop an edit that leaves it alone.
-func _new_function_name_clash(before: EventSheetResource) -> String:
-	# By path, like every other reach of the dock into the compiler: the boot closure never names it.
-	var compiler: GDScript = load("res://addons/eventforge/compiler/sheet_compiler.gd")
-	var now: PackedStringArray = compiler.handler_name_clashes(_current_sheet)
-	if now.is_empty():
-		return ""
-	var earlier: PackedStringArray = compiler.handler_name_clashes(before)
-	for clash_name: String in now:
-		if not earlier.has(clash_name):
-			return clash_name
-	return ""
 
 
 ## Drops the WHOLE undo log. The host editor owns one stack for the dock, so there is no way to

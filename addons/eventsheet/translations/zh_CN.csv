@@ -12782,3 +12782,4 @@ Go to Function,转到函数
 "Only events, groups and comments can be disabled. Delete this row to leave it out of the script.",只能禁用事件、分组和注释。若不想让此行出现在脚本中，请将其删除。
 "This script's first lines are written in a way this form cannot change, so edit the line in the script.","此脚本开头几行的写法无法用此表单更改，请在脚本中编辑该行。"
 "Not saved. A script cannot keep a row like this while it is off: %s. Switch it on, delete it, or save as .tres.","未保存。脚本无法保留处于禁用状态的此类行：%s。请启用它、删除它，或另存为 .tres。"
+"A connect event runs as a line of a function, so it has to stay inside a function or another event.","connect 事件作为函数中的一行运行，因此必须留在函数或另一个事件内。"

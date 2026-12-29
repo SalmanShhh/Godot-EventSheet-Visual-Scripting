@@ -155,7 +155,8 @@ static func run() -> bool:
 	var top_ok: bool = _off_at_top()
 	var notes_ok: bool = _notes_in_the_body()
 	var chain_ok: bool = _off_before_an_else()
-	return in_place_ok and top_ok and notes_ok and chain_ok and ok
+	var inside_ok: bool = _stays_inside()
+	return in_place_ok and top_ok and notes_ok and chain_ok and inside_ok and ok
 
 
 ## A connect event switched off stays in the file, behind the guard round the whole connect, and comes
@@ -427,6 +428,60 @@ static func _off_round(label: String, source: String, nth: int, held: String, pr
 		EventSheetCompiler.compile(reopened, path)
 		ok = _check("%s: on again gives the first bytes" % label, FileAccess.get_file_as_string(path),
 			on_bytes if reshaped.is_empty() else reshaped) and ok
+	return ok
+
+
+## A connect event inside a function is a line of that function: taken to the top of the sheet by the indent
+## keys, a drag or a paste it is refused, the sheet, the file and the undo steps staying as they were.
+static func _stays_inside() -> bool:
+	var source: String = "extends Control\n\nvar score: int = 0\n\n\nfunc _ready() -> void:\n\tvar b := Button.new()\n\tb.pressed.connect(func() -> void: score += 1)\n\tadd_child(b)\n\n\nfunc _process(delta: float) -> void:\n\tscore += 1\n"
+	var path: String = SUPPORT.own_path("_lambda_moved.gd")
+	_open(path, source)
+	var dock: EventSheetEditor = EventSheetEditor.new()
+	dock.set_undo_redo_manager(EventSheetEditorTest.FakeEditorUndoRedoManager.new())
+	dock._load_sheet_from_path(path)
+	dock._preview_glue._on_preview_edit_requested()
+	var view: EventSheetViewport = dock._active_view()
+	view.expand_all()
+	var words: String = "A connect event runs as a line of a function, so it has to stay inside a function or another event."
+	var row_of: Callable = func(wanted: Resource) -> int:
+		return view.get_flat_rows().find_custom(func(entry: Dictionary) -> bool: return entry["row"].source_resource == wanted)
+	var connect_at: Callable = func() -> int: return row_of.call(_connects(dock._current_sheet)[0])
+	var text: Callable = func() -> String: return str(EventSheetCompiler.echo(dock._current_sheet).get("output", ""))
+	var moves: Dictionary = {
+		"the indent keys": func() -> void: dock._row_edit_ops._outdent_selected_event(),
+		"a drag": func() -> void:
+			dock._on_row_drop_requested(view._row_at(connect_at.call()), view._row_at(row_of.call(_events(dock._current_sheet)[1])), "before"),
+		"a drag into a group": func() -> void:
+			dock._on_row_drop_requested(view._row_at(connect_at.call()), view._row_at(row_of.call(dock._current_sheet.events.back())), "inside"),
+	}
+	var ok: bool = _check("moved: the connect opens inside On ready", _wired_under(dock._current_sheet, "OnReady"), ["signal:pressed", "b", 1])
+	dock._perform_undoable_sheet_edit("Add Group", func() -> bool:
+		dock._current_sheet.events.append(EventGroup.new())
+		return true)
+	var kept: String = text.call()
+	for way: String in moves:
+		view._select_row(connect_at.call(), -1)
+		moves[way].call()
+		ok = _check("moved by %s: refused in one sentence, the sheet as it was" % way,
+			[dock._status_label.tooltip_text, _wired_under(dock._current_sheet, "OnReady"), text.call()], [words, ["signal:pressed", "b", 1], kept]) and ok
+	# Copied, it travels as the connect it is: refused at the top, whole again inside an event.
+	var snippet: String = EventSheetSnippet.serialize_rows([_connects(dock._current_sheet)[0]], dock._current_sheet)
+	view._select_row(row_of.call(_events(dock._current_sheet)[1]), -1)
+	dock._clipboard_glue._paste_snippet_text(snippet)
+	ok = _check("pasted at the top: refused", [dock._status_label.tooltip_text, text.call()], [words, kept]) and ok
+	view._select_row(connect_at.call(), -1)
+	dock._clipboard_glue._paste_snippet_text(snippet)
+	var line: String = "\tb.pressed.connect(func() -> void: score += 1)\n"
+	ok = _check("pasted under itself: the same connect line a second time", text.call(), kept.replace(line, line + line)) and ok
+	# The refused moves left no step of their own: two undos take back the paste and the group.
+	dock._on_undo_requested()
+	ok = _check("undo takes the paste back", text.call(), kept) and ok
+	dock._on_undo_requested()
+	ok = _check("the next undo takes back the edit before the refused moves", dock._current_sheet.events.any(func(row: Variant) -> bool: return row is EventGroup), false) and ok
+	dock._sheet_io._on_save_requested()
+	ok = _check("and the file is the one opened", FileAccess.get_file_as_string(path), source) and ok
+	dock.free()
 	return ok
 
 
