@@ -279,7 +279,7 @@ static func _stayed(kept: Dictionary, new: Array) -> Dictionary:
 		var index: int = kept["row"] + offset_in_view
 		if still.has(_uid(old[index])) or not places.has(_uid(old[index])):
 			var found: Vector2i = _row_now(old, index, new, still)
-			if found.y == 1:
+			if found.y == 1 or found.y == 3:
 				return {} if offset_in_view == 0 else {"row": found.x, "into": -starts[offset_in_view]}
 	return {}
 
@@ -294,10 +294,10 @@ static func _places(rows: Array) -> Dictionary:
 
 
 ## Where the row at `at` of the rows `old` stands in the rows `new`, as (index, 1), or (the nearest one above it
-## that is left, 0), or (the code that holds it, 2). An event, a group and a function keep their names over an
-## edit and are looked up. A comment, or anything in a file read again, is found between the nearest two that
-## did, by what it says; so is a row with no name, such as one that asks which of several values matches. `places`
-## are the names to go by, all of them when it is empty.
+## that is left, 0), or (the code that holds it, 2), or (the function its code became, 3). An event, a group and a
+## function keep their names over an edit and are looked up. A comment, or anything in a file read again, is
+## found between the nearest two that did, by what it says; so is a row with no name, such as one that asks which
+## of several values matches. `places` are the names to go by, all of them when it is empty.
 static func _row_now(old: Array, at: int, new: Array, places: Dictionary = {}) -> Vector2i:
 	if at < new.size() and not _uid(old[at]).is_empty() and _uid(old[at]) == _uid(new[at]):
 		return Vector2i(at, 1)
@@ -325,10 +325,17 @@ static func _row_now(old: Array, at: int, new: Array, places: Dictionary = {}) -
 		end_now -= 1
 		if end == at:
 			return Vector2i(end_now, 1)
+	# Those that say what no other row there says: a gap between two functions cannot be told from the next gap.
 	var said: Dictionary = {}
 	for index: int in range(first_now, end_now):
-		if not said.has(_says(new[index])):
-			said[_says(new[index])] = index
+		var says: String = _says(new[index])
+		said[says] = -1 if said.has(says) else index
+	var asked: Dictionary = {}
+	for index: int in range(first, end):
+		var says: String = _says(old[index])
+		if asked.has(says) or said.get(says, -1) < 0:
+			said.erase(says)
+		asked[says] = true
 	if said.has(_says(old[at])):
 		return Vector2i(said[_says(old[at])], 1)
 	# As many rows as before, and one of its kind in its place: it was changed where it stands.
@@ -343,7 +350,7 @@ static func _row_now(old: Array, at: int, new: Array, places: Dictionary = {}) -
 		var was_code: bool = _source(old[index]) is RawCodeRow
 		for index_now: int in new.size():
 			if (_source(new[index_now]) is RawCodeRow) != was_code and _function_of(new[index_now]) == function:
-				return Vector2i(index_now, 0 if was_code else 2)
+				return Vector2i(index_now, (3 if index == at else 0) if was_code else 2)
 		break
 	for index: int in range(at - 1, first - 1, -1):
 		if said.has(_says(old[index])):
