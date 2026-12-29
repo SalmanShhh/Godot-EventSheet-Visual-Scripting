@@ -270,6 +270,23 @@ static func _off_before_an_else() -> bool:
 		var on_again: String = FileAccess.get_file_as_string(path)
 		ok = _check("%s: switched on again it loads" % label, _loads(on_again), OK) and ok
 		ok = _check("%s: and holds both rows' lines" % label, [on_again.contains("b.pressed.connect("), on_again.contains("print(1)")], [true, true]) and ok
+	# The word before a tab is an else as well, even one the sheet keeps as code.
+	for tabbed: String in ["\telif\tscore > 0:\n\t\tprint(1)\n", "\telse\t:\n\t\tprint(1)\n"]:
+		var source: String = head.replace("\tif score > 1:\n", "\t# @off\n\tif false:\n") + tabbed
+		var kept: EventSheetResource = _open(path, source)
+		ok = _check("%s goes on with the off event above it" % tabbed.strip_edges().c_escape().get_slice(":", 0),
+			_function_events(kept).slice(0, 1).map(func(row: EventRow) -> Array: return [row.enabled, row.has_meta(EventSheetCompiler.LAMBDA_IN_PLACE_META)]), [[false, false]]) and ok
+		EventSheetCompiler.compile(kept, path)
+		ok = _check("and it is saved as it was", FileAccess.get_file_as_string(path), source) and ok
+	# A line that has left the loop or the event the connect sits in is no else of it, however its name ends.
+	for shallow: String in ["_else = 1", "orelse(1)", "xelif(1)"]:
+		for lead: String in ["for i in 3:", "if score > 2:"]:
+			var source: String = "extends Control\n\nvar score: int = 0\nvar _else: int = 0\n\n\nfunc wire(b: Button) -> void:\n\t%s\n\t\t# @off\n\t\tif false:\n\t\t\tb.pressed.connect(func() -> void: score += 1)\n\t%s\n" % [lead, shallow]
+			var inside: EventSheetResource = _open(path, source)
+			ok = _check("an off connect in %s stays that connect before %s" % [lead, shallow],
+				_connects(inside).map(func(row: EventRow) -> bool: return row.enabled), [false]) and ok
+			EventSheetCompiler.compile(inside, path)
+			ok = _check("and is saved as it was", FileAccess.get_file_as_string(path), source) and ok
 	# A row named like the word, or the marker of a row that is no else, leaves the connect the event it was.
 	var off: String = head.replace("\tif score > 1:\n", "\t# @off\n\tif false:\n")
 	for after: String in ["\telse_count += 1\n", "\t# a note\n\tprint(1)\n", "\t# @off\n\tif false:\n\t\tprint(1)\n"]:

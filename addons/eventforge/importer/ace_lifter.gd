@@ -3669,8 +3669,7 @@ static func _lift_off_connect(lines: PackedStringArray, index: int, depth: int, 
 	while after < lines.size() and (lines[after].strip_edges().is_empty() or lines[after].begins_with(inner.substr(1) + "#")):
 		after += 1
 	if after < lines.size():
-		var next_word: String = lines[after].substr(depth).get_slice(":", 0).get_slice(" ", 0).get_slice("(", 0)
-		if lines[after].begins_with(inner) or next_word in ["elif", "else"]:
+		if lines[after].begins_with(inner) or RegEx.create_from_string("^\\t{%d}(elif|else)\\b" % depth).search(lines[after]) != null:
 			return {"ok": false}
 	(found.get("event") as EventRow).enabled = false
 	return found
