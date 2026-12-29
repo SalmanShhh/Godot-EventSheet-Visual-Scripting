@@ -153,7 +153,8 @@ static func run() -> bool:
 
 	var in_place_ok: bool = _off_in_place()
 	var top_ok: bool = _off_at_top()
-	return in_place_ok and top_ok and ok
+	var chain_ok: bool = _off_before_an_else()
+	return in_place_ok and top_ok and chain_ok and ok
 
 
 ## A connect event switched off stays in the file, behind the guard round the whole connect, and comes
@@ -223,6 +224,63 @@ static func _off_in_place() -> bool:
 	ok = _check("a .tres companion leaves a connect that is off out",
 		str(EventSheetCompiler.echo(sheet).get("output", "")).contains(".connect("), false) and ok
 	return ok
+
+
+## An off event with no condition writes the same lines as a connect that is off when one connect is all
+## it holds. With an else or elif after it, it is read as the event, so the chain keeps its first row.
+## Each case: label, the lines after that first block, and which of the two rows are switched off.
+static func _off_before_an_else() -> bool:
+	var ok: bool = true
+	var head: String = "extends Control\n\nvar score: int = 0\n\n\nfunc wire(b: Button) -> void:\n\tif score > 1:\n\t\tb.pressed.connect(func() -> void: score += 1)\n"
+	var cases: Array = [
+		["both off, else", "\telse:\n\t\tprint(1)\n", true],
+		["both off, elif", "\telif score > 0:\n\t\tprint(1)\n", true],
+		["both off, a blank and a note before the else", "\n\t# otherwise\n\telse:\n\t\tprint(1)\n", true],
+		["first off, else", "\telse:\n\t\tprint(1)\n", false],
+		["first off, else on one line", "\telse: print(1)\n", false],
+		["first off, elif on one line", "\telif score > 0: print(1)\n", false],
+		["first off, a note before the else", "\t# otherwise\n\telse:\n\t\tprint(1)\n", false],
+		["first off, a note before the elif", "\t# otherwise\n\telif score > 0:\n\t\tprint(1)\n", false],
+	]
+	var path: String = SUPPORT.own_path("_lambda_chain.gd")
+	for case: Array in cases:
+		var label: String = str(case[0])
+		var sheet: EventSheetResource = _open(path, head + str(case[1]))
+		var rows: Array = _function_events(sheet)
+		if rows.size() != 2:
+			ok = _check("%s: it opens as two events" % label, rows.size(), 2) and ok
+			continue
+		(rows[0] as EventRow).conditions.clear()
+		(rows[0] as EventRow).enabled = false
+		(rows[1] as EventRow).enabled = not bool(case[2])
+		EventSheetCompiler.compile(sheet, path)
+		var saved: String = FileAccess.get_file_as_string(path)
+		ok = _check("%s: the saved script loads" % label, _loads(saved), OK) and ok
+		var reopened: EventSheetResource = _open(path, saved)
+		rows = _function_events(reopened)
+		ok = _check("%s: it reopens as the two events" % label,
+			rows.map(func(row: EventRow) -> Array: return [row.enabled, row.else_mode != EventRow.ElseMode.NONE, row.has_meta(EventSheetCompiler.LAMBDA_IN_PLACE_META)]),
+			[[false, false, false], [not bool(case[2]), true, false]]) and ok
+		EventSheetCompiler.compile(reopened, path)
+		ok = _check("%s: saved again untouched it is unchanged" % label, FileAccess.get_file_as_string(path), saved) and ok
+		for row: EventRow in rows + _connects(reopened):
+			row.enabled = true
+		EventSheetCompiler.compile(reopened, path)
+		var on_again: String = FileAccess.get_file_as_string(path)
+		ok = _check("%s: switched on again it loads" % label, _loads(on_again), OK) and ok
+		ok = _check("%s: and holds both rows' lines" % label, [on_again.contains("b.pressed.connect("), on_again.contains("print(1)")], [true, true]) and ok
+	# A row named like the word, or the marker of a row that is no else, leaves the connect the event it was.
+	var off: String = head.replace("\tif score > 1:\n", "\t# @off\n\tif false:\n")
+	for after: String in ["\telse_count += 1\n", "\t# a note\n\tprint(1)\n", "\t# @off\n\tif false:\n\t\tprint(1)\n"]:
+		var alone: EventSheetResource = _open(path, off.replace("var score", "var else_count: int = 0\nvar score") + after)
+		ok = _check("a connect that is off before %s is that connect" % after.strip_edges().get_slice("\n", 0),
+			_connects(alone).map(func(row: EventRow) -> bool: return row.enabled), [false]) and ok
+	return ok
+
+
+## The events of the sheet's first function, its other rows left out.
+static func _function_events(sheet: EventSheetResource) -> Array:
+	return [] if sheet.functions.is_empty() else (sheet.functions[0] as EventFunction).events.filter(func(row: Variant) -> bool: return row is EventRow)
 
 
 ## The connects at the top of `_ready` were already written with the guard round their body, so the

@@ -3656,7 +3656,7 @@ static func _lift_connect_lambda_in_place(lines: PackedStringArray, index: int, 
 
 
 ## The connect event that is off: the OFF_GROUP_GUARD header at `index` with one connect read in place as
-## its whole body, one level under it. {ok: false} for any other body, which reads as an off event.
+## its whole body, one level under it. {ok: false} for any other body, or an else or elif after it: an off event.
 static func _lift_off_connect(lines: PackedStringArray, index: int, depth: int, lenient_ifs: bool) -> Dictionary:
 	var inner: String = "\t".repeat(depth + 1)
 	if index + 1 >= lines.size() or not lines[index + 1].begins_with(inner) or not lines[index + 1].contains(".connect(func("):
@@ -3665,11 +3665,12 @@ static func _lift_off_connect(lines: PackedStringArray, index: int, depth: int, 
 	if not bool(found.get("ok", false)):
 		return found
 	var after: int = int(found.get("next", index + 2))
-	while after < lines.size() and lines[after].strip_edges().is_empty():
+	# Notes, and the marker of an else that is off too, stand between a block and the else that goes on with it.
+	while after < lines.size() and (lines[after].strip_edges().is_empty() or lines[after].begins_with(inner.substr(1) + "#")):
 		after += 1
 	if after < lines.size():
-		var next_line: String = lines[after].substr(depth)
-		if lines[after].begins_with(inner) or next_line.begins_with("elif ") or next_line == "else:":
+		var next_word: String = lines[after].substr(depth).get_slice(":", 0).get_slice(" ", 0).get_slice("(", 0)
+		if lines[after].begins_with(inner) or next_word in ["elif", "else"]:
 			return {"ok": false}
 	(found.get("event") as EventRow).enabled = false
 	return found
