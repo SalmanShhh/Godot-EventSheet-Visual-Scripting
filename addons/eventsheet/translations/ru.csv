@@ -12787,3 +12787,8 @@ Go to Function,Перейти к функции
 "An event that runs on a signal cannot go under another event or into a function: the signal would no longer run it.","Событие, которое запускает сигнал, нельзя поместить под другое событие или в функцию: сигнал больше не будет его запускать."
 "Nothing pasted: the event listens to %s, which this sheet does not have. Add it first, then paste again.","Ничего не вставлено: событие слушает %s, а в этом листе его нет. Сначала добавьте его, затем вставьте снова."
 "Nothing added: %s is already a variable where the copy would run, and the copy uses it in a way that cannot be renamed for you. Rename one of them first, then try again.","Ничего не добавлено: %s уже есть среди переменных там, где выполнялась бы копия, а копия использует это имя так, что его нельзя переименовать автоматически. Сначала переименуйте одну из них, затем повторите."
+"Nothing copied: %s cannot be copied. Take it out of the selection, then try again.","Ничего не скопировано: %s нельзя скопировать. Уберите это из выделения и повторите."
+"the function %s","функцию %s"
+"a branch or a step without its event","ветвь или шаг без своего события"
+"the value of %s","значение %s"
+"Nothing added: %s is already declared in this sheet. Rename one of them first, then try again.","Ничего не добавлено: %s уже объявлено на этом листе. Сначала переименуйте одно из двух, затем повторите."

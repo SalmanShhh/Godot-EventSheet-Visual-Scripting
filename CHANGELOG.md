@@ -4,6 +4,12 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a copied or cut event lost its loop, and more
+
+An event with a `for`, a `while` or a For Each came back from a paste without the loop, and after a cut the loop was gone from the sheet. Its With node target, a match, comment or variable among its actions, its breakpoint and several smaller notes were lost the same way. A copied text now holds everything the row holds, for every kind of row, in the same sheet, in another one and after a cut. Texts copied by earlier versions still paste. A text copied by this version is refused by an earlier one, which would have pasted a part of it.
+
+What a text cannot hold, such as a whole function, is named in the status bar and nothing is copied or cut, also when only one of the selected rows is concerned. A pasted variable, signal, enum or class whose name the sheet already has is refused: declared twice, the script did not load. And a pasted text that names a script or an object is no longer read, since Godot runs a script that a text names.
+
 ### Fixed: a comment above the functions was drawn below them
 
 In a script with functions below its events, a comment that the file has between the two was drawn at the end of the sheet. So was the comment at the top of a script that holds only functions. It is drawn where the file has it now. The file itself was right and is not changed.

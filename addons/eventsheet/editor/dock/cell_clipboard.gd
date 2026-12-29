@@ -2,7 +2,7 @@
 # was copied last. Loaded by path the first time a copy or a paste is asked for.
 #
 # Copied cells go to the system clipboard as a snippet, the same text shape copied rows use, with a
-# "cells" list beside an empty "rows" list. So a paste here, in another project or in another editor
+# "parts" list in place of "rows". So a paste here, in another project or in another editor
 # window gets what was copied last, and a copy made in any other program replaces it. The snippets of
 # copied rows are written and read as before.
 @tool
@@ -45,10 +45,22 @@ static func selected(dock: Control) -> Array:
 				found = owner.conditions[index]
 			elif kind == "action" and index >= 0 and index < owner.actions.size():
 				found = owner.actions[index]
-				if not (found is ACEAction or found is RawCodeRow or found is CommentRow):
-					found = null
 		cells.append({"target": target, "lane": kind, "resource": found})
 	return cells
+
+
+## The line that says which of the cells cannot be copied, "" when all can or when none can.
+static func refusal(cells: Array, sheet: EventSheetResource) -> String:
+	var row_text: GDScript = load(EventSheetSnippet.ROW_TEXT_PATH)
+	var lost: Array = []
+	var datas: Array = []
+	for cell: Dictionary in cells:
+		if cell["resource"] != null:
+			datas.append(row_text.write(cell["resource"], lost))
+		elif cells.any(func(other: Dictionary) -> bool: return other["resource"] != null):
+			return row_text.refusal([(cell["target"] as Dictionary).get("source_resource")], sheet)
+	row_text.write_variables(datas, sheet, lost)
+	return row_text.refused(lost[0]) if not lost.is_empty() else ""
 
 
 ## Puts the cells on the clipboard. Returns what to remember ({text, cells}), or {} when none of them
@@ -60,26 +72,12 @@ static func copy(dock: Control, cells: Array) -> Dictionary:
 		var resource: Resource = cell.get("resource", null)
 		if resource == null:
 			continue
-		var data: Dictionary
-		if resource is ACECondition:
-			data = EventSheetSnippet._ace_to_dict(resource as ACECondition)
-		elif resource is ACEAction:
-			data = EventSheetSnippet._action_to_dict(resource as ACEAction)
-		else:
-			data = EventSheetSnippet._row_to_dict(resource)
 		var lane: String = str(cell.get("lane", ""))
-		datas.append({"lane": lane, "data": data})
+		datas.append({"lane": lane, "data": load(EventSheetSnippet.ROW_TEXT_PATH).write(resource)})
 		kept.append({"lane": lane, "resource": resource.duplicate(true)})
 	if kept.is_empty():
 		return {}
-	var payload: Dictionary = {
-		"version": 1,
-		"rows": [],
-		"cells": datas,
-		"required_variables": EventSheetSnippet._collect_required_variables(datas, dock._current_sheet),
-		"providers": EventSheetSnippet._collect_provider_ids(datas)
-	}
-	var text: String = "%s\n%s\n%s" % [EventSheetSnippet.HEADER, var_to_str(payload), EventSheetSnippet.FOOTER]
+	var text: String = EventSheetSnippet.text_of("parts", datas, dock._current_sheet)
 	write(text)
 	return {"text": text, "cells": kept}
 
@@ -99,37 +97,43 @@ static func clipboard(kept: Dictionary) -> String:
 ## Pastes the cells `text` holds into the selected event. Returns false when the text holds no cells.
 ## The cells copied in this window keep everything about them; text from elsewhere is read back.
 static func paste(dock: Control, text: String, kept: Dictionary) -> bool:
-	if not EventSheetSnippet.is_snippet_text(text):
+	var payload: Dictionary = EventSheetSnippet.payload_of(text)
+	# The first form held them under "cells". The new key makes a version that reads only that one refuse them.
+	var written: Variant = payload.get("parts", payload.get("cells"))
+	if not (written is Array):
 		return false
-	var body: String = text.strip_edges().trim_prefix(EventSheetSnippet.HEADER).trim_suffix(EventSheetSnippet.FOOTER)
-	var payload: Variant = str_to_var(body.strip_edges())
-	if not (payload is Dictionary) or not (payload as Dictionary).has("cells"):
-		return false
+	var row_text: GDScript = load(EventSheetSnippet.ROW_TEXT_PATH)
+	var first_form: GDScript = load(EventSheetSnippet.FIRST_FORM_PATH)
+	var faults: Array = []
 	var cells: Array = []
 	if _same(text, str(kept.get("text", ""))):
 		cells = kept.get("cells", [])
 	else:
-		for entry: Variant in (payload as Dictionary)["cells"]:
+		for entry: Variant in written:
 			if not (entry is Dictionary and (entry as Dictionary).get("data") is Dictionary):
 				continue
 			var lane: String = str((entry as Dictionary).get("lane", ""))
 			var data: Dictionary = (entry as Dictionary)["data"]
 			var resource: Resource = null
-			if lane == "condition" or lane == "trigger":
-				resource = EventSheetSnippet._dict_to_condition(data)
+			if payload.has("parts"):
+				resource = row_text.read(data, faults)
+			elif lane == "condition" or lane == "trigger":
+				resource = first_form.condition(data)
 			elif lane == "action":
-				resource = EventSheetSnippet._dict_to_action(data) if str(data.get("kind", "action")) == "action" \
-					else EventSheetSnippet._dict_to_row(data)
-			if resource != null:
+				resource = first_form.action(data) if str(data.get("kind", "action")) == "action" else first_form.row(data)
+			if resource != null and (resource is ACECondition) == (lane != "action"):
 				cells.append({"lane": lane, "resource": resource})
-	if cells.is_empty() or not dock._ensure_sheet_for_editing():
+	if not faults.is_empty() or cells.is_empty():
+		dock._set_status("Clipboard snippet is empty or invalid.", true)
+		return true
+	if not dock._ensure_sheet_for_editing():
 		return true
 	var context: Dictionary = dock._active_view().get_selected_context()
 	var event: EventRow = context.get("source_resource", null) as EventRow
 	if event == null:
 		dock._set_status(EventSheetL10n.translate("Select an event to paste them into."), true)
 		return true
-	var required: Dictionary = (payload as Dictionary).get("required_variables", {})
+	var required: Dictionary = payload.get("required_variables", {})
 	# Each lane's cells go under the selected one and follow one another.
 	var places: GDScript = load(dock._ace_apply.INSERT_PLACE_PATH)
 	var under: Dictionary = {}
@@ -146,12 +150,7 @@ static func paste(dock: Control, text: String, kept: Dictionary) -> bool:
 			var lane: String = str(cell["lane"])
 			# Its own locals and members, as a pasted event gets them: the same one declared twice
 			# does not parse.
-			var holder: EventRow = EventRow.new()
-			if copied is ACEAction:
-				holder.actions.append(copied)
-			elif copied is ACECondition:
-				holder.conditions.append(copied)
-			dock._add_rows.assign_fresh_event_uids(holder)
+			dock._add_rows.assign_fresh_event_uids(copied)
 			match lane:
 				"condition", "action":
 					last[lane] = places.put(event.conditions if lane == "condition" else event.actions, copied, next[lane])
@@ -191,7 +190,8 @@ static func cut(clipboard_glue: RefCounted) -> void:
 		if cell["resource"] != null:
 			targets.append(cell["target"])
 			taken.append(cell)
-	clipboard_glue._on_copy_requested()
+	if not clipboard_glue._on_copy_requested():
+		return
 	if not targets.is_empty() and dock._row_edit_ops._delete_selected_spans(targets):
 		dock._mark_dirty(said("Cut", taken))
 

@@ -260,43 +260,10 @@ func on_duplicate_requested() -> void:
 		_dock._mark_dirty("Duplicated event.")
 
 
-## Recursively assigns fresh event UIDs to a cloned event row and its sub-events so the
-## duplicate does not share selection/fold identity with the source.
-func assign_fresh_event_uids(row: EventRow) -> void:
-	row.event_uid = EventRow._generate_short_uid()
-	# Stateful conditions (Every X Seconds…): the COPY must own its own accumulator -
-	# re-bake the member uid across all four baked fields, or both timers silently
-	# share one member (copies are independent timers).
-	for condition: Variant in row.conditions:
-		if condition is ACECondition and not (condition as ACECondition).member_declaration.is_empty():
-			var stateful: ACECondition = condition as ACECondition
-			var uid_regex: RegEx = RegEx.new()
-			uid_regex.compile("__[a-z_]+_([0-9a-f]{8})\\b")
-			var uid_match: RegExMatch = uid_regex.search(stateful.member_declaration)
-			if uid_match == null:
-				continue
-			var old_uid: String = uid_match.get_string(1)
-			var new_uid: String = _dock._fresh_uid_token()
-			stateful.member_declaration = stateful.member_declaration.replace(old_uid, new_uid)
-			stateful.codegen_template = stateful.codegen_template.replace(old_uid, new_uid)
-			stateful.codegen_prelude = stateful.codegen_prelude.replace(old_uid, new_uid)
-			stateful.codegen_on_true = stateful.codegen_on_true.replace(old_uid, new_uid)
-	# Multi-line action templates bake `__spawn_<uid>`/`__sfx_<uid>` locals - pasting the
-	# same event twice into one trigger would declare the same local twice in one
-	# function body. Re-bake every baked uid the template carries.
-	for action: Variant in row.actions:
-		if action is ACEAction and (action as ACEAction).codegen_template.contains("__"):
-			var baked: ACEAction = action as ACEAction
-			var action_uid_regex: RegEx = RegEx.new()
-			action_uid_regex.compile("__[a-z_]+_([0-9a-f]{8})\\b")
-			var seen_uids: Dictionary = {}
-			for action_match: RegExMatch in action_uid_regex.search_all(baked.codegen_template):
-				seen_uids[action_match.get_string(1)] = true
-			for stale_uid: Variant in seen_uids.keys():
-				baked.codegen_template = baked.codegen_template.replace(str(stale_uid), _dock._fresh_uid_token())
-	for sub_event in row.sub_events:
-		if sub_event is EventRow:
-			_dock._add_rows.assign_fresh_event_uids(sub_event as EventRow)
+## Gives a cloned row, and every row in it, event UIDs and baked local names of its own, so the
+## duplicate does not share selection/fold identity, a timer or a declared local with the source.
+func assign_fresh_event_uids(row: Resource) -> void:
+	load(EventSheetSnippet.ROW_TEXT_PATH).give_ids([row], _dock._fresh_uid_token)
 
 
 # ── The "+ Add..." doors ─────────────────────────────────────────────────────────────────────

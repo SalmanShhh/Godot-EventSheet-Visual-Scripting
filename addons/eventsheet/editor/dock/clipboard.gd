@@ -54,6 +54,10 @@ func _on_copy_requested() -> bool:
 	var cell_clipboard: GDScript = load(CELL_CLIPBOARD_PATH)
 	var cells: Array = cell_clipboard.selected(_dock)
 	if not cells.is_empty():
+		var lost: String = cell_clipboard.refusal(cells, _dock._current_sheet)
+		if not lost.is_empty():
+			_dock._set_status(lost, true)
+			return false
 		var kept: Dictionary = cell_clipboard.copy(_dock, cells)
 		if kept.is_empty():
 			return _say_nothing_to_copy()
@@ -65,6 +69,13 @@ func _on_copy_requested() -> bool:
 	var top_level: Array = _top_level_selected_resources()
 	if top_level.is_empty():
 		top_level = [selected_resource]
+	var row_text: GDScript = load(EventSheetSnippet.ROW_TEXT_PATH)
+	top_level = row_text.without_parts(top_level)
+	# Refused before anything is written or, by a cut, removed. A branch of a match alone has a line of its own below.
+	var why: String = row_text.refusal(top_level, _dock._current_sheet)
+	if not why.is_empty() and top_level.any(func(row: Resource) -> bool: return row is EventFunction or row_text.is_whole(row)):
+		_dock._set_status(why, true)
+		return false
 	var text: String = EventSheetSnippet.serialize_rows(top_level, _dock._current_sheet)
 	# A branch of a match travels with its match only: an empty snippet would replace what was copied.
 	if (EventSheetSnippet.deserialize(text).get("rows", []) as Array).is_empty():
@@ -219,16 +230,16 @@ func paste_snippet(snippet: Dictionary, action_name: String = "Paste Snippet", e
 		var clash: String = copies_check.call(before)  # first: a name declared twice would read as one the sheet lacks
 		return clash if not clash.is_empty() else load("res://addons/eventsheet/editor/dock/parse_guard.gd").unheard(before, _dock._current_sheet, rows)
 	var changed: bool = _dock._perform_undoable_sheet_edit(action_name, func() -> bool:
+		var anchor: Resource = _dock._active_view().get_selected_context().get("source_resource", null)
+		for row in rows:
+			_dock._add_rows.assign_fresh_event_uids(row)
+			_dock._ace_apply._insert_row_below_selection(row, anchor)
+			anchor = row  # keeps pasted rows in their original order, each after the last
+		# After the rows: one of them may be the variable itself.
 		for variable_name in required_variables.keys():
 			if not EventSheetSnippet.sheet_declares(_dock._current_sheet, str(variable_name)):
 				_dock._current_sheet.variables[variable_name] = required_variables[variable_name]
 				counters["variables_created"] = int(counters["variables_created"]) + 1
-		var anchor: Resource = _dock._active_view().get_selected_context().get("source_resource", null)
-		for row in rows:
-			if row is EventRow:
-				_dock._add_rows.assign_fresh_event_uids(row as EventRow)
-			_dock._ace_apply._insert_row_below_selection(row, anchor)
-			anchor = row  # keeps pasted rows in their original order, each after the last
 		return true
 	)
 	if changed:

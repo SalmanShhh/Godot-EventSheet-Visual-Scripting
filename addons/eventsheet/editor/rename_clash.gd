@@ -163,6 +163,9 @@ static func copies_line(sheet: EventSheetResource, rows: Array) -> String:
 			pending.append_array((row as EventGroup).child_rows())
 		else:
 			copies.append(row)
+	var twice: String = _declared_twice(sheet, copies)
+	if not twice.is_empty():
+		return EventSheetL10n.translate("Nothing added: %s is already declared in this sheet. Rename one of them first, then try again.") % twice
 	var held: Dictionary = {}
 	var given: Dictionary = {}
 	while true:
@@ -215,6 +218,34 @@ static func copies_line(sheet: EventSheetResource, rows: Array) -> String:
 				given[renamer.new_name] = name
 		if renamed == 0:
 			return _no_longer_said(code, copies, spans, held, given)
+	return ""
+
+
+## The first name that a variable, signal, enum or class among `copies` declares and another row of the sheet too.
+static func _declared_twice(sheet: EventSheetResource, copies: Array) -> String:
+	var by_name: Dictionary = {}
+	for name: Variant in sheet.variables:
+		by_name[str(name)] = [null]
+	var pending: Array = sheet.events.duplicate()
+	while not pending.is_empty():
+		var row: Variant = pending.pop_front()
+		if row is EventGroup:
+			pending.append_array((row as EventGroup).child_rows())
+			continue
+		var name: String = ""
+		if row is LocalVariable:
+			name = (row as LocalVariable).name
+		elif row is SignalRow:
+			name = (row as SignalRow).signal_name
+		elif row is EnumRow:
+			name = (row as EnumRow).enum_name
+		elif row is InnerClassRow:
+			name = (row as InnerClassRow).inner_class_name()
+		if not name.is_empty():
+			by_name[name] = (by_name.get(name, []) as Array) + [row]
+	for name: String in by_name:
+		if (by_name[name] as Array).size() > 1 and (by_name[name] as Array).any(func(row: Resource) -> bool: return copies.has(row)):
+			return name
 	return ""
 
 

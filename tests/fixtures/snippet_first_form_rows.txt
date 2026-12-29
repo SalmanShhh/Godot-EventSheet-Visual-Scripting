@@ -1,0 +1,111 @@
+[eventsheet-snippet v1]
+{
+"providers": [],
+"required_variables": {
+"score": {
+"attributes": {},
+"const": false,
+"default": 0,
+"exported": false,
+"exposed": false,
+"options": [],
+"type": "int"
+}
+},
+"rows": [{
+"actions": [{
+"ace_id": "SetLocalVarInferred",
+"codegen_template": "",
+"comment": "",
+"enabled": true,
+"is_awaited": false,
+"kind": "action",
+"note_above": "",
+"note_above_marker": "",
+"params": {
+"name": "k",
+"value": "1"
+},
+"provider_id": "Core"
+}, {
+"ace_id": "AddVar",
+"codegen_template": "",
+"comment": "",
+"enabled": true,
+"is_awaited": false,
+"kind": "action",
+"note_above": "",
+"note_above_marker": "",
+"params": {
+"amount": "k",
+"var_name": "score"
+},
+"provider_id": "Core"
+}],
+"comment": "",
+"condition_mode": 0,
+"conditions": [],
+"connect": {
+"args": "",
+"head": "func _on_play_pressed() -> void:",
+"head_respelled": true,
+"line": "	$Play.pressed.connect(_on_play_pressed)",
+"source": "Play"
+},
+"else_mode": 0,
+"enabled": true,
+"kind": "event",
+"local_variables": [],
+"sub_events": [],
+"trigger": {},
+"trigger_id": "signal:pressed",
+"trigger_provider_id": ""
+}, {
+"actions": [{
+"ace_id": "PrintLabeled",
+"codegen_template": "",
+"comment": "",
+"enabled": true,
+"is_awaited": false,
+"kind": "action",
+"note_above": "",
+"note_above_marker": "",
+"params": {
+"label": "\"k\"",
+"value": "k"
+},
+"provider_id": "Core"
+}],
+"comment": "",
+"condition_mode": 0,
+"conditions": [{
+"ace_id": "CompareVar",
+"codegen_template": "",
+"enabled": true,
+"negated": false,
+"params": {
+"op": ">",
+"value": "4",
+"var_name": "score"
+},
+"provider_id": "Core"
+}],
+"connect": {
+"args": "",
+"head": "func _on_play_pressed() -> void:",
+"head_respelled": true,
+"line": "	$Play.pressed.connect(_on_play_pressed)",
+"source": "Play"
+},
+"else_mode": 0,
+"enabled": true,
+"kind": "event",
+"local_variables": [],
+"sub_events": [],
+"trigger": {},
+"trigger_id": "signal:pressed",
+"trigger_provider_id": ""
+}],
+"version": 1
+}
+[/eventsheet-snippet]

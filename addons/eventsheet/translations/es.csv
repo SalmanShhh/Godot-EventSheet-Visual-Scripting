@@ -12787,3 +12787,8 @@ Go to Function,Ir a la función
 "An event that runs on a signal cannot go under another event or into a function: the signal would no longer run it.","Un evento que se ejecuta con una señal no puede ir debajo de otro evento ni dentro de una función: la señal ya no lo ejecutaría."
 "Nothing pasted: the event listens to %s, which this sheet does not have. Add it first, then paste again.","No se pegó nada: el evento escucha a %s, que esta hoja no tiene. Añádelo primero y vuelve a pegar."
 "Nothing added: %s is already a variable where the copy would run, and the copy uses it in a way that cannot be renamed for you. Rename one of them first, then try again.","No se añadió nada: %s ya es una variable donde se ejecutaría la copia, y la copia la usa de un modo que no se puede renombrar automáticamente. Cambia antes el nombre de una de las dos y vuelve a intentarlo."
+"Nothing copied: %s cannot be copied. Take it out of the selection, then try again.","No se copió nada: %s no se puede copiar. Quítalo de la selección y vuelve a intentarlo."
+"the function %s","la función %s"
+"a branch or a step without its event","una rama o un paso sin su evento"
+"the value of %s","el valor de %s"
+"Nothing added: %s is already declared in this sheet. Rename one of them first, then try again.","No se añadió nada: %s ya está declarado en esta hoja. Cambia antes el nombre de uno de los dos y vuelve a intentarlo."

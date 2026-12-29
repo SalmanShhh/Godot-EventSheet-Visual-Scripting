@@ -119,6 +119,11 @@ static func run() -> bool:
 	editor.free()
 	all_passed = _signal_events_keep_their_signal() and all_passed
 	all_passed = _copies_have_names_of_their_own() and all_passed
+	all_passed = _every_field_travels() and all_passed
+	all_passed = _events_of_real_scripts_travel() and all_passed
+	all_passed = _loops_and_matches_are_cut_and_pasted() and all_passed
+	all_passed = _older_texts_still_paste() and all_passed
+	all_passed = _what_cannot_travel_is_refused() and all_passed
 	return all_passed
 
 
@@ -330,6 +335,264 @@ static func _copies_have_names_of_their_own() -> bool:
 	bringing._paste_snippet_text(brought)
 	rows.append(["pasted with the variable it listens to, beside a name that is taken", [_text(bringing).contains("var button: Button = null\n"), _text(bringing).contains(BODY + COPY), _text(bringing).contains("button.pressed.connect(")], [true, true, true]])
 	bringing.free()
+	return SUPPORT.pins("snippet_share_test", rows)
+
+
+## Every stored field of every class a sheet's rows are made of, each at a value that is not its default, comes back
+## from the text. The classes are read from their folder and the fields from the classes, so one added later is here.
+static func _every_field_travels() -> bool:
+	var rows: Array = []
+	var classes: Dictionary = _row_classes()
+	for kind: String in ["EventRow", "EventGroup"]:
+		var made: Resource = _filled(kind, classes, 0)
+		var parsed: Array = EventSheetSnippet.deserialize(EventSheetSnippet.serialize_rows([made], null)).get("rows", [])
+		var before: PackedStringArray = PackedStringArray()
+		var after: PackedStringArray = PackedStringArray()
+		_describe(made, kind, before)
+		if parsed.size() == 1:
+			_describe(parsed[0], kind, after)
+		var held: Dictionary = {}
+		for line: String in after:
+			held[line] = true
+		rows.append(["%s: fields that do not come back" % kind, Array(before).filter(func(line: String) -> bool: return not held.has(line)).slice(0, 12), []])
+		rows.append(["%s: as many as there were" % kind, after.size(), before.size()])
+		for part: String in classes:
+			rows.append(["%s holds a %s" % [kind, part], part == "EventRow" or Array(before).any(func(line: String) -> bool: return line.contains("<%s>" % part)), true])
+	return SUPPORT.pins("snippet_share_test", rows)
+
+
+## Class name to script, for every resource class in the folder of a sheet's rows. The three left out are no part of a
+## sheet: what an action is offered from, a shared file of rows, and a moment kept in a file of its own.
+static func _row_classes() -> Dictionary:
+	const FOLDER := "res://addons/eventforge/resources"
+	var found: Dictionary = {}
+	for file: String in DirAccess.get_files_at(FOLDER):
+		if file.get_extension() == "gd":
+			var script: GDScript = load(FOLDER.path_join(file))
+			var kind: String = str(script.get_global_name())
+			if script.get_instance_base_type() == &"Resource" and not kind in ["ACEDescriptor", "EventGroupResource", "MomentFile"]:
+				found[kind] = script
+	return found
+
+
+static func _filled(kind: String, classes: Dictionary, depth: int) -> Resource:
+	var row: Resource = (classes[kind] as GDScript).new()
+	row.set_meta("__source_kept_note", ["kept", 2])
+	for property: Dictionary in row.get_property_list():
+		var name: String = property["name"]
+		if not int(property["usage"]) & PROPERTY_USAGE_STORAGE or name == "script" or name.begins_with("resource_") or name.begins_with("metadata/"):
+			continue
+		var usual: Variant = row.get(name)
+		match int(property["type"]):
+			TYPE_BOOL: row.set(name, not usual)
+			TYPE_INT: row.set(name, int(usual) + 1)
+			TYPE_FLOAT: row.set(name, float(usual) + 1.5)
+			TYPE_STRING: row.set(name, "\"%s\"\n\\ here" % name)
+			TYPE_NODE_PATH: row.set(name, NodePath("A/B:c"))
+			TYPE_COLOR: row.set(name, Color(0.25, 0.5, 0.75, 1.0))
+			TYPE_PACKED_STRING_ARRAY: row.set(name, PackedStringArray([name, "two"]))
+			TYPE_DICTIONARY: row.set(name, {"key": [1, 2.5, Vector2(1, 2)], 3: {"in": &"side"}})
+			TYPE_NIL: row.set(name, Vector3(1, 2, 3))
+			TYPE_OBJECT:
+				var of: String = "ACEAction" if str(property["class_name"]) == "Resource" else str(property["class_name"])
+				if classes.has(of) and depth < 3:
+					row.set(name, _filled(of, classes, depth + 1))
+			TYPE_ARRAY:
+				var list: Array = usual
+				if list.get_typed_script() != null:
+					list.append(_filled(str((list.get_typed_script() as Script).get_global_name()), classes, depth + 1))
+				elif list.get_typed_builtin() == TYPE_STRING:
+					list.append(name)
+				elif list.get_typed_builtin() == TYPE_OBJECT or name == "events":
+					# At the top one of each class there is, and further in just enough to see that the list travels.
+					for of: String in (classes.keys() if depth == 0 else ["CommentRow", "EventRow"] if depth == 1 else ["CommentRow"]):
+						list.append(_filled(of, classes, depth + 1))
+				else:
+					list.append(name)
+			_:
+				row.set(name, null)
+	return row
+
+
+## Every stored value of a row as one line each, the ids a copy has of its own left out.
+static func _describe(value: Variant, at: String, lines: PackedStringArray) -> void:
+	if value is Array:
+		for index: int in (value as Array).size():
+			_describe(value[index], "%s[%d]" % [at, index], lines)
+		lines.append("%s holds %d" % [at, (value as Array).size()])
+	elif value is Resource and (value as Resource).get_script() != null:
+		var here: String = "%s<%s>" % [at, ((value as Resource).get_script() as Script).get_global_name()]
+		for property: Dictionary in (value as Resource).get_property_list():
+			var name: String = property["name"]
+			if int(property["usage"]) & PROPERTY_USAGE_STORAGE and not name in ["script", "event_uid", "group_uid"] and not name.begins_with("resource_"):
+				_describe((value as Resource).get(name), "%s.%s" % [here, name], lines)
+	else:
+		lines.append("%s = %s" % [at, var_to_str(value)])
+
+
+## Each event of a few shipped scripts, copied as text and pasted into the same sheet emptied of its events, writes
+## what the event itself writes there. The events in functions go through the text all at once.
+static func _events_of_real_scripts_travel() -> bool:
+	var rows: Array = []
+	for path: String in ["res://demo/showcase/quest_fsm/quest_fsm.gd", "res://demo/showcase/starfall/starfall.gd",
+			"res://demo/showcase/swarm/swarm.gd", "res://eventsheet_addons/health/health_behavior.gd",
+			"res://eventsheet_addons/loot_table/loot_table_addon.gd", "res://eventsheet_addons/spring/spring_behavior.gd"]:
+		var source: String = FileAccess.get_file_as_string(path)
+		var sheet: EventSheetResource = SUPPORT.reopen(source, true, path)
+		var emptied: EventSheetResource = SUPPORT.reopen(source, true, path)
+		emptied.events.assign(emptied.events.filter(func(row: Resource) -> bool: return not (row is EventRow or row is EventGroup)))
+		var differ: Array = []
+		var count: int = 0
+		for row: Resource in sheet.events:
+			if not (row is EventRow or row is EventGroup):
+				continue
+			count += 1
+			var texts: Array = []
+			var pasted_row: Resource = (EventSheetSnippet.deserialize(EventSheetSnippet.serialize_rows([row], sheet)).get("rows", [null]) as Array)[0]
+			for standing: Resource in [pasted_row, row]:
+				var held: EventSheetResource = emptied.duplicate(true)
+				EventForgeRowPlace.append(held, standing)
+				texts.append(RegEx.create_from_string("(__[a-z_]+_)[0-9a-f]{8}\\b").sub(str(EventSheetCompiler.echo(held).get("output", "")), "$1ID", true))
+			if texts[0] != texts[1]:
+				differ.append(row.get("trigger_id"))
+		rows.append(["%s: of its events, these are not what was copied" % path.get_file(), differ, []])
+		var before: String = str(EventSheetCompiler.echo(sheet).get("output", ""))
+		for function: Resource in sheet.functions:
+			var body: Array = (function as EventFunction).events
+			var pasted: Array = EventSheetSnippet.deserialize(EventSheetSnippet.serialize_rows(body, null)).get("rows", [])
+			count += body.size()
+			body.assign(pasted if pasted.size() == body.size() else [])
+		rows.append(["%s: its functions, their rows read back from text" % path.get_file(), _first_difference(before, str(EventSheetCompiler.echo(sheet).get("output", ""))), []])
+		rows.append(["%s: has events" % path.get_file(), count > 0, true])
+	return SUPPORT.pins("snippet_share_test", rows)
+
+
+## The first line that two texts do not share, as [the one, the other].
+static func _first_difference(one: String, other: String) -> Array:
+	var lines: PackedStringArray = one.split("\n")
+	var others: PackedStringArray = other.split("\n")
+	for index: int in maxi(lines.size(), others.size()):
+		var pair: Array = [lines[index] if index < lines.size() else null, others[index] if index < others.size() else null]
+		if pair[0] != pair[1]:
+			return pair
+	return []
+
+
+## An event with a loop, a match, a With node or a breakpoint: cut and pasted it is the event it was.
+static func _loops_and_matches_are_cut_and_pasted() -> bool:
+	const HEAD := "extends Node2D\n\nvar score: int = 0\nvar mode: int = 0\n\n\nfunc _process(delta: float) -> void:\n"
+	var rows: Array = []
+	var bodies: Dictionary = {
+		"for": "\tfor i in range(3):\n\t\tscore += i\n",
+		"while": "\twhile score < 10:\n\t\tscore += 1\n",
+		"for each": "\tfor enemy in get_tree().get_nodes_in_group(\"enemies\"):\n\t\tif enemy.visible:\n\t\t\tenemy.queue_free()\n",
+		"match": "\tif score > 1:\n\t\tmatch mode:\n\t\t\t0:\n\t\t\t\tscore = 1\n\t\t\t_:\n\t\t\t\tscore = 2\n",
+		"notes": "\tif score > 1:\n\t\t# a note\n\t\tscore = 1\n\t\tvar kept := 2  # kept\n\t\tscore = kept\n",
+	}
+	for label: String in bodies:
+		var source: String = HEAD + bodies[label]
+		var editor: EventSheetEditor = _editor_on(source)
+		_select_event(editor, false)
+		editor._cut_selected_rows()
+		rows.append(["%s: cut" % label, _text(editor).contains(bodies[label]), false])
+		editor._on_paste_requested()
+		rows.append(["%s: cut and pasted" % label, _text(editor), source])
+		var held: Dictionary = editor._clipboard_glue._clipboard
+		editor.free()
+		editor = _editor_on("extends Node2D\n\nvar score: int = 0\nvar mode: int = 0\n")
+		editor._clipboard_glue._clipboard = held
+		editor._on_paste_requested()
+		rows.append(["%s: pasted into another sheet" % label, _text(editor), source])
+		editor.free()
+	var with_node: EventRow = EventRow.new()
+	with_node.trigger_id = "OnProcess"
+	with_node.trigger_provider_id = "Core"
+	with_node.with_node_target = "$Enemy"
+	with_node.debug_break = true
+	with_node.debug_break_condition = "score > 2"
+	var inside: EventGroup = EventGroup.new()
+	inside.events.append(with_node)
+	var back: Resource = EventSheetSnippet.deserialize(EventSheetSnippet.serialize_rows([inside], null))["rows"][0]
+	var came: EventRow = (back as EventGroup).events[0]
+	rows.append(["With node and a breakpoint", [came.with_node_target, came.debug_break, came.debug_break_condition], ["$Enemy", true, "score > 2"]])
+	rows.append(["in a group too the copy has ids of its own", [came.event_uid == with_node.event_uid, (back as EventGroup).group_uid == inside.group_uid], [false, false]])
+	return SUPPORT.pins("snippet_share_test", rows)
+
+
+## A text of the first form, as v0.21.0 and the versions after it wrote it, pastes what it held.
+static func _older_texts_still_paste() -> bool:
+	var rows: Array = []
+	var first: String = FileAccess.get_file_as_string("res://tests/fixtures/snippet_first_form_rows.txt")
+	var cells: String = FileAccess.get_file_as_string("res://tests/fixtures/snippet_first_form_cells.txt")
+	var editor: EventSheetEditor = _editor_on("extends Control\n\nvar other: int = 0\n")
+	editor._paste_snippet_text(first)
+	rows.append(["rows of the first form", _text(editor), "extends Control\n\nvar other: int = 0\nvar score: int = 0\n\nfunc _ready() -> void:\n\t$Play.pressed.connect(_on_play_pressed)\n\nfunc _on_play_pressed() -> void:\n\tvar k := 1\n\tscore += k\n\tif score > 4:\n\t\tprint(\"k\", k)\n"])
+	editor.free()
+	editor = _editor_on("extends Control\n\nvar score: int = 0\n\n\nfunc _process(delta: float) -> void:\n\tscore += 1\n")
+	_select_event(editor, false)
+	load(editor._clipboard_glue.CELL_CLIPBOARD_PATH).paste(editor, cells, {})
+	rows.append(["conditions and actions of the first form", _text(editor).get_slice("-> void:\n", 1), "\tif not (true):\n\t\tscore += 1\n\t\tscore = 7\n"])
+	editor.free()
+	return SUPPORT.pins("snippet_share_test", rows)
+
+
+## What no text can hold is named and stops the copy and the cut, and a text that names a script, an object or a
+## class of another version is not read.
+static func _what_cannot_travel_is_refused() -> bool:
+	const SOURCE := "extends Node2D\n\nsignal hit\n\nenum Mode { ONE, TWO }\n\nvar score: int = 0\n\n\nclass Part:\n\tvar size: int = 1\n\n\nfunc _process(delta: float) -> void:\n\tscore += 1\n\n\nfunc add(by: int) -> void:\n\tscore += by\n"
+	var rows: Array = []
+	var editor: EventSheetEditor = _editor_on(SOURCE)
+	var view: EventSheetViewport = editor._active_view()
+	for cutting: bool in [false, true]:
+		_select_event(editor, false)
+		for index: int in view.get_flat_rows().size():
+			if (view.get_flat_rows()[index]["row"] as EventRowData).source_resource is EventFunction:
+				view._select_from_click(index, -1, true)
+				break
+		editor._clipboard_glue._clipboard = {}
+		if cutting:
+			editor._cut_selected_rows()
+		else:
+			editor._on_copy_requested()
+		rows.append(["an event and a function: refused (cut %s)" % cutting, [editor._clipboard_glue._clipboard, _text(editor), editor._status_label.tooltip_text],
+			[{}, SOURCE, "Nothing copied: the function add cannot be copied. Take it out of the selection, then try again."]])
+	for row: Resource in editor._current_sheet.events:
+		var name: String = "hit" if row is SignalRow else "Mode" if row is EnumRow else "score" if row is LocalVariable else "Part" if row is InnerClassRow else ""
+		if name.is_empty():
+			continue
+		var text: String = EventSheetSnippet.serialize_rows([row], editor._current_sheet)
+		editor._paste_snippet_text(text)
+		rows.append(["%s is declared already: refused" % name, [_text(editor), editor._status_label.tooltip_text],
+			[SOURCE, "Nothing added: %s is already declared in this sheet. Rename one of them first, then try again." % name]])
+		var bare: EventSheetEditor = _editor_on("extends Node2D\n")
+		bare._paste_snippet_text(text)
+		rows.append(["%s: a sheet without it has it once" % name, RegEx.create_from_string("(?m)^(signal|enum|var|class) %s\\b" % name).search_all(_text(bare)).size(), 1])
+		bare.free()
+	editor.free()
+	var odd: LocalVariable = LocalVariable.new()
+	odd.name = "icon"
+	odd.default_value = Curve.new()
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.events.append(odd)
+	editor = EventSheetEditor.new()
+	editor.setup(sheet)
+	editor.set_undo_redo_manager(NoopUndoManager.new())
+	editor._active_view()._select_row(0, -1)
+	editor._cut_selected_rows()
+	rows.append(["a value no text can hold: refused", [editor._current_sheet.events.size(), editor._status_label.tooltip_text],
+		[1, "Nothing copied: the value of icon cannot be copied. Take it out of the selection, then try again."]])
+	editor.free()
+	for payload: String in ["{\"version\": 2, \"rows\": [{\"@row\": \"CommentRow\", \"text\": Resource(\"res://tests/support.gd\")}]}",
+			"{\"version\": 2, ; \"\n\"rows\": [{\"@row\": \"CommentRow\", \"text\": Resource(\"res://tests/support.gd\")}]}",
+			"{\"version\": 1, \"rows\": [Object(Node,\"name\":\"x\")]}",
+			"{\"version\": 2, \"rows\": [{\"@row\": \"Node\"}]}",
+			"{\"version\": 2, \"rows\": [{\"@row\": \"CommentRow\", \"later\": 1}]}",
+			"{\"version\": 2, \"rows\": [{\"@row\": \"CommentRow\", \"text\": 1}]}",
+			"{\"version\": 2, \"rows\": [{\"@row\": \"EventRow\", \"conditions\": [{\"@row\": \"CommentRow\"}]}]}"]:
+		rows.append(["not read: %s" % payload.replace("\n", " "), EventSheetSnippet.deserialize("%s\n%s\n%s" % [EventSheetSnippet.HEADER, payload, EventSheetSnippet.FOOTER]), {}])
+	var words: CommentRow = CommentRow.new()
+	words.text = "Resource(\"res://x.gd\"); an Object \\"
+	rows.append(["the same words in a comment are read", ((EventSheetSnippet.deserialize(EventSheetSnippet.serialize_rows([words], null)).get("rows", [null]) as Array)[0] as CommentRow).text, words.text])
 	return SUPPORT.pins("snippet_share_test", rows)
 
 

@@ -1,0 +1,36 @@
+[eventsheet-snippet v1]
+{
+"cells": [{
+"data": {
+"ace_id": "Always",
+"codegen_template": "",
+"enabled": true,
+"negated": true,
+"params": {},
+"provider_id": "Core"
+},
+"lane": "condition"
+}, {
+"data": {
+"ace_id": "SetVar",
+"codegen_template": "{name} = {value}",
+"comment": "",
+"enabled": true,
+"is_awaited": false,
+"kind": "action",
+"note_above": "",
+"note_above_marker": "",
+"params": {
+"name": "score",
+"value": "7"
+},
+"provider_id": "Core"
+},
+"lane": "action"
+}],
+"providers": [],
+"required_variables": {},
+"rows": [],
+"version": 1
+}
+[/eventsheet-snippet]

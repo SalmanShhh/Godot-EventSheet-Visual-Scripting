@@ -815,6 +815,11 @@ func _save_selection_snippet_named(snippet_name: String) -> String:
 	if targets.is_empty() or snippet_name.is_empty():
 		_dock._set_status("Name the snippet and select at least one row.", true)
 		return ""
+	targets = load(EventSheetSnippet.ROW_TEXT_PATH).without_parts(targets)
+	var why: String = load(EventSheetSnippet.ROW_TEXT_PATH).refusal(targets, _dock._current_sheet)
+	if not why.is_empty():
+		_dock._set_status(why, true)
+		return ""
 	var path: String = EventSheetSnippetLibrary.save_snippet(snippet_name, EventSheetSnippet.serialize_rows(targets, _dock._current_sheet))
 	if path.is_empty():
 		_dock._set_status("Couldn't write the snippet.", true)

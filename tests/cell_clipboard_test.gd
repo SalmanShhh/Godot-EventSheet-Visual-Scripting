@@ -21,7 +21,7 @@ static func run() -> bool:
 	editor._on_copy_requested()
 	# The system clipboard is what another window, and the next paste, read: the action is on it.
 	checks.append(["a copied action is written where a paste looks",
-		str(editor._clipboard_glue._clipboard.get("text", "")).contains("\"cells\""), true])
+		str(editor._clipboard_glue._clipboard.get("text", "")).contains("\"parts\""), true])
 	_pick(view, [[0, "row", -1]])
 	editor._on_paste_requested()
 	checks.append(["a row then an action copied: no row is pasted", _events(editor).size(), 2])
