@@ -2097,7 +2097,7 @@ func _may_start() -> bool:
 		return false
 	var now: int = MomentRunner.now_usec()
 	# The same few thousandths of a second a wait forgives, or the frame that lands on the end is refused. Half of a
-	# cooldown shorter than that, so it still refuses a second play in the same frame.
+	# cooldown shorter than that, so a second play right after the first is still refused.
 	var gap: float = cooldown - minf(MomentRunner.JuiceStopwatch.REACHED_WITHIN, cooldown * 0.5)
 	if cooldown > 0.0 and now - _last_played_at < gap * 1000000.0:
 		return false
