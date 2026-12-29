@@ -432,19 +432,27 @@ static func _attempt_lift_locked(sheet: EventSheetResource, source: String, lift
 ## read as comment rows of the sheet, each written back exactly where it sits (CommentRow.written_in_place).
 ## They are lines of the verbatim blocks the lift left, so this takes them out of those blocks and nothing
 ## else: the blocks before and after keep every other line, in order, and the rows re-emit the same bytes.
-## `##` documentation lines stay with the function they describe, `#region` fences and `# @` markers are
-## code to other readers, and a line inside a triple-quoted string is text, not a note.
+## A `##` paragraph with an empty line above and below it is a note as well (one that shows in the manual).
+## Any other `##` line stays with what it describes, `#region` fences and the markers this plugin writes
+## (`# @ace_...`) are code to other readers, and a line inside a triple-quoted string is text, not a note.
 static func read_comment_runs(sheet: EventSheetResource) -> void:
 	if sheet == null:
 		return
 	var rebuilt: Array = []
 	var changed: bool = false
-	for entry: Variant in sheet.events:
+	for row_index: int in range(sheet.events.size()):
+		var entry: Variant = sheet.events[row_index]
 		var block: RawCodeRow = entry as RawCodeRow
 		if block == null or not block.enabled or not block.code.contains("#"):
 			rebuilt.append(entry)
 			continue
-		var pieces: Array = _split_block_comments(block)
+		var above: RawCodeRow = sheet.events[row_index - 1] as RawCodeRow if row_index > 0 else null
+		var below: Variant = sheet.events[row_index + 1] if row_index + 1 < sheet.events.size() else null
+		# An event with no anchor is written with an empty line above it, and so is what follows the last row.
+		var blank_below: bool = below == null or below is EventRow or below is EventGroup \
+				or (below is RawCodeRow and ((below as RawCodeRow).code.is_empty() or (below as RawCodeRow).code.begins_with("\n")))
+		var blank_above: bool = above != null and (above.code.is_empty() or above.code.ends_with("\n"))
+		var pieces: Array = _split_block_comments(block, blank_above, blank_below)
 		if pieces.is_empty():
 			rebuilt.append(entry)
 			continue
@@ -542,15 +550,17 @@ static func _opens_with_task_word(text: String) -> bool:
 
 ## The rows a verbatim block turns into when its top-level `#` notes are taken out as comment rows, in
 ## order, or [] when it holds none (or the pieces would not write the block's lines back exactly).
-static func _split_block_comments(block: RawCodeRow) -> Array:
+## `blank_above` and `blank_below` say whether the file has an empty line (or its end) on that side of the block.
+static func _split_block_comments(block: RawCodeRow, blank_above: bool, blank_below: bool) -> Array:
 	var lines: PackedStringArray = block.code.split("\n")
 	var interior: PackedInt32Array = _string_interior_mask(lines)
+	var free: PackedByteArray = _free_doc_lines(lines, interior, blank_above, blank_below)
 	var pieces: Array = []
 	var code_run: PackedStringArray = PackedStringArray()
 	var found_note: bool = false
 	var line_index: int = 0
 	while line_index < lines.size():
-		if interior[line_index] != 0 or not (_is_plain_note_line(lines[line_index]) or _is_off_note_line(lines[line_index])):
+		if interior[line_index] != 0 or _note_marker(lines[line_index], free[line_index] == 1).is_empty():
 			code_run.append(lines[line_index])
 			line_index += 1
 			continue
@@ -563,7 +573,7 @@ static func _split_block_comments(block: RawCodeRow) -> Array:
 		if not code_run.is_empty():
 			pieces.append(_block_from(block, code_run))
 			code_run = PackedStringArray()
-		var note_run: PackedStringArray = lines.slice(line_index, _note_run_end(lines, interior, line_index))
+		var note_run: PackedStringArray = lines.slice(line_index, _note_run_end(lines, interior, free, line_index))
 		line_index += note_run.size()
 		var blanks_below: int = 0
 		while line_index < lines.size() and lines[line_index].is_empty() and interior[line_index] == 0:
@@ -595,19 +605,61 @@ static func _is_off_note_line(line: String) -> bool:
 	return line.begins_with(EventSheetCompiler.OFF_CELL_PREFIX) and line.length() > EventSheetCompiler.OFF_CELL_PREFIX.length()
 
 
-## The index after the last line of the notes that open at `from`: all on, or all switched off, so each
-## kind reads as rows of its own. A line holding only the marker is an empty line of the comment row it
+## True for a line this plugin writes for itself or its tools (`# @ace_name(...)`), with one `#` or two.
+static func _is_written_marker_line(line: String) -> bool:
+	var words: String = line.lstrip("#").strip_edges()
+	return words == "@off" or ["@off:", "@ace_", "@inspector_", "@group:", "@static_local:"].any(words.begins_with)
+
+
+## Which lines are `##` prose that describes nothing: their run of notes has an empty line above and below
+## it and holds only what a comment row writes. Godot and the lift give every other `##` line to a declaration.
+static func _free_doc_lines(lines: PackedStringArray, interior: PackedInt32Array, blank_above: bool, blank_below: bool) -> PackedByteArray:
+	var free: PackedByteArray = PackedByteArray()
+	free.resize(lines.size())
+	var from: int = 0
+	while from < lines.size():
+		var end: int = from
+		var written: bool = true
+		while end < lines.size() and interior[end] == 0 and lines[end].begins_with("#"):
+			written = written and (lines[end].begins_with("# ") or lines[end].begins_with("## ")) \
+					and (_is_off_note_line(lines[end]) or not _is_written_marker_line(lines[end]))
+			end += 1
+		if end == from:
+			from += 1
+			continue
+		var opens: bool = lines[from - 1].is_empty() if from > 0 else blank_above
+		var closes: bool = lines[end].is_empty() if end < lines.size() else blank_below
+		if written and opens and closes:
+			for index: int in range(from, end):
+				free[index] = 1 if lines[index].begins_with("## ") else 0
+		from = end
+	return free
+
+
+## The marker of the comment row a top-level line belongs to - on, switched off, or shown in the manual -
+## or "" when the line is not a note with words on it. `free_doc` is the line's answer from _free_doc_lines.
+static func _note_marker(line: String, free_doc: bool) -> String:
+	if _is_off_note_line(line):
+		return EventSheetCompiler.OFF_CELL_PREFIX
+	if free_doc:
+		return CommentRow.DOC_MARKER if not line.lstrip("#").strip_edges().is_empty() else ""
+	if _is_plain_note_line(line) or (line.begins_with("# @") and not _is_written_marker_line(line)):
+		return CommentRow.PRIVATE_MARKER
+	return ""
+
+
+## The index after the last line of the notes that open at `from`: all on, all switched off, or all shown in
+## the manual, so each kind reads as rows of its own. A line holding only the marker is an empty line of the comment row it
 ## stands inside, taken when prose with that same marker is on both sides; anywhere else it stays code.
-static func _note_run_end(lines: PackedStringArray, interior: PackedInt32Array, from: int) -> int:
-	var off: bool = _is_off_note_line(lines[from])
-	var marker: String = EventSheetCompiler.OFF_CELL_PREFIX if off else "# "
+static func _note_run_end(lines: PackedStringArray, interior: PackedInt32Array, free: PackedByteArray, from: int) -> int:
+	var marker: String = _note_marker(lines[from], free[from] == 1)
 	var end: int = from + 1
 	for index: int in range(from + 1, lines.size()):
 		if interior[index] != 0:
 			break
 		if lines[index] == marker:
 			continue
-		if not (_is_off_note_line(lines[index]) if off else _is_plain_note_line(lines[index])):
+		if _note_marker(lines[index], free[index] == 1) != marker:
 			break
 		if index > end and not [lines[end - 1], lines[index]].all(func(line: String) -> bool:
 				return line.begins_with(marker) and CommentRow.code_text(line.trim_prefix(marker)).is_empty()):

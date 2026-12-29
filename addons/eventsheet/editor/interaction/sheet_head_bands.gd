@@ -191,6 +191,8 @@ static func facts(sheet: EventSheetResource, scaffold_code: String, attached: bo
 	head["tool"] = bool(head["tool"]) or sheet.tool_mode
 	if str(head["description"]).is_empty():
 		head["description"] = sheet.class_description.strip_edges()
+	if str(head["description"]).is_empty():
+		head["description"] = _described_by_head_notes(sheet)
 	var source_path: String = str(sheet.external_source_path).strip_edges()
 	# A file deleted behind its open tab leaves the work with the name it had.
 	head["file_name"] = (source_path if not source_path.is_empty() else sheet.gone_file_path).get_file()
@@ -216,6 +218,19 @@ static func facts(sheet: EventSheetResource, scaffold_code: String, attached: bo
 	head["states_declared"] = EventSheetStateFacts.declares_states(sheet)
 	head["states_echo"] = ""
 	return head
+
+
+## The class description a script keeps as a `##` paragraph of its own among its first lines, which the
+## sheet reads as comment rows that show in the manual. "" when there is none.
+static func _described_by_head_notes(sheet: EventSheetResource) -> String:
+	var found: PackedStringArray = PackedStringArray()
+	for entry: Variant in sheet.events:
+		var note: CommentRow = entry as CommentRow
+		if note == null and not entry is RawCodeRow:
+			break
+		if note != null and note.enabled and note.written_in_place and note.is_documentation():
+			found.append(note.text.strip_edges())
+	return "\n".join(found)
 
 
 ## True when one line of a file IS the line a band stands for.

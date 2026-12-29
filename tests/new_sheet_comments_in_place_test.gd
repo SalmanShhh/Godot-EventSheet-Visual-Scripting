@@ -39,6 +39,7 @@ static func run() -> bool:
 			triggers.append((row as EventRow).trigger_id)
 	var notes_only: bool = _notes_with_nothing_to_stand_over()
 	notes_only = _the_notes_a_first_save_draws() and notes_only
+	notes_only = _manual_and_at_notes_a_first_save_draws() and notes_only
 	return SUPPORT.pins(P, [
 		["the opening note is above the first function", at_top >= 0 and at_top < ready_at, true],
 		["the note between two events is above the second function", between > ready_at and between < process_at, true],
@@ -120,6 +121,61 @@ static func _the_notes_a_first_save_draws() -> bool:
 	var by_hand: String = "extends Node\n\n# Above.\n#\n# Below.\n# \n#Tight.\n# \n"
 	rows.append(["the notes around a bare marker are drawn", _drawn_notes(SUPPORT.reopen(by_hand, true, SUPPORT.own_path("by_hand.gd"))), [["Above.", true], ["Below.", true], ["Tight.", true]]])
 	rows.append(["and that file writes back byte for byte", SUPPORT.reemit(by_hand, SUPPORT.own_path("by_hand_again.gd")), by_hand])
+	return SUPPORT.pins(P, rows)
+
+
+# A note that shows in the manual (written `##`) and one that opens with "@" are drawn after the first save as
+# before it, beside anything the sheet holds. A `##` line that describes a declaration stays its description,
+# and a marker the plugin writes stays the file's own line.
+static func _manual_and_at_notes_a_first_save_draws() -> bool:
+	var rows: Array = []
+	var cases: Dictionary = {
+		"in the manual, above another": [["About this sheet.", true], ["Plain.", false]],
+		"in the manual, below another": [["Plain.", false], ["About this sheet.\n\nMore of it.", true]],
+		"only one in the manual": [["About this sheet.", true]],
+		"opening with an at sign": [["@Sam please check the jump", false]],
+		"an at sign on its second line": [["Ask about the jump\n@Sam knows", false]],
+	}
+	for case_name: String in cases:
+		for below: String in ["nothing", "a variable", "a signal", "a class name", "a function", "an event"]:
+			var sheet: EventSheetResource = EventSheetResource.new()
+			sheet.host_class = "Node"
+			var wanted_notes: Array = []
+			for wanted: Array in cases[case_name]:
+				var note: CommentRow = _comment(wanted[0])
+				note.set_documentation(wanted[1])
+				sheet.events.append(note)
+				wanted_notes.append([wanted[0], true])
+			match below:
+				"a variable":
+					sheet.variables = {"score": {"type": "int", "default": 0}}
+				"a signal":
+					var signal_row: SignalRow = SignalRow.new()
+					signal_row.signal_name = "hit"
+					sheet.events.append(signal_row)
+				"a class name":
+					sheet.custom_class_name = "NotesInTheManual"
+				"a function":
+					var function: EventFunction = EventFunction.new()
+					function.function_name = "jump"
+					function.events.append(_event("", "print(\"up\")"))
+					sheet.functions.append(function)
+				"an event":
+					sheet.events.append(_event("OnReady", "print(\"ready\")"))
+			var path: String = SUPPORT.own_path("notes_manual.gd")
+			EventSheetCompiler.compile(sheet, path, true, true, true)
+			var written: String = FileAccess.get_file_as_string(path)
+			var reopened: EventSheetResource = SUPPORT.reopen(written, true, path)
+			var label: String = "%s, beside %s" % [case_name, below]
+			rows.append(["%s: drawn as before the save" % label, _drawn_notes(reopened), wanted_notes])
+			rows.append(["%s: shown in the manual as before" % label, reopened.events.filter(func(row: Variant) -> bool:
+				return row is CommentRow and (row as CommentRow).is_documentation()).size(), cases[case_name].filter(func(wanted: Array) -> bool: return wanted[1]).size()])
+			rows.append(["%s: writes back byte for byte" % label, SUPPORT.reemit(written, SUPPORT.own_path("notes_manual_again.gd")), written])
+	var by_hand: String = "extends Node\n\n## The class.\n\n## The score.\nvar score: int = 0\n\n# @ace_category(\"Notes\")\n\n## Kept\n##\n## as one.\n\n## The signal.\nsignal hit\n"
+	var read: EventSheetResource = SUPPORT.reopen(by_hand, true, SUPPORT.own_path("by_hand.gd"))
+	rows.append(["only the paragraph that describes nothing is a note", _drawn_notes(read), [["The class.", true]]])
+	rows.append(["and the head still says it as the class's description", str(EventSheetHeadBands.facts(read, "extends Node")["description"]), "The class."])
+	rows.append(["and the hand-written file writes back byte for byte", SUPPORT.reemit(by_hand, SUPPORT.own_path("by_hand_again.gd")), by_hand])
 	return SUPPORT.pins(P, rows)
 
 
