@@ -97,16 +97,17 @@ static func _plays_after(seconds: float) -> bool:
 	return plays
 
 
-## A real run after a long first frame, with 8 milliseconds of work in each frame. No wait ends before its time, and none
-## takes more frames than its time has sixtieths of a second. The probe makes no frame shorter than that, so on a slow
-## machine a wait takes fewer frames and never more.
+## A real run after a long first frame, with 8 milliseconds of work in each frame. No wait ends before its time, a loop's
+## Wait Between aside, and none takes more frames than its time has sixtieths of a second. The probe makes no frame
+## shorter than that, so on a slow machine a wait takes fewer frames and never more.
 static func _a_game() -> bool:
 	var game: Dictionary = _probe(["--", "paced"])
 	var early: PackedStringArray = PackedStringArray()
 	var late: Dictionary = {"row": PackedStringArray(), "loop": PackedStringArray(), "other": PackedStringArray()}
 	for which: String in game.waits:
 		var wait: Dictionary = game.waits[which]
-		if wait.early > 0.003:
+		# Wait Between is a scene tree timer, which a slow frame before it makes short. The film pins the frames of a pass.
+		if wait.early > 0.003 and not which.contains("loop"):
 			early.append("%s ended %.4f s early" % [which, wait.early])
 		# The waits of the third round are asked for after the work of a frame, so the end of that frame comes on top.
 		var due: int = _due(which, wait) + (1 if which.begins_with("process") else 0)
@@ -115,7 +116,7 @@ static func _a_game() -> bool:
 			late[kind if late.has(kind) else "other"].append("%s took %d frames, not %d" % [which, wait.frames, due])
 	return SUPPORT.pins(TEST_NAME, [
 		["a game: every wait of every round ended", game.waits.size(), WAITS],
-		["a game: none ended early, the cooldown at three times the speed too", "\n".join(early), ""],
+		["a game: no wait ended early, the cooldown at three times the speed too", "\n".join(early), ""],
 		["a game: twenty waits in a row do not drift", "\n".join(late.row), ""],
 		["a game: a looping player keeps its period", "\n".join(late.loop), ""],
 		["a game: no other wait ended late", "\n".join(late.other), ""],
