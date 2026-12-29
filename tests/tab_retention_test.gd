@@ -324,6 +324,8 @@ static func _run_selection_and_scroll() -> bool:
 
 const SCROLL_PROBE := """extends SceneTree
 
+signal frame_begun
+
 var dock: EventSheetDock = null
 var long_sheet: EventSheetResource = null
 var short_sheet: EventSheetResource = null
@@ -331,6 +333,12 @@ var short_sheet: EventSheetResource = null
 
 func _init() -> void:
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
+
+
+# Runs before process_frame, so what stands here is what the frame before it drew.
+func _process(_delta: float) -> bool:
+	frame_begun.emit()
+	return false
 
 
 func _frames() -> void:
@@ -556,6 +564,23 @@ func _wheel_keeps_the_pointer_row() -> void:
 	var low: Vector2 = area.global_position + Vector2(300.0, area.size.y - 60.0)
 	await _wheel("in near the foot", low, MOUSE_BUTTON_WHEEL_UP, 1)
 	await _wheel("in again near the foot", low, MOUSE_BUTTON_WHEEL_UP, 1)
+	# The words of the rows above finish while the reader zooms, which moves the view by what those rows grew:
+	# in the frame of the notch, and in the last one before the place is read.
+	for frame: int in [0, 4]:
+		await _hold_words()
+		await _wheel("words finished %d frames after a notch" % frame, low, MOUSE_BUTTON_WHEEL_UP, 1, frame)
+
+
+# At the foot of the sheet as it is just after a rebuild, with only the words in view built until told.
+func _hold_words() -> void:
+	dock._apply_sheet_zoom(1.0)
+	var view: EventSheetViewport = dock.get_viewport_control()
+	view.rebuild_rows()
+	if process_frame.is_connected(view._word_filler._on_frame):
+		process_frame.disconnect(view._word_filler._on_frame)
+	await _frames()
+	view.set_scroll_offset(1000000)
+	await _frames()
 
 
 func _under(point: Vector2) -> Array:
@@ -567,7 +592,10 @@ func _under(point: Vector2) -> Array:
 		local.x / view.get_zoom_factor()]
 
 
-func _wheel(said: String, point: Vector2, button: MouseButton, notches: int) -> void:
+func _wheel(said: String, point: Vector2, button: MouseButton, notches: int, finish_words: int = -1) -> void:
+	# A place is read as a frame begins. Later in it the words may finish, and the scroll position has then
+	# moved on while the canvas follows only before the frame is drawn.
+	await frame_begun
 	var view: EventSheetViewport = dock.get_viewport_control()
 	var area: ScrollContainer = view.get_parent() as ScrollContainer
 	var before: Array = _under(point)
@@ -580,7 +608,13 @@ func _wheel(said: String, point: Vector2, button: MouseButton, notches: int) -> 
 		event.position = point
 		event.global_position = point
 		root.push_input(event)
-	await _frames()
+	var pending: bool = not view._word_filler.is_done()
+	for frame: int in 5:
+		if frame > 0:
+			await process_frame
+		if frame == finish_words:
+			view._word_filler.pump(100000000)
+	await frame_begun
 	var after: Array = _under(point)
 	var zoom: float = view.get_zoom_factor()
 	var height: float = view._row_metrics_helper.row_height(after[0]) * zoom
@@ -592,7 +626,7 @@ func _wheel(said: String, point: Vector2, button: MouseButton, notches: int) -> 
 		or (across < 0.0 and bar.value >= bar.max_value - bar.page)
 	var kept: String = "kept" if down and sideways and zoom != zoom_before else \\
 		"lost: row %d %.2f %d to row %d %.2f %d" % [before[0], before[1], before[2], after[0], after[1], after[2]]
-	print("PROBE %s: %s" % [said, kept])
+	print("PROBE %s: %s%s" % [said, "" if finish_words < 0 else "pending %s, " % pending, kept])
 """
 
 
@@ -635,6 +669,8 @@ static func _run_scroll_range_in_a_window() -> bool:
 		"out sideways: kept",
 		"in near the foot: kept",
 		"in again near the foot: kept",
+		"words finished 0 frames after a notch: pending true, kept",
+		"words finished 4 frames after a notch: pending true, kept",
 		"words finished near the foot: pending true, kept true"]))
 
 
