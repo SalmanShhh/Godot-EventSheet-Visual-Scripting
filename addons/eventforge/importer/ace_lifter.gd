@@ -3923,10 +3923,12 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 				var body_lines: PackedStringArray = lines
 				var body_start: int = index + 1 + header_extra
 				if not inline_body.is_empty():
-					body_lines = PackedStringArray(["\t".repeat(depth + 1) + inline_body])
+					body_lines = _inline_body_lines(inline_body, "\t".repeat(depth + 1))
 					body_start = 0
 				inner = _parse_body(body_lines, body_start, depth + 1, "", "", "", "", reverse_entries, lenient_ifs, in_loop, scope_trigger)
 				representable = bool(inner.get("ok", false)) and _adopt_block_body(block_event, inner.get("rows", []))
+				if pending_off and is_if and expression.is_empty():
+					_take_off_loop(block_event)
 			if not representable:
 				if not lenient_ifs:
 					return {"ok": false}
@@ -3963,7 +3965,11 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 				# emitted body line onto the header, which is what keeps the file byte-identical.
 				block_event.set_meta("__source_inline_block", true)
 			if header_extra > 0:
-				block_event.set_meta(EventSheetCompiler.SOURCE_HEADER_META, {"one_line": rest.replace(BREAK_MARK, "\n"), "written": header_written})
+				# Without the guard of an event that is off, so the lines are the file's again once it is on.
+				var guard: String = EventSheetCompiler.OFF_GROUP_GUARD + " and " if not block_event.enabled else ""
+				var guard_at: int = rest.find("if ") + 3
+				block_event.set_meta(EventSheetCompiler.SOURCE_HEADER_META, {"one_line": rest.erase(guard_at, guard.length()).replace(BREAK_MARK, "\n"),
+					"written": header_written.erase(guard_at, guard.length())})
 			rows.append(block_event)
 			index = index + 1 if not inline_body.is_empty() else int(inner.get("next"))
 			chain_open = true
@@ -4563,7 +4569,7 @@ static func _off_actions_at(lines: PackedStringArray, index: int, depth: int, re
 	# The run with the prefix taken away, at this depth: what the family and bracket readings ask.
 	var plain: PackedStringArray = PackedStringArray()
 	for statement: String in statements:
-		plain.append(indent + statement)
+		plain.append(indent + statement if not statement.is_empty() else "")
 	var read_back: Array = []
 	var at: int = 0
 	while at < statements.size():
@@ -4573,13 +4579,20 @@ static func _off_actions_at(lines: PackedStringArray, index: int, depth: int, re
 			at += int(claimed["consumed"])
 			continue
 		var block_end: int = at
-		while block_end + 1 < statements.size() and statements[block_end + 1].begins_with("\t"):
-			block_end += 1
+		var ahead: int = at + 1
+		while ahead < statements.size() and (statements[ahead].is_empty() or statements[ahead].begins_with("\t")):
+			# A blank line belongs to the block while a line of it still follows.
+			if not statements[ahead].is_empty():
+				block_end = ahead
+			ahead += 1
 		block_end = maxi(block_end, mini(_bracket_run_close(plain, at), statements.size() - 1))
 		if block_end > at:
 			var block: RawCodeRow = RawCodeRow.new()
 			block.code = "\n".join(statements.slice(at, block_end + 1))
-			read_back.append(block)
+			var as_match: Array = _parse_body(plain.slice(at, block_end + 1), 0, depth, "", "", "", "", reverse_entries, true, in_loop).get("rows", []) \
+					if block.code.begins_with("match ") else []
+			var is_match: bool = as_match.size() == 1 and as_match[0] is EventRow and as_match[0].actions.size() == 1 and as_match[0].actions[0] is MatchRow
+			read_back.append(as_match[0].actions[0] if is_match else block)
 			at = block_end + 1
 			continue
 		var holder: EventRow = EventRow.new()
@@ -4613,11 +4626,11 @@ static func _take_off_note(note: CommentRow) -> void:
 	note.enabled = false
 
 
-## True when an event holds an action (or a GDScript row) that is off, and nothing beside such rows but notes.
+## True when an event holds an action (or a GDScript row or a match) that is off, and nothing beside such rows but notes.
 static func _only_off_actions(event: EventRow) -> bool:
 	var any_off: bool = false
 	for action: Variant in event.actions:
-		if not (action is ACEAction or action is RawCodeRow or action is CommentRow) or (bool(action.get("enabled")) and not action is CommentRow):
+		if not (action is ACEAction or action is RawCodeRow or action is MatchRow or action is CommentRow) or (bool(action.get("enabled")) and not action is CommentRow):
 			return false
 		any_off = any_off or not action is CommentRow
 	return any_off
@@ -4630,12 +4643,38 @@ static func _heads_off_block(lines: PackedStringArray, index: int, depth: int) -
 	var indent: String = "\t".repeat(depth)
 	if index >= lines.size() or not lines[index].begins_with(indent):
 		return false
-	var head: String = lines[index].substr(depth)
+	var wrapped: Dictionary = _wrapped_block_header(lines, index, depth)
+	var head: String = lines[index].substr(depth) if wrapped.is_empty() else str(wrapped["text"])
 	var guard: String = EventSheetCompiler.OFF_GROUP_GUARD
 	for keyword: String in ["if ", "elif "]:
-		if head == keyword + guard + ":" or head.begins_with(keyword + guard + " and "):
-			return head.ends_with(":")
+		if head.begins_with(keyword + guard + ":") or head.begins_with(keyword + guard + " and "):
+			return head.ends_with(":") or str(trailing_note_of(head).get("code", "")).ends_with(":") \
+					or not _inline_block_split(head).is_empty()
 	return false
+
+
+## The body of a block written on its header's line, as the lines it would be under it. An action that is
+## off there is written behind a `pass`, which comes away again with it.
+static func _inline_body_lines(body: String, indent: String) -> PackedStringArray:
+	var off_lead: String = (EventSheetCompiler.OFF_ON_ONE_LINE + EventSheetCompiler.OFF_CELL_PREFIX).strip_edges(true, false)
+	if body.begins_with(off_lead):
+		return PackedStringArray([indent + EventSheetCompiler.OFF_CELL_PREFIX + body.substr(off_lead.length()), indent + "pass"])
+	return PackedStringArray([indent + body])
+
+
+## A loop that is off is written whole under `if false:`, which reads as an event with no condition around the
+## loop. When that one loop is all the event holds, the event is the loop: it takes its filters and rows.
+static func _take_off_loop(event: EventRow) -> void:
+	if not event.actions.is_empty() or event.sub_events.size() != 1 or not event.sub_events[0] is EventRow:
+		return
+	var loop: EventRow = event.sub_events[0]
+	if loop.pick_filters.is_empty() or not loop.conditions.is_empty() or not loop.enabled or loop.has_meta("__source_body_blanks"):
+		return
+	event.pick_filters = loop.pick_filters
+	event.actions = loop.actions
+	event.sub_events = loop.sub_events
+	for key: StringName in loop.get_meta_list():
+		event.set_meta(key, loop.get_meta(key))
 
 
 ## `expression` with the false guard of an event that is off taken from its front - and, inside a

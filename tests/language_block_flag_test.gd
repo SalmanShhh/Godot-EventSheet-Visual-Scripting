@@ -76,6 +76,12 @@ static func run() -> bool:
 		if row_data != null and row_data.source_resource is MatchRow:
 			case_flagged = row_data.language_block
 	ok = _check("a switch-case row is flagged language_block", case_flagged, true) and ok
+	# A match that is off is drawn as off, branch by branch.
+	match_row.enabled = false
+	dock2._active_view().set_sheet(switch_sheet)
+	var cases_off: Array = dock2._active_view().get_flat_rows().map(func(entry: Dictionary) -> EventRowData: return entry["row"]).filter(
+		func(row: EventRowData) -> bool: return row.source_resource is MatchRow).map(func(row: EventRowData) -> bool: return row.disabled)
+	ok = _check("a case of a match that is off is drawn as off", cases_off, [true]) and ok
 
 	# ── The theme token exists, adapts, and every bundled preset sets it ──
 	var style: EventSheetEventStyle = EventSheetEventStyle.new()

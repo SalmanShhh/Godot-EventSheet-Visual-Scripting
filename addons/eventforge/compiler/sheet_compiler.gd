@@ -131,6 +131,8 @@ const PAUSE_REQUESTS_META: String = "pause_requests"
 const STATIC_LOCAL_MARKER: String = "# @static_local:%s"
 ## Where the variables one event keeps are declared, and their names when two events keep the same one.
 const KEPT_VARIABLES_PATH: String = "res://addons/eventforge/compiler/kept_variables.gd"
+## How an action that is off is written.
+const OFF_ROWS_PATH: String = "res://addons/eventforge/compiler/off_rows.gd"
 
 ## An event lifted from `signal.connect(func(…): …)` carries the kept spelling of that statement
 ## (LAMBDA_CONNECT_META) and a token of its own (LAMBDA_CONNECT_ID_META). Wiring and handler are one
@@ -187,6 +189,9 @@ const OFF_ROW_MARKER: String = "# @off"
 ## The prefix each line of an ACTION that is switched off is written behind, in a sheet that is its
 ## own .gd: the action stays in the file as a comment and comes back as the same action, off. Frozen.
 const OFF_CELL_PREFIX: String = "# @off: "
+
+## What stands on a header's own line before an action that is off there: ` pass  # @off: return`.
+const OFF_ON_ONE_LINE: String = " pass  "
 # What stands between an action's code and its note on the same line (action_note_suffix); the lift
 # reads a statement ending in it back as the action, with the words after it as its note.
 const ACTION_NOTE_MARKER: String = "  # "
@@ -3038,7 +3043,8 @@ static func _emit_synthesized_ready(flattened: Array, ready_connections: Array, 
 ## byte-exact instead of reverting to a verbatim wall. A no-op for every authored row (the meta only
 ## ever originates at lift time), so ordinary emission is untouched.
 static func _emit_leading_body_blanks(item: Variant, lines: PackedStringArray) -> void:
-	if not (item is Resource):
+	# An action that is off is written as comment lines, with no blank line of its own.
+	if not (item is Resource) or (item.get("enabled") == false and not (item is EventRow or item is CommentRow)):
 		return
 	var blanks: int = int((item as Resource).get_meta("__source_body_blanks", 0))
 	for _blank_index: int in range(blanks):
@@ -3395,8 +3401,11 @@ static func _emit_event_body(
 				continue
 			# An action that is off stays in a sheet that is its own .gd, as comment lines that never run.
 			if _keeps_off_rows and action_item is ACEAction and not (action_item as ACEAction).enabled:
-				_emit_off_action(action_item as ACEAction, effective_node_target, body_indent, lines, source_map)
+				load(OFF_ROWS_PATH).write_action(action_item, effective_node_target, _behavior_host_default, body_indent, lines, source_map)
 				continue
+			# So do a GDScript block, a match, a timeline and a collection: written as they run, then put behind it.
+			var off_block: bool = _keeps_off_rows and not action_item is CommentRow and action_item.get("enabled") == false
+			var body_before: Array = [lines.size(), had_body]
 			if action_item is ACEAction:
 				var action_line: String = EventSheetActionCodegen.generate_action(action_item, effective_node_target, _behavior_host_default)
 				if action_line.is_empty():
@@ -3439,17 +3448,7 @@ static func _emit_event_body(
 				# In-flow GDScript block (inline scripting): emitted verbatim inside the
 				# event body at the body indent (inner indentation preserved beneath it).
 				var inline_raw: RawCodeRow = action_item as RawCodeRow
-				if inline_raw.code.strip_edges().is_empty():
-					continue
-				# Off, in a sheet that is its own .gd, it stays as its lines behind OFF_CELL_PREFIX, exactly
-				# as an action that is off does - the lift reads a block it cannot read as actions back as
-				# this row, off.
-				if not inline_raw.enabled:
-					if _keeps_off_rows:
-						var off_start: int = lines.size() + 1
-						for off_line: String in inline_raw.code.split("\n"):
-							lines.append(body_indent + OFF_CELL_PREFIX + off_line)
-						source_map.append({"uid": str(inline_raw.get_instance_id()), "start": off_start, "end": lines.size(), "kind": "raw"})
+				if inline_raw.code.strip_edges().is_empty() or (not inline_raw.enabled and not off_block):
 					continue
 				_emit_leading_body_blanks(inline_raw, lines)
 				var inline_start: int = lines.size() + 1
@@ -3465,7 +3464,7 @@ static func _emit_event_body(
 				# the same function the importer's parse() byte-gate compares against, so the two can
 				# never disagree about what an untouched declaration looks like on disk.
 				var decl: CollectionDeclRow = action_item as CollectionDeclRow
-				if not decl.enabled:
+				if not decl.enabled and not off_block:
 					continue
 				_emit_leading_body_blanks(decl, lines)
 				var decl_start: int = lines.size() + 1
@@ -3478,7 +3477,7 @@ static func _emit_event_body(
 				# level deeper. Structured `cases` (each an editable action body) win when present; otherwise
 				# the verbatim branches_text form (the raw escape hatch + what today's importer lifts).
 				var match_row: MatchRow = action_item as MatchRow
-				if not match_row.enabled or match_row.match_expression.strip_edges().is_empty():
+				if (not match_row.enabled and not off_block) or match_row.match_expression.strip_edges().is_empty():
 					continue
 				_emit_leading_body_blanks(match_row, lines)
 				var match_start: int = lines.size() + 1
@@ -3510,7 +3509,7 @@ static func _emit_event_body(
 				# write by hand. Steps emit in stored order; only FORWARD gaps await, so equal
 				# times run back to back. The whole chain suspends - same contract as Wait.
 				var timeline: TimelineRow = action_item as TimelineRow
-				if not timeline.enabled or timeline.steps.is_empty():
+				if (not timeline.enabled and not off_block) or timeline.steps.is_empty():
 					continue
 				_emit_leading_body_blanks(timeline, lines)
 				var timeline_start: int = lines.size() + 1
@@ -3544,6 +3543,9 @@ static func _emit_event_body(
 			elif action_item is Resource and action_item.has_method("get_row_kind"):
 				lines.append(body_indent + "# (unknown row type — preserved as a comment so nothing is silently dropped)")
 				had_body = true
+			if off_block:
+				had_body = body_before[1]
+				load(OFF_ROWS_PATH).hold_off(lines, body_before[0], body_indent)
 
 		# Sub-events run inside the parent's block (under its conditions).
 		if not event_row.sub_events.is_empty():
@@ -3576,6 +3578,11 @@ static func _emit_event_body(
 				and lines.size() == block_header_line + 2:
 			lines[block_header_line] = "%s %s" % [lines[block_header_line], lines[block_header_line + 1].substr(body_indent.length())]
 			lines.remove_at(block_header_line + 1)
+		# Its one action off, the line keeps the shape too: `if target == null: pass  # @off: return`.
+		elif emitted_block and block_header_line >= 0 and bool(event_row.get_meta("__source_inline_block", false)) \
+				and lines.size() == block_header_line + 3 and lines[block_header_line + 1].begins_with(body_indent + OFF_CELL_PREFIX):
+			lines[block_header_line] += OFF_ON_ONE_LINE + lines[block_header_line + 1].trim_prefix(body_indent)
+			lines.resize(block_header_line + 1)
 		# The row's Static locals live as class members, so every line this event just wrote -
 		# its condition header and its sub-events included, which is exactly the scope the local had -
 		# says the member's name instead of the row's. The rewrite happens on the emitted TEXT, never
@@ -3806,25 +3813,6 @@ static func _emit_off_comment(comment: CommentRow, indent: String, lines: Packed
 	for comment_line: String in comment.text.split("\n"):
 		lines.append(indent + OFF_CELL_PREFIX + comment_line)
 	source_map.append({"uid": str(comment.get_instance_id()), "start": start, "end": lines.size(), "kind": "comment"})
-
-
-## Writes an action that is off as the lines it would run, each behind OFF_CELL_PREFIX: comments,
-## so it never runs, and the lift reads them back as the same action, off.
-static func _emit_off_action(action: ACEAction, node_target: String, indent: String, lines: PackedStringArray, source_map: Array) -> void:
-	var switched_on: ACEAction = action.duplicate() as ACEAction
-	switched_on.enabled = true
-	var code: String = EventSheetActionCodegen.generate_action(switched_on, node_target, _behavior_host_default)
-	if code.is_empty():
-		return
-	var code_lines: PackedStringArray = code.split("\n")
-	if action.is_awaited or action.await_call:
-		code_lines[code_lines.size() - 1] = "await %s" % code_lines[code_lines.size() - 1]
-	code_lines[code_lines.size() - 1] += action_note_suffix(action)
-	var start: int = lines.size() + 1
-	lines.append_array(action.note_above_lines(indent))
-	for code_line: String in code_lines:
-		lines.append(indent + OFF_CELL_PREFIX + code_line)
-	source_map.append({"uid": str(action.get_instance_id()), "start": start, "end": lines.size(), "kind": "action"})
 
 
 ## Emits the `for` loop headers for an event's pick filters and returns the new body depth.
@@ -4656,14 +4644,17 @@ const SOURCE_HEADER_META: String = "__source_header"
 
 
 ## The lines of a block header: the lines the file had it written over while the row still writes the very
-## header they were joined into, and the one line otherwise (an edit of the condition or the loop).
+## header they were joined into, and the one line otherwise (an edit of the condition or the loop). The
+## guard of an event that is off is no part of the layout: it stands in front of the first condition.
 static func _header_as_written(event_row: EventRow, header: String, indent: String) -> PackedStringArray:
 	var layout: Variant = event_row.get_meta(SOURCE_HEADER_META) if event_row != null and event_row.has_meta(SOURCE_HEADER_META) else null
-	if not (layout is Dictionary) or header.substr(indent.length()) != str((layout as Dictionary).get("one_line", "")):
+	var guard_at: int = header.find("if %s and " % OFF_GROUP_GUARD) + 3
+	var guard: String = OFF_GROUP_GUARD + " and " if event_row != null and not event_row.enabled and guard_at > 2 else ""
+	if not (layout is Dictionary) or header.erase(guard_at, guard.length()).substr(indent.length()) != str((layout as Dictionary).get("one_line", "")):
 		return PackedStringArray([header])
 	var out: PackedStringArray = PackedStringArray()
 	var open_text: String = ""
-	for written_line: String in str((layout as Dictionary).get("written", "")).split("\n"):
+	for written_line: String in str((layout as Dictionary).get("written", "")).insert(maxi(guard_at - indent.length(), 0), guard).split("\n"):
 		out.append((indent if open_text.is_empty() else "") + written_line)
 		open_text = EventForgeValueLines.open_quote_after(written_line, open_text)
 	return out

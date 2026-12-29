@@ -86,6 +86,7 @@ static func run() -> bool:
 	for case: Array in cases:
 		all_passed = _check_case(case) and all_passed
 	all_passed = _check_stateful() and all_passed
+	all_passed = _check_written_shapes() and all_passed
 	# On again, the file is the one it was.
 	var off_once: Dictionary = _cycle(func(sheet: EventSheetResource) -> void: _top(sheet, "OnProcess", 0).enabled = false)
 	_write(FILE_PATH, str(off_once.get("saved", "")))
@@ -121,6 +122,61 @@ static func _check_case(case: Array) -> bool:
 			[reopened.enabled, _words(reopened)] if reopened != null else [], [false, _words((case[1] as Callable).call(_opened()))]],
 		["%s: and saves again byte for byte" % label, str(round_trip.get("resaved", "")), saved],
 	])
+
+
+## An event written in any of the shapes a script has for one - its body on the header's line, a note behind the
+## header, a header over several lines, a loop, a match - goes behind the marker in that shape, is read back as
+## the same event, off, and gives the file its own bytes back when it is switched on.
+static func _check_written_shapes() -> bool:
+	var ok: bool = true
+	var head: String = "extends Node\n\nvar score: int = 0\nvar lives: int = 3\n\n\nfunc _process(_delta: float) -> void:\n"
+	# Each: label, the lines in the file, which event is switched off, the lines the save holds for it.
+	for shape: Array in [
+		["an if on one line", "\tif score > 1: return\n", 0, "\t# @off\n\tif false and score > 1: return\n"],
+		["an elif on one line", "\tif score > 1: score = 0\n\telif lives > 1: score = 5\n\telse: lives = 3\n", 1,
+			"\t# @off\n\telif false and lives > 1: score = 5\n\telse: lives = 3\n"],
+		["an else on one line", "\tif score > 1: score = 0\n\telse: lives = 3\n", 1, "\t# @off\n\telif false: lives = 3\n"],
+		["an if with a note behind it", "\tif score > 1:  # player only\n\t\tscore = 0\n", 0,
+			"\t# @off\n\tif false and score > 1:  # player only\n\t\tscore = 0\n"],
+		["an if over two lines", "\tif score > 1 \\\n\t\t\tand lives > 0:\n\t\tscore = 0\n", 0,
+			"\t# @off\n\tif false and score > 1 \\\n\t\t\tand lives > 0:\n\t\tscore = 0\n"],
+		["an if on a list with a note in it", "\tif score in [\n\t\t\t1, # one\n\t\t\t2,\n\t]:\n\t\tscore = 0\n", 0,
+			"\t# @off\n\tif false and score in [\n\t\t\t1, # one\n\t\t\t2,\n\t]:\n\t\tscore = 0\n"],
+		["a for", "\tfor i in 3:\n\t\tscore += i\n", 0, "\t# @off\n\tif false:\n\t\tfor i in 3:\n\t\t\tscore += i\n"],
+		["a for on one line", "\tfor i in 3: score += i\n", 0, "\t# @off\n\tif false:\n\t\tfor i in 3: score += i\n"],
+		["a while", "\twhile score > 1:\n\t\tscore -= 1\n", 0, "\t# @off\n\tif false:\n\t\twhile score > 1:\n\t\t\tscore -= 1\n"],
+		["a match with an arm on one line", "\tmatch score:\n\t\t1: lives = 1\n\t\t_:\n\t\t\tlives = 2\n", 0,
+			"\t# @off\n\tif false:\n\t\tmatch score:\n\t\t\t1: lives = 1\n\t\t\t_:\n\t\t\t\tlives = 2\n"],
+	]:
+		var source: String = head + str(shape[1])
+		_write(FILE_PATH, source)
+		var sheet: EventSheetResource = EventSheetGDScriptImporter.new().import_external(FILE_PATH)
+		var before: Array = _event_facts(_top(sheet, "OnProcess", int(shape[2])))
+		_top(sheet, "OnProcess", int(shape[2])).enabled = false
+		EventSheetCompiler.compile(sheet, FILE_PATH)
+		var saved: String = FileAccess.get_file_as_string(FILE_PATH)
+		var reopened: EventSheetResource = EventSheetGDScriptImporter.new().import_external(FILE_PATH)
+		var event: EventRow = _top(reopened, "OnProcess", int(shape[2]))
+		EventSheetCompiler.compile(reopened, FILE_PATH)
+		var resaved: String = FileAccess.get_file_as_string(FILE_PATH)
+		ok = SUPPORT.pins(TEST_NAME, [
+			["%s: the save keeps it in its shape" % shape[0], saved.ends_with(str(shape[3])), true],
+			["%s: the saved script parses" % shape[0], _parse_error(saved), ""],
+			["%s: it reopens as the same event, off" % shape[0], [event.enabled, _event_facts(event)] if event != null else [], [false, before]],
+			["%s: and saves again byte for byte" % shape[0], resaved, saved],
+		]) and ok
+		if event != null:
+			event.enabled = true
+		EventSheetCompiler.compile(reopened, FILE_PATH)
+		ok = SUPPORT.pins(TEST_NAME, [["%s: on again, the file is back to what it was" % shape[0], FileAccess.get_file_as_string(FILE_PATH), source]]) and ok
+	return ok
+
+
+## What an event is made of: its words, its place in a chain, its loops and how many events it holds.
+static func _event_facts(event: EventRow) -> Array:
+	if event == null:
+		return []
+	return [_words(event), event.else_mode, event.pick_filters.map(func(pick: PickFilter) -> String: return pick.collection_value), event.sub_events.size()]
 
 
 ## An event gated by a stateful condition (Every X Seconds, its uid baked the way the dock bakes it),

@@ -65,6 +65,7 @@ static func run() -> bool:
 			["%s: and saves again byte for byte" % case[0], str(round_trip.get("resaved", "")), saved],
 		]) and all_passed
 	all_passed = _check_block_action() and all_passed
+	all_passed = _check_written_shapes() and all_passed
 	all_passed = _check_stateful_condition() and all_passed
 	# A .tres sheet's generated companion still leaves a cell that is off out.
 	_write(FILE_PATH, SOURCE)
@@ -77,6 +78,47 @@ static func run() -> bool:
 		["a .tres companion still leaves cells that are off out",
 			[companion.contains("# @off"), companion.contains("true or")], [false, false]],
 	]) and all_passed
+
+
+## An action that is off in a body written on its header's line, a loop or a match:
+## each is read back as the same one action, off, and on again gives the file its own bytes back.
+static func _check_written_shapes() -> bool:
+	var ok: bool = true
+	var head: String = "extends Node\n\nvar score: int = 0\nvar lives: int = 3\n\n\nfunc _process(_delta: float) -> void:\n"
+	# Each: label, the lines in the file, which event's first action is switched off, the lines the save holds.
+	for shape: Array in [
+		["an if on one line", "\tif score > 1: return\n", 0, "\tif score > 1: pass  # @off: return\n"],
+		["a note behind it", "\tif score > 1: score = 0  # words\n", 0, "\tif score > 1: pass  # @off: score = 0  # words\n"],
+		["an elif on one line", "\tif score > 1: score = 0\n\telif lives > 1: score = 5\n\telse: lives = 3\n", 1,
+			"\telif lives > 1: pass  # @off: score = 5\n\telse: lives = 3\n"],
+		["an else on one line", "\tif score > 1: score = 0\n\telse: lives = 3\n", 1, "\telse: pass  # @off: lives = 3\n"],
+		["a for's only action", "\tfor i in 3:\n\t\tscore += i\n", 0, "\tfor i in 3:\n\t\t# @off: score += i\n\t\tpass\n"],
+		["a for on one line", "\tfor i in 3: score += i\n", 0, "\t# @off: for i in 3: score += i\n\tpass\n"],
+		["a while's only action", "\twhile score > 1:\n\t\tscore -= 1\n", 0, "\twhile score > 1:\n\t\t# @off: score -= 1\n\t\tpass\n"],
+		["a match", "\tmatch score:\n\t\t1: lives = 1\n\n\t\t_:\n\t\t\tlives = 2\n", 0,
+			"\t# @off: match score:\n\t# @off: \t1: lives = 1\n\t# @off: \n\t# @off: \t_:\n\t# @off: \t\tlives = 2\n\tpass\n"],
+	]:
+		var source: String = head + str(shape[1])
+		_write(FILE_PATH, source)
+		var sheet: EventSheetResource = EventSheetGDScriptImporter.new().import_external(FILE_PATH)
+		var action: Resource = _event(sheet, int(shape[2])).actions[0]
+		action.set("enabled", false)
+		var kind: Variant = action.get_script()
+		EventSheetCompiler.compile(sheet, FILE_PATH)
+		var saved: String = FileAccess.get_file_as_string(FILE_PATH)
+		var reopened: EventSheetResource = EventSheetGDScriptImporter.new().import_external(FILE_PATH)
+		var event: EventRow = _event(reopened, int(shape[2]))
+		EventSheetCompiler.compile(reopened, FILE_PATH)
+		ok = SUPPORT.pins(TEST_NAME, [
+			["%s: the save keeps it where it never runs" % shape[0], saved.ends_with(str(shape[3])), true],
+			["%s: the saved script parses" % shape[0], _parse_error(saved), ""],
+			["%s: it reopens as the one action, off" % shape[0], [_cell_state(event)[1], event.actions[0].get_script() == kind], [[false], true]],
+			["%s: and saves again byte for byte" % shape[0], FileAccess.get_file_as_string(FILE_PATH), saved],
+		]) and ok
+		event.actions[0].set("enabled", true)
+		EventSheetCompiler.compile(reopened, FILE_PATH)
+		ok = SUPPORT.pins(TEST_NAME, [["%s: on again, the file is back to what it was" % shape[0], FileAccess.get_file_as_string(FILE_PATH), source]]) and ok
+	return ok
 
 
 ## An action whose template is a block (a loop with its body under it) switched off: read one line at

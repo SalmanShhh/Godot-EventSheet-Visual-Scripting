@@ -9431,6 +9431,7 @@ func _build_timeline_step_rows(event_row: EventRow, indent: int) -> Array[EventR
 				timeline
 			)
 			step_row.language_block = true
+			step_row.disabled = not timeline.enabled
 			rows.append(step_row)
 	return rows
 
@@ -9736,6 +9737,7 @@ func _build_match_case_rows(event_row: EventRow, indent: int) -> Array[EventRowD
 					chain_lines = maxi(chain_lines, int(chain_span.metadata.get("line_index", 0)) + 1)
 				case_row.line_count = maxi(case_row.line_count, chain_lines)
 			case_row.language_block = true  # a switch case - a language construct, not a regular ACE event
+			case_row.disabled = not match_row.enabled
 			if branches:
 				case_row.match_case = match_case
 				_read_case_steps(case_row, step_code)
@@ -15650,7 +15652,7 @@ func _build_event_spans(event_row: EventRow, in_verb_body: bool = false, slice_f
 								"lane": "action",
 								"kind": "action",
 								"ace_index": action_index,
-								"match_action": true,
+								"match_action": true, "ace_enabled": match_resource.enabled,
 								# line_index stacks each match line on its own row (the action lane lays spans
 								# out vertically by line_index); without it every branch overlapped at line 0.
 								"line_index": match_line_index,
