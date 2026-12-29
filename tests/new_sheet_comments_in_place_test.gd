@@ -37,6 +37,7 @@ static func run() -> bool:
 	for row: Variant in reopened.events:
 		if row is EventRow:
 			triggers.append((row as EventRow).trigger_id)
+	var notes_only: bool = _notes_with_nothing_to_stand_over()
 	return SUPPORT.pins(P, [
 		["the opening note is above the first function", at_top >= 0 and at_top < ready_at, true],
 		["the note between two events is above the second function", between > ready_at and between < process_at, true],
@@ -44,7 +45,37 @@ static func run() -> bool:
 		["no note was left to the end of the file", lines.find("# Between the two.") < process_at, true],
 		["the file opens and writes back byte for byte", back, written],
 		["both functions still open as events, not as code", ",".join(triggers), "OnReady,OnProcess"],
-	])
+	]) and notes_only
+
+
+# A sheet of notes with no event and no function written has nothing to set them over. They are still
+# written, and the file reads back the same notes in the same order. With a variable beside them, and
+# with functions that write nothing (one switched off, one not yet named).
+static func _notes_with_nothing_to_stand_over() -> bool:
+	var rows: Array = []
+	for case_name: String in ["alone", "beside a variable", "beside unwritten functions"]:
+		var sheet: EventSheetResource = EventSheetResource.new()
+		sheet.host_class = "Node"
+		sheet.events.append(_comment("First note."))
+		sheet.events.append(_comment("Second note,\non two lines."))
+		if case_name == "beside a variable":
+			sheet.variables = {"score": {"type": "int", "default": 0}}
+		if case_name == "beside unwritten functions":
+			for function_name: String in ["switched_off", ""]:
+				var unwritten: EventFunction = EventFunction.new()
+				unwritten.function_name = function_name
+				unwritten.enabled = function_name.is_empty()
+				sheet.functions.append(unwritten)
+		var path: String = SUPPORT.own_path("notes_only.gd")
+		EventSheetCompiler.compile(sheet, path, true, true, true)
+		var written: String = FileAccess.get_file_as_string(path)
+		var read_back: Array = []
+		for row: Variant in SUPPORT.reopen(written, true, path).events:
+			if row is CommentRow:
+				read_back.append((row as CommentRow).text)
+		rows.append(["%s: the notes read back in order" % case_name, read_back, ["First note.", "Second note,\non two lines."]])
+		rows.append(["%s: the file opens and writes back byte for byte" % case_name, SUPPORT.reemit(written, SUPPORT.own_path("notes_only_again.gd")), written])
+	return SUPPORT.pins(P, rows)
 
 
 static func _comment(words: String) -> CommentRow:

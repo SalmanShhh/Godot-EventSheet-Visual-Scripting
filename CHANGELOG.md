@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a new sheet holding comments but no event and no function lost them at its first save
+
+Saving such a sheet as a .gd wrote the file without the comments, and the rows were gone from the screen. They are written into the file again, and the sheet reads them back. A sheet with a function keeps its comments where it did before.
+
 ### Fixed: zooming with the mouse wheel threw you to another part of the sheet
 
 On a sheet that was scrolled down, a Ctrl+mouse wheel notch could land thousands of pixels away from what you were looking at, and near the foot it could be cut short. The row under the pointer now stays under it, at the same share of its height, also for several notches at once, and sideways as far as the sheet can scroll.

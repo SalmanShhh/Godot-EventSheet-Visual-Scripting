@@ -903,10 +903,10 @@ static func _compile_body(sheet: EventSheetResource, output_path: String = "", o
 	var group_comment_lines: PackedStringArray = PackedStringArray()
 	_emit_grouped_trigger_functions(top_level_events, lines, source_map, result, connect_context, group_comment_lines)
 	# A sheet that is its own .gd and holds notes and functions but no event: the notes go over the
-	# first function, where a person writes them and where the opened file reads them back, and not
-	# under the last one where nothing reads them as that function's.
+	# first function written, where the opened file reads them back, and not under the last one where
+	# nothing reads them as that function's. With no function written they stay with the other notes.
 	var notes_over_first_function: PackedStringArray = PackedStringArray()
-	if _comments_above_functions and not group_comment_lines.is_empty():
+	if _comments_above_functions and not group_comment_lines.is_empty() and all_functions.any(func(f: Variant) -> bool: return f is EventFunction and f.enabled and not f.function_name.strip_edges().is_empty()):
 		var any_event_row: bool = false
 		for top_row: Variant in top_level_events:
 			if not (top_row is CommentRow):
