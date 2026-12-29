@@ -114,9 +114,23 @@ static func apply(lines: PackedStringArray, types: Dictionary, below_exports: bo
 
 
 ## Writes the typed variables of a sheet into its finished lines, and moves the source map (1-based inclusive line
-## ranges) down by the lines added. The classes are what the sheet remembers, then what its rows say (a pack's
-## verb is on that pack's node); a path two packs claim is left out, since neither is the answer.
+## ranges) down by the lines added.
 static func write_into(lines: PackedStringArray, sheet: EventSheetResource, source_map: Array) -> void:
+	var placed: Vector2i = apply(lines, classes_of(sheet), sheet.has_meta(BELOW_EXPORTS_META))
+	if placed.y <= 0:
+		return
+	for entry: Variant in source_map:
+		if entry is Dictionary:
+			var range_entry: Dictionary = entry as Dictionary
+			if int(range_entry.get("start", 0)) >= placed.x + 1:
+				range_entry["start"] = int(range_entry["start"]) + placed.y
+			if int(range_entry.get("end", 0)) >= placed.x + 1:
+				range_entry["end"] = int(range_entry["end"]) + placed.y
+
+
+## The class of each path a sheet calls: what the sheet remembers, then what its rows say (a pack's verb is on
+## that pack's node). A path two packs claim is left out, since neither is the answer.
+static func classes_of(sheet: EventSheetResource) -> Dictionary:
 	var types: Dictionary = sheet.node_variable_types.duplicate()
 	var conflicts: Dictionary = {}
 	var from_rows: Dictionary = {}
@@ -130,16 +144,7 @@ static func write_into(lines: PackedStringArray, sheet: EventSheetResource, sour
 			types[path] = from_rows[path]
 	for path: Variant in conflicts:
 		types.erase(path)
-	var placed: Vector2i = apply(lines, types, sheet.has_meta(BELOW_EXPORTS_META))
-	if placed.y <= 0:
-		return
-	for entry: Variant in source_map:
-		if entry is Dictionary:
-			var range_entry: Dictionary = entry as Dictionary
-			if int(range_entry.get("start", 0)) >= placed.x + 1:
-				range_entry["start"] = int(range_entry["start"]) + placed.y
-			if int(range_entry.get("end", 0)) >= placed.x + 1:
-				range_entry["end"] = int(range_entry["end"]) + placed.y
+	return types
 
 
 ## Where the declarations go: straight under the class head, after the comment block a class may carry

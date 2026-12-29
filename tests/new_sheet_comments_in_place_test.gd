@@ -421,7 +421,14 @@ static func _the_first_lines_have_one_writer() -> bool:
 	var name: String = EventSheetHeadBands.BAND_NAME
 	var base: String = EventSheetHeadBands.BAND_EXTENDS
 	var words: String = EventSheetHeadBands.BAND_DESCRIPTION
+	var calls: String = "\n\nfunc _ready() -> void:\n\t$HudKit.set_text(\"Score\", \"1\")\n"
+	var typed: String = "\n# Nodes this sheet calls, declared once with their type.\n@onready var hud_kit: HudKitBehavior = $HudKit\n" + calls.replace("$HudKit", "hud_kit")
 	for case: Array in [
+		# The lines that declare the nodes a script calls stay when @tool comes, and a script without them gets none.
+		["tool", "extends Control\n" + typed, "@tool\nextends Control\n" + typed],
+		["tool", "@tool\nextends Control\n" + typed, "extends Control\n" + typed],
+		["tool", "extends Control\n" + calls, "@tool\nextends Control\n" + calls],
+		[{base: "Label", EventSheetHeadBands.BAND_TOOL: "true"}, "extends Control\n" + calls, "@tool\nextends Label\n" + typed],
 		# class_name and extends on one line.
 		[{base: "Node2D"}, "class_name FeOne extends Node\n" + tail, "class_name FeOne extends Node2D\n" + tail],
 		[{base: "Node2D"}, "class_name FeOne extends \"res://a b.gd\"  # Mine.\n" + tail, "class_name FeOne extends Node2D  # Mine.\n" + tail],

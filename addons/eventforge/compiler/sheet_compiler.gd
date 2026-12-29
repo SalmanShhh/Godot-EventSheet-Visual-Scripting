@@ -1535,9 +1535,10 @@ static func _write_into_existing(lines: PackedStringArray, function_name: String
 
 
 ## The typed variables for the nodes the sheet calls, for a sheet that keeps them (compiler/node_variables.gd
-## says what is written and where, and moves the source map down by the lines it adds).
+## says what is written and where, and moves the source map down by the lines it adds). A script that runs in the
+## editor gets them only when it knows classes already: its file has some, or had when `@tool` came.
 static func _write_node_variables(lines: PackedStringArray, sheet: EventSheetResource, result: Dictionary) -> void:
-	if sheet.typed_node_variables and not sheet.tool_mode and not sheet.behavior_mode:
+	if sheet.typed_node_variables and not sheet.behavior_mode and not (sheet.tool_mode and sheet.node_variable_types.is_empty()):
 		var node_variables: GDScript = load(NODE_VARIABLES_PATH)
 		node_variables.write_into(lines, sheet, result.get("source_map", []))
 

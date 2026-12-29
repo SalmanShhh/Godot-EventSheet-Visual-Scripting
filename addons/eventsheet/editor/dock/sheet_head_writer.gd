@@ -59,8 +59,16 @@ static func write(sheet: EventSheetResource, changes: Dictionary) -> int:
 			continue
 		wanted[band] = line_value
 		trial.set(FIELDS[band], value)
+		if band == Bands.BAND_TOOL and value and sheet.typed_node_variables and not sheet.tool_mode:
+			# The declarations of the nodes the script calls stay in it.
+			trial.node_variable_types = load(EventSheetCompiler.NODE_VARIABLES_PATH).classes_of(sheet)
 		if not script and not places.has(band):
 			continue
+		if script and band != Bands.BAND_DESCRIPTION:
+			# What the compiler writes from the field further down is its own: an icon line on each function in the
+			# picker, the undo lines of a tool script. The edit is held to the text that has them. The field of the
+			# description is read back from the text below.
+			text = _saved_lines(trial)
 		var edit: Array = edit_of(text, band, line_value)
 		if edit.is_empty() or not _splice_rows(trial, edit):
 			return REFUSED
@@ -76,7 +84,7 @@ static func write(sheet: EventSheetResource, changes: Dictionary) -> int:
 			# The `@tutorial` and other `@` lines typed below a description are no words of it.
 			if read != wanted[band] and (read.is_empty() or not str(wanted[band]).begins_with(read + "\n@")):
 				return REFUSED
-	for field: String in FIELDS.values() + ["events"]:
+	for field: String in FIELDS.values() + ["events", "node_variable_types"]:
 		sheet.set(field, trial.get(field))
 	return WRITTEN
 
