@@ -76,7 +76,52 @@ static func run() -> bool:
 	# must re-emit character-for-character, blank line included.
 	ok = _check("single-blank body re-emits the exact source string", _recompile(p1), p1) and ok
 
+	ok = _a_block_kept_as_code_is_one_row() and ok
 	return ok
+
+
+## A loop, a match or a branch that stays code, a note behind its header being one reason, is ONE row with the empty
+## lines of its body in it. Read as two, switching off the row with the header left the rest of its body behind: a
+## script Godot does not load, or lines that ran under the block above. Off and on again it is the file it was.
+static func _a_block_kept_as_code_is_one_row() -> bool:
+	var rows: Array = []
+	var blocks: Dictionary = {
+		"for": "\tfor i in 3:  # words\n\t\tscore += i\n\n\t\tscore += 2\n",
+		"while": "\twhile score < 3:  # words\n\t\tscore += 1\n\n\n\t\tscore += 2\n\n\t\tscore += 3\n",
+		"match": "\tmatch score:  # words\n\t\t1:\n\t\t\tscore += 1\n\n\t\t2:\n\t\t\tscore += 2\n",
+		"a branch": "\tif score > 1:  # words\n\t\tscore += 1\n\n\t\tscore += 2\n\telse:  # words\n\t\tscore = 0\n\n\t\tscore = 3\n",
+		"a loop under an event": "\tif score > 1:\n\t\tfor i in 3:  # words\n\t\t\tscore += i\n\n\t\t\tscore += 2\n\n\t\tscore = 1\n",
+	}
+	for label: String in blocks:
+		var source: String = "extends Node\n\nvar score: int = 0\n\n\nfunc _ready() -> void:\n%s\tscore = 9\n" % blocks[label]
+		var sheet: EventSheetResource = SUPPORT.reopen(source, true, SUPPORT.own_path("kept_block.gd"))
+		sheet.external_source_path = SUPPORT.own_path("kept_block.gd")
+		var code: Array[RawCodeRow] = _code_rows(sheet.events)
+		rows.append(["%s: one row of code" % label, code.size(), 1])
+		for row: RawCodeRow in code:
+			row.enabled = false
+		var off: String = str(EventSheetCompiler.echo(sheet).get("output", ""))
+		var script: GDScript = GDScript.new()
+		script.source_code = off
+		rows.append(["%s: switched off, the script loads" % label, script.reload(), OK])
+		var again: EventSheetResource = SUPPORT.reopen(off, true, SUPPORT.own_path("kept_block.gd"))
+		again.external_source_path = SUPPORT.own_path("kept_block.gd")
+		for row: RawCodeRow in _code_rows(again.events):
+			row.enabled = true
+		rows.append(["%s: reopened and switched on, it is the file it was" % label, str(EventSheetCompiler.echo(again).get("output", "")), source])
+	return SUPPORT.pins("body_blank_lift_test", rows)
+
+
+## The rows of code among the actions of `events` and the events under them.
+static func _code_rows(events: Array) -> Array[RawCodeRow]:
+	var found: Array[RawCodeRow] = []
+	for event: Variant in events:
+		if event is EventRow:
+			for action: Resource in (event as EventRow).actions:
+				if action is RawCodeRow:
+					found.append(action)
+			found.append_array(_code_rows((event as EventRow).sub_events))
+	return found
 
 
 ## True when the import produced a STRUCTURED function (at least one lifted event or sheet function) with no

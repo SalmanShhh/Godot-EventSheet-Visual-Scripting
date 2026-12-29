@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a loop with a note behind its header and an empty line in its body was two rows of code
+
+A loop such as `for i in 3:  # words` opens as code. With an empty line in its body it was two rows, and switching off only the first saved a script that could fail to load. It is one row now, empty lines included. So are a `while`, a `match` and an `else` that open as code.
+
 ### Fixed: a copied signal event lost its signal, and one put under another event ran on the spot
 
 An event such as "On pressed" of `$Play`, copied or cut and then pasted, came back as a function nothing connected. The copied text now carries the node, the connect line and the values the handler takes, so the pasted event runs on the same signal, in one handler with the first when both are in the sheet. Pasted beside a handler that has the same name for another node, it is refused.

@@ -3724,6 +3724,12 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 			if index >= lines.size() or not lines[index].begins_with(indent):
 				index = blank_run_start
 				break
+			# Between the lines of a block that stayed code (a loop with a note behind its header) the empty lines are
+			# the block's own: it stays one row, so its header is never switched off without the rest of its body.
+			if not pending_raw.is_empty() and lines[index].begins_with(indent + "\t") and not _is_comment_run(pending_raw) \
+					and "".join(lines.slice(blank_run_start, index)).is_empty():
+				pending_raw.append_array(lines.slice(blank_run_start, index))
+				continue
 			# Internal run: close any open raw block first (so the blank lands at a clean row boundary),
 			# then carry the count onto whatever visible row/action comes next.
 			_flush_raw(current, pending_raw, blank_box)
