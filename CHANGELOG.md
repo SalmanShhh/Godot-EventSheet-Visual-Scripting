@@ -4,6 +4,10 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: zooming with the mouse wheel threw you to another part of the sheet
+
+On a sheet that was scrolled down, a Ctrl+mouse wheel notch could land thousands of pixels away from what you were looking at, and near the foot it could be cut short. The row under the pointer now stays under it, at the same share of its height, also for several notches at once, and sideways as far as the sheet can scroll.
+
 ### Fixed: the sheet could not be scrolled to its end after zooming with the mouse wheel
 
 After a Ctrl+mouse wheel zoom the scroll bar kept the length the sheet had before it, so zooming in left the lower part out of reach until you changed tabs. Closing the split view could leave the opposite: a scroll bar longer than the sheet, scrolling into empty space. The scroll bar now matches the sheet in both cases.

@@ -4824,19 +4824,9 @@ func _update_figure_min_size() -> void:
 		set_size(target_size)
 
 
-## `direction` +1 zooms one step in, -1 one step out, keeping the point under the mouse still.
+## `direction` +1 zooms one step in, -1 one step out, keeping the row under the mouse under it.
 func _apply_zoom_delta(direction: int, anchor_position: Vector2) -> void:
-	var scroll: ScrollContainer = _get_scroll_container()
-	var old_zoom: float = _zoom_factor
-	set_zoom_factor(EventSheetPalette.step_sheet_zoom(_zoom_factor, direction))
-	if scroll == null or is_equal_approx(old_zoom, _zoom_factor):
-		return
-	if anchor_position.x < 0.0 or anchor_position.y < 0.0:
-		return
-	var logical_anchor_x: float = (float(scroll.scroll_horizontal) + anchor_position.x) / old_zoom
-	var logical_anchor_y: float = (float(scroll.scroll_vertical) + anchor_position.y) / old_zoom
-	scroll.scroll_horizontal = max(int(round(logical_anchor_x * _zoom_factor - anchor_position.x)), 0)
-	scroll.scroll_vertical = max(int(round(logical_anchor_y * _zoom_factor - anchor_position.y)), 0)
+	load("res://addons/eventsheet/editor/interaction/row_centre.gd").zoom_to(self, EventSheetPalette.step_sheet_zoom(_zoom_factor, direction), anchor_position)
 
 
 ## THE BAND AT THE TOP OF THE SHEET, in logical canvas pixels: what the rows owe the two corner

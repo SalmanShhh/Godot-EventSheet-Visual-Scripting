@@ -23,6 +23,8 @@
 #  8. In a real window, a long sheet returned to from a short one has its own scroll range on every
 #     return, and the place it was left at: also after a rebuild while it was away, after a zoom that wraps
 #     its rows to other heights, and at the foot of a sheet whose selected row brings a line under the view.
+#  9. In a real window, Ctrl+mouse wheel keeps the row under the pointer under it, at the same share of its
+#     height and the same place across, for one notch or several in a frame, up to the ends of the sheet.
 @tool
 class_name TabRetentionTest
 extends RefCounted
@@ -437,7 +439,87 @@ func _run() -> void:
 	var grew: bool = (view.get_parent() as Control).size.y > height
 	await _go(long_sheet)
 	print("PROBE at the foot: the view was taller away %s, moved by %d" % [grew, view.get_scroll_offset() - foot])
+	await _wheel_keeps_the_pointer_row()
 	quit()
+
+
+func _wheel_keeps_the_pointer_row() -> void:
+	var sheet: EventSheetResource = _sheet(0)
+	for index: int in 120:
+		var comment: CommentRow = CommentRow.new()
+		comment.text = "note %d %s" % [index, "says more than one line holds ".repeat(index % 4 * 4)]
+		sheet.events.append(comment)
+		var event: EventRow = EventRow.new()
+		event.trigger_provider_id = "Core"
+		event.trigger_id = "OnProcess"
+		for line: int in 1 + index % 3:
+			var action: ACEAction = ACEAction.new()
+			action.provider_id = "Core"
+			action.ace_id = "PrintLog"
+			action.codegen_template = "print({message})"
+			action.params = {"message": "\\"%s\\"" % "a long line to print ".repeat(index % 5 * 3)}
+			event.actions.append(action)
+		sheet.events.append(event)
+	dock._open_sheet_in_tab(sheet, "")
+	await _frames()
+	dock._apply_sheet_zoom(1.0)
+	await _frames()
+	var view: EventSheetViewport = dock.get_viewport_control()
+	var area: ScrollContainer = view.get_parent() as ScrollContainer
+	var middle: Vector2 = area.global_position + Vector2(400.0, 300.0)
+	_to_row(140)
+	await _frames()
+	await _wheel("in once, mid sheet", middle, MOUSE_BUTTON_WHEEL_UP, 1)
+	await _wheel("out once, mid sheet", middle, MOUSE_BUTTON_WHEEL_DOWN, 1)
+	await _wheel("out twice in a frame", middle, MOUSE_BUTTON_WHEEL_DOWN, 2)
+	await _wheel("in four times in a frame", middle, MOUSE_BUTTON_WHEEL_UP, 4)
+	await _wheel("in at the right edge, sideways", area.global_position + Vector2(area.size.x - 100.0, 200.0),
+		MOUSE_BUTTON_WHEEL_UP, 1)
+	await _wheel("out sideways", area.global_position + Vector2(area.size.x - 100.0, 200.0), MOUSE_BUTTON_WHEEL_DOWN, 2)
+	dock._apply_sheet_zoom(1.0)
+	await _frames()
+	view.set_scroll_offset(1000000)
+	await _frames()
+	var low: Vector2 = area.global_position + Vector2(300.0, area.size.y - 60.0)
+	await _wheel("in near the foot", low, MOUSE_BUTTON_WHEEL_UP, 1)
+	await _wheel("in again near the foot", low, MOUSE_BUTTON_WHEEL_UP, 1)
+
+
+func _under(point: Vector2) -> Array:
+	var view: EventSheetViewport = dock.get_viewport_control()
+	var local: Vector2 = view.get_global_transform().affine_inverse() * point
+	var y: float = local.y / view.get_zoom_factor()
+	var row: int = view._row_metrics_helper.row_index_at_y(y)
+	return [row, (y - view._row_metrics_helper.row_top(row)) / view._row_metrics_helper.row_height(row),
+		local.x / view.get_zoom_factor()]
+
+
+func _wheel(said: String, point: Vector2, button: MouseButton, notches: int) -> void:
+	var view: EventSheetViewport = dock.get_viewport_control()
+	var area: ScrollContainer = view.get_parent() as ScrollContainer
+	var before: Array = _under(point)
+	var zoom_before: float = view.get_zoom_factor()
+	for notch: int in notches:
+		var event: InputEventMouseButton = InputEventMouseButton.new()
+		event.button_index = button
+		event.ctrl_pressed = true
+		event.pressed = true
+		event.position = point
+		event.global_position = point
+		root.push_input(event)
+	await _frames()
+	var after: Array = _under(point)
+	var zoom: float = view.get_zoom_factor()
+	var height: float = view._row_metrics_helper.row_height(after[0]) * zoom
+	var down: bool = after[0] == before[0] and absf(after[1] - before[1]) * height <= 3.0
+	var across: float = (after[2] - before[2]) * zoom
+	var bar: HScrollBar = area.get_h_scroll_bar()
+	# A sheet that cannot scroll further sideways stops at its end.
+	var sideways: bool = absf(across) <= 3.0 or (across > 0.0 and bar.value <= 0.0) \\
+		or (across < 0.0 and bar.value >= bar.max_value - bar.page)
+	var kept: String = "kept" if down and sideways and zoom != zoom_before else \\
+		"lost: row %d %.2f %d to row %d %.2f %d" % [before[0], before[1], before[2], after[0], after[1], after[2]]
+	print("PROBE %s: %s" % [said, kept])
 """
 
 
@@ -464,7 +546,15 @@ static func _run_scroll_range_in_a_window() -> bool:
 		"rebuilt while away: whole true, at row 31 and 25%",
 		"zoomed in front by the wheel: whole true",
 		"split closed: whole true",
-		"at the foot: the view was taller away true, moved by 0"]))
+		"at the foot: the view was taller away true, moved by 0",
+		"in once, mid sheet: kept",
+		"out once, mid sheet: kept",
+		"out twice in a frame: kept",
+		"in four times in a frame: kept",
+		"in at the right edge, sideways: kept",
+		"out sideways: kept",
+		"in near the foot: kept",
+		"in again near the foot: kept"]))
 
 
 # ── Fixtures ─────────────────────────────────────────────────────────────────
