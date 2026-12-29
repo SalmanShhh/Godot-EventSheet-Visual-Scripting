@@ -208,10 +208,8 @@ var _next_token: int = 0
 var _paused: bool = false
 ## True once the list has played at least once, which Skip Next Time reads.
 var _played_once: bool = false
-## The real time since the last Play was let through, or null before the first: what the cooldown and a card's progress are read from.
-var _play_clock: MomentRunner.JuiceStopwatch = null
-## What the play clock said when this pass through the list began. A looping list makes several passes in one play.
-var _pass_began: float = 0.0
+## When the list last played, in microseconds, used to enforce its cooldown.
+var _last_played_at: int = -1000000000
 ## The cards in the order this play walks them.
 var _order: Array = []
 ## Index in the order of the card being played.
@@ -263,7 +261,7 @@ var _sounding: Dictionary = {}
 var _bus_restore: Dictionary = {}
 ## The tweens that are moving a bus volume right now.
 var _bus_tweens: Array[Tween] = []
-## When the card that ends last will have ended, in seconds of the play clock, so a wait can last until the cards are done.
+## When the card that ends last will have ended, on the wall clock, so a wait can last until the cards are done.
 var _ends_at: float = 0.0
 ## Which voice a run of hits takes next once every voice is busy.
 var _next_voice: int = 0
@@ -440,6 +438,9 @@ var _skip_once: Dictionary = {}
 var _held: bool = false
 ## Label of the card a Jump To Juice Card asked to carry on from, or empty.
 var _jump_to: String = ""
+
+## When this play began, on the wall clock, so one card's own progress can be answered without a tick running to count it.
+var _started_at: float = 0.0
 
 # --- Cards that reach other nodes: particles, animation, scenes, bodies, UI and shaders ---
 # A card of these words points at a node with a NodePath written relative to this player (the editor
@@ -1233,7 +1234,7 @@ func play(at_strength: float) -> void:
 func play_and_wait(at_strength: float) -> void:
 	if _may_start():
 		await _play_list(at_strength, direction == BOTTOM_TO_TOP)
-		var still: float = _ends_at - _play_clock.passed()
+		var still: float = _ends_at - float(MomentRunner.now_usec()) / 1000000.0
 		if still > 0.0:
 			await MomentRunner.then(self, still, MomentRunner.CLOCK_REAL)
 
@@ -2094,13 +2095,9 @@ func _may_start() -> bool:
 			_told_switched_off = true
 			push_warning("Juice Player: %s did not play because every Juice Player is switched off (Set All Juice Players Enabled)." % name)
 		return false
-	if cooldown > 0.0 and _play_clock != null:
-		var since: float = _play_clock.passed()
-		# The clock has counted whole frames, so the one now running is added, unless it is the one the last play began in.
-		if since > 0.0:
-			since += get_process_delta_time()
-		if since + MomentRunner.JuiceStopwatch.REACHED_WITHIN < cooldown:
-			return false
+	var now: int = MomentRunner.now_usec()
+	if cooldown > 0.0 and now - _last_played_at < cooldown * 1000000.0:
+		return false
 	if playing and while_playing == IGNORE:
 		return false
 	if playing and while_playing == RESTART:
@@ -2115,7 +2112,7 @@ func _may_start() -> bool:
 		_resumed.emit()
 		_told_nested("stop")
 		_close()
-	_play_clock = MomentRunner.stopwatch(self, MomentRunner.CLOCK_REAL)
+	_last_played_at = now
 	return true
 
 # @ace_hidden
@@ -2302,7 +2299,7 @@ func _take(order: Array, index: int, card: Dictionary, at_strength: float, token
 func _feel(card: Dictionary, at_strength: float, clock: String, token: int) -> void:
 	now_playing = str(card.get("label", word_of(card)))
 	on_feedback_started.emit(_label_of(card))
-	_ends_at = maxf(_ends_at, _play_clock.passed() + card_span(card))
+	_ends_at = maxf(_ends_at, float(MomentRunner.now_usec()) / 1000000.0 + card_span(card))
 	# Every pass is measured from THIS instant on the card's own clock, so a late frame moves one pass and not the ones after it.
 	var started: MomentRunner.JuiceStopwatch = MomentRunner.stopwatch(self, clock)
 	_do_step(card, at_strength)
@@ -2316,7 +2313,7 @@ func _run_beside(card: Dictionary, at_strength: float, clock: String, token: int
 	_next_ticket += 1
 	var ticket: int = _next_ticket
 	var delay: float = maxf(float(card.get("delay", 0.0)), 0.0)
-	_ends_at = maxf(_ends_at, _play_clock.passed() + delay + card_span(card))
+	_ends_at = maxf(_ends_at, float(MomentRunner.now_usec()) / 1000000.0 + delay + card_span(card))
 	if delay > 0.0:
 		_waiting[ticket] = card
 		await MomentRunner.at(self, delay, clock)
@@ -2612,8 +2609,8 @@ func _begin(order: Array, at_strength: float) -> int:
 	_held = false
 	_jump_to = ""
 	progress = 0.0
-	_ends_at = 0.0
-	_pass_began = _play_clock.passed()
+	_started_at = float(MomentRunner.now_usec()) / 1000000.0
+	_ends_at = _started_at
 	_order = order
 	_head = 0
 	_head_strength = at_strength
@@ -2905,11 +2902,11 @@ func _landing(order: Array, index: int) -> int:
 
 ## How far through ONE card the play is, 0 before it starts and 1 once it is done. Read off the
 ## plan rather than off a tick: the schedule says when each card starts and how long it lasts and
-## the clock says how long this pass has been going, so nothing has to run to answer it.
+## the clock says how long this play has been going, so nothing has to run to answer it.
 func _progress_of(label: String) -> float:
 	if not playing:
 		return 0.0
-	var elapsed: float = _play_clock.passed() - _pass_began
+	var elapsed: float = float(MomentRunner.now_usec()) / 1000000.0 - _started_at
 	for entry: Variant in schedule_of(_steps_now()):
 		var plan: Dictionary = entry as Dictionary
 		if _label_of(plan.get("card") as Dictionary) != label.strip_edges():

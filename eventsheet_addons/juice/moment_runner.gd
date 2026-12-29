@@ -47,6 +47,14 @@ const FLASH_CEILING: float = 0.3
 ## Shortest a flash may last while no-flashing is on, in seconds.
 const FLASH_FLOOR_SECONDS: float = 0.4
 
+# Movie Maker writes frames of a fixed length however long each takes to make, so there the wall clock is wrong.
+## True while Movie Maker records this run.
+static var _in_film: bool = OS.has_feature("movie")
+## Longest film the film timer can count, in seconds: more than a day.
+const LONGEST_FILM: float = 100000.0
+## One engine timer for every wait, made on first use and only in a film. What it has lost is the film time so far.
+static var _film_timer: SceneTreeTimer = null
+
 # A shake has already been felt, a
 # hitstop has already let the frame go, a shockwave has already crossed the screen: there is no
 # half of one of those to undo, so the way back steps over them rather than playing them again.
@@ -111,189 +119,79 @@ static func wait(host: Node, seconds: float, clock: String = CLOCK_GAME) -> Sign
 ## the passes of a repeating card, each one `every` seconds after the first with no drift. The game clock
 ## follows the time scale and the real clock does not; neither stops while the tree is paused. A scene
 ## tree's own timer is credited the whole length of the frame it is made in, so after a slow frame (a first
-## play loading what it needs) it fires early by that much. This one adds up the lengths the engine gives the
-## frames that begin after it was made, so it cannot. In a game those follow real time, and a wait holds on when they
-## run ahead of it. With Movie Maker or --fixed-fps they are the film's own time: half a second is half a second of
-## film, however long it took to make.
+## play loading what it needs) it fires early by that much. This one counts the time since it was made, so
+## it cannot. It looks once a frame, and only while a wait is open.
 static func stopwatch(host: Node, clock: String = CLOCK_GAME) -> JuiceStopwatch:
 	return JuiceStopwatch.new(_tree(host), clock == CLOCK_REAL)
-## The counting behind stopwatch(). It looks once a frame, and only while a wait is open.
+## The counting behind stopwatch(). `tick` is the whole of it, so a test can drive it with chosen frame lengths.
 class JuiceStopwatch:
 	extends RefCounted
 	## How early, in seconds, a frame may land and still count as reaching the time: the clock reads a few
 	## thousandths either side, and a pass that falls on a frame should not wait for the next one.
 	const REACHED_WITHIN: float = 0.002
-	## How long the engine timer that adds up the frames can run, in seconds: over a hundred days.
-	const ENGINE_COUNT: float = 10000000.0
-	## The furthest, in seconds, a wait holds on for frames that are counted ahead of real time.
-	const MOST_LEAD: float = 0.25
-	## A frame shorter than this, in seconds, is a game's: no film is made at over a thousand frames a second.
-	const SHORTEST_FILM_FRAME: float = 0.0009
 	## Said when the open wait is reached.
 	signal reached
 	## Seconds of this clock counted since it was made.
 	var elapsed: float = 0.0
-	# One timer for all of them that ignores the time scale and the pause: what it has lost is the length of
-	# every frame so far. A frame's own delta will not do, the engine cuts that short after a hitch.
-	static var _engine_timer: SceneTreeTimer = null
-	# The length of the last frame counted, and whether two of them have shown that this run keeps real time.
-	static var _last_length: float = -1.0
-	static var _is_in_real_time: bool = false
 	var _real: bool = false
 	var _tree: SceneTree = null
-	var _made_usec: int = 0
-	# The number of the frame it was made in, -1 before the first frame of the game.
-	var _made_frame: int = 0
-	# What the engine timer had lost when it was last counted, -1 until a new frame has begun.
-	var _counted_to: float = -1.0
-	# How long after the making the first new frame began, -1 once that frame is counted.
-	var _until_new_frame: float = -1.0
-	# The frames counted so far, without the time scale, and how far they are ahead of real time on this clock.
-	var _frames_seconds: float = 0.0
-	var _ahead: float = 0.0
-	# On this clock: how much shorter than it was the first frame was counted, and how long the last frame was.
-	var _left_out: float = 0.0
-	var _last_worth: float = 0.0
+	var _last_usec: int = 0
 	var _goal: float = -1.0
-	# Calls _look at the end of each frame, null while no wait is open.
-	var _looker: Tween = null
+	var _watching: bool = false
+	# What the tree calls each frame while a wait is open. The lambda holds this object, so a wait nobody else keeps
+	# is not freed while it is open; it is let go the moment the wait ends, so nothing is kept after.
+	var _hook: Callable = Callable()
 
 
 	func _init(tree: SceneTree, real: bool) -> void:
 		_tree = tree
 		_real = real
-		if tree == null:
-			return
-		_made_usec = Time.get_ticks_usec()
-		_made_frame = Engine.get_process_frames()
-		if _made_frame == 0 and tree.root.get_process_delta_time() == 0.0 and not Engine.is_in_physics_frame() and not OS.has_feature("movie"):
-			_made_frame = -1
-		if _engine_timer == null:
-			_engine_timer = tree.create_timer(ENGINE_COUNT, true, false, true)
-		tree.physics_frame.connect(_on_frame_began)
-		tree.process_frame.connect(_on_frame_began)
-		_look_each_frame()
+		_last_usec = MomentRunner.now_usec()
 
 
-	## Counts `seconds` of frame time, worth `seconds * time_scale` on the game clock, and ends the wait it reaches.
-	func tick(seconds: float, time_scale: float = 1.0) -> void:
-		elapsed += maxf(seconds, 0.0) * (1.0 if _real else maxf(time_scale, 0.0))
-		if _goal >= 0.0 and _is_reached(_goal):
+	## Counts `wall_seconds` of real time, which is worth `wall_seconds * time_scale` on the game clock.
+	func tick(wall_seconds: float, time_scale: float = 1.0) -> void:
+		elapsed += maxf(wall_seconds, 0.0) * (1.0 if _real else maxf(time_scale, 0.0))
+		if _goal >= 0.0 and elapsed + REACHED_WITHIN >= _goal:
 			_goal = -1.0
+			# The local keeps this object alive through the emit, and the member is free for the next wait to set.
+			var done: Callable = _hook
+			_hook = Callable()
+			if _watching:
+				_watching = false
+				_tree.process_frame.disconnect(done)
 			reached.emit()
 
 
 	## A signal that fires once the clock has counted `seconds` since it was made, and never before the next
 	## frame. A time that has passed already fires with the timer of a zero wait. One wait is open at a time.
 	func until(seconds: float) -> Signal:
-		_goal = -1.0
-		_count()
-		if _tree != null and _is_reached(seconds):
-			return _tree.create_timer(0.0, true, false, true).timeout
+		if _tree != null:
+			_count_up_to_now()
 		_goal = seconds
-		_look_each_frame()
-		return reached
+		if _tree == null:
+			return Signal(self, "reached")
+		if elapsed + REACHED_WITHIN >= _goal:
+			_goal = -1.0
+			return _tree.create_timer(0.0, true, false, _real).timeout
+		if not _watching:
+			_watching = true
+			_hook = func() -> void: _on_frame()
+			_tree.process_frame.connect(_hook)
+		return Signal(self, "reached")
 
 
-	## Seconds counted up to the last whole frame, for a clock that is asked now and then. On the real clock.
-	func passed() -> float:
-		_count()
-		return elapsed
+	func _count_up_to_now() -> void:
+		var now: int = MomentRunner.now_usec()
+		elapsed += float(now - _last_usec) / 1000000.0 * (1.0 if _real else maxf(Engine.time_scale, 0.0))
+		_last_usec = now
 
 
-	## The seconds the first new frame counts for: its length holds what came before the ask as well, a slow load say,
-	## so never more than the time since the ask. A film made faster than it plays may end one frame later for it.
-	## Nobody sees a frame before the game's first one, so there a film's frame must not count as a whole one.
-	static func first_seconds(length: float, since_made: float, before_the_game: bool) -> float:
-		return minf(length - REACHED_WITHIN * 2.0 if before_the_game else length, since_made)
-
-
-	## What a frame of `length` seconds is worth on the game clock. The engine's delta has the time scale the frame
-	## began with, but is cut short when the frame is longer than the physics steps allowed in one.
-	static func scale_of(length: float, delta: float, physics_steps: int, physics_rate: int, time_scale: float) -> float:
-		return time_scale if length * physics_rate > physics_steps - 1 else delta / length
-
-
-	## How far the counted frames are ahead of real time. The engine evens out the lengths it gives, so in a game they
-	## can lead by several frames, and a wait holds on for those.
-	static func lead_of(counted: float, since_made: float) -> float:
-		return clampf(counted - since_made, 0.0, MOST_LEAD)
-
-
-	## Whether a frame and the one before it show that the run keeps real time. A film's frames are all one length, give
-	## or take what the engine moves to fit the physics steps: one step at most, and half a step between frames that
-	## are shorter than one. A larger jump is a game's.
-	static func shows_real_time(length: float, before: float, physics_rate: int) -> bool:
-		var step: float = 1.0 / physics_rate
-		var film_jump: float = step if minf(length, before) > step - 0.0001 else step / 2.0
-		return length < SHORTEST_FILM_FRAME or absf(length - before) > film_jump + REACHED_WITHIN
-
-
-	# Until the run has shown that it keeps real time it may be a film, whose own time is the right one: there a wait
-	# holds on for one frame more than its frames add up to, and no longer.
-	func _is_reached(seconds: float) -> bool:
-		if elapsed - _ahead + REACHED_WITHIN >= seconds:
-			return true
-		return not _is_in_real_time and elapsed + _left_out - _last_worth + REACHED_WITHIN >= seconds
-
-
-	# The first signal of a frame that began after the ask, before anything in that frame can take time.
-	func _on_frame_began() -> void:
-		if Engine.get_process_frames() == _made_frame:
-			return
-		_tree.physics_frame.disconnect(_on_frame_began)
-		_tree.process_frame.disconnect(_on_frame_began)
-		_counted_to = ENGINE_COUNT - _engine_timer.time_left
-		if not OS.has_feature("movie"):
-			_until_new_frame = _since_made()
-
-
-	# Tweens run at the end of a frame, after the engine timer has taken its length off. This one only calls back, once a
-	# frame. Its lambda holds this object, so a wait nobody else keeps is not freed while it is open.
-	func _look_each_frame() -> void:
-		if _looker != null or _tree == null:
-			return
-		_looker = _tree.create_tween().set_ignore_time_scale().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-		_looker.tween_method(func(_done: float) -> void: _look(), 0.0, 1.0, ENGINE_COUNT)
-
-
-	func _look() -> void:
-		_count(true)
-		if _goal < 0.0 and _counted_to >= 0.0:
-			_looker.kill()
-			_looker = null
-
-
-	# Counts what the engine timer has lost since the last count: `one_frame` when that is exactly the frame now ending.
-	func _count(one_frame: bool = false) -> void:
-		if _counted_to < 0.0:
-			return
-		var lost: float = ENGINE_COUNT - _engine_timer.time_left
-		var length: float = lost - _counted_to
-		if length <= 0.0:
-			return
-		_counted_to = lost
-		var time_scale: float = Engine.time_scale
-		if one_frame:
-			time_scale = scale_of(length, _tree.root.get_process_delta_time(), Engine.max_physics_steps_per_frame, Engine.physics_ticks_per_second, time_scale)
-			if _last_length >= 0.0 and shows_real_time(length, _last_length, Engine.physics_ticks_per_second):
-				_is_in_real_time = true
-			_last_length = length
-		var worth: float = 1.0 if _real else maxf(time_scale, 0.0)
-		_last_worth = length * worth
-		if _until_new_frame >= 0.0:
-			length = first_seconds(length, _until_new_frame, _made_frame < 0)
-			_left_out = _last_worth - length * worth
-			_until_new_frame = -1.0
-		_frames_seconds += length
-		# A stopped game clock keeps the lead it had.
-		if worth > 0.0 and not OS.has_feature("movie"):
-			_ahead = lead_of(_frames_seconds, _since_made()) * worth
-		tick(length, time_scale)
-
-
-	func _since_made() -> float:
-		return float(Time.get_ticks_usec() - _made_usec) / 1000000.0
+	func _on_frame() -> void:
+		var now: int = MomentRunner.now_usec()
+		var wall: float = float(now - _last_usec) / 1000000.0
+		_last_usec = now
+		tick(wall, Engine.time_scale)
 ## The strength a play really has once the distance has been paid for: full strength with no range
 ## and no place, less the further away the moment happened, and nothing at all past the edge.
 ##
@@ -351,6 +249,15 @@ static func curve_of(card: Dictionary) -> Curve:
 		return held as Curve
 	var kept: String = str(held).strip_edges()
 	return load(kept) as Curve if not kept.is_empty() and ResourceLoader.exists(kept) else null
+
+## What time it is, in microseconds: the one clock every wait, cooldown and progress of a juice list reads. It is
+## the wall clock, and with Movie Maker the film's own time. A game run with --fixed-fps alone keeps the wall clock.
+static func now_usec() -> int:
+	if not _in_film:
+		return Time.get_ticks_usec()
+	if _film_timer == null:
+		_film_timer = (Engine.get_main_loop() as SceneTree).create_timer(LONGEST_FILM, true, false, true)
+	return roundi((LONGEST_FILM - _film_timer.time_left) * 1000000.0)
 
 ## What one amount really becomes: scaled by the strength this play has, then held under the
 ## ceiling while no flashing is on. ONE function, so no step can be the one that forgot.
