@@ -14,6 +14,10 @@ A long sheet shows the minimap beside it and a short one does not. Coming back t
 
 A signal, an enum, a code block or a function switched off with Ctrl+/ was left out of the .gd at the next save without a word. A script has no place for such a row while it is off, so Ctrl+/ now leaves it on, and the rows under it that a click selects with it stay as they are. The status line says that only events, groups and comments can be disabled, after the number of rows that were toggled when there are any. A row that is already off can be switched on, and a sheet kept as a .tres switches them both ways as before. A block row, which could not be disabled before either, now leaves the rows inside it alone in the same way.
 
+### Fixed: switching off a connect event in a script lost its lines at the next save
+
+A `signal.connect(func(): ...)` written below the top of `_ready`, or in any other function, is drawn as an event. Switching that event off with Ctrl+/ and saving a .gd removed its lines from the file. They now stay behind `# @off` and `if false:`, so the signal is not connected while the event is off, and the sheet reads them back as the same event, switched off.
+
 ### Fixed: a new sheet holding comments but no event and no function lost them at its first save
 
 Saving such a sheet as a .gd wrote the file without the comments, and the rows were gone from the screen. They are written into the file again, and the sheet reads them back. A sheet with a function keeps its comments where it did before. Every comment stays on the screen after the save, also beside a comment with an empty line in it or one that is switched off, and a comment switched off comes back as that comment. The same goes for a comment ticked to show in the manual and for one that opens with an @. In a script you open, a `##` paragraph with an empty line above and below it, such as the one that describes the class under `extends`, is now a comment row too.

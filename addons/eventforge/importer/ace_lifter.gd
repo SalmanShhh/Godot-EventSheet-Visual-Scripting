@@ -3655,6 +3655,26 @@ static func _lift_connect_lambda_in_place(lines: PackedStringArray, index: int, 
 	return {"ok": true, "event": wired, "next": int(lifted.get("next", index + 1))}
 
 
+## The connect event that is off: the OFF_GROUP_GUARD header at `index` with one connect read in place as
+## its whole body, one level under it. {ok: false} for any other body, which reads as an off event.
+static func _lift_off_connect(lines: PackedStringArray, index: int, depth: int, lenient_ifs: bool) -> Dictionary:
+	var inner: String = "\t".repeat(depth + 1)
+	if index + 1 >= lines.size() or not lines[index + 1].begins_with(inner) or not lines[index + 1].contains(".connect(func("):
+		return {"ok": false}
+	var found: Dictionary = _lift_connect_lambda_in_place(lines, index + 1, lenient_ifs)
+	if not bool(found.get("ok", false)):
+		return found
+	var after: int = int(found.get("next", index + 2))
+	while after < lines.size() and lines[after].strip_edges().is_empty():
+		after += 1
+	if after < lines.size():
+		var next_line: String = lines[after].substr(depth)
+		if lines[after].begins_with(inner) or next_line.begins_with("elif ") or next_line == "else:":
+			return {"ok": false}
+	(found.get("event") as EventRow).enabled = false
+	return found
+
+
 ## Recursive body grammar (the reverse of _emit_event_body): at each depth,
 ## `if <conds>:` opens a conditioned row, an adjacent `elif <conds>:`/`else:` chains
 ## onto it via else_mode (ELSE + conditions == ELIF - the emitter's rule), and the
@@ -3820,6 +3840,31 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 			if not inline_split.is_empty():
 				block_head = str(inline_split.get("head", ""))
 				inline_body = str(inline_split.get("body", ""))
+		# A signal connected to a function written inside the connect is an event of its own, read
+		# where it sits. In a handler's own body it hangs under the statements before it, because a
+		# top-level row there is one of the handler's events; anywhere deeper it is a row like a block.
+		# Switched off, the connect sits alone behind the false guard, and is read back as that same event.
+		var off_connect: bool = pending_off and rest == "if %s:" % EventSheetCompiler.OFF_GROUP_GUARD
+		if at_this_depth and pending_group_slug.is_empty() and (off_connect or rest.contains(".connect(func(")):
+			var in_place: Dictionary = _lift_off_connect(lines, index, depth, lenient_ifs) if off_connect \
+					else _lift_connect_lambda_in_place(lines, index, lenient_ifs)
+			if bool(in_place.get("ok", false)):
+				var wired: EventRow = in_place.get("event") as EventRow
+				if trigger_id.is_empty():
+					_flush_raw(current, pending_raw, blank_box)
+					rows.append(wired)
+				else:
+					if current == null:
+						current = _make_event(trigger_id, trigger_provider, trigger_args, trigger_source)
+						rows.append(current)
+					_flush_raw(current, pending_raw, blank_box)
+					current.sub_events.append(wired)
+				_stamp_body_blanks(wired, blank_box)
+				current = null
+				pending_off = false
+				index = int(in_place.get("next", index + 1))
+				chain_open = false
+				continue
 		var is_if: bool = at_this_depth and block_head.begins_with("if ") and block_head.ends_with(":")
 		var is_elif: bool = at_this_depth and chain_open and block_head.begins_with("elif ") and block_head.ends_with(":")
 		var is_else: bool = at_this_depth and chain_open and block_head == "else:"
@@ -4086,27 +4131,6 @@ static func _parse_body(lines: PackedStringArray, start: int, depth: int, trigge
 				chain_open = false
 				continue
 			# An empty arm list isn't our shape - fall through and treat `match …:` as a raw line.
-		# A signal connected to a function written inside the connect is an event of its own, read
-		# where it sits. In a handler's own body it hangs under the statements before it, because a
-		# top-level row there is one of the handler's events; anywhere deeper it is a row like a block.
-		if at_this_depth and pending_group_slug.is_empty() and rest.contains(".connect(func("):
-			var in_place: Dictionary = _lift_connect_lambda_in_place(lines, index, lenient_ifs)
-			if bool(in_place.get("ok", false)):
-				var wired: EventRow = in_place.get("event") as EventRow
-				if trigger_id.is_empty():
-					_flush_raw(current, pending_raw, blank_box)
-					rows.append(wired)
-				else:
-					if current == null:
-						current = _make_event(trigger_id, trigger_provider, trigger_args, trigger_source)
-						rows.append(current)
-					_flush_raw(current, pending_raw, blank_box)
-					current.sub_events.append(wired)
-				_stamp_body_blanks(wired, blank_box)
-				current = null
-				index = int(in_place.get("next", index + 1))
-				chain_open = false
-				continue
 		# The ends of a gesture bracket written AROUND a loop (one undo step for every pass) stand between
 		# events, so they are taken before a collector is made for them: a collector holding nothing is a
 		# row the sheet never had.

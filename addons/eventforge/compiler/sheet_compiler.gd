@@ -3136,18 +3136,18 @@ static func _emit_event_body(
 			continue
 		var event_row: EventRow = event_item as EventRow
 		warned_event = event_row
-		# An event that is off is left out - except in a sheet that is its own .gd, where it is the
-		# file's only copy: there it is written behind a false guard under OFF_ROW_MARKER and never
-		# runs. A connect read in place has no guard to sit behind (the connect IS the row), so it is
-		# still left out.
+		# An event that is off is left out - except in a sheet that is its own .gd, the file's only copy:
+		# there it is written behind a false guard under OFF_ROW_MARKER, a connect whole, and never runs.
 		var held_off: bool = not event_row.enabled
-		if held_off and (not _keeps_off_rows or event_row.has_meta(LAMBDA_IN_PLACE_META)):
+		if held_off and not _keeps_off_rows:
 			continue
 		# A blank run captured before this block re-emits above its group marker / condition header.
 		_emit_leading_body_blanks(event_row, lines)
 		# A connect lambda read in place is its connect statement, written where the event sits.
 		if event_row.has_meta(LAMBDA_IN_PLACE_META):
-			_emit_lambda_in_place(event_row, depth, lines, source_map, warnings, kept_around)
+			if held_off:
+				lines.append_array([indent + OFF_ROW_MARKER, "%sif %s:" % [indent, OFF_GROUP_GUARD]])
+			_emit_lambda_in_place(event_row, depth + int(held_off), lines, source_map, warnings, kept_around)
 			had_body = true
 			chain_open = false
 			continue

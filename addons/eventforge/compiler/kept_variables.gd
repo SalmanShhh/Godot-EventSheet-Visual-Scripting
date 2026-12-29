@@ -124,7 +124,7 @@ static func chained_after(events: Array, index: int, keeps_off: bool) -> Array[E
 		if events[next] is RawCodeRow or events[next] is LocalVariable:
 			break
 		var event: EventRow = events[next] as EventRow
-		if event == null or (not event.enabled and (not keeps_off or event.has_meta(EventSheetCompiler.LAMBDA_IN_PLACE_META))):
+		if event == null or (not event.enabled and not keeps_off):
 			continue
 		if event.else_mode == EventRow.ElseMode.NONE:
 			break

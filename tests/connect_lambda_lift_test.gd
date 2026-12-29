@@ -151,7 +151,170 @@ static func run() -> bool:
 		Array(EventSheetCompiler.compile(else_sheet, "user://_lambda_else.gd").get("warnings", [])).has(
 			"A signal connected where it sits cannot be an else - the else was not written."), true) and ok
 
+	var in_place_ok: bool = _off_in_place()
+	var top_ok: bool = _off_at_top()
+	return in_place_ok and top_ok and ok
+
+
+## A connect event switched off stays in the file, behind the guard round the whole connect, and comes
+## back as the same event, off. Each case: label, the lines of one function body, which connect (by
+## file order) is switched off, and the lines the save must hold.
+static func _off_in_place() -> bool:
+	var one: String = "\tb.pressed.connect(func() -> void: score += 1)\n"
+	var block: String = "\tb.pressed.connect(func() -> void:\n\t\tscore += 1\n\t\tprint(score)\n\t)\n"
+	var glued: String = "\tb.pressed.connect(func() -> void:\n\t\tscore += 1\n\t\tprint(score))\n"
+	var nested: String = "\tb.pressed.connect(func() -> void:\n\t\tscore += 1\n\t\tb.focus_entered.connect(func() -> void:\n\t\t\tscore = 0\n\t\t)\n\t)\n"
+	var cases: Array = [
+		["one line", one, 0, "\t# @off\n\tif false:\n\t\tb.pressed.connect(func() -> void: score += 1)\n"],
+		["block", block, 0, "\t# @off\n\tif false:\n\t\tb.pressed.connect(func() -> void:\n\t\t\tscore += 1\n\t\t\tprint(score)\n\t\t)\n"],
+		["glued", glued, 0, "\t# @off\n\tif false:\n\t\tb.pressed.connect(func() -> void:\n\t\t\tscore += 1\n\t\t\tprint(score))\n"],
+		["with parameters", "\tb.gui_input.connect(func(event: InputEvent) -> void: print(event))\n", 0,
+			"\tif false:\n\t\tb.gui_input.connect(func(event: InputEvent) -> void: print(event))\n"],
+		["inside an if", "\tif score > 0:\n\t\tb.pressed.connect(func() -> void: score += 1)\n", 0,
+			"\tif score > 0:\n\t\t# @off\n\t\tif false:\n\t\t\tb.pressed.connect("],
+		["comment and blank above", "\t# wire the button\n\tprint(score)\n\n" + block, 0, "\n\n\t# @off\n\tif false:\n\t\tb.pressed.connect("],
+		["statements after it", block + "\tprint(score)\n\tscore += 2\n", 0, "\t# @off\n\tif false:\n\t\tb.pressed.connect("],
+		["the second of two", one + block, 1, one + "\t# @off\n\tif false:\n\t\tb.pressed.connect("],
+		["the outer of two nested", nested, 0, "\t# @off\n\tif false:\n\t\tb.pressed.connect("],
+		["the inner of two nested", nested, 1, "\t\tscore += 1\n\t\t# @off\n\t\tif false:\n\t\t\tb.focus_entered.connect("],
+	]
+	var ok: bool = true
+	for case: Array in cases:
+		var head: String = "extends Control\n\nvar score: int = 0\n\n\n"
+		# Lower in `_ready`, then in a function of the sheet's own.
+		for where: String in ["func _ready() -> void:\n\tvar b: Button = Button.new()\n",
+				"func wire(b: Button) -> void:\n\tb.text = \"Play\"\n"]:
+			ok = _off_round("%s, %s" % [case[0], where.get_slice("(", 0)], head + where + str(case[1]), int(case[2]), str(case[3])) and ok
+	# Under an event of a group.
+	ok = _off_round("in a group", "extends Control\n\n## @ace_group(uid=\"calm\", name=\"Calm\")\n\nvar score: int = 0\nvar b: Button = null\n\n\nfunc _process(delta: float) -> void:\n\t# @group:calm\n\tif score > 0:\n\t\tb.pressed.connect(func() -> void: score += 1)\n",
+		0, "\t\t# @off\n\t\tif false:\n\t\t\tb.pressed.connect(") and ok
+	# A kept variable of the event's own, used by the lambda's body.
+	var kept_source: String = "extends Control\n\nvar score: int = 0\n\n\nfunc wire(b: Button) -> void:\n\tb.pressed.connect(func() -> void: score += hits)\n"
+	var keep: Callable = func(sheet: EventSheetResource) -> void:
+		var hits: LocalVariable = LocalVariable.new()
+		hits.name = "hits"
+		hits.type_name = "int"
+		hits.default_value = 0
+		hits.static_local = true
+		(_connects(sheet)[0] as EventRow).local_variables.append(hits)
+	ok = _off_round("a static local", kept_source, 0, "\tif false:\n\t\tb.pressed.connect(", keep) and ok
+	# A condition on the row guards the body inside the lambda, and the off guard goes round both.
+	var gated: Callable = func(sheet: EventSheetResource) -> void:
+		var gate: ACECondition = ACECondition.new()
+		gate.provider_id = "Core"
+		gate.ace_id = "ExpressionIsTrue"
+		gate.codegen_template = "{expression}"
+		gate.params = {"expression": "score < 3"}
+		(_connects(sheet)[0] as EventRow).conditions.append(gate)
+	ok = _off_round("with a condition", "extends Control\n\nvar score: int = 0\n\n\nfunc wire(b: Button) -> void:\n" + block, 0,
+		"\t# @off\n\tif false:\n\t\tb.pressed.connect(func() -> void:\n\t\t\tif score < 3:\n", gated) and ok
+	# Two in a row, each off, the first statement of a function and all there is in it.
+	var two_off: String = "extends Control\n\nvar score: int = 0\n\n\nfunc wire(b: Button) -> void:\n" \
+		+ "\t# @off\n\tif false:\n\t\tb.pressed.connect(func() -> void: score += 1)\n" \
+		+ "\t# @off\n\tif false:\n\t\tb.focus_entered.connect(func() -> void: score = 0)\n"
+	var path: String = SUPPORT.own_path("_lambda_off.gd")
+	var sheet: EventSheetResource = _open(path, two_off)
+	ok = _check("two connects in a row open as two events, both off",
+		_connects(sheet).map(func(row: EventRow) -> bool: return row.enabled), [false, false]) and ok
+	EventSheetCompiler.compile(sheet, path)
+	ok = _check("and save unchanged", FileAccess.get_file_as_string(path), two_off) and ok
+	# A .tres sheet's generated companion still leaves them out; the rows stay in the .tres.
+	sheet.external_source_path = ""
+	ok = _check("a .tres companion leaves a connect that is off out",
+		str(EventSheetCompiler.echo(sheet).get("output", "")).contains(".connect("), false) and ok
 	return ok
+
+
+## The connects at the top of `_ready` were already written with the guard round their body, so the
+## signal stays connected and nothing runs. No statement is lost, the file loads, and it is stable. A
+## one-line lambda has no room for the guard: it is written as a block, and stays one when on again.
+static func _off_at_top() -> bool:
+	var ok: bool = true
+	var head: String = "extends Control\n\nvar score: int = 0\n\n\nfunc _ready() -> void:\n"
+	var one: String = "\t$Play.pressed.connect(func() -> void: score += 1)\n"
+	var one_as_block: String = "\t$Play.pressed.connect(func() -> void:\n\t\tscore += 1\n\t)\n"
+	var one_off: String = "\t$Play.pressed.connect(func() -> void:\n\t\t# @off\n\t\tif false:\n\t\t\tscore += 1\n\t)\n"
+	var quit: String = "\t$Quit.pressed.connect(func() -> void: score = 0)\n"
+	ok = _off_round("top, one line", head + one, 0, one_off, Callable(), head + one_as_block) and ok
+	ok = _off_round("top, the first of two", head + one + quit, 0, one_off + quit, Callable(), head + one_as_block + quit) and ok
+	var cases: Array = [
+		["top, block", "\t$Play.pressed.connect(func() -> void:\n\t\tscore += 1\n\t\tprint(score)\n\t)\n"],
+		["top, glued", "\t$Play.pressed.connect(func() -> void:\n\t\tscore += 1\n\t\tprint(score))\n"],
+		["top, several rows in one lambda", "\t$Play.pressed.connect(func() -> void:\n\t\tscore += 1\n\t\tif score > 3:\n\t\t\tprint(score)\n\t\tprint(\"done\")\n\t)\n"],
+	]
+	for case: Array in cases:
+		ok = _off_round(str(case[0]), head + str(case[1]), 0, "\t\t# @off\n\t\tif false:\n\t\t\tscore += 1\n") and ok
+	return ok
+
+
+## Open, switch the `nth` connect event off, save, reopen, save untouched, switch it on, save.
+static func _off_round(label: String, source: String, nth: int, held: String, prepare: Callable = Callable(),
+		reshaped: String = "") -> bool:
+	var path: String = SUPPORT.own_path("_lambda_off.gd")
+	var opened: EventSheetResource = _open(path, source)
+	if _connects(opened).size() <= nth:
+		return _check("%s: it opens as a connect event" % label, _connects(opened).size(), nth + 1)
+	if prepare.is_valid():
+		prepare.call(opened)
+	EventSheetCompiler.compile(opened, path)
+	var on_bytes: String = FileAccess.get_file_as_string(path)
+	var count: int = _connects(opened).size()
+	(_connects(opened)[nth] as EventRow).enabled = false
+	EventSheetCompiler.compile(opened, path)
+	var saved: String = FileAccess.get_file_as_string(path)
+	var lost: Array = [] if not reshaped.is_empty() else Array(on_bytes.split("\n")).filter(func(line: String) -> bool:
+		var words: String = line.strip_edges().trim_suffix(")")
+		return not words.is_empty() and not saved.contains(words))
+	var ok: bool = _check("%s: no line is lost" % label, lost, [])
+	ok = _check("%s: it is held behind the guard" % label, saved.contains(held), true) and ok
+	ok = _check("%s: the saved script loads" % label, _loads(saved), OK) and ok
+	var reopened: EventSheetResource = _open(path, saved)
+	var states: Array = _connects(reopened).map(func(row: EventRow) -> bool: return row.enabled)
+	var expected: Array = range(count).map(func(index: int) -> bool: return index != nth)
+	ok = _check("%s: it reopens as the same events, that one off" % label, states, expected) and ok
+	EventSheetCompiler.compile(reopened, path)
+	ok = _check("%s: saved again untouched it is unchanged" % label, FileAccess.get_file_as_string(path), saved) and ok
+	if _connects(reopened).size() > nth:
+		(_connects(reopened)[nth] as EventRow).enabled = true
+		EventSheetCompiler.compile(reopened, path)
+		ok = _check("%s: on again gives the first bytes" % label, FileAccess.get_file_as_string(path),
+			on_bytes if reshaped.is_empty() else reshaped) and ok
+	return ok
+
+
+static func _open(path: String, text: String) -> EventSheetResource:
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+	return EventSheetGDScriptImporter.new().import_external(path)
+
+
+static func _loads(source: String) -> Error:
+	var script: GDScript = GDScript.new()
+	script.source_code = source
+	return script.reload()
+
+
+## Every connect event of the sheet, at the top of `_ready` or read in place, in the order met:
+## the sheet's rows, its groups, then its functions, each row before the rows under it.
+static func _connects(sheet: EventSheetResource) -> Array:
+	var found: Array = []
+	var pending: Array = sheet.events.duplicate()
+	for function_entry: Variant in sheet.functions:
+		if function_entry is EventFunction:
+			pending.append_array((function_entry as EventFunction).events)
+	while not pending.is_empty():
+		var row: Variant = pending.pop_front()
+		if row is EventGroup:
+			pending = (row as EventGroup).child_rows().duplicate() + pending
+			continue
+		if not (row is EventRow):
+			continue
+		if (row as EventRow).has_meta(EventSheetCompiler.LAMBDA_IN_PLACE_META) \
+				or (row as EventRow).has_meta(EventSheetCompiler.LAMBDA_CONNECT_META):
+			found.append(row)
+		pending = (row as EventRow).sub_events.duplicate() + pending
+	return found
 
 
 ## Every event read in place anywhere in the sheet's functions, the rows themselves, in file order.
