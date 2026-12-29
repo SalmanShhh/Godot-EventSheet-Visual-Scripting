@@ -12779,3 +12779,4 @@ Undid: %s,Отменено: %s
 %s (%d rows changed),%s (изменено строк: %d)
 "%s, in %s","%s, в %s"
 Go to Function,Перейти к функции
+"Only events, groups and comments can be disabled. Delete this row to leave it out of the script.","Отключать можно только события, группы и комментарии. Удалите эту строку, чтобы её не было в скрипте."

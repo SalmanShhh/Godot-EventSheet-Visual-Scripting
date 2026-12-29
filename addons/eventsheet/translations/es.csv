@@ -12779,3 +12779,4 @@ Undid: %s,Deshecho: %s
 %s (%d rows changed),%s (%d filas cambiadas)
 "%s, in %s","%s, en %s"
 Go to Function,Ir a la función
+"Only events, groups and comments can be disabled. Delete this row to leave it out of the script.","Solo se pueden desactivar eventos, grupos y comentarios. Elimina esta fila para que no esté en el script."

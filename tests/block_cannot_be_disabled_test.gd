@@ -80,6 +80,8 @@ static func run() -> bool:
 	editor._toggle_selected_rows_enabled()
 	ok = SUPPORT.check(P, "a comment still toggles", comment.enabled, false) and ok
 	editor.free()
+	ok = _rows_a_script_leaves_out() and ok
+	ok = _rows_under_a_refused_one() and ok
 
 	# A sheet that already holds a block marked off keeps compiling the same bytes, and the row says so.
 	var enabled_text: String = SUPPORT.compile_output(_sheet_with_block(true))
@@ -98,6 +100,99 @@ static func run() -> bool:
 	ok = SUPPORT.check(P, "a block that is on wears no note", live_row != null and live_row.attention_note.is_empty(), true) and ok
 	viewer.free()
 	return ok
+
+
+# A signal, an enum, a code block and a function that are off have no place in a .gd, so Ctrl+/ does not
+# switch one off there: saving would drop it. One that is off already can be switched on, and a .tres
+# sheet, which keeps the row itself, switches them both ways.
+static func _rows_a_script_leaves_out() -> bool:
+	var ok: bool = true
+	var signal_row: SignalRow = SignalRow.new()
+	signal_row.signal_name = "landed"
+	var enum_row: EnumRow = EnumRow.new()
+	enum_row.enum_name = "Mood"
+	enum_row.members = PackedStringArray(["CALM", "ANGRY"])
+	var code: RawCodeRow = RawCodeRow.new()
+	code.code = "func by_hand() -> int:\n\treturn 4"
+	var function: EventFunction = EventFunction.new()
+	function.function_name = "jump"
+	var sheet: EventSheetResource = EventSheetResource.new()
+	sheet.host_class = "Node"
+	sheet.events.assign([signal_row, enum_row, code])
+	sheet.functions.append(function)
+	var editor: EventSheetEditor = EventSheetEditor.new()
+	editor.setup(sheet)
+	editor.set_undo_redo_manager(NoopUndoManager.new())
+	for source: Resource in [signal_row, enum_row, code, function]:
+		var kind: String = source.get_script().get_global_name()
+		editor._set_status("")
+		_press_toggle(editor, source)
+		ok = SUPPORT.check(P, "%s: Ctrl+/ leaves it on" % kind, source.get("enabled"), true) and ok
+		ok = SUPPORT.check(P, "%s: and says why" % kind,
+			editor._status_label.text.contains("Only events, groups and comments can be disabled"), true) and ok
+		source.set("enabled", false)
+		_press_toggle(editor, source)
+		ok = SUPPORT.check(P, "%s: one that is off is switched on" % kind, source.get("enabled"), true) and ok
+		editor._current_sheet_path = "res://kept.tres"
+		_press_toggle(editor, source)
+		ok = SUPPORT.check(P, "%s: a .tres sheet switches it off" % kind, source.get("enabled"), false) and ok
+		source.set("enabled", true)
+		editor._current_sheet_path = ""
+	editor.free()
+	return ok
+
+
+# A click on a function or a region selects the rows under it too. Those stay as they are when the row above
+# them does, and rows that did change are counted beside the reason for the others.
+static func _rows_under_a_refused_one() -> bool:
+	var ok: bool = true
+	var script: String = "extends Node\n\n\nvar health: int = 3\n\n\nfunc _ready() -> void:\n\tmatch health:\n\t\t1:\n\t\t\tprint(1)\n\t\t_:\n\t\t\tprint(2)\n\n\n" \
+		+ "func score_for(kills: int) -> int:\n\tif kills > 10:\n\t\treturn 100\n\tif kills > 5:\n\t\treturn 50\n\treturn kills\n\n\n" \
+		+ "#region Moves\nfunc _process(_delta: float) -> void:\n\tprint(health)\n#endregion\n"
+	var editor: EventSheetEditor = EventSheetEditor.new()
+	editor.setup(EventSheetGDScriptImporter.new().import_external_source(script))
+	editor.set_undo_redo_manager(NoopUndoManager.new())
+	var words: String = "Only events, groups and comments can be disabled"
+	for wanted: Array in [["EventFunction", 4, words], ["CustomBlockRow", 2, "A block cannot be disabled"]]:
+		var index: int = _index_of_kind(editor._viewport, wanted[0])
+		editor._viewport._select_row(index, -1)
+		ok = SUPPORT.check(P, "%s: a click selects the rows under it" % wanted[0],
+			editor._viewport.get_selected_rows().size() >= int(wanted[1]), true) and ok
+		editor._set_status("")
+		editor._toggle_selected_rows_enabled()
+		ok = SUPPORT.check(P, "%s: Ctrl+/ leaves the rows under it as they are" % wanted[0], _rows_off(editor._viewport), 0) and ok
+		ok = SUPPORT.check(P, "%s: and says only why" % wanted[0], [editor._status_label.text.contains("Toggled"),
+			editor._status_label.text.contains(wanted[2])], [false, true]) and ok
+	editor._viewport._selection_anchor_index = 0
+	editor._viewport._select_range(editor._viewport.get_flat_rows().size() - 1)
+	editor._toggle_selected_rows_enabled()
+	ok = SUPPORT.check(P, "every row selected: the one event outside switches off", _rows_off(editor._viewport), 1) and ok
+	ok = SUPPORT.check(P, "and the status line counts it beside the reason", editor._status_label.text.contains("Toggled 1 row(s). "), true) and ok
+	editor.free()
+	return ok
+
+
+static func _rows_off(viewport: EventSheetViewport) -> int:
+	var off: Dictionary = {}
+	for flat: Dictionary in viewport.get_flat_rows():
+		var source: Resource = (flat.get("row") as EventRowData).source_resource
+		if source != null and source.get("enabled") == false:
+			off[source] = true
+	return off.size()
+
+
+static func _index_of_kind(viewport: EventSheetViewport, kind: String) -> int:
+	var rows: Array = viewport.get_flat_rows()
+	for index: int in rows.size():
+		var source: Resource = (rows[index].get("row") as EventRowData).source_resource
+		if source != null and source.get_script().get_global_name() == kind:
+			return index
+	return -1
+
+
+static func _press_toggle(editor: EventSheetEditor, source: Resource) -> void:
+	editor._viewport._select_row(_index_of_source(editor._viewport, source), -1)
+	editor._toggle_selected_rows_enabled()
 
 
 static func _sheet_with_block(enabled: bool) -> EventSheetResource:

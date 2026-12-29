@@ -5695,35 +5695,13 @@ func _refresh_bookmarks_list() -> void:
 
 ## Ctrl+/: toggles the selected rows' enabled state (the sheet's "comment out").
 func _toggle_selected_rows_enabled() -> void:
-	if _viewport == null or _current_sheet == null:
-		return
-	var targets: Array[Resource] = []
-	var blocks: int = 0
-	for row_data: EventRowData in _active_view().get_selected_rows():
-		if row_data != null and row_data.source_resource is CustomBlockRow:
-			blocks += 1
-		elif row_data != null and row_data.source_resource != null:
-			targets.append(row_data.source_resource)
-	if targets.is_empty():
-		if blocks > 0:
-			_refuse_block_disable()
-		return
-	var changed: bool = _perform_undoable_sheet_edit("Toggle Row Enabled", func() -> bool:
-		for target: Resource in targets:
-			target.set("enabled", not bool(target.get("enabled")))
-		return true
-	)
-	if changed:
-		_refresh_after_edit()
-		_mark_dirty("Toggled %d row(s)." % targets.size())
-		if blocks > 0:
-			_refuse_block_disable()
+	load("res://addons/eventsheet/editor/dock/row_toggle.gd").toggle_selected(self)
 
 
 ## A block writes its line whether or not a flag says otherwise, so the keys that switch a row off
 ## leave a block alone and say so, in the status bar's refusal voice.
-func _refuse_block_disable() -> void:
-	_set_status(EventSheetL10n.translate("A block cannot be disabled. Delete it to stop it writing its line."), true)
+func _refuse_block_disable(toggled: String = "") -> void:
+	_set_status(toggled + EventSheetL10n.translate("A block cannot be disabled. Delete it to stop it writing its line."), true)
 
 
 ## Alt+Up/Down: moves the selected row past its flat neighbor (reuses the drag machinery).

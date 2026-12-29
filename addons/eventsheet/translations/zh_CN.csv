@@ -12779,3 +12779,4 @@ Undid: %s,已撤销：%s
 %s (%d rows changed),%s（更改了 %d 行）
 "%s, in %s",%s，位于 %s
 Go to Function,转到函数
+"Only events, groups and comments can be disabled. Delete this row to leave it out of the script.",只能禁用事件、分组和注释。若不想让此行出现在脚本中，请将其删除。

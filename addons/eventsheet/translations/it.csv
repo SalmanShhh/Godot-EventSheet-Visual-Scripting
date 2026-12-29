@@ -12779,3 +12779,4 @@ Undid: %s,Annullato: %s
 %s (%d rows changed),%s (%d righe modificate)
 "%s, in %s","%s, nel foglio %s"
 Go to Function,Vai alla funzione
+"Only events, groups and comments can be disabled. Delete this row to leave it out of the script.","Si possono disattivare solo eventi, gruppi e commenti. Elimina questa riga per non averla nello script."

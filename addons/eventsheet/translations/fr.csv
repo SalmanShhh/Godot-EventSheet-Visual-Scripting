@@ -12779,3 +12779,4 @@ Undid: %s,Annulé : %s
 %s (%d rows changed),%s (%d lignes modifiées)
 "%s, in %s","%s, dans %s"
 Go to Function,Aller à la fonction
+"Only events, groups and comments can be disabled. Delete this row to leave it out of the script.","Seuls les événements, les groupes et les commentaires peuvent être désactivés. Supprimez cette ligne pour qu'elle ne soit pas dans le script."

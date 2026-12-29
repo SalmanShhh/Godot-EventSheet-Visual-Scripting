@@ -12779,3 +12779,4 @@ Undid: %s,Rückgängig: %s
 %s (%d rows changed),%s (%d Zeilen geändert)
 "%s, in %s","%s (bei %s)"
 Go to Function,Zur Funktion springen
+"Only events, groups and comments can be disabled. Delete this row to leave it out of the script.","Nur Ereignisse, Gruppen und Kommentare können deaktiviert werden. Löschen Sie diese Zeile, damit sie nicht im Skript steht."
