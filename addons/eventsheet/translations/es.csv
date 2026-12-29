@@ -12785,3 +12785,4 @@ Go to Function,Ir a la función
 "A connect event runs as a line of a function, so it has to stay inside a function or another event.","Un evento connect se ejecuta como una línea de una función, así que tiene que quedarse dentro de una función o de otro evento."
 "This event is the else of the event above, written as code, so it cannot be disabled by itself.","Este evento es el else del evento de arriba, escrito como código, así que no se puede desactivar por sí solo."
 "An event that runs on a signal cannot go under another event or into a function: the signal would no longer run it.","Un evento que se ejecuta con una señal no puede ir debajo de otro evento ni dentro de una función: la señal ya no lo ejecutaría."
+"Nothing pasted: the event listens to %s, which this sheet does not have. Add it first, then paste again.","No se pegó nada: el evento escucha a %s, que esta hoja no tiene. Añádelo primero y vuelve a pegar."

@@ -116,6 +116,24 @@ static func _doubled_heads(rows: Array, held: Dictionary = {}) -> PackedStringAr
 	return doubled
 
 
+## Why pasted `rows` are taken back, "" when they are kept: a signal event's connect line that names a variable or
+## a signal of the sheet it was copied from and not of this one, so the script would no longer load.
+static func unheard(before: EventSheetResource, after: EventSheetResource, rows: Array) -> String:
+	var pending: Array = rows.duplicate()
+	while not pending.is_empty():
+		var row: Variant = pending.pop_back()
+		if row is EventGroup:
+			pending.append_array((row as EventGroup).child_rows())
+		if not (row is EventRow):
+			continue
+		var lambda: Dictionary = (row as EventRow).get_meta("__source_lambda_connect", {})
+		var line: String = str((row as EventRow).get_meta("__source_connect_line", lambda.get("open", "")))
+		var name: String = line.strip_edges().trim_prefix("self.").get_slice(".", 0)
+		if name.is_valid_identifier() and _parses(before) and not _parses(before, "print(%s)" % name) and not _parses(after):
+			return EventSheetL10n.translate("Nothing pasted: the event listens to %s, which this sheet does not have. Add it first, then paste again.") % name
+	return ""
+
+
 ## The connect events read inside a function that stand among `rows`, the top of a sheet, or in a group there.
 static func _loose_connects(rows: Array) -> int:
 	var found: int = 0
@@ -152,8 +170,10 @@ static func _unknown_name(sheet: EventSheetResource, params: Dictionary) -> Stri
 	return ""
 
 
-static func _parses(sheet: EventSheetResource) -> bool:
+static func _parses(sheet: EventSheetResource, and_line: String = "") -> bool:
 	var source: String = str((load(COMPILER_PATH) as GDScript).echo(sheet).get("output", ""))
+	if not and_line.is_empty():
+		source += "\n\nfunc _and_line() -> void:\n\t%s\n" % and_line
 	var path: String = str(sheet.external_source_path)
 	# The probe has no file, so a script extended by a path beside this one is given that path in full.
 	if path.contains("/"):

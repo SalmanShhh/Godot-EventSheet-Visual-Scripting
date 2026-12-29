@@ -615,8 +615,8 @@
 			"fingerprint": {
 				"godot": "4.7-stable (official)",
 				"look": "e3fea062c6aa47b06e5d4f750669ab105a31e6666445f6528a5421fa5494b6c8",
-				"png": "47a4576e14af2094615d6963c15ebaa8fd8063fb6fc2a09577f4eee7ef34d8de",
-				"reading": "03069e9dcbef815270d2ab42a37bd34f6fc85c49a75cdcc185e704b15c94fabb"
+				"png": "d9f16c0f856aa2b88725b47f11d56b117deba88a3b8da8feb83e4fdc4fb7076a",
+				"reading": "e9eaabbb2220b52f23e43b59d20c62ffab60ed2c8ad99422edcfdf5c7a9beb82"
 			},
 			"name": "interop-opened-gd",
 			"rows": [

@@ -213,6 +213,8 @@ func paste_snippet(snippet: Dictionary, action_name: String = "Paste Snippet", e
 	# Dictionary so the undoable lambda can mutate it (GDScript lambdas capture by value).
 	var counters: Dictionary = {"variables_created": 0}
 	var required_variables: Dictionary = snippet.get("required_variables", {})
+	_dock._next_edit_check = func(before: EventSheetResource) -> String:
+		return load("res://addons/eventsheet/editor/dock/parse_guard.gd").unheard(before, _dock._current_sheet, rows)
 	var changed: bool = _dock._perform_undoable_sheet_edit(action_name, func() -> bool:
 		for variable_name in required_variables.keys():
 			if not EventSheetSnippet.sheet_declares(_dock._current_sheet, str(variable_name)):

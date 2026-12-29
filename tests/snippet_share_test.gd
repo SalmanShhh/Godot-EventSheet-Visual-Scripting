@@ -169,6 +169,20 @@ static func _signal_events_keep_their_signal() -> bool:
 			editor._on_paste_requested()
 			rows.append(["beside a handler of that name for another node: refused", [_text(editor), editor._status_label.tooltip_text.begins_with("_on_play_pressed is already")], [taken, true]])
 			editor.free()
+	# A connect line names a variable, or a signal the script declares: a sheet without it would not load.
+	for label: String in ["a variable's signal", "the script's own signal"]:
+		var name: String = "button" if label.begins_with("a variable") else "hit"
+		var from: EventSheetEditor = _editor_on(sources[label])
+		_select_event(from, true)
+		from._clipboard_glue._on_copy_requested()
+		var bare: String = "extends Control\n\nvar score: int = 0\n\n\nfunc _process(delta: float) -> void:\n\tprint(delta)\n"
+		var into: EventSheetEditor = _editor_on(bare)
+		into._clipboard_glue._clipboard = from._clipboard_glue._clipboard
+		into._on_paste_requested()
+		rows.append(["%s: a sheet without it refuses the paste" % label, [_text(into), into._status_label.tooltip_text],
+			[bare, "Nothing pasted: the event listens to %s, which this sheet does not have. Add it first, then paste again." % name]])
+		from.free()
+		into.free()
 	var words: String = "An event that runs on a signal cannot go under another event or into a function: the signal would no longer run it."
 	var two: String = sources["a node's signal"].replace("\tscore += 1\n", "\tif score > 1:\n\t\tscore += 1\n\tif score > 2:\n\t\tscore += 2\n")
 	var dock: EventSheetEditor = _editor_on(two)

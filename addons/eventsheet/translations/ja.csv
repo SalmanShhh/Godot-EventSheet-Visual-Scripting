@@ -12785,3 +12785,4 @@ Go to Function,関数へ移動
 "A connect event runs as a line of a function, so it has to stay inside a function or another event.","connect イベントは関数の中の 1 行として実行されるため、関数または別のイベントの中に置いておく必要があります。"
 "This event is the else of the event above, written as code, so it cannot be disabled by itself.",このイベントは上のイベントの else で、コードとして書かれているため、単独では無効にできません。
 "An event that runs on a signal cannot go under another event or into a function: the signal would no longer run it.","シグナルで実行されるイベントは、別のイベントの下や関数の中には置けません。シグナルで実行されなくなるためです。"
+"Nothing pasted: the event listens to %s, which this sheet does not have. Add it first, then paste again.","何も貼り付けていません。イベントは %s を待ち受けますが、このシートにはありません。先に追加してから、もう一度貼り付けてください。"

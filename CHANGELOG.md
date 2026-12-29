@@ -4,13 +4,17 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ## [Unreleased]
 
+### Fixed: a comment above the functions was drawn below them
+
+In a script with functions below its events, a comment that the file has between the two was drawn at the end of the sheet. So was the comment at the top of a script that holds only functions. It is drawn where the file has it now. The file itself was right and is not changed.
+
 ### Fixed: a loop with a note behind its header and an empty line in its body was two rows of code
 
 A loop such as `for i in 3:  # words` opens as code. With an empty line in its body it was two rows, and switching off only the first saved a script that could fail to load. It is one row now, empty lines included. So are a `while`, a `match` and an `else` that open as code.
 
 ### Fixed: a copied signal event lost its signal, and one put under another event ran on the spot
 
-An event such as "On pressed" of `$Play`, copied or cut and then pasted, came back as a function nothing connected. The copied text now carries the node, the connect line and the values the handler takes, so the pasted event runs on the same signal, in one handler with the first when both are in the sheet. Pasted beside a handler that has the same name for another node, it is refused.
+An event such as "On pressed" of `$Play`, copied or cut and then pasted, came back as a function nothing connected. The copied text now carries the node, the connect line and the values the handler takes, so the pasted event runs on the same signal, in one handler with the first when both are in the sheet. Pasted beside a handler that has the same name for another node, it is refused. So is a paste into a sheet without the variable or the signal that the event listens to: the script would not load.
 
 Dragged or indented under an event that something else runs, a signal event kept its rows but lost its signal: they ran whenever the other event did. That is refused now, with the reason in the status bar and no undo step. It still goes under an event of the same signal.
 

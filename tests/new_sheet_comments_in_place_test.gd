@@ -46,6 +46,7 @@ static func run() -> bool:
 	notes_only = _a_description_edit_keeps_the_lines_it_does_not_show() and notes_only
 	notes_only = _a_description_without_an_extends_line() and notes_only
 	notes_only = _the_first_lines_have_one_writer() and notes_only
+	notes_only = _a_note_between_the_events_and_the_functions() and notes_only
 	return SUPPORT.pins(P, [
 		["the opening note is above the first function", at_top >= 0 and at_top < ready_at, true],
 		["the note between two events is above the second function", between > ready_at and between < process_at, true],
@@ -506,6 +507,31 @@ static func _dock_on(file_name: String, text: String) -> EventSheetEditor:
 
 
 # [text, on] of every comment row the canvas draws for `sheet`, top to bottom.
+# A note the file keeps between its last handler and its functions is drawn there, and one under the last
+# function is drawn under it.
+static func _a_note_between_the_events_and_the_functions() -> bool:
+	var events: String = "extends Node\n\nvar score: int = 0\n\n\nfunc _process(_delta: float) -> void:\n\tscore += 1\n\n\n"
+	var function: String = "func jump() -> void:\n\tscore = 7\n"
+	var rows: Array = []
+	for wanted: String in ["OnProcess, A note., jump", "OnProcess, jump, A note."]:
+		var source: String = events + ("# A note.\n\n\n" + function if wanted.ends_with("jump") else function + "\n# A note.\n")
+		var sheet: EventSheetResource = SUPPORT.reopen(source, true, SUPPORT.own_path("between.gd"))
+		sheet.external_source_path = SUPPORT.own_path("between.gd")
+		var view: EventSheetViewport = EventSheetViewport.new()
+		view.set_ace_registry(EventSheetACERegistry.new())
+		view.set_sheet(sheet)
+		var order: PackedStringArray = PackedStringArray()
+		for entry: Dictionary in view.get_flat_rows():
+			var drawn: Resource = (entry["row"] as EventRowData).source_resource
+			var said: String = (drawn as CommentRow).text if drawn is CommentRow else (drawn as EventRow).trigger_id if drawn is EventRow \
+				else (drawn as EventFunction).function_name if drawn is EventFunction else ""
+			if not said.is_empty() and not order.has(said):
+				order.append(said)
+		view.free()
+		rows.append(["a note is drawn where the file has it: %s" % wanted, ", ".join(order), wanted])
+	return SUPPORT.pins(P, rows)
+
+
 static func _drawn_notes(sheet: EventSheetResource) -> Array:
 	var view: EventSheetViewport = EventSheetViewport.new()
 	view.set_ace_registry(EventSheetACERegistry.new())
