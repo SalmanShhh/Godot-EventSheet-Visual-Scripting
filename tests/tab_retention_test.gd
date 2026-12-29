@@ -481,7 +481,39 @@ func _run() -> void:
 	await _go(long_sheet)
 	print("PROBE at the foot: the view was taller away %s, moved by %d" % [grew, view.get_scroll_offset() - foot])
 	await _wheel_keeps_the_pointer_row()
+	await _words_finish_under_the_view()
 	quit()
+
+
+# Rows are measured from their line count until their words are built, and finishing them all moves the view
+# by what stood above it. Near the foot that is past where the sheet ended before it grew.
+func _words_finish_under_the_view() -> void:
+	var sheet: EventSheetResource = _sheet(0)
+	for index: int in 600:
+		var event: EventRow = EventRow.new()
+		event.trigger_provider_id = "Core"
+		event.trigger_id = "OnProcess"
+		var action: ACEAction = ACEAction.new()
+		action.provider_id = "Core"
+		action.ace_id = "PrintLog"
+		action.codegen_template = "print({message})"
+		action.params = {"message": "\\"%s\\"" % "a long line to print ".repeat(12)}
+		event.actions.append(action)
+		sheet.events.append(event)
+	dock._open_sheet_in_tab(sheet, "")
+	await _frames()
+	var view: EventSheetViewport = dock.get_viewport_control()
+	_to_row(540)
+	await process_frame
+	await process_frame
+	_to_row(540)
+	var pending: bool = not view._word_filler.is_done()
+	var before: String = _place()
+	view.settle_all_row_heights()
+	var after: String = _place()
+	await _frames()
+	print("PROBE words finished near the foot: pending %s, kept %s" % [pending,
+		before == after and after == _place()])
 
 
 func _wheel_keeps_the_pointer_row() -> void:
@@ -602,7 +634,8 @@ static func _run_scroll_range_in_a_window() -> bool:
 		"in at the right edge, sideways: kept",
 		"out sideways: kept",
 		"in near the foot: kept",
-		"in again near the foot: kept"]))
+		"in again near the foot: kept",
+		"words finished near the foot: pending true, kept true"]))
 
 
 # ── Fixtures ─────────────────────────────────────────────────────────────────

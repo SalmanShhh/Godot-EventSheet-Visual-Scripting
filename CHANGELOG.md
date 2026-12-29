@@ -6,7 +6,7 @@ The work not yet released is listed first, under `[Unreleased]`. Each released v
 
 ### Fixed: switching back to a long sheet's tab lost the place
 
-A long sheet shows the minimap beside it and a short one does not. Coming back to a long sheet with wrapping rows, such as long comments, from a short one, the place was put back before the minimap took its width, so the rows wrapped again and the view landed somewhere else, further off the more the sheet was zoomed. The width is now settled first, and the row at the top of the view is the one that was there, also with the code panel or the split view open. The rows are not wrapped twice on the way any more, so going back to a sheet of thousands of rows is quicker too.
+A long sheet shows the minimap beside it and a short one does not. Coming back to a long sheet with wrapping rows, such as long comments, from a short one, the place was put back before the minimap took its width, so the rows wrapped again and the view landed somewhere else, further off the more the sheet was zoomed. The width is now settled first, and the row at the top of the view is the one that was there, also with the code panel or the split view open. The rows are not wrapped twice on the way any more, so going back to a sheet of thousands of rows is quicker too. The view also stays put when the rest of a long sheet's rows are built a moment later, which could move it a few rows up, with or without a change of tab.
 
 ### Fixed: Ctrl+/ switched off rows that a script cannot keep, and the save dropped them
 

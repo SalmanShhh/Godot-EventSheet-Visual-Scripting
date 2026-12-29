@@ -1154,7 +1154,11 @@ func settle_all_row_heights() -> void:
 	_layout_cache.clear()
 	_update_canvas_min_size()
 	if scroll != null:
-		scroll.scroll_vertical += int(round(float(settled.get("shift_above", 0.0)) * zoom))
+		# The range is laid out first, or a place past where the sheet ended before it grew is cut there.
+		var wanted: int = scroll.scroll_vertical + int(round(float(settled.get("shift_above", 0.0)) * zoom))
+		scroll.get_minimum_size()
+		scroll.notification(Container.NOTIFICATION_SORT_CHILDREN)
+		scroll.scroll_vertical = wanted
 	queue_redraw()
 
 

@@ -229,8 +229,8 @@ func remeasure_open_rows(candidates: Variant = null) -> Vector2i:
 ## first screenful is measured from its line count alone; its real height is known only once its words
 ## exist, because a cell that wraps grows the row and a resting or inert row hides its add lines. The
 ## canvas calls this for the rows it is about to draw, so a row is never drawn into a height that does
-## not fit it. Returns {changed, shift_above}: whether any height moved, and by how much the rows that
-## end at or above `anchor_y` grew in total (what a caller keeping its view still scrolls by).
+## not fit it. Returns {changed, shift_above}: whether any height moved, and by how much what stood above
+## `anchor_y` grew in total (what a caller keeping its view still scrolls by).
 func settle_built_rows(from_index: int, to_index: int, anchor_y: float = -1.0) -> Dictionary:
 	var shift: float = 0.0
 	var shift_above: float = 0.0
@@ -241,8 +241,10 @@ func settle_built_rows(from_index: int, to_index: int, anchor_y: float = -1.0) -
 		return {"changed": false, "shift_above": 0.0}
 	for index: int in range(start, _row_metrics.size()):
 		var metric: Dictionary = _row_metrics[index]
+		# Where the row stood before the rows above it moved it, which is when anchor_y was taken.
+		var was_top: float = float(metric.get("top", 0.0))
 		if shift != 0.0:
-			metric["top"] = float(metric.get("top", 0.0)) + shift
+			metric["top"] = was_top + shift
 		if index > last or not bool(metric.get("lazy", false)):
 			continue
 		var row_data: EventRowData = _viewport._row_at(index)
@@ -254,8 +256,8 @@ func settle_built_rows(from_index: int, to_index: int, anchor_y: float = -1.0) -
 		var old_height: float = float(metric.get("height", height))
 		if is_equal_approx(height, old_height):
 			continue
-		if anchor_y >= 0.0 and float(metric.get("top", 0.0)) + old_height <= anchor_y:
-			shift_above += height - old_height
+		# The row the anchor is inside counts by its share above it, so that share stays where it was.
+		shift_above += (height - old_height) * clampf((anchor_y - was_top) / maxf(old_height, 1.0), 0.0, 1.0)
 		shift += height - old_height
 		metric["height"] = height
 		changed = true
