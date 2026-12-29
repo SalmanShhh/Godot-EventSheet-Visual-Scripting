@@ -2475,7 +2475,7 @@ func set_arrangement_mode(mode: int) -> void:
 ## mentions the term stay visible. View-layer only - the sheet is never mutated.
 func set_lens(query: String) -> void:
 	_lens_query = query.strip_edges()
-	_refresh_rows()
+	_refresh_rows(false)
 
 
 func clear_lens() -> void:
@@ -3725,7 +3725,10 @@ static func is_event_drag_zone(row_data: EventRowData, span_index: int) -> bool:
 	)
 
 
-func _refresh_rows() -> void:
+## `keep_place` leaves the row at the top of the view there; `or_nearest`, when it is gone, the one above it.
+func _refresh_rows(keep_place: bool = true, or_nearest: bool = true) -> void:
+	var centre: GDScript = load("res://addons/eventsheet/editor/interaction/row_centre.gd")
+	var left: Dictionary = centre.leave(self) if keep_place else {}
 	# Spans are rebuilt below; a param cursor into the old spans would dangle.
 	_param_cursor = {}
 	# New rows, so every answer keyed to the old ones (the hover highlight) is stale by definition.
@@ -3754,6 +3757,7 @@ func _refresh_rows() -> void:
 	EventSheetSceneConnections.set_withhold_answers(false)
 	_update_layout_style_signature(_get_font_size())
 	_reflow_flat_rows()
+	centre.come_back(self, left, or_nearest)
 
 
 ## A fold changed what the rows SHOW, not what they ARE: the same built rows, flattened again. Skips

@@ -25,6 +25,8 @@
 #     its rows to other heights, and at the foot of a sheet whose selected row brings a line under the view.
 #  9. In a real window, Ctrl+mouse wheel keeps the row under the pointer under it, at the same share of its
 #     height and the same place across, for one notch or several in a frame, up to the ends of the sheet.
+# 10. In the same window, an edit leaves the row at the top of the view there on every frame, also when rows
+#     come and go above it, in both panes of a split view, and while the rows' words are still being built.
 @tool
 class_name TabRetentionTest
 extends RefCounted
@@ -490,7 +492,137 @@ func _run() -> void:
 	print("PROBE at the foot: the view was taller away %s, moved by %d" % [grew, view.get_scroll_offset() - foot])
 	await _wheel_keeps_the_pointer_row()
 	await _words_finish_under_the_view()
+	await _edits_leave_the_top_row()
 	quit()
+
+
+# Where a view stood in every frame drawn while `what` was done to it, until the words of all its rows were
+# built: the row at its top by what it says, and the share of it above the view.
+func _frames_of(view: EventSheetViewport, what: Callable) -> String:
+	await frame_begun
+	var places: PackedStringArray = [_top_of(view)]
+	what.call()
+	var rest: int = 0
+	while rest < 6:
+		rest += int(view._word_filler.is_done())
+		await frame_begun
+		if places[-1] != _top_of(view):
+			places.append(_top_of(view))
+	return " then ".join(places)
+
+
+func _top_of(view: EventSheetViewport) -> String:
+	var area: Control = view.get_parent()
+	var y: float = (area.global_position.y - view.global_position.y) / view.get_zoom_factor()
+	var index: int = view._row_metrics_helper.row_index_at_y(y)
+	var resource: Resource = view._row_at(index).source_resource
+	var said: String = "a row"
+	if resource is CommentRow:
+		said = resource.text.left(8).strip_edges()
+	elif resource is EventRow:
+		said = "event %d" % view._row_at(index).event_number
+	return "%s at %d%%" % [said, snappedi((y - view._row_metrics_helper.row_top(index)) / view._row_metrics_helper.row_height(index) * 100.0, 5)]
+
+
+# An edit as the undo funnel ends one: the sheet is changed and the view is given a copy of it.
+func _edit(change: Callable) -> void:
+	change.call(dock._current_sheet.events)
+	dock._restore_sheet_snapshot(dock._capture_sheet_snapshot())
+
+
+func _new_comment() -> CommentRow:
+	var comment: CommentRow = CommentRow.new()
+	comment.text = "one more " + "that says more than one line holds ".repeat(12)
+	return comment
+
+
+# An event says what it prints and a comment stands over each, so both kinds of row come to the top.
+func _long_sheet() -> EventSheetResource:
+	var sheet: EventSheetResource = _sheet(0)
+	sheet.events.clear()
+	for index: int in 300:
+		var comment: CommentRow = CommentRow.new()
+		comment.text = "note %d %s" % [index, "says more than one line holds ".repeat(8 + index % 4 * 4)]
+		sheet.events.append(comment)
+		var event: EventRow = EventRow.new()
+		event.trigger_provider_id = "Core"
+		event.trigger_id = "OnProcess"
+		var action: ACEAction = ACEAction.new()
+		action.provider_id = "Core"
+		action.ace_id = "PrintLog"
+		action.codegen_template = "print({message})"
+		action.params = {"message": "\\"%s\\"" % "a long line to print ".repeat(8 + index % 5 * 3)}
+		event.actions.append(action)
+		sheet.events.append(event)
+	return sheet
+
+
+func _edits_leave_the_top_row() -> void:
+	dock._open_sheet_in_tab(_long_sheet(), "")
+	dock._apply_sheet_zoom(1.0)
+	await _frames()
+	var view: EventSheetViewport = dock.get_viewport_control()
+	view._word_filler.pump(100000000)
+	await _frames()
+	var steps: Array = [
+		["an edit in view", 0, _edit.bind(func(rows: Array) -> void: rows[rows.size() - 180].enabled = false)],
+		["an edit, an event at the top", 1, _edit.bind(func(rows: Array) -> void: rows[rows.size() - 180].enabled = false)],
+		["a comment added above", 0, _edit.bind(func(rows: Array) -> void: rows.insert(20, _new_comment()))],
+		["a comment added right above", 0, _edit.bind(func(rows: Array) -> void: rows.insert(rows.find(_at_top()), _new_comment()))],
+		["three rows deleted above", 0, _edit.bind(func(rows: Array) -> void:
+			for turn: int in 3:
+				rows.remove_at(30))],
+		["the top comment typed in", 0, _edit.bind(func(rows: Array) -> void:
+			var comment: CommentRow = _at_top()
+			comment.text += " and a few more words in it that need a line".repeat(3))],
+		["the top row deleted", 0, _edit.bind(func(rows: Array) -> void: rows.erase(_at_top()))],
+		["the rows built again before the words are", 0, func() -> void:
+			view.rebuild_rows()
+			process_frame.connect(view.rebuild_rows, CONNECT_ONE_SHOT)],
+	]
+	for step: Array in steps:
+		_to_row(_comment_from(400) + int(step[1]))
+		await _frames()
+		print("PROBE %s: %s" % [step[0], await _frames_of(view, step[2])])
+	view.set_scroll_offset(1000000)
+	await _frames()
+	print("PROBE an edit at the foot: %s" % await _frames_of(view, _edit.bind(func(rows: Array) -> void: rows[5].enabled = false)))
+	root.size = Vector2i(2400, 700)
+	dock.size = Vector2(2400, 700)
+	dock._multi_view._toggle_split_view()
+	await _frames()
+	var second: EventSheetViewport = dock._multi_view._split_viewport
+	second.set_scroll_offset(9000)
+	_to_row(_comment_from(400))
+	await _frames()
+	print("PROBE the first pane, edited in the second: %s" % await _frames_of(view,
+		_edit.bind(func(rows: Array) -> void: rows[60].enabled = false)))
+	second.set_scroll_offset(9000)
+	await _frames()
+	var kept: String = _top_of(second)
+	print("PROBE the second pane, edited in the first: %s" % (await _frames_of(second,
+		_edit.bind(func(rows: Array) -> void: rows[60].enabled = false)) == kept))
+	dock._multi_view._toggle_split_view()
+	root.size = Vector2i(1200, 700)
+	dock.size = Vector2(1200, 700)
+	await _frames()
+	# Another sheet does not look for the row the last one was at: it stays at the pixel.
+	_to_row(_comment_from(400))
+	await _frames()
+	var pixel: int = view.get_scroll_offset()
+	dock._open_sheet_in_tab(_long_sheet(), "")
+	print("PROBE another sheet starts where it did: %s" % (view.get_scroll_offset() == pixel))
+
+
+func _comment_from(row: int) -> int:
+	while not dock.get_viewport_control()._row_at(row).source_resource is CommentRow:
+		row += 1
+	return row
+
+
+func _at_top() -> Resource:
+	var view: EventSheetViewport = dock.get_viewport_control()
+	return view._row_at(view._row_metrics_helper.row_index_at_y(view.get_scroll_offset() / view.get_zoom_factor())).source_resource
 
 
 # Rows are measured from their line count until their words are built, and finishing them all moves the view
@@ -578,6 +710,7 @@ func _hold_words() -> void:
 	view.rebuild_rows()
 	if process_frame.is_connected(view._word_filler._on_frame):
 		process_frame.disconnect(view._word_filler._on_frame)
+		view._word_filler._scheduled = false
 	await _frames()
 	view.set_scroll_offset(1000000)
 	await _frames()
@@ -671,7 +804,19 @@ static func _run_scroll_range_in_a_window() -> bool:
 		"in again near the foot: kept",
 		"words finished 0 frames after a notch: pending true, kept",
 		"words finished 4 frames after a notch: pending true, kept",
-		"words finished near the foot: pending true, kept true"]))
+		"words finished near the foot: pending true, kept true",
+		"an edit in view: note 200 at 25%",
+		"an edit, an event at the top: event 201 at 25%",
+		"a comment added above: note 200 at 25%",
+		"a comment added right above: note 200 at 25%",
+		"three rows deleted above: one more at 25%",
+		"the top comment typed in: note 201 at 25%",
+		"the top row deleted: note 201 at 25% then event 199 at 0%",
+		"the rows built again before the words are: note 202 at 25%",
+		"an edit at the foot: event 297 at 95%",
+		"the first pane, edited in the second: note 202 at 25%",
+		"the second pane, edited in the first: true",
+		"another sheet starts where it did: true"]))
 
 
 # ── Fixtures ─────────────────────────────────────────────────────────────────

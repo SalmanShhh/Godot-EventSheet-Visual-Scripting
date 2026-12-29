@@ -7,6 +7,7 @@
 # all. This pins both halves:
 #   1. a built view holds the turret claim its file writes;
 #   2. building the rows and drawing every one of them runs the file-level walk once.
+# And the row the view starts in is found again among the new rows, whatever gave it a new name.
 @tool
 extends RefCounted
 
@@ -33,7 +34,8 @@ static func run() -> bool:
 		["a build and a full draw run the file-level claim walk once", walks, 1],
 	])
 	view.free()
-	return _rows_above_the_view_are_all_counted() and ok
+	ok = _rows_above_the_view_are_all_counted() and ok
+	return _a_row_is_found_again_in_new_rows() and ok
 
 
 # Rows are measured from their line count until their words are built, and measuring them all again moves
@@ -63,3 +65,67 @@ static func _rows_above_the_view_are_all_counted() -> bool:
 	])
 	view.free()
 	return ok
+
+
+# An edit copies every row, so a comment has another name after it, and a file read again names its events
+# anew too. A row is found by its name or by what it says between the rows that kept theirs; one that is gone
+# leaves the view with the nearest one above it.
+static func _a_row_is_found_again_in_new_rows() -> bool:
+	const CENTRE := preload("res://addons/eventsheet/editor/interaction/row_centre.gd")
+	var script: String = "extends Node\n\nvar health: int = 3\n"
+	for index: int in 20:
+		script += "\n\nfunc step_%d() -> void:\n\t# about %d\n\tprint(%d)\n\tif health > %d:\n\t\tprint(1)\n" % [index, index, index, index]
+	var added: String = script.replace("func step_3()", "func more() -> void:\n\tprint(9)\n\n\nfunc step_3()")
+	var was: EventSheetViewport = _view_of(EventSheetGDScriptImporter.new().import_external_source(script))
+	var now: EventSheetViewport = _view_of(EventSheetGDScriptImporter.new().import_external_source(added))
+	var at: int = _row_saying(was, '"value": "12"')
+	var read_again: Dictionary = CENTRE.followed(now, {"row": at, "into": 4.0, "height": 20.0}, was._flat_rows)
+	var gone: Dictionary = CENTRE.followed(was, {"row": _row_saying(now, "func more"), "into": 4.0, "height": 20.0}, now._flat_rows)
+	var notes: EventSheetResource = EventSheetResource.new()
+	for index: int in 40:
+		var comment: CommentRow = CommentRow.new()
+		comment.text = "note %d" % index
+		notes.events.append(comment)
+	var before: EventSheetViewport = _view_of(notes)
+	var copy: EventSheetResource = notes.duplicate(true)
+	copy.events.remove_at(4)
+	copy.events.insert(2, (copy.events[0] as Resource).duplicate())
+	copy.events.insert(2, (copy.events[1] as Resource).duplicate())
+	copy.events.remove_at(35)
+	var after: EventSheetViewport = _view_of(copy)
+	var ok: bool = SUPPORT.pins(P, [
+		["an event of a file read again, with a function more above it", read_again["row"], _row_saying(now, '"value": "12"')],
+		["at the same place in it", read_again["into"], 4.0],
+		["a function that is gone leaves the last row of the one above it", gone["row"], _row_saying(was, "func step_3") - 1],
+		["and says so", gone.has("gone"), true],
+		["a comment among comments, after rows came and went at both sides",
+			CENTRE.followed(after, {"row": _row_saying(before, "note 20")}, before._flat_rows)["row"], _row_saying(after, "note 20")],
+	])
+	for view: EventSheetViewport in [was, now, before, after]:
+		view.free()
+	return ok
+
+
+static func _view_of(sheet: EventSheetResource) -> EventSheetViewport:
+	var view: EventSheetViewport = EventSheetViewport.new()
+	view.set_ace_registry(EventSheetACERegistry.new())
+	view.size = Vector2(900.0, 500.0)
+	view.set_sheet(sheet)
+	return view
+
+
+# The first row whose source says `words`: a comment by its text, a function by its name, an event by its values.
+static func _row_saying(view: EventSheetViewport, words: String) -> int:
+	for index: int in view._flat_rows.size():
+		var source: Resource = view._row_at(index).source_resource
+		var said: String = ""
+		if source is CommentRow:
+			said = (source as CommentRow).text
+		elif source is EventFunction:
+			said = "func " + (source as EventFunction).function_name
+		elif source is EventRow:
+			for condition: ACECondition in (source as EventRow).conditions:
+				said += str(condition.params) + condition.codegen_template
+		if said == words or (source is EventRow and said.contains(words)):
+			return index
+	return -1

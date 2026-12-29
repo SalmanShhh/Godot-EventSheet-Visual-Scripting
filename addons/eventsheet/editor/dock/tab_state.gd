@@ -147,7 +147,7 @@ func invalidate(index: int) -> void:
 ##   "loaded"   - a first reading of this tab (an open, or a tab whose sheet was replaced)
 ##   "rebuilt"  - the sheet changed in memory since the reading was put away
 ##   "reloaded" - the file changed on disk behind the tab
-func seat(index: int) -> String:
+func seat(index: int, came_forward: bool = false) -> String:
 	if not _valid(index) or _dock._viewport == null:
 		return "loaded"
 	var tab: Dictionary = _dock._open_tabs[index]
@@ -159,6 +159,8 @@ func seat(index: int) -> String:
 	var disk_now: int = disk_stamp(index)
 	var verdict: String = "loaded"
 	var centre: GDScript = load("res://addons/eventsheet/editor/interaction/row_centre.gd")
+	if came_forward:
+		centre.forget([_dock._viewport, _dock._multi_view._split_viewport, _dock._detached_viewport])
 	if not kept.is_empty():
 		if int(kept.get("built_disk", 0)) != disk_now:
 			verdict = "reloaded"
@@ -174,10 +176,11 @@ func seat(index: int) -> String:
 			verdict = "rebuilt"
 	tab["view"] = {}
 	_dock._viewport.set_sheet(_dock._current_sheet)
+	var left: Dictionary = {} if came_forward else centre.left_at(_dock._viewport)
 	_dock._apply_minimap_pref()
 	centre.settle_width(_dock._viewport)
 	_dock._viewport._update_canvas_min_size()
-	centre.place(_dock._viewport, kept.get("left_at", {}))
+	centre.place(_dock._viewport, left if kept.is_empty() else centre.followed(_dock._viewport, kept["left_at"], kept["flat_rows"]))
 	return verdict
 
 

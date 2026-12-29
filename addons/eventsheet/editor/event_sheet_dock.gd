@@ -1357,7 +1357,7 @@ func _activate_tab(index: int) -> void:
 		_refresh_ace_registry()
 	# The rows, the selection and the scroll this tab was left at - built again only when the
 	# sheet changed in memory or on disk since they were put away.
-	var seating: String = _tab_state.seat(index)
+	var seating: String = _tab_state.seat(index, came_forward)
 	_menu_bar.refresh_history_buttons()
 	_multi_view._sync_split_sheet()
 	_refresh_anatomy_panel()

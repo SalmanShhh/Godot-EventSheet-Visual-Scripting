@@ -1,9 +1,22 @@
 # Where the sheet scrolls to when something leads to a row (Find, a bookmark, Go to, an undo): a row
 # already on screen stays where it is, and any other lands in the middle, as Godot's script editor does
 # with a line it is sent to. Arrow keys and typing keep the viewport's edge rule.
-# Also where a tab switched to gets its scroll place back, and where a zoom by the wheel keeps the row under
-# the pointer. Loaded by path when first needed.
+# Also where a tab switched to gets its scroll place back, where a zoom by the wheel keeps the row under
+# the pointer, and where an edit, which builds every row again, leaves the row at the top of the view there.
+# Loaded by path when first needed.
 extends RefCounted
+
+## The view's meta naming the sheet its rows were built from.
+const ROWS_OF: StringName = &"rows_built_from"
+## The view's meta keeping a place while its file, read again, still shows as code: {kept, scroll}.
+const WAITS: StringName = &"place_waits"
+
+## What a rebuild names anew in a row's uid: instance ids, and the ids an event gets when its file is read again.
+## Made when first asked for: the editor does not run the initial values of a script that is no tool.
+static var _passing_ids: RegEx = null
+
+## The saved variables of each row class, listed once.
+static var _saved_names: Dictionary = {}
 
 
 ## The scroll position that shows a row, given the one the view is at.
@@ -91,12 +104,13 @@ static func settle_width(view: Control) -> void:
 ## content size it last measured, and the sort the canvas queues can run before that measuring, leaving the
 ## previous sheet's range. So both are asked for here, in order, before anything is drawn.
 static func place(view: Control, kept: Dictionary) -> void:
+	view.set_meta(ROWS_OF, view.get("_sheet"))
 	var scroll: ScrollContainer = view.call("_get_scroll_container")
 	if scroll == null:
 		return
 	_stop_following(scroll.get_instance_id())
 	if not kept.is_empty():
-		_measure_above(view, kept)
+		_measure_in_view(view, kept)
 	scroll.get_minimum_size()
 	scroll.notification(Container.NOTIFICATION_SORT_CHILDREN)
 	if kept.is_empty():
@@ -113,14 +127,24 @@ static func place(view: Control, kept: Dictionary) -> void:
 	RenderingServer.frame_pre_draw.connect(_stop_following.bind(scroll.get_instance_id()), CONNECT_ONE_SHOT)
 
 
-## Builds the rows the view will show above a place left_at kept. A row not yet drawn has only an estimated
-## height, and the draw that measures it would move everything under it, the kept row too.
-static func _measure_above(view: Control, kept: Dictionary) -> void:
+## Builds the rows the view will show at a place left_at kept. A row not yet drawn has only an estimated
+## height, and the draw that measures it would move everything under it, the kept row too, or leave the sheet
+## too short to scroll there. More rows can come into view as others turn out lower, so it looks again.
+static func _measure_in_view(view: Control, kept: Dictionary) -> void:
 	var metrics: RefCounted = view.get("_row_metrics_helper")
+	var zoom: float = view.get("_zoom_factor")
+	var height: float = float(view.call("_get_viewport_height")) / zoom
 	var row: int = mini(kept["row"], (view.get("_flat_rows") as Array).size() - 1)
-	var top: float = float(_pixel_of(view, kept) - (kept["at"] as Vector2).y) / float(view.get("_zoom_factor"))
-	var first: int = maxi(0, metrics.call("row_index_at_y", maxf(top, 0.0)))
-	if bool((metrics.call("settle_built_rows", first, row) as Dictionary)["changed"]):
+	if row < 0:
+		return
+	var changed: bool = false
+	for turn: int in 4:
+		var top: float = (float(_pixel_of(view, kept)) - (kept["at"] as Vector2).y) / zoom
+		var rows: Vector2i = view.call("visible_rows_at", maxf(minf(top, float(metrics.call("total_height")) - height), 0.0), height)
+		if not bool((metrics.call("settle_built_rows", rows.x, maxi(rows.y, row)) as Dictionary)["changed"]):
+			break
+		changed = true
+	if changed:
 		(view.get("_layout_cache") as RefCounted).call("clear")
 		view.call("_update_canvas_min_size")
 
@@ -137,6 +161,181 @@ static func _pixel_of(view: Control, kept: Dictionary) -> int:
 	elif into > 0.0:
 		into *= float(metrics.call("row_height", row)) / float(kept["height"])
 	return int(round((float(metrics.call("row_top", row)) + into) * float(view.get("_zoom_factor"))))
+
+
+## Before `view` builds its rows again: the place left_at names and the rows it is a place in. Empty when there
+## is none to keep: a figure, a view at its top or outside the tree, where nothing is laid out, and rows built
+## from another sheet than the one it holds now.
+static func leave(view: Control) -> Dictionary:
+	if not view.is_inside_tree() or view.get("figure_mode") or int(view.call("get_scroll_offset")) <= 0 or (view.get("_flat_rows") as Array).is_empty() \
+			or not view.has_meta(ROWS_OF) or not _one_file(view.get_meta(ROWS_OF), view.get("_sheet")):
+		return {}
+	var waiting: Dictionary = view.get_meta(WAITS, {})
+	view.remove_meta(WAITS)
+	if not waiting.is_empty() and absi(int(waiting["scroll"]) - int(view.call("get_scroll_offset"))) <= 2:
+		return waiting["kept"]
+	var kept: Dictionary = left_at(view)
+	kept["rows"] = (view.get("_flat_rows") as Array).duplicate()
+	return kept
+
+
+## After it: puts back what leave() answered. With `nearest` false a row that is gone leaves the scroll position
+## as it is.
+static func come_back(view: Control, kept: Dictionary, nearest: bool = true) -> void:
+	view.set_meta(ROWS_OF, view.get("_sheet"))
+	if kept.is_empty() or (view.get("_flat_rows") as Array).is_empty():
+		return
+	var place_now: Dictionary = followed(view, kept, kept["rows"])
+	if nearest or not place_now.has("gone"):
+		place(view, place_now)
+	if place_now.has("as_code"):
+		view.set_meta(WAITS, {"kept": kept, "scroll": view.call("get_scroll_offset")})
+
+
+## The views' rows belong to the tab that was left: the next sheet they are given is another one.
+static func forget(views: Array) -> void:
+	for view: Control in views:
+		if view != null:
+			view.remove_meta(ROWS_OF)
+			view.remove_meta(WAITS)
+
+
+## An edit hands the view a copy of its sheet, which is told by its file. One not saved yet has none.
+static func _one_file(was: Object, now: Object) -> bool:
+	if was == null or now == null:
+		return false
+	var files: PackedStringArray = []
+	for sheet: Object in [was, now]:
+		files.append(str(sheet.get("external_source_path")) if not str(sheet.get("external_source_path")).is_empty() \
+			else (sheet as Resource).resource_path)
+	return was == now or files[0].is_empty() or files[1].is_empty() or files[0] == files[1]
+
+
+## `kept`, a place in the rows `old`, as a place in the rows the view has now: in the same row, or at the top
+## of the nearest one above it when it is `gone`.
+static func followed(view: Control, kept: Dictionary, old: Array) -> Dictionary:
+	var row: int = kept["row"]
+	if row >= old.size():
+		return kept
+	var found: Vector2i = _row_now(old, row, view.get("_flat_rows"))
+	var now: Dictionary = kept.duplicate()
+	now["row"] = found.x
+	if found.y != 1:
+		# A pixel into the row, as rounding could show the last of the row before it.
+		now.merge({"into": 1.0, "height": (view.get("_row_metrics_helper") as RefCounted).call("row_height", found.x), "gone": true}, true)
+		if found.y == 2:
+			now["as_code"] = true
+	return now
+
+
+## Where the row at `at` of the rows `old` stands in the rows `new`, as (index, 1), or (the nearest one above it
+## that is left, 0), or (the code that holds it, 2). An event, a group and a function keep their names over an
+## edit and are looked up. A comment, or anything in a file read again, is found between the nearest two that
+## did, by what it says.
+static func _row_now(old: Array, at: int, new: Array) -> Vector2i:
+	if at < new.size() and _uid(old[at]) == _uid(new[at]):
+		return Vector2i(at, 1)
+	var places: Dictionary = {}
+	for index: int in new.size():
+		if not places.has(_uid(new[index])):
+			places[_uid(new[index])] = index
+	if places.has(_uid(old[at])):
+		return Vector2i(places[_uid(old[at])], 1)
+	# The stretch between them, from the first row after the one to the one before the other, in both lists.
+	var first: int = at
+	while first > 0 and not places.has(_uid(old[first - 1])):
+		first -= 1
+	var first_now: int = places[_uid(old[first - 1])] + 1 if first > 0 else 0
+	var end: int = at + 1
+	while end < old.size() and int(places.get(_uid(old[end]), -1)) < first_now:
+		end += 1
+	var end_now: int = places[_uid(old[end])] if end < old.size() else new.size()
+	# Less what is the same at both its ends.
+	while first < end and first_now < end_now and _says(old[first]) == _says(new[first_now]):
+		if first == at:
+			return Vector2i(first_now, 1)
+		first += 1
+		first_now += 1
+	while first < end and first_now < end_now and _says(old[end - 1]) == _says(new[end_now - 1]):
+		end -= 1
+		end_now -= 1
+		if end == at:
+			return Vector2i(end_now, 1)
+	var said: Dictionary = {}
+	for index: int in range(first_now, end_now):
+		if not said.has(_says(new[index])):
+			said[_says(new[index])] = index
+	if said.has(_says(old[at])):
+		return Vector2i(said[_says(old[at])], 1)
+	# As many rows as before, and one of its kind in its place: it was changed where it stands.
+	var same_place: int = first_now + at - first
+	if end - first == end_now - first_now and _kind(old[at]) == _kind(new[same_place]):
+		return Vector2i(same_place, 1)
+	for index: int in range(at - 1, first - 1, -1):
+		if said.has(_says(old[index])):
+			return Vector2i(said[_says(old[index])], 0)
+	# A script read again shows its functions as code until its events are worked out.
+	for index: int in range(at, -1, -1):
+		var function: EventFunction = _source(old[index]) as EventFunction
+		if function == null:
+			continue
+		for index_now: int in new.size():
+			var code: RawCodeRow = _source(new[index_now]) as RawCodeRow
+			if code != null and code.code.contains("func %s(" % function.function_name):
+				return Vector2i(index_now, 2)
+		break
+	return Vector2i(maxi(first_now - 1, 0), 0)
+
+
+static func _uid(entry: Dictionary) -> String:
+	var row: EventRowData = entry.get("row")
+	return row.row_uid if row != null else ""
+
+
+static func _source(entry: Dictionary) -> Resource:
+	var row: EventRowData = entry.get("row")
+	return row.source_resource if row != null else null
+
+
+static func _kind(entry: Dictionary) -> Variant:
+	var source: Resource = _source(entry)
+	return source.get_script() if source != null else null
+
+
+## What a row is and says, in words that a copy of it or another reading of its file has too.
+static func _says(entry: Dictionary) -> String:
+	var row: EventRowData = entry.get("row")
+	if row == null:
+		return ""
+	if _passing_ids == null:
+		_passing_ids = RegEx.create_from_string("-?\\d{12,}|(?<![0-9a-z])[0-9a-f]{6}(?![0-9a-z])")
+	return "%d %d %s %s" % [row.row_type, row.indent, _passing_ids.sub(row.row_uid, "", true), _words_of(row.source_resource)]
+
+
+static func _words_of(value: Variant) -> String:
+	if value is Array:
+		var words: PackedStringArray = []
+		for item: Variant in value:
+			words.append(_words_of(item))
+		return "[%s]" % ", ".join(words)
+	if not (value is Resource):
+		return str(value)
+	var resource: Resource = value
+	if resource.get_script() == null:
+		return resource.resource_path
+	var script: Script = resource.get_script()
+	if not _saved_names.has(script):
+		var names: PackedStringArray = []
+		for property: Dictionary in script.get_script_property_list():
+			# The rows under a row are rows of their own.
+			if int(property["usage"]) & PROPERTY_USAGE_STORAGE != 0 \
+					and not property["name"] in ["event_uid", "group_uid", "sub_events", "events", "rows"]:
+				names.append(property["name"])
+		_saved_names[script] = names
+	var said: PackedStringArray = []
+	for name: String in _saved_names[script]:
+		said.append(_words_of(resource.get(name)))
+	return " ".join(said)
 
 
 ## The scroll range changed before the first frame of a tab switched to. Leaves a view that has been

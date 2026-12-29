@@ -179,7 +179,7 @@ func _apply_level_to(rows: Array[EventRowData], level: int, depth: int, changed:
 ## words this cannot re-dress sends the whole change through the full rebuild instead.
 func commit_fold_change(changed: Array[EventRowData]) -> void:
 	if not _viewport.reflow_after_fold(changed):
-		_viewport._refresh_rows()
+		_viewport._refresh_rows(true, false)
 
 
 ## The flat index of the innermost paired region whose visible range contains

@@ -19,6 +19,9 @@ In `b.pressed.connect(func(): score += 1)`, switching the action off, not the ev
 ### Fixed: switching an action off dropped the note at the end of its line
 
 An action with a note, such as `score += 1  # words`, was saved without the note when it was switched off. The note is now kept, in a connect and in any other event. An event whose actions are all off with a comment between or under them no longer gains a `pass` row when it is opened again.
+### Fixed: an edit in a long sheet could throw you far away from the row you were editing
+
+In a sheet of more than a hundred rows with long comments or texts, any edit (Ctrl+/, a value, a row added or deleted, an undo) could leave the view thousands of pixels away. The row at the top of the view now stays there, at the same share of its height, also when rows were added or deleted above it. When that row itself is deleted, the nearest one above it takes its place. The same goes for both panes of a split view, and for a script read again after its file changed on disk: while its events are worked out it shows the code of that function, then the row you were at.
 
 ### Fixed: switching back to a long sheet's tab lost the place
 
