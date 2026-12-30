@@ -132,8 +132,7 @@ static func text_of(key: String, datas: Array, sheet: EventSheetResource) -> Str
 static func payload_of(text: String) -> Dictionary:
 	if not is_snippet_text(text):
 		return {}
-	var payload: Variant = load(ROW_TEXT_PATH).parse(text.strip_edges().trim_prefix(HEADER).trim_suffix(FOOTER).strip_edges())
-	return payload if payload is Dictionary and int((payload as Dictionary).get("version", 0)) in [1, 2] else {}
+	return load(ROW_TEXT_PATH).payload(text.strip_edges().trim_prefix(HEADER).trim_suffix(FOOTER).strip_edges())
 
 
 ## Parses snippet text back into {rows: Array[Resource], required_variables: Dictionary,
@@ -146,11 +145,12 @@ static func deserialize(text: String) -> Dictionary:
 	var row_text: GDScript = load(ROW_TEXT_PATH)
 	var rows: Array = []
 	var faults: Array = []
-	for row_data in payload.get("rows", []):
-		if row_data is Dictionary:
-			var resource: Resource = load(FIRST_FORM_PATH).row(row_data) if int(payload["version"]) == 1 else row_text.read(row_data, faults)
-			if row_text.is_whole(resource):
-				rows.append(resource)
+	for row_data: Variant in payload.get("rows", []):
+		var resource: Variant = row_text.read(row_data, faults) if payload["version"] == 2 else load(FIRST_FORM_PATH).row(row_data) if row_data is Dictionary else null
+		if row_text.is_whole(resource):
+			rows.append(resource)
+		elif payload["version"] == 2:
+			return {}
 	if not faults.is_empty():
 		return {}
 	row_text.give_ids(rows)
@@ -185,7 +185,8 @@ static func _collect_required_variables(rows: Array, sheet: EventSheetResource) 
 		if name_text.is_empty():
 			continue
 		var regex: RegEx = RegEx.new()
-		regex.compile("\\b%s\\b" % name_text)
+		# Not the keys: a variable called `text` or `events` is not used because a row has a field of that name.
+		regex.compile("\\b%s\\b(?!\": )" % name_text)
 		if regex.search(haystack) != null:
 			var descriptor: Variant = candidates[name_text]
 			required[name_text] = descriptor.duplicate(true) if descriptor is Dictionary else descriptor

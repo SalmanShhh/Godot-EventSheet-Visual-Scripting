@@ -232,6 +232,8 @@ static func _declared_twice(sheet: EventSheetResource, copies: Array) -> String:
 		if row is EventGroup:
 			pending.append_array((row as EventGroup).child_rows())
 			continue
+		if row.get("enabled") == false:
+			continue  # a row that is off declares nothing
 		var name: String = ""
 		if row is LocalVariable:
 			name = (row as LocalVariable).name

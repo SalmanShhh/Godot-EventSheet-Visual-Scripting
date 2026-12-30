@@ -510,12 +510,16 @@ static func _loops_and_matches_are_cut_and_pasted() -> bool:
 	with_node.with_node_target = "$Enemy"
 	with_node.debug_break = true
 	with_node.debug_break_condition = "score > 2"
+	var spawns: ACEAction = ACEAction.new()
+	spawns.codegen_template = "var __spawn_0a1b2c3d := 1"
+	with_node.actions.append(spawns)
 	var inside: EventGroup = EventGroup.new()
 	inside.events.append(with_node)
 	var back: Resource = EventSheetSnippet.deserialize(EventSheetSnippet.serialize_rows([inside], null))["rows"][0]
 	var came: EventRow = (back as EventGroup).events[0]
 	rows.append(["With node and a breakpoint", [came.with_node_target, came.debug_break, came.debug_break_condition], ["$Enemy", true, "score > 2"]])
 	rows.append(["in a group too the copy has ids of its own", [came.event_uid == with_node.event_uid, (back as EventGroup).group_uid == inside.group_uid], [false, false]])
+	rows.append(["and declares no name the event declares", (came.actions[0] as ACEAction).codegen_template.contains("0a1b2c3d"), false])
 	return SUPPORT.pins("snippet_share_test", rows)
 
 
@@ -568,6 +572,12 @@ static func _what_cannot_travel_is_refused() -> bool:
 		bare._paste_snippet_text(text)
 		rows.append(["%s: a sheet without it has it once" % name, RegEx.create_from_string("(?m)^(signal|enum|var|class) %s\\b" % name).search_all(_text(bare)).size(), 1])
 		bare.free()
+	for row: Resource in editor._current_sheet.events:
+		if row is SignalRow:
+			(row as SignalRow).enabled = false
+			editor._paste_snippet_text(EventSheetSnippet.serialize_rows([row.duplicate()], editor._current_sheet).replace("\"enabled\": false,\n", ""))
+			break
+	rows.append(["a signal the sheet has switched off is no second declaration", RegEx.create_from_string("(?m)^signal hit\\b").search_all(_text(editor)).size(), 1])
 	editor.free()
 	var odd: LocalVariable = LocalVariable.new()
 	odd.name = "icon"
@@ -588,8 +598,23 @@ static func _what_cannot_travel_is_refused() -> bool:
 			"{\"version\": 2, \"rows\": [{\"@row\": \"Node\"}]}",
 			"{\"version\": 2, \"rows\": [{\"@row\": \"CommentRow\", \"later\": 1}]}",
 			"{\"version\": 2, \"rows\": [{\"@row\": \"CommentRow\", \"text\": 1}]}",
-			"{\"version\": 2, \"rows\": [{\"@row\": \"EventRow\", \"conditions\": [{\"@row\": \"CommentRow\"}]}]}"]:
-		rows.append(["not read: %s" % payload.replace("\n", " "), EventSheetSnippet.deserialize("%s\n%s\n%s" % [EventSheetSnippet.HEADER, payload, EventSheetSnippet.FOOTER]), {}])
+			"{\"version\": 2, \"rows\": [{\"@row\": \"EventRow\", \"conditions\": [{\"@row\": \"CommentRow\"}]}]}",
+			"{\"version\": 2, \"rows\": [{\"@row\": \"EventRow\", \"metadata/__source_leading_blanks\": \"x\"}]}",
+			"{\"version\": 2, \"rows\": [{\"@row\": \"CommentRow\"}], \"required_variables\": {\"a\": {\"exported\": []}}}",
+			"{\"version\": {}, \"rows\": [{\"@row\": \"CommentRow\"}]}", "{\"version\": 2, \"rows\": 3}",
+			"{\"version\": 2, \"rows\": [{\"@row\": \"CommentRow\"}, 5]}",
+			"{\"version\": 2, \"rows\": [{\"@row\": \"CommentRow\"}, {\"@row\": \"ACEAction\"}]}",
+			"{\"version\": 2, \"rows\": [{\"@row\": \"CommentRow\"}], \"required_variables\": []}",
+			"{\"version\": 2, \"rows\": [{\"@row\": \"CommentRow\"}], \"required_variables\": {\"a = 1\\nfunc b\": {}}}",
+			"{\"version\": 2, \"rows\": [], \"deep\": %s%s}" % ["[".repeat(200), "]".repeat(200)]]:
+		rows.append(["not read: %s" % payload.replace("\n", " ").left(140), EventSheetSnippet.deserialize("%s\n%s\n%s" % [EventSheetSnippet.HEADER, payload, EventSheetSnippet.FOOTER]), {}])
+	var deepest: EventRow = EventRow.new()
+	for index: int in 60:
+		var around: EventRow = EventRow.new()
+		around.sub_events.append(deepest)
+		deepest = around
+	rows.append(["events nested deeper than a text can hold: refused", load(EventSheetSnippet.ROW_TEXT_PATH).refusal([deepest], null),
+		"Nothing copied: the value of sub_events cannot be copied. Take it out of the selection, then try again."])
 	var words: CommentRow = CommentRow.new()
 	words.text = "Resource(\"res://x.gd\"); an Object \\"
 	rows.append(["the same words in a comment are read", ((EventSheetSnippet.deserialize(EventSheetSnippet.serialize_rows([words], null)).get("rows", [null]) as Array)[0] as CommentRow).text, words.text])

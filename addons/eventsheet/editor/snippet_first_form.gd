@@ -27,13 +27,13 @@ static func row(row_data: Dictionary) -> Resource:
 			var connect_data: Variant = row_data.get("connect")
 			if connect_data is Dictionary:
 				_connect_event(connect_data as Dictionary, event)
-			var trigger_data: Dictionary = row_data.get("trigger", {})
-			if not trigger_data.is_empty():
+			var trigger_data: Variant = row_data.get("trigger")
+			if trigger_data is Dictionary and not (trigger_data as Dictionary).is_empty():
 				event.trigger = condition(trigger_data)
-			for condition_data in row_data.get("conditions", []):
+			for condition_data in _list(row_data, "conditions"):
 				if condition_data is Dictionary:
 					event.conditions.append(condition(condition_data as Dictionary))
-			for action_data in row_data.get("actions", []):
+			for action_data in _list(row_data, "actions"):
 				if not (action_data is Dictionary):
 					continue
 				if str((action_data as Dictionary).get("kind", "action")) == "raw":
@@ -43,12 +43,12 @@ static func row(row_data: Dictionary) -> Resource:
 					event.actions.append(inline_raw)
 				else:
 					event.actions.append(action(action_data as Dictionary))
-			for sub_data in row_data.get("sub_events", []):
+			for sub_data in _list(row_data, "sub_events"):
 				if sub_data is Dictionary:
 					var sub_row: Resource = row(sub_data as Dictionary)
 					if sub_row != null:
 						event.sub_events.append(sub_row)
-			for variable_data in row_data.get("local_variables", []):
+			for variable_data in _list(row_data, "local_variables"):
 				if variable_data is Dictionary:
 					event.local_variables.append(_variable(variable_data as Dictionary))
 			return event
@@ -58,7 +58,7 @@ static func row(row_data: Dictionary) -> Resource:
 			group.name = group.group_name
 			group.description = str(row_data.get("description", ""))
 			group.enabled = bool(row_data.get("enabled", true))
-			for child_data in row_data.get("children", []):
+			for child_data in _list(row_data, "children"):
 				if child_data is Dictionary:
 					var child_row: Resource = row(child_data as Dictionary)
 					if child_row != null:
@@ -77,18 +77,23 @@ static func row(row_data: Dictionary) -> Resource:
 		"signal":
 			var signal_row: SignalRow = SignalRow.new()
 			signal_row.signal_name = str(row_data.get("name", "my_signal"))
-			signal_row.params = PackedStringArray(row_data.get("params", []))
+			signal_row.params = PackedStringArray(_list(row_data, "params"))
 			signal_row.enabled = bool(row_data.get("enabled", true))
 			return signal_row
 		"enum":
 			var enum_row: EnumRow = EnumRow.new()
 			enum_row.enum_name = str(row_data.get("name", "State"))
-			enum_row.members = PackedStringArray(row_data.get("members", []))
+			enum_row.members = PackedStringArray(_list(row_data, "members"))
 			enum_row.enabled = bool(row_data.get("enabled", true))
 			return enum_row
 		"variable":
 			return _variable(row_data)
 	return null
+
+
+## The list under `key`, empty when a damaged text has something else there.
+static func _list(data: Dictionary, key: String) -> Array:
+	return Array(data[key]) if data.get(key) is Array or data.get(key) is PackedStringArray else []
 
 
 ## What the entry holds, put on a pasted event. A key of another type is passed over.

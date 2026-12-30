@@ -263,7 +263,7 @@ func on_duplicate_requested() -> void:
 ## Gives a cloned row, and every row in it, event UIDs and baked local names of its own, so the
 ## duplicate does not share selection/fold identity, a timer or a declared local with the source.
 func assign_fresh_event_uids(row: Resource) -> void:
-	load(EventSheetSnippet.ROW_TEXT_PATH).give_ids([row], _dock._fresh_uid_token)
+	load(EventSheetSnippet.ROW_TEXT_PATH).give_ids([row])
 
 
 # ── The "+ Add..." doors ─────────────────────────────────────────────────────────────────────

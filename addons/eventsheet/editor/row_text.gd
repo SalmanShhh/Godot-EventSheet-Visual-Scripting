@@ -10,6 +10,8 @@ extends RefCounted
 
 const ROW_KEY := "@row"
 const META := "metadata/"
+## How many lists and dictionaries may stand in each other. Godot writes a hundred and leaves out what is deeper.
+const DEEPEST := 90
 
 ## Every class a sheet's rows are made of, and its file in the folder of those classes.
 const KINDS: Dictionary = {
@@ -30,6 +32,19 @@ const WHOLE_ROWS: Array[String] = ["EventRow", "EventGroup", "CommentRow", "RawC
 ## What a row knows of the scene or the file it stands in, which is not so where it is pasted: the compiler asks
 ## the scene the pasted event ends up in, and a group's uid in its file is that group's.
 const STAYS_BEHIND: Array[String] = ["metadata/__scene_connected", "metadata/__scene_source_class", "metadata/__source_group_slug"]
+
+## The notes that the compiler reads as more than words, and what each is.
+const NOTE_TYPES: Dictionary = {
+	"metadata/__source_leading_blanks": TYPE_INT, "metadata/__source_ready_blanks": TYPE_INT, "metadata/__source_body_blanks": TYPE_INT,
+	"metadata/__notification_if_chain": TYPE_INT, "metadata/__source_inline_block": TYPE_BOOL, "metadata/__region_before": TYPE_ARRAY,
+	"metadata/__source_trigger_header_spelled": TYPE_BOOL, "metadata/__source_lambda_in_place": TYPE_DICTIONARY,
+	"metadata/__source_lambda_connect": TYPE_DICTIONARY, "metadata/__accessor_layout": TYPE_PACKED_STRING_ARRAY,
+	"metadata/__source_guard_lines": TYPE_PACKED_STRING_ARRAY,
+}
+
+## What the parts of a needed variable are, as the compiler reads them.
+const VARIABLE_PARTS: Dictionary = {"type": [TYPE_STRING, TYPE_STRING_NAME], "const": [TYPE_BOOL], "exported": [TYPE_BOOL],
+	"exposed": [TYPE_BOOL], "options": [TYPE_ARRAY, TYPE_PACKED_STRING_ARRAY], "attributes": [TYPE_DICTIONARY]}
 
 
 ## The class of `value` as KINDS names it, "" for anything that is no row.
@@ -65,16 +80,19 @@ static func stored(row: Resource) -> Dictionary:
 
 
 ## `value` as data. What no text can carry is left out and named in `lost`.
-static func write(value: Variant, lost: Array = [], holder: String = "") -> Variant:
+static func write(value: Variant, lost: Array = [], holder: String = "", depth: int = 4) -> Variant:
+	if depth > DEEPEST:
+		lost.append(holder)
+		return null
 	if value is Array and _may_hold_rows(value):
-		return Array((value as Array).map(func(item: Variant) -> Variant: return write(item, lost, holder)))
+		return Array((value as Array).map(func(item: Variant) -> Variant: return write(item, lost, holder, depth + 1)))
 	if value is Dictionary and _may_hold_rows(value):
 		var entries: Dictionary = {}
 		for key: Variant in value:
 			if key is Object or key is String and key == ROW_KEY:
 				lost.append(holder)
 			else:
-				entries[key] = write(value[key], lost, holder)
+				entries[key] = write(value[key], lost, holder, depth + 1)
 		return entries
 	if typeof(value) in [TYPE_OBJECT, TYPE_CALLABLE, TYPE_SIGNAL, TYPE_RID] and value != null:
 		var kind: String = kind_of(value)
@@ -88,7 +106,7 @@ static func write(value: Variant, lost: Array = [], holder: String = "") -> Vari
 			var held: Variant = row.get(name)
 			var usual: Variant = plain.get(name)
 			if not STAYS_BEHIND.has(name) and (typeof(held) != typeof(usual) or held != usual):
-				data[name] = write(held, lost, _called(row, name))
+				data[name] = write(held, lost, _called(row, name), depth + 1)
 		return data
 	return value
 
@@ -119,6 +137,8 @@ static func read(data: Variant, faults: Array) -> Variant:
 ## Gives `row` one value read from a text, false when it has no such property or the value is of another type.
 static func _put(row: Resource, name: String, properties: Dictionary, value: Variant) -> bool:
 	if name.begins_with(META) and name.trim_prefix(META).is_valid_ascii_identifier():
+		if NOTE_TYPES.get(name, typeof(value)) != typeof(value):
+			return false
 		row.set_meta(name.trim_prefix(META), value)
 		return true
 	if not properties.has(name):
@@ -197,10 +217,9 @@ static func _called(row: Resource, field: String) -> String:
 	return EventSheetL10n.translate("the value of %s") % field
 
 
-## Gives copied rows ids of their own, at any depth: the events and groups, and with `token` (a new one at each
-## call) the names that conditions and actions declare. Two copies sharing one would be one timer, or a variable
-## declared twice.
-static func give_ids(rows: Variant, token: Callable = Callable()) -> void:
+## Gives copied rows ids of their own, at any depth: the events and groups, and the names that conditions and
+## actions declare. Two copies sharing one would be one timer, or a variable declared twice.
+static func give_ids(rows: Variant) -> void:
 	var given: Dictionary = {}
 	var found: Array[Resource] = every_row(rows)
 	for row: Resource in found:
@@ -210,10 +229,10 @@ static func give_ids(rows: Variant, token: Callable = Callable()) -> void:
 			(row as EventRow).event_uid = id
 		elif row is EventGroup:
 			(row as EventGroup).group_uid = EventGroup.new().group_uid
-		elif token.is_valid() and row is ACECondition and not (row as ACECondition).member_declaration.is_empty():
-			_give_names(row, "member_declaration", ["member_declaration", "codegen_template", "codegen_prelude", "codegen_on_true", "codegen_on_exit"], token)
-		elif token.is_valid() and row is ACEAction and (row as ACEAction).codegen_template.contains("__"):
-			_give_names(row, "codegen_template", ["codegen_template"], token)
+		elif row is ACECondition and not (row as ACECondition).member_declaration.is_empty():
+			_give_names(row, "member_declaration", ["member_declaration", "codegen_template", "codegen_prelude", "codegen_on_true", "codegen_on_exit"])
+		elif row is ACEAction and (row as ACEAction).codegen_template.contains("__"):
+			_give_names(row, "codegen_template", ["codegen_template"])
 	for row: Resource in found:
 		if row is EventAnchorRow:
 			var uids: PackedStringArray = (row as EventAnchorRow).event_uids
@@ -221,21 +240,52 @@ static func give_ids(rows: Variant, token: Callable = Callable()) -> void:
 
 
 ## The ids baked into the names that `read_from` declares, new in each of `fields`.
-static func _give_names(row: Resource, read_from: String, fields: Array[String], token: Callable) -> void:
+static func _give_names(row: Resource, read_from: String, fields: Array[String]) -> void:
 	var stale: Dictionary = {}
 	for found: RegExMatch in RegEx.create_from_string("__[a-z_]+_([0-9a-f]{8})\\b").search_all(row.get(read_from)):
 		stale[found.get_string(1)] = true
 	for id: String in stale:
-		var id_now: String = token.call()
+		var id_now: String = load("res://addons/eventsheet/editor/event_sheet_dock.gd")._fresh_uid_token()
 		for field: String in fields:
 			row.set(field, str(row.get(field)).replace(id, id_now))
 
 
 ## What a snippet's text holds, null when it is not plain values. Godot runs the scripts and makes the objects a
-## text names while it reads it, so one that names any is not read. Outside its quotes a text written here has no
-## such word, and no semicolon, which would start a comment and hide one.
+## text names while it reads it, so one that names any is not read, and one nested deeper than it can read ends the
+## editor. Outside its quotes a text written here has no such word, and no semicolon, which would start a comment and
+## hide one. The quotes are taken out without a pattern: a pattern gives up on a very long text.
 static func parse(text: String) -> Variant:
-	var outside: String = RegEx.create_from_string("(?s)\"(?:[^\"\\\\]++|\\\\.)*+\"").sub(text, "\"\"", true)
-	if RegEx.create_from_string("\\b(?:Object|\\w*Resource)\\b|;").search(outside) != null:
-		return null
+	var pieces: PackedStringArray = text.replace("\\\\", "").replace("\\\"", "").split("\"")
+	var depth: int = 0
+	for index: int in range(0, pieces.size(), 2):
+		var outside: String = pieces[index]
+		if outside.contains("Object") or outside.contains("Resource") or outside.contains(";"):
+			return null
+		for letter: int in outside.to_utf8_buffer():
+			if letter == 0x5B or letter == 0x7B or letter == 0x28:  # an opening [, { or (
+				depth += 1
+				if depth > DEEPEST:
+					return null
+			elif letter == 0x5D or letter == 0x7D or letter == 0x29:
+				depth -= 1
 	return str_to_var(text)
+
+
+## The same as a snippet's dictionary, {} when one of its parts is missing or is not what a snippet has there.
+static func payload(text: String) -> Dictionary:
+	var read_back: Variant = parse(text)
+	if not (read_back is Dictionary and typeof(read_back.get("version")) == TYPE_INT and read_back["version"] in [1, 2]):
+		return {}
+	for key: String in ["rows", "cells", "parts", "providers"]:
+		if not read_back.get(key, []) is Array:
+			return {}
+	var needed: Variant = read_back.get("required_variables", {})
+	if not needed is Dictionary:
+		return {}
+	for name: Variant in needed:
+		if not str(name).is_valid_unicode_identifier() or not needed[name] is Dictionary:
+			return {}
+		for part: String in VARIABLE_PARTS:
+			if (needed[name] as Dictionary).has(part) and not typeof(needed[name][part]) in VARIABLE_PARTS[part]:
+				return {}
+	return read_back
