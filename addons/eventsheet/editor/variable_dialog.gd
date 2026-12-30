@@ -1793,7 +1793,7 @@ static func parse_options(raw: String) -> PackedStringArray:
 static func _parse_default(type_name: String, raw: String) -> Variant:
 	var value: String = raw.strip_edges()
 	if is_collection_type(type_name):
-		var parsed: Variant = str_to_var(value) if not value.is_empty() else null
+		var parsed: Variant = EventForgeLiftGrammar.value_of(value) if not value.is_empty() else null
 		if parsed is Array or parsed is Dictionary:
 			return parsed
 		return {} if type_name.begins_with("Dictionary") else []
@@ -1812,7 +1812,7 @@ static func _parse_default(type_name: String, raw: String) -> Variant:
 			var rgba: PackedStringArray = value.split(",")
 			if not value.begins_with("Color(") and rgba.size() >= 3:
 				return Color(rgba[0].to_float(), rgba[1].to_float(), rgba[2].to_float(), rgba[3].to_float() if rgba.size() >= 4 else 1.0)
-			var literal_color: Variant = str_to_var(value)
+			var literal_color: Variant = EventForgeLiftGrammar.value_of(value)
 			return literal_color if literal_color is Color else Color.WHITE
 		"Texture2D", "Curve", "Gradient":
 			return null
@@ -1849,7 +1849,7 @@ static func validate_default(type_name: String, raw: String) -> Dictionary:
 	var value: String = raw.strip_edges()
 	if not is_collection_type(type_name) or value.is_empty():
 		return {"ok": true, "error": ""}
-	var parsed: Variant = str_to_var(value)
+	var parsed: Variant = EventForgeLiftGrammar.value_of(value)
 	var wants_dictionary: bool = type_name.begins_with("Dictionary")
 	if parsed == null or (wants_dictionary and not (parsed is Dictionary)) or (not wants_dictionary and not (parsed is Array)):
 		return {"ok": false, "error": EventSheetL10n.translate("Not a valid %s literal - e.g. %s") % [
@@ -2471,7 +2471,7 @@ func value_problem(type_name: String) -> String:
 			var digits: String = part.strip_edges()
 			if not (digits.is_valid_int() if whole else digits.is_valid_float()):
 				return EventSheetL10n.translate("Whole numbers only, like 12.") if whole else EventSheetL10n.translate("Numbers only, like 1.5.")
-	if kind == "color" and not words.begins_with("#") and not str_to_var(words) is Color:
+	if kind == "color" and not words.begins_with("#") and not EventForgeLiftGrammar.value_of(words) is Color:
 		var parts: PackedStringArray = words.split(",")
 		if parts.size() < 3 or not Array(parts).all(func(part: String) -> bool: return part.strip_edges().is_valid_float()):
 			return EventSheetL10n.translate("A colour, like #ff8800.")

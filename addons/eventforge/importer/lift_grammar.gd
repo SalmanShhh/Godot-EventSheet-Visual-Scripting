@@ -273,3 +273,16 @@ static func escaped_run(text: String) -> String:
 ## it as an instruction.
 static func escaped(character: String) -> String:
 	return "\\" + character if METACHARACTERS.contains(character) else character
+
+
+## The value a text spells, null when it spells none. Godot runs the script and makes the object that a text names
+## while it reads it, so a text that names one outside its quotes is not read. A semicolon there would start a
+## comment, which can hide one.
+static func value_of(text: String) -> Variant:
+	if text.contains("Object") or text.contains("Resource"):
+		var pieces: PackedStringArray = text.replace("\\\\", "").replace("\\\"", "").split("\"")
+		for index: int in range(0, pieces.size(), 2):
+			for word: String in ["Object", "Resource", ";"]:
+				if pieces[index].contains(word):
+					return null
+	return str_to_var(text)

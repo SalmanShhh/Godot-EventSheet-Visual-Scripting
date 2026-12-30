@@ -91,7 +91,7 @@ func _parse_literal(text: String) -> Variant:
 	# Container literals (canonical compiler emissions are str_to_var-parseable; the
 	# verify-lift byte check rejects anything whose re-emission differs).
 	if (value.begins_with("[") and value.ends_with("]")) or (value.begins_with("{") and value.ends_with("}")):
-		var parsed: Variant = str_to_var(value)
+		var parsed: Variant = EventForgeLiftGrammar.value_of(value)
 		if parsed != null:
 			return parsed
 	# The constructor literals for game-value types (Vector2/Color): str_to_var yields the typed value,

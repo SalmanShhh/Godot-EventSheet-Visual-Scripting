@@ -545,7 +545,7 @@ static func description_of(source: String) -> String:
 ## "float" for 120.0, "int" for 3, "String", "bool" and the engine's value types. "" when the value is an
 ## expression whose type only the engine can say.
 static func type_of_value(value_text: String) -> String:
-	var parsed: Variant = str_to_var(value_text.strip_edges())
+	var parsed: Variant = EventForgeLiftGrammar.value_of(value_text.strip_edges())
 	if parsed == null:
 		return ""
 	return type_string(typeof(parsed))

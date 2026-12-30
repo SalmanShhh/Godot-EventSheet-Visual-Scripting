@@ -357,7 +357,7 @@ func _build_widget(type_name: String, default_text: String, attributes: Dictiona
 	var bounds: Dictionary = attributes.get("range") if attributes.get("range") is Dictionary else {}
 	var low: float = str(bounds.get("min", "0")).to_float()
 	var high: float = str(bounds.get("max", "100")).to_float()
-	var value: Variant = str_to_var(default_text) if not default_text.strip_edges().is_empty() else null
+	var value: Variant = EventForgeLiftGrammar.value_of(default_text) if not default_text.strip_edges().is_empty() else null
 	if drawer_kind == "progress_bar":
 		var progress := ProgressBar.new()
 		progress.min_value = low
@@ -400,8 +400,7 @@ func _build_widget(type_name: String, default_text: String, attributes: Dictiona
 		return _ignored(toggle_row)
 	if drawer_kind == "corners":
 		var corners_field := EventSheetDrawerWidgets.DrawerCorners.new()
-		var corners_default: Variant = str_to_var(default_text)
-		corners_field.set_value(corners_default if corners_default is Vector4 else Vector4.ZERO)
+		corners_field.set_value(value if value is Vector4 else Vector4.ZERO)
 		corners_field.set_editable(false)
 		corners_field.custom_minimum_size = Vector2(150.0, 0.0)
 		return _ignored(corners_field)

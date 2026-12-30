@@ -29,6 +29,9 @@ const KINDS: Dictionary = {
 const WHOLE_ROWS: Array[String] = ["EventRow", "EventGroup", "CommentRow", "RawCodeRow", "LocalVariable", "EnumRow",
 	"SignalRow", "CustomBlockRow", "CollectionDeclRow", "InnerClassRow", "MomentBlockRow", "TimelineRow"]
 
+## The classes that stand only where a property names their class. A list that takes any row never holds one.
+const NAMED_PLACES: Array[String] = ["ACECondition", "ACEParam", "PickFilter", "MatchCase", "TimelineStep", "EventSheetResource"]
+
 ## What a row knows of the scene or the file it stands in, which is not so where it is pasted: the compiler asks
 ## the scene the pasted event ends up in, and a group's uid in its file is that group's.
 const STAYS_BEHIND: Array[String] = ["metadata/__scene_connected", "metadata/__scene_source_class", "metadata/__source_group_slug"]
@@ -45,6 +48,9 @@ const NOTE_TYPES: Dictionary = {
 ## What the parts of a needed variable are, as the compiler reads them.
 const VARIABLE_PARTS: Dictionary = {"type": [TYPE_STRING, TYPE_STRING_NAME], "const": [TYPE_BOOL], "exported": [TYPE_BOOL],
 	"exposed": [TYPE_BOOL], "options": [TYPE_ARRAY, TYPE_PACKED_STRING_ARRAY], "attributes": [TYPE_DICTIONARY]}
+
+## Class name -> what `stored` finds on every row of that class.
+static var _stored: Dictionary = {}
 
 
 ## The class of `value` as KINDS names it, "" for anything that is no row.
@@ -69,13 +75,23 @@ static func _new(kind: String) -> Resource:
 	return load("res://addons/eventforge/resources/%s.gd" % KINDS[kind]).new()
 
 
-## The stored properties of a row, the notes kept on it as metadata among them: name -> what Godot says of it.
+## The stored properties of a row, the notes kept on it as metadata among them: name -> what Godot says of it, and
+## its "usual" value on a new row.
+## Godot is asked once for each class: the list is slow to make, and a copy asks for every row and action.
 static func stored(row: Resource) -> Dictionary:
-	var found: Dictionary = {}
-	for property: Dictionary in row.get_property_list():
-		var name: String = property["name"]
-		if int(property["usage"]) & PROPERTY_USAGE_STORAGE and name != "script" and not name.begins_with("resource_"):
-			found[name] = property
+	var kind: String = kind_of(row)
+	if not _stored.has(kind):
+		var declared: Dictionary = {}
+		var plain: Resource = _new(kind)
+		for property: Dictionary in row.get_property_list():
+			var name: String = property["name"]
+			if int(property["usage"]) & PROPERTY_USAGE_STORAGE and name != "script" and not name.begins_with("resource_") and not name.begins_with(META):
+				property["usual"] = plain.get(name)
+				declared[name] = property
+		_stored[kind] = declared
+	var found: Dictionary = (_stored[kind] as Dictionary).duplicate()
+	for note: StringName in row.get_meta_list():
+		found[META + note] = {}
 	return found
 
 
@@ -101,10 +117,10 @@ static func write(value: Variant, lost: Array = [], holder: String = "", depth: 
 			return null
 		var row: Resource = value
 		var data: Dictionary = {ROW_KEY: kind}
-		var plain: Resource = _new(kind)
-		for name: String in stored(row):
+		var properties: Dictionary = stored(row)
+		for name: String in properties:
 			var held: Variant = row.get(name)
-			var usual: Variant = plain.get(name)
+			var usual: Variant = properties[name].get("usual")
 			if not STAYS_BEHIND.has(name) and (typeof(held) != typeof(usual) or held != usual):
 				data[name] = write(held, lost, _called(row, name), depth + 1)
 		return data
@@ -134,6 +150,12 @@ static func read(data: Variant, faults: Array) -> Variant:
 	return row
 
 
+## True when `value` may stand in the property `name`, which takes any row: a function only in a sheet's functions.
+static func may_stand_in(name: String, value: Variant) -> bool:
+	var kind: String = kind_of(value)
+	return not NAMED_PLACES.has(kind) and (kind != "EventFunction" or name == "functions")
+
+
 ## Gives `row` one value read from a text, false when it has no such property or the value is of another type.
 static func _put(row: Resource, name: String, properties: Dictionary, value: Variant) -> bool:
 	if name.begins_with(META) and name.trim_prefix(META).is_valid_ascii_identifier():
@@ -150,12 +172,14 @@ static func _put(row: Resource, name: String, properties: Dictionary, value: Var
 		return true
 	if typeof(value) != type:
 		return false
-	if type == TYPE_OBJECT and not str(property["class_name"]) in ["Resource", kind_of(value)]:
+	if type == TYPE_OBJECT and str(property["class_name"]) != kind_of(value) and (str(property["class_name"]) != "Resource" or not may_stand_in(name, value)):
 		return false
-	if type == TYPE_ARRAY and (row.get(name) as Array).is_typed():
+	if type == TYPE_ARRAY:
 		var held: Array = row.get(name)
 		for item: Variant in value:
-			if typeof(item) != held.get_typed_builtin() or held.get_typed_script() != null and item.get_script() != held.get_typed_script():
+			if held.is_typed() and typeof(item) != held.get_typed_builtin():
+				return false
+			if not may_stand_in(name, item) if held.get_typed_script() == null else item.get_script() != held.get_typed_script():
 				return false
 		held.assign(value)
 		return true
@@ -190,19 +214,21 @@ static func write_variables(datas: Array, sheet: EventSheetResource, lost: Array
 		write(needed[name], lost, EventSheetL10n.translate("the value of %s") % name)
 
 
-## The one line that says why `resources` are not copied, "" when a text carries all of them.
-static func refusal(resources: Array, sheet: EventSheetResource) -> String:
+## The one line that says why `resources` are not copied, "" when a text carries all of them. `datas` then holds
+## them as written. The variables are looked up once for all rows, as that search reads the whole sheet.
+static func refusal(resources: Array, sheet: EventSheetResource, datas: Array = []) -> String:
+	var lost: Array = []
 	for resource: Variant in resources:
-		var lost: Array = []
 		if resource is EventFunction:
 			lost.append(EventSheetL10n.translate("the function %s") % (resource as EventFunction).function_name)
 		elif not is_whole(resource):
 			lost.append(EventSheetL10n.translate("a branch or a step without its event"))
 		else:
-			write_variables([write(resource, lost)], sheet, lost)
+			datas.append(write(resource, lost))
 		if not lost.is_empty():
 			return refused(lost[0])
-	return ""
+	write_variables(datas, sheet, lost)
+	return "" if lost.is_empty() else refused(lost[0])
 
 
 static func refused(thing: String) -> String:

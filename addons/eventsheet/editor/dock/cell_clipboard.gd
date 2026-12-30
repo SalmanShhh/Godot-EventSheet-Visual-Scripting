@@ -114,9 +114,11 @@ static func paste(dock: Control, text: String, kept: Dictionary) -> bool:
 				continue
 			var lane: String = str((entry as Dictionary).get("lane", ""))
 			var data: Dictionary = (entry as Dictionary)["data"]
-			var resource: Resource = null
+			var resource: Variant = null
 			if payload.has("parts"):
 				resource = row_text.read(data, faults)
+				if not resource is Resource or lane == "action" and not row_text.may_stand_in("actions", resource):
+					faults.append(lane)
 			elif lane == "condition" or lane == "trigger":
 				resource = first_form.condition(data)
 			elif lane == "action":

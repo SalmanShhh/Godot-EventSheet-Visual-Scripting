@@ -99,7 +99,7 @@ static func parse_step(written: String) -> Dictionary:
 	# THE ENGINE'S OWN READER FIRST, because it is the one that keeps a whole number whole: a card
 	# holds counts (loops, repeats) as well as times, and JSON hands every number back as a float,
 	# which would rewrite `"loops": 2` as `"loops": 2.0` on a card that was only ever looked at.
-	var spelled: Variant = str_to_var(trimmed)
+	var spelled: Variant = EventForgeLiftGrammar.value_of(trimmed)
 	if spelled is Dictionary:
 		return spelled as Dictionary
 	var parsed: Variant = JSON.parse_string(trimmed)

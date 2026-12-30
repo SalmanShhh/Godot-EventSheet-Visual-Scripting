@@ -72,11 +72,12 @@ func _on_copy_requested() -> bool:
 	var row_text: GDScript = load(EventSheetSnippet.ROW_TEXT_PATH)
 	top_level = row_text.without_parts(top_level)
 	# Refused before anything is written or, by a cut, removed. A branch of a match alone has a line of its own below.
-	var why: String = row_text.refusal(top_level, _dock._current_sheet)
+	var datas: Array = []
+	var why: String = row_text.refusal(top_level, _dock._current_sheet, datas)
 	if not why.is_empty() and top_level.any(func(row: Resource) -> bool: return row is EventFunction or row_text.is_whole(row)):
 		_dock._set_status(why, true)
 		return false
-	var text: String = EventSheetSnippet.serialize_rows(top_level, _dock._current_sheet)
+	var text: String = EventSheetSnippet.text_of("rows", datas, _dock._current_sheet)
 	# A branch of a match travels with its match only: an empty snippet would replace what was copied.
 	if (EventSheetSnippet.deserialize(text).get("rows", []) as Array).is_empty():
 		return _say_nothing_to_copy()

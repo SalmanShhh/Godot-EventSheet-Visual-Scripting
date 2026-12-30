@@ -474,19 +474,20 @@ static func remove_card(cards: Array, index: int) -> Array:
 
 ## Cards as clipboard text: the marker line, then Godot's own variant spelling, which keeps an int an
 ## int and a float a float (JSON would not), so a pasted card stores exactly what the copied one did.
+## An object on a card is left out here: a text that names one is not read back.
 static func cards_to_text(cards: Array) -> String:
-	return CLIPBOARD_PREFIX + var_to_str(_copy_cards(cards))
+	return CLIPBOARD_PREFIX + var_to_str(_sanitize(_copy_cards(cards)))
 
 
 ## Clipboard text back to cards. Text without the marker is not ours and yields nothing. Every value
-## is sanitised on the way in - the variant spelling can describe an Object, and a paste is text from
-## outside the editor, so anything that is not plain data is dropped rather than reconstructed.
+## is sanitised on the way in, and a text that names an object or a script is not read at all, because
+## reading it would already make the one and run the other. A paste is text from outside the editor.
 static func cards_from_text(text_in: String) -> Array:
 	# A Windows clipboard hands every line back ending in CR LF, so the marker line is read without it.
 	var text: String = text_in.replace("\r\n", "\n")
 	if not text.begins_with(CLIPBOARD_PREFIX):
 		return []
-	var parsed: Variant = str_to_var(text.substr(CLIPBOARD_PREFIX.length()))
+	var parsed: Variant = load(EventSheetSnippet.ROW_TEXT_PATH).parse(text.substr(CLIPBOARD_PREFIX.length()))
 	if not (parsed is Array):
 		return []
 	var cards: Array = []

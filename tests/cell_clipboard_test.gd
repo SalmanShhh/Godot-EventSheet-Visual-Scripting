@@ -61,6 +61,12 @@ static func run() -> bool:
 	checks.append(["an older reader sees no rows in it",
 		(EventSheetSnippet.deserialize(str(kept.get("text", ""))).get("rows", []) as Array).size(), 0])
 
+	# A damaged text is refused whole, a class that is no action too.
+	for data: String in ["{}", "{\"@row\": \"EventSheetResource\"}"]:
+		var before: String = _words(editor, 1)
+		editor._paste_snippet_text("%s\n{\"version\": 2, \"parts\": [{\"lane\": \"action\", \"data\": %s}]}\n%s" % [EventSheetSnippet.HEADER, data, EventSheetSnippet.FOOTER])
+		checks.append(["not pasted: %s" % data, [_words(editor, 1), editor._status_label.tooltip_text], [before, "Clipboard snippet is empty or invalid."]])
+
 	# Cutting cells of two events takes exactly those.
 	editor.setup(_sheet())
 	view = editor._active_view()

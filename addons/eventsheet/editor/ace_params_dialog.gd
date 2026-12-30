@@ -2581,7 +2581,7 @@ func _create_shader_dial_value_field(key: String, default_value: Variant) -> Con
 		value = EventForgeShaderUniforms.gdscript_default(uniform)
 	match EventForgeShaderUniforms.editor_kind(uniform):
 		EventForgeShaderUniforms.EDITOR_COLOR:
-			if value.is_empty() or str_to_var(value) is Color:
+			if value.is_empty() or EventForgeLiftGrammar.value_of(value) is Color:
 				return _create_color_field(key, value)
 		EventForgeShaderUniforms.EDITOR_TEXTURE:
 			if value.is_empty() or not texture_literal_path(value).is_empty():

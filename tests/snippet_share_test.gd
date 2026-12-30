@@ -124,6 +124,7 @@ static func run() -> bool:
 	all_passed = _loops_and_matches_are_cut_and_pasted() and all_passed
 	all_passed = _older_texts_still_paste() and all_passed
 	all_passed = _what_cannot_travel_is_refused() and all_passed
+	all_passed = _no_text_runs_a_script() and all_passed
 	return all_passed
 
 
@@ -405,8 +406,9 @@ static func _filled(kind: String, classes: Dictionary, depth: int) -> Resource:
 					list.append(name)
 				elif list.get_typed_builtin() == TYPE_OBJECT or name == "events":
 					# At the top one of each class there is, and further in just enough to see that the list travels.
-					for of: String in (classes.keys() if depth == 0 else ["CommentRow", "EventRow"] if depth == 1 else ["CommentRow"]):
-						list.append(_filled(of, classes, depth + 1))
+					for of: String in (["EventFunction"] if name == "functions" else classes.keys() if depth == 0 else ["CommentRow", "EventRow"] if depth == 1 else ["CommentRow"]):
+						if name == "functions" or not of in ["ACECondition", "ACEParam", "PickFilter", "MatchCase", "TimelineStep", "EventSheetResource", "EventFunction"]:
+							list.append(_filled(of, classes, depth + 1))
 				else:
 					list.append(name)
 			_:
@@ -599,6 +601,8 @@ static func _what_cannot_travel_is_refused() -> bool:
 			"{\"version\": 2, \"rows\": [{\"@row\": \"CommentRow\", \"later\": 1}]}",
 			"{\"version\": 2, \"rows\": [{\"@row\": \"CommentRow\", \"text\": 1}]}",
 			"{\"version\": 2, \"rows\": [{\"@row\": \"EventRow\", \"conditions\": [{\"@row\": \"CommentRow\"}]}]}",
+			"{\"version\": 2, \"rows\": [{\"@row\": \"EventRow\", \"actions\": [{\"@row\": \"EventSheetResource\"}]}]}",
+			"{\"version\": 2, \"rows\": [{\"@row\": \"EventGroup\", \"events\": [{\"@row\": \"EventFunction\"}]}]}",
 			"{\"version\": 2, \"rows\": [{\"@row\": \"EventRow\", \"metadata/__source_leading_blanks\": \"x\"}]}",
 			"{\"version\": 2, \"rows\": [{\"@row\": \"CommentRow\"}], \"required_variables\": {\"a\": {\"exported\": []}}}",
 			"{\"version\": {}, \"rows\": [{\"@row\": \"CommentRow\"}]}", "{\"version\": 2, \"rows\": 3}",
@@ -618,6 +622,30 @@ static func _what_cannot_travel_is_refused() -> bool:
 	var words: CommentRow = CommentRow.new()
 	words.text = "Resource(\"res://x.gd\"); an Object \\"
 	rows.append(["the same words in a comment are read", ((EventSheetSnippet.deserialize(EventSheetSnippet.serialize_rows([words], null)).get("rows", [null]) as Array)[0] as CommentRow).text, words.text])
+	return SUPPORT.pins("snippet_share_test", rows)
+
+
+## Godot runs a script that a text names while it reads the text as a value. No text that is pasted or opened does so.
+static func _no_text_runs_a_script() -> bool:
+	const RAN := "eventforge_test_a_text_ran_a_script"
+	var path: String = SUPPORT.own_path("named_by_a_text.gd")
+	var script: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	script.store_string("@tool\nextends RefCounted\nstatic var ran: bool = _go()\n\n\nstatic func _go() -> bool:\n\tEngine.set_meta(\"%s\", true)\n\treturn true\n" % RAN)
+	script.close()
+	var value: String = "[{\"a\": Resource(\"%s\")}]" % path
+	var source: String = "extends Node\n\nvar x: Array = %s\n" % value
+	EventSheetCardSchemas.cards_from_text(EventSheetCardSchemas.CLIPBOARD_PREFIX + value)
+	SUPPORT.reopen(source)
+	load("res://addons/eventsheet/editor/dock/class_kinds.gd").type_of_value(value)
+	load("res://addons/eventsheet/editor/inspector/feedback_step_field.gd").parse_step(value.trim_prefix("[").trim_suffix("]"))
+	EventSheetVariableDialog.validate_default("Array", value)
+	EventForgeLiftGrammar.value_of("[; \"\n" + value + "]")
+	var rows: Array = [["no script named by a text has run", Engine.has_meta(RAN), false],
+		["a file with such a value is saved as it was", SUPPORT.reemit(source, SUPPORT.own_path("names_a_script.gd")), source],
+		["the same words inside quotes are a value", EventForgeLiftGrammar.value_of("[\"Resource(1); \\\" Object\"]"), ["Resource(1); \" Object"]]]
+	str_to_var(value)
+	rows.append(["read by Godot itself it does run", Engine.has_meta(RAN), true])
+	Engine.remove_meta(RAN)
 	return SUPPORT.pins("snippet_share_test", rows)
 
 
