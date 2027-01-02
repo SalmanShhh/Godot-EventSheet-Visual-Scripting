@@ -33,6 +33,7 @@ static func run() -> bool:
 	ok = _saved_and_reopened() and ok
 	ok = _names_that_match_nothing() and ok
 	ok = _the_doctor_and_the_disk() and ok
+	ok = _an_older_behaviour_is_left_alone() and ok
 	ok = _the_grid_edits() and ok
 	return ok
 
@@ -374,6 +375,18 @@ static func _the_doctor_and_the_disk() -> bool:
 		DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(dir)
 	return passed
+
+
+## A project whose plugin is newer than its behaviours holds a book script with no typed list. Turning such a book
+## over cleared its rows, as the new list had nowhere to go.
+static func _an_older_behaviour_is_left_alone() -> bool:
+	var answers: Array = []
+	for typed_list: String in ["", "@export var book: Array = []\n"]:
+		var script: GDScript = GDScript.new()
+		script.source_code = "extends Resource\n\n@export var storylets: Array = [{\"id\": \"gate\"}]\n" + typed_list
+		script.reload()
+		answers.append(NESTED.is_old(script.new(), NESTED.SHAPES["StoryletResource"]))
+	return SUPPORT.check(P, "a book script with no typed list is not turned over, one with an empty list is", answers, [false, true])
 
 
 # ── The grid that opens ───────────────────────────────────────────────────────────────────────────────────────

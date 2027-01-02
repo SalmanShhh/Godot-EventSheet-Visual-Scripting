@@ -69,13 +69,12 @@ static func _older(file: Resource, field: String) -> Array:
 
 
 ## Whether a resource of one of these shapes still holds its rows the older way: the older lists have rows and the
-## typed list has none.
-static func is_old(file: Variant) -> bool:
-	var shape: Dictionary = shape_of(file)
+## typed list has none. Not so without a typed list (an older version of the behavior): the rows would have no place to go.
+static func is_old(file: Variant, shape: Dictionary = shape_of(file)) -> bool:
 	if shape.is_empty():
 		return false
 	var typed: Variant = (file as Resource).get(str(shape["typed"]))
-	if typed is Array and not (typed as Array).is_empty():
+	if not typed is Array or not (typed as Array).is_empty():
 		return false
 	for field: Variant in (shape["older"] as Array):
 		if not _older(file as Resource, str(field)).is_empty():
