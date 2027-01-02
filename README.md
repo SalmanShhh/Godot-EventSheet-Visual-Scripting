@@ -48,7 +48,7 @@ func _on_hitbox_body_entered(body: Node2D) -> void:
 
 The hit is wired in the scene, not in code: `player.tscn` has an `Area2D` child named `Hitbox` whose `body_entered` signal is connected to `_on_hitbox_body_entered`, so the sheet reads it as a real *On body entered* trigger on the `Hitbox`. The script does not have to sit on the scene's first node for that. The example lives in `demo/readme_example/`.
 
-Delete the plugin and this script still runs. The reverse works too: **open *any* `.gd` as a sheet** - the round-trip is lossless and byte-identical, so you edit visually or in Godot's script editor with the two in sync. Measured with the project's own verify command over 2,382 of this repo's sheet and script files (the deliberately broken test fixtures left out), every one reopens and re-saves byte-for-byte with no answer owed; of the 436,347 rows drawn when this repository's 1,857 scripts (its showcases, behaviour packs, tools and plugin scripts) are opened, none is plain code, and no function is drawn as a card holding its code (measured by `tests/code_rows_test.gd`, which fails and names the file and line of any row or function left as code); anything the vocabulary cannot match stays an honest, editable row rather than being reformatted behind your back.
+Delete the plugin and this script still runs. The reverse works too: **open *any* `.gd` as a sheet** - the round-trip is lossless and byte-identical, so you edit visually or in Godot's script editor with the two in sync. Measured with the project's own verify command over 2,382 of this repo's sheet and script files (the deliberately broken test fixtures left out), every one reopens and re-saves byte-for-byte with no answer owed; of the 446,540 rows drawn when this repository's 1,868 scripts (its showcases, behaviour packs, tools and plugin scripts) are opened, none is plain code, and no function is drawn as a card holding its code (measured by `tests/code_rows_test.gd`, which fails and names the file and line of any row or function left as code); anything the vocabulary cannot match stays an honest, editable row rather than being reformatted behind your back.
 
 **View > GDScript Panel (toggle)** puts the compiled output beside the sheet, refreshed live as you edit:
 
@@ -81,7 +81,7 @@ Everything else is in the **[documentation index](docs/README.md)** and inside t
 
 - **It is a bridge, not a wall.** Complex logic eventually pulls you toward GDScript, by design.
 - **2D-first.** The 3D vocabularies are real, but deeper 3D still reaches for expressions.
-- **The first sheet tab of a session is slow** on a large project (about 21 s on our test machine, in this repository's own project, as measured at `v0.21.0`). After that, editing is smooth.
+- **The first sheet tab of a session is slow** on a large project (about 20 s on our test machine, in this repository's own project). After that, editing is smooth, except in a very long sheet: in one of 8,588 lines each edit takes 10 to 17 s.
 - **Experimental.** A large CI suite stands in for mileage it has not earned yet.
 
 ## Feature tour
@@ -94,7 +94,7 @@ Everything else is in the **[documentation index](docs/README.md)** and inside t
 - **141 behavior packs**, all authored as event sheets: movement, AI, combat, narrative, drawing, lighting, shaders. See [docs/Addons/](docs/Addons/README.md).
 - **Game feel and drawing** - a Juice Player holds a list of juice cards you can play, copy and reorder without running the game (or keep in a Juice list file that many objects share; an old moment file turns into one on its first edit or from the Doctor), each card is a small resource of its own kind with named settings (`JuiceShakeCard` with `amount` and `seconds`), and every card is a typed function a script can call too; a Drawing Prefab draws shapes from a list of small resources, one for each shape, with names like `radius` and `size`; eighteen behaviours have a Preview button; your own numbers can go in Godot's Monitors tab.
 - **Your own code is vocabulary** - the picker lists your classes and autoloads as actions, conditions and expressions with zero setup, and a call you wrote by hand (`$Enemy.take_damage(25.0)`) offers to become the matching row from the right-click menu.
-- **Learn GDScript by doing** - every row is named for the idea it is in GDScript (`if statement`, `for loop`, `await`) with the words to search for and a link to Godot's own page, on the strip under the sheet, in the hover and on the F1 page. Type a line of GDScript where you add a row, or in the Parameters window's Code line, and the sheet reads it back as the row it means (or keeps it as code when no row writes it). Right-click an event to write it yourself in GDScript and have it checked, or pick one of eight short tours from the Start page's Learn tab.
+- **Learn GDScript by doing** - every row is named for the idea it is in GDScript (`if statement`, `for loop`, `await`) with the words to search for and a link to Godot's own page, on the strip under the sheet, in the hover and on the F1 page. Type a line of GDScript where you add a row, or in the Parameters window's In code line, and the sheet reads it back as the row it means. The Parameters window can keep a line no row writes as GDScript; the add window does not take a loop line (`for i in 3:`), so add a loop with For Each. Right-click an event to write it yourself in GDScript and have it checked, or pick one of eight short tours from the Start page's Learn tab.
 - **Rows say what they are about.** A line the sheet has no sentence for still reads as the object it is about and the words of what is done to it (`directory | current is dir`, `button | pressed is on`), with the line one hover away; across the plugin, its tools, the packs and the showcases a few hundred distinct lines are left as their own words, counted without comparisons, which keep their symbol.
 - **Mistakes caught as you type** - type checking with Godot's own analyzer, autocomplete that follows the code, checks for the errors Godot only reports when the game runs, and the behaviours a sheet calls declared once with their type (`@onready var hud_kit: HudKitBehavior = $HudKit`), so Godot lists what a node can do the moment you type its name and a dot.
 
@@ -108,36 +108,15 @@ Everything else is in the **[documentation index](docs/README.md)** and inside t
 
 ## Current status
 
-The latest tagged release is **`v0.21.0` - "Small to Large"** ([release notes](https://github.com/SalmanShhh/Godot-EventSheet-Visual-Scripting/releases/tag/v0.21.0), [full notes](https://github.com/SalmanShhh/Godot-EventSheet-Visual-Scripting/blob/main/docs/changelog/v0.21.0.md)): a plugin that holds up on a project of thousands of files, finishes the move to Godot's own words and tools, and never overwrites a script you wrote. The one before it was `v0.20.0` - "Feel Native".
+The latest tagged release is **`v0.22.0` - "Every Script a Sheet"** ([release notes](https://github.com/SalmanShhh/Godot-EventSheet-Visual-Scripting/releases/tag/v0.22.0), [full notes](https://github.com/SalmanShhh/Godot-EventSheet-Visual-Scripting/blob/main/docs/changelog/v0.22.0.md)): far more of your own scripts opens as events (every script of the plugin, its tools, behaviours and showcases does), tables and juice cards are typed resources, input gestures are rows, and the plugin runs on Godot 4.8 too. The one before it was `v0.21.0` - "Small to Large".
 
-### New in v0.21.0
+### New in v0.22.0
 
-Each item is in the [CHANGELOG](docs/changelog/v0.21.0.md); the release notes list what you must know when you upgrade (nine renamed plugin classes, no plugin autoload, panels and windows removed because Godot has them, some older rows that now say "N rows ask you").
-
-- **Game feel and drawing.** A Juice Player holds a list of juice cards you can play, copy and reorder without running the game, a Drawing Prefab draws shapes from a list, your own numbers can go in Godot's Monitors tab, and a guide called "Is my game slow" walks from a doubt to the fix.
-- **Godot's words by default.** On ready, On process, scene, group, Queue free, Instantiate; the other editors' words are an opt-in Familiar preset and still work as search.
-- **Behaviours are added through Godot's own Create Node window** and a Behaviour library, and the ones you tune by eye have a Preview button that never changes your saved scene.
-- **The everyday object rows**, a correct on-screen check, and Godot groups in place of marks.
-- **Fewer panels.** The plugin panels that repeated Godot's own docks are gone, and a Doctor check warns when a behaviour sits under the wrong kind of node (with an optional "Acts on").
-- **More of your code opens as rows**, plus stacks, queues and lists of instances, Godot's own drawing calls as actions, and your own functions editing like events.
-- **Saving never costs you a script.** A sheet saved as a resource writes its script beside it, and the plugin now writes over a script only when it can prove it wrote that script for the same sheet; one you wrote, or one another sheet made, is left exactly as it was and one sentence says what to do (a script an older version wrote still counts as the plugin's own). The same rule holds for `EventSheets.compile()`, the export pass and the MCP compile tool.
-- **Renaming a file keeps your work.** Rename, move or delete a sheet's file in Godot's FileSystem dock and the open tab follows it with its unsaved edits, its compiled script goes with it, a sheet deleted behind unsaved edits keeps them (a copy goes into the backups), and what the editor remembered about it follows too: folds, locks, the look you chose, the sheets it includes. Your own scripts are never rewritten; the editor tells you how many still name the old path.
-- **Safer rewrites.** Replace in Project lists what it will change, leaves your own scripts alone by default and can be put back whole; Sheet > Tidy This Script shows every line before it writes an older script the way the editor writes it today.
-- **Two new examples** (rebind the controls, save options and a quick save), a Juice Player that plays over a 3D view, and a bug form, a documentation form and a Report an Issue link that fill in your plugin and Godot versions for you.
-- **Building at run time with rows.** Add New Node and Add Behaviour put what you made under the running scene and keep its name for the rows after it, Remove Behaviour takes one away, Pause Node and Unpause Node switch a node or a behaviour off and on, and Keep As Prefab packs a branch of what you built into a prefab.
-- **Inspector looks made as event sheets.** Sheet > New inspector look writes a small working look and opens it as a sheet, so a look is made and improved with the same rows as anything else.
-
-**Measured** at `v0.21.0` on our test machine: enabling the plugin takes **440 to 450 ms**; the first sheet tab of a session **about 21 s** (20.7 to 20.8 s in three runs of `tools/measure_editor_boot.gd` inside a real editor; about 30 s at `v0.18.0`).
-
-**Quality** - the full test suite and CI run on every push; byte-exact round-trips guard your files; generated code never depends on the plugin. **Verified on Godot 4.7 stable; the test suite also passes on 4.8 stable.**
-
-### Coming in v0.22.0
-
-Not released yet. On `main` now:
+Each item is in the [CHANGELOG](docs/changelog/v0.22.0.md). Before you upgrade, read the release notes: Godot 4.7 is the oldest version supported, copy your project first, and update its behaviours in the Behaviour library afterwards.
 
 - **Your tables as typed resources.** Loot tables, random tables, storylets and plans are lists of small resources you edit in the Inspector, and a Drawing Prefab's shapes are small resources with names like `radius` and `size`, with a thumbnail in the FileSystem.
 - **Juice cards as resources.** Each card is a resource of its own kind (`JuiceShakeCard` has `amount` and `seconds`) and a typed function for scripts, many objects can share one Juice list file (an old moment file turns into one), Bus Effect can also thin, echo, wobble or sweep a bus, and Sound Speed slows every sound under a slow motion.
-- **Every script opens as events.** Opening any script in the repo shows no function as a block of code, and a row that only repeated its own line now names its object and says what it does, such as `directory | current is dir`. An Every X Seconds row reads back as one row with its clock inside it, and a group of rows in the middle of a script reopens as the group.
+- **Scripts open as events.** Opening any script of the plugin, its tools, its behaviours or its showcases shows no function as a block of code, and a row that only repeated its own line now names its object and says what it does, such as `directory | current is dir`. An Every X Seconds row reads back as one row with its clock inside it, and a group of rows in the middle of a script reopens as the group.
 - **Input gestures as rows.** On Double Press, On Held For, Is Held For, On Tap, On Pressed Together and On Pressed In Order (its controls shown as chips), plus the Count Hold Time action for a charge bar, on your Input Map's actions, with a playable showcase. Times and controls can come from a variable, a player option or a save, in these rows and in the input rows that already ship.
 - **Editor tools, start to finish.** One "What do you want to make?" window, starters that open as the file they save as, a name-and-save prompt the first time you press Run now, errors in Output that name the event they came from, a form on Run now that asks for a chore's values, one Ctrl+Z for a tool that edits a whole selection, an Editor Tools showcase, and panels and add-ons (Dock panel, Bottom panel, Inspector add-on and the other add-on starters) that make their scene, their sheet and an already written plugin.gd together, on Godot's current EditorDock calls.
 - **A quicker Doctor on big projects.** On 10,000 files no frame of the audit takes over about 100 ms (it was about 300).
@@ -146,7 +125,11 @@ Not released yet. On `main` now:
 - **Screen effects for one moment, and a drunk player.** Blur, Directional Blur, Motion Blur, Radial Blur, Invert, Ghosting and Double Vision on the Pulse card and as rows, two screen effects at once are both seen, and a guide example of a player whose drinks wear off.
 - **Screen effects that ask less of the graphics card.** Only Blur still needs softer copies of the screen, and only while it plays; there is nothing to set. Load File In The Background loads a Juice list behind a loading screen, so its first play makes no stutter.
 - **More for your game.** Retro 3D, the look of the first 3D consoles (Godot 4.7 and newer); Set Screen Effect, which stays on until you turn it off; blur and other effects on some 2D objects only; Grid Pathfinding rows and more in Platformer Pathfinding; saves that know which version of the game wrote them, so a newer one can be left alone; and HUD Kit's Keep Above for a health bar over an object, with rows between UI and world positions.
-- **In the editor.** The Add toolbar is icons; quitting Godot with only sheets unsaved now asks about them and saves them; the Behaviour library updates the behaviours a project already has; and on Godot 4.8 the EventSheet tab can float as its own window and there are ray, point and shape checks that fill a result you keep.
+- **In the editor.** Copy, cut and paste keep the whole event, its loop included; undo and redo say what changed and show it; most of the plugin's windows are shorter and plainer, and the Add toolbar is icons; quitting Godot with only sheets unsaved now asks about them and saves them; the Behaviour library updates the behaviours a project already has; and on Godot 4.8 the EventSheet tab can float as its own window and there are ray, point and shape checks that fill a result you keep.
+
+**Measured** in this repository's own, large project on our test machine, inside a real editor: the first sheet tab of a session takes **about 20 s** (20.2 to 20.3 s in three runs on 26 December 2026, against 21.6 to 21.9 s just before that day's change and about 30 s at `v0.18.0`). Enabling the plugin took **440 to 450 ms** at `v0.21.0` and was not measured again.
+
+**Quality** - the full test suite and CI run on every push; byte-exact round-trips guard your files; generated code never depends on the plugin. **Verified on Godot 4.7 stable; the test suite also passes on 4.8 stable.**
 
 ## Milestones
 
@@ -161,7 +144,7 @@ Every release has full notes under [docs/changelog](https://github.com/SalmanShh
 | `v0.18.0` | Refactor anything, render anything, feel everything |
 | `v0.20.0` | Feel native: the Editor Native look, type checking, autocomplete and mistake checks |
 | `v0.21.0` | Small to large: the Doctor, saves, renames and the first open stay quick on thousands of files; the Juice Player and Drawing Prefab; saves never overwrite your scripts; the sheet reads in Godot's own words |
-| `v0.22.0` (next) | Tables as typed resources, every script opens as events, input gestures, editor tools start to finish, more juice cards and screen effects, Retro 3D, grid pathfinding, save versions, behaviour updates |
+| `v0.22.0` | Tables as typed resources, far more of a script opens as events, input gestures, editor tools start to finish, more juice cards and screen effects, Retro 3D, grid pathfinding, save versions, behaviour updates |
 
 ## Project layout
 

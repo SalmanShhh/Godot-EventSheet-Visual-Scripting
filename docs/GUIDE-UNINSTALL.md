@@ -35,6 +35,9 @@ A CI test (`tests/clean_removal_test.gd`) enforces the zero-runtime-dependency c
    Go on when it says **0 errors**. Warnings and notes do not stop you. A generated script that no
    longer matches its sheet is an error: open it from the finding and save the sheet, then run the
    checks again.
+   If the Project Doctor lists tables or drawings that hold their rows the older way, update your
+   behaviours and press **Turn it over** first. Without the plugin those rows still work in the game,
+   but the Inspector does not show them.
 2. **Disable the plugin** (Project → Project Settings → Plugins → Godot EventSheets → off),
    or just delete the addon folders - `_exit_tree` cleanly removes the
    inspector/export/debugger plugins, the context menus, and the main-screen editor. The plugin adds
@@ -43,7 +46,11 @@ A CI test (`tests/clean_removal_test.gd`) enforces the zero-runtime-dependency c
 4. **Remove the `EventForgeBridge` autoload** only if a project from an older version of the plugin
    still lists it (Project Settings → Globals → Autoload). Current versions do not add it, and take
    the old line out the first time the plugin starts, saying so in the Output.
-5. Done. Your game runs on the generated scripts alone.
+5. **The plugin's settings stay in `project.godot`**, in a section named `[eventsheets]`. They are plain
+   values that nothing reads once the plugin is gone. Close Godot and delete the section if you want
+   the file clean; keep it if you may install the plugin again. Keep a section named `[eventforge]` if
+   there is one: it holds `tile_size`, which the Tiles expression reads in your running game.
+6. Done. Your game runs on the generated scripts alone.
 
 ---
 
